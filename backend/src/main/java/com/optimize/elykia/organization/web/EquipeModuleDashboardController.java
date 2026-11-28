@@ -5,20 +5,23 @@ import com.optimize.common.entities.util.ResponseUtil;
 import com.optimize.elykia.organization.infrastructure.persistence.AgencyRepository;
 import com.optimize.elykia.organization.infrastructure.persistence.LocalityRepository;
 import com.optimize.elykia.organization.infrastructure.persistence.PromoterRepository;
-import com.optimize.elykia.shared.navigation.NavigationContracts;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.access.prepost.PreAuthorize;
+import com.optimize.elykia.shared.navigation.DashboardPeriod;
 import com.optimize.elykia.shared.navigation.ModuleDashboardAccess;
+import com.optimize.elykia.shared.navigation.ModuleDashboardBuilder;
+import com.optimize.elykia.shared.navigation.NavigationContracts;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Instant;
-import java.util.List;
-
+/**
+ * Tableau de bord Organisation & Équipe : référentiel (agences, commerciaux, localités).
+ * Ces chiffres décrivent l'état actuel et ne dépendent pas de la période choisie.
+ */
 @RestController
 @RequestMapping("/api/v1/equipe")
 @RequiredArgsConstructor
@@ -40,37 +43,30 @@ public class EquipeModuleDashboardController {
 
     @GetMapping("/dashboard")
     @PreAuthorize(MODULE_ACCESS)
-    public ResponseEntity<Response> getDashboard(@RequestParam(defaultValue = "MONTH") String period,
+    public ResponseEntity<Response> getDashboard(
+            @RequestParam(defaultValue = "MONTH") String period,
             Authentication authentication
     ) {
         long agencies = agencyRepository.count();
         long promoters = promoterRepository.count();
         long localities = localityRepository.count();
 
-        NavigationContracts.ModuleDashboardDto dto = new NavigationContracts.ModuleDashboardDto(
-                "equipe",
-                period,
-                Instant.now().toString(),
-                List.of(
-                        new NavigationContracts.DashboardKpiDto("equipe.agencies", "Agences", String.valueOf(agencies), "Sites configurés", "primary", "ROLE_CONSULT_AGENCY_DEPOSIT"),
-                        new NavigationContracts.DashboardKpiDto("equipe.promoters", "Commerciaux", String.valueOf(promoters), "Promoteurs enregistrés", "accent", "ROLE_MANAGE_COMMERCIAL_STAFF"),
-                        new NavigationContracts.DashboardKpiDto("equipe.localities", "Localités", String.valueOf(localities), "Zones desservies", "ok", "ROLE_LOCALITY")
-                ),
-                List.of(),
-                "Structure territoriale",
-                List.of(
-                        new NavigationContracts.DashboardPanelRowDto("Agences", String.valueOf(agencies), 100, "primary"),
-                        new NavigationContracts.DashboardPanelRowDto("Commerciaux", String.valueOf(promoters), 100, "accent"),
-                        new NavigationContracts.DashboardPanelRowDto("Localités", String.valueOf(localities), 100, "ok")
-                ),
-                "Accès rapides Organisation & Équipe",
-                List.of("Fonctionnalité", "Portée", "Statut"),
-                List.of(
-                        new NavigationContracts.DashboardTableRowDto("accounts", "Comptes commerciaux", "Affectations et périodes d’exercice", "Équipe", "Actif", "primary", "/commercial/accounts"),
-                        new NavigationContracts.DashboardTableRowDto("staff", "Personnel commercial", "Annuaire du personnel", "RH", "Actif", "ok", "/commercial/staff"),
-                        new NavigationContracts.DashboardTableRowDto("agencies", "Agences", "Gestion multi-agences", "Réseau", "Actif", "accent", "/gestion/list")
-                )
-        );
+        NavigationContracts.ModuleDashboardDto dto = ModuleDashboardBuilder.forModule("equipe", DashboardPeriod.parse(period))
+                .kpi("agencies", "Agences", ModuleDashboardBuilder.count(agencies),
+                        "Référentiel actuel", "primary", "ROLE_CONSULT_AGENCY_DEPOSIT")
+                .kpi("promoters", "Commerciaux", ModuleDashboardBuilder.count(promoters),
+                        "Référentiel actuel", "accent", "ROLE_MANAGE_COMMERCIAL_STAFF")
+                .kpi("localities", "Localités", ModuleDashboardBuilder.count(localities),
+                        "Zones desservies", "ok", "ROLE_LOCALITY")
+                .panel("Couverture")
+                .panelRow("Commerciaux par agence", agencies > 0 ? ModuleDashboardBuilder.count(promoters / agencies) : "0", 100, "primary")
+                .panelRow("Localités par agence", agencies > 0 ? ModuleDashboardBuilder.count(localities / agencies) : "0", 100, "accent")
+                .table("Accès rapides")
+                .link("accounts", "Comptes commerciaux", "Affectations et périodes d'exercice", "/commercial/accounts")
+                .link("staff", "Personnel commercial", "Annuaire du personnel", "/commercial/staff")
+                .link("agencies", "Agences", "Gestion multi-agences", "/gestion/list")
+                .link("recruitment", "Recrutement", "Offres et candidatures", "/recruitment/offers")
+                .build();
         return ResponseEntity.ok(ResponseUtil.successResponse(ModuleDashboardAccess.restrictToCaller(dto, authentication)));
     }
 }

@@ -39,4 +39,11 @@ public interface TontineDeliveryConflictRepository extends JpaRepository<Tontine
                                          @Param("commercial") String commercial,
                                          @Param("outcome") TontineDeliveryConflictOutcome outcome,
                                          Pageable pageable);
+
+    /** Doublons de livraison détectés depuis une date (tableau de bord et compteur du menu). */
+    long countByFirstSeenAtGreaterThanEqual(java.time.LocalDateTime since);
+
+    long countByOutcomeAndFirstSeenAtGreaterThanEqual(
+            com.optimize.elykia.tontine.domain.TontineDeliveryConflictOutcome outcome,
+            java.time.LocalDateTime since);
 }

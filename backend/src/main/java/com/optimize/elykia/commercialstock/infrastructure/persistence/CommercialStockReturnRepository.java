@@ -48,4 +48,11 @@ public interface CommercialStockReturnRepository extends JpaRepository<Commercia
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate,
             Pageable pageable);
+
+    /** Compteurs du menu : retours de stock à traiter, toutes agences ou une agence. */
+    long countByStatusIn(java.util.Collection<com.optimize.elykia.commercialstock.api.CommercialStockReturnStatus> statuses);
+
+    long countByStatusInAndAgencyId(
+            java.util.Collection<com.optimize.elykia.commercialstock.api.CommercialStockReturnStatus> statuses,
+            Long agencyId);
 }

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signa
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NgxPermissionsService } from 'ngx-permissions';
+import { Subject, switchMap } from 'rxjs';
 import { APP_MODULES, AppModule, AppModuleId } from '@core/navigation/app-modules.registry';
 import { NavigationService } from '@core/navigation/navigation.service';
 import {
@@ -113,9 +114,11 @@ import {
                               }
                             </td>
                             <td>{{ row.metric }}</td>
-                            <td>
-                              <ely-pill [tone]="row.statusTone">{{ row.status }}</ely-pill>
-                            </td>
+                            @if (row.status) {
+                              <td>
+                                <ely-pill [tone]="row.statusTone ?? 'primary'">{{ row.status }}</ely-pill>
+                              </td>
+                            }
                             <td class="ely-num">
                               @if (row.route) {
                                 <a class="ely-mod-dash__open-link" [routerLink]="row.route">Ouvrir</a>
@@ -255,6 +258,7 @@ export class ModuleDashboardComponent {
   readonly loading = signal<boolean>(false);
   readonly dashboard = signal<ModuleDashboardData | null>(null);
   private readonly userPermissions = signal<ReadonlySet<string>>(new Set());
+  private readonly loadRequests = new Subject<{ id: AppModuleId; period: DashboardPeriod }>();
 
   readonly moduleDef = computed<AppModule | null>(() => {
     const id = this.moduleId();
@@ -314,11 +318,27 @@ export class ModuleDashboardComponent {
         this.userPermissions.set(new Set(Object.keys(permMap || {})));
       });
 
+    // switchMap : seule la dernière demande (module ou période) est affichée, les précédentes sont annulées.
+    this.loadRequests
+      .pipe(
+        switchMap(({ id, period }) => {
+          this.loading.set(true);
+          this.dashboard.set(null);
+          return this.dashboardService.getDashboard(id, period);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((data) => {
+        this.dashboard.set(data);
+        this.loading.set(false);
+      });
+
     this.route.paramMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {
-        const raw = params.get('moduleId') as AppModuleId | null;
-        this.moduleId.set(raw);
+        const raw = params.get('moduleId');
+        const known = APP_MODULES.find((m) => m.id === raw)?.id ?? null;
+        this.moduleId.set(known);
         this.loadDashboard();
       });
   }
@@ -331,15 +351,10 @@ export class ModuleDashboardComponent {
   loadDashboard(): void {
     const id = this.moduleId();
     if (!id) {
+      this.dashboard.set(null);
+      this.loading.set(false);
       return;
     }
-    this.loading.set(true);
-    this.dashboardService
-      .getDashboard(id, this.period())
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((data) => {
-        this.dashboard.set(data);
-        this.loading.set(false);
-      });
+    this.loadRequests.next({ id, period: this.period() });
   }
 }

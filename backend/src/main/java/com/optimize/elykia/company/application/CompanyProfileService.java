@@ -92,32 +92,40 @@ public class CompanyProfileService {
         String sidebarTextColor = normalizeHex(dto.sidebarTextColor());
         String backgroundColor = normalizeHex(dto.backgroundColor());
 
-        com.optimize.elykia.company.domain.ColorContrastValidator.validatePaletteContrast(
-                primaryColor,
-                sidebarBgColor,
-                sidebarTextColor
-        );
+        CompanyProfile profile = getOrCreateForUpdate();
 
+        // Contraste vérifié seulement si une couleur concernée change : une installation dont la palette
+        // historique est sous le seuil peut toujours modifier son nom ou son adresse.
+        boolean contrastColorsChanged = !primaryColor.equalsIgnoreCase(String.valueOf(profile.getPrimaryColor()))
+                || !sidebarBgColor.equalsIgnoreCase(String.valueOf(profile.getSidebarBgColor()))
+                || !sidebarTextColor.equalsIgnoreCase(String.valueOf(profile.getSidebarTextColor()));
+        if (contrastColorsChanged) {
+            com.optimize.elykia.company.domain.ColorContrastValidator.validatePaletteContrast(
+                    primaryColor,
+                    sidebarBgColor,
+                    sidebarTextColor
+            );
+        }
+
+        // Champ absent (ancien client) : la valeur enregistrée est conservée, pas remise par défaut.
         String fontSans = validateAllowedEnum(
                 dto.fontSans(),
-                CompanyProfile.DEFAULT_FONT_SANS,
+                currentOrDefault(profile.getFontSans(), CompanyProfile.DEFAULT_FONT_SANS),
                 CompanyProfile.ALLOWED_FONT_SANS,
                 "Police de texte non autorisée"
         );
         String fontMono = validateAllowedEnum(
                 dto.fontMono(),
-                CompanyProfile.DEFAULT_FONT_MONO,
+                currentOrDefault(profile.getFontMono(), CompanyProfile.DEFAULT_FONT_MONO),
                 CompanyProfile.ALLOWED_FONT_MONO,
                 "Police des chiffres non autorisée"
         );
         String radiusPreset = validateAllowedEnum(
                 dto.radiusPreset(),
-                CompanyProfile.DEFAULT_RADIUS_PRESET,
+                currentOrDefault(profile.getRadiusPreset(), CompanyProfile.DEFAULT_RADIUS_PRESET),
                 CompanyProfile.ALLOWED_RADIUS_PRESETS,
                 "Préréglage d'arrondis non autorisé"
         );
-
-        CompanyProfile profile = getOrCreateForUpdate();
 
         profile.setCompanyName(dto.companyName().trim());
         profile.setShortName(trimToNull(dto.shortName()));
@@ -269,6 +277,10 @@ public class CompanyProfileService {
 
         validateLogoContent(bytes, contentType);
         return new ValidatedLogo(bytes, contentType, sanitizeFilename(file.getOriginalFilename(), contentType));
+    }
+
+    private static String currentOrDefault(String current, String defaultValue) {
+        return current == null || current.isBlank() ? defaultValue : current;
     }
 
     private static String validateAllowedEnum(

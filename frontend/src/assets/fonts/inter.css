@@ -1,8 +1,7 @@
-/* Self-hosted Inter font declaration (CSP-safe, no external CDN dependency) */
-@font-face {
-  font-family: 'Inter';
-  font-style: normal;
-  font-weight: 400 800;
-  font-display: swap;
-  src: local('Inter'), local('Inter Regular');
-}
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+/*
+ * Police « Inter » de la charte, chargée à la demande par CompanyBrandingService
+ * selon le profil entreprise. Servie par Google Fonts, déjà utilisé par index.html (Roboto, icônes).
+ * Auto-hébergement prévu : remplacer l'import par les fichiers @fontsource une fois le paquet ajouté.
+ */

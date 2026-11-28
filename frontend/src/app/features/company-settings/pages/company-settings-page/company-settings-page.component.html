@@ -393,8 +393,10 @@
             (drop)="onDrop($event)"
             (click)="logoFileInput.click()"
           >
+            <label class="visually-hidden" for="company-logo-file">Logo principal</label>
             <input
               #logoFileInput
+              id="company-logo-file"
               type="file"
               accept="image/png,image/jpeg,image/webp,image/svg+xml"
               class="visually-hidden"
@@ -449,8 +451,10 @@
               </div>
 
               <div style="display: flex; gap: 8px;">
+                <label class="visually-hidden" for="company-logo-mark-file">Logo carré</label>
                 <input
                   #logoMarkFileInput
+                  id="company-logo-mark-file"
                   type="file"
                   accept="image/png,image/jpeg,image/webp,image/svg+xml"
                   class="visually-hidden"

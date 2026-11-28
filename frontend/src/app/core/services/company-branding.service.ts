@@ -192,7 +192,7 @@ export class CompanyBrandingService {
     const merged: CompanyBranding = { ...this.brandingState(), ...partial };
     this.previewingState.set(true);
     this.applyCssVariables(merged);
-    this.ensureSelfHostedFonts(merged);
+    this.ensureBrandFonts(merged);
   }
 
   /** Reverts any unsaved live preview back to the persisted branding state. */
@@ -218,7 +218,7 @@ export class CompanyBrandingService {
 
   private applyToDocument(profile: CompanyBranding): void {
     this.applyCssVariables(profile);
-    this.ensureSelfHostedFonts(profile);
+    this.ensureBrandFonts(profile);
     this.applyDocumentTitle(profile);
     this.applyFavicon(profile);
   }
@@ -234,7 +234,7 @@ export class CompanyBrandingService {
     }
   }
 
-  private ensureSelfHostedFonts(profile: CompanyBranding): void {
+  private ensureBrandFonts(profile: CompanyBranding): void {
     if (!this.document?.head) {
       return;
     }

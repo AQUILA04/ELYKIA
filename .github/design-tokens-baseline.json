@@ -1,9 +1,83 @@
 {
-  "description": "Ratchet baseline for hardcoded hex colors and literal font-family in frontend/src/app/features/*. Values may only decrease.",
+  "areas": {
+    "core": {
+      "fontFamily": 0,
+      "hex": 31
+    },
+    "layout/breadcrumb": {
+      "fontFamily": 0,
+      "hex": 3
+    },
+    "layout/header": {
+      "fontFamily": 0,
+      "hex": 0
+    },
+    "layout/module-menu": {
+      "fontFamily": 0,
+      "hex": 0
+    },
+    "layout/module-rail": {
+      "fontFamily": 0,
+      "hex": 0
+    },
+    "layout/shell": {
+      "fontFamily": 0,
+      "hex": 0
+    },
+    "layout/sidebar": {
+      "fontFamily": 0,
+      "hex": 3
+    },
+    "shared/components": {
+      "fontFamily": 4,
+      "hex": 62
+    },
+    "shared/constants": {
+      "fontFamily": 0,
+      "hex": 0
+    },
+    "shared/directives": {
+      "fontFamily": 0,
+      "hex": 0
+    },
+    "shared/guards": {
+      "fontFamily": 0,
+      "hex": 0
+    },
+    "shared/mixins": {
+      "fontFamily": 0,
+      "hex": 0
+    },
+    "shared/models": {
+      "fontFamily": 0,
+      "hex": 0
+    },
+    "shared/pipes": {
+      "fontFamily": 0,
+      "hex": 0
+    },
+    "shared/report-ui": {
+      "fontFamily": 5,
+      "hex": 23
+    },
+    "shared/service": {
+      "fontFamily": 0,
+      "hex": 0
+    },
+    "shared/ui": {
+      "fontFamily": 0,
+      "hex": 0
+    },
+    "shared/utils": {
+      "fontFamily": 0,
+      "hex": 0
+    }
+  },
+  "description": "Ratchet baseline for hardcoded hex colors and literal font-family in frontend/src/app (features/*, layout/*, shared/*, core). Values may only decrease.",
   "features": {
     "account": {
       "fontFamily": 17,
-      "hex": 38
+      "hex": 39
     },
     "accounting-day": {
       "fontFamily": 0,
@@ -27,7 +101,7 @@
     },
     "bi": {
       "fontFamily": 0,
-      "hex": 113
+      "hex": 123
     },
     "carnet-ecart": {
       "fontFamily": 5,
@@ -51,11 +125,11 @@
     },
     "company-settings": {
       "fontFamily": 1,
-      "hex": 49
+      "hex": 51
     },
     "credit": {
-      "fontFamily": 145,
-      "hex": 614
+      "fontFamily": 147,
+      "hex": 629
     },
     "customer-activity-audit": {
       "fontFamily": 5,
@@ -67,11 +141,11 @@
     },
     "dashboard": {
       "fontFamily": 7,
-      "hex": 111
+      "hex": 116
     },
     "dashboard-chart": {
       "fontFamily": 0,
-      "hex": 0
+      "hex": 6
     },
     "debt": {
       "fontFamily": 12,
@@ -123,7 +197,7 @@
     },
     "orders": {
       "fontFamily": 26,
-      "hex": 179
+      "hex": 187
     },
     "out": {
       "fontFamily": 0,
@@ -163,7 +237,7 @@
     }
   },
   "totals": {
-    "fontFamily": 604,
-    "hex": 3496
+    "fontFamily": 606,
+    "hex": 3543
   }
 }

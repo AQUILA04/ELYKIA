@@ -28,7 +28,30 @@ public final class ModuleDashboardAccess {
             NavigationContracts.ModuleDashboardDto dashboard,
             Authentication authentication
     ) {
-        return restrict(dashboard, authoritiesOf(authentication), AgencyContext.getCurrentAgencyId());
+        return restrictToCaller(dashboard, authentication, false);
+    }
+
+    /**
+     * @param figuresScopedToCaller {@code true} when the module already computed the figures on the caller's
+     *                              own scope (e.g. a commercial's portfolio): they are then kept for an
+     *                              agency-scoped caller.
+     */
+    public static NavigationContracts.ModuleDashboardDto restrictToCaller(
+            NavigationContracts.ModuleDashboardDto dashboard,
+            Authentication authentication,
+            boolean figuresScopedToCaller
+    ) {
+        Long scopedAgency = figuresScopedToCaller ? null : AgencyContext.getCurrentAgencyId();
+        return restrict(dashboard, authoritiesOf(authentication), scopedAgency);
+    }
+
+    /** Same user context as the navigation aggregator (username, agency scope, authorities). */
+    public static NavigationContracts.NavigationUserContext contextOf(Authentication authentication) {
+        return new NavigationContracts.NavigationUserContext(
+                authentication != null ? authentication.getName() : null,
+                AgencyContext.getCurrentAgencyId(),
+                authoritiesOf(authentication)
+        );
     }
 
     static NavigationContracts.ModuleDashboardDto restrict(

@@ -65,4 +65,11 @@ public interface CommercialStockRequestRepository extends JpaRepository<Commerci
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate,
             Pageable pageable);
+
+    /** Compteurs du menu : demandes de sortie à traiter, toutes agences ou une agence. */
+    long countByStatusIn(java.util.Collection<com.optimize.elykia.commercialstock.api.CommercialStockRequestStatus> statuses);
+
+    long countByStatusInAndAgencyId(
+            java.util.Collection<com.optimize.elykia.commercialstock.api.CommercialStockRequestStatus> statuses,
+            Long agencyId);
 }

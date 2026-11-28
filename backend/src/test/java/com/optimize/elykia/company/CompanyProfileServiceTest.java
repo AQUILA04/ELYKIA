@@ -152,6 +152,32 @@ class CompanyProfileServiceTest {
     }
 
     @Test
+    void legacyLowContrastPaletteCanStillEditOtherFieldsAndKeepsFonts() {
+        CompanyProfile existing = CompanyProfile.createDefault();
+        existing.setPrimaryColor("#cccccc");
+        existing.setFontSans("ROBOTO");
+        existing.setFontMono("ROBOTO_MONO");
+        existing.setRadiusPreset("SHARP");
+        when(repository.findById(CompanyProfile.SINGLETON_ID)).thenReturn(Optional.of(existing));
+        when(repository.save(any(CompanyProfile.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // Same colors as stored, new address, font fields omitted by an older client.
+        CompanyProfileUpdateDto payload = new CompanyProfileUpdateDto(
+                "ACME", "ACME", null, "Nouvelle adresse", null, null, null, null,
+                "#CCCCCC", existing.getSecondaryColor(), existing.getAccentColor(),
+                existing.getSidebarBgColor(), existing.getSidebarTextColor(), existing.getBackgroundColor(),
+                null, null, null
+        );
+
+        CompanyProfileDto updated = service.updateProfile(payload, "admin");
+
+        assertEquals("Nouvelle adresse", updated.address());
+        assertEquals("ROBOTO", updated.fontSans());
+        assertEquals("ROBOTO_MONO", updated.fontMono());
+        assertEquals("SHARP", updated.radiusPreset());
+    }
+
+    @Test
     void uploadAndDeleteLogoMarkWorksAndBumpsVersion() {
         CompanyProfile existing = CompanyProfile.createDefault();
         when(repository.findById(CompanyProfile.SINGLETON_ID)).thenReturn(Optional.of(existing));

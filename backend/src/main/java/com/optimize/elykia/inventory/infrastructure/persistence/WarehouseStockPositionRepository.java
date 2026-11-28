@@ -30,4 +30,12 @@ public interface WarehouseStockPositionRepository extends JpaRepository<Warehous
 
     @Query("SELECT COALESCE(SUM(p.reservedQuantity), 0) FROM WarehouseStockPosition p WHERE p.articleId = :articleId")
     Integer sumReservedByArticleId(@Param("articleId") Long articleId);
+
+    /** Tableau de bord Stock : positions magasin en rupture (stock physique nul ou négatif). */
+    @Query("SELECT COUNT(p) FROM WarehouseStockPosition p WHERE p.onHandQuantity <= 0")
+    long countOutOfStock();
+
+    /** Positions encore en stock mais à ou sous leur seuil de réapprovisionnement. */
+    @Query("SELECT COUNT(p) FROM WarehouseStockPosition p WHERE p.onHandQuantity > 0 AND p.reorderPoint IS NOT NULL AND p.reorderPoint > 0 AND p.onHandQuantity <= p.reorderPoint")
+    long countAtOrBelowReorderPoint();
 }

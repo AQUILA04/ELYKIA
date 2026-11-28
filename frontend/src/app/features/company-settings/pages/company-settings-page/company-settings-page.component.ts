@@ -119,6 +119,21 @@ export class CompanySettingsPageComponent implements OnInit, OnDestroy {
     return this.brandingService.sidebarLogoUrl();
   });
 
+  /** Vrai si la couleur primaire ou les couleurs de navigation diffèrent de la charte enregistrée. */
+  contrastColorsChanged(): boolean {
+    if (!this.form) {
+      return false;
+    }
+    const saved = this.brandingService.branding();
+    const differs = (field: string, current: string | null | undefined) =>
+      String(this.form.get(field)?.value ?? '').toLowerCase() !== String(current ?? '').toLowerCase();
+    return (
+      differs('primaryColor', saved.primaryColor) ||
+      differs('sidebarBgColor', saved.sidebarBgColor) ||
+      differs('sidebarTextColor', saved.sidebarTextColor)
+    );
+  }
+
   get contrastWarnings(): string[] {
     if (!this.form) {
       return [];
@@ -198,7 +213,8 @@ export class CompanySettingsPageComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (this.contrastWarnings.length > 0) {
+    // Comme le serveur : le contraste ne bloque que si une couleur concernée a changé.
+    if (this.contrastColorsChanged() && this.contrastWarnings.length > 0) {
       this.alertService.showWarning(this.contrastWarnings[0]);
       return;
     }

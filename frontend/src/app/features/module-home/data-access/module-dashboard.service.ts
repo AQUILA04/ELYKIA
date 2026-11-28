@@ -19,10 +19,10 @@ export interface ModuleDashboardKpi {
 export interface ModuleDashboardTableRow {
   id: string;
   primary: string;
-  secondary: string;
+  secondary?: string | null;
   metric: string;
-  status: string;
-  statusTone: ElyPillTone;
+  status?: string | null;
+  statusTone?: ElyPillTone | null;
   route?: string | null;
 }
 

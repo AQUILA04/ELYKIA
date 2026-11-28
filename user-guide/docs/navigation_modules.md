@@ -26,6 +26,23 @@ Seuls les modules correspondant à vos permissions sont affichés :
 - **Accueil** présente les points d'attention urgents (triés du plus urgent au moins urgent) et les cartes d'accès à chaque module autorisé.
 - **Cliquer sur un module** ouvre son tableau de bord : sélection de période (*Aujourd'hui*, *Semaine*, *Mois*), indicateurs clés adaptés à vos droits, points d'attention du module et accès rapides.
 
+### Ce que montre chaque tableau de bord
+
+La période commence aujourd'hui, le lundi de la semaine ou le 1er du mois, et va jusqu'à aujourd'hui inclus.
+
+| Module | Indicateurs |
+|---|---|
+| Ventes & Recouvrement | Ventes de la période, crédits en retard et montant à recouvrer, crédits en cours, part en retard |
+| Tontine | Sessions actives, membres actifs, doublons de livraison de la période, doublons rejetés |
+| Clients & Services en ligne | Clients actifs, nouveaux clients de la période, clients avec un crédit en cours |
+| Stock & Logistique | Ruptures, positions sous le seuil de réapprovisionnement, transferts en cours, transferts reçus sur la période |
+| Finance & Caisse | Montant et nombre des versements de la période, journée comptable ouverte ou fermée, dépôts d'agence en manque |
+| Organisation & Équipe | Agences, commerciaux et localités (état actuel, sans période) |
+| Pilotage & Rapports | Dernier rapport mensuel, commerciaux traités, rapports à reprendre |
+| Administration | Entreprise, version de la charte, logos |
+
+Un commercial ne voit que les ventes et les retards de son portefeuille. Un utilisateur rattaché à une agence ne voit pas les chiffres consolidés de toutes les agences : son tableau de bord affiche seulement les accès rapides, sauf pour les ventes de son portefeuille et les demandes de sortie ou retours de son agence.
+
 ## Recherche rapide
 
 Dans la barre supérieure, tapez au moins deux lettres dans **Rechercher une fonctionnalité…** pour ouvrir directement n'importe quel écran autorisé sans parcourir les menus.

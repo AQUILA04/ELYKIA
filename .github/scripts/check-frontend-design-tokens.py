@@ -3,10 +3,13 @@
 CI design-token ratchet guard for Frontend Angular 21 (ELYKIA):
 1. Enforces ZERO hardcoded hex colors and ZERO literal font-family declarations
    in strict token-only zones (`shared/ui/`, `layout/module-rail/`, `layout/module-menu/`,
-   `layout/shell/`, `layout/header/`, `layout/breadcrumb/`).
-2. Enforces a per-feature-domain ratchet against `.github/design-tokens-baseline.json`:
-   the count of hardcoded hex colors and literal font-family declarations in each
-   `frontend/src/app/features/<domain>/` directory may only stay equal or decrease.
+   `layout/shell/`, `layout/header/`).
+2. Enforces a ratchet against `.github/design-tokens-baseline.json`: the count of hardcoded
+   hex colors and literal font-family declarations may only stay equal or decrease in each
+   `features/<domain>/`, each `layout/<dir>/`, each `shared/<dir>/` and in `core/`.
+
+Scanned files: `.scss`, `.css`, `.html` and `.ts` (inline component styles and templates),
+except `*.spec.ts` and the files allowed to hold raw values (see ALLOWED_RAW_VALUE_FILES).
 
 Usage:
   python .github/scripts/check-frontend-design-tokens.py
@@ -31,7 +34,20 @@ STRICT_ZONES = (
     FRONTEND_APP / "shared" / "ui",
     FRONTEND_APP / "layout" / "module-rail",
     FRONTEND_APP / "layout" / "module-menu",
+    FRONTEND_APP / "layout" / "shell",
+    FRONTEND_APP / "layout" / "header",
 )
+
+# Directories under the ratchet besides features/<domain> (one baseline entry per sub-directory).
+RATCHET_PARENTS = ("layout", "shared")
+RATCHET_SINGLE = ("core",)
+
+# The only app files allowed to hold raw brand values (default palette and token derivation).
+ALLOWED_RAW_VALUE_FILES = {
+    FRONTEND_APP / "core" / "utils" / "color-palette.util.ts",
+}
+
+SCANNED_SUFFIXES = (".scss", ".css", ".html", ".ts")
 
 HEX_COLOR_RE = re.compile(r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b")
 FONT_FAMILY_LINE_RE = re.compile(r"font-family\s*:\s*([^;}{]+)", re.IGNORECASE)
@@ -41,7 +57,7 @@ LINE_COMMENT_RE = re.compile(r"//[^\n]*")
 
 def strip_comments(text: str, suffix: str) -> str:
     cleaned = CSS_COMMENT_RE.sub("", text)
-    if suffix in (".scss", ".css"):
+    if suffix in (".scss", ".css", ".ts"):
         cleaned = LINE_COMMENT_RE.sub("", cleaned)
     return cleaned
 
@@ -77,9 +93,9 @@ def scan_directory(directory: Path) -> tuple[int, int]:
     for file_path in sorted(directory.rglob("*")):
         if not file_path.is_file():
             continue
-        if file_path.suffix.lower() not in (".scss", ".css", ".html"):
+        if file_path.suffix.lower() not in SCANNED_SUFFIXES:
             continue
-        if file_path.name.endswith(".spec.ts"):
+        if file_path.name.endswith(".spec.ts") or file_path in ALLOWED_RAW_VALUE_FILES:
             continue
         h, f = count_violations_in_file(file_path)
         total_hex += h
@@ -97,6 +113,38 @@ def collect_feature_counts() -> dict[str, dict[str, int]]:
     return counts
 
 
+def collect_area_counts() -> dict[str, dict[str, int]]:
+    counts: dict[str, dict[str, int]] = {}
+    for parent in RATCHET_PARENTS:
+        base = FRONTEND_APP / parent
+        if not base.is_dir():
+            continue
+        for sub in sorted(d for d in base.iterdir() if d.is_dir()):
+            h, f = scan_directory(sub)
+            counts[f"{parent}/{sub.name}"] = {"hex": h, "fontFamily": f}
+    for single in RATCHET_SINGLE:
+        h, f = scan_directory(FRONTEND_APP / single)
+        counts[single] = {"hex": h, "fontFamily": f}
+    return counts
+
+
+def ratchet_errors(prefix: str, current_counts: dict, baseline_counts: dict) -> list[str]:
+    errors: list[str] = []
+    for name, current in current_counts.items():
+        ref = baseline_counts.get(name, {"hex": 0, "fontFamily": 0})
+        if current["hex"] > ref["hex"]:
+            errors.append(
+                f"{prefix}{name} : hausse des couleurs hexadécimales en dur "
+                f"({ref['hex']} -> {current['hex']}). Utiliser les tokens --ely-*."
+            )
+        if current["fontFamily"] > ref["fontFamily"]:
+            errors.append(
+                f"{prefix}{name} : hausse des font-family littéraux "
+                f"({ref['fontFamily']} -> {current['fontFamily']}). Utiliser var(--ely-font-*)."
+            )
+    return errors
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Check frontend design token ratchet.")
     parser.add_argument(
@@ -107,14 +155,16 @@ def main() -> int:
     args = parser.parse_args()
 
     feature_counts = collect_feature_counts()
+    area_counts = collect_area_counts()
 
     if args.update_baseline:
         total_hex = sum(v["hex"] for v in feature_counts.values())
         total_font = sum(v["fontFamily"] for v in feature_counts.values())
         payload = {
-            "description": "Ratchet baseline for hardcoded hex colors and literal font-family in frontend/src/app/features/*. Values may only decrease.",
+            "description": "Ratchet baseline for hardcoded hex colors and literal font-family in frontend/src/app (features/*, layout/*, shared/*, core). Values may only decrease.",
             "totals": {"hex": total_hex, "fontFamily": total_font},
             "features": feature_counts,
+            "areas": area_counts,
         }
         BASELINE_FILE.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         print(
@@ -150,20 +200,8 @@ def main() -> int:
         )
     else:
         baseline = json.loads(BASELINE_FILE.read_text(encoding="utf-8"))
-        baseline_features: dict[str, dict[str, int]] = baseline.get("features", {})
-
-        for domain, current in feature_counts.items():
-            ref = baseline_features.get(domain, {"hex": 0, "fontFamily": 0})
-            if current["hex"] > ref["hex"]:
-                errors.append(
-                    f"features/{domain} : hausse des couleurs hexadécimales en dur "
-                    f"({ref['hex']} -> {current['hex']}). Utiliser les tokens --ely-*."
-                )
-            if current["fontFamily"] > ref["fontFamily"]:
-                errors.append(
-                    f"features/{domain} : hausse des font-family littéraux "
-                    f"({ref['fontFamily']} -> {current['fontFamily']}). Utiliser var(--ely-font-*)."
-                )
+        errors += ratchet_errors("features/", feature_counts, baseline.get("features", {}))
+        errors += ratchet_errors("", area_counts, baseline.get("areas", {}))
 
     if errors:
         print("::error::Violation(s) du garde-fou design tokens (--ely-*) :", file=sys.stderr)

@@ -95,7 +95,7 @@ Migration Flyway `V055__company_profile_design_tokens.sql`, à renuméroter selo
   - polices limitées à la liste fermée.
 
   Un refus renvoie un message clair, et l'écran Charte l'affiche avant l'enregistrement.
-- Les polices sont **auto-hébergées** dans `frontend/src/assets/fonts/` : pas de dépendance à Google Fonts en production, et compatible CSP. Le service charge seulement la police choisie.
+- Les polices de la charte sont déclarées dans `frontend/src/assets/fonts/` et chargées à la demande. Elles sont servies par Google Fonts (déjà autorisé par `index.html`) ; l’auto-hébergement via `@fontsource` reste à faire quand le registre npm sera accessible depuis le poste de build.
 - `theme_version` est incrémenté à chaque changement. Le cache `ETag` existant suffit.
 - **Défaut `#003366` → `#0a2472`** : la migration ne met à jour que les lignes qui ont encore l'ancien défaut exact (`WHERE primary_color = '#003366'`). Une entreprise qui a personnalisé sa couleur n'est pas touchée. *Décision à confirmer (§ 8).*
 - Le DTO public `CompanyProfileDto` expose les nouveaux champs. L'espace client et les PDF peuvent les lire.

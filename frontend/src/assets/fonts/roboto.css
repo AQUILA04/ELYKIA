@@ -1,8 +1,7 @@
-/* Self-hosted Roboto font declaration (CSP-safe) */
-@font-face {
-  font-family: 'Roboto';
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: local('Roboto'), local('Roboto Regular');
-}
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap');
+
+/*
+ * Police « Roboto » de la charte, chargée à la demande par CompanyBrandingService
+ * selon le profil entreprise. Servie par Google Fonts, déjà utilisé par index.html (Roboto, icônes).
+ * Auto-hébergement prévu : remplacer l'import par les fichiers @fontsource une fois le paquet ajouté.
+ */
