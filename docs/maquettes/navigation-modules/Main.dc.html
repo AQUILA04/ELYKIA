@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Elykia — Accueil</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<style>
+body{margin:0;background:#f2f5fc}
+a{color:#0a2472}a:hover{color:#071a55}
+.ms{font-family:'Material Symbols Outlined';font-weight:normal;font-style:normal;font-size:22px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;font-feature-settings:'liga';-webkit-font-smoothing:antialiased}
+.mono{font-family:'DM Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.rail-item{display:flex;flex-direction:column;align-items:center;gap:4px;width:76px;padding:10px 0;border-radius:10px;color:#4a5568;text-decoration:none;font-size:11px;font-weight:600;line-height:1.2;text-align:center}
+.rail-item:hover{background:#e8edf8;color:#0a2472}
+.rail-item.active{background:#0a2472;color:#ffffff}
+.card{background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 1px 3px rgba(10,36,114,.08)}
+.surtitle{font-family:'DM Mono',monospace;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#64748b}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border-radius:8px;font:600 13px Inter,sans-serif;cursor:pointer;text-decoration:none}
+.btn-primary{background:#0a2472;color:#ffffff;border:none;box-shadow:0 1px 3px rgba(10,36,114,.08)}
+.btn-primary:hover{background:#071a55;color:#ffffff}
+.btn-ghost{background:#ffffff;color:#0d1b3e;border:1px solid #e2e8f0}
+.btn-ghost:hover{border-color:#0a2472;color:#0a2472}
+.chip{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid #e2e8f0;background:#ffffff;color:#4a5568;font:600 12px Inter,sans-serif;cursor:pointer}
+.chip.on{background:#0a2472;border-color:#0a2472;color:#ffffff}
+.alert-item{display:flex;gap:12px;min-height:56px;padding:10px 14px;border-radius:10px;text-decoration:none;color:#0d1b3e;box-sizing:border-box}
+.alert-item:hover{filter:brightness(.97);color:#0d1b3e}
+.domain-card{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:14px;padding:18px 18px 16px 22px;text-decoration:none;color:#0d1b3e}
+.domain-card:hover{border-color:#0a2472;box-shadow:0 4px 16px rgba(10,36,114,.10);color:#0d1b3e}
+@media (max-width: 760px){
+.rail{flex:1 1 100% !important;flex-direction:row !important;min-height:0 !important;overflow-x:auto;padding:8px !important;border-right:0 !important;border-bottom:1px solid #e2e8f0}
+.rail-bottom{display:none !important}
+}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; color: #0d1b3e; background: #f2f5fc">
+
+  <nav class="rail" aria-label="Modules" style="flex: 0 0 92px; background: #ffffff; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 8px; box-sizing: border-box; min-height: 100vh">
+    <div aria-label="Logo de l'entreprise (charte)" style="width: 48px; height: 48px; border-radius: 12px; background: #0a2472; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; margin-bottom: 14px; flex: 0 0 auto">E</div>
+    <sc-for list="{{ rail }}" as="item" hint-placeholder-count="9">
+      <a class="{{ item.cls }}" href="{{ item.href }}" title="{{ item.label }}">
+        <span class="ms" aria-hidden="true">{{ item.icon }}</span>
+        <span>{{ item.short }}</span>
+      </a>
+    </sc-for>
+    <div class="rail-bottom" style="margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 12px; border-top: 1px solid #e2e8f0">
+      <a class="rail-item" href="#" title="Elykia IA"><span class="ms" aria-hidden="true">auto_awesome</span><span>Elykia IA</span></a>
+      <a class="rail-item" href="#" title="Guide d'utilisation"><span class="ms" aria-hidden="true">help</span><span>Guide</span></a>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 24px; border-bottom: 1px dashed #92600a; background: #fff8e1">
+      <span style="font-size: 12px; font-weight: 600; color: #92600a; margin-right: 4px">Maquette — simuler le profil :</span>
+      <sc-for list="{{ profiles }}" as="p" hint-placeholder-count="5">
+        <button type="button" class="{{ p.cls }}" onClick="{{ p.pick }}">{{ p.label }}</button>
+      </sc-for>
+    </div>
+
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 12px 24px; background: #ffffff; border-bottom: 1px solid #e2e8f0">
+      <label style="flex: 1 1 320px; max-width: 520px; display: flex; align-items: center; gap: 8px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0 12px; height: 40px; color: #64748b; background: #f2f5fc">
+        <span class="ms" style="font-size: 20px" aria-hidden="true">search</span>
+        <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Recherche globale</span>
+        <input type="search" placeholder="Rechercher un client, une vente, un article…" style="border: 0; outline: none; flex: 1; font: 400 14px Inter, sans-serif; color: #0d1b3e; background: transparent; min-width: 0">
+      </label>
+      <div style="display: flex; align-items: center; gap: 10px; margin-left: auto">
+        <button type="button" class="btn btn-ghost">
+          <span class="ms" style="font-size: 18px" aria-hidden="true">store</span>
+          Lomé Centre
+          <span class="ms" style="font-size: 18px" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" aria-label="Notifications" style="position: relative; width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: #0a2472; cursor: pointer; display: flex; align-items: center; justify-content: center">
+          <span class="ms" aria-hidden="true">notifications</span>
+          <span class="mono" style="position: absolute; top: 6px; right: 5px; min-width: 18px; height: 18px; border-radius: 9px; background: #b54800; color: #ffffff; font-size: 11px; font-weight: 500; display: flex; align-items: center; justify-content: center">4</span>
+        </button>
+        <button type="button" style="display: flex; align-items: center; gap: 10px; border: 0; background: transparent; cursor: pointer; padding: 4px; text-align: left; font-family: Inter, sans-serif">
+          <span style="width: 36px; height: 36px; border-radius: 50%; background: #e8edf8; color: #0a2472; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center">{{ user.initials }}</span>
+          <span style="display: flex; flex-direction: column">
+            <span style="font-size: 13px; font-weight: 600; color: #0d1b3e">{{ user.name }}</span>
+            <span style="font-size: 12px; color: #4a5568">{{ user.role }}</span>
+          </span>
+        </button>
+      </div>
+    </header>
+
+    <div style="padding: 24px 24px 60px; display: flex; flex-direction: column; gap: 16px; max-width: 1320px; width: 100%; box-sizing: border-box">
+
+      <section class="card" style="padding: 20px 24px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+          <span class="surtitle">Accueil · vos modules</span>
+          <span class="surtitle">Samedi 28/11/2026</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <span class="ms" style="color: #0a2472" aria-hidden="true">waving_hand</span>
+            <h1 style="margin: 0; font-size: 22px; font-weight: 800; color: #0a2472; line-height: 1.1">Bonjour, {{ user.first }}</h1>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <button type="button" class="btn btn-ghost"><span class="ms" style="font-size: 16px" aria-hidden="true">help</span>Visite guidée</button>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 13px; color: #4a5568">{{ domainCount }} modules accessibles avec votre profil. Choisissez un module pour ouvrir son tableau de bord et ses fonctionnalités.</p>
+      </section>
+
+      <section class="card" aria-labelledby="todo-title" style="padding: 16px 20px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap">
+          <h2 id="todo-title" style="margin: 0; font-size: 15px; font-weight: 700">{{ alertCount }} point(s) d'attention</h2>
+          <span style="font-size: 12px; color: #4a5568">Tous modules confondus, du plus urgent au moins urgent</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px">
+          <sc-for list="{{ alerts }}" as="a" hint-placeholder-count="4">
+            <a class="alert-item" href="{{ a.href }}" style="background: {{ a.bg }}">
+              <span style="width: 6px; border-radius: 3px; flex-shrink: 0; background: {{ a.bar }}"></span>
+              <span style="display: flex; flex-direction: column; gap: 2px; font-size: 13px">
+                <strong style="font-size: 14px">{{ a.title }}</strong>
+                <span style="color: #4a5568">{{ a.sub }}</span>
+              </span>
+            </a>
+          </sc-for>
+        </div>
+      </section>
+
+      <section aria-labelledby="dom-title" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="dom-title" style="margin: 8px 0 0; font-size: 15px; font-weight: 700">Vos modules</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px">
+          <sc-for list="{{ cards }}" as="c" hint-placeholder-count="8">
+            <a class="card domain-card" href="{{ c.href }}">
+              <span style="position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #0a2472"></span>
+              <div style="display: flex; align-items: center; gap: 12px">
+                <span style="width: 40px; height: 40px; border-radius: 10px; background: #f2f5fc; color: #0a2472; display: flex; align-items: center; justify-content: center; flex: 0 0 auto">
+                  <span class="ms" aria-hidden="true">{{ c.icon }}</span>
+                </span>
+                <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+                  <span style="font-size: 15px; font-weight: 700; color: #0a2472">{{ c.label }}</span>
+                  <span style="font-size: 12px; color: #4a5568; line-height: 1.35">{{ c.desc }}</span>
+                </span>
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+                <div style="display: flex; flex-direction: column; gap: 4px">
+                  <span style="font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #4a5568">{{ c.m1l }}</span>
+                  <span class="mono" style="font-size: 18px; font-weight: 500; color: #0a2472">{{ c.m1v }}</span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 4px">
+                  <span style="font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #4a5568">{{ c.m2l }}</span>
+                  <span class="mono" style="font-size: 18px; font-weight: 500; color: #0a2472">{{ c.m2v }}</span>
+                </div>
+              </div>
+              <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 12px; border-top: 1px solid #eef1f6">
+                <span style="display: inline-flex; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: {{ c.pillBg }}; color: {{ c.pillFg }}">{{ c.todo }}</span>
+                <span style="display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 600; color: #0a2472">Ouvrir<span class="ms" style="font-size: 18px" aria-hidden="true">chevron_right</span></span>
+              </div>
+            </a>
+          </sc-for>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { profile: 'ADMIN' }; }
+  renderVals() {
+    const P = this.state.profile;
+    const LATE = { bg: '#fff3e6', fg: '#b54800' }, SURPLUS = { bg: '#fff8e1', fg: '#92600a' }, INFO = { bg: '#f2f5fc', fg: '#0a2472' };
+    const domains = [
+      { id: 'ventes', icon: 'receipt_long', label: 'Ventes & Recouvrement', short: 'Ventes', desc: 'Ventes à crédit, échéances, recouvrement, contrôle carnet', href: 'Domaine-Ventes.dc.html', m1l: 'Encours crédit', m1v: '48 600 000 F', m2l: 'Recouvré (mois)', m2v: '12 400 000 F', todo: '37 en retard', tone: LATE },
+      { id: 'tontine', icon: 'savings', label: 'Tontine', short: 'Tontine', desc: 'Sessions, membres, collectes et livraisons', href: '#', m1l: 'Membres actifs', m1v: '1 284', m2l: 'Collecté (mois)', m2v: '9 800 000 F', todo: '5 livraisons', tone: INFO },
+      { id: 'clients', icon: 'groups', label: 'Clients & Services en ligne', short: 'Clients', desc: 'Clients, comptes, inscriptions, commandes et paiements en ligne', href: '#', m1l: 'Clients actifs', m1v: '6 412', m2l: 'Commandes en cours', m2v: '23', todo: '14 inscriptions', tone: SURPLUS },
+      { id: 'stock', icon: 'inventory_2', label: 'Stock & Logistique', short: 'Stock', desc: 'Articles, magasin, stock commercial, inventaires', href: 'Domaine-Stock.dc.html', m1l: 'Valeur magasin', m1v: '73 200 000 F', m2l: 'Sous le seuil', m2v: '18 articles', todo: '12 demandes', tone: SURPLUS },
+      { id: 'finance', icon: 'account_balance_wallet', label: 'Finance & Caisse', short: 'Finance', desc: 'Caisse, dépenses, versements agence, rapport journalier', href: '#', m1l: 'Solde caisse', m1v: '2 350 000 F', m2l: 'Dépenses (mois)', m2v: '1 900 000 F', todo: '1 caisse ouverte', tone: LATE },
+      { id: 'equipe', icon: 'apartment', label: 'Organisation & Équipe', short: 'Équipe', desc: 'Agences, commerciaux, localités, recrutement', href: '#', m1l: 'Commerciaux actifs', m1v: '42', m2l: 'Candidatures', m2v: '7', todo: '7 candidatures', tone: INFO },
+      { id: 'pilotage', icon: 'monitoring', label: 'Pilotage & Rapports', short: 'Pilotage', desc: 'Pilotage des commerciaux, BI, rapports mensuels', href: '#', m1l: 'Taux de versement', m1v: '64,1 %', m2l: 'Reste à verser', m2v: '2 698 350 F', todo: '14 commerciaux en écart', tone: LATE },
+      { id: 'admin', icon: 'admin_panel_settings', label: 'Administration', short: 'Admin', desc: 'Utilisateurs, profils, sécurité, entreprise, paramètres', href: '#', m1l: 'Utilisateurs', m1v: '58', m2l: 'Comptes bloqués', m2v: '1', todo: '1 compte bloqué', tone: INFO }
+    ];
+    const access = {
+      ADMIN: ['ventes', 'tontine', 'clients', 'stock', 'finance', 'equipe', 'pilotage', 'admin'],
+      GESTIONNAIRE: ['ventes', 'tontine', 'clients', 'stock', 'finance', 'equipe', 'pilotage'],
+      RECOUVREMENT: ['ventes', 'tontine', 'clients'],
+      MAGASINIER: ['stock', 'ventes'],
+      CAISSIER: ['finance', 'clients']
+    };
+    const users = {
+      ADMIN: { name: 'Kossi Amedome', first: 'Kossi', role: 'Administrateur', initials: 'KA' },
+      GESTIONNAIRE: { name: 'Afi Mensah', first: 'Afi', role: 'Gestionnaire', initials: 'AM' },
+      RECOUVREMENT: { name: 'Yao Dossou', first: 'Yao', role: 'Chef de recouvrement', initials: 'YD' },
+      MAGASINIER: { name: 'Komi Agbeko', first: 'Komi', role: 'Magasinier', initials: 'KA' },
+      CAISSIER: { name: 'Ama Kponton', first: 'Ama', role: 'Caissière', initials: 'AK' }
+    };
+    const allowed = access[P];
+    const visible = domains.filter((d) => allowed.indexOf(d.id) >= 0);
+    const rail = [{ id: 'home', icon: 'home', short: 'Accueil', label: 'Accueil', href: 'Main.dc.html', active: true }]
+      .concat(visible.map((d) => ({ ...d, active: false })))
+      .map((r) => ({ icon: r.icon, short: r.short, label: r.label, href: r.href, cls: 'rail-item' + (r.active ? ' active' : '') }));
+    const A = {
+      late: { bg: '#fff3e6', bar: '#b54800' }, surplus: { bg: '#fff8e1', bar: '#92600a' }, info: { bg: '#f2f5fc', bar: '#0a2472' }
+    };
+    const alertsAll = [
+      { id: 'ventes', title: 'Ventes · 37 clients en retard', sub: 'Dont 12 à plus de 30 jours', href: 'Ventes-Retards.dc.html', ...A.late },
+      { id: 'finance', title: 'Finance · caisse d’hier non clôturée', sub: 'Caisse principale, Lomé Centre', href: '#', ...A.late },
+      { id: 'pilotage', title: 'Pilotage · 14 commerciaux en écart', sub: '2 698 350 F restent à verser', href: '#', ...A.late },
+      { id: 'stock', title: 'Stock · 12 demandes de sortie', sub: 'En attente de validation magasin', href: 'Domaine-Stock.dc.html', ...A.surplus },
+      { id: 'clients', title: 'Clients · 14 inscriptions en ligne', sub: 'À valider depuis l’espace client', href: '#', ...A.surplus },
+      { id: 'tontine', title: 'Tontine · 5 livraisons à préparer', sub: 'Fin de session au 30/11', href: '#', ...A.info },
+      { id: 'admin', title: 'Admin · 1 compte bloqué', sub: '5 tentatives de connexion échouées', href: '#', ...A.info }
+    ];
+    const alerts = alertsAll.filter((a) => allowed.indexOf(a.id) >= 0);
+    const profiles = [
+      { id: 'ADMIN', label: 'Administrateur' },
+      { id: 'GESTIONNAIRE', label: 'Gestionnaire' },
+      { id: 'RECOUVREMENT', label: 'Chef de recouvrement' },
+      { id: 'MAGASINIER', label: 'Magasinier' },
+      { id: 'CAISSIER', label: 'Caissier' }
+    ].map((p) => ({ ...p, cls: 'chip' + (p.id === P ? ' on' : ''), pick: () => this.setState({ profile: p.id }) }));
+    const cards = visible.map((d) => ({ ...d, pillBg: d.tone.bg, pillFg: d.tone.fg }));
+    return { rail, profiles, alerts, cards, user: users[P], domainCount: String(visible.length), alertCount: String(alerts.length) };
+  }
+}
+</script>
+</body>
+</html>
