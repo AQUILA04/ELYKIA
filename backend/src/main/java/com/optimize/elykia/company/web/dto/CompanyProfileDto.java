@@ -19,9 +19,15 @@ public record CompanyProfileDto(
         String sidebarBgColor,
         String sidebarTextColor,
         String backgroundColor,
+        String fontSans,
+        String fontMono,
+        String radiusPreset,
         boolean hasLogo,
         String logoFilename,
         String logoUrl,
+        boolean hasLogoMark,
+        String logoMarkFilename,
+        String logoMarkUrl,
         long themeVersion,
         LocalDateTime updatedAt,
         String updatedBy
@@ -30,6 +36,8 @@ public record CompanyProfileDto(
         long version = entity.getThemeVersion() != null ? entity.getThemeVersion() : 1L;
         boolean hasLogo = entity.hasLogo();
         String logoUrl = hasLogo ? "/api/public/company/logo?v=" + version : null;
+        boolean hasLogoMark = entity.hasLogoMark();
+        String logoMarkUrl = hasLogoMark ? "/api/public/company/logo-mark?v=" + version : null;
         return new CompanyProfileDto(
                 entity.getCompanyName(),
                 entity.getShortName(),
@@ -45,9 +53,15 @@ public record CompanyProfileDto(
                 entity.getSidebarBgColor(),
                 entity.getSidebarTextColor(),
                 entity.getBackgroundColor(),
+                entity.getFontSans() != null ? entity.getFontSans() : CompanyProfile.DEFAULT_FONT_SANS,
+                entity.getFontMono() != null ? entity.getFontMono() : CompanyProfile.DEFAULT_FONT_MONO,
+                entity.getRadiusPreset() != null ? entity.getRadiusPreset() : CompanyProfile.DEFAULT_RADIUS_PRESET,
                 hasLogo,
                 hasLogo ? entity.getLogoFilename() : null,
                 logoUrl,
+                hasLogoMark,
+                hasLogoMark ? entity.getLogoMarkFilename() : null,
+                logoMarkUrl,
                 version,
                 entity.getUpdatedAt(),
                 entity.getUpdatedBy()

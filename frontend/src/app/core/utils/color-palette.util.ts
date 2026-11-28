@@ -1,12 +1,37 @@
-import { BrandPaletteColors, DEFAULT_BRAND_COLORS } from '@core/models/company-branding.model';
+import {
+  BrandDesignTokensConfig,
+  BrandFontMono,
+  BrandFontSans,
+  BrandRadiusPreset,
+  DEFAULT_BRAND_COLORS,
+} from '@core/models/company-branding.model';
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
+export const MIN_WCAG_AA_CONTRAST = 4.5;
 
 export interface RgbColor {
   r: number;
   g: number;
   b: number;
 }
+
+const FONT_SANS_STACKS: Record<BrandFontSans, string> = {
+  INTER: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+  PLUS_JAKARTA_SANS: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+  ROBOTO: "'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+};
+
+const FONT_MONO_STACKS: Record<BrandFontMono, string> = {
+  DM_MONO: "'DM Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+  ROBOTO_MONO: "'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+};
+
+const RADIUS_SCALE: Record<BrandRadiusPreset, { sm: string; md: string; lg: string }> = {
+  SHARP: { sm: '4px', md: '6px', lg: '10px' },
+  DEFAULT: { sm: '8px', md: '12px', lg: '16px' },
+  ROUNDED: { sm: '12px', md: '16px', lg: '22px' },
+};
 
 export function isValidHexColor(value: string | null | undefined): value is string {
   return typeof value === 'string' && HEX_COLOR_RE.test(value.trim());
@@ -20,7 +45,7 @@ export function normalizeHexColor(value: string | null | undefined, fallback: st
 }
 
 export function hexToRgb(hex: string): RgbColor {
-  const clean = normalizeHexColor(hex, '#003366').slice(1);
+  const clean = normalizeHexColor(hex, DEFAULT_BRAND_COLORS.primaryColor).slice(1);
   return {
     r: parseInt(clean.slice(0, 2), 16),
     g: parseInt(clean.slice(2, 4), 16),
@@ -70,6 +95,14 @@ export function getRelativeLuminance(hex: string): number {
   return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
 }
 
+export function getContrastRatio(hexA: string, hexB: string): number {
+  const lumA = getRelativeLuminance(hexA);
+  const lumB = getRelativeLuminance(hexB);
+  const lighter = Math.max(lumA, lumB);
+  const darker = Math.min(lumA, lumB);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
 export function isDarkColor(hex: string): boolean {
   return getRelativeLuminance(hex) < 0.35;
 }
@@ -78,26 +111,52 @@ export function getContrastTextColor(bgHex: string): '#ffffff' | '#0f172a' {
   return isDarkColor(bgHex) ? '#ffffff' : '#0f172a';
 }
 
-/**
- * Generates the complete set of CSS custom properties applied on `:root` so that
- * all legacy `--navy*`, `--teal*`, `--ad-*` tokens and new `--brand-*` tokens
- * stay harmoniously synchronized with the configured company color chart.
- */
-export function buildBrandCssVariables(colors: Partial<BrandPaletteColors>): Record<string, string> {
-  const primary = normalizeHexColor(colors.primaryColor, DEFAULT_BRAND_COLORS.primaryColor);
-  const secondary = normalizeHexColor(colors.secondaryColor, DEFAULT_BRAND_COLORS.secondaryColor);
-  const accent = normalizeHexColor(colors.accentColor, DEFAULT_BRAND_COLORS.accentColor);
-  const sidebarBg = normalizeHexColor(colors.sidebarBgColor, DEFAULT_BRAND_COLORS.sidebarBgColor);
-  const sidebarText = normalizeHexColor(colors.sidebarTextColor, DEFAULT_BRAND_COLORS.sidebarTextColor);
-  const bg = normalizeHexColor(colors.backgroundColor, DEFAULT_BRAND_COLORS.backgroundColor);
+export function resolveFontSansStack(fontSans?: BrandFontSans | null): string {
+  if (fontSans && fontSans in FONT_SANS_STACKS) {
+    return FONT_SANS_STACKS[fontSans];
+  }
+  return FONT_SANS_STACKS.INTER;
+}
 
+export function resolveFontMonoStack(fontMono?: BrandFontMono | null): string {
+  if (fontMono && fontMono in FONT_MONO_STACKS) {
+    return FONT_MONO_STACKS[fontMono];
+  }
+  return FONT_MONO_STACKS.DM_MONO;
+}
+
+export function resolveRadiusScale(preset?: BrandRadiusPreset | null): { sm: string; md: string; lg: string } {
+  if (preset && preset in RADIUS_SCALE) {
+    return RADIUS_SCALE[preset];
+  }
+  return RADIUS_SCALE.DEFAULT;
+}
+
+/**
+ * Generates the complete set of CSS custom properties applied on `:root`:
+ * - Level-2 semantic tokens (`--ely-*`) consumed by all new UI components and pages
+ * - Level-1 brand primitives (`--brand-*`) and legacy aliases (`--navy*`, `--teal*`, `--ad-*`)
+ *   kept synchronized during the migration.
+ */
+export function buildBrandCssVariables(
+  config: Partial<BrandDesignTokensConfig>,
+): Record<string, string> {
+  const primary = normalizeHexColor(config.primaryColor, DEFAULT_BRAND_COLORS.primaryColor);
+  const secondary = normalizeHexColor(config.secondaryColor, DEFAULT_BRAND_COLORS.secondaryColor);
+  const accent = normalizeHexColor(config.accentColor, DEFAULT_BRAND_COLORS.accentColor);
+  const sidebarBg = normalizeHexColor(config.sidebarBgColor, DEFAULT_BRAND_COLORS.sidebarBgColor);
+  const sidebarText = normalizeHexColor(config.sidebarTextColor, DEFAULT_BRAND_COLORS.sidebarTextColor);
+  const bg = normalizeHexColor(config.backgroundColor, DEFAULT_BRAND_COLORS.backgroundColor);
+
+  const primaryHover = darkenHex(primary, 0.24);
   const primaryDark = darkenHex(primary, 0.26);
   const primaryDarker = darkenHex(primary, 0.42);
   const primaryMid = lightenHex(primary, 0.14);
   const primaryLight = lightenHex(primary, 0.3);
   const primary100 = lightenHex(primary, 0.76);
-  const primaryPale = lightenHex(primary, 0.89);
-  const primaryXpale = lightenHex(primary, 0.94);
+  const primarySubtle = lightenHex(primary, 0.89);
+  const primarySurface = lightenHex(primary, 0.94);
+  const onPrimary = getContrastTextColor(primary);
 
   const secondaryDark = darkenHex(secondary, 0.2);
   const secondaryPale = lightenHex(secondary, 0.88);
@@ -110,13 +169,13 @@ export function buildBrandCssVariables(colors: Partial<BrandPaletteColors>): Rec
   const sidebarIsDark = isDarkColor(sidebarBg);
   const sidebarHoverBg = sidebarIsDark
     ? lightenHex(sidebarBg, 0.1)
-    : lightenHex(primary, 0.92);
+    : primarySubtle;
   const sidebarBorder = sidebarIsDark
-    ? 'rgba(255, 255, 255, 0.10)'
-    : '#e5eaef';
+    ? 'rgba(255, 255, 255, 0.12)'
+    : '#e2e8f0';
   const sidebarMutedText = sidebarIsDark
     ? mixHex(sidebarText, sidebarBg, 0.65)
-    : mixHex(sidebarText, '#94a3b8', 0.45);
+    : '#64748b';
   const sidebarActiveBg = sidebarIsDark ? primaryMid : primary;
   const sidebarActiveText = getContrastTextColor(sidebarActiveBg);
 
@@ -124,17 +183,69 @@ export function buildBrandCssVariables(colors: Partial<BrandPaletteColors>): Rec
   const secondaryRgb = hexToRgbTuple(secondary);
   const accentRgb = hexToRgbTuple(accent);
 
+  const inkText = mixHex(primary, '#0f172a', 0.12);
+  const fontSans = resolveFontSansStack(config.fontSans);
+  const fontMono = resolveFontMonoStack(config.fontMono);
+  const radius = resolveRadiusScale(config.radiusPreset);
+
   return {
-    // New semantic brand tokens
+    // ── Level 2: Semantic ELYKIA Design Tokens (--ely-*) ──────────────────
+    '--ely-color-primary': primary,
+    '--ely-color-primary-hover': primaryHover,
+    '--ely-color-primary-subtle': primarySubtle,
+    '--ely-color-primary-surface': primarySurface,
+    '--ely-color-primary-rgb': primaryRgb,
+    '--ely-color-on-primary': onPrimary,
+    '--ely-color-accent': secondary,
+    '--ely-color-accent-subtle': secondaryPale,
+
+    '--ely-text': inkText,
+    '--ely-text-muted': '#4a5568',
+    '--ely-text-subtle': '#64748b',
+
+    '--ely-surface-page': bg,
+    '--ely-surface-card': '#ffffff',
+    '--ely-border': '#e2e8f0',
+    '--ely-border-strong': '#cbd5e1',
+
+    '--ely-status-late': '#b54800',
+    '--ely-status-late-bg': '#fff3e6',
+    '--ely-status-warn': '#92600a',
+    '--ely-status-warn-bg': '#fff8e1',
+    '--ely-status-ok': '#2e7d32',
+    '--ely-status-ok-bg': '#e8f5e9',
+    '--ely-status-info': primary,
+    '--ely-status-info-bg': primarySurface,
+
+    '--ely-font-sans': fontSans,
+    '--ely-font-mono': fontMono,
+
+    '--ely-radius-sm': radius.sm,
+    '--ely-radius-md': radius.md,
+    '--ely-radius-lg': radius.lg,
+    '--ely-radius-pill': '999px',
+
+    '--ely-shadow-sm': `0 1px 3px rgba(${primaryRgb}, 0.08)`,
+    '--ely-shadow-md': `0 4px 16px rgba(${primaryRgb}, 0.12)`,
+
+    '--ely-nav-bg': sidebarBg,
+    '--ely-nav-text': sidebarText,
+    '--ely-nav-text-muted': sidebarMutedText,
+    '--ely-nav-border': sidebarBorder,
+    '--ely-nav-active-bg': sidebarActiveBg,
+    '--ely-nav-active-text': sidebarActiveText,
+    '--ely-nav-hover-bg': sidebarHoverBg,
+
+    // ── Level 1: Brand Primitives & Legacy Aliases (--brand-*) ────────────
     '--brand-primary': primary,
     '--brand-primary-dark': primaryDark,
     '--brand-primary-darker': primaryDarker,
     '--brand-primary-mid': primaryMid,
     '--brand-primary-light': primaryLight,
-    '--brand-primary-pale': primaryPale,
-    '--brand-primary-xpale': primaryXpale,
+    '--brand-primary-pale': primarySubtle,
+    '--brand-primary-xpale': primarySurface,
     '--brand-primary-rgb': primaryRgb,
-    '--brand-primary-contrast': getContrastTextColor(primary),
+    '--brand-primary-contrast': onPrimary,
 
     '--brand-secondary': secondary,
     '--brand-secondary-dark': secondaryDark,
@@ -164,8 +275,8 @@ export function buildBrandCssVariables(colors: Partial<BrandPaletteColors>): Rec
     '--navy-500': secondary,
     '--navy-400': primaryLight,
     '--navy-100': primary100,
-    '--navy-50': primaryPale,
-    '--navy-pale': primaryXpale,
+    '--navy-50': primarySubtle,
+    '--navy-pale': primarySurface,
 
     '--teal-500': accent,
     '--teal-400': accentLight,
@@ -179,12 +290,13 @@ export function buildBrandCssVariables(colors: Partial<BrandPaletteColors>): Rec
 
     '--surface-page': bg,
     '--shadow-glow': `0 0 8px rgba(${accentRgb}, 0.55)`,
+    '--font-main': fontSans,
 
     // Article detail tokens
     '--ad-navy': primary,
     '--ad-navy-mid': primaryMid,
-    '--ad-navy-light': primaryPale,
-    '--ad-navy-pale': primaryXpale,
+    '--ad-navy-light': primarySubtle,
+    '--ad-navy-pale': primarySurface,
     '--ad-accent': secondary,
   };
 }

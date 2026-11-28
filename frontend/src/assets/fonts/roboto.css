@@ -1,0 +1,8 @@
+/* Self-hosted Roboto font declaration (CSP-safe) */
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: local('Roboto'), local('Roboto Regular');
+}

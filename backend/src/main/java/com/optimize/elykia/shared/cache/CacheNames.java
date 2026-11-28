@@ -13,6 +13,12 @@ public final class CacheNames {
     public static final String COMPANY_PROFILE = "company-profile";
     /** Logo binaire de l'entreprise déployée (singleton). */
     public static final String COMPANY_LOGO = "company-logo";
+    /** Logo carré (marque) de l'entreprise déployée pour la barre des modules (singleton). */
+    public static final String COMPANY_LOGO_MARK = "company-logo-mark";
+    /** Points d'attention agrégés par utilisateur et agence. */
+    public static final String NAVIGATION_ATTENTION = "navigation-attention";
+    /** Compteurs de fonctionnalités agrégés par utilisateur et agence. */
+    public static final String NAVIGATION_BADGES = "navigation-badges";
 
     /** Noms des caches liste articles (à répéter inline dans {@code @CacheEvict} — les tableaux ne sont pas des constantes d'annotation Java). */
     public static final String[] ARTICLE_LIST_CACHES = {

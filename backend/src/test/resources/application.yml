@@ -64,6 +64,10 @@ app:
         key: TONTINE_ORDER_AUTO_VALIDATION
         value: false
         description: "Commandes tontine. Activé : toute commande créée passe directement au statut Validée."
+      init-data[4]:
+        key: UI_NAVIGATION_V2
+        value: true
+        description: "Interface admin : active la navigation par modules métier en trois colonnes."
 
 minio:
   endpoint: http://localhost:9000

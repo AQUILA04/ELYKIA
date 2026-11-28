@@ -518,6 +518,10 @@ app:
         key: CREDIT_SALE_PRICE_SOURCE
         value: LAYER_FIFO
         description: "Ventes à crédit sur stock commercial continu. LAYER_FIFO : le prix de vente est celui porté par la couche FIFO (figé à la sortie magasin ou au dernier réalignement). CATALOG : la vente applique le prix catalogue courant. Le coût d'achat de la couche FIFO n'est jamais modifié."
+      init-data[16]:
+        key: UI_NAVIGATION_V2
+        value: true
+        description: "Interface admin : active la navigation par modules métier en trois colonnes (barre des modules à gauche, contenu au centre, fonctionnalités à droite) et les tableaux de bord par module."
 
 loki:
   url: ${LOKI_URL:https://logs-prod-028.grafana.net/loki/api/v1/push}

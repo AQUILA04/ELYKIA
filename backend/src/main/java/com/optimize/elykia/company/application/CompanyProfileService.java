@@ -65,12 +65,58 @@ public class CompanyProfileService {
                 ));
     }
 
+    @Transactional(readOnly = true)
+    @Cacheable(value = CacheNames.COMPANY_LOGO_MARK, key = "'current'")
+    public Optional<CompanyLogoAsset> getCurrentLogoMark() {
+        return repository.findById(CompanyProfile.SINGLETON_ID)
+                .filter(CompanyProfile::hasLogoMark)
+                .map(profile -> new CompanyLogoAsset(
+                        profile.getLogoMarkData(),
+                        profile.getLogoMarkContentType(),
+                        profile.getLogoMarkFilename(),
+                        profile.getThemeVersion() != null ? profile.getThemeVersion() : 1L
+                ));
+    }
+
     @Transactional
     @Caching(evict = {
             @CacheEvict(value = CacheNames.COMPANY_PROFILE, allEntries = true),
-            @CacheEvict(value = CacheNames.COMPANY_LOGO, allEntries = true)
+            @CacheEvict(value = CacheNames.COMPANY_LOGO, allEntries = true),
+            @CacheEvict(value = CacheNames.COMPANY_LOGO_MARK, allEntries = true)
     })
     public CompanyProfileDto updateProfile(CompanyProfileUpdateDto dto, String actor) {
+        String primaryColor = normalizeHex(dto.primaryColor());
+        String secondaryColor = normalizeHex(dto.secondaryColor());
+        String accentColor = normalizeHex(dto.accentColor());
+        String sidebarBgColor = normalizeHex(dto.sidebarBgColor());
+        String sidebarTextColor = normalizeHex(dto.sidebarTextColor());
+        String backgroundColor = normalizeHex(dto.backgroundColor());
+
+        com.optimize.elykia.company.domain.ColorContrastValidator.validatePaletteContrast(
+                primaryColor,
+                sidebarBgColor,
+                sidebarTextColor
+        );
+
+        String fontSans = validateAllowedEnum(
+                dto.fontSans(),
+                CompanyProfile.DEFAULT_FONT_SANS,
+                CompanyProfile.ALLOWED_FONT_SANS,
+                "Police de texte non autorisée"
+        );
+        String fontMono = validateAllowedEnum(
+                dto.fontMono(),
+                CompanyProfile.DEFAULT_FONT_MONO,
+                CompanyProfile.ALLOWED_FONT_MONO,
+                "Police des chiffres non autorisée"
+        );
+        String radiusPreset = validateAllowedEnum(
+                dto.radiusPreset(),
+                CompanyProfile.DEFAULT_RADIUS_PRESET,
+                CompanyProfile.ALLOWED_RADIUS_PRESETS,
+                "Préréglage d'arrondis non autorisé"
+        );
+
         CompanyProfile profile = getOrCreateForUpdate();
 
         profile.setCompanyName(dto.companyName().trim());
@@ -82,12 +128,15 @@ public class CompanyProfileService {
         profile.setWebsite(trimToNull(dto.website()));
         profile.setTaxId(trimToNull(dto.taxId()));
 
-        profile.setPrimaryColor(normalizeHex(dto.primaryColor()));
-        profile.setSecondaryColor(normalizeHex(dto.secondaryColor()));
-        profile.setAccentColor(normalizeHex(dto.accentColor()));
-        profile.setSidebarBgColor(normalizeHex(dto.sidebarBgColor()));
-        profile.setSidebarTextColor(normalizeHex(dto.sidebarTextColor()));
-        profile.setBackgroundColor(normalizeHex(dto.backgroundColor()));
+        profile.setPrimaryColor(primaryColor);
+        profile.setSecondaryColor(secondaryColor);
+        profile.setAccentColor(accentColor);
+        profile.setSidebarBgColor(sidebarBgColor);
+        profile.setSidebarTextColor(sidebarTextColor);
+        profile.setBackgroundColor(backgroundColor);
+        profile.setFontSans(fontSans);
+        profile.setFontMono(fontMono);
+        profile.setRadiusPreset(radiusPreset);
 
         profile.bumpVersion(actor);
         CompanyProfile saved = repository.save(profile);
@@ -98,9 +147,102 @@ public class CompanyProfileService {
     @Transactional
     @Caching(evict = {
             @CacheEvict(value = CacheNames.COMPANY_PROFILE, allEntries = true),
-            @CacheEvict(value = CacheNames.COMPANY_LOGO, allEntries = true)
+            @CacheEvict(value = CacheNames.COMPANY_LOGO, allEntries = true),
+            @CacheEvict(value = CacheNames.COMPANY_LOGO_MARK, allEntries = true)
     })
     public CompanyProfileDto uploadLogo(MultipartFile file, String actor) {
+        ValidatedLogo validated = readAndValidateLogoFile(file);
+
+        CompanyProfile profile = getOrCreateForUpdate();
+        profile.setLogoData(validated.bytes());
+        profile.setLogoContentType(validated.contentType());
+        profile.setLogoFilename(validated.filename());
+        profile.bumpVersion(actor);
+
+        CompanyProfile saved = repository.save(profile);
+        log.info("Company logo uploaded ({}, {} bytes) -> themeVersion={} by {}",
+                validated.contentType(), validated.bytes().length, saved.getThemeVersion(), saved.getUpdatedBy());
+        return CompanyProfileDto.fromEntity(saved);
+    }
+
+    @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = CacheNames.COMPANY_PROFILE, allEntries = true),
+            @CacheEvict(value = CacheNames.COMPANY_LOGO, allEntries = true),
+            @CacheEvict(value = CacheNames.COMPANY_LOGO_MARK, allEntries = true)
+    })
+    public CompanyProfileDto deleteLogo(String actor) {
+        CompanyProfile profile = getOrCreateForUpdate();
+        profile.setLogoData(null);
+        profile.setLogoContentType(null);
+        profile.setLogoFilename(null);
+        profile.bumpVersion(actor);
+
+        CompanyProfile saved = repository.save(profile);
+        log.info("Company logo removed -> themeVersion={} by {}", saved.getThemeVersion(), saved.getUpdatedBy());
+        return CompanyProfileDto.fromEntity(saved);
+    }
+
+    @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = CacheNames.COMPANY_PROFILE, allEntries = true),
+            @CacheEvict(value = CacheNames.COMPANY_LOGO, allEntries = true),
+            @CacheEvict(value = CacheNames.COMPANY_LOGO_MARK, allEntries = true)
+    })
+    public CompanyProfileDto uploadLogoMark(MultipartFile file, String actor) {
+        ValidatedLogo validated = readAndValidateLogoFile(file);
+
+        CompanyProfile profile = getOrCreateForUpdate();
+        profile.setLogoMarkData(validated.bytes());
+        profile.setLogoMarkContentType(validated.contentType());
+        profile.setLogoMarkFilename(validated.filename());
+        profile.bumpVersion(actor);
+
+        CompanyProfile saved = repository.save(profile);
+        log.info("Company square logo mark uploaded ({}, {} bytes) -> themeVersion={} by {}",
+                validated.contentType(), validated.bytes().length, saved.getThemeVersion(), saved.getUpdatedBy());
+        return CompanyProfileDto.fromEntity(saved);
+    }
+
+    @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = CacheNames.COMPANY_PROFILE, allEntries = true),
+            @CacheEvict(value = CacheNames.COMPANY_LOGO, allEntries = true),
+            @CacheEvict(value = CacheNames.COMPANY_LOGO_MARK, allEntries = true)
+    })
+    public CompanyProfileDto deleteLogoMark(String actor) {
+        CompanyProfile profile = getOrCreateForUpdate();
+        profile.setLogoMarkData(null);
+        profile.setLogoMarkContentType(null);
+        profile.setLogoMarkFilename(null);
+        profile.bumpVersion(actor);
+
+        CompanyProfile saved = repository.save(profile);
+        log.info("Company square logo mark removed -> themeVersion={} by {}", saved.getThemeVersion(), saved.getUpdatedBy());
+        return CompanyProfileDto.fromEntity(saved);
+    }
+
+    @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = CacheNames.COMPANY_PROFILE, allEntries = true),
+            @CacheEvict(value = CacheNames.COMPANY_LOGO, allEntries = true),
+            @CacheEvict(value = CacheNames.COMPANY_LOGO_MARK, allEntries = true)
+    })
+    public CompanyProfileDto resetThemeToDefaults(String actor) {
+        CompanyProfile profile = getOrCreateForUpdate();
+        profile.resetColorsToDefaults();
+        profile.bumpVersion(actor);
+
+        CompanyProfile saved = repository.save(profile);
+        log.info("Company color chart reset to ELYKIA defaults -> themeVersion={} by {}",
+                saved.getThemeVersion(), saved.getUpdatedBy());
+        return CompanyProfileDto.fromEntity(saved);
+    }
+
+    private record ValidatedLogo(byte[] bytes, String contentType, String filename) {
+    }
+
+    private ValidatedLogo readAndValidateLogoFile(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new CustomValidationException("Veuillez sélectionner un fichier logo valide.");
         }
@@ -126,50 +268,23 @@ public class CompanyProfileService {
         }
 
         validateLogoContent(bytes, contentType);
-
-        CompanyProfile profile = getOrCreateForUpdate();
-        profile.setLogoData(bytes);
-        profile.setLogoContentType(contentType);
-        profile.setLogoFilename(sanitizeFilename(file.getOriginalFilename(), contentType));
-        profile.bumpVersion(actor);
-
-        CompanyProfile saved = repository.save(profile);
-        log.info("Company logo uploaded ({}, {} bytes) -> themeVersion={} by {}",
-                contentType, bytes.length, saved.getThemeVersion(), saved.getUpdatedBy());
-        return CompanyProfileDto.fromEntity(saved);
+        return new ValidatedLogo(bytes, contentType, sanitizeFilename(file.getOriginalFilename(), contentType));
     }
 
-    @Transactional
-    @Caching(evict = {
-            @CacheEvict(value = CacheNames.COMPANY_PROFILE, allEntries = true),
-            @CacheEvict(value = CacheNames.COMPANY_LOGO, allEntries = true)
-    })
-    public CompanyProfileDto deleteLogo(String actor) {
-        CompanyProfile profile = getOrCreateForUpdate();
-        profile.setLogoData(null);
-        profile.setLogoContentType(null);
-        profile.setLogoFilename(null);
-        profile.bumpVersion(actor);
-
-        CompanyProfile saved = repository.save(profile);
-        log.info("Company logo removed -> themeVersion={} by {}", saved.getThemeVersion(), saved.getUpdatedBy());
-        return CompanyProfileDto.fromEntity(saved);
-    }
-
-    @Transactional
-    @Caching(evict = {
-            @CacheEvict(value = CacheNames.COMPANY_PROFILE, allEntries = true),
-            @CacheEvict(value = CacheNames.COMPANY_LOGO, allEntries = true)
-    })
-    public CompanyProfileDto resetThemeToDefaults(String actor) {
-        CompanyProfile profile = getOrCreateForUpdate();
-        profile.resetColorsToDefaults();
-        profile.bumpVersion(actor);
-
-        CompanyProfile saved = repository.save(profile);
-        log.info("Company color chart reset to ELYKIA defaults -> themeVersion={} by {}",
-                saved.getThemeVersion(), saved.getUpdatedBy());
-        return CompanyProfileDto.fromEntity(saved);
+    private static String validateAllowedEnum(
+            String value,
+            String defaultValue,
+            Set<String> allowedValues,
+            String errorPrefix
+    ) {
+        if (value == null || value.isBlank()) {
+            return defaultValue;
+        }
+        String normalized = value.trim().toUpperCase(Locale.ROOT);
+        if (!allowedValues.contains(normalized)) {
+            throw new CustomValidationException(errorPrefix + " : " + value + ". Valeurs autorisées : " + allowedValues);
+        }
+        return normalized;
     }
 
     private CompanyProfile getOrCreateForUpdate() {

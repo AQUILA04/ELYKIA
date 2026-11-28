@@ -3,28 +3,28 @@
 // (les pages utilisent ViewEncapsulation.None).
 
 .report-v2 {
-  --navy: var(--brand-primary, #003366);
-  --navy-dark: var(--brand-primary-dark, #002244);
-  --navy-pale: var(--brand-primary-pale, #e8eef6);
-  --navy-xpale: var(--brand-primary-xpale, #f0f4f9);
-  --bg-page: #f2f4f8;
-  --bg-white: #ffffff;
-  --border: #dde3ec;
-  --border-dark: #c5cfe0;
-  --text: #1a2133;
-  --text-muted: #5f6e8c;
-  --text-light: #8193ad;
-  --green: #1d8a3c;
-  --green-pale: #e6f5eb;
-  --orange: #b54800;
-  --orange-pale: #fff3e6;
-  --amber: #8a5a00;
-  --amber-pale: #fdf6e3;
-  --kpi-cyan: var(--brand-secondary, #0078a8);
-  --shadow-sm: 0 1px 3px rgba(0, 51, 102, 0.08);
-  --shadow-md: 0 4px 16px rgba(0, 51, 102, 0.10);
-  --radius: 12px;
-  --radius-sm: 8px;
+  --navy: var(--ely-color-primary);
+  --navy-dark: var(--ely-color-primary-hover);
+  --navy-pale: var(--ely-color-primary-subtle);
+  --navy-xpale: var(--ely-color-primary-surface);
+  --bg-page: var(--ely-surface-page);
+  --bg-white: var(--ely-surface-card);
+  --border: var(--ely-border);
+  --border-dark: var(--ely-border-strong);
+  --text: var(--ely-text);
+  --text-muted: var(--ely-text-muted);
+  --text-light: var(--ely-text-subtle);
+  --green: var(--ely-status-ok);
+  --green-pale: var(--ely-status-ok-bg);
+  --orange: var(--ely-status-late);
+  --orange-pale: var(--ely-status-late-bg);
+  --amber: var(--ely-status-warn);
+  --amber-pale: var(--ely-status-warn-bg);
+  --kpi-cyan: var(--ely-color-accent);
+  --shadow-sm: var(--ely-shadow-sm);
+  --shadow-md: var(--ely-shadow-md);
+  --radius: var(--ely-radius-md);
+  --radius-sm: var(--ely-radius-sm);
 }
 
 @keyframes reportV2FadeUp {
@@ -40,18 +40,18 @@
 .report-v2 .a5 { animation: reportV2FadeUp .3s .20s ease both; }
 
 .report-v2.main-container {
-  padding: 28px 24px 60px;
-  max-width: 1320px;
-  margin: 80px auto 0;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  padding: 24px 24px 60px;
+  max-width: var(--ely-content-max-width, 1320px);
+  margin: 0 auto;
+  font-family: var(--ely-font-sans);
   background-color: var(--bg-page);
   color: var(--text);
-  min-height: 100vh;
+  min-height: 100%;
 }
 
 .report-v2 {
   .mono, .num {
-    font-family: 'DM Mono', ui-monospace, monospace;
+    font-family: var(--ely-font-mono);
     font-variant-numeric: tabular-nums;
   }
 

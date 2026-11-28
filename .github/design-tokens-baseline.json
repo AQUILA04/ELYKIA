@@ -1,0 +1,169 @@
+{
+  "description": "Ratchet baseline for hardcoded hex colors and literal font-family in frontend/src/app/features/*. Values may only decrease.",
+  "features": {
+    "account": {
+      "fontFamily": 17,
+      "hex": 38
+    },
+    "accounting-day": {
+      "fontFamily": 0,
+      "hex": 2
+    },
+    "ai-chat": {
+      "fontFamily": 1,
+      "hex": 53
+    },
+    "article": {
+      "fontFamily": 15,
+      "hex": 48
+    },
+    "article-type": {
+      "fontFamily": 14,
+      "hex": 27
+    },
+    "auth": {
+      "fontFamily": 1,
+      "hex": 35
+    },
+    "bi": {
+      "fontFamily": 0,
+      "hex": 113
+    },
+    "carnet-ecart": {
+      "fontFamily": 5,
+      "hex": 31
+    },
+    "cash-desk": {
+      "fontFamily": 4,
+      "hex": 51
+    },
+    "client": {
+      "fontFamily": 20,
+      "hex": 141
+    },
+    "client-registrations": {
+      "fontFamily": 3,
+      "hex": 49
+    },
+    "commercial": {
+      "fontFamily": 4,
+      "hex": 56
+    },
+    "company-settings": {
+      "fontFamily": 1,
+      "hex": 49
+    },
+    "credit": {
+      "fontFamily": 145,
+      "hex": 614
+    },
+    "customer-activity-audit": {
+      "fontFamily": 5,
+      "hex": 19
+    },
+    "customer-payments": {
+      "fontFamily": 12,
+      "hex": 22
+    },
+    "dashboard": {
+      "fontFamily": 7,
+      "hex": 111
+    },
+    "dashboard-chart": {
+      "fontFamily": 0,
+      "hex": 0
+    },
+    "debt": {
+      "fontFamily": 12,
+      "hex": 41
+    },
+    "deposit": {
+      "fontFamily": 0,
+      "hex": 17
+    },
+    "expense": {
+      "fontFamily": 43,
+      "hex": 91
+    },
+    "gestion": {
+      "fontFamily": 0,
+      "hex": 20
+    },
+    "history": {
+      "fontFamily": 0,
+      "hex": 32
+    },
+    "inventory": {
+      "fontFamily": 28,
+      "hex": 166
+    },
+    "license": {
+      "fontFamily": 0,
+      "hex": 9
+    },
+    "locality": {
+      "fontFamily": 13,
+      "hex": 31
+    },
+    "mobile-money-config": {
+      "fontFamily": 5,
+      "hex": 10
+    },
+    "module-home": {
+      "fontFamily": 0,
+      "hex": 0
+    },
+    "notifications": {
+      "fontFamily": 8,
+      "hex": 20
+    },
+    "operation": {
+      "fontFamily": 0,
+      "hex": 16
+    },
+    "orders": {
+      "fontFamily": 26,
+      "hex": 179
+    },
+    "out": {
+      "fontFamily": 0,
+      "hex": 38
+    },
+    "parameters": {
+      "fontFamily": 0,
+      "hex": 24
+    },
+    "recruitment": {
+      "fontFamily": 9,
+      "hex": 31
+    },
+    "report": {
+      "fontFamily": 39,
+      "hex": 391
+    },
+    "security": {
+      "fontFamily": 0,
+      "hex": 0
+    },
+    "stock": {
+      "fontFamily": 56,
+      "hex": 424
+    },
+    "stock-tontine": {
+      "fontFamily": 0,
+      "hex": 49
+    },
+    "tontine": {
+      "fontFamily": 96,
+      "hex": 393
+    },
+    "user": {
+      "fontFamily": 15,
+      "hex": 55
+    }
+  },
+  "totals": {
+    "fontFamily": 604,
+    "hex": 3496
+  }
+}

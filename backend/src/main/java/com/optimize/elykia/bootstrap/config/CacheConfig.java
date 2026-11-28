@@ -26,6 +26,9 @@ public class CacheConfig {
                 CacheNames.TEAM_YEARLY_SUMMARY,
                 CacheNames.COMPANY_PROFILE,
                 CacheNames.COMPANY_LOGO,
+                CacheNames.COMPANY_LOGO_MARK,
+                CacheNames.NAVIGATION_ATTENTION,
+                CacheNames.NAVIGATION_BADGES,
                 com.optimize.elykia.client.config.ClientCacheNames.CLIENTS_BY_COMMERCIAL_PAGE,
                 com.optimize.elykia.client.config.ClientCacheNames.CLIENTS_PAGE
         );

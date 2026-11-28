@@ -1,0 +1,8 @@
+/* Self-hosted DM Mono font declaration (CSP-safe) */
+@font-face {
+  font-family: 'DM Mono';
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: local('DM Mono'), local('DM Mono Regular');
+}

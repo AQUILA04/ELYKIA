@@ -89,23 +89,31 @@ export function lightenHex(hex: string, amount: number): string {
 }
 
 export function isDefaultElykiaPalette(branding: Pick<CustomerCompanyBranding, 'primaryColor' | 'secondaryColor' | 'accentColor'>): boolean {
+  const p = normalizeHexColor(branding.primaryColor, '#0a2472');
+  const s = normalizeHexColor(branding.secondaryColor, '#1565c0');
+  const a = normalizeHexColor(branding.accentColor, '#00c2a8');
   return (
-    normalizeHexColor(branding.primaryColor, '#003366') === '#003366' &&
-    normalizeHexColor(branding.secondaryColor, '#0095c8') === '#0095c8' &&
-    normalizeHexColor(branding.accentColor, '#00c2a8') === '#00c2a8'
+    (p === '#0a2472' && s === '#1565c0' && a === '#00c2a8') ||
+    (p === '#003366' && s === '#0095c8' && a === '#00c2a8')
   );
 }
 
 /**
- * Maps enterprise branding colors onto customer-space `--elyk-*` and `--ion-color-primary*` tokens.
+ * Maps enterprise branding colors onto unified `--ely-*` semantic tokens as well as
+ * customer-space `--elyk-*` and `--ion-color-primary*` aliases.
  * Preserves the exact wireflow navy/gold aesthetic when default ELYKIA colors are active, and
- * generates a cohesive luxury palette when a deployed enterprise customizes its color chart.
+ * generates a cohesive palette when a deployed enterprise customizes its color chart.
  */
 export function buildCustomerBrandCssVariables(
   branding: Pick<CustomerCompanyBranding, 'primaryColor' | 'secondaryColor' | 'accentColor'>,
 ): Record<string, string> {
   if (isDefaultElykiaPalette(branding)) {
     return {
+      '--ely-color-primary': '#0a2472',
+      '--ely-color-primary-hover': '#071a55',
+      '--ely-color-primary-subtle': '#e8edf8',
+      '--ely-color-primary-surface': '#f2f5fc',
+      '--ely-color-accent': '#1565c0',
       '--elyk-navy': '#0D1B2A',
       '--elyk-navy-mid': '#1A2E42',
       '--elyk-header-gradient': 'linear-gradient(180deg, #0D1B2A 0%, #1A2E42 100%)',
@@ -118,8 +126,8 @@ export function buildCustomerBrandCssVariables(
     };
   }
 
-  const primary = normalizeHexColor(branding.primaryColor, '#003366');
-  const secondary = normalizeHexColor(branding.secondaryColor, '#0095c8');
+  const primary = normalizeHexColor(branding.primaryColor, '#0a2472');
+  const secondary = normalizeHexColor(branding.secondaryColor, '#1565c0');
   const accent = normalizeHexColor(branding.accentColor, '#00c2a8');
 
   const deepNavy = darkenHex(primary, 0.32);
@@ -131,6 +139,11 @@ export function buildCustomerBrandCssVariables(
   const highlightTint = lightenHex(highlight, 0.14);
 
   return {
+    '--ely-color-primary': primary,
+    '--ely-color-primary-hover': darkenHex(primary, 0.24),
+    '--ely-color-primary-subtle': lightenHex(primary, 0.89),
+    '--ely-color-primary-surface': lightenHex(primary, 0.94),
+    '--ely-color-accent': secondary,
     '--elyk-navy': deepNavy,
     '--elyk-navy-mid': midNavy,
     '--elyk-header-gradient': `linear-gradient(180deg, ${deepNavy} 0%, ${midNavy} 100%)`,

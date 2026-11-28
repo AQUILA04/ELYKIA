@@ -1,16 +1,59 @@
-<header class="app-header">
+<header class="app-header" [class.ely-topbar]="nav.isNavigationV2Enabled()">
   <nav class="navbar navbar-expand-lg navbar-light">
-    <ul class="navbar-nav">
-      <li class="nav-item d-block d-xl-none">
-        <a class="nav-link nav-icon-hover" id="headerCollapse" href="javascript:void(0)"
-          (click)="toggleSidebar(); $event.preventDefault()">
-          <i class="ti ti-menu-2"></i>
-        </a>
-      </li>
-    </ul>
+    @if (nav.isNavigationV2Enabled()) {
+      <div class="ely-topbar__left">
+        <nav class="ely-topbar__breadcrumb" aria-label="Fil d’Ariane" data-testid="e2e-topbar-breadcrumb">
+          <a routerLink="/home" class="ely-topbar__crumb">Accueil</a>
+          @if (nav.activeModule(); as mod) {
+            <span class="ely-topbar__sep" aria-hidden="true">›</span>
+            <a [routerLink]="['/modules', mod.id]" class="ely-topbar__crumb">{{ mod.label }}</a>
+          }
+          @if (nav.activeFeature(); as feat) {
+            <span class="ely-topbar__sep" aria-hidden="true">›</span>
+            <span class="ely-topbar__crumb ely-topbar__crumb--current" aria-current="page">{{ feat.label }}</span>
+          }
+        </nav>
+
+        <div class="ely-topbar__search">
+          <span class="material-symbols-outlined ely-topbar__search-icon" aria-hidden="true">search</span>
+          <input
+            type="search"
+            class="ely-topbar__search-input"
+            placeholder="Rechercher une fonctionnalité…"
+            aria-label="Rechercher une fonctionnalité"
+            [value]="quickSearchQuery"
+            (input)="onQuickSearchInput($event)"
+          />
+          @if (quickSearchResults.length > 0) {
+            <div class="ely-topbar__search-results" role="listbox">
+              @for (hit of quickSearchResults; track hit.feature.id) {
+                <button
+                  type="button"
+                  class="ely-topbar__search-hit"
+                  (click)="navigateFromSearch(hit.feature.route)"
+                >
+                  <span class="material-symbols-outlined" aria-hidden="true">{{ hit.feature.icon }}</span>
+                  <span class="ely-topbar__search-hit-label">{{ hit.feature.label }}</span>
+                  <span class="ely-topbar__search-hit-mod">{{ hit.module.shortLabel }}</span>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    } @else {
+      <ul class="navbar-nav">
+        <li class="nav-item d-block d-xl-none">
+          <a class="nav-link nav-icon-hover" id="headerCollapse" href="javascript:void(0)"
+            (click)="toggleSidebar(); $event.preventDefault()">
+            <i class="ti ti-menu-2"></i>
+          </a>
+        </li>
+      </ul>
+    }
     <div class="navbar-collapse justify-content-end px-0" id="navbarNav">
       <ul class="navbar-nav flex-row ms-auto align-items-center justify-content-end">
-        @if (showElykiaAi) {
+        @if (showElykiaAi && !nav.isNavigationV2Enabled()) {
           <li class="nav-item">
             <a class="nav-link nav-icon-hover btn-ask-ai" routerLink="/ai-chat" title="Elykia IA">
               <mat-icon>auto_awesome</mat-icon>
@@ -94,15 +137,15 @@
           </a>
           <div class="dropdown-menu dropdown-menu-end dropdown-menu-animate-up" aria-labelledby="drop2">
             <div class="message-body">
-              <a [routerLink]="['/profil']" class="d-flex align-items-center gap-2 dropdown-item">
-                <i class="ti ti-user fs-6"></i>
-                <p class="mb-0 fs-3">Profil</p>
+              <a [routerLink]="['/user/change-password']" class="d-flex align-items-center gap-2 dropdown-item">
+                <i class="ti ti-key fs-6"></i>
+                <p class="mb-0 fs-3">Changer le mot de passe</p>
               </a>
-              <a [routerLink]="['/health-journal']" class="d-flex align-items-center gap-2 dropdown-item">
-                <i class="ti ti-list-check fs-6"></i>
-                <p class="mb-0 fs-3">Journal</p>
+              <a [routerLink]="['/notifications']" class="d-flex align-items-center gap-2 dropdown-item">
+                <i class="ti ti-bell fs-6"></i>
+                <p class="mb-0 fs-3">Notifications</p>
               </a>
-              <a class="btn btn-outline-primary mx-3 mt-2 d-block" (click)="confirmLogout()">Logout</a>
+              <a class="btn btn-outline-primary mx-3 mt-2 d-block" (click)="confirmLogout()">Déconnexion</a>
             </div>
           </div>
         </li>

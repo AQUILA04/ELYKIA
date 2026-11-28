@@ -13,12 +13,19 @@ import {
   BrandThemePreset,
   CompanyBranding,
   CompanyBrandingUpdatePayload,
+  FONT_MONO_OPTIONS,
+  FONT_SANS_OPTIONS,
+  RADIUS_PRESET_OPTIONS,
 } from '@core/models/company-branding.model';
 import {
   CompanyBrandingService,
   DEFAULT_LOGO_FALLBACK_URL,
 } from '@core/services/company-branding.service';
-import { isValidHexColor } from '@core/utils/color-palette.util';
+import {
+  getContrastRatio,
+  isValidHexColor,
+  MIN_WCAG_AA_CONTRAST,
+} from '@core/utils/color-palette.util';
 import { AlertService } from '@shared/service/alert.service';
 
 const HEX_PATTERN = /^#[0-9A-Fa-f]{6}$/;
@@ -56,7 +63,11 @@ export class CompanySettingsPageComponent implements OnInit, OnDestroy {
   readonly brandingService = inject(CompanyBrandingService);
 
   readonly presets = BRAND_THEME_PRESETS;
+  readonly fontSansOptions = FONT_SANS_OPTIONS;
+  readonly fontMonoOptions = FONT_MONO_OPTIONS;
+  readonly radiusPresetOptions = RADIUS_PRESET_OPTIONS;
   readonly fallbackLogoUrl = DEFAULT_LOGO_FALLBACK_URL;
+  readonly minContrastRatio = MIN_WCAG_AA_CONTRAST;
 
   readonly colorFields: readonly ColorFieldConfig[] = [
     {
@@ -76,13 +87,13 @@ export class CompanySettingsPageComponent implements OnInit, OnDestroy {
     },
     {
       controlName: 'sidebarBgColor',
-      label: 'Fond du menu latéral',
-      hint: 'Couleur de fond de la barre de navigation gauche',
+      label: 'Fond de la navigation',
+      hint: 'Couleur de fond de la barre des modules et du menu',
     },
     {
       controlName: 'sidebarTextColor',
-      label: 'Texte du menu latéral',
-      hint: 'Couleur des libellés et icônes du menu latéral',
+      label: 'Texte de la navigation',
+      hint: 'Couleur des libellés et icônes de la navigation',
     },
     {
       controlName: 'backgroundColor',
@@ -95,6 +106,8 @@ export class CompanySettingsPageComponent implements OnInit, OnDestroy {
   readonly isSaving = signal<boolean>(false);
   readonly isUploadingLogo = signal<boolean>(false);
   readonly isDeletingLogo = signal<boolean>(false);
+  readonly isUploadingLogoMark = signal<boolean>(false);
+  readonly isDeletingLogoMark = signal<boolean>(false);
   readonly isResettingTheme = signal<boolean>(false);
   readonly isDragOver = signal<boolean>(false);
   readonly currentTime = signal<string>(this.formatClock(new Date()));
@@ -105,6 +118,34 @@ export class CompanySettingsPageComponent implements OnInit, OnDestroy {
   readonly activeLogoPreviewUrl = computed<string>(() => {
     return this.brandingService.sidebarLogoUrl();
   });
+
+  get contrastWarnings(): string[] {
+    if (!this.form) {
+      return [];
+    }
+    const warnings: string[] = [];
+    const primary = this.form.get('primaryColor')?.value;
+    const navBg = this.form.get('sidebarBgColor')?.value;
+    const navText = this.form.get('sidebarTextColor')?.value;
+
+    if (isValidHexColor(primary)) {
+      const ratio = getContrastRatio(primary, '#ffffff');
+      if (ratio < MIN_WCAG_AA_CONTRAST) {
+        warnings.push(
+          `Contraste insuffisant sur la couleur primaire avec le blanc (${ratio.toFixed(2)}:1, minimum requis : ${MIN_WCAG_AA_CONTRAST}:1).`,
+        );
+      }
+    }
+    if (isValidHexColor(navBg) && isValidHexColor(navText)) {
+      const ratio = getContrastRatio(navText, navBg);
+      if (ratio < MIN_WCAG_AA_CONTRAST) {
+        warnings.push(
+          `Contraste insuffisant entre le texte et le fond de navigation (${ratio.toFixed(2)}:1, minimum requis : ${MIN_WCAG_AA_CONTRAST}:1).`,
+        );
+      }
+    }
+    return warnings;
+  }
 
   form!: FormGroup;
   private formValueSub?: Subscription;
@@ -157,6 +198,11 @@ export class CompanySettingsPageComponent implements OnInit, OnDestroy {
       return;
     }
 
+    if (this.contrastWarnings.length > 0) {
+      this.alertService.showWarning(this.contrastWarnings[0]);
+      return;
+    }
+
     const raw = this.form.getRawValue();
     const payload: CompanyBrandingUpdatePayload = {
       companyName: String(raw.companyName || '').trim(),
@@ -173,6 +219,9 @@ export class CompanySettingsPageComponent implements OnInit, OnDestroy {
       sidebarBgColor: String(raw.sidebarBgColor).toLowerCase(),
       sidebarTextColor: String(raw.sidebarTextColor).toLowerCase(),
       backgroundColor: String(raw.backgroundColor).toLowerCase(),
+      fontSans: raw.fontSans || 'INTER',
+      fontMono: raw.fontMono || 'DM_MONO',
+      radiusPreset: raw.radiusPreset || 'DEFAULT',
     };
 
     this.isSaving.set(true);
@@ -312,9 +361,44 @@ export class CompanySettingsPageComponent implements OnInit, OnDestroy {
     });
   }
 
+  onLogoMarkSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input?.files?.[0];
+    if (file) {
+      this.handleLogoMarkUpload(file);
+    }
+    if (input) {
+      input.value = '';
+    }
+  }
+
+  async onDeleteLogoMark(): Promise<void> {
+    const confirmed = await this.alertService.showConfirmation(
+      'Supprimer le logo carré ?',
+      'Les initiales de votre nom court seront affichées dans la barre des modules.',
+      'Supprimer',
+      'Annuler',
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    this.isDeletingLogoMark.set(true);
+    this.brandingService.deleteLogoMark().subscribe({
+      next: (updated) => {
+        this.isDeletingLogoMark.set(false);
+        this.alertService.showSuccess(`Logo carré supprimé (version v${updated.themeVersion}).`);
+      },
+      error: () => {
+        this.isDeletingLogoMark.set(false);
+        this.alertService.showError('Impossible de supprimer le logo carré.');
+      },
+    });
+  }
+
   getColorValue(controlName: ColorFieldConfig['controlName']): string {
     const val = this.form?.get(controlName)?.value;
-    return isValidHexColor(val) ? val : '#003366';
+    return isValidHexColor(val) ? val : '#0a2472';
   }
 
   onPreviewLogoError(event: Event): void {
@@ -350,6 +434,35 @@ export class CompanySettingsPageComponent implements OnInit, OnDestroy {
         this.isUploadingLogo.set(false);
         const message =
           err?.error?.message || 'Erreur lors du téléversement du logo.';
+        this.alertService.showError(message);
+      },
+    });
+  }
+
+  private handleLogoMarkUpload(file: File): void {
+    if (!ALLOWED_LOGO_TYPES.has(file.type.toLowerCase())) {
+      this.alertService.showWarning(
+        'Format non pris en charge. Veuillez importer un fichier PNG, JPEG, WEBP ou SVG.',
+      );
+      return;
+    }
+    if (file.size > MAX_LOGO_SIZE_BYTES) {
+      this.alertService.showWarning('Le fichier dépasse la limite maximale de 2 Mo.');
+      return;
+    }
+
+    this.isUploadingLogoMark.set(true);
+    this.brandingService.uploadLogoMark(file).subscribe({
+      next: (updated) => {
+        this.isUploadingLogoMark.set(false);
+        this.alertService.showSuccess(
+          `Logo carré téléversé et propagé (version v${updated.themeVersion}).`,
+        );
+      },
+      error: (err) => {
+        this.isUploadingLogoMark.set(false);
+        const message =
+          err?.error?.message || 'Erreur lors du téléversement du logo carré.';
         this.alertService.showError(message);
       },
     });
@@ -392,6 +505,9 @@ export class CompanySettingsPageComponent implements OnInit, OnDestroy {
         profile.backgroundColor,
         [Validators.required, Validators.pattern(HEX_PATTERN)],
       ],
+      fontSans: [profile.fontSans || 'INTER', [Validators.required]],
+      fontMono: [profile.fontMono || 'DM_MONO', [Validators.required]],
+      radiusPreset: [profile.radiusPreset || 'DEFAULT', [Validators.required]],
     });
   }
 
@@ -412,6 +528,9 @@ export class CompanySettingsPageComponent implements OnInit, OnDestroy {
         sidebarBgColor: profile.sidebarBgColor,
         sidebarTextColor: profile.sidebarTextColor,
         backgroundColor: profile.backgroundColor,
+        fontSans: profile.fontSans || 'INTER',
+        fontMono: profile.fontMono || 'DM_MONO',
+        radiusPreset: profile.radiusPreset || 'DEFAULT',
       },
       { emitEvent: false },
     );
@@ -436,22 +555,35 @@ export class CompanySettingsPageComponent implements OnInit, OnDestroy {
       'backgroundColor',
     ];
 
-    const validColors: Partial<CompanyBranding> = {};
-    let hasColorDiff = false;
+    const previewPatch: Partial<CompanyBranding> = {};
+    let hasDiff = false;
 
     for (const key of colorKeys) {
       const candidate = val[key];
       if (isValidHexColor(candidate)) {
         const normalized = candidate.toLowerCase();
-        validColors[key] = normalized;
+        previewPatch[key] = normalized;
         if (normalized !== persisted[key].toLowerCase()) {
-          hasColorDiff = true;
+          hasDiff = true;
         }
       }
     }
 
-    if (hasColorDiff) {
-      this.brandingService.preview(validColors);
+    if (val.fontSans && val.fontSans !== persisted.fontSans) {
+      previewPatch.fontSans = val.fontSans;
+      hasDiff = true;
+    }
+    if (val.fontMono && val.fontMono !== persisted.fontMono) {
+      previewPatch.fontMono = val.fontMono;
+      hasDiff = true;
+    }
+    if (val.radiusPreset && val.radiusPreset !== persisted.radiusPreset) {
+      previewPatch.radiusPreset = val.radiusPreset;
+      hasDiff = true;
+    }
+
+    if (hasDiff) {
+      this.brandingService.preview(previewPatch);
     } else if (this.isPreviewing()) {
       this.brandingService.revertPreview();
     }

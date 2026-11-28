@@ -9,6 +9,13 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Docs & Infra — 2026-11-28 (navigation par modules métier, design tokens `--ely-*` & garde-fou CI)
+
+### Added
+
+- **Garde-fou CI design tokens (`.github/scripts/check-frontend-design-tokens.py`, `.github/design-tokens-baseline.json`, `.github/workflows/ci.yml`) —** contrôle en mode cliquet empêchant toute hausse des couleurs hexadécimales et déclarations `font-family` en dur par dossier `features/*` et imposant **0** occurrence dans les zones strictes (`shared/ui/`, `layout/module-rail/`, `layout/module-menu/`).
+- **ADR & Guides (`docs/adr/ADR-002-navigation-modules-design-tokens.md`, `docs/DEPLOYER_NOUVELLE_ENTREPRISE.md`, `user-guide/docs/navigation_modules.md`) —** documentation de la navigation en trois colonnes, des tokens `--ely-*`, du déploiement multi-entreprises sans code et régénération de l'index RAG (`backend/src/main/resources/ai/user-guide-index.json`, 367 chunks).
+
 ## Docs & Infra — 2026-11-25 (refonte DDD du stock magasin multi-agences, traçabilité des lots & bon de commande fournisseur)
 
 ### Changed
@@ -224,6 +231,20 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - Stack test : Paygate est activé et pointe vers `https://paygate-test-api.optimizesolux.com`. Le callback public est `https://elykia-test.amenouveve-yaveh.com/api/api/v1/paygate/callbacks` (Traefik retire un préfixe `/api`).
+
+## Frontend — [3.6.0] — 2026-11-28
+
+### Added
+
+- **Design system à tokens `--ely-*` (`frontend/src/styles/_tokens.scss`, `color-palette.util.ts`, `CompanyBrandingService`) :** déclaration des tokens sémantiques de niveau 2 (couleurs de marque, surfaces, bordures, statuts métier, polices auto-hébergées `assets/fonts/`, arrondis, ombres, navigation) avec maintien des alias `--brand-*` / `--navy-*`, validation de contraste WCAG 4,5:1 et support du logo carré (`logoMarkUrl`, repli monogramme `brandInitials`).
+- **Kit d'interface standalone `shared/ui` (`frontend/src/app/shared/ui/`) :** 8 composants standalone sans aucune couleur hexadécimale ni police en dur (`ely-page-header`, `ely-kpi-card`, `ely-attention-list`, `ely-segmented`, `ely-pill`, `ely-panel`, `ely-data-table`, `ely-empty-state`), testés avec une palette fictive `#7a1f2b`.
+- **Registre unique des modules & coque 3 colonnes (`core/navigation/app-modules.registry.ts`, `NavigationService`, `ModuleRailComponent`, `ModuleMenuComponent`, `MainLayoutComponent`) :** regroupement des 26 entrées historiques en 8 modules métier filtrés par permissions `ROLE_*` (test de couverture 100 % des routes `app.routes.ts`), barre des modules à gauche (92 px), topbar avec fil d'Ariane et recherche globale de fonctionnalités au centre, menu des fonctionnalités à droite (256 px), responsive mobile (< 760 px), pilotée par le paramètre `UI_NAVIGATION_V2`.
+- **Portail d'accueil & tableaux de bord par module (`features/module-home/`, lazy-loaded sur `/modules` et `/modules/:moduleId`) :** portail des modules avec points d'attention agrégés et tableaux de bord dynamiques filtrés par permissions pour chacun des 8 modules.
+
+### Changed
+
+- **Pilotage des commerciaux (`report-cockpit`, `_report-v2.scss`) :** migration vers les tokens `--ely-*` et les composants `ely-page-header` / `ely-empty-state`.
+- **Administration › Entreprise & Charte (`company-settings`) :** ajout des sélecteurs de polices (`fontSans`, `fontMono`), du préréglage d'arrondis (`radiusPreset`), du téléversement/suppression du logo carré (48 px), de l'aperçu temps réel étendu et de l'alerte de contraste WCAG 4,5:1 avant enregistrement ; alignement du défaut sur `#0a2472`.
 
 ## Frontend — [3.5.1] — 2026-11-27
 
@@ -1013,6 +1034,15 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Added
 
 - Chef de recouvrement : lorsque le paramètre d'agence est activé, un contrôle de carnet tontine marque le membre comme vérifié, en ligne comme hors ligne. Le réglage est repris dans le pack terrain. Désactivé, seul le contrôle est enregistré.
+
+## Backend — [2.18.0] — 2026-11-28
+
+### Added
+
+- **Tokens de design sur `CompanyProfile` (`V055__company_profile_design_tokens.sql`) :** ajout des colonnes `font_sans` (`INTER`, `PLUS_JAKARTA_SANS`, `ROBOTO`), `font_mono` (`DM_MONO`, `ROBOTO_MONO`), `radius_preset` (`SHARP`, `DEFAULT`, `ROUNDED`) et du logo carré (`logo_mark_data`, `logo_mark_content_type`, `logo_mark_filename`) ; migration conditionnelle `#003366` → `#0a2472` uniquement pour les installations non personnalisées ; endpoints `GET /api/public/company/logo-mark`, `POST/DELETE /api/v1/admin/company/logo-mark` et cache Caffeine `company-logo-mark`.
+- **Validation WCAG 2.1 (`ColorContrastValidator`) :** refus avec message explicite si le contraste entre `primaryColor` et le blanc ou entre le texte et le fond de navigation est inférieur à `4.5:1`.
+- **Agrégateur de navigation & tableaux de bord des 8 modules :** ports SPI `AttentionPointProvider` et `FeatureBadgeProvider` dans `shared.navigation`, agrégateur caché `/api/v1/navigation/attention` et `/api/v1/navigation/badges` dans `bootstrap`, implémentations dans `sale`, `commercialstock`, `tontine`, paramètre `UI_NAVIGATION_V2` (`init-data`), et 8 endpoints `GET /api/v1/<module>/dashboard?period=` dans leurs modules respectifs (`ModularityTests` 20 modules vert).
+- **Exports PDF (`PdfBrandProfile`, `CompanyPdfBrandProfileProvider`) :** exposition des champs `fontSans`, `fontMono` et `radiusPreset` dans le snapshot de marque PDF.
 
 ## Backend — [2.17.0] — 2026-11-27
 
@@ -2709,6 +2739,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Fixed
 
 - Liste paiements clients : cellules montant / référence / justificatif factorisées via `ng-template` pour passer le seuil Sonar de duplication sur nouveau code.
+
+## Customer-space — [0.19.1] — 2026-11-28
+
+### Changed
+
+- **Alignement des tokens de marque (`customer-branding-palette.ts`) :** exposition des tokens sémantiques unifiés `--ely-*` (`--ely-color-primary`, `-hover`, `-subtle`, `-surface`, `-accent`) aux côtés des alias `--elyk-*` existants et reconnaissance du défaut `#0a2472` sans altérer le thème wireflow par défaut.
 
 ## Customer-space — [0.19.0] — 2026-11-24
 

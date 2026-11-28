@@ -21,7 +21,10 @@ public record PdfBrandProfile(
         String accentColorHex,
         String logoDataUri,
         String brandInitial,
-        long themeVersion
+        long themeVersion,
+        String fontSans,
+        String fontMono,
+        String radiusPreset
 ) {
     private static final Pattern HEX_PATTERN = Pattern.compile("^#[0-9a-fA-F]{6}$");
 
@@ -37,11 +40,14 @@ public record PdfBrandProfile(
                 null,
                 null,
                 PdfDocumentIdentity.PRIMARY_COLOR_HEX,
-                "#0095c8",
+                "#1565c0",
                 "#00c2a8",
                 null,
                 "A",
-                1L
+                1L,
+                "INTER",
+                "DM_MONO",
+                "DEFAULT"
         );
     }
 

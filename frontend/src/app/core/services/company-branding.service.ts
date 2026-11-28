@@ -58,6 +58,25 @@ export class CompanyBrandingService {
     return this.customLogoUrl() ?? DEFAULT_LOGO_FALLBACK_URL;
   });
 
+  /** Square logo mark URL for the 92px module rail, or null when not uploaded (fallback: initials). */
+  readonly logoMarkUrl = computed<string | null>(() => {
+    const current = this.brandingState();
+    if (!current.hasLogoMark || !current.logoMarkUrl) {
+      return null;
+    }
+    return this.resolveAssetUrl(current.logoMarkUrl);
+  });
+
+  /** 2-letter monogram fallback derived from shortName (or companyName) when no square logo mark is set. */
+  readonly brandInitials = computed<string>(() => {
+    const source = (this.shortName() || this.displayName() || 'EL').trim();
+    const tokens = source.split(/[\s\-_]+/).filter(Boolean);
+    if (tokens.length >= 2) {
+      return `${tokens[0][0]}${tokens[1][0]}`.toUpperCase();
+    }
+    return source.slice(0, 2).toUpperCase();
+  });
+
   readonly displayName = computed<string>(() => {
     const current = this.brandingState();
     return current.companyName || DEFAULT_COMPANY_BRANDING.companyName;
@@ -143,6 +162,22 @@ export class CompanyBrandingService {
     );
   }
 
+  uploadLogoMark(file: File): Observable<CompanyBranding> {
+    const formData = new FormData();
+    formData.append('file', file, file.name);
+    return this.http.post<ApiResponse<CompanyBranding>>(`${this.adminCompanyUrl}/logo-mark`, formData).pipe(
+      map((res) => res.data),
+      tap((profile) => this.commitBranding(profile, `"company-v${profile.themeVersion}"`)),
+    );
+  }
+
+  deleteLogoMark(): Observable<CompanyBranding> {
+    return this.http.delete<ApiResponse<CompanyBranding>>(`${this.adminCompanyUrl}/logo-mark`).pipe(
+      map((res) => res.data),
+      tap((profile) => this.commitBranding(profile, `"company-v${profile.themeVersion}"`)),
+    );
+  }
+
   resetTheme(): Observable<CompanyBranding> {
     return this.http.post<ApiResponse<CompanyBranding>>(`${this.adminCompanyUrl}/reset-theme`, {}).pipe(
       map((res) => res.data),
@@ -151,12 +186,13 @@ export class CompanyBrandingService {
   }
 
   /**
-   * Applies an ephemeral live preview of colors to the DOM without touching localStorage or persisted state.
+   * Applies an ephemeral live preview of colors, fonts, and radii to the DOM without touching localStorage or persisted state.
    */
   preview(partial: Partial<CompanyBranding>): void {
     const merged: CompanyBranding = { ...this.brandingState(), ...partial };
     this.previewingState.set(true);
     this.applyCssVariables(merged);
+    this.ensureSelfHostedFonts(merged);
   }
 
   /** Reverts any unsaved live preview back to the persisted branding state. */
@@ -182,6 +218,7 @@ export class CompanyBrandingService {
 
   private applyToDocument(profile: CompanyBranding): void {
     this.applyCssVariables(profile);
+    this.ensureSelfHostedFonts(profile);
     this.applyDocumentTitle(profile);
     this.applyFavicon(profile);
   }
@@ -194,6 +231,35 @@ export class CompanyBrandingService {
     const cssVars = buildBrandCssVariables(profile);
     for (const [key, value] of Object.entries(cssVars)) {
       root.style.setProperty(key, value);
+    }
+  }
+
+  private ensureSelfHostedFonts(profile: CompanyBranding): void {
+    if (!this.document?.head) {
+      return;
+    }
+    const fontFiles: Record<string, string> = {
+      INTER: 'assets/fonts/inter.css',
+      PLUS_JAKARTA_SANS: 'assets/fonts/plus-jakarta-sans.css',
+      ROBOTO: 'assets/fonts/roboto.css',
+      DM_MONO: 'assets/fonts/dm-mono.css',
+      ROBOTO_MONO: 'assets/fonts/roboto-mono.css',
+    };
+
+    const keys = [profile.fontSans || 'INTER', profile.fontMono || 'DM_MONO'];
+    for (const key of keys) {
+      const href = fontFiles[key];
+      if (!href) {
+        continue;
+      }
+      const selector = `link[data-ely-font="${key}"]`;
+      if (!this.document.head.querySelector(selector)) {
+        const link = this.document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = href;
+        link.setAttribute('data-ely-font', key);
+        this.document.head.appendChild(link);
+      }
     }
   }
 

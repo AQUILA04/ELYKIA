@@ -1,0 +1,8 @@
+/* Self-hosted Plus Jakarta Sans font declaration (CSP-safe) */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: local('Plus Jakarta Sans'), local('Plus Jakarta Sans Regular');
+}

@@ -1,0 +1,703 @@
+export type AppModuleId =
+  | 'ventes'
+  | 'tontine'
+  | 'clients'
+  | 'stock'
+  | 'finance'
+  | 'equipe'
+  | 'pilotage'
+  | 'admin';
+
+export interface AppFeatureLink {
+  id: string;
+  label: string;
+  icon: string;
+  route: string;
+  permissions: readonly string[];
+  badgeKey?: string;
+  hidden?: boolean;
+}
+
+export interface AppModuleSection {
+  title: string;
+  items: readonly AppFeatureLink[];
+}
+
+export interface AppModule {
+  id: AppModuleId;
+  label: string;
+  shortLabel: string;
+  icon: string;
+  description: string;
+  routePrefixes: readonly string[];
+  sections: readonly AppModuleSection[];
+}
+
+/**
+ * Explicit list of application routes that intentionally live outside the 8 business modules
+ * (authentication, portal home, global notifications, Elykia IA, personal account security, module dashboards).
+ */
+export const NON_MODULE_ROUTE_PREFIXES: readonly string[] = [
+  '/login',
+  '/license',
+  '/home',
+  '/chart',
+  '/notifications',
+  '/ai-chat',
+  '/user/change-password',
+  '/modules',
+];
+
+/**
+ * Single source of truth for ELYKIA admin navigation:
+ * 8 business modules, sections, features, existing URLs, and ROLE_* permissions.
+ */
+export const APP_MODULES: readonly AppModule[] = [
+  {
+    id: 'ventes',
+    label: 'Ventes & Recouvrement',
+    shortLabel: 'Ventes',
+    icon: 'receipt_long',
+    description: 'Crédits, ventes comptant, échéances, retards, recouvrements, dettes et écarts de carnet.',
+    routePrefixes: [
+      '/stock/credit/rattrapage',
+      '/credit',
+      '/debts',
+      '/carnet-ecarts',
+    ],
+    sections: [
+      {
+        title: 'Ventes',
+        items: [
+          {
+            id: 'ventes.liste',
+            label: 'Liste des ventes',
+            icon: 'list_alt',
+            route: '/credit/list',
+            permissions: ['ROLE_CONSULT_CREDIT'],
+          },
+          {
+            id: 'ventes.articles',
+            label: 'Articles vendus',
+            icon: 'shopping_bag',
+            route: '/credit/articles-vendus',
+            permissions: ['ROLE_CONSULT_CREDIT'],
+          },
+          {
+            id: 'ventes.annulation',
+            label: 'Annulation ventes',
+            icon: 'cancel',
+            route: '/credit/annulation',
+            permissions: ['ROLE_ADMIN', 'ROLE_GESTIONNAIRE'],
+          },
+        ],
+      },
+      {
+        title: 'Recouvrement',
+        items: [
+          {
+            id: 'ventes.retards',
+            label: 'Retards',
+            icon: 'schedule',
+            route: '/credit/late',
+            permissions: ['ROLE_CONSULT_CREDIT'],
+            badgeKey: 'ventes.retards',
+          },
+          {
+            id: 'ventes.echeances',
+            label: 'Échéances',
+            icon: 'event',
+            route: '/credit/echeance',
+            permissions: ['ROLE_CONSULT_CREDIT'],
+            badgeKey: 'ventes.echeances',
+          },
+          {
+            id: 'ventes.recouvrements',
+            label: 'Recouvrements',
+            icon: 'payments',
+            route: '/credit/recouvrements',
+            permissions: ['ROLE_CONSULT_CREDIT'],
+          },
+          {
+            id: 'ventes.rattrapages',
+            label: 'Rattrapages',
+            icon: 'history',
+            route: '/stock/credit/rattrapage',
+            permissions: ['ROLE_RATTRAPAGE'],
+          },
+        ],
+      },
+      {
+        title: 'Contrôle & Portefeuille',
+        items: [
+          {
+            id: 'ventes.carnet-ecarts',
+            label: 'Écarts de carnet',
+            icon: 'fact_check',
+            route: '/carnet-ecarts',
+            permissions: ['ROLE_CONSULT_CREDIT', 'ROLE_ADMIN', 'ROLE_GESTIONNAIRE', 'ROLE_RECOVERY_MANAGER'],
+            badgeKey: 'ventes.carnet-ecarts',
+          },
+          {
+            id: 'ventes.dettes',
+            label: 'Dettes',
+            icon: 'account_balance',
+            route: '/debts',
+            permissions: ['ROLE_DEBT_MANAGEMENT', 'ROLE_ADMIN', 'ROLE_PROMOTER', 'ROLE_STOREKEEPER'],
+            badgeKey: 'ventes.dettes',
+          },
+          {
+            id: 'ventes.transferts',
+            label: 'Transfert ventes',
+            icon: 'swap_horiz',
+            route: '/credit/transferts-commerciaux',
+            permissions: ['ROLE_CONSULT_CREDIT'],
+          },
+          {
+            id: 'ventes.ancien-portefeuille',
+            label: 'Ancien portefeuille',
+            icon: 'archive',
+            route: '/credit/ancien-portefeuille',
+            permissions: ['ROLE_CONSULT_CREDIT'],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'tontine',
+    label: 'Tontine',
+    shortLabel: 'Tontine',
+    icon: 'savings',
+    description: 'Sessions tontine, membres, collectes, commandes, livraisons et doublons.',
+    routePrefixes: ['/tontine'],
+    sections: [
+      {
+        title: 'Sessions & Membres',
+        items: [
+          {
+            id: 'tontine.liste',
+            label: 'Sessions & membres',
+            icon: 'groups',
+            route: '/tontine',
+            permissions: ['ROLE_TONTINE', 'ROLE_CONSULT_TONTINE', 'ROLE_EDIT_TONTINE', 'ROLE_ADMIN'],
+          },
+          {
+            id: 'tontine.collectes',
+            label: 'Collectes',
+            icon: 'volunteer_activism',
+            route: '/tontine/collectes',
+            permissions: ['ROLE_TONTINE', 'ROLE_CONSULT_TONTINE', 'ROLE_EDIT_TONTINE', 'ROLE_ADMIN'],
+          },
+          {
+            id: 'tontine.livraisons',
+            label: 'Livraison',
+            icon: 'local_shipping',
+            route: '/tontine/livraisons',
+            permissions: ['ROLE_TONTINE', 'ROLE_CONSULT_TONTINE', 'ROLE_EDIT_TONTINE', 'ROLE_ADMIN'],
+            badgeKey: 'tontine.livraisons',
+          },
+        ],
+      },
+      {
+        title: 'Suivi & Contrôle',
+        items: [
+          {
+            id: 'tontine.doublons',
+            label: 'Doublons',
+            icon: 'content_copy',
+            route: '/tontine/doublons',
+            permissions: ['ROLE_ADMIN', 'ROLE_DEL_TONTINE'],
+            badgeKey: 'tontine.doublons',
+          },
+          {
+            id: 'tontine.archives',
+            label: 'Archives collectes',
+            icon: 'inventory',
+            route: '/tontine/reset-collectes',
+            permissions: [
+              'ROLE_CONSULT_TONTINE_COLLECTION_RESET',
+              'ROLE_RESET_TONTINE_COLLECTIONS',
+              'ROLE_ADMIN',
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'clients',
+    label: 'Clients & Services en ligne',
+    shortLabel: 'Clients',
+    icon: 'groups',
+    description: 'Fichier clients, comptes, commandes, inscriptions en ligne et paiements Mobile Money.',
+    routePrefixes: [
+      '/client-registrations',
+      '/client',
+      '/account',
+      '/orders',
+      '/customer-payments',
+      '/configuration/mobile-money',
+    ],
+    sections: [
+      {
+        title: 'Clients & Comptes',
+        items: [
+          {
+            id: 'clients.liste',
+            label: 'Clients',
+            icon: 'person',
+            route: '/client/list',
+            permissions: ['ROLE_CONSULT_CLIENT', 'ROLE_EDIT_CLIENT'],
+          },
+          {
+            id: 'clients.comptes',
+            label: 'Comptes',
+            icon: 'badge',
+            route: '/account/list',
+            permissions: ['ROLE_ACCOUNT', 'ROLE_EDIT_ACCOUNT'],
+          },
+        ],
+      },
+      {
+        title: 'Commandes & Services en ligne',
+        items: [
+          {
+            id: 'clients.commandes',
+            label: 'Commandes',
+            icon: 'shopping_cart',
+            route: '/orders',
+            permissions: ['ROLE_CONSULT_ORDER', 'ROLE_EDIT_ORDER', 'ROLE_ADMIN'],
+            badgeKey: 'clients.commandes',
+          },
+          {
+            id: 'clients.commandes-en-ligne',
+            label: 'Commandes en ligne',
+            icon: 'storefront',
+            route: '/orders/online',
+            permissions: ['ROLE_CONSULT_ORDER', 'ROLE_EDIT_ORDER', 'ROLE_ADMIN'],
+          },
+          {
+            id: 'clients.inscriptions',
+            label: 'Inscriptions',
+            icon: 'how_to_reg',
+            route: '/client-registrations',
+            permissions: ['ROLE_VALIDATE_CLIENT_REGISTRATION', 'ROLE_CONSULT_CLIENT', 'ROLE_EDIT_CLIENT', 'ROLE_ADMIN'],
+            badgeKey: 'clients.inscriptions',
+          },
+          {
+            id: 'clients.paiements',
+            label: 'Paiements en ligne',
+            icon: 'smartphone',
+            route: '/customer-payments',
+            permissions: ['ROLE_CONSULT_CLIENT', 'ROLE_EDIT_CLIENT', 'ROLE_ADMIN', 'ROLE_GESTIONNAIRE'],
+            badgeKey: 'clients.paiements',
+          },
+          {
+            id: 'clients.mobile-money',
+            label: 'Configuration Mobile Money',
+            icon: 'settings_cell',
+            route: '/configuration/mobile-money',
+            permissions: ['ROLE_ADMIN', 'ROLE_GESTIONNAIRE'],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'stock',
+    label: 'Stock & Logistique',
+    shortLabel: 'Stock',
+    icon: 'inventory_2',
+    description: 'Catalogue articles, stock magasin multi-agences, stock commercial, lots FIFO et transferts.',
+    routePrefixes: [
+      '/article-type',
+      '/article',
+      '/stock-tontine',
+      '/stock',
+      '/inventory',
+      '/out',
+      '/history',
+    ],
+    sections: [
+      {
+        title: 'Catalogue & Magasin',
+        items: [
+          {
+            id: 'stock.articles',
+            label: 'Articles',
+            icon: 'category',
+            route: '/article/list',
+            permissions: ['ROLE_EDIT_ARTICLE', 'ROLE_STOREKEEPER'],
+          },
+          {
+            id: 'stock.types-articles',
+            label: 'Types d’article',
+            icon: 'label',
+            route: '/article-type',
+            permissions: ['ROLE_EDIT_ARTICLE', 'ROLE_STOREKEEPER'],
+          },
+          {
+            id: 'stock.inventaires',
+            label: 'Inventaires',
+            icon: 'fact_check',
+            route: '/inventory/list',
+            permissions: ['ROLE_STOREKEEPER', 'ROLE_REPORT'],
+          },
+          {
+            id: 'stock.receptions',
+            label: 'Historique entrées',
+            icon: 'move_to_inbox',
+            route: '/stock/receptions',
+            permissions: ['ROLE_STOREKEEPER', 'ROLE_REPORT'],
+          },
+        ],
+      },
+      {
+        title: 'Stock Commercial & Flux',
+        items: [
+          {
+            id: 'stock.demandes',
+            label: 'Demandes de sortie',
+            icon: 'outbox',
+            route: '/stock/request',
+            permissions: ['ROLE_STOCK_MANAGEMENT', 'ROLE_STOREKEEPER', 'ROLE_REPORT'],
+            badgeKey: 'stock.demandes',
+          },
+          {
+            id: 'stock.commercial',
+            label: 'Stock commercial',
+            icon: 'warehouse',
+            route: '/stock/my-stock',
+            permissions: ['ROLE_STOCK_MANAGEMENT', 'ROLE_STOREKEEPER', 'ROLE_REPORT'],
+          },
+          {
+            id: 'stock.retours',
+            label: 'Retours',
+            icon: 'assignment_return',
+            route: '/stock/return',
+            permissions: ['ROLE_STOCK_MANAGEMENT', 'ROLE_STOREKEEPER', 'ROLE_REPORT'],
+            badgeKey: 'stock.retours',
+          },
+          {
+            id: 'stock.lots',
+            label: 'Traçabilité des lots',
+            icon: 'qr_code_2',
+            route: '/stock/lot-traceability',
+            permissions: ['ROLE_STOREKEEPER', 'ROLE_STOREKEEPER_MANAGER', 'ROLE_REPORT', 'ROLE_ADMIN'],
+          },
+          {
+            id: 'stock.transferts',
+            label: 'Transferts inter-agences',
+            icon: 'sync_alt',
+            route: '/stock/transfers',
+            permissions: ['ROLE_STOREKEEPER_MANAGER', 'ROLE_INTER_AGENCY_STOCK_TRANSFER', 'ROLE_ADMIN'],
+            badgeKey: 'stock.transferts',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'finance',
+    label: 'Finance & Caisse',
+    shortLabel: 'Finance',
+    icon: 'account_balance_wallet',
+    description: 'Caisse, opérations journalières, dépenses, versements agence et frais de retrait.',
+    routePrefixes: [
+      '/configuration/mobile-money/frais-retrait',
+      '/cash-desk',
+      '/accounting-day',
+      '/expense',
+      '/operation',
+      '/deposit',
+    ],
+    sections: [
+      {
+        title: 'Caisse & Journée',
+        items: [
+          {
+            id: 'finance.caisse-ouverture',
+            label: 'Ouverture / Fermeture',
+            icon: 'point_of_sale',
+            route: '/cash-desk/open',
+            permissions: ['ROLE_OPEN_CASH_DESK', 'ROLE_CLOSE_CASH_DESK'],
+          },
+          {
+            id: 'finance.caisse-operations',
+            label: 'Opération journalière',
+            icon: 'receipt',
+            route: '/cash-desk/daily-operation',
+            permissions: ['ROLE_OPEN_CASH_DESK', 'ROLE_CLOSE_CASH_DESK', 'ROLE_CASH_REGISTER_SALE', 'ROLE_CASH_REGISTER_MANAGE'],
+          },
+          {
+            id: 'finance.journee-comptable',
+            label: 'Journée comptable',
+            icon: 'today',
+            route: '/accounting-day',
+            permissions: ['ROLE_OPEN_ACCOUNTING_DAY', 'ROLE_CLOSE_ACCOUNTING_DAY'],
+            hidden: true,
+          },
+        ],
+      },
+      {
+        title: 'Dépenses & Trésorerie',
+        items: [
+          {
+            id: 'finance.depenses',
+            label: 'Dépenses',
+            icon: 'money_off',
+            route: '/expense',
+            permissions: ['ROLE_ADMIN', 'ROLE_GESTIONNAIRE', 'ROLE_REPORT', 'ROLE_OPEN_CASH_DESK'],
+          },
+          {
+            id: 'finance.types-depense',
+            label: 'Types de dépense',
+            icon: 'category',
+            route: '/expense/types',
+            permissions: ['ROLE_ADMIN', 'ROLE_GESTIONNAIRE'],
+          },
+          {
+            id: 'finance.operations-agence',
+            label: 'Opérations agence',
+            icon: 'account_balance',
+            route: '/operation/list',
+            permissions: ['ROLE_CONSULT_AGENCY_REPORT', 'ROLE_EDIT_AGENCY_REPORT'],
+          },
+          {
+            id: 'finance.depots',
+            label: 'Dépôts agence',
+            icon: 'savings',
+            route: '/deposit/list',
+            permissions: ['ROLE_CONSULT_AGENCY_DEPOSIT', 'ROLE_EDIT_AGENCY_DEPOSIT'],
+          },
+          {
+            id: 'finance.frais-retrait',
+            label: 'Frais de retrait',
+            icon: 'percent',
+            route: '/configuration/mobile-money/frais-retrait',
+            permissions: ['ROLE_ADMIN', 'ROLE_GESTIONNAIRE'],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'equipe',
+    label: 'Organisation & Équipe',
+    shortLabel: 'Équipe',
+    icon: 'apartment',
+    description: 'Comptes commerciaux, personnel, agences, localités et recrutement.',
+    routePrefixes: [
+      '/commercial',
+      '/gestion',
+      '/locality',
+      '/recruitment',
+    ],
+    sections: [
+      {
+        title: 'Commerciaux & Territoire',
+        items: [
+          {
+            id: 'equipe.comptes-commerciaux',
+            label: 'Comptes commerciaux',
+            icon: 'manage_accounts',
+            route: '/commercial/accounts',
+            permissions: ['ROLE_MANAGE_COMMERCIAL_STAFF'],
+          },
+          {
+            id: 'equipe.personnel',
+            label: 'Personnel commercial',
+            icon: 'badge',
+            route: '/commercial/staff',
+            permissions: ['ROLE_MANAGE_COMMERCIAL_STAFF'],
+          },
+          {
+            id: 'equipe.agences',
+            label: 'Agences',
+            icon: 'store',
+            route: '/gestion/list',
+            permissions: ['ROLE_CONSULT_AGENCY_DEPOSIT', 'ROLE_EDIT_AGENCY_DEPOSIT', 'ROLE_ADMIN'],
+          },
+          {
+            id: 'equipe.localites',
+            label: 'Localités',
+            icon: 'location_on',
+            route: '/locality/list',
+            permissions: ['ROLE_LOCALITY', 'ROLE_EDIT_LOCALITY'],
+          },
+        ],
+      },
+      {
+        title: 'Ressources humaines',
+        items: [
+          {
+            id: 'equipe.recrutement',
+            label: 'Recrutement',
+            icon: 'work',
+            route: '/recruitment/offers',
+            permissions: ['ROLE_ADMIN', 'ROLE_RECRUITMENT'],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'pilotage',
+    label: 'Pilotage & Rapports',
+    shortLabel: 'Pilotage',
+    icon: 'monitoring',
+    description: 'Pilotage des commerciaux, tableaux de bord BI et rapports mensuels.',
+    routePrefixes: ['/report', '/bi'],
+    sections: [
+      {
+        title: 'Rapports & Analytique',
+        items: [
+          {
+            id: 'pilotage.rapport-journalier',
+            label: 'Pilotage des commerciaux',
+            icon: 'today',
+            route: '/report/daily',
+            permissions: ['ROLE_REPORT', 'ROLE_ADMIN', 'ROLE_GESTIONNAIRE', 'ROLE_RECOVERY_MANAGER'],
+          },
+          {
+            id: 'pilotage.bi',
+            label: 'Tableau de bord BI',
+            icon: 'insights',
+            route: '/bi',
+            permissions: ['ROLE_REPORT'],
+          },
+          {
+            id: 'pilotage.rapports-mensuels',
+            label: 'Rapports mensuels',
+            icon: 'calendar_month',
+            route: '/report/monthly',
+            permissions: ['ROLE_REPORT'],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'admin',
+    label: 'Administration',
+    shortLabel: 'Admin',
+    icon: 'admin_panel_settings',
+    description: 'Entreprise & Charte, utilisateurs, profils, permissions, audit et paramètres généraux.',
+    routePrefixes: [
+      '/administration/entreprise',
+      '/user',
+      '/security',
+      '/audit',
+      '/parameters',
+    ],
+    sections: [
+      {
+        title: 'Identité & Configuration',
+        items: [
+          {
+            id: 'admin.entreprise',
+            label: 'Entreprise & Charte',
+            icon: 'palette',
+            route: '/administration/entreprise',
+            permissions: ['ROLE_ADMIN'],
+          },
+          {
+            id: 'admin.parametres',
+            label: 'Paramètres généraux',
+            icon: 'tune',
+            route: '/parameters',
+            permissions: ['ROLE_ADMIN', 'ROLE_GESTIONNAIRE'],
+          },
+        ],
+      },
+      {
+        title: 'Accès & Audit',
+        items: [
+          {
+            id: 'admin.utilisateurs',
+            label: 'Utilisateurs',
+            icon: 'people',
+            route: '/user/list',
+            permissions: ['ROLE_EDIT_USER', 'ROLE_DEL_USER'],
+          },
+          {
+            id: 'admin.profils',
+            label: 'Profils',
+            icon: 'shield_person',
+            route: '/security/profils',
+            permissions: ['ROLE_EDIT_USER'],
+          },
+          {
+            id: 'admin.permissions',
+            label: 'Permissions',
+            icon: 'key',
+            route: '/security/permissions',
+            permissions: ['ROLE_EDIT_USER'],
+          },
+          {
+            id: 'admin.audit',
+            label: 'Audit',
+            icon: 'policy',
+            route: '/audit',
+            permissions: ['ROLE_AUDIT'],
+          },
+        ],
+      },
+    ],
+  },
+];
+
+export function normalizeUrlPath(url: string): string {
+  const clean = (url || '/').split('?')[0].split('#')[0];
+  return clean.startsWith('/') ? clean : `/${clean}`;
+}
+
+/**
+ * Resolves the business module owning the given URL (supports `/modules/:moduleId`
+ * and every existing feature route using longest-prefix matching).
+ */
+export function findModuleByUrl(
+  url: string,
+  modules: readonly AppModule[] = APP_MODULES,
+): AppModule | null {
+  const path = normalizeUrlPath(url);
+
+  if (path.startsWith('/modules/')) {
+    const segment = path.slice('/modules/'.length).split('/')[0];
+    return modules.find((m) => m.id === segment) ?? null;
+  }
+
+  let bestMatch: { module: AppModule; prefixLen: number } | null = null;
+  for (const mod of modules) {
+    for (const prefix of mod.routePrefixes) {
+      if (path === prefix || path.startsWith(`${prefix}/`)) {
+        if (!bestMatch || prefix.length > bestMatch.prefixLen) {
+          bestMatch = { module: mod, prefixLen: prefix.length };
+        }
+      }
+    }
+  }
+  return bestMatch?.module ?? null;
+}
+
+export function findFeatureByUrl(
+  url: string,
+  modules: readonly AppModule[] = APP_MODULES,
+): { module: AppModule; feature: AppFeatureLink } | null {
+  const path = normalizeUrlPath(url);
+  let best: { module: AppModule; feature: AppFeatureLink; len: number } | null = null;
+
+  for (const mod of modules) {
+    for (const section of mod.sections) {
+      for (const item of section.items) {
+        if (path === item.route || path.startsWith(`${item.route}/`)) {
+          if (!best || item.route.length > best.len) {
+            best = { module: mod, feature: item, len: item.route.length };
+          }
+        }
+      }
+    }
+  }
+  return best ? { module: best.module, feature: best.feature } : null;
+}

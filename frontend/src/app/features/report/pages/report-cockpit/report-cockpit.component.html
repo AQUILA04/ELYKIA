@@ -9,21 +9,15 @@
     <span class="date-display">{{ currentDate | date:'dd/MM/yyyy - HH:mm:ss' }}</span>
   </div>
 
-  <div class="page-header-card a2">
-    <div class="header-card-top">
-      <span class="header-surtitle">Rapports · Activité commerciale</span>
-      @if (lastUpdate) {
-        <span class="last-update">Actualisation : {{ lastUpdate | date:'HH:mm:ss' }}</span>
-      }
-    </div>
-    <div class="header-card-main">
-      <div class="title-group">
-        <svg class="page-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 3v18h18" /><path d="m7 15 4-4 3 3 5-6" />
-        </svg>
-        <h1 class="page-title">Pilotage des commerciaux</h1>
-      </div>
-      <div class="header-actions">
+  <div class="a2" style="margin-bottom: 16px;">
+    <ely-page-header
+      title="Pilotage des commerciaux"
+      surtitle="Rapports · Activité commerciale"
+      icon="monitoring"
+      [lastUpdate]="lastUpdate ? ('Actualisation : ' + (lastUpdate | date:'HH:mm:ss')) : null"
+      [subtitle]="filters ? ('Ce qui doit rentrer en caisse, ce qui est versé et qui est en écart · période ' + (filters.start | date:'dd/MM/yyyy') + (filters.end !== filters.start ? ' → ' + (filters.end | date:'dd/MM/yyyy') : '')) : null"
+    >
+      <ng-container elyHeaderActions>
         <a class="btn-link" data-tour="classic" data-testid="e2e-report-cockpit-classic-link"
           [routerLink]="['/report/daily/classic']" [queryParams]="classicQueryParams">
           Ancienne présentation
@@ -42,13 +36,8 @@
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg>
           Actualiser
         </button>
-      </div>
-    </div>
-    @if (filters) {
-      <p class="page-subtitle">Ce qui doit rentrer en caisse, ce qui est versé et qui est en écart · période {{ filters.start | date:'dd/MM/yyyy' }}@if (filters.end !== filters.start) {
-        → {{ filters.end | date:'dd/MM/yyyy' }}
-      }</p>
-    }
+      </ng-container>
+    </ely-page-header>
   </div>
 
   <div class="a3 cockpit-filters">
@@ -59,10 +48,12 @@
   </div>
 
   @if (error && !loading) {
-    <div class="panel-card empty-state" role="alert">
-      <div class="empty-icon">⚠️</div>
-      <div class="empty-title">Le rapport n'a pas pu être chargé.</div>
-      <div class="empty-sub">Vérifiez la connexion puis cliquez sur « Actualiser », ou ouvrez l'ancienne présentation.</div>
+    <div class="panel-card" role="alert">
+      <ely-empty-state
+        icon="warning"
+        title="Le rapport n'a pas pu être chargé."
+        subtitle="Vérifiez la connexion puis cliquez sur « Actualiser », ou ouvrez l'ancienne présentation."
+      />
     </div>
   }
 

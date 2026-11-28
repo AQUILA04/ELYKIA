@@ -11,6 +11,7 @@ theme:
 
 nav:
   - Accueil: index.md
+  - Se repérer (modules et fonctionnalités): navigation_modules.md
   - Guide Espace Client:
     - Vue d'ensemble: customer/index.md
     - Connexion: customer/connexion.md

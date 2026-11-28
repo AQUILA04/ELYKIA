@@ -79,7 +79,10 @@ public class CompanyPdfBrandProfileProvider implements PdfBrandProfileProvider {
                 dto.accentColor(),
                 logoDataUri,
                 PdfBrandProfile.computeInitial(dto.companyName()),
-                dto.themeVersion()
+                dto.themeVersion(),
+                dto.fontSans(),
+                dto.fontMono(),
+                dto.radiusPreset()
         );
     }
 

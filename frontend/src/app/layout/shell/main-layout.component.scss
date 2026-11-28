@@ -1,8 +1,65 @@
+.ely-shell {
+  display: grid;
+  grid-template-columns: var(--ely-rail-width, 92px) minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--ely-surface-page);
+  color: var(--ely-text);
+  font-family: var(--ely-font-sans);
+}
+
+.ely-shell--has-menu {
+  grid-template-columns: var(--ely-rail-width, 92px) minmax(0, 1fr) var(--ely-menu-width, 256px);
+}
+
+.ely-shell__center {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.ely-shell__content {
+  flex: 1;
+  width: 100%;
+  max-width: var(--ely-content-max-width, 1320px);
+  margin: 0 auto;
+  padding: 20px 24px 48px;
+  box-sizing: border-box;
+}
+
+.ely-shell__menu-mobile {
+  display: none;
+}
+
+.ely-shell__menu-desktop {
+  display: block;
+}
+
+@media (max-width: 760px) {
+  .ely-shell,
+  .ely-shell--has-menu {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ely-shell__menu-desktop {
+    display: none;
+  }
+
+  .ely-shell__menu-mobile {
+    display: block;
+  }
+
+  .ely-shell__content {
+    padding: 14px 12px 36px;
+  }
+}
+
+/* Legacy fallback styles preserved while UI_NAVIGATION_V2 toggle exists */
 .container {
   margin: 20px;
   padding: 20px;
-  background-color: #f9f9f9;
-  border-radius: 5px;
+  background-color: var(--ely-surface-page);
+  border-radius: var(--ely-radius-sm);
   padding-top: 80px;
 }
 
