@@ -6,6 +6,9 @@ import com.optimize.elykia.organization.infrastructure.persistence.AgencyReposit
 import com.optimize.elykia.organization.infrastructure.persistence.LocalityRepository;
 import com.optimize.elykia.organization.infrastructure.persistence.PromoterRepository;
 import com.optimize.elykia.shared.navigation.NavigationContracts;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
+import com.optimize.elykia.shared.navigation.ModuleDashboardAccess;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,12 +24,25 @@ import java.util.List;
 @RequiredArgsConstructor
 public class EquipeModuleDashboardController {
 
+    /** Mêmes permissions que les fonctionnalités du module dans le registre frontend (app-modules.registry.ts). */
+    static final String MODULE_ACCESS = "hasAnyAuthority("
+            + "'ROLE_ADMIN',"
+            + "'ROLE_CONSULT_AGENCY_DEPOSIT',"
+            + "'ROLE_EDIT_AGENCY_DEPOSIT',"
+            + "'ROLE_EDIT_LOCALITY',"
+            + "'ROLE_LOCALITY',"
+            + "'ROLE_MANAGE_COMMERCIAL_STAFF',"
+            + "'ROLE_RECRUITMENT')";
+
     private final AgencyRepository agencyRepository;
     private final PromoterRepository promoterRepository;
     private final LocalityRepository localityRepository;
 
     @GetMapping("/dashboard")
-    public ResponseEntity<Response> getDashboard(@RequestParam(defaultValue = "MONTH") String period) {
+    @PreAuthorize(MODULE_ACCESS)
+    public ResponseEntity<Response> getDashboard(@RequestParam(defaultValue = "MONTH") String period,
+            Authentication authentication
+    ) {
         long agencies = agencyRepository.count();
         long promoters = promoterRepository.count();
         long localities = localityRepository.count();
@@ -55,6 +71,6 @@ public class EquipeModuleDashboardController {
                         new NavigationContracts.DashboardTableRowDto("agencies", "Agences", "Gestion multi-agences", "Réseau", "Actif", "accent", "/gestion/list")
                 )
         );
-        return ResponseEntity.ok(ResponseUtil.successResponse(dto));
+        return ResponseEntity.ok(ResponseUtil.successResponse(ModuleDashboardAccess.restrictToCaller(dto, authentication)));
     }
 }

@@ -6,6 +6,9 @@ import com.optimize.elykia.inventory.infrastructure.persistence.ArticlesReposito
 import com.optimize.elykia.inventory.infrastructure.persistence.WarehouseStockPositionRepository;
 import com.optimize.elykia.inventory.infrastructure.persistence.WarehouseStockTransferRepository;
 import com.optimize.elykia.shared.navigation.NavigationContracts;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
+import com.optimize.elykia.shared.navigation.ModuleDashboardAccess;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,12 +24,25 @@ import java.util.List;
 @RequiredArgsConstructor
 public class StockModuleDashboardController {
 
+    /** Mêmes permissions que les fonctionnalités du module dans le registre frontend (app-modules.registry.ts). */
+    static final String MODULE_ACCESS = "hasAnyAuthority("
+            + "'ROLE_ADMIN',"
+            + "'ROLE_EDIT_ARTICLE',"
+            + "'ROLE_INTER_AGENCY_STOCK_TRANSFER',"
+            + "'ROLE_REPORT',"
+            + "'ROLE_STOCK_MANAGEMENT',"
+            + "'ROLE_STOREKEEPER',"
+            + "'ROLE_STOREKEEPER_MANAGER')";
+
     private final ArticlesRepository articlesRepository;
     private final WarehouseStockPositionRepository positionRepository;
     private final WarehouseStockTransferRepository transferRepository;
 
     @GetMapping("/dashboard")
-    public ResponseEntity<Response> getDashboard(@RequestParam(defaultValue = "MONTH") String period) {
+    @PreAuthorize(MODULE_ACCESS)
+    public ResponseEntity<Response> getDashboard(@RequestParam(defaultValue = "MONTH") String period,
+            Authentication authentication
+    ) {
         long articlesCount = articlesRepository.count();
         long positionsCount = positionRepository.count();
         long transfersCount = transferRepository.count();
@@ -54,6 +70,6 @@ public class StockModuleDashboardController {
                         new NavigationContracts.DashboardTableRowDto("transfers", "Transferts inter-agences", "Rééquilibrage multi-agences", "Logistique", "Actif", "accent", "/stock/transfers")
                 )
         );
-        return ResponseEntity.ok(ResponseUtil.successResponse(dto));
+        return ResponseEntity.ok(ResponseUtil.successResponse(ModuleDashboardAccess.restrictToCaller(dto, authentication)));
     }
 }

@@ -25,7 +25,7 @@ public class CommercialStockNavigationProvider implements AttentionPointProvider
             NavigationContracts.NavigationUserContext context
     ) {
         List<NavigationContracts.AttentionPointDto> points = new ArrayList<>();
-        if (context.hasAnyAuthority("ROLE_STOCK_MANAGEMENT", "ROLE_STOREKEEPER", "ROLE_STOREKEEPER_MANAGER", "ROLE_ADMIN")) {
+        if (!context.isAgencyScoped() && context.hasAnyAuthority("ROLE_STOCK_MANAGEMENT", "ROLE_STOREKEEPER", "ROLE_STOREKEEPER_MANAGER", "ROLE_ADMIN")) {
             long requestsCount = requestRepository.count();
             long returnsCount = returnRepository.count();
             if (requestsCount > 0) {
@@ -59,7 +59,7 @@ public class CommercialStockNavigationProvider implements AttentionPointProvider
     @Override
     public Map<String, Long> provideBadges(NavigationContracts.NavigationUserContext context) {
         Map<String, Long> badges = new LinkedHashMap<>();
-        if (context.hasAnyAuthority("ROLE_STOCK_MANAGEMENT", "ROLE_STOREKEEPER", "ROLE_STOREKEEPER_MANAGER", "ROLE_ADMIN")) {
+        if (!context.isAgencyScoped() && context.hasAnyAuthority("ROLE_STOCK_MANAGEMENT", "ROLE_STOREKEEPER", "ROLE_STOREKEEPER_MANAGER", "ROLE_ADMIN")) {
             long requestsCount = requestRepository.count();
             if (requestsCount > 0) {
                 badges.put("stock.demandes", requestsCount);

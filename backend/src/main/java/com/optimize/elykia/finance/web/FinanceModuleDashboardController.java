@@ -6,6 +6,9 @@ import com.optimize.elykia.finance.infrastructure.persistence.AccountingDayRepos
 import com.optimize.elykia.finance.infrastructure.persistence.AgencyWeeklyDepositRepository;
 import com.optimize.elykia.finance.infrastructure.persistence.CashDepositRepository;
 import com.optimize.elykia.shared.navigation.NavigationContracts;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
+import com.optimize.elykia.shared.navigation.ModuleDashboardAccess;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,12 +24,31 @@ import java.util.List;
 @RequiredArgsConstructor
 public class FinanceModuleDashboardController {
 
+    /** Mêmes permissions que les fonctionnalités du module dans le registre frontend (app-modules.registry.ts). */
+    static final String MODULE_ACCESS = "hasAnyAuthority("
+            + "'ROLE_ADMIN',"
+            + "'ROLE_CASH_REGISTER_MANAGE',"
+            + "'ROLE_CASH_REGISTER_SALE',"
+            + "'ROLE_CLOSE_ACCOUNTING_DAY',"
+            + "'ROLE_CLOSE_CASH_DESK',"
+            + "'ROLE_CONSULT_AGENCY_DEPOSIT',"
+            + "'ROLE_CONSULT_AGENCY_REPORT',"
+            + "'ROLE_EDIT_AGENCY_DEPOSIT',"
+            + "'ROLE_EDIT_AGENCY_REPORT',"
+            + "'ROLE_GESTIONNAIRE',"
+            + "'ROLE_OPEN_ACCOUNTING_DAY',"
+            + "'ROLE_OPEN_CASH_DESK',"
+            + "'ROLE_REPORT')";
+
     private final CashDepositRepository cashDepositRepository;
     private final AgencyWeeklyDepositRepository agencyWeeklyDepositRepository;
     private final AccountingDayRepository accountingDayRepository;
 
     @GetMapping("/dashboard")
-    public ResponseEntity<Response> getDashboard(@RequestParam(defaultValue = "MONTH") String period) {
+    @PreAuthorize(MODULE_ACCESS)
+    public ResponseEntity<Response> getDashboard(@RequestParam(defaultValue = "MONTH") String period,
+            Authentication authentication
+    ) {
         long cashDeposits = cashDepositRepository.count();
         long agencyDeposits = agencyWeeklyDepositRepository.count();
         long accountingDays = accountingDayRepository.count();
@@ -54,6 +76,6 @@ public class FinanceModuleDashboardController {
                         new NavigationContracts.DashboardTableRowDto("expense", "Dépenses", "Suivi des charges opérationnelles", "Trésorerie", "Actif", "accent", "/expense")
                 )
         );
-        return ResponseEntity.ok(ResponseUtil.successResponse(dto));
+        return ResponseEntity.ok(ResponseUtil.successResponse(ModuleDashboardAccess.restrictToCaller(dto, authentication)));
     }
 }

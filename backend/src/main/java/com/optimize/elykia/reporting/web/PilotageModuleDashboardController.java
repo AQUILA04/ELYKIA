@@ -3,6 +3,9 @@ package com.optimize.elykia.reporting.web;
 import com.optimize.common.entities.util.Response;
 import com.optimize.common.entities.util.ResponseUtil;
 import com.optimize.elykia.shared.navigation.NavigationContracts;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
+import com.optimize.elykia.shared.navigation.ModuleDashboardAccess;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,8 +21,18 @@ import java.util.List;
 @RequiredArgsConstructor
 public class PilotageModuleDashboardController {
 
+    /** Mêmes permissions que les fonctionnalités du module dans le registre frontend (app-modules.registry.ts). */
+    static final String MODULE_ACCESS = "hasAnyAuthority("
+            + "'ROLE_ADMIN',"
+            + "'ROLE_GESTIONNAIRE',"
+            + "'ROLE_RECOVERY_MANAGER',"
+            + "'ROLE_REPORT')";
+
     @GetMapping("/dashboard")
-    public ResponseEntity<Response> getDashboard(@RequestParam(defaultValue = "MONTH") String period) {
+    @PreAuthorize(MODULE_ACCESS)
+    public ResponseEntity<Response> getDashboard(@RequestParam(defaultValue = "MONTH") String period,
+            Authentication authentication
+    ) {
         NavigationContracts.ModuleDashboardDto dto = new NavigationContracts.ModuleDashboardDto(
                 "pilotage",
                 period,
@@ -43,6 +56,6 @@ public class PilotageModuleDashboardController {
                         new NavigationContracts.DashboardTableRowDto("monthly", "Rapports mensuels", "Synthèses mensuelles PDF et Excel", "Mensuel", "Actif", "ok", "/report/monthly")
                 )
         );
-        return ResponseEntity.ok(ResponseUtil.successResponse(dto));
+        return ResponseEntity.ok(ResponseUtil.successResponse(ModuleDashboardAccess.restrictToCaller(dto, authentication)));
     }
 }

@@ -3,6 +3,9 @@ package com.optimize.elykia.tontine.web;
 import com.optimize.common.entities.util.Response;
 import com.optimize.common.entities.util.ResponseUtil;
 import com.optimize.elykia.shared.navigation.NavigationContracts;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
+import com.optimize.elykia.shared.navigation.ModuleDashboardAccess;
 import com.optimize.elykia.tontine.infrastructure.persistence.TontineDeliveryConflictRepository;
 import com.optimize.elykia.tontine.infrastructure.persistence.TontineMemberRepository;
 import com.optimize.elykia.tontine.infrastructure.persistence.TontineSessionRepository;
@@ -21,12 +24,25 @@ import java.util.List;
 @RequiredArgsConstructor
 public class TontineModuleDashboardController {
 
+    /** Mêmes permissions que les fonctionnalités du module dans le registre frontend (app-modules.registry.ts). */
+    static final String MODULE_ACCESS = "hasAnyAuthority("
+            + "'ROLE_ADMIN',"
+            + "'ROLE_CONSULT_TONTINE',"
+            + "'ROLE_CONSULT_TONTINE_COLLECTION_RESET',"
+            + "'ROLE_DEL_TONTINE',"
+            + "'ROLE_EDIT_TONTINE',"
+            + "'ROLE_RESET_TONTINE_COLLECTIONS',"
+            + "'ROLE_TONTINE')";
+
     private final TontineSessionRepository sessionRepository;
     private final TontineMemberRepository memberRepository;
     private final TontineDeliveryConflictRepository conflictRepository;
 
     @GetMapping("/dashboard")
-    public ResponseEntity<Response> getDashboard(@RequestParam(defaultValue = "MONTH") String period) {
+    @PreAuthorize(MODULE_ACCESS)
+    public ResponseEntity<Response> getDashboard(@RequestParam(defaultValue = "MONTH") String period,
+            Authentication authentication
+    ) {
         long sessions = sessionRepository.count();
         long members = memberRepository.count();
         long conflicts = conflictRepository.count();
@@ -59,6 +75,6 @@ public class TontineModuleDashboardController {
                         new NavigationContracts.DashboardTableRowDto("livraisons", "Livraisons", "Préparation et remises", "Logistique", "Actif", "accent", "/tontine/livraisons")
                 )
         );
-        return ResponseEntity.ok(ResponseUtil.successResponse(dto));
+        return ResponseEntity.ok(ResponseUtil.successResponse(ModuleDashboardAccess.restrictToCaller(dto, authentication)));
     }
 }

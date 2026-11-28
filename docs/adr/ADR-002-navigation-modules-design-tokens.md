@@ -11,7 +11,7 @@ L'interface d'administration ELYKIA présentait jusqu'à 26 entrées de premier 
 
 ## Décisions
 
-1. **Coque à trois zones** (`UI_NAVIGATION_V2`, activée par défaut avec bascule réversible via paramètre applicatif et surcharge locale `elykia.ui.navigation.v2`) :
+1. **Coque à trois zones** (`UI_NAVIGATION_V2`, désactivée par défaut et activée après recette via le paramètre applicatif ; surcharge locale `elykia-ui-navigation-override` pour tester sur un poste) :
    - Barre des modules à gauche (`ModuleRailComponent`, 92 px, bandeau horizontal < 760 px)
    - Contenu central (`Topbar` avec fil d'Ariane + recherche globale + `router-outlet`, max-width 1320 px)
    - Menu des fonctionnalités du module actif à droite (`ModuleMenuComponent`, 256 px, masqué sur l'Accueil)

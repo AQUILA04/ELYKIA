@@ -5,6 +5,9 @@ import com.optimize.common.entities.util.ResponseUtil;
 import com.optimize.elykia.client.repository.AccountRepository;
 import com.optimize.elykia.client.repository.ClientRepository;
 import com.optimize.elykia.shared.navigation.NavigationContracts;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
+import com.optimize.elykia.shared.navigation.ModuleDashboardAccess;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,11 +23,26 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ClientsModuleDashboardController {
 
+    /** Mêmes permissions que les fonctionnalités du module dans le registre frontend (app-modules.registry.ts). */
+    static final String MODULE_ACCESS = "hasAnyAuthority("
+            + "'ROLE_ACCOUNT',"
+            + "'ROLE_ADMIN',"
+            + "'ROLE_CONSULT_CLIENT',"
+            + "'ROLE_CONSULT_ORDER',"
+            + "'ROLE_EDIT_ACCOUNT',"
+            + "'ROLE_EDIT_CLIENT',"
+            + "'ROLE_EDIT_ORDER',"
+            + "'ROLE_GESTIONNAIRE',"
+            + "'ROLE_VALIDATE_CLIENT_REGISTRATION')";
+
     private final ClientRepository clientRepository;
     private final AccountRepository accountRepository;
 
     @GetMapping("/dashboard")
-    public ResponseEntity<Response> getDashboard(@RequestParam(defaultValue = "MONTH") String period) {
+    @PreAuthorize(MODULE_ACCESS)
+    public ResponseEntity<Response> getDashboard(@RequestParam(defaultValue = "MONTH") String period,
+            Authentication authentication
+    ) {
         long clients = clientRepository.count();
         long accounts = accountRepository.count();
 
@@ -50,6 +68,6 @@ public class ClientsModuleDashboardController {
                         new NavigationContracts.DashboardTableRowDto("payments", "Paiements en ligne", "Déclarations Mobile Money", "Digital", "Actif", "accent", "/customer-payments")
                 )
         );
-        return ResponseEntity.ok(ResponseUtil.successResponse(dto));
+        return ResponseEntity.ok(ResponseUtil.successResponse(ModuleDashboardAccess.restrictToCaller(dto, authentication)));
     }
 }

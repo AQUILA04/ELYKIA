@@ -76,21 +76,23 @@ describe('MainLayoutComponent', () => {
     fixture.detectChanges();
   });
 
-  it('renders the 3-column module navigation shell by default with e2e-app-shell marker', () => {
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('[data-testid="e2e-app-shell"]')).not.toBeNull();
-    expect(el.querySelector('app-module-rail')).not.toBeNull();
-    expect(el.querySelector('app-header')).not.toBeNull();
-  });
-
-  it('falls back to legacy sidebar shell when local navigation v2 override is disabled', () => {
-    navService.setLocalNavigationV2Override(false);
-    fixture.detectChanges();
-
+  it('keeps the legacy sidebar shell by default while UI_NAVIGATION_V2 is off', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('[data-testid="e2e-app-shell"]')).not.toBeNull();
     expect(el.querySelector('app-sidebar')).not.toBeNull();
     expect(el.querySelector('app-breadcrumb')).not.toBeNull();
+    expect(el.querySelector('app-module-rail')).toBeNull();
+  });
+
+  it('renders the 3-column module navigation shell when navigation v2 is enabled', () => {
+    navService.setLocalNavigationV2Override(true);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="e2e-app-shell"]')).not.toBeNull();
+    expect(el.querySelector('app-module-rail')).not.toBeNull();
+    expect(el.querySelector('app-header')).not.toBeNull();
+    expect(el.querySelector('app-sidebar')).toBeNull();
 
     navService.setLocalNavigationV2Override(null);
   });

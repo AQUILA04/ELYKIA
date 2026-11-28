@@ -26,7 +26,7 @@ public class SaleNavigationProvider implements AttentionPointProvider, FeatureBa
             NavigationContracts.NavigationUserContext context
     ) {
         List<NavigationContracts.AttentionPointDto> points = new ArrayList<>();
-        if (context.hasAnyAuthority("ROLE_CONSULT_ORDER", "ROLE_EDIT_ORDER", "ROLE_ADMIN")) {
+        if (!context.isAgencyScoped() && context.hasAnyAuthority("ROLE_CONSULT_ORDER", "ROLE_EDIT_ORDER", "ROLE_ADMIN")) {
             long pendingOrders = orderRepository.countByStatus(OrderStatus.PENDING);
             if (pendingOrders > 0) {
                 points.add(new NavigationContracts.AttentionPointDto(
@@ -63,7 +63,7 @@ public class SaleNavigationProvider implements AttentionPointProvider, FeatureBa
     @Override
     public Map<String, Long> provideBadges(NavigationContracts.NavigationUserContext context) {
         Map<String, Long> badges = new LinkedHashMap<>();
-        if (context.hasAnyAuthority("ROLE_CONSULT_ORDER", "ROLE_EDIT_ORDER", "ROLE_ADMIN")) {
+        if (!context.isAgencyScoped() && context.hasAnyAuthority("ROLE_CONSULT_ORDER", "ROLE_EDIT_ORDER", "ROLE_ADMIN")) {
             long pendingOrders = orderRepository.countByStatus(OrderStatus.PENDING);
             if (pendingOrders > 0) {
                 badges.put("clients.commandes", pendingOrders);
@@ -73,7 +73,8 @@ public class SaleNavigationProvider implements AttentionPointProvider, FeatureBa
     }
 
     private static String resolveCommercialScope(NavigationContracts.NavigationUserContext context) {
-        boolean isGlobal = context.hasAnyAuthority("ROLE_ADMIN", "ROLE_GESTIONNAIRE", "ROLE_REPORT", "ROLE_RECOVERY_MANAGER");
+        boolean isGlobal = !context.isAgencyScoped()
+                && context.hasAnyAuthority("ROLE_ADMIN", "ROLE_GESTIONNAIRE", "ROLE_REPORT", "ROLE_RECOVERY_MANAGER");
         return isGlobal ? null : context.username();
     }
 }

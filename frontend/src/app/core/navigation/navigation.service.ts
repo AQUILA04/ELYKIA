@@ -31,7 +31,11 @@ interface ApiResponse<T> {
   data?: T;
 }
 
-export const NAV_V2_OVERRIDE_STORAGE_KEY = 'elykia.ui.navigation.v2';
+/** Entrée localStorage permettant de forcer la navigation v2 sur un poste (recette). */
+export const NAV_V2_OVERRIDE_STORAGE_ENTRY = 'elykia-ui-navigation-override';
+
+/** La navigation v2 reste désactivée tant que le paramètre UI_NAVIGATION_V2 n'est pas activé. */
+const NAV_V2_DEFAULT = false;
 
 @Injectable({
   providedIn: 'root',
@@ -157,9 +161,9 @@ export class NavigationService {
     }
     this.http
       .get<ApiResponse<boolean> | boolean>(`${environment.apiUrl}/api/parameters/enabled/UI_NAVIGATION_V2`)
-      .pipe(catchError(() => of(true)))
+      .pipe(catchError(() => of(NAV_V2_DEFAULT)))
       .subscribe((res) => {
-        const enabled = this.unwrapData<boolean>(res, true);
+        const enabled = this.unwrapData<boolean>(res, NAV_V2_DEFAULT);
         if (typeof enabled === 'boolean') {
           this.navV2EnabledSignal.set(enabled);
         }
@@ -169,20 +173,21 @@ export class NavigationService {
   setLocalNavigationV2Override(enabled: boolean | null): void {
     try {
       if (enabled === null) {
-        localStorage.removeItem(NAV_V2_OVERRIDE_STORAGE_KEY);
-        this.navV2EnabledSignal.set(true);
+        localStorage.removeItem(NAV_V2_OVERRIDE_STORAGE_ENTRY);
+        this.navV2EnabledSignal.set(NAV_V2_DEFAULT);
+        this.syncNavigationV2Parameter();
       } else {
-        localStorage.setItem(NAV_V2_OVERRIDE_STORAGE_KEY, String(enabled));
+        localStorage.setItem(NAV_V2_OVERRIDE_STORAGE_ENTRY, String(enabled));
         this.navV2EnabledSignal.set(enabled);
       }
     } catch {
-      this.navV2EnabledSignal.set(enabled ?? true);
+      this.navV2EnabledSignal.set(enabled ?? NAV_V2_DEFAULT);
     }
   }
 
   private hasLocalOverride(): boolean {
     try {
-      return localStorage.getItem(NAV_V2_OVERRIDE_STORAGE_KEY) !== null;
+      return localStorage.getItem(NAV_V2_OVERRIDE_STORAGE_ENTRY) !== null;
     } catch {
       return false;
     }
@@ -190,7 +195,7 @@ export class NavigationService {
 
   private readInitialNavV2State(): boolean {
     try {
-      const stored = localStorage.getItem(NAV_V2_OVERRIDE_STORAGE_KEY);
+      const stored = localStorage.getItem(NAV_V2_OVERRIDE_STORAGE_ENTRY);
       if (stored === 'false') {
         return false;
       }
@@ -200,7 +205,7 @@ export class NavigationService {
     } catch {
       // Ignore storage access error
     }
-    return true;
+    return NAV_V2_DEFAULT;
   }
 
   private unwrapData<T>(response: ApiResponse<T> | T | null | undefined, fallback: T): T {

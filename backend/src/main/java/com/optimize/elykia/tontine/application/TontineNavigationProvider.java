@@ -23,7 +23,7 @@ public class TontineNavigationProvider implements AttentionPointProvider, Featur
             NavigationContracts.NavigationUserContext context
     ) {
         List<NavigationContracts.AttentionPointDto> points = new ArrayList<>();
-        if (context.hasAnyAuthority("ROLE_ADMIN", "ROLE_DEL_TONTINE")) {
+        if (!context.isAgencyScoped() && context.hasAnyAuthority("ROLE_ADMIN", "ROLE_DEL_TONTINE")) {
             long conflicts = conflictRepository.count();
             if (conflicts > 0) {
                 points.add(new NavigationContracts.AttentionPointDto(
@@ -44,7 +44,7 @@ public class TontineNavigationProvider implements AttentionPointProvider, Featur
     @Override
     public Map<String, Long> provideBadges(NavigationContracts.NavigationUserContext context) {
         Map<String, Long> badges = new LinkedHashMap<>();
-        if (context.hasAnyAuthority("ROLE_ADMIN", "ROLE_DEL_TONTINE")) {
+        if (!context.isAgencyScoped() && context.hasAnyAuthority("ROLE_ADMIN", "ROLE_DEL_TONTINE")) {
             long conflicts = conflictRepository.count();
             if (conflicts > 0) {
                 badges.put("tontine.doublons", conflicts);

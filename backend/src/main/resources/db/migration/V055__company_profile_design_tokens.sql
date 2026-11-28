@@ -15,5 +15,7 @@ UPDATE public.company_profile
 SET primary_color      = '#0a2472',
     secondary_color    = CASE WHEN secondary_color = '#0095c8' THEN '#1565c0' ELSE secondary_color END,
     sidebar_text_color = CASE WHEN sidebar_text_color = '#1e293b' THEN '#0d1b3e' ELSE sidebar_text_color END,
-    background_color   = CASE WHEN background_color = '#f2f4f8' THEN '#f2f5fc' ELSE background_color END
+    background_color   = CASE WHEN background_color = '#f2f4f8' THEN '#f2f5fc' ELSE background_color END,
+    -- New version so browsers holding the old palette (ETag "company-v<n>" + localStorage) reload it.
+    theme_version      = theme_version + 1
 WHERE LOWER(primary_color) = '#003366';

@@ -44,6 +44,14 @@ public final class NavigationContracts {
             Long agencyId,
             Set<String> authorities
     ) {
+        /**
+         * True for a field user restricted to one agency. Counters that are not agency-scoped
+         * must not be returned to such a user.
+         */
+        public boolean isAgencyScoped() {
+            return agencyId != null;
+        }
+
         public boolean hasAnyAuthority(String... candidates) {
             if (authorities == null || authorities.isEmpty()) {
                 return false;

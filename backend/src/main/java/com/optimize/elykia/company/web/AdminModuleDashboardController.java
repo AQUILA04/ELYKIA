@@ -5,6 +5,9 @@ import com.optimize.common.entities.util.ResponseUtil;
 import com.optimize.elykia.company.application.CompanyProfileService;
 import com.optimize.elykia.company.web.dto.CompanyProfileDto;
 import com.optimize.elykia.shared.navigation.NavigationContracts;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
+import com.optimize.elykia.shared.navigation.ModuleDashboardAccess;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,10 +23,21 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AdminModuleDashboardController {
 
+    /** Mêmes permissions que les fonctionnalités du module dans le registre frontend (app-modules.registry.ts). */
+    static final String MODULE_ACCESS = "hasAnyAuthority("
+            + "'ROLE_ADMIN',"
+            + "'ROLE_AUDIT',"
+            + "'ROLE_DEL_USER',"
+            + "'ROLE_EDIT_USER',"
+            + "'ROLE_GESTIONNAIRE')";
+
     private final CompanyProfileService companyProfileService;
 
     @GetMapping("/dashboard")
-    public ResponseEntity<Response> getDashboard(@RequestParam(defaultValue = "MONTH") String period) {
+    @PreAuthorize(MODULE_ACCESS)
+    public ResponseEntity<Response> getDashboard(@RequestParam(defaultValue = "MONTH") String period,
+            Authentication authentication
+    ) {
         CompanyProfileDto profile = companyProfileService.getCurrentProfile();
 
         NavigationContracts.ModuleDashboardDto dto = new NavigationContracts.ModuleDashboardDto(
@@ -50,6 +64,6 @@ public class AdminModuleDashboardController {
                         new NavigationContracts.DashboardTableRowDto("users", "Utilisateurs & Profils", "Gestion des accès et permissions", "Sécurité", "Actif", "accent", "/user/list")
                 )
         );
-        return ResponseEntity.ok(ResponseUtil.successResponse(dto));
+        return ResponseEntity.ok(ResponseUtil.successResponse(ModuleDashboardAccess.restrictToCaller(dto, authentication)));
     }
 }

@@ -7,6 +7,8 @@ import com.optimize.elykia.sale.infrastructure.persistence.CreditRecoveryQueryRe
 import com.optimize.elykia.sale.infrastructure.persistence.CreditRepository;
 import com.optimize.elykia.sale.infrastructure.persistence.OrderRepository;
 import com.optimize.elykia.shared.navigation.NavigationContracts;
+import org.springframework.security.access.prepost.PreAuthorize;
+import com.optimize.elykia.shared.navigation.ModuleDashboardAccess;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -23,11 +25,23 @@ import java.util.List;
 @RequiredArgsConstructor
 public class VentesModuleDashboardController {
 
+    /** Mêmes permissions que les fonctionnalités du module dans le registre frontend (app-modules.registry.ts). */
+    static final String MODULE_ACCESS = "hasAnyAuthority("
+            + "'ROLE_ADMIN',"
+            + "'ROLE_CONSULT_CREDIT',"
+            + "'ROLE_DEBT_MANAGEMENT',"
+            + "'ROLE_GESTIONNAIRE',"
+            + "'ROLE_PROMOTER',"
+            + "'ROLE_RATTRAPAGE',"
+            + "'ROLE_RECOVERY_MANAGER',"
+            + "'ROLE_STOREKEEPER')";
+
     private final CreditRepository creditRepository;
     private final CreditRecoveryQueryRepository creditRecoveryQueryRepository;
     private final OrderRepository orderRepository;
 
     @GetMapping("/dashboard")
+    @PreAuthorize(MODULE_ACCESS)
     public ResponseEntity<Response> getDashboard(
             @RequestParam(defaultValue = "MONTH") String period,
             Authentication authentication
@@ -68,6 +82,6 @@ public class VentesModuleDashboardController {
                         new NavigationContracts.DashboardTableRowDto("carnet", "Écarts de carnet", "Contrôles et décisions d’écarts", "Contrôle", "Actif", "warn", "/carnet-ecarts")
                 )
         );
-        return ResponseEntity.ok(ResponseUtil.successResponse(dto));
+        return ResponseEntity.ok(ResponseUtil.successResponse(ModuleDashboardAccess.restrictToCaller(dto, authentication)));
     }
 }

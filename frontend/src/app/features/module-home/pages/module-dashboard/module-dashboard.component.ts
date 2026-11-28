@@ -276,7 +276,7 @@ export class ModuleDashboardComponent {
       return d.kpis;
     }
     return d.kpis.filter(
-      (kpi) => !kpi.requiredPermission || perms.has(kpi.requiredPermission) || perms.has('ROLE_ADMIN'),
+      (kpi) => !kpi.requiredPermission || perms.has(kpi.requiredPermission),
     );
   });
 
