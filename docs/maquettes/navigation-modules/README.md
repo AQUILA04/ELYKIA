@@ -15,6 +15,18 @@ Version interactive (privée, à partager depuis la page) : <https://claude.ai/a
 
 Les noms de fichiers commencent par « Domaine » pour des raisons historiques ; l'interface, elle, parle de **module** et de **fonctionnalités**.
 
+## Captures
+
+| Accueil | Module Ventes & Recouvrement |
+|---|---|
+| ![Accueil : portail des modules](captures/01-accueil.png) | ![Module Ventes : tableau de bord](captures/02-module-ventes.png) |
+
+| Module Stock & Logistique | Fonctionnalité Retards |
+|---|---|
+| ![Module Stock : tableau de bord](captures/03-module-stock.png) | ![Fonctionnalité Retards](captures/04-fonctionnalite-retards.png) |
+
+Règles d'implémentation : skill [`frontend-module-ui-migration`](../../../.cursor/skills/frontend-module-ui-migration/SKILL.md).
+
 ## Principes retenus
 
 - Disposition en trois colonnes : liste des modules à gauche, contenu au centre, fonctionnalités du module ouvert à droite.

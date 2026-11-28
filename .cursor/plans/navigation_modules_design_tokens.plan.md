@@ -1,7 +1,8 @@
 # Plan : navigation par modules métier et design system à tokens (frontend admin)
 
 Statut : **proposition, à valider avant toute implémentation.**
-Maquettes de référence : canevas « Elykia — Navigation par modules » (accueil, module Ventes, module Stock, fonctionnalité Retards, correspondance).
+Maquettes de référence : canevas « Elykia — Navigation par modules » (accueil, module Ventes, module Stock, fonctionnalité Retards, correspondance), versionné dans `docs/maquettes/navigation-modules/` avec ses captures.
+Règles d'implémentation pour les agents : skill `frontend-module-ui-migration` (`.cursor/skills/` et `.agents/skills/`).
 
 ## 1. Objectifs
 

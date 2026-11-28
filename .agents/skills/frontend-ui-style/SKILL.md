@@ -9,6 +9,8 @@ description: >
 
 # Style UI Frontend ELYKIA
 
+> **Migration en cours** : pour la navigation par modules, le vocabulaire (« module », jamais « domaine ») et les couleurs/polices/arrondis, appliquer aussi le skill **`frontend-module-ui-migration`**, qui l'emporte sur les valeurs de palette ci-dessous (tokens `--ely-*`, marine `#0a2472`).
+
 ## Quand appliquer ce skill
 
 - Création ou modification d'une **page Angular** avec contenu visible (liste, rapport, dashboard section)
