@@ -14,8 +14,16 @@ public record RecoveryPayment(
         String operationConsentCode,
         Double confirmedAmount,
         String syncConsentCode,
-        RecoverySource source
+        RecoverySource source,
+        java.time.LocalDateTime operationDate
 ) {
+    public RecoveryPayment(double amount, double reliquatGeneratedAmount, double reliquatUsedAmount,
+                           String reference, String commercialUsername, String operationConsentCode,
+                           Double confirmedAmount, String syncConsentCode, RecoverySource source) {
+        this(amount, reliquatGeneratedAmount, reliquatUsedAmount, reference, commercialUsername,
+                operationConsentCode, confirmedAmount, syncConsentCode, source, null);
+    }
+
     public RecoveryPayment {
         if (!Double.isFinite(amount) || amount <= 0.0) {
             throw new CustomValidationException(

@@ -163,7 +163,8 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
                 command.operationConsentCode(),
                 command.confirmedAmount(),
                 command.syncConsentCode(),
-                source
+                source,
+                command.operationDate()
         );
 
         CreditTimeline timeline = executeDomainRecovery(credit, payment);
@@ -250,7 +251,8 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
                 item.operationConsentCode(),
                 item.confirmedAmount(),
                 syncConsentCode,
-                source
+                source,
+                item.operationDate()
         );
 
         CreditTimeline timeline = executeDomainRecovery(credit, payment);

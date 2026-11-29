@@ -27,4 +27,6 @@ public class UnifiedRecoveryUnitDto {
     private Double reliquatUsedAmount = 0.0;
     private String operationConsentCode;
     private Double confirmedAmount;
+    /** Moment réel de la mise sur le terminal (heure locale) ; absent ou futur : instant serveur. */
+    private java.time.LocalDateTime operationDate;
 }
