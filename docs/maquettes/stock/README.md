@@ -40,3 +40,7 @@ Le bandeau jaune « Maquette — simuler le profil » bascule entre Magasinier, 
 Mêmes valeurs que les maquettes `navigation-modules/` : marine `#0a2472` (skill `elykia-pdf-style`), langage « rapport v2 » (`frontend/src/app/shared/report-ui/styles/_report-v2.scss`) — Inter, chiffres en DM Mono, cartes indicateurs à barre gauche, alertes sur fond pâle. Les variables de `assets/stock.css` portent les noms des tokens `--ely-*` du frontend. L'interface parle de **module** et de **fonctionnalités**.
 
 `assets/shell.js` construit la colonne des modules, l'en-tête et le menu du module (colonne de droite), pour ne pas répéter ce code dans chaque page.
+
+## Pagination
+
+Toutes les listes qui grossissent sont paginées côté serveur (plan, §10.6). Dans les maquettes, un tableau porte `data-paged="<total>"` (et `data-size="50"` si la taille par défaut n'est pas 20) : `shell.js` ajoute en pied le composant `ely-paginator` prévu dans `shared/ui` (« 1–20 sur 348 », lignes par page 20 / 50 / 100, pages avec ellipse). Les listes bornées (indicateurs, points d'attention, lignes d'un document, motifs, liste de contrôle de clôture) n'en ont pas. Le contrat d'API de chaque écran est au §10.4 du plan.

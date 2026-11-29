@@ -173,6 +173,18 @@ dl.kv dd{margin:0;font-family:'DM Mono',monospace;font-weight:500}
 
 [data-only]:not(.vis){display:none !important}
 
+/* ely-paginator (pied de ely-data-table) */
+.pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-top:1px solid var(--ely-border-soft);font-size:13px;color:var(--ely-text-muted)}
+.pager .range b{font-family:'DM Mono',monospace;font-weight:500;color:var(--ely-text)}
+.pager .size{display:flex;align-items:center;gap:8px}
+.pager .size select{height:32px;border:1px solid var(--ely-border);border-radius:8px;padding:0 6px;font:500 12px 'DM Mono',monospace;color:var(--ely-text);background:#fff}
+.pager .pages{display:flex;align-items:center;gap:4px}
+.pager .pg{min-width:32px;height:32px;padding:0 8px;border:1px solid var(--ely-border);border-radius:8px;background:#fff;color:var(--ely-text);font:500 12px 'DM Mono',monospace;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.pager .pg:hover{border-color:var(--ely-primary);color:var(--ely-primary)}
+.pager .pg.on{background:var(--ely-primary);border-color:var(--ely-primary);color:#fff}
+.pager .pg[disabled]{opacity:.4;cursor:default}
+.pager .gap{padding:0 4px;color:var(--ely-text-subtle)}
+
 @media (max-width:760px){
   .rail{flex:1 1 100%;flex-direction:row;min-height:0;overflow-x:auto;padding:8px;border-right:0;border-bottom:1px solid var(--ely-border)}
   .rail .logo{margin:0 8px 0 0}

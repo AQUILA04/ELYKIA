@@ -112,6 +112,35 @@
       location.search = '?profil=' + b.dataset.profil;
     });
   });
+  // ely-paginator : <div class="table-wrap" data-paged="348" data-size="20"> → pied « 1–20 sur 348 » (pagination serveur, §10.6 du plan)
+  Array.prototype.forEach.call(document.querySelectorAll('[data-paged]'), function (wrap) {
+    var total = parseInt(wrap.dataset.paged, 10) || 0;
+    var size = parseInt(wrap.dataset.size || '20', 10);
+    var pages = Math.max(1, Math.ceil(total / size));
+    var shown = Math.min(size, total);
+    var fmt = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); };
+    var nums = [];
+    for (var i = 1; i <= pages; i++) {
+      if (i <= 3 || i === pages) nums.push(i);
+      else if (nums[nums.length - 1] !== '…') nums.push('…');
+    }
+    var html = '<span class="range"><b>1–' + shown + '</b> sur <b>' + fmt(total) + '</b></span>' +
+      '<span class="size">Lignes par page <select aria-label="Lignes par page">' + [20, 50, 100].map(function (s) {
+        return '<option' + (s === size ? ' selected' : '') + '>' + s + '</option>';
+      }).join('') + '</select></span>' +
+      '<span class="pages"><button type="button" class="pg" disabled aria-label="Page précédente">‹</button>' +
+      nums.map(function (n) { return n === '…' ? '<span class="gap">…</span>' : '<button type="button" class="pg' + (n === 1 ? ' on' : '') + '">' + n + '</button>'; }).join('') +
+      '<button type="button" class="pg"' + (pages === 1 ? ' disabled' : '') + ' aria-label="Page suivante">›</button></span>';
+    var footer = document.createElement('div');
+    footer.className = 'pager';
+    footer.setAttribute('role', 'navigation');
+    footer.setAttribute('aria-label', 'Pagination');
+    footer.innerHTML = html;
+    // Dans un onglet (data-pane), le pied reste dans l'onglet pour être masqué avec lui
+    if (wrap.hasAttribute('data-pane')) wrap.appendChild(footer);
+    else wrap.parentNode.insertBefore(footer, wrap.nextSibling);
+  });
+
   // Onglets simples : <div data-tabs> <button data-tab="x"> … <section data-pane="x">
   Array.prototype.forEach.call(document.querySelectorAll('[data-tabs]'), function (group) {
     var btns = group.querySelectorAll('[data-tab]');

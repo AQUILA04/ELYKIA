@@ -1,0 +1,26 @@
+---
+description: Refonte du stock magasin et des inventaires — invariants (une seule vérité par agence, un seul moteur, un seul journal), contrat API et pagination serveur
+globs:
+  - backend/src/main/java/com/optimize/elykia/inventory/**
+  - backend/src/main/java/com/optimize/elykia/commercialstock/**
+  - backend/src/main/resources/db/migration/**
+  - frontend/src/app/features/stock/**
+  - frontend/src/app/features/inventory/**
+  - frontend/src/app/features/article/**
+  - mobile/src/app/features/stock/**
+alwaysApply: false
+---
+
+# Refonte du stock magasin
+
+Lire le skill `.cursor/skills/stock-redesign/SKILL.md` avant toute modification du stock, puis le plan `.cursor/plans/stock_redesign.plan.md` et les maquettes `docs/maquettes/stock/`.
+
+Rappel des règles qui bloquent une revue :
+
+- Ne jamais lire ni écrire `Articles.stockQuantity` / `reservedQuantity` dans du nouveau code. La vérité est `WarehouseStockPosition` + lots de l'agence.
+- Seul le moteur de mouvement écrit positions, lots, réservations et journal (`WarehouseStockLedgerEntry`). Plus d'écriture dans `ArticleHistory` ni `StockMovement`.
+- `agency_id` explicite partout ; pas de consommation de lots d'une autre agence.
+- Droits par permission `ROLE_*` dans `@PreAuthorize`, jamais par nom de profil ; l'auteur d'un document ne l'approuve pas.
+- Toute liste qui grossit est paginée côté serveur (`Pageable`, défaut 20, max 100, tri en liste blanche, `PageResponse`), avec un endpoint `/summary` ou `/counters` pour les totaux. Côté web : `ely-paginator`, état dans l'URL.
+- Migrations à partir de `V072`, `schema-catalog.json` mis à jour à chaque DDL.
+- Jamais « domaine » dans l'interface.

@@ -417,7 +417,7 @@ Les écrans hérités `/out`, `/history`, `/stock/my-stock/classic`, `/stock/ret
 | Version | Contenu |
 |---|---|
 | `V072__stock_suppliers_purchase_orders.sql` | `supplier`, `purchase_order`, `purchase_order_line` ; `stock_reception` + `supplier_id`, `purchase_order_id`, `delivery_note_number`, `invoice_number` ; items + quantités commandée / reçue / acceptée / refusée |
-| `V073__stock_position_settings_and_transit.sql` | `warehouse_stock_position` + `in_transit_quantity`, `quarantine_quantity`, `frozen_by_count_id`, `min_quantity`, `max_quantity`, `safety_stock`, `lead_time_days`, `bin_location`, `abc_class` ; transferts + quantité reçue / écart |
+| `V073__stock_position_settings_and_transit.sql` | `warehouse_stock_position` + `in_transit_quantity`, `quarantine_quantity`, `frozen_by_count_id`, `min_quantity`, `max_quantity`, `safety_stock`, `lead_time_days`, `bin_location`, `abc_class`, et colonnes calculées `avg_daily_out_30d`, `last_out_at`, `coverage_days`, `stock_state` (§10.5) ; index `(agency_id, stock_state)`, `(agency_id, bin_location)` ; transferts + quantité reçue / écart |
 | `V074__stock_reason_codes_and_adjustments.sql` | `stock_reason_code` (+ jeu initial), `stock_adjustment`, `stock_adjustment_line` ; ledger + `lot_id`, `reason_code`, `document_type`, `document_id` |
 | `V075__stock_counts.sql` | `stock_count`, `stock_count_line`, `stock_count_assignment` ; reprise des `inventory` / `inventory_item` historiques en lecture (vue ou copie) |
 | `V076__stock_periods_and_valuation_snapshots.sql` | `stock_period`, `stock_valuation_snapshot` ; ledger + `period_id` |
@@ -425,6 +425,173 @@ Les écrans hérités `/out`, `/history`, `/stock/my-stock/classic`, `/stock/ret
 | `V078__drop_legacy_stock_counters.sql` | **Après** la mise en production et une période d'observation : suppression de `articles.stock_quantity`, `articles.reserved_quantity` ; `article_history` et `stock_movement` renommées `*_archive` |
 
 Chaque migration met à jour `schema-catalog.json` (Elykia IA) et, si besoin, `sql-examples.json`. Le garde-fou `check-flyway-versions.py` est respecté (pas de numéro réservé, pas de doublon). Les numéros seront ajustés si une autre PR prend `V072` avant.
+
+### 10.4 Contrat API écran par écran
+
+Chaque fonctionnalité visible dans une maquette a son endpoint. Préfixe `/api/v2/stock` sauf mention contraire. Les demandes et retours restent dans le module `commercialstock` (`/api/v2/commercial-stock-requests`). Colonne **Auj.** : ✅ existe tel quel, ✏️ existe à modifier, 🆕 à créer. **P** : liste paginée côté serveur (§10.6).
+
+#### 01 · Vue d'ensemble
+
+| Fonctionnalité | Endpoint | P | Auj. |
+|---|---|:-:|:-:|
+| Indicateurs, points d'attention, répartition, flux 6 mois, selon le profil | `GET /dashboard?agencyId&period=DAY\|WEEK\|MONTH\|YEAR` → `StockDashboardDto { kpis[], attention[] (10 max, triés par urgence), distribution, flows[] }` | — | ✏️ (`GET /api/v1/stock/dashboard`) |
+| Comparaison des agences (gestionnaire) | `GET /dashboard/agencies?period` → une ligne par agence | — | 🆕 |
+| File « demandes à servir » du magasinier | `GET /api/v2/commercial-stock-requests?stage=TO_PREPARE,READY,BACKORDER&size=5` | ✔ | ✏️ |
+
+#### 02 · Stock magasin
+
+| Fonctionnalité | Endpoint | P | Auj. |
+|---|---|:-:|:-:|
+| Liste des positions avec filtres (recherche, état, type, rayon) et tri | `GET /positions?agencyId&q&state&articleTypeId&bin&page&size&sort` → `PageResponse<PositionRowDto>` (en stock, réservé, disponible, transit, quarantaine, couverture, valeur FIFO, état, classe, rayon) | ✔ | ✏️ (`/api/v2/warehouse-stocks/positions` : liste complète, calcul en mémoire) |
+| Compteurs des onglets d'état et ligne de total | `GET /positions/summary?mêmes filtres` → `{ countsByState, totals }` | — | 🆕 |
+| Indicateurs (en stock, ruptures, sous le point, dormants) | inclus dans `summary` | — | 🆕 |
+| Panneau article | `GET /positions/{articleId}?agencyId` → position + commandé non reçu + lots ouverts (5 premiers) | — | 🆕 |
+| Export | `GET /positions/export?mêmes filtres&format=xlsx\|csv` (flux serveur) | — | 🆕 |
+
+#### 03 · Fiche article
+
+| Fonctionnalité | Endpoint | P | Auj. |
+|---|---|:-:|:-:|
+| En-tête et indicateurs | `GET /articles/{id}/stock?agencyId` | — | 🆕 |
+| Onglet « Par agence » | `GET /articles/{id}/positions` (une ligne par agence, borné) | — | 🆕 |
+| Onglet « Lots FIFO » + contrôle lots = en stock | `GET /articles/{id}/lots?agencyId&status=OPEN\|TRANSIT\|EXHAUSTED&page` + champ `lotConsistency` dans `/stock` | ✔ | ✏️ (`/api/v1/stock/fifo/articles/{id}/lots`, non paginé) |
+| Onglet « Réservations », changer la priorité | `GET /reservations?agencyId&articleId&page` ; `PATCH /reservations/{id}/priority { rank, reason }` | ✔ | ✏️ / 🆕 |
+| Onglet « Mouvements » | `GET /ledger?articleId&agencyId&page` (§14) | ✔ | ✏️ |
+
+#### 04 · Réapprovisionnement
+
+| Fonctionnalité | Endpoint | P | Auj. |
+|---|---|:-:|:-:|
+| Suggestions par fournisseur | `GET /replenishment/suggestions?agencyId&supplierId&reason&page&sort=supplier,article` | ✔ | ✏️ (`/restock-order` : demandes en attente seulement) |
+| Totaux par fournisseur, indicateurs | `GET /replenishment/suggestions/summary?agencyId` | — | 🆕 |
+| Alerte « surstock dans une autre agence » | champ `transferHint` par ligne de suggestion | — | 🆕 |
+| Créer les bons depuis les lignes cochées | `POST /purchase-orders/from-suggestions { lines[] }` | — | 🆕 |
+| Liste des bons, filtres statut / fournisseur / dates | `GET /purchase-orders?agencyId&status&supplierId&from&to&q&page` | ✔ | 🆕 |
+| Cycle du bon | `POST /purchase-orders/{id}/submit\|approve\|send\|close\|cancel` ; `GET /purchase-orders/{id}/pdf` | — | 🆕 (PDF : ✏️) |
+| Indicateurs (commandé non reçu, délai réel, livraisons complètes) | `GET /purchase-orders/kpis?agencyId&period` | — | 🆕 |
+
+#### 05 · Réception fournisseur
+
+| Fonctionnalité | Endpoint | P | Auj. |
+|---|---|:-:|:-:|
+| Liste des réceptions | `GET /receptions?agencyId&status&supplierId&purchaseOrderId&from&to&q&page` | ✔ | ✏️ (`/api/v1/stock-receptions`) |
+| Créer depuis un bon (lignes préremplies) ou libre | `POST /receptions { purchaseOrderId?, supplierId, deliveryNoteNumber, … }` | — | ✏️ (`ArticlesController.makeStockEntries`) |
+| Lignes (reçu, refusé, motif, prix facturé) | `GET /receptions/{id}/lines?page` ; `PUT /receptions/{id}/lines` | ✔ | ✏️ |
+| Soumettre, valider, refuser, annuler | `POST /receptions/{id}/submit\|validate\|refuse\|cancel` | — | ✏️ |
+| Aperçu « à la validation » (lots, reliquats servis, dépense) | `GET /receptions/{id}/validation-preview` | — | 🆕 |
+
+#### 06–07 · Demandes de sortie, préparation, remise
+
+| Fonctionnalité | Endpoint (`/api/v2/commercial-stock-requests`) | P | Auj. |
+|---|---|:-:|:-:|
+| Liste unique crédit + tontine, filtres étape / activité / commercial | `GET ?agencyId&stage=TO_VALIDATE\|TO_PREPARE\|READY\|BACKORDER\|DELIVERED\|CLOSED&activityType&commercial&from&to&q&page` → ligne avec `coverage` (complète / partielle / plafond dépassé) | ✔ | ✏️ (`search` existe, sans étape ni couverture) |
+| Compteurs des onglets, indicateurs de service | `GET /counters?agencyId` ; `GET /kpis?agencyId&period` | — | 🆕 |
+| Valider en lot | `POST /bulk-validate { ids[] }` → résultat par demande | — | 🆕 |
+| Prioriser un reliquat | `PATCH /{id}/priority` | — | 🆕 |
+| Bon de préparation (lignes triées par rayon, lots proposés) | `GET /{id}/preparation` ; `GET /{id}/picking-list.pdf` | — | 🆕 |
+| Marquer préparée (prélevé, décision d'écart : reliquat ou comptage ciblé) | `POST /{id}/prepare { lines[] }` | — | 🆕 |
+| Remise avec code ou « reçu par » | `POST /{id}/deliver { handoverCode \| receivedBy }` ; mobile : `POST /{id}/handover-confirm` | — | ✏️ (`/deliver`) |
+
+#### 08 · Retours
+
+| Fonctionnalité | Endpoint (`/api/v2/commercial-stock-requests/returns`) | P | Auj. |
+|---|---|:-:|:-:|
+| Liste par étape | `GET ?agencyId&stage=TO_INSPECT\|TO_VALIDATE\|VALIDATED\|REFUSED&commercial&from&to&page` | ✔ | ✏️ |
+| Contrôle ligne par ligne (bon, abîmé, périmé, décision) | `POST /{id}/inspect { lines[] }` | — | 🆕 |
+| Valider (réintégration lot d'origine, quarantaine, imputation) | `POST /{id}/validate` | — | ✏️ |
+| Statistiques du commercial | `GET /commercials/{username}/return-stats?days=90` | — | 🆕 |
+
+#### 09 · Transferts
+
+| Fonctionnalité | Endpoint | P | Auj. |
+|---|---|:-:|:-:|
+| Liste entrants / sortants | `GET /transfers?agencyId&direction=IN\|OUT\|ALL&status&from&to&page` | ✔ | ✏️ (`/api/v2/warehouse-stocks/transfers`, paginé, sans sens) |
+| Indicateurs transit / écarts | `GET /transfers/kpis?agencyId&period` | — | 🆕 |
+| Réception comptée avec écart | `POST /transfers/{id}/receive { lines[{ itemId, quantityReceived, reason }] }` | — | ✏️ |
+
+#### 10–12 · Inventaires, comptage, écarts
+
+| Fonctionnalité | Endpoint | P | Auj. |
+|---|---|:-:|:-:|
+| Campagnes | `GET /counts?agencyId&status&type&from&to&page` | ✔ | ✏️ (`/api/v1/inventories`) |
+| Indicateurs (fiabilité, écarts, plan tournant) | `GET /counts/kpis?agencyId&days=90` | — | 🆕 |
+| Plan tournant | `GET /counts/rotation-plan?agencyId&page` | ✔ | 🆕 |
+| Sélection proposée puis planification | `POST /counts/proposal { type, agencyId }` ; `POST /counts { type, scope, date, counters, blind, recount, freeze }` | — | 🆕 |
+| Démarrer (instantané + gel ciblé), annuler | `POST /counts/{id}/start\|cancel` | — | ✏️ |
+| Lignes à compter (filtre à compter / comptés, rayon, recherche) — **quantité système absente en aveugle** | `GET /counts/{id}/lines?status&bin&q&page&size=50` | ✔ | ✏️ |
+| Saisie colis + unités, enregistrement par ligne | `PUT /counts/{id}/lines/{lineId}/count { round, packages, units, note }` | — | ✏️ |
+| Fin du comptage | `POST /counts/{id}/finish-counting` | — | 🆕 |
+| Revue des écarts, décisions, recomptage | `GET /counts/{id}/discrepancies?page` ; `GET /counts/{id}/summary` ; `PUT /counts/{id}/lines/{lineId}/decision` ; `POST /counts/{id}/request-recount { lineIds[] }` | ✔ | ✏️ |
+| Soumettre, approuver (passage en stock), renvoyer, PDF | `POST /counts/{id}/submit\|approve\|reject` ; `GET /counts/{id}/pdf` | — | ✏️ |
+
+#### 13 · Ajustements
+
+| Fonctionnalité | Endpoint | P | Auj. |
+|---|---|:-:|:-:|
+| Liste par statut, motif, origine | `GET /adjustments?agencyId&status&reasonCode&origin&from&to&page` | ✔ | 🆕 |
+| Indicateurs (à approuver, démarque, premier motif) | `GET /adjustments/kpis?agencyId&period` | — | 🆕 |
+| Créer, soumettre, approuver, rejeter ; photo | `POST /adjustments` ; `POST /adjustments/{id}/submit\|approve\|reject` ; `POST /adjustments/{id}/attachments` (MinIO) | — | 🆕 |
+
+#### 14 · Journal des mouvements
+
+| Fonctionnalité | Endpoint | P | Auj. |
+|---|---|:-:|:-:|
+| Liste filtrée (recherche, dates, type, document, article) | `GET /ledger?agencyId&articleId&q&movementType&documentType&from&to&page&sort=occurredAt,desc` | ✔ | ✏️ (`/api/v2/warehouse-stocks/ledger`) |
+| Indicateurs entrées / sorties / retours / ajustements | `GET /ledger/summary?mêmes filtres` | — | 🆕 |
+| Export | `GET /ledger/export?mêmes filtres&format` (flux serveur) | — | 🆕 |
+
+#### 15 · Clôture
+
+| Fonctionnalité | Endpoint | P | Auj. |
+|---|---|:-:|:-:|
+| Périodes | `GET /periods?agencyId&page` | ✔ | 🆕 |
+| Liste de contrôle, valorisation provisoire | `GET /periods/{id}/checklist` ; `GET /periods/{id}/valuation` | — | 🆕 |
+| Ouvrir la clôture, clôturer, rouvrir, rapport | `POST /periods/{id}/start-closing\|close\|reopen` ; `GET /periods/{id}/report.pdf` | — | 🆕 |
+
+#### 16 · Paramètres
+
+| Fonctionnalité | Endpoint | P | Auj. |
+|---|---|:-:|:-:|
+| Seuils par article (édition en lot), seuils proposés | `GET /positions/thresholds?agencyId&q&page` ; `PUT /positions/thresholds { rows[] }` ; `POST /positions/thresholds/proposal` | ✔ | 🆕 |
+| Contrôles et tolérances | `GET\|PUT /settings?agencyId` (valeurs entreprise + surcharge agence) | — | 🆕 |
+| Motifs | `GET\|POST\|PUT /reason-codes` | — | 🆕 |
+| Fournisseurs | `GET /suppliers?q&page` ; `POST\|PUT /suppliers` | ✔ | 🆕 |
+
+### 10.5 Données calculées nécessaires aux écrans
+
+Trier ou filtrer une liste paginée exige que la valeur soit **en base**, pas calculée en Java sur la page. D'où :
+
+| Donnée | Où | Mise à jour |
+|---|---|---|
+| `stock_state` (rupture, à commander, réservé, surstock, dormant, gelé, normal) | `warehouse_stock_position` | par le moteur à chaque mouvement de la position |
+| `avg_daily_out_30d`, `last_out_at`, `coverage_days` | `warehouse_stock_position` | `last_out_at` par le moteur ; moyenne et couverture par un job nocturne (`CronManager`), puis recalcul de `stock_state` |
+| Valeur FIFO de la position | vue SQL `warehouse_position_value` (somme des lots ouverts de l'agence) | à la lecture, jointe à la requête paginée |
+| Commandé non reçu | vue SQL sur `purchase_order_line` | à la lecture |
+| Compteurs d'étape des demandes, retours, inventaires | requêtes `GROUP BY` dédiées (`/counters`, `/summary`) | à la lecture |
+
+### 10.6 Pagination
+
+**Listes paginées côté serveur (obligatoire).** Positions, lots d'un article, réservations, journal, suggestions de réapprovisionnement, bons de commande, réceptions et leurs lignes, fournisseurs, demandes de sortie, retours, transferts, campagnes d'inventaire, plan tournant, lignes de comptage, écarts, ajustements, périodes, seuils. Ce sont toutes les listes qui grossissent avec le temps ou avec le catalogue.
+
+**Listes non paginées (bornées, donc volontairement complètes).** Agrégats du tableau de bord ; points d'attention (10 au plus, avec un lien « tout voir » vers la liste paginée) ; positions d'un article par agence ; comparaison des agences ; lignes d'un document de sortie, retour, transfert ou ajustement (plafond de 200 lignes contrôlé à la création) ; motifs ; liste de contrôle de clôture.
+
+**Contrat backend.**
+- Paramètres Spring `page` (base 0), `size`, `sort`. Taille par défaut 20, tailles proposées 20 / 50 / 100, maximum 100 imposé globalement (`spring.data.web.pageable.max-page-size: 100`) ; `@PageableDefault` donne le tri par défaut de chaque liste.
+- Tri sur une **liste blanche** de propriétés par endpoint ; une propriété inconnue renvoie 400 (pas de tri libre sur des champs internes).
+- Réponse : le mode `VIA_DTO` est déjà actif (`OptimizeElykiaCoreApplication`), une `Page` sort donc en `{ content, page: { size, number, totalElements, totalPages } }` dans `Response.data`. Les nouveaux endpoints renvoient explicitement ce format via un `PageResponse<T>` partagé (module `shared`, `web/`), pour ne pas dépendre de la sérialisation implicite.
+- Filtres dans la requête SQL (JPQL avec paramètres facultatifs typés `CAST(:x AS String)`, cf. `systemPatterns.md`), jamais un `findAll()` filtré en Java. La requête de comptage (`countQuery`) est écrite à la main dès qu'il y a une jointure.
+- Totaux, compteurs d'onglets et indicateurs viennent d'un endpoint `/summary` ou `/counters` qui reçoit **les mêmes filtres** : ils ne se calculent jamais en additionnant la page affichée.
+- Export : endpoint dédié en flux (`StreamingResponseBody`), jamais en bouclant sur les pages côté navigateur.
+- Index créés avec les migrations : ledger `(agency_id, occurred_at DESC)`, `(agency_id, article_id, occurred_at DESC)`, `(document_type, document_id)` ; positions `(agency_id, stock_state)` ; demandes et retours `(agency_id, status, created_at DESC)` ; lignes de comptage `(count_id, status, bin_location)`.
+- Le journal peut dépasser le million de lignes : pagination par décalage limitée à 10 000 lignes (au-delà, l'écran demande de resserrer les dates) ; une pagination par curseur (`occurredAt`, `id`) est prévue pour l'export et le mobile.
+
+**Contrat frontend.**
+- Type `ElyPage<T>` dans `shared/models` aligné sur la forme `VIA_DTO`. Le type actuel `Page<T>` (`shared/models/page.model.ts`) attend l'ancienne forme `PageImpl` (`totalElements` à la racine) : **vérifier au lot 2** quels écrans lisent encore cette forme et les migrer.
+- Nouveau composant `ely-paginator` dans `shared/ui` (« 1–20 sur 348 », taille 20 / 50 / 100, pages avec ellipse), posé dans le pied de `ely-data-table` via un emplacement `[elyTableFooter]`. Les maquettes en montrent le rendu.
+- Page, taille, tri et filtres vivent dans les paramètres d'URL : le retour arrière garde la position, un lien se partage. Changer un filtre remet la page à 0 ; la recherche attend 300 ms après la frappe.
+- Écran de comptage : 50 lignes par page, enregistrement à chaque ligne (changer de page ne perd rien), filtre « à compter » par défaut.
+
+**Mobile.** Les listes du commercial lisent SQLite : pagination locale (`LIMIT` / `OFFSET`, défilement infini). La synchronisation descendante utilise un curseur `updatedSince` + page, pas un chargement complet.
 
 ---
 
@@ -440,7 +607,7 @@ Chaque migration met à jour `schema-catalog.json` (Elykia IA) et, si besoin, `s
 | Lot | Contenu | Dépend de | Priorité |
 |---|---|---|---|
 | **1. Une seule vérité** | Les endpoints hérités de demandes / retours délèguent à `commercialstock` ; ventes comptant (`CASH_SALE`), crédit magasin, tontine passent par le moteur ; inventaire actuel scopé agence et branché sur positions + ledger ; suppression des écritures `Articles` ; lecteurs (`bi`, espace client, comptant) sur positions ; script de contrôle et de réalignement positions / lots / ledger. Tests d'intégration « aucun chemin n'écrit `Articles.stock_quantity` ». | — | **Avant janvier 2027** |
-| **2. Moteur et journal** | `StockMovementEngine`, gel par position, suppression repli inter-agences et lots de comblement, ledger unique (`V074` partie ledger), écran Journal, écran Stock magasin, fiche article. | 1 | **Avant janvier 2027** |
+| **2. Moteur et journal** | `StockMovementEngine`, gel par position, suppression repli inter-agences et lots de comblement, ledger unique (`V074` partie ledger), socle de pagination (§10.6 : `PageResponse`, `ElyPage<T>`, `ely-paginator`, état d'URL), `GET /api/v2/stock/positions` paginé en SQL (remplace le `findAll()` en mémoire), écran Journal, écran Stock magasin, fiche article. | 1 | **Avant janvier 2027** |
 | **3. Entrées** | Fournisseurs, bons de commande, réceptions avec écarts, suggestions de réapprovisionnement, seuils par agence (`V072`, `V073`). | 2 | Haute |
 | **4. Inventaires et ajustements** | `StockCount` (complet, tournant, ciblé, aveugle, second comptage, tolérances), ajustements motivés, référentiel de motifs (`V074`, `V075`). | 2 | Haute |
 | **5. Sorties, retours, transferts** | Préparation / remise, contrôle des retours avec quarantaine et lot d'origine, transferts avec transit et écarts. Mobile commercial unifié. | 2 | Moyenne |
