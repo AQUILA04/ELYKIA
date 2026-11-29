@@ -108,7 +108,8 @@ describe('RecoverySyncService (unified recovery batch)', () => {
                     reliquatGeneratedAmount: 0,
                     reliquatUsedAmount: 0,
                     operationConsentCode: null,
-                    confirmedAmount: null
+                    confirmedAmount: null,
+                    operationDate: null
                 },
                 {
                     creditId: 202,
@@ -118,7 +119,8 @@ describe('RecoverySyncService (unified recovery batch)', () => {
                     reliquatGeneratedAmount: 50,
                     reliquatUsedAmount: 0,
                     operationConsentCode: null,
-                    confirmedAmount: null
+                    confirmedAmount: null,
+                    operationDate: null
                 }
             ]
         });

@@ -10,7 +10,7 @@
 DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM public.commercial_stock_ledger_entry WHERE reference_type = 'LEGACY_MIGRATION') THEN
-        RAISE NOTICE 'V048 : reprise legacy déjà effectuée, aucune action.';
+        RAISE NOTICE 'V064 : reprise legacy déjà effectuée, aucune action.';
         RETURN;
     END IF;
 

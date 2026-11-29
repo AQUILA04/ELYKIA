@@ -1,7 +1,7 @@
 # Plan de refonte DDD — Stock Commercial Continu Unifié (`CREDIT` & `TONTINE`)
 
 > **Statut :** Proposition d'architecture & feuille de route soumise à validation.
-> **Contexte technique :** Backend `2.11.2` (Java 25, Spring Boot 4.2.0, Spring Modulith 2.2.0 — 19 modules, Flyway `V046`), Frontend `3.1.0` (Angular 21 LTS standalone/lazy-loaded), Mobile `3.0.0` (Ionic 9 / Angular 21 / Capacitor 8 / SQLite local-first).
+> **Contexte technique :** Backend `2.11.2` (Java 25, Spring Boot 4.2.0, Spring Modulith 2.2.0 — 19 modules, Flyway `V062`), Frontend `3.1.0` (Angular 21 LTS standalone/lazy-loaded), Mobile `3.0.0` (Ionic 9 / Angular 21 / Capacitor 8 / SQLite local-first).
 > **Note sur les plans :** Une fois validé, ce plan sera également enregistré dans `.cursor/plans/commercial_stock_ddd_refactoring.plan.md` et inclus dans les commits conformément aux conventions du projet.
 
 ---
@@ -285,11 +285,11 @@ Pour éviter un « Big Bang » risqué sur une base en production, nous appliquo
 
 ---
 
-### Phase 1 — Fondations DDD : Module `commercialstock` + Schéma BDD (`V047`) + Moteur FIFO & Pricing
+### Phase 1 — Fondations DDD : Module `commercialstock` + Schéma BDD (`V063`) + Moteur FIFO & Pricing
 
 **Objectif :** Créer le 20e module Spring Modulith `commercialstock` en complète isolation, sans modifier aucun comportement existant.
 
-#### [NEW] `backend/src/main/resources/db/migration/V047__commercial_stock_continuous_model.sql`
+#### [NEW] `backend/src/main/resources/db/migration/V063__commercial_stock_continuous_model.sql`
 Création des nouvelles tables (sans toucher aux tables historiques) :
 - `commercial_stock_position` (unique `(collector, article_id, activity_type)`, contrainte `CHECK (quantity_on_hand >= 0)`, index `(collector, activity_type)`)
 - `commercial_stock_layer` (FK `position_id`, `unit_purchase_cost NOT NULL`, `initial_sale_price`, `effective_sale_price`, champs conditionnement/gros/demi-gros, `acquired_at`, index `(position_id, acquired_at)` filtré `WHERE quantity_remaining > 0`)
@@ -333,11 +333,11 @@ Structure DDD pragmatique identique aux 19 autres modules :
 
 ---
 
-### Phase 2 — Migration idempotente des données historiques (`V048` + Backfill vérifié)
+### Phase 2 — Migration idempotente des données historiques (`V064` + Backfill vérifié)
 
 **Objectif :** Peupler le modèle continu à partir de la base de production réelle avec **vérification comptable au franc près**.
 
-#### [NEW] `backend/src/main/resources/db/migration/V048__backfill_commercial_stock_from_legacy.sql` (ou runner Spring idempotent exécuté + validé)
+#### [NEW] `backend/src/main/resources/db/migration/V064__backfill_commercial_stock_from_legacy.sql` (ou runner Spring idempotent exécuté + validé)
 Stratégie de reprise recommandée (script SQL Flyway versionné + commande de contrôle d'intégrité) :
 1. **Reprise des soldes courants `CREDIT`** :
    - Agrège par `(collector, article_id)` tous les `commercial_monthly_stock_item` ayant `quantity_remaining > 0` (mois courant **et** éventuels mois antérieurs non convertis en dette — ce qui absorbe proprement les restes qui nécessitaient auparavant `RattrapageCreditService` !).
@@ -456,11 +456,11 @@ Respect strict des règles `mobile-local-first-architecture`, `user-specific-dat
      - Annulation de vente (`SaleCancellation`) et retour magasin : restauration exacte des quantités et coûts FIFO d'origine (Crédit **et** Tontine).
      - Transfert interne `CREDIT ↔ TONTINE` : conservation exacte du stock total et du coût d'achat FIFO, zéro mouvement magasin.
      - Concurrence (`@Version`) : deux ventes simultanées sur le dernier article en stock ne peuvent pas produire `quantityOnHand < 0`.
-     - Migration `V048` sur jeu de données legacy (Testcontainers Postgres 15) : réconciliation à 0 écart entre legacy et nouveau modèle.
+     - Migration `V064` sur jeu de données legacy (Testcontainers Postgres 15) : réconciliation à 0 écart entre legacy et nouveau modèle.
    - Respect strict des **6 seuils JaCoCo `0.8.16`**.
 
 2. **Validation Flyway & Hibernate sur PostgreSQL 15 réel :**
-   - Boot complet en profil `prod` avec `SPRING_FLYWAY_ENABLED=true` (`V000 → V048`), `SPRING_JPA_HIBERNATE_DDL_AUTO=validate`, `ELYKIA_JPA_BOOTSTRAP_MODE=default`, vérification `/actuator/health = UP`.
+   - Boot complet en profil `prod` avec `SPRING_FLYWAY_ENABLED=true` (`V000 → V064`), `SPRING_JPA_HIBERNATE_DDL_AUTO=validate`, `ELYKIA_JPA_BOOTSTRAP_MODE=default`, vérification `/actuator/health = UP`.
 
 3. **Frontend (Phase 5) :**
    ```bash

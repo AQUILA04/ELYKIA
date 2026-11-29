@@ -39,6 +39,7 @@ import static org.mockito.Mockito.when;
 class TontineAllocationMigrationServiceTest {
 
     @Mock private TontineAllocationMigrationRunRepository runRepository;
+    @Mock private com.optimize.elykia.tontine.infrastructure.persistence.TontineAllocationMigrationFailureRepository failureRepository;
     @Mock private TontineMemberAllocationSnapshotRepository snapshotRepository;
     @Mock private TontineMemberRepository memberRepository;
     @Mock private TontineCollectionRepository collectionRepository;
@@ -75,7 +76,7 @@ class TontineAllocationMigrationServiceTest {
         when(sessionRepository.findByYearAndKind(LocalDate.now().getYear(),
                 com.optimize.elykia.tontine.domain.TontineSessionKind.ANNUAL)).thenReturn(Optional.of(session));
         when(memberRepository.countEnabledBySessionId(22L)).thenReturn(12L);
-        when(runRepository.save(any(TontineAllocationMigrationRun.class))).thenAnswer(invocation -> {
+        when(runRepository.saveAndFlush(any(TontineAllocationMigrationRun.class))).thenAnswer(invocation -> {
             TontineAllocationMigrationRun run = invocation.getArgument(0);
             run.setId(91L);
             return run;
@@ -86,7 +87,7 @@ class TontineAllocationMigrationServiceTest {
         TontineAllocationMigrationRun run = service.startMigration("V1", "V2", "admin.a");
 
         // Then
-        verify(runRepository).save(runCaptor.capture());
+        verify(runRepository).saveAndFlush(runCaptor.capture());
         TontineAllocationMigrationRun created = runCaptor.getValue();
         assertEquals(22L, created.getSessionId());
         assertEquals("V1", created.getFromVersion());
@@ -164,8 +165,105 @@ class TontineAllocationMigrationServiceTest {
         verify(memberRepository).save(member);
     }
 
+    @Test
+    void retryRun_resumesFailedRunAndDispatchesAsyncWorker() {
+        TontineAllocationMigrationService service = service();
+        TontineAllocationMigrationRun failed = new TontineAllocationMigrationRun();
+        failed.setId(7L);
+        failed.setSessionId(5L);
+        failed.setStatus(TontineAllocationMigrationRunStatus.FAILED);
+        failed.setErrorMessage("boom");
+        when(runRepository.findLatestByStatusIn(any())).thenReturn(Optional.empty());
+        when(runRepository.findById(7L)).thenReturn(Optional.of(failed));
+        when(runRepository.saveAndFlush(failed)).thenReturn(failed);
+
+        TontineAllocationMigrationRun run = service.retryRun(7L);
+
+        assertEquals(TontineAllocationMigrationRunStatus.PENDING, run.getStatus());
+        assertEquals(null, run.getErrorMessage());
+        verify(jobRunner).runAsync(7L);
+    }
+
+    @Test
+    void recordStartFailure_storesFailedRunWithReason() {
+        TontineAllocationMigrationService service = service();
+        when(sessionRepository.findByYearAndKind(LocalDate.now().getYear(),
+                com.optimize.elykia.tontine.domain.TontineSessionKind.ANNUAL)).thenReturn(Optional.empty());
+        ArgumentCaptor<TontineAllocationMigrationRun> captor = ArgumentCaptor.forClass(TontineAllocationMigrationRun.class);
+
+        service.recordStartFailure("V2", "V3", "system", new IllegalStateException("boom"));
+
+        verify(runRepository).saveAndFlush(captor.capture());
+        assertEquals(TontineAllocationMigrationRunStatus.FAILED, captor.getValue().getStatus());
+        assertEquals("Démarrage impossible : boom", captor.getValue().getErrorMessage());
+    }
+
+    @Test
+    void retryRun_refusesRunThatIsNotFailed() {
+        TontineAllocationMigrationService service = service();
+        TontineAllocationMigrationRun completed = new TontineAllocationMigrationRun();
+        completed.setId(8L);
+        completed.setStatus(TontineAllocationMigrationRunStatus.COMPLETED);
+        when(runRepository.findLatestByStatusIn(any())).thenReturn(Optional.empty());
+        when(runRepository.findById(8L)).thenReturn(Optional.of(completed));
+
+        assertThrows(CustomValidationException.class, () -> service.retryRun(8L));
+        verify(jobRunner, never()).runAsync(any());
+    }
+
+    @Test
+    void executeMigration_ignoresMissingRunId() {
+        service().executeMigration(null);
+        verify(runRepository, never()).findById(any());
+    }
+
     private TontineAllocationMigrationService service() {
-        return new TontineAllocationMigrationService(runRepository, snapshotRepository, memberRepository,
-                collectionRepository, sessionRepository, policyResolver, jobRunner);
+        return new TontineAllocationMigrationService(runRepository, failureRepository, snapshotRepository, memberRepository,
+                collectionRepository, sessionRepository, policyResolver, jobRunner,
+                org.mockito.Mockito.mock(org.springframework.transaction.PlatformTransactionManager.class));
+    }
+
+    @Test
+    void followUp_startsNewRunWhenConfiguredVersionChangedDuringRun() {
+        TontineAllocationMigrationService service = service();
+        TontineAllocationMigrationRun finished = new TontineAllocationMigrationRun();
+        finished.setId(10L);
+        finished.setToVersion("V2");
+        finished.setStatus(TontineAllocationMigrationRunStatus.COMPLETED);
+        TontineSession session = new TontineSession();
+        session.setId(22L);
+        when(runRepository.findById(10L)).thenReturn(Optional.of(finished));
+        when(policyResolver.currentVersion()).thenReturn("V3");
+        when(runRepository.findLatestByStatusIn(any())).thenReturn(Optional.empty());
+        when(sessionRepository.findByYearAndKind(LocalDate.now().getYear(),
+                com.optimize.elykia.tontine.domain.TontineSessionKind.ANNUAL)).thenReturn(Optional.of(session));
+        when(runRepository.saveAndFlush(any(TontineAllocationMigrationRun.class))).thenAnswer(invocation -> {
+            TontineAllocationMigrationRun run = invocation.getArgument(0);
+            run.setId(11L);
+            return run;
+        });
+        ArgumentCaptor<TontineAllocationMigrationRun> captor = ArgumentCaptor.forClass(TontineAllocationMigrationRun.class);
+
+        service.runFollowUpIfVersionChanged(10L);
+
+        verify(runRepository).saveAndFlush(captor.capture());
+        assertEquals("V2", captor.getValue().getFromVersion());
+        assertEquals("V3", captor.getValue().getToVersion());
+        verify(jobRunner).runAsync(11L);
+    }
+
+    @Test
+    void followUp_doesNothingWhenVersionIsUnchanged() {
+        TontineAllocationMigrationService service = service();
+        TontineAllocationMigrationRun finished = new TontineAllocationMigrationRun();
+        finished.setId(10L);
+        finished.setToVersion("V3");
+        finished.setStatus(TontineAllocationMigrationRunStatus.COMPLETED);
+        when(runRepository.findById(10L)).thenReturn(Optional.of(finished));
+        when(policyResolver.currentVersion()).thenReturn("V3");
+
+        service.runFollowUpIfVersionChanged(10L);
+
+        verify(jobRunner, never()).runAsync(any());
     }
 }

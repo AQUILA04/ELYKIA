@@ -15,6 +15,20 @@
       </ion-buttons>
     </ion-toolbar>
   </header>
+  <ion-toolbar class="source-bar" *ngIf="canChooseArticleSource">
+  <ion-segment
+    [value]="effectiveArticleSource"
+    (ionChange)="onArticleSourceChange($event)"
+    aria-label="Source des articles"
+    data-testid="e2e-delivery-article-source-toggle">
+    <ion-segment-button value="STOCK">
+      <ion-label>Mon stock tontine</ion-label>
+    </ion-segment-button>
+    <ion-segment-button value="CATALOGUE">
+      <ion-label>Catalogue général</ion-label>
+    </ion-segment-button>
+  </ion-segment>
+  </ion-toolbar>
 </ion-header>
 
 <ion-content class="elyk-content">
@@ -51,6 +65,17 @@
       </article>
     </section>
 
+    <div class="society-share-adjust" *ngIf="canAdjustSocietyShare()">
+      <p class="society-share-note" *ngIf="societyShareInput" data-testid="e2e-delivery-society-share-note">
+        Part société saisie : {{ societyShareInput.amount | number }} FCFA (envoyée avec la commande).
+      </p>
+      <ion-button fill="outline" size="small" expand="block" class="elyk-btn-outline"
+                  (click)="adjustSocietyShare()" data-testid="e2e-delivery-adjust-society-share">
+        <ion-icon slot="start" name="calculator-outline"></ion-icon>
+        Réajuster la part société
+      </ion-button>
+    </div>
+
     <div class="complete-balance-section" *ngIf="cashGap < 0">
       <ion-button fill="outline" expand="block" class="elyk-btn-outline" (click)="navigateToCollection()">
         <ion-icon slot="start" name="add-circle-outline"></ion-icon>
@@ -69,22 +94,18 @@
     <span *ngIf="!isCatalogueMode && !isSessionClosed">Commande — articles de votre stock tontine (le stock n'est pas touché)</span>
   </div>
 
-  <ion-segment *ngIf="canChooseArticleSource"
-    [value]="effectiveArticleSource"
-    (ionChange)="onArticleSourceChange($event)"
-    aria-label="Source des articles"
-    data-testid="e2e-delivery-article-source-toggle">
-    <ion-segment-button value="STOCK">
-      <ion-label>Mon stock tontine</ion-label>
-    </ion-segment-button>
-    <ion-segment-button value="CATALOGUE">
-      <ion-label>Catalogue général</ion-label>
-    </ion-segment-button>
-  </ion-segment>
-
   <div class="warning-message elyk-card">
     <ion-icon name="warning-outline"></ion-icon>
     <span>Le panier peut aller jusqu'au solde prévisionnel. Pour la remise, le solde réel doit couvrir le panier : utilisez Compléter le solde (sans plafond) ou réduisez les articles.</span>
+  </div>
+
+  <div class="planned-date-section" *ngIf="orderPossible" data-testid="e2e-delivery-planned-date-section">
+    <app-planned-date-field
+      label="Livraison prévue"
+      hint="Facultatif · commande"
+      [value]="plannedDeliveryDate"
+      (valueChange)="onPlannedDateChange($event)">
+    </app-planned-date-field>
   </div>
 
   <div class="elyk-search-overlap search-section">
@@ -108,14 +129,19 @@
         <div class="article-info">
           <div class="article-name">{{ article.commercialName || article.name || 'Article' }}</div>
           <div class="article-price elyk-amount" *appIfUnitPrice="'CASH'">{{ catalogueUnitPrice(article) | number }} FCFA</div>
-          <select *ngIf="offersFor(article.id, catalogueUnitPrice(article)).length > 1"
-            [value]="'UNIT:1'"
-            (change)="onOfferChange(article.id, article.id, $any($event.target).value, catalogueUnitPrice(article), article.commercialName || article.name || 'Article', 1000000)"
-            aria-label="Offre">
-            <option *ngFor="let offer of offersFor(article.id, catalogueUnitPrice(article))" [value]="offer.mode + ':' + offer.unitsPerPack">
-              {{ offer.label }} — {{ offer.salePrice | number }} FCFA
-            </option>
-          </select>
+          <div class="article-stock" [class.stock-free-none]="article.warehouseStock === 0" data-testid="e2e-delivery-catalogue-warehouse-stock">
+            {{ warehouseLabel(article) }}
+          </div>
+          <div class="offer-picker" role="radiogroup" aria-label="Offre" *ngIf="offersFor(article.id, catalogueUnitPrice(article)).length > 1">
+            <button type="button" class="offer-option" role="radio"
+              *ngFor="let offer of offersFor(article.id, catalogueUnitPrice(article))"
+              [class.offer-option--active]="selectedOfferValue(article.id, article.id, catalogueUnitPrice(article)) === offerValue(offer)"
+              [attr.aria-checked]="selectedOfferValue(article.id, article.id, catalogueUnitPrice(article)) === offerValue(offer)"
+              (click)="onOfferChange(article.id, article.id, offerValue(offer), catalogueUnitPrice(article), article.commercialName || article.name || 'Article', 1000000)">
+              <span class="offer-label">{{ offer.label }}</span>
+              <span class="offer-price">{{ offer.salePrice | number }} F</span>
+            </button>
+          </div>
           <div class="quantity-control">
             <button type="button" class="qty-btn" (click)="decreaseCatalogueQuantity(article)" [disabled]="getQuantity(article.id) === 0">
               <ion-icon name="remove"></ion-icon>
@@ -149,14 +175,16 @@
               · <span [class.stock-free-none]="freeFor(stock) === 0">Libre : {{ freeFor(stock) }}</span>
             </ng-container>
           </div>
-          <select *ngIf="offersFor(stock.articleId, stock.unitPrice).length > 1"
-            [value]="'UNIT:1'"
-            (change)="onOfferChange(stock.articleId, stock.id, $any($event.target).value, stock.unitPrice, stock.articleName || 'Article', stock.availableQuantity, stock.id)"
-            aria-label="Offre">
-            <option *ngFor="let offer of offersFor(stock.articleId, stock.unitPrice)" [value]="offer.mode + ':' + offer.unitsPerPack">
-              {{ offer.label }} — {{ offer.salePrice | number }} FCFA
-            </option>
-          </select>
+          <div class="offer-picker" role="radiogroup" aria-label="Offre" *ngIf="offersFor(stock.articleId, stock.unitPrice).length > 1">
+            <button type="button" class="offer-option" role="radio"
+              *ngFor="let offer of offersFor(stock.articleId, stock.unitPrice)"
+              [class.offer-option--active]="selectedOfferValue(stock.id, stock.articleId, stock.unitPrice) === offerValue(offer)"
+              [attr.aria-checked]="selectedOfferValue(stock.id, stock.articleId, stock.unitPrice) === offerValue(offer)"
+              (click)="onOfferChange(stock.articleId, stock.id, offerValue(offer), stock.unitPrice, stock.articleName || 'Article', stock.availableQuantity, stock.id)">
+              <span class="offer-label">{{ offer.label }}</span>
+              <span class="offer-price">{{ offer.salePrice | number }} F</span>
+            </button>
+          </div>
           <div class="quantity-control">
             <button type="button" class="qty-btn" (click)="decreaseQuantity(stock)" [disabled]="getQuantity(stock.id) === 0">
               <ion-icon name="remove"></ion-icon>
@@ -229,7 +257,7 @@
       <div class="cart-line elyk-card" *ngFor="let line of cartLines" data-testid="e2e-tontine-delivery-cart-line">
         <div class="cart-line-info">
           <div class="article-name">{{ line.name }}</div>
-          <div class="article-stock" *ngIf="line.offer">{{ line.offer }}</div>
+          <div class="cart-line-offer" *ngIf="line.offer">{{ line.offer }}</div>
           <div class="article-price elyk-amount" *appIfUnitPrice="'CASH'">{{ line.quantity }} × {{ line.unitPrice | number }} = {{ line.total | number }} F</div>
         </div>
         <div class="quantity-control">

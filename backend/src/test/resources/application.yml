@@ -68,6 +68,14 @@ app:
         key: UI_NAVIGATION_V2
         value: true
         description: "Interface admin : active la navigation par modules métier en trois colonnes."
+      init-data[5]:
+        key: RECOVERY_MONTHLY_RATE_TARGET
+        value: "10"
+        description: "Recouvrement terrain. Taux du mois visé par chef de recouvrement, en % (recouvré du mois / dû des retards délai). Repère du board et alerte au prorata du mois. Vide : pas d’objectif."
+      init-data[6]:
+        key: RECOVERY_COVERAGE_TARGET
+        value: "30"
+        description: "Recouvrement terrain. Part du portefeuille en cours (crédit et tontine) que chaque chef de recouvrement contrôle dans le mois, en %. Repère du board et alerte au prorata du mois. Vide : pas d’objectif."
 
 minio:
   endpoint: http://localhost:9000

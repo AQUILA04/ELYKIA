@@ -2520,12 +2520,14 @@
 </ol>
 <hr />
 <h2 id="4-remise-de-tresorerie-au-gestionnaire">4. Remise de trésorerie au gestionnaire</h2>
-<p>Pour y accéder, ouvrez <strong>Rapport Journalier</strong>, puis <strong>Versements &amp; rapprochement</strong> et le bouton <strong>Remise secrétaire → gérant</strong>. Dans l'ancienne présentation, c'est l'onglet <strong>Remise</strong>.</p>
+<p>Pour y accéder, ouvrez <strong>Rapport Journalier</strong>, puis le bouton <strong>Remise au gestionnaire</strong> en haut du cockpit. L'écran <strong>Remise au gestionnaire</strong> s'ouvre (adresse <code>/report/daily/remittance</code>). La même remise reste disponible dans <strong>Versements &amp; rapprochement</strong>, bouton <strong>Remise secrétaire → gérant</strong>, et dans l'ancienne présentation, onglet <strong>Remise</strong>.</p>
+<p><strong>Secrétaire.</strong> Si votre compte n'a pas les indicateurs financiers du rapport, <strong>Rapport Journalier</strong> ouvre directement l'écran <strong>Remise au gestionnaire</strong>. C'est votre écran du rapport : vous y préparez et soumettez la remise.</p>
+<p>À la première ouverture, une <strong>visite guidée</strong> présente l'écran zone par zone. Le bouton <strong>Visite guidée</strong> la relance.</p>
 <p>La <strong>Remise</strong> est le processus formel par lequel le caissier ou la secrétaire verse au gestionnaire de l'agence les espèces collectées sur une période, en déduisant les dépenses d'exploitation autorisées.</p>
 <!-- CAPTURE À INSÉRER : Écran de Remise au gestionnaire avec bandeau des 6 KPIs, liste à cocher des dépenses à déduire et boutons Soumettre/Accuser réception. -->
 
 <h3 id="a-parametrage-de-la-periode-de-remise">A. Paramétrage de la période de remise</h3>
-<p>La remise s'effectue au sein d'un mois civil, avec la possibilité d'isoler un intervalle de dates grâce aux champs <strong>« Du »</strong> et <strong>« Au »</strong> :
+<p>La remise s'effectue au sein d'un mois civil. Les flèches <strong>‹ ›</strong> de part et d'autre du mois (par exemple <strong>Novembre 2026</strong>) passent au mois précédent ou suivant ; le mois en cours est le dernier proposé. Les champs <strong>« Du »</strong> et <strong>« Au »</strong> isolent un intervalle de dates dans ce mois :
 * Permet d'effectuer des remises intermédiaires (hebdomadaires, décadaires ou de mi-mois).
 * N'affiche et ne prend en compte que les encaissements qui n'ont <strong>pas encore été remis</strong> au gestionnaire.</p>
 <hr />
@@ -2646,7 +2648,7 @@
 * <strong>Rapprochement de la période</strong> : Crédit + Tontine + Solde Nx + Rattrapages = <strong>Dû à la caisse</strong> ; Dû − <strong>Versé</strong> = <strong>Reste</strong>. Les manquants antérieurs sont rappelés dessous.
 * <strong>Activité</strong> en trois blocs : <strong>Crédit</strong> (sortie stock, ventes, recouvrements, commandes, avances, reliquats), <strong>Tontine</strong> (collectes, rattrapages saisis et déjà versés, adhésions, livraisons), <strong>Clients</strong> (nouveaux clients, solde des nouveaux comptes, opérations).
 * <strong>7 derniers jours</strong> : pour chaque jour, ce qui était à verser (barre claire) et ce qui a été versé (barre foncée, orange en cas de retard).
-* <strong>Bilans de l'année</strong> crédit et tontine, avec <strong>Reste chez les clients · détail</strong>. Si les versements tontine dépassent les collectes, une mention <strong>À vérifier</strong> l'indique.
+* <strong>Bilans de l'année</strong> crédit et tontine, avec <strong>Reste chez les clients · détail</strong>. Si les versements tontine dépassent les collectes, une mention <strong>À vérifier</strong> l'indique : l'écart vient en général de collectes faites chez des membres non enregistrés, que le contrôle carnet permet de retrouver.
 * <strong>Nouveau versement</strong> (un seul jour affiché, montant restant dû) et <strong>Équilibrer le surplus</strong> sont disponibles ici. Les flèches <strong>‹ ›</strong> passent au commercial précédent ou suivant ; <strong>Télécharger le PDF</strong> reprend le rapport du commercial.</p>
 <h4 id="versements-rapprochement">Versements &amp; rapprochement</h4>
 <ul>
@@ -2654,13 +2656,15 @@
 <li>Un dépôt par ligne (heure, référence, commercial, reçu par, ventilation, total). Les lignes en surplus sont surlignées et proposent <strong>Équilibrer</strong>. Les rattrapages répartis sur des jours passés sont détaillés sous le dépôt. Le filtre <strong>Avec surplus</strong> ne garde que les dépôts concernés. Le gestionnaire peut <strong>Annuler</strong> un versement dans les 3 jours (l'administrateur sans délai).</li>
 <li><strong>Remise secrétaire → gérant</strong> ouvre la remise de caisse (ancien onglet « Remise »).</li>
 </ul>
+<h4 id="remise-au-gestionnaire">Remise au gestionnaire</h4>
+<p>Le bouton <strong>Remise au gestionnaire</strong>, en haut du cockpit, ouvre l'écran de remise de la nouvelle présentation : mois et dates, six indicateurs (reste à remettre, crédit, tontine, solde des nouveaux comptes, dépenses, montant net), dépenses à déduire, <strong>Soumettre la remise</strong> (secrétaire), <strong>Accuser réception</strong> ou <strong>Initier la réception</strong> (gestionnaire), et historique des remises. Une secrétaire sans indicateurs financiers arrive directement sur cet écran. Détail du cycle : <a href="finance.md">Finances &amp; Remises</a>.</p>
 <h4 id="journal-des-operations">Journal des opérations</h4>
 <ul>
 <li>Une carte par type d'opération avec son nombre et son montant ; un clic ne garde que ce type, un second clic l'enlève.</li>
 <li>La liste est horodatée et paginée ; <strong>Exporter en PDF</strong> reprend la période, le commercial et le type choisis.</li>
 </ul>
 <h4 id="revenir-a-lancienne-presentation">Revenir à l'ancienne présentation</h4>
-<p>Le lien <strong>Ancienne présentation</strong>, en haut du cockpit et de la fiche, ouvre l'écran en onglets décrit ci-dessous, sur la même période et le même commercial. Un bandeau en haut de l'ancienne présentation permet de revenir à la nouvelle. <strong>Recouvrement terrain</strong> ouvre directement l'onglet Recouvrement. Un chef de recouvrement sans indicateurs financiers arrive directement sur cet onglet.</p>
+<p>Le lien <strong>Ancienne présentation</strong>, en haut du cockpit et de la fiche, ouvre l'écran en onglets décrit ci-dessous, sur la même période et le même commercial. Un bandeau en haut de l'ancienne présentation permet de revenir à la nouvelle. <strong>Recouvrement terrain</strong> ouvre le board de pilotage du recouvrement, sur la même période : points d'attention, taux du mois et objectif, comparaison au mois précédent, tendance sur 30 jours, retards prioritaires et, par défaut, <strong>Tous les chefs</strong> côte à côte ; un chef choisi montre aussi sa couverture des carnets, son activité terrain, ses opérations et l'export PDF. Un chef de recouvrement sans indicateurs financiers arrive directement sur cet écran. Détail : guide <a href="../../recovery-manager/web/">Chef de recouvrement — application web</a>.</p>
 <table>
 <thead>
 <tr>
@@ -2923,6 +2927,46 @@
 <li>Choisissez <strong>OUI</strong> pour que chaque contrôle de carnet terrain marque le membre tontine comme vérifié, y compris hors connexion après actualisation du pack terrain.</li>
 <li>Laissez <strong>NON</strong> pour n’enregistrer que le contrôle. Le badge <strong>Déjà contrôlé</strong> s’affiche quand même, et le carnet reste à vérifier jusqu’à une action <strong>Vérifier</strong>.</li>
 </ol>
+<h3 id="validation-automatique-des-commandes-tontine">Validation automatique des commandes tontine</h3>
+<p>Le paramètre <strong>TONTINE_ORDER_AUTO_VALIDATION</strong> règle le statut d'une commande tontine au moment où elle est enregistrée, depuis le web ou depuis l'application mobile.</p>
+<ol>
+<li>Ouvrez <strong>Configuration</strong> → <strong>Paramètres généraux</strong>.</li>
+<li>Repérez <strong>TONTINE_ORDER_AUTO_VALIDATION</strong>.</li>
+<li>Cliquez sur <strong>Modifier</strong>.</li>
+<li>Passez la valeur à <strong>true</strong>, puis enregistrez : chaque commande créée passe directement au statut <strong>Validée</strong>. Il n'y a plus d'étape <strong>Valider la Livraison</strong>, ni de <strong>Tout valider</strong> sur la page des livraisons pour ces commandes. Une commande complétée depuis un autre téléphone reste aussi <strong>Validée</strong>.</li>
+<li>Laissez <strong>false</strong> (valeur de départ) pour garder la validation par le gestionnaire : une commande saisie par un commercial reste <strong>En attente</strong>. Une commande que vous saisissez vous-même est toujours validée directement.</li>
+</ol>
+<p>Une commande enregistrée hors ligne prend son statut au moment de la synchronisation du téléphone.</p>
+<h3 id="objectifs-du-recouvrement-terrain">Objectifs du recouvrement terrain</h3>
+<p>Deux paramètres fixent les objectifs affichés sur l’écran <strong>Recouvrement terrain</strong>. Ce sont des pourcentages, valables pour chaque chef de recouvrement.</p>
+<table>
+<thead>
+<tr>
+<th>Paramètre</th>
+<th>Valeur de départ</th>
+<th>Ce qu’il règle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>RECOVERY_MONTHLY_RATE_TARGET</strong></td>
+<td>10</td>
+<td>Taux du mois visé : montant recouvré dans le mois rapporté au dû des retards délai.</td>
+</tr>
+<tr>
+<td><strong>RECOVERY_COVERAGE_TARGET</strong></td>
+<td>30</td>
+<td>Part des dossiers en cours (crédit et tontine) dont le carnet est contrôlé dans le mois.</td>
+</tr>
+</tbody>
+</table>
+<ol>
+<li>Ouvrez <strong>Configuration</strong> → <strong>Paramètres généraux</strong>.</li>
+<li>Repérez le paramètre, puis cliquez sur <strong>Modifier</strong>.</li>
+<li>Saisissez un nombre entre 1 et 100 (par exemple <code>12</code> ou <code>12,5</code>), puis enregistrez.</li>
+<li>Videz la valeur pour retirer l’objectif : le trait de repère et l’alerte correspondante disparaissent.</li>
+</ol>
+<p>Les valeurs de départ ont été posées en attendant un objectif décidé par l’agence. L’alerte compare la valeur à l’objectif ramené aux jours écoulés du mois.</p>
 <h3 id="prix-unitaires-sur-les-documents">Prix unitaires sur les documents</h3>
 <p>Trois paramètres règlent l’affichage du prix unitaire et du montant de chaque ligne. Le montant total du document reste toujours affiché, y compris sur les PDF.</p>
 <table>

@@ -61,6 +61,7 @@ public class TontineController {
     private final StockExportService stockExportService;
     private final TontineExportService tontineExportService;
     private final TontineMemberContributionService tontineMemberContributionService;
+    private final com.optimize.elykia.tontine.application.TontineSocietyShareAdjustmentService societyShareAdjustmentService;
 
     @GetMapping("/sessions/current")
     public ResponseEntity<Response> getCurrentSession() {
@@ -98,6 +99,42 @@ public class TontineController {
                 ResponseUtil.successResponse(tontineService.getAllocationMigrationStatus()), HttpStatus.OK);
     }
 
+    @GetMapping("/allocation-migration/runs")
+    @PreAuthorize("hasAnyRole('" + UserPermissionConstant.ADMIN + "')")
+    @Operation(summary = "Historique des recalculs des parts société")
+    public ResponseEntity<Response> getAllocationMigrationRuns(
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return new ResponseEntity<>(
+                ResponseUtil.successResponse(tontineService.listAllocationMigrationRuns(page, size)), HttpStatus.OK);
+    }
+
+    @GetMapping("/allocation-migration/runs/{runId}")
+    @PreAuthorize("hasAnyRole('" + UserPermissionConstant.ADMIN + "')")
+    @Operation(summary = "Détail d'un recalcul des parts société")
+    public ResponseEntity<Response> getAllocationMigrationRun(@PathVariable Long runId) {
+        return new ResponseEntity<>(
+                ResponseUtil.successResponse(tontineService.getAllocationMigrationRun(runId)), HttpStatus.OK);
+    }
+
+    @GetMapping("/allocation-migration/runs/{runId}/failures")
+    @PreAuthorize("hasAnyRole('" + UserPermissionConstant.ADMIN + "')")
+    @Operation(summary = "Membres en échec d'un recalcul des parts société")
+    public ResponseEntity<Response> getAllocationMigrationFailures(
+            @PathVariable Long runId,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return new ResponseEntity<>(
+                ResponseUtil.successResponse(tontineService.listAllocationMigrationFailures(runId, page, size)),
+                HttpStatus.OK);
+    }
+
+    @PostMapping("/allocation-migration/runs/{runId}/retry")
+    @PreAuthorize("hasAnyRole('" + UserPermissionConstant.ADMIN + "')")
+    @Operation(summary = "Reprendre un recalcul des parts société échoué")
+    public ResponseEntity<Response> retryAllocationMigrationRun(@PathVariable Long runId) {
+        return new ResponseEntity<>(
+                ResponseUtil.successResponse(tontineService.retryAllocationMigrationRun(runId)), HttpStatus.OK);
+    }
+
     @PostMapping("/sessions/current/recalculate-allocations")
     @PreAuthorize("hasAnyRole('" + UserPermissionConstant.ADMIN + "')")
     @Operation(summary = "Relancer manuellement le recalcul des allocations tontine")
@@ -128,11 +165,12 @@ public class TontineController {
             @RequestParam(required = false) String deliveryStatus,
             @RequestParam(required = false) Boolean carnetVerified,
             @RequestParam(required = false) String registrationSource,
-            @RequestParam(required = false) Long sessionId) {
+            @RequestParam(required = false) Long sessionId,
+            @RequestParam(required = false, defaultValue = "false") boolean excludeDelivered) {
         User user = tontineService.getUserService().getCurrentUser();
         return new ResponseEntity<>(ResponseUtil.successResponse(
                 tontineService.getMembers(user, search, deliveryStatus, commercial, carnetVerified,
-                        registrationSource, sessionId, pageable)), HttpStatus.OK);
+                        registrationSource, sessionId, excludeDelivered, pageable)), HttpStatus.OK);
     }
 
     @GetMapping("/members/history")
@@ -211,6 +249,38 @@ public class TontineController {
     public ResponseEntity<Response> getMemberAmountHistoryArchives(@PathVariable Long id) {
         return new ResponseEntity<>(ResponseUtil.successResponse(
                 tontineService.getMemberAmountHistoryArchives(id)), HttpStatus.OK);
+    }
+
+    @PostMapping("/members/{id}/society-share-adjustments")
+    @PreAuthorize("hasAnyRole('" + UserPermissionConstant.EDIT_TONTINE + "', 'RECOVERY_MANAGER', '"
+            + UserPermissionConstant.ADMIN + "')")
+    @Operation(summary = "Saisir la part société réelle de l'année d'un membre (valide si égale, sinon corrige)")
+    public ResponseEntity<Response> adjustMemberSocietyShare(
+            @PathVariable Long id,
+            @RequestBody @Valid com.optimize.elykia.tontine.web.dto.AdjustTontineSocietyShareDto dto) {
+        return new ResponseEntity<>(
+                ResponseUtil.successResponse(societyShareAdjustmentService.adjust(id, dto)),
+                HttpStatus.OK);
+    }
+
+    @GetMapping("/members/{id}/society-share-adjustments")
+    @Operation(summary = "Historique des saisies de part société d'un membre")
+    public ResponseEntity<Response> getMemberSocietyShareAdjustments(@PathVariable Long id) {
+        formerPortfolioService.assertFullTontineMember(id);
+        return new ResponseEntity<>(
+                ResponseUtil.successResponse(societyShareAdjustmentService.history(id)),
+                HttpStatus.OK);
+    }
+
+    @PostMapping("/members/{id}/society-share-adjustments/reset")
+    @PreAuthorize("hasAnyRole('" + UserPermissionConstant.RESET_TONTINE_SOCIETY_SHARE + "')")
+    @Operation(summary = "Rendre la part société d'un membre au calcul automatique")
+    public ResponseEntity<Response> resetMemberSocietyShare(
+            @PathVariable Long id,
+            @RequestBody(required = false) com.optimize.elykia.tontine.web.dto.AdjustTontineSocietyShareDto dto) {
+        return new ResponseEntity<>(
+                ResponseUtil.successResponse(societyShareAdjustmentService.reset(id, dto != null ? dto.getComment() : null)),
+                HttpStatus.OK);
     }
 
     @PostMapping("/members/{id}/field-controls")

@@ -6,6 +6,7 @@ import com.optimize.elykia.tontine.domain.TontineAllocationMigrationRunStatus;
 import java.time.LocalDateTime;
 
 public record TontineAllocationMigrationStatusDto(
+        Long id,
         boolean running,
         String fromVersion,
         String toVersion,
@@ -13,17 +14,21 @@ public record TontineAllocationMigrationStatusDto(
         int totalMembers,
         int failedMembers,
         LocalDateTime startedAt,
-        TontineAllocationMigrationRunStatus status) {
+        LocalDateTime finishedAt,
+        TontineAllocationMigrationRunStatus status,
+        String triggeredBy,
+        String errorMessage) {
 
     public static TontineAllocationMigrationStatusDto idle() {
         return new TontineAllocationMigrationStatusDto(
-                false, null, null, 0, 0, 0, null, null);
+                null, false, null, null, 0, 0, 0, null, null, null, null, null);
     }
 
     public static TontineAllocationMigrationStatusDto from(TontineAllocationMigrationRun run) {
         boolean running = run.getStatus() == TontineAllocationMigrationRunStatus.PENDING
                 || run.getStatus() == TontineAllocationMigrationRunStatus.RUNNING;
         return new TontineAllocationMigrationStatusDto(
+                run.getId(),
                 running,
                 run.getFromVersion(),
                 run.getToVersion(),
@@ -31,6 +36,9 @@ public record TontineAllocationMigrationStatusDto(
                 run.getTotalMembers() != null ? run.getTotalMembers() : 0,
                 run.getFailedMembers() != null ? run.getFailedMembers() : 0,
                 run.getStartedAt(),
-                run.getStatus());
+                run.getFinishedAt(),
+                run.getStatus(),
+                run.getTriggeredBy(),
+                run.getErrorMessage());
     }
 }

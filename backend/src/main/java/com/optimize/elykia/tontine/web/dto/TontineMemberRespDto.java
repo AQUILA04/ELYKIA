@@ -6,6 +6,7 @@ import com.optimize.elykia.tontine.domain.TontineSession;
 import com.optimize.elykia.tontine.domain.TontineMemberDeliveryStatus;
 import com.optimize.elykia.tontine.domain.TontineMemberFrequency;
 import com.optimize.elykia.tontine.domain.TontineMemberRegistrationSource;
+import com.optimize.elykia.tontine.domain.TontineSocietyShareStatus;
 import org.springframework.data.domain.Page;
 
 import java.time.LocalDateTime;
@@ -32,7 +33,11 @@ public record TontineMemberRespDto(Long id, TontineSession tontineSession, Clien
                                    TontineMemberRegistrationSource registrationSource,
                                    Boolean selfRegistered,
                                    Boolean fieldControlled,
-                                   Double projectedBalance
+                                   Double projectedBalance,
+                                   Double societyShareOverride,
+                                   TontineSocietyShareStatus societyShareStatus,
+                                   Boolean societyShareLocked,
+                                   Double societyShareComputed
                                    ) {
 
     public static TontineMemberRespDto fromId(Long id) {
@@ -40,7 +45,7 @@ public record TontineMemberRespDto(Long id, TontineSession tontineSession, Clien
             return null;
         }
 
-        return new TontineMemberRespDto(id, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        return new TontineMemberRespDto(id, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     public static TontineMemberRespDto fromTontineMember(TontineMember member) {
@@ -61,7 +66,11 @@ public record TontineMemberRespDto(Long id, TontineSession tontineSession, Clien
                 source,
                 source == TontineMemberRegistrationSource.CUSTOMER_SPACE,
                 null,
-                null);
+                null,
+                member.getSocietyShareOverride(),
+                member.getSocietyShareStatus() != null ? member.getSocietyShareStatus() : TontineSocietyShareStatus.AUTO,
+                Boolean.TRUE.equals(member.getSocietyShareLocked()),
+                member.getSocietyShareComputed());
     }
 
     public TontineMemberRespDto withFieldControlled(Boolean controlled) {
@@ -70,7 +79,7 @@ public record TontineMemberRespDto(Long id, TontineSession tontineSession, Clien
                 frequency, amount, notes, societyShare, availableContribution, validatedMonths, currentMonthDays,
                 operationConsentCode, syncConsentCode, totalDeliveryCollections,
                 carnetVerified, carnetVerifiedAt, carnetVerifiedBy, registrationSource, selfRegistered,
-                controlled, projectedBalance);
+                controlled, projectedBalance, societyShareOverride, societyShareStatus, societyShareLocked, societyShareComputed);
     }
 
     public TontineMemberRespDto withProjectedBalance(Double balance) {
@@ -79,7 +88,7 @@ public record TontineMemberRespDto(Long id, TontineSession tontineSession, Clien
                 frequency, amount, notes, societyShare, availableContribution, validatedMonths, currentMonthDays,
                 operationConsentCode, syncConsentCode, totalDeliveryCollections,
                 carnetVerified, carnetVerifiedAt, carnetVerifiedBy, registrationSource, selfRegistered,
-                fieldControlled, balance);
+                fieldControlled, balance, societyShareOverride, societyShareStatus, societyShareLocked, societyShareComputed);
     }
 
     /**
@@ -95,7 +104,7 @@ public record TontineMemberRespDto(Long id, TontineSession tontineSession, Clien
                 frequency, amount, notes, societyShare, availableContribution, validatedMonths, currentMonthDays,
                 operationConsentCode, syncConsentCode, totalDeliveryCollections,
                 carnetVerified, carnetVerifiedAt, carnetVerifiedBy, registrationSource, selfRegistered,
-                fieldControlled, projectedBalance);
+                fieldControlled, projectedBalance, societyShareOverride, societyShareStatus, societyShareLocked, societyShareComputed);
     }
 
     public static Page<TontineMemberRespDto> fromTontineMembers(Page<TontineMember> members) {

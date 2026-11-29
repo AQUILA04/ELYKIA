@@ -311,10 +311,21 @@ class TontineDeliveryServiceTest {
                 () -> tontineDeliveryService.createDelivery(createDeliveryDto));
 
         assertEquals(TontineDeliveryConflictReason.BALANCE_EXCEEDED, ex.getReason());
+        // Le message donne le total, le plafond et le dépassement au format français.
+        assertTrue(ex.getMessage().contains("le total (110 000 FCFA) dépasse le plafond (100 000 FCFA) de 10 000 FCFA"),
+                ex.getMessage());
         assertEquals(60_000.0, current.getTotalAmount());
         verify(deliveryRepository, never()).save(any());
         verify(conflictService).record(eq(mockMember), eq(current), argThat(in -> in.amount() == 50_000.0),
                 eq(TontineDeliveryConflictOutcome.REJECTED), eq(TontineDeliveryConflictReason.BALANCE_EXCEEDED));
+    }
+
+    @Test
+    void ceilingExceededMessage_givesCeilingAmountAndExcessInFrenchFormat() {
+        String message = TontineDeliveryService.ceilingExceededMessage(62_300d, 25_500d);
+
+        assertEquals("La commande (62 300 FCFA) dépasse le plafond de ce membre (25 500 FCFA) de 36 800 FCFA. "
+                + "Le plafond est le plus grand du solde prévisionnel et du solde net cotisé. Réduisez la commande.", message);
     }
 
     @Test
@@ -693,5 +704,35 @@ class TontineDeliveryServiceTest {
         aboveProjected.setUnitPrice(35_000.0);
         assertThrows(CustomValidationException.class,
                 () -> tontineDeliveryService.replaceItems(10L, List.of(aboveProjected)));
+    }
+
+    @Test
+    void replaceItems_updatesPlannedDateOnlyWhenAsked() {
+        mockSession.setStatus(TontineSessionStatus.CLOSED);
+        mockMember.setAvailableContribution(20_000.0);
+        when(projectedBalanceCalculator.project(any())).thenReturn(30_000d);
+        TontineDelivery delivery = new TontineDelivery();
+        delivery.setId(11L);
+        delivery.setTontineMember(mockMember);
+        delivery.setItems(new ArrayList<>());
+        delivery.setPlannedDeliveryDate(java.time.LocalDate.of(2026, 12, 1));
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
+        when(deliveryRepository.findById(11L)).thenReturn(Optional.of(delivery));
+        when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
+        when(deliveryRepository.save(any(TontineDelivery.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        DeliveryItemDto item = new DeliveryItemDto();
+        item.setArticleId(1L);
+        item.setQuantity(1);
+        item.setUnitPrice(10_000.0);
+
+        // Appel sans date (ancien mobile) : la date existante reste.
+        tontineDeliveryService.replaceItems(11L, List.of(item));
+        assertEquals(java.time.LocalDate.of(2026, 12, 1), delivery.getPlannedDeliveryDate());
+
+        tontineDeliveryService.replaceItems(11L, List.of(item), true, java.time.LocalDate.of(2026, 12, 15));
+        assertEquals(java.time.LocalDate.of(2026, 12, 15), delivery.getPlannedDeliveryDate());
+
+        tontineDeliveryService.replaceItems(11L, List.of(item), true, null);
+        org.junit.jupiter.api.Assertions.assertNull(delivery.getPlannedDeliveryDate());
     }
 }

@@ -126,13 +126,16 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
      */
     async postReplaceItems(
         serverDeliveryId: string,
-        items: TontineDeliveryItem[]
+        items: TontineDeliveryItem[],
+        options?: { plannedDeliveryDate: string | null }
     ): Promise<TontineDeliverySyncResponse> {
         const headers = this.getAuthHeaders();
         const response = await firstValueFrom(
             this.http.put<ApiResponse<TontineDeliverySyncResponse>>(
                 `${this.baseUrl}/api/v1/tontines/deliveries/${serverDeliveryId}/items`,
                 {
+                    // Date envoyée seulement si elle a changé : un ancien envoi ne l'efface jamais.
+                    ...(options ? { updatePlannedDate: true, plannedDeliveryDate: options.plannedDeliveryDate } : {}),
                     items: items.map(item => ({
                         articleId: Number.parseInt(item.articleId, 10),
                         quantity: item.quantity,
@@ -255,7 +258,8 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
             deliveryDate: data.deliveryDate,
             deliveryStatus: data.deliveryStatus || data.status,
             mergedIntoExisting: data.mergedIntoExisting === true,
-            items: Array.isArray(data.items) ? data.items : undefined
+            items: Array.isArray(data.items) ? data.items : undefined,
+            societyShareAdjustment: data.societyShareAdjustment ?? null
         };
     }
 
@@ -288,7 +292,15 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
                 unitsPerPack: item.unitsPerPack
             })),
             operationConsentCode: delivery.operationConsentCode ?? null,
-            syncConsentCode: this.syncConsentCode ?? null
+            syncConsentCode: this.syncConsentCode ?? null,
+            societyShareAdjustment: delivery.declaredSocietyShare != null && delivery.societyShareReference
+                ? {
+                    reference: delivery.societyShareReference,
+                    declaredSocietyShare: delivery.declaredSocietyShare,
+                    comment: delivery.societyShareComment ?? null,
+                    source: 'DELIVERY_CREATION'
+                }
+                : null
         };
     }
 }

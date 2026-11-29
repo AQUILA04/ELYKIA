@@ -729,14 +729,18 @@ Pour saisir une nouvelle dépense, cliquez sur le bouton bleu **« + Nouvelle d�
 
 ## 4. Remise de trésorerie au gestionnaire
 
-Pour y accéder, ouvrez **Rapport Journalier**, puis **Versements & rapprochement** et le bouton **Remise secrétaire → gérant**. Dans l'ancienne présentation, c'est l'onglet **Remise**.
+Pour y accéder, ouvrez **Rapport Journalier**, puis le bouton **Remise au gestionnaire** en haut du cockpit. L'écran **Remise au gestionnaire** s'ouvre (adresse `/report/daily/remittance`). La même remise reste disponible dans **Versements & rapprochement**, bouton **Remise secrétaire → gérant**, et dans l'ancienne présentation, onglet **Remise**.
+
+**Secrétaire.** Si votre compte n'a pas les indicateurs financiers du rapport, **Rapport Journalier** ouvre directement l'écran **Remise au gestionnaire**. C'est votre écran du rapport : vous y préparez et soumettez la remise.
+
+À la première ouverture, une **visite guidée** présente l'écran zone par zone. Le bouton **Visite guidée** la relance.
 
 La **Remise** est le processus formel par lequel le caissier ou la secrétaire verse au gestionnaire de l'agence les espèces collectées sur une période, en déduisant les dépenses d'exploitation autorisées.
 
 <!-- CAPTURE À INSÉRER : Écran de Remise au gestionnaire avec bandeau des 6 KPIs, liste à cocher des dépenses à déduire et boutons Soumettre/Accuser réception. -->
 
 ### A. Paramétrage de la période de remise
-La remise s'effectue au sein d'un mois civil, avec la possibilité d'isoler un intervalle de dates grâce aux champs **« Du »** et **« Au »** :
+La remise s'effectue au sein d'un mois civil. Les flèches **‹ ›** de part et d'autre du mois (par exemple **Novembre 2026**) passent au mois précédent ou suivant ; le mois en cours est le dernier proposé. Les champs **« Du »** et **« Au »** isolent un intervalle de dates dans ce mois :
 * Permet d'effectuer des remises intermédiaires (hebdomadaires, décadaires ou de mi-mois).
 * N'affiche et ne prend en compte que les encaissements qui n'ont **pas encore été remis** au gestionnaire.
 
@@ -841,7 +845,7 @@ Ouverte depuis le tableau, une alerte ou le filtre Commercial. Un commercial con
 * **Rapprochement de la période** : Crédit + Tontine + Solde Nx + Rattrapages = **Dû à la caisse** ; Dû − **Versé** = **Reste**. Les manquants antérieurs sont rappelés dessous.
 * **Activité** en trois blocs : **Crédit** (sortie stock, ventes, recouvrements, commandes, avances, reliquats), **Tontine** (collectes, rattrapages saisis et déjà versés, adhésions, livraisons), **Clients** (nouveaux clients, solde des nouveaux comptes, opérations).
 * **7 derniers jours** : pour chaque jour, ce qui était à verser (barre claire) et ce qui a été versé (barre foncée, orange en cas de retard).
-* **Bilans de l'année** crédit et tontine, avec **Reste chez les clients · détail**. Si les versements tontine dépassent les collectes, une mention **À vérifier** l'indique.
+* **Bilans de l'année** crédit et tontine, avec **Reste chez les clients · détail**. Si les versements tontine dépassent les collectes, une mention **À vérifier** l'indique : l'écart vient en général de collectes faites chez des membres non enregistrés, que le contrôle carnet permet de retrouver.
 * **Nouveau versement** (un seul jour affiché, montant restant dû) et **Équilibrer le surplus** sont disponibles ici. Les flèches **‹ ›** passent au commercial précédent ou suivant ; **Télécharger le PDF** reprend le rapport du commercial.
 
 #### Versements & rapprochement
@@ -849,12 +853,15 @@ Ouverte depuis le tableau, une alerte ou le filtre Commercial. Un commercial con
 * Un dépôt par ligne (heure, référence, commercial, reçu par, ventilation, total). Les lignes en surplus sont surlignées et proposent **Équilibrer**. Les rattrapages répartis sur des jours passés sont détaillés sous le dépôt. Le filtre **Avec surplus** ne garde que les dépôts concernés. Le gestionnaire peut **Annuler** un versement dans les 3 jours (l'administrateur sans délai).
 * **Remise secrétaire → gérant** ouvre la remise de caisse (ancien onglet « Remise »).
 
+#### Remise au gestionnaire
+Le bouton **Remise au gestionnaire**, en haut du cockpit, ouvre l'écran de remise de la nouvelle présentation : mois et dates, six indicateurs (reste à remettre, crédit, tontine, solde des nouveaux comptes, dépenses, montant net), dépenses à déduire, **Soumettre la remise** (secrétaire), **Accuser réception** ou **Initier la réception** (gestionnaire), et historique des remises. Une secrétaire sans indicateurs financiers arrive directement sur cet écran. Détail du cycle : [Finances & Remises](finance.md).
+
 #### Journal des opérations
 * Une carte par type d'opération avec son nombre et son montant ; un clic ne garde que ce type, un second clic l'enlève.
 * La liste est horodatée et paginée ; **Exporter en PDF** reprend la période, le commercial et le type choisis.
 
 #### Revenir à l'ancienne présentation
-Le lien **Ancienne présentation**, en haut du cockpit et de la fiche, ouvre l'écran en onglets décrit ci-dessous, sur la même période et le même commercial. Un bandeau en haut de l'ancienne présentation permet de revenir à la nouvelle. **Recouvrement terrain** ouvre directement l'onglet Recouvrement. Un chef de recouvrement sans indicateurs financiers arrive directement sur cet onglet.
+Le lien **Ancienne présentation**, en haut du cockpit et de la fiche, ouvre l'écran en onglets décrit ci-dessous, sur la même période et le même commercial. Un bandeau en haut de l'ancienne présentation permet de revenir à la nouvelle. **Recouvrement terrain** ouvre le board de pilotage du recouvrement, sur la même période : points d'attention, taux du mois et objectif, comparaison au mois précédent, tendance sur 30 jours, retards prioritaires et, par défaut, **Tous les chefs** côte à côte ; un chef choisi montre aussi sa couverture des carnets, son activité terrain, ses opérations et l'export PDF. Un chef de recouvrement sans indicateurs financiers arrive directement sur cet écran. Détail : guide [Chef de recouvrement — application web](../recovery-manager/web.md).
 
 | Ancienne tuile | Où la trouver |
 |---|---|
@@ -1097,6 +1104,34 @@ Si un article en stock n'a pas de prix d'achat renseigné, l'activation est refu
 3. Cliquez sur **Modifier**.
 4. Choisissez **OUI** pour que chaque contrôle de carnet terrain marque le membre tontine comme vérifié, y compris hors connexion après actualisation du pack terrain.
 5. Laissez **NON** pour n’enregistrer que le contrôle. Le badge **Déjà contrôlé** s’affiche quand même, et le carnet reste à vérifier jusqu’à une action **Vérifier**.
+
+### Validation automatique des commandes tontine
+
+Le paramètre **TONTINE_ORDER_AUTO_VALIDATION** règle le statut d'une commande tontine au moment où elle est enregistrée, depuis le web ou depuis l'application mobile.
+
+1. Ouvrez **Configuration** → **Paramètres généraux**.
+2. Repérez **TONTINE_ORDER_AUTO_VALIDATION**.
+3. Cliquez sur **Modifier**.
+4. Passez la valeur à **true**, puis enregistrez : chaque commande créée passe directement au statut **Validée**. Il n'y a plus d'étape **Valider la Livraison**, ni de **Tout valider** sur la page des livraisons pour ces commandes. Une commande complétée depuis un autre téléphone reste aussi **Validée**.
+5. Laissez **false** (valeur de départ) pour garder la validation par le gestionnaire : une commande saisie par un commercial reste **En attente**. Une commande que vous saisissez vous-même est toujours validée directement.
+
+Une commande enregistrée hors ligne prend son statut au moment de la synchronisation du téléphone.
+
+### Objectifs du recouvrement terrain
+
+Deux paramètres fixent les objectifs affichés sur l’écran **Recouvrement terrain**. Ce sont des pourcentages, valables pour chaque chef de recouvrement.
+
+| Paramètre | Valeur de départ | Ce qu’il règle |
+|-----------|------------------|----------------|
+| **RECOVERY_MONTHLY_RATE_TARGET** | 10 | Taux du mois visé : montant recouvré dans le mois rapporté au dû des retards délai. |
+| **RECOVERY_COVERAGE_TARGET** | 30 | Part des dossiers en cours (crédit et tontine) dont le carnet est contrôlé dans le mois. |
+
+1. Ouvrez **Configuration** → **Paramètres généraux**.
+2. Repérez le paramètre, puis cliquez sur **Modifier**.
+3. Saisissez un nombre entre 1 et 100 (par exemple `12` ou `12,5`), puis enregistrez.
+4. Videz la valeur pour retirer l’objectif : le trait de repère et l’alerte correspondante disparaissent.
+
+Les valeurs de départ ont été posées en attendant un objectif décidé par l’agence. L’alerte compare la valeur à l’objectif ramené aux jours écoulés du mois.
 
 ### Prix unitaires sur les documents
 

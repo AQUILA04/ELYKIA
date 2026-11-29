@@ -1,0 +1,195 @@
+package com.optimize.elykia.integration;
+
+import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.MigrationInfo;
+import org.flywaydb.core.api.MigrationState;
+import org.flywaydb.core.api.MigrationVersion;
+import org.junit.jupiter.api.Test;
+
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.Arrays;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Upgrade Flyway réel sur PostgreSQL (Testcontainers), sans contexte Spring.
+ *
+ * <ul>
+ *   <li>Base vierge : tous les scripts passent, dans l'ordre.</li>
+ *   <li>Base « production » : la base est d'abord amenée au niveau de {@code main}
+ *       ({@code V051}, scripts repris à l'identique), avec des données, puis migrée
+ *       jusqu'à la dernière version de la migration. La validation Flyway (sommes de
+ *       contrôle, {@code out-of-order: false}) doit passer et les scripts de la migration
+ *       ({@code V062}+) doivent s'appliquer sur ces données.</li>
+ * </ul>
+ *
+ * La plage {@code V052}–{@code V061} est réservée aux correctifs de {@code main} : aucun
+ * script de la migration ne doit s'y trouver (vérifié aussi en CI par
+ * {@code .github/scripts/check-flyway-versions.py}).
+ */
+class FlywayProductionUpgradeIntegrationTest extends IntegrationTestSupport {
+
+    /** Dernière version livrée en production par {@code main} au moment du report. */
+    private static final String PRODUCTION_VERSION = "51";
+
+    /**
+     * Sommes de contrôle Flyway des scripts {@code V046}–{@code V051} de {@code main}
+     * (valeurs de {@code flyway_schema_history} en production). Un écart ferait échouer
+     * le démarrage de la migration sur la base de production.
+     */
+    private static final Map<String, Integer> PRODUCTION_CHECKSUMS = Map.of(
+            "46", -1883791047,
+            "47", -1307302729,
+            "48", 73200396,
+            "49", 651811411,
+            "50", 1800952003,
+            "51", -1873742943);
+
+    @Test
+    void migratesEmptyDatabaseToLatest() throws SQLException {
+        Flyway flyway = flyway(freshDatabase("flyway_fresh"), null);
+
+        flyway.migrate();
+
+        assertThat(flyway.info().pending()).isEmpty();
+        assertThat(Arrays.stream(flyway.info().applied()).map(MigrationInfo::getState))
+                .allMatch(state -> state == MigrationState.SUCCESS);
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo(latestVersion(flyway));
+    }
+
+    @Test
+    void upgradesProductionLevelDatabase() throws SQLException {
+        String url = freshDatabase("flyway_production");
+
+        Flyway production = flyway(url, PRODUCTION_VERSION);
+        production.migrate();
+        assertThat(production.info().current().getVersion()).isEqualTo(MigrationVersion.fromVersion(PRODUCTION_VERSION));
+        seedProductionData(url);
+
+        Flyway migration = flyway(url, null);
+        migration.migrate();
+
+        assertThat(migration.info().pending()).isEmpty();
+        assertThat(migration.info().current().getVersion().getVersion()).isEqualTo(latestVersion(migration));
+        assertThat(Arrays.stream(migration.info().applied())
+                .map(info -> Integer.parseInt(info.getVersion().getVersion()))
+                .filter(version -> version >= 52 && version <= 61))
+                .as("V052–V061 réservés à main")
+                .isEmpty();
+
+        try (Connection connection = connect(url);
+             Statement statement = connection.createStatement()) {
+            try (ResultSet rs = statement.executeQuery(
+                    "SELECT society_share_adjustment_mode, code, kind FROM tontine_session WHERE year = 2026")) {
+                assertThat(rs.next()).isTrue();
+                assertThat(rs.getString(1)).isEqualTo("MANDATORY");
+                assertThat(rs.getString(2)).isNotBlank();
+                assertThat(rs.getString(3)).isEqualTo("ANNUAL");
+            }
+            try (ResultSet rs = statement.executeQuery(
+                    "SELECT society_share_status, society_share_computed FROM tontine_member WHERE id = 990001")) {
+                assertThat(rs.next()).isTrue();
+                assertThat(rs.getString(1)).isEqualTo("AUTO");
+            }
+        }
+    }
+
+    @Test
+    void productionScriptsKeepTheirChecksums() throws SQLException {
+        Flyway flyway = flyway(freshDatabase("flyway_checksums"), null);
+        int checked = 0;
+        for (MigrationInfo info : flyway.info().all()) {
+            Integer expected = PRODUCTION_CHECKSUMS.get(String.valueOf(Integer.parseInt(info.getVersion().getVersion())));
+            if (expected != null) {
+                assertThat(info.getChecksum())
+                        .as("Somme de contrôle de %s (identique à la production)", info.getScript())
+                        .isEqualTo(expected);
+                checked++;
+            }
+        }
+        assertThat(checked).isEqualTo(PRODUCTION_CHECKSUMS.size());
+    }
+
+    private static void seedProductionData(String url) throws SQLException {
+        try (Connection connection = connect(url);
+             Statement statement = connection.createStatement()) {
+            statement.execute("""
+                    INSERT INTO tontine_session (id, reg_user_id, date_reg, visibility, year, start_date, end_date,
+                                                 status)
+                    VALUES (990001, 'flyway-test', now(), 'ENABLED', 2026, DATE '2026-01-01', DATE '2026-12-31',
+                            'ACTIVE')
+                    ON CONFLICT DO NOTHING
+                    """);
+            statement.execute("""
+                    UPDATE tontine_session SET society_share_adjustment_mode = 'MANDATORY' WHERE year = 2026
+                    """);
+            statement.execute("""
+                    INSERT INTO client (id, reg_user_id, date_reg, visibility, firstname, lastname, collector,
+                                        client_type)
+                    VALUES (990001, 'flyway-test', now(), 'ENABLED', 'Awa', 'Production', 'commercial.prod',
+                            'CLIENT')
+                    """);
+            statement.execute("""
+                    INSERT INTO tontine_member (id, reg_user_id, date_reg, visibility, delivery_status,
+                                                registration_date, client_id, tontine_session_id, frequency,
+                                                total_contribution, society_share)
+                    VALUES (990001, 'flyway-test', now(), 'ENABLED', 'SESSION_INPROGRESS', now(), 990001,
+                            (SELECT id FROM tontine_session WHERE year = 2026), 'DAILY', 3000, 300)
+                    """);
+        }
+    }
+
+    private static String latestVersion(Flyway flyway) {
+        MigrationInfo[] all = flyway.info().all();
+        return all[all.length - 1].getVersion().getVersion();
+    }
+
+    private static Flyway flyway(String url, String target) {
+        var configuration = Flyway.configure()
+                .dataSource(url, "elykia", "elykia")
+                .locations("classpath:db/migration")
+                .baselineOnMigrate(true)
+                .baselineVersion("0")
+                .validateOnMigrate(true)
+                .outOfOrder(false)
+                .placeholders(Map.of("project", "optimize-elykia-core"));
+        if (target != null) {
+            configuration.target(target);
+        }
+        return configuration.load();
+    }
+
+    /** Le port TCP répond avant que PostgreSQL accepte les connexions : on patiente jusqu'à 60 s. */
+    private static Connection connect(String url) throws SQLException {
+        long deadline = System.nanoTime() + java.time.Duration.ofSeconds(60).toNanos();
+        while (true) {
+            try {
+                return DriverManager.getConnection(url, "elykia", "elykia");
+            } catch (SQLException exception) {
+                if (System.nanoTime() > deadline) {
+                    throw exception;
+                }
+                try {
+                    Thread.sleep(500);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw exception;
+                }
+            }
+        }
+    }
+
+    private static String freshDatabase(String name) throws SQLException {
+        try (Connection connection = connect(jdbcUrl("elykia_test"));
+             Statement statement = connection.createStatement()) {
+            statement.execute("DROP DATABASE IF EXISTS " + name + " WITH (FORCE)");
+            statement.execute("CREATE DATABASE " + name);
+        }
+        return jdbcUrl(name);
+    }
+}

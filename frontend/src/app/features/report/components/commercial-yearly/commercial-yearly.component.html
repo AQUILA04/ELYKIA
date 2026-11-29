@@ -49,8 +49,7 @@
     @if (!loading && tontine; as t) {
       @if (tontineGap < -0.01) {
         <span class="yearly-note" data-testid="e2e-commercial-yearly-tontine-warning">
-          <strong>À vérifier :</strong> les versements dépassent les collectes de {{ tontineGapAbs | fcfa }}
-          (saisie hors application ou reprise du solde de l'année précédente).
+          <strong>À vérifier :</strong> les versements dépassent les collectes de {{ tontineGapAbs | fcfa }}.
         </span>
       }
       <dl class="lines">

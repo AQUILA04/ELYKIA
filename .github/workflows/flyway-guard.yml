@@ -1,0 +1,34 @@
+name: Flyway version guard
+
+# Refuse un numéro Flyway déjà pris sur main (production) ou réservé à main (V052–V061),
+# et toute modification d'un script déjà livré en production.
+
+on:
+  pull_request:
+    branches: [ main, develop, migration-develop, 'release/**' ]
+    paths:
+      - 'backend/src/main/resources/db/migration/**'
+      - '.github/scripts/check-flyway-versions.py'
+      - '.github/workflows/flyway-guard.yml'
+  push:
+    branches: [ main, migration-develop ]
+    paths:
+      - 'backend/src/main/resources/db/migration/**'
+
+permissions:
+  contents: read
+
+jobs:
+  flyway-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - name: Fetch main
+        run: git fetch --no-tags --depth=1 origin main
+
+      - name: Check Flyway versions against main
+        run: python3 .github/scripts/check-flyway-versions.py

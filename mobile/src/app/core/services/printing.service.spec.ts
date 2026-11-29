@@ -81,7 +81,7 @@ describe('PrintingService tontine order ticket', () => {
     });
 
     it('prints the planned delivery date when there is one', () => {
-        expect(html(order({ plannedDeliveryDate: '2026-12-15' }))).toContain('Livraison prevue:</span><span>15/12/2026');
+        expect(html(order({ plannedDeliveryDate: '2026-12-15' }))).toContain('Livraison prevue:</span><span class="value">15/12/2026');
         expect(html(order())).not.toContain('Livraison prevue');
     });
 

@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, Optional } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { NavController, AlertController, ActionSheetController, ToastController, LoadingController, ModalController } from '@ionic/angular';
 import { Subject, firstValueFrom } from 'rxjs';
@@ -17,7 +17,8 @@ import { HybridSyncUiService } from 'src/app/core/services/hybrid-sync-ui.servic
 import { OnlineWriteError, WriteErrorKind } from 'src/app/core/services/online-first-write.types';
 import { DailyConsentGuardService } from 'src/app/features/daily-consent/daily-consent-guard.service';
 
-import { TontineMember, TontineCollection, TontineDelivery, TontineDeliveryItem } from 'src/app/models/tontine.model';
+import { TontineMember, TontineCollection, TontineDelivery, TontineDeliveryItem, TontineSocietyShareAdjustmentMode, societyShareModeOf } from 'src/app/models/tontine.model';
+import { openSocietyShareForm } from 'src/app/shared/components/tontine-society-share-modal/tontine-society-share-modal.component';
 import { Client } from 'src/app/models/client.model';
 import { selectAuthUser } from 'src/app/store/auth/auth.selectors';
 import { loadTontineSession } from 'src/app/store/tontine/tontine.actions';
@@ -48,6 +49,8 @@ import {
 } from 'src/app/core/utils/tontine-order-balance.util';
 import { FeedbackService } from 'src/app/core/services/feedback.service';
 import { TontineOrderCeilingService } from 'src/app/core/services/tontine-order-ceiling.service';
+import { TontineSocietyShareService } from 'src/app/core/services/tontine-society-share.service';
+import { regularContributionOf } from 'src/app/core/utils/tontine-society-share-prompt.util';
 import {
     TontineOrderCeiling,
     tontineCeilingExcess
@@ -84,6 +87,8 @@ export class MemberDetailPage implements OnInit, OnDestroy {
     /** Vrai seulement si la lecture des livraisons a échoué : on ne propose pas une nouvelle commande à l'aveugle. */
     private deliveryLookupFailed = false;
     sessionStatus: string | null = null;
+    /** Réajustement de la part société pour la session (Aucun : boutons cachés). */
+    societyShareMode: TontineSocietyShareAdjustmentMode = 'DISABLED';
 
     vm: MemberDetailViewModel = {
         member: null,
@@ -116,7 +121,8 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         private modalCtrl: ModalController,
         private feedback: FeedbackService,
         private ceilingService: TontineOrderCeilingService,
-        private orderEditOutcome: TontineOrderEditOutcomeService
+        private orderEditOutcome: TontineOrderEditOutcomeService,
+        @Optional() private societyShareService?: TontineSocietyShareService
     ) { }
 
     /** Plafond de la commande du membre affiché (null tant qu'il n'est pas calculé). */
@@ -163,6 +169,7 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             .subscribe(session => {
                 if (session?.status) {
                     this.sessionStatus = session.status;
+                    this.societyShareMode = societyShareModeOf(session);
                 }
             });
 
@@ -213,11 +220,17 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         }
 
         try {
+            // Solde et historique viennent du serveur quand il répond : l'historique local peut être partiel.
+            await this.tontineService.refreshMemberFromServerIfOnline(memberId);
             const members = await this.memberRepo.findAll();
             if (token !== this.memberLoadToken) {
                 return;
             }
             this.vm.member = members.find(m => String(m.id) === String(memberId)) || null;
+            if (this.vm.member && this.societyShareService) {
+                // Part société saisie hors ligne : appliquée au calcul local (plafond) jusqu'à son envoi.
+                this.vm.member = await this.societyShareService.withPendingOverride(this.vm.member);
+            }
 
             if (!this.vm.member) {
                 await this.showError('Membre non trouvé');
@@ -260,6 +273,7 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             const session = await firstValueFrom(this.tontineService.getSession());
             if (session?.status) {
                 this.sessionStatus = session.status;
+                this.societyShareMode = societyShareModeOf(session);
                 return;
             }
         } catch (error) {
@@ -269,6 +283,7 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             const current = await firstValueFrom(this.store.select(selectTontineSession).pipe(take(1)));
             if (current?.status) {
                 this.sessionStatus = current.status;
+                this.societyShareMode = societyShareModeOf(current);
             }
         } catch {
             // Le store n'est pas encore prêt : le menu reste masqué tant qu'aucun statut n'est connu.
@@ -318,6 +333,77 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             this.vm.delivery = null;
             this.vm.deliveryItems = [];
             this.deliveryLookupFailed = true;
+        }
+    }
+
+    /** Bouton « Réajuster la part société » : membre non livré, session non terminée, avec des collectes. */
+    canAdjustSocietyShare(): boolean {
+        const member = this.vm.member;
+        if (!member || !this.societyShareService) {
+            return false;
+        }
+        if (String(member.deliveryStatus || '').toUpperCase() === 'DELIVERED') {
+            return false;
+        }
+        if (String(this.sessionStatus || '').toUpperCase() === 'ENDED' || this.societyShareMode === 'DISABLED') {
+            return false;
+        }
+        return regularContributionOf(this.vm.collections) > 0;
+    }
+
+    societyShareStatusLabel(): string | null {
+        const member = this.vm.member;
+        if (!member) {
+            return null;
+        }
+        if (member.societyShareStatus === 'ADJUSTED') {
+            return member.societyShareLocked ? 'Corrigée par le chef de recouvrement' : 'Réajustée';
+        }
+        if (member.societyShareStatus === 'CONFIRMED') {
+            return member.societyShareLocked ? 'Validée par le chef de recouvrement' : 'Validée';
+        }
+        return null;
+    }
+
+    async adjustSocietyShare(): Promise<void> {
+        if (!this.canAdjustSocietyShare() || !this.vm.member || !this.societyShareService) {
+            return;
+        }
+        if (this.vm.member.societyShareLocked) {
+            await this.feedback.warning(
+                'Le chef de recouvrement a déjà validé la part société de ce membre : elle ne peut plus être modifiée ici.',
+                { title: 'Part société validée' }
+            );
+            return;
+        }
+        const member = this.vm.member;
+        const client = this.vm.client;
+        const input = await openSocietyShareForm(this.modalCtrl, {
+            clientName: client?.fullName || [client?.firstname, client?.lastname].filter(Boolean).join(' ') || undefined,
+            regularContribution: regularContributionOf(this.vm.collections),
+            systemSocietyShare: member.societyShareComputed ?? member.societyShare ?? 0,
+            currentSocietyShare: member.societyShare ?? 0,
+            currentAvailable: member.availableContribution ?? 0
+        });
+        if (!input) {
+            return;
+        }
+        const loading = await this.loadingCtrl.create({ message: 'Enregistrement...' });
+        await loading.present();
+        try {
+            let session = null;
+            try {
+                session = await firstValueFrom(this.store.select(selectTontineSession).pipe(take(1)));
+            } catch {
+                session = null;
+            }
+            const result = await this.societyShareService.adjust(this.vm.member, session, input.amount, input.comment);
+            await loading.dismiss();
+            await this.feedback.success(result.message, { title: 'Part société' });
+            await this.loadMemberData();
+        } catch (error) {
+            await loading.dismiss();
+            await this.feedback.error(error, { title: 'Part société non enregistrée' });
         }
     }
 
@@ -840,6 +926,13 @@ export class MemberDetailPage implements OnInit, OnDestroy {
                     icon: 'create-outline',
                     handler: () => {
                         this.openOrderEdit();
+                    }
+                }] : []),
+                ...(this.canAdjustSocietyShare() ? [{
+                    text: 'Réajuster la part société',
+                    icon: 'calculator-outline',
+                    handler: () => {
+                        void actionSheet.onDidDismiss().then(() => this.adjustSocietyShare());
                     }
                 }] : []),
                 {

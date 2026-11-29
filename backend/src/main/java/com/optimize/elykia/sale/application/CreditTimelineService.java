@@ -210,6 +210,13 @@ public class CreditTimelineService extends GenericService<CreditTimeline, Long> 
 
             creditTimeline = credit.dailyStakeOperation(creditTimeline);
             creditTimeline.setDailyAccountancy(dailyAccountancy);
+            if (creditTimeline.getOperationDate() == null) {
+                creditTimeline.setOperationDate(java.time.LocalDateTime.now());
+            }
+            if (creditTimeline.getAccountingDate() == null) {
+                // Une mise de crédit est toujours encaissée le jour même (pas de rattrapage de mise).
+                creditTimeline.setAccountingDate(LocalDate.now());
+            }
             if (creditTimeline.getCollector() == null) {
                 creditTimeline.setCollector(credit.getCollector());
             }
@@ -286,7 +293,8 @@ public class CreditTimelineService extends GenericService<CreditTimeline, Long> 
                         unit.getOperationConsentCode(),
                         unit.getConfirmedAmount(),
                         dto.getSyncConsentCode(),
-                        RecoverySource.MOBILE_SYNC
+                        RecoverySource.MOBILE_SYNC,
+                        unit.getOperationDate()
                 ))
                 .toList();
 
@@ -313,7 +321,8 @@ public class CreditTimelineService extends GenericService<CreditTimeline, Long> 
                         unit.getOperationConsentCode(),
                         unit.getConfirmedAmount(),
                         dto.getSyncConsentCode(),
-                        RecoverySource.MOBILE_SYNC
+                        RecoverySource.MOBILE_SYNC,
+                        unit.getOperationDate()
                 ))
                 .toList();
 

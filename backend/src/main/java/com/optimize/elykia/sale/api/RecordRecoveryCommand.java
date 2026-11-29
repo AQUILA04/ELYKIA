@@ -17,6 +17,15 @@ public record RecordRecoveryCommand(
         String operationConsentCode,
         Double confirmedAmount,
         String syncConsentCode,
-        RecoverySource source
+        RecoverySource source,
+        java.time.LocalDateTime operationDate
 ) {
+    /** Sans date d'opération transmise : l'instant serveur fait foi (voir {@code OperationDates}). */
+    public RecordRecoveryCommand(Long creditId, Double amount, String reference, String collector,
+                                 Double reliquatGeneratedAmount, Double reliquatUsedAmount,
+                                 String operationConsentCode, Double confirmedAmount, String syncConsentCode,
+                                 RecoverySource source) {
+        this(creditId, amount, reference, collector, reliquatGeneratedAmount, reliquatUsedAmount,
+                operationConsentCode, confirmedAmount, syncConsentCode, source, null);
+    }
 }

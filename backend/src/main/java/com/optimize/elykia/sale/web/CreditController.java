@@ -208,7 +208,8 @@ public class CreditController {
                         unit.getOperationConsentCode(),
                         unit.getConfirmedAmount(),
                         dto.getSyncConsentCode(),
-                        source
+                        source,
+                        unit.getOperationDate()
                 ))
                 .toList();
         BatchRecoveryResult result = creditRecoveryUseCase.recordRecoveryBatch(

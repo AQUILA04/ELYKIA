@@ -9,6 +9,346 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend 2.19.0, Frontend 3.7.0 & Mobile 3.3.0 — 2026-11-29 (report de `main` dans `migration-develop`)
+
+### Added
+
+- **Report de `main` (jusqu'à `2bb36917`) —** les évolutions livrées sur `main` du 21 au 28 novembre (détaillées dans les sections reprises ci-dessous, avec leurs numéros de version `main`) sont reportées dans l'architecture de la migration : modules Spring Modulith côté backend, `features/` standalone et tokens `--ely-*` côté web, Ionic 9 standalone côté mobile. Fonctionnalités : part société V3 et recalcul avec page de suivi, réajustement de la part société paramétrable par session, collectes de livraison exemptées, date de livraison prévue et filtre « Livrés », dates d'opération et comptables, rapports v2 « Remise au gestionnaire » et « Recouvrement terrain », board de pilotage du recouvrement, paramètre `SHOW_RECEIPT_UNIT_PRICE`, refresh token de 14 jours.
+
+### Changed
+
+- **Flyway —** V046 à V051 sont identiques à `main` ; V052 à V061 sont réservées aux prochaines migrations de `main` ; les scripts propres à la migration sont renumérotés **V062 à V071**. Test de montée de version depuis le schéma de `main` et garde-fou CI sur la numérotation.
+- **Mobile SQLite —** les versions locales v40 à v42 de `main` entraient en collision avec celles de la migration (stock entrepôt) : nouvelle version **v43** qui ajoute les colonnes manquantes et rejoue v40 à v42 de façon idempotente.
+
+## Backend, Frontend & Mobile — 2026-11-28 (réajustement de la part société par session)
+
+### Added
+
+- **Backend 1.68.0 → mode de réajustement par session →** colonne `society_share_adjustment_mode` sur `tontine_session` (Flyway V051) : `MANDATORY` (obligatoire), `OPTIONAL` (facultatif) ou `DISABLED` (aucun). Session 2026 : obligatoire ; une nouvelle session démarre sans réajustement. Modifiable par `PUT /sessions/current` tant que la session n'est pas terminée (`ENDED`), donc aussi après la clôture.
+- **Backend 1.68.0 → étape obligatoire →** en mode obligatoire, la première commande ou la livraison directe d'un membre est refusée tant que sa part société n'a été ni validée ni corrigée, sauf si la saisie arrive avec la commande. Sans collecte régulière, rien n'est imposé.
+- **Backend 1.68.0 →** `TontineMemberRespDto.societyShareComputed` (part du système) ; le pack du chef de recouvrement porte aussi la part du système, le solde disponible, le total cotisé hors livraison et le mode de la session.
+- **Frontend 2.69.0 → Paramètres de la session →** liste **Réajustement de la part société** (Obligatoire, Facultatif, Aucun).
+- **Frontend 2.69.0 / Mobile 2.53.0 → formulaire de réajustement →** total cotisé (hors livraison), part société du système, total disponible, part réelle, note d'observation facultative, puis **Total disponible réel après saisie**, recalculé pendant la frappe. Même contenu dans le contrôle du chef de recouvrement.
+- **Frontend 2.69.0 / Mobile 2.53.0 → mode obligatoire →** le formulaire s'ouvre avant le choix des articles (web : **Préparer la livraison** ; mobile : à l'ouverture de la commande, avant la commande comme la livraison directe). Sans saisie, l'écran de commande se ferme.
+
+### Changed
+
+- **Frontend / Mobile → mode Aucun →** les boutons de réajustement sont cachés (fiche membre web et mobile, commande, chef de recouvrement) ; le serveur refuse les saisies et ignore celle jointe à une commande. Les parts déjà saisies restent appliquées.
+- **Frontend 2.69.0 →** le formulaire affiche les montants à tous les profils qui peuvent réajuster (plus seulement avec le droit de voir la part société).
+
+### Fixed
+
+- **Mobile 2.53.0 → import des membres →** la synchronisation n'effaçait plus l'état de la part société (validée, corrigée, verrou du chef de recouvrement) ; une saisie hors ligne pas encore envoyée est réappliquée après l'import, pour que la liste, la fiche et les reçus gardent le disponible réajusté. SQLite v42 (`societyShareAdjustmentMode` sur la session, `societyShareComputed` sur le membre).
+
+## Backend, Frontend & Mobile — 2026-11-27 (réajustement de la part société tontine)
+
+### Added
+
+- **Backend 1.67.0 → réajustement de la part société →** `POST /api/v1/tontines/members/{id}/society-share-adjustments` : la part société réelle de l'année saisie pour un membre est validée si elle est égale à la part en place (à 1 FCFA près, aucune mise à jour), sinon elle remplace le calcul automatique (`society_share_override`) et le solde disponible est recalculé tout de suite. La part saisie survit à tous les recalculs (collectes, annulations, contrôle de carnet, migration V3, restauration commerciale) via `TontineSocietyShareOverride`, plafonnée au total des collectes régulières ; sans collecte, pas de réajustement. Les collectes à la livraison restent hors part société.
+- **Backend 1.67.0 → historique →** table `tontine_society_share_adjustment` (Flyway V050) : part calculée par l'application, part avant la saisie, montant saisi, part retenue, soldes avant / après, écran d'origine, auteur, commentaire. `GET …/society-share-adjustments`.
+- **Backend 1.67.0 → priorité du chef de recouvrement →** sa validation ou sa correction verrouille la part (`society_share_locked`) : la saisie d'un commercial est ensuite refusée (inscrite `REJECTED` quand elle arrive avec une commande, qui continue avec la part du chef de recouvrement).
+- **Backend 1.67.0 → commande tontine →** `CreateDeliveryDto.societyShareAdjustment` : la part saisie pendant la commande est appliquée dans la même transaction, avant le contrôle du plafond. Le plafond retire de l'estimation la hausse de part saisie (une baisse ne le relève pas). Une commande en attente suit la nouvelle part (reliquat, solde prévisionnel) et repasse en attente si elle dépasse le nouveau plafond.
+- **Backend 1.67.0 → retour au calcul automatique →** `POST …/society-share-adjustments/reset`, permission `ROLE_RESET_TONTINE_SOCIETY_SHARE` (super admin, admin).
+- **Frontend 2.68.0 → fiche membre tontine →** bouton **Réajuster la part société**, mention **Validée** / **Corrigée** sur l'indicateur Part Société, section **Historique de la part société**, retour au calcul automatique pour l'administrateur.
+- **Mobile 2.52.0 → fiche membre (commercial) →** **Réajuster la part société** (bouton et menu ⋮) : saisie sans voir la valeur calculée ; hors ligne, la saisie est gardée (`tontine_society_share_pending`, SQLite v41), appliquée au calcul local et envoyée à la synchronisation avant les commandes.
+- **Mobile 2.52.0 → commande tontine (delivery-creation) →** **Réajuster la part société** recalcule tout de suite le solde et le plafond ; la part part avec la commande, dans la même requête.
+- **Mobile 2.52.0 → chef de recouvrement →** bloc **Part société** dans le contrôle de carnet tontine : **Valider / corriger la part société**, file hors ligne `rm_tontine_society_shares` (pastille, synchro automatique). Le pack RM porte la part en place, son état et le verrou.
+
+### Changed
+
+- **Backend 1.67.0 → KPI de part société →** les totaux par période, par commercial et le revenu commercial de la session ajoutent l'écart des parts réajustées (date de la saisie).
+- **Backend 1.67.0 → réinitialisation des collectes d'une session →** efface aussi les réajustements de part société.
+- **Mobile 2.52.0 → calcul local →** `applySocietyShareOverride` applique la part saisie comme le serveur ; le plafond de la fiche et de la commande en tient compte.
+
+## Backend & Mobile — 2026-11-26 (reçu de crédit lisible, prix unitaire sur les reçus)
+
+### Added
+
+- **Backend 1.66.0 → paramètre `SHOW_RECEIPT_UNIT_PRICE` →** (défaut désactivé) règle le prix unitaire sur le reçu de crédit et le reçu de livraison tontine, pour tous les profils. Désactivé : seul le total est imprimé.
+
+### Changed
+
+- **Mobile 2.51.0 → reçu de commande tontine (écran Livraison fin d'année) →** réécrit en 11–14 px gras noir, membre / commercial en blocs, soldes dans un encadré ; prix unitaire selon `SHOW_RECEIPT_UNIT_PRICE` (impression et aperçu), sinon quantités et total seulement.
+- **Mobile 2.51.0 → reçu de crédit →** réécrit pour l'imprimante thermique 56 mm : texte 11–14 px en gras, noir pur (plus de gris pâle), articles sur deux lignes, bloc Total / Avance / Solde / Mise dans un encadré, QR code. Titre « REÇU D'ACHAT (Crédit) ».
+- **Mobile → reçu de livraison tontine →** texte agrandi et noir ; prix unitaire selon `SHOW_RECEIPT_UNIT_PRICE` (type `RECEIPT` de `UnitPriceVisibilityService`, aussi dans les aperçus).
+
+## Backend, Frontend & Mobile — 2026-11-26 (correction de la mise d'un mois déjà cotisé)
+
+### Added
+
+- **Mobile → contrôle de carnet tontine (RM) →** sur un mois déjà cotisé, le champ « Mise du mois » est modifiable (avec la mise du système en repère) quand le carnet physique indique une autre mise. Le commercial reste figé. La mise corrigée est restaurée en modification d'un contrôle.
+- **Frontend → modal de contrôle terrain →** même correction de mise sur un mois déjà cotisé.
+- **Backend → `TontineService.correctFieldControlMonthStake` →** corrige la mise d'un mois déjà cotisé : la tranche d'historique du mois est remplacée et l'allocation du membre recalculée, sans collecte ni dette créée.
+
+### Changed
+
+- **Backend → contrôle terrain tontine →** la mise déclarée n'est plus ignorée quand le mois a des cotisations. Sans écart de montant (rien à accepter), elle est appliquée à l'enregistrement du contrôle ; avec un écart, à l'acceptation, y compris pour un écart « système au-dessus du carnet ».
+
+## Frontend — 2026-11-26 (synthèse mensuelle, suivi des recalculs)
+
+### Changed
+
+- **Frontend → fiche membre → synthèse des collectes par mois →** les collectes de livraison n'ouvrent plus de mois : elles sont présentées sur une ligne « À la livraison » à part (exemptée de la part société) et ne sont plus comptées dans les jours et le total de la synthèse.
+
+### Fixed
+
+- **Frontend → Administration → Recalcul parts société →** les KPI suivent le recalcul le plus récent au lieu de rester sur le run sélectionné au chargement (tant qu'aucun ancien run n'est ouvert explicitement).
+
+## Backend, Frontend & Mobile — 2026-11-26 (collectes de livraison exemptées, bascule en file)
+
+### Changed
+
+- **Backend → Tontine → collectes de livraison →** une collecte faite à la livraison (`isDeliveryCollection`) est exemptée de la part société, que la session soit active ou clôturée (avant : seulement session clôturée). Elle est créditée en entier au solde disponible, n'ouvre aucun mois et sa part société vaut 0. Règle partagée par V1, V2 et V3 (`TontineBalanceTopUp`). Pour les membres déjà calculés, lancer « Recalcul complet » depuis Administration → Recalcul parts société.
+- **Frontend → fiche membre →** les collectes de livraison sont surlignées dans la liste avec la pastille « Livraison · exemptée part société ».
+- **Mobile →** le calcul hors ligne exempte aussi les collectes de livraison en session active.
+
+### Fixed
+
+- **Backend → recalcul des parts société →** un changement du paramètre pendant qu'un recalcul tourne était ignoré (ex. V3 → V2 puis V2 → V3 avant la fin : aucun recalcul vers V3). Il est maintenant mis en file : à la fin du run, si la version configurée diffère de celle du run, un nouveau recalcul complet démarre vers la version courante.
+
+## Backend, Frontend & Mobile — 2026-11-25 (part société V3)
+
+### Added
+
+- **Backend → Tontine → part société V3 (`TONTINE_SOCIETY_SHARE_VERSION=V3`) →** une mise est prélevée dès qu'un mois de cotisation est entamé (même sans 31 jours), puis une mise de plus à chaque bloc de 31 jours collectés dans ce mois (32e jour, 63e jour…). Les jours sont comptés bruts (montant / mise du mois), sans plafond de mois ni de mises. V2 reste disponible.
+- **Backend → recalcul des parts société →** le passage à V3 relance le recalcul de tous les membres actifs (collectes actives). Une transaction par membre : un membre en échec est annulé seul, enregistré avec son motif et sa pile d'appels (table `tontine_allocation_migration_failure`, `V049`) et ne bloque jamais les autres. La progression est écrite par lot de 50.
+- **Backend → rôle `ROLE_VIEW_TONTINE_SOCIETY_SHARE` (`V048`) →** accordé par défaut à SUPER_ADMIN, ADMIN et GESTIONNAIRE ; migration `V047` (`failure_report`).
+- **Frontend → Administration → « Recalcul parts société » (`/admin/allocation-migration`, admin) →** historique des recalculs, progression en direct, liste paginée des membres en erreur avec détail technique dépliable, bouton « Relancer ce recalcul » (reprise d'un run échoué) et « Recalcul complet ». API : `GET /allocation-migration/runs`, `/runs/{id}`, `/runs/{id}/failures`, `POST /runs/{id}/retry`.
+- **Mobile →** estimation hors ligne V3 identique au serveur.
+
+### Changed
+
+- **Frontend → Tontine → fiche membre →** la carte « Part société » n'affiche plus que la part prélevée (plus de « dû ») et n'est visible qu'avec `ROLE_VIEW_TONTINE_SOCIETY_SHARE` ou admin ; la section « Progression des mois » est retirée. Le paramètre propose V1, V2 et V3.
+- **Backend →** en V3, `validatedMonths` et `currentMonthDays` valent 0 (ils ne pilotent plus le calcul).
+
+### Fixed
+
+- **Backend → recalcul des parts société →** un démarrage qui échoue est désormais tracé dans l'historique (run `FAILED` avec le motif) et peut être repris depuis la page d'administration ; la page suit la charte UI du frontend (header, KPI, tableaux, panneau de détail, confirmations `AlertService`).
+- **Backend → recalcul des parts société →** le changement du paramètre n'enregistrait aucun run (`run=null`, `findById(null)`) : `startMigration` était appelée depuis un listener `AFTER_COMMIT`, sans transaction active, donc l'INSERT `IDENTITY` était différé et l'id restait nul. Le run est désormais créé dans une transaction `REQUIRES_NEW` commitée avant le lancement du job asynchrone ; un job sans identifiant est refusé.
+- **Backend → recalcul des parts société →** `processMemberInNewTransaction` était appelée par auto-invocation : le `REQUIRES_NEW` ne s'appliquait pas. Elle passe maintenant par un `TransactionTemplate`.
+
+## Mobile & Backend — 2026-11-24 (photo des membres tontine, filtre « Livrés »)
+
+### Added
+
+- **Mobile → Tontine → liste et fiche membre — photo de profil du client →** la photo (miniature locale, donc disponible hors ligne) remplace l'initiale ; un clic ouvre l'aperçu agrandi sans ouvrir la fiche. Initiales conservées sans photo.
+- **Mobile → Tontine → filtre rapide « Livrés » →** remplace « En attente » : uniquement les membres déjà livrés, le dernier livré en tête.
+- **Backend → `GET /api/v1/tontines/members` →** paramètre `excludeDelivered` appliqué en base ; avec `deliveryStatus=DELIVERED`, tri par date de livraison décroissante.
+
+### Changed
+
+- **Mobile → Tontine → « Tous », « Actifs », « À faire » →** n'incluent plus les membres déjà livrés (hors ligne et en ligne ; en ligne, le filtre est appliqué par le serveur).
+
+## Frontend & Backend — 2026-11-24 (filtre par date de livraison prévue)
+
+### Added
+
+- **Tontine → Livraisons — filtre « Livraison prévue » du … au … →** les paramètres `plannedFrom` / `plannedTo` (bornes incluses) s'appliquent à la liste, aux KPI, à la recherche, au compte et à la validation des commandes en attente, et à la demande de stock groupée, pour que les actions en masse visent exactement les lignes affichées. Le filtre remplace la période tant qu'il est actif ; le champ « Membres à livrer le » reprend la date de début.
+
+### Changed
+
+- **PDF « Membres à livrer » →** chaque membre affiche téléphone, quartier et adresse sur des lignes séparées, et la colonne « Solde net disponible » (solde cotisé du membre, distinct du montant de la commande).
+
+## Mobile & Backend — 2026-11-24 (date de livraison prévue visible)
+
+### Added
+
+- **Tontine — sélecteur de date de livraison prévue →** carte cliquable avec icône calendrier et calendrier en français (jamais avant aujourd'hui, date effaçable), présente sur la page de création, dans la fenêtre « Confirmer la commande » (qui remplace l'alerte où le champ passait inaperçu) et sur « Modifier la commande ». API `PUT /deliveries/{id}/items` : champs `updatePlannedDate` et `plannedDeliveryDate` ; sans `updatePlannedDate`, la date existante reste intacte (anciens mobiles).
+
+## Docs & Infra — 2026-11-21 (cache Gradle et miroir Maven Central)
+
+### Fixed
+
+- **Builds Android (CI mobile, CI espace client, APK release) —** Maven Central refusait souvent les téléchargements (429), et la relance existante échouait de la même façon car Gradle réutilisait la résolution ratée : le CI mobile échouait et l'APK n'était pas construit. Nouvelle action `.github/actions/setup-gradle-resilient` : cache des dépendances Gradle entre les builds (`gradle/actions/setup-gradle@v4`, écrit depuis `main`, lu par les PR) et miroir Google de Maven Central placé avant les dépôts du projet (script d'initialisation `.github/gradle/maven-central-mirror.init.gradle`). Script `.github/scripts/gradle-with-retry.sh` (3 tentatives, `--refresh-dependencies` dès la 2e) pour les 4 builds Gradle, y compris les APK release qui n'avaient pas de relance. Plan `.cursor/plans/ci_gradle_cache_miroir.plan.md`.
+
+## Docs & Infra — 2026-11-21 (fiabilité terrain des commandes tontine)
+
+### Changed
+
+- **Guide utilisateur —** mobile : plafond affiché sur la fiche et au récapitulatif, **Ajouter un article** en modification et à la livraison, fenêtres d'erreur et de succès, reçu enregistré en PDF quand l'imprimante n'est pas disponible. Web : plafond dans l'aperçu de livraison. Index RAG et guide HTML régénérés.
+- **Plan —** `.cursor/plans/tontine_fiabilite_terrain.plan.md` (audit des causes et cas limites).
+
+## Docs & Infra — 2026-11-21 (board de pilotage du recouvrement)
+
+### Changed
+
+- **Guide utilisateur (chef de recouvrement, gestionnaire) —** écran **Recouvrement terrain** réécrit en board de pilotage : points d'attention, taux du mois et objectif, comparaison au mois précédent, tendance sur 30 jours, retards prioritaires, couverture des carnets, vue **Tous les chefs**. Paramètres **RECOVERY_MONTHLY_RATE_TARGET** et **RECOVERY_COVERAGE_TARGET** dans **Paramètres généraux**. Versions imprimables, index RAG et guide HTML régénérés. Plan `.cursor/plans/recouvrement_board_pilotage.plan.md`.
+
+## Docs & Infra — 2026-11-21 (recouvrement terrain, nouvelle présentation)
+
+### Changed
+
+- **Guide utilisateur (chef de recouvrement, gestionnaire) —** écran **Recouvrement terrain** : accès, filtres, choix du chef, indicateurs, cartes par commercial. Versions imprimables, index RAG et guide HTML régénérés.
+
+## Docs & Infra — 2026-11-21 (remise au gestionnaire, nouvelle présentation)
+
+### Changed
+
+- **Guide utilisateur (gestionnaire, secrétaire) —** écran **Remise au gestionnaire** : accès depuis le cockpit, arrivée directe du secrétaire sans indicateurs financiers, navigation par mois. Versions imprimables, index RAG et guide HTML régénérés.
+
+## Docs & Infra — 2026-11-21 (liste des commerciaux et bilan tontine)
+
+### Changed
+
+- **Guide utilisateur (gestionnaire) —** mention **À vérifier** du bilan tontine : origine habituelle de l'écart et contrôle carnet. Versions imprimables, index RAG et guide HTML régénérés.
+
+## Frontend — [2.66.2] — 2026-11-24
+
+### Fixed
+
+- Édition article : les prix de vente gros / demi-gros, les unités du demi-gros et les offres personnalisées sont à nouveau pré-remplis au rechargement du formulaire (évite aussi leur écrasement silencieux à l'enregistrement).
+
+## Frontend — [2.66.1] — 2026-11-21
+
+### Fixed
+
+- **Fiche membre tontine —** « Date de livraison » affichait la date de demande pour une commande pas encore livrée (le serveur garde cette date tant que la remise n'est pas faite). Affiche désormais « Pas encore livrée ».
+
+### Changed
+
+- **Aperçu « Livrer » —** plafond de la commande (plus grand du solde prévisionnel et du solde net) et dépassement éventuel ; la confirmation reste bloquée au-delà.
+
+## Frontend — [2.66.0] — 2026-11-21
+
+### Added
+
+- **Recouvrement terrain — board de pilotage (`/report/daily/recovery`) →** la page s'appuie sur `GET /api/v1/recovery-manager/board` (`RecoveryManagerService.getBoard`). Points d'attention cliquables (écarts de carnet en attente, gros retards jamais contrôlés ou sans contrôle depuis 30 jours, taux ou couverture sous l'objectif au prorata du mois, chef sans opération depuis 5 jours) ; cinq KPI (taux du mois avec repère d'objectif, recouvré sur la période, mois en cours comparé aux mêmes jours du mois précédent, à remettre, retards délai) ; tendance du recouvré par jour sur 30 jours (barres avec infobulle, clavier) ; **Retards prioritaires** (10 plus gros dus nets en retard de délai, dernier contrôle, lien vers le crédit). Pour un chef : **Couverture des carnets du mois** avec repère d'objectif, puis activité terrain, à remettre et opérations comme avant.
+- **Vue « Tous les chefs » (gestionnaire) →** entrée par défaut de la liste **Chef de recouvrement** (plus de présélection du premier chef, pas de `?manager=`) : tableau des chefs côte à côte (recouvré, opérations, taux du mois, évolution, couverture crédit et tontine, écarts, carnets vérifiés, tournée du jour) avec ligne **Équipe** ; le nom d'un chef ouvre sa vue. L'activité terrain, le détail des opérations et l'export PDF restent propres à un chef et sont masqués dans cette vue.
+- Visite guidée du recouvrement en version 2 (relancée une fois), test Playwright du cockpit étendu (board du chef, vue équipe, passage à un chef).
+
+## Frontend — [2.65.0] — 2026-11-21
+
+### Added
+
+- **Rapport commerciaux — Recouvrement terrain →** nouvel écran `/report/daily/recovery` dans la nouvelle présentation : barre de filtres du rapport (période, commercial), choix du **Chef de recouvrement** par liste déroulante pour le gestionnaire (au lieu de la saisie de l'identifiant), quatre indicateurs (taux du mois, montant recouvré, à remettre, opérations) au format « 100 300 F », activité terrain, cartes **À remettre par commercial** (lien vers la fiche avec les KPI financiers), opérations paginées, **Exporter en PDF**, visite guidée, lien **Ancienne présentation** (`?tab=recovery`). Les appels sont ceux de l'onglet « Recouvrement », hérités sans duplication ; l'onglet reste inchangé.
+- **Cockpit →** **Recouvrement terrain** ouvre la nouvelle page sur la même période. Un chef de recouvrement sans `ROLE_KPI_FINANCIER_RAPPORT_JOURNALIER` arrive sur cette page au lieu de l'ancienne présentation.
+
+## Frontend — [2.64.0] — 2026-11-21
+
+### Added
+
+- **Rapport commerciaux — Remise au gestionnaire →** nouvel écran `/report/daily/remittance` dans la nouvelle présentation : mois **‹ ›** et dates **Du / au** dans le mois (gardés dans l'adresse), six indicateurs en « 100 300 F » (reste à remettre, crédit, tontine, solde nouveaux comptes, dépenses, montant net), dépenses à déduire, **Soumettre la remise** (secrétaire), **Accuser réception** / **Initier la réception** (gestionnaire), historique paginé avec les versements inclus, visite guidée. La logique est celle de l'onglet « Remise », héritée sans duplication ; l'onglet reste inchangé.
+- **Cockpit →** bouton **Remise au gestionnaire** (gestionnaire, secrétaire). Un secrétaire sans `ROLE_KPI_FINANCIER_RAPPORT_JOURNALIER` arrive sur la remise au lieu de l'ancienne présentation.
+- **Ancienne présentation →** `?tab=remittance` ouvre l'onglet **Remise** (lien « Ancienne présentation » de la remise, affiché seulement avec les KPI financiers du rapport).
+
+## Frontend — [2.63.0] — 2026-11-21
+
+### Fixed
+
+- **Rapport commerciaux et stock commercial mensuel →** la liste déroulante **Commercial** (« Toute l'équipe ») s'ouvrait sous les cartes suivantes (KPI de **Pilotage des commerciaux**, bandeau « Mois clôturés à régulariser » de **Stock commercial mensuel**). Le panneau est rattaché à la page (`appendTo="body"`) et passe au-dessus.
+
+### Changed
+
+- **Fiche commercial — Bilan tontine →** la mention **À vérifier** ne donne plus d'explication entre parenthèses ; l'écart (collectes chez des membres non enregistrés) se retrouve au contrôle carnet.
+
+## Mobile — [2.49.11] — 2026-11-24
+
+### Changed
+
+- **Livraison tontine —** sélecteur d'offre (Unité / Pack) sous forme de boutons avec prix visible à la place de la liste native ; cartes articles, compteur de quantité en pilule et récapitulatif du pied de page remaniés pour un rendu plus sobre, dans le design system existant.
+
+### Fixed
+
+- **Livraison tontine —** le pack choisi (ex. « Gros — 3 300 FCFA ») est maintenant pris en compte dans le panier : l'offre était ignorée et l'unité était toujours ajoutée. Le changement d'offre sur une ligne déjà au panier recalcule prix et total, et les quantités maximales (stock et catalogue) sont calculées en nombre de packs.
+
+## Mobile — [2.49.10] — 2026-11-24
+
+### Added
+
+- **Recherche dans l'onglet Retards (RM) —** barre de recherche (nom, téléphone, référence, localité, commercial ; accents et casse ignorés). Hors ligne, elle filtre le pack local ; en ligne, elle interroge `GET /recovery-manager/field/late-credits` (même définition du retard que le pack) avec pagination « charger plus », en ne gardant que les commerciaux du plan du jour. Si le serveur échoue, repli sur le filtre local. Les compteurs Retards / Dû suivent la recherche ; les actions Vérifier, Contrôle et Clôturer sont inchangées.
+
+### Fixed
+
+- Libellé de l'onglet « Retardss » corrigé en « Retards ».
+
+## Mobile — [2.49.9] — 2026-11-24
+
+### Added
+
+- **Journal de l'application : rotation, utilisateur, export (plan `plan_sauvegarde_RM.pdf`, Lot 3 / PR E) —** `app_logs.txt` est tourné à 1 Mo (3 fichiers conservés : `app_logs.txt`, `.1`, `.2`) au lieu de grossir sans limite. Chaque ligne porte désormais l'utilisateur connecté. Nouvel écran Plus RM « Exporter le journal » : les fichiers conservés sont réunis dans `Documents/elykia/journal-<utilisateur>-<date>.txt`, à transmettre au support.
+
+## Mobile — [2.49.8] — 2026-11-24
+
+### Added
+
+- **Instantané des saisies RM après chaque saisie (plan `plan_sauvegarde_RM.pdf`, Lot 3 / PR F) —** `RmQueueSnapshotService` réécrit `Documents/elykia/rm-queue-snapshot.json` après chaque changement des files (au plus une fois par minute, la dernière modification est toujours écrite). Il contient uniquement les saisies non envoyées et disparaît dès que tout a été envoyé pendant la session. Aucun plugin natif : les plugins d'arrière-plan examinés n'accèdent pas à la base SQLite de l'application.
+- **Récupération —** à l'ouverture de session RM, si les files sont vides alors que l'instantané existe, l'application propose de les restaurer (jamais automatiquement). L'instantané est consulté avant les sauvegardes complètes, car il est plus récent.
+
+## Mobile — [2.49.7] — 2026-11-24
+
+### Added
+
+- **Restauration sûre des sauvegardes (plan `plan_sauvegarde_RM.pdf`, Lot 3 / PR D) —** avant toute restauration, la base courante est copiée dans `Documents/elykia/db-prerestore-*.sql` (3 conservées, jamais prises pour une sauvegarde classique). Les saisies RM non envoyées présentes avant la restauration sont replacées après elle (une sauvegarde est forcément plus ancienne que la base courante) ; la restauration restait déjà transactionnelle avec annulation en cas d'échec.
+- **Saisies retrouvées à l'ouverture de session RM —** si les files sont vides alors qu'une des 5 sauvegardes récentes contient des saisies non envoyées, l'application propose de les restaurer (jamais automatiquement). La recherche passe avant l'écriture de la sauvegarde de début de session.
+
+## Mobile — [2.49.6] — 2026-11-24
+
+### Fixed
+
+- **Terrain RM : les contrôles en attente restent visibles après reconnexion (plan `plan_sauvegarde_RM.pdf`, Lot 2 / PR C) —** en mode en ligne, la liste serveur ne connaît pas encore les contrôles crédit et tontine encore en file : le RM les croyait perdus et les refaisait. `mergeRmFieldControl` fusionne désormais liste serveur et file locale : sans contrôle serveur, ou si le contrôle local est plus récent, le statut local est affiché (avec la pastille « Local ») ; si le serveur a un contrôle plus récent, il est conservé et la pastille « Plus récent sur le serveur » signale le conflit (la saisie locale reste en file).
+
+## Mobile — [2.49.5] — 2026-11-24
+
+### Added
+
+- **Envoi automatique des saisies RM (plan `plan_sauvegarde_RM.pdf`, Lot 2 / PR B) —** `RmPendingSyncCoordinator` envoie les saisies en attente au retour du réseau, à la reprise de l'application, à l'ouverture de session et avant une déconnexion volontaire. Une seule vague à la fois, les 7 files sont isolées (l'échec de l'une n'arrête pas les autres), nouvelles tentatives à 1 s, 5 s, 15 s puis 1 min, puis arrêt jusqu'au prochain déclencheur. Si la session ne peut plus être renouvelée, l'envoi s'interrompt jusqu'à la reconnexion. Chaque vague est tracée dans les journaux.
+- **Pastille « en attente » —** nombre de saisies non envoyées en permanence sur l'onglet Terrain du RM (`RmPendingQueuesService.pendingCount$`).
+
+## Mobile — [2.49.4] — 2026-11-24
+
+### Added
+
+- **Session durable pour les RM (plan `plan_sauvegarde_RM.pdf`, Lot 2 / PR A) —** un 401 (jeton de 24 h expiré) ne déconnecte plus : `AuthService.refreshAccessToken()` appelle `/api/auth/refreshtoken` (appel unique partagé, appareil transmis si la restriction est active), met à jour le jeton puis `SessionExpiredInterceptor` rejoue la requête une seule fois. Si le renouvellement échoue, le comportement du Lot 1 reste : aucune déconnexion tant que des saisies attendent d'être envoyées.
+
+### Changed
+
+- **Backend (configuration) —** `jwtRefreshExpirationMs` passe de 24 h à 14 jours (1 209 600 000 ms) en `prod`, `uat` et `formation`, sinon le refresh token expirait en même temps que le jeton. Pas de rotation du refresh token (le serveur renvoie le même).
+
+## Mobile — [2.49.3] — 2026-11-23
+
+### Fixed
+
+- **Tontine — solde disponible partout —** la liste des membres, la fiche, la cotisation et le reçu de cotisation affichent le **solde disponible** (`availableContribution`) ; le total cotisé et la « contribution attendue » ne sont plus montrés.
+- **Fiche membre à 0 ou à un montant réduit —** la fiche additionnait seulement les cotisations présentes sur le téléphone (historique parfois partiel). À l'ouverture, le membre et son historique complet sont relus sur le serveur s'il répond (sauf cotisations locales en attente). Hors ligne, une cotisation ajoute son montant au solde connu au lieu de recalculer sur un historique partiel (`replayLocalAllocation`).
+- **Complément de solde à la livraison —** plus de reçu de tontine généré : un message confirme l'enregistrement puis retour au récapitulatif de la livraison avec le solde à jour.
+- **Complément de solde à la livraison —** le montant ne peut plus être inférieur au reste à payer (formulaire et enregistrement).
+- **Commande, catalogue —** le stock magasin s'affiche sur chaque article (page de commande et sélecteur d'article), avec l'heure de sa dernière lecture. En ligne, il est relu sur le serveur ; hors ligne, la dernière valeur lue est conservée (colonnes `articles.warehouseStock` et `warehouseStockAt`, SQLite v40, distinctes de `stockQuantity` qui reste à 0 à l'initialisation). Aucun blocage de la quantité.
+- **Commande —** les choix « Mon stock » / « Catalogue » sont fixés dans l'en-tête (sélecteur d'article et page de commande) : le défilement n'agit plus dessus, et la recherche ne recouvre plus les blocs du dessus.
+
+## Mobile — [2.49.2] — 2026-11-23
+
+### Fixed
+
+- **Chef de recouvrement — perte des contrôles non synchronisés —** une session expirée (jeton de 24 h) provoquait une déconnexion automatique qui vidait les files hors ligne (contrôles crédit et tontine, contacts, clôtures, carnets, affectations) avant toute reconnexion. La purge à la déconnexion ne retire désormais que les opérations déjà envoyées : une saisie non synchronisée n'est jamais supprimée, ni par la déconnexion automatique, ni par le bouton **Déconnexion** de l'onglet Plus, ni lors d'un changement de compte. Le plan et le pack du jour sont conservés tant qu'il reste des saisies à envoyer.
+- **Session expirée (401) avec des saisies en attente —** plus de déconnexion automatique : la session reste ouverte, une fenêtre indique que les saisies sont conservées et propose **Se reconnecter**. Un 401 pendant une saisie en ligne n'est plus traité comme un refus métier : la saisie est enregistrée en local pour être envoyée après reconnexion.
+- **Alerte de déconnexion et de sortie —** les données en attente du chef de recouvrement sont maintenant prises en compte (`hasUnsyncedData`), le bouton **Déconnexion** de l'onglet Plus demande confirmation s'il reste des éléments à envoyer.
+
+### Added
+
+- **Sauvegardes de la base —** une sauvegarde (`Documents/elykia/db-backup-*.sql`) est écrite à l'ouverture de session d'un chef de recouvrement et avant une déconnexion s'il reste des saisies non synchronisées. Seules les 10 plus récentes sont conservées.
+
+## Backend — [1.64.1] — 2026-11-21
+
+### Changed
+
+- **Messages de plafond des commandes tontine —** création, seconde commande et `PUT /api/v1/tontines/deliveries/{id}/items` : le message donne le montant, le plafond et le dépassement au format français (« La commande (62 300 FCFA) dépasse le plafond de ce membre (25 500 FCFA) de 36 800 FCFA… »). Remise refusée : solde net, montant et manque en FCFA (fini `%.2f`). Test d'intégration PostgreSQL du plafond à la création et à la modification.
+
+## Backend — [1.64.0] — 2026-11-21
+
+### Added
+
+- **Board de pilotage du recouvrement →** `GET /api/v1/recovery-manager/board?startDate&endDate&recoveryManagerUsername&commercialUsername` (`RecoveryBoardController`, `RecoveryBoardService`, `RecoveryBoardDto`), même contrôle d'accès que le rapport (`@recoveryReportAccess.canRead()`). Un chef reçoit toujours son propre board ; le gestionnaire reçoit un chef, ou **tous les chefs** sans `recoveryManagerUsername` (nouveau `RecoveryReportAccess.isSupervisor()`). Contenu : recouvré, opérations et à remettre par commercial de la période ; taux du mois (règle du taux mensuel : recouvré du mois / dû live des retards délai, net du reliquat) ; recouvré du 1er au jour J comparé au 1er–J du mois précédent (pas de taux du mois précédent : le dénominateur n'est pas historique) ; couverture des carnets depuis le 1er du mois ; recouvré par jour sur 30 jours ; 10 retards délai prioritaires (dû net décroissant, puis jours de retard) avec dernier contrôle ; points d'attention ; pour tous les chefs, une ligne par chef (profil `RECOVERY_MANAGER` actif ou chef présent dans les opérations) avec tournée du jour (`RecoveryFieldDayPlanRepository.findByPlanDate`).
+- **Objectifs du recouvrement →** paramètres `RECOVERY_MONTHLY_RATE_TARGET` (`10`, taux du mois visé par chef, en %) et `RECOVERY_COVERAGE_TARGET` (`30`, part du portefeuille en cours contrôlée dans le mois, par chef, en %), `init-data[15]` et `[16]` (tests : `[4]`, `[5]`). Valeurs par défaut posées faute d'objectif métier ; vide ou hors 0–100 : pas d'objectif. Alerte quand la valeur est sous l'objectif au prorata des jours écoulés du mois.
+- **Couverture de l'équipe →** les requêtes natives `summarizeInProgressCoverage` (crédit et tontine) acceptent un chef nul (`CAST(:observer AS text) IS NULL OR …`) : sans ce changement, la couverture « Tous les chefs » valait toujours 0. Le rapport d'un chef passe toujours son nom : son résultat ne change pas. Test Postgres ajouté à `RecoveryManagerActivityPostgresIntegrationTest`.
+- Requêtes `RecoveryManagerOperationRepository.sumByDay`, `summarizeByRecoveryManager`, `findLastOperationDateByRecoveryManager`. `CarnetEcartItemDto.observedBy` et `CarnetEcartDecisionService.listPendingForBoard` (écarts en attente, sans contrôle d'accès, filtrés par le board sur l'auteur du constat). Tests `RecoveryBoardServiceTest`.
+
+## Backend — [1.63.1] — 2026-11-21
+
+### Fixed
+
+- **Rapport de recouvrement terrain — accès du gestionnaire →** les cinq lectures de `api/v1/recovery-manager` (opérations, synthèse, activité, taux mensuel, PDF) exigeaient `hasAnyRole('RECOVERY_MANAGER', 'MANAGER', 'ADMIN')`. Il n'existe pas de `ROLE_MANAGER`, et les autorités Spring sont les permissions de l'utilisateur, pas son profil : le gestionnaire recevait « Access Denied ». Nouveau contrôle `RecoveryReportAccess` (`@PreAuthorize("@recoveryReportAccess.canRead()")`) : permission `ROLE_RECOVERY_MANAGER` ou `ROLE_ADMIN`, ou profil GESTIONNAIRE, ADMIN, SUPER_ADMIN. Un chef de recouvrement ne lit que son propre rapport : le `recoveryManagerUsername` qu'il envoie est remplacé par son nom.
+- **Activité terrain sans filtre commercial →** `GET /api/v1/recovery-manager/report/activity` sans `commercialUsername` renvoyait 500 (`function lower(bytea) does not exist`) : le paramètre nul de `LOWER(:commercial)` n'était pas typé. `CAST(:commercial AS String)` dans `CreditRepository.countEnabledInProgress`, `countCarnetVerifiedByObserver` et leurs équivalents de `TontineMemberRepository`. Tests sur PostgreSQL : `RecoveryManagerActivityPostgresIntegrationTest`, `RecoveryManagerControllerSecurityIntegrationTest`.
+
 ## Docs & Infra — 2026-11-28 (navigation par modules métier, design tokens `--ely-*` & garde-fou CI)
 
 ### Added
@@ -250,7 +590,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **Polices de la charte :** les fichiers `assets/fonts/*.css` chargent réellement Inter, DM Mono, Plus Jakarta Sans, Roboto et Roboto Mono (Google Fonts) au lieu d'une simple déclaration `local()`.
 - **Garde-fou design tokens :** analyse aussi les styles et gabarits des fichiers `.ts`, zones strictes étendues à `layout/shell` et `layout/header`, cliquet étendu à `layout/*`, `shared/*` et `core`.
 - **Sonar :** maquettes `docs/maquettes/` exclues de l'analyse, registre des modules exclu de la détection de duplication, libellés associés aux champs de logo.
-- **`V055` :** incrémente `theme_version` lors de l'alignement sur le marine `#0a2472`, pour que les navigateurs rechargent la charte au lieu de garder l'ancienne palette en cache.
+- **`V071` :** incrémente `theme_version` lors de l'alignement sur le marine `#0a2472`, pour que les navigateurs rechargent la charte au lieu de garder l'ancienne palette en cache.
 - **Pilotage des commerciaux (`report-cockpit`, `_report-v2.scss`) :** migration vers les tokens `--ely-*` et les composants `ely-page-header` / `ely-empty-state`.
 - **Administration › Entreprise & Charte (`company-settings`) :** ajout des sélecteurs de polices (`fontSans`, `fontMono`), du préréglage d'arrondis (`radiusPreset`), du téléversement/suppression du logo carré (48 px), de l'aperçu temps réel étendu et de l'alerte de contraste WCAG 4,5:1 avant enregistrement ; alignement du défaut sur `#0a2472`.
 
@@ -260,7 +600,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Démarrage de l'application (`WarehouseStockService`) :** dépendance circulaire avec `CommercialStockRequestService` supprimée (port du stock commercial résolu à l'usage via `ObjectProvider`) ; le contexte Spring démarre de nouveau sans `allow-circular-references`, ce qui réactive les tests d'intégration.
 - **Réception fournisseur (`StockReceptionService`) :** la première réception d'un article sans position magasin comptait la quantité deux fois (ex. 10 + 5 donnait 20) ; le compteur de l'article est désormais mis à jour uniquement par le stock magasin. Même règle à l'annulation.
-- **Test `FieldSearchPostgresIntegrationTest` :** session de tontine créée avec le code et le nom devenus obligatoires (V052).
+- **Test `FieldSearchPostgresIntegrationTest` :** session de tontine créée avec le code et le nom devenus obligatoires (V068).
 
 ### Changed
 
@@ -1053,7 +1393,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ### Added
 
-- **Tokens de design sur `CompanyProfile` (`V055__company_profile_design_tokens.sql`) :** ajout des colonnes `font_sans` (`INTER`, `PLUS_JAKARTA_SANS`, `ROBOTO`), `font_mono` (`DM_MONO`, `ROBOTO_MONO`), `radius_preset` (`SHARP`, `DEFAULT`, `ROUNDED`) et du logo carré (`logo_mark_data`, `logo_mark_content_type`, `logo_mark_filename`) ; migration conditionnelle `#003366` → `#0a2472` uniquement pour les installations non personnalisées ; endpoints `GET /api/public/company/logo-mark`, `POST/DELETE /api/v1/admin/company/logo-mark` et cache Caffeine `company-logo-mark`.
+- **Tokens de design sur `CompanyProfile` (`V071__company_profile_design_tokens.sql`) :** ajout des colonnes `font_sans` (`INTER`, `PLUS_JAKARTA_SANS`, `ROBOTO`), `font_mono` (`DM_MONO`, `ROBOTO_MONO`), `radius_preset` (`SHARP`, `DEFAULT`, `ROUNDED`) et du logo carré (`logo_mark_data`, `logo_mark_content_type`, `logo_mark_filename`) ; migration conditionnelle `#003366` → `#0a2472` uniquement pour les installations non personnalisées ; endpoints `GET /api/public/company/logo-mark`, `POST/DELETE /api/v1/admin/company/logo-mark` et cache Caffeine `company-logo-mark`.
 - **Validation WCAG 2.1 (`ColorContrastValidator`) :** refus avec message explicite si le contraste entre `primaryColor` et le blanc ou entre le texte et le fond de navigation est inférieur à `4.5:1`.
 - **Agrégateur de navigation & tableaux de bord des 8 modules :** ports SPI `AttentionPointProvider` et `FeatureBadgeProvider` dans `shared.navigation`, agrégateur caché `/api/v1/navigation/attention` et `/api/v1/navigation/badges` dans `bootstrap`, implémentations dans `sale`, `commercialstock`, `tontine`, paramètre `UI_NAVIGATION_V2` (`init-data`), et 8 endpoints `GET /api/v1/<module>/dashboard?period=` dans leurs modules respectifs (`ModularityTests` 20 modules vert).
 - **Exports PDF (`PdfBrandProfile`, `CompanyPdfBrandProfileProvider`) :** exposition des champs `fontSans`, `fontMono` et `radiusPreset` dans le snapshot de marque PDF.
@@ -1081,7 +1421,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ### Added
 
-- **Refonte DDD du Stock Magasin Multi-Agences, Réservations & Transferts Inter-Agences (`V054__warehouse_stock_multi_agency_and_lot_traceability.sql`) :**
+- **Refonte DDD du Stock Magasin Multi-Agences, Réservations & Transferts Inter-Agences (`V070__warehouse_stock_multi_agency_and_lot_traceability.sql`) :**
   - **Profil `STOREKEEPER_MANAGER` & permissions —** nouveau profil global `STOREKEEPER_MANAGER` (inclus dans `AgencyProfils.GLOBAL`), permissions `ROLE_STOREKEEPER_MANAGER` et `ROLE_INTER_AGENCY_STOCK_TRANSFER`, et `StorekeeperManagerPermissionsInit`.
   - **Positions, Réservations & Grand-Livre Magasin par Agence (`com.optimize.elykia.inventory`) —** entités `WarehouseStockPosition` (`onHandQuantity`, `reservedQuantity`, `availableQuantity`, `shortageQuantity` par `(agency_id, article_id)`), `WarehouseStockReservation` (Option A : réservation dès la validation avec allocation FIFO automatique au réapprovisionnement) et `WarehouseStockLedgerEntry` (journal immuable append-only).
   - **Transferts Inter-Agences en 2 étapes (`WarehouseStockTransferService`) —** entités `WarehouseStockTransfer`, `WarehouseStockTransferItem`, `WarehouseStockTransferLotSlice` ; expédition FIFO depuis l'agence source (`IN_TRANSIT`) et réception à l'agence de destination (`RECEIVED`) créant les lots enfants (`parent_lot_id`) au coût d'achat FIFO d'origine et allouant automatiquement les réservations en attente.
@@ -1094,8 +1434,8 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ### Added
 
-- **Multi-sessions de Tontine dans l'année (adaptation DDD de la PR #184, `V052__tontine_multiple_sessions.sql`) —** ajout de `name`, `code` (unique), `kind` (`ANNUAL` | `EXTRA`) sur `tontine_session` ; remplacement de la contrainte unique sur `year` par un index unique partiel `uq_tontine_session_annual_year` (`WHERE kind = 'ANNUAL'`) ; création de sessions supplémentaires `POST /api/v1/tontines/sessions`, mise à jour `PUT /api/v1/tontines/sessions/{sessionId}`, liste opérationnelle `GET /api/v1/tontines/sessions/operational`, filtre `sessionId` sur `GET /api/v1/tontines/members`, adhésion multi-sessions d'un même client et exposition Espace Client `GET /api/customer/tontine/sessions`.
-- **Gestion multi-agences Vagues 1 & 2 (adaptation DDD de la PR #113, `V053__multi_agency_management.sql`) —** enrichissement de `agency` (`active`, `deactivated_at`, `deactivated_by`, code unique), table `agency_assignment` (`user_id` = `users.useid`), `uacc.current_agency_id`, ajout et backfill vers l'agence `DEFAULT` de `agency_id` sur les 14 tables opérationnelles historiques ainsi que les 10 nouvelles tables `V047`..`V051` (`commercial_stock_position`, `commercial_stock_ledger_entry`, `commercial_stock_period_snapshot`, `stock_tontine_request`, `stock_tontine_return`, `tontine_stock`, `tontine_stock_movement`, `cash_sales_register_session`, `cash_sales_register_entry`, `client_commercial_assignment`).
+- **Multi-sessions de Tontine dans l'année (adaptation DDD de la PR #184, `V068__tontine_multiple_sessions.sql`) —** ajout de `name`, `code` (unique), `kind` (`ANNUAL` | `EXTRA`) sur `tontine_session` ; remplacement de la contrainte unique sur `year` par un index unique partiel `uq_tontine_session_annual_year` (`WHERE kind = 'ANNUAL'`) ; création de sessions supplémentaires `POST /api/v1/tontines/sessions`, mise à jour `PUT /api/v1/tontines/sessions/{sessionId}`, liste opérationnelle `GET /api/v1/tontines/sessions/operational`, filtre `sessionId` sur `GET /api/v1/tontines/members`, adhésion multi-sessions d'un même client et exposition Espace Client `GET /api/customer/tontine/sessions`.
+- **Gestion multi-agences Vagues 1 & 2 (adaptation DDD de la PR #113, `V069__multi_agency_management.sql`) —** enrichissement de `agency` (`active`, `deactivated_at`, `deactivated_by`, code unique), table `agency_assignment` (`user_id` = `users.useid`), `uacc.current_agency_id`, ajout et backfill vers l'agence `DEFAULT` de `agency_id` sur les 14 tables opérationnelles historiques ainsi que les 10 nouvelles tables `V063`..`V067` (`commercial_stock_position`, `commercial_stock_ledger_entry`, `commercial_stock_period_snapshot`, `stock_tontine_request`, `stock_tontine_return`, `tontine_stock`, `tontine_stock_movement`, `cash_sales_register_session`, `cash_sales_register_entry`, `client_commercial_assignment`).
 - **Sécurité & Cloisonnement Agence (`com.optimize.common.securities.security.agency`) —** claim JWT `agencyId`, `JwtResponse.agencyId`, `UserDetailsImpl.agencyId`, `AgencyContext` (`ThreadLocal`), `AgencyProfils` (incluant `CASHIER` dans `TERRAIN`), et `AgencyScopeFilter` enregistrée dans `WebSecurityConfig` (Profil_Terrain sans agence → HTTP 403).
 - **Catalogue IA (`schema-catalog.json`) —** ajout des tables `agency` et `agency_assignment`, des colonnes `name`/`code`/`kind` sur `tontine_session`, et de `agency_id` sur toutes les tables opérationnelles.
 
@@ -1104,10 +1444,10 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Added
 
 - **Uniformisation de l'identifiant du commercial vers `commercial_username` & dépréciation de `collector` (Plan 1, `.cursor/plans/commercial_username_standardization.plan.md`) :**
-  - **Migration Flyway `V050__standardize_commercial_username.sql` —** ajout et backfill de `commercial_username` (et variantes `old_/new_/credit_/tontine_/agency_/recovery_/target_commercial_username`) sur les 23 tables utilisant historiquement `collector`, `commercial` ou `commercial_id`, avec index et triggers PostgreSQL `BEFORE INSERT OR UPDATE` de synchronisation bidirectionnelle.
+  - **Migration Flyway `V066__standardize_commercial_username.sql` —** ajout et backfill de `commercial_username` (et variantes `old_/new_/credit_/tontine_/agency_/recovery_/target_commercial_username`) sur les 23 tables utilisant historiquement `collector`, `commercial` ou `commercial_id`, avec index et triggers PostgreSQL `BEFORE INSERT OR UPDATE` de synchronisation bidirectionnelle.
   - **Entités JPA & API —** exposition de `commercialUsername` synchronisé avec les getters/setters `collector`/`commercial`/`commercialId` marqués `@Deprecated(since = "2.14.0", forRemoval = true)` jusqu'à l'itération N+1.
 - **Portefeuille commercial multi-affectations (`ACTIVE` / `INACTIVE`), Relais Tontine/Crédit & Opérations Bulk (Plan 2, `.cursor/plans/commercial_portfolio_management_ddd.plan.md`) :**
-  - **Migration Flyway `V051__commercial_portfolio_multi_assignment_and_relay.sql` —** tables `client_commercial_assignment` `(client_id, commercial_username, activity_type, status ACTIVE|INACTIVE, is_primary)`, `client_commercial_assignment_history` et `tontine_member_commercial_assignment` (`INITIATOR`, `RELAY`, `CO_COLLECTOR`) avec reprise automatique de l'existant.
+  - **Migration Flyway `V067__commercial_portfolio_multi_assignment_and_relay.sql` —** tables `client_commercial_assignment` `(client_id, commercial_username, activity_type, status ACTIVE|INACTIVE, is_primary)`, `client_commercial_assignment_history` et `tontine_member_commercial_assignment` (`INITIATOR`, `RELAY`, `CO_COLLECTOR`) avec reprise automatique de l'existant.
   - **Port Hexagonal & Services (`CommercialPortfolioAccessPort`, `ClientCommercialPortfolioService`, `TontineMemberRelayService`) —** statut `ACTIVE` (`READ_WRITE`) vs `INACTIVE` (`READ_ONLY_OWN_OPERATIONS` : consultation uniquement sur ses propres opérations réalisées, réactivable sans doublon), synchronisation automatique du commercial principal vers `Client`, relais de carnets tontine sans écraser les collectes passées, et moteur Bulk (`HANDOVER_RELAY`, `ADD_CO_COMMERCIAL`, `DEACTIVATE_COMMERCIAL`, `REACTIVATE_COMMERCIAL`) + endpoints REST (`/api/v1/clients/{id}/commercial-assignments*`, `/api/v1/clients/commercial-assignments/bulk-{preview,execute}`, `/api/v1/tontines/members/{id}/{stewardship,relay}`, `/api/v1/tontines/members/bulk-relay`).
   - **Catalogue IA (`schema-catalog.json`) & Guide utilisateur + Index RAG (`user-guide-index.json`, 353 chunks) —** mis à jour.
 
@@ -1121,7 +1461,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
   - **Moteur de reporting périodique (`CommercialStockReportingService` / `CommercialStockReportingFacade`) —** reconstruction exacte `opening + in - sold - returned + transferNet - debt + adjustmentNet == closing` sur toute plage `[startDate, endDate]` par `accounting_date`, vue équipe unifiée, et génération des arrêtés mensuels (`computeMonthlySnapshots`, raccordé à `CommercialMonthlyStockCloseExecutor` avec marquage `restated_at` en cas de régularisation antidatée).
   - **API REST v2 (`CommercialStockController`, `/api/v2/commercial-stocks`) —** `GET /positions`, `GET /movements`, `GET /reports/period`, `GET /reports/team-overview`, `POST /transfers` (`CREDIT ↔ TONTINE`), `POST /realign-prices`.
 - **Caisse dédiée « Ventes comptant » & Rôle `CASHIER` — Phase 7 :**
-  - **Migration Flyway `V049__cash_sales_register_and_cashier_role.sql` + `CashRegisterPermissionsInit` —** création du profil `CASHIER` (`UserProfilConstant.CASHIER`), des permissions `ROLE_CASH_REGISTER_SALE` (accordée par défaut à `CASHIER`, `SECRETARY`, `GESTIONNAIRE`, `ADMIN`, `SUPER_ADMIN`) et `ROLE_CASH_REGISTER_MANAGE` (accordée par défaut à `CASHIER`, `GESTIONNAIRE`, `ADMIN`, `SUPER_ADMIN`), et des tables `cash_sales_register_session` et `cash_sales_register_entry`.
+  - **Migration Flyway `V065__cash_sales_register_and_cashier_role.sql` + `CashRegisterPermissionsInit` —** création du profil `CASHIER` (`UserProfilConstant.CASHIER`), des permissions `ROLE_CASH_REGISTER_SALE` (accordée par défaut à `CASHIER`, `SECRETARY`, `GESTIONNAIRE`, `ADMIN`, `SUPER_ADMIN`) et `ROLE_CASH_REGISTER_MANAGE` (accordée par défaut à `CASHIER`, `GESTIONNAIRE`, `ADMIN`, `SUPER_ADMIN`), et des tables `cash_sales_register_session` et `cash_sales_register_entry`.
   - **Domaine & Service (`CashSalesRegisterService` / `CashSalesRegisterPort` / `CashSalesRegisterController`) —** gestion autonome des sessions de caisse (indépendante de `AccountingDay` : ouverture avec fond de caisse, encaissements auto depuis `CashSaleService.createCashSale`, extournes auto depuis `CashSaleService.cancelPendingCashSale`, clôture avec montant compté et calcul d'écart), endpoints `/api/v1/cash-sales-register/{current,open,close,report}` et `/api/daily-commercial-reports/cash-register-summary` pour le rapport journalier.
   - **Catalogue IA (`schema-catalog.json`) & Guide utilisateur + Index RAG (`user-guide-index.json`, 348 chunks) —** documentés et régénérés.
 
@@ -1129,14 +1469,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ### Added
 
-- **Migration Flyway `V048__backfill_commercial_stock_from_legacy.sql` — Phase 2 du stock commercial continu.** Reprise idempotente (garde `LEGACY_MIGRATION`) des soldes courants : CREDIT depuis `commercial_monthly_stock_item.quantity_remaining > 0` (une couche FIFO par mois, la mise en dette remettant déjà le reste à 0), TONTINE depuis `tontine_stock` / `tontine_stock_layer` (couche unique au solde disponible si les couches sont incohérentes), caches de position recalculés, écriture d'ouverture `STOCK_IN` par position. Tables legacy jamais modifiées (archives). Vérifiée sur PostgreSQL (jeu de données seed, réconciliation `quantité position = Σ couches` à 0 écart, rejeu sans effet).
+- **Migration Flyway `V064__backfill_commercial_stock_from_legacy.sql` — Phase 2 du stock commercial continu.** Reprise idempotente (garde `LEGACY_MIGRATION`) des soldes courants : CREDIT depuis `commercial_monthly_stock_item.quantity_remaining > 0` (une couche FIFO par mois, la mise en dette remettant déjà le reste à 0), TONTINE depuis `tontine_stock` / `tontine_stock_layer` (couche unique au solde disponible si les couches sont incohérentes), caches de position recalculés, écriture d'ouverture `STOCK_IN` par position. Tables legacy jamais modifiées (archives). Vérifiée sur PostgreSQL (jeu de données seed, réconciliation `quantité position = Σ couches` à 0 écart, rejeu sans effet).
 
 ## Backend — [2.12.0] — 2026-11-22
 
 ### Added
 
 - **Nouveau module Spring Modulith `commercialstock` (20e, `CLOSED`, interface `api`) — Phase 1 de la refonte « stock commercial continu » (`.cursor/plans/commercial_stock_ddd_refactoring.plan.md`).** Positions continues `(commercial, article, activité CREDIT|TONTINE)` composées de couches FIFO à **coût d'achat immuable** et prix de vente effectif réalignable, ledger append-only `commercial_stock_ledger_entry` (dates `accounting_date`/`occurred_at`, drapeau antidaté), traçabilité `commercial_stock_layer_consumption` pour restaurations exactes, snapshots `commercial_stock_period_snapshot`. `CommercialStockFacade` : entrée, consommation FIFO (vente/livraison/retour/dette), restauration idempotente (annulation de vente, extourne de dette), transfert interne CREDIT↔TONTINE sans impact magasin, réalignement des prix sans toucher au coût d'achat, garde-fou de solde non négatif pour les régularisations antidatées. Politiques `sealed` `CreditStockPolicy`/`TontineStockPolicy`.
-- **Migration Flyway `V047__commercial_stock_continuous_model.sql` —** tables additives (aucune table historique modifiée ; la table legacy `commercial_stock_movement` est conservée, le nouveau ledger s'appelle `commercial_stock_ledger_entry`).
+- **Migration Flyway `V063__commercial_stock_continuous_model.sql` —** tables additives (aucune table historique modifiée ; la table legacy `commercial_stock_movement` est conservée, le nouveau ledger s'appelle `commercial_stock_ledger_entry`).
 - **Paramètre `CREDIT_SALE_PRICE_SOURCE` (`LAYER_FIFO` par défaut | `CATALOG`) —** source du prix des ventes à crédit sur stock continu.
 - **Catalogue IA (`schema-catalog.json`) —** 5 nouvelles tables `commercial_stock_*` et règle métier de conservation par période.
 
@@ -1156,7 +1496,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Refonte domaine `Sale` — Phase 2 (éclatement de `CreditService` & `CreditRepository`) —** extraction de 5 services applicatifs cohésifs 100 % injectés par constructeur dans `com.optimize.elykia.sale.application` (`CashSaleService`, `CreditSaleService`, `TontineSaleService`, `SaleCollectorService`, `SaleQueryService`) appuyés par `SalePostStartPublisher` et `SaleReferenceGenerator`.
 - **Dépôts spécialisés de lecture —** scission de `CreditRepository` (1 108 LOC → 330 LOC) avec extraction de `CreditRecoveryQueryRepository` (recouvrement du jour, retards, échéances, reste chez les clients, indicateurs chef de recouvrement) et `SaleSearchQueryRepository` (recherche multi-critères/Elasticsearch, projections paginées `CreditRespDto`, sorties de stock, anciens clients agence, exports).
-- **Tests unitaires —** ajout de 7 suites dédiées (`CashSaleServiceTest`, `CreditSaleServiceTest`, `TontineSaleServiceTest`, `SaleCollectorServiceTest`, `SaleQueryServiceTest`, `SalePostStartPublisherTest`, `CreditServiceFacadeTest`) : **1 260/1 260 tests** verts, `ModularityTests` (19 modules), 6 seuils JaCoCo et boot PostgreSQL 15 (`V000→V046`, `ddl-auto=validate`, `ELYKIA_JPA_BOOTSTRAP_MODE=default`) validés.
+- **Tests unitaires —** ajout de 7 suites dédiées (`CashSaleServiceTest`, `CreditSaleServiceTest`, `TontineSaleServiceTest`, `SaleCollectorServiceTest`, `SaleQueryServiceTest`, `SalePostStartPublisherTest`, `CreditServiceFacadeTest`) : **1 260/1 260 tests** verts, `ModularityTests` (19 modules), 6 seuils JaCoCo et boot PostgreSQL 15 (`V000→V062`, `ddl-auto=validate`, `ELYKIA_JPA_BOOTSTRAP_MODE=default`) validés.
 
 ### Changed
 
@@ -1187,7 +1527,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Added
 
 - **Module Spring Modulith `company` (`com.optimize.elykia.company`, 19e module vérifié par `ModularityTests`) —** nouvelle gestion autonome du profil entreprise et de la charte graphique (indépendante d'`Agency`) :
-  - **Migration Flyway `V046__company_profile_branding.sql` :** table singleton `public.company_profile` (`id = 1`) stockant raison sociale, nom court, slogan, coordonnées, 6 couleurs hexadécimales, logo binaire (`BYTEA` + MIME + nom de fichier) et compteur `theme_version` avec amorçage ELYKIA par défaut.
+  - **Migration Flyway `V062__company_profile_branding.sql` :** table singleton `public.company_profile` (`id = 1`) stockant raison sociale, nom court, slogan, coordonnées, 6 couleurs hexadécimales, logo binaire (`BYTEA` + MIME + nom de fichier) et compteur `theme_version` avec amorçage ELYKIA par défaut.
   - **API publique cacheable (`/api/public/company/branding`, `/api/public/company/logo`) :** en-têtes `ETag`, gestion `If-None-Match` → `304 Not Modified`, `Cache-Control: no-cache, must-revalidate` pour la config et `public, max-age=31536000, immutable` pour le logo versionné (`?v={themeVersion}`), en-têtes de sécurité `X-Content-Type-Options: nosniff` et `Content-Security-Policy` sandbox sur les SVG ; exposition CORS de `ETag` et `Cache-Control` dans `WebSecurityConfig`.
   - **API d'administration (`/api/v1/admin/company`, `ROLE_ADMIN`) :** lecture, mise à jour validée, upload logo (contrôle taille ≤ 2 Mo, MIME + magic bytes PNG/JPEG/WEBP, filtrage anti-XSS SVG), suppression logo et réinitialisation de la charte par défaut.
   - **Cache Caffeine (`CacheNames.COMPANY_PROFILE`, `CacheNames.COMPANY_LOGO`) :** enregistré dans `CacheConfig` et invalidé automatiquement à chaque mutation avec incrément de `themeVersion`.

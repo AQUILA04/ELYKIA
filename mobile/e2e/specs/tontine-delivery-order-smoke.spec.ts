@@ -91,7 +91,10 @@ async function chooseDeliveryMode(page: Page, mode: 'DIRECT' | 'ORDER'): Promise
   await page.getByRole('button', { name: label, exact: true }).click();
 
   const confirmHeader = mode === 'DIRECT' ? /Confirmer la livraison/i : /Confirmer la commande/i;
-  const alert = page.locator('ion-alert').filter({ hasText: confirmHeader });
+  // Livraison directe : alerte Ionic ; commande : fenêtre de confirmation avec la date prévue (facultative).
+  const alert = mode === 'DIRECT'
+    ? page.locator('ion-alert').filter({ hasText: confirmHeader })
+    : page.getByTestId('e2e-tontine-order-confirm');
   await expect(alert).toBeVisible({ timeout: 10_000 });
   await page.getByRole('button', { name: 'Confirmer', exact: true }).click();
   await expect(alert).toBeHidden({ timeout: 15_000 });
@@ -134,8 +137,16 @@ async function goToTontineDashboard(page: Page): Promise<void> {
   await expect(page.getByTestId('e2e-tontine-dashboard-title')).toBeVisible({ timeout: 15_000 });
 }
 
-async function openMemberByName(page: Page, name: RegExp): Promise<void> {
+async function openMemberByName(
+  page: Page,
+  name: RegExp,
+  opts: { delivered?: boolean } = {}
+): Promise<void> {
   await goToTontineDashboard(page);
+  if (opts.delivered) {
+    // Les membres déjà livrés ne figurent plus dans « À faire » / « Tous » : ils sont sous « Livrés ».
+    await page.locator('ion-chip.elyk-chip').filter({ hasText: /^\s*Livrés\s*$/ }).click();
+  }
   const card = page.locator('.member-card').filter({ hasText: name }).first();
   await expect(card).toBeVisible({ timeout: 60_000 });
   await card.click();
@@ -238,7 +249,7 @@ test.describe('Tontine delivery order vs direct @smoke', () => {
     await expect(receipt).toBeHidden({ timeout: 15_000 });
     await expect(page).toHaveURL(/\/tontine\/dashboard|\/tabs\/dashboard/, { timeout: 30_000 });
 
-    await openMemberByName(page, /BOBO DIOUF/i);
+    await openMemberByName(page, /BOBO DIOUF/i, { delivered: true });
     await expect(page.getByTestId('e2e-tontine-member-delivery-status')).toContainText(/Livr/i, {
       timeout: 20_000,
     });

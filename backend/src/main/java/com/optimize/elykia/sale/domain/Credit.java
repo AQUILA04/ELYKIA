@@ -408,6 +408,10 @@ public class Credit extends BaseEntity<String> implements CarnetVerifiable {
         timeline.setOperationConsentCode(payment.operationConsentCode());
         timeline.setConfirmedAmount(payment.confirmedAmount());
         timeline.setSyncConsentCode(payment.syncConsentCode());
+        // Moment réel de la mise (terminal si transmis et plausible) ; une mise de crédit est
+        // toujours encaissée le jour même (pas de rattrapage de mise).
+        timeline.setOperationDate(com.optimize.elykia.shared.util.OperationDates.resolve(payment.operationDate()));
+        timeline.setAccountingDate(java.time.LocalDate.now());
         timeline.setDailyAccountancy(dailyAccountancy);
         return timeline;
     }

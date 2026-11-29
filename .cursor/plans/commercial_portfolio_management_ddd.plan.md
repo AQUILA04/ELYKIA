@@ -228,9 +228,9 @@ public interface CommercialPortfolioAccessPort {
 
 ## 5. Feuille de route d'implémentation par phases (Zéro régression)
 
-### Phase 2A — Schéma BDD (`V051`) & Reprise automatique de l'existant
+### Phase 2A — Schéma BDD (`V067`) & Reprise automatique de l'existant
 - Création des tables `client_commercial_assignment`, `client_commercial_assignment_history` et `tontine_member_commercial_assignment`.
-- **Backfill SQL idempotent dans `V051` :**
+- **Backfill SQL idempotent dans `V067` :**
   - Pour chaque `client`, crée automatiquement les lignes `ACTIVE` (`is_primary = true`) dans `client_commercial_assignment` à partir de `collector` (`CREDIT`), `tontine_collector` (`TONTINE`), `agency_collector` (`AGENCY`).
   - Importe `client_collector_history` existant dans `client_commercial_assignment_history` et crée en `INACTIVE` les anciens commerciaux afin qu'ils apparaissent immédiatement dans le nouveau modèle !
   - Pour chaque `tontine_member`, crée les mandats dans `tontine_member_commercial_assignment` à partir du commercial tontine actuel (`ACTIVE`) et des commerciaux ayant déjà collecté sur ce membre (`INACTIVE` si différents de l'actuel).

@@ -1,0 +1,487 @@
+<div class="main-container report-v2 report-recovery-page a1" data-testid="e2e-report-recovery">
+  <div class="breadcrumb-bar">
+    @if (canViewFinancialKpis) {
+      <a class="breadcrumb-link" [routerLink]="['/report/daily']" [queryParams]="carryParams"
+        data-testid="e2e-report-recovery-back">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" />
+        </svg>
+        Cockpit équipe
+      </a>
+    }
+    @if (!canViewFinancialKpis) {
+      <a class="breadcrumb-link" routerLink="/dashboard" data-testid="e2e-report-recovery-back">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" />
+        </svg>
+        Tableau de bord
+      </a>
+    }
+    <span class="date-display">{{ currentDate | date:'dd/MM/yyyy - HH:mm:ss' }}</span>
+  </div>
+
+  <div class="page-header-card a2">
+    <div class="header-card-top">
+      <span class="header-surtitle">Rapports · Recouvrement</span>
+    </div>
+    <div class="header-card-main">
+      <div class="title-group">
+        <svg class="page-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 2v20" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+        </svg>
+        <h1 class="page-title">Recouvrement terrain</h1>
+      </div>
+      <div class="header-actions">
+        <a class="btn-link" data-tour="classic" data-testid="e2e-report-recovery-classic-link"
+        [routerLink]="['/report/daily/classic']" [queryParams]="classicQueryParams">Ancienne présentation</a>
+        <button type="button" class="btn-ghost" data-tour="help" data-testid="e2e-report-recovery-tour"
+        (click)="startTour()">Visite guidée</button>
+        @if (!isTeamView) {
+          <button type="button" class="btn-ghost" data-tour="recovery-export" (click)="onExportPdf()"
+            [disabled]="isDownloading || !filters" data-testid="e2e-report-recovery-export">
+          {{ isDownloading ? 'Génération…' : 'Exporter en PDF' }}</button>
+        }
+        <button type="button" class="btn-refresh" (click)="refresh()" [disabled]="isLoading"
+          data-testid="e2e-report-recovery-refresh">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg>
+          Actualiser
+        </button>
+      </div>
+    </div>
+    @if (filters) {
+      <p class="page-subtitle">
+        Pilotage du recouvrement des retards · période
+        {{ filters.start | date:'dd/MM/yyyy' }}@if (filters.end !== filters.start) {
+        → {{ filters.end | date:'dd/MM/yyyy' }}
+      }
+      @if (!isManager) {
+        · vos opérations
+      }
+      @if (isTeamView) {
+        · tous les chefs de recouvrement
+      }
+      @if (isManager && !isTeamView) {
+        · {{ recoveryManagerUsername }}
+      }
+    </p>
+  }
+</div>
+
+<div class="a3 recovery-filters">
+  @if (filters) {
+    <app-report-filter-bar [filters]="filters" [agents]="agents"
+    (filtersChange)="onFiltersChange($event)"></app-report-filter-bar>
+  }
+  @if (isManager) {
+    <div class="manager-filter" data-tour="recovery-manager">
+      <span class="filter-label" id="recovery-manager-label">Chef de recouvrement</span>
+      <ng-select class="manager-select" [items]="recoveryManagerOptions" bindLabel="label" bindValue="username"
+        [ngModel]="managerSelectValue" (ngModelChange)="onManagerSelect($event)" [searchFn]="searchManager"
+        placeholder="Tous les chefs" [clearable]="false" appendTo="body"
+        data-testid="e2e-report-recovery-manager-select" labelForId="recovery-manager-input"
+        [inputAttrs]="{ 'aria-labelledby': 'recovery-manager-label' }">
+      </ng-select>
+    </div>
+  }
+</div>
+
+@if (boardError && !isLoading) {
+  <div class="panel-card empty-state" role="alert" data-testid="e2e-report-recovery-error">
+    <div class="empty-title">Le board de recouvrement n'a pas pu être chargé</div>
+    <div class="empty-sub">Vérifiez la connexion puis choisissez « Actualiser ».</div>
+  </div>
+}
+
+@if (isLoading && !board) {
+  <div class="skeleton board-skeleton" aria-hidden="true"></div>
+}
+
+@if (board; as b) {
+  <section class="panel-card a4 alerts-card" data-tour="recovery-alerts" aria-labelledby="recovery-alerts-title"
+    data-testid="e2e-report-recovery-alerts">
+    <div class="panel-head">
+      <h2 id="recovery-alerts-title">{{ b.attention.length }} point(s) d'attention</h2>
+    </div>
+    @if (b.attention.length === 0) {
+      <p class="all-good">Rien à signaler : pas d'écart en attente, pas de gros retard sans contrôle récent.</p>
+    }
+    @if (b.attention.length > 0) {
+      <ul class="alert-grid">
+        @for (a of b.attention | slice:0:6; track trackByAttention($index, a)) {
+          <li>
+            <button type="button" class="alert-item" [ngClass]="attentionClass(a)" (click)="onAttention(a)"
+              [attr.data-testid]="'e2e-report-recovery-alert-' + a.type">
+              <span class="alert-bar" aria-hidden="true"></span>
+              <span class="alert-text">
+                <strong>{{ attentionTitle(a) }}</strong>
+                <span>{{ attentionDetail(a) }}</span>
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+    @if (b.attention.length > 6) {
+      <p class="panel-hint more-alerts">+ {{ b.attention.length - 6 }} autre(s)</p>
+    }
+  </section>
+  <div class="kpi-strip kpi-strip--5 a3" data-tour="recovery-kpis" data-testid="e2e-report-recovery-kpis" [class.is-loading]="isLoading">
+    <div class="kpi-card kpi-total" data-testid="e2e-report-recovery-rate">
+      <div class="kpi-label">Taux du mois@if (isTeamView) {
+        · équipe
+      }</div>
+      <div class="kpi-value num">{{ rateLabel }}</div>
+      <div class="kpi-sub">{{ boardMonthLabel }} · {{ b.monthRate.collectedAmount | fcfa }} sur {{ b.monthRate.latePortfolioDue | fcfa }} dus</div>
+      <div class="rate-bar target-bar" aria-hidden="true">
+        <span [style.width.%]="barWidth(b.monthRate.ratePercent)"></span>
+        @if (b.targets.monthlyRatePercent != null && !isTeamView) {
+          <i class="target-mark" [style.left.%]="barWidth(b.targets.monthlyRatePercent)"></i>
+        }
+      </div>
+      @if (b.targets.monthlyRatePercent != null) {
+        <div class="kpi-sub" data-testid="e2e-report-recovery-rate-target">
+          Objectif {{ percent(b.targets.monthlyRatePercent) }}@if (!isTeamView) {
+          · à ce jour {{ percent(expected(b.targets.monthlyRatePercent)) }}
+          }@if (isTeamView) {
+          par chef
+        }
+      </div>
+    }
+  </div>
+  <div class="kpi-card kpi-green">
+    <div class="kpi-label">Recouvré · période</div>
+    <div class="kpi-value num">{{ b.collectedAmount | fcfa }}</div>
+    <div class="kpi-sub">{{ b.operationsCount }} opération(s)</div>
+  </div>
+  <div class="kpi-card" data-testid="e2e-report-recovery-month-compare">
+    <div class="kpi-label">Mois vs mois précédent</div>
+    <div class="kpi-value num" [ngClass]="trendClass(b.monthComparison.changePercent)">{{ signedPercent(b.monthComparison.changePercent) }}</div>
+    <div class="kpi-sub">{{ b.monthComparison.currentStart | date:'dd' }}–{{ b.monthComparison.currentEnd | date:'dd/MM' }} : {{ b.monthComparison.currentAmount | fcfa }}</div>
+    <div class="kpi-sub">{{ b.monthComparison.previousStart | date:'dd' }}–{{ b.monthComparison.previousEnd | date:'dd/MM' }} : {{ b.monthComparison.previousAmount | fcfa }}</div>
+  </div>
+  <div class="kpi-card kpi-delai">
+    <div class="kpi-label">À remettre</div>
+    <div class="kpi-value num">{{ totalToRemit | fcfa }}</div>
+    <div class="kpi-sub">{{ b.commercialsCount }} commercial(aux) concerné(s)</div>
+  </div>
+  <div class="kpi-card kpi-amount">
+    <div class="kpi-label">Retards délai</div>
+    <div class="kpi-value num">{{ b.monthRate.lateCreditsCount }}</div>
+    <div class="kpi-sub">{{ b.monthRate.latePortfolioDue | fcfa }} dus, net du reliquat</div>
+  </div>
+</div>
+@if (!isTeamView) {
+  <section class="panel-card a4 coverage-panel" data-tour="recovery-coverage"
+    aria-labelledby="recovery-coverage-title" data-testid="e2e-report-recovery-coverage">
+    <div class="panel-head">
+      <h2 id="recovery-coverage-title">Couverture des carnets du mois</h2>
+      <span class="panel-hint">Dossiers en cours contrôlés depuis le 1er du mois@if (b.targets.coveragePercent != null) {
+        · objectif {{ percent(b.targets.coveragePercent) }}, {{ percent(expected(b.targets.coveragePercent)) }} à ce jour
+      }</span>
+    </div>
+    <div class="coverage-grid">
+      <div class="coverage-item">
+        <div class="kpi-label">Crédit</div>
+        <div class="activity-figure"><span class="num">{{ b.monthCoverage.creditControlsDone }}</span><span class="activity-of"> / {{ b.monthCoverage.creditPortfolioTotal }}</span><span class="activity-pct">{{ b.monthCoverage.creditCoveragePercent }} %</span></div>
+        <div class="rate-bar target-bar" role="progressbar" [attr.aria-valuenow]="barWidth(b.monthCoverage.creditCoveragePercent)" aria-valuemin="0" aria-valuemax="100" aria-label="Part des crédits en cours contrôlés ce mois">
+          <span [style.width.%]="barWidth(b.monthCoverage.creditCoveragePercent)"></span>
+          @if (b.targets.coveragePercent != null) {
+            <i class="target-mark" [style.left.%]="barWidth(b.targets.coveragePercent)"></i>
+          }
+        </div>
+      </div>
+      <div class="coverage-item">
+        <div class="kpi-label">Tontine</div>
+        <div class="activity-figure"><span class="num">{{ b.monthCoverage.tontineControlsDone }}</span><span class="activity-of"> / {{ b.monthCoverage.tontinePortfolioTotal }}</span><span class="activity-pct">{{ b.monthCoverage.tontineCoveragePercent }} %</span></div>
+        <div class="rate-bar target-bar" role="progressbar" [attr.aria-valuenow]="barWidth(b.monthCoverage.tontineCoveragePercent)" aria-valuemin="0" aria-valuemax="100" aria-label="Part des membres tontine en cours contrôlés ce mois">
+          <span [style.width.%]="barWidth(b.monthCoverage.tontineCoveragePercent)"></span>
+          @if (b.targets.coveragePercent != null) {
+            <i class="target-mark" [style.left.%]="barWidth(b.targets.coveragePercent)"></i>
+          }
+        </div>
+      </div>
+      <div class="coverage-item">
+        <div class="kpi-label">Ensemble</div>
+        <div class="activity-figure"><span class="num">{{ percent(combinedCoverage) }}</span></div>
+        <p class="cell-sub">Comparé à l'objectif au prorata du mois écoulé</p>
+      </div>
+    </div>
+  </section>
+}
+@if (isTeamView && b.team) {
+  <section class="panel-card a4 team-panel" data-tour="recovery-team"
+    aria-labelledby="recovery-team-title" data-testid="e2e-report-recovery-team">
+    <div class="panel-head">
+      <h2 id="recovery-team-title">Chefs de recouvrement côte à côte</h2>
+      <span class="panel-hint">Couverture depuis le 1er du mois · le nom ouvre la vue du chef</span>
+    </div>
+    <div class="table-wrapper">
+      @if (b.team.length > 0) {
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Chef</th>
+              <th scope="col" class="num">Recouvré</th>
+              <th scope="col" class="num">Opérations</th>
+              <th scope="col" class="num">Taux du mois</th>
+              <th scope="col" class="num">vs mois préc.</th>
+              <th scope="col" class="num">Couverture crédit</th>
+              <th scope="col" class="num">Couverture tontine</th>
+              <th scope="col" class="num">Écarts</th>
+              <th scope="col" class="num">Carnets vérifiés</th>
+              <th scope="col">Tournée du jour</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of b.team; track trackByManager($index, row)) {
+              <tr [attr.data-testid]="'e2e-report-recovery-team-row-' + row.username">
+                <td>
+                  <button type="button" class="row-link name-link" (click)="onManagerSelect(row.username)">{{ row.username }}</button>
+                  @if (row.displayName) {
+                    <span class="cell-sub">{{ row.displayName }}</span>
+                  }
+                </td>
+                <td class="num">{{ row.collectedAmount | fcfa }}</td>
+                <td class="num">{{ row.operationsCount }}</td>
+                <td class="num" [class.gap-neg]="rateBelowTarget(row)">{{ percent(row.monthRatePercent) }}</td>
+                <td class="num" [ngClass]="trendClass(row.changePercent)">{{ signedPercent(row.changePercent) }}</td>
+                <td class="num" [class.gap-neg]="coverageBelowTarget(row)">{{ row.creditCoveragePercent }} %</td>
+                <td class="num" [class.gap-neg]="coverageBelowTarget(row)">{{ row.tontineCoveragePercent }} %</td>
+                <td class="num">{{ row.ecartsCount }}</td>
+                <td class="num">{{ row.carnetVerifications }}</td>
+                <td [class.gap-neg]="!row.todayPlanStatus">{{ planLabel(row) }}</td>
+              </tr>
+            }
+            @if (teamTotals; as t) {
+              <tr class="total-row">
+                <th scope="row">Équipe</th>
+                <td class="num">{{ t.collected | fcfa }}</td>
+                <td class="num">{{ t.operations }}</td>
+                <td class="num">{{ rateLabel }}</td>
+                <td class="num" [ngClass]="trendClass(b.monthComparison.changePercent)">{{ signedPercent(b.monthComparison.changePercent) }}</td>
+                <td class="num">{{ b.monthCoverage.creditCoveragePercent }} %</td>
+                <td class="num">{{ b.monthCoverage.tontineCoveragePercent }} %</td>
+                <td class="num">{{ t.ecarts }}</td>
+                <td class="num">{{ t.verifications }}</td>
+                <td></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+      @if (b.team.length === 0) {
+        <div class="empty-state compact">
+          <div class="empty-title">Aucun chef de recouvrement actif</div>
+        </div>
+      }
+    </div>
+    @if (b.team.length > 1) {
+      <p class="panel-hint team-note">La couverture de l'équipe compte une seule fois un dossier contrôlé par deux chefs.</p>
+    }
+  </section>
+}
+<section class="panel-card a4 trend-panel" data-tour="recovery-trend" aria-labelledby="recovery-trend-title"
+  data-testid="e2e-report-recovery-trend">
+  <div class="panel-head">
+    <h2 id="recovery-trend-title">Recouvré par jour · 30 derniers jours</h2>
+    <span class="panel-hint">{{ trendTotal | fcfa }} sur 30 jours · survolez une barre pour le détail</span>
+  </div>
+  <div class="trend-chart" role="list" aria-label="Montant recouvré par jour">
+    @for (bar of trendBars; track trackByDate($index, bar)) {
+      <div class="trend-col" role="listitem"
+        [class.trend-col--month]="bar.monthStart" [attr.aria-label]="bar.label" tabindex="0">
+        <span class="trend-bar" [style.height.%]="bar.heightPercent"></span>
+        <span class="trend-tip" aria-hidden="true">{{ bar.label }}</span>
+      </div>
+    }
+  </div>
+  <div class="trend-axis"><span>{{ trendFirstLabel }}</span><span>Trait vertical : début du mois</span><span>{{ trendLastLabel }}</span></div>
+</section>
+<section class="table-card a4 priority-panel" id="recovery-priority" data-tour="recovery-priority"
+  aria-labelledby="recovery-priority-title" data-testid="e2e-report-recovery-priority">
+  <div class="panel-head table-head">
+    <h2 id="recovery-priority-title">Retards prioritaires</h2>
+    <span class="panel-hint">Les plus gros dus nets en retard de délai@if (commercialUsername) {
+      du commercial choisi
+    } · portefeuille commun à tous les chefs</span>
+  </div>
+  <div class="table-wrapper">
+    @if (b.priorityLate.length > 0) {
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Client</th>
+            <th scope="col">Quartier</th>
+            <th scope="col">Commercial</th>
+            <th scope="col" class="num">Dû net</th>
+            <th scope="col" class="num">Retard</th>
+            <th scope="col">Dernier contrôle</th>
+            <th scope="col"><span class="sr-only">Action</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of b.priorityLate; track trackByCredit($index, row)) {
+            <tr data-testid="e2e-report-recovery-priority-row">
+              <td>{{ row.clientName }}<span class="cell-sub mono">{{ row.reference }}</span></td>
+              <td>{{ row.clientQuarter || '—' }}</td>
+              <td>{{ row.commercialUsername }}</td>
+              <td class="num">{{ row.amountDue | fcfa }}</td>
+              <td class="num">{{ row.lateDays }} j</td>
+              <td><span [ngClass]="controlClass(row)">{{ controlLabel(row) }}</span>@if (row.latestObservedBy) {
+              <span class="cell-sub">par {{ row.latestObservedBy }}</span>
+            }</td>
+            <td><a class="btn-link" [routerLink]="['/credit/details', row.creditId]">Voir</a></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+  @if (b.priorityLate.length === 0) {
+    <div class="empty-state compact">
+      <div class="empty-title">Aucun retard de délai à recouvrer</div>
+    </div>
+  }
+</div>
+</section>
+}
+
+@if (!isTeamView && activity; as act) {
+  <section class="panel-card a4 activity-panel" data-tour="recovery-activity" aria-labelledby="recovery-activity-title"
+    data-testid="e2e-report-recovery-activity">
+    <div class="panel-head">
+      <h2 id="recovery-activity-title">Activité terrain</h2>
+      <span class="panel-hint">Chaque total est le portefeuille encore en cours@if (commercialUsername) {
+        du commercial choisi
+      }</span>
+    </div>
+    <div class="activity-grid">
+      <article class="activity-card">
+        <div class="kpi-label">Contrôles carnet crédit</div>
+        <div class="activity-figure"><span class="num">{{ act.creditControlsDone }}</span><span class="activity-of"> / {{ act.creditPortfolioTotal }}</span><span class="activity-pct">{{ act.creditCoveragePercent }} %</span></div>
+        <div class="rate-bar" role="progressbar" [attr.aria-valuenow]="barWidth(act.creditCoveragePercent)" aria-valuemin="0" aria-valuemax="100" aria-label="Part des crédits en cours contrôlés"><span [style.width.%]="barWidth(act.creditCoveragePercent)"></span></div>
+        <p class="cell-sub">{{ controlHint(act.creditControlsEvents, act.creditControlsDone, act.creditControlsConforme, act.creditControlsEcart, act.creditPortfolioTotal, 'Aucun crédit en cours') }}</p>
+      </article>
+      <article class="activity-card">
+        <div class="kpi-label">Contrôles carnet tontine</div>
+        <div class="activity-figure"><span class="num">{{ act.tontineControlsDone }}</span><span class="activity-of"> / {{ act.tontinePortfolioTotal }}</span><span class="activity-pct">{{ act.tontineCoveragePercent }} %</span></div>
+        <div class="rate-bar" role="progressbar" [attr.aria-valuenow]="barWidth(act.tontineCoveragePercent)" aria-valuemin="0" aria-valuemax="100" aria-label="Part des membres tontine en cours contrôlés"><span [style.width.%]="barWidth(act.tontineCoveragePercent)"></span></div>
+        <p class="cell-sub">{{ controlHint(act.tontineControlsEvents, act.tontineControlsDone, act.tontineControlsConforme, act.tontineControlsEcart, act.tontinePortfolioTotal, 'Aucun membre en cours') }}</p>
+      </article>
+      <article class="activity-card">
+        <div class="kpi-label">Clôtures crédit</div>
+        <div class="activity-figure"><span class="num">{{ act.creditClosuresCount }}</span></div>
+        <p class="cell-sub">{{ closureHint }}</p>
+      </article>
+      <article class="activity-card">
+        <div class="kpi-label">Carnets vérifiés</div>
+        <div class="activity-figure"><span class="num">{{ act.creditCarnetVerifications }}</span><span class="activity-of"> crédit · </span><span class="num">{{ act.tontineCarnetVerifications }}</span><span class="activity-of"> tontine</span></div>
+        <p class="cell-sub">Vérifications enregistrées sur la période</p>
+      </article>
+    </div>
+  </section>
+}
+
+<section class="panel-card a4 remit-panel" data-tour="recovery-remit" aria-labelledby="recovery-remit-title" data-testid="e2e-report-recovery-remit">
+  <div class="panel-head">
+    <h2 id="recovery-remit-title">À remettre par commercial</h2>
+    <span class="panel-hint">Argent recouvré pour le compte de chaque commercial@if (isTeamView) {
+      , tous chefs confondus
+    }</span>
+  </div>
+  @if (board?.remittanceByCommercial?.length) {
+    <div class="remit-grid">
+      @for (line of board!.remittanceByCommercial; track line) {
+        @if (canViewFinancialKpis) {
+          <a class="remit-card remit-card--link"
+            [routerLink]="['/report/daily/commercials', line.commercialUsername]" [queryParams]="carryParams"
+            data-testid="e2e-report-recovery-remit-card">
+            <span class="remit-name">{{ line.commercialUsername }}</span>
+            <span class="num remit-amount">{{ line.totalToRemit | fcfa }}</span>
+            <span class="cell-sub">{{ line.operationsCount }} opération(s) · voir la fiche ›</span>
+          </a>
+        }
+        @if (!canViewFinancialKpis) {
+          <div class="remit-card" data-testid="e2e-report-recovery-remit-card">
+            <span class="remit-name">{{ line.commercialUsername }}</span>
+            <span class="num remit-amount">{{ line.totalToRemit | fcfa }}</span>
+            <span class="cell-sub">{{ line.operationsCount }} opération(s)</span>
+          </div>
+        }
+      }
+    </div>
+  } @else {
+    <div class="empty-state compact">
+      <div class="empty-title">Rien à remettre sur la période</div>
+    </div>
+  }
+</section>
+
+@if (!isTeamView) {
+  <section class="table-card a5" data-tour="recovery-operations" aria-labelledby="recovery-ops-title">
+    <div class="panel-head table-head">
+      <h2 id="recovery-ops-title">Détail des opérations</h2>
+      <span class="panel-hint">{{ totalElements }} opération(s)</span>
+    </div>
+    <div class="table-wrapper">
+      @if (isLoading && operations.length === 0) {
+        <div class="skeleton table-skeleton"></div>
+      }
+      @if (operations.length > 0) {
+        <table class="data-table" data-testid="e2e-report-recovery-operations">
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Réf. crédit</th>
+              <th scope="col">Client</th>
+              <th scope="col">Commercial</th>
+              @if (isManager) {
+                <th scope="col">Chef</th>
+              }
+              <th scope="col" class="num">Montant</th>
+              <th scope="col">Type</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (op of operations; track op) {
+              <tr>
+                <td>{{ op.operationDate | date:'dd/MM/yyyy' }}</td>
+                <td class="mono">{{ op.creditReference }}</td>
+                <td>{{ op.clientName }}</td>
+                <td>{{ op.commercialUsername }}</td>
+                @if (isManager) {
+                  <td>{{ op.recoveryManagerUsername }}</td>
+                }
+                <td class="num">{{ op.amountCollected | fcfa }}</td>
+                <td><span class="pill" [ngClass]="op.isPartial ? 'pill-surplus' : 'pill-ok'">{{ op.isPartial ? 'Partiel' : 'Total' }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+      @if (operations.length === 0) {
+        <div class="empty-state">
+          <div class="empty-title">Aucune opération de recouvrement sur la période</div>
+          <div class="empty-sub">Changez la période@if (isManager) {
+            , le commercial ou le chef de recouvrement
+            }@if (!isManager) {
+            ou le commercial
+          }.</div>
+        </div>
+      }
+    </div>
+    @if (totalElements > pageSize) {
+      <div class="pager">
+        <span>{{ pageInfo }}</span>
+        <div class="pager-btns">
+          <button type="button" class="btn-ghost" (click)="goToPage(-1)" [disabled]="currentPage === 0"
+          data-testid="e2e-report-recovery-prev">Précédent</button>
+          <button type="button" class="btn-ghost" (click)="goToPage(1)" [disabled]="currentPage >= totalPages - 1"
+          data-testid="e2e-report-recovery-next">Suivant</button>
+        </div>
+      </div>
+    }
+  </section>
+}
+
+<app-guided-tour></app-guided-tour>
+</div>

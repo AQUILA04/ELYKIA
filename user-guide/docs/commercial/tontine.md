@@ -110,6 +110,24 @@ Quatre indicateurs résument sa position :
 - **Part Société (Payé / Dû)** : Montant de la cotisation société versée par rapport au montant théorique attendu. Le montant dû se calcule selon les mois validés et les jours entamés. Si le montant versé est insuffisant, l'indicateur apparaît en orange.
 - **Collectes à la livraison** : Montants additionnels encaissés au moment de la livraison.
 
+### Réajuster la part société
+Le bouton **Réajuster la part société** (en-tête de la fiche) corrige la part société quand les collectes mal enregistrées donnent un montant différent de celui attendu par l'entreprise. Il est visible pour les commerciaux, les gestionnaires, le chef de recouvrement et les administrateurs, tant que le membre n'est pas livré et qu'il a des cotisations.
+- La fenêtre affiche le **total cotisé** (hors collectes à la livraison), la **part société du système**, le **total disponible**, puis le **total disponible réel après saisie** dès que le montant est tapé.
+- Saisissez la **part société réelle de toute l'année** et, si besoin, une note d'observation.
+- Montant **égal** à la part en place : rien ne change, la part est marquée **Validée**.
+- Montant **différent** : il remplace le calcul de l'application. Le **Solde Disponible** et le plafond de la commande en attente sont recalculés tout de suite. Les collectes qui suivent ne modifient plus cette part.
+- La part ne peut pas dépasser le total cotisé hors collectes à la livraison. Ces collectes restent exclues de la part société.
+- Le chef de recouvrement est prioritaire : après sa validation ou sa correction, la saisie d'un commercial est refusée. Une commande en attente qui dépasse le nouveau plafond repasse **En attente** et doit être réduite avant la remise.
+- Un membre déjà livré est en lecture seule.
+- Le réajustement se règle par session, dans **Paramètres de la session** (tableau de bord tontine) : **Obligatoire**, **Facultatif** ou **Aucun**. Le réglage reste modifiable après la clôture, mais plus une fois la session terminée.
+  - **Obligatoire** : **Préparer la livraison** ouvre d'abord la fenêtre de part société si elle n'est ni validée ni corrigée ; la commande n'est possible qu'après l'enregistrement. Le serveur refuse aussi une commande ou une livraison directe faite sans cette étape.
+  - **Facultatif** : le bouton est disponible, sans être imposé.
+  - **Aucun** : le bouton est caché et aucune saisie n'est acceptée ; les parts déjà saisies restent appliquées.
+- L'indicateur **Part Société** affiche **Validée** ou **Corrigée**, avec la mention du chef de recouvrement lorsque c'est lui qui a statué.
+- La section **Historique de la part société** liste chaque saisie : date, auteur, écran d'origine, résultat, part **calculée** par l'application, part **avant** la saisie, montant **saisi**, part **retenue**, solde après et commentaire.
+- Les administrateurs (permission `ROLE_RESET_TONTINE_SOCIETY_SHARE`) peuvent cliquer sur **Revenir au calcul automatique** dans la même fenêtre : la saisie est retirée et l'application reprend son calcul.
+- Les KPI de part société (par période et par commercial) intègrent l'écart des parts réajustées, à la date de la saisie.
+
 ### 3. Répartition des cotisations par commercial
 Si le membre a cotisé auprès de plusieurs commerciaux au cours de l'année (remplacement de tournée, déménagement de quartier), une grille affiche pour chaque commercial :
 - Son nom et ses initiales.
@@ -196,10 +214,11 @@ flowchart LR
 
 3. **Livrer** :
    - Une fois la session clôturée, au moment de la remise en mains propres, cliquez sur **Livrer**.
-   - La fenêtre **Livrer la commande** s'ouvre : articles, **Solde net cotisé**, **Montant de la commande**, puis **Reste à payer** ou **Reliquat à restituer**.
+   - La fenêtre **Livrer la commande** s'ouvre : articles, **Plafond de la commande** (le plus grand du solde prévisionnel et du solde net), **Solde net cotisé**, **Montant de la commande**, puis **Reste à payer** ou **Reliquat à restituer**. Une commande au-dessus du plafond ne peut pas être livrée : réduisez-la.
    - **Confirmer la livraison** n'est possible que si le solde couvre la commande. Sinon, cliquez sur **Réduire la commande** : retirez ou diminuez des articles jusqu'à ce que le total tienne dans le solde, enregistrez, puis cliquez de nouveau sur **Livrer**. Le complément de cotisation au moment de la remise se fait sur l'application mobile.
    - Après la confirmation, **Télécharger le reçu** donne le reçu de remise : **Total cotisé (net)**, **Total utilisé** et **Total restant**.
    - Cette action déduit définitivement les articles du **stock tontine** du commercial et clôture le dossier du membre. Le commercial doit donc avoir reçu les articles via une demande de stock tontine avant la remise.
+   - Tant que la commande n'est pas remise, la fiche indique **Pas encore livrée** à la place de la date de livraison.
    - La fiche conserve la preuve complète : date, commercial ayant servi le client et détail des articles livrés. La date de livraison prévue, si elle a été choisie, s'affiche aussi sous **Livraison prévue le**.
    - Après la clôture, une livraison directe suit le même plafond : le panier peut aller jusqu'au solde prévisionnel de l'année, et la remise attend que le solde disponible couvre ce panier.
 4. **Soldes de la commande** (bloc **Livraison de Fin d'Année** de la fiche et reçu PDF **Télécharger le reçu**) :

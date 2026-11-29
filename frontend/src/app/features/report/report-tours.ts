@@ -156,3 +156,98 @@ export const JOURNAL_TOUR: TourDefinition = {
         }
     ]
 };
+
+/** Visite de la remise au gestionnaire (/report/daily/remittance). */
+export const REMITTANCE_TOUR: TourDefinition = {
+    id: 'report-remittance',
+    version: 1,
+    steps: [
+        {
+            target: 'remittance-period',
+            title: 'Le mois et les dates',
+            body: 'Une remise porte sur un mois. Les flèches ‹ › changent de mois ; Du et au limitent la remise à une partie du mois.\n'
+                + 'Tant qu\'une remise attend la réception du gestionnaire, la période est figée.'
+        },
+        {
+            target: 'remittance-kpis',
+            title: 'Ce qui est à remettre',
+            body: 'Reste à remettre = versements des commerciaux pas encore remis, répartis en crédit, tontine et solde des nouveaux comptes. '
+                + 'Les dépenses cochées sont déduites : le montant net est ce qui passe au gestionnaire.'
+        },
+        {
+            target: 'remittance-expenses',
+            title: 'Les dépenses',
+            body: 'Cochez les dépenses payées avec l\'argent de la caisse. Les approvisionnements ne sont pas proposés. '
+                + 'Avant de recevoir, le gestionnaire peut encore retirer une dépense.'
+        },
+        {
+            target: 'remittance-actions',
+            title: 'Soumettre ou recevoir',
+            body: 'Le secrétaire clique sur « Soumettre la remise ». Le gestionnaire clique sur « Accuser réception », '
+                + 'ou sur « Initier la réception » pour recevoir directement sans soumission.'
+        },
+        {
+            target: 'remittance-history',
+            title: 'L\'historique',
+            body: 'Chaque remise, avec son statut et qui l\'a soumise ou reçue. La flèche affiche les versements inclus.'
+        },
+        {
+            target: 'classic',
+            title: 'L\'ancien écran',
+            body: '« Ancienne présentation » ouvre l\'onglet « Remise » que vous connaissez. Les deux écrans donnent les mêmes chiffres.'
+        }
+    ]
+};
+
+/** Visite du recouvrement terrain (/report/daily/recovery). */
+export const RECOVERY_TOUR: TourDefinition = {
+    id: 'report-recovery',
+    version: 2,
+    steps: [
+        {
+            target: 'filters',
+            title: 'Période et commercial',
+            body: 'Choisissez Aujourd\'hui, Semaine, Mois ou des dates précises, et éventuellement un commercial. '
+                + 'Le gestionnaire choisit aussi un chef de recouvrement, ou « Tous les chefs » pour les voir côte à côte.'
+        },
+        {
+            target: 'recovery-alerts',
+            title: 'Les points d\'attention',
+            body: 'Écarts de carnet en attente du commercial, gros retards jamais contrôlés ou contrôlés il y a longtemps, '
+                + 'objectif du mois en retard, chef sans opération. Un clic mène au bon endroit.'
+        },
+        {
+            target: 'recovery-kpis',
+            title: 'Les chiffres du mois',
+            body: 'Taux du mois : recouvré du mois sur le dû de tous les retards délai, avec l\'objectif s\'il est fixé. '
+                + 'Le mois en cours est comparé aux mêmes jours du mois précédent. « À remettre » est l\'argent recouvré pour les commerciaux.'
+        },
+        {
+            target: 'recovery-team',
+            title: 'Les chefs côte à côte',
+            body: 'Gestionnaire, vue « Tous les chefs » : recouvré, taux, évolution, couverture des carnets, écarts et tournée du jour '
+                + 'de chaque chef. Le nom du chef ouvre sa vue.'
+        },
+        {
+            target: 'recovery-trend',
+            title: 'La tendance',
+            body: 'Montant recouvré chaque jour sur les 30 derniers jours. Survolez une barre pour le montant et le nombre d\'opérations.'
+        },
+        {
+            target: 'recovery-priority',
+            title: 'Les retards prioritaires',
+            body: 'Les plus gros montants dus en retard de délai, avec le dernier contrôle du carnet. « Voir » ouvre le crédit.'
+        },
+        {
+            target: 'recovery-operations',
+            title: 'Le détail d\'un chef',
+            body: 'Pour un chef : couverture du mois, activité terrain, à remettre par commercial et détail des opérations. '
+                + '« Exporter en PDF » reprend la période et les filtres.'
+        },
+        {
+            target: 'classic',
+            title: 'L\'ancien écran',
+            body: '« Ancienne présentation » ouvre l\'onglet « Recouvrement » que vous connaissez, sur la même période.'
+        }
+    ]
+};

@@ -98,7 +98,12 @@ public abstract class IntegrationTestSupport {
     }
 
     private static String jdbcUrl() {
-        return "jdbc:postgresql://" + postgresHost() + ":" + postgresPort() + "/elykia_test";
+        return jdbcUrl("elykia_test");
+    }
+
+    /** URL JDBC d'une base du conteneur PostgreSQL partagé (identifiants {@code elykia}/{@code elykia}). */
+    protected static String jdbcUrl(String database) {
+        return "jdbc:postgresql://" + postgresHost() + ":" + postgresPort() + "/" + database;
     }
 
     private static String minioEndpoint() {

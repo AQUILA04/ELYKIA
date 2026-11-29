@@ -92,6 +92,20 @@ public class CarnetEcartDecisionService {
         return filtered;
     }
 
+    /**
+     * Écarts en attente de décision du commercial (crédit et tontine), sans contrôle d'accès :
+     * réservé aux services qui filtrent eux-mêmes (board de recouvrement).
+     */
+    @Transactional(readOnly = true)
+    public List<CarnetEcartItemDto> listPendingForBoard(String commercial) {
+        String scoped = blankToNull(commercial);
+        List<CarnetEcartItemDto> items = new ArrayList<>(listCredits(scoped));
+        items.addAll(listTontines(scoped));
+        return items.stream()
+                .filter(item -> item.getStatus() == CarnetEcartStatus.PENDING)
+                .toList();
+    }
+
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public CarnetEcartBulkResultDto accept(List<String> keys) {
         return runBulk(keys, true, null);
@@ -266,11 +280,11 @@ public class CarnetEcartDecisionService {
             throw new CustomValidationException("Aucune ligne à accepter pour ce commercial.");
         }
         Long memberId = control.getTontineMember().getId();
-        String acceptanceNote = prepareFieldControlAdjustments(control.getTontineMember(), memberId, positive);
+        String acceptanceNote = prepareFieldControlAdjustments(control.getTontineMember(), memberId, positive, negative);
         for (TontineMemberFieldControlLine line : negative) {
             double excess = -safe(line.getDifferenceAmount());
             tontineService.reduceFieldControlExcess(
-                    memberId, commercial, line.getYear(), line.getMonth(), excess);
+                    memberId, commercial, line.getYear(), line.getMonth(), excess, snapshotAt(control));
             CarnetEcartDecision decision = baseDecision(
                     CarnetEcartDomain.TONTINE,
                     commercial,
@@ -348,8 +362,9 @@ public class CarnetEcartDecisionService {
     private String prepareFieldControlAdjustments(
             TontineMember member,
             Long memberId,
-            List<TontineMemberFieldControlLine> positive) {
-        if (positive.isEmpty()) {
+            List<TontineMemberFieldControlLine> positive,
+            List<TontineMemberFieldControlLine> negative) {
+        if (positive.isEmpty() && negative.isEmpty()) {
             return "";
         }
         List<TontineMemberFieldControlLine> ordered = positive.stream()
@@ -363,7 +378,7 @@ public class CarnetEcartDecisionService {
         LocalDate sessionStart = member != null && member.getTontineSession() != null
                 ? member.getTontineSession().getStartDate()
                 : null;
-        LocalDate moveTo = CarnetEcartRules.fieldControlAdhesionMove(
+        LocalDate moveTo = positive.isEmpty() ? null : CarnetEcartRules.fieldControlAdhesionMove(
                 tontineService.participationStart(member), months, today, sessionStart);
         StringBuilder note = new StringBuilder();
         if (moveTo != null) {
@@ -371,12 +386,16 @@ public class CarnetEcartDecisionService {
             note.append(" Adhésion reculée au ").append(FR_DATE.format(moveTo)).append('.');
         }
         List<String> stakes = new ArrayList<>();
-        for (TontineMemberFieldControlLine line : ordered) {
+        List<TontineMemberFieldControlLine> stakeLines = java.util.stream.Stream.concat(positive.stream(), negative.stream())
+                .sorted(Comparator.comparing(TontineMemberFieldControlLine::getYear)
+                        .thenComparing(TontineMemberFieldControlLine::getMonth))
+                .toList();
+        for (TontineMemberFieldControlLine line : stakeLines) {
             Double declared = line.getDeclaredDailyAmount();
             if (declared == null || declared <= 0d) {
                 continue;
             }
-            tontineService.applyFieldControlMonthStake(
+            tontineService.correctFieldControlMonthStake(
                     memberId, LocalDate.of(line.getYear(), line.getMonth(), 1), declared);
             stakes.add(line.getMonth() + "/" + line.getYear());
         }
@@ -460,6 +479,7 @@ public class CarnetEcartDecisionService {
                     .clientName(clientName)
                     .subjectReference(credit != null ? credit.getReference() : null)
                     .observedAt(control.getObservedAt())
+                    .observedBy(control.getObservedBy())
                     .systemAmount(safe(control.getSystemTotalAmountPaid()))
                     .notebookAmount(safe(control.getNotebookTotalAmount()))
                     .differenceAmount(difference)
@@ -581,6 +601,7 @@ public class CarnetEcartDecisionService {
                 .subjectReference(control.getTontineMember() != null
                         ? "Membre " + control.getTontineMember().getId() : null)
                 .observedAt(control.getObservedAt())
+                    .observedBy(control.getObservedBy())
                 .systemAmount(system)
                 .notebookAmount(notebook)
                 .differenceAmount(notebook - system)
@@ -652,6 +673,19 @@ public class CarnetEcartDecisionService {
             control = tontineFieldControlRepository.findById(controlId).orElse(control);
         }
         return control;
+    }
+
+    /**
+     * Instant où le contrôle a figé le montant système (création ou dernière réécriture).
+     * Les opérations enregistrées après n'en font pas partie.
+     */
+    static LocalDateTime snapshotAt(TontineMemberFieldControl control) {
+        LocalDateTime created = control.getCreatedDate();
+        LocalDateTime modified = control.getLastModifiedDate();
+        if (created == null) {
+            return modified;
+        }
+        return modified != null && modified.isAfter(created) ? modified : created;
     }
 
     private List<TontineMemberFieldControlLine> linesFor(TontineMemberFieldControl control, String commercial) {

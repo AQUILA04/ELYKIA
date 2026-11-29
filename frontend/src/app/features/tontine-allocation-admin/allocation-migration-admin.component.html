@@ -1,0 +1,199 @@
+<div class="main-container alloc-migration-page a1" data-testid="e2e-allocation-migration-admin">
+  <div class="breadcrumb-bar">
+    <a class="breadcrumb-link" routerLink="/home">Tableau de bord</a>
+    <span class="date-display">{{ currentDate | date:'dd/MM/yyyy HH:mm:ss' }}</span>
+  </div>
+
+  <div class="page-header-card a2">
+    <div class="header-card-top">
+      <span class="header-surtitle">Administration · Tontine</span>
+      <span class="last-update">MAJ {{ lastUpdate | date:'HH:mm:ss' }}</span>
+    </div>
+    <div class="header-card-main">
+      <div class="title-group">
+        <svg class="page-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 12a8 8 0 0113.7-5.6L20 8.7M20 4v4.7h-4.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M20 12a8 8 0 01-13.7 5.6L4 15.3M4 20v-4.7h4.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <h1 class="page-title">Recalcul des parts société</h1>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn-refresh" (click)="refresh()" [disabled]="loading">Actualiser</button>
+        <button type="button" class="btn-primary" (click)="startFull()" [disabled]="actionBusy || anyRunning"
+        data-testid="e2e-allocation-start-full">Recalcul complet</button>
+      </div>
+    </div>
+    <p class="page-subtitle">
+      Suivi des recalculs déclenchés par le changement de version (V1 / V2 / V3) et des membres en erreur.
+    </p>
+  </div>
+
+  @if (selected) {
+    <div class="kpi-strip a3">
+      <div class="kpi-card" [ngClass]="statusKpiClass(selected)">
+        <span class="kpi-label">Statut du recalcul #{{ selected.id }}</span>
+        <span class="kpi-value kpi-text">{{ statusLabel(selected.status) }}</span>
+      </div>
+      <div class="kpi-card kpi-amount">
+        <span class="kpi-label">Progression</span>
+        <span class="kpi-value">{{ progress(selected) }} %</span>
+        <div class="progress"><div class="bar" [style.width.%]="progress(selected)"></div></div>
+      </div>
+      <div class="kpi-card kpi-total">
+        <span class="kpi-label">Membres traités</span>
+        <span class="kpi-value">{{ selected.processedMembers }} / {{ selected.totalMembers }}</span>
+      </div>
+      <div class="kpi-card kpi-delai">
+        <span class="kpi-label">Membres en erreur</span>
+        <span class="kpi-value">{{ selected.failedMembers }}</span>
+      </div>
+    </div>
+  }
+
+  @if (selected?.errorMessage) {
+    <div class="alert-banner alert-danger a3">
+      <div>
+        <strong>Erreur fatale :</strong> {{ selected?.errorMessage }}
+        @if (selected?.status === 'FAILED') {
+          <div class="alert-hint">
+            « Relancer ce recalcul » reprend là où le job s'est arrêté, sans rejouer les membres déjà traités.
+          </div>
+        }
+      </div>
+      @if (selected?.status === 'FAILED') {
+        <button type="button" class="btn-primary" (click)="retry()"
+        [disabled]="actionBusy || anyRunning" data-testid="e2e-allocation-retry">Relancer ce recalcul</button>
+      }
+    </div>
+  }
+
+  <div class="table-card a4">
+    <div class="card-title">Historique des recalculs</div>
+    @if (loading && !runs.length) {
+      <div class="table-wrapper">
+        <div class="empty-state">
+          <div class="empty-icon">⏳</div>
+          <div class="empty-title">Chargement…</div>
+          <div class="empty-sub">Récupération de l'historique des recalculs</div>
+        </div>
+      </div>
+    }
+    @if (!loading && !runs.length) {
+      <div class="table-wrapper">
+        <div class="empty-state">
+          <div class="empty-icon">📋</div>
+          <div class="empty-title">Aucun recalcul enregistré</div>
+          <div class="empty-sub">Un recalcul est créé à chaque changement de TONTINE_SOCIETY_SHARE_VERSION ou via « Recalcul complet ».</div>
+        </div>
+      </div>
+    }
+    @if (runs.length) {
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th><th>Bascule</th><th>Statut</th><th>Début</th><th>Fin</th>
+              <th>Traités</th><th>Erreurs</th><th>Déclenché par</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (run of runs; track run) {
+              <tr [class.row-selected]="selected?.id === run.id"
+                [attr.data-testid]="'e2e-allocation-run-' + run.id">
+                <td class="mono">{{ run.id }}</td>
+                <td><span class="chip">{{ run.fromVersion }} → {{ run.toVersion }}</span></td>
+                <td><span class="chip" [attr.data-status]="run.status">{{ statusLabel(run.status) }}</span></td>
+                <td class="mono">{{ run.startedAt ? (run.startedAt | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
+                <td class="mono">{{ run.finishedAt ? (run.finishedAt | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
+                <td class="mono">{{ run.processedMembers }} / {{ run.totalMembers }}</td>
+                <td class="mono" [class.text-danger]="run.failedMembers > 0">{{ run.failedMembers }}</td>
+                <td>{{ run.triggeredBy || '—' }}</td>
+                <td class="cell-actions">
+                  <button type="button" class="btn-detail" (click)="open(run)">Détail</button>
+                  @if (run.status === 'FAILED') {
+                    <button type="button" class="btn-detail" (click)="retryRun(run)"
+                    [disabled]="actionBusy || anyRunning">Relancer</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    @if (runsTotalPages > 1) {
+      <div class="pager">
+        <button type="button" class="btn-filter" (click)="pageRuns(-1)" [disabled]="runsPage === 0">Précédent</button>
+        <span class="result-count">Page {{ runsPage + 1 }} / {{ runsTotalPages }}</span>
+        <button type="button" class="btn-filter" (click)="pageRuns(1)" [disabled]="runsPage >= runsTotalPages - 1">Suivant</button>
+      </div>
+    }
+  </div>
+
+  @if (selected) {
+    <div class="table-card a5">
+      <div class="card-title">
+        Membres en erreur — recalcul #{{ selected.id }}
+        <span class="result-count"><strong>{{ failuresTotal }}</strong> membre(s)</span>
+      </div>
+      @if (!failures.length) {
+        <div class="table-wrapper">
+          <div class="empty-state">
+            <div class="empty-icon">✅</div>
+            <div class="empty-title">Aucune erreur enregistrée</div>
+            <div class="empty-sub">Tous les membres traités par ce recalcul l'ont été sans incident.</div>
+          </div>
+        </div>
+      }
+      @if (failures.length) {
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Membre</th><th>Type d'erreur</th><th>Message</th><th>Survenue le</th><th></th></tr>
+            </thead>
+            <tbody>
+              @for (f of failures; track f) {
+                <tr class="row-danger">
+                  <td>{{ f.memberName || 'Membre' }} <span class="mono muted">#{{ f.memberId }}</span></td>
+                  <td><span class="chip" data-status="FAILED">{{ f.errorType || 'Erreur' }}</span></td>
+                  <td class="msg-cell" [title]="f.message || ''">{{ f.message }}</td>
+                  <td class="mono">{{ f.occurredAt | date:'dd/MM/yyyy HH:mm:ss' }}</td>
+                  <td class="cell-actions"><button type="button" class="btn-detail" (click)="openFailure(f)">Détail</button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      @if (failuresTotalPages > 1) {
+        <div class="pager">
+          <button type="button" class="btn-filter" (click)="pageFailures(-1)" [disabled]="failuresPage === 0">Précédent</button>
+          <span class="result-count">Page {{ failuresPage + 1 }} / {{ failuresTotalPages }}</span>
+          <button type="button" class="btn-filter" (click)="pageFailures(1)" [disabled]="failuresPage >= failuresTotalPages - 1">Suivant</button>
+        </div>
+      }
+    </div>
+  }
+
+  @if (openedFailure) {
+    <div class="detail-panel">
+      <div class="detail-backdrop" (click)="closeFailure()"></div>
+      <div class="detail-card">
+        <div class="detail-header">
+          <div>
+            <h2>{{ openedFailure.memberName || 'Membre' }} <span class="mono muted">#{{ openedFailure.memberId }}</span></h2>
+            <p class="detail-sub">Recalcul #{{ openedFailure.runId }} · {{ openedFailure.occurredAt | date:'dd/MM/yyyy HH:mm:ss' }}</p>
+          </div>
+          <button type="button" class="btn-refresh" (click)="closeFailure()">Fermer</button>
+        </div>
+        <div class="detail-grid">
+          <div><span class="lbl">Type d'erreur</span><span class="chip" data-status="FAILED">{{ openedFailure.errorType || 'Erreur' }}</span></div>
+          <div class="full"><span class="lbl">Message</span><div>{{ openedFailure.message }}</div></div>
+          <div class="full"><span class="lbl">Détail technique</span>
+          <pre class="meta-block">{{ openedFailure.detail || 'Pas de détail technique.' }}</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+</div>

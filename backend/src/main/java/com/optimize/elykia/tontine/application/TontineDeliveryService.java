@@ -32,6 +32,7 @@ import com.optimize.elykia.sale.application.CreditService;
 import com.optimize.elykia.tontine.domain.TontineProjectedBalanceCalculator;
 import com.optimize.elykia.tontine.domain.TontineDeliveryDuplicateException;
 import org.springframework.beans.factory.annotation.Autowired;
+import com.optimize.elykia.tontine.web.dto.TontineSocietyShareAdjustmentDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -41,6 +42,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -76,6 +78,10 @@ public class TontineDeliveryService {
 
     @Autowired(required = false)
     private CashSalePricingService cashSalePricingService;
+
+    @Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private TontineSocietyShareAdjustmentService societyShareAdjustmentService;
     private BusinessMetricsPublisher metricsPublisher;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -94,11 +100,34 @@ public class TontineDeliveryService {
                 "La commande tontine n'est possible que tant que la session est ouverte ou clôturée.",
                 TontineSessionStatus.ACTIVE, TontineSessionStatus.CLOSED);
 
+        // La part société saisie avec la commande passe avant le plafond, qui en dépend.
+        TontineSocietyShareAdjustmentDto adjustment = applySocietyShareAdjustment(member, dto);
+
         Optional<TontineDelivery> existing = deliveryRepository.findByTontineMemberId(member.getId());
-        if (existing.isPresent()) {
-            return handleSecondOrder(member, existing.get(), dto);
+        TontineDeliveryDto result = existing.isPresent()
+                ? handleSecondOrder(member, existing.get(), dto)
+                : persistNewDelivery(member, dto);
+        result.setSocietyShareAdjustment(adjustment);
+        return result;
+    }
+
+    private TontineSocietyShareAdjustmentDto applySocietyShareAdjustment(TontineMember member, CreateDeliveryDto dto) {
+        if (societyShareAdjustmentService == null) {
+            return null;
         }
-        return persistNewDelivery(member, dto);
+        if (!isDelivered(member) && deliveryRepository.findByTontineMemberId(member.getId()).isEmpty()) {
+            // Première commande ou livraison directe : l'étape de part société peut être imposée par la session.
+            societyShareAdjustmentService.requireMandatoryStep(member, dto.getSocietyShareAdjustment());
+        }
+        if (dto.getSocietyShareAdjustment() == null
+                || dto.getSocietyShareAdjustment().getDeclaredSocietyShare() == null) {
+            return null;
+        }
+        if (isDelivered(member)) {
+            // Membre livré : lecture seule. Le rejeu de la remise est traité plus loin.
+            return null;
+        }
+        return societyShareAdjustmentService.adjustForDelivery(member, dto.getSocietyShareAdjustment(), dto.getReference());
     }
 
     public TontineDeliveryDto distributeTontineDelivery(CreateDeliveryDto dto) {
@@ -122,9 +151,12 @@ public class TontineDeliveryService {
                     incomingOf(member, TontineDeliveryConflictOperation.DIRECT_DELIVERY, dto), reason);
         }
 
+        TontineSocietyShareAdjustmentDto adjustment = applySocietyShareAdjustment(member, dto);
         TontineDeliveryDto resp = persistNewDelivery(member, dto);
         this.validateDelivery(resp.getId());
-        return this.deliverDelivery(resp.getId());
+        TontineDeliveryDto delivered = this.deliverDelivery(resp.getId());
+        delivered.setSocietyShareAdjustment(adjustment);
+        return delivered;
     }
 
     /**
@@ -205,9 +237,11 @@ public class TontineDeliveryService {
                     "Une commande est déjà enregistrée pour ce membre (réf. %s, %s FCFA). Livrez cette commande depuis la fiche du membre : la livraison directe est refusée et signalée au gestionnaire.",
                     reference, amount);
             case BALANCE_EXCEEDED -> String.format(
-                    "Une commande de %s FCFA (réf. %s) est déjà enregistrée pour ce membre. Avec cette seconde commande (%s FCFA), le total dépasse le solde prévisionnel (%s FCFA) : elle est refusée et signalée au gestionnaire.",
+                    "Une commande de %s FCFA (réf. %s) est déjà enregistrée pour ce membre. Avec cette seconde commande (%s FCFA), le total (%s FCFA) dépasse le plafond (%s FCFA) de %s FCFA : elle est refusée et signalée au gestionnaire.",
                     amount, reference, formatAmount(incoming.amount()),
-                    formatAmount(projectedBalanceCalculator.project(member)));
+                    formatAmount(combinedOf(current, incoming)),
+                    formatAmount(projectedBalanceCalculator.project(member)),
+                    formatAmount(combinedOf(current, incoming) - projectedBalanceCalculator.project(member)));
             case ORDER_MERGED -> "Commande ajoutée à la commande déjà enregistrée.";
         };
     }
@@ -265,8 +299,15 @@ public class TontineDeliveryService {
         return isManager(user) || parameterService.isEnabled(AUTO_VALIDATION_PARAMETER);
     }
 
-    private static String formatAmount(Double value) {
-        return String.format(java.util.Locale.FRANCE, "%,.0f", value != null ? value : 0.0);
+    private static double combinedOf(TontineDelivery current, TontineDeliveryConflictService.Incoming incoming) {
+        return (current.getTotalAmount() != null ? current.getTotalAmount() : 0.0)
+                + (incoming.amount() != null ? incoming.amount() : 0.0);
+    }
+
+    /** Montant au format français, espace simple comme séparateur des milliers : « 12 800 ». */
+    public static String formatAmount(Double value) {
+        String formatted = String.format(java.util.Locale.FRANCE, "%,.0f", value != null ? value : 0.0);
+        return formatted.replace(' ', ' ').replace(' ', ' ');
     }
 
     private TontineDeliveryDto persistNewDelivery(TontineMember member, CreateDeliveryDto dto) {
@@ -434,8 +475,8 @@ public class TontineDeliveryService {
         double total = delivery.getTotalAmount() != null ? delivery.getTotalAmount() : 0.0;
         if (TontineProjectedBalanceCalculator.exceeds(total, available)) {
             throw new CustomValidationException(String.format(
-                    "Le solde réel (%.2f) ne couvre pas la commande (%.2f). Complétez le solde ou réduisez la commande.",
-                    available, total));
+                    "Le solde net cotisé (%s FCFA) ne couvre pas la commande (%s FCFA) : il manque %s FCFA. Complétez le solde ou réduisez la commande.",
+                    formatAmount(available), formatAmount(total), formatAmount(total - available)));
         }
         delivery.setRemainingBalance(available - total);
 
@@ -499,6 +540,13 @@ public class TontineDeliveryService {
 
     @Transactional
     public TontineDeliveryDto replaceItems(Long deliveryId, List<DeliveryItemDto> itemDtos) {
+        return replaceItems(deliveryId, itemDtos, false, null);
+    }
+
+    /** Remplace les articles ; la date de livraison prévue n'est touchée que si {@code updatePlannedDate}. */
+    @Transactional
+    public TontineDeliveryDto replaceItems(Long deliveryId, List<DeliveryItemDto> itemDtos,
+                                           boolean updatePlannedDate, LocalDate plannedDeliveryDate) {
         TontineDelivery delivery = deliveryRepository.findById(deliveryId)
                 .orElseThrow(() -> new ResourceNotFoundException("Livraison non trouvée"));
         TontineMember member = delivery.getTontineMember();
@@ -523,6 +571,9 @@ public class TontineDeliveryService {
         items.forEach(delivery::addItem);
         delivery.setTotalAmount(totalAmount);
         delivery.setRemainingBalance(Math.max(0.0, availableOf(member) - totalAmount));
+        if (updatePlannedDate) {
+            delivery.setPlannedDeliveryDate(plannedDeliveryDate);
+        }
         return mapToDto(deliveryRepository.save(delivery));
     }
 
@@ -573,11 +624,20 @@ public class TontineDeliveryService {
             if (metricsPublisher != null && member.getClient() != null) {
                 metricsPublisher.tontineDeliveryAmountExceeded(member.getClient().getCollector());
             }
-            throw new CustomValidationException(String.format(
-                    "Le montant total (%.2f) dépasse le solde prévisionnel (%.2f)",
-                    totalAmount, projected));
+            throw new CustomValidationException(ceilingExceededMessage(totalAmount, projected));
         }
         return projected;
+    }
+
+    /**
+     * Message lu tel quel par le commercial sur le terrain : plafond, montant demandé et dépassement,
+     * en francs CFA au format français.
+     */
+    public static String ceilingExceededMessage(double totalAmount, double ceiling) {
+        return String.format(
+                "La commande (%s FCFA) dépasse le plafond de ce membre (%s FCFA) de %s FCFA. "
+                        + "Le plafond est le plus grand du solde prévisionnel et du solde net cotisé. Réduisez la commande.",
+                formatAmount(totalAmount), formatAmount(ceiling), formatAmount(totalAmount - ceiling));
     }
 
     private double availableOf(TontineMember member) {
