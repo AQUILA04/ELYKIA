@@ -1,12 +1,14 @@
 # Contexte actif
 
-Arrêt au **2026-11-28** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
+Arrêt au **2026-11-29** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
 
 ## Versions en tête
 
-- Frontend **2.69.0** — Backend **1.68.0** — Mobile **2.53.0** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.70.0** — Backend **1.69.0** — Mobile **2.53.0** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
 
 ## Focus récent (changelog et PR)
+
+- **Alignement carnet vente (système > carnet)** (2026-11-29, branche `feat/credit-carnet-inverse-align`, Backend 1.69.0, Frontend 2.70.0). Acceptation d’un écart vente inverse : annulation des derniers recouvrements (+ réenregistrement du trop-annulé sur le jour d’origine), journal `carnet_ecart_credit_alignment` (`V052`), retour arrière admin (`POST …/carnet-ecarts/{id}/revert`, statut `REVERTED`). Guide + index RAG + schema catalog à jour.
 
 - **Réajustement de la part société par session** (2026-11-28, Backend 1.68.0, Frontend 2.69.0, Mobile 2.53.0, non fusionné). `TontineSession.societyShareAdjustmentMode` (V051, défaut `DISABLED`, 2026 = `MANDATORY`), modifiable par `PUT /sessions/current` sauf session `ENDED`. Obligatoire : `TontineSocietyShareAdjustmentService.requireMandatoryStep`, appelé par `TontineDeliveryService.applySocietyShareAdjustment` pour la première commande ou livraison directe (statut `AUTO`, collectes régulières > 0, pas de saisie jointe). `DISABLED` : saisie refusée, saisie jointe à la commande ignorée. Formulaire (web `AdjustSocietyShareModalComponent`, mobile `TontineSocietyShareModalComponent` / `openSocietyShareForm`, fiche RM) : total cotisé, part système (`societyShareComputed`), disponible, disponible réel après saisie. Mobile : étape à l'ouverture de `delivery-creation` ; `saveTontineMembers` garde l'état de la part et réapplique les saisies en attente (SQLite v42).
 

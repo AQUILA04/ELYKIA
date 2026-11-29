@@ -15,6 +15,8 @@ import com.optimize.elykia.core.enumaration.CarnetEcartDirection;
 import com.optimize.elykia.core.enumaration.CarnetEcartStatus;
 import com.optimize.elykia.core.enumaration.FieldControlStatus;
 import com.optimize.elykia.core.service.tontine.TontineService.FieldControlTontinePosting;
+import com.optimize.elykia.core.entity.sale.CreditTimeline;
+import com.optimize.elykia.core.repository.CarnetEcartCreditAlignmentRepository;
 import com.optimize.elykia.core.repository.CarnetEcartDecisionRepository;
 import com.optimize.elykia.core.repository.CreditFieldControlRepository;
 import com.optimize.elykia.core.repository.TontineMemberFieldControlRepository;
@@ -51,6 +53,7 @@ import static org.mockito.Mockito.when;
 class CarnetEcartDecisionServiceTest {
 
     @Mock private CarnetEcartDecisionRepository decisionRepository;
+    @Mock private CarnetEcartCreditAlignmentRepository alignmentRepository;
     @Mock private CreditFieldControlRepository creditFieldControlRepository;
     @Mock private TontineMemberFieldControlRepository tontineFieldControlRepository;
     @Mock private CreditTimelineService creditTimelineService;
@@ -65,6 +68,7 @@ class CarnetEcartDecisionServiceTest {
     void setUp() {
         service = new CarnetEcartDecisionService(
                 decisionRepository,
+                alignmentRepository,
                 creditFieldControlRepository,
                 tontineFieldControlRepository,
                 creditTimelineService,
@@ -84,16 +88,73 @@ class CarnetEcartDecisionServiceTest {
     }
 
     @Test
-    void accept_inverseCreditIsIgnoredWithoutMiseOrShortage() {
+    void accept_inverseCreditCancelsTheLastRecoveryWhenItMatchesTheGap() {
         stubCreditControl(-500d);
+        CreditTimeline last = new CreditTimeline();
+        last.setId(40L);
+        last.setAmount(500d);
+        last.setReference("REC-LAST");
+        last.setCollector("com");
+        last.setAccountingDate(LocalDate.of(2026, 11, 20));
+        when(creditTimelineService.listActiveRecoveriesNewestFirst(3L)).thenReturn(List.of(last));
+        when(decisionRepository.save(any())).thenAnswer(invocation -> {
+            CarnetEcartDecision decision = invocation.getArgument(0);
+            decision.setId(200L);
+            return decision;
+        });
+        when(alignmentRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         CarnetEcartBulkResultDto result = service.accept(List.of("CREDIT|7"));
 
-        assertEquals(1, result.getIgnored().size());
-        assertTrue(result.getSucceeded().isEmpty());
-        verify(creditTimelineService, never()).postFieldControlRecovery(any(), any(Double.class), any());
+        assertEquals(1, result.getSucceeded().size());
+        assertTrue(result.getIgnored().isEmpty());
+        verify(creditTimelineService).cancelRecovery(40L);
+        verify(creditTimelineService, never()).recordAlignmentRecovery(anyLong(), anyDouble(), any(), any());
         verify(debtService, never()).createFieldControlShortage(any(), any(), any(Double.class), any(), any(), any());
-        verify(decisionRepository, never()).save(any());
+        ArgumentCaptor<CarnetEcartDecision> captor = ArgumentCaptor.forClass(CarnetEcartDecision.class);
+        verify(decisionRepository, org.mockito.Mockito.atLeastOnce()).save(captor.capture());
+        assertEquals(CarnetEcartDirection.SYSTEM_ABOVE_NOTEBOOK, captor.getValue().getDirection());
+        assertEquals(CarnetEcartStatus.ACCEPTED, captor.getValue().getStatus());
+    }
+
+    @Test
+    void accept_inverseCreditCancelsSeveralRecoveriesAndRerecordsTheOverflow() {
+        stubCreditControl(-700d);
+        CreditTimeline newest = new CreditTimeline();
+        newest.setId(41L);
+        newest.setAmount(500d);
+        newest.setReference("REC-A");
+        newest.setCollector("com");
+        newest.setAccountingDate(LocalDate.of(2026, 11, 22));
+        CreditTimeline older = new CreditTimeline();
+        older.setId(40L);
+        older.setAmount(400d);
+        older.setReference("REC-B");
+        older.setCollector("com");
+        older.setAccountingDate(LocalDate.of(2026, 11, 18));
+        when(creditTimelineService.listActiveRecoveriesNewestFirst(3L)).thenReturn(List.of(newest, older));
+        CreditTimeline recorded = new CreditTimeline();
+        recorded.setId(99L);
+        recorded.setAmount(200d);
+        recorded.setReference("FC-ALIGN-7");
+        when(creditTimelineService.recordAlignmentRecovery(
+                eq(3L), eq(200d), eq("FC-ALIGN-7"), eq(LocalDate.of(2026, 11, 18))))
+                .thenReturn(recorded);
+        when(decisionRepository.save(any())).thenAnswer(invocation -> {
+            CarnetEcartDecision decision = invocation.getArgument(0);
+            decision.setId(201L);
+            return decision;
+        });
+        when(alignmentRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        CarnetEcartBulkResultDto result = service.accept(List.of("CREDIT|7"));
+
+        assertEquals(1, result.getSucceeded().size());
+        verify(creditTimelineService).cancelRecovery(41L);
+        verify(creditTimelineService).cancelRecovery(40L);
+        verify(creditTimelineService).recordAlignmentRecovery(
+                eq(3L), eq(200d), eq("FC-ALIGN-7"), eq(LocalDate.of(2026, 11, 18)));
+        verify(debtService, never()).createFieldControlShortage(any(), any(), any(Double.class), any(), any(), any());
     }
 
     @Test

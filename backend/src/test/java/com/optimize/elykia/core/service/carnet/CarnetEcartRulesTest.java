@@ -52,6 +52,38 @@ class CarnetEcartRulesTest {
     }
 
     @Test
+    void planCreditInverse_cancelsOnlyTheLastRecoveryWhenItMatches() {
+        CarnetEcartRules.CreditInversePlan plan = CarnetEcartRules.planCreditInverse(
+                java.util.List.of(
+                        new CarnetEcartRules.CreditRecoverySlice(2L, 500d, LocalDate.of(2026, 11, 20)),
+                        new CarnetEcartRules.CreditRecoverySlice(1L, 300d, LocalDate.of(2026, 11, 10))),
+                500d);
+
+        assertEquals(java.util.List.of(2L), plan.cancelIds());
+        assertEquals(0d, plan.recordedAmount());
+    }
+
+    @Test
+    void planCreditInverse_cancelsSeveralAndRerecordsOverflow() {
+        CarnetEcartRules.CreditInversePlan plan = CarnetEcartRules.planCreditInverse(
+                java.util.List.of(
+                        new CarnetEcartRules.CreditRecoverySlice(3L, 500d, LocalDate.of(2026, 11, 22)),
+                        new CarnetEcartRules.CreditRecoverySlice(2L, 400d, LocalDate.of(2026, 11, 18))),
+                700d);
+
+        assertEquals(java.util.List.of(3L, 2L), plan.cancelIds());
+        assertEquals(200d, plan.recordedAmount());
+        assertEquals(LocalDate.of(2026, 11, 18), plan.recordedOn());
+    }
+
+    @Test
+    void planCreditInverse_rejectsWhenRecoveriesDoNotCoverTheGap() {
+        assertThrows(CustomValidationException.class, () -> CarnetEcartRules.planCreditInverse(
+                java.util.List.of(new CarnetEcartRules.CreditRecoverySlice(1L, 100d, LocalDate.now())),
+                500d));
+    }
+
+    @Test
     void planMonthReduction_cancelsTheNewestCollectionsAndKeepsTheRemainder() {
         java.util.List<CarnetEcartRules.ReductionStep> steps = CarnetEcartRules.planMonthReduction(
                 java.util.List.of(
