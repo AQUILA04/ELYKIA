@@ -1349,7 +1349,34 @@ public class TontineService extends GenericService<TontineMember, Long> {
         return TontineAllocationMigrationStatusDto.idle();
     }
 
-    @Transactional
+    public org.springframework.data.domain.Page<TontineAllocationMigrationStatusDto> listAllocationMigrationRuns(
+            int page, int size) {
+        requireAllocationMigrationService();
+        return allocationMigrationService.listRuns(page, size).map(TontineAllocationMigrationStatusDto::from);
+    }
+
+    public TontineAllocationMigrationStatusDto getAllocationMigrationRun(Long runId) {
+        requireAllocationMigrationService();
+        return TontineAllocationMigrationStatusDto.from(allocationMigrationService.getRun(runId));
+    }
+
+    public org.springframework.data.domain.Page<com.optimize.elykia.tontine.domain.TontineAllocationMigrationFailure>
+    listAllocationMigrationFailures(Long runId, int page, int size) {
+        requireAllocationMigrationService();
+        return allocationMigrationService.listFailures(runId, page, size);
+    }
+
+    public TontineAllocationMigrationStatusDto retryAllocationMigrationRun(Long runId) {
+        requireAllocationMigrationService();
+        return TontineAllocationMigrationStatusDto.from(allocationMigrationService.retryRun(runId));
+    }
+
+    private void requireAllocationMigrationService() {
+        if (allocationMigrationService == null) {
+            throw new CustomValidationException("Service de migration allocation indisponible.");
+        }
+    }
+
     public TontineAllocationMigrationRun triggerAllocationRecalculation(String triggeredBy) {
         if (allocationMigrationService == null) {
             throw new CustomValidationException("Service de migration allocation indisponible.");

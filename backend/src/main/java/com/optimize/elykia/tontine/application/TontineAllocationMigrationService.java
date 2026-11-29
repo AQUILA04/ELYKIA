@@ -18,11 +18,17 @@ import com.optimize.elykia.tontine.infrastructure.persistence.TontineMemberRepos
 import com.optimize.elykia.tontine.infrastructure.persistence.TontineSessionRepository;
 import com.optimize.elykia.tontine.domain.TontineAllocationPolicy;
 import com.optimize.elykia.tontine.domain.TontineAllocationPolicyResolver;
+import com.optimize.elykia.tontine.domain.TontineAllocationMigrationFailure;
+import com.optimize.elykia.tontine.infrastructure.persistence.TontineAllocationMigrationFailureRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionPhase;
@@ -42,14 +48,18 @@ import java.util.Objects;
 public class TontineAllocationMigrationService {
 
     private static final int BATCH_SIZE = 50;
+    private static final int MAX_DETAIL_LENGTH = 4_000;
+    private static final int MAX_MESSAGE_LENGTH = 2_000;
 
     private final TontineAllocationMigrationRunRepository runRepository;
+    private final TontineAllocationMigrationFailureRepository failureRepository;
     private final TontineMemberAllocationSnapshotRepository snapshotRepository;
     private final TontineMemberRepository memberRepository;
     private final TontineCollectionRepository collectionRepository;
     private final TontineSessionRepository sessionRepository;
     private final TontineAllocationPolicyResolver policyResolver;
     private final TontineAllocationMigrationJobRunner jobRunner;
+    private final PlatformTransactionManager transactionManager;
 
     public boolean isMigrationRunning() {
         return runRepository.findLatestByStatusIn(List.of(
@@ -79,47 +89,158 @@ public class TontineAllocationMigrationService {
             return;
         }
         if (isMigrationRunning()) {
-            log.error("Bascule {} -> {} ignorée : migration déjà en cours", fromVersion, toVersion);
+            // Pas perdue : à la fin du run en cours, runFollowUpIfVersionChanged relance vers la version courante.
+            log.info("Bascule {} -> {} mise en file : un recalcul est déjà en cours", fromVersion, toVersion);
             return;
         }
         try {
             startMigration(fromVersion, toVersion, "system");
         } catch (Exception e) {
             log.error("Impossible de démarrer la migration allocation tontine {} -> {}", fromVersion, toVersion, e);
+            recordStartFailure(fromVersion, toVersion, "system", e);
         }
     }
 
-    @Transactional
+    /** Trace dans l'historique un recalcul qui n'a pas pu démarrer, pour qu'il soit visible dans la page d'administration. */
+    void recordStartFailure(String fromVersion, String toVersion, String triggeredBy, Exception cause) {
+        try {
+            requiresNew().executeWithoutResult(status -> {
+                TontineAllocationMigrationRun failed = new TontineAllocationMigrationRun();
+                failed.setSessionId(sessionRepository.findByYearAndKind(LocalDate.now().getYear(), TontineSessionKind.ANNUAL)
+                        .map(TontineSession::getId).orElse(0L));
+                failed.setFromVersion(fromVersion);
+                failed.setToVersion(toVersion);
+                failed.setStatus(TontineAllocationMigrationRunStatus.FAILED);
+                failed.setTriggeredBy(triggeredBy);
+                failed.setStartedAt(LocalDateTime.now());
+                failed.setFinishedAt(LocalDateTime.now());
+                failed.setErrorMessage(truncate("Démarrage impossible : "
+                        + (cause.getMessage() != null ? cause.getMessage() : cause.getClass().getName()),
+                        MAX_MESSAGE_LENGTH));
+                runRepository.saveAndFlush(failed);
+            });
+        } catch (Exception secondary) {
+            log.error("Impossible d'enregistrer l'échec de démarrage de la migration allocation tontine", secondary);
+        }
+    }
+
+    /**
+     * Crée le run dans sa propre transaction (commitée avant le lancement du job asynchrone, qui doit le relire),
+     * puis lance le job. Volontairement non {@code @Transactional} : appelée depuis un listener AFTER_COMMIT,
+     * aucune transaction n'est active et Hibernate différerait l'INSERT (id nul, rien en base).
+     */
     public TontineAllocationMigrationRun startMigration(String fromVersion, String toVersion, String triggeredBy) {
         if (isMigrationRunning()) {
             throw new CustomValidationException("Un recalcul de parts société est déjà en cours.");
         }
 
-        TontineSession session = resolveActiveSession();
-        long totalMembers = memberRepository.countEnabledBySessionId(session.getId());
+        TontineAllocationMigrationRun run = requiresNew().execute(status -> {
+            TontineSession session = resolveActiveSession();
+            long totalMembers = memberRepository.countEnabledBySessionId(session.getId());
 
-        TontineAllocationMigrationRun run = new TontineAllocationMigrationRun();
-        run.setSessionId(session.getId());
-        run.setFromVersion(fromVersion);
-        run.setToVersion(toVersion);
-        run.setStatus(TontineAllocationMigrationRunStatus.PENDING);
-        run.setTriggeredBy(triggeredBy);
-        run.setTotalMembers((int) totalMembers);
-        run.setProcessedMembers(0);
-        run.setFailedMembers(0);
-        run.setLastProcessedMemberId(0L);
-        run = runRepository.save(run);
+            TontineAllocationMigrationRun created = new TontineAllocationMigrationRun();
+            created.setSessionId(session.getId());
+            created.setFromVersion(fromVersion);
+            created.setToVersion(toVersion);
+            created.setStatus(TontineAllocationMigrationRunStatus.PENDING);
+            created.setTriggeredBy(triggeredBy);
+            created.setTotalMembers((int) totalMembers);
+            created.setProcessedMembers(0);
+            created.setFailedMembers(0);
+            created.setLastProcessedMemberId(0L);
+            return runRepository.saveAndFlush(created);
+        });
+        if (run == null || run.getId() == null) {
+            throw new IllegalStateException("Le run de recalcul n'a pas pu être enregistré.");
+        }
 
         jobRunner.runAsync(run.getId());
         return run;
     }
 
+    /** Reprend un run échoué là où il s'est arrêté (les membres déjà traités ne sont pas rejoués). */
+    public TontineAllocationMigrationRun retryRun(Long runId) {
+        if (isMigrationRunning()) {
+            throw new CustomValidationException("Un recalcul de parts société est déjà en cours.");
+        }
+        TontineAllocationMigrationRun run = requiresNew().execute(status -> {
+            TontineAllocationMigrationRun existing = runRepository.findById(runId)
+                    .orElseThrow(() -> new CustomValidationException("Run de recalcul introuvable : " + runId));
+            if (existing.getStatus() != TontineAllocationMigrationRunStatus.FAILED) {
+                throw new CustomValidationException("Seul un recalcul échoué peut être repris.");
+            }
+            if (existing.getSessionId() == null || existing.getSessionId() == 0L) {
+                TontineSession session = resolveActiveSession();
+                existing.setSessionId(session.getId());
+                existing.setTotalMembers((int) memberRepository.countEnabledBySessionId(session.getId()));
+            }
+            existing.setStatus(TontineAllocationMigrationRunStatus.PENDING);
+            existing.setErrorMessage(null);
+            existing.setFinishedAt(null);
+            return runRepository.saveAndFlush(existing);
+        });
+        jobRunner.runAsync(run.getId());
+        return run;
+    }
+
+    public Page<TontineAllocationMigrationRun> listRuns(int page, int size) {
+        return runRepository.findAll(PageRequest.of(page, size, Sort.by("id").descending()));
+    }
+
+    public TontineAllocationMigrationRun getRun(Long runId) {
+        return runRepository.findById(runId)
+                .orElseThrow(() -> new CustomValidationException("Run de recalcul introuvable : " + runId));
+    }
+
+    public Page<TontineAllocationMigrationFailure> listFailures(Long runId, int page, int size) {
+        return failureRepository.findByRunIdOrderByIdAsc(runId, PageRequest.of(page, size));
+    }
+
+    private TransactionTemplate requiresNew() {
+        TransactionTemplate template = new TransactionTemplate(transactionManager);
+        template.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        return template;
+    }
+
     public void executeMigration(Long runId) {
+        if (runId == null) {
+            log.error("Job de migration allocation tontine lancé sans identifiant de run : abandon");
+            return;
+        }
         try {
             processMigration(runId);
         } catch (Exception e) {
             log.error("Échec fatal du job de migration allocation tontine run={}", runId, e);
             markRunFailed(runId, e.getMessage());
+            return;
+        }
+        runFollowUpIfVersionChanged(runId);
+    }
+
+    /**
+     * Si le paramètre a changé pendant le run (ex. V3 -> V2 puis V2 -> V3 avant la fin), le changement avait été mis
+     * en file : on relance un recalcul complet vers la version désormais configurée. L'état est relu en base,
+     * donc rien n'est perdu ; la chaîne s'arrête quand la version configurée égale celle du dernier run.
+     */
+    void runFollowUpIfVersionChanged(Long runId) {
+        String from = "?";
+        String to = "?";
+        try {
+            TontineAllocationMigrationRun finished = runRepository.findById(runId).orElse(null);
+            if (finished == null || finished.getStatus() != TontineAllocationMigrationRunStatus.COMPLETED) {
+                return;
+            }
+            String current = policyResolver.currentVersion();
+            from = finished.getToVersion();
+            to = current;
+            if (!current.equals(finished.getToVersion())) {
+                log.info("Version configurée {} différente du run {} ({}) : nouveau recalcul", current, runId,
+                        finished.getToVersion());
+                startMigration(finished.getToVersion(), current, "system");
+            }
+        } catch (Exception e) {
+            log.error("Impossible de relancer le recalcul en file après le run {}", runId, e);
+            recordStartFailure(from, to, "system", e);
         }
     }
 
@@ -130,6 +251,9 @@ public class TontineAllocationMigrationService {
         runRepository.save(run);
 
         Long lastId = run.getLastProcessedMemberId() != null ? run.getLastProcessedMemberId() : 0L;
+        // Une transaction par membre : un membre en erreur est annulé seul, rapporté, et la boucle continue.
+        TransactionTemplate perMember = new TransactionTemplate(transactionManager);
+        perMember.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         Page<TontineMember> page;
 
         do {
@@ -143,16 +267,20 @@ public class TontineAllocationMigrationService {
                 break;
             }
 
+            int processed = 0;
+            List<TontineAllocationMigrationFailure> failures = new ArrayList<>();
             for (TontineMember member : page.getContent()) {
+                Long memberId = member.getId();
                 try {
-                    processMemberInNewTransaction(runId, member.getId());
+                    perMember.executeWithoutResult(status -> processMemberInNewTransaction(runId, memberId));
                 } catch (Exception e) {
-                    log.error("Échec recalcul membre {} pour run {}", member.getId(), runId, e);
-                    incrementFailedMembers(runId);
+                    log.error("Échec recalcul membre {} pour run {}", memberId, runId, e);
+                    failures.add(describeFailure(runId, member, e));
                 }
-                lastId = member.getId();
-                updateRunProgress(runId, lastId);
+                processed++;
+                lastId = memberId;
             }
+            recordBatchProgress(runId, lastId, processed, failures);
         } while (page.hasNext());
 
         finalizeRun(runId);
@@ -204,20 +332,52 @@ public class TontineAllocationMigrationService {
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void updateRunProgress(Long runId, Long lastProcessedMemberId) {
+    public void recordBatchProgress(Long runId, Long lastProcessedMemberId, int processed,
+                                    List<TontineAllocationMigrationFailure> failures) {
         runRepository.findById(runId).ifPresent(run -> {
             run.setLastProcessedMemberId(lastProcessedMemberId);
-            run.setProcessedMembers(run.getProcessedMembers() + 1);
+            run.setProcessedMembers(run.getProcessedMembers() + processed);
+            if (failures != null && !failures.isEmpty()) {
+                run.setFailedMembers(run.getFailedMembers() + failures.size());
+                failureRepository.saveAll(failures);
+            }
             runRepository.save(run);
         });
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void incrementFailedMembers(Long runId) {
-        runRepository.findById(runId).ifPresent(run -> {
-            run.setFailedMembers(run.getFailedMembers() + 1);
-            runRepository.save(run);
-        });
+    private static TontineAllocationMigrationFailure describeFailure(Long runId, TontineMember member, Exception e) {
+        TontineAllocationMigrationFailure failure = new TontineAllocationMigrationFailure();
+        failure.setRunId(runId);
+        failure.setMemberId(member.getId());
+        failure.setMemberName(memberName(member));
+        failure.setErrorType(e.getClass().getSimpleName());
+        failure.setMessage(truncate(e.getMessage() != null ? e.getMessage() : e.getClass().getName(), MAX_MESSAGE_LENGTH));
+        StringBuilder detail = new StringBuilder();
+        for (StackTraceElement element : e.getStackTrace()) {
+            if (detail.length() > MAX_DETAIL_LENGTH) {
+                break;
+            }
+            detail.append("at ").append(element).append('\n');
+        }
+        failure.setDetail(truncate(detail.toString(), MAX_DETAIL_LENGTH));
+        return failure;
+    }
+
+    private static String memberName(TontineMember member) {
+        try {
+            if (member.getClient() == null) {
+                return null;
+            }
+            String first = member.getClient().getFirstname() != null ? member.getClient().getFirstname() : "";
+            String last = member.getClient().getLastname() != null ? member.getClient().getLastname() : "";
+            return (first + " " + last).trim();
+        } catch (RuntimeException lazyOrDetached) {
+            return null;
+        }
+    }
+
+    private static String truncate(String value, int max) {
+        return value != null && value.length() > max ? value.substring(0, max) : value;
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
