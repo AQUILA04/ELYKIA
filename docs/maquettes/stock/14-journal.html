@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stock — Journal des mouvements</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/stock.css">
+</head>
+<body data-page="journal" data-crumb="Journal des mouvements" data-profile="CM">
+<div id="page" class="page">
+
+  <section class="card page-header">
+    <span class="surtitle">Magasin · Lomé Centre</span>
+    <div class="row">
+      <h1><span class="ms" aria-hidden="true">receipt</span>Journal des mouvements</h1>
+      <div class="actions"><button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">download</span>Exporter</button></div>
+    </div>
+    <p>L’unique historique du stock : chaque ligne vient d’un document (réception, sortie, retour, transfert, vente comptant, ajustement, inventaire) et donne le stock avant et après.</p>
+  </section>
+
+  <section class="card toolbar">
+    <input class="input search" type="search" placeholder="Article, document, commercial…" aria-label="Rechercher">
+    <div class="field" style="flex-direction:row;align-items:center;gap:8px"><span class="lbl">Du</span><input class="input" type="date" value="2026-11-01"><span class="lbl">au</span><input class="input" type="date" value="2026-11-29"></div>
+    <select class="input" aria-label="Type"><option>Tous les mouvements</option><option>Entrées</option><option>Sorties</option><option>Retours</option><option>Transferts</option><option>Ajustements</option><option>Inventaires</option><option>Réservations</option></select>
+  </section>
+
+  <section class="kpis">
+    <div class="card kpi tone-ok"><span class="kpi-label">Entrées</span><span class="kpi-value">+4 812</span><span class="kpi-sub">20 610 500 F</span></div>
+    <div class="card kpi tone-navy"><span class="kpi-label">Sorties</span><span class="kpi-value">−5 106</span><span class="kpi-sub">19 520 000 F</span></div>
+    <div class="card kpi tone-info"><span class="kpi-label">Retours</span><span class="kpi-value">+214</span><span class="kpi-sub">812 000 F</span></div>
+    <div class="card kpi tone-warn"><span class="kpi-label">Ajustements</span><span class="kpi-value">−61</span><span class="kpi-sub">412 500 F</span></div>
+  </section>
+
+  <section class="card" style="overflow:hidden">
+    <div class="table-wrap"><table class="data-table" style="min-width:1040px">
+      <thead><tr><th>Date (GMT)</th><th>Mouvement</th><th>Article</th><th>Document</th><th>Bénéficiaire / origine</th><th>Lot</th><th class="right">Qté</th><th class="right">Stock avant → après</th><th class="right">Coût</th><th>Par</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">29/11 09:41</td><td><span class="pill p-ok">Entrée</span></td><td>RIZ Royal Umbrella 25 kg</td><td><a class="ref" href="05-reception.html">RC-0214</a></td><td>Kara Distribution</td><td class="mono">L-2026-1129</td><td class="right mono diff-pos">+100</td><td class="right mono">38 → 138</td><td class="right mono">1 840 000</td><td>DA</td></tr>
+        <tr><td class="mono">29/11 09:41</td><td><span class="pill p-idle">Réservation</span></td><td>HUILE Dinor 5 L</td><td><a class="ref" href="06-demandes.html">DS-0401-R</a></td><td>COM005</td><td class="mono">—</td><td class="right mono">0</td><td class="right mono">52 <span class="subtle">(rés. 0 → 14)</span></td><td class="right mono">—</td><td>auto</td></tr>
+        <tr><td class="mono">29/11 08:12</td><td><span class="pill p-idle">Réservation</span></td><td>RIZ Royal Umbrella 25 kg</td><td><a class="ref" href="07-preparation.html">DS-0413</a></td><td>COM008</td><td class="mono">—</td><td class="right mono">0</td><td class="right mono">38 <span class="subtle">(rés. 20 → 30)</span></td><td class="right mono">—</td><td>DA</td></tr>
+        <tr><td class="mono">28/11 16:52</td><td><span class="pill p-warn">Vente comptant</span></td><td>SUCRE St Louis 1 kg</td><td><a class="ref" href="#">CS-1201</a></td><td>Client Kofi A.</td><td class="mono">L-2026-1110</td><td class="right mono diff-neg">−5</td><td class="right mono">265 → 260</td><td class="right mono">3 000</td><td>KA</td></tr>
+        <tr><td class="mono">28/11 15:20</td><td><span class="pill p-warn">Sortie</span></td><td>RIZ Royal Umbrella 25 kg</td><td><a class="ref" href="#">DS-0402</a></td><td>COM004</td><td class="mono">L-2026-1102</td><td class="right mono diff-neg">−12</td><td class="right mono">50 → 38</td><td class="right mono">213 600</td><td>KA</td></tr>
+        <tr><td class="mono">28/11 11:05</td><td><span class="pill p-info">Transfert sortant</span></td><td>LAIT Bonnet Rouge 400 g</td><td><a class="ref" href="09-transferts.html">TR-0031</a></td><td>→ Kara</td><td class="mono">L-2026-1021</td><td class="right mono diff-neg">−24</td><td class="right mono">98 → 74</td><td class="right mono">84 000</td><td>KA</td></tr>
+        <tr><td class="mono">27/11 17:30</td><td><span class="pill p-sur">Ajustement</span></td><td>HUILE Dinor 5 L</td><td><a class="ref" href="12-ecarts.html">ADJ-0091 · INV-2026-047</a></td><td>Inventaire tournant</td><td class="mono">L-2026-1009</td><td class="right mono diff-neg">−2</td><td class="right mono">14 → 12</td><td class="right mono">15 000</td><td>AM</td></tr>
+        <tr><td class="mono">25/11 11:03</td><td><span class="pill p-ok">Retour</span></td><td>RIZ Royal Umbrella 25 kg</td><td><a class="ref" href="08-retours.html">RT-0115</a></td><td>COM003</td><td class="mono">L-2026-1102</td><td class="right mono diff-pos">+2</td><td class="right mono">48 → 50</td><td class="right mono">35 600</td><td>KA</td></tr>
+      </tbody>
+    </table></div>
+    <div class="pad muted" style="font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><span>1–8 sur 2 486 mouvements</span><span>Novembre : période ouverte · octobre : close le 03/11</span></div>
+  </section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

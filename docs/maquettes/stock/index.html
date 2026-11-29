@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Refonte du stock</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/stock.css">
+<style>
+  .wrap{max-width:1100px;margin:0 auto;padding:32px 16px 60px;display:flex;flex-direction:column;gap:20px}
+  .tile{display:flex;flex-direction:column;gap:6px;padding:16px 18px;text-decoration:none;color:var(--ely-text)}
+  .tile:hover{border-color:var(--ely-primary)}
+  .tile .ms{color:var(--ely-primary)}
+  .tile b{font-size:15px}
+  .tile small{color:var(--ely-text-muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="card page-header">
+    <span class="surtitle">Maquettes · proposition à valider · chiffres fictifs</span>
+    <h1><span class="ms" aria-hidden="true">inventory_2</span>Refonte du stock magasin et des inventaires</h1>
+    <p>Écrans du module Stock &amp; Logistique dans la navigation en trois colonnes. Le bandeau jaune « simuler le profil » (magasinier, chef magasinier, gestionnaire) n’existe que dans les maquettes. Proposition détaillée : <code>.cursor/plans/stock_redesign.plan.md</code>.</p>
+  </section>
+
+  <h2>Pilotage et magasin</h2>
+  <div class="grid3">
+    <a class="card tile" href="01-tableau-de-bord.html"><span class="ms">dashboard</span><b>01 · Vue d’ensemble</b><small>Tableau de bord par profil : valeur, couverture, service, fiabilité, démarque, comparaison des agences</small></a>
+    <a class="card tile" href="02-stock-magasin.html"><span class="ms">warehouse</span><b>02 · Stock magasin</b><small>En stock, réservé, disponible, transit, couverture, états (rupture, à commander, gelé…)</small></a>
+    <a class="card tile" href="03-fiche-article.html"><span class="ms">inventory</span><b>03 · Fiche article</b><small>Positions par agence, lots FIFO, réservations, mouvements</small></a>
+    <a class="card tile" href="14-journal.html"><span class="ms">receipt</span><b>14 · Journal des mouvements</b><small>L’unique historique, avant / après, document, lot, coût</small></a>
+  </div>
+
+  <h2>Entrées</h2>
+  <div class="grid3">
+    <a class="card tile" href="04-reappro.html"><span class="ms">add_shopping_cart</span><b>04 · Réapprovisionnement</b><small>Suggestions par fournisseur, bons de commande, suivi des livraisons</small></a>
+    <a class="card tile" href="05-reception.html"><span class="ms">move_to_inbox</span><b>05 · Réception fournisseur</b><small>Depuis un bon de commande, écarts reçu / commandé, refus, contrôle des prix</small></a>
+  </div>
+
+  <h2>Sorties, retours, transferts</h2>
+  <div class="grid3">
+    <a class="card tile" href="06-demandes.html"><span class="ms">outbox</span><b>06 · Demandes de sortie</b><small>File de travail crédit et tontine : à valider, à préparer, prêtes, reliquats</small></a>
+    <a class="card tile" href="07-preparation.html"><span class="ms">inventory</span><b>07 · Préparation et remise</b><small>Prélèvement par rayon, lots FIFO, écart de préparation, code de remise</small></a>
+    <a class="card tile" href="08-retours.html"><span class="ms">assignment_return</span><b>08 · Contrôle d’un retour</b><small>Bon, abîmé, périmé, manquant ; lot d’origine ; quarantaine ; imputation</small></a>
+    <a class="card tile" href="09-transferts.html"><span class="ms">local_shipping</span><b>09 · Transferts</b><small>Transit visible, réception comptée, écart et ajustement</small></a>
+  </div>
+
+  <h2>Contrôle</h2>
+  <div class="grid3">
+    <a class="card tile" href="10-inventaires.html"><span class="ms">fact_check</span><b>10 · Inventaires</b><small>Complet, tournant, ciblé ; plan tournant ; planification</small></a>
+    <a class="card tile" href="11-comptage.html"><span class="ms">checklist</span><b>11 · Comptage</b><small>Saisie à l’aveugle par colis et unités, gel ciblé</small></a>
+    <a class="card tile" href="12-ecarts.html"><span class="ms">rule</span><b>12 · Revue des écarts</b><small>Second comptage, décisions, approbation, passage en stock</small></a>
+    <a class="card tile" href="13-ajustements.html"><span class="ms">tune</span><b>13 · Ajustements</b><small>Motifs, imputation, approbation séparée</small></a>
+    <a class="card tile" href="15-cloture.html"><span class="ms">event_available</span><b>15 · Clôture mensuelle</b><small>Liste de contrôle, valorisation figée, périodes</small></a>
+    <a class="card tile" href="16-parametres.html"><span class="ms">settings</span><b>16 · Paramètres du stock</b><small>Seuils, tolérances, motifs, fournisseurs</small></a>
+  </div>
+</div>
+</body>
+</html>

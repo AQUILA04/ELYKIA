@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stock — Réception fournisseur</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/stock.css">
+</head>
+<body data-page="receptions" data-crumb="Réceptions · RC-0214" data-profile="MAG">
+<div id="page" class="page">
+
+  <section class="card page-header">
+    <span class="surtitle">Réception RC-0214 · bon BC-0058 · Kara Distribution</span>
+    <div class="row">
+      <h1><span class="ms" aria-hidden="true">move_to_inbox</span>Réception du 29/11/2026</h1>
+      <div class="actions" data-only="MAG">
+        <button class="btn btn-ghost" type="button">Enregistrer le brouillon</button>
+        <button class="btn btn-primary" type="button"><span class="ms s18" aria-hidden="true">send</span>Soumettre au chef magasinier</button>
+      </div>
+      <div class="actions" data-only="CM GES">
+        <button class="btn btn-danger" type="button">Refuser</button>
+        <button class="btn btn-primary" type="button"><span class="ms s18" aria-hidden="true">check</span>Valider l’entrée en stock</button>
+      </div>
+    </div>
+    <div class="steps">
+      <span class="step done"><span class="n">✓</span>Brouillon</span><span class="step-sep"></span>
+      <span class="step cur"><span class="n">2</span>Soumise</span><span class="step-sep"></span>
+      <span class="step"><span class="n">3</span>Validée · en stock</span>
+    </div>
+  </section>
+
+  <section class="card pad grid3">
+    <div class="field"><label>Fournisseur</label><input class="input" value="Kara Distribution" readonly></div>
+    <div class="field"><label>Bon de commande</label><input class="input" value="BC-0058 · envoyé le 22/11" readonly></div>
+    <div class="field"><label>N° bon de livraison</label><input class="input" value="KD-BL-88213"></div>
+    <div class="field"><label>N° facture</label><input class="input" placeholder="facultatif"></div>
+    <div class="field"><label>Reçu par</label><input class="input" value="Komi Agbeko" readonly></div>
+    <div class="field"><label>Agence</label><input class="input" value="Lomé Centre" readonly></div>
+  </section>
+
+  <section class="card" style="overflow:hidden">
+    <div class="pad sec-head"><h2>Lignes reçues</h2><span class="muted" style="font-size:12px">Saisir la quantité réellement reçue, puis ce qui est refusé (casse, non conforme)</span></div>
+    <div class="table-wrap"><table class="data-table" style="min-width:960px">
+      <thead><tr><th>Article</th><th class="right">Commandé</th><th class="right">Reçu</th><th class="right">Refusé</th><th>Motif du refus</th><th class="right">Accepté</th><th class="right">Prix bon</th><th class="right">Prix facturé</th><th>Contrôle</th></tr></thead>
+      <tbody>
+        <tr><td><b>RIZ: Royal Umbrella 25 kg</b><span class="sub">par 1 sac</span></td><td class="right mono">100</td><td class="right"><input class="input num" value="100"></td><td class="right"><input class="input num" value="0"></td><td>—</td><td class="right mono">100</td><td class="right mono">18 400</td><td class="right"><input class="input num" value="18 400" style="width:100px"></td><td><span class="pill p-ok">Conforme</span></td></tr>
+        <tr><td><b>HUILE: Dinor 5 L</b><span class="sub">carton de 4</span></td><td class="right mono">60</td><td class="right"><input class="input num" value="54"></td><td class="right"><input class="input num" value="2"></td><td><select class="input"><option>Emballage percé</option><option>Non conforme</option><option>Péremption proche</option></select></td><td class="right mono">52</td><td class="right mono">7 500</td><td class="right"><input class="input num" value="7 500" style="width:100px"></td><td><span class="pill p-warn">−8 vs bon</span></td></tr>
+        <tr><td><b>SUCRE: St Louis 1 kg</b><span class="sub">balle de 20</span></td><td class="right mono">200</td><td class="right"><input class="input num" value="200"></td><td class="right"><input class="input num" value="0"></td><td>—</td><td class="right mono">200</td><td class="right mono">600</td><td class="right"><input class="input num" value="660" style="width:100px"></td><td><span class="pill p-sur">Prix +10 %</span></td></tr>
+      </tbody>
+      <tfoot><tr><td>3 lignes</td><td class="right mono">360</td><td class="right mono">354</td><td class="right mono">2</td><td></td><td class="right mono">352</td><td></td><td class="right mono">2 362 000</td><td></td></tr></tfoot>
+    </table></div>
+    <div class="pad" style="display:flex;flex-direction:column;gap:10px">
+      <div class="note warn"><span class="ms s20" aria-hidden="true">warning</span><span><b>HUILE Dinor :</b> 6 cartons manquants et 2 refusés. Le reliquat (8) reste attendu sur BC-0058 ; le chef magasinier pourra solder le bon.</span></div>
+      <div class="note sur"><span class="ms s20" aria-hidden="true">price_change</span><span><b>SUCRE St Louis :</b> prix facturé 10 % au-dessus du bon. Commentaire obligatoire pour valider au-delà de la tolérance (5 %).</span></div>
+      <div class="field"><label>Commentaire</label><textarea class="input" placeholder="Ex. : hausse annoncée par le fournisseur le 25/11"></textarea></div>
+    </div>
+  </section>
+
+  <section class="grid2">
+    <div class="card pad" style="display:flex;flex-direction:column;gap:10px">
+      <h3>À la validation</h3>
+      <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>352 unités entrent en stock à Lomé Centre, en 3 lots FIFO au prix facturé</div>
+      <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Les reliquats en attente sont servis d’abord : DS-0401-R reçoit 14 HUILE Dinor</div>
+      <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Dépense d’approvisionnement de 2 362 000 F liée à RC-0214 et Kara Distribution</div>
+      <div class="check ko"><span class="ms" aria-hidden="true">info</span>2 cartons refusés restent hors stock (retour fournisseur)</div>
+    </div>
+    <div class="card pad" style="display:flex;flex-direction:column;gap:8px">
+      <h3>Historique</h3>
+      <dl class="kv">
+        <div><dt>Brouillon · K. Agbeko</dt><dd>29/11 09:12</dd></div>
+        <div><dt>Soumise · K. Agbeko</dt><dd>29/11 09:40</dd></div>
+        <div><dt>Validation attendue</dt><dd style="color:#92600a">chef magasinier</dd></div>
+      </dl>
+    </div>
+  </section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

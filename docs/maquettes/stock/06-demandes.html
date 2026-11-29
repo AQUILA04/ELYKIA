@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stock — Demandes de sortie</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/stock.css">
+</head>
+<body data-page="demandes" data-crumb="Demandes de sortie" data-profile="MAG">
+<div id="page" class="page">
+
+  <section class="card page-header">
+    <span class="surtitle">Sorties et retours · Lomé Centre</span>
+    <div class="row">
+      <h1><span class="ms" aria-hidden="true">outbox</span>Demandes de sortie</h1>
+      <div class="actions">
+        <button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">print</span>Bons de préparation (2)</button>
+        <button class="btn btn-primary" type="button"><span class="ms s18" aria-hidden="true">done_all</span>Valider la sélection</button>
+      </div>
+    </div>
+    <p>Une seule liste pour le crédit et la tontine. Les demandes arrivent du mobile des commerciaux ; la validation réserve le stock, la remise le sort.</p>
+  </section>
+
+  <section class="kpis">
+    <div class="card kpi tone-caution"><span class="kpi-label">À valider</span><span class="kpi-value">3</span><span class="kpi-sub">la plus ancienne : 5 h</span></div>
+    <div class="card kpi tone-navy"><span class="kpi-label">À préparer</span><span class="kpi-value">4</span><span class="kpi-sub">tout le stock est réservé</span></div>
+    <div class="card kpi tone-ok"><span class="kpi-label">Prêtes à remettre</span><span class="kpi-value">5</span><span class="kpi-sub">commerciaux prévenus</span></div>
+    <div class="card kpi tone-warn"><span class="kpi-label">Reliquats</span><span class="kpi-value">2</span><span class="kpi-sub">en attente de réception</span></div>
+  </section>
+
+  <section class="card toolbar">
+    <div class="segmented" role="group" aria-label="Étape">
+      <button class="seg on" type="button">À traiter <span class="n">12</span></button>
+      <button class="seg" type="button">À valider <span class="n">3</span></button>
+      <button class="seg" type="button">À préparer <span class="n">4</span></button>
+      <button class="seg" type="button">Prêtes <span class="n">5</span></button>
+      <button class="seg" type="button">Reliquats <span class="n">2</span></button>
+      <button class="seg" type="button">Remises</button>
+      <button class="seg" type="button">Refusées / annulées</button>
+    </div>
+    <select class="input" aria-label="Activité"><option>Crédit et tontine</option><option>Crédit</option><option>Tontine</option></select>
+    <select class="input" aria-label="Commercial"><option>Tous les commerciaux</option></select>
+  </section>
+
+  <section class="card" style="overflow:hidden">
+    <div class="table-wrap"><table class="data-table" style="min-width:940px">
+      <thead><tr><th></th><th>Demande</th><th>Commercial</th><th>Activité</th><th class="right">Lignes</th><th class="right">Valeur</th><th>Couverture stock</th><th>Étape</th><th></th></tr></thead>
+      <tbody>
+        <tr><td><input type="checkbox" checked aria-label="Sélectionner"></td><td><a class="ref" href="#">DS-0416</a><span class="sub">reçue 09:02 · synchro mobile</span></td><td>COM011 · Yawa D.</td><td><span class="pill p-navy">Crédit</span></td><td class="right mono">6</td><td class="right mono">412 000</td><td><span class="pill p-ok">Complète</span></td><td><span class="pill p-sur">À valider</span></td><td><button class="btn btn-ghost btn-sm" type="button">Valider</button></td></tr>
+        <tr><td><input type="checkbox" checked aria-label="Sélectionner"></td><td><a class="ref" href="#">DS-0415</a><span class="sub">reçue 08:47</span></td><td>COM006 · Kossi A.</td><td><span class="pill p-info">Tontine</span></td><td class="right mono">11</td><td class="right mono">684 500</td><td><span class="pill p-sur">9 / 11 lignes</span></td><td><span class="pill p-sur">À valider</span></td><td><button class="btn btn-ghost btn-sm" type="button">Valider</button></td></tr>
+        <tr><td><input type="checkbox" aria-label="Sélectionner"></td><td><a class="ref" href="#">DS-0414</a><span class="sub">reçue 04:10</span></td><td>COM009 · Edem T.</td><td><span class="pill p-navy">Crédit</span></td><td class="right mono">3</td><td class="right mono">1 960 000</td><td><span class="pill p-warn">Plafond dépassé</span></td><td><span class="pill p-sur">À valider</span></td><td><button class="btn btn-ghost btn-sm" type="button">Examiner</button></td></tr>
+        <tr><td></td><td><a class="ref" href="07-preparation.html">DS-0413</a><span class="sub">validée 08:12</span></td><td>COM008 · Afua M.</td><td><span class="pill p-info">Tontine</span></td><td class="right mono">15</td><td class="right mono">910 000</td><td><span class="pill p-ok">Réservée</span></td><td><span class="pill p-navy">À préparer</span></td><td><a class="btn btn-primary btn-sm" href="07-preparation.html">Préparer</a></td></tr>
+        <tr><td></td><td><a class="ref" href="07-preparation.html">DS-0412</a><span class="sub">validée 07:55</span></td><td>COM002 · Mawuli K.</td><td><span class="pill p-navy">Crédit</span></td><td class="right mono">8</td><td class="right mono">356 000</td><td><span class="pill p-ok">Réservée</span></td><td><span class="pill p-navy">À préparer</span></td><td><a class="btn btn-primary btn-sm" href="07-preparation.html">Préparer</a></td></tr>
+        <tr><td></td><td><a class="ref" href="07-preparation.html">DS-0405</a><span class="sub">préparée hier 17:20</span></td><td>COM007 · Sena B.</td><td><span class="pill p-info">Tontine</span></td><td class="right mono">22</td><td class="right mono">1 240 000</td><td><span class="pill p-ok">Préparée</span></td><td><span class="pill p-ok">Prête à remettre</span></td><td><a class="btn btn-ghost btn-sm" href="07-preparation.html">Remettre</a></td></tr>
+        <tr><td></td><td><a class="ref" href="#">DS-0401-R</a><span class="sub">reliquat de DS-0401 · 27/11</span></td><td>COM005 · Ama F.</td><td><span class="pill p-navy">Crédit</span></td><td class="right mono">2</td><td class="right mono">152 000</td><td><span class="pill p-warn">10 / 14 HUILE · BC-0058 attendu</span></td><td><span class="pill p-warn">Reliquat</span></td><td><button class="btn btn-ghost btn-sm" type="button" data-only="CM GES">Prioriser</button></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card pad" style="display:flex;flex-direction:column;gap:8px">
+      <h3>Service du mois</h3>
+      <dl class="kv">
+        <div><dt>Taux de service (quantité)</dt><dd style="color:#2e7d32">96,4 %</dd></div>
+        <div><dt>Délai validation → remise, médiane</dt><dd>0,8 j</dd></div>
+        <div><dt>Demandes refusées</dt><dd>4</dd></div>
+        <div><dt>Reliquats ouverts</dt><dd>2 · 152 000 F</dd></div>
+      </dl>
+    </div>
+    <div class="card pad" style="display:flex;flex-direction:column;gap:10px">
+      <h3>Règles appliquées</h3>
+      <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Validation : réserve le disponible, le reste devient un reliquat servi à la prochaine entrée (ordre de validation)</div>
+      <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Plafond de stock confié par commercial : 1,5 M F (paramètre)</div>
+      <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Articles gelés par un comptage : sortie impossible jusqu’à la fin du comptage</div>
+    </div>
+  </section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

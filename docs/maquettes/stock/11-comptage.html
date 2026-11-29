@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stock — Comptage INV-2026-048</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/stock.css">
+</head>
+<body data-page="inventaires" data-crumb="Inventaires · INV-2026-048" data-profile="MAG">
+<div id="page" class="page">
+
+  <section class="card page-header">
+    <span class="surtitle">Inventaire tournant S48 · rayon B · comptage à l’aveugle</span>
+    <div class="row">
+      <h1><span class="ms" aria-hidden="true">checklist</span>Comptage · 15 sur 24</h1>
+      <div class="actions">
+        <button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">print</span>Feuille de comptage</button>
+        <button class="btn btn-primary" type="button"><span class="ms s18" aria-hidden="true">send</span>Terminer le comptage</button>
+      </div>
+    </div>
+    <div class="steps">
+      <span class="step done"><span class="n">✓</span>Planifié</span><span class="step-sep"></span>
+      <span class="step cur"><span class="n">2</span>Comptage</span><span class="step-sep"></span>
+      <span class="step"><span class="n">3</span>Revue des écarts</span><span class="step-sep"></span>
+      <span class="step"><span class="n">4</span>Approuvé</span><span class="step-sep"></span>
+      <span class="step"><span class="n">5</span>Passé en stock</span>
+    </div>
+    <div class="stack" style="margin-top:6px"><span style="width:62%;background:#0a2472"></span></div>
+  </section>
+
+  <div class="note info"><span class="ms s20" aria-hidden="true">lock</span><span>Les 24 articles de ce comptage sont gelés à Lomé Centre depuis 07:30 : pas de sortie, les retours et réceptions attendent. Les autres articles vivent normalement.</span></div>
+
+  <section class="card toolbar">
+    <input class="input search" type="search" placeholder="Scanner ou chercher un article…" aria-label="Chercher un article">
+    <div class="segmented"><button class="seg on" type="button">À compter <span class="n">9</span></button><button class="seg" type="button">Comptés <span class="n">15</span></button><button class="seg" type="button">Tous</button></div>
+  </section>
+
+  <section class="card" style="overflow:hidden">
+    <div class="table-wrap"><table class="data-table" style="min-width:720px">
+      <thead><tr><th>Rayon</th><th>Article</th><th>Unité de comptage</th><th class="right">Colis</th><th class="right">Unités</th><th class="right">Total compté</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">B-01</td><td><b>HUILE: Dinor 1 L</b></td><td>carton de 12</td><td class="right"><input class="input num" value="18"></td><td class="right"><input class="input num" value="7"></td><td class="right mono">223</td><td></td></tr>
+        <tr><td class="mono">B-03</td><td><b>SUCRE: St Louis 1 kg</b></td><td>balle de 20</td><td class="right"><input class="input num" value="11"></td><td class="right"><input class="input num" value="2"></td><td class="right mono">222</td><td><input class="input" placeholder="facultatif" style="width:150px"></td></tr>
+        <tr><td class="mono">B-08</td><td><b>LAIT: Bonnet Rouge 400 g</b></td><td>carton de 24</td><td class="right"><input class="input num" value=""></td><td class="right"><input class="input num" value=""></td><td class="right mono subtle">—</td><td></td></tr>
+        <tr><td class="mono">B-11</td><td><b>PÂTES: Panzani spaghetti 500 g</b></td><td>carton de 20</td><td class="right"><input class="input num" value=""></td><td class="right"><input class="input num" value=""></td><td class="right mono subtle">—</td><td></td></tr>
+        <tr><td class="mono">B-12</td><td><b>PÂTES: Panzani coquillettes 500 g</b></td><td>carton de 20</td><td class="right"><input class="input num" value=""></td><td class="right"><input class="input num" value=""></td><td class="right mono subtle">—</td><td></td></tr>
+      </tbody>
+    </table></div>
+    <div class="pad muted" style="font-size:12px">La quantité système n’est pas affichée pendant le comptage (à l’aveugle). L’enregistrement est automatique ; le comptage peut se faire en plusieurs fois.</div>
+  </section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

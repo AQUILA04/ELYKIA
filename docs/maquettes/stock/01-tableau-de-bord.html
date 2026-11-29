@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stock — Vue d’ensemble</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/stock.css">
+</head>
+<body data-page="dashboard" data-profile="CM">
+<div id="page" class="page">
+
+  <!-- ely-page-header -->
+  <section class="card page-header">
+    <div class="row">
+      <span class="surtitle" data-only="MAG">Stock &amp; Logistique · mon magasin</span>
+      <span class="surtitle" data-only="CM">Stock &amp; Logistique · agence Lomé Centre</span>
+      <span class="surtitle" data-only="GES">Stock &amp; Logistique · toutes les agences</span>
+      <span class="surtitle">Actualisation : 14:32</span>
+    </div>
+    <div class="row">
+      <h1><span class="ms" aria-hidden="true">dashboard</span>
+        <span data-only="MAG">Magasin du jour</span><span data-only="CM">Pilotage du magasin</span><span data-only="GES">Stock et rotation</span>
+      </h1>
+      <div class="actions">
+        <button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">download</span>Exporter</button>
+        <a class="btn btn-primary" href="05-reception.html" data-only="MAG"><span class="ms s18" aria-hidden="true">move_to_inbox</span>Nouvelle réception</a>
+        <a class="btn btn-primary" href="04-reappro.html" data-only="CM"><span class="ms s18" aria-hidden="true">add_shopping_cart</span>Réapprovisionner</a>
+        <a class="btn btn-primary" href="15-cloture.html" data-only="GES"><span class="ms s18" aria-hidden="true">event_available</span>Clôture de novembre</a>
+      </div>
+    </div>
+    <p data-only="MAG">Ce qui doit sortir, ce qui doit entrer et ce qui reste à contrôler · dimanche 29/11/2026</p>
+    <p data-only="CM">Valeur, couverture, service aux commerciaux et fiabilité du stock · novembre 2026</p>
+    <p data-only="GES">Magasins, transit et stock chez les commerciaux, crédit et tontine · novembre 2026</p>
+  </section>
+
+  <section class="card toolbar">
+    <div class="segmented" role="group" aria-label="Période">
+      <button class="seg" type="button">Aujourd’hui</button><button class="seg" type="button">Semaine</button><button class="seg on" type="button">Mois</button><button class="seg" type="button">12 mois</button>
+    </div>
+    <label class="field" data-only="GES" style="flex-direction:row;align-items:center;gap:10px"><span class="lbl">Agence</span>
+      <select class="input" style="min-width:200px"><option>Toutes les agences</option><option>Lomé Centre</option><option>Kara</option><option>Atakpamé</option><option>Tsévié</option></select>
+    </label>
+  </section>
+
+  <!-- ely-kpi-card × 4 -->
+  <section class="kpis" aria-label="Indicateurs clés" data-only="MAG">
+    <div class="card kpi tone-navy"><span class="kpi-label">Demandes à servir</span><span class="kpi-value">12</span><span class="kpi-sub">5 prêtes à remettre · 2 reliquats</span></div>
+    <div class="card kpi tone-warn"><span class="kpi-label">Retours à contrôler</span><span class="kpi-value">3</span><span class="kpi-sub">dont 1 depuis plus de 48 h</span></div>
+    <div class="card kpi tone-info"><span class="kpi-label">Réceptions attendues</span><span class="kpi-value">2</span><span class="kpi-sub">BC-0058 · BC-0061 (Kara Distribution)</span></div>
+    <div class="card kpi tone-caution"><span class="kpi-label">Comptage du jour</span><span class="kpi-value">24</span><span class="kpi-sub">articles · inventaire tournant S48</span></div>
+  </section>
+  <section class="kpis" aria-label="Indicateurs clés" data-only="CM">
+    <div class="card kpi tone-navy"><span class="kpi-label">Valeur du magasin</span><span class="kpi-value">73,2 M F</span><span class="kpi-sub"><span class="trend-down">▼ 1,2 %</span> vs octobre · FIFO</span></div>
+    <div class="card kpi tone-ok"><span class="kpi-label">Taux de service</span><span class="kpi-value">96,4 %</span><span class="kpi-sub">quantité remise / demandée · objectif 95 %</span></div>
+    <div class="card kpi tone-warn"><span class="kpi-label">Ruptures</span><span class="kpi-value">4</span><span class="kpi-sub">18 sous le point de commande</span></div>
+    <div class="card kpi tone-ok"><span class="kpi-label">Fiabilité d’inventaire</span><span class="kpi-value">97,8 %</span><span class="kpi-sub">lignes sans écart · 90 jours</span></div>
+  </section>
+  <section class="kpis" aria-label="Indicateurs clés" data-only="GES">
+    <div class="card kpi tone-navy"><span class="kpi-label">Valeur totale du stock</span><span class="kpi-value">131,6 M F</span><span class="kpi-sub">4 magasins + transit + commerciaux</span></div>
+    <div class="card kpi tone-info"><span class="kpi-label">Couverture moyenne</span><span class="kpi-value">34 j</span><span class="kpi-sub"><span class="trend-up">▼ 4 j</span> vs octobre</span></div>
+    <div class="card kpi tone-caution"><span class="kpi-label">Démarque du mois</span><span class="kpi-value">0,42 %</span><span class="kpi-sub">412 500 F · seuil toléré 0,5 %</span></div>
+    <div class="card kpi tone-warn"><span class="kpi-label">Stock dormant</span><span class="kpi-value">6,8 M F</span><span class="kpi-sub">sans sortie depuis 90 jours</span></div>
+  </section>
+
+  <!-- ely-attention-list -->
+  <section class="card pad" style="display:flex;flex-direction:column;gap:12px">
+    <div class="sec-head"><h2>Points d’attention</h2><span class="muted" style="font-size:12px">Du plus urgent au moins urgent</span></div>
+    <div class="attention" data-only="MAG">
+      <a class="alert-item a-late" href="06-demandes.html"><span class="bar"></span><span><strong>DS-0401 · reliquat bloqué</strong><span class="d">2 articles en rupture pour COM005</span></span></a>
+      <a class="alert-item a-late" href="08-retours.html"><span class="bar"></span><span><strong>RT-0118 à contrôler depuis 3 jours</strong><span class="d">COM003 · 6 lignes, dont 2 abîmées déclarées</span></span></a>
+      <a class="alert-item a-sur" href="11-comptage.html"><span class="bar"></span><span><strong>Inventaire tournant S48</strong><span class="d">24 articles à compter, rayon B</span></span></a>
+      <a class="alert-item a-info" href="09-transferts.html"><span class="bar"></span><span><strong>TR-0030 arrive aujourd’hui</strong><span class="d">Atakpamé → Lomé Centre · 12 articles</span></span></a>
+    </div>
+    <div class="attention" data-only="CM">
+      <a class="alert-item a-late" href="04-reappro.html"><span class="bar"></span><span><strong>4 ruptures bloquent 3 demandes</strong><span class="d">Commande suggérée : 1,9 M F chez 2 fournisseurs</span></span></a>
+      <a class="alert-item a-late" href="12-ecarts.html"><span class="bar"></span><span><strong>Écarts d’inventaire à décider</strong><span class="d">INV-2026-047 · 5 lignes, −86 500 F net</span></span></a>
+      <a class="alert-item a-sur" href="13-ajustements.html"><span class="bar"></span><span><strong>4 ajustements à approuver</strong><span class="d">Casse et péremption · 58 200 F</span></span></a>
+      <a class="alert-item a-sur" href="05-reception.html"><span class="bar"></span><span><strong>RC-0214 à valider</strong><span class="d">Écart de 6 unités sur le bon BC-0058</span></span></a>
+      <a class="alert-item a-info" href="09-transferts.html"><span class="bar"></span><span><strong>TR-0027 reçu avec écart</strong><span class="d">Kara → Lomé Centre · 2 unités manquantes</span></span></a>
+    </div>
+    <div class="attention" data-only="GES">
+      <a class="alert-item a-late" href="15-cloture.html"><span class="bar"></span><span><strong>Clôture d’octobre non faite à Kara</strong><span class="d">2 transferts en transit, 1 inventaire tournant manquant</span></span></a>
+      <a class="alert-item a-late" href="12-ecarts.html"><span class="bar"></span><span><strong>Écart net au-dessus du seuil</strong><span class="d">INV-2026-047 Lomé Centre · approbation gestionnaire</span></span></a>
+      <a class="alert-item a-sur" href="04-reappro.html"><span class="bar"></span><span><strong>BC-0062 au-dessus du plafond</strong><span class="d">5,4 M F · à approuver</span></span></a>
+      <a class="alert-item a-info" href="02-stock-magasin.html"><span class="bar"></span><span><strong>Surstock à Tsévié</strong><span class="d">7 articles au-delà de 90 jours de couverture</span></span></a>
+    </div>
+  </section>
+
+  <section class="split">
+    <!-- Évolution -->
+    <div class="card pad main" style="display:flex;flex-direction:column;gap:12px" data-only="CM GES">
+      <div class="sec-head"><h2>Entrées et sorties, 6 derniers mois</h2>
+        <div class="legend"><span><i style="background:#0a2472"></i>Sorties (coût FIFO)</span><span><i style="background:#b9c9ef"></i>Entrées</span></div></div>
+      <div class="bars" aria-label="Histogramme fictif">
+        <div class="b"><span style="height:58%"></span><span class="alt" style="height:12%"></span>juin</div>
+        <div class="b"><span style="height:64%"></span><span class="alt" style="height:20%"></span>juil.</div>
+        <div class="b"><span style="height:55%"></span><span class="alt" style="height:9%"></span>août</div>
+        <div class="b"><span style="height:72%"></span><span class="alt" style="height:18%"></span>sept.</div>
+        <div class="b"><span style="height:80%"></span><span class="alt" style="height:15%"></span>oct.</div>
+        <div class="b"><span style="height:69%"></span><span class="alt" style="height:14%"></span>nov.</div>
+      </div>
+      <p class="muted" style="margin:0;font-size:12px">Rotation sur 12 mois : <b class="mono">9,6</b> · Délai de service médian : <b class="mono">0,8 j</b> · Valeur commandée non reçue : <b class="mono">3,1 M F</b></p>
+    </div>
+
+    <!-- File du magasinier -->
+    <div class="card main" data-only="MAG" style="overflow:hidden">
+      <div class="pad sec-head"><h2>Demandes à servir</h2><a href="06-demandes.html" class="btn btn-ghost btn-sm">Tout voir</a></div>
+      <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Demande</th><th>Commercial</th><th>Activité</th><th class="right">Lignes</th><th>État</th></tr></thead>
+        <tbody>
+          <tr><td><a class="ref" href="07-preparation.html">DS-0413</a><span class="sub">validée 08:12</span></td><td>COM008</td><td>Tontine</td><td class="right mono">15</td><td><span class="pill p-sur">À préparer</span></td></tr>
+          <tr><td><a class="ref" href="07-preparation.html">DS-0412</a><span class="sub">validée 07:55</span></td><td>COM002</td><td>Crédit</td><td class="right mono">8</td><td><span class="pill p-sur">À préparer</span></td></tr>
+          <tr><td><a class="ref" href="07-preparation.html">DS-0405</a><span class="sub">préparée hier</span></td><td>COM007</td><td>Tontine</td><td class="right mono">22</td><td><span class="pill p-ok">Prête à remettre</span></td></tr>
+          <tr><td><a class="ref" href="06-demandes.html">DS-0401</a><span class="sub">reliquat</span></td><td>COM005</td><td>Crédit</td><td class="right mono">2</td><td><span class="pill p-warn">En attente de stock</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <!-- Répartition -->
+    <div class="card pad side" style="display:flex;flex-direction:column;gap:12px">
+      <div class="sec-head"><h2>Où est le stock</h2><span class="muted" style="font-size:12px">Valeur FIFO</span></div>
+      <dl class="kv">
+        <div><dt>Disponible magasin</dt><dd>68 950 000 F</dd></div>
+        <div><dt>Réservé (demandes, comptant)</dt><dd>4 250 000 F</dd></div>
+        <div><dt>En transit (entrant)</dt><dd>780 000 F</dd></div>
+        <div><dt>Quarantaine</dt><dd style="color:#b54800">215 000 F</dd></div>
+        <div data-only="CM GES"><dt>Chez les commerciaux</dt><dd>21 600 000 F</dd></div>
+      </dl>
+      <div class="stack"><span style="width:72%;background:#0a2472"></span><span style="width:5%;background:#e9883f"></span><span style="width:1%;background:#4f83e0"></span><span style="width:22%;background:#b9c9ef"></span></div>
+      <div class="legend"><span><i style="background:#0a2472"></i>Disponible</span><span><i style="background:#e9883f"></i>Réservé</span><span><i style="background:#4f83e0"></i>Transit</span><span><i style="background:#b9c9ef"></i>Commerciaux</span></div>
+      <a class="btn btn-ghost" href="02-stock-magasin.html" style="justify-content:space-between">Stock magasin<span class="ms s18" aria-hidden="true">chevron_right</span></a>
+      <a class="btn btn-ghost" href="10-inventaires.html" style="justify-content:space-between">Inventaires<span class="ms s18" aria-hidden="true">chevron_right</span></a>
+    </div>
+  </section>
+
+  <!-- Vue gestionnaire : comparaison des agences -->
+  <section class="card" data-only="GES" style="overflow:hidden">
+    <div class="pad sec-head"><h2>Comparaison des agences</h2><span class="muted" style="font-size:12px">novembre 2026</span></div>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Agence</th><th class="right">Valeur magasin</th><th class="right">Couverture</th><th class="right">Ruptures</th><th class="right">Taux de service</th><th class="right">Fiabilité inventaire</th><th class="right">Démarque</th><th>Clôture d’octobre</th></tr></thead>
+      <tbody>
+        <tr><td><b>Lomé Centre</b></td><td class="right mono">73 200 000</td><td class="right mono">31 j</td><td class="right mono">4</td><td class="right mono">96,4 %</td><td class="right mono">97,8 %</td><td class="right mono">0,38 %</td><td><span class="pill p-ok">Close</span></td></tr>
+        <tr><td><b>Kara</b></td><td class="right mono">21 400 000</td><td class="right mono">27 j</td><td class="right mono diff-neg">7</td><td class="right mono diff-neg">88,1 %</td><td class="right mono">95,2 %</td><td class="right mono diff-neg">0,71 %</td><td><span class="pill p-warn">En retard</span></td></tr>
+        <tr><td><b>Atakpamé</b></td><td class="right mono">9 800 000</td><td class="right mono">42 j</td><td class="right mono">1</td><td class="right mono">98,0 %</td><td class="right mono">98,9 %</td><td class="right mono">0,21 %</td><td><span class="pill p-ok">Close</span></td></tr>
+        <tr><td><b>Tsévié</b></td><td class="right mono">4 900 000</td><td class="right mono diff-neg">96 j</td><td class="right mono">0</td><td class="right mono">99,1 %</td><td class="right mono">99,4 %</td><td class="right mono">0,12 %</td><td><span class="pill p-ok">Close</span></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

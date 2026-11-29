@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stock — Contrôle d’un retour</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/stock.css">
+</head>
+<body data-page="retours" data-crumb="Retours · RT-0118" data-profile="MAG">
+<div id="page" class="page">
+
+  <section class="card toolbar">
+    <div class="segmented" role="group" aria-label="Étape">
+      <button class="seg on" type="button">À contrôler <span class="n">3</span></button>
+      <button class="seg" type="button">À valider <span class="n">1</span></button>
+      <button class="seg" type="button">Validés</button>
+      <button class="seg" type="button">Refusés</button>
+    </div>
+    <span class="muted" style="font-size:13px">RT-0118 · RT-0119 · RT-0121</span>
+  </section>
+
+  <section class="card page-header">
+    <span class="surtitle">Retour RT-0118 · crédit · déclaré sur mobile le 26/11</span>
+    <div class="row">
+      <h1><span class="ms" aria-hidden="true">assignment_return</span>Retour de Kokou S. (COM003)</h1>
+      <div class="actions" data-only="MAG">
+        <button class="btn btn-primary" type="button"><span class="ms s18" aria-hidden="true">fact_check</span>Terminer le contrôle</button>
+      </div>
+      <div class="actions" data-only="CM GES">
+        <button class="btn btn-danger" type="button">Refuser</button>
+        <button class="btn btn-primary" type="button"><span class="ms s18" aria-hidden="true">check</span>Valider le retour</button>
+      </div>
+    </div>
+    <div class="steps">
+      <span class="step done"><span class="n">✓</span>Déclaré</span><span class="step-sep"></span>
+      <span class="step cur"><span class="n">2</span>Contrôlé au magasin</span><span class="step-sep"></span>
+      <span class="step"><span class="n">3</span>Validé</span>
+    </div>
+  </section>
+
+  <section class="card" style="overflow:hidden">
+    <div class="pad sec-head"><h2>Contrôle ligne par ligne</h2><span class="muted" style="font-size:12px">Bon = réintégré dans son lot d’origine · Abîmé / périmé = quarantaine</span></div>
+    <div class="table-wrap"><table class="data-table" style="min-width:960px">
+      <thead><tr><th>Article</th><th>Lot d’origine</th><th class="right">Déclaré</th><th class="right">Bon</th><th class="right">Abîmé</th><th class="right">Périmé</th><th class="right">Manquant</th><th>Décision pour l’écart</th></tr></thead>
+      <tbody>
+        <tr><td><b>RIZ: Royal Umbrella 25 kg</b></td><td class="mono">L-2026-1102</td><td class="right mono">2</td><td class="right"><input class="input num" value="2"></td><td class="right"><input class="input num" value="0"></td><td class="right"><input class="input num" value="0"></td><td class="right mono">0</td><td>—</td></tr>
+        <tr><td><b>HUILE: Dinor 1 L</b></td><td class="mono">L-2026-1009</td><td class="right mono">6</td><td class="right"><input class="input num" value="4"></td><td class="right"><input class="input num" value="2"></td><td class="right"><input class="input num" value="0"></td><td class="right mono">0</td><td><select class="input"><option>Quarantaine puis rebut</option><option>Imputer au commercial</option><option>Revente à prix réduit</option></select></td></tr>
+        <tr><td><b>LAIT: Bonnet Rouge 400 g</b></td><td class="mono">L-2026-0921</td><td class="right mono">5</td><td class="right"><input class="input num" value="2"></td><td class="right"><input class="input num" value="0"></td><td class="right"><input class="input num" value="2"></td><td class="right mono diff-neg">1</td><td><select class="input"><option>Imputer au commercial</option><option>Perte</option></select></td></tr>
+        <tr><td><b>PÂTES: Panzani 500 g</b></td><td class="mono">L-2026-1030</td><td class="right mono">20</td><td class="right"><input class="input num" value="20"></td><td class="right"><input class="input num" value="0"></td><td class="right"><input class="input num" value="0"></td><td class="right mono">0</td><td><span class="pill p-info"><span class="ms s16" aria-hidden="true">lock</span>Article gelé : entrée à la fin du comptage</span></td></tr>
+      </tbody>
+      <tfoot><tr><td colspan="2">4 lignes</td><td class="right mono">33</td><td class="right mono">28</td><td class="right mono">2</td><td class="right mono">2</td><td class="right mono">1</td><td></td></tr></tfoot>
+    </table></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card pad" style="display:flex;flex-direction:column;gap:10px">
+      <h3>Effet à la validation</h3>
+      <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>28 unités réintégrées dans leurs lots d’origine (coût d’achat d’origine conservé)</div>
+      <div class="check ko"><span class="ms" aria-hidden="true">warning</span>4 unités en quarantaine (2 abîmées, 2 périmées) : ajustement de rebut proposé au chef magasinier</div>
+      <div class="check ko"><span class="ms" aria-hidden="true">person_alert</span>1 manquant imputé à COM003 · 3 500 F (dette commerciale)</div>
+      <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Stock confié à COM003 diminué de 33 unités</div>
+    </div>
+    <div class="card pad" style="display:flex;flex-direction:column;gap:8px">
+      <h3>Retours de COM003</h3>
+      <dl class="kv">
+        <div><dt>Taux de retour, 90 jours</dt><dd>6,2 %</dd></div>
+        <div><dt>Valeur rebutée, 90 jours</dt><dd style="color:#b54800">18 400 F</dd></div>
+        <div><dt>Dernier retour</dt><dd>RT-0097 · 02/11</dd></div>
+      </dl>
+    </div>
+  </section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

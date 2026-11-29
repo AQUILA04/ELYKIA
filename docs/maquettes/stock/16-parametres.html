@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stock — Paramètres</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/stock.css">
+</head>
+<body data-page="parametres" data-crumb="Paramètres du stock" data-profile="CM">
+<div id="page" class="page" data-tab-scope>
+
+  <section class="card page-header">
+    <span class="surtitle">Réglages · Lomé Centre</span>
+    <div class="row">
+      <h1><span class="ms" aria-hidden="true">settings</span>Paramètres du stock</h1>
+      <div class="actions"><button class="btn btn-primary" type="button">Enregistrer</button></div>
+    </div>
+    <p>Réglages par agence. Les valeurs de l’entreprise s’appliquent tant qu’une agence ne les remplace pas.</p>
+  </section>
+
+  <section class="card pad"><div class="segmented" data-tabs>
+    <button class="seg" type="button" data-tab="seuils">Seuils par article</button>
+    <button class="seg" type="button" data-tab="controles">Contrôles et tolérances</button>
+    <button class="seg" type="button" data-tab="motifs">Motifs d’ajustement</button>
+    <button class="seg" type="button" data-tab="fournisseurs">Fournisseurs</button>
+  </div></section>
+
+  <section class="card" data-pane="seuils" style="overflow:hidden">
+    <div class="pad toolbar" style="padding:0 0 12px"><input class="input search" type="search" placeholder="Article…" aria-label="Rechercher"><button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">auto_awesome</span>Calculer les seuils proposés</button></div>
+    <div class="table-wrap"><table class="data-table" style="min-width:900px">
+      <thead><tr><th>Article</th><th>Classe</th><th>Rayon</th><th class="right">Sorties / jour</th><th class="right">Délai fourn.</th><th class="right">Sécurité</th><th class="right">Point de commande</th><th class="right">Stock max</th></tr></thead>
+      <tbody>
+        <tr><td><b>RIZ: Royal Umbrella 25 kg</b></td><td>A</td><td><input class="input" value="A-02" style="width:80px"></td><td class="right mono">2,7</td><td class="right"><input class="input num" value="7"></td><td class="right"><input class="input num" value="21"></td><td class="right"><input class="input num" value="40"></td><td class="right"><input class="input num" value="150"></td></tr>
+        <tr><td><b>HUILE: Dinor 5 L</b></td><td>A</td><td><input class="input" value="A-05" style="width:80px"></td><td class="right mono">1,8</td><td class="right"><input class="input num" value="7"></td><td class="right"><input class="input num" value="17"></td><td class="right"><input class="input num" value="30"></td><td class="right"><input class="input num" value="120"></td></tr>
+        <tr><td><b>LAIT: Bonnet Rouge 400 g</b></td><td>B</td><td><input class="input" value="B-08" style="width:80px"></td><td class="right mono">3,9</td><td class="right"><input class="input num" value="3"></td><td class="right"><input class="input num" value="68"></td><td class="right"><input class="input num" value="80"></td><td class="right"><input class="input num" value="200"></td></tr>
+      </tbody>
+    </table></div>
+    <p class="pad muted" style="margin:0;font-size:12px">Point de commande proposé = sorties moyennes par jour × délai fournisseur + stock de sécurité.</p>
+  </section>
+
+  <section class="card pad" data-pane="controles" style="display:flex;flex-direction:column;gap:14px">
+    <h2>Réceptions</h2>
+    <div class="grid3">
+      <div class="field"><label>Tolérance prix vs bon</label><input class="input" value="5 %"></div>
+      <div class="field"><label>Validation par</label><select class="input"><option>Chef magasinier</option><option>Gestionnaire</option></select></div>
+      <div class="field"><label>Plafond d’un bon de commande sans gestionnaire</label><input class="input" value="5 000 000 F"></div>
+    </div>
+    <h2>Inventaires</h2>
+    <div class="grid3">
+      <div class="field"><label>Tolérance quantité</label><input class="input" value="1 unité ou 2 %"></div>
+      <div class="field"><label>Tolérance valeur par ligne</label><input class="input" value="5 000 F"></div>
+      <div class="field"><label>Écart net à faire approuver par le gestionnaire</label><input class="input" value="50 000 F"></div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:20px;font-size:13px"><label><input type="checkbox" checked> Comptage à l’aveugle par défaut</label><label><input type="checkbox" checked> Second comptage au-delà de la tolérance</label><label><input type="checkbox" checked> Geler les sorties des articles comptés</label></div>
+    <h2>Sorties et réservations</h2>
+    <div class="grid3">
+      <div class="field"><label>Plafond de stock confié par commercial</label><input class="input" value="1 500 000 F"></div>
+      <div class="field"><label>Alerte réservation non remise après</label><input class="input" value="3 jours"></div>
+      <div class="field"><label>Date limite de clôture mensuelle</label><input class="input" value="le 5 du mois"></div>
+    </div>
+  </section>
+
+  <section class="card" data-pane="motifs" style="overflow:hidden">
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Motif</th><th>Sens</th><th>Imputable</th><th class="right">Approbation gestionnaire au-delà de</th><th>Actif</th></tr></thead>
+      <tbody>
+        <tr><td><b>Casse</b></td><td>−</td><td>Oui</td><td class="right mono">50 000</td><td><input type="checkbox" checked aria-label="Actif"></td></tr>
+        <tr><td><b>Péremption</b></td><td>−</td><td>Non</td><td class="right mono">50 000</td><td><input type="checkbox" checked aria-label="Actif"></td></tr>
+        <tr><td><b>Vol</b></td><td>−</td><td>Oui</td><td class="right mono">0</td><td><input type="checkbox" checked aria-label="Actif"></td></tr>
+        <tr><td><b>Échantillon / don</b></td><td>−</td><td>Non</td><td class="right mono">20 000</td><td><input type="checkbox" checked aria-label="Actif"></td></tr>
+        <tr><td><b>Correction de saisie</b></td><td>+ / −</td><td>Non</td><td class="right mono">50 000</td><td><input type="checkbox" checked aria-label="Actif"></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="card" data-pane="fournisseurs" style="overflow:hidden">
+    <div class="pad sec-head"><h2>Fournisseurs</h2><button class="btn btn-ghost btn-sm" type="button"><span class="ms s16" aria-hidden="true">add</span>Ajouter</button></div>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Fournisseur</th><th>Contact</th><th class="right">Délai annoncé</th><th class="right">Délai réel (90 j)</th><th class="right">Livraisons complètes</th><th class="right">Achats 12 mois</th></tr></thead>
+      <tbody>
+        <tr><td><b>Kara Distribution</b></td><td>+228 90 00 00 00</td><td class="right mono">7 j</td><td class="right mono">6,4 j</td><td class="right mono">82 %</td><td class="right mono">96 400 000</td></tr>
+        <tr><td><b>Société Agro Lomé</b></td><td>+228 91 00 00 00</td><td class="right mono">3 j</td><td class="right mono">3,8 j</td><td class="right mono">91 %</td><td class="right mono">41 200 000</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>
