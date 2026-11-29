@@ -1,6 +1,6 @@
 ---
 name: Refonte du module Vente
-overview: Refonte métier du module Vente d'ELYKIA (ventes à crédit des commerciaux, distribution mobile hors ligne, vente comptant à la caisse, commandes, retours et annulations, recouvrement, clôture journalière), dans la continuité de la refonte du stock (PR 309/310). Livrable 1 = ce plan, à valider avant les maquettes HTML de docs/maquettes/vente/.
+overview: Refonte métier du module Vente d'ELYKIA (ventes à crédit des commerciaux, distribution mobile hors ligne, vente comptant à la caisse, commandes, retours et annulations, recouvrement, clôture journalière), dans la continuité de la refonte du stock (PR 309/310). Livrable 1 = ce plan, à valider avant les maquettes HTML de docs/maquettes/vente/ (web uniquement ; alignement mobile reporté).
 status: Proposition — à valider (maquettes non produites)
 branch: migration/sale-redesign-maquettes
 maquettes: docs/maquettes/vente/ (après validation)
@@ -301,17 +301,11 @@ Maquettes dans `docs/maquettes/vente/` (après validation), sur le modèle de `d
 | `11-cloture.html` | Clôture du jour | Liste de contrôle par agence (§5.7), écarts, bouton clôturer, PDF |
 | `12-parametres.html` | Paramètres des ventes | Prix des distributions (`CREDIT_SALE_PRICE_SOURCE`), seuils de remise (hors ligne / approbation), plafonds d'encours, reçus (`SHOW_RECEIPT_UNIT_PRICE`, prix comptant), seuils d'écart de caisse, heure de clôture |
 
-### 8.3 Maquettes mobile (gabarit Ionic de l'app, cadre téléphone)
+| `13-distribution.html` | Suivi de la distribution (côté gestionnaire) | Par commercial : stock sorti restant (valeur, couverture), ventes du jour et de la période, prix appliqués (source `CREDIT_SALE_PRICE_SOURCE`, écarts au catalogue), remises, ventes non synchronisées depuis plus de 24 h, litiges ouverts ; panneau du commercial avec ses dernières distributions et l'écart stock mensuel ↔ stock continu pendant la transition |
 
-| Fichier | Écran | Contenu |
-|---|---|---|
-| `m1-accueil-commercial.html` | Accueil ventes | Ventes du jour, à encaisser, stock restant (valeur), état de synchro (dernière, en attente, refusées) |
-| `m2-nouvelle-vente.html` | Nouvelle distribution | Client (encours, plafond), panier depuis Mon stock (quantité disponible, prix de couche non modifiable), conditions, remise limitée |
-| `m3-recap-recu.html` | Récapitulatif et reçu | Contrôles (stock, plafonds), consentement, aperçu du reçu (prix unitaire selon paramètre) |
-| `m4-synchro-litiges.html` | Ventes en attente et refusées | Liste par état (`À envoyer`, `Envoyée`, `Refusée` + motif), action « signaler au chef » |
-| `m5-fin-de-journee.html` | Fin de journée | Ventes, encaissements, à verser, stock restant, validation par le commercial avant versement |
+### 8.3 Mobile : pas de maquette dans ce livrable
 
-Pas de caisse sur le mobile (la vente comptant reste au comptoir), sauf décision contraire (§13).
+Les maquettes de ce livrable sont **uniquement web**. La distribution mobile reste dans l'analyse (§2.4, §3.4, §5.2) et dans les écarts backend (§9) : le contrat de synchronisation (`PATCH /api/v1/credits/distribute-articles`, référence idempotente, motifs de refus) doit rester compatible avec l'application actuelle. L'alignement des écrans mobiles (accueil ventes, nouvelle distribution, récapitulatif et reçu, ventes refusées, fin de journée) est une **étape ultérieure** (§10, lot 8), à traiter après la validation des écrans web.
 
 ---
 
@@ -357,7 +351,9 @@ Chaque DDL met à jour `backend/src/main/resources/ai/schema-catalog.json`.
 
 ---
 
-## 10. Mobile
+## 10. Mobile (étape ultérieure)
+
+> Hors du livrable de maquettes actuel (web uniquement). À reprendre après la validation des écrans web. D'ici là, toute évolution backend garde le contrat de synchronisation actuel compatible ; les nouveaux champs (motif de refus typé, version d'instantané) sont facultatifs pour les téléphones déjà en circulation.
 
 - **Distribution.** Prix lu sur la couche (plus de recalcul au prix catalogue en modification) ; modification et suppression ajustent le **stock du commercial** (pas `article.stockQuantity`) ; référence d'opération générée sur le téléphone (idempotence) ; instantané de stock et de plafonds **versionné et daté** ; état `Refusée` avec motif reçu du serveur.
 - **Fin de journée.** Récapitulatif signé avant versement (m5).
@@ -373,10 +369,11 @@ Chaque DDL met à jour `backend/src/main/resources/ai/schema-catalog.json`.
 | **1. Un seul stock, une seule caisse** | Vente / annulation / retour / rattrapage sur `CommercialStockFacade` ; `CREDIT_SALE_PRICE_SOURCE` appliqué ; caisse : correction du double comptage (C2), sessions par caissier et agence, `@PreAuthorize`, écriture caisse transactionnelle ; script de contrôle stock mensuel ↔ stock continu | Stock v2 (fait) | **Avant janvier 2027** |
 | **2. Point de vente** | Vente comptant sans commercial, client comptoir, paiements multiples, remise magasin directe, Z de caisse (`V081`) | 1 | **Avant janvier 2027** |
 | **3. Liste, fiche et pilotage** | `/api/v2/sales` paginé, fiche vente, tableau de bord, migration `features/credit` en standalone, navigation §8.1 | 1 | Haute |
-| **4. Demandes et litiges** | Remises, annulations, retours clients, litiges de synchro, mobile (états, motifs) (`V082`, `V083`) | 1 | Haute |
+| **4. Demandes et litiges** | Remises, annulations, retours clients, litiges de synchro côté serveur et écran web (`V082`, `V083`) | 1 | Haute |
 | **5. Recouvrement** | Balance âgée SQL, PAR30, relances, promesses (`V084`) | 3 | Moyenne |
-| **6. Clôture** | Clôture du jour, régularisations, fin de journée mobile (`V085`) | 2, 4 | Moyenne |
+| **6. Clôture** | Clôture du jour, régularisations (`V085`) ; fin de journée mobile au lot 8 | 2, 4 | Moyenne |
 | **7. Nettoyage** | Suppression des écritures et tables du stock mensuel, colonnes `credit` non utilisées, écrans hérités | 6 + observation | Après production |
+| **8. Alignement mobile** | Maquettes puis écrans mobiles (§10) : prix de couche, ajustement du stock du commercial, état « Refusée » avec motif, fin de journée ; montée SQLite et version | 1, 4 | Après les écrans web |
 
 Chaque lot : changelog par composant, guide utilisateur + index RAG, `schema-catalog.json`, memory-bank, tests (unitaires + intégration Testcontainers sur vente, annulation, caisse).
 
