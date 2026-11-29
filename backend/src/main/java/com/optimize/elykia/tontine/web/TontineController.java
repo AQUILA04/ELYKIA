@@ -128,11 +128,12 @@ public class TontineController {
             @RequestParam(required = false) String deliveryStatus,
             @RequestParam(required = false) Boolean carnetVerified,
             @RequestParam(required = false) String registrationSource,
-            @RequestParam(required = false) Long sessionId) {
+            @RequestParam(required = false) Long sessionId,
+            @RequestParam(required = false, defaultValue = "false") boolean excludeDelivered) {
         User user = tontineService.getUserService().getCurrentUser();
         return new ResponseEntity<>(ResponseUtil.successResponse(
                 tontineService.getMembers(user, search, deliveryStatus, commercial, carnetVerified,
-                        registrationSource, sessionId, pageable)), HttpStatus.OK);
+                        registrationSource, sessionId, excludeDelivered, pageable)), HttpStatus.OK);
     }
 
     @GetMapping("/members/history")
