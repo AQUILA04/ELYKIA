@@ -25,6 +25,17 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **Backend 2.20.0 —** suppression de la double source de vérité (Lot 1) : plus aucune écriture sur `Articles.stockQuantity` / `reservedQuantity` ; suppression de `syncLegacyArticleCounters` et du repli inter-agences sur les lots FIFO ; ventes comptant (`CASH_SALE`), crédits magasin, demandes/retours hérités, réceptions, inventaires et lecteurs (`BiStockAnalyticsService`, `CustomerPortalService`, `CashSalePricingService`, `ArticleStockTrajectoryService`) branchés sur `WarehouseStockPosition` et `WarehouseStockLedgerEntry`.
 - **Backend 2.20.0 —** transferts inter-agences enrichis : suivi `in_transit_quantity` à l'expédition/réception et gestion des écarts (`RECEIVED_WITH_DISCREPANCY`).
 - **Docs & IA —** mise à jour de `backend/src/main/resources/ai/schema-catalog.json` (+10 tables), ajout du guide `user-guide/docs/stock_magasin.md` et régénération de l'index RAG.
+- **Backend 2.20.0 —** migration `V077` : permissions fines du stock (`ROLE_PURCHASE_ORDER`, `ROLE_VALIDATE_RECEPTION`, `ROLE_STOCK_ADJUSTMENT`, `ROLE_APPROVE_STOCK_ADJUSTMENT`, `ROLE_PLAN_STOCK_COUNT`, `ROLE_COUNT_STOCK`, `ROLE_APPROVE_STOCK_COUNT`, `ROLE_CLOSE_STOCK_PERIOD`, `ROLE_REOPEN_STOCK_PERIOD`, `ROLE_STOCK_SETTINGS`) rattachées aux profils ; les écritures `/api/v2/stock/**`, les réceptions et les transferts vérifient ces permissions et non plus le nom du profil.
+- **Backend 2.20.0 —** `Articles.stock_quantity` / `reserved_quantity` deviennent une projection en lecture seule recalculée par le moteur à chaque mouvement ; recalcul nocturne des indicateurs des positions (sorties moyennes 30 j, couverture, état).
+- **Frontend 3.8.0 —** écran Inventaires : décisions sur les écarts (accepter, recompter, imputer, motif obligatoire), colonne et saisie du second comptage ; état de la liste dans l'URL sur Inventaires, Ajustements (filtre de statut), Réapprovisionnement et Clôtures.
+
+### Fixed
+
+- **Backend 2.20.0 —** le démarrage de l'application échouait : requêtes des positions sur des attributs inexistants d'`Articles` (`articleType`, `commercialName`).
+- **Backend 2.20.0 —** livraisons des anciennes demandes (crédit, tontine), des demandes unifiées, des ventes comptant et des transferts : la réservation de la demande n'est plus comptée comme indisponible ni relâchée deux fois ; la synchronisation vers la demande unifiée n'échoue plus en silence.
+- **Backend 2.20.0 —** les lots FIFO de l'agence sont réalignés sur la position avant chaque sortie ; plus de replis hors moteur (crédit, vente comptant, réception, retours) ni de repli sur l'agence par défaut quand plusieurs agences existent.
+- **Backend 2.20.0 —** inventaires : quantité système relevée au moment du comptage, soumission refusée tant qu'un écart hors tolérance n'est pas décidé ; réceptions autorisées pendant un comptage (le gel ne bloque que les sorties).
+- **Backend 2.20.0 —** écart de réception d'un transfert : mis en litige et soumis à approbation au lieu de disparaître ; listes des réservations et des lots paginées en SQL.
 
 ## Backend 2.19.0, Frontend 3.7.0 & Mobile 3.3.0 — 2026-11-29 (report de `main` dans `migration-develop`)
 

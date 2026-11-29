@@ -283,28 +283,21 @@ public class StockTontineReturnService extends GenericService<StockTontineReturn
             Articles article = articlesService.getById(item.getArticle().getId());
             double returnUnitCost = article.getPurchasePrice();
 
-            if (warehouseStockPort != null) {
-                warehouseStockPort.enterStockWithFifo(
-                        stockReturn.getAgencyId(),
-                        article.getId(),
-                        item.getQuantity(),
-                        returnUnitCost,
-                        "RETOUR_TONTINE",
-                        "STOCK_TONTINE_RETURN",
-                        stockReturn.getId(),
-                        "RET-TON-" + stockReturn.getId(),
-                        stockReturn.getCollector(),
-                        reasonPrefix + stockReturn.getId(),
-                        actingUsername);
-            } else {
-                stockValuationFacade.registerEntry(
-                        article,
-                        item.getQuantity(),
-                        returnUnitCost,
-                        ArticleStockLotSourceType.STOCK_RETURN,
-                        null,
-                        LocalDate.now());
+            if (warehouseStockPort == null) {
+                throw new IllegalStateException("Le moteur de stock magasin est indisponible.");
             }
+            warehouseStockPort.enterStockWithFifo(
+                    stockReturn.getAgencyId(),
+                    article.getId(),
+                    item.getQuantity(),
+                    returnUnitCost,
+                    "RETOUR_TONTINE",
+                    "STOCK_TONTINE_RETURN",
+                    stockReturn.getId(),
+                    "RET-TON-" + stockReturn.getId(),
+                    stockReturn.getCollector(),
+                    reasonPrefix + stockReturn.getId(),
+                    actingUsername);
         }
     }
 

@@ -115,8 +115,9 @@ public class StockAdjustment {
         if (status != StockAdjustmentStatus.SUBMITTED) {
             throw new CustomValidationException("Seul un ajustement soumis peut être approuvé.");
         }
+        // Inventaire : la séparation est contrôlée sur la campagne (soumission ≠ approbation)
         if (actor != null && (actor.equals(this.createdBy) || actor.equals(this.submittedBy))
-                && originType == StockAdjustmentOrigin.MANUAL) {
+                && originType != StockAdjustmentOrigin.STOCK_COUNT) {
             throw new CustomValidationException("L'auteur d'un ajustement ne peut pas l'approuver (séparation des rôles).");
         }
         this.status = StockAdjustmentStatus.APPROVED;

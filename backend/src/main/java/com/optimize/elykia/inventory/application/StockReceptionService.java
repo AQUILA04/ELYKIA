@@ -269,6 +269,11 @@ public class StockReceptionService extends GenericService<StockReception, Long> 
 
         User currentUser = userService.getCurrentUser();
         assertManagerOrAdmin(currentUser);
+        if (reception.getReceivedBy() != null && currentUser != null
+                && reception.getReceivedBy().equals(currentUser.getUsername())) {
+            throw new CustomValidationException(
+                    "La personne qui a saisi la réception ne peut pas la valider (séparation des rôles).");
+        }
 
         if (stockValuationFacade.isFifoEnabled()) {
             applyFifoValidationPrices(reception, request);
@@ -502,20 +507,18 @@ public class StockReceptionService extends GenericService<StockReception, Long> 
             article.setLastRestockDate(LocalDate.now());
             articlesService.update(article);
 
-            if (warehouseStockService != null) {
-                warehouseStockService.recordStockEntry(
-                        reception.getAgencyId(),
-                        article,
-                        quantity,
-                        unitPrice,
-                        "ENTREE",
-                        "STOCK_RECEPTION",
-                        reception.getId(),
-                        reception.getReference(),
-                        connectedUser,
-                        "Réception fournisseur " + reception.getReference(),
-                        connectedUser);
-            }
+            requireWarehouseStockService().recordStockEntry(
+                    reception.getAgencyId(),
+                    article,
+                    quantity,
+                    unitPrice,
+                    "ENTREE",
+                    "STOCK_RECEPTION",
+                    reception.getId(),
+                    reception.getReference(),
+                    connectedUser,
+                    "Réception fournisseur " + reception.getReference(),
+                    connectedUser);
 
             double totalLinePrice = unitPrice * quantity;
             recalculatedTotal += totalLinePrice;
@@ -548,21 +551,19 @@ public class StockReceptionService extends GenericService<StockReception, Long> 
 
             Articles article = item.getArticle();
 
-            if (warehouseStockService != null) {
-                warehouseStockService.recordStockRelease(
-                        reception.getAgencyId(),
-                        article,
-                        item.getQuantity(),
-                        0,
-                        item.getUnitPrice(),
-                        "CANCEL_RECEPTION",
-                        "STOCK_RECEPTION",
-                        reception.getId(),
-                        reception.getReference(),
-                        connectedUser,
-                        "Annulation réception " + reception.getReference(),
-                        connectedUser);
-            }
+            requireWarehouseStockService().recordStockRelease(
+                    reception.getAgencyId(),
+                    article,
+                    item.getQuantity(),
+                    0,
+                    item.getUnitPrice(),
+                    "CANCEL_RECEPTION",
+                    "STOCK_RECEPTION",
+                    reception.getId(),
+                    reception.getReference(),
+                    connectedUser,
+                    "Annulation réception " + reception.getReference(),
+                    connectedUser);
         }
 
         if (reception.getTotalAmount() != null && reception.getTotalAmount() > 0) {
@@ -574,17 +575,21 @@ public class StockReceptionService extends GenericService<StockReception, Long> 
         }
     }
 
+    private static boolean hasPermission(User user, String permission) {
+        return user != null && user.getPermissions() != null
+                && user.getPermissions().stream().anyMatch(p -> permission.equals(p.getName()));
+    }
+
+    /** Valider ou refuser une réception : permission ROLE_VALIDATE_RECEPTION (jamais le nom du profil). */
     private void assertManagerOrAdmin(User currentUser) {
-        boolean isManagerOrAdmin = currentUser.is(UserProfilConstant.GESTIONNAIRE)
-                || currentUser.is(UserProfilConstant.ADMIN)
-                || currentUser.is("STOREKEEPER_MANAGER");
-        if (!isManagerOrAdmin) {
+        if (!hasPermission(currentUser, UserPermissionConstant.VALIDATE_RECEPTION)
+                && !hasPermission(currentUser, "ROLE_ADMIN")) {
             throw new CustomValidationException("Vous n'avez pas le droit de valider ou refuser cette réception.");
         }
     }
 
     private void assertAdmin(User currentUser) {
-        if (!currentUser.is(UserProfilConstant.ADMIN)) {
+        if (!hasPermission(currentUser, "ROLE_ADMIN")) {
             throw new CustomValidationException("Seul un administrateur peut annuler une réception validée.");
         }
     }
@@ -592,11 +597,8 @@ public class StockReceptionService extends GenericService<StockReception, Long> 
     private void assertCanCancelPending(StockReception reception, User currentUser) {
         boolean isCreator = reception.getReceivedBy() != null
                 && reception.getReceivedBy().equals(currentUser.getUsername());
-        boolean isManagerOrAdmin = currentUser.is(UserProfilConstant.GESTIONNAIRE)
-                || currentUser.is(UserProfilConstant.ADMIN)
-                || currentUser.is("STOREKEEPER_MANAGER");
-
-        if (!isCreator && !isManagerOrAdmin) {
+        if (!isCreator && !hasPermission(currentUser, UserPermissionConstant.VALIDATE_RECEPTION)
+                && !hasPermission(currentUser, "ROLE_ADMIN")) {
             throw new CustomValidationException("Vous n'avez pas le droit d'annuler cette réception en attente.");
         }
     }
@@ -637,5 +639,12 @@ public class StockReceptionService extends GenericService<StockReception, Long> 
                     "Impossible d'annuler la réception : stock insuffisant pour les articles suivants : "
                             + String.join("; ", insufficientArticles));
         }
+    }
+
+    private WarehouseStockService requireWarehouseStockService() {
+        if (warehouseStockService == null) {
+            throw new IllegalStateException("Le moteur de stock magasin est indisponible.");
+        }
+        return warehouseStockService;
     }
 }

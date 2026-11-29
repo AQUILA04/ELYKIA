@@ -199,20 +199,14 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
                     .orElseThrow(() -> new ResourceNotFoundException("Article introuvable : " + item.getArticleId()));
             int qty = item.getQuantityDelivered();
 
-            FifoConsumptionResult consumption = fifoStockValuationService.consumeForAgency(
+            // Sortie unique par le moteur : la réservation de la demande est consommée, puis clôturée
+            int reservedConsumed = Math.min(qty, warehouseStockService.getOpenReservedQuantity(
+                    WarehouseReservationType.COMMERCIAL_STOCK_REQUEST, request.getId(), article.getId()));
+            FifoConsumptionResult consumption = warehouseStockService.releaseStockWithFifo(
                     request.getAgencyId(),
-                    article,
+                    article.getId(),
                     qty,
-                    ArticleStockLotMovementType.WAREHOUSE_RELEASE,
-                    "COMMERCIAL_STOCK_REQUEST",
-                    request.getId());
-
-            warehouseStockService.recordStockRelease(
-                    request.getAgencyId(),
-                    article,
-                    qty,
-                    item.getQuantityReserved() != null ? item.getQuantityReserved() : 0,
-                    consumption.getAverageUnitCost(),
+                    reservedConsumed,
                     "SORTIE",
                     "COMMERCIAL_STOCK_REQUEST",
                     request.getId(),
@@ -220,6 +214,9 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
                     request.getCommercialUsername(),
                     "Livraison demande " + request.getReference(),
                     actor);
+            warehouseStockService.fulfillReservations(
+                    WarehouseReservationType.COMMERCIAL_STOCK_REQUEST, request.getId(), article.getId(),
+                    reservedConsumed, actor);
 
             if (consumption.getAverageUnitCost() > 0) {
                 item.setUnitPurchaseCost(consumption.getAverageUnitCost());
@@ -271,7 +268,7 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
             }
         }
 
-        // Clôturer les réservations de la demande parente
+        // Réservations restantes de la demande parente (lignes non livrées) : libérées
         warehouseStockService.releaseReservationsForReference(
                 WarehouseReservationType.COMMERCIAL_STOCK_REQUEST, request.getId(), actor);
 
@@ -551,6 +548,18 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
                 : agencyId;
         return returnRepository.search(effectiveAgencyId, commercialUsername, activityType, status, startDate, endDate, pageable)
                 .map(this::toReturnView);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Long findUnifiedRequestIdForLegacy(Long legacyRequestId, StockActivityType activityType) {
+        if (legacyRequestId == null) {
+            return null;
+        }
+        Optional<CommercialStockRequest> req = activityType == StockActivityType.TONTINE
+                ? requestRepository.findByLegacyTontineRequestId(legacyRequestId)
+                : requestRepository.findByLegacyCreditRequestId(legacyRequestId);
+        return req.map(CommercialStockRequest::getId).orElse(null);
     }
 
     @Override

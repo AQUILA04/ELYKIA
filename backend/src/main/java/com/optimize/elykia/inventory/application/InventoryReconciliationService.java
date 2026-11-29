@@ -231,45 +231,6 @@ public class InventoryReconciliationService extends GenericService<InventoryReco
         return entry != null ? entry.getOnHandAfter() : stockBefore;
     }
 
-    /**
-     * Une seule écriture ArticleHistory (liée à l'item) + StockMovement sans double historique.
-     */
-    private void recordInventoryAdjustmentLedger(InventoryItem item, Articles article,
-            Integer stockBefore, Integer stockAfter, Integer operationQuantity,
-            String username, String reason) {
-        LocalDateTime now = LocalDateTime.now();
-        ArticleHistory history = new ArticleHistory();
-        history.setArticles(article);
-        history.setInitialQuantity(stockBefore);
-        history.setOperationQuantity(operationQuantity);
-        history.setFinalQuantity(stockAfter);
-        history.setOperationType(StockOperationType.INVENTORY_ADJUSTMENT);
-        history.setOperationDate(now.toLocalDate());
-        history.setOccurredAt(now);
-        history.setOperationUser(username);
-        history.setInventoryItem(item);
-        history.setReferenceType(StockHistoryReferenceType.INVENTORY);
-        history.setReferenceId(item.getInventory() != null ? item.getInventory().getId() : null);
-        if (item.getInventory() != null) {
-            history.setReferenceLabel("Inventaire #" + item.getInventory().getId());
-        }
-        history.setBeneficiary(username);
-        history.setReason(reason);
-        articleHistoryService.create(history);
-
-        stockMovementService.recordMovementWithSnapshot(
-                article,
-                MovementType.INVENTORY_ADJUSTMENT,
-                operationQuantity,
-                stockBefore,
-                stockAfter,
-                reason,
-                username,
-                null,
-                null,
-                false);
-    }
-
     @Transactional
     public InventoryItem adjustStockToPhysical(Long inventoryItemId, String comment) {
         ReconciliationDto dto = new ReconciliationDto();

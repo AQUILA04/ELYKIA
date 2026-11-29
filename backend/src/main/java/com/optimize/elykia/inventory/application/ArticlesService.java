@@ -156,12 +156,18 @@ public class ArticlesService extends GenericService<Articles, Long> {
         if (warehouseStockService == null) {
             return;
         }
-        Long agencyId = warehouseStockService.resolveAgencyId(null);
-        for (WarehouseStockPosition pos : warehouseStockService.getPositionsByAgency(agencyId)) {
+        List<WarehouseStockPosition> positions = warehouseStockService.getPositionsInScope(null);
+        long reservedPositions = positions.stream()
+                .filter(p -> p.getReservedQuantity() != null && p.getReservedQuantity() > 0).count();
+        if (reservedPositions > 0) {
+            throw new CustomValidationException("Remise à zéro impossible : " + reservedPositions
+                    + " article(s) ont encore des quantités réservées. Livrez ou annulez d'abord les demandes concernées.");
+        }
+        for (WarehouseStockPosition pos : positions) {
             if (pos.getOnHandQuantity() != null && pos.getOnHandQuantity() > 0) {
                 Articles article = getById(pos.getArticleId());
                 warehouseStockService.adjustPositionStock(
-                        agencyId, article, -pos.getOnHandQuantity(), null,
+                        pos.getAgencyId(), article, -pos.getOnHandQuantity(), null,
                         "RESET", "RESET", pos.getId(), "RESET-" + pos.getArticleId(),
                         "Remise à zéro du stock magasin", username);
             }
@@ -178,18 +184,23 @@ public class ArticlesService extends GenericService<Articles, Long> {
     public Articles resetStockForArticle(Long id) {
         assertWarehouseStockMutable();
         Articles article = getRepository().findByIdForUpdate(id).orElseGet(() -> getById(id));
-        if (warehouseStockService != null) {
-            Long agencyId = warehouseStockService.resolveAgencyId(null);
-            WarehouseStockPosition pos = warehouseStockService.getOrBuildPositionView(agencyId, article);
-            if (pos.getReservedQuantity() != null && pos.getReservedQuantity() > 0) {
-                throw new CustomValidationException(
-                        "Des quantités sont encore réservées pour cet article dans l'agence.");
+        if (warehouseStockService == null) {
+            throw new IllegalStateException("Le moteur de stock magasin est indisponible.");
+        }
+        {
+            for (WarehouseStockPosition pos : warehouseStockService.getPositionsInScope(article.getId())) {
+                if (pos.getReservedQuantity() != null && pos.getReservedQuantity() > 0) {
+                    throw new CustomValidationException(
+                            "Des quantités sont encore réservées pour cet article dans l'agence " + pos.getAgencyId() + ".");
+                }
             }
-            if (pos.getOnHandQuantity() != null && pos.getOnHandQuantity() > 0) {
-                warehouseStockService.adjustPositionStock(
-                        agencyId, article, -pos.getOnHandQuantity(), null,
-                        "RESET", "RESET", article.getId(), "RESET-" + article.getId(),
-                        "Remise à zéro du stock article", userService.getCurrentUser().getUsername());
+            for (WarehouseStockPosition pos : warehouseStockService.getPositionsInScope(article.getId())) {
+                if (pos.getOnHandQuantity() != null && pos.getOnHandQuantity() > 0) {
+                    warehouseStockService.adjustPositionStock(
+                            pos.getAgencyId(), article, -pos.getOnHandQuantity(), null,
+                            "RESET", "RESET", article.getId(), "RESET-" + article.getId(),
+                            "Remise à zéro du stock article", userService.getCurrentUser().getUsername());
+                }
             }
         }
         return article;
@@ -376,9 +387,10 @@ public class ArticlesService extends GenericService<Articles, Long> {
 
     private void doDisableArticle(Long id) {
         Articles article = getById(id);
-        if (article.getStockQuantity() > 0) {
-            throw new RuntimeException("Impossible de désactiver un article dont le stock est positif ("
-                    + article.getStockQuantity() + ")");
+        int onHand = warehouseStockService != null ? warehouseStockService.getTotalOnHandAcrossAgencies(id) : 0;
+        if (onHand > 0) {
+            throw new CustomValidationException("Impossible de désactiver un article dont le stock magasin est positif ("
+                    + onHand + ", toutes agences)");
         }
         if (article.getState() != State.DISABLED) {
             State oldState = article.getState();
@@ -504,62 +516,9 @@ public class ArticlesService extends GenericService<Articles, Long> {
         }
     }
 
-    @Transactional
-    public String makeStockRelease(Long articleId, Integer requestedQuantity, Long sourceCreditId) {
-        assertWarehouseStockMutable();
-        final String connectedUser = userService.getCurrentUser().getUsername();
-        int quantity = requestedQuantity != null ? requestedQuantity : 0;
-        if (quantity > 0 && warehouseStockService != null) {
-            warehouseStockService.releaseStockWithFifo(
-                    null,
-                    articleId,
-                    quantity,
-                    0,
-                    "SORTIE",
-                    "CREDIT",
-                    sourceCreditId,
-                    sourceCreditId != null ? "CREDIT-" + sourceCreditId : null,
-                    connectedUser,
-                    "Sortie stock crédit",
-                    connectedUser);
-        }
-        return "success:true";
-    }
-
     public Articles lockById(Long id) {
         return getRepository().findByIdForUpdate(id)
                 .orElseThrow(() -> new com.optimize.common.entities.exception.ResourceNotFoundException("resource.not.found"));
-    }
-
-    public void reserveWarehouseQuantity(Long articleId, int quantity) {
-        if (quantity <= 0) {
-            return;
-        }
-        assertWarehouseStockMutable();
-        if (warehouseStockService != null) {
-            String actor = userService.getCurrentUser() != null ? userService.getCurrentUser().getUsername() : "SYSTEM";
-            warehouseStockService.reserveStock(
-                    null,
-                    articleId,
-                    WarehouseReservationType.CASH_SALE,
-                    0L,
-                    "RESERVATION",
-                    actor,
-                    quantity,
-                    true,
-                    actor);
-        }
-    }
-
-    public void releaseWarehouseReservation(Long articleId, int quantity) {
-        if (quantity <= 0) {
-            return;
-        }
-        if (warehouseStockService != null) {
-            WarehouseStockPosition pos = warehouseStockService.lockOrCreatePosition(null, articleId);
-            pos.releaseReserved(quantity);
-            warehouseStockService.autoAllocateIncomingStockToBackorders(pos, "SYSTEM");
-        }
     }
 
     public Page<Articles> getOutOfStock(Pageable pageable) {

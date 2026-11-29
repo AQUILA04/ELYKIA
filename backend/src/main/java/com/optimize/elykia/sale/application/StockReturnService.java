@@ -541,28 +541,21 @@ public class StockReturnService extends GenericService<StockReturn, Long> {
                 returnUnitCost = item.getStockItem().getWeightedAveragePurchasePrice();
             }
 
-            if (warehouseStockPort != null) {
-                warehouseStockPort.enterStockWithFifo(
-                        stockReturn.getAgencyId(),
-                        article.getId(),
-                        item.getQuantity(),
-                        returnUnitCost,
-                        "RETOUR",
-                        "STOCK_RETURN",
-                        stockReturn.getId(),
-                        stockReturn.getReference(),
-                        stockReturn.getCollector(),
-                        "Validation retour stock " + stockReturn.getId(),
-                        currentUser.getUsername());
-            } else {
-                stockValuationFacade.registerEntry(
-                        article,
-                        item.getQuantity(),
-                        returnUnitCost,
-                        ArticleStockLotSourceType.STOCK_RETURN,
-                        null,
-                        LocalDate.now());
+            if (warehouseStockPort == null) {
+                throw new IllegalStateException("Le moteur de stock magasin est indisponible.");
             }
+            warehouseStockPort.enterStockWithFifo(
+                    stockReturn.getAgencyId(),
+                    article.getId(),
+                    item.getQuantity(),
+                    returnUnitCost,
+                    "RETOUR",
+                    "STOCK_RETURN",
+                    stockReturn.getId(),
+                    stockReturn.getReference(),
+                    stockReturn.getCollector(),
+                    "Validation retour stock " + stockReturn.getId(),
+                    currentUser.getUsername());
         }
     }
 

@@ -277,6 +277,11 @@ class CustomerPortalServiceTest {
         Articles television = article(1L, "TV", "32 pouces", 5);
         Articles phone = article(2L, "PHONE", "A1", 0);
         when(articlesService.getAllEnabled(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(television, phone)));
+        // La disponibilité affichée au client vient des positions magasin (toutes agences)
+        com.optimize.elykia.inventory.api.WarehouseStockPort port =
+                mock(com.optimize.elykia.inventory.api.WarehouseStockPort.class);
+        when(port.getTotalAvailableAcrossAgencies(1L)).thenReturn(5);
+        service.setWarehouseStockPort(port);
 
         List<CustomerArticleDto> articles = service.getArticles(null, "tv");
 

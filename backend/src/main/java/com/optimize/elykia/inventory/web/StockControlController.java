@@ -66,7 +66,7 @@ public class StockControlController {
     }
 
     @PostMapping("/counts")
-    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN','ROLE_PLAN_STOCK_COUNT')")
+    @PreAuthorize("hasAnyAuthority('ROLE_PLAN_STOCK_COUNT','ROLE_ADMIN')")
     public ResponseEntity<Response> createCount(@RequestBody Map<String, Object> body) {
         Long agencyId = body.get("agencyId") != null ? ((Number) body.get("agencyId")).longValue() : null;
         StockCountType type = body.get("type") != null ? StockCountType.valueOf(body.get("type").toString()) : StockCountType.FULL;
@@ -84,7 +84,7 @@ public class StockControlController {
     }
 
     @PostMapping("/counts/{id}/start")
-    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN','ROLE_PLAN_STOCK_COUNT')")
+    @PreAuthorize("hasAnyAuthority('ROLE_PLAN_STOCK_COUNT','ROLE_ADMIN')")
     public ResponseEntity<Response> startCount(@PathVariable Long id) {
         return ResponseEntity.ok(ResponseUtil.successResponse(countService.start(id, currentUsername())));
     }
@@ -101,7 +101,7 @@ public class StockControlController {
     }
 
     @PutMapping("/counts/{id}/lines/{lineId}/count")
-    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER','ROLE_STOREKEEPER_MANAGER','ROLE_COUNT_STOCK','ROLE_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_COUNT_STOCK','ROLE_ADMIN')")
     public ResponseEntity<Response> recordLineCount(
             @PathVariable Long id,
             @PathVariable Long lineId,
@@ -115,7 +115,7 @@ public class StockControlController {
     }
 
     @PostMapping("/counts/{id}/finish-counting")
-    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER','ROLE_STOREKEEPER_MANAGER','ROLE_COUNT_STOCK','ROLE_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_COUNT_STOCK','ROLE_PLAN_STOCK_COUNT','ROLE_ADMIN')")
     public ResponseEntity<Response> finishCounting(@PathVariable Long id) {
         return ResponseEntity.ok(ResponseUtil.successResponse(countService.finishCounting(id)));
     }
@@ -136,7 +136,7 @@ public class StockControlController {
     }
 
     @PutMapping("/counts/{id}/lines/{lineId}/decision")
-    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN','ROLE_APPROVE_STOCK_COUNT')")
+    @PreAuthorize("hasAnyAuthority('ROLE_APPROVE_STOCK_COUNT','ROLE_ADMIN')")
     public ResponseEntity<Response> decideCountLine(
             @PathVariable Long id,
             @PathVariable Long lineId,
@@ -149,19 +149,19 @@ public class StockControlController {
     }
 
     @PostMapping("/counts/{id}/submit")
-    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_PLAN_STOCK_COUNT','ROLE_APPROVE_STOCK_COUNT','ROLE_ADMIN')")
     public ResponseEntity<Response> submitCount(@PathVariable Long id) {
         return ResponseEntity.ok(ResponseUtil.successResponse(countService.submit(id, currentUsername())));
     }
 
     @PostMapping("/counts/{id}/approve")
-    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN','ROLE_APPROVE_STOCK_COUNT')")
+    @PreAuthorize("hasAnyAuthority('ROLE_APPROVE_STOCK_COUNT','ROLE_ADMIN')")
     public ResponseEntity<Response> approveCount(@PathVariable Long id) {
         return ResponseEntity.ok(ResponseUtil.successResponse(countService.approveAndPost(id, currentUsername())));
     }
 
     @PostMapping("/counts/{id}/cancel")
-    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_PLAN_STOCK_COUNT','ROLE_ADMIN')")
     public ResponseEntity<Response> cancelCount(@PathVariable Long id) {
         return ResponseEntity.ok(ResponseUtil.successResponse(countService.cancel(id, currentUsername())));
     }
@@ -189,7 +189,7 @@ public class StockControlController {
     }
 
     @PostMapping("/adjustments")
-    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER','ROLE_STOREKEEPER_MANAGER','ROLE_ADMIN','ROLE_STOCK_ADJUSTMENT')")
+    @PreAuthorize("hasAnyAuthority('ROLE_STOCK_ADJUSTMENT','ROLE_ADMIN')")
     public ResponseEntity<Response> createAdjustment(@RequestBody Map<String, Object> body) {
         Long agencyId = body.get("agencyId") != null ? ((Number) body.get("agencyId")).longValue() : null;
         String reasonCode = body.get("reasonCode").toString();
@@ -201,19 +201,19 @@ public class StockControlController {
     }
 
     @PostMapping("/adjustments/{id}/submit")
-    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER','ROLE_STOREKEEPER_MANAGER','ROLE_ADMIN','ROLE_STOCK_ADJUSTMENT')")
+    @PreAuthorize("hasAnyAuthority('ROLE_STOCK_ADJUSTMENT','ROLE_ADMIN')")
     public ResponseEntity<Response> submitAdjustment(@PathVariable Long id) {
         return ResponseEntity.ok(ResponseUtil.successResponse(adjustmentService.submit(id, currentUsername())));
     }
 
     @PostMapping("/adjustments/{id}/approve")
-    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN','ROLE_APPROVE_STOCK_ADJUSTMENT')")
+    @PreAuthorize("hasAnyAuthority('ROLE_APPROVE_STOCK_ADJUSTMENT','ROLE_ADMIN')")
     public ResponseEntity<Response> approveAdjustment(@PathVariable Long id) {
         return ResponseEntity.ok(ResponseUtil.successResponse(adjustmentService.approveAndPost(id, currentUsername())));
     }
 
     @PostMapping("/adjustments/{id}/reject")
-    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN','ROLE_APPROVE_STOCK_ADJUSTMENT')")
+    @PreAuthorize("hasAnyAuthority('ROLE_APPROVE_STOCK_ADJUSTMENT','ROLE_ADMIN')")
     public ResponseEntity<Response> rejectAdjustment(@PathVariable Long id, @RequestBody(required = false) Map<String, Object> body) {
         String reason = body != null && body.get("reason") != null ? body.get("reason").toString() : null;
         return ResponseEntity.ok(ResponseUtil.successResponse(adjustmentService.reject(id, reason, currentUsername())));
@@ -222,7 +222,7 @@ public class StockControlController {
     // ---- CLÔTURES MENSUELLES (StockPeriod) ----
 
     @GetMapping("/periods")
-    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN','ROLE_CLOSE_STOCK_PERIOD')")
+    @PreAuthorize("hasAnyAuthority('ROLE_CLOSE_STOCK_PERIOD','ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN')")
     public ResponseEntity<Response> listPeriods(
             @RequestParam(required = false) Long agencyId,
             @PageableDefault(size = 20) Pageable pageable) {
@@ -233,37 +233,37 @@ public class StockControlController {
     }
 
     @PostMapping("/periods/current")
-    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN','ROLE_CLOSE_STOCK_PERIOD')")
+    @PreAuthorize("hasAnyAuthority('ROLE_CLOSE_STOCK_PERIOD','ROLE_ADMIN')")
     public ResponseEntity<Response> ensureCurrentPeriod(@RequestParam(required = false) Long agencyId) {
         return ResponseEntity.ok(ResponseUtil.successResponse(periodService.ensureCurrentPeriod(agencyId)));
     }
 
     @GetMapping("/periods/{id}/checklist")
-    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN','ROLE_CLOSE_STOCK_PERIOD')")
+    @PreAuthorize("hasAnyAuthority('ROLE_CLOSE_STOCK_PERIOD','ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN')")
     public ResponseEntity<Response> periodChecklist(@PathVariable Long id) {
         return ResponseEntity.ok(ResponseUtil.successResponse(periodService.getClosingChecklist(id)));
     }
 
     @GetMapping("/periods/{id}/valuation")
-    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN','ROLE_CLOSE_STOCK_PERIOD')")
+    @PreAuthorize("hasAnyAuthority('ROLE_CLOSE_STOCK_PERIOD','ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN')")
     public ResponseEntity<Response> periodValuation(@PathVariable Long id) {
         return ResponseEntity.ok(ResponseUtil.successResponse(periodService.getProvisionalValuation(id)));
     }
 
     @PostMapping("/periods/{id}/start-closing")
-    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN','ROLE_CLOSE_STOCK_PERIOD')")
+    @PreAuthorize("hasAnyAuthority('ROLE_CLOSE_STOCK_PERIOD','ROLE_ADMIN')")
     public ResponseEntity<Response> startClosing(@PathVariable Long id) {
         return ResponseEntity.ok(ResponseUtil.successResponse(periodService.startClosing(id, currentUsername())));
     }
 
     @PostMapping("/periods/{id}/close")
-    @PreAuthorize("hasAnyAuthority('ROLE_REPORT','ROLE_ADMIN','ROLE_CLOSE_STOCK_PERIOD')")
+    @PreAuthorize("hasAnyAuthority('ROLE_CLOSE_STOCK_PERIOD','ROLE_ADMIN')")
     public ResponseEntity<Response> closePeriod(@PathVariable Long id) {
         return ResponseEntity.ok(ResponseUtil.successResponse(periodService.close(id, currentUsername())));
     }
 
     @PostMapping("/periods/{id}/reopen")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_REOPEN_STOCK_PERIOD')")
+    @PreAuthorize("hasAnyAuthority('ROLE_REOPEN_STOCK_PERIOD','ROLE_ADMIN')")
     public ResponseEntity<Response> reopenPeriod(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         String reason = body.get("reason") != null ? body.get("reason").toString() : null;
         return ResponseEntity.ok(ResponseUtil.successResponse(periodService.reopen(id, reason, currentUsername())));

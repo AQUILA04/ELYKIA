@@ -1,5 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { readIntParam, writeListState } from '../../utils/stock-url-state';
 import {
   ElyDataTableComponent,
   ElyEmptyStateComponent,
@@ -45,6 +47,19 @@ import { StockAdjustment, StockV2Service } from '../../services/stock-v2.service
         <ely-kpi-card label="Total documents" [value]="'' + (pageData().page.totalElements)" tone="primary" />
         <ely-kpi-card label="Séparation des rôles" value="Active" subtext="L'auteur ne peut pas approuver" tone="accent" />
       </section>
+
+      <div class="stock-v2-filters" role="tablist" aria-label="Filtrer par statut">
+        @for (t of statusTabs; track t.key) {
+          <button
+            type="button"
+            class="stock-v2-filter"
+            [class.stock-v2-filter--active]="status() === t.key"
+            (click)="selectStatus(t.key)"
+          >
+            {{ t.label }}
+          </button>
+        }
+      </div>
 
       <ely-data-table title="Documents d'ajustement">
         @if (pageData().content.length === 0) {
@@ -100,6 +115,12 @@ import { StockAdjustment, StockV2Service } from '../../services/stock-v2.service
     `
       .stock-v2-page { display: flex; flex-direction: column; gap: 16px; font-family: var(--ely-font-sans); }
       .stock-v2-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+      .stock-v2-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+      .stock-v2-filter {
+        padding: 6px 12px; border: 1px solid var(--ely-border); border-radius: var(--ely-radius-sm);
+        background: var(--ely-surface-card); color: var(--ely-text-muted); font-size: 12px; font-weight: 600; cursor: pointer;
+      }
+      .stock-v2-filter--active { background: var(--ely-color-primary); border-color: var(--ely-color-primary); color: var(--ely-color-on-primary); }
       .stock-v2-row-actions { display: flex; gap: 6px; }
       .ely-btn {
         padding: 7px 14px; border-radius: var(--ely-radius-sm); font-size: 12px; font-weight: 600; cursor: pointer;
@@ -116,16 +137,38 @@ import { StockAdjustment, StockV2Service } from '../../services/stock-v2.service
 export class StockAdjustmentsPageComponent implements OnInit {
   private readonly service = inject(StockV2Service);
   private readonly alert = inject(AlertService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   readonly pageData = signal<ElyPage<StockAdjustment>>(emptyElyPage(20));
   readonly kpis = signal<any>(null);
+  readonly status = signal('');
+
+  readonly statusTabs = [
+    { key: '', label: 'Tous' },
+    { key: 'DRAFT', label: 'Brouillons' },
+    { key: 'SUBMITTED', label: 'À approuver' },
+    { key: 'POSTED', label: 'Passés' },
+    { key: 'REJECTED', label: 'Refusés' },
+  ];
 
   ngOnInit(): void {
-    this.refresh();
+    this.status.set(this.route.snapshot.queryParamMap.get('status') ?? '');
+    this.refresh(readIntParam(this.route, 'page', 0), readIntParam(this.route, 'size', 20) || 20);
+  }
+
+  selectStatus(key: string): void {
+    this.status.set(key);
+    this.refresh(0, this.pageData().page.size || 20);
   }
 
   refresh(page = 0, size = 20): void {
-    this.service.getAdjustments({ page, size }).subscribe((p) => this.pageData.set(p));
+    writeListState(this.router, this.route, {
+      status: this.status() || null,
+      page: page || null,
+      size: size !== 20 ? size : null,
+    });
+    this.service.getAdjustments({ status: this.status(), page, size }).subscribe((p) => this.pageData.set(p));
     this.service.getAdjustmentKpis().subscribe((k) => this.kpis.set(k));
   }
 
@@ -137,7 +180,7 @@ export class StockAdjustmentsPageComponent implements OnInit {
     this.service.adjustmentAction(id, act).subscribe({
       next: () => {
         this.alert.showSuccess('Ajustement mis à jour.');
-        this.refresh(this.pageData().page.number);
+        this.refresh(this.pageData().page.number, this.pageData().page.size || 20);
       },
       error: (err) => this.alert.showError(err?.error?.message || 'Opération refusée.'),
     });

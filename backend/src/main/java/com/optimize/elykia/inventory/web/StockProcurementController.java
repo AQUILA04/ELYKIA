@@ -87,7 +87,7 @@ public class StockProcurementController {
     }
 
     @PostMapping("/purchase-orders")
-    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN','ROLE_PURCHASE_ORDER')")
+    @PreAuthorize("hasAnyAuthority('ROLE_PURCHASE_ORDER','ROLE_ADMIN')")
     public ResponseEntity<Response> createPurchaseOrder(@RequestBody Map<String, Object> body) {
         Long agencyId = body.get("agencyId") != null ? ((Number) body.get("agencyId")).longValue() : null;
         Long supplierId = ((Number) body.get("supplierId")).longValue();
@@ -101,7 +101,7 @@ public class StockProcurementController {
     }
 
     @PostMapping("/purchase-orders/{id}/{action}")
-    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN','ROLE_PURCHASE_ORDER')")
+    @PreAuthorize("hasAnyAuthority('ROLE_PURCHASE_ORDER','ROLE_ADMIN')")
     public ResponseEntity<Response> transitionPurchaseOrder(
             @PathVariable Long id,
             @PathVariable String action) {

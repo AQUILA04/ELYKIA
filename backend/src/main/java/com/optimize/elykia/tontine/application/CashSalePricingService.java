@@ -70,7 +70,7 @@ public class CashSalePricingService implements WarehouseCashSalePricingPort {
                 : warehouseSlices(article);
         int available = stock.stream().mapToInt(slice -> slice.quantity).sum();
         if (!tontine) {
-            available = Math.min(available, article.availableQuantity());
+            available = Math.min(available, warehouseAvailable(article));
         }
         if (tontine && available <= 0) {
             available = Integer.MAX_VALUE / 4;
@@ -113,7 +113,7 @@ public class CashSalePricingService implements WarehouseCashSalePricingPort {
                 ? requireCount(unitQuantity, "La quantité")
                 : requireCount(packCount, "Le nombre de packs");
         int unitQty = resolved == SalePackMode.UNIT ? count : count * perPack;
-        if (article.availableQuantity() < unitQty) {
+        if (warehouseAvailable(article) < unitQty) {
             throw new CustomValidationException(
                     "Stock magasin insuffisant pour " + article.getCommercialName() + ".");
         }
@@ -325,6 +325,14 @@ public class CashSalePricingService implements WarehouseCashSalePricingPort {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setWarehouseStockPort(com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort) {
         this.warehouseStockPort = warehouseStockPort;
+    }
+
+    /** Disponible magasin de l'agence courante (position), jamais le compteur historique de l'article. */
+    private int warehouseAvailable(Articles article) {
+        if (warehouseStockPort == null) {
+            return 0;
+        }
+        return warehouseStockPort.getAvailableQuantity(warehouseStockPort.resolveAgencyId(null), article.getId());
     }
 
     private List<Slice> warehouseSlices(Articles article) {

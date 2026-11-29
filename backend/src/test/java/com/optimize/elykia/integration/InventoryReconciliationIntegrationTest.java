@@ -42,6 +42,12 @@ import static org.mockito.Mockito.when;
 @Transactional
 class InventoryReconciliationIntegrationTest extends IntegrationTestSupport {
 
+    // Stock magasin : seule vérité = positions de l'agence, alimentées par le moteur
+    @Autowired
+    private com.optimize.elykia.inventory.application.WarehouseStockService warehouseStockService;
+    @Autowired
+    private com.optimize.elykia.inventory.infrastructure.persistence.WarehouseStockLedgerEntryRepository warehouseLedgerRepository;
+
     @Autowired private InventoryReconciliationService reconciliationService;
     @Autowired private ArticlesRepository articlesRepository;
     @Autowired private InventoryRepository inventoryRepository;
@@ -65,6 +71,7 @@ class InventoryReconciliationIntegrationTest extends IntegrationTestSupport {
 
         // When: the debt is adjusted to the physical quantity
         reconciliationService.adjustStockToPhysical(debtItem.getId(), "comptage physique validé");
+        entityManager.flush();
         entityManager.clear();
 
         // Then: the article and inventory item carry the reconciled quantity and state
@@ -88,29 +95,14 @@ class InventoryReconciliationIntegrationTest extends IntegrationTestSupport {
         assertEquals(ReconciliationAction.ADJUST_TO_PHYSICAL, reconciliation.getAction());
         assertEquals("inventoriste.chain", reconciliation.getPerformedBy());
 
-        // Then: ArticleHistory and warehouse ledger preserve the adjustment, actor and inventory reference
-        List<ArticleHistory> histories = articleHistoryRepository.findByArticles_IdOrderByIdDesc(article.getId());
-        assertEquals(1, histories.size());
-        ArticleHistory history = histories.get(0);
-        assertEquals(StockOperationType.INVENTORY_ADJUSTMENT, history.getOperationType());
-        assertEquals(10, history.getInitialQuantity());
-        assertEquals(3, history.getOperationQuantity());
-        assertEquals(7, history.getFinalQuantity());
-        assertEquals("inventoriste.chain", history.getOperationUser());
-        assertEquals(StockHistoryReferenceType.INVENTORY, history.getReferenceType());
-        assertEquals(inventory.getId(), history.getReferenceId());
-        assertEquals("Inventaire #" + inventory.getId(), history.getReferenceLabel());
-        assertEquals("inventoriste.chain", history.getBeneficiary());
+        // Then: the warehouse ledger preserves the adjustment, actor and inventory reference
+        var ledger = ledgerFor(article.getId(), "INVENTORY");
+        assertEquals(1, ledger.size());
+        assertEquals(-3, ledger.get(0).getQuantityDelta());
+        assertEquals(10, ledger.get(0).getOnHandBefore());
+        assertEquals(7, ledger.get(0).getOnHandAfter());
+        assertEquals("inventoriste.chain", ledger.get(0).getPerformedBy());
 
-        List<StockMovement> movements = stockMovementRepository.findByArticleIdOrderByMovementDateDesc(article.getId());
-        assertEquals(1, movements.size());
-        StockMovement movement = movements.get(0);
-        assertEquals(MovementType.INVENTORY_ADJUSTMENT, movement.getType());
-        assertEquals(10, movement.getStockBefore());
-        assertEquals(3, movement.getQuantity());
-        assertEquals(7, movement.getStockAfter());
-        assertEquals("inventoriste.chain", movement.getPerformedBy());
-        assertNotNull(movement.getMovementDate());
     }
 
     private Articles persistArticle(String name, int stock) {
@@ -123,7 +115,24 @@ class InventoryReconciliationIntegrationTest extends IntegrationTestSupport {
         article.setPurchasePrice(800.0);
         article.setSellingPrice(1_200.0);
         article.setCreditSalePrice(1_500.0);
-        return articlesRepository.saveAndFlush(article);
+        Articles saved = articlesRepository.saveAndFlush(article);
+        seedWarehouseStock(saved, stock);
+        return saved;
+    }
+
+    /** Écritures du grand livre magasin produites par un type de document (hors stock initial du test). */
+    private java.util.List<com.optimize.elykia.inventory.domain.WarehouseStockLedgerEntry> ledgerFor(Long articleId, String documentType) {
+        return warehouseLedgerRepository.findAll().stream()
+                .filter(e -> articleId.equals(e.getArticleId()) && documentType.equals(e.getDocumentType()))
+                .toList();
+    }
+
+    /** Stock initial passé par le moteur (position + lot FIFO + journal), jamais par Articles.stockQuantity. */
+    private void seedWarehouseStock(Articles article, int quantity) {
+        if (quantity > 0) {
+            warehouseStockService.enterStockWithFifo(null, article.getId(), quantity, article.getPurchasePrice(),
+                    "ENTREE", "TEST_SEED", article.getId(), "SEED-" + article.getId(), "test", "Stock initial", "test");
+        }
     }
 
     private Inventory persistInventory() {

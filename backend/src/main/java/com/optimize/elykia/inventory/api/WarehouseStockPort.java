@@ -43,6 +43,20 @@ public interface WarehouseStockPort {
             Long referenceId,
             String performedBy);
 
+    /** Quantité réservée encore ouverte pour une référence et un article. */
+    int getOpenReservedQuantity(WarehouseReservationType reservationType, Long referenceId, Long articleId);
+
+    /**
+     * Clôture les réservations d'une référence pour un article après la sortie qui les a consommées ;
+     * seul l'excédent non sorti est rendu au disponible.
+     */
+    void fulfillReservations(
+            WarehouseReservationType reservationType,
+            Long referenceId,
+            Long articleId,
+            int consumedQuantity,
+            String performedBy);
+
     /**
      * Exécute une sortie magasin atomique (contrôle gel, consommation FIFO de l'agence,
      * décrément de la position + réservation consommée, écriture au grand livre unique).

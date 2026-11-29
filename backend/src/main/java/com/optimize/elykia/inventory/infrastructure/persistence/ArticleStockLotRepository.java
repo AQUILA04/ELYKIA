@@ -131,4 +131,19 @@ public interface ArticleStockLotRepository extends GenericRepository<ArticleStoc
     List<ArticleStockLot> findLotsByAgencyAndArticle(
             @Param("agencyId") Long agencyId,
             @Param("articleId") Long articleId);
+
+    /** Lots d'un article dans une agence, paginés en SQL (fiche article, onglet « Lots »). */
+    @Query(value = """
+            SELECT l FROM ArticleStockLot l
+            WHERE l.agencyId = :agencyId AND l.article.id = :articleId
+            ORDER BY l.entryDate DESC, l.id DESC
+            """,
+            countQuery = """
+            SELECT COUNT(l) FROM ArticleStockLot l
+            WHERE l.agencyId = :agencyId AND l.article.id = :articleId
+            """)
+    org.springframework.data.domain.Page<ArticleStockLot> pageLotsByAgencyAndArticle(
+            @Param("agencyId") Long agencyId,
+            @Param("articleId") Long articleId,
+            org.springframework.data.domain.Pageable pageable);
 }

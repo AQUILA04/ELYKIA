@@ -82,4 +82,29 @@ public interface WarehouseStockLedgerEntryRepository extends JpaRepository<Wareh
             @Param("documentType") String documentType,
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate);
+
+    /**
+     * Sorties « consommation » par position depuis une date (ventes, livraisons, transferts sortants) :
+     * les corrections (ajustements, inventaires, remises à zéro) sont exclues de la moyenne.
+     * Lignes : agencyId, articleId, quantité sortie.
+     */
+    @Query("""
+            SELECT e.agencyId, e.articleId, SUM(-e.quantityDelta)
+            FROM WarehouseStockLedgerEntry e
+            WHERE e.quantityDelta < 0
+              AND e.occurredAt >= :since
+              AND e.movementType NOT IN ('ADJUSTMENT', 'INVENTORY_ADJUSTMENT', 'RESET')
+            GROUP BY e.agencyId, e.articleId
+            """)
+    List<Object[]> sumConsumptionSince(@Param("since") java.time.LocalDateTime since);
+
+    /** Dernière sortie par position (toutes dates). Lignes : agencyId, articleId, date. */
+    @Query("""
+            SELECT e.agencyId, e.articleId, MAX(e.occurredAt)
+            FROM WarehouseStockLedgerEntry e
+            WHERE e.quantityDelta < 0
+              AND e.movementType NOT IN ('ADJUSTMENT', 'INVENTORY_ADJUSTMENT', 'RESET')
+            GROUP BY e.agencyId, e.articleId
+            """)
+    List<Object[]> findLastConsumptionByPosition();
 }

@@ -232,8 +232,7 @@ public class CashSaleService {
             if (quantity <= 0) {
                 return;
             }
-            if (warehouseStockPort != null) {
-                warehouseStockPort.reserveStock(
+            requireWarehouseStockPort().reserveStock(
                         credit.getAgencyId(),
                         line.getArticlesId(),
                         com.optimize.elykia.inventory.domain.WarehouseReservationType.CASH_SALE,
@@ -243,9 +242,6 @@ public class CashSaleService {
                         quantity,
                         true,
                         actor);
-            } else {
-                articlesService.reserveWarehouseQuantity(line.getArticlesId(), quantity);
-            }
         });
     }
 
@@ -254,17 +250,17 @@ public class CashSaleService {
             return;
         }
         String actor = credit.getCollector() != null ? credit.getCollector() : "SYSTEM";
-        if (warehouseStockPort != null) {
-            warehouseStockPort.releaseReservationsForReference(
-                    com.optimize.elykia.inventory.domain.WarehouseReservationType.CASH_SALE,
-                    credit.getId(),
-                    actor);
-            return;
+        requireWarehouseStockPort().releaseReservationsForReference(
+                com.optimize.elykia.inventory.domain.WarehouseReservationType.CASH_SALE,
+                credit.getId(),
+                actor);
+    }
+
+    private com.optimize.elykia.inventory.api.WarehouseStockPort requireWarehouseStockPort() {
+        if (warehouseStockPort == null) {
+            throw new IllegalStateException("Le moteur de stock magasin est indisponible.");
         }
-        credit.getArticles().forEach(line -> {
-            int quantity = line.getQuantity() == null ? 0 : line.getQuantity();
-            articlesService.releaseWarehouseReservation(line.getArticlesId(), quantity);
-        });
+        return warehouseStockPort;
     }
 
     private void recordInitialRecovery(Credit credit) {

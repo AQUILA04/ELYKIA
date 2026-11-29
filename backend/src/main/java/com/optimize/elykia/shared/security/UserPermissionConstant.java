@@ -151,4 +151,26 @@ public class UserPermissionConstant {
     public static final String STOREKEEPER_MANAGER = "ROLE_STOREKEEPER_MANAGER";
     /** Pilotage des transferts de stock inter-agences (création, validation, expédition, réception, annulation). */
     public static final String INTER_AGENCY_STOCK_TRANSFER = "ROLE_INTER_AGENCY_STOCK_TRANSFER";
+
+    // Refonte du stock magasin (plan stock_redesign §7)
+    /** Créer, envoyer et clôturer un bon de commande fournisseur. */
+    public static final String PURCHASE_ORDER = "ROLE_PURCHASE_ORDER";
+    /** Valider une réception fournisseur saisie par un magasinier. */
+    public static final String VALIDATE_RECEPTION = "ROLE_VALIDATE_RECEPTION";
+    /** Créer et soumettre un ajustement de stock motivé. */
+    public static final String STOCK_ADJUSTMENT = "ROLE_STOCK_ADJUSTMENT";
+    /** Approuver ou refuser un ajustement de stock (jamais le sien). */
+    public static final String APPROVE_STOCK_ADJUSTMENT = "ROLE_APPROVE_STOCK_ADJUSTMENT";
+    /** Planifier, lancer et annuler une campagne d’inventaire. */
+    public static final String PLAN_STOCK_COUNT = "ROLE_PLAN_STOCK_COUNT";
+    /** Saisir les comptages d’une campagne d’inventaire. */
+    public static final String COUNT_STOCK = "ROLE_COUNT_STOCK";
+    /** Décider des écarts et approuver une campagne d’inventaire. */
+    public static final String APPROVE_STOCK_COUNT = "ROLE_APPROVE_STOCK_COUNT";
+    /** Préparer et clôturer la période mensuelle du stock. */
+    public static final String CLOSE_STOCK_PERIOD = "ROLE_CLOSE_STOCK_PERIOD";
+    /** Rouvrir une période de stock close (avec motif). */
+    public static final String REOPEN_STOCK_PERIOD = "ROLE_REOPEN_STOCK_PERIOD";
+    /** Régler seuils, emplacements, tolérances, motifs et fournisseurs. */
+    public static final String STOCK_SETTINGS = "ROLE_STOCK_SETTINGS";
 }

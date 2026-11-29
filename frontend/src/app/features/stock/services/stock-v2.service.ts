@@ -356,6 +356,29 @@ export class StockV2Service {
       .pipe(map((r) => r.data));
   }
 
+  getCountDiscrepancies(id: number, query: { page?: number; size?: number; sort?: string }): Observable<ElyPage<StockCountLine>> {
+    return this.http
+      .get<ApiResponse<ElyPage<StockCountLine>>>(`${this.base}/counts/${id}/discrepancies`, { params: this.buildParams(query) })
+      .pipe(map((r) => r?.data ?? emptyElyPage<StockCountLine>(query.size ?? 50)));
+  }
+
+  /** Décision sur un écart hors tolérance : ACCEPT, RECOUNT ou IMPUTE_STOREKEEPER (motif obligatoire). */
+  decideCountLine(
+    countId: number,
+    lineId: number,
+    decision: 'ACCEPT' | 'RECOUNT' | 'IMPUTE_STOREKEEPER',
+    reason: string,
+    imputeUsername?: string | null,
+  ): Observable<StockCountLine> {
+    return this.http
+      .put<ApiResponse<StockCountLine>>(`${this.base}/counts/${countId}/lines/${lineId}/decision`, {
+        decision,
+        reason,
+        imputeUsername: imputeUsername || null,
+      })
+      .pipe(map((r) => r.data));
+  }
+
   getCountSummary(id: number): Observable<any> {
     return this.http.get<ApiResponse<any>>(`${this.base}/counts/${id}/summary`).pipe(map((r) => r.data));
   }

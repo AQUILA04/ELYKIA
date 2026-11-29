@@ -1,5 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { readIntParam, writeListState } from '../../utils/stock-url-state';
 import {
   ElyDataTableComponent,
   ElyEmptyStateComponent,
@@ -104,14 +106,17 @@ import { StockPeriod, StockV2Service } from '../../services/stock-v2.service';
 export class StockPeriodsPageComponent implements OnInit {
   private readonly service = inject(StockV2Service);
   private readonly alert = inject(AlertService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   readonly pageData = signal<ElyPage<StockPeriod>>(emptyElyPage(20));
 
   ngOnInit(): void {
-    this.load(0);
+    this.load(readIntParam(this.route, 'page', 0), readIntParam(this.route, 'size', 20) || 20);
   }
 
   load(page = 0, size = 20): void {
+    writeListState(this.router, this.route, { page: page || null, size: size !== 20 ? size : null });
     this.service.getPeriods(page, size).subscribe((p) => this.pageData.set(p));
   }
 

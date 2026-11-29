@@ -48,9 +48,9 @@ public interface WarehouseStockPositionRepository extends JpaRepository<Warehous
             JOIN com.optimize.elykia.inventory.domain.Articles a ON a.id = p.articleId
             WHERE (:agencyId IS NULL OR p.agencyId = :agencyId)
               AND (:state IS NULL OR p.stockState = :state)
-              AND (:articleTypeId IS NULL OR a.articleType.id = :articleTypeId)
+              AND (:articleTypeId IS NULL OR EXISTS (SELECT 1 FROM ArticleType t WHERE t.id = :articleTypeId AND (t.name = a.type OR t.code = a.type)))
               AND (:bin IS NULL OR :bin = '' OR LOWER(COALESCE(p.binLocation, '')) LIKE LOWER(CONCAT('%', CAST(:bin AS String), '%')))
-              AND (:q IS NULL OR :q = '' OR LOWER(COALESCE(a.commercialName, '')) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%'))
+              AND (:q IS NULL OR :q = '' OR LOWER(CONCAT(COALESCE(a.type, ''), ' ', COALESCE(a.marque, ''), ' ', COALESCE(a.model, ''))) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%'))
                    OR LOWER(COALESCE(a.name, '')) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%'))
                    OR LOWER(COALESCE(a.code, '')) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%')))
             """,
@@ -59,9 +59,9 @@ public interface WarehouseStockPositionRepository extends JpaRepository<Warehous
             JOIN com.optimize.elykia.inventory.domain.Articles a ON a.id = p.articleId
             WHERE (:agencyId IS NULL OR p.agencyId = :agencyId)
               AND (:state IS NULL OR p.stockState = :state)
-              AND (:articleTypeId IS NULL OR a.articleType.id = :articleTypeId)
+              AND (:articleTypeId IS NULL OR EXISTS (SELECT 1 FROM ArticleType t WHERE t.id = :articleTypeId AND (t.name = a.type OR t.code = a.type)))
               AND (:bin IS NULL OR :bin = '' OR LOWER(COALESCE(p.binLocation, '')) LIKE LOWER(CONCAT('%', CAST(:bin AS String), '%')))
-              AND (:q IS NULL OR :q = '' OR LOWER(COALESCE(a.commercialName, '')) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%'))
+              AND (:q IS NULL OR :q = '' OR LOWER(CONCAT(COALESCE(a.type, ''), ' ', COALESCE(a.marque, ''), ' ', COALESCE(a.model, ''))) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%'))
                    OR LOWER(COALESCE(a.name, '')) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%'))
                    OR LOWER(COALESCE(a.code, '')) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%')))
             """)
@@ -79,9 +79,9 @@ public interface WarehouseStockPositionRepository extends JpaRepository<Warehous
             FROM WarehouseStockPosition p
             JOIN com.optimize.elykia.inventory.domain.Articles a ON a.id = p.articleId
             WHERE (:agencyId IS NULL OR p.agencyId = :agencyId)
-              AND (:articleTypeId IS NULL OR a.articleType.id = :articleTypeId)
+              AND (:articleTypeId IS NULL OR EXISTS (SELECT 1 FROM ArticleType t WHERE t.id = :articleTypeId AND (t.name = a.type OR t.code = a.type)))
               AND (:bin IS NULL OR :bin = '' OR LOWER(COALESCE(p.binLocation, '')) LIKE LOWER(CONCAT('%', CAST(:bin AS String), '%')))
-              AND (:q IS NULL OR :q = '' OR LOWER(COALESCE(a.commercialName, '')) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%'))
+              AND (:q IS NULL OR :q = '' OR LOWER(CONCAT(COALESCE(a.type, ''), ' ', COALESCE(a.marque, ''), ' ', COALESCE(a.model, ''))) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%'))
                    OR LOWER(COALESCE(a.name, '')) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%'))
                    OR LOWER(COALESCE(a.code, '')) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%')))
             GROUP BY p.stockState

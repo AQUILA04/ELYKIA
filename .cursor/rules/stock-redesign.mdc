@@ -17,10 +17,11 @@ Lire le skill `.cursor/skills/stock-redesign/SKILL.md` avant toute modification 
 
 Rappel des règles qui bloquent une revue :
 
-- Ne jamais lire ni écrire `Articles.stockQuantity` / `reservedQuantity` dans du nouveau code. La vérité est `WarehouseStockPosition` + lots de l'agence.
+- Ne jamais lire ni écrire `Articles.stockQuantity` / `reservedQuantity` dans du nouveau code. La vérité est `WarehouseStockPosition` + lots de l'agence. Seule exception : la projection recalculée par le moteur (`ArticlesRepository.refreshStockProjection`) jusqu'au Lot 7.
+- Une livraison passe `reservedQuantityConsumed` à `releaseStockWithFifo` puis appelle `fulfillReservations` ; jamais de `releaseReservationsForReference` après une sortie (double relâche).
 - Seul le moteur de mouvement écrit positions, lots, réservations et journal (`WarehouseStockLedgerEntry`). Plus d'écriture dans `ArticleHistory` ni `StockMovement`.
 - `agency_id` explicite partout ; pas de consommation de lots d'une autre agence.
 - Droits par permission `ROLE_*` dans `@PreAuthorize`, jamais par nom de profil ; l'auteur d'un document ne l'approuve pas.
 - Toute liste qui grossit est paginée côté serveur (`Pageable`, défaut 20, max 100, tri en liste blanche, `PageResponse`), avec un endpoint `/summary` ou `/counters` pour les totaux. Côté web : `ely-paginator`, état dans l'URL.
-- Migrations à partir de `V072`, `schema-catalog.json` mis à jour à chaque DDL.
+- Migrations à partir de `V078` (`V072`–`V077` pris par la refonte), `schema-catalog.json` mis à jour à chaque DDL.
 - Jamais « domaine » dans l'interface.

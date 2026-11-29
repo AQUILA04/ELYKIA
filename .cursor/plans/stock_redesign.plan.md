@@ -1,6 +1,6 @@
 ---
 name: Refonte du stock magasin et des inventaires
-overview: Refonte complète de la gestion du stock magasin multi-agences et des inventaires d'ELYKIA (processus, modèle, écrans, maquettes) — Lots 1 à 6 implémentés (Backend 2.20.0, Frontend 3.8.0, Flyway V072–V076) ; Lot 7 réservé après observation en production.
+overview: Refonte complète de la gestion du stock magasin multi-agences et des inventaires d'ELYKIA (processus, modèle, écrans, maquettes) — Lots 1 à 6 implémentés (Backend 2.20.0, Frontend 3.8.0, Flyway V072–V077) ; Lot 7 réservé après observation en production.
 status: Lots 1–6 implémentés (Lot 7 après mise en production)
 branch: migration/stock-redesign-contrat-backend
 maquettes: docs/maquettes/stock/
@@ -8,7 +8,7 @@ maquettes: docs/maquettes/stock/
 
 # Refonte du stock magasin et des inventaires
 
-> **Statut : Lots 1 à 6 implémentés (Backend `2.20.0`, Frontend `3.8.0`, Flyway `V072`–`V076`).** Le Lot 7 (`V077`–`V078` : suppression des colonnes et silos hérités) reste volontairement prévu après la mise en production et une période d'observation. Les maquettes HTML restent dans `docs/maquettes/stock/`.
+> **Statut : Lots 1 à 6 implémentés (Backend `2.20.0`, Frontend `3.8.0`, Flyway `V072`–`V077`).** Le Lot 7 (`V078`–`V079` : suppression des colonnes et silos hérités) reste volontairement prévu après la mise en production et une période d'observation. Les maquettes HTML restent dans `docs/maquettes/stock/`.
 
 ## Sommaire
 
@@ -412,6 +412,17 @@ Les écrans hérités `/out`, `/history`, `/stock/my-stock/classic`, `/stock/ret
 - `InventoryWarehouseGuard` → contrôle du gel **par position** dans le moteur (donc appliqué partout, y compris `commercialstock` et transferts).
 - Contrôles de droits par permission (`@PreAuthorize`), plus par nom de profil.
 
+### 10.2 bis Décisions prises à la revue de la PR 310
+
+- **`Articles.stock_quantity` / `reserved_quantity` deviennent une projection en lecture seule** jusqu'au Lot 7 : colonnes `updatable = false` côté JPA, recalculées par le seul moteur (`ArticlesRepository.refreshStockProjection`, somme des positions de toutes les agences) après chaque mouvement. Aucun service ne les lit pour décider ; elles ne servent qu'aux écrans et rapports hérités non encore migrés.
+- **Agence d'un mouvement.** Agence du document, sinon agence de l'utilisateur, sinon l'unique agence. Avec plusieurs agences et aucune indiquée, l'opération est refusée (plus de repli sur l'agence par défaut).
+- **Réservations consommées.** Une livraison sort la quantité réservée pour la demande (`reservedQuantityConsumed`), puis `fulfillReservations` clôt la réservation et ne relâche que l'excédent non livré. Une ancienne demande (crédit, tontine) peut mobiliser son disponible **plus** sa propre réservation.
+- **Lots = position.** Avant chaque sortie, si les lots ouverts de l'agence diffèrent de la position, le moteur les réaligne (`alignLotsForAgencyPosition`) puis consomme ; plus de « complément » implicite dans `FifoStockValuationService`.
+- **Gel d'inventaire.** Il bloque les sorties et les ajustements négatifs des articles comptés ; les réceptions restent possibles pendant un comptage.
+- **Écart de transfert.** La réception enregistre toute la quantité expédiée, réserve l'écart en litige (`LITIGE-<réf>`) et crée un ajustement `TRANSFER_GAP` soumis à approbation. Approuvé : la réservation est levée sans réallocation et l'écart sort du stock. Refusé : la réservation est levée et l'écart redevient disponible.
+- **Revue d'inventaire.** Pas de soumission ni de passage en stock tant qu'une ligne est à recompter ou qu'un écart hors tolérance n'a pas de décision motivée (accepter ou imputer, avec magasinier).
+- **Indicateurs des positions.** Sorties moyennes sur 30 jours, dernière sortie, couverture et état recalculés chaque nuit (00 h 30, verrou ShedLock) et au démarrage.
+
 ### 10.3 Migrations Flyway proposées (à partir de `V072`)
 
 | Version | Contenu |
@@ -421,8 +432,9 @@ Les écrans hérités `/out`, `/history`, `/stock/my-stock/classic`, `/stock/ret
 | `V074__stock_reason_codes_and_adjustments.sql` | `stock_reason_code` (+ jeu initial), `stock_adjustment`, `stock_adjustment_line` ; ledger + `lot_id`, `reason_code`, `document_type`, `document_id` |
 | `V075__stock_counts.sql` | `stock_count`, `stock_count_line`, `stock_count_assignment` ; reprise des `inventory` / `inventory_item` historiques en lecture (vue ou copie) |
 | `V076__stock_periods_and_valuation_snapshots.sql` | `stock_period`, `stock_valuation_snapshot` ; ledger + `period_id` |
-| `V077__stock_lots_agency_not_null.sql` | Rattachement des lots sans agence (après le script de contrôle §13), `agency_id NOT NULL`, statut `QUARANTINE`, `expiry_date` |
-| `V078__drop_legacy_stock_counters.sql` | **Après** la mise en production et une période d'observation : suppression de `articles.stock_quantity`, `articles.reserved_quantity` ; `article_history` et `stock_movement` renommées `*_archive` |
+| `V077__stock_fine_grained_permissions.sql` | Permissions fines du §7 (`ROLE_PURCHASE_ORDER`, `ROLE_VALIDATE_RECEPTION`, `ROLE_STOCK_ADJUSTMENT`, `ROLE_APPROVE_STOCK_ADJUSTMENT`, `ROLE_PLAN_STOCK_COUNT`, `ROLE_COUNT_STOCK`, `ROLE_APPROVE_STOCK_COUNT`, `ROLE_CLOSE_STOCK_PERIOD`, `ROLE_REOPEN_STOCK_PERIOD`, `ROLE_STOCK_SETTINGS`) et rattachement aux profils et comptes existants. Pas de DDL |
+| `V078__stock_lots_agency_not_null.sql` | Rattachement des lots sans agence (après le script de contrôle §13), `agency_id NOT NULL`, statut `QUARANTINE`, `expiry_date` |
+| `V079__drop_legacy_stock_counters.sql` | **Après** la mise en production et une période d'observation : suppression de `articles.stock_quantity`, `articles.reserved_quantity` ; `article_history` et `stock_movement` renommées `*_archive` |
 
 Chaque migration met à jour `schema-catalog.json` (Elykia IA) et, si besoin, `sql-examples.json`. Le garde-fou `check-flyway-versions.py` est respecté (pas de numéro réservé, pas de doublon). Les numéros seront ajustés si une autre PR prend `V072` avant.
 
@@ -612,7 +624,7 @@ Trier ou filtrer une liste paginée exige que la valeur soit **en base**, pas ca
 | **4. Inventaires et ajustements** | `StockCount` (complet, tournant, ciblé, aveugle, second comptage, tolérances), ajustements motivés, référentiel de motifs (`V074`, `V075`). | 2 | Haute |
 | **5. Sorties, retours, transferts** | Préparation / remise, contrôle des retours avec quarantaine et lot d'origine, transferts avec transit et écarts. Mobile commercial unifié. | 2 | Moyenne |
 | **6. Pilotage et clôture** | Tableau de bord enrichi, périodes et instantanés (`V076`), rapport mensuel du stock, BI rebranchée. Mobile magasinier (option). | 3, 4, 5 | Moyenne |
-| **7. Nettoyage** | Suppression des services, endpoints et écrans hérités, `V077`, puis `V078` après observation en production. | 6 + observation | Après production |
+| **7. Nettoyage** | Suppression des services, endpoints et écrans hérités, `V078`, puis `V079` après observation en production. | 6 + observation | Après production |
 
 Chaque lot : changelog par composant, guide utilisateur (pages magasinier, chef magasinier, gestionnaire) + index RAG, `schema-catalog.json`, memory-bank, tests (unitaires + intégration Testcontainers sur les chemins de mouvement).
 
@@ -625,7 +637,7 @@ Chaque lot : changelog par composant, guide utilisateur (pages magasinier, chef 
 | Risque | Parade |
 |---|---|
 | Positions déjà fausses en recette à cause de D1–D6 | Script de contrôle + inventaire complet de démarrage |
-| Lots sans agence ou sans prix | Rattachement par réception d'origine ; à défaut agence par défaut, signalés dans le rapport ; prix manquants saisis par le GES avant `V077` |
+| Lots sans agence ou sans prix | Rattachement par réception d'origine ; à défaut agence par défaut, signalés dans le rapport ; prix manquants saisis par le GES avant `V078` |
 | Mobile en circulation sur les anciens endpoints | Façades conservées jusqu'au lot 7 ; contrôle de version APK au login |
 | Charge de travail magasin (second comptage, contrôle des retours) | Seuils de tolérance paramétrables ; aveugle et second comptage désactivables par agence |
 | Clôture qui bloque une saisie légitime en retard | Réouverture ADM motivée ; ou mouvement daté du jour avec référence à la période |

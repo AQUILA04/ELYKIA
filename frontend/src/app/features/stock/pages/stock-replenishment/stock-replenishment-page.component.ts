@@ -1,5 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { readIntParam, writeListState } from '../../utils/stock-url-state';
 import {
   ElyDataTableComponent,
   ElyEmptyStateComponent,
@@ -55,10 +57,10 @@ import { PurchaseOrder, ReplenishmentSuggestion, StockV2Service } from '../../se
       </section>
 
       <div class="stock-v2-tabs">
-        <button type="button" class="stock-v2-tab" [class.stock-v2-tab--active]="tab() === 'suggestions'" (click)="tab.set('suggestions')">
+        <button type="button" class="stock-v2-tab" [class.stock-v2-tab--active]="tab() === 'suggestions'" (click)="selectTab('suggestions')">
           Suggestions de commande
         </button>
-        <button type="button" class="stock-v2-tab" [class.stock-v2-tab--active]="tab() === 'orders'" (click)="loadOrders(0)">
+        <button type="button" class="stock-v2-tab" [class.stock-v2-tab--active]="tab() === 'orders'" (click)="selectTab('orders')">
           Bons de commande ({{ ordersPage().page.totalElements }})
         </button>
       </div>
@@ -198,6 +200,8 @@ import { PurchaseOrder, ReplenishmentSuggestion, StockV2Service } from '../../se
 export class StockReplenishmentPageComponent implements OnInit {
   private readonly service = inject(StockV2Service);
   private readonly alert = inject(AlertService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   readonly tab = signal<'suggestions' | 'orders'>('suggestions');
   readonly suggestionsPage = signal<ElyPage<ReplenishmentSuggestion>>(emptyElyPage(20));
@@ -206,18 +210,41 @@ export class StockReplenishmentPageComponent implements OnInit {
   readonly poKpis = signal<any>(null);
 
   ngOnInit(): void {
-    this.refresh();
+    this.tab.set(this.route.snapshot.queryParamMap.get('tab') === 'orders' ? 'orders' : 'suggestions');
+    this.loadSuggestions(readIntParam(this.route, 'spage', 0));
+    this.loadOrders(readIntParam(this.route, 'opage', 0));
+    this.loadKpis();
+  }
+
+  selectTab(tab: 'suggestions' | 'orders'): void {
+    this.tab.set(tab);
+    this.syncUrl();
   }
 
   refresh(): void {
     this.loadSuggestions(0);
     this.loadOrders(0);
+    this.loadKpis();
+  }
+
+  private loadKpis(): void {
     this.service.getSuggestionsSummary().subscribe((s) => this.sugSummary.set(s));
     this.service.getPurchaseOrderKpis().subscribe((k) => this.poKpis.set(k));
   }
 
+  private syncUrl(): void {
+    writeListState(this.router, this.route, {
+      tab: this.tab() === 'orders' ? 'orders' : null,
+      spage: this.suggestionsPage().page.number || null,
+      opage: this.ordersPage().page.number || null,
+    });
+  }
+
   loadSuggestions(page: number, size = 20): void {
-    this.service.getSuggestions({ page, size }).subscribe((p) => this.suggestionsPage.set(p));
+    this.service.getSuggestions({ page, size }).subscribe((p) => {
+      this.suggestionsPage.set(p);
+      this.syncUrl();
+    });
   }
 
   onSuggestionsPage(ev: ElyPageChangeEvent): void {
@@ -225,8 +252,10 @@ export class StockReplenishmentPageComponent implements OnInit {
   }
 
   loadOrders(page: number, size = 20): void {
-    this.tab.set('orders');
-    this.service.getPurchaseOrders({ page, size }).subscribe((p) => this.ordersPage.set(p));
+    this.service.getPurchaseOrders({ page, size }).subscribe((p) => {
+      this.ordersPage.set(p);
+      this.syncUrl();
+    });
   }
 
   onOrdersPage(ev: ElyPageChangeEvent): void {

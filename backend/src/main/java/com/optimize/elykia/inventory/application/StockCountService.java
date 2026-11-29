@@ -139,6 +139,10 @@ public class StockCountService {
         if (round == 2 && actor != null && actor.equals(line.getFirstCountedBy())) {
             // Note: allowed if single storekeeper, or flagged; we record secondCountedBy faithfully
         }
+        // Stock théorique relevé au moment du comptage : les mouvements faits avant (ou pendant un comptage
+        // non gelé) sont ainsi exclus de l'écart, qui reste juste quand il est appliqué au stock du jour.
+        WarehouseStockPosition pos = warehouseStockService.getPositionView(count.getAgencyId(), line.getArticleId());
+        line.setSystemQuantity(pos.getOnHandQuantity() != null ? pos.getOnHandQuantity() : 0);
         line.recordCount(round, countedQty, actor, note);
         return lineRepository.save(line);
     }
@@ -176,8 +180,17 @@ public class StockCountService {
         }
         StockCountLine line = lineRepository.findByIdAndStockCountId(lineId, countId)
                 .orElseThrow(() -> new ResourceNotFoundException("Ligne d'inventaire introuvable : " + lineId));
+        if (decision == null) {
+            throw new CustomValidationException("La décision est obligatoire.");
+        }
+        if (reason == null || reason.isBlank()) {
+            throw new CustomValidationException("Le motif de la décision est obligatoire.");
+        }
+        if (decision == StockCountDecision.IMPUTE_STOREKEEPER && (imputeUsername == null || imputeUsername.isBlank())) {
+            throw new CustomValidationException("Indiquez le magasinier à qui l'écart est imputé.");
+        }
         line.setDecision(decision);
-        line.setDecisionReason(reason);
+        line.setDecisionReason(reason.trim());
         line.setImputeUsername(imputeUsername);
         line.setStatus(decision == StockCountDecision.RECOUNT
                 ? StockCountLineStatus.RECOUNT_REQUIRED
@@ -191,6 +204,7 @@ public class StockCountService {
     public StockCount submit(Long countId, String actor) {
         StockCount count = countRepository.findByIdForUpdate(countId)
                 .orElseThrow(() -> new ResourceNotFoundException("Campagne d'inventaire introuvable : " + countId));
+        assertDecisionsComplete(count, lineRepository.findByStockCountIdOrderByBinLocationAscIdAsc(countId));
         count.submit(actor);
         return countRepository.save(count);
     }
@@ -201,12 +215,13 @@ public class StockCountService {
         if (count.getStatus() == StockCountStatus.POSTED) {
             return count;
         }
+        List<StockCountLine> lines = lineRepository.findByStockCountIdOrderByBinLocationAscIdAsc(countId);
+        assertDecisionsComplete(count, lines);
         count.approve(actor);
 
         // Unfreeze positions FIRST so the adjustment can post cleanly
         unfreezePositions(count.getAgencyId(), count.getId());
 
-        List<StockCountLine> lines = lineRepository.findByStockCountIdOrderByBinLocationAscIdAsc(countId);
         List<Map<String, Object>> adjustmentLines = new ArrayList<>();
         for (StockCountLine line : lines) {
             if (line.getDiscrepancyQuantity() != null && line.getDiscrepancyQuantity() != 0) {
@@ -238,6 +253,29 @@ public class StockCountService {
 
         count.markPosted(actor);
         return countRepository.save(count);
+    }
+
+    /**
+     * Un écart ne passe en stock que s'il est décidé : une ligne à recompter bloque la campagne,
+     * et un écart hors tolérance exige une décision (accepter ou imputer) après le dernier comptage.
+     */
+    private void assertDecisionsComplete(StockCount count, List<StockCountLine> lines) {
+        StockSettings settings = stockV2QueryService.getSettings(count.getAgencyId());
+        int tolQty = settings.getToleranceQty() != null ? settings.getToleranceQty() : 1;
+        double tolPct = settings.getTolerancePercent() != null ? settings.getTolerancePercent() : 2.0;
+        double tolAmt = settings.getToleranceAmount() != null ? settings.getToleranceAmount() : 5000.0;
+        long toRecount = lines.stream().filter(l -> l.getStatus() == StockCountLineStatus.RECOUNT_REQUIRED).count();
+        if (toRecount > 0) {
+            throw new CustomValidationException(toRecount + " ligne(s) sont à recompter avant de poursuivre.");
+        }
+        long undecided = lines.stream()
+                .filter(l -> l.exceedsTolerance(tolQty, tolPct, tolAmt))
+                .filter(l -> l.getDecision() == null || l.getDecision() == StockCountDecision.RECOUNT)
+                .count();
+        if (undecided > 0) {
+            throw new CustomValidationException(undecided
+                    + " écart(s) hors tolérance attendent une décision (accepter ou imputer).");
+        }
     }
 
     public StockCount cancel(Long countId, String actor) {

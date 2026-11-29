@@ -100,6 +100,11 @@ public class StockAdjustmentService {
             return adj; // idempotence
         }
         adj.approve(actor);
+        if (adj.getOriginType() == StockAdjustmentOrigin.TRANSFER && adj.getOriginId() != null) {
+            // La quantité en litige sort maintenant : on lève la réservation sans la réattribuer
+            warehouseStockService.releaseReservationsForReference(
+                    WarehouseReservationType.TRANSFER, adj.getOriginId(), actor, false);
+        }
 
         // Lock positions in ascending articleId order to prevent deadlocks (SKILL §2)
         List<StockAdjustmentLine> sortedLines = adj.getLines().stream()
@@ -131,6 +136,11 @@ public class StockAdjustmentService {
         StockAdjustment adj = adjustmentRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Ajustement introuvable : " + id));
         adj.reject(actor, reason);
+        if (adj.getOriginType() == StockAdjustmentOrigin.TRANSFER && adj.getOriginId() != null) {
+            // Écart refusé (marchandise retrouvée) : la quantité en litige redevient disponible
+            warehouseStockService.releaseReservationsForReference(
+                    WarehouseReservationType.TRANSFER, adj.getOriginId(), actor);
+        }
         return adjustmentRepository.save(adj);
     }
 

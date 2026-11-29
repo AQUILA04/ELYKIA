@@ -43,6 +43,12 @@ import static org.mockito.Mockito.when;
 @Transactional
 class StockReturnTraceabilityIntegrationTest extends IntegrationTestSupport {
 
+    // Stock magasin : seule vérité = positions de l'agence, alimentées par le moteur
+    @Autowired
+    private com.optimize.elykia.inventory.application.WarehouseStockService warehouseStockService;
+    @Autowired
+    private com.optimize.elykia.inventory.infrastructure.persistence.WarehouseStockLedgerEntryRepository warehouseLedgerRepository;
+
     @Autowired
     private StockReturnService stockReturnService;
     @Autowired
@@ -86,30 +92,15 @@ class StockReturnTraceabilityIntegrationTest extends IntegrationTestSupport {
         assertEquals(StockReturnStatus.RECEIVED, receivedReturn.getStatus());
         assertEquals(LocalDate.now(), receivedReturn.getReceivedDate());
 
-        // Then: ledger magasin et ArticleHistory décrivent exactement la réintégration
-        List<StockMovement> warehouseMovements = stockMovementRepository.findByArticleIdOrderByMovementDateDesc(article.getId());
-        assertEquals(1, warehouseMovements.size());
-        StockMovement warehouseMovement = warehouseMovements.get(0);
-        assertEquals(MovementType.RETURN, warehouseMovement.getType());
-        assertEquals(7, warehouseMovement.getStockBefore());
-        assertEquals(2, warehouseMovement.getQuantity());
-        assertEquals(9, warehouseMovement.getStockAfter());
-        assertEquals(800.0, warehouseMovement.getUnitCost());
-        assertEquals("magasinier.return", warehouseMovement.getPerformedBy());
-        assertEquals("Validation retour stock " + stockReturn.getId(), warehouseMovement.getReason());
-
-        List<ArticleHistory> histories = articleHistoryRepository.findByArticles_IdOrderByIdDesc(article.getId());
-        assertEquals(1, histories.size());
-        ArticleHistory history = histories.get(0);
-        assertEquals(StockOperationType.RETURN, history.getOperationType());
-        assertEquals(7, history.getInitialQuantity());
-        assertEquals(2, history.getOperationQuantity());
-        assertEquals(9, history.getFinalQuantity());
-        assertEquals("magasinier.return", history.getOperationUser());
-        assertEquals("commercial.return", history.getBeneficiary());
-        assertEquals(StockHistoryReferenceType.STOCK_RETURN, history.getReferenceType());
-        assertEquals(stockReturn.getId(), history.getReferenceId());
-        assertEquals("RET-CHAIN-001", history.getReferenceLabel());
+        // Then: le grand livre magasin décrit exactement la réintégration
+        var ledger = ledgerFor(article.getId(), "STOCK_RETURN");
+        assertEquals(1, ledger.size());
+        assertEquals(2, ledger.get(0).getQuantityDelta());
+        assertEquals(7, ledger.get(0).getOnHandBefore());
+        assertEquals(9, ledger.get(0).getOnHandAfter());
+        assertEquals(800.0, ledger.get(0).getUnitCost());
+        assertEquals("magasinier.return", ledger.get(0).getPerformedBy());
+        assertEquals(stockReturn.getId(), ledger.get(0).getDocumentId());
 
         // Then: seul le stock mensuel du commercial et de la période concernés est décrémenté
         CommercialMonthlyStock persistedMonthlyStock = monthlyStockRepository.findByIdWithItems(monthlyStock.getId()).orElseThrow();
@@ -155,7 +146,24 @@ class StockReturnTraceabilityIntegrationTest extends IntegrationTestSupport {
         article.setPurchasePrice(purchasePrice);
         article.setSellingPrice(1_200.0);
         article.setCreditSalePrice(creditSalePrice);
-        return articlesRepository.saveAndFlush(article);
+        Articles saved = articlesRepository.saveAndFlush(article);
+        seedWarehouseStock(saved, quantity);
+        return saved;
+    }
+
+    /** Écritures du grand livre magasin produites par un type de document (hors stock initial du test). */
+    private java.util.List<com.optimize.elykia.inventory.domain.WarehouseStockLedgerEntry> ledgerFor(Long articleId, String documentType) {
+        return warehouseLedgerRepository.findAll().stream()
+                .filter(e -> articleId.equals(e.getArticleId()) && documentType.equals(e.getDocumentType()))
+                .toList();
+    }
+
+    /** Stock initial passé par le moteur (position + lot FIFO + journal), jamais par Articles.stockQuantity. */
+    private void seedWarehouseStock(Articles article, int quantity) {
+        if (quantity > 0) {
+            warehouseStockService.enterStockWithFifo(null, article.getId(), quantity, article.getPurchasePrice(),
+                    "ENTREE", "TEST_SEED", article.getId(), "SEED-" + article.getId(), "test", "Stock initial", "test");
+        }
     }
 
     private CommercialMonthlyStock persistMonthlyStock(String collector, Articles article, int quantityTaken) {

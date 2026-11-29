@@ -137,21 +137,26 @@ class StockTontineReturnServiceTest {
         when(articlesService.getById(7L)).thenReturn(article);
         when(repository.saveAndFlush(org.mockito.ArgumentMatchers.any())).thenAnswer(inv -> inv.getArgument(0));
 
+        returnRequest.setAgencyId(2L);
+        com.optimize.elykia.inventory.api.WarehouseStockPort port =
+                org.mockito.Mockito.mock(com.optimize.elykia.inventory.api.WarehouseStockPort.class);
+        service.setWarehouseStockPort(port);
+
         // When
         service.validate(15L);
 
-        // Then
+        // Then : une seule entrée par le moteur (position de l'agence + lot FIFO + journal)
         verify(tontineStockService).processStockReturn(returnRequest);
-        verify(stockValuationFacade).registerEntry(
-                org.mockito.ArgumentMatchers.eq(article), org.mockito.ArgumentMatchers.eq(3),
-                org.mockito.ArgumentMatchers.eq(100.0), org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.any());
-        verify(stockMovementService).recordMovement(
-                org.mockito.ArgumentMatchers.eq(article), org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.eq(3), org.mockito.ArgumentMatchers.anyString(),
-                org.mockito.ArgumentMatchers.eq("store.keeper"), org.mockito.ArgumentMatchers.isNull(),
-                org.mockito.ArgumentMatchers.eq(100.0), org.mockito.ArgumentMatchers.any());
-        verify(articlesService).update(article);
-        assertEquals(13, article.getStockQuantity());
+        verify(port).enterStockWithFifo(
+                org.mockito.ArgumentMatchers.eq(2L), org.mockito.ArgumentMatchers.eq(7L),
+                org.mockito.ArgumentMatchers.eq(3), org.mockito.ArgumentMatchers.eq(100.0),
+                org.mockito.ArgumentMatchers.eq("RETOUR_TONTINE"), org.mockito.ArgumentMatchers.eq("STOCK_TONTINE_RETURN"),
+                org.mockito.ArgumentMatchers.eq(15L), org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.eq("collector.a"), org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.eq("store.keeper"));
+        verify(stockValuationFacade, org.mockito.Mockito.never()).registerEntry(
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyDouble(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+        verify(articlesService, org.mockito.Mockito.never()).update(article);
     }
 }

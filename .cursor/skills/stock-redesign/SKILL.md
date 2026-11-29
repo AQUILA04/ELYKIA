@@ -29,7 +29,7 @@ Avant de coder un lot, vérifier dans le plan que les questions métier (§14) q
 
 ## 1. Invariants (non négociables)
 
-1. **Une seule vérité par agence.** Le stock d'un article dans une agence est sa `WarehouseStockPosition`. La somme des lots ouverts de l'agence (`ArticleStockLot`, `agency_id` non nul) vaut `on_hand_quantity`. Ne **jamais** lire ni écrire `Articles.stockQuantity` / `Articles.reservedQuantity` dans du nouveau code ; ne pas en ajouter de lecteur.
+1. **Une seule vérité par agence.** Le stock d'un article dans une agence est sa `WarehouseStockPosition`. La somme des lots ouverts de l'agence (`ArticleStockLot`, `agency_id` non nul) vaut `on_hand_quantity`. Ne **jamais** lire ni écrire `Articles.stockQuantity` / `Articles.reservedQuantity` dans du nouveau code ; ne pas en ajouter de lecteur. Ces colonnes sont une projection en lecture seule (`updatable = false`), recalculée par le moteur seul (`ArticlesRepository.refreshStockProjection`) jusqu'au Lot 7.
 2. **Un seul écrivain.** Seul le moteur de mouvement (`StockMovementEngine`, évolution de `WarehouseStockService`) modifie une position, un lot, une réservation ou le journal. Les autres services (réception, demandes, retours, ventes comptant, crédit magasin, tontine, transferts, inventaires, ajustements) appellent le moteur via un port (`WarehouseStockPort` pour les modules hors `inventory`), dans **la même transaction** que leur document.
 3. **Un seul journal.** `WarehouseStockLedgerEntry` est l'unique historique. Ne plus écrire `ArticleHistory` ni `StockMovement` (lecture seule jusqu'à leur archivage, lot 7).
 4. **Agence explicite.** Tout document porte `agency_id`. Pas de repli « agence par défaut » dans le nouveau code, pas de consommation de lots d'une autre agence.
@@ -97,7 +97,7 @@ public ResponseEntity<Response> positions(
 
 ## 5. Migrations
 
-- Numéros à partir de `V072` (plage `V052`–`V061` réservée à `main`) ; vérifier le dernier numéro de `backend/src/main/resources/db/migration/` et `.github/scripts/check-flyway-versions.py` avant d'en créer une.
+- Numéros à partir de `V078` (`V072`–`V077` pris par la refonte, plage `V052`–`V061` réservée à `main`) ; vérifier le dernier numéro de `backend/src/main/resources/db/migration/` et `.github/scripts/check-flyway-versions.py` avant d'en créer une.
 - Toute DDL met à jour `backend/src/main/resources/ai/schema-catalog.json` (règle `update-ai-schema-catalog-on-ddl-change`).
 - Les colonnes héritées (`articles.stock_quantity`, `reserved_quantity`, tables `article_history`, `stock_movement`) ne sont supprimées qu'au lot 7, après observation en production.
 

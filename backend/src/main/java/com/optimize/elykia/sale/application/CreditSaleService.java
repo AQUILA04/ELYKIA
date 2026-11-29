@@ -546,9 +546,10 @@ public class CreditSaleService {
         List<String> articleOutOfStock = new ArrayList<>();
         credit.getArticles().forEach(article -> {
             int requested = article.getQuantity() != null ? article.getQuantity() : 0;
-            boolean available = warehouseStockPort != null
-                    ? warehouseStockPort.getAvailableQuantity(credit.getAgencyId(), article.getArticlesId()) >= requested
-                    : article.hasStockAvailable();
+            if (warehouseStockPort == null) {
+                throw new IllegalStateException("Le moteur de stock magasin est indisponible.");
+            }
+            boolean available = warehouseStockPort.getAvailableQuantity(credit.getAgencyId(), article.getArticlesId()) >= requested;
             if (!available) {
                 articleOutOfStock.add(article.getArticles().getCommercialName());
             }
@@ -563,8 +564,10 @@ public class CreditSaleService {
         if (credit.getArticles() != null) {
             String actor = credit.getCollector() != null ? credit.getCollector() : "SYSTEM";
             credit.getArticles().forEach(line -> {
-                if (warehouseStockPort != null) {
-                    warehouseStockPort.releaseStockWithFifo(
+                if (warehouseStockPort == null) {
+                    throw new IllegalStateException("Le moteur de stock magasin est indisponible.");
+                }
+                warehouseStockPort.releaseStockWithFifo(
                             credit.getAgencyId(),
                             line.getArticlesId(),
                             line.getQuantity() != null ? line.getQuantity() : 0,
@@ -576,12 +579,6 @@ public class CreditSaleService {
                             credit.getCollector(),
                             "Démarrage crédit depuis le magasin " + credit.getReference(),
                             actor);
-                } else {
-                    articlesService.makeStockRelease(
-                            line.getArticlesId(),
-                            line.getQuantity(),
-                            line.getCredit() != null ? line.getCredit().getId() : line.getId());
-                }
             });
         }
     }

@@ -165,7 +165,7 @@ public class ArticleStockTrajectoryService {
         }
 
         Integer currentSystem = warehouseStockService != null
-                ? warehouseStockService.getOrBuildPositionView(null, article).getOnHandQuantity()
+                ? warehouseStockService.getTotalOnHandAcrossAgencies(article.getId())
                 : 0;
         int drift = runningQty - currentSystem;
 

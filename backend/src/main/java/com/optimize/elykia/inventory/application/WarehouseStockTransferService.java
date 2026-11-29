@@ -38,6 +38,7 @@ public class WarehouseStockTransferService {
     private final WarehouseStockTransferRepository transferRepository;
     private final WarehouseStockService warehouseStockService;
     private final FifoStockValuationService fifoStockValuationService;
+    private final StockAdjustmentService stockAdjustmentService;
     private final ArticlesRepository articlesRepository;
     private final UserService userService;
 
@@ -129,20 +130,16 @@ public class WarehouseStockTransferService {
             Articles article = articlesRepository.findById(item.getArticleId())
                     .orElseThrow(() -> new ResourceNotFoundException("Article introuvable : " + item.getArticleId()));
 
-            FifoConsumptionResult consumption = fifoStockValuationService.consumeForAgency(
+            int qty = item.getQuantityRequested();
+            // Sortie unique par le moteur : consomme la réservation du transfert puis la clôture
+            int reservedConsumed = Math.min(qty, warehouseStockService.getOpenReservedQuantity(
+                    WarehouseReservationType.TRANSFER, transfer.getId(), article.getId()));
+            FifoConsumptionResult consumption = warehouseStockService.releaseStockWithFifo(
                     transfer.getSourceAgencyId(),
-                    article,
-                    item.getQuantityRequested(),
+                    article.getId(),
+                    qty,
+                    reservedConsumed,
                     ArticleStockLotMovementType.AGENCY_TRANSFER_OUT,
-                    "WAREHOUSE_TRANSFER",
-                    transfer.getId());
-
-            warehouseStockService.recordStockRelease(
-                    transfer.getSourceAgencyId(),
-                    article,
-                    item.getQuantityRequested(),
-                    item.getQuantityRequested(),
-                    consumption.getAverageUnitCost(),
                     "AGENCY_TRANSFER_OUT",
                     "WAREHOUSE_TRANSFER",
                     transfer.getId(),
@@ -150,15 +147,13 @@ public class WarehouseStockTransferService {
                     "AGENCE-" + transfer.getTargetAgencyId(),
                     "Transfert sortant " + transfer.getReference(),
                     actor);
+            warehouseStockService.fulfillReservations(
+                    WarehouseReservationType.TRANSFER, transfer.getId(), article.getId(), reservedConsumed, actor);
 
-            item.setQuantityShipped(item.getQuantityRequested());
+            item.setQuantityShipped(qty);
             item.setAverageUnitCost(consumption.getAverageUnitCost());
-            // Marquer en transit sur la position de l'agence destination
-            WarehouseStockPosition destPos = warehouseStockService.lockOrCreatePosition(
-                    transfer.getTargetAgencyId(), article.getId());
-            if (destPos != null) {
-                destPos.addInTransit(item.getQuantityRequested());
-            }
+            // En transit vers l'agence destination (visible et valorisé jusqu'à la réception)
+            warehouseStockService.addInTransit(transfer.getTargetAgencyId(), article.getId(), qty);
 
             if (consumption.getSlices() != null && !consumption.getSlices().isEmpty()) {
                 for (FifoLotSlice slice : consumption.getSlices()) {
@@ -171,9 +166,6 @@ public class WarehouseStockTransferService {
                 }
             }
         }
-
-        // Marquer les réservations source comme exécutées
-        warehouseStockService.releaseReservationsForReference(WarehouseReservationType.TRANSFER, transfer.getId(), actor);
 
         transfer.setStatus(WarehouseTransferStatus.SHIPPED);
         transfer.setShippedBy(actor);
@@ -199,6 +191,7 @@ public class WarehouseStockTransferService {
         String actor = currentUsername();
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
         boolean hasDiscrepancy = false;
+        List<java.util.Map<String, Object>> gapLines = new java.util.ArrayList<>();
 
         for (WarehouseStockTransferItem item : transfer.getItems()) {
             Articles article = articlesRepository.findById(item.getArticleId())
@@ -218,63 +211,90 @@ public class WarehouseStockTransferService {
                 item.setDiscrepancyQuantity(0);
             }
 
-            // Déduire la totalité expédiée du transit destination
-            WarehouseStockPosition destPos = warehouseStockService.lockOrCreatePosition(
-                    transfer.getTargetAgencyId(), article.getId());
-            if (destPos != null) {
-                destPos.deductInTransit(qtyShipped);
-            }
+            // La totalité expédiée quitte le transit et entre en stock à destination (lots d'origine conservés) ;
+            // la partie manquante est mise en litige (réservée, donc indisponible) jusqu'à l'approbation de
+            // l'ajustement d'écart par une autre personne que le réceptionnaire.
+            warehouseStockService.removeFromTransit(transfer.getTargetAgencyId(), article.getId(), qtyShipped);
 
-            if (qtyToReceive > 0) {
-                if (item.getLotSlices() != null && !item.getLotSlices().isEmpty() && discrepancy == 0) {
-                    for (WarehouseStockTransferLotSlice slice : item.getLotSlices()) {
-                        double unitCost = slice.getUnitPurchasePrice() != null && slice.getUnitPurchasePrice() > 0
-                                ? slice.getUnitPurchasePrice()
-                                : (article.getPurchasePrice() > 0 ? article.getPurchasePrice() : 1.0);
-                        ArticleStockLot targetLot = fifoStockValuationService.registerEntryForAgency(
-                                transfer.getTargetAgencyId(),
-                                article,
-                                slice.getQuantity(),
-                                unitCost,
-                                ArticleStockLotSourceType.AGENCY_TRANSFER_IN,
-                                null,
-                                slice.getSourceLotId(),
-                                today);
-                        slice.setTargetLotId(targetLot.getId());
-                    }
-                } else {
-                    double unitCost = item.getAverageUnitCost() != null && item.getAverageUnitCost() > 0
-                            ? item.getAverageUnitCost()
+            if (item.getLotSlices() != null && !item.getLotSlices().isEmpty()) {
+                for (WarehouseStockTransferLotSlice slice : item.getLotSlices()) {
+                    double unitCost = slice.getUnitPurchasePrice() != null && slice.getUnitPurchasePrice() > 0
+                            ? slice.getUnitPurchasePrice()
                             : (article.getPurchasePrice() > 0 ? article.getPurchasePrice() : 1.0);
-                    fifoStockValuationService.registerEntryForAgency(
+                    ArticleStockLot targetLot = fifoStockValuationService.registerEntryForAgency(
                             transfer.getTargetAgencyId(),
                             article,
-                            qtyToReceive,
+                            slice.getQuantity(),
                             unitCost,
                             ArticleStockLotSourceType.AGENCY_TRANSFER_IN,
                             null,
-                            null,
+                            slice.getSourceLotId(),
                             today);
+                    slice.setTargetLotId(targetLot.getId());
                 }
-
-                warehouseStockService.recordStockEntry(
+            } else {
+                double unitCost = item.getAverageUnitCost() != null && item.getAverageUnitCost() > 0
+                        ? item.getAverageUnitCost()
+                        : (article.getPurchasePrice() > 0 ? article.getPurchasePrice() : 1.0);
+                fifoStockValuationService.registerEntryForAgency(
                         transfer.getTargetAgencyId(),
                         article,
-                        qtyToReceive,
-                        item.getAverageUnitCost(),
-                        "AGENCY_TRANSFER_IN",
-                        "WAREHOUSE_TRANSFER",
+                        qtyShipped,
+                        unitCost,
+                        ArticleStockLotSourceType.AGENCY_TRANSFER_IN,
+                        null,
+                        null,
+                        today);
+            }
+
+            warehouseStockService.recordStockEntry(
+                    transfer.getTargetAgencyId(),
+                    article,
+                    qtyShipped,
+                    item.getAverageUnitCost(),
+                    "AGENCY_TRANSFER_IN",
+                    "WAREHOUSE_TRANSFER",
+                    transfer.getId(),
+                    transfer.getReference(),
+                    "AGENCE-" + transfer.getSourceAgencyId(),
+                    "Réception transfert " + transfer.getReference()
+                            + (discrepancy > 0 ? " (écart -" + discrepancy + " en litige)" : ""),
+                    actor);
+
+            if (discrepancy > 0) {
+                warehouseStockService.reserveStock(
+                        transfer.getTargetAgencyId(),
+                        article.getId(),
+                        WarehouseReservationType.TRANSFER,
                         transfer.getId(),
                         transfer.getReference(),
-                        "AGENCE-" + transfer.getSourceAgencyId(),
-                        "Réception transfert " + transfer.getReference()
-                                + (discrepancy > 0 ? " (écart -" + discrepancy + ")" : ""),
+                        "LITIGE-" + transfer.getReference(),
+                        discrepancy,
+                        true,
                         actor);
+                java.util.Map<String, Object> line = new java.util.LinkedHashMap<>();
+                line.put("articleId", article.getId());
+                line.put("quantityDelta", -discrepancy);
+                line.put("unitCost", item.getAverageUnitCost());
+                line.put("notes", item.getDiscrepancyReason());
+                gapLines.add(line);
             }
 
             item.setQuantityReceived(qtyToReceive);
         }
 
+        if (!gapLines.isEmpty()) {
+            // Écart de transfert : ajustement motivé soumis, à approuver par le chef magasinier destination
+            StockAdjustment gap = stockAdjustmentService.createAdjustment(
+                    transfer.getTargetAgencyId(),
+                    "TRANSFER_GAP",
+                    StockAdjustmentOrigin.TRANSFER,
+                    transfer.getId(),
+                    "Écart de réception du transfert " + transfer.getReference(),
+                    gapLines,
+                    actor);
+            stockAdjustmentService.submit(gap.getId(), actor);
+        }
         transfer.setStatus(hasDiscrepancy ? WarehouseTransferStatus.RECEIVED_WITH_DISCREPANCY : WarehouseTransferStatus.RECEIVED);
         transfer.setReceivedBy(actor);
         transfer.setReceivedAt(LocalDateTime.now(ZoneOffset.UTC));
@@ -322,12 +342,8 @@ public class WarehouseStockTransferService {
         if (user == null) {
             return;
         }
-        boolean allowed = user.is(UserProfilConstant.STOREKEEPER_MANAGER)
-                || user.is(UserProfilConstant.GESTIONNAIRE)
-                || user.is(UserProfilConstant.ADMIN)
-                || user.is(UserProfilConstant.SU)
-                || hasPermission(user, UserPermissionConstant.INTER_AGENCY_STOCK_TRANSFER)
-                || hasPermission(user, UserPermissionConstant.STOREKEEPER_MANAGER);
+        boolean allowed = hasPermission(user, UserPermissionConstant.INTER_AGENCY_STOCK_TRANSFER)
+                || hasPermission(user, "ROLE_ADMIN");
         if (!allowed) {
             throw new CustomValidationException(
                     "Seul le Chef Magasinier (STOREKEEPER_MANAGER) ou un gestionnaire/administrateur peut piloter les transferts inter-agences.");
@@ -339,17 +355,13 @@ public class WarehouseStockTransferService {
         if (user == null) {
             return;
         }
-        boolean isGlobal = user.is(UserProfilConstant.STOREKEEPER_MANAGER)
-                || user.is(UserProfilConstant.GESTIONNAIRE)
-                || user.is(UserProfilConstant.ADMIN)
-                || user.is(UserProfilConstant.SU)
-                || hasPermission(user, UserPermissionConstant.INTER_AGENCY_STOCK_TRANSFER)
-                || hasPermission(user, UserPermissionConstant.STOREKEEPER_MANAGER);
+        boolean isGlobal = hasPermission(user, UserPermissionConstant.INTER_AGENCY_STOCK_TRANSFER)
+                || hasPermission(user, "ROLE_ADMIN");
         if (isGlobal) {
             return;
         }
         Long currentAgency = AgencyContext.getCurrentAgencyId();
-        if (user.is(UserProfilConstant.MAGASINIER) && Objects.equals(currentAgency, targetAgencyId)) {
+        if (hasPermission(user, UserPermissionConstant.STOREKEEPER) && Objects.equals(currentAgency, targetAgencyId)) {
             return;
         }
         throw new CustomValidationException("Vous n'avez pas le droit de réceptionner ce transfert pour cette agence.");

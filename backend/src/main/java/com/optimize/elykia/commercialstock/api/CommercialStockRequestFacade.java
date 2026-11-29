@@ -151,6 +151,12 @@ public interface CommercialStockRequestFacade {
      * Synchronise (crée ou met à jour) une demande legacy {@code StockRequest} ou {@code StockTontineRequest}
      * vers {@code CommercialStockRequest} + réservation magasin Option A.
      */
+    /**
+     * Identifiant de la demande unifiée qui porte les réservations magasin d'une ancienne demande
+     * (crédit ou tontine), ou {@code null} si elle n'a pas encore été synchronisée.
+     */
+    Long findUnifiedRequestIdForLegacy(Long legacyRequestId, StockActivityType activityType);
+
     void syncLegacyRequestState(
             Long legacyRequestId,
             StockActivityType activityType,

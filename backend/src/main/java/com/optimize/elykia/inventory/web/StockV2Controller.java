@@ -170,13 +170,20 @@ public class StockV2Controller {
 
     @GetMapping("/reservations")
     @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER','ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN')")
-    public ResponseEntity<Response> reservations(@RequestParam(required = false) Long agencyId) {
+    public ResponseEntity<Response> reservations(
+            @RequestParam(required = false) Long agencyId,
+            @RequestParam(required = false) Long articleId,
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.ASC) Pageable pageable) {
+        Pageable safe = RESERVATION_SORT.apply(pageable);
         return ResponseEntity.ok(ResponseUtil.successResponse(
-                warehouseStockService.getOpenReservationsByAgency(agencyId)));
+                PageResponse.of(warehouseStockService.searchOpenReservations(agencyId, articleId, safe))));
     }
 
+    private static final SortWhitelist RESERVATION_SORT =
+            SortWhitelist.of("createdAt", "priorityRank", "quantityRequested", "shortageQuantity");
+
     @PatchMapping("/reservations/{id}/priority")
-    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_ADMIN')")
     public ResponseEntity<Response> updateReservationPriority(
             @PathVariable Long id,
             @RequestBody Map<String, Object> body) {
@@ -255,7 +262,7 @@ public class StockV2Controller {
     }
 
     @GetMapping("/positions/thresholds")
-    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN','ROLE_STOCK_SETTINGS')")
+    @PreAuthorize("hasAnyAuthority('ROLE_STOCK_SETTINGS','ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN')")
     public ResponseEntity<Response> thresholds(
             @RequestParam(required = false) Long agencyId,
             @RequestParam(required = false) String q,
@@ -266,7 +273,7 @@ public class StockV2Controller {
     }
 
     @PutMapping("/positions/thresholds")
-    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN','ROLE_STOCK_SETTINGS')")
+    @PreAuthorize("hasAnyAuthority('ROLE_STOCK_SETTINGS','ROLE_ADMIN')")
     public ResponseEntity<Response> updateThresholds(
             @RequestParam(required = false) Long agencyId,
             @RequestBody Map<String, Object> body) {
@@ -282,7 +289,7 @@ public class StockV2Controller {
     }
 
     @PutMapping("/settings")
-    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN','ROLE_STOCK_SETTINGS')")
+    @PreAuthorize("hasAnyAuthority('ROLE_STOCK_SETTINGS','ROLE_ADMIN')")
     public ResponseEntity<Response> saveSettings(
             @RequestParam(required = false) Long agencyId,
             @RequestBody StockSettings payload) {
@@ -297,13 +304,13 @@ public class StockV2Controller {
     }
 
     @PostMapping("/reason-codes")
-    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN','ROLE_STOCK_SETTINGS')")
+    @PreAuthorize("hasAnyAuthority('ROLE_STOCK_SETTINGS','ROLE_ADMIN')")
     public ResponseEntity<Response> createReasonCode(@RequestBody StockReasonCode payload) {
         return ResponseEntity.ok(ResponseUtil.successResponse(queryService.saveReasonCode(payload)));
     }
 
     @PutMapping("/reason-codes")
-    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN','ROLE_STOCK_SETTINGS')")
+    @PreAuthorize("hasAnyAuthority('ROLE_STOCK_SETTINGS','ROLE_ADMIN')")
     public ResponseEntity<Response> updateReasonCode(@RequestBody StockReasonCode payload) {
         return ResponseEntity.ok(ResponseUtil.successResponse(queryService.saveReasonCode(payload)));
     }
@@ -320,13 +327,13 @@ public class StockV2Controller {
     }
 
     @PostMapping("/suppliers")
-    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN','ROLE_PURCHASE_ORDER')")
+    @PreAuthorize("hasAnyAuthority('ROLE_STOCK_SETTINGS','ROLE_PURCHASE_ORDER','ROLE_ADMIN')")
     public ResponseEntity<Response> createSupplier(@RequestBody Supplier payload) {
         return ResponseEntity.ok(ResponseUtil.successResponse(queryService.saveSupplier(payload, currentUsername())));
     }
 
     @PutMapping("/suppliers")
-    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN','ROLE_PURCHASE_ORDER')")
+    @PreAuthorize("hasAnyAuthority('ROLE_STOCK_SETTINGS','ROLE_PURCHASE_ORDER','ROLE_ADMIN')")
     public ResponseEntity<Response> updateSupplier(@RequestBody Supplier payload) {
         return ResponseEntity.ok(ResponseUtil.successResponse(queryService.saveSupplier(payload, currentUsername())));
     }

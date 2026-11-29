@@ -172,13 +172,10 @@ public class StockV2QueryService {
     }
 
     public Page<Map<String, Object>> searchArticleLots(Long articleId, Long agencyId, Pageable pageable) {
-        Long effectiveAgencyId = agencyId != null ? agencyId : warehouseStockService.resolveAgencyId(null);
-        List<ArticleStockLot> all = lotRepository.findLotsByAgencyAndArticle(effectiveAgencyId, articleId);
-        int start = (int) Math.min(pageable.getOffset(), all.size());
-        int end = Math.min(start + pageable.getPageSize(), all.size());
-        List<Map<String, Object>> slice = all.subList(start, end).stream().map(this::toLotMap).toList();
-        return new PageImpl<>(slice, pageable, all.size());
+        Long effectiveAgencyId = warehouseStockService.resolveAgencyId(agencyId);
+        return lotRepository.pageLotsByAgencyAndArticle(effectiveAgencyId, articleId, pageable).map(this::toLotMap);
     }
+
 
     public Page<WarehouseStockLedgerEntry> searchLedgerV2(
             Long agencyId, Long articleId, String q, String movementType, String documentType,

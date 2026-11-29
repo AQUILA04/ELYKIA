@@ -134,8 +134,11 @@ class CommercialStockRequestServiceTest {
                         .unitSalePrice(18000.0)
                         .build()))
                 .build();
-        when(fifoStockValuationService.consumeForAgency(
-                eq(1L), eq(art), eq(6), eq(ArticleStockLotMovementType.WAREHOUSE_RELEASE), anyString(), eq(1L)))
+        when(warehouseStockService.getOpenReservedQuantity(
+                WarehouseReservationType.COMMERCIAL_STOCK_REQUEST, 1L, 10L)).thenReturn(6);
+        when(warehouseStockService.releaseStockWithFifo(
+                eq(1L), eq(10L), eq(6), eq(6), eq("SORTIE"), eq("COMMERCIAL_STOCK_REQUEST"),
+                eq(1L), anyString(), eq("COM001"), anyString(), any()))
                 .thenReturn(fifo);
 
         WarehouseStockReservation childRes = WarehouseStockReservation.create(
@@ -158,6 +161,11 @@ class CommercialStockRequestServiceTest {
         assertEquals(1L, outcome.childBackorderRequest().parentRequestId());
         assertEquals(4, outcome.childBackorderRequest().items().get(0).quantityRequested());
         assertEquals(4, outcome.childBackorderRequest().items().get(0).shortageQuantity());
+
+        // Sortie unique par le moteur, puis la réservation consommée est clôturée (pas relâchée)
+        verify(warehouseStockService).fulfillReservations(
+                eq(WarehouseReservationType.COMMERCIAL_STOCK_REQUEST), eq(1L), eq(10L), eq(6), any());
+        verifyNoInteractions(fifoStockValuationService);
 
         ArgumentCaptor<StockInCommand> stockInCaptor = ArgumentCaptor.forClass(StockInCommand.class);
         verify(commercialStockFacade).stockIn(stockInCaptor.capture());

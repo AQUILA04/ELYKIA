@@ -56,6 +56,7 @@ class CashSaleServiceTest {
     @Mock private BusinessMetricsPublisher metricsPublisher;
     @Mock private StockRequestService stockRequestService;
     @Mock private com.optimize.elykia.sale.api.CreditRecoveryUseCase creditRecoveryUseCase;
+    @Mock private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;
 
     private CashSaleService service;
 
@@ -75,6 +76,7 @@ class CashSaleServiceTest {
                 Optional.of(metricsPublisher),
                 stockRequestService,
                 creditRecoveryUseCase);
+        service.setWarehouseStockPort(warehouseStockPort);
     }
 
     @Test
@@ -119,7 +121,9 @@ class CashSaleServiceTest {
         assertTrue(resp.pendingWarehouseDelivery());
         assertTrue(resp.reference().startsWith("CSH-"));
         assertEquals("AG_COM01", resp.collector());
-        verify(articlesService).reserveWarehouseQuantity(5L, 2);
+        verify(warehouseStockPort).reserveStock(
+                any(), eq(5L), eq(com.optimize.elykia.inventory.domain.WarehouseReservationType.CASH_SALE),
+                eq(99L), any(), any(), eq(2), eq(true), any());
         verify(stockRequestService).createValidatedCashSaleRequest(any(Credit.class));
         verify(creditRecoveryUseCase).recordInitialSaleRecovery(any(Credit.class), any());
     }
@@ -215,7 +219,8 @@ class CashSaleServiceTest {
         assertEquals(CreditStatus.CANCELLED, sale.getStatus());
         assertFalse(sale.isPendingWarehouseDelivery());
         assertNull(sale.getEffectiveEndDate());
-        verify(articlesService).releaseWarehouseReservation(8L, 3);
+        verify(warehouseStockPort).releaseReservationsForReference(
+                eq(com.optimize.elykia.inventory.domain.WarehouseReservationType.CASH_SALE), eq(60L), any());
         verify(stockRequestService).cancelLinkedCashSaleRequest(60L);
         verify(creditRecoveryUseCase).reverseCollectionsForCancelledCashSale(sale);
         verify(creditRepository).saveAndFlush(sale);

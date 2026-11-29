@@ -33,6 +33,7 @@ class WarehouseStockTransferServiceTest {
     @Mock private WarehouseStockTransferRepository transferRepository;
     @Mock private WarehouseStockService warehouseStockService;
     @Mock private FifoStockValuationService fifoStockValuationService;
+    @Mock private StockAdjustmentService stockAdjustmentService;
     @Mock private ArticlesRepository articlesRepository;
     @Mock private UserService userService;
 
@@ -45,12 +46,16 @@ class WarehouseStockTransferServiceTest {
                 transferRepository,
                 warehouseStockService,
                 fifoStockValuationService,
+                stockAdjustmentService,
                 articlesRepository,
                 userService);
 
         User chefMag = mock(User.class);
         when(chefMag.getUsername()).thenReturn("chefmag01");
         when(chefMag.is(UserProfilConstant.STOREKEEPER_MANAGER)).thenReturn(true);
+        when(chefMag.getPermissions()).thenReturn(java.util.Set.of(
+                new com.optimize.common.securities.models.UserPermission(
+                        com.optimize.elykia.shared.security.UserPermissionConstant.INTER_AGENCY_STOCK_TRANSFER)));
         when(userService.getCurrentUser()).thenReturn(chefMag);
 
         when(transferRepository.save(any())).thenAnswer(inv -> {
@@ -98,12 +103,20 @@ class WarehouseStockTransferServiceTest {
                         .unitSalePrice(9500.0)
                         .build()))
                 .build();
-        when(fifoStockValuationService.consumeForAgency(
-                eq(1L), eq(art), eq(5), eq(ArticleStockLotMovementType.AGENCY_TRANSFER_OUT),
-                eq("WAREHOUSE_TRANSFER"), eq(transfer.getId())))
+        when(warehouseStockService.getOpenReservedQuantity(WarehouseReservationType.TRANSFER, transfer.getId(), 7L))
+                .thenReturn(5);
+        when(warehouseStockService.releaseStockWithFifo(
+                eq(1L), eq(7L), eq(5), eq(5), eq(ArticleStockLotMovementType.AGENCY_TRANSFER_OUT),
+                eq("AGENCY_TRANSFER_OUT"), eq("WAREHOUSE_TRANSFER"), eq(transfer.getId()), any(), any(), any(),
+                eq("chefmag01")))
                 .thenReturn(fifo);
 
         service.shipTransfer(transfer.getId());
+        // La réservation consommée par la sortie est clôturée, sans seconde libération du réservé
+        verify(warehouseStockService).fulfillReservations(
+                WarehouseReservationType.TRANSFER, transfer.getId(), 7L, 5, "chefmag01");
+        verify(warehouseStockService, never()).releaseReservationsForReference(any(), any(), any());
+        verify(warehouseStockService).addInTransit(2L, 7L, 5);
         assertEquals(WarehouseTransferStatus.SHIPPED, transfer.getStatus());
         assertEquals(1, transfer.getItems().get(0).getLotSlices().size());
         assertEquals(300L, transfer.getItems().get(0).getLotSlices().get(0).getSourceLotId());
@@ -125,6 +138,45 @@ class WarehouseStockTransferServiceTest {
                 eq(2L), eq(art), eq(5), eq(8000.0), eq("AGENCY_TRANSFER_IN"),
                 eq("WAREHOUSE_TRANSFER"), eq(transfer.getId()), eq(transfer.getReference()),
                 anyString(), anyString(), eq("chefmag01"));
+    }
+
+    @Test
+    void receiveWithShortage_entersShippedQuantityPutsGapInDisputeAndSubmitsAdjustment() {
+        Articles art = new Articles(7L);
+        art.setName("Bidon");
+        art.setPurchasePrice(8000);
+        when(articlesRepository.findById(7L)).thenReturn(Optional.of(art));
+
+        WarehouseStockTransfer transfer = new WarehouseStockTransfer();
+        transfer.setId(50L);
+        transfer.setReference("XFER-TEST");
+        transfer.setSourceAgencyId(1L);
+        transfer.setTargetAgencyId(2L);
+        transfer.setStatus(WarehouseTransferStatus.SHIPPED);
+        WarehouseStockTransferItem item = new WarehouseStockTransferItem();
+        item.setId(900L);
+        item.setArticleId(7L);
+        item.setQuantityRequested(5);
+        item.setQuantityShipped(5);
+        item.setAverageUnitCost(8000.0);
+        transfer.addItem(item);
+        when(transferRepository.findByIdForUpdate(50L)).thenReturn(Optional.of(transfer));
+        StockAdjustment gap = new StockAdjustment();
+        gap.setId(77L);
+        when(stockAdjustmentService.createAdjustment(eq(2L), eq("TRANSFER_GAP"), eq(StockAdjustmentOrigin.TRANSFER),
+                eq(50L), any(), any(), eq("chefmag01"))).thenReturn(gap);
+
+        service.receiveTransferWithCounts(50L, java.util.Map.of(900L, 3), java.util.Map.of(900L, "Carton abîmé"));
+
+        assertEquals(WarehouseTransferStatus.RECEIVED_WITH_DISCREPANCY, transfer.getStatus());
+        verify(warehouseStockService).removeFromTransit(2L, 7L, 5);
+        verify(warehouseStockService).recordStockEntry(
+                eq(2L), eq(art), eq(5), any(), eq("AGENCY_TRANSFER_IN"), eq("WAREHOUSE_TRANSFER"),
+                eq(50L), eq("XFER-TEST"), anyString(), anyString(), eq("chefmag01"));
+        verify(warehouseStockService).reserveStock(
+                eq(2L), eq(7L), eq(WarehouseReservationType.TRANSFER), eq(50L), eq("XFER-TEST"),
+                anyString(), eq(2), eq(true), eq("chefmag01"));
+        verify(stockAdjustmentService).submit(77L, "chefmag01");
     }
 
     @Test

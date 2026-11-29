@@ -47,4 +47,23 @@ public interface WarehouseStockReservationRepository extends JpaRepository<Wareh
     List<Object[]> sumShortageGroupedByArticle(
             @Param("agencyId") Long agencyId,
             @Param("statuses") Collection<WarehouseReservationStatus> statuses);
+
+    /** Réservations ouvertes d'une agence, paginées en SQL (filtre facultatif par article). */
+    @Query(value = """
+            SELECT r FROM WarehouseStockReservation r
+            WHERE r.agencyId = :agencyId
+              AND r.status IN :statuses
+              AND (:articleId IS NULL OR r.articleId = :articleId)
+            """,
+            countQuery = """
+            SELECT COUNT(r) FROM WarehouseStockReservation r
+            WHERE r.agencyId = :agencyId
+              AND r.status IN :statuses
+              AND (:articleId IS NULL OR r.articleId = :articleId)
+            """)
+    org.springframework.data.domain.Page<WarehouseStockReservation> searchOpen(
+            @Param("agencyId") Long agencyId,
+            @Param("articleId") Long articleId,
+            @Param("statuses") Collection<WarehouseReservationStatus> statuses,
+            org.springframework.data.domain.Pageable pageable);
 }
