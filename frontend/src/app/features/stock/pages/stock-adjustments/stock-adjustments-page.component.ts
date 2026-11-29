@@ -94,6 +94,15 @@ import { StockAdjustment, StockV2Service } from '../../services/stock-v2.service
                       <button type="button" class="ely-btn ely-btn--sm ely-btn--primary" (click)="action(a.id, 'approve')">Approuver</button>
                       <button type="button" class="ely-btn ely-btn--sm" (click)="action(a.id, 'reject')">Rejeter</button>
                     }
+                    <button
+                      type="button"
+                      class="ely-btn ely-btn--sm"
+                      [disabled]="downloadingId() === a.id"
+                      (click)="downloadPdf(a)"
+                      title="Bon d'ajustement (PDF)"
+                    >
+                      {{ downloadingId() === a.id ? 'PDF…' : 'PDF' }}
+                    </button>
                   </td>
                 </tr>
               }
@@ -143,6 +152,7 @@ export class StockAdjustmentsPageComponent implements OnInit {
   readonly pageData = signal<ElyPage<StockAdjustment>>(emptyElyPage(20));
   readonly kpis = signal<any>(null);
   readonly status = signal('');
+  readonly downloadingId = signal<number | null>(null);
 
   readonly statusTabs = [
     { key: '', label: 'Tous' },
@@ -174,6 +184,17 @@ export class StockAdjustmentsPageComponent implements OnInit {
 
   onPage(ev: ElyPageChangeEvent): void {
     this.refresh(ev.page, ev.size);
+  }
+
+  downloadPdf(a: StockAdjustment): void {
+    this.downloadingId.set(a.id);
+    this.service.download(`/adjustments/${a.id}/pdf`, `AJ-${a.reference}.pdf`).subscribe({
+      next: () => this.downloadingId.set(null),
+      error: () => {
+        this.downloadingId.set(null);
+        this.alert.showError('Le bon d’ajustement n’a pas pu être téléchargé.');
+      },
+    });
   }
 
   action(id: number, act: string): void {

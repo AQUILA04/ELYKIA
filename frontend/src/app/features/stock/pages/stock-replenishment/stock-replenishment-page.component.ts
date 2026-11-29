@@ -153,6 +153,15 @@ import { PurchaseOrder, ReplenishmentSuggestion, StockV2Service } from '../../se
                       @if (po.status === 'SENT' || po.status === 'PARTIALLY_RECEIVED' || po.status === 'RECEIVED') {
                         <button type="button" class="ely-btn ely-btn--sm" (click)="transition(po.id, 'close')">Solder</button>
                       }
+                      <button
+                        type="button"
+                        class="ely-btn ely-btn--sm"
+                        [disabled]="downloadingId() === po.id"
+                        (click)="downloadPdf(po)"
+                        title="Bon de commande fournisseur (PDF)"
+                      >
+                        {{ downloadingId() === po.id ? 'PDF…' : 'PDF' }}
+                      </button>
                     </td>
                   </tr>
                 }
@@ -207,6 +216,7 @@ export class StockReplenishmentPageComponent implements OnInit {
   readonly suggestionsPage = signal<ElyPage<ReplenishmentSuggestion>>(emptyElyPage(20));
   readonly sugSummary = signal<any>(null);
   readonly ordersPage = signal<ElyPage<PurchaseOrder>>(emptyElyPage(20));
+  readonly downloadingId = signal<number | null>(null);
   readonly poKpis = signal<any>(null);
 
   ngOnInit(): void {
@@ -262,7 +272,18 @@ export class StockReplenishmentPageComponent implements OnInit {
     this.loadOrders(ev.page, ev.size);
   }
 
-  transition(id: number, action: string): void {
+  downloadPdf(po: PurchaseOrder): void {
+    this.downloadingId.set(po.id);
+    this.service.download(`/purchase-orders/${po.id}/pdf`, `BC-${po.reference}.pdf`).subscribe({
+      next: () => this.downloadingId.set(null),
+      error: () => {
+        this.downloadingId.set(null);
+        this.alert.showError('Le bon de commande n’a pas pu être téléchargé.');
+      },
+    });
+  }
+
+    transition(id: number, action: string): void {
     this.service.transitionPurchaseOrder(id, action).subscribe({
       next: () => {
         this.alert.showSuccess('Bon de commande mis à jour.');

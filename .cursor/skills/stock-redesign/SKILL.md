@@ -119,3 +119,11 @@ public ResponseEntity<Response> positions(
 - [ ] `schema-catalog.json` à jour si DDL
 - [ ] `memory-bank/` à jour (`activeContext.md`, `progress.md`, `decisions.md` si décision)
 - [ ] Plan `.cursor/plans/stock_redesign.plan.md` : lot coché, écarts au plan notés
+
+## Documents imprimables
+
+- Un document du stock = un `StockDocument` construit par `StockDocumentService`, rendu par `StockDocumentRenderer` (PDF : gabarit unique `templates/stock-document.html` ; Excel : même contenu). Ne pas créer de gabarit Thymeleaf par document.
+- Endpoint `GET …/{id}/pdf` (ou `.xlsx`) avec **la même** `@PreAuthorize` que la lecture du document ; réponse via `StockFileResponses`.
+- Pas de prix sur les documents de terrain (feuille de comptage, bon de transfert, bon de préparation) ; jamais la quantité système sur la feuille de comptage.
+- Listes volumineuses : Excel en flux avec `StockSheetWriter` (SXSSF), jamais un PDF.
+- Côté web : `StockV2Service.download(path, nom)`, jamais un lien `href` (le jeton ne part pas).

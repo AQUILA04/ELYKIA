@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
+import { saveDownload } from '../utils/stock-download';
 import { environment } from '@env/environment';
 import { ElyPage, emptyElyPage } from '@shared/models/ely-page.model';
 
@@ -243,9 +244,34 @@ export class StockV2Service {
       .pipe(map((r) => r.data));
   }
 
-  exportPositionsUrl(query: { agencyId?: number | null; q?: string; state?: string; bin?: string }): string {
-    const p = this.buildParams(query).toString();
-    return `${this.base}/positions/export${p ? '?' + p : ''}`;
+  /**
+   * Téléchargement authentifié d'un document du stock (PDF, Excel) : le jeton part avec la requête,
+   * contrairement à un simple lien. `path` est relatif à `/api/v2/stock`.
+   */
+  download(
+    path: string,
+    fallbackName: string,
+    query: Record<string, string | number | boolean | null | undefined> = {},
+  ): Observable<void> {
+    return this.http
+      .get(`${this.base}${path}`, { params: this.buildParams(query), responseType: 'blob', observe: 'response' })
+      .pipe(map((response) => saveDownload(response, fallbackName)));
+  }
+
+  exportPositions(query: { agencyId?: number | null; q?: string; state?: string; bin?: string }): Observable<void> {
+    return this.download('/positions/export', 'stock-magasin.xlsx', { ...query, format: 'xlsx' });
+  }
+
+  exportLedger(query: {
+    agencyId?: number | null;
+    articleId?: number | null;
+    q?: string;
+    movementType?: string;
+    documentType?: string;
+    from?: string;
+    to?: string;
+  }): Observable<void> {
+    return this.download('/ledger/export', 'journal-stock.xlsx', { ...query, format: 'xlsx' });
   }
 
   getArticleStock(articleId: number, agencyId?: number | null): Observable<any> {

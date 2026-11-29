@@ -12,6 +12,7 @@ import {
   ElyPaginatorComponent,
   ElyPillComponent,
 } from '@shared/ui';
+import { AlertService } from '@shared/service/alert.service';
 import { ElyPage, emptyElyPage } from '@shared/models/ely-page.model';
 import { LedgerEntry, LedgerSummary, StockV2Service } from '../../services/stock-v2.service';
 
@@ -37,7 +38,10 @@ import { LedgerEntry, LedgerSummary, StockV2Service } from '../../services/stock
         subtitle="Grand livre unique et immuable des entrées, sorties, réservations, transferts et ajustements."
         icon="receipt_long"
       >
-        <div elyHeaderActions>
+        <div elyHeaderActions class="stock-v2-actions">
+          <button type="button" class="ely-btn" [disabled]="exporting()" (click)="exportExcel()">
+            {{ exporting() ? 'Export…' : 'Exporter Excel' }}
+          </button>
           <button type="button" class="ely-btn ely-btn--primary" (click)="refresh()">Actualiser</button>
         </div>
       </ely-page-header>
@@ -136,6 +140,7 @@ import { LedgerEntry, LedgerSummary, StockV2Service } from '../../services/stock
         background: var(--ely-surface-card); color: var(--ely-text); font-size: 13px; min-width: 220px;
       }
       .stock-v2-input--sm { min-width: 150px; }
+      .stock-v2-actions { display: flex; gap: 8px; }
       .ely-btn {
         padding: 7px 14px; border-radius: var(--ely-radius-sm); font-size: 12px; font-weight: 600; cursor: pointer;
         border: 1px solid var(--ely-color-primary); background: var(--ely-color-primary); color: var(--ely-color-on-primary);
@@ -148,10 +153,12 @@ export class StockLedgerPageComponent implements OnInit, OnDestroy {
   private readonly service = inject(StockV2Service);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly alert = inject(AlertService);
   private readonly destroy$ = new Subject<void>();
   private readonly search$ = new Subject<string>();
 
   readonly loading = signal(false);
+  readonly exporting = signal(false);
   readonly q = signal('');
   readonly from = signal('');
   readonly to = signal('');
@@ -196,6 +203,18 @@ export class StockLedgerPageComponent implements OnInit, OnDestroy {
     this.pageIndex.set(ev.page);
     this.pageSize.set(ev.size);
     this.syncAndLoad();
+  }
+
+  /** Export Excel du journal avec la recherche et la période affichées. */
+  exportExcel(): void {
+    this.exporting.set(true);
+    this.service.exportLedger({ q: this.q(), from: this.from(), to: this.to() }).subscribe({
+      next: () => this.exporting.set(false),
+      error: () => {
+        this.exporting.set(false);
+        this.alert.showError('L’export Excel du journal a échoué.');
+      },
+    });
   }
 
   refresh(): void {

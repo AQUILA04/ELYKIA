@@ -71,6 +71,26 @@ import { StockPeriod, StockV2Service } from '../../services/stock-v2.service';
                     @if (p.status === 'OPEN' || p.status === 'CLOSING') {
                       <button type="button" class="ely-btn ely-btn--sm ely-btn--primary" (click)="action(p.id, 'close')">Clôturer</button>
                     }
+                    @if (p.status === 'CLOSED') {
+                      <button
+                        type="button"
+                        class="ely-btn ely-btn--sm"
+                        [disabled]="downloading() === p.id + ':pdf'"
+                        (click)="download(p, 'pdf')"
+                        title="Rapport de clôture : valorisation figée"
+                      >
+                        Rapport PDF
+                      </button>
+                      <button
+                        type="button"
+                        class="ely-btn ely-btn--sm"
+                        [disabled]="downloading() === p.id + ':xlsx'"
+                        (click)="download(p, 'xlsx')"
+                        title="Valorisation figée au format Excel"
+                      >
+                        Excel
+                      </button>
+                    }
                   </td>
                 </tr>
               }
@@ -110,6 +130,7 @@ export class StockPeriodsPageComponent implements OnInit {
   private readonly router = inject(Router);
 
   readonly pageData = signal<ElyPage<StockPeriod>>(emptyElyPage(20));
+  readonly downloading = signal<string | null>(null);
 
   ngOnInit(): void {
     this.load(readIntParam(this.route, 'page', 0), readIntParam(this.route, 'size', 20) || 20);
@@ -134,7 +155,19 @@ export class StockPeriodsPageComponent implements OnInit {
     });
   }
 
-  action(id: number, act: string): void {
+  download(p: StockPeriod, format: 'pdf' | 'xlsx'): void {
+    const month = String(p.periodMonth).padStart(2, '0');
+    this.downloading.set(`${p.id}:${format}`);
+    this.service.download(`/periods/${p.id}/report.${format}`, `CLOTURE-${p.periodYear}-${month}.${format}`).subscribe({
+      next: () => this.downloading.set(null),
+      error: () => {
+        this.downloading.set(null);
+        this.alert.showError('Le rapport de clôture n’a pas pu être téléchargé.');
+      },
+    });
+  }
+
+    action(id: number, act: string): void {
     this.service.periodAction(id, act).subscribe({
       next: () => {
         this.alert.showSuccess('Statut de la période mis à jour.');

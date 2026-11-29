@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '@env/environment';
+import { saveDownload } from '../utils/stock-download';
 
 export interface WarehousePositionRow {
   id: number | null;
@@ -185,6 +186,13 @@ export class WarehouseStockService {
       params,
       responseType: 'blob',
     });
+  }
+
+  /** Bon de transfert inter-agences en PDF (sans prix), téléchargé avec le jeton. */
+  downloadTransferPdf(transferId: number, reference?: string): Observable<void> {
+    return this.http
+      .get(`${this.baseUrl}/transfers/${transferId}/pdf`, { responseType: 'blob', observe: 'response' })
+      .pipe(map((response) => saveDownload(response, `TRF-${reference ?? transferId}.pdf`)));
   }
 
   listLotTraces(agencyId?: number | null, articleId?: number | null): Observable<LotLifecycleTrace[]> {

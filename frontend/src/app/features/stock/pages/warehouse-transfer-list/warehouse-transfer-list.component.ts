@@ -138,6 +138,19 @@ export class WarehouseTransferListComponent implements OnInit, OnDestroy {
     });
   }
 
+  downloadingId: number | null = null;
+
+  downloadPdf(t: WarehouseStockTransfer): void {
+    this.downloadingId = t.id;
+    this.warehouseStockService.downloadTransferPdf(t.id, t.reference).subscribe({
+      next: () => (this.downloadingId = null),
+      error: () => {
+        this.downloadingId = null;
+        this.alertService.showError('Le bon de transfert n’a pas pu être téléchargé.');
+      },
+    });
+  }
+
   cancelTransfer(t: WarehouseStockTransfer): void {
     this.warehouseStockService.cancelTransfer(t.id).subscribe({
       next: () => {

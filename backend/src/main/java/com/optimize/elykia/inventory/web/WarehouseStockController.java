@@ -3,6 +3,9 @@ package com.optimize.elykia.inventory.web;
 import com.optimize.common.entities.util.Response;
 import com.optimize.common.entities.util.ResponseUtil;
 import com.optimize.elykia.inventory.application.*;
+import com.optimize.elykia.inventory.application.document.StockDocument;
+import com.optimize.elykia.inventory.application.document.StockDocumentRenderer;
+import com.optimize.elykia.inventory.application.document.StockDocumentService;
 import com.optimize.elykia.inventory.domain.*;
 import com.optimize.elykia.inventory.infrastructure.persistence.ArticlesRepository;
 import com.optimize.elykia.inventory.web.dto.LotLifecycleTraceDto;
@@ -46,6 +49,8 @@ public class WarehouseStockController {
     private final WarehouseLotTraceabilityService traceabilityService;
     private final SupplierRestockOrderService supplierRestockOrderService;
     private final ArticlesRepository articlesRepository;
+    private final StockDocumentService documentService;
+    private final StockDocumentRenderer documentRenderer;
 
     public record WarehousePositionRowDto(
             Long id,
@@ -154,6 +159,13 @@ public class WarehouseStockController {
             Pageable pageable) {
         return ResponseEntity.ok(ResponseUtil.successResponse(
                 transferService.search(agencyId, status, pageable)));
+    }
+
+    @GetMapping("/transfers/{id}/pdf")
+    @Operation(summary = "Bon de transfert inter-agences en PDF (sans prix)")
+    public ResponseEntity<byte[]> transferPdf(@PathVariable Long id) {
+        StockDocument doc = documentService.transfer(id);
+        return StockFileResponses.pdf(documentRenderer.toPdf(doc), doc.fileBaseName());
     }
 
     @GetMapping("/transfers/{id}")

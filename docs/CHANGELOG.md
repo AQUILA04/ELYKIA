@@ -19,6 +19,9 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **Backend 2.20.0 —** script d'audit en lecture seule `deploy/scripts/audit-warehouse-stock-consistency.sql` (comparaison position / lots FIFO / grand livre / compteur hérité).
 - **Frontend 3.8.0 —** type `ElyPage<T>` (`@shared/models/ely-page.model`) et composant standalone `ely-paginator` (`@shared/ui`, tokens `--ely-*`, slot `[elyTableFooter]` dans `ely-data-table`).
 - **Frontend 3.8.0 —** 8 nouveaux écrans standalone Angular 21 lazy-loaded dans le module **Stock & Logistique** (`/stock/magasin`, `/stock/magasin/:articleId`, `/stock/journal`, `/stock/reappro`, `/stock/inventaires`, `/stock/ajustements`, `/stock/clotures`, `/stock/parametres`) enregistrés dans `app-modules.registry.ts`.
+- **Backend 2.20.0 —** documents imprimables du stock v2 sur un gabarit unique aux couleurs de la charte (`stock-document.html`, pagination n/N, paysage au-delà de 8 colonnes) : bon de commande fournisseur (`GET /api/v2/stock/purchase-orders/{id}/pdf`), bon de transfert sans prix (`GET /api/v2/warehouse-stocks/transfers/{id}/pdf`), bon d'ajustement (`GET /api/v2/stock/adjustments/{id}/pdf`), feuille de comptage à l'aveugle (`GET /api/v2/stock/counts/{id}/count-sheet.pdf`), rapport d'inventaire (`GET /api/v2/stock/counts/{id}/pdf` et `/report.xlsx`), rapport de clôture (`GET /api/v2/stock/periods/{id}/report.pdf` et `/report.xlsx`). Chaque document reprend la permission de lecture de son écran.
+- **Backend 2.20.0 —** export Excel en flux des positions et du journal (`format=xlsx` sur `/positions/export` et `/ledger/export`), avec noms d'agences et d'articles ; le CSV reste le format par défaut.
+- **Frontend 3.8.0 —** boutons de téléchargement PDF et Excel sur Réapprovisionnement, Transferts, Ajustements, Inventaires, Clôtures, Stock magasin et Journal ; téléchargement authentifié commun (`utils/stock-download.ts`).
 
 ### Changed
 
@@ -31,6 +34,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ### Fixed
 
+- **Frontend 3.8.0 —** l'export du stock magasin passait par un simple lien, sans le jeton d'authentification ; il passe désormais par une requête authentifiée.
 - **Backend 2.20.0 —** le démarrage de l'application échouait : requêtes des positions sur des attributs inexistants d'`Articles` (`articleType`, `commercialName`).
 - **Backend 2.20.0 —** livraisons des anciennes demandes (crédit, tontine), des demandes unifiées, des ventes comptant et des transferts : la réservation de la demande n'est plus comptée comme indisponible ni relâchée deux fois ; la synchronisation vers la demande unifiée n'échoue plus en silence.
 - **Backend 2.20.0 —** les lots FIFO de l'agence sont réalignés sur la position avant chaque sortie ; plus de replis hors moteur (crédit, vente comptant, réception, retours) ni de repli sur l'agence par défaut quand plusieurs agences existent.

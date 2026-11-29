@@ -421,6 +421,7 @@ Les écrans hérités `/out`, `/history`, `/stock/my-stock/classic`, `/stock/ret
 - **Gel d'inventaire.** Il bloque les sorties et les ajustements négatifs des articles comptés ; les réceptions restent possibles pendant un comptage.
 - **Écart de transfert.** La réception enregistre toute la quantité expédiée, réserve l'écart en litige (`LITIGE-<réf>`) et crée un ajustement `TRANSFER_GAP` soumis à approbation. Approuvé : la réservation est levée sans réallocation et l'écart sort du stock. Refusé : la réservation est levée et l'écart redevient disponible.
 - **Revue d'inventaire.** Pas de soumission ni de passage en stock tant qu'une ligne est à recompter ou qu'un écart hors tolérance n'a pas de décision motivée (accepter ou imputer, avec magasinier).
+- **Documents imprimables.** Bons et rapports du stock v2 en PDF sur un gabarit unique, rapports d'inventaire et de clôture aussi en Excel, positions et journal exportés en Excel. Détail : `stock_pdf_documents.plan.md`.
 - **Indicateurs des positions.** Sorties moyennes sur 30 jours, dernière sortie, couverture et état recalculés chaque nuit (00 h 30, verrou ShedLock) et au démarrage.
 
 ### 10.3 Migrations Flyway proposées (à partir de `V072`)

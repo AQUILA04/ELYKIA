@@ -31,6 +31,28 @@ Pendant le comptage, seuls les articles comptés sont gelés dans l'agence : leu
 
 Si l'agence reçoit moins que ce qui a été expédié, la quantité manquante est mise **en litige** : elle reste réservée et un ajustement « Écart de transfert » est soumis à approbation. Approuvé, l'écart sort du stock ; refusé, la quantité redevient disponible.
 
+## Imprimer et exporter les documents
+
+Chaque document du stock se télécharge depuis son écran, au format PDF aux couleurs de l'entreprise. Les longues listes se téléchargent aussi au format Excel.
+
+| Document | Où le trouver | Formats |
+|---|---|---|
+| Bon de commande fournisseur | Réapprovisionnement, onglet Commandes, bouton **PDF** | PDF |
+| Bon de transfert | Transferts inter-agences, bouton **Bon PDF** | PDF |
+| Bon d'ajustement | Ajustements, bouton **PDF** | PDF |
+| Feuille de comptage | Inventaires, bouton **Feuille PDF** | PDF |
+| Rapport d'inventaire | Inventaires, à partir de la revue des écarts | PDF, Excel |
+| Rapport de clôture | Clôtures, période close | PDF, Excel |
+| État du stock | Stock magasin, **Exporter Excel** (avec les filtres affichés) | Excel |
+| Journal du stock | Journal, **Exporter Excel** (avec la recherche et la période affichées) | Excel |
+
+À savoir :
+
+- La **feuille de comptage** sert au comptage sur papier : elle liste les articles par rayon avec des cases vides pour le premier et le second comptage. Elle n'imprime jamais la quantité attendue.
+- Le **bon de transfert** accompagne la marchandise : il ne montre aucun prix. Après la réception, il indique les quantités reçues et les écarts mis en litige.
+- Le **rapport de clôture** reprend la valorisation figée à la clôture : il est identique à chaque téléchargement.
+- Chaque document demande la même permission que l'écran qui le montre.
+
 ## Qui peut faire quoi
 
 | Action | Permission |

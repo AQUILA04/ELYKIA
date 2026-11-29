@@ -13,6 +13,7 @@ import {
   ElyPillComponent,
   ElyPillTone,
 } from '@shared/ui';
+import { AlertService } from '@shared/service/alert.service';
 import { ElyPage, emptyElyPage } from '@shared/models/ely-page.model';
 import { PositionRow, PositionsSummary, StockV2Service } from '../../services/stock-v2.service';
 
@@ -41,9 +42,9 @@ import { PositionRow, PositionsSummary, StockV2Service } from '../../services/st
         [lastUpdate]="lastUpdate()"
       >
         <div elyHeaderActions class="stock-v2-actions">
-          <a class="ely-btn ely-btn--ghost" [href]="exportUrl()" target="_blank" rel="noopener">
-            Exporter CSV
-          </a>
+          <button type="button" class="ely-btn ely-btn--ghost" [disabled]="exporting()" (click)="exportExcel()">
+            {{ exporting() ? 'Export…' : 'Exporter Excel' }}
+          </button>
           <button type="button" class="ely-btn ely-btn--primary" (click)="refresh()">
             Actualiser
           </button>
@@ -319,10 +320,12 @@ export class WarehouseStockListComponent implements OnInit, OnDestroy {
   private readonly service = inject(StockV2Service);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly alert = inject(AlertService);
   private readonly destroy$ = new Subject<void>();
   private readonly search$ = new Subject<string>();
 
   readonly loading = signal(false);
+  readonly exporting = signal(false);
   readonly lastUpdate = signal<string | null>(null);
   readonly searchTerm = signal('');
   readonly binFilter = signal('');
@@ -385,12 +388,18 @@ export class WarehouseStockListComponent implements OnInit, OnDestroy {
     this.syncUrlAndLoad();
   }
 
-  exportUrl(): string {
-    return this.service.exportPositionsUrl({
-      q: this.searchTerm(),
-      state: this.selectedState(),
-      bin: this.binFilter(),
-    });
+  /** Export Excel des positions avec les filtres affichés (téléchargement authentifié). */
+  exportExcel(): void {
+    this.exporting.set(true);
+    this.service
+      .exportPositions({ q: this.searchTerm(), state: this.selectedState(), bin: this.binFilter() })
+      .subscribe({
+        next: () => this.exporting.set(false),
+        error: () => {
+          this.exporting.set(false);
+          this.alert.showError('L’export Excel du stock a échoué.');
+        },
+      });
   }
 
   refresh(): void {

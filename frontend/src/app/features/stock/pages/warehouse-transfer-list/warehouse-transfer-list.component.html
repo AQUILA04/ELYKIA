@@ -155,6 +155,11 @@
                   @if (t.status === 'SHIPPED') {
                     <button class="btn-detail" (click)="receiveTransfer(t)">Réceptionner</button>
                   }
+                  @if (t.status !== 'CANCELLED') {
+                    <button class="btn-detail" (click)="downloadPdf(t)" [disabled]="downloadingId === t.id" title="Bon de transfert (PDF)">
+                      {{ downloadingId === t.id ? 'PDF…' : 'Bon PDF' }}
+                    </button>
+                  }
                 </td>
               </tr>
             }

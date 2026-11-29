@@ -5,6 +5,11 @@ import com.optimize.common.entities.util.ResponseUtil;
 import com.optimize.common.securities.security.services.UserService;
 import com.optimize.elykia.inventory.application.StockV2QueryService;
 import com.optimize.elykia.inventory.application.WarehouseStockService;
+import com.optimize.elykia.inventory.application.document.StockSheetWriter;
+import com.optimize.elykia.inventory.domain.Articles;
+import com.optimize.elykia.inventory.domain.WarehouseStockLedgerEntry;
+import com.optimize.elykia.inventory.infrastructure.persistence.ArticlesRepository;
+import com.optimize.elykia.organization.domain.Agency;
 import com.optimize.elykia.inventory.domain.StockReasonCode;
 import com.optimize.elykia.inventory.domain.StockSettings;
 import com.optimize.elykia.inventory.domain.StockState;
@@ -33,9 +38,11 @@ import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Contrôleur v2 du stock magasin : positions paginées, fiche article, journal, réservations,
@@ -70,6 +77,7 @@ public class StockV2Controller {
     private final WarehouseStockService warehouseStockService;
     private final AgencyRepository agencyRepository;
     private final UserService userService;
+    private final ArticlesRepository articlesRepository;
 
     private String currentUsername() {
         return userService.getCurrentUser() != null ? userService.getCurrentUser().getUsername() : "SYSTEM";
@@ -113,13 +121,17 @@ public class StockV2Controller {
 
     @GetMapping("/positions/export")
     @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER','ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN')")
-    @Operation(summary = "Export CSV en flux des positions magasin")
+    @Operation(summary = "Export en flux des positions magasin (format=csv par défaut, ou xlsx)")
     public ResponseEntity<StreamingResponseBody> exportPositions(
             @RequestParam(required = false) Long agencyId,
             @RequestParam(required = false) String q,
             @RequestParam(required = false) StockState state,
             @RequestParam(required = false) Long articleTypeId,
-            @RequestParam(required = false) String bin) {
+            @RequestParam(required = false) String bin,
+            @RequestParam(defaultValue = "csv") String format) {
+        if ("xlsx".equalsIgnoreCase(format)) {
+            return exportPositionsXlsx(agencyId, q, state, articleTypeId, bin);
+        }
         StreamingResponseBody body = out -> {
             try (PrintWriter w = new PrintWriter(new OutputStreamWriter(out, StandardCharsets.UTF_8))) {
                 w.println("ArticleId;Code;Article;EnStock;Reserve;Disponible;EnTransit;Quarantaine;ValeurFIFO;Etat;Rayon");
@@ -224,6 +236,32 @@ public class StockV2Controller {
                 queryService.summarizeLedgerV2(agencyId, articleId, q, movementType, documentType, from, to)));
     }
 
+    private ResponseEntity<StreamingResponseBody> exportPositionsXlsx(
+            Long agencyId, String q, StockState state, Long articleTypeId, String bin) {
+        Map<Long, String> agencies = agencyNames();
+        StreamingResponseBody body = out -> {
+            try (StockSheetWriter w = new StockSheetWriter("Stock magasin", List.of(
+                    "Agence", "Code", "Article", "Type", "En stock", "Réservé", "Disponible", "En transit", "Quarantaine",
+                    "Commandé en cours", "Seuil mini", "Seuil maxi", "Couverture (jours)", "Valeur FIFO (FCFA)", "État", "Rayon", "Gelé"))) {
+                w.columnWidth(2, 40);
+                int pageIdx = 0;
+                Page<StockV2QueryService.PositionRowDto> page;
+                do {
+                    page = queryService.searchPositions(agencyId, q, state, articleTypeId, bin,
+                            PageRequest.of(pageIdx++, 500, Sort.by("articleId")));
+                    for (var r : page.getContent()) {
+                        w.row(agencies.getOrDefault(r.agencyId(), String.valueOf(r.agencyId())), r.articleCode(), r.articleName(),
+                                r.articleType(), r.onHand(), r.reserved(), r.available(), r.inTransit(), r.quarantine(),
+                                r.pendingOrdered(), r.minQuantity(), r.maxQuantity(), r.coverageDays(), r.fifoValue(),
+                                stateLabel(r.stockState()), r.binLocation(), r.frozen());
+                    }
+                } while (page.hasNext());
+                w.write(out);
+            }
+        };
+        return xlsxStream(body, "stock-magasin.xlsx");
+    }
+
     @GetMapping("/ledger/export")
     @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER','ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN')")
     public ResponseEntity<StreamingResponseBody> exportLedger(
@@ -233,7 +271,11 @@ public class StockV2Controller {
             @RequestParam(required = false) String movementType,
             @RequestParam(required = false) String documentType,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(defaultValue = "csv") String format) {
+        if ("xlsx".equalsIgnoreCase(format)) {
+            return exportLedgerXlsx(agencyId, articleId, q, movementType, documentType, from, to);
+        }
         StreamingResponseBody body = out -> {
             try (PrintWriter w = new PrintWriter(new OutputStreamWriter(out, StandardCharsets.UTF_8))) {
                 w.println("Date;Agence;ArticleId;Type;Delta;Avant;Apres;CoutUnitaire;Document;Reference;Auteur;Motif");
@@ -356,6 +398,73 @@ public class StockV2Controller {
             return m;
         }).toList();
         return ResponseEntity.ok(ResponseUtil.successResponse(rows));
+    }
+
+    private ResponseEntity<StreamingResponseBody> exportLedgerXlsx(Long agencyId, Long articleId, String q, String movementType,
+                                                                   String documentType, LocalDate from, LocalDate to) {
+        Map<Long, String> agencies = agencyNames();
+        StreamingResponseBody body = out -> {
+            try (StockSheetWriter w = new StockSheetWriter("Journal du stock", List.of(
+                    "Date", "Agence", "Code", "Article", "Mouvement", "Quantité", "Avant", "Après", "Coût unitaire (FCFA)",
+                    "Valeur (FCFA)", "Document", "Référence", "Bénéficiaire", "Motif", "Auteur"))) {
+                w.columnWidth(3, 40);
+                int pageIdx = 0;
+                Page<WarehouseStockLedgerEntry> page;
+                do {
+                    page = queryService.searchLedgerV2(agencyId, articleId, q, movementType, documentType, from, to,
+                            PageRequest.of(pageIdx++, 500, Sort.by(Sort.Direction.DESC, "occurredAt")));
+                    Map<Long, Articles> articles = new HashMap<>();
+                    articlesRepository.findAllById(page.getContent().stream()
+                                    .map(WarehouseStockLedgerEntry::getArticleId)
+                                    .filter(Objects::nonNull).distinct().toList())
+                            .forEach(a -> articles.put(a.getId(), a));
+                    for (var e : page.getContent()) {
+                        Articles a = articles.get(e.getArticleId());
+                        w.row(e.getOccurredAt(), agencies.getOrDefault(e.getAgencyId(), String.valueOf(e.getAgencyId())),
+                                a != null ? a.getCode() : null,
+                                a != null ? a.getCommercialName() : "Article #" + e.getArticleId(),
+                                e.getMovementType(), e.getQuantityDelta(), e.getOnHandBefore(), e.getOnHandAfter(),
+                                e.getUnitCost(), e.getTotalCost(),
+                                e.getDocumentType() != null ? e.getDocumentType() : e.getReferenceType(),
+                                e.getReferenceCode(), e.getBeneficiary(), e.getReason(), e.getPerformedBy());
+                    }
+                } while (page.hasNext());
+                w.write(out);
+            }
+        };
+        return xlsxStream(body, "journal-stock.xlsx");
+    }
+
+    private Map<Long, String> agencyNames() {
+        Map<Long, String> names = new HashMap<>();
+        for (Agency a : agencyRepository.findAll()) {
+            names.put(a.getId(), a.getName());
+        }
+        return names;
+    }
+
+    private static ResponseEntity<StreamingResponseBody> xlsxStream(StreamingResponseBody body, String filename) {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, StockFileResponses.attachment(filename))
+                .header(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, HttpHeaders.CONTENT_DISPOSITION)
+                .contentType(StockFileResponses.XLSX)
+                .body(body);
+    }
+
+    private static String stateLabel(String state) {
+        if (state == null) {
+            return null;
+        }
+        return switch (state) {
+            case "OUT_OF_STOCK" -> "Rupture";
+            case "REORDER" -> "À commander";
+            case "RESERVED" -> "Tout réservé";
+            case "OVERSTOCK" -> "Surstock";
+            case "DORMANT" -> "Dormant";
+            case "FROZEN" -> "Gelé (inventaire)";
+            case "NORMAL" -> "Normal";
+            default -> state;
+        };
     }
 
     private static String safeCsv(String value) {

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr" xml:lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title th:text="${pdfDocumentTitle}">Document de stock</title>
+    <!--/* Gabarit unique des documents du stock magasin (skills elykia-pdf-style / elykia-document-design).
+          iText html2pdf : tables uniquement, pas de flexbox ni de grid. */-->
+    <style th:inline="css">
+        @page { size: /*[(${pageSize ?: 'A4'})]*/ A4; margin: 12mm 12mm 24mm 12mm; }
+        * { box-sizing: border-box; }
+        body { font-family: Helvetica, Arial, sans-serif; font-size: 9.5px; color: #0d1b3e; margin: 0; padding: 0; }
+
+        table.brand-bar { width: 100%; border-collapse: collapse; margin: 0 0 14px 0; }
+        table.brand-bar td { height: 8px; padding: 0; font-size: 1px; line-height: 1px;
+            background-color: /*[(${pdfPrimaryColor ?: '#0a2472'})]*/ #0a2472; }
+        table.brand-bar td.accent { width: 72px; background-color: /*[(${pdfSecondaryColor ?: '#4f83e0'})]*/ #4f83e0; }
+
+        table.head { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+        table.head td { vertical-align: top; padding: 0; border: none; }
+        .logo-cell { width: 56px; }
+        .logo { width: 40px; height: 40px; color: #ffffff; font-size: 18px; font-weight: bold; text-align: center; line-height: 40px;
+            background-color: /*[(${pdfPrimaryColor ?: '#0a2472'})]*/ #0a2472; }
+        .logo-img { max-width: 52px; max-height: 40px; display: block; }
+        .brand-name { font-size: 14px; font-weight: bold; letter-spacing: 0.1em; padding-left: 8px;
+            color: /*[(${pdfPrimaryColor ?: '#0a2472'})]*/ #0a2472; }
+        .brand-sub { font-size: 9px; color: #94a3b8; padding-left: 8px; padding-top: 2px; }
+        .doc-side { text-align: right; }
+        .doc-label { font-size: 8px; font-weight: bold; letter-spacing: 0.18em; color: #94a3b8; text-transform: uppercase; }
+        .doc-title { font-size: 17px; font-weight: bold; margin: 2px 0 6px 0; color: /*[(${pdfPrimaryColor ?: '#0a2472'})]*/ #0a2472; }
+        .doc-no { display: inline-block; background-color: #e8edf8; color: #0a2472; font-size: 10px; font-weight: bold; padding: 4px 10px; }
+        .status-pill { display: inline-block; background-color: #f2f5fc; color: #1565c0; font-size: 9px; font-weight: bold; padding: 3px 10px; margin-top: 4px; }
+
+        table.info-cards { width: 100%; border-collapse: separate; border-spacing: 8px 0; margin: 0 0 14px 0; page-break-inside: avoid; }
+        table.info-cards td { width: 33%; vertical-align: top; border: 1px solid #e2e8f0; background-color: #ffffff; padding: 9px 11px; }
+        .card-lbl { font-size: 8px; font-weight: bold; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8; margin-bottom: 5px; }
+        .card-strong { font-size: 11.5px; font-weight: bold; color: #0d1b3e; }
+        .card-muted { font-size: 9.5px; color: #4a5568; margin-top: 3px; line-height: 1.45; }
+
+        .section-title { font-size: 10.5px; font-weight: bold; letter-spacing: 0.1em; text-transform: uppercase; color: #0a2472; margin: 6px 0 6px 0; }
+        table.data-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 9px; }
+        table.data-table th { background-color: #f2f5fc; color: #0a2472; font-weight: bold; font-size: 8px; letter-spacing: 0.05em;
+            text-transform: uppercase; padding: 7px 6px; text-align: left; border: none; border-bottom: 1px solid #e2e8f0; }
+        table.data-table td { padding: 7px 6px; text-align: left; border: none; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+        table.data-table th.num, table.data-table td.num { text-align: right; }
+        table.data-table td.blank { border: 1px solid #cbd5e1; background-color: #ffffff; min-width: 56px; height: 18px; }
+        .empty { color: #94a3b8; font-style: italic; padding: 10px 0; }
+
+        table.totals { width: 300px; margin-left: auto; border-collapse: collapse; page-break-inside: avoid; margin-bottom: 8px; }
+        table.totals td { padding: 6px 12px; border: none; background-color: #f2f5fc; }
+        table.totals .line-label { font-size: 9.5px; color: #4a5568; }
+        table.totals .line-value { text-align: right; font-size: 10.5px; font-weight: bold; color: #0d1b3e; }
+        table.totals .grand-label { color: #ffffff; font-size: 9px; font-weight: bold; letter-spacing: 0.1em; text-transform: uppercase; padding: 9px 12px;
+            background-color: /*[(${pdfPrimaryColor ?: '#0a2472'})]*/ #0a2472; }
+        table.totals .grand-value { color: #ffffff; text-align: right; font-size: 14px; font-weight: bold; padding: 9px 12px;
+            background-color: /*[(${pdfPrimaryColor ?: '#0a2472'})]*/ #0a2472; }
+
+        .notes { border-left: 3px solid #0a2472; background-color: #f2f5fc; padding: 8px 12px; margin: 8px 0 4px 0; page-break-inside: avoid; }
+        .notes-lbl { font-size: 8px; font-weight: bold; letter-spacing: 0.08em; text-transform: uppercase; color: #0a2472; margin-bottom: 3px; }
+
+        table.sign { width: 100%; border-collapse: separate; border-spacing: 18px 0; margin-top: 26px; page-break-inside: avoid; }
+        table.sign td { text-align: center; font-size: 8.5px; color: #94a3b8; font-weight: bold; letter-spacing: 0.04em; text-transform: uppercase;
+            padding-top: 40px; border: none; border-top: 1px solid #cbd5e1; }
+        .edited { font-size: 8px; color: #94a3b8; text-align: right; margin-top: 14px; }
+    </style>
+</head>
+<body>
+<table class="brand-bar" role="presentation"><tr><td class="accent">&#160;</td><td>&#160;</td></tr></table>
+
+<table class="head" role="presentation">
+    <tr>
+        <td class="logo-cell">
+            <img th:if="${pdfCompanyLogoDataUri != null}" th:src="${pdfCompanyLogoDataUri}" class="logo-img" alt=""/>
+            <div th:if="${pdfCompanyLogoDataUri == null}" class="logo" th:text="${pdfCompanyInitial ?: 'E'}">E</div>
+        </td>
+        <td>
+            <div class="brand-name" th:text="${pdfCompanyName}">AMENOUVEVE-YAVEH</div>
+            <div class="brand-sub">
+                <span th:if="${pdfCompanyAddress != null and !#strings.isEmpty(pdfCompanyAddress)}" th:text="${pdfCompanyAddress}">TOKOIN HÔPITAL</span>
+                <span th:if="${pdfCompanyPhoneDisplay != null and !#strings.isEmpty(pdfCompanyPhoneDisplay)}"> · Tél. <span th:text="${pdfCompanyPhoneDisplay}">96 18 68 22</span></span>
+            </div>
+        </td>
+        <td class="doc-side">
+            <div class="doc-label">Stock magasin</div>
+            <div class="doc-title" th:text="${doc.title}">Bon de commande fournisseur</div>
+            <span class="doc-no" th:text="'N° ' + ${doc.reference}">N° BC-1</span><br/>
+            <span class="status-pill" th:text="${doc.statusLabel}">Brouillon</span>
+        </td>
+    </tr>
+</table>
+
+<table class="info-cards" role="presentation" th:if="${!#lists.isEmpty(doc.cards)}">
+    <tr>
+        <td th:each="card : ${doc.cards}">
+            <div class="card-lbl" th:text="${card.label}">Agence</div>
+            <div class="card-strong" th:text="${card.strong}">Lomé</div>
+            <div class="card-muted" th:each="line : ${card.lines}" th:text="${line}">Ligne</div>
+        </td>
+    </tr>
+</table>
+
+<th:block th:each="section : ${doc.sections}">
+    <div class="section-title" th:text="${section.title}">Lignes</div>
+    <div class="empty" th:if="${#lists.isEmpty(section.rows)}" th:text="${section.emptyMessage}">Aucune ligne.</div>
+    <table class="data-table" th:if="${!#lists.isEmpty(section.rows)}">
+        <thead>
+        <tr>
+            <th th:each="col : ${section.columns}" th:classappend="${col.numeric} ? 'num'" th:text="${col.label}">Colonne</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="row : ${section.rows}">
+            <td th:each="col, it : ${section.columns}"
+                th:classappend="${col.blank} ? 'blank' : (${col.numeric} ? 'num' : '')"
+                th:text="${col.blank ? '' : row[it.index]}">—</td>
+        </tr>
+        </tbody>
+    </table>
+</th:block>
+
+<table class="totals" role="presentation" th:if="${!#lists.isEmpty(doc.totals) or doc.grandTotal != null}">
+    <tr th:each="t : ${doc.totals}">
+        <td class="line-label" th:text="${t.label}">Total</td>
+        <td class="line-value" th:text="${t.value}">0</td>
+    </tr>
+    <tr th:if="${doc.grandTotal != null}">
+        <td class="grand-label" th:text="${doc.grandTotal.label}">Total</td>
+        <td class="grand-value" th:text="${doc.grandTotal.value}">0</td>
+    </tr>
+</table>
+
+<div class="notes" th:if="${doc.notes != null and !#strings.isEmpty(doc.notes)}">
+    <div class="notes-lbl">Observations</div>
+    <div th:text="${doc.notes}">Commentaire</div>
+</div>
+
+<table class="sign" role="presentation" th:if="${!#lists.isEmpty(doc.signatures)}">
+    <tr><td th:each="s : ${doc.signatures}" th:text="${s}">Établi par</td></tr>
+</table>
+
+<div class="edited" th:text="'Édité le ' + ${doc.generatedAt}">Édité le 29/11/2026 10:00</div>
+</body>
+</html>

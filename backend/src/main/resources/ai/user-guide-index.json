@@ -3477,6 +3477,15 @@
     "content": "Stock magasin multi-agences et inventaires\nÉcart à la réception d'un transfert\n\nSi l'agence reçoit moins que ce qui a été expédié, la quantité manquante est mise en litige : elle reste réservée et un ajustement « Écart de transfert » est soumis à approbation. Approuvé, l'écart sort du stock ; refusé, la quantité redevient disponible."
   },
   {
+    "id": "stock_magasin__imprimer_et_exporter_les_documents",
+    "title": "Stock magasin multi-agences et inventaires — Imprimer et exporter les documents",
+    "path": "/user-guide/stock_magasin.html",
+    "roles": [
+      "manager"
+    ],
+    "content": "Stock magasin multi-agences et inventaires\nImprimer et exporter les documents\n\nChaque document du stock se télécharge depuis son écran, au format PDF aux couleurs de l'entreprise. Les longues listes se téléchargent aussi au format Excel.\n\n Document Où le trouver Formats \n --- --- --- \n Bon de commande fournisseur Réapprovisionnement, onglet Commandes, bouton PDF PDF \n Bon de transfert Transferts inter-agences, bouton Bon PDF PDF \n Bon d'ajustement Ajustements, bouton PDF PDF \n Feuille de comptage Inventaires, bouton Feuille PDF PDF \n Rapport d'inventaire Inventaires, à partir de la revue des écarts PDF, Excel \n Rapport de clôture Clôtures, période close PDF, Excel \n État du stock Stock magasin, Exporter Excel (avec les filtres affichés) Excel \n Journal du stock Journal, Exporter Excel (avec la recherche et la période affichées) Excel \n\nÀ savoir :\nLa feuille de comptage sert au comptage sur papier : elle liste les articles par rayon avec des cases vides pour le premier et le second comptage. Elle n'imprime jamais la quantité attendue.\nLe bon de transfert accompagne la marchandise : il ne montre aucun prix. Après la réception, il indique les quantités reçues et les écarts mis en litige.\nLe rapport de clôture reprend la valorisation figée à la clôture : il est identique à chaque téléchargement.\nChaque document demande la même permission que l'écran qui le montre."
+  },
+  {
     "id": "stock_magasin__qui_peut_faire_quoi",
     "title": "Stock magasin multi-agences et inventaires — Qui peut faire quoi",
     "path": "/user-guide/stock_magasin.html",
@@ -3636,7 +3645,7 @@
     "content": "Gestion physique du stock (Sorties & Retours)\nServir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie)\n\nChoisissez Crédit sur le sélecteur avant de préparer une sortie de vente.\n\nToutes les demandes de sortie validées par la gestion arrivent dans le menu Stock Commercial > Demandes Sortie (accessible si vous disposez des habilitations requises)."
   },
   {
-    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_376",
+    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_377",
     "title": "Gestion physique du stock (Sorties & Retours) — 1. Servir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie) — A. Contrôle avant remise physique",
     "path": "/user-guide/storekeeper/stock_commercial.html",
     "roles": [
@@ -3646,7 +3655,7 @@
     "content": "Gestion physique du stock (Sorties & Retours)\nServir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie)\nA. Contrôle avant remise physique\nFiltrez la liste des demandes par statut ou par commercial pour localiser la commande à préparer.\nCliquez sur « Voir » pour ouvrir le détail de la demande :\nLa référence s'affiche en haut de la fenêtre.\nVérifiez la liste exacte des articles et les quantités commandées.\nAssurez-vous que le statut est bien Validée .\nSi la sortie ne doit pas être remise, cliquez sur « Annuler » en bas de la fenêtre, puis confirmez. La demande passe au statut Annulée . La marchandise reste au magasin.\nCliquez sur « Télécharger » pour enregistrer la fiche de sortie de cette demande.\nPrélevez les articles en rayon et regroupez-les dans la zone de délivrance."
   },
   {
-    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_377",
+    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_378",
     "title": "Gestion physique du stock (Sorties & Retours) — 1. Servir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie) — B. Remise physique et validation du départ (`Livrer`)",
     "path": "/user-guide/storekeeper/stock_commercial.html",
     "roles": [
@@ -3656,7 +3665,7 @@
     "content": "Gestion physique du stock (Sorties & Retours)\nServir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie)\nB. Remise physique et validation du départ (Livrer)\nSur la liste, une demande Validée propose Livrer et Annuler . Choisissez Annuler puis confirmez si la sortie ne part pas. La demande passe au statut Annulée et le stock du magasin ne change pas.\nProcédez au comptage contradictoire avec le commercial présent au comptoir.\nCliquez sur le bouton bleu « Livrer » .\n Conséquences automatiques :\nLe statut de la demande passe définitivement à Livrée .\nLe stock physique du magasin est automatiquement débité.\nLe stock commercial du destinataire est automatiquement crédité.\nLa date et l'heure précises de livraison sont horodatées.\nCliquez sur l'icône de téléchargement pour imprimer la Fiche de sortie PDF signée par les deux parties."
   },
   {
-    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_378",
+    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_379",
     "title": "Gestion physique du stock (Sorties & Retours) — 1. Servir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie) — C. Vente au comptant",
     "path": "/user-guide/storekeeper/stock_commercial.html",
     "roles": [

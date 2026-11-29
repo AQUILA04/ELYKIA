@@ -4,6 +4,9 @@ import com.optimize.common.entities.util.Response;
 import com.optimize.common.entities.util.ResponseUtil;
 import com.optimize.common.securities.security.services.UserService;
 import com.optimize.elykia.inventory.application.StockProcurementService;
+import com.optimize.elykia.inventory.application.document.StockDocument;
+import com.optimize.elykia.inventory.application.document.StockDocumentRenderer;
+import com.optimize.elykia.inventory.application.document.StockDocumentService;
 import com.optimize.elykia.inventory.domain.PurchaseOrderStatus;
 import com.optimize.elykia.shared.web.PageResponse;
 import com.optimize.elykia.shared.web.SortWhitelist;
@@ -41,6 +44,16 @@ public class StockProcurementController {
 
     private final StockProcurementService procurementService;
     private final UserService userService;
+    private final StockDocumentService documentService;
+    private final StockDocumentRenderer documentRenderer;
+
+    @GetMapping("/purchase-orders/{id}/pdf")
+    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER','ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN','ROLE_PURCHASE_ORDER')")
+    @Operation(summary = "Bon de commande fournisseur en PDF")
+    public ResponseEntity<byte[]> purchaseOrderPdf(@PathVariable Long id) {
+        StockDocument doc = documentService.purchaseOrder(id);
+        return StockFileResponses.pdf(documentRenderer.toPdf(doc), doc.fileBaseName());
+    }
 
     private String currentUsername() {
         return userService.getCurrentUser() != null ? userService.getCurrentUser().getUsername() : "SYSTEM";

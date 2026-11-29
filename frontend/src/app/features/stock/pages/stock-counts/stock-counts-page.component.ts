@@ -102,6 +102,37 @@ import { StockCount, StockCountLine, StockV2Service } from '../../services/stock
                       <button type="button" class="ely-btn ely-btn--sm" (click)="doAction(c.id, 'submit')">Soumettre</button>
                       <button type="button" class="ely-btn ely-btn--sm ely-btn--primary" (click)="doAction(c.id, 'approve')">Approuver</button>
                     }
+                    @if (c.status !== 'CANCELLED') {
+                      <button
+                        type="button"
+                        class="ely-btn ely-btn--sm"
+                        [disabled]="downloading() === c.id + ':sheet'"
+                        (click)="download(c, 'sheet')"
+                        title="Feuille de comptage à l'aveugle, sans quantité système"
+                      >
+                        Feuille PDF
+                      </button>
+                    }
+                    @if (hasReport(c)) {
+                      <button
+                        type="button"
+                        class="ely-btn ely-btn--sm"
+                        [disabled]="downloading() === c.id + ':pdf'"
+                        (click)="download(c, 'pdf')"
+                        title="Rapport d'inventaire : écarts et décisions"
+                      >
+                        Rapport PDF
+                      </button>
+                      <button
+                        type="button"
+                        class="ely-btn ely-btn--sm"
+                        [disabled]="downloading() === c.id + ':xlsx'"
+                        (click)="download(c, 'xlsx')"
+                        title="Rapport d'inventaire au format Excel"
+                      >
+                        Excel
+                      </button>
+                    }
                   </td>
                 </tr>
               }
@@ -278,6 +309,7 @@ export class StockCountsPageComponent implements OnInit {
 
   readonly countsPage = signal<ElyPage<StockCount>>(emptyElyPage(20));
   readonly selectedCount = signal<StockCount | null>(null);
+  readonly downloading = signal<string | null>(null);
   readonly linesPage = signal<ElyPage<StockCountLine>>(emptyElyPage(50));
   readonly discrepanciesPage = signal<ElyPage<StockCountLine>>(emptyElyPage(50));
   readonly activeSummary = signal<any>(null);
@@ -320,7 +352,28 @@ export class StockCountsPageComponent implements OnInit {
     });
   }
 
-  doAction(id: number, action: string): void {
+  /** Le rapport d'inventaire existe une fois le comptage terminé. */
+  hasReport(c: StockCount): boolean {
+    return c.status === 'REVIEW' || c.status === 'APPROVED' || c.status === 'POSTED';
+  }
+
+  download(c: StockCount, kind: 'sheet' | 'pdf' | 'xlsx'): void {
+    const target = {
+      sheet: { path: `/counts/${c.id}/count-sheet.pdf`, name: `COMPTAGE-${c.reference}.pdf` },
+      pdf: { path: `/counts/${c.id}/pdf`, name: `INVENTAIRE-${c.reference}.pdf` },
+      xlsx: { path: `/counts/${c.id}/report.xlsx`, name: `INVENTAIRE-${c.reference}.xlsx` },
+    }[kind];
+    this.downloading.set(`${c.id}:${kind}`);
+    this.service.download(target.path, target.name).subscribe({
+      next: () => this.downloading.set(null),
+      error: () => {
+        this.downloading.set(null);
+        this.alert.showError('Le document n’a pas pu être téléchargé.');
+      },
+    });
+  }
+
+    doAction(id: number, action: string): void {
     this.service.countAction(id, action).subscribe({
       next: (updated) => {
         this.alert.showSuccess(`Campagne ${updated.reference} mise à jour (${updated.status}).`);

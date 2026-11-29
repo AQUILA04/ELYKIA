@@ -5,10 +5,14 @@ import com.optimize.common.entities.util.ResponseUtil;
 import com.optimize.common.securities.security.services.UserService;
 import com.optimize.elykia.inventory.application.StockAdjustmentService;
 import com.optimize.elykia.inventory.application.StockCountService;
+import com.optimize.elykia.inventory.application.document.StockDocument;
+import com.optimize.elykia.inventory.application.document.StockDocumentRenderer;
+import com.optimize.elykia.inventory.application.document.StockDocumentService;
 import com.optimize.elykia.inventory.application.StockPeriodService;
 import com.optimize.elykia.inventory.domain.*;
 import com.optimize.elykia.shared.web.PageResponse;
 import com.optimize.elykia.shared.web.SortWhitelist;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -45,6 +49,58 @@ public class StockControlController {
     private final StockAdjustmentService adjustmentService;
     private final StockPeriodService periodService;
     private final UserService userService;
+    private final StockDocumentService documentService;
+    private final StockDocumentRenderer documentRenderer;
+
+    // ---- DOCUMENTS (PDF / Excel) ----
+
+    @GetMapping("/counts/{id}/count-sheet.pdf")
+    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER','ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN','ROLE_COUNT_STOCK','ROLE_PLAN_STOCK_COUNT')")
+    @Operation(summary = "Feuille de comptage à l'aveugle (sans quantité système)")
+    public ResponseEntity<byte[]> countSheetPdf(@PathVariable Long id) {
+        StockDocument doc = documentService.countSheet(id);
+        return StockFileResponses.pdf(documentRenderer.toPdf(doc), doc.fileBaseName());
+    }
+
+    @GetMapping("/counts/{id}/pdf")
+    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN','ROLE_APPROVE_STOCK_COUNT')")
+    @Operation(summary = "Rapport d'inventaire en PDF (écarts et décisions)")
+    public ResponseEntity<byte[]> countReportPdf(@PathVariable Long id) {
+        StockDocument doc = documentService.countReport(id);
+        return StockFileResponses.pdf(documentRenderer.toPdf(doc), doc.fileBaseName());
+    }
+
+    @GetMapping("/counts/{id}/report.xlsx")
+    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN','ROLE_APPROVE_STOCK_COUNT')")
+    @Operation(summary = "Rapport d'inventaire en Excel")
+    public ResponseEntity<byte[]> countReportXlsx(@PathVariable Long id) {
+        StockDocument doc = documentService.countReport(id);
+        return StockFileResponses.xlsx(documentRenderer.toXlsx(doc), doc.fileBaseName());
+    }
+
+    @GetMapping("/adjustments/{id}/pdf")
+    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER','ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN','ROLE_STOCK_ADJUSTMENT','ROLE_APPROVE_STOCK_ADJUSTMENT')")
+    @Operation(summary = "Bon d'ajustement en PDF")
+    public ResponseEntity<byte[]> adjustmentPdf(@PathVariable Long id) {
+        StockDocument doc = documentService.adjustment(id);
+        return StockFileResponses.pdf(documentRenderer.toPdf(doc), doc.fileBaseName());
+    }
+
+    @GetMapping("/periods/{id}/report.pdf")
+    @PreAuthorize("hasAnyAuthority('ROLE_CLOSE_STOCK_PERIOD','ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN')")
+    @Operation(summary = "Rapport de clôture mensuelle en PDF (valorisation figée)")
+    public ResponseEntity<byte[]> periodReportPdf(@PathVariable Long id) {
+        StockDocument doc = documentService.periodReport(id);
+        return StockFileResponses.pdf(documentRenderer.toPdf(doc), doc.fileBaseName());
+    }
+
+    @GetMapping("/periods/{id}/report.xlsx")
+    @PreAuthorize("hasAnyAuthority('ROLE_CLOSE_STOCK_PERIOD','ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN')")
+    @Operation(summary = "Rapport de clôture mensuelle en Excel (valorisation figée)")
+    public ResponseEntity<byte[]> periodReportXlsx(@PathVariable Long id) {
+        StockDocument doc = documentService.periodReport(id);
+        return StockFileResponses.xlsx(documentRenderer.toXlsx(doc), doc.fileBaseName());
+    }
 
     private String currentUsername() {
         return userService.getCurrentUser() != null ? userService.getCurrentUser().getUsername() : "SYSTEM";
