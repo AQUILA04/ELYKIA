@@ -1,5 +1,6 @@
 package com.optimize.elykia.tontine.web.dto;
 
+import com.optimize.elykia.tontine.domain.TontineSocietyShareAdjustmentMode;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
@@ -17,4 +18,7 @@ public class TontineSessionUpdateDto {
 
     @NotNull(message = "La date de fin ne peut pas être nulle.")
     private LocalDate endDate;
+
+    /** Facultatif : absent, le mode de réajustement de la part société ne change pas. */
+    private TontineSocietyShareAdjustmentMode societyShareAdjustmentMode;
 }

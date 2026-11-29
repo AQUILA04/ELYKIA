@@ -13,6 +13,9 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import com.optimize.elykia.tontine.domain.TontineSessionStatus;
+import com.optimize.elykia.tontine.domain.TontineSocietyShareAdjustmentMode;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -65,4 +68,9 @@ public class TontineSession extends BaseEntity<String> {
 
     @Column(columnDefinition = "double precision default 0")
     private Double totalRevenue = 0.0;
+
+    /** Réajustement de la part société : obligatoire, facultatif ou désactivé pour cette session. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "society_share_adjustment_mode", length = 20)
+    private TontineSocietyShareAdjustmentMode societyShareAdjustmentMode = TontineSocietyShareAdjustmentMode.DISABLED;
 }

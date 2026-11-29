@@ -923,7 +923,7 @@ class TontineServiceTest {
             Long id, com.optimize.elykia.tontine.web.dto.TontineDeliveryRespDto delivery) {
         return new TontineMemberRespDto(id, null, null, null,
                 TontineMemberDeliveryStatus.PENDING, null, delivery, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     @Test

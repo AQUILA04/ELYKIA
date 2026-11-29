@@ -250,6 +250,14 @@ public class TontineService extends GenericService<TontineMember, Long> {
         session.setStartDate(dto.getStartDate());
         session.setEndDate(dto.getEndDate());
         session.setYear(dto.getStartDate().getYear());
+        if (dto.getSocietyShareAdjustmentMode() != null
+                && dto.getSocietyShareAdjustmentMode() != session.getSocietyShareAdjustmentMode()) {
+            if (session.getStatus() == TontineSessionStatus.ENDED) {
+                throw new CustomValidationException(
+                        "La session est terminée : le réajustement de la part société ne peut plus être modifié.");
+            }
+            session.setSocietyShareAdjustmentMode(dto.getSocietyShareAdjustmentMode());
+        }
         return tontineSessionRepository.save(session);
     }
 
@@ -1444,6 +1452,18 @@ public class TontineService extends GenericService<TontineMember, Long> {
                 tontineCollectionRepository.saveAll(remaining);
             }
             getRepository().save(member);
+        }
+    }
+
+    /**
+     * Rejoue le membre après une saisie de part société : la part saisie (ou son retrait) est appliquée
+     * par la politique d'allocation, puis le chiffre d'affaires de la session est recalculé.
+     */
+    public void recalculateMemberAfterSocietyShareChange(TontineMember member) {
+        recalculateMemberFromCollections(member);
+        getRepository().save(member);
+        if (member.getTontineSession() != null) {
+            updateSessionRevenue(member.getTontineSession());
         }
     }
 
