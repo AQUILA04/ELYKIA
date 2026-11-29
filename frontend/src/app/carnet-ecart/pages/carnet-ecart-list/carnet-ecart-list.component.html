@@ -155,6 +155,7 @@
                 <td class="col-actions">
                   <button type="button" class="btn-detail" *ngIf="canAccept(item)" [disabled]="acting" (click)="askAccept([item.key])">Accepter</button>
                   <button type="button" class="btn-detail btn-danger" *ngIf="item.status === 'PENDING'" [disabled]="acting" (click)="askReject([item.key])">Rejeter</button>
+                  <button type="button" class="btn-detail" *ngIf="canRevert(item)" [disabled]="acting" (click)="askRevert(item)" data-testid="e2e-carnet-ecart-revert">Revenir en arrière</button>
                 </td>
               </tr>
               <tr *ngIf="item.months?.length" class="month-row">
@@ -186,7 +187,7 @@
       <p *ngIf="acceptPreviewAmount <= 0 && selectedTontineInverse > 0">
         Aucun manquant n’est ouvert.
       </p>
-      <p *ngIf="acceptPreviewAmount <= 0 && selectedTontineInverse === 0">
+      <p *ngIf="acceptPreviewAmount <= 0 && selectedTontineInverse === 0 && selectedCreditInverse === 0">
         Aucune mise ne sera créée : le carnet n’est pas supérieur au système.
       </p>
       <p *ngIf="adhesionWarnings.length">
@@ -197,11 +198,13 @@
         <span *ngFor="let warning of stakeWarnings">{{ warning }}. </span>
       </p>
       <p *ngIf="selectedCreditInverse > 0">
-        Les ventes où le système dépasse le carnet ne sont pas modifiées. Vous pouvez les rejeter avec un motif.
+        Pour chaque vente où le système dépasse le carnet, les derniers recouvrements sont annulés
+        pour coller au montant du carnet. Si la somme annulée dépasse l’écart, le trop-annulé est
+        réenregistré sur le jour concerné. Aucun manquant de caisse n’est ouvert.
       </p>
       <div class="dialog-actions">
         <button type="button" class="btn-clear" (click)="cancelDialog()">Annuler</button>
-        <button type="button" class="btn-primary" [disabled]="acting || (acceptPreviewAmount <= 0 && selectedTontineInverse === 0)" (click)="confirmAccept()" data-testid="e2e-carnet-ecart-accept-confirm">Confirmer</button>
+        <button type="button" class="btn-primary" [disabled]="acting || (acceptPreviewAmount <= 0 && selectedTontineInverse === 0 && selectedCreditInverse === 0)" (click)="confirmAccept()" data-testid="e2e-carnet-ecart-accept-confirm">Confirmer</button>
       </div>
     </div>
   </div>

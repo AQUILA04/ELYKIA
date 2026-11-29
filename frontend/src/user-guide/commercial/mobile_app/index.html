@@ -2949,7 +2949,15 @@ L'objectif est d'avoir une courbe verte qui suit toujours de très près la cour
 <li><strong>En attente livraison</strong> : le nombre de membres prêtes à recevoir leurs cadeaux.</li>
 <li><strong>Le filtre « À faire » pour votre tournée tontine</strong> :</li>
 <li>Sous les compteurs, touchez la pastille <strong>À faire</strong>.</li>
-<li>Vos membres sont automatiquement classées par quartier, et seules celles <strong>qui n'ont pas encore cotisé aujourd'hui</strong> sont affichées. Vous avancez rue par rue sans jamais oublier personne !</li>
+<li>
+<p>Vos membres sont automatiquement classées par quartier, et seules celles <strong>qui n'ont pas encore cotisé aujourd'hui</strong> sont affichées. Vous avancez rue par rue sans jamais oublier personne !</p>
+</li>
+<li>
+<p><strong>Les filtres rapides de la liste</strong> :</p>
+</li>
+<li><strong>Tous</strong>, <strong>Actifs</strong> et <strong>À faire</strong> n'affichent plus les membres <strong>déjà livrées</strong> : votre liste ne contient que les membres à suivre.</li>
+<li><strong>Livrés</strong> affiche uniquement les membres déjà livrées, la dernière livraison en haut de la liste.</li>
+<li><strong>La photo de la cliente</strong> : la photo de profil apparaît à la place de l'initiale, dans la liste comme sur la fiche de la membre. Touchez la photo pour l'agrandir ; si la cliente n'a pas de photo, l'initiale reste affichée.</li>
 </ul>
 <h3 id="b-inscrire-une-nouvelle-membre-a-la-tontine-pas-a-pas">B. Inscrire une nouvelle membre à la tontine pas à pas</h3>
 <ol>
@@ -2980,7 +2988,15 @@ L'objectif est d'avoir une courbe verte qui suit toujours de très près la cour
   * <strong>Cotiser</strong> / <strong>Enregistrer une cotisation</strong> : pour enregistrer un versement pendant la session ouverte. Après la clôture, cette action n'apparaît plus sur la fiche.
   * <strong>Voir le client</strong> : pour voir la fiche générale de la cliente.
   * <strong>Commande de tontine</strong> : pendant la session ouverte, pour choisir les articles de la membre. Après la clôture, la même action s'appelle <strong>Livraison Fin d'Année</strong> : vous pouvez y enregistrer une <strong>Commande</strong> (catalogue) ou faire la remise en mains propres (<strong>Livraison directe</strong>, stock tontine).
-  * <strong>Modifier la commande</strong> : si une commande est déjà enregistrée et pas encore livrée, pour ajuster les articles. Si la carte <strong>Livraison</strong> indique que les articles ne sont pas encore sur le téléphone, lancez d'abord une synchronisation : le bouton apparaît dès que les articles sont affichés.</p>
+  * <strong>Modifier la commande</strong> : si une commande est déjà enregistrée et pas encore livrée, pour ajuster les articles. Si la carte <strong>Livraison</strong> indique que les articles ne sont pas encore sur le téléphone, lancez d'abord une synchronisation : le bouton apparaît dès que les articles sont affichés.
+  * <strong>Réajuster la part société</strong> (aussi en bouton sous <strong>Solde disponible</strong>) : voir ci-dessous.
+* <strong>Réajuster la part société</strong> : quand le carnet ne tombe pas sur le montant attendu par l'agence, saisissez la <strong>part société que la membre doit sur toute l'année</strong>, et une note d'observation si besoin. Le formulaire affiche le <strong>total cotisé</strong> (hors livraison), la <strong>part société du système</strong>, le <strong>total disponible</strong>, puis le <strong>total disponible réel après saisie</strong> dès que vous tapez le montant :
+  * si votre montant est le même que celui de l'application, la part est simplement <strong>validée</strong> ;
+  * sinon, votre montant remplace le calcul et le <strong>Solde disponible</strong> est recalculé tout de suite. Les cotisations suivantes ne changent plus cette part.
+  * Hors connexion, la saisie reste sur la tablette et part à la prochaine synchronisation.
+  * Le bouton n'apparaît pas pour une membre déjà livrée (sa fiche est en lecture seule), pour une membre sans cotisation, ni quand le réajustement est désactivé pour la session.
+  * Une fois enregistrée, la fiche, la liste des membres et les reçus affichent le solde disponible après réajustement.
+  * Si le chef de recouvrement a déjà validé ou corrigé cette part, votre saisie est refusée : c'est sa valeur qui compte. La ligne <strong>Part société</strong> de la fiche indique alors <strong>Validée par le chef de recouvrement</strong> ou <strong>Corrigée par le chef de recouvrement</strong>.</p>
 <h3 id="d-enregistrer-une-cotisation-de-tontine-pas-a-pas">D. Enregistrer une cotisation de tontine pas à pas</h3>
 <ol>
 <li><strong>Ouvrez la saisie</strong> :</li>
@@ -3010,6 +3026,8 @@ L'objectif est d'avoir une courbe verte qui suit toujours de très près la cour
 <li><strong>Solde disponible</strong> : ce qui est déjà encaissé pour la membre.</li>
 <li><strong>Solde prévisionnel</strong> : l'estimation de fin d'année si chaque mois de la session est cotisé en entier. C'est le plafond du panier, que la session soit encore ouverte ou déjà clôturée.</li>
 <li><strong>Reste au plafond</strong> : ce qu'il reste avant d'atteindre ce plafond.</li>
+<li><strong>Réajustement obligatoire</strong> : quand l'agence l'a rendu obligatoire pour la session, le formulaire de part société s'ouvre tout seul à l'arrivée sur l'écran, avant les articles, pour une commande comme pour une livraison directe. Touchez <strong>Enregistrer et continuer</strong>. Si vous annulez, l'écran se ferme. L'étape est sautée si la part est déjà validée ou corrigée (par vous ou le chef de recouvrement).</li>
+<li><strong>Réajuster la part société</strong> : si la part société de la membre est fausse, corrigez-la ici avant de choisir les articles. Saisissez la part de toute l'année : le solde disponible et le plafond se recalculent aussitôt, et la part est enregistrée avec la commande (dans le même envoi). Si elle est conforme, elle est simplement validée.</li>
 <li><strong>Choisissez les articles avec la cliente</strong> :</li>
 <li>En haut de la liste, choisissez <strong>Mon stock tontine</strong> (les articles reçus du magasin) ou <strong>Catalogue général</strong> (tous les articles de l'agence).</li>
 <li><strong>Pendant la session ouverte</strong> : l'écran s'ouvre sur le <strong>Catalogue général</strong>. Vous pouvez aussi passer sur <strong>Mon stock tontine</strong> pour commander ce que vous avez déjà en main : la commande ne sort rien de votre stock.</li>

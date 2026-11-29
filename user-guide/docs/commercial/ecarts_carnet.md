@@ -29,7 +29,7 @@ Ce qui est enregistré :
 
 Le manquant, s’il y en a un, est visible dans **Dettes**. Un versement du même jour, sur la vente ou sur la tontine selon le dossier, le règle.
 
-Le récapitulatif indique les lignes traitées. Pour une vente, une ligne où le système dépasse le carnet n’est pas modifiée : vous pouvez la rejeter.
+Le récapitulatif indique les lignes traitées.
 
 ## Rejeter une disparité
 
@@ -44,4 +44,8 @@ Aucune mise et aucun manquant ne sont créés. Le dossier passe dans **Rejetés*
 Ouvrez **Écart inverse**.
 
 - **Tontine** : **Accepter** annule les mois en trop pour coller au carnet et les retire de la caisse de ces jours. Si le carnet ne dépasse pas le système, aucun manquant n’est ouvert. Si l’argent de ce mois a déjà été versé, le jour concerné peut afficher un surplus.
-- **Vente** : l’acceptation ne modifie pas la mise. Vous pouvez **Rejeter** le constat avec un motif, ou le laisser dans la file.
+- **Vente** : **Accepter** recale le payé sur le montant du carnet.
+  1. Si l’écart égale le dernier recouvrement, ce seul recouvrement est annulé.
+  2. Sinon, les recouvrements les plus récents sont annulés jusqu’à couvrir l’écart. Si leur somme dépasse l’écart, le trop-annulé est réenregistré sur le jour du recouvrement concerné.
+  3. Aucun manquant de caisse n’est ouvert. L’annulation retire l’encaissement du jour d’origine ; le montant réenregistré y revient pour coller au carnet.
+  4. Vous pouvez aussi **Rejeter** le constat avec un motif.

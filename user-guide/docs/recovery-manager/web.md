@@ -30,7 +30,7 @@ Sur une ligne de retard, choisissez **Terrain**. Le formulaire rappelle la réf�
 
 Après enregistrement, la fiche crédit peut afficher la section **Contrôle terrain** avec les montants système et carnet, l’écart, le statut et l’auteur du contrôle.
 
-Le commercial traite ensuite la disparité dans **Écarts de carnet**. S’il accepte une tontine, le dossier est recalé sur le carnet : les mois manquants sont enregistrés avec leur manquant de caisse, et les mois en trop sont annulés. S’il rejette le constat, un motif est enregistré et aucun mouvement n’est passé. Pour une vente, lorsque le système dépasse le carnet, l’acceptation ne modifie pas la mise : le commercial rejette le constat.
+Le commercial traite ensuite la disparité dans **Écarts de carnet**. S’il accepte une tontine, le dossier est recalé sur le carnet : les mois manquants sont enregistrés avec leur manquant de caisse, et les mois en trop sont annulés. S’il accepte une vente où le système dépasse le carnet, les derniers recouvrements sont annulés (et un montant réenregistré si besoin) pour coller au carnet. S’il rejette le constat, un motif est enregistré et aucun mouvement n’est passé.
 
 ## Vérifier un carnet de vente à crédit
 

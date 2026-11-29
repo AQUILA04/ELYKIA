@@ -70,3 +70,6 @@ testem.log
 Thumbs.db
 android/**
 .vscode/**
+
+# Test artifacts
+/test-results/

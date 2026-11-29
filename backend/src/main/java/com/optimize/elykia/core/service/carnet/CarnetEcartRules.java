@@ -101,6 +101,54 @@ public final class CarnetEcartRules {
     }
 
     /**
+     * Recouvrement crédit actif, du plus récent au plus ancien, pour un écart système > carnet.
+     */
+    public record CreditRecoverySlice(long id, double amount, LocalDate operationDate) {
+    }
+
+    /**
+     * Plan d'alignement : annuler les recouvrements listés ; si {@code recordedAmount} &gt; 0,
+     * réenregistrer ce montant à {@code recordedOn} (jour du recouvrement qui chevauchait l'écart).
+     */
+    public record CreditInversePlan(List<Long> cancelIds, double recordedAmount, LocalDate recordedOn) {
+    }
+
+    /**
+     * Annule les recouvrements les plus récents jusqu'à couvrir l'écart.
+     * Si la somme dépasse l'écart, le trop-annulé est réenregistré au jour de la dernière annulation.
+     */
+    public static CreditInversePlan planCreditInverse(List<CreditRecoverySlice> newestFirst, double excess) {
+        if (!isPositive(excess)) {
+            throw new CustomValidationException("Aucun écart système supérieur au carnet à aligner.");
+        }
+        List<Long> cancelIds = new ArrayList<>();
+        double sum = 0d;
+        LocalDate recordedOn = null;
+        if (newestFirst != null) {
+            for (CreditRecoverySlice slice : newestFirst) {
+                if (slice == null || slice.amount() <= MONEY_EPSILON) {
+                    continue;
+                }
+                cancelIds.add(slice.id());
+                sum += slice.amount();
+                recordedOn = slice.operationDate();
+                if (sum + MONEY_EPSILON >= excess) {
+                    break;
+                }
+            }
+        }
+        if (sum + MONEY_EPSILON < excess) {
+            throw new CustomValidationException(
+                    "Les recouvrements actifs ne couvrent pas l'écart constaté sur le carnet.");
+        }
+        double recorded = sum - excess;
+        if (recorded <= MONEY_EPSILON) {
+            return new CreditInversePlan(List.copyOf(cancelIds), 0d, null);
+        }
+        return new CreditInversePlan(List.copyOf(cancelIds), recorded, recordedOn);
+    }
+
+    /**
      * Cotisation d'un mois, de la plus récente à la plus ancienne, à réduire d'un excédent.
      * {@code keepAmount} est la part de cette cotisation qui reste conforme au carnet.
      */

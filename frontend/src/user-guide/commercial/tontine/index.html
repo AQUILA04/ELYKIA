@@ -1412,6 +1412,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#reajuster-la-part-societe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Réajuster la part société
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#3-repartition-des-cotisations-par-commercial" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2205,6 +2216,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#reajuster-la-part-societe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Réajuster la part société
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#3-repartition-des-cotisations-par-commercial" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2529,6 +2551,23 @@
 - <strong>Solde Disponible</strong> : Somme réellement utilisable pour choisir les marchandises de fin d'année (après déduction de la part société).
 - <strong>Part Société (Payé / Dû)</strong> : Montant de la cotisation société versée par rapport au montant théorique attendu. Le montant dû se calcule selon les mois validés et les jours entamés. Si le montant versé est insuffisant, l'indicateur apparaît en orange.
 - <strong>Collectes à la livraison</strong> : Montants additionnels encaissés au moment de la livraison.</p>
+<h3 id="reajuster-la-part-societe">Réajuster la part société</h3>
+<p>Le bouton <strong>Réajuster la part société</strong> (en-tête de la fiche) corrige la part société quand les collectes mal enregistrées donnent un montant différent de celui attendu par l'entreprise. Il est visible pour les commerciaux, les gestionnaires, le chef de recouvrement et les administrateurs, tant que le membre n'est pas livré et qu'il a des cotisations.
+- La fenêtre affiche le <strong>total cotisé</strong> (hors collectes à la livraison), la <strong>part société du système</strong>, le <strong>total disponible</strong>, puis le <strong>total disponible réel après saisie</strong> dès que le montant est tapé.
+- Saisissez la <strong>part société réelle de toute l'année</strong> et, si besoin, une note d'observation.
+- Montant <strong>égal</strong> à la part en place : rien ne change, la part est marquée <strong>Validée</strong>.
+- Montant <strong>différent</strong> : il remplace le calcul de l'application. Le <strong>Solde Disponible</strong> et le plafond de la commande en attente sont recalculés tout de suite. Les collectes qui suivent ne modifient plus cette part.
+- La part ne peut pas dépasser le total cotisé hors collectes à la livraison. Ces collectes restent exclues de la part société.
+- Le chef de recouvrement est prioritaire : après sa validation ou sa correction, la saisie d'un commercial est refusée. Une commande en attente qui dépasse le nouveau plafond repasse <strong>En attente</strong> et doit être réduite avant la remise.
+- Un membre déjà livré est en lecture seule.
+- Le réajustement se règle par session, dans <strong>Paramètres de la session</strong> (tableau de bord tontine) : <strong>Obligatoire</strong>, <strong>Facultatif</strong> ou <strong>Aucun</strong>. Le réglage reste modifiable après la clôture, mais plus une fois la session terminée.
+  - <strong>Obligatoire</strong> : <strong>Préparer la livraison</strong> ouvre d'abord la fenêtre de part société si elle n'est ni validée ni corrigée ; la commande n'est possible qu'après l'enregistrement. Le serveur refuse aussi une commande ou une livraison directe faite sans cette étape.
+  - <strong>Facultatif</strong> : le bouton est disponible, sans être imposé.
+  - <strong>Aucun</strong> : le bouton est caché et aucune saisie n'est acceptée ; les parts déjà saisies restent appliquées.
+- L'indicateur <strong>Part Société</strong> affiche <strong>Validée</strong> ou <strong>Corrigée</strong>, avec la mention du chef de recouvrement lorsque c'est lui qui a statué.
+- La section <strong>Historique de la part société</strong> liste chaque saisie : date, auteur, écran d'origine, résultat, part <strong>calculée</strong> par l'application, part <strong>avant</strong> la saisie, montant <strong>saisi</strong>, part <strong>retenue</strong>, solde après et commentaire.
+- Les administrateurs (permission <code>ROLE_RESET_TONTINE_SOCIETY_SHARE</code>) peuvent cliquer sur <strong>Revenir au calcul automatique</strong> dans la même fenêtre : la saisie est retirée et l'application reprend son calcul.
+- Les KPI de part société (par période et par commercial) intègrent l'écart des parts réajustées, à la date de la saisie.</p>
 <h3 id="3-repartition-des-cotisations-par-commercial">3. Répartition des cotisations par commercial</h3>
 <p>Si le membre a cotisé auprès de plusieurs commerciaux au cours de l'année (remplacement de tournée, déménagement de quartier), une grille affiche pour chaque commercial :
 - Son nom et ses initiales.

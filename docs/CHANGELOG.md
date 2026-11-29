@@ -9,6 +9,25 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend & Frontend — 2026-11-29 (alignement carnet vente système > carnet)
+
+### Added
+
+- **Backend 1.69.0 → acceptation d’un écart vente inverse →** lorsque le système dépasse le carnet, **Accepter** annule le dernier recouvrement s’il égale l’écart, sinon annule les recouvrements les plus récents jusqu’à couvrir l’écart et réenregistre le trop-annulé sur le jour concerné (`CarnetEcartRules.planCreditInverse`, journal `carnet_ecart_credit_alignment` / Flyway `V052`). Aucun manquant de caisse.
+- **Backend 1.69.0 → retour arrière admin →** `POST /api/v1/carnet-ecarts/{decisionId}/revert` (ADMIN / SUPER_ADMIN / ROOT) restaure les recouvrements annulés, retire le montant réenregistré, marque la décision `REVERTED` ; l’écart réapparaît dans **Écart inverse**. Refus si un recouvrement plus récent a été saisi après l’alignement.
+- **Frontend 2.70.0 → Écarts de carnet →** **Accepter** disponible pour une vente en écart inverse ; dialogue d’alignement ; bouton **Revenir en arrière** sur les acceptés (admin).
+
+### Changed
+
+- **Backend 1.69.0 → caisse →** `CreditCollectionEvent` porte une `operationDate` optionnelle ; l’annulation d’un recouvrement utilise la journée comptable / d’opération du timeline.
+- **Guide utilisateur →** procédures commercial et chef de recouvrement mises à jour ; index RAG et guide HTML régénérés.
+
+### Fixed
+
+- **Backend 1.69.1 →** le journal de recouvrement crédite la journée avec `operationDate` (test `CreditCollectionJournalAfterCommitTest` aligné).
+- **Backend 1.69.1 →** retour arrière après ré-acceptation : ne lit que les lignes de journal non encore revenues ; `recordAlignmentRecovery` génère une nouvelle référence si `FC-ALIGN-*` est déjà soft-deleted.
+- **Frontend 2.70.1 →** confirmation **Revenir en arrière** : Promise gérée (`void` + `.catch`) pour le Quality Gate Sonar (Reliability / typescript:S9383).
+
 ## Backend, Frontend & Mobile — 2026-11-28 (réajustement de la part société par session)
 
 ### Added
