@@ -603,8 +603,17 @@ public class CreditTimelineService extends GenericService<CreditTimeline, Long> 
             throw new CustomValidationException("Le montant à réenregistrer est nul.");
         }
         ensureAccountingReadyOrFail("alignmentRecovery");
-        if (StringUtils.hasText(reference) && getRepository().existsByReference(reference)) {
-            return getRepository().findByReference(reference).orElseThrow();
+        String resolvedReference = reference;
+        if (StringUtils.hasText(resolvedReference)) {
+            java.util.Optional<CreditTimeline> existing = getRepository().findByReference(resolvedReference);
+            if (existing.isPresent()) {
+                CreditTimeline previous = existing.get();
+                if (State.ENABLED.equals(previous.getState())) {
+                    return previous;
+                }
+                // Référence déjà utilisée par un alignement annulé : nouvelle référence unique.
+                resolvedReference = resolvedReference + "-" + System.currentTimeMillis();
+            }
         }
         Credit credit = creditService.getById(creditId);
         LocalDate day = operationDate != null ? operationDate : LocalDate.now();
@@ -613,7 +622,7 @@ public class CreditTimelineService extends GenericService<CreditTimeline, Long> 
         timeline.setAmount(amount);
         timeline.setReliquatGeneratedAmount(0d);
         timeline.setReliquatUsedAmount(0d);
-        timeline.setReference(reference);
+        timeline.setReference(resolvedReference);
         timeline.setCollector(credit.getCollector());
         timeline.setNormalStake(Boolean.FALSE);
         timeline.setOperationDate(day.atStartOfDay());

@@ -22,6 +22,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **Backend 1.69.0 → caisse →** `CreditCollectionEvent` porte une `operationDate` optionnelle ; l’annulation d’un recouvrement utilise la journée comptable / d’opération du timeline.
 - **Guide utilisateur →** procédures commercial et chef de recouvrement mises à jour ; index RAG et guide HTML régénérés.
 
+### Fixed
+
+- **Backend 1.69.1 →** le journal de recouvrement crédite la journée avec `operationDate` (test `CreditCollectionJournalAfterCommitTest` aligné).
+- **Backend 1.69.1 →** retour arrière après ré-acceptation : ne lit que les lignes de journal non encore revenues ; `recordAlignmentRecovery` génère une nouvelle référence si `FC-ALIGN-*` est déjà soft-deleted.
+
 ## Backend, Frontend & Mobile — 2026-11-28 (réajustement de la part société par session)
 
 ### Added

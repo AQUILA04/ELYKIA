@@ -391,12 +391,9 @@ public class CarnetEcartDecisionService {
                     "Seul un alignement vente accepté (système supérieur au carnet) peut être annulé.");
         }
         List<CarnetEcartCreditAlignment> rows =
-                alignmentRepository.findByDecisionIdOrderByIdAsc(decisionId);
+                alignmentRepository.findByDecisionIdAndRevertedAtIsNullOrderByIdAsc(decisionId);
         if (rows.isEmpty()) {
-            throw new CustomValidationException("Aucun historique d'alignement pour cette décision.");
-        }
-        if (rows.stream().anyMatch(row -> row.getRevertedAt() != null)) {
-            throw new CustomValidationException("Cet alignement a déjà été annulé.");
+            throw new CustomValidationException("Aucun historique d'alignement actif pour cette décision.");
         }
         Long creditId = rows.get(0).getCreditId();
         assertNoNewerRecovery(creditId, decision.getDecidedAt(), rows);

@@ -3,7 +3,10 @@ package com.optimize.elykia.core.service.carnet;
 import com.optimize.common.entities.enums.State;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.security.services.UserService;
+import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.elykia.core.dto.carnet.CarnetEcartBulkResultDto;
+import com.optimize.elykia.core.dto.carnet.CarnetEcartOutcomeDto;
+import com.optimize.elykia.core.entity.carnet.CarnetEcartCreditAlignment;
 import com.optimize.elykia.core.entity.carnet.CarnetEcartDecision;
 import com.optimize.elykia.core.entity.debt.DebtDocument;
 import com.optimize.elykia.core.entity.sale.Credit;
@@ -11,7 +14,9 @@ import com.optimize.elykia.core.entity.sale.CreditFieldControl;
 import com.optimize.elykia.core.entity.tontine.TontineMember;
 import com.optimize.elykia.core.entity.tontine.TontineMemberFieldControl;
 import com.optimize.elykia.core.entity.tontine.TontineMemberFieldControlLine;
+import com.optimize.elykia.core.enumaration.CarnetEcartAlignmentAction;
 import com.optimize.elykia.core.enumaration.CarnetEcartDirection;
+import com.optimize.elykia.core.enumaration.CarnetEcartDomain;
 import com.optimize.elykia.core.enumaration.CarnetEcartStatus;
 import com.optimize.elykia.core.enumaration.FieldControlStatus;
 import com.optimize.elykia.core.service.tontine.TontineService.FieldControlTontinePosting;
@@ -35,16 +40,19 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -77,13 +85,13 @@ class CarnetEcartDecisionServiceTest {
                 userService,
                 transactionManager);
         User user = org.mockito.Mockito.mock(User.class);
-        when(user.getUsername()).thenReturn("com");
-        when(user.is(UserProfilConstant.PROMOTER)).thenReturn(true);
-        when(user.is(UserProfilConstant.ADMIN)).thenReturn(false);
-        when(user.is(UserProfilConstant.GESTIONNAIRE)).thenReturn(false);
-        when(user.is(UserProfilConstant.SU)).thenReturn(false);
-        when(userService.getCurrentUser()).thenReturn(user);
-        when(transactionManager.getTransaction(any(TransactionDefinition.class)))
+        lenient().when(user.getUsername()).thenReturn("com");
+        lenient().when(user.is(UserProfilConstant.PROMOTER)).thenReturn(true);
+        lenient().when(user.is(UserProfilConstant.ADMIN)).thenReturn(false);
+        lenient().when(user.is(UserProfilConstant.GESTIONNAIRE)).thenReturn(false);
+        lenient().when(user.is(UserProfilConstant.SU)).thenReturn(false);
+        lenient().when(userService.getCurrentUser()).thenReturn(user);
+        lenient().when(transactionManager.getTransaction(any(TransactionDefinition.class)))
                 .thenReturn(new SimpleTransactionStatus());
     }
 
@@ -155,6 +163,56 @@ class CarnetEcartDecisionServiceTest {
         verify(creditTimelineService).recordAlignmentRecovery(
                 eq(3L), eq(200d), eq("FC-ALIGN-7"), eq(LocalDate.of(2026, 11, 18)));
         verify(debtService, never()).createFieldControlShortage(any(), any(), any(Double.class), any(), any(), any());
+    }
+
+    @Test
+    void revert_restoresCancelledRecoveriesAndCancelsRecordedOverflow() {
+        User admin = org.mockito.Mockito.mock(User.class);
+        when(admin.getUsername()).thenReturn("admin");
+        when(admin.is(UserProfilConstant.ADMIN)).thenReturn(true);
+        when(userService.getCurrentUser()).thenReturn(admin);
+
+        CarnetEcartDecision decision = new CarnetEcartDecision();
+        decision.setId(201L);
+        decision.setStatus(CarnetEcartStatus.ACCEPTED);
+        decision.setDirection(CarnetEcartDirection.SYSTEM_ABOVE_NOTEBOOK);
+        decision.setDomain(CarnetEcartDomain.CREDIT);
+        decision.setCreditFieldControlId(7L);
+        decision.setDifferenceAmount(-700d);
+        decision.setDecidedAt(LocalDateTime.of(2026, 11, 28, 10, 0));
+        when(decisionRepository.findById(201L)).thenReturn(Optional.of(decision));
+
+        CarnetEcartCreditAlignment cancelled = new CarnetEcartCreditAlignment();
+        cancelled.setId(1L);
+        cancelled.setDecisionId(201L);
+        cancelled.setCreditId(3L);
+        cancelled.setTimelineId(40L);
+        cancelled.setAction(CarnetEcartAlignmentAction.CANCELLED);
+        CarnetEcartCreditAlignment recorded = new CarnetEcartCreditAlignment();
+        recorded.setId(2L);
+        recorded.setDecisionId(201L);
+        recorded.setCreditId(3L);
+        recorded.setTimelineId(99L);
+        recorded.setAction(CarnetEcartAlignmentAction.RECORDED);
+        when(alignmentRepository.findByDecisionIdAndRevertedAtIsNullOrderByIdAsc(201L))
+                .thenReturn(List.of(cancelled, recorded));
+        when(creditTimelineService.listActiveRecoveriesNewestFirst(3L)).thenReturn(List.of());
+        when(decisionRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(alignmentRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        CarnetEcartOutcomeDto outcome = service.revert(201L);
+
+        assertEquals(CarnetEcartStatus.REVERTED, decision.getStatus());
+        assertTrue(outcome.getMessage().contains("rétablis"));
+        verify(creditTimelineService).cancelRecovery(99L);
+        verify(creditTimelineService).restoreRecovery(40L);
+    }
+
+    @Test
+    void revert_rejectsNonAdmin() {
+        assertThrows(CustomValidationException.class, () -> service.revert(201L));
+        verify(creditTimelineService, never()).restoreRecovery(anyLong());
+        verify(decisionRepository, never()).findById(anyLong());
     }
 
     @Test

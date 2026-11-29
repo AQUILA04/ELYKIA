@@ -8,4 +8,6 @@ import java.util.List;
 public interface CarnetEcartCreditAlignmentRepository extends JpaRepository<CarnetEcartCreditAlignment, Long> {
 
     List<CarnetEcartCreditAlignment> findByDecisionIdOrderByIdAsc(Long decisionId);
+
+    List<CarnetEcartCreditAlignment> findByDecisionIdAndRevertedAtIsNullOrderByIdAsc(Long decisionId);
 }
