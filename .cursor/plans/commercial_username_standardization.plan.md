@@ -49,7 +49,7 @@ Aujourd'hui, l'identifiant du commercial connecté (`User.username`, ex. `com01`
 > **Pourquoi un trigger PostgreSQL `BEFORE INSERT OR UPDATE` en complément du code Java ?**
 > Certaines opérations utilisent du SQL natif ou du JPQL `UPDATE` bulk (ex. `creditRepository.bulkUpdateCollector`, `clientRepository.bulkUpdateCollector`, scripts BI). Un trigger PostgreSQL léger de synchronisation bidirectionnelle garantit à **100 %** qu'aucune ligne ne peut jamais avoir `commercial_username IS NULL` quand `collector` est écrit (et inversement) pendant toute la période de coexistence !
 
-### 2.1 Fonction PostgreSQL générique de synchronisation (Flyway `V050`)
+### 2.1 Fonction PostgreSQL générique de synchronisation (Flyway `V066`)
 
 Pour chaque table à colonne simple `(collector ↔ commercial_username)` :
 1. `ALTER TABLE ... ADD COLUMN IF NOT EXISTS commercial_username VARCHAR(100);`
@@ -115,7 +115,7 @@ Dans chaque entité JPA et DTO concerné :
 
 ## 3. Découpage en phases livrables
 
-### Phase 1A — Migration SQL `V050__standardize_commercial_username.sql` & Catalogue IA
+### Phase 1A — Migration SQL `V066__standardize_commercial_username.sql` & Catalogue IA
 - Ajout des colonnes `commercial_username` (et variantes `old_/new_/tontine_/agency_/recovery_commercial_username`) sur les 23 tables (+ tables Envers `credit_aud`, `credit_timeline_aud`).
 - Backfill complet `UPDATE ... SET commercial_username = collector`.
 - Pose des index et des triggers de synchronisation bidirectionnelle.
@@ -139,7 +139,7 @@ Dans chaque entité JPA et DTO concerné :
 
 ## 4. Plan de vérification
 
-1. **Test d'intégrité PostgreSQL sur `V050` :**
+1. **Test d'intégrité PostgreSQL sur `V066` :**
    - Vérifier pour chacune des 23 tables que `COUNT(*) WHERE commercial_username IS DISTINCT FROM collector == 0`.
    - Vérifier qu'un `INSERT` renseignant uniquement `collector` peuple automatiquement `commercial_username`, et qu'un `INSERT` renseignant uniquement `commercial_username` peuple automatiquement `collector`.
 2. **Suite complète Backend (`mvn test`) + `ModularityTests` + Validation Hibernate (`ddl-auto=validate`).**

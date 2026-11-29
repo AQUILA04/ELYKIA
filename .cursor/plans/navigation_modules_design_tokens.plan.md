@@ -23,7 +23,7 @@ Hors périmètre de ce plan : l'app mobile terrain. L'espace client n'est repris
 
 | Élément | Où | Constat |
 |---|---|---|
-| Profil entreprise singleton | `company/domain/CompanyProfile.java`, `V046__company_profile_branding.sql` | Noms (`company_name`, `short_name`, `tagline`), coordonnées, **6 couleurs** (`primary`, `secondary`, `accent`, `sidebar_bg`, `sidebar_text`, `background`), logo `BYTEA`, `theme_version` |
+| Profil entreprise singleton | `company/domain/CompanyProfile.java`, `V062__company_profile_branding.sql` | Noms (`company_name`, `short_name`, `tagline`), coordonnées, **6 couleurs** (`primary`, `secondary`, `accent`, `sidebar_bg`, `sidebar_text`, `background`), logo `BYTEA`, `theme_version` |
 | API | `CompanyPublicController` (`/api/public/company/**`, `ETag`/`304`), `CompanyAdminController` (`ROLE_ADMIN`) | Bonne base, cache Caffeine |
 | Application au front | `core/services/company-branding.service.ts` + `core/utils/color-palette.util.ts` (`buildBrandCssVariables`) | Dérive une gamme (`-dark`, `-pale`, `-xpale`, `-rgb`, sidebar actif/survol, contraste) et l'écrit en variables `--brand-*` sur `:root`. Cache `localStorage`, synchro entre onglets, aperçu (`preview` / `revertPreview`) |
 | PDF | `CompanyPdfBrandProfileProvider` → `shared.pdf.PdfBrandProfileProvider` | Les PDF lisent déjà la charte |
@@ -80,7 +80,7 @@ Les couleurs de statut **ne sont pas configurables** dans la v1 : elles portent 
 
 ### 3.3 Extensions du profil entreprise (backend `company`)
 
-Migration Flyway `V055__company_profile_design_tokens.sql`, à renuméroter selon la dernière migration au moment de la PR :
+Migration Flyway `V071__company_profile_design_tokens.sql`, à renuméroter selon la dernière migration au moment de la PR :
 
 | Colonne | Type | Rôle |
 |---|---|---|
@@ -132,7 +132,7 @@ export interface AppModule {
 |---|---|
 | `ModuleRailComponent` (`layout/module-rail/`) | Barre de gauche (92 px) : logo, Accueil, modules visibles. Elykia IA et Guide en bas. Sur téléphone, devient un bandeau horizontal en haut |
 | `ModuleMenuComponent` (`layout/module-menu/`) | Menu de droite (256 px) : fonctionnalités du module ouvert, par sections, avec compteurs. Masqué sur l'accueil. Sur téléphone, passe au-dessus du contenu |
-| `TopbarComponent` (refonte de `layout/header/`) | Fil d'Ariane, recherche globale, sélecteur d'agence (V053), notifications, menu du compte (mot de passe, sécurité, déconnexion) |
+| `TopbarComponent` (refonte de `layout/header/`) | Fil d'Ariane, recherche globale, sélecteur d'agence (V069), notifications, menu du compte (mot de passe, sécurité, déconnexion) |
 | `MainLayoutComponent` | Grille sur trois colonnes : barre des modules, `router-outlet`, menu du module |
 
 La coque actuelle (`layout/sidebar/`) reste en place derrière un **interrupteur** `ui.navigation.v2`. C'est un paramètre applicatif, réglable dans Configuration › Paramètres, avec une surcharge locale pour les tests. On bascule agence par agence, puis on supprime l'ancien menu (phase 5).
@@ -155,7 +155,7 @@ Côté backend : le DDD est respecté, chaque module expose ses propres données
 Chaque PR part de `migration-develop`, avec la mise à jour `memory-bank/` et `docs/CHANGELOG.md` dans la même PR.
 
 ### Phase 1 : fondations des tokens (aucun changement visible)
-- **PR 1.1 (backend).** Migration `V055`, champs `font_sans`, `font_mono`, `radius_preset` et logo carré dans `CompanyProfile`. Validation du contraste, DTO, tests unitaires et web (`CompanyProfileService`, contrôleurs).
+- **PR 1.1 (backend).** Migration `V071`, champs `font_sans`, `font_mono`, `radius_preset` et logo carré dans `CompanyProfile`. Validation du contraste, DTO, tests unitaires et web (`CompanyProfileService`, contrôleurs).
 - **PR 1.2 (frontend).**
   - Nouveau `src/styles/_tokens.scss` : déclaration de tous les `--ely-*` avec leurs valeurs par défaut.
   - `buildBrandCssVariables` étendu pour produire les `--ely-*`, les `--brand-*` étant conservées en alias.

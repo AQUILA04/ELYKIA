@@ -1,4 +1,4 @@
--- V054: DDD Warehouse Stock Multi-Agency, Unified Commercial Stock Request/Return, Reservations,
+-- V070: DDD Warehouse Stock Multi-Agency, Unified Commercial Stock Request/Return, Reservations,
 --       STOREKEEPER_MANAGER Global Profile, Inter-Agency Transfers & End-to-End Lot Traceability.
 
 -- ============================================================================

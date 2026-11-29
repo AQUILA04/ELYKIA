@@ -1,6 +1,6 @@
 # Plan de refonte — Modélisation du domaine `Sale` (`CREDIT` / `CASH` / `TONTINE`)
 
-> **Statut :** Plan validé par l'utilisateur (2026-11-22), prêt pour exécution incrémentale sur la branche `migration/sale-domain-refactoring` (basée sur le merge complet `migration/architecture-refonte` + `migration/frontend-angular-21` : Backend `2.11.0` / 19 modules Spring Modulith / Flyway `V046`, Frontend `3.1.0` Angular 21, Customer-space `0.18.0`).
+> **Statut :** Plan validé par l'utilisateur (2026-11-22), prêt pour exécution incrémentale sur la branche `migration/sale-domain-refactoring` (basée sur le merge complet `migration/architecture-refonte` + `migration/frontend-angular-21` : Backend `2.11.0` / 19 modules Spring Modulith / Flyway `V062`, Frontend `3.1.0` Angular 21, Customer-space `0.18.0`).
 > **Règle d'or :** ne jamais fusionner dans `main` avant validation complète.
 
 ---
@@ -87,6 +87,6 @@ Plutôt que l'héritage JPA `@Inheritance(SINGLE_TABLE)` (risqué avec Hibernate
    - 100 % des tests PASS (`ModularityTests` sur les 19 modules + tous les tests unitaires et Testcontainers).
    - Tous les **6 seuils JaCoCo `0.8.16`** respectés sans aucun abaissement.
 2. **Validation Hibernate / Envers sur PostgreSQL 15 réel :**
-   - Démarrage `SPRING_PROFILES_ACTIVE=prod`, `SPRING_JPA_HIBERNATE_DDL_AUTO=validate`, `SPRING_FLYWAY_ENABLED=true` (`V000→V046`), `/actuator/health` = `UP`.
+   - Démarrage `SPRING_PROFILES_ACTIVE=prod`, `SPRING_JPA_HIBERNATE_DDL_AUTO=validate`, `SPRING_FLYWAY_ENABLED=true` (`V000→V062`), `/actuator/health` = `UP`.
 3. **Documentation & Changelog :**
    - Mettre à jour `docs/CHANGELOG.md`, `memory-bank/{activeContext,systemPatterns,techContext}.md` et incrémenter la version dans `backend/pom.xml` à chaque phase livrée.

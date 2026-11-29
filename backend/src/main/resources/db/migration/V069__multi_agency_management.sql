@@ -1,6 +1,6 @@
--- V053: Multi-agency management (DDL + backfill adapted to 20-module DDD architecture)
--- Decisions: user_id = USERS.USEID; Terrain-only assignments (including CASHIER from V049);
---            agency_id on historical operational tables AND V047..V051 operational tables;
+-- V069: Multi-agency management (DDL + backfill adapted to 20-module DDD architecture)
+-- Decisions: user_id = USERS.USEID; Terrain-only assignments (including CASHIER from V065);
+--            agency_id on historical operational tables AND V063..V067 operational tables;
 --            agency.active as business source; BaseEntity audit columns on agency_assignment.
 
 -- =========================================================
@@ -68,7 +68,7 @@ ALTER TABLE uacc
   ADD COLUMN IF NOT EXISTS current_agency_id BIGINT REFERENCES agency(id);
 
 -- =========================================================
--- 4. agency_id on operational entities (historical + V047..V051)
+-- 4. agency_id on operational entities (historical + V063..V067)
 -- =========================================================
 ALTER TABLE client                             ADD COLUMN IF NOT EXISTS agency_id BIGINT REFERENCES agency(id);
 ALTER TABLE credit                             ADD COLUMN IF NOT EXISTS agency_id BIGINT REFERENCES agency(id);
@@ -84,7 +84,7 @@ ALTER TABLE daily_commercial_report            ADD COLUMN IF NOT EXISTS agency_i
 ALTER TABLE inventory                          ADD COLUMN IF NOT EXISTS agency_id BIGINT REFERENCES agency(id);
 ALTER TABLE expense                            ADD COLUMN IF NOT EXISTS agency_id BIGINT REFERENCES agency(id);
 ALTER TABLE accounting_day                     ADD COLUMN IF NOT EXISTS agency_id BIGINT REFERENCES agency(id);
--- New tables from V047..V051
+-- New tables from V063..V067
 ALTER TABLE commercial_stock_position          ADD COLUMN IF NOT EXISTS agency_id BIGINT REFERENCES agency(id);
 ALTER TABLE commercial_stock_ledger_entry      ADD COLUMN IF NOT EXISTS agency_id BIGINT REFERENCES agency(id);
 ALTER TABLE commercial_stock_period_snapshot   ADD COLUMN IF NOT EXISTS agency_id BIGINT REFERENCES agency(id);

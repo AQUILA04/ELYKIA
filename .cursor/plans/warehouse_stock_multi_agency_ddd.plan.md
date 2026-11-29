@@ -2,13 +2,13 @@
 
 ## 1. Diagnostic de l'Existant & Alignement avec `memory-bank/`
 
-La relecture croisée de `memory-bank/activeContext.md`, `memory-bank/systemPatterns.md` et du code actuel (`V047`..`V053`) met en évidence **7 constats structurels majeurs** :
+La relecture croisée de `memory-bank/activeContext.md`, `memory-bank/systemPatterns.md` et du code actuel (`V063`..`V069`) met en évidence **7 constats structurels majeurs** :
 
 1. **`Articles` mélange le Catalogue Produit (global) et l'État Physique du Stock (local à une agence) :**
    - `Articles` porte directement `stockQuantity`, `reservedQuantity`, `reorderPoint`, `optimalStockLevel`, `lastRestockDate`.
-   - **Problème Multi-Agences :** Avec le multi-agences (`V053`), un article du catalogue (ex. *TV Samsung 32"*) est **commun à toute l'entreprise**, mais chaque agence possède son propre magasin physique avec ses propres quantités, ses propres réservations et ses propres lots FIFO. Tant que `stockQuantity` est porté par `Articles`, il est impossible d'avoir un stock par agence.
-2. **Les positions et le ledger du stock commercial ont été unifiés dans `commercialstock` (`V047`/`V048`), MAIS les Demandes de Sortie et Retours sont restés scindés en deux silos non marqués `@Deprecated(forRemoval = true)` (`StockRequest` vs `StockTontineRequest` et `StockReturn` vs `StockTontineReturn`) :**
-   - Lors de la migration `V047__commercial_stock_continuous_model.sql`, les tables `commercial_stock_position`, `commercial_stock_layer`, `commercial_stock_ledger_entry` et `commercial_stock_period_snapshot` ont été unifiées dans le 20e module `commercialstock` avec `activity_type ∈ {'CREDIT', 'TONTINE'}`.
+   - **Problème Multi-Agences :** Avec le multi-agences (`V069`), un article du catalogue (ex. *TV Samsung 32"*) est **commun à toute l'entreprise**, mais chaque agence possède son propre magasin physique avec ses propres quantités, ses propres réservations et ses propres lots FIFO. Tant que `stockQuantity` est porté par `Articles`, il est impossible d'avoir un stock par agence.
+2. **Les positions et le ledger du stock commercial ont été unifiés dans `commercialstock` (`V063`/`V064`), MAIS les Demandes de Sortie et Retours sont restés scindés en deux silos non marqués `@Deprecated(forRemoval = true)` (`StockRequest` vs `StockTontineRequest` et `StockReturn` vs `StockTontineReturn`) :**
+   - Lors de la migration `V063__commercial_stock_continuous_model.sql`, les tables `commercial_stock_position`, `commercial_stock_layer`, `commercial_stock_ledger_entry` et `commercial_stock_period_snapshot` ont été unifiées dans le 20e module `commercialstock` avec `activity_type ∈ {'CREDIT', 'TONTINE'}`.
    - En revanche, `commercial_stock_request` et `commercial_stock_return` n'avaient pas encore été créées : `StockRequest` / `StockReturn` dans `sale` et `StockTontineRequest` / `StockTontineReturn` dans `tontine` sont restés actifs et **sans annotation `@Deprecated(forRemoval = true)`**, tout comme `CommercialMonthlyStock*` et `TontineStock*`.
    - **Action corrective immédiate dans ce plan :**
      1. Unifier les demandes et retours dans `com.optimize.elykia.commercialstock` (`CommercialStockRequest`, `CommercialStockRequestItem`, `CommercialStockReturn`, `CommercialStockReturnItem`).
@@ -132,7 +132,7 @@ flowchart LR
 - **Magasinier simple (`STOREKEEPER` / `UserProfilConstant.MAGASINIER`) :**
   - Reste dans `AgencyProfils.TERRAIN` (strictement limité au stock de son agence assignée ; peut uniquement réceptionner un transfert inter-agences entrant destiné à son agence).
 - **Chef Magasinier (`STOREKEEPER_MANAGER` / `UserProfilConstant.STOREKEEPER_MANAGER = "STOREKEEPER_MANAGER"`) :**
-  - Créé dans `upro` via `V054` et ajouté à **`AgencyProfils.GLOBAL`** dans `AgencyProfils.java`.
+  - Créé dans `upro` via `V070` et ajouté à **`AgencyProfils.GLOBAL`** dans `AgencyProfils.java`.
   - Possède toutes les permissions magasinier + **`ROLE_STOREKEEPER_MANAGER`** (intervention sur le stock de toutes les agences) + **`ROLE_INTER_AGENCY_STOCK_TRANSFER`** (création, validation, expédition, réception et annulation des transferts inter-agences).
 
 ---
@@ -140,7 +140,7 @@ flowchart LR
 ### 2.4. Unification de `StockMovement` et `ArticleHistory` en un Journal Unique (`WarehouseStockLedgerEntry`)
 
 - Grand Livre immuable (`warehouse_stock_ledger_entry`) par agence traçant `on_hand_before`, `quantity_delta`, `on_hand_after`, `reserved_before`, `reserved_after`, coûts FIFO, références et opérateur.
-- Reprise complète de `article_history` et `stock_movement` dans `V054`, et dépréciation `@Deprecated(since = "2.16.0", forRemoval = true)` de `StockMovement*` et `ArticleHistory*`.
+- Reprise complète de `article_history` et `stock_movement` dans `V070`, et dépréciation `@Deprecated(since = "2.16.0", forRemoval = true)` de `StockMovement*` et `ArticleHistory*`.
 
 ---
 
@@ -167,9 +167,9 @@ flowchart LR
 
 ## 3. Changements Proposés par Composant
 
-### Phase 1 — Schéma PostgreSQL, Demandes/Retours Commerciaux Unifiés, Profil `STOREKEEPER_MANAGER` & Migration de Reprise (`V054`)
+### Phase 1 — Schéma PostgreSQL, Demandes/Retours Commerciaux Unifiés, Profil `STOREKEEPER_MANAGER` & Migration de Reprise (`V070`)
 
-#### [NEW] `backend/src/main/resources/db/migration/V054__warehouse_stock_multi_agency_and_lot_traceability.sql`
+#### [NEW] `backend/src/main/resources/db/migration/V070__warehouse_stock_multi_agency_and_lot_traceability.sql`
 - Création du profil **`STOREKEEPER_MANAGER`** (`upro`) et des permissions **`ROLE_STOREKEEPER_MANAGER`** et **`ROLE_INTER_AGENCY_STOCK_TRANSFER`** (`uperm`, `upro_perms`, `uacc_perms`).
 - Création des tables magasin multi-agences :
   - `warehouse_stock_position`
@@ -217,7 +217,7 @@ flowchart LR
 
 ## 4. Plan de Vérification
 
-- **PostgreSQL 16 (`elykia_mig`) :** exécution et validation de `V054__warehouse_stock_multi_agency_and_lot_traceability.sql`.
+- **PostgreSQL 16 (`elykia_mig`) :** exécution et validation de `V070__warehouse_stock_multi_agency_and_lot_traceability.sql`.
 - **Tests Unitaires Backend & Modulith :**
   - `WarehouseStockServiceTest`, `CommercialStockRequestServiceTest`, `SupplierRestockOrderServiceTest` (calcul sur `CommercialStockRequest` + rendu PDF Navy Elykia `1/N`), `WarehouseStockTransferServiceTest`, `WarehouseLotTraceabilityServiceTest`, et `ModularityTests` (20 modules).
 - **Tests Frontend & Mobile :** Vitest (`npm run test:ci`), `.github/scripts/check-frontend-architecture.py`, build Angular 21 et tests unitaires Mobile.

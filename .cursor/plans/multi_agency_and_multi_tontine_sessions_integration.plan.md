@@ -1,7 +1,7 @@
 # Plan d'Intégration Unifié — PR #113 (Gestion Multi-Agences) & PR #184 (Plusieurs Sessions de Tontine dans l'Année)
 
 **Branche tronc d'intégration :** `origin/migration-develop` (contenant `migration/refactor_commercial_stock` + `migration/commercial-portfolio-and-username`).
-**Branche de travail :** `migration/multi-agency-and-multi-tontine-sessions` (tirée depuis `migration-develop`, avec ouverture d'une PR vers `migration-develop` en fin d'évolution, qui embarque déjà les refontes Stock Commercial Continu `V047`/`V048`, Caisse Ventes Comptant `V049`, Uniformisation `commercial_username` `V050` et Portefeuille Multi-Commerciaux & Relais `V051`).  
+**Branche de travail :** `migration/multi-agency-and-multi-tontine-sessions` (tirée depuis `migration-develop`, avec ouverture d'une PR vers `migration-develop` en fin d'évolution, qui embarque déjà les refontes Stock Commercial Continu `V063`/`V064`, Caisse Ventes Comptant `V065`, Uniformisation `commercial_username` `V066` et Portefeuille Multi-Commerciaux & Relais `V067`).  
 **Copie dépôt (après validation) :** `.cursor/plans/multi_agency_and_multi_tontine_sessions_integration.plan.md`.
 
 ---
@@ -14,7 +14,7 @@ Les deux PR ont été développées sur l'ancienne structure pré-DDD. Un merge 
 | Dimension | État dans PR #113 / PR #184 (ancien) | État dans notre architecture actuelle (cible obligatoire) |
 |---|---|---|
 | **Structure Maven & Packages Backend** | Multi-modules `backend-lib/common-securities`, `backend-lib/elykia-client`, et package `com.optimize.elykia.core.{entity,repository,service,controller,dto}` | **Monolithe modulaire unique** `backend/pom.xml` (`optimize-elykia-core`, Java 25, Spring Boot 4.2, **20 modules Spring Modulith** vérifiés par `ModularityTests`, `core/` et `backend-lib/` supprimés) |
-| **Numérotation Flyway** | PR #113 utilise `V102__multi_agency_management.sql` ; PR #184 utilise `V026__tontine_multiple_sessions.sql` (déjà pris par `V026__carnet_ecart_decisions.sql` !) | Dernière migration = **`V051`**. Les deux migrations doivent devenir **`V052__tontine_multiple_sessions.sql`** et **`V053__multi_agency_management.sql`** |
+| **Numérotation Flyway** | PR #113 utilise `V102__multi_agency_management.sql` ; PR #184 utilise `V026__tontine_multiple_sessions.sql` (déjà pris par `V026__carnet_ecart_decisions.sql` !) | Dernière migration = **`V067`**. Les deux migrations doivent devenir **`V068__tontine_multiple_sessions.sql`** et **`V069__multi_agency_management.sql`** |
 | **Structure Frontend Web** | PR #184 modifie `frontend/src/app/tontine/...` et `TontineModule` | **Angular 21 LTS 100 % standalone & 4 couches** : `frontend/src/app/features/tontine/...` (aliases `@core/*`, `@shared/*`, `@features/*`, control flow `@if`/`@for`, Vitest) |
 | **Mobile Terrain** | PR #184 cible Ionic 7 / Karma (`2.37.0`) ; PR #113 force un bump `3.0.0` | **Mobile `3.0.x` (Ionic 9 standalone, Angular 21, Capacitor 8, Vitest)** avec architecture local-first SQLite et filtrage par `commercialUsername` |
 
@@ -36,8 +36,8 @@ Les deux PR ont été développées sur l'ancienne structure pré-DDD. Un merge 
    - Sélection de session, modale de création de session complémentaire, adhésion multi-sessions dans l'Espace Client, synchronisation multi-sessions dans SQLite mobile.
 
 #### Adaptations nécessaires à notre nouvelle architecture :
-- **Stock Commercial Continu (`commercialstock`, `V047`) :** notre nouveau ledger `commercial_stock_ledger_entry` et nos arrêtés `commercial_stock_period_snapshot` possèdent **déjà** la colonne `tontine_session_id` et le grain `SnapshotPeriodGrain.TONTINE_SESSION` ! Lors d'une livraison tontine (`TontineDeliveryService`), nous passerons `member.getTontineSession().getId()` dans `LegacyStockMovementEvent.tontineSessionId` pour que les rapports de stock continu puissent ventiler les livraisons par session (`ANNUELLE-2026` vs `PAQUES-2026`).
-- **Portefeuille Multi-Commerciaux & Relais (`V051`) :** `TontineMemberCommercialAssignment` est déjà rattaché à `tontine_member_id` (et donc à une session précise). Un commercial $A$ peut gérer le carnet `ANNUELLE-2026` d'un client tandis qu'un commercial $B$ (ou $A$ + $B$) gère son carnet `PAQUES-2026`, ou prend le relais en cours de session.
+- **Stock Commercial Continu (`commercialstock`, `V063`) :** notre nouveau ledger `commercial_stock_ledger_entry` et nos arrêtés `commercial_stock_period_snapshot` possèdent **déjà** la colonne `tontine_session_id` et le grain `SnapshotPeriodGrain.TONTINE_SESSION` ! Lors d'une livraison tontine (`TontineDeliveryService`), nous passerons `member.getTontineSession().getId()` dans `LegacyStockMovementEvent.tontineSessionId` pour que les rapports de stock continu puissent ventiler les livraisons par session (`ANNUELLE-2026` vs `PAQUES-2026`).
+- **Portefeuille Multi-Commerciaux & Relais (`V067`) :** `TontineMemberCommercialAssignment` est déjà rattaché à `tontine_member_id` (et donc à une session précise). Un commercial $A$ peut gérer le carnet `ANNUELLE-2026` d'un client tandis qu'un commercial $B$ (ou $A$ + $B$) gère son carnet `PAQUES-2026`, ou prend le relais en cours de session.
 
 ---
 
@@ -54,13 +54,13 @@ Les deux PR ont été développées sur l'ancienne structure pré-DDD. Un merge 
    - Tables de la PR #113 : `client`, `credit`, `recovery`, `mobile_transaction`, `stock_request`, `stock_return`, `commercial_monthly_stock`, `commercial_stock_movement`, `tontine_session`, `orders`, `daily_commercial_report`, `inventory`, `expense`, `accounting_day`.
    - Création de l'agence `DEFAULT` (`Agence par défaut`), backfill de toutes les lignes existantes et création automatique des `agency_assignment` + `uacc.current_agency_id` pour les profils terrain.
 
-#### Adaptations indispensables à nos nouvelles tables (`V047` → `V051`) :
-1. **Rôle `CASHIER` (`V049`) dans `AgencyProfils` :**
-   - Le nouveau profil **`CASHIER` (Caissier)** créé en Phase 7 travaille dans une agence physique : il doit être inclus dans `AgencyProfils.TERRAIN` (`PROMOTER`, `STOREKEEPER`, `SECRETARY`, `RECOVERY_MANAGER`, **`CASHIER`**) aussi bien dans la classe Java `AgencyProfils` que dans le backfill SQL `V053` !
-2. **Propagation de `agency_id` sur nos nouvelles tables (`V047`, `V049`, `V051`) :**
-   - **Stock commercial continu (`V047`) :** ajout de `agency_id BIGINT REFERENCES agency(id)` (+ backfill `DEFAULT` + index) sur `commercial_stock_position`, `commercial_stock_ledger_entry`, `commercial_stock_period_snapshot`, ainsi que sur `stock_tontine_request`, `stock_tontine_return`, `tontine_stock`, `tontine_stock_movement`.
-   - **Caisse dédiée Ventes comptant (`V049`) :** ajout de `agency_id BIGINT REFERENCES agency(id)` sur `cash_sales_register_session` et `cash_sales_register_entry` (chaque agence a ainsi sa propre caisse comptoir et son propre rapport journalier de caisse !).
-   - **Portefeuille commercial (`V051`) :** ajout de `agency_id BIGINT REFERENCES agency(id)` sur `client_commercial_assignment` (hérité de `client.agency_id`).
+#### Adaptations indispensables à nos nouvelles tables (`V063` → `V067`) :
+1. **Rôle `CASHIER` (`V065`) dans `AgencyProfils` :**
+   - Le nouveau profil **`CASHIER` (Caissier)** créé en Phase 7 travaille dans une agence physique : il doit être inclus dans `AgencyProfils.TERRAIN` (`PROMOTER`, `STOREKEEPER`, `SECRETARY`, `RECOVERY_MANAGER`, **`CASHIER`**) aussi bien dans la classe Java `AgencyProfils` que dans le backfill SQL `V069` !
+2. **Propagation de `agency_id` sur nos nouvelles tables (`V063`, `V065`, `V067`) :**
+   - **Stock commercial continu (`V063`) :** ajout de `agency_id BIGINT REFERENCES agency(id)` (+ backfill `DEFAULT` + index) sur `commercial_stock_position`, `commercial_stock_ledger_entry`, `commercial_stock_period_snapshot`, ainsi que sur `stock_tontine_request`, `stock_tontine_return`, `tontine_stock`, `tontine_stock_movement`.
+   - **Caisse dédiée Ventes comptant (`V065`) :** ajout de `agency_id BIGINT REFERENCES agency(id)` sur `cash_sales_register_session` et `cash_sales_register_entry` (chaque agence a ainsi sa propre caisse comptoir et son propre rapport journalier de caisse !).
+   - **Portefeuille commercial (`V067`) :** ajout de `agency_id BIGINT REFERENCES agency(id)` sur `client_commercial_assignment` (hérité de `client.agency_id`).
 3. **Unicité des sessions de tontine avec Multi-Agences :**
    - Si `tontine_session` porte `agency_id`, l'index unique partiel de la session annuelle de la PR #184 doit être `ON tontine_session (year, COALESCE(agency_id, 0)) WHERE kind = 'ANNUAL'` (ou `ON tontine_session (year) WHERE kind = 'ANNUAL'` tant que la session annuelle est partagée sur l'agence `DEFAULT`).
 4. **Compatibilité des tests existants avec `AgencyScopeFilter` :**
@@ -74,18 +74,18 @@ Nous proposons **un plan unifié en 5 phases séquentielles** sur une seule bran
 
 ```mermaid
 flowchart LR
-    B["Base: migration/commercial-portfolio-and-username<br/>(V047..V051)"]
-    P1["Phase 1: Multi-Sessions Tontine Backend<br/>(V052 + tontine + customer + commercialstock)"]
+    B["Base: migration/commercial-portfolio-and-username<br/>(V063..V067)"]
+    P1["Phase 1: Multi-Sessions Tontine Backend<br/>(V068 + tontine + customer + commercialstock)"]
     P2["Phase 2: Multi-Sessions Tontine Clients<br/>(Frontend @features/tontine + Customer-Space + Mobile)"]
-    P3["Phase 3: Multi-Agences DDL & Sécurité<br/>(V053 sur toutes les tables + securities + organization)"]
+    P3["Phase 3: Multi-Agences DDL & Sécurité<br/>(V069 sur toutes les tables + securities + organization)"]
     P4["Phase 4: Multi-Agences Entités DDD & Catalogue IA<br/>(client, sale, tontine, inventory, finance, commercialstock)"]
     P5["Phase 5: Tests complets, Guide/RAG, Changelog & Push"]
 
     B --> P1 --> P2 --> P3 --> P4 --> P5
 ```
 
-### Phase 1 — Backend « Plusieurs sessions de tontine dans l'année » (`V052` + modules `tontine`, `customer`, `commercialstock`)
-1. **`V052__tontine_multiple_sessions.sql` :**
+### Phase 1 — Backend « Plusieurs sessions de tontine dans l'année » (`V068` + modules `tontine`, `customer`, `commercialstock`)
+1. **`V068__tontine_multiple_sessions.sql` :**
    - Ajout de `name`, `code`, `kind` (`ANNUAL` | `EXTRA`) sur `tontine_session`, backfill `'Session annuelle ' || year` / `'ANNUELLE-' || year` / `'ANNUAL'`, suppression de la contrainte unique sur `year`, création de `uk_tontine_session_code`, `uk_tontine_session_annual_year` et `uk_tontine_member_client_session_enabled`.
 2. **Module `tontine` (`com.optimize.elykia.tontine`) :**
    - `domain/TontineSessionKind.java` (`ANNUAL`, `EXTRA`), enrichissement de `domain/TontineSession.java`.
@@ -105,8 +105,8 @@ flowchart LR
 3. **Mobile Ionic 9 (`mobile/src/app/`) :**
    - Adaptation de la migration SQLite locale, `TontineSessionRepository`, `TontineMemberSyncService`, `SynchronizationService`, `TontineService` et `TontineDashboardPage` (sélecteur de session mobile) dans l'architecture Ionic 9 standalone (`3.0.x`), en respectant `mobile-local-first-architecture` et `user-specific-data-access`.
 
-### Phase 3 — Backend « Gestion Multi-Agences » : Migration `V053`, Module `securities` & Module `organization`
-1. **`V053__multi_agency_management.sql` :**
+### Phase 3 — Backend « Gestion Multi-Agences » : Migration `V069`, Module `securities` & Module `organization`
+1. **`V069__multi_agency_management.sql` :**
    - Enrichissement de `agency` (`code` unique, `active`, `deactivated_at`, `deactivated_by`), création de `agency_assignment` (`user_id = users.useid`), `uacc.current_agency_id`.
    - Ajout de `agency_id BIGINT REFERENCES agency(id)` sur les 14 tables de la PR #113 **PLUS** nos nouvelles tables : `commercial_stock_position`, `commercial_stock_ledger_entry`, `commercial_stock_period_snapshot`, `stock_tontine_request`, `stock_tontine_return`, `tontine_stock`, `tontine_stock_movement`, `cash_sales_register_session`, `cash_sales_register_entry`, `client_commercial_assignment`.
    - Création de l'agence `DEFAULT`, backfill de toutes les tables, et assignation automatique des profils terrain (`PROMOTER`, `STOREKEEPER`, `SECRETARY`, `RECOVERY_MANAGER`, **`CASHIER`**).
@@ -128,7 +128,7 @@ flowchart LR
 - Mise à jour de `backend/src/main/resources/ai/schema-catalog.json` (colonnes `name`/`code`/`kind` de `tontine_session`, table `agency_assignment`, colonnes `agency_id`, règles métier IA).
 
 ### Phase 5 — Vérification complète, Guide Utilisateur, Index RAG, Changelog & Push
-1. **Exécution et validation PostgreSQL (`V000 → V053`) + Validation Hibernate (`hbm2ddl.auto=validate`).**
+1. **Exécution et validation PostgreSQL (`V000 → V069`) + Validation Hibernate (`hbm2ddl.auto=validate`).**
 2. **Tests Backend (`mvn test`, `ModularityTests` sur les 20 modules, tests Multi-Sessions Tontine + tests Multi-Agences `AgencyScopeFilter` / `JwtUtils`).**
 3. **Tests & Build Frontend (`npm run test:ci`, `check-frontend-architecture.py`, `npm run build`).**
 4. **Mise à jour du Guide Utilisateur (`user-guide/docs/commercial/tontine.md`, `customer/tontine.md`, `manager/`), régénération de `user-guide-index.json`, mise à jour de `docs/CHANGELOG.md`, `memory-bank/` et push de la branche.**

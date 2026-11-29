@@ -178,7 +178,7 @@ public class WarehouseLotTraceabilityService {
             }
         }
 
-        // Si des sorties WAREHOUSE_RELEASE legacy n'ont pas créé de couche avec originWarehouseLotId (avant V054),
+        // Si des sorties WAREHOUSE_RELEASE legacy n'ont pas créé de couche avec originWarehouseLotId (avant V070),
         // ou si un transfert est en transit (SHIPPED mais pas encore RECEIVED) :
         int untracedWarehouseReleases = Math.max(0, warehouseReleaseTotal - allocatedToCommercialLayersOwn);
         int inTransitTransfers = Math.max(0, agencyTransferOutTotal - transferredToChildLots);
