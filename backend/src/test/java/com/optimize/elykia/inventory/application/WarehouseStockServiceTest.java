@@ -14,6 +14,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
+
 import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -46,7 +48,8 @@ class WarehouseStockServiceTest {
                 articlesRepository,
                 agencyRepository,
                 fifoStockValuationService);
-        service.setCommercialStockPort(commercialStockPort);
+        service.setCommercialStockPort(new StaticListableBeanFactory(Map.of("commercialStockPort", commercialStockPort))
+                .getBeanProvider(WarehouseCommercialStockPort.class));
 
         Agency defaultAgency = new Agency();
         defaultAgency.setId(1L);

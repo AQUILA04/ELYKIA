@@ -256,6 +256,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Frontend — [3.5.1] — 2026-11-27
 
+### Fixed
+
+- **Démarrage de l'application (`WarehouseStockService`) :** dépendance circulaire avec `CommercialStockRequestService` supprimée (port du stock commercial résolu à l'usage via `ObjectProvider`) ; le contexte Spring démarre de nouveau sans `allow-circular-references`, ce qui réactive les tests d'intégration.
+- **Réception fournisseur (`StockReceptionService`) :** la première réception d'un article sans position magasin comptait la quantité deux fois (ex. 10 + 5 donnait 20) ; le compteur de l'article est désormais mis à jour uniquement par le stock magasin. Même règle à l'annulation.
+- **Test `FieldSearchPostgresIntegrationTest` :** session de tontine créée avec le code et le nom devenus obligatoires (V052).
+
 ### Changed
 
 - **TFJ Caisse (`TFJComponent`, `CashDeskService`) —** unification sous le capot de la soumission des collectes journalières vers le nouvel endpoint batch `POST /api/v1/credits/recoveries/batch` avec montant explicite par crédit (fin de la double requête `default-daily-stake` + `special-daily-stake` et correction du bug latent de format payload `creditIds` vs `stakeUnits`), sans aucun changement d'interface utilisateur ; ajout des tests unitaires Vitest (`cash-desk.service.spec.ts`, `tfj.component.spec.ts`).

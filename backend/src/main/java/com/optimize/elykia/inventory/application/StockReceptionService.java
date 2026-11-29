@@ -508,7 +508,11 @@ public class StockReceptionService extends GenericService<StockReception, Long> 
                     item,
                     reception.getReceptionDate());
 
-            article.makeEntry(quantity);
+            // Avec le stock magasin, recordStockEntry() met à jour la position puis resynchronise le
+            // compteur de l'article : l'incrémenter ici le compterait deux fois (première réception).
+            if (warehouseStockService == null) {
+                article.makeEntry(quantity);
+            }
             if (fifoEnabled) {
                 article.setPurchasePrice(unitPrice);
             }
@@ -569,8 +573,10 @@ public class StockReceptionService extends GenericService<StockReception, Long> 
             history.setReferenceLabel(reception.getReference());
             articleHistoryService.create(history);
 
-            article.makeRelease(item.getQuantity());
-            articlesService.update(article);
+            if (warehouseStockService == null) {
+                article.makeRelease(item.getQuantity());
+                articlesService.update(article);
+            }
 
             if (warehouseStockService != null) {
                 warehouseStockService.recordStockRelease(

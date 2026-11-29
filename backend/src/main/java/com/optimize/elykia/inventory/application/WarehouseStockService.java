@@ -11,6 +11,7 @@ import com.optimize.elykia.organization.domain.Agency;
 import com.optimize.elykia.organization.infrastructure.persistence.AgencyRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -53,10 +54,14 @@ public class WarehouseStockService {
     private final AgencyRepository agencyRepository;
     private final FifoStockValuationService fifoStockValuationService;
 
-    private WarehouseCommercialStockPort commercialStockPort;
+    /**
+     * Résolu à l'usage : l'implémentation (stock commercial) dépend elle-même de ce service,
+     * une injection directe créerait une dépendance circulaire au démarrage.
+     */
+    private ObjectProvider<WarehouseCommercialStockPort> commercialStockPort;
 
-    @Autowired(required = false)
-    public void setCommercialStockPort(WarehouseCommercialStockPort commercialStockPort) {
+    @Autowired
+    public void setCommercialStockPort(ObjectProvider<WarehouseCommercialStockPort> commercialStockPort) {
         this.commercialStockPort = commercialStockPort;
     }
 
@@ -241,9 +246,11 @@ public class WarehouseStockService {
                 reservation.allocateAdditional(allocated);
                 reservationRepository.save(reservation);
                 totalAllocated += allocated;
-                if (commercialStockPort != null
+                WarehouseCommercialStockPort port =
+                        commercialStockPort != null ? commercialStockPort.getIfAvailable() : null;
+                if (port != null
                         && reservation.getReservationType() == WarehouseReservationType.COMMERCIAL_STOCK_REQUEST) {
-                    commercialStockPort.onReservationAutoAllocated(
+                    port.onReservationAutoAllocated(
                             reservation.getReferenceId(),
                             reservation.getArticleId(),
                             reservation.getQuantityReserved(),
