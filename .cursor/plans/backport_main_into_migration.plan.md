@@ -84,60 +84,60 @@ La base de production a (ou aura) appliqué les scripts de `main`. Déployer `mi
 
 ## 5. Lot 0 — Inventaire des 50 commits de `main` (`588e3a6e..2bb36917`, hors merges)
 
-Statuts : **à porter** (évolution reportée dans la migration), **déjà présent** (équivalent déjà livré côté migration), **sans objet** (rien à porter : artefact, numéro de version, doublon).
+Statuts : **porté** (évolution reportée dans la migration ; « à porter » avant exécution), **déjà présent** (équivalent déjà livré côté migration), **sans objet** (rien à porter : artefact, numéro de version, doublon).
 
 | # | Commit | Sujet | Cible migration | Statut | Lot |
 |---|---|---|---|---|---|
-| 1 | `ead28e50` | Liste des commerciaux au-dessus des cartes v2, bilan tontine sans parenthèse | frontend `report`, `stock` | à porter | 4 |
-| 2 | `d59d11c1` | Remise au gestionnaire dans le rapport v2 | frontend `report` | à porter | 4 |
-| 3 | `5500a330` | Recouvrement terrain dans le rapport v2 | frontend `report` | à porter | 4 |
-| 4 | `ea34687b` | Rapport de recouvrement terrain pour le gestionnaire | `carnet` (`RecoveryManagerController`, `RecoveryReportAccess`), repositories `sale`/`tontine` | à porter | 3 |
-| 5 | `7eeaa431` | Board de pilotage du recouvrement terrain (backend) | `carnet` (`RecoveryBoard*`) | à porter | 3 |
-| 6 | `8d30f739` | Pas d'alerte d'objectif sans portefeuille de retards | `carnet` | à porter | 3 |
-| 7 | `d07afe01` | Board de pilotage du recouvrement terrain (frontend) | frontend `report`, `credit` | à porter | 4 |
-| 8 | `d5aa2a2f` | Couverture des carnets de toute l'équipe | repositories `sale`, `tontine` | à porter | 3 |
-| 9 | `b41528ad` | Commande et livraison fiables sur le terrain | `tontine`, frontend `tontine`, mobile tontine | à porter | 2, 4, 5 |
-| 10 | `430fc632` | Fiche membre en lecture seule, page « Modifier la commande » | mobile tontine | à porter | 5 |
-| 11 | `f575eefc` | SonarCloud commande tontine | mobile | à porter | 5 |
-| 12 | `e564e659` | Cache Gradle et miroir Maven Central (builds Android) | `.github/` | à porter | 6 |
-| 13 | `a1d94261` | Purge des membres tontine obsolètes à la synchro | mobile sync | à porter | 5 |
-| 14 | `4876c999` | Logs attendus dans la purge (Sonar) | mobile sync | à porter | 5 |
+| 1 | `ead28e50` | Liste des commerciaux au-dessus des cartes v2, bilan tontine sans parenthèse | frontend `report`, `stock` | porté | 4 |
+| 2 | `d59d11c1` | Remise au gestionnaire dans le rapport v2 | frontend `report` | porté | 4 |
+| 3 | `5500a330` | Recouvrement terrain dans le rapport v2 | frontend `report` | porté | 4 |
+| 4 | `ea34687b` | Rapport de recouvrement terrain pour le gestionnaire | `carnet` (`RecoveryManagerController`, `RecoveryReportAccess`), repositories `sale`/`tontine` | porté | 3 |
+| 5 | `7eeaa431` | Board de pilotage du recouvrement terrain (backend) | `carnet` (`RecoveryBoard*`) | porté | 3 |
+| 6 | `8d30f739` | Pas d'alerte d'objectif sans portefeuille de retards | `carnet` | porté | 3 |
+| 7 | `d07afe01` | Board de pilotage du recouvrement terrain (frontend) | frontend `report`, `credit` | porté | 4 |
+| 8 | `d5aa2a2f` | Couverture des carnets de toute l'équipe | repositories `sale`, `tontine` | porté | 3 |
+| 9 | `b41528ad` | Commande et livraison fiables sur le terrain | `tontine`, frontend `tontine`, mobile tontine | porté | 2, 4, 5 |
+| 10 | `430fc632` | Fiche membre en lecture seule, page « Modifier la commande » | mobile tontine | porté | 5 |
+| 11 | `f575eefc` | SonarCloud commande tontine | mobile | porté | 5 |
+| 12 | `e564e659` | Cache Gradle et miroir Maven Central (builds Android) | `.github/` | déjà présent (cache Gradle et miroir Maven déjà dans la migration) | 6 |
+| 13 | `a1d94261` | Purge des membres tontine obsolètes à la synchro | mobile sync | porté | 5 |
+| 14 | `4876c999` | Logs attendus dans la purge (Sonar) | mobile sync | porté | 5 |
 | 15 | `ea042304` | Version mobile 2.49.1 | — | sans objet (versions propres à la migration) | — |
-| 16 | `414a836f` | Retour tontine → réintégration du stock magasin | `tontine`/`inventory` | déjà présent (Phase 0, `2.11.3`), équivalence à vérifier | 2 |
-| 17 | `da2a2a58` | Ne plus perdre les saisies RM non synchronisées | mobile RM | à porter | 5 |
-| 18 | `3cf040e4` | Tontine : solde disponible, fiche membre, complément livraison, stock magasin | mobile tontine | à porter | 5 |
-| 19 | `e076c5e9` | Alerte montant insuffisant (Sonar) | mobile | à porter | 5 |
-| 20 | `c5b0cea0` | Session durable RM (refresh token silencieux) | mobile + `application-*.yml` | à porter | 5 |
+| 16 | `414a836f` | Retour tontine → réintégration du stock magasin | `tontine`/`inventory` | déjà présent (Phase 0, `2.11.3`), équivalence vérifiée | 2 |
+| 17 | `da2a2a58` | Ne plus perdre les saisies RM non synchronisées | mobile RM | porté | 5 |
+| 18 | `3cf040e4` | Tontine : solde disponible, fiche membre, complément livraison, stock magasin | mobile tontine | porté | 5 |
+| 19 | `e076c5e9` | Alerte montant insuffisant (Sonar) | mobile | porté | 5 |
+| 20 | `c5b0cea0` | Session durable RM (refresh token silencieux) | mobile + `application-*.yml` | porté | 5 |
 | 21 | `2eb7afe9` | Synchro automatique des saisies RM | mobile RM | sans objet (doublon de `bf8dc318`) | — |
 | 22 | `2bfd13ac` | Contrôles en attente visibles après reconnexion | mobile RM | sans objet (doublon de `e19fa0b4`) | — |
-| 23 | `bf8dc318` | Synchro automatique des saisies RM | mobile RM | à porter | 5 |
-| 24 | `e19fa0b4` | Contrôles en attente visibles après reconnexion | mobile RM | à porter | 5 |
-| 25 | `c468c955` | Restauration sûre et saisies RM retrouvées | mobile RM | à porter | 5 |
-| 26 | `d05deb71` | Instantané des saisies RM | mobile RM | à porter | 5 |
-| 27 | `f6a10bb0` | Journal : rotation, utilisateur, export | mobile + `.kiro/specs/retour-tontine-stock*` | à porter | 5 |
-| 28 | `07d8bd56` | Recherche sur l'onglet Retards RM | mobile RM | à porter | 5 |
-| 29 | `2c861541` | Pack sélectionné dans le panier de livraison tontine | mobile tontine | à porter | 5 |
+| 23 | `bf8dc318` | Synchro automatique des saisies RM | mobile RM | porté | 5 |
+| 24 | `e19fa0b4` | Contrôles en attente visibles après reconnexion | mobile RM | porté | 5 |
+| 25 | `c468c955` | Restauration sûre et saisies RM retrouvées | mobile RM | porté | 5 |
+| 26 | `d05deb71` | Instantané des saisies RM | mobile RM | porté | 5 |
+| 27 | `f6a10bb0` | Journal : rotation, utilisateur, export | mobile + `.kiro/specs/retour-tontine-stock*` | porté | 5 |
+| 28 | `07d8bd56` | Recherche sur l'onglet Retards RM | mobile RM | porté | 5 |
+| 29 | `2c861541` | Pack sélectionné dans le panier de livraison tontine | mobile tontine | porté | 5 |
 | 30 | `1550d011` | Changelog mobile 2.49.11 | — | sans objet (versions) | — |
-| 31 | `a630b8bd` | Pré-remplir les prix gros à l'édition d'article | frontend `article` | à porter | 4 |
-| 32 | `4aa6f417` | Sélecteur de date prévue (mobile), filtre par date prévue (web) | `tontine`, frontend, mobile | à porter | 2, 4, 5 |
-| 33 | `88dcd20a` | Tests alignés date prévue / confirmation | tests `tontine`, e2e mobile | à porter | 2, 5 |
+| 31 | `a630b8bd` | Pré-remplir les prix gros à l'édition d'article | frontend `article` | porté | 4 |
+| 32 | `4aa6f417` | Sélecteur de date prévue (mobile), filtre par date prévue (web) | `tontine`, frontend, mobile | porté | 2, 4, 5 |
+| 33 | `88dcd20a` | Tests alignés date prévue / confirmation | tests `tontine`, e2e mobile | porté | 2, 5 |
 | 34 | `5cbdce2d` | Retrait d'artefacts Playwright | — | sans objet | — |
-| 35 | `ebf6ee13` | Photo client dans la liste des membres, filtre « Livrés » | `tontine`, mobile | à porter | 2, 5 |
-| 36 | `87cde994` | E2E membre livré via « Livrés » | e2e mobile | à porter | 5 |
-| 37 | `dc19ef0b` | Date d'opération/comptable, acceptation bornée au contrôle (`V046`) | `shared`, `sale`, `tontine`, `carnet`, mobile sync | à porter | 1, 3, 5 |
-| 38 | `3e472347` | Champs communs des mises envoyées | mobile sync | à porter | 5 |
-| 39 | `5b52da3b` | Part société V3 (`V047`, `V048`) | `tontine`, `shared.security`, paramètres, frontend, mobile | à porter | 1, 2, 4, 5 |
-| 40 | `cba33b38` | Run de recalcul avant l'async + page admin (`V049`) | `tontine`, frontend | à porter | 1, 2, 4 |
-| 41 | `df2a4d00` | Page admin recalcul aux standards UI, échec tracé | `tontine`, frontend | à porter | 2, 4 |
-| 42 | `d304949d` | Collectes de livraison exemptées de la part société | `tontine`, frontend, mobile | à porter | 2, 4, 5 |
-| 43 | `6742caef` | Promesses de confirmation (Sonar) | frontend | à porter | 4 |
-| 44 | `060d1814` | KPI de la page recalcul sur le dernier run | frontend | à porter | 4 |
-| 45 | `7a3d002f` | Collectes de livraison à part dans la synthèse mensuelle | frontend `tontine` | à porter | 4 |
-| 46 | `5b6e2a60` | Correction de la mise d'un mois déjà cotisé au contrôle | `carnet`, `tontine`, frontend, mobile RM | à porter | 2, 4, 5 |
-| 47 | `25038fac` | Reçus lisibles, `SHOW_RECEIPT_UNIT_PRICE` | mobile + `application.yml` | à porter | 5 |
-| 48 | `f0fefb60` | Réajustement de la part société (`V050`) | `tontine`, `carnet`, `shared.security`, frontend, mobile | à porter | 1, 2, 4, 5 |
-| 49 | `add37f6e` | Colonnes de part société dans le schéma web mobile | mobile | à porter | 5 |
-| 50 | `2bb36917` | Réajustement paramétrable par session (`V051`) | `tontine`, `carnet`, frontend, mobile | à porter | 1, 2, 4, 5 |
+| 35 | `ebf6ee13` | Photo client dans la liste des membres, filtre « Livrés » | `tontine`, mobile | porté | 2, 5 |
+| 36 | `87cde994` | E2E membre livré via « Livrés » | e2e mobile | porté | 5 |
+| 37 | `dc19ef0b` | Date d'opération/comptable, acceptation bornée au contrôle (`V046`) | `shared`, `sale`, `tontine`, `carnet`, mobile sync | porté | 1, 3, 5 |
+| 38 | `3e472347` | Champs communs des mises envoyées | mobile sync | porté | 5 |
+| 39 | `5b52da3b` | Part société V3 (`V047`, `V048`) | `tontine`, `shared.security`, paramètres, frontend, mobile | porté | 1, 2, 4, 5 |
+| 40 | `cba33b38` | Run de recalcul avant l'async + page admin (`V049`) | `tontine`, frontend | porté | 1, 2, 4 |
+| 41 | `df2a4d00` | Page admin recalcul aux standards UI, échec tracé | `tontine`, frontend | porté | 2, 4 |
+| 42 | `d304949d` | Collectes de livraison exemptées de la part société | `tontine`, frontend, mobile | porté | 2, 4, 5 |
+| 43 | `6742caef` | Promesses de confirmation (Sonar) | frontend | porté | 4 |
+| 44 | `060d1814` | KPI de la page recalcul sur le dernier run | frontend | porté | 4 |
+| 45 | `7a3d002f` | Collectes de livraison à part dans la synthèse mensuelle | frontend `tontine` | porté | 4 |
+| 46 | `5b6e2a60` | Correction de la mise d'un mois déjà cotisé au contrôle | `carnet`, `tontine`, frontend, mobile RM | porté | 2, 4, 5 |
+| 47 | `25038fac` | Reçus lisibles, `SHOW_RECEIPT_UNIT_PRICE` | mobile + `application.yml` | porté | 5 |
+| 48 | `f0fefb60` | Réajustement de la part société (`V050`) | `tontine`, `carnet`, `shared.security`, frontend, mobile | porté | 1, 2, 4, 5 |
+| 49 | `add37f6e` | Colonnes de part société dans le schéma web mobile | mobile | porté | 5 |
+| 50 | `2bb36917` | Réajustement paramétrable par session (`V051`) | `tontine`, `carnet`, frontend, mobile | porté | 1, 2, 4, 5 |
 
 Plans et spécifications de `main` repris tels quels : `.cursor/plans/rapport_v2_correctifs_remise_recouvrement.plan.md`, `recouvrement_board_pilotage.plan.md`, `tontine_fiabilite_terrain.plan.md`, `ci_gradle_cache_miroir.plan.md`, `fix_article_wholesale_prefills_533e6d3a.plan.md`, `.kiro/specs/retour-tontine-stock*/`.
 
