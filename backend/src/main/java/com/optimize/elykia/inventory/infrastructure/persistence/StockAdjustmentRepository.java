@@ -42,4 +42,11 @@ public interface StockAdjustmentRepository extends JpaRepository<StockAdjustment
             Pageable pageable);
 
     long countByAgencyIdAndStatus(Long agencyId, StockAdjustmentStatus status);
+
+    @Query("""
+            SELECT COUNT(a), COALESCE(SUM(a.totalValue), 0) FROM StockAdjustment a
+            WHERE a.status = com.optimize.elykia.inventory.domain.StockAdjustmentStatus.SUBMITTED
+              AND (:agencyId IS NULL OR a.agencyId = :agencyId)
+            """)
+    java.util.List<Object[]> submittedTotals(@Param("agencyId") Long agencyId);
 }

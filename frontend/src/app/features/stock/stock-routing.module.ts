@@ -86,6 +86,11 @@ const routes: Routes = [
     data: { title: 'Traçabilité & Liquidation des Lots' }
   },
   {
+    path: 'tableau-de-bord',
+    loadComponent: () =>
+      import('./pages/stock-dashboard/stock-dashboard-page.component').then((m) => m.StockDashboardPageComponent),
+  },
+  {
     path: 'demandes',
     loadComponent: () =>
       import('./pages/stock-demandes/stock-demandes-page.component').then((m) => m.StockDemandesPageComponent),

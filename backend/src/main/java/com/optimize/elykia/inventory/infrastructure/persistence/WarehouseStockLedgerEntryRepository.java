@@ -107,4 +107,16 @@ public interface WarehouseStockLedgerEntryRepository extends JpaRepository<Wareh
             GROUP BY e.agencyId, e.articleId
             """)
     List<Object[]> findLastConsumptionByPosition();
+
+    /** Tableau de bord : entrées et sorties valorisées par mois depuis une date (agence ou toutes). */
+    @Query("""
+            SELECT EXTRACT(YEAR FROM e.operationDate), EXTRACT(MONTH FROM e.operationDate),
+                   COALESCE(SUM(CASE WHEN e.quantityDelta > 0 THEN e.totalCost ELSE 0.0 END), 0),
+                   COALESCE(SUM(CASE WHEN e.quantityDelta < 0 THEN e.totalCost ELSE 0.0 END), 0)
+            FROM WarehouseStockLedgerEntry e
+            WHERE e.operationDate >= :since
+              AND (:agencyId IS NULL OR e.agencyId = :agencyId)
+            GROUP BY EXTRACT(YEAR FROM e.operationDate), EXTRACT(MONTH FROM e.operationDate)
+            """)
+    List<Object[]> monthlyFlows(@Param("agencyId") Long agencyId, @Param("since") LocalDate since);
 }

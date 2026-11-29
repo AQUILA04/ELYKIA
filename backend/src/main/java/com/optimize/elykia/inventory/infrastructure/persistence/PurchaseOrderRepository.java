@@ -79,4 +79,21 @@ public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, Lo
     Double sumPendingOrderedValue(
             @Param("agencyId") Long agencyId,
             @Param("openStatuses") List<PurchaseOrderStatus> openStatuses);
+
+    /** Tableau de bord : bons de commande attendus (envoyés ou partiellement reçus), les plus anciens d'abord. */
+    @Query("""
+            SELECT p FROM PurchaseOrder p
+            WHERE p.status IN :statuses AND (:agencyId IS NULL OR p.agencyId = :agencyId)
+            ORDER BY p.orderDate ASC, p.id ASC
+            """)
+    List<PurchaseOrder> findAwaiting(@Param("agencyId") Long agencyId,
+                                     @Param("statuses") java.util.Collection<PurchaseOrderStatus> statuses,
+                                     Pageable pageable);
+
+    @Query("""
+            SELECT COUNT(p) FROM PurchaseOrder p
+            WHERE p.status IN :statuses AND (:agencyId IS NULL OR p.agencyId = :agencyId)
+            """)
+    long countByStatuses(@Param("agencyId") Long agencyId,
+                         @Param("statuses") java.util.Collection<PurchaseOrderStatus> statuses);
 }

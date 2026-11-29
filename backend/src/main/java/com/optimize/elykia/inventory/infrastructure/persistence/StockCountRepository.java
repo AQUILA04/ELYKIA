@@ -37,4 +37,12 @@ public interface StockCountRepository extends JpaRepository<StockCount, Long> {
             Pageable pageable);
 
     long countByAgencyIdAndStatus(Long agencyId, StockCountStatus status);
+
+    @org.springframework.data.jpa.repository.Query("""
+            SELECT COUNT(c) FROM StockCount c
+            WHERE c.status IN :statuses AND (:agencyId IS NULL OR c.agencyId = :agencyId)
+            """)
+    long countOpen(@org.springframework.data.repository.query.Param("agencyId") Long agencyId,
+                   @org.springframework.data.repository.query.Param("statuses")
+                   java.util.Collection<com.optimize.elykia.inventory.domain.StockCountStatus> statuses);
 }

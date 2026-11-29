@@ -146,4 +146,14 @@ public interface ArticleStockLotRepository extends GenericRepository<ArticleStoc
             @Param("agencyId") Long agencyId,
             @Param("articleId") Long articleId,
             org.springframework.data.domain.Pageable pageable);
+
+    /** Tableau de bord : valeur FIFO des lots ouverts, par agence. */
+    @Query("""
+            SELECT l.agencyId, COALESCE(SUM(l.quantityRemaining * l.unitPurchasePrice), 0)
+            FROM ArticleStockLot l
+            WHERE l.status = com.optimize.elykia.inventory.domain.ArticleStockLotStatus.OPEN
+              AND l.quantityRemaining > 0
+            GROUP BY l.agencyId
+            """)
+    List<Object[]> openValuationByAgency();
 }

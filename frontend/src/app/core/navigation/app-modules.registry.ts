@@ -324,6 +324,13 @@ export const APP_MODULES: readonly AppModule[] = [
         title: 'Magasin',
         items: [
           {
+            id: 'stock.tableau-de-bord',
+            label: 'Tableau de bord',
+            icon: 'dashboard',
+            route: '/stock/tableau-de-bord',
+            permissions: ['ROLE_STOCK_MANAGEMENT', 'ROLE_STOREKEEPER', 'ROLE_STOREKEEPER_MANAGER', 'ROLE_REPORT', 'ROLE_ADMIN'],
+          },
+          {
             id: 'stock.magasin',
             label: 'Stock magasin',
             icon: 'inventory_2',

@@ -104,7 +104,11 @@ public class StockV2QueryService {
     }
 
     public PositionsSummaryDto summarizePositions(Long agencyId, String q, Long articleTypeId, String bin) {
-        Long effectiveAgencyId = warehouseStockService.resolveAgencyId(agencyId);
+        return summarizePositionsInScope(warehouseStockService.resolveAgencyId(agencyId), q, articleTypeId, bin);
+    }
+
+    /** Synthèse des positions d'une agence déjà résolue ; {@code null} : toutes les agences. */
+    public PositionsSummaryDto summarizePositionsInScope(Long effectiveAgencyId, String q, Long articleTypeId, String bin) {
         List<Object[]> grouped = positionRepository.summarizeByState(effectiveAgencyId, q, articleTypeId, bin);
         Map<String, Long> counts = new LinkedHashMap<>();
         for (StockState s : StockState.values()) {
@@ -187,7 +191,14 @@ public class StockV2QueryService {
     public LedgerSummaryDto summarizeLedgerV2(
             Long agencyId, Long articleId, String q, String movementType, String documentType,
             LocalDate from, LocalDate to) {
-        Long effectiveAgencyId = warehouseStockService.resolveAgencyId(agencyId);
+        return summarizeLedgerInScope(warehouseStockService.resolveAgencyId(agencyId), articleId, q, movementType,
+                documentType, from, to);
+    }
+
+    /** Totaux du journal pour une agence déjà résolue ; {@code null} : toutes les agences. */
+    public LedgerSummaryDto summarizeLedgerInScope(
+            Long effectiveAgencyId, Long articleId, String q, String movementType, String documentType,
+            LocalDate from, LocalDate to) {
         List<Object[]> rows = ledgerRepository.summarizeV2(effectiveAgencyId, articleId, q, movementType, documentType, from, to);
         if (rows.isEmpty()) {
             return new LedgerSummaryDto(0, 0, 0, 0.0, 0.0);
