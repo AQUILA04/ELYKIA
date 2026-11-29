@@ -28,6 +28,12 @@
   </table>
 
   <div class="preview-balance" data-testid="e2e-tontine-deliver-preview-balance">
+    @if (ceiling !== null) {
+      <div class="balance-row" data-testid="e2e-tontine-deliver-preview-ceiling">
+        <span>Plafond de la commande</span>
+        <b>{{ ceiling | number:'1.0-0' }} FCFA</b>
+      </div>
+    }
     <div class="balance-row">
       <span>Solde net cotisé</span>
       <b>{{ netContribution | number:'1.0-0' }} FCFA</b>
@@ -50,6 +56,11 @@
     }
   </div>
 
+  @if (ceilingExcess > 0) {
+    <p class="preview-warning">
+      La commande dépasse le plafond de {{ ceilingExcess | number:'1.0-0' }} FCFA : réduisez-la avant de livrer.
+    </p>
+  }
   @if (amountDue > 0) {
     <p class="preview-warning">
       Le solde ne couvre pas la commande. Réduisez la commande, ou faites compléter le solde depuis l'application mobile, puis revenez livrer.

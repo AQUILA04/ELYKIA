@@ -590,6 +590,7 @@ export const APP_MODULES: readonly AppModule[] = [
       '/security',
       '/audit',
       '/parameters',
+      '/admin/allocation-migration',
     ],
     sections: [
       {
@@ -608,6 +609,13 @@ export const APP_MODULES: readonly AppModule[] = [
             icon: 'tune',
             route: '/parameters',
             permissions: ['ROLE_ADMIN', 'ROLE_GESTIONNAIRE'],
+          },
+          {
+            id: 'admin.recalcul-parts-societe',
+            label: 'Recalcul parts société',
+            icon: 'sync_alt',
+            route: '/admin/allocation-migration',
+            permissions: ['ROLE_ADMIN'],
           },
         ],
       },

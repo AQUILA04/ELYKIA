@@ -93,6 +93,21 @@ export const APP_ROUTES: Routes = [
           },
         },
       },
+      // Recalcul des parts société (suivi des runs, reprise des échecs)
+      {
+        path: 'admin/allocation-migration',
+        loadComponent: () =>
+          import('@features/tontine-allocation-admin/allocation-migration-admin.component').then(
+            (m) => m.AllocationMigrationAdminComponent,
+          ),
+        canActivate: [NgxPermissionsGuard],
+        data: {
+          permissions: {
+            only: ['ROLE_ADMIN'],
+            redirectTo: '/home',
+          },
+        },
+      },
       {
         path: 'audit',
         loadChildren: () =>

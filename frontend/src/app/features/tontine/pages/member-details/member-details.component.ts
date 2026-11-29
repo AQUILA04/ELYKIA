@@ -35,6 +35,8 @@ import { DeliveryArticleSelectionModalComponent } from '../../components/modals/
 import { AddMemberModalComponent } from '../../components/modals/add-member-modal/add-member-modal.component';
 import { TontineFieldControlModalComponent } from '../../components/modals/tontine-field-control-modal/tontine-field-control-modal.component';
 import { EditAdhesionDateModalComponent } from '../../components/modals/edit-adhesion-date-modal/edit-adhesion-date-modal.component';
+import { AdjustSocietyShareModalComponent } from '../../components/modals/adjust-society-share-modal/adjust-society-share-modal.component';
+import { TontineSocietyShareAdjustment, TontineSocietyShareAdjustmentMode } from '../../types/tontine.types';
 import { UserProfilConstant } from '@shared/constants/user-profil.constant';
 import { UserService } from '@features/user/service/user.service';
 import { UserProfile } from '@shared/models/user-profile.enum';
@@ -84,6 +86,7 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
   loadingContributionsByCommercial = false;
   loading: boolean = false;
   currentSessionStatus: TontineSessionStatus | null = null;
+  currentSessionMode: TontineSocietyShareAdjustmentMode | null = null;
   isSessionActive: boolean = false;
 
   get canVerifyCarnet(): boolean {
@@ -91,6 +94,8 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
       || this.currentSessionStatus === TontineSessionStatus.CLOSED;
   }
   isAdmin = false;
+  societyShareAdjustments: TontineSocietyShareAdjustment[] = [];
+  loadingSocietyShareAdjustments = false;
   isRecoveryManager = false;
   fieldControlLatest: TontineMemberFieldControlDto | null = null;
   isFieldControlBusy = false;
@@ -126,6 +131,7 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
       this.loadAmountHistoryArchives(memberId);
       this.loadContributionsByCommercial(memberId);
       this.loadFieldControl(memberId);
+      this.loadSocietyShareAdjustments(memberId);
     }
 
     // Subscribe to current session status
@@ -133,6 +139,7 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$)
     ).subscribe(state => {
       this.currentSessionStatus = state.currentSession?.status || null;
+      this.currentSessionMode = state.currentSession?.societyShareAdjustmentMode ?? null;
       this.isSessionActive = this.currentSessionStatus === TontineSessionStatus.ACTIVE;
     });
 
@@ -554,40 +561,6 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
     return TONTINE_DELIVERY_STATUS_COLORS[status] || 'secondary';
   }
 
-  // Calculate theoretical society share due
-  getTheoreticalSocietyShare(): number {
-    // if (!this.member || !this.member.tontineSession) return 0;
-    //
-    // const dailyAmount = this.member.amount ?? 0;
-    // const startDateStr = this.member.tontineSession.startDate;
-    // const registrationDateStr = this.member.registrationDate;
-    //
-    // if (!startDateStr) return 0;
-    //
-    // let startDate = new Date(startDateStr);
-    // const now = new Date();
-    //
-    // // Logic to use registration date if it's later than session start
-    // if (registrationDateStr) {
-    //   const regDate = new Date(registrationDateStr);
-    //   if (regDate > startDate) {
-    //     startDate = regDate;
-    //   }
-    // }
-    //
-    // let monthsStarted = 0;
-    // if (now >= startDate) {
-    //   monthsStarted = (now.getFullYear() - startDate.getFullYear()) * 12 + (now.getMonth() - startDate.getMonth()) + 1;
-    // }
-    //
-    // const MAX_MONTHS = 10;
-    // if (monthsStarted > MAX_MONTHS) monthsStarted = MAX_MONTHS;
-    // if (monthsStarted < 0) monthsStarted = 0;
-    //
-
-    return ((this.member?.amount ?? 0) * (this.member?.validatedMonths ?? 0)) + ((this.member?.currentMonthDays ?? 0) > 0 ? (this.member?.amount ?? 0) : 0);
-  }
-
   getStatusBadgeClass(status?: TontineMemberDeliveryStatus): string {
     if (!status) return 'status-inprogress';
     const map: Record<string, string> = {
@@ -619,12 +592,6 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
     return name.slice(0, 2).toUpperCase();
   }
 
-  getSocietyShareStatusColor(): string {
-    const paid = this.member?.societyShare || 0;
-    const due = this.getTheoreticalSocietyShare();
-    return paid < due ? 'warn' : 'primary';
-  }
-
   get monthlyCollectionSummaries(): MonthlyCollectionSummary[] {
     const sessionYear = this.member?.tontineSession?.year ?? new Date().getFullYear();
     const now = new Date();
@@ -635,6 +602,10 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
     }
 
     for (const collection of this.collectionsDataSource.data) {
+      // Les collectes de livraison sont exemptées de la part société : elles n'ouvrent aucun mois de cotisation.
+      if (collection.isDeliveryCollection) {
+        continue;
+      }
       const date = new Date(collection.collectionDate);
       const jsMonth = date.getMonth();
       if (date.getFullYear() === sessionYear && buckets.has(jsMonth)) {
@@ -694,6 +665,16 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
   getDayPastilles(count: number): number[] {
     const total = Math.max(0, Math.floor(count));
     return Array.from({ length: total }, (_, index) => index + 1);
+  }
+
+  /** Collectes faites à la livraison, présentées à part de la synthèse mensuelle. */
+  get deliveryCollectionsSummary(): { count: number; amount: number } {
+    return this.collectionsDataSource.data
+      .filter(collection => collection.isDeliveryCollection)
+      .reduce(
+        (acc, collection) => ({ count: acc.count + 1, amount: acc.amount + collection.amount }),
+        { count: 0, amount: 0 }
+      );
   }
 
   get monthlyCollectionsTotals(): { count: number; amount: number; equivalentDays: number } {
@@ -818,6 +799,130 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Bouton "Réajuster la part société" : membre non livré, session non terminée, avec des collectes. */
+  get canAdjustSocietyShare(): boolean {
+    if (!this.member || this.member.deliveryStatus === 'DELIVERED') {
+      return false;
+    }
+    if (this.currentSessionStatus === TontineSessionStatus.ENDED || this.societyShareMode === 'DISABLED') {
+      return false;
+    }
+    return this.regularContribution > 0;
+  }
+
+  /** Mode de réajustement de la session du membre (Aucun par défaut). */
+  get societyShareMode(): TontineSocietyShareAdjustmentMode {
+    return this.member?.tontineSession?.societyShareAdjustmentMode
+      ?? this.currentSessionMode
+      ?? 'DISABLED';
+  }
+
+  private get regularContribution(): number {
+    return (this.member?.totalContribution || 0) - (this.member?.totalDeliveryCollections || 0);
+  }
+
+  /** Session obligatoire, part ni validée ni corrigée : l'étape passe avant la commande. */
+  private get societyShareStepRequired(): boolean {
+    return this.societyShareMode === 'MANDATORY'
+      && (this.member?.societyShareStatus ?? 'AUTO') === 'AUTO'
+      && this.regularContribution > 0;
+  }
+
+  get canViewSocietyShare(): boolean {
+    return this.authService.hasRole('ROLE_VIEW_TONTINE_SOCIETY_SHARE')
+      || this.authService.hasRole(UserProfilConstant.ADMIN)
+      || this.isRecoveryManager;
+  }
+
+  societyShareStatusLabel(): string | null {
+    const status = this.member?.societyShareStatus;
+    if (status === 'ADJUSTED') {
+      return this.member?.societyShareLocked ? 'Corrigée (chef de recouvrement)' : 'Corrigée';
+    }
+    if (status === 'CONFIRMED') {
+      return this.member?.societyShareLocked ? 'Validée (chef de recouvrement)' : 'Validée';
+    }
+    return null;
+  }
+
+  adjustmentOutcomeLabel(outcome: string): string {
+    switch (outcome) {
+      case 'ADJUSTED': return 'Corrigée';
+      case 'VALIDATED': return 'Validée';
+      case 'REJECTED': return 'Refusée';
+      case 'RESET': return 'Calcul automatique';
+      default: return outcome;
+    }
+  }
+
+  adjustmentSourceLabel(source: string): string {
+    switch (source) {
+      case 'WEB_MEMBER': return 'Fiche membre (web)';
+      case 'MOBILE_MEMBER': return 'Fiche membre (mobile)';
+      case 'DELIVERY_CREATION': return 'Commande tontine';
+      case 'RM_CONTROL': return 'Chef de recouvrement';
+      case 'ADMIN_RESET': return 'Administrateur';
+      default: return source;
+    }
+  }
+
+  onAdjustSocietyShare(): void {
+    if (!this.member || !this.canAdjustSocietyShare) {
+      return;
+    }
+    this.openSocietyShareDialog(false);
+  }
+
+  private openSocietyShareDialog(mandatory: boolean, then?: () => void): void {
+    if (!this.member) {
+      return;
+    }
+    const dialogRef = this.dialog.open(AdjustSocietyShareModalComponent, {
+      width: '520px',
+      panelClass: 'elykia-tontine-dialog',
+      data: {
+        member: this.member,
+        mandatory,
+        canReset: !mandatory && this.authService.hasRole('ROLE_RESET_TONTINE_SOCIETY_SHARE')
+      }
+    });
+    dialogRef.afterClosed().subscribe((result: TontineSocietyShareAdjustment | null | undefined) => {
+      if (!result || !this.member) {
+        return;
+      }
+      const memberId = this.member.id;
+      this.loadSocietyShareAdjustments(memberId);
+      this.showSuccess(result.message || 'Part société enregistrée');
+      // Toutes les vues reprennent le disponible après réajustement renvoyé par le serveur.
+      this.tontineService.getMemberById(memberId).pipe(takeUntil(this.destroy$)).subscribe({
+        next: (response) => {
+          if (response.data) {
+            this.member = response.data;
+          }
+          this.loadMemberDetails(memberId);
+          then?.();
+        },
+        error: () => this.loadMemberDetails(memberId)
+      });
+    });
+  }
+
+  private loadSocietyShareAdjustments(memberId: number): void {
+    this.loadingSocietyShareAdjustments = true;
+    this.tontineService.getMemberSocietyShareAdjustments(memberId).pipe(
+      takeUntil(this.destroy$)
+    ).subscribe({
+      next: (response) => {
+        this.societyShareAdjustments = response.data ?? [];
+        this.loadingSocietyShareAdjustments = false;
+      },
+      error: () => {
+        this.societyShareAdjustments = [];
+        this.loadingSocietyShareAdjustments = false;
+      }
+    });
+  }
+
   onEditMember(): void {
     if (!this.member) return;
 
@@ -850,7 +955,8 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
       reference: delivery.reference,
       items: delivery.items ?? [],
       totalAmount: delivery.totalAmount ?? 0,
-      netContribution: delivery.netContribution ?? this.member.availableContribution ?? 0
+      netContribution: delivery.netContribution ?? this.member.availableContribution ?? 0,
+      ceiling: this.member.projectedBalance ?? null
     };
     const choice = await firstValueFrom(this.dialog.open<TontineDeliverPreviewDialogComponent,
       TontineDeliverPreviewData, TontineDeliverPreviewResult>(TontineDeliverPreviewDialogComponent, {
@@ -886,6 +992,11 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
       return;
     }
 
+    if (this.societyShareStepRequired) {
+      // Session en mode obligatoire : la part société réelle est saisie avant le choix des articles.
+      this.openSocietyShareDialog(true, () => this.openDeliveryEditor());
+      return;
+    }
     this.openDeliveryEditor();
   }
 

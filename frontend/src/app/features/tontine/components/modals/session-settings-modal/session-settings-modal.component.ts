@@ -26,7 +26,8 @@ export class SessionSettingsModalComponent implements OnInit {
     this.form = this.fb.group({
       name: ['', [Validators.maxLength(120)]],
       startDate: [null, Validators.required],
-      endDate: [null, Validators.required]
+      endDate: [null, Validators.required],
+      societyShareAdjustmentMode: ['DISABLED']
     });
   }
 
@@ -35,8 +36,13 @@ export class SessionSettingsModalComponent implements OnInit {
       this.form.patchValue({
         name: this.data.session.name || '',
         startDate: this.parseDate(this.data.session.startDate),
-        endDate: this.parseDate(this.data.session.endDate)
+        endDate: this.parseDate(this.data.session.endDate),
+        societyShareAdjustmentMode: this.data.session.societyShareAdjustmentMode || 'DISABLED'
       });
+      if (this.data.session.status === 'ENDED') {
+        // Session terminée : le mode de réajustement ne peut plus changer.
+        this.form.get('societyShareAdjustmentMode')?.disable();
+      }
     }
   }
 
@@ -51,7 +57,10 @@ export class SessionSettingsModalComponent implements OnInit {
     const sessionData = {
       name: (this.form.value.name || '').trim() || undefined,
       startDate: this.formatDate(this.form.value.startDate),
-      endDate: this.formatDate(this.form.value.endDate)
+      endDate: this.formatDate(this.form.value.endDate),
+      ...(this.form.get('societyShareAdjustmentMode')?.enabled
+        ? { societyShareAdjustmentMode: this.form.value.societyShareAdjustmentMode }
+        : {})
     };
     const sessionId = this.data.session?.id;
     const request = sessionId

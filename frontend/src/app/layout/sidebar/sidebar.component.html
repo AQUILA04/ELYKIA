@@ -610,6 +610,14 @@
             <span class="hide-menu">Audit</span>
           </a>
         </li>
+        <li class="sidebar-item submenu-item" *ngxPermissionsOnly="['ROLE_ADMIN']">
+          <a class="sidebar-link" routerLink="/admin/allocation-migration"
+            [ngClass]="{ 'active': isSubRouteActive('/admin/allocation-migration') }"
+            data-testid="e2e-sidebar-allocation-migration">
+            <span class="material-icons">sync_alt</span>
+            <span class="hide-menu">Recalcul parts société</span>
+          </a>
+        </li>
         <li class="sidebar-item submenu-item" *ngxPermissionsOnly="['ROLE_EDIT_USER','ROLE_DEL_USER']">
           <a class="sidebar-link" routerLink="/user/list"
             [ngClass]="{ 'active': isUserManagementRoute() }">
