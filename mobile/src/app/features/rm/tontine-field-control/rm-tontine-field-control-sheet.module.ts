@@ -6,6 +6,7 @@ import {
   IonCheckbox,
   IonIcon,
   IonInput,
+  IonItem,
   IonSelect,
   IonSelectOption,
   IonTextarea,
@@ -14,7 +15,7 @@ import { MiseDayPillsModule } from '../../../shared/components/mise-day-pills/mi
 import { RmTontineFieldControlSheetComponent } from './rm-tontine-field-control-sheet.component';
 
 @NgModule({
-  imports: [CommonModule, FormsModule, IonButton, IonCheckbox, IonIcon, IonInput, IonSelect, IonSelectOption, IonTextarea, MiseDayPillsModule],
+  imports: [CommonModule, FormsModule, IonButton, IonCheckbox, IonIcon, IonInput, IonItem, IonSelect, IonSelectOption, IonTextarea, MiseDayPillsModule],
   declarations: [RmTontineFieldControlSheetComponent],
   exports: [RmTontineFieldControlSheetComponent]
 })

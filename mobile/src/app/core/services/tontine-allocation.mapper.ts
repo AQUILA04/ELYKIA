@@ -1,6 +1,6 @@
 import { TontineCollection, TontineMember } from '../../models/tontine.model';
 
-export type SocietyShareVersion = 'V1' | 'V2';
+export type SocietyShareVersion = 'V1' | 'V2' | 'V3';
 
 export function toDateOnlyString(value?: string | null): string | undefined {
   if (!value) {
@@ -53,7 +53,11 @@ export function mapApiMemberToLocal(
     societyShare: member.societyShare ?? 0,
     availableContribution: member.availableContribution ?? Math.max(0, serverTotal - (member.societyShare ?? 0)),
     validatedMonths: member.validatedMonths ?? 0,
-    currentMonthDays: member.currentMonthDays ?? 0
+    currentMonthDays: member.currentMonthDays ?? 0,
+    societyShareOverride: member.societyShareOverride ?? null,
+    societyShareStatus: member.societyShareStatus ?? 'AUTO',
+    societyShareLocked: member.societyShareLocked === true,
+    societyShareComputed: member.societyShareComputed ?? null
   };
 }
 

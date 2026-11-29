@@ -172,6 +172,12 @@ export class MigrationService {
       case 41:
         await this.migrateToV41(db);
         break;
+      case 42:
+        await this.migrateToV42(db);
+        break;
+      case 43:
+        await this.migrateToV43(db);
+        break;
       default:
         console.log(`No migration needed for version ${version}`);
     }
@@ -1016,18 +1022,59 @@ export class MigrationService {
     await this.log.log('Migration to v36 successful.');
   }
 
-  private async migrateToV41(db: SQLiteDBConnection): Promise<void> {
-    await this.migrateAddColumnIfMissing(db, 'v41', 'articles', 'warehouseOnHandQuantity', 'INTEGER DEFAULT 0');
-    await this.migrateAddColumnIfMissing(db, 'v41', 'articles', 'warehouseReservedQuantity', 'INTEGER DEFAULT 0');
-    await this.migrateAddColumnIfMissing(db, 'v41', 'articles', 'warehouseAvailableQuantity', 'INTEGER DEFAULT 0');
-    await this.migrateAddColumnIfMissing(db, 'v41', 'users', 'agencyId', 'INTEGER');
-    await this.migrateAddColumnIfMissing(db, 'v41', 'users', 'agencyName', 'TEXT');
+  /** Stock du magasin (catalogue) et heure de sa dernière lecture : distinct de `stockQuantity` (stock commercial). */
+  private async migrateToV40(db: SQLiteDBConnection): Promise<void> {
+    await this.migrateAddColumnIfMissing(db, 'v40', 'articles', 'warehouseStock', 'INTEGER');
+    await this.addColumnIfNotExists(db, 'articles', 'warehouseStockAt', 'TEXT');
   }
 
-  private async migrateToV40(db: SQLiteDBConnection): Promise<void> {
-    await this.migrateAddColumnIfMissing(db, 'v40', 'tontine_sessions', 'name', 'TEXT');
-    await this.migrateAddColumnIfMissing(db, 'v40', 'tontine_sessions', 'code', 'TEXT');
-    await this.migrateAddColumnIfMissing(db, 'v40', 'tontine_sessions', 'kind', 'TEXT');
+  /**
+   * Part société réajustée : état serveur sur le membre, part saisie avec une commande,
+   * et saisies de la fiche membre faites hors ligne (envoyées à la synchronisation).
+   */
+  private async migrateToV41(db: SQLiteDBConnection): Promise<void> {
+    await this.migrateAddColumnIfMissing(db, 'v41', 'tontine_members', 'societyShareOverride', 'REAL');
+    await this.addColumnIfNotExists(db, 'tontine_members', 'societyShareStatus', 'TEXT');
+    await this.addColumnIfNotExists(db, 'tontine_members', 'societyShareLocked', 'INTEGER DEFAULT 0');
+    await this.addColumnIfNotExists(db, 'tontine_deliveries', 'declaredSocietyShare', 'REAL');
+    await this.addColumnIfNotExists(db, 'tontine_deliveries', 'societyShareReference', 'TEXT');
+    await this.addColumnIfNotExists(db, 'tontine_deliveries', 'societyShareComment', 'TEXT');
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS tontine_society_share_pending (
+        tontineMemberId TEXT PRIMARY KEY NOT NULL,
+        declaredSocietyShare REAL NOT NULL,
+        reference TEXT NOT NULL,
+        comment TEXT,
+        createdAt TEXT NOT NULL,
+        lastError TEXT
+      );
+    `);
+  }
+
+  /** Mode de réajustement de la part société par session et part calculée par le système. */
+  private async migrateToV42(db: SQLiteDBConnection): Promise<void> {
+    await this.migrateAddColumnIfMissing(db, 'v42', 'tontine_sessions', 'societyShareAdjustmentMode', 'TEXT');
+    await this.addColumnIfNotExists(db, 'tontine_members', 'societyShareComputed', 'REAL');
+  }
+
+  /**
+   * Colonnes propres à la migration (anciennes v40/v41 de cette branche : nom, code et type de session,
+   * quantités du magasin, agence de l'utilisateur), puis reprise idempotente des v40–v42 de main.
+   * Un appareil venant de main (v42) comme un appareil venant d'une version de la migration (v41)
+   * arrive ainsi au même schéma.
+   */
+  private async migrateToV43(db: SQLiteDBConnection): Promise<void> {
+    await this.migrateAddColumnIfMissing(db, 'v43', 'tontine_sessions', 'name', 'TEXT');
+    await this.addColumnIfNotExists(db, 'tontine_sessions', 'code', 'TEXT');
+    await this.addColumnIfNotExists(db, 'tontine_sessions', 'kind', 'TEXT');
+    await this.addColumnIfNotExists(db, 'articles', 'warehouseOnHandQuantity', 'INTEGER DEFAULT 0');
+    await this.addColumnIfNotExists(db, 'articles', 'warehouseReservedQuantity', 'INTEGER DEFAULT 0');
+    await this.addColumnIfNotExists(db, 'articles', 'warehouseAvailableQuantity', 'INTEGER DEFAULT 0');
+    await this.addColumnIfNotExists(db, 'users', 'agencyId', 'INTEGER');
+    await this.addColumnIfNotExists(db, 'users', 'agencyName', 'TEXT');
+    await this.migrateToV40(db);
+    await this.migrateToV41(db);
+    await this.migrateToV42(db);
   }
 
   private async migrateToV39(db: SQLiteDBConnection): Promise<void> {

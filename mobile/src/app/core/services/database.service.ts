@@ -1,3 +1,4 @@
+import { planRmOpsReinjection, RmOfflineOpRow } from './rm/rm-restore.util';
 import { Injectable } from '@angular/core';
 import { CapacitorSQLite, SQLiteConnection, SQLiteDBConnection, capSQLiteSet } from '@capacitor-community/sqlite';
 import { Account } from 'src/app/models/account.model';
@@ -105,7 +106,7 @@ export class DatabaseService {
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 41; // warehouse stock quantities on articles + agencyId/agencyName on users
+    const targetVersion = 43; // v40-v42 de main (stock magasin lu, part société) + v43 : colonnes de la migration, reprises pour les deux origines
     const dbVersion = currentVersion.version ?? 2;
     const isWeb = Capacitor.getPlatform() === 'web';
 
@@ -230,6 +231,8 @@ export class DatabaseService {
             warehouseOnHandQuantity INTEGER DEFAULT 0,
             warehouseReservedQuantity INTEGER DEFAULT 0,
             warehouseAvailableQuantity INTEGER DEFAULT 0,
+            warehouseStock INTEGER,
+            warehouseStockAt TEXT,
             state TEXT DEFAULT 'ENABLED',
             isSync BOOLEAN DEFAULT 0,
             lastUpdate DATETIME,
@@ -550,6 +553,7 @@ export class DatabaseService {
             status TEXT,
             memberCount INTEGER,
             totalCollected REAL,
+            societyShareAdjustmentMode TEXT,
             isSync BOOLEAN DEFAULT 0,
             syncDate DATETIME,
             syncHash TEXT
@@ -577,6 +581,10 @@ export class DatabaseService {
             availableContribution REAL DEFAULT 0 CHECK(TYPEOF(availableContribution) IN ('integer', 'real') OR availableContribution IS NULL),
             validatedMonths INTEGER DEFAULT 0,
             currentMonthDays INTEGER DEFAULT 0,
+            societyShareOverride REAL,
+            societyShareStatus TEXT,
+            societyShareLocked INTEGER DEFAULT 0,
+            societyShareComputed REAL,
             FOREIGN KEY(tontineSessionId) REFERENCES tontine_sessions(id)
             -- IMPORTANT:
             -- On ne met plus de contrainte FOREIGN KEY(clientId) ici, car l'ID du client
@@ -642,9 +650,22 @@ export class DatabaseService {
             needsDeliverSync BOOLEAN DEFAULT 0,
             authenticityCode TEXT,
             plannedDeliveryDate TEXT,
+            declaredSocietyShare REAL,
+            societyShareReference TEXT,
+            societyShareComment TEXT,
             FOREIGN KEY(tontineMemberId) REFERENCES tontine_members(id)
             -- IMPORTANT:
             -- Pas de contrainte FOREIGN KEY(tontineMemberId) ici non plus, même raison que ci-dessus.
+        );
+
+        -- Parts société saisies hors ligne sur la fiche membre (envoyées à la synchronisation)
+        CREATE TABLE IF NOT EXISTS tontine_society_share_pending (
+            tontineMemberId TEXT PRIMARY KEY NOT NULL,
+            declaredSocietyShare REAL NOT NULL,
+            reference TEXT NOT NULL,
+            comment TEXT,
+            createdAt TEXT NOT NULL,
+            lastError TEXT
         );
 
         -- Table des articles de livraison de tontine
@@ -1840,9 +1861,30 @@ export class DatabaseService {
       });
 
       console.log(`Database backup saved to Documents/${folderPath}/${fileName}`);
+      await this.pruneOldBackups(folderPath);
     } catch (error) {
       console.error('Error saving backup file:', error);
       throw error;
+    }
+  }
+
+  /**
+   * Les sauvegardes sont maintenant écrites au démarrage et avant déconnexion :
+   * on ne garde que les plus récentes pour ne pas saturer le stockage du téléphone.
+   * Ne lève jamais (la sauvegarde elle-même a déjà réussi).
+   */
+  private async pruneOldBackups(folderPath: string, keep = 10): Promise<void> {
+    try {
+      const listing = await Filesystem.readdir({ path: folderPath, directory: Directory.Documents });
+      const backups = listing.files
+        .map(file => (typeof file === 'string' ? file : file.name))
+        .filter(name => /^db-backup-.*\.sql$/.test(name))
+        .sort(); // l'horodatage ISO du nom trie dans l'ordre chronologique
+      for (const name of backups.slice(0, Math.max(0, backups.length - keep))) {
+        await Filesystem.deleteFile({ path: `${folderPath}/${name}`, directory: Directory.Documents });
+      }
+    } catch (error) {
+      console.warn('Backup retention skipped:', error);
     }
   }
 
@@ -2295,17 +2337,18 @@ export class DatabaseService {
 
     const query = `
       INSERT OR REPLACE INTO tontine_sessions (
-        id, year, name, code, kind, startDate, endDate, status, memberCount, totalCollected, isSync, syncDate, syncHash
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        id, year, name, code, kind, startDate, endDate, status, memberCount, totalCollected, societyShareAdjustmentMode, isSync, syncDate, syncHash
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `;
 
     // Generate hash for change detection if needed, or use provided hash
-    const syncHash = session.syncHash || this.generateHash(session, ['id', 'status', 'totalCollected', 'startDate', 'endDate']);
+    const syncHash = session.syncHash || this.generateHash(session, ['id', 'status', 'totalCollected', 'startDate', 'endDate', 'societyShareAdjustmentMode']);
 
     await this.db.run(query, [
       session.id, session.year, session.name ?? null, session.code ?? null, session.kind ?? null,
       session.startDate, session.endDate, session.status,
-      session.memberCount, session.totalCollected, 1, new Date().toISOString(), syncHash
+      session.memberCount, session.totalCollected, session.societyShareAdjustmentMode || 'DISABLED',
+      1, new Date().toISOString(), syncHash
     ]);
   }
 
@@ -2339,8 +2382,9 @@ export class DatabaseService {
 
     const query = `
       INSERT OR REPLACE INTO tontine_members (
-        id, tontineSessionId, clientId, commercialUsername, totalContribution, deliveryStatus, registrationDate, isLocal, isSync, syncDate, syncHash, frequency, amount, notes, updateScope, operationConsentCode, societyShare, availableContribution, validatedMonths, currentMonthDays
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        id, tontineSessionId, clientId, commercialUsername, totalContribution, deliveryStatus, registrationDate, isLocal, isSync, syncDate, syncHash, frequency, amount, notes, updateScope, operationConsentCode, societyShare, availableContribution, validatedMonths, currentMonthDays,
+        societyShareOverride, societyShareStatus, societyShareLocked, societyShareComputed
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `;
 
     const set: capSQLiteSet[] = members.map(m => ({
@@ -2349,11 +2393,45 @@ export class DatabaseService {
         m.id, m.tontineSessionId, m.clientId, m.commercialUsername, m.totalContribution, m.deliveryStatus,
         m.registrationDate, m.isLocal ? 1 : 0, m.isSync ? 1 : 0, m.syncDate || new Date().toISOString(), m.syncHash,
         m.frequency, m.amount, m.notes, m.updateScope || null, m.operationConsentCode || null,
-        m.societyShare ?? 0, m.availableContribution ?? 0, m.validatedMonths ?? 0, m.currentMonthDays ?? 0
+        m.societyShare ?? 0, m.availableContribution ?? 0, m.validatedMonths ?? 0, m.currentMonthDays ?? 0,
+        // L'import remplace la ligne : l'état de la part société (validée, corrigée, verrou) doit suivre.
+        m.societyShareOverride ?? null, m.societyShareStatus || 'AUTO',
+        m.societyShareLocked === true || m.societyShareLocked === 1 ? 1 : 0, m.societyShareComputed ?? null
       ]
     }));
 
     await this.db.executeSet(set);
+    await this.reapplyPendingSocietyShares(members.map(m => String(m.id)));
+  }
+
+  /**
+   * Part société saisie hors ligne et pas encore envoyée : l'import du serveur ne la connaît pas.
+   * Elle est réappliquée (part, disponible) pour que la liste, la fiche et les reçus restent justes.
+   */
+  private async reapplyPendingSocietyShares(memberIds: string[]): Promise<void> {
+    if (!this.db || memberIds.length === 0) {
+      return;
+    }
+    try {
+      const pending = await this.db.query('SELECT tontineMemberId, declaredSocietyShare FROM tontine_society_share_pending');
+      const ids = new Set(memberIds);
+      for (const row of (pending.values || []) as Array<{ tontineMemberId: string; declaredSocietyShare: number }>) {
+        if (!ids.has(String(row.tontineMemberId))) {
+          continue;
+        }
+        await this.db.run(
+          `UPDATE tontine_members
+              SET availableContribution = MAX(0, COALESCE(availableContribution, 0) + COALESCE(societyShare, 0) - ?),
+                  societyShare = ?,
+                  societyShareOverride = ?,
+                  societyShareStatus = 'ADJUSTED'
+            WHERE id = ? AND COALESCE(societyShareLocked, 0) = 0`,
+          [row.declaredSocietyShare, row.declaredSocietyShare, row.declaredSocietyShare, row.tontineMemberId]
+        );
+      }
+    } catch (error) {
+      console.warn('Part société en attente non réappliquée après import', error);
+    }
   }
 
   /**
@@ -2669,6 +2747,11 @@ export class DatabaseService {
       monitor.startMonitoring(statements.length);
       console.log(`📊 Parsed ${statements.length} SQL statements`);
 
+      // Filet de sécurité : la sauvegarde est plus ancienne que la base courante. On garde donc une copie
+      // de la base actuelle et on retient les saisies RM non envoyées pour les replacer après restauration.
+      const unsyncedRmOps = await this.captureUnsyncedRmOps();
+      await this.snapshotBeforeRestore();
+
       // Phase 2: Execute in transaction with monitoring
       await transactionManager.beginTransaction();
 
@@ -2694,6 +2777,8 @@ export class DatabaseService {
           await transactionManager.rollbackTransaction();
           throw new RestoreException('CRITICAL', '', 'Integrity check failed: ' + integrityCheck.summary);
         }
+
+        await this.reinjectUnsyncedRmOps(unsyncedRmOps);
 
         const duration = Date.now() - startTime;
         const result = monitor.generateReport();
@@ -2737,6 +2822,107 @@ export class DatabaseService {
       } catch (pragmaError) {
         console.warn('⚠️ Failed to re-enable foreign keys after restore:', pragmaError);
       }
+    }
+  }
+
+  /** Saisies RM non envoyées de la base courante (pour l'instantané). */
+  exportUnsyncedRmOps(): Promise<RmOfflineOpRow[]> {
+    return this.captureUnsyncedRmOps();
+  }
+
+  /** Replace des saisies RM (instantané) dans les files puis recharge celles-ci en mémoire. */
+  async importRmOpRows(rows: RmOfflineOpRow[]): Promise<void> {
+    await this.reinjectUnsyncedRmOps(planRmOpsReinjection(rows));
+    await notifyRmDataRestored();
+  }
+
+  /** Saisies RM non envoyées de la base courante (illisible = on n'en retient aucune, sans bloquer). */
+  private async captureUnsyncedRmOps(): Promise<RmOfflineOpRow[]> {
+    try {
+      const result = await this.db!.query(
+        'SELECT queue_key, local_id, payload, is_sync, sync_error_id FROM rm_offline_ops WHERE is_sync = 0'
+      );
+      return planRmOpsReinjection((result.values ?? []) as RmOfflineOpRow[]);
+    } catch (error) {
+      console.warn('Capture des saisies RM avant restauration impossible:', error);
+      return [];
+    }
+  }
+
+  /** Replace les saisies non envoyées capturées avant la restauration (la version courante l'emporte). */
+  private async reinjectUnsyncedRmOps(rows: RmOfflineOpRow[]): Promise<void> {
+    if (!rows.length) {
+      return;
+    }
+    try {
+      for (const row of rows) {
+        await this.db!.run(
+          'DELETE FROM rm_offline_ops WHERE queue_key = ? AND local_id = ?',
+          [row.queue_key, row.local_id]
+        );
+        await this.db!.run(
+          `INSERT INTO rm_offline_ops (queue_key, local_id, payload, is_sync, sync_error_id, position)
+           VALUES (?, ?, ?, 0, ?, (SELECT COALESCE(MAX(position), -1) + 1 FROM rm_offline_ops WHERE queue_key = ?))`,
+          [row.queue_key, row.local_id, row.payload, row.sync_error_id ?? null, row.queue_key]
+        );
+      }
+      console.log(`${rows.length} saisie(s) RM non envoyée(s) conservée(s) après restauration`);
+    } catch (error) {
+      console.error('Réinjection des saisies RM après restauration impossible:', error);
+    }
+  }
+
+  /** Copie de la base courante avant d'écraser quoi que ce soit (db-prerestore-*, 3 conservées). */
+  private async snapshotBeforeRestore(): Promise<void> {
+    try {
+      const data = await this.exportDatabase();
+      const folderPath = 'elykia';
+      await Filesystem.mkdir({ path: folderPath, directory: Directory.Documents, recursive: true })
+        .catch(() => undefined);
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      await Filesystem.writeFile({
+        path: `${folderPath}/db-prerestore-${stamp}.sql`,
+        data,
+        directory: Directory.Documents,
+        encoding: Encoding.UTF8
+      });
+      const listing = await Filesystem.readdir({ path: folderPath, directory: Directory.Documents });
+      const old = listing.files
+        .map(file => (typeof file === 'string' ? file : file.name))
+        .filter(name => /^db-prerestore-.*\.sql$/.test(name))
+        .sort();
+      for (const name of old.slice(0, Math.max(0, old.length - 3))) {
+        await Filesystem.deleteFile({ path: `${folderPath}/${name}`, directory: Directory.Documents });
+      }
+    } catch (error) {
+      console.warn('Copie de sécurité avant restauration impossible:', error);
+    }
+  }
+
+  /** Sauvegardes db-backup-* les plus récentes d'abord (chemins relatifs à Documents). */
+  async listBackupFiles(limit = 5): Promise<string[]> {
+    try {
+      const folderPath = 'elykia';
+      const result = await Filesystem.readdir({ path: folderPath, directory: Directory.Documents });
+      return result.files
+        .map(file => (typeof file === 'string' ? file : file.name))
+        .filter(name => name.startsWith('db-backup-') && name.endsWith('.sql'))
+        .sort((a, b) => b.localeCompare(a))
+        .slice(0, limit)
+        .map(name => `${folderPath}/${name}`);
+    } catch (error) {
+      console.error('Error listing backup files:', error);
+      return [];
+    }
+  }
+
+  /** Contenu d'une sauvegarde (null si illisible). */
+  async readBackupFile(path: string): Promise<string | null> {
+    try {
+      const result = await Filesystem.readFile({ path, directory: Directory.Documents, encoding: Encoding.UTF8 });
+      return typeof result.data === 'string' ? result.data : null;
+    } catch {
+      return null;
     }
   }
 

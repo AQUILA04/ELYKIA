@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { IonButton, IonChip, IonContent, IonIcon, IonSpinner } from '@ionic/angular';
+import { FormsModule } from '@angular/forms';
+import { IonButton, IonChip, IonContent, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent, IonSpinner } from '@ionic/angular';
 import { RmDashboardPageRoutingModule } from './rm-dashboard-routing.module';
 import { RmDashboardPage } from './rm-dashboard.page';
 import { RmCloseSheetModule } from '../../features/rm/close/rm-close-sheet.module';
@@ -10,7 +11,8 @@ import { RmSessionBarModule } from '../../features/rm/session-bar/rm-session-bar
 @NgModule({
   imports: [
     CommonModule,
-    IonButton, IonChip, IonContent, IonIcon, IonSpinner,
+    FormsModule,
+    IonButton, IonChip, IonContent, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent, IonSpinner,
     RmDashboardPageRoutingModule,
     RmCloseSheetModule,
     RmFieldControlSheetModule,

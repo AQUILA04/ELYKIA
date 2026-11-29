@@ -1,4 +1,5 @@
 import type { Mock } from "vitest";
+import { of, throwError } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
 import { HttpClient } from '@angular/common/http';
 import { provideMockStore, MockStore } from '@ngrx/store/testing';
@@ -24,67 +25,134 @@ vi.mock('@capacitor/preferences', () => ({
 }));
 
 describe('AuthService session expiry', () => {
-    let service: AuthService;
-    let store: MockStore;
+  let service: AuthService;
+  let store: MockStore;
+  let http: { post: Mock };
+  let featureFlags: { isFeatureEnabled: Mock };
 
-    beforeEach(() => {
-        vi.mocked(Preferences.get).mockResolvedValue({ value: null });
-        vi.mocked(Preferences.remove).mockResolvedValue(undefined);
-        vi.mocked(Preferences.set).mockResolvedValue(undefined);
+  // Les spies sur Preferences ne tiennent pas toujours (proxy Capacitor) : on isole le stockage web.
+  beforeEach(() => localStorage.clear());
+  afterEach(() => localStorage.clear());
 
-        TestBed.configureTestingModule({
-            providers: [
-                AuthService,
-                provideMockStore(),
-                { provide: HttpClient, useValue: {} },
-                { provide: DatabaseService, useValue: {} },
-                { provide: LoggerService, useValue: { log: () => Promise.resolve() } },
-                { provide: HealthCheckService, useValue: {} },
-                { provide: Storage, useValue: {} },
-                { provide: MemoryManagementService, useValue: {} },
-                { provide: InitializationValidationService, useValue: {} },
-                { provide: DailyConsentStateService, useValue: {} },
-                { provide: DeviceIdentityService, useValue: {} },
-                { provide: FeatureFlagService, useValue: {} },
-            ],
-        });
+  beforeEach(() => {
+    vi.mocked(Preferences.get).mockResolvedValue({ value: null });
+    vi.mocked(Preferences.remove).mockResolvedValue(undefined);
+    vi.mocked(Preferences.set).mockResolvedValue(undefined);
 
-        store = TestBed.inject(MockStore);
-        vi.spyOn(store, 'dispatch');
-        service = TestBed.inject(AuthService);
+    http = { post: vi.fn() };
+    featureFlags = { isFeatureEnabled: vi.fn().mockReturnValue(false) };
+
+    TestBed.configureTestingModule({
+      providers: [
+        AuthService,
+        provideMockStore(),
+        { provide: HttpClient, useFactory: () => http },
+        { provide: DatabaseService, useValue: {} },
+        { provide: LoggerService, useValue: { log: () => Promise.resolve() } },
+        { provide: HealthCheckService, useValue: {} },
+        { provide: Storage, useValue: {} },
+        { provide: MemoryManagementService, useValue: {} },
+        { provide: InitializationValidationService, useValue: {} },
+        { provide: DailyConsentStateService, useValue: {} },
+        { provide: DeviceIdentityService, useValue: {} },
+        { provide: FeatureFlagService, useFactory: () => featureFlags },
+      ],
     });
 
-    function markAuthenticated(): void {
-        (service as unknown as {
-            openSession(): void;
-        }).openSession();
-    }
+    store = TestBed.inject(MockStore);
+    vi.spyOn(store, 'dispatch');
+    service = TestBed.inject(AuthService);
+  });
 
-    it('does nothing when nobody is signed in', () => {
-        expect(service.handleUnauthorized()).toBe(false);
-        expect(store.dispatch).not.toHaveBeenCalled();
-        expect(service.consumeSessionExpiredNotice()).toBe(false);
+  function markAuthenticated(): void {
+    (service as unknown as { openSession(): void }).openSession();
+  }
+
+  it('does nothing when nobody is signed in', () => {
+    expect(service.handleUnauthorized()).toBe(false);
+    expect(store.dispatch).not.toHaveBeenCalled();
+    expect(service.consumeSessionExpiredNotice()).toBe(false);
+  });
+
+  it('dispatches logout once and keeps a notice for the login screen', () => {
+    markAuthenticated();
+
+    expect(service.handleUnauthorized()).toBe(true);
+    expect(service.handleUnauthorized()).toBe(true);
+
+    expect(store.dispatch).toHaveBeenCalledTimes(1);
+    expect(store.dispatch).toHaveBeenCalledWith(AuthActions.logout());
+    expect(service.consumeSessionExpiredNotice()).toBe(true);
+    expect(service.consumeSessionExpiredNotice()).toBe(false);
+  });
+
+  it('can expire again after a new session', () => {
+    markAuthenticated();
+    service.handleUnauthorized();
+    (store.dispatch as Mock).mockClear();
+
+    markAuthenticated();
+    expect(service.handleUnauthorized()).toBe(true);
+    expect(store.dispatch).toHaveBeenCalledTimes(1);
+  });
+
+  it('announces an expired session once, without logging out, when entries are kept', () => {
+    markAuthenticated();
+    let emitted = 0;
+    service.sessionExpiredKeptData$.subscribe(() => emitted++);
+
+    service.notifySessionExpiredKeepingData();
+    service.notifySessionExpiredKeepingData();
+
+    expect(emitted).toBe(1);
+    expect(store.dispatch).not.toHaveBeenCalled();
+  });
+
+  it('stays silent when nobody is signed in', () => {
+    let emitted = 0;
+    service.sessionExpiredKeptData$.subscribe(() => emitted++);
+    service.notifySessionExpiredKeepingData();
+    expect(emitted).toBe(0);
+  });
+
+  describe('refreshAccessToken', () => {
+    const signIn = () => {
+      (service as unknown as { _user: unknown })._user = {
+        id: '1', username: 'rm', email: '', roles: [], accessToken: 'old', refreshToken: 'r1',
+      };
+      markAuthenticated();
+    };
+
+    it('stores the new access token and keeps the refresh token', async () => {
+      signIn();
+      http.post.mockReturnValue(of({ accessToken: 'new', refreshToken: 'r1' }));
+
+      expect(await service.refreshAccessToken()).toBe(true);
+      expect(service.currentUser?.accessToken).toBe('new');
     });
 
-    it('dispatches logout once and keeps a notice for the login screen', () => {
-        markAuthenticated();
+    it('shares a single call between concurrent requests', async () => {
+      signIn();
+      http.post.mockReturnValue(of({ accessToken: 'new', refreshToken: 'r1' }));
 
-        expect(service.handleUnauthorized()).toBe(true);
-        expect(service.handleUnauthorized()).toBe(true);
+      const results = await Promise.all([service.refreshAccessToken(), service.refreshAccessToken()]);
 
-        expect(store.dispatch).toHaveBeenCalledTimes(1);
-        expect(store.dispatch).toHaveBeenCalledWith(AuthActions.logout());
-        expect(service.consumeSessionExpiredNotice()).toBe(true);
-        expect(service.consumeSessionExpiredNotice()).toBe(false);
+      expect(results).toEqual([true, true]);
+      expect(http.post).toHaveBeenCalledTimes(1);
     });
 
-    it('can expire again after a new session', () => {
-        markAuthenticated();
-        service.handleUnauthorized();
-        (store.dispatch as Mock).mockClear();
+    it('reports failure and leaves the session untouched when the server refuses', async () => {
+      signIn();
+      http.post.mockReturnValue(throwError(() => new Error('refused')));
 
-        markAuthenticated();
-        expect(service.handleUnauthorized()).toBe(true);
-        expect(store.dispatch).toHaveBeenCalledTimes(1);
+      expect(await service.refreshAccessToken()).toBe(false);
+      expect(service.currentUser?.accessToken).toBe('old');
+      expect(store.dispatch).not.toHaveBeenCalled();
     });
+
+    it('does nothing without an open session', async () => {
+      expect(await service.refreshAccessToken()).toBe(false);
+      expect(http.post).not.toHaveBeenCalled();
+    });
+  });
 });

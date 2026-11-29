@@ -1,4 +1,3 @@
-import type { MockedObject } from "vitest";
 import { TestBed } from '@angular/core/testing';
 import { TontineCalculationService } from './tontine-calculation.service';
 import { ParameterService } from './parameter.service';
@@ -6,172 +5,203 @@ import { TontineMemberAmountHistoryRepository } from '../repositories/tontine-me
 import { TontineCollection, TontineMember, TontineSession } from 'src/app/models/tontine.model';
 
 describe('TontineCalculationService', () => {
-    let service: TontineCalculationService;
-    let parameterService: MockedObject<ParameterService>;
-    let historyRepo: MockedObject<TontineMemberAmountHistoryRepository>;
-    const year = new Date().getFullYear();
+  let service: TontineCalculationService;
+  let parameterService: any;
+  let historyRepo: any;
+  const year = new Date().getFullYear();
 
-    beforeEach(() => {
-        parameterService = {
-            getSocietyShareVersion: vi.fn().mockName("ParameterService.getSocietyShareVersion"),
-            isEnabled: vi.fn().mockName("ParameterService.isEnabled")
-        } as unknown as MockedObject<ParameterService>;
-        historyRepo = {
-            getByMemberId: vi.fn().mockName("TontineMemberAmountHistoryRepository.getByMemberId")
-        } as unknown as MockedObject<TontineMemberAmountHistoryRepository>;
-        parameterService.isEnabled.mockResolvedValue(false);
-        historyRepo.getByMemberId.mockResolvedValue([]);
+  beforeEach(() => {
+    parameterService = { getSocietyShareVersion: vi.fn(), isEnabled: vi.fn() } as any;
+    historyRepo = { getByMemberId: vi.fn() } as any;
+    parameterService.isEnabled.mockResolvedValue(false);
+    historyRepo.getByMemberId.mockResolvedValue([]);
 
-        TestBed.configureTestingModule({
-            providers: [
-                TontineCalculationService,
-                { provide: ParameterService, useValue: parameterService },
-                { provide: TontineMemberAmountHistoryRepository, useValue: historyRepo }
-            ]
-        });
-
-        service = TestBed.inject(TontineCalculationService);
+    TestBed.configureTestingModule({
+      providers: [
+        TontineCalculationService,
+        { provide: ParameterService, useValue: parameterService },
+        { provide: TontineMemberAmountHistoryRepository, useValue: historyRepo }
+      ]
     });
 
-    function member(): TontineMember {
-        return {
-            id: '1',
-            tontineSessionId: 's1',
-            clientId: 'c1',
-            commercialUsername: 'com',
-            totalContribution: 0,
-            deliveryStatus: 'PENDING',
-            registrationDate: `${year}-02-01T00:00:00`,
-            isLocal: false,
-            isSync: true,
-            amount: 1000
-        };
-    }
+    service = TestBed.inject(TontineCalculationService);
+  });
 
-    function session(): TontineSession {
-        return {
-            id: 's1',
-            year,
-            startDate: `${year}-02-01`,
-            endDate: `${year}-11-30`,
-            status: 'ACTIVE',
-            memberCount: 1,
-            totalCollected: 0,
-            isSync: true
-        };
-    }
+  function member(): TontineMember {
+    return {
+      id: '1',
+      tontineSessionId: 's1',
+      clientId: 'c1',
+      commercialUsername: 'com',
+      totalContribution: 0,
+      deliveryStatus: 'PENDING',
+      registrationDate: `${year}-02-01T00:00:00`,
+      isLocal: false,
+      isSync: true,
+      amount: 1000
+    };
+  }
 
-    function collection(id: string, date: string, amount: number, extras: Partial<TontineCollection> = {}): TontineCollection {
-        return {
-            id,
-            tontineMemberId: '1',
-            amount,
-            collectionDate: date,
-            isLocal: false,
-            isSync: true,
-            advanceToNextMonth: false,
-            contributionMonth: `${date.substring(0, 7)}-01`,
-            ...extras
-        };
-    }
+  function session(): TontineSession {
+    return {
+      id: 's1',
+      year,
+      startDate: `${year}-02-01`,
+      endDate: `${year}-11-30`,
+      status: 'ACTIVE',
+      memberCount: 1,
+      totalCollected: 0,
+      isSync: true
+    };
+  }
 
-    it('V1 does not charge skipped calendar months only through later collections the same way as V2', async () => {
-        parameterService.getSocietyShareVersion.mockResolvedValue('V1');
-        const collections = [
-            collection('1', `${year}-03-15`, 5000),
-            collection('2', `${year}-05-10`, 5000)
-        ];
+  function collection(id: string, date: string, amount: number, extras: Partial<TontineCollection> = {}): TontineCollection {
+    return {
+      id,
+      tontineMemberId: '1',
+      amount,
+      collectionDate: date,
+      isLocal: false,
+      isSync: true,
+      advanceToNextMonth: false,
+      contributionMonth: `${date.substring(0, 7)}-01`,
+      ...extras
+    };
+  }
 
-        const status = await service.calculateMemberStatus(member(), session(), collections);
+  it('V1 does not charge skipped calendar months only through later collections the same way as V2', async () => {
+    parameterService.getSocietyShareVersion.mockResolvedValue('V1');
+    const collections = [
+      collection('1', `${year}-03-15`, 5000),
+      collection('2', `${year}-05-10`, 5000)
+    ];
 
-        expect(status.version).toBe('V1');
-        expect(status.societyShare).toBe(4000);
-        expect(status.totalCollected).toBe(10000);
-    });
+    const status = await service.calculateMemberStatus(member(), session(), collections);
 
-    it('V2 only charges society share for months with collections', async () => {
-        parameterService.getSocietyShareVersion.mockResolvedValue('V2');
-        const collections = [
-            collection('1', `${year}-03-15`, 5000),
-            collection('2', `${year}-05-10`, 5000)
-        ];
+    expect(status.version).toBe('V1');
+    expect(status.societyShare).toBe(4000);
+    expect(status.totalCollected).toBe(10000);
+  });
 
-        const status = await service.calculateMemberStatus(member(), session(), collections);
+  it('V2 only charges society share for months with collections', async () => {
+    parameterService.getSocietyShareVersion.mockResolvedValue('V2');
+    const collections = [
+      collection('1', `${year}-03-15`, 5000),
+      collection('2', `${year}-05-10`, 5000)
+    ];
 
-        expect(status.societyShare).toBe(2000);
-        expect(status.totalCollected).toBe(10000);
-        expect(status.validatedMonths).toBe(0);
-        expect(status.currentMonthDays).toBe(4);
-    });
+    const status = await service.calculateMemberStatus(member(), session(), collections);
 
-    it('V2 catch-up opens a past empty month', async () => {
-        parameterService.getSocietyShareVersion.mockResolvedValue('V2');
-        const collections = [
-            collection('1', `${year}-03-15`, 5000),
-            collection('2', `${year}-02-20`, 3000)
-        ];
+    expect(status.societyShare).toBe(2000);
+    expect(status.totalCollected).toBe(10000);
+    expect(status.validatedMonths).toBe(0);
+    expect(status.currentMonthDays).toBe(4);
+  });
 
-        const status = await service.calculateMemberStatus(member(), session(), collections);
+  it('V2 catch-up opens a past empty month', async () => {
+    parameterService.getSocietyShareVersion.mockResolvedValue('V2');
+    const collections = [
+      collection('1', `${year}-03-15`, 5000),
+      collection('2', `${year}-02-20`, 3000)
+    ];
 
-        expect(status.societyShare).toBe(2000);
-    });
+    const status = await service.calculateMemberStatus(member(), session(), collections);
 
-    it('V2 keeps more than 31 days in the same month without the advance flag', async () => {
-        parameterService.getSocietyShareVersion.mockResolvedValue('V2');
-        const collections = [collection('1', `${year}-03-01`, 40000)];
+    expect(status.societyShare).toBe(2000);
+  });
 
-        const status = await service.calculateMemberStatus(member(), session(), collections);
+  it('V2 keeps more than 31 days in the same month without the advance flag', async () => {
+    parameterService.getSocietyShareVersion.mockResolvedValue('V2');
+    const collections = [collection('1', `${year}-03-01`, 40000)];
 
-        expect(status.validatedMonths).toBe(1);
-        expect(status.currentMonthDays).toBe(39);
-    });
+    const status = await service.calculateMemberStatus(member(), session(), collections);
 
-    it('V2 advanceToNextMonth moves surplus after 31 days', async () => {
-        parameterService.getSocietyShareVersion.mockResolvedValue('V2');
-        const collections = [
-            collection('1', `${year}-03-01`, 32000),
-            collection('2', `${year}-03-20`, 5000, { advanceToNextMonth: true })
-        ];
+    expect(status.validatedMonths).toBe(1);
+    expect(status.currentMonthDays).toBe(39);
+  });
 
-        const status = await service.calculateMemberStatus(member(), session(), collections);
+  it('V2 advanceToNextMonth moves surplus after 31 days', async () => {
+    parameterService.getSocietyShareVersion.mockResolvedValue('V2');
+    const collections = [
+      collection('1', `${year}-03-01`, 32000),
+      collection('2', `${year}-03-20`, 5000, { advanceToNextMonth: true })
+    ];
 
-        expect(status.societyShare).toBe(2000);
-        expect(status.collections[1].contributionMonth).toBe(`${year}-04-01`);
-    });
+    const status = await service.calculateMemberStatus(member(), session(), collections);
 
-    it('V2 first collection of a month takes min(amount, daily stake) then later collections fill the deficit', async () => {
-        parameterService.getSocietyShareVersion.mockResolvedValue('V2');
-        const collections = [
-            collection('1', `${year}-03-01`, 400),
-            collection('2', `${year}-03-10`, 2000)
-        ];
+    expect(status.societyShare).toBe(2000);
+    expect(status.collections[1].contributionMonth).toBe(`${year}-04-01`);
+  });
 
-        const status = await service.calculateMemberStatus(member(), session(), collections);
+  it('V2 first collection of a month takes min(amount, daily stake) then later collections fill the deficit', async () => {
+    parameterService.getSocietyShareVersion.mockResolvedValue('V2');
+    const collections = [
+      collection('1', `${year}-03-01`, 400),
+      collection('2', `${year}-03-10`, 2000)
+    ];
 
-        expect(status.collections[0].societyShareAmount).toBe(400);
-        expect(status.collections[1].societyShareAmount).toBe(600);
-        expect(status.societyShare).toBe(1000);
-    });
+    const status = await service.calculateMemberStatus(member(), session(), collections);
 
-    it('marks the budget as an offline estimate when an unsynced collection is present', async () => {
-        parameterService.getSocietyShareVersion.mockResolvedValue('V2');
-        const collections = [
-            collection('1', `${year}-03-15`, 5000, { isLocal: true, isSync: false })
-        ];
+    expect(status.collections[0].societyShareAmount).toBe(400);
+    expect(status.collections[1].societyShareAmount).toBe(600);
+    expect(status.societyShare).toBe(1000);
+  });
 
-        const status = await service.calculateMemberStatus(member(), session(), collections);
+  it('marks the budget as an offline estimate when an unsynced collection is present', async () => {
+    parameterService.getSocietyShareVersion.mockResolvedValue('V2');
+    const collections = [
+      collection('1', `${year}-03-15`, 5000, { isLocal: true, isSync: false })
+    ];
 
-        expect(status.isOfflineEstimate).toBe(true);
-    });
+    const status = await service.calculateMemberStatus(member(), session(), collections);
 
-    it('V2 does not treat the budget as exact when contributionMonth is missing', async () => {
-        parameterService.getSocietyShareVersion.mockResolvedValue('V2');
-        const collections = [
-            collection('1', `${year}-03-15`, 5000, { contributionMonth: undefined })
-        ];
+    expect(status.isOfflineEstimate).toBe(true);
+  });
 
-        const status = await service.calculateMemberStatus(member(), session(), collections);
+  it('V2 does not treat the budget as exact when contributionMonth is missing', async () => {
+    parameterService.getSocietyShareVersion.mockResolvedValue('V2');
+    const collections = [
+      collection('1', `${year}-03-15`, 5000, { contributionMonth: undefined })
+    ];
 
-        expect(status.isExact).toBe(false);
-    });
+    const status = await service.calculateMemberStatus(member(), session(), collections);
+
+    expect(status.isExact).toBe(false);
+  });
+  it('V3 charges one share as soon as a month is started', async () => {
+    parameterService.getSocietyShareVersion.mockResolvedValue('V3');
+    const status = await service.calculateMemberStatus(member(), session(), [collection('1', `${year}-03-05`, 10000)]);
+    expect(status.societyShare).toBe(1000);
+  });
+
+  it('V3 charges one more share at each block of 31 days in the same month', async () => {
+    parameterService.getSocietyShareVersion.mockResolvedValue('V3');
+    const at = async (amount: number) =>
+      (await service.calculateMemberStatus(member(), session(), [collection('1', `${year}-09-01`, amount)])).societyShare;
+    expect(await at(31000)).toBe(1000);
+    expect(await at(32000)).toBe(2000);
+    expect(await at(62000)).toBe(2000);
+    expect(await at(63000)).toBe(3000);
+    expect(await at(90000)).toBe(3000);
+  });
+
+  it('V3 has no cap on the number of shares', async () => {
+    parameterService.getSocietyShareVersion.mockResolvedValue('V3');
+    const collections = Array.from({ length: 12 }, (_, i) =>
+      collection(String(i + 1), `${year}-${String(i + 1).padStart(2, '0')}-10`, 1000));
+    const status = await service.calculateMemberStatus(member(), session(), collections);
+    expect(status.societyShare).toBe(12000);
+  });
+
+  it('V3 exempts delivery collections from the society share even in an active session', async () => {
+    parameterService.getSocietyShareVersion.mockResolvedValue('V3');
+    const collections = [
+      collection('1', `${year}-03-05`, 1000),
+      collection('2', `${year}-03-06`, 5000, { isDeliveryCollection: true })
+    ];
+    const status = await service.calculateMemberStatus(member(), session(), collections);
+    expect(status.societyShare).toBe(1000);
+    expect(status.totalCollected).toBe(6000);
+    expect(status.availableBudget).toBe(5000);
+  });
 });

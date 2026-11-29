@@ -1,4 +1,9 @@
-import { Component, OnInit, OnDestroy, ViewChild } from '@angular/core';
+import { warehouseStockLabel } from 'src/app/core/utils/warehouse-stock.util';
+import { Component, OnInit, OnDestroy, Optional, ViewChild } from '@angular/core';
+import { TontineSocietyShareService, newSocietyShareReference } from 'src/app/core/services/tontine-society-share.service';
+import { SocietyShareInput, regularContributionOf } from 'src/app/core/utils/tontine-society-share-prompt.util';
+import { openSocietyShareForm } from 'src/app/shared/components/tontine-society-share-modal/tontine-society-share-modal.component';
+import { societyShareIncreaseOf } from 'src/app/core/services/tontine-calculation.service';
 import { FeedbackService } from 'src/app/core/services/feedback.service';
 import { tontineCeilingExceededMessage } from 'src/app/core/utils/tontine-order-ceiling.util';
 import { ActivatedRoute } from '@angular/router';
@@ -20,7 +25,7 @@ import { DatabaseService } from 'src/app/core/services/database.service';
 import { ArticleService } from 'src/app/core/services/article.service';
 import { TontineCalculationService } from 'src/app/core/services/tontine-calculation.service';
 
-import { TontineMember, TontineSession, TontineDelivery, TontineDeliveryItem, TontineStock, TontineDeliveryCreationMode } from 'src/app/models/tontine.model';
+import { TontineMember, TontineSession, TontineDelivery, TontineDeliveryItem, TontineStock, TontineDeliveryCreationMode, societyShareModeOf } from 'src/app/models/tontine.model';
 import { Article } from 'src/app/models/article.model';
 import { Client } from 'src/app/models/client.model';
 import {
@@ -41,7 +46,11 @@ import { TontineDeliveryReceiptModalComponent } from 'src/app/shared/components/
 import { PrintableTontineDelivery } from 'src/app/core/services/printing.service';
 import { DailyConsentGuardService } from 'src/app/features/daily-consent/daily-consent-guard.service';
 import { DailyConsentStateService } from 'src/app/core/daily-consent/daily-consent-state.service';
-import { normalizePlannedDate, todayIsoDate } from 'src/app/core/utils/tontine-planned-date.util';
+import { normalizePlannedDate } from 'src/app/core/utils/tontine-planned-date.util';
+import {
+    TontineOrderConfirmModalComponent,
+    TontineOrderConfirmResult
+} from 'src/app/shared/components/tontine-order-confirm-modal/tontine-order-confirm-modal.component';
 import { generateTontineAuthenticityCode, generateTontineDeliveryReference } from 'src/app/core/utils/tontine-delivery-reference.util';
 import { TontineOrderReceiptModalComponent } from 'src/app/shared/components/tontine-order-receipt-modal/tontine-order-receipt-modal.component';
 import { PrintableTontineOrder } from 'src/app/core/services/printing.service';
@@ -65,10 +74,13 @@ interface DeliveryViewModel {
     remainingBudget: number;
     selectedCount: number;
     loading: boolean;
-    allocationVersion: 'V1' | 'V2' | null;
+    allocationVersion: 'V1' | 'V2' | 'V3' | null;
     isOfflineEstimate: boolean;
     isExactBudget: boolean;
 }
+
+/** Plafond technique d'unités commandables depuis le catalogue (pas de stock tontine requis). */
+const CATALOGUE_MAX_UNITS = 1000000;
 
 interface CartLineDetails {
     price: number;
@@ -111,6 +123,15 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
     private destroy$ = new Subject<void>();
     private memberId: string | null = null;
     private commercialUsername: string | null = null;
+    /** Part société saisie sur cet écran : envoyée avec la commande. */
+    societyShareInput: SocietyShareInput | null = null;
+    /** Total cotisé hors collectes de livraison (la part société ne peut pas le dépasser). */
+    regularContribution = 0;
+    /** Part calculée par le système (affichée dans le formulaire de réajustement). */
+    systemSocietyShare = 0;
+    /** Saisie de la fiche membre faite hors ligne, pas encore envoyée : l'étape obligatoire est faite. */
+    private hasPendingSocietyShare = false;
+    private readonly societyShareReference = newSocietyShareReference('SSA-CMD');
 
     private currentSearchQuery = '';
     stocks$: Observable<TontineStock[]>;
@@ -124,6 +145,8 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
     private cart = new Map<string, number>();
     private cartDetails = new Map<string, CartLineDetails>();
     offersByArticle = new Map<string, Array<{ mode: string; label: string; unitsPerPack: number; salePrice: number }>>();
+    /** Offre (unité / pack) choisie par ligne de panier : `mode:unitsPerPack`. */
+    private offerSelection = new Map<string, string>();
     /** Évite de vider le panier si on recharge la même source (ex. patch e2e du statut). */
     private lastCatalogueMode: boolean | null = null;
 
@@ -148,7 +171,8 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
         private tontineCalculationService: TontineCalculationService,
         private dailyConsentGuard: DailyConsentGuardService,
         private dailyConsentState: DailyConsentStateService,
-        private feedback: FeedbackService
+        private feedback: FeedbackService,
+        @Optional() private societyShareService?: TontineSocietyShareService
     ) {
         this.stocks$ = this.store.select(selectPaginatedTontineStocks);
         this.catalogue$ = this.store.select(selectCatalogueArticles);
@@ -273,6 +297,8 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
                 return;
             }
         }
+
+        await this.ensureMandatorySocietyShare();
     }
 
     async ionViewWillEnter() {
@@ -296,6 +322,7 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
         if (this.lastCatalogueMode !== nextCatalogueMode) {
             this.cart.clear();
             this.cartDetails.clear();
+            this.offerSelection.clear();
             this.updateBudgetCalculations();
             this.lastCatalogueMode = nextCatalogueMode;
         }
@@ -315,12 +342,22 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
         try {
             const members = await this.memberRepo.findAll();
             this.vm.member = members.find(m => String(m.id) === String(this.memberId)) || null;
+            if (this.vm.member && this.societyShareService) {
+                // Part société saisie hors ligne sur la fiche membre : appliquée jusqu'à son envoi.
+                const before = this.vm.member;
+                this.vm.member = await this.societyShareService.withPendingOverride(this.vm.member);
+                this.hasPendingSocietyShare = this.vm.member !== before;
+            }
+            if (this.vm.member && this.societyShareInput) {
+                this.vm.member = { ...this.vm.member, societyShareOverride: this.societyShareInput.amount };
+            }
 
             if (this.vm.member) {
                 this.vm.client = await this.clientRepo.findById(this.vm.member.clientId);
 
                 const collections = await this.collectionRepo.getByMemberId(this.memberId!);
                 this.vm.totalBudget = collections.reduce((sum, c) => sum + (c.amount || 0), 0);
+                this.regularContribution = regularContributionOf(collections);
 
                 if (this.vm.session) {
                     const status = await this.tontineCalculationService.calculateMemberStatus(
@@ -330,9 +367,12 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
                     );
                     this.vm.societyShare = status.societyShare;
                     this.vm.availableBudget = status.availableBudget;
+                    this.systemSocietyShare = this.vm.member.societyShareComputed
+                        ?? status.computedSocietyShare ?? status.societyShare;
                     const estimated = await this.tontineCalculationService.projectBalance(
                         this.vm.member,
-                        this.vm.session
+                        this.vm.session,
+                        societyShareIncreaseOf(status)
                     );
                     // Plafond du panier : jamais sous le solde déjà disponible (cotisations au-delà de l'estimation).
                     this.vm.projectedBudget = Math.max(estimated, status.availableBudget);
@@ -349,6 +389,104 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
         } catch (error) {
             console.error('Error loading member:', error);
         }
+    }
+
+    /** Réajustement possible : membre chargé, non livré, session non terminée, avec des collectes régulières. */
+    canAdjustSocietyShare(): boolean {
+        const member = this.vm.member;
+        if (!member || !this.vm.session) {
+            return false;
+        }
+        if (String(member.deliveryStatus || '').toUpperCase() === 'DELIVERED') {
+            return false;
+        }
+        if (String(this.vm.session.status || '').toUpperCase() === 'ENDED') {
+            return false;
+        }
+        if (societyShareModeOf(this.vm.session) === 'DISABLED') {
+            return false;
+        }
+        return this.regularContribution > 0;
+    }
+
+    /**
+     * Session en mode obligatoire : la part société réelle est saisie avant la commande ou la livraison
+     * directe, sauf si elle est déjà validée, corrigée ou saisie (en attente d'envoi ou sur cet écran).
+     */
+    societyShareStepRequired(): boolean {
+        const member = this.vm.member;
+        if (!member || societyShareModeOf(this.vm.session) !== 'MANDATORY' || !this.canAdjustSocietyShare()) {
+            return false;
+        }
+        if (this.societyShareInput || this.hasPendingSocietyShare || member.societyShareLocked) {
+            return false;
+        }
+        return (member.societyShareStatus || 'AUTO') === 'AUTO';
+    }
+
+    /** Ouvre l'étape obligatoire ; sans saisie, l'écran se ferme. Renvoie false si l'étape n'est pas faite. */
+    private async ensureMandatorySocietyShare(): Promise<boolean> {
+        if (!this.vm.session) {
+            try {
+                const session = await firstValueFrom(this.store.select(selectTontineSession).pipe(take(1)));
+                if (session) {
+                    this.vm.session = session;
+                }
+            } catch {
+                // Session pas encore chargée : le serveur contrôle aussi l'étape.
+            }
+        }
+        if (!this.societyShareStepRequired()) {
+            return true;
+        }
+        const done = await this.adjustSocietyShare(true);
+        if (!done) {
+            await this.feedback.warning(
+                'Le réajustement de la part société est obligatoire pour cette session avant la commande ou la livraison directe.',
+                { title: 'Part société obligatoire' }
+            );
+            this.navCtrl.back();
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Part société réelle saisie pendant la commande : le solde et le plafond sont recalculés tout de suite,
+     * et la part part avec la commande (même requête) pour être appliquée avant le contrôle du plafond.
+     */
+    async adjustSocietyShare(mandatory = false): Promise<boolean> {
+        if (!this.canAdjustSocietyShare() || !this.vm.member) {
+            return false;
+        }
+        if (this.vm.member.societyShareLocked) {
+            await this.feedback.warning(
+                'Le chef de recouvrement a déjà validé la part société de ce membre : elle ne peut plus être modifiée ici.',
+                { title: 'Part société validée' }
+            );
+            return false;
+        }
+        const client = this.vm.client;
+        const input = await openSocietyShareForm(this.modalCtrl, {
+            clientName: client?.fullName || [client?.firstname, client?.lastname].filter(Boolean).join(' ') || undefined,
+            regularContribution: this.regularContribution,
+            systemSocietyShare: this.systemSocietyShare,
+            currentSocietyShare: this.vm.societyShare,
+            currentAvailable: this.vm.availableBudget,
+            mandatory,
+            submitLabel: mandatory ? 'Enregistrer et continuer' : 'Enregistrer'
+        });
+        if (!input) {
+            return false;
+        }
+        this.societyShareInput = input;
+        await this.loadMemberData();
+        await this.feedback.success(
+            `Part société prise en compte. Nouveau solde disponible : ${Math.round(this.vm.availableBudget).toLocaleString('fr-FR')} FCFA. `
+            + 'Elle sera enregistrée avec la commande ou la livraison.',
+            { title: 'Part société' }
+        );
+        return true;
     }
 
     loadCatalogue() {
@@ -422,6 +560,10 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
         }
     }
 
+    warehouseLabel(article: Article): string {
+        return warehouseStockLabel(article.warehouseStock, article.warehouseStockAt);
+    }
+
     catalogueUnitPrice(article: Article): number {
         return article.sellingPrice ?? article.creditSalePrice ?? 0;
     }
@@ -432,11 +574,11 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
 
     increaseCatalogueQuantity(article: Article) {
         this.ensureOffers(String(article.id), this.catalogueUnitPrice(article));
-        const offer = this.selectedOffer(String(article.id), this.catalogueUnitPrice(article));
+        const offer = this.selectedOffer(String(article.id), article.id, this.catalogueUnitPrice(article));
         this.bumpCartQuantity(article.id, {
             price: offer.salePrice || this.catalogueUnitPrice(article),
             name: article.commercialName || article.name || 'Article',
-            maxQty: Number.MAX_SAFE_INTEGER,
+            maxQty: Math.floor(CATALOGUE_MAX_UNITS / (offer.unitsPerPack || 1)),
             articleId: article.id,
             salePackMode: offer.mode,
             unitsPerPack: offer.unitsPerPack,
@@ -450,7 +592,7 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
 
     increaseQuantity(stock: TontineStock) {
         this.ensureOffers(String(stock.articleId), stock.unitPrice);
-        const offer = this.selectedOffer(String(stock.articleId), stock.unitPrice);
+        const offer = this.selectedOffer(String(stock.articleId), stock.id, stock.unitPrice);
         const units = offer.unitsPerPack || 1;
         this.bumpCartQuantity(stock.id, {
             price: offer.salePrice || stock.unitPrice,
@@ -469,30 +611,57 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
         return this.offersByArticle.get(articleId) || [];
     }
 
+    /** Valeur `mode:unitsPerPack` de l'offre active pour une ligne (défaut : première offre, l'unité). */
+    selectedOfferValue(cartKey: string, articleId: string, fallbackPrice: number): string {
+        const offer = this.selectedOffer(articleId, cartKey, fallbackPrice);
+        return `${offer.mode}:${offer.unitsPerPack}`;
+    }
+
+    offerValue(offer: { mode: string; unitsPerPack: number }): string {
+        return `${offer.mode}:${offer.unitsPerPack}`;
+    }
+
+    /**
+     * Change l'offre d'une ligne. Si la ligne est déjà dans le panier, son prix, son conditionnement
+     * et sa quantité maximale sont recalculés : le panier reflète toujours l'offre choisie.
+     */
     onOfferChange(articleId: string, cartKey: string, raw: string, fallbackPrice: number, name: string, maxQty: number, stockId?: string): void {
-        const [mode, unitsRaw] = String(raw).split(':');
-        const units = Number(unitsRaw) || 1;
-        const offer = (this.offersByArticle.get(articleId) || []).find(item => `${item.mode}:${item.unitsPerPack}` === raw);
-        this.cartDetails.set(cartKey, {
-            price: offer?.salePrice || fallbackPrice,
-            name,
-            maxQty: Math.floor(maxQty / units),
-            articleId,
-            stockId,
-            salePackMode: mode || 'UNIT',
-            unitsPerPack: units,
-            packLabel: offer?.label
-        });
+        const offer = (this.offersByArticle.get(articleId) || []).find(item => this.offerValue(item) === raw);
+        if (!offer) {
+            return;
+        }
+        this.offerSelection.set(cartKey, raw);
+        const units = offer.unitsPerPack || 1;
+        const maxPacks = Math.floor(maxQty / units);
         const qty = this.getQuantity(cartKey);
-        if (qty > Math.floor(maxQty / units)) {
-            this.cart.set(cartKey, Math.max(0, Math.floor(maxQty / units)));
+        if (qty > 0) {
+            this.cartDetails.set(cartKey, {
+                price: offer.salePrice || fallbackPrice,
+                name,
+                maxQty: maxPacks,
+                articleId,
+                stockId,
+                salePackMode: offer.mode || 'UNIT',
+                unitsPerPack: units,
+                packLabel: offer.label
+            });
+            if (qty > maxPacks) {
+                if (maxPacks > 0) {
+                    this.cart.set(cartKey, maxPacks);
+                } else {
+                    this.cart.delete(cartKey);
+                    this.cartDetails.delete(cartKey);
+                }
+            }
         }
         this.updateBudgetCalculations();
     }
 
-    private selectedOffer(articleId: string, fallbackPrice: number) {
+    private selectedOffer(articleId: string, cartKey: string, fallbackPrice: number) {
         const offers = this.offersByArticle.get(articleId);
-        return offers?.[0] || { mode: 'UNIT', label: 'Unité', unitsPerPack: 1, salePrice: fallbackPrice };
+        const chosen = this.offerSelection.get(cartKey);
+        const match = chosen ? offers?.find(item => this.offerValue(item) === chosen) : undefined;
+        return match || offers?.[0] || { mode: 'UNIT', label: 'Unité', unitsPerPack: 1, salePrice: fallbackPrice };
     }
 
     private ensureOffers(articleId: string, fallbackPrice: number): void {
@@ -722,10 +891,18 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
         await alert.present();
     }
 
-    /** Date de livraison prévue choisie à la confirmation d'une commande (AAAA-MM-JJ). */
+    /** Date de livraison prévue d'une commande (AAAA-MM-JJ), choisie sur la page ou à la confirmation. */
     plannedDeliveryDate: string | null = null;
 
+    /** Le champ date n'a de sens que tant qu'une commande est possible (session non terminée). */
+    get orderPossible(): boolean {
+        return canCreateTontineOrder(this.vm.session?.status);
+    }
+
     private async confirmAndProcess(mode: TontineDeliveryCreationMode): Promise<void> {
+        if (!(await this.ensureMandatorySocietyShare())) {
+            return;
+        }
         const isOrder = mode === 'ORDER';
         if (isOrder && !canCreateTontineOrder(this.vm.session?.status)) {
             await this.showSessionGateMessage('ORDER');
@@ -736,27 +913,46 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
             return;
         }
 
+        if (isOrder) {
+            // Commande : fenêtre de confirmation avec la date de livraison prévue (facultative),
+            // préremplie avec celle déjà choisie sur la page.
+            const modal = await this.modalCtrl.create({
+                component: TontineOrderConfirmModalComponent,
+                componentProps: { total: this.vm.usedBudget, plannedDeliveryDate: this.plannedDeliveryDate },
+                initialBreakpoint: 0.75,
+                breakpoints: [0, 0.75, 1],
+                handle: false
+            });
+            await modal.present();
+            const { data, role } = await modal.onDidDismiss<TontineOrderConfirmResult>();
+            if (role !== 'confirm') {
+                return;
+            }
+            this.plannedDeliveryDate = normalizePlannedDate(data?.plannedDeliveryDate);
+            void this.processDelivery(mode);
+            return;
+        }
+
         const alert = await this.alertCtrl.create({
-            header: isOrder ? 'Confirmer la commande' : 'Confirmer la livraison',
-            message: isOrder
-                ? `Total: ${this.vm.usedBudget.toLocaleString('fr-FR')} FCFA\n\nEnregistrer comme commande (articles non encore remis) ?\nDate de livraison prévue (facultatif) :`
-                : `Total: ${this.vm.usedBudget.toLocaleString('fr-FR')} FCFA\nRestant: ${this.vm.remainingBudget.toLocaleString('fr-FR')} FCFA\n\nConfirmez-vous la livraison directe ?`,
-            // Commande : date de livraison prévue, facultative, à partir d'aujourd'hui.
-            inputs: isOrder
-                ? [{ name: 'plannedDeliveryDate', type: 'date', min: todayIsoDate(), attributes: { 'data-testid': 'e2e-tontine-planned-date' } }]
-                : [],
+            header: 'Confirmer la livraison',
+            message: `Total: ${this.vm.usedBudget.toLocaleString('fr-FR')} FCFA\nRestant: ${this.vm.remainingBudget.toLocaleString('fr-FR')} FCFA\n\nConfirmez-vous la livraison directe ?`,
             buttons: [
                 { text: 'Annuler', role: 'cancel' },
                 {
                     text: 'Confirmer',
-                    handler: (data?: { plannedDeliveryDate?: string }) => {
-                        this.plannedDeliveryDate = isOrder ? normalizePlannedDate(data?.plannedDeliveryDate) : null;
+                    handler: () => {
+                        this.plannedDeliveryDate = null;
                         void this.processDelivery(mode);
                     }
                 }
             ]
         });
         await alert.present();
+    }
+
+    /** Date choisie sur le formulaire (champ de la page), conservée jusqu'à l'enregistrement. */
+    onPlannedDateChange(value: string | null): void {
+        this.plannedDeliveryDate = normalizePlannedDate(value);
     }
 
     /**
@@ -798,6 +994,13 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
         }
         if (!isOrder && !this.isDirectDeliveryAllowed()) {
             await this.showSessionGateMessage('DIRECT');
+            return;
+        }
+        if (this.societyShareStepRequired()) {
+            await this.feedback.warning(
+                'Réajustez d\'abord la part société de ce membre : c\'est obligatoire pour cette session.',
+                { title: 'Part société obligatoire' }
+            );
             return;
         }
         if (this.exceedsProjected()) {
@@ -860,7 +1063,10 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
                 isLocal: true,
                 isSync: false,
                 needsDeliverSync: false,
-                operationConsentCode: this.dailyConsentState.getActiveConsentCode() ?? undefined
+                operationConsentCode: this.dailyConsentState.getActiveConsentCode() ?? undefined,
+                declaredSocietyShare: this.societyShareInput?.amount ?? null,
+                societyShareReference: this.societyShareInput ? this.societyShareReference : null,
+                societyShareComment: this.societyShareInput?.comment ?? null
             };
 
             const savedDelivery = await this.tontineWriteService.createDelivery({
@@ -869,6 +1075,15 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
                 stockUpdates: isOrder ? [] : stockUpdates,
                 member: this.vm.member!
             }, forceOffline);
+
+            if (this.societyShareInput && this.societyShareService && this.vm.member) {
+                // Le téléphone garde la part saisie (fiche membre, plafond) ; le serveur la confirme à la synchro.
+                try {
+                    await this.societyShareService.applyLocally(this.vm.member, this.vm.session);
+                } catch (error) {
+                    console.error('Part société non appliquée localement', error);
+                }
+            }
 
             await loading.dismiss();
 

@@ -58,24 +58,39 @@ describe('MigrationService v32', () => {
     });
 });
 
-describe('MigrationService v41', () => {
-    it('adds warehouse stock columns on articles and agency columns on users', async () => {
-        const executes: string[] = [];
-        const db = {
+describe('MigrationService v43', () => {
+    function fakeDb(executes: string[]) {
+        return {
             query: async () => ({ values: [] }),
             execute: async (sql: string) => {
                 executes.push(sql);
             }
         } as any;
+    }
 
+    it('adds the migration columns on a device coming from main (v42)', async () => {
+        const executes: string[] = [];
         const service = new MigrationService({ log: () => undefined } as unknown as LoggerService);
-        await service.runMigrations(db, 40, 41);
+        await service.runMigrations(fakeDb(executes), 42, 43);
 
+        expect(executes.some(sql => sql.includes('ALTER TABLE tontine_sessions ADD COLUMN name TEXT'))).toBe(true);
+        expect(executes.some(sql => sql.includes('ALTER TABLE tontine_sessions ADD COLUMN code TEXT'))).toBe(true);
+        expect(executes.some(sql => sql.includes('ALTER TABLE tontine_sessions ADD COLUMN kind TEXT'))).toBe(true);
         expect(executes.some(sql => sql.includes('ALTER TABLE articles ADD COLUMN warehouseOnHandQuantity INTEGER DEFAULT 0'))).toBe(true);
         expect(executes.some(sql => sql.includes('ALTER TABLE articles ADD COLUMN warehouseReservedQuantity INTEGER DEFAULT 0'))).toBe(true);
         expect(executes.some(sql => sql.includes('ALTER TABLE articles ADD COLUMN warehouseAvailableQuantity INTEGER DEFAULT 0'))).toBe(true);
         expect(executes.some(sql => sql.includes('ALTER TABLE users ADD COLUMN agencyId INTEGER'))).toBe(true);
         expect(executes.some(sql => sql.includes('ALTER TABLE users ADD COLUMN agencyName TEXT'))).toBe(true);
     });
-});
 
+    it('adds the main columns on a device coming from an earlier migration build (v41)', async () => {
+        const executes: string[] = [];
+        const service = new MigrationService({ log: () => undefined } as unknown as LoggerService);
+        await service.runMigrations(fakeDb(executes), 41, 43);
+
+        expect(executes.some(sql => sql.includes('ALTER TABLE articles ADD COLUMN warehouseStock INTEGER'))).toBe(true);
+        expect(executes.some(sql => sql.includes('ALTER TABLE tontine_members ADD COLUMN societyShareOverride REAL'))).toBe(true);
+        expect(executes.some(sql => sql.includes('CREATE TABLE IF NOT EXISTS tontine_society_share_pending'))).toBe(true);
+        expect(executes.some(sql => sql.includes('ALTER TABLE tontine_sessions ADD COLUMN societyShareAdjustmentMode TEXT'))).toBe(true);
+    });
+});

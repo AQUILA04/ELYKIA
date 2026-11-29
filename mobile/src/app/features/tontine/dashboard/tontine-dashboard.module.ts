@@ -13,12 +13,14 @@ import {
 } from '@ionic/angular';
 import { TontineDashboardPage } from './tontine-dashboard.page';
 import { RouterModule } from '@angular/router';
+import { ClientAvatarComponent } from 'src/app/shared/components/client-avatar/client-avatar.component';
 
 @NgModule({
     imports: [
         CommonModule,
         FormsModule,
         IonChip, IonContent, IonFab, IonFabButton, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent, IonSearchbar,
+        ClientAvatarComponent,
         RouterModule.forChild([
             {
                 path: '',
