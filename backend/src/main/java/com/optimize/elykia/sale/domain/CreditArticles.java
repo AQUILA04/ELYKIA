@@ -115,16 +115,6 @@ public class CreditArticles extends Auditable<String> {
         this.quantity -= quantity;
     }
 
-    public void validateStock() {
-        if (articles.availableQuantity() < quantity) {
-            throw new ApplicationException("Stock manquant pour démarrer le crédit: Article Manquant: " + articles.getCommercialName() + ",Quantité Restante: " + articles.availableQuantity());
-        }
-    }
-
-    public boolean hasStockAvailable() {
-        return articles != null && articles.availableQuantity() >= quantity;
-    }
-
     public static Set<CreditArticles> from (StockEntryDto entry) {
         return entry.getArticleEntries()
                 .stream()

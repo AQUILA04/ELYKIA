@@ -1,7 +1,9 @@
 package com.optimize.elykia.bi.application;
 
 import com.optimize.elykia.bi.web.dto.StockAlertDto;
+import com.optimize.elykia.inventory.api.WarehouseStockPort;
 import com.optimize.elykia.inventory.domain.Articles;
+import com.optimize.elykia.inventory.domain.WarehouseStockPosition;
 import com.optimize.elykia.inventory.application.ArticlesService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,6 +19,7 @@ import static org.mockito.Mockito.when;
 class BiStockAnalyticsServiceTest {
 
     @Mock private ArticlesService articlesService;
+    @Mock private WarehouseStockPort warehouseStockPort;
     @Mock private Articles outOfStock;
     @Mock private Articles highAlert;
     @Mock private Articles mediumAlert;
@@ -26,12 +29,16 @@ class BiStockAnalyticsServiceTest {
     void getStockAlerts_calculatesUrgencyRecommendationAndCoverageForEveryStockThreshold() {
         // Given
         BiStockAnalyticsService service = new BiStockAnalyticsService(articlesService);
-        stubArticle(outOfStock, 1L, "TV", 0, 10, 30, 5.0);
-        stubArticle(highAlert, 2L, "Téléphone", 4, 10, 30, 8.0);
-        stubArticle(mediumAlert, 3L, "Ventilateur", 8, 10, 25, 4.0);
-        when(healthyStock.getStockQuantity()).thenReturn(20);
+        service.setWarehouseStockPort(warehouseStockPort);
+        stubArticle(outOfStock, 1L, "TV", 10, 30, 5.0);
+        stubArticle(highAlert, 2L, "Téléphone", 10, 30, 8.0);
+        stubArticle(mediumAlert, 3L, "Ventilateur", 10, 25, 4.0);
+        when(healthyStock.getId()).thenReturn(4L);
         when(healthyStock.getReorderPoint()).thenReturn(10);
+        when(healthyStock.getOptimalStockLevel()).thenReturn(30);
         when(articlesService.getAll()).thenReturn(List.of(healthyStock, mediumAlert, highAlert, outOfStock));
+        when(warehouseStockPort.getPositionsByAgency(null)).thenReturn(List.of(
+                position(1L, 0), position(2L, 4), position(3L, 8), position(4L, 20)));
 
         // When
         List<StockAlertDto> alerts = service.getStockAlerts();
@@ -54,9 +61,12 @@ class BiStockAnalyticsServiceTest {
     void getOutOfStockItems_andGetLowStockItems_keepTheTwoBusinessPopulationsSeparate() {
         // Given
         BiStockAnalyticsService service = new BiStockAnalyticsService(articlesService);
-        stubArticle(outOfStock, 1L, "TV", 0, 10, 30, 5.0);
-        stubArticle(highAlert, 2L, "Téléphone", 4, 10, 30, 8.0);
+        service.setWarehouseStockPort(warehouseStockPort);
+        stubArticle(outOfStock, 1L, "TV", 10, 30, 5.0);
+        stubArticle(highAlert, 2L, "Téléphone", 10, 30, 8.0);
         when(articlesService.getAll()).thenReturn(List.of(outOfStock, highAlert));
+        when(warehouseStockPort.getPositionsByAgency(null)).thenReturn(List.of(
+                position(1L, 0), position(2L, 4)));
 
         // When
         List<StockAlertDto> outOfStockItems = service.getOutOfStockItems();
@@ -69,12 +79,17 @@ class BiStockAnalyticsServiceTest {
         assertEquals(2L, lowStockItems.get(0).getArticleId());
     }
 
-    private void stubArticle(Articles article, Long id, String name, Integer stock, Integer reorderPoint,
+    private WarehouseStockPosition position(Long articleId, int onHand) {
+        WarehouseStockPosition p = WarehouseStockPosition.open(1L, articleId);
+        p.setOnHandQuantity(onHand);
+        return p;
+    }
+
+    private void stubArticle(Articles article, Long id, String name, Integer reorderPoint,
                              Integer optimalStock, Double averageMonthlySales) {
         when(article.getId()).thenReturn(id);
         when(article.getCommercialName()).thenReturn(name);
         when(article.getCategory()).thenReturn("ELECTRONIQUE");
-        when(article.getStockQuantity()).thenReturn(stock);
         when(article.getReorderPoint()).thenReturn(reorderPoint);
         when(article.getOptimalStockLevel()).thenReturn(optimalStock);
         when(article.getAverageMonthlySales()).thenReturn(averageMonthlySales);

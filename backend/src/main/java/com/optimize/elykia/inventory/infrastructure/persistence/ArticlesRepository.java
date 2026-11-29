@@ -43,9 +43,27 @@ public interface ArticlesRepository extends GenericRepository<Articles, Long> {
         return findAll(getElasticsearchEnabledCriteria(keyword), pageable);
     }
 
-    @Modifying
-    @Query("UPDATE Articles a SET a.stockQuantity = 0")
-    void resetAllStockQuantities();
+    /**
+     * Projection en lecture seule des positions magasin (somme de toutes les agences) sur les colonnes
+     * historiques {@code articles.stock_quantity} / {@code reserved_quantity}. Seul le moteur de stock l'appelle.
+     */
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+            UPDATE articles SET
+              stock_quantity = (SELECT COALESCE(SUM(p.on_hand_quantity), 0) FROM warehouse_stock_position p WHERE p.article_id = :articleId),
+              reserved_quantity = (SELECT COALESCE(SUM(p.reserved_quantity), 0) FROM warehouse_stock_position p WHERE p.article_id = :articleId)
+            WHERE id = :articleId
+            """, nativeQuery = true)
+    void refreshStockProjection(@org.springframework.data.repository.query.Param("articleId") Long articleId);
+
+    /** Recalcule la projection pour tous les articles (démarrage, réparation). */
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+            UPDATE articles a SET
+              stock_quantity = COALESCE((SELECT SUM(p.on_hand_quantity) FROM warehouse_stock_position p WHERE p.article_id = a.id), 0),
+              reserved_quantity = COALESCE((SELECT SUM(p.reserved_quantity) FROM warehouse_stock_position p WHERE p.article_id = a.id), 0)
+            """, nativeQuery = true)
+    int refreshAllStockProjections();
 
     default Specification<Articles> getElasticsearchCriteria(String keyword) {
         final String searchKeyword = String.format("%%%s%%", keyword.toLowerCase());

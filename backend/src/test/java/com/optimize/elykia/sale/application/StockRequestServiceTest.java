@@ -42,6 +42,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.mock;
+import com.optimize.elykia.inventory.api.WarehouseStockPort;
+import com.optimize.elykia.inventory.domain.WarehouseReservationType;
 
 @ExtendWith(MockitoExtension.class)
 class StockRequestServiceTest {
@@ -283,52 +286,51 @@ class StockRequestServiceTest {
 
     @Test
     void deliverRequest_cashSaleShortStockDoesNotSettle() {
+        WarehouseStockPort port = mock(WarehouseStockPort.class);
+        service.setWarehouseStockPort(port);
         Credit credit = new Credit();
         credit.setId(8L);
         StockRequest request = requestWithArticle(5L, 2);
         request.setId(11L);
+        request.setAgencyId(1L);
         request.setStatus(StockRequestStatus.VALIDATED);
         request.setCredit(credit);
-        Articles article = article(5L, 100.0, 40.0);
-        article.setStockQuantity(1);
-        article.setReservedQuantity(2);
         when(repository.findByIdForUpdate(11L)).thenReturn(Optional.of(request));
         when(stockValuationFacade.lockAndIsFifoEnabled()).thenReturn(false);
-        when(articlesService.lockById(5L)).thenReturn(article);
+        // Disponible 0 + réservation de la vente 1 : ne couvre pas les 2 demandés
+        when(port.getOpenReservedQuantity(WarehouseReservationType.CASH_SALE, 8L, 5L)).thenReturn(1);
+        when(port.getAvailableQuantity(1L, 5L)).thenReturn(0);
 
         CustomValidationException exception = assertThrows(CustomValidationException.class,
                 () -> service.deliverRequest(11L));
 
         assertTrue(exception.getMessage().contains("ne couvre pas"));
         assertEquals(StockRequestStatus.VALIDATED, request.getStatus());
-        assertEquals(1, article.getStockQuantity());
+        verify(port, never()).releaseStockWithFifo(ArgumentMatchers.any(), ArgumentMatchers.any(),
+                ArgumentMatchers.anyInt(), ArgumentMatchers.anyInt(), ArgumentMatchers.any(), ArgumentMatchers.any(),
+                ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any(),
+                ArgumentMatchers.any());
         verify(creditService, never()).settleCashSaleOnDelivery(ArgumentMatchers.any());
     }
 
     @Test
     void deliverRequest_cashSaleSettlesWithoutFeedingTheCommercialBag() {
+        WarehouseStockPort port = mock(WarehouseStockPort.class);
+        service.setWarehouseStockPort(port);
         Credit credit = new Credit();
         credit.setId(8L);
         credit.setReference("CSH-8");
         StockRequest request = requestWithArticle(5L, 2);
         request.setId(12L);
+        request.setAgencyId(1L);
         request.setReference("REQ-CASH");
         request.setCollector("commercial.a");
         request.setStatus(StockRequestStatus.VALIDATED);
         request.setCredit(credit);
-        Articles article = article(5L, 100.0, 40.0);
-        article.setStockQuantity(4);
-        article.setReservedQuantity(2);
         when(repository.findByIdForUpdate(12L)).thenReturn(Optional.of(request));
         when(stockValuationFacade.lockAndIsFifoEnabled()).thenReturn(false);
-        when(articlesService.lockById(5L)).thenReturn(article);
-        when(stockValuationFacade.consume(
-                ArgumentMatchers.eq(article),
-                ArgumentMatchers.eq(2),
-                ArgumentMatchers.eq(ArticleStockLotMovementType.WAREHOUSE_RELEASE),
-                ArgumentMatchers.eq("STOCK_REQUEST"),
-                ArgumentMatchers.eq(12L)))
-                .thenReturn(FifoConsumptionResult.builder().averageUnitCost(40).quantityConsumed(2).totalCost(80).build());
+        when(port.getOpenReservedQuantity(WarehouseReservationType.CASH_SALE, 8L, 5L)).thenReturn(2);
+        when(port.getAvailableQuantity(1L, 5L)).thenReturn(2);
         when(userService.getCurrentUser()).thenReturn(currentUser);
         when(currentUser.getUsername()).thenReturn("magasinier");
         when(repository.save(request)).thenReturn(request);
@@ -336,20 +338,15 @@ class StockRequestServiceTest {
         service.deliverRequest(12L);
 
         assertEquals(StockRequestStatus.DELIVERED, request.getStatus());
-        assertEquals(2, article.getStockQuantity());
-        assertEquals(0, article.getReservedQuantity());
+        // Une seule sortie par le moteur, réservation consommée puis clôturée (pas relâchée une 2e fois)
+        verify(port).releaseStockWithFifo(1L, 5L, 2, 2, "CASH_SALE_RELEASE", "CASH_SALE", 8L, "CSH-8",
+                "commercial.a", "Livraison vente comptant CSH-8", "magasinier");
+        verify(port).fulfillReservations(WarehouseReservationType.CASH_SALE, 8L, 5L, 2, "magasinier");
         verify(creditService).settleCashSaleOnDelivery(8L);
         verify(monthlyStockRepository, never()).findByCollectorAndMonthAndYear(
                 ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any());
-        verify(stockMovementService).recordMovement(
-                ArgumentMatchers.eq(article),
-                ArgumentMatchers.eq(MovementType.RELEASE),
-                ArgumentMatchers.eq(2),
-                ArgumentMatchers.contains("CSH-8"),
-                ArgumentMatchers.eq("magasinier"),
-                ArgumentMatchers.eq(credit.getId()),
-                ArgumentMatchers.eq(40.0),
-                ArgumentMatchers.any());
+        verify(stockValuationFacade, never()).consume(ArgumentMatchers.any(), ArgumentMatchers.anyInt(),
+                ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any());
     }
 
     private StockRequest requestWithArticle(Long articleId, int quantity) {

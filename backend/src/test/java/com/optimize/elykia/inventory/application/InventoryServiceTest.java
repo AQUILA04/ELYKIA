@@ -51,8 +51,21 @@ class InventoryServiceTest {
     private ArticlesRepository articlesRepository;
     @Mock
     private UserService userService;
+    @Mock
+    private WarehouseStockService warehouseStockService;
     @InjectMocks
     private InventoryService inventoryService;
+
+    @org.junit.jupiter.api.BeforeEach
+    void wireWarehouseStock() {
+        inventoryService.setWarehouseStockService(warehouseStockService);
+    }
+
+    private void stubWarehousePosition(Articles article, int onHand) {
+        var pos = com.optimize.elykia.inventory.domain.WarehouseStockPosition.open(1L, article.getId());
+        pos.setOnHandQuantity(onHand);
+        when(warehouseStockService.getOrBuildPositionView(any(), eq(article))).thenReturn(pos);
+    }
 
     @Test
     void createInventory_snapshotsAllEnabledArticlesIntoPendingItems() {
@@ -61,8 +74,11 @@ class InventoryServiceTest {
         when(userService.getCurrentUser()).thenReturn(currentUser);
         when(currentUser.getUsername()).thenReturn("inventory.manager");
         when(inventoryRepository.findCurrentInventory()).thenReturn(Optional.empty());
+        when(warehouseStockService.resolveAgencyId(null)).thenReturn(1L);
         Articles first = article(1L, "Article A", 12);
         Articles second = article(2L, "Article B", 4);
+        stubWarehousePosition(first, 12);
+        stubWarehousePosition(second, 4);
         when(articlesRepository.findByState(eq(State.ENABLED), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(first, second)));
         when(inventoryRepository.save(any(Inventory.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -72,6 +88,7 @@ class InventoryServiceTest {
 
         // Then
         assertEquals(InventoryStatus.DRAFT, inventory.getStatus());
+        assertEquals(1L, inventory.getAgencyId());
         assertEquals("inventory.manager", inventory.getCreatedByUser());
         assertEquals(2, inventory.getItems().size());
         assertTrue(inventory.getItems().stream().allMatch(item -> item.getStatus() == InventoryItemStatus.PENDING));
@@ -216,6 +233,8 @@ class InventoryServiceTest {
         counted.setDifference(-3);
         counted.setReconciliationComment("ancien écart");
         Articles createdDuringSuspension = article(8L, "Article nouveau", 5);
+        stubWarehousePosition(existing, 20);
+        stubWarehousePosition(createdDuringSuspension, 5);
         when(inventoryRepository.findById(INVENTORY_ID)).thenReturn(Optional.of(inventory));
         when(inventoryItemRepository.findByInventoryId(INVENTORY_ID)).thenReturn(List.of(counted));
         when(articlesRepository.findByState(eq(State.ENABLED), any(Pageable.class)))

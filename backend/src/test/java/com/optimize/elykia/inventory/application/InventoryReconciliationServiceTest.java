@@ -62,6 +62,8 @@ class InventoryReconciliationServiceTest {
     private com.optimize.elykia.inventory.api.InventoryDebtPort inventoryDebtPort;
     @Mock
     private StockValuationFacade stockValuationFacade;
+    @Mock
+    private WarehouseStockService warehouseStockService;
     @InjectMocks
     private InventoryReconciliationService inventoryReconciliationService;
 
@@ -70,11 +72,24 @@ class InventoryReconciliationServiceTest {
     @BeforeEach
     void setUp() {
         currentUser = org.mockito.Mockito.mock(User.class);
+        inventoryReconciliationService.setWarehouseStockService(warehouseStockService);
     }
 
     private void givenCurrentUser() {
         when(userService.getCurrentUser()).thenReturn(currentUser);
         when(currentUser.getUsername()).thenReturn(USERNAME);
+    }
+
+    private void stubPositionAndAdjustment(Articles article, int before, int delta, int after) {
+        var pos = com.optimize.elykia.inventory.domain.WarehouseStockPosition.open(1L, article.getId());
+        pos.setOnHandQuantity(before);
+        when(warehouseStockService.getOrBuildPositionView(any(), eq(article))).thenReturn(pos);
+        var entry = new com.optimize.elykia.inventory.domain.WarehouseStockLedgerEntry();
+        entry.setOnHandBefore(before);
+        entry.setOnHandAfter(after);
+        when(warehouseStockService.adjustPositionStock(any(), eq(article), eq(delta), any(),
+                eq("INVENTORY_ADJUSTMENT"), eq("INVENTORY"), any(), any(), any(), eq(USERNAME)))
+                .thenReturn(entry);
     }
 
     @Test
@@ -84,6 +99,7 @@ class InventoryReconciliationServiceTest {
         Articles article = articleWithStock(5);
         InventoryItem item = inventoryItem(article, InventoryItemStatus.DEBT, -8);
         when(inventoryItemRepository.findById(INVENTORY_ITEM_ID)).thenReturn(Optional.of(item));
+        stubPositionAndAdjustment(article, 5, -8, 0);
         ReconciliationDto dto = reconciliationDto(ReconciliationAction.ADJUST_TO_PHYSICAL);
 
         // When
@@ -91,26 +107,15 @@ class InventoryReconciliationServiceTest {
 
         // Then
         assertSame(item, result);
-        assertEquals(0, article.getStockQuantity());
+        assertEquals(5, article.getStockQuantity()); // Articles.stockQuantity n'est plus modifié (Lot 1)
         assertEquals(InventoryItemStatus.RECONCILED, item.getStatus());
         assertTrue(item.getDebtCancelled());
         assertFalse(item.getMarkAsDebt());
         assertEquals("Contrôle inventaire", item.getReconciliationComment());
         assertEquals(USERNAME, item.getReconciledBy());
 
-        ArgumentCaptor<ArticleHistory> historyCaptor = ArgumentCaptor.forClass(ArticleHistory.class);
-        verify(articleHistoryService).create(historyCaptor.capture());
-        ArticleHistory history = historyCaptor.getValue();
-        assertEquals(5, history.getInitialQuantity());
-        assertEquals(8, history.getOperationQuantity());
-        assertEquals(0, history.getFinalQuantity());
-        assertEquals(USERNAME, history.getOperationUser());
-
-        verify(stockMovementService).recordMovementWithSnapshot(
-                eq(article), eq(MovementType.INVENTORY_ADJUSTMENT), eq(8), eq(5), eq(0),
-                contains("Correction erreur"), eq(USERNAME), isNull(), isNull(), eq(false));
-        verify(stockValuationFacade).alignLotsToArticleStock(article);
-        verify(articlesService).update(article);
+        verify(warehouseStockService).adjustPositionStock(any(), eq(article), eq(-8), any(),
+                eq("INVENTORY_ADJUSTMENT"), eq("INVENTORY"), any(), any(), contains("Correction erreur"), eq(USERNAME));
         verify(inventoryItemRepository).save(item);
         verify(reconciliationRepository).save(any(InventoryReconciliation.class));
     }
@@ -122,20 +127,20 @@ class InventoryReconciliationServiceTest {
         Articles article = articleWithStock(12);
         InventoryItem item = inventoryItem(article, InventoryItemStatus.DEBT, -3);
         when(inventoryItemRepository.findById(INVENTORY_ITEM_ID)).thenReturn(Optional.of(item));
+        stubPositionAndAdjustment(article, 12, -3, 9);
         ReconciliationDto dto = reconciliationDto(ReconciliationAction.MARK_AS_DEBT);
 
         // When
         InventoryItem result = inventoryReconciliationService.reconcileDebt(dto);
 
-        // Then — stock aligné au physique (12 - 3) et dette financière flaguée
+        // Then — position alignée au physique (12 - 3 = 9), Articles.stockQuantity inchangé, dette flaguée
         assertSame(item, result);
-        assertEquals(9, article.getStockQuantity());
+        assertEquals(12, article.getStockQuantity());
         assertEquals(InventoryItemStatus.RECONCILED, item.getStatus());
         assertTrue(item.getMarkAsDebt());
         assertFalse(item.getDebtCancelled());
-        verify(articleHistoryService).create(any());
-        verify(stockMovementService).recordMovementWithSnapshot(
-                any(), any(), any(), any(), any(), any(), any(), any(), any(), eq(false));
+        verify(warehouseStockService).adjustPositionStock(any(), eq(article), eq(-3), any(),
+                eq("INVENTORY_ADJUSTMENT"), eq("INVENTORY"), any(), any(), contains("Dette magasinier"), eq(USERNAME));
     }
 
     @Test
@@ -145,6 +150,7 @@ class InventoryReconciliationServiceTest {
         Articles article = articleWithStock(10);
         InventoryItem item = inventoryItem(article, InventoryItemStatus.SURPLUS, 4);
         when(inventoryItemRepository.findById(INVENTORY_ITEM_ID)).thenReturn(Optional.of(item));
+        stubPositionAndAdjustment(article, 10, 4, 14);
         ReconciliationDto dto = reconciliationDto(ReconciliationAction.MARK_AS_SURPLUS);
 
         // When
@@ -152,13 +158,11 @@ class InventoryReconciliationServiceTest {
 
         // Then
         assertSame(item, result);
-        assertEquals(14, article.getStockQuantity());
+        assertEquals(10, article.getStockQuantity());
         assertEquals(InventoryItemStatus.RECONCILED, item.getStatus());
         assertEquals("Contrôle inventaire", item.getReconciliationComment());
-        verify(stockMovementService).recordMovementWithSnapshot(
-                eq(article), eq(MovementType.INVENTORY_ADJUSTMENT), eq(4), eq(10), eq(14),
-                contains("Surplus"), eq(USERNAME), isNull(), isNull(), eq(false));
-        verify(stockValuationFacade).alignLotsToArticleStock(article);
+        verify(warehouseStockService).adjustPositionStock(any(), eq(article), eq(4), any(),
+                eq("INVENTORY_ADJUSTMENT"), eq("INVENTORY"), any(), any(), contains("Surplus"), eq(USERNAME));
     }
 
     @Test

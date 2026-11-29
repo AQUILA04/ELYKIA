@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stock — Fiche article</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/stock.css">
+</head>
+<body data-page="magasin" data-crumb="Fiche article" data-profile="CM">
+<div id="page" class="page" data-tab-scope>
+
+  <section class="card page-header">
+    <span class="surtitle">ART-00412 · Riz · classe A · rayon A-02</span>
+    <div class="row">
+      <h1><span class="ms" aria-hidden="true">inventory</span>RIZ: Royal Umbrella 25 kg</h1>
+      <div class="actions">
+        <a class="btn btn-ghost" href="10-inventaires.html"><span class="ms s16" aria-hidden="true">fact_check</span>Compter cet article</a>
+        <a class="btn btn-ghost" href="13-ajustements.html"><span class="ms s16" aria-hidden="true">tune</span>Ajuster</a>
+        <a class="btn btn-primary" href="04-reappro.html" data-only="CM GES"><span class="ms s18" aria-hidden="true">add_shopping_cart</span>Commander</a>
+      </div>
+    </div>
+    <p>Positions par agence, lots FIFO, réservations et mouvements de l’article. Toutes les quantités viennent du même journal.</p>
+  </section>
+
+  <section class="kpis">
+    <div class="card kpi tone-navy"><span class="kpi-label">En stock · Lomé Centre</span><span class="kpi-value">38</span><span class="kpi-sub">684 000 F au coût FIFO</span></div>
+    <div class="card kpi tone-warn"><span class="kpi-label">Disponible</span><span class="kpi-value">8</span><span class="kpi-sub">30 réservés pour 4 demandes</span></div>
+    <div class="card kpi tone-info"><span class="kpi-label">Couverture</span><span class="kpi-value">3 j</span><span class="kpi-sub">délai fournisseur : 7 j</span></div>
+    <div class="card kpi tone-ok"><span class="kpi-label">Dernier comptage</span><span class="kpi-value">0</span><span class="kpi-sub">écart · INV-2026-041 du 08/11</span></div>
+  </section>
+
+  <section class="card" style="overflow:hidden">
+    <div class="pad"><div class="segmented" data-tabs role="tablist">
+      <button class="seg" type="button" data-tab="agences">Par agence</button>
+      <button class="seg" type="button" data-tab="lots">Lots FIFO</button>
+      <button class="seg" type="button" data-tab="reservations">Réservations <span class="n">4</span></button>
+      <button class="seg" type="button" data-tab="mouvements">Mouvements</button>
+    </div></div>
+
+    <div data-pane="agences" class="table-wrap"><table class="data-table">
+      <thead><tr><th>Agence</th><th class="right">En stock</th><th class="right">Réservé</th><th class="right">Disponible</th><th class="right">Transit</th><th class="right">Quarantaine</th><th class="right">Point de cde / max</th><th class="right">Valeur FIFO</th></tr></thead>
+      <tbody>
+        <tr class="sel"><td><b>Lomé Centre</b></td><td class="right mono">38</td><td class="right mono">30</td><td class="right mono diff-neg">8</td><td class="right mono">12</td><td class="right mono">0</td><td class="right mono">40 / 150</td><td class="right mono">684 000</td></tr>
+        <tr><td>Kara</td><td class="right mono">54</td><td class="right mono">10</td><td class="right mono">44</td><td class="right mono">0</td><td class="right mono">0</td><td class="right mono">20 / 80</td><td class="right mono">961 200</td></tr>
+        <tr><td>Atakpamé</td><td class="right mono">31</td><td class="right mono">0</td><td class="right mono">31</td><td class="right mono">0</td><td class="right mono">1</td><td class="right mono">15 / 60</td><td class="right mono">551 800</td></tr>
+        <tr><td>Tsévié</td><td class="right mono">9</td><td class="right mono">0</td><td class="right mono">9</td><td class="right mono">0</td><td class="right mono">0</td><td class="right mono">10 / 40</td><td class="right mono">162 000</td></tr>
+      </tbody>
+      <tfoot><tr><td>Total</td><td class="right mono">132</td><td class="right mono">40</td><td class="right mono">92</td><td class="right mono">12</td><td class="right mono">1</td><td></td><td class="right mono">2 359 000</td></tr></tfoot>
+    </table></div>
+
+    <div data-pane="lots" class="table-wrap" data-paged="4"><table class="data-table">
+      <thead><tr><th>Lot</th><th>Origine</th><th>Entrée</th><th class="right">Initial</th><th class="right">Restant</th><th class="right">Coût unitaire</th><th>Consommé par</th><th>État</th></tr></thead>
+      <tbody>
+        <tr><td><b class="mono">L-2026-1102</b></td><td>Réception RC-0201 · Kara Distribution</td><td class="mono">02/11/2026</td><td class="right mono">100</td><td class="right mono">26</td><td class="right mono">17 800</td><td>DS-0398, DS-0402, CS-1188 …</td><td><span class="pill p-ok">Ouvert</span></td></tr>
+        <tr><td><b class="mono">L-2026-1119</b></td><td>Réception RC-0209 · Kara Distribution</td><td class="mono">19/11/2026</td><td class="right mono">12</td><td class="right mono">12</td><td class="right mono">18 400</td><td>—</td><td><span class="pill p-ok">Ouvert</span></td></tr>
+        <tr><td><b class="mono">L-2026-1124-T</b></td><td>Transfert TR-0030 depuis Atakpamé (lot L-2026-0917)</td><td class="mono">en transit</td><td class="right mono">12</td><td class="right mono">12</td><td class="right mono">17 500</td><td>—</td><td><span class="pill p-info">Transit</span></td></tr>
+        <tr><td><b class="mono">L-2026-1018</b></td><td>Réception RC-0187</td><td class="mono">18/10/2026</td><td class="right mono">80</td><td class="right mono">0</td><td class="right mono">17 200</td><td>14 sorties</td><td><span class="pill p-idle">Épuisé</span></td></tr>
+      </tbody>
+    </table>
+    <p class="pad muted" style="margin:0;font-size:12px">Contrôle automatique : somme des lots ouverts (38) = en stock (38) <span class="pill p-ok">Cohérent</span></p></div>
+
+    <div data-pane="reservations" class="table-wrap" data-paged="4"><table class="data-table">
+      <thead><tr><th>Document</th><th>Bénéficiaire</th><th>Validé le</th><th class="right">Demandé</th><th class="right">Réservé</th><th class="right">Manquant</th><th>Priorité</th></tr></thead>
+      <tbody>
+        <tr><td><a class="ref" href="07-preparation.html">DS-0413</a><span class="sub">Demande de sortie · tontine</span></td><td>COM008</td><td class="mono">29/11 08:12</td><td class="right mono">10</td><td class="right mono">10</td><td class="right mono">0</td><td>1</td></tr>
+        <tr><td><a class="ref" href="07-preparation.html">DS-0412</a><span class="sub">Demande de sortie · crédit</span></td><td>COM002</td><td class="mono">29/11 07:55</td><td class="right mono">8</td><td class="right mono">8</td><td class="right mono">0</td><td>2</td></tr>
+        <tr><td><a class="ref" href="#">CS-1204</a><span class="sub">Vente comptant · remise magasin</span></td><td>Client Ama K.</td><td class="mono">28/11 16:40</td><td class="right mono">2</td><td class="right mono">2</td><td class="right mono">0</td><td>3</td></tr>
+        <tr><td><a class="ref" href="06-demandes.html">DS-0401-R</a><span class="sub">Reliquat · crédit</span></td><td>COM005</td><td class="mono">27/11 10:02</td><td class="right mono">14</td><td class="right mono">10</td><td class="right mono diff-neg">4</td><td>4 <button class="btn btn-ghost btn-sm" type="button" data-only="CM GES">Changer</button></td></tr>
+      </tbody>
+    </table></div>
+
+    <div data-pane="mouvements" class="table-wrap" data-paged="186"><table class="data-table">
+      <thead><tr><th>Date</th><th>Mouvement</th><th>Document</th><th class="right">Quantité</th><th class="right">Stock après</th><th class="right">Coût</th><th>Par</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">29/11 08:12</td><td><span class="pill p-idle">Réservation</span></td><td>DS-0413</td><td class="right mono">0</td><td class="right mono">38 <span class="subtle">(rés. 30)</span></td><td class="right mono">—</td><td>KA</td></tr>
+        <tr><td class="mono">28/11 15:20</td><td><span class="pill p-warn">Sortie</span></td><td>DS-0402 → COM004</td><td class="right mono diff-neg">−12</td><td class="right mono">38</td><td class="right mono">213 600</td><td>KA</td></tr>
+        <tr><td class="mono">25/11 11:03</td><td><span class="pill p-ok">Retour</span></td><td>RT-0115 ← COM003 · lot L-2026-1102</td><td class="right mono diff-pos">+2</td><td class="right mono">50</td><td class="right mono">35 600</td><td>KA</td></tr>
+        <tr><td class="mono">19/11 09:40</td><td><span class="pill p-ok">Entrée</span></td><td>RC-0209 · BC-0055</td><td class="right mono diff-pos">+12</td><td class="right mono">48</td><td class="right mono">220 800</td><td>DA</td></tr>
+      </tbody>
+    </table>
+    <p class="pad" style="margin:0"><a href="14-journal.html">Ouvrir dans le journal des mouvements</a></p></div>
+  </section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

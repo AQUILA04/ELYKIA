@@ -41,6 +41,12 @@ import static org.mockito.Mockito.when;
 @Transactional
 class StockTontineRequestTraceabilityIntegrationTest extends IntegrationTestSupport {
 
+    // Stock magasin : seule vérité = positions de l'agence, alimentées par le moteur
+    @Autowired
+    private com.optimize.elykia.inventory.application.WarehouseStockService warehouseStockService;
+    @Autowired
+    private com.optimize.elykia.inventory.infrastructure.persistence.WarehouseStockLedgerEntryRepository warehouseLedgerRepository;
+
     @Autowired
     private StockTontineRequestService stockTontineRequestService;
     @Autowired
@@ -90,28 +96,15 @@ class StockTontineRequestTraceabilityIntegrationTest extends IntegrationTestSupp
         assertEquals(4_500.0, delivered.getTotalSalePrice());
         assertEquals(2_400.0, delivered.getTotalPurchasePrice());
 
-        // Then: ledger et ArticleHistory magasin avec référence de demande tontine
-        List<StockMovement> warehouseMovements = stockMovementRepository.findByArticleIdOrderByMovementDateDesc(article.getId());
-        assertEquals(1, warehouseMovements.size());
-        StockMovement warehouseMovement = warehouseMovements.get(0);
-        assertEquals(MovementType.RELEASE, warehouseMovement.getType());
-        assertEquals(10, warehouseMovement.getStockBefore());
-        assertEquals(3, warehouseMovement.getQuantity());
-        assertEquals(7, warehouseMovement.getStockAfter());
-        assertEquals(800.0, warehouseMovement.getUnitCost());
-        assertEquals("magasinier.tontine", warehouseMovement.getPerformedBy());
-
-        List<ArticleHistory> histories = articleHistoryRepository.findByArticles_IdOrderByIdDesc(article.getId());
-        assertEquals(1, histories.size());
-        ArticleHistory history = histories.get(0);
-        assertEquals(StockOperationType.SORTIE, history.getOperationType());
-        assertEquals(10, history.getInitialQuantity());
-        assertEquals(3, history.getOperationQuantity());
-        assertEquals(7, history.getFinalQuantity());
-        assertEquals("commercial.tontine", history.getBeneficiary());
-        assertEquals(StockHistoryReferenceType.STOCK_TONTINE_REQUEST, history.getReferenceType());
-        assertEquals(request.getId(), history.getReferenceId());
-        assertEquals("TRQ-CHAIN-001", history.getReferenceLabel());
+        // Then: le grand livre magasin porte la sortie de la demande tontine
+        var ledger = ledgerFor(article.getId(), "STOCK_TONTINE_REQUEST");
+        assertEquals(1, ledger.size());
+        assertEquals(-3, ledger.get(0).getQuantityDelta());
+        assertEquals(10, ledger.get(0).getOnHandBefore());
+        assertEquals(7, ledger.get(0).getOnHandAfter());
+        assertEquals(800.0, ledger.get(0).getUnitCost());
+        assertEquals("magasinier.tontine", ledger.get(0).getPerformedBy());
+        assertEquals(request.getId(), ledger.get(0).getDocumentId());
 
         // Then: stock tontine annualisé au bon commercial, avec quantité et valorisation cohérentes
         TontineStock tontineStock = tontineStockRepository
@@ -153,7 +146,24 @@ class StockTontineRequestTraceabilityIntegrationTest extends IntegrationTestSupp
         article.setPurchasePrice(purchasePrice);
         article.setSellingPrice(sellingPrice);
         article.setCreditSalePrice(creditSalePrice);
-        return articlesRepository.saveAndFlush(article);
+        Articles saved = articlesRepository.saveAndFlush(article);
+        seedWarehouseStock(saved, quantity);
+        return saved;
+    }
+
+    /** Écritures du grand livre magasin produites par un type de document (hors stock initial du test). */
+    private java.util.List<com.optimize.elykia.inventory.domain.WarehouseStockLedgerEntry> ledgerFor(Long articleId, String documentType) {
+        return warehouseLedgerRepository.findAll().stream()
+                .filter(e -> articleId.equals(e.getArticleId()) && documentType.equals(e.getDocumentType()))
+                .toList();
+    }
+
+    /** Stock initial passé par le moteur (position + lot FIFO + journal), jamais par Articles.stockQuantity. */
+    private void seedWarehouseStock(Articles article, int quantity) {
+        if (quantity > 0) {
+            warehouseStockService.enterStockWithFifo(null, article.getId(), quantity, article.getPurchasePrice(),
+                    "ENTREE", "TEST_SEED", article.getId(), "SEED-" + article.getId(), "test", "Stock initial", "test");
+        }
     }
 
     private StockTontineRequest persistValidatedRequest(Articles article, int quantity, String reference, String collector) {

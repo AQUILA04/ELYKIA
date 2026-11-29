@@ -54,6 +54,13 @@ const routes: Routes = [
   },
   {
     path: 'receptions',
+    loadComponent: () =>
+      import('./pages/stock-reception-v2/stock-reception-v2-page.component').then(
+        (m) => m.StockReceptionV2PageComponent
+      ),
+  },
+  {
+    path: 'receptions/classic',
     component: StockReceptionListComponent
   },
   {
@@ -79,12 +86,101 @@ const routes: Routes = [
     data: { title: 'Traçabilité & Liquidation des Lots' }
   },
   {
+    path: 'tableau-de-bord',
+    loadComponent: () =>
+      import('./pages/stock-dashboard/stock-dashboard-page.component').then((m) => m.StockDashboardPageComponent),
+  },
+  {
+    path: 'demandes',
+    loadComponent: () =>
+      import('./pages/stock-demandes/stock-demandes-page.component').then((m) => m.StockDemandesPageComponent),
+  },
+  {
+    path: 'demandes/:id/preparation',
+    loadComponent: () =>
+      import('./pages/stock-preparation/stock-preparation-page.component').then((m) => m.StockPreparationPageComponent),
+  },
+  {
+    path: 'retours',
+    loadComponent: () =>
+      import('./pages/stock-retours/stock-retours-page.component').then((m) => m.StockRetoursPageComponent),
+  },
+  {
+    path: 'retours/:id',
+    loadComponent: () =>
+      import('./pages/stock-retour-controle/stock-retour-controle-page.component').then((m) => m.StockRetourControlePageComponent),
+  },
+  {
     path: 'transfers',
     loadComponent: () =>
       import('./pages/warehouse-transfer-list/warehouse-transfer-list.component').then(
         (m) => m.WarehouseTransferListComponent
       ),
     data: { title: 'Transferts de Stock Inter-Agences' }
+  },
+  {
+    path: 'magasin',
+    loadComponent: () =>
+      import('./pages/warehouse-stock-list/warehouse-stock-list.component').then(
+        (m) => m.WarehouseStockListComponent
+      ),
+    data: { title: 'Stock magasin' }
+  },
+  {
+    path: 'magasin/:articleId',
+    loadComponent: () =>
+      import('./pages/article-stock-detail/article-stock-detail.component').then(
+        (m) => m.ArticleStockDetailComponent
+      ),
+    data: { title: 'Fiche stock article' }
+  },
+  {
+    path: 'journal',
+    loadComponent: () =>
+      import('./pages/stock-ledger/stock-ledger-page.component').then(
+        (m) => m.StockLedgerPageComponent
+      ),
+    data: { title: 'Journal des mouvements' }
+  },
+  {
+    path: 'reappro',
+    loadComponent: () =>
+      import('./pages/stock-replenishment/stock-replenishment-page.component').then(
+        (m) => m.StockReplenishmentPageComponent
+      ),
+    data: { title: 'Réapprovisionnement' }
+  },
+  {
+    path: 'inventaires',
+    loadComponent: () =>
+      import('./pages/stock-counts/stock-counts-page.component').then(
+        (m) => m.StockCountsPageComponent
+      ),
+    data: { title: 'Campagnes d’inventaire' }
+  },
+  {
+    path: 'ajustements',
+    loadComponent: () =>
+      import('./pages/stock-adjustments/stock-adjustments-page.component').then(
+        (m) => m.StockAdjustmentsPageComponent
+      ),
+    data: { title: 'Ajustements motivés' }
+  },
+  {
+    path: 'clotures',
+    loadComponent: () =>
+      import('./pages/stock-periods/stock-periods-page.component').then(
+        (m) => m.StockPeriodsPageComponent
+      ),
+    data: { title: 'Clôtures mensuelles' }
+  },
+  {
+    path: 'parametres',
+    loadComponent: () =>
+      import('./pages/stock-settings/stock-settings-page.component').then(
+        (m) => m.StockSettingsPageComponent
+      ),
+    data: { title: 'Paramètres du stock' }
   }
 ];
 

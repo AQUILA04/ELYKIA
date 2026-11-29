@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stock — Préparation DS-0413</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/stock.css">
+</head>
+<body data-page="demandes" data-crumb="Demandes de sortie · DS-0413" data-profile="MAG">
+<div id="page" class="page">
+
+  <section class="card page-header">
+    <span class="surtitle">Demande DS-0413 · tontine · session 2026-T2</span>
+    <div class="row">
+      <h1><span class="ms" aria-hidden="true">inventory</span>Préparation pour Afua M. (COM008)</h1>
+      <div class="actions">
+        <button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">print</span>Bon de préparation</button>
+        <button class="btn btn-primary" type="button"><span class="ms s18" aria-hidden="true">check</span>Marquer préparée</button>
+      </div>
+    </div>
+    <div class="steps">
+      <span class="step done"><span class="n">✓</span>Créée (mobile)</span><span class="step-sep"></span>
+      <span class="step done"><span class="n">✓</span>Validée · stock réservé</span><span class="step-sep"></span>
+      <span class="step cur"><span class="n">3</span>Préparée</span><span class="step-sep"></span>
+      <span class="step"><span class="n">4</span>Remise au commercial</span>
+    </div>
+  </section>
+
+  <section class="split">
+    <div class="card main" style="overflow:hidden">
+      <div class="pad sec-head"><h2>Lignes à prélever</h2><span class="muted" style="font-size:12px">Triées par rayon · lots proposés en FIFO</span></div>
+      <div class="table-wrap"><table class="data-table" style="min-width:760px">
+        <thead><tr><th>Rayon</th><th>Article</th><th>Lot proposé</th><th class="right">Demandé</th><th class="right">Réservé</th><th class="right">Prélevé</th><th></th></tr></thead>
+        <tbody>
+          <tr><td class="mono">A-02</td><td><b>RIZ: Royal Umbrella 25 kg</b></td><td class="mono">L-2026-1102</td><td class="right mono">10</td><td class="right mono">10</td><td class="right"><input class="input num" value="10"></td><td><span class="ms s20" style="color:#2e7d32" aria-label="OK">check_circle</span></td></tr>
+          <tr><td class="mono">A-05</td><td><b>HUILE: Dinor 1 L</b></td><td class="mono">L-2026-1107</td><td class="right mono">24</td><td class="right mono">24</td><td class="right"><input class="input num" value="24"></td><td><span class="ms s20" style="color:#2e7d32" aria-label="OK">check_circle</span></td></tr>
+          <tr><td class="mono">B-03</td><td><b>SUCRE: St Louis 1 kg</b></td><td class="mono">L-2026-1110</td><td class="right mono">40</td><td class="right mono">40</td><td class="right"><input class="input num" value="38"></td><td><span class="pill p-warn">−2</span></td></tr>
+          <tr><td class="mono">B-08</td><td><b>LAIT: Bonnet Rouge 400 g</b></td><td class="mono">L-2026-1021</td><td class="right mono">12</td><td class="right mono">12</td><td class="right"><input class="input num" value="12"></td><td><span class="ms s20" style="color:#2e7d32" aria-label="OK">check_circle</span></td></tr>
+          <tr><td class="mono">C-07</td><td><b>TOMATE: Gino 70 g ×50</b></td><td class="mono">L-2026-0930</td><td class="right mono">6</td><td class="right mono">6</td><td class="right"><input class="input num" value=""></td><td><span class="pill p-idle">À prélever</span></td></tr>
+        </tbody>
+      </table></div>
+      <div class="pad"><div class="note warn"><span class="ms s20" aria-hidden="true">warning</span><span><b>SUCRE St Louis : 2 de moins que réservé.</b> Choisir : <label><input type="radio" name="e" checked> reliquat pour le commercial</label> · <label><input type="radio" name="e"> écart de stock (ouvre un comptage ciblé)</label></span></div></div>
+    </div>
+
+    <aside class="side" style="display:flex;flex-direction:column;gap:16px">
+      <div class="card pad" style="display:flex;flex-direction:column;gap:8px">
+        <h3>Demande</h3>
+        <dl class="kv">
+          <div><dt>Commercial</dt><dd>COM008</dd></div>
+          <div><dt>Activité</dt><dd>Tontine</dd></div>
+          <div><dt>Validée par</dt><dd>D. Ayivi · 08:12</dd></div>
+          <div><dt>Valeur au prix de vente</dt><dd>910 000 F</dd></div>
+          <div><dt>Stock déjà confié</dt><dd>640 000 F</dd></div>
+        </dl>
+      </div>
+      <div class="card pad" style="display:flex;flex-direction:column;gap:10px">
+        <h3>Remise</h3>
+        <p class="muted" style="margin:0;font-size:13px">À la remise, le commercial confirme sur son téléphone avec le code affiché, ou le magasinier coche « reçu par » et le commercial signe le bon.</p>
+        <div style="display:flex;align-items:center;gap:12px"><span class="mono" style="font-size:26px;letter-spacing:.2em;color:#0a2472">4 7 2 9</span><span class="muted" style="font-size:12px">code de remise</span></div>
+        <button class="btn btn-ghost" type="button" disabled style="opacity:.6">Remettre (après préparation)</button>
+      </div>
+    </aside>
+  </section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

@@ -38,8 +38,10 @@ public class WarehouseStockTransferService {
     private final WarehouseStockTransferRepository transferRepository;
     private final WarehouseStockService warehouseStockService;
     private final FifoStockValuationService fifoStockValuationService;
+    private final StockAdjustmentService stockAdjustmentService;
     private final ArticlesRepository articlesRepository;
     private final UserService userService;
+    private final com.optimize.elykia.organization.infrastructure.persistence.AgencyRepository agencyRepository;
 
     public record TransferItemRequest(Long articleId, int quantity) {
     }
@@ -129,20 +131,16 @@ public class WarehouseStockTransferService {
             Articles article = articlesRepository.findById(item.getArticleId())
                     .orElseThrow(() -> new ResourceNotFoundException("Article introuvable : " + item.getArticleId()));
 
-            FifoConsumptionResult consumption = fifoStockValuationService.consumeForAgency(
+            int qty = item.getQuantityRequested();
+            // Sortie unique par le moteur : consomme la réservation du transfert puis la clôture
+            int reservedConsumed = Math.min(qty, warehouseStockService.getOpenReservedQuantity(
+                    WarehouseReservationType.TRANSFER, transfer.getId(), article.getId()));
+            FifoConsumptionResult consumption = warehouseStockService.releaseStockWithFifo(
                     transfer.getSourceAgencyId(),
-                    article,
-                    item.getQuantityRequested(),
+                    article.getId(),
+                    qty,
+                    reservedConsumed,
                     ArticleStockLotMovementType.AGENCY_TRANSFER_OUT,
-                    "WAREHOUSE_TRANSFER",
-                    transfer.getId());
-
-            warehouseStockService.recordStockRelease(
-                    transfer.getSourceAgencyId(),
-                    article,
-                    item.getQuantityRequested(),
-                    item.getQuantityRequested(),
-                    consumption.getAverageUnitCost(),
                     "AGENCY_TRANSFER_OUT",
                     "WAREHOUSE_TRANSFER",
                     transfer.getId(),
@@ -150,9 +148,14 @@ public class WarehouseStockTransferService {
                     "AGENCE-" + transfer.getTargetAgencyId(),
                     "Transfert sortant " + transfer.getReference(),
                     actor);
+            warehouseStockService.fulfillReservations(
+                    WarehouseReservationType.TRANSFER, transfer.getId(), article.getId(), reservedConsumed, actor);
 
-            item.setQuantityShipped(item.getQuantityRequested());
+            item.setQuantityShipped(qty);
             item.setAverageUnitCost(consumption.getAverageUnitCost());
+            // En transit vers l'agence destination (visible et valorisé jusqu'à la réception)
+            warehouseStockService.addInTransit(transfer.getTargetAgencyId(), article.getId(), qty);
+
             if (consumption.getSlices() != null && !consumption.getSlices().isEmpty()) {
                 for (FifoLotSlice slice : consumption.getSlices()) {
                     WarehouseStockTransferLotSlice lotSlice = new WarehouseStockTransferLotSlice();
@@ -165,9 +168,6 @@ public class WarehouseStockTransferService {
             }
         }
 
-        // Marquer les réservations source comme exécutées
-        warehouseStockService.releaseReservationsForReference(WarehouseReservationType.TRANSFER, transfer.getId(), actor);
-
         transfer.setStatus(WarehouseTransferStatus.SHIPPED);
         transfer.setShippedBy(actor);
         transfer.setShippedAt(LocalDateTime.now(ZoneOffset.UTC));
@@ -175,6 +175,13 @@ public class WarehouseStockTransferService {
     }
 
     public WarehouseStockTransfer receiveTransfer(Long transferId) {
+        return receiveTransferWithCounts(transferId, java.util.Map.of(), java.util.Map.of());
+    }
+
+    public WarehouseStockTransfer receiveTransferWithCounts(
+            Long transferId,
+            java.util.Map<Long, Integer> receivedByItemId,
+            java.util.Map<Long, String> reasonByItemId) {
         WarehouseStockTransfer transfer = transferRepository.findByIdForUpdate(transferId)
                 .orElseThrow(() -> new ResourceNotFoundException("Transfert introuvable : " + transferId));
         if (transfer.getStatus() != WarehouseTransferStatus.SHIPPED) {
@@ -184,13 +191,36 @@ public class WarehouseStockTransferService {
 
         String actor = currentUsername();
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        boolean hasDiscrepancy = false;
+        List<java.util.Map<String, Object>> gapLines = new java.util.ArrayList<>();
 
         for (WarehouseStockTransferItem item : transfer.getItems()) {
             Articles article = articlesRepository.findById(item.getArticleId())
                     .orElseThrow(() -> new ResourceNotFoundException("Article introuvable : " + item.getArticleId()));
-            int qtyToReceive = item.getQuantityShipped() != null && item.getQuantityShipped() > 0
+            int qtyShipped = item.getQuantityShipped() != null && item.getQuantityShipped() > 0
                     ? item.getQuantityShipped()
                     : item.getQuantityRequested();
+            int qtyToReceive = (item.getId() != null && receivedByItemId != null && receivedByItemId.containsKey(item.getId()))
+                    ? Math.max(0, Math.min(qtyShipped, receivedByItemId.get(item.getId())))
+                    : qtyShipped;
+            int discrepancy = qtyShipped - qtyToReceive;
+            if (discrepancy > 0) {
+                String reason = (item.getId() != null && reasonByItemId != null) ? reasonByItemId.get(item.getId()) : null;
+                if (reason == null || reason.isBlank()) {
+                    throw new CustomValidationException("Motif obligatoire pour l'écart sur « "
+                            + article.getCommercialName() + " » (" + discrepancy + " manquant(s)).");
+                }
+                hasDiscrepancy = true;
+                item.setDiscrepancyQuantity(discrepancy);
+                item.setDiscrepancyReason(reason.trim());
+            } else {
+                item.setDiscrepancyQuantity(0);
+            }
+
+            // La totalité expédiée quitte le transit et entre en stock à destination (lots d'origine conservés) ;
+            // la partie manquante est mise en litige (réservée, donc indisponible) jusqu'à l'approbation de
+            // l'ajustement d'écart par une autre personne que le réceptionnaire.
+            warehouseStockService.removeFromTransit(transfer.getTargetAgencyId(), article.getId(), qtyShipped);
 
             if (item.getLotSlices() != null && !item.getLotSlices().isEmpty()) {
                 for (WarehouseStockTransferLotSlice slice : item.getLotSlices()) {
@@ -215,7 +245,7 @@ public class WarehouseStockTransferService {
                 fifoStockValuationService.registerEntryForAgency(
                         transfer.getTargetAgencyId(),
                         article,
-                        qtyToReceive,
+                        qtyShipped,
                         unitCost,
                         ArticleStockLotSourceType.AGENCY_TRANSFER_IN,
                         null,
@@ -226,20 +256,52 @@ public class WarehouseStockTransferService {
             warehouseStockService.recordStockEntry(
                     transfer.getTargetAgencyId(),
                     article,
-                    qtyToReceive,
+                    qtyShipped,
                     item.getAverageUnitCost(),
                     "AGENCY_TRANSFER_IN",
                     "WAREHOUSE_TRANSFER",
                     transfer.getId(),
                     transfer.getReference(),
                     "AGENCE-" + transfer.getSourceAgencyId(),
-                    "Réception transfert " + transfer.getReference(),
+                    "Réception transfert " + transfer.getReference()
+                            + (discrepancy > 0 ? " (écart -" + discrepancy + " en litige)" : ""),
                     actor);
+
+            if (discrepancy > 0) {
+                warehouseStockService.reserveStock(
+                        transfer.getTargetAgencyId(),
+                        article.getId(),
+                        WarehouseReservationType.TRANSFER,
+                        transfer.getId(),
+                        transfer.getReference(),
+                        "LITIGE-" + transfer.getReference(),
+                        discrepancy,
+                        true,
+                        actor);
+                java.util.Map<String, Object> line = new java.util.LinkedHashMap<>();
+                line.put("articleId", article.getId());
+                line.put("quantityDelta", -discrepancy);
+                line.put("unitCost", item.getAverageUnitCost());
+                line.put("notes", item.getDiscrepancyReason());
+                gapLines.add(line);
+            }
 
             item.setQuantityReceived(qtyToReceive);
         }
 
-        transfer.setStatus(WarehouseTransferStatus.RECEIVED);
+        if (!gapLines.isEmpty()) {
+            // Écart de transfert : ajustement motivé soumis, à approuver par le chef magasinier destination
+            StockAdjustment gap = stockAdjustmentService.createAdjustment(
+                    transfer.getTargetAgencyId(),
+                    "TRANSFER_GAP",
+                    StockAdjustmentOrigin.TRANSFER,
+                    transfer.getId(),
+                    "Écart de réception du transfert " + transfer.getReference(),
+                    gapLines,
+                    actor);
+            stockAdjustmentService.submit(gap.getId(), actor);
+        }
+        transfer.setStatus(hasDiscrepancy ? WarehouseTransferStatus.RECEIVED_WITH_DISCREPANCY : WarehouseTransferStatus.RECEIVED);
         transfer.setReceivedBy(actor);
         transfer.setReceivedAt(LocalDateTime.now(ZoneOffset.UTC));
         return transferRepository.save(transfer);
@@ -269,8 +331,73 @@ public class WarehouseStockTransferService {
 
     @Transactional(readOnly = true)
     public WarehouseStockTransfer getById(Long transferId) {
-        return transferRepository.findByIdWithItems(transferId)
+        WarehouseStockTransfer transfer = transferRepository.findByIdWithItems(transferId)
                 .orElseThrow(() -> new ResourceNotFoundException("Transfert introuvable : " + transferId));
+        withAgencyNames(List.of(transfer));
+        return transfer;
+    }
+
+    /**
+     * Liste des transferts d'une agence par sens : {@code IN} (à recevoir ou reçus), {@code OUT} (envoyés),
+     * {@code ALL}. L'agence du contexte prime sur le paramètre.
+     */
+    @Transactional(readOnly = true)
+    public Page<WarehouseStockTransfer> search(Long agencyId, String direction, WarehouseTransferStatus status, Pageable pageable) {
+        Long effectiveAgencyId = AgencyContext.getCurrentAgencyId() != null
+                ? AgencyContext.getCurrentAgencyId()
+                : agencyId;
+        String dir = direction == null ? "ALL" : direction.trim().toUpperCase(java.util.Locale.ROOT);
+        if (!List.of("IN", "OUT", "ALL").contains(dir)) {
+            throw new CustomValidationException("Sens de transfert inconnu : " + direction);
+        }
+        Page<WarehouseStockTransfer> page = transferRepository.searchByDirection(effectiveAgencyId, dir, status, pageable);
+        withAgencyNames(page.getContent());
+        return page;
+    }
+
+    /** Indicateurs : transferts en transit (nombre, unités, valeur) et écarts de réception sur 30 jours. */
+    @Transactional(readOnly = true)
+    public java.util.Map<String, Object> getKpis(Long agencyId) {
+        Long effectiveAgencyId = AgencyContext.getCurrentAgencyId() != null
+                ? AgencyContext.getCurrentAgencyId()
+                : agencyId;
+        Object[] transit = first(transferRepository.inTransitTotals(effectiveAgencyId));
+        Object[] gaps = first(transferRepository.discrepancyTotals(effectiveAgencyId,
+                java.time.LocalDateTime.now(ZoneOffset.UTC).minusDays(30)));
+        java.util.Map<String, Object> kpis = new java.util.LinkedHashMap<>();
+        kpis.put("inTransitCount", number(transit, 0).longValue());
+        kpis.put("inTransitUnits", number(transit, 1).longValue());
+        kpis.put("inTransitValue", number(transit, 2).doubleValue());
+        kpis.put("discrepancyCount30d", number(gaps, 0).longValue());
+        kpis.put("discrepancyUnits30d", number(gaps, 1).longValue());
+        kpis.put("discrepancyValue30d", number(gaps, 2).doubleValue());
+        return kpis;
+    }
+
+    private static Object[] first(List<Object[]> rows) {
+        return rows == null || rows.isEmpty() ? new Object[0] : rows.get(0);
+    }
+
+    private static Number number(Object[] row, int index) {
+        return row.length > index && row[index] instanceof Number n ? n : 0;
+    }
+
+    private void withAgencyNames(List<WarehouseStockTransfer> transfers) {
+        java.util.Set<Long> ids = new java.util.HashSet<>();
+        transfers.forEach(t -> {
+            ids.add(t.getSourceAgencyId());
+            ids.add(t.getTargetAgencyId());
+        });
+        ids.remove(null);
+        if (ids.isEmpty()) {
+            return;
+        }
+        java.util.Map<Long, String> names = new java.util.HashMap<>();
+        agencyRepository.findAllById(ids).forEach(a -> names.put(a.getId(), a.getName()));
+        for (WarehouseStockTransfer t : transfers) {
+            t.setSourceAgencyName(names.get(t.getSourceAgencyId()));
+            t.setTargetAgencyName(names.get(t.getTargetAgencyId()));
+        }
     }
 
     @Transactional(readOnly = true)
@@ -286,12 +413,8 @@ public class WarehouseStockTransferService {
         if (user == null) {
             return;
         }
-        boolean allowed = user.is(UserProfilConstant.STOREKEEPER_MANAGER)
-                || user.is(UserProfilConstant.GESTIONNAIRE)
-                || user.is(UserProfilConstant.ADMIN)
-                || user.is(UserProfilConstant.SU)
-                || hasPermission(user, UserPermissionConstant.INTER_AGENCY_STOCK_TRANSFER)
-                || hasPermission(user, UserPermissionConstant.STOREKEEPER_MANAGER);
+        boolean allowed = hasPermission(user, UserPermissionConstant.INTER_AGENCY_STOCK_TRANSFER)
+                || hasPermission(user, "ROLE_ADMIN");
         if (!allowed) {
             throw new CustomValidationException(
                     "Seul le Chef Magasinier (STOREKEEPER_MANAGER) ou un gestionnaire/administrateur peut piloter les transferts inter-agences.");
@@ -303,17 +426,13 @@ public class WarehouseStockTransferService {
         if (user == null) {
             return;
         }
-        boolean isGlobal = user.is(UserProfilConstant.STOREKEEPER_MANAGER)
-                || user.is(UserProfilConstant.GESTIONNAIRE)
-                || user.is(UserProfilConstant.ADMIN)
-                || user.is(UserProfilConstant.SU)
-                || hasPermission(user, UserPermissionConstant.INTER_AGENCY_STOCK_TRANSFER)
-                || hasPermission(user, UserPermissionConstant.STOREKEEPER_MANAGER);
+        boolean isGlobal = hasPermission(user, UserPermissionConstant.INTER_AGENCY_STOCK_TRANSFER)
+                || hasPermission(user, "ROLE_ADMIN");
         if (isGlobal) {
             return;
         }
         Long currentAgency = AgencyContext.getCurrentAgencyId();
-        if (user.is(UserProfilConstant.MAGASINIER) && Objects.equals(currentAgency, targetAgencyId)) {
+        if (hasPermission(user, UserPermissionConstant.STOREKEEPER) && Objects.equals(currentAgency, targetAgencyId)) {
             return;
         }
         throw new CustomValidationException("Vous n'avez pas le droit de réceptionner ce transfert pour cette agence.");

@@ -42,6 +42,12 @@ import static org.mockito.Mockito.when;
 @Transactional
 class StockReceptionTraceabilityIntegrationTest extends IntegrationTestSupport {
 
+    // Stock magasin : seule vérité = positions de l'agence, alimentées par le moteur
+    @Autowired
+    private com.optimize.elykia.inventory.application.WarehouseStockService warehouseStockService;
+    @Autowired
+    private com.optimize.elykia.inventory.infrastructure.persistence.WarehouseStockLedgerEntryRepository warehouseLedgerRepository;
+
     @Autowired
     private StockReceptionService stockReceptionService;
     @Autowired
@@ -74,7 +80,9 @@ class StockReceptionTraceabilityIntegrationTest extends IntegrationTestSupport {
         StockReception reception = persistPendingReception(article, 5, 120.0, "REC-CHAIN-001");
         when(userService.getCurrentUser()).thenReturn(currentUser);
         when(currentUser.getUsername()).thenReturn("admin.stock");
-        when(currentUser.is(UserProfilConstant.GESTIONNAIRE)).thenReturn(true);
+        when(currentUser.getPermissions()).thenReturn(java.util.Set.of(
+                new com.optimize.common.securities.models.UserPermission(
+                        com.optimize.elykia.shared.security.UserPermissionConstant.VALIDATE_RECEPTION)));
         when(stockReceptionMapper.toDto(any(StockReception.class))).thenReturn(new StockReceptionDto());
 
         // When
@@ -100,20 +108,16 @@ class StockReceptionTraceabilityIntegrationTest extends IntegrationTestSupport {
         assertEquals(100.0, persistedItem.getUnitPrice());
         assertEquals(500.0, persistedItem.getTotalPrice());
 
-        // Then: trace article explicitement reliée à la réception validée
-        List<ArticleHistory> histories = articleHistoryRepository.findByArticles_IdOrderByIdDesc(article.getId());
-        assertEquals(1, histories.size());
-        ArticleHistory history = histories.get(0);
-        assertEquals(StockOperationType.ENTREE, history.getOperationType());
-        assertEquals(10, history.getInitialQuantity());
-        assertEquals(5, history.getOperationQuantity());
-        assertEquals(15, history.getFinalQuantity());
-        assertEquals("admin.stock", history.getOperationUser());
-        assertEquals("admin.stock", history.getBeneficiary());
-        assertEquals(StockHistoryReferenceType.STOCK_RECEPTION, history.getReferenceType());
-        assertEquals(reception.getId(), history.getReferenceId());
-        assertEquals("REC-CHAIN-001", history.getReferenceLabel());
-        assertTrue(history.getOccurredAt() != null && !history.getOccurredAt().isAfter(java.time.LocalDateTime.now()));
+        // Then: le grand livre magasin relie l'entrée à la réception validée
+        var ledger = ledgerFor(article.getId(), "STOCK_RECEPTION");
+        assertEquals(1, ledger.size());
+        assertEquals(5, ledger.get(0).getQuantityDelta());
+        assertEquals(10, ledger.get(0).getOnHandBefore());
+        assertEquals(15, ledger.get(0).getOnHandAfter());
+        assertEquals(100.0, ledger.get(0).getUnitCost());
+        assertEquals("admin.stock", ledger.get(0).getPerformedBy());
+        assertEquals(reception.getId(), ledger.get(0).getDocumentId());
+
     }
 
     private void persistApprovisionnementExpenseType() {
@@ -137,7 +141,24 @@ class StockReceptionTraceabilityIntegrationTest extends IntegrationTestSupport {
         article.setPurchasePrice(purchasePrice);
         article.setSellingPrice(150.0);
         article.setCreditSalePrice(180.0);
-        return articlesRepository.saveAndFlush(article);
+        Articles saved = articlesRepository.saveAndFlush(article);
+        seedWarehouseStock(saved, quantity);
+        return saved;
+    }
+
+    /** Écritures du grand livre magasin produites par un type de document (hors stock initial du test). */
+    private java.util.List<com.optimize.elykia.inventory.domain.WarehouseStockLedgerEntry> ledgerFor(Long articleId, String documentType) {
+        return warehouseLedgerRepository.findAll().stream()
+                .filter(e -> articleId.equals(e.getArticleId()) && documentType.equals(e.getDocumentType()))
+                .toList();
+    }
+
+    /** Stock initial passé par le moteur (position + lot FIFO + journal), jamais par Articles.stockQuantity. */
+    private void seedWarehouseStock(Articles article, int quantity) {
+        if (quantity > 0) {
+            warehouseStockService.enterStockWithFifo(null, article.getId(), quantity, article.getPurchasePrice(),
+                    "ENTREE", "TEST_SEED", article.getId(), "SEED-" + article.getId(), "test", "Stock initial", "test");
+        }
     }
 
     private StockReception persistPendingReception(Articles article, int quantity, double unitPrice, String reference) {

@@ -40,6 +40,12 @@ public class WarehouseStockTransferItem {
     @Column(name = "quantity_received", nullable = false)
     private Integer quantityReceived = 0;
 
+    @Column(name = "discrepancy_quantity")
+    private Integer discrepancyQuantity = 0;
+
+    @Column(name = "discrepancy_reason", length = 500)
+    private String discrepancyReason;
+
     @Column(name = "average_unit_cost")
     private Double averageUnitCost;
 

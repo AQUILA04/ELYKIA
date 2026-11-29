@@ -87,6 +87,19 @@ public class CommercialStockRequest {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    @Column(name = "prepared_at")
+    private LocalDateTime preparedAt;
+
+    @Column(name = "prepared_by", length = 100)
+    private String preparedBy;
+
+    /** Personne qui a reçu la marchandise à la remise (« reçu par »). */
+    @Column(name = "handed_over_to", length = 150)
+    private String handedOverTo;
+
+    @Column(name = "handed_over_at")
+    private LocalDateTime handedOverAt;
+
     @OneToMany(mappedBy = "request", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<CommercialStockRequestItem> items = new ArrayList<>();
 

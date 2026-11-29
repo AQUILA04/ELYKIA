@@ -64,6 +64,41 @@ public interface StockReceptionRepository extends BaseRepository<StockReception,
             @Param("status") ReceptionStatus status,
             Pageable pageable);
 
+    /**
+     * Liste v2 par étape : {@code submitted} distingue, parmi les réceptions en attente, celles
+     * soumises au responsable de celles encore en saisie.
+     */
+    @Query("""
+            SELECT sr FROM StockReception sr
+            WHERE (:agencyId IS NULL OR sr.agencyId = :agencyId)
+              AND (:status IS NULL OR sr.status = :status)
+              AND (:submitted IS NULL
+                   OR (:submitted = TRUE AND sr.submittedAt IS NOT NULL)
+                   OR (:submitted = FALSE AND sr.submittedAt IS NULL))
+              AND (:supplierId IS NULL OR sr.supplierId = :supplierId)
+              AND (:purchaseOrderId IS NULL OR sr.purchaseOrderId = :purchaseOrderId)
+              AND (:q IS NULL OR :q = '' OR LOWER(sr.reference) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%'))
+                   OR LOWER(COALESCE(sr.deliveryNoteNumber, '')) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%'))
+                   OR LOWER(COALESCE(sr.invoiceNumber, '')) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%')))
+            """)
+    Page<StockReception> searchV2(
+            @Param("agencyId") Long agencyId,
+            @Param("status") ReceptionStatus status,
+            @Param("submitted") Boolean submitted,
+            @Param("supplierId") Long supplierId,
+            @Param("purchaseOrderId") Long purchaseOrderId,
+            @Param("q") String q,
+            Pageable pageable);
+
+    /** Compteurs des onglets : nombre par statut et, parmi eux, nombre soumis. */
+    @Query("""
+            SELECT sr.status, COUNT(sr), SUM(CASE WHEN sr.submittedAt IS NULL THEN 0 ELSE 1 END)
+            FROM StockReception sr
+            WHERE (:agencyId IS NULL OR sr.agencyId = :agencyId)
+            GROUP BY sr.status
+            """)
+    List<Object[]> countByStatus(@Param("agencyId") Long agencyId);
+
     @Query("SELECT DISTINCT sr FROM StockReception sr " +
             "LEFT JOIN FETCH sr.items i " +
             "LEFT JOIN FETCH i.article " +

@@ -60,6 +60,21 @@ public class CommercialStockReturn {
     @Column(name = "note", length = 500)
     private String note;
 
+    @Column(name = "inspected_at")
+    private LocalDateTime inspectedAt;
+
+    @Column(name = "inspected_by", length = 100)
+    private String inspectedBy;
+
+    @Column(name = "refusal_reason", length = 500)
+    private String refusalReason;
+
+    @Column(name = "scrap_adjustment_id")
+    private Long scrapAdjustmentId;
+
+    @Column(name = "missing_adjustment_id")
+    private Long missingAdjustmentId;
+
     @Column(name = "legacy_credit_return_id", unique = true)
     private Long legacyCreditReturnId;
 

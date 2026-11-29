@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stock — Transferts</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/stock.css">
+</head>
+<body data-page="transferts" data-crumb="Transferts" data-profile="MAG">
+<div id="page" class="page">
+
+  <section class="card page-header">
+    <span class="surtitle">Entre agences · Lomé Centre</span>
+    <div class="row">
+      <h1><span class="ms" aria-hidden="true">local_shipping</span>Transferts</h1>
+      <div class="actions" data-only="CM GES"><button class="btn btn-primary" type="button"><span class="ms s18" aria-hidden="true">add</span>Nouveau transfert</button></div>
+    </div>
+    <p>Le stock expédié quitte l’agence d’origine et apparaît « en transit » chez la destination jusqu’à sa réception.</p>
+  </section>
+
+  <section class="kpis">
+    <div class="card kpi tone-info"><span class="kpi-label">En transit entrant</span><span class="kpi-value">780 000 F</span><span class="kpi-sub">1 transfert · TR-0030</span></div>
+    <div class="card kpi tone-navy"><span class="kpi-label">En transit sortant</span><span class="kpi-value">2 450 000 F</span><span class="kpi-sub">1 transfert · TR-0031</span></div>
+    <div class="card kpi tone-warn"><span class="kpi-label">Écarts du mois</span><span class="kpi-value">102 500 F</span><span class="kpi-sub">1 transfert · ajustement à approuver</span></div>
+  </section>
+
+  <section class="card" style="overflow:hidden">
+    <div class="table-wrap" data-paged="64"><table class="data-table" style="min-width:860px">
+      <thead><tr><th>Transfert</th><th>Origine → destination</th><th class="right">Articles</th><th class="right">Valeur</th><th>Expédié</th><th>Étape</th><th></th></tr></thead>
+      <tbody>
+        <tr class="sel"><td><a class="ref" href="#recep">TR-0030</a><span class="sub">créé 25/11 · D. Ayivi</span></td><td>Atakpamé → <b>Lomé Centre</b></td><td class="right mono">12</td><td class="right mono">780 000</td><td class="mono">26/11</td><td><span class="pill p-sur">À réceptionner</span></td><td><a class="btn btn-primary btn-sm" href="#recep">Réceptionner</a></td></tr>
+        <tr><td><a class="ref" href="#">TR-0031</a><span class="sub">créé 26/11</span></td><td><b>Lomé Centre</b> → Kara</td><td class="right mono">40</td><td class="right mono">2 450 000</td><td class="mono">27/11</td><td><span class="pill p-info">En transit</span></td><td></td></tr>
+        <tr><td><a class="ref" href="#">TR-0032</a><span class="sub">créé 28/11</span></td><td><b>Lomé Centre</b> → Tsévié</td><td class="right mono">6</td><td class="right mono">96 000</td><td class="mono">—</td><td><span class="pill p-navy">Validé · à expédier</span></td><td><button class="btn btn-ghost btn-sm" type="button">Expédier</button></td></tr>
+        <tr><td><a class="ref" href="#">TR-0027</a><span class="sub">reçu 22/11</span></td><td>Kara → <b>Lomé Centre</b></td><td class="right mono">8</td><td class="right mono">410 000</td><td class="mono">20/11</td><td><span class="pill p-warn">Reçu avec écart</span></td><td><a class="btn btn-ghost btn-sm" href="13-ajustements.html">Ajustement</a></td></tr>
+        <tr><td><a class="ref" href="#">TR-0028</a><span class="sub">reçu 24/11</span></td><td><b>Lomé Centre</b> → Tsévié</td><td class="right mono">25</td><td class="right mono">1 120 000</td><td class="mono">23/11</td><td><span class="pill p-ok">Reçu</span></td><td></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="card" id="recep" style="overflow:hidden">
+    <div class="pad sec-head"><div><span class="surtitle">Réception TR-0030 · bon de transfert BT-0030</span><h2 style="margin-top:4px">Compter ce qui est arrivé</h2></div>
+      <div class="steps"><span class="step done"><span class="n">✓</span>Créé</span><span class="step-sep"></span><span class="step done"><span class="n">✓</span>Validé</span><span class="step-sep"></span><span class="step done"><span class="n">✓</span>Expédié</span><span class="step-sep"></span><span class="step cur"><span class="n">4</span>Reçu</span></div></div>
+    <div class="table-wrap"><table class="data-table" style="min-width:760px">
+      <thead><tr><th>Article</th><th>Lot d’origine</th><th class="right">Expédié</th><th class="right">Reçu</th><th class="right">Écart</th><th>Motif</th></tr></thead>
+      <tbody>
+        <tr><td><b>RIZ: Royal Umbrella 25 kg</b></td><td class="mono">L-2026-0917 (Atakpamé)</td><td class="right mono">12</td><td class="right"><input class="input num" value="12"></td><td class="right mono">0</td><td>—</td></tr>
+        <tr><td><b>LAIT: Bonnet Rouge 400 g</b></td><td class="mono">L-2026-0921 (Atakpamé)</td><td class="right mono">24</td><td class="right"><input class="input num" value="22"></td><td class="right mono diff-neg">−2</td><td><select class="input"><option>Manquant au déchargement</option><option>Casse en transport</option><option>Erreur d’expédition</option></select></td></tr>
+      </tbody>
+    </table></div>
+    <div class="pad" style="display:flex;flex-direction:column;gap:10px">
+      <div class="note sur"><span class="ms s20" aria-hidden="true">info</span><span>L’écart de 2 LAIT (7 000 F) crée un ajustement à approuver par le chef magasinier de Lomé Centre. Imputation possible : magasin d’origine, transporteur, ou perte.</span></div>
+      <div class="actions"><button class="btn btn-primary" type="button"><span class="ms s18" aria-hidden="true">check</span>Confirmer la réception</button></div>
+    </div>
+  </section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

@@ -27,9 +27,10 @@ public class CommercialStockNavigationProvider implements AttentionPointProvider
     private static final String[] STOCK_PERMISSIONS =
             {"ROLE_STOCK_MANAGEMENT", "ROLE_STOREKEEPER", "ROLE_STOREKEEPER_MANAGER", "ROLE_ADMIN"};
     private static final Set<CommercialStockRequestStatus> OPEN_REQUESTS =
-            Set.of(CommercialStockRequestStatus.CREATED, CommercialStockRequestStatus.VALIDATED);
+            Set.of(CommercialStockRequestStatus.CREATED, CommercialStockRequestStatus.VALIDATED,
+                    CommercialStockRequestStatus.PREPARED);
     private static final Set<CommercialStockReturnStatus> OPEN_RETURNS =
-            Set.of(CommercialStockReturnStatus.CREATED, CommercialStockReturnStatus.VALIDATED);
+            Set.of(CommercialStockReturnStatus.CREATED, CommercialStockReturnStatus.INSPECTED, CommercialStockReturnStatus.VALIDATED);
 
     private final CommercialStockRequestRepository requestRepository;
     private final CommercialStockReturnRepository returnRepository;

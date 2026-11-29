@@ -37,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -44,6 +45,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class CreditSaleServiceTest {
 
+    @Mock private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;
     @Mock private CreditRepository creditRepository;
     @Mock private CreditMapper creditMapper;
     @Mock private ClientService clientService;
@@ -78,6 +80,7 @@ class CreditSaleServiceTest {
                 Optional.of(soldValueHistoryService),
                 Optional.of(adhesionService),
                 Optional.of(metricsPublisher));
+        service.setWarehouseStockPort(warehouseStockPort);
     }
 
     @Test
@@ -151,13 +154,17 @@ class CreditSaleServiceTest {
         credit.setId(20L);
         credit.setTotalAmount(6_000.0);
         when(creditRepository.findById(20L)).thenReturn(Optional.of(credit));
+        // La disponibilité vient de la position magasin de l'agence, plus des compteurs Articles
+        when(warehouseStockPort.getAvailableQuantity(any(), eq(5L))).thenReturn(10);
 
         assertTrue(service.validateCredit(20L));
         assertEquals(CreditStatus.VALIDATED, credit.getStatus());
 
         assertTrue(service.startCredit(20L, Boolean.FALSE));
         assertEquals(CreditStatus.INPROGRESS, credit.getStatus());
-        verify(articlesService).makeStockRelease(5L, 2, 20L);
+        verify(warehouseStockPort).releaseStockWithFifo(
+                any(), eq(5L), eq(2), eq(0), eq("CREDIT_WAREHOUSE_RELEASE"), eq("CREDIT"), eq(20L),
+                any(), any(), any(), any());
         verify(postStartPublisher).publishAfterStart(credit);
     }
 

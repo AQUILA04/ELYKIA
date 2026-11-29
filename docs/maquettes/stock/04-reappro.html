@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stock — Réapprovisionnement</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/stock.css">
+</head>
+<body data-page="reappro" data-crumb="Réapprovisionnement" data-profile="CM">
+<div id="page" class="page" data-tab-scope>
+
+  <section class="card page-header">
+    <span class="surtitle">Entrées · Lomé Centre</span>
+    <div class="row">
+      <h1><span class="ms" aria-hidden="true">add_shopping_cart</span>Réapprovisionnement</h1>
+      <div class="actions">
+        <button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">tune</span>Seuils</button>
+        <button class="btn btn-primary" type="button"><span class="ms s18" aria-hidden="true">note_add</span>Créer les bons de commande (2)</button>
+      </div>
+    </div>
+    <p>Suggestions recalculées chaque nuit : à commander = stock max − (disponible + transit + commandé) + demandes non couvertes. Seules les lignes cochées partent dans les bons.</p>
+  </section>
+
+  <section class="card pad"><div class="segmented" data-tabs>
+    <button class="seg" type="button" data-tab="suggestions">Suggestions <span class="n">18</span></button>
+    <button class="seg" type="button" data-tab="bons">Bons de commande <span class="n">5</span></button>
+  </div></section>
+
+  <div data-pane="suggestions" style="display:flex;flex-direction:column;gap:16px">
+    <section class="kpis">
+      <div class="card kpi tone-warn"><span class="kpi-label">Ruptures avec demande</span><span class="kpi-value">4</span><span class="kpi-sub">bloquent 3 demandes de sortie</span></div>
+      <div class="card kpi tone-caution"><span class="kpi-label">Sous le point de commande</span><span class="kpi-value">14</span><span class="kpi-sub">sans commande en cours</span></div>
+      <div class="card kpi tone-navy"><span class="kpi-label">Montant suggéré</span><span class="kpi-value">1 912 000 F</span><span class="kpi-sub">2 fournisseurs · prix du dernier bon</span></div>
+    </section>
+
+    <section class="card" style="overflow:hidden">
+      <div class="pad sec-head"><h2>Kara Distribution <span class="pill p-idle" style="margin-left:6px">délai 7 j</span></h2><span class="mono">1 468 000 F</span></div>
+      <div class="table-wrap"><table class="data-table" style="min-width:860px">
+        <thead><tr><th></th><th>Article</th><th>Motif</th><th class="right">Disponible</th><th class="right">Transit + commandé</th><th class="right">Demandes non couvertes</th><th class="right">Point / max</th><th class="right">À commander</th><th class="right">Prix</th></tr></thead>
+        <tbody>
+          <tr><td><input type="checkbox" checked aria-label="Retenir"></td><td><b>HUILE: Dinor 5 L</b></td><td><span class="pill p-warn">Rupture</span></td><td class="right mono">0</td><td class="right mono">0</td><td class="right mono">14</td><td class="right mono">30 / 120</td><td class="right"><input class="input num" value="134" aria-label="Quantité"></td><td class="right mono">7 500</td></tr>
+          <tr><td><input type="checkbox" checked aria-label="Retenir"></td><td><b>RIZ: Royal Umbrella 25 kg</b></td><td><span class="pill p-sur">Sous le point</span></td><td class="right mono">8</td><td class="right mono">112</td><td class="right mono">4</td><td class="right mono">40 / 150</td><td class="right"><input class="input num" value="34" aria-label="Quantité"></td><td class="right mono">18 400</td></tr>
+          <tr><td><input type="checkbox" checked aria-label="Retenir"></td><td><b>SUCRE: Powder 50 kg</b></td><td><span class="pill p-warn">Rupture</span></td><td class="right mono">0</td><td class="right mono">0</td><td class="right mono">6</td><td class="right mono">10 / 30</td><td class="right"><input class="input num" value="36" aria-label="Quantité"></td><td class="right mono">0 <span class="pill p-sur">prix à saisir</span></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="card" style="overflow:hidden">
+      <div class="pad sec-head"><h2>Société Agro Lomé <span class="pill p-idle" style="margin-left:6px">délai 3 j</span></h2><span class="mono">444 000 F</span></div>
+      <div class="table-wrap" data-paged="18"><table class="data-table" style="min-width:860px">
+        <thead><tr><th></th><th>Article</th><th>Motif</th><th class="right">Disponible</th><th class="right">Transit + commandé</th><th class="right">Demandes non couvertes</th><th class="right">Point / max</th><th class="right">À commander</th><th class="right">Prix</th></tr></thead>
+        <tbody>
+          <tr><td><input type="checkbox" checked aria-label="Retenir"></td><td><b>LAIT: Bonnet Rouge poudre 400 g</b></td><td><span class="pill p-sur">Sous le point</span></td><td class="right mono">70</td><td class="right mono">0</td><td class="right mono">0</td><td class="right mono">80 / 200</td><td class="right"><input class="input num" value="120" aria-label="Quantité"></td><td class="right mono">3 500</td></tr>
+          <tr><td><input type="checkbox" aria-label="Retenir"></td><td><b>TOMATE: Gino 70 g ×50</b></td><td><span class="pill p-idle">Surstock ailleurs</span></td><td class="right mono">96</td><td class="right mono">0</td><td class="right mono">0</td><td class="right mono">20 / 60</td><td class="right"><input class="input num" value="0" aria-label="Quantité"></td><td class="right mono">2 100</td></tr>
+        </tbody>
+      </table></div>
+      <div class="pad"><div class="note info"><span class="ms s20" aria-hidden="true">lightbulb</span><span>Tsévié a 7 articles en surstock (dont TOMATE Gino : 124 jours). Un transfert peut couvrir le besoin sans commande. <a href="09-transferts.html">Proposer un transfert</a></span></div></div>
+    </section>
+  </div>
+
+  <div data-pane="bons" style="display:flex;flex-direction:column;gap:16px">
+    <section class="card" style="overflow:hidden">
+      <div class="table-wrap" data-paged="57"><table class="data-table" style="min-width:820px">
+        <thead><tr><th>Bon</th><th>Fournisseur</th><th>Envoyé le</th><th>Livraison prévue</th><th class="right">Montant</th><th class="right">Reçu</th><th>État</th><th></th></tr></thead>
+        <tbody>
+          <tr><td><a class="ref" href="#">BC-0062</a><span class="sub">créé par D. Ayivi</span></td><td>Kara Distribution</td><td class="mono">—</td><td class="mono">—</td><td class="right mono">5 400 000</td><td class="right mono">0 %</td><td><span class="pill p-sur">À approuver (plafond 5 M F)</span></td><td><button class="btn btn-primary btn-sm" type="button" data-only="GES">Approuver</button></td></tr>
+          <tr><td><a class="ref" href="05-reception.html">BC-0058</a></td><td>Kara Distribution</td><td class="mono">22/11</td><td class="mono">29/11</td><td class="right mono">2 460 000</td><td class="right mono">0 %</td><td><span class="pill p-info">Envoyé</span></td><td><a class="btn btn-ghost btn-sm" href="05-reception.html">Réceptionner</a></td></tr>
+          <tr><td><a class="ref" href="#">BC-0061</a></td><td>Société Agro Lomé</td><td class="mono">27/11</td><td class="mono">30/11</td><td class="right mono">612 000</td><td class="right mono">0 %</td><td><span class="pill p-info">Envoyé</span></td><td><a class="btn btn-ghost btn-sm" href="05-reception.html">Réceptionner</a></td></tr>
+          <tr><td><a class="ref" href="#">BC-0055</a></td><td>Kara Distribution</td><td class="mono">12/11</td><td class="mono">19/11</td><td class="right mono">1 840 000</td><td class="right mono">88 %</td><td><span class="pill p-sur">Reçu en partie</span></td><td><button class="btn btn-ghost btn-sm" type="button">Solder</button></td></tr>
+          <tr><td><a class="ref" href="#">BC-0051</a></td><td>Société Agro Lomé</td><td class="mono">03/11</td><td class="mono">06/11</td><td class="right mono">920 000</td><td class="right mono">100 %</td><td><span class="pill p-ok">Reçu</span></td><td></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+    <section class="grid3">
+      <div class="card kpi tone-navy"><span class="kpi-label">Commandé non reçu</span><span class="kpi-value">3 072 000 F</span><span class="kpi-sub">2 bons envoyés</span></div>
+      <div class="card kpi tone-info"><span class="kpi-label">Délai réel moyen</span><span class="kpi-value">6,4 j</span><span class="kpi-sub">Kara Distribution, 90 jours</span></div>
+      <div class="card kpi tone-ok"><span class="kpi-label">Livraisons complètes</span><span class="kpi-value">82 %</span><span class="kpi-sub">bons reçus en une fois</span></div>
+    </section>
+  </div>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

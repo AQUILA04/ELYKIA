@@ -75,7 +75,6 @@ class FifoStockValuationServiceTest {
         var lot1 = buildLot(1L, 10, 200.0);
         var lot2 = buildLot(2L, 5, 250.0);
 
-        when(lotRepository.sumRemainingQuantityByArticleId(1L)).thenReturn(15);
         when(lotRepository.findOpenLotsForArticleOrderByFifo(eq(1L), any()))
                 .thenReturn(new ArrayList<>(List.of(lot1, lot2)));
         when(lotRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -113,7 +112,6 @@ class FifoStockValuationServiceTest {
     @Test
     void consumeFailsWhenStockAndLotsAreBothShort() {
         article.setStockQuantity(3);
-        when(lotRepository.sumRemainingQuantityByArticleId(1L)).thenReturn(3);
         when(lotRepository.findOpenLotsForArticleOrderByFifo(eq(1L), any()))
                 .thenReturn(List.of(buildLot(1L, 3, 200.0)));
 
@@ -129,50 +127,23 @@ class FifoStockValuationServiceTest {
     }
 
     @Test
-    void consumeCoversUnlottedStockLeftAfterFifoActivation() {
-        article.setStockQuantity(22);
+    void alignLotsForAgencyPosition_valuesUnlottedStockBeforeTheEngineReleasesIt() {
+        // La sortie ne complète plus les lots d'elle-même : le moteur aligne d'abord les lots de
+        // l'agence sur sa position (releaseStockWithFifo), au prix d'achat de l'article.
         article.setPurchasePrice(80.0);
-        article.setType("CUBE");
-        article.setMarque("ONGA");
-        article.setModel("quart");
+        when(lotRepository.sumRemainingQuantityByArticleAndAgency(1L, 4L, ArticleStockLotStatus.OPEN)).thenReturn(3);
+        when(lotRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        List<ArticleStockLot> openLots = new ArrayList<>();
-        ArticleStockLot opening = buildLot(1L, 3, 70.0);
-        opening.setStatus(ArticleStockLotStatus.OPEN);
-        openLots.add(opening);
+        fifoStockValuationService.alignLotsForAgencyPosition(4L, article, 22, "STOCK_REQUEST", 77L);
 
-        when(lotRepository.sumRemainingQuantityByArticleId(1L)).thenAnswer(invocation ->
-                openLots.stream()
-                        .filter(lot -> lot.getQuantityRemaining() != null && lot.getQuantityRemaining() > 0)
-                        .mapToInt(lot -> lot.getQuantityRemaining())
-                        .sum());
-        when(lotRepository.findOpenLotsForArticleOrderByFifo(eq(1L), any()))
-                .thenAnswer(invocation -> new ArrayList<>(openLots));
-        when(lotRepository.save(any())).thenAnswer(invocation -> {
-            ArticleStockLot saved = invocation.getArgument(0);
-            if (saved.getId() == null) {
-                saved.setId(50L);
-                saved.setStatus(ArticleStockLotStatus.OPEN);
-                openLots.add(saved);
-            }
-            return saved;
-        });
-
-        FifoConsumptionResult result = fifoStockValuationService.consume(
-                article,
-                5,
-                ArticleStockLotMovementType.WAREHOUSE_RELEASE,
-                "STOCK_REQUEST",
-                77L);
-
-        assertEquals(5, result.getQuantityConsumed());
-        assertEquals(0, opening.getQuantityRemaining());
-        ArticleStockLot gap = openLots.get(1);
+        ArgumentCaptor<ArticleStockLot> captor = ArgumentCaptor.forClass(ArticleStockLot.class);
+        verify(lotRepository).save(captor.capture());
+        ArticleStockLot gap = captor.getValue();
         assertEquals(19, gap.getQuantityInitial());
-        assertEquals(17, gap.getQuantityRemaining());
+        assertEquals(19, gap.getQuantityRemaining());
         assertEquals(80.0, gap.getUnitPurchasePrice());
-        assertEquals(ArticleStockLotSourceType.MIGRATION, gap.getSourceType());
-        assertEquals(370.0, result.getTotalCost());
+        assertEquals(4L, gap.getAgencyId());
+        assertEquals(ArticleStockLotSourceType.INVENTORY_ADJUSTMENT, gap.getSourceType());
     }
 
     @Test

@@ -70,7 +70,7 @@ public class CashSalePricingService implements WarehouseCashSalePricingPort {
                 : warehouseSlices(article);
         int available = stock.stream().mapToInt(slice -> slice.quantity).sum();
         if (!tontine) {
-            available = Math.min(available, article.availableQuantity());
+            available = Math.min(available, warehouseAvailable(article));
         }
         if (tontine && available <= 0) {
             available = Integer.MAX_VALUE / 4;
@@ -113,7 +113,7 @@ public class CashSalePricingService implements WarehouseCashSalePricingPort {
                 ? requireCount(unitQuantity, "La quantité")
                 : requireCount(packCount, "Le nombre de packs");
         int unitQty = resolved == SalePackMode.UNIT ? count : count * perPack;
-        if (article.availableQuantity() < unitQty) {
+        if (warehouseAvailable(article) < unitQty) {
             throw new CustomValidationException(
                     "Stock magasin insuffisant pour " + article.getCommercialName() + ".");
         }
@@ -320,24 +320,45 @@ public class CashSalePricingService implements WarehouseCashSalePricingPort {
         };
     }
 
+    private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setWarehouseStockPort(com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort) {
+        this.warehouseStockPort = warehouseStockPort;
+    }
+
+    /** Disponible magasin de l'agence courante (position), jamais le compteur historique de l'article. */
+    private int warehouseAvailable(Articles article) {
+        if (warehouseStockPort == null) {
+            return 0;
+        }
+        return warehouseStockPort.getAvailableQuantity(warehouseStockPort.resolveAgencyId(null), article.getId());
+    }
+
     private List<Slice> warehouseSlices(Articles article) {
+        Long agencyId = warehouseStockPort != null ? warehouseStockPort.resolveAgencyId(null) : null;
+        var pos = warehouseStockPort != null ? warehouseStockPort.getPositionView(agencyId, article.getId()) : null;
+        int onHand = pos != null && pos.getOnHandQuantity() != null ? pos.getOnHandQuantity() : 0;
+        int reserved = pos != null && pos.getReservedQuantity() != null ? pos.getReservedQuantity() : 0;
         if (!stockValuationFacade.isFifoEnabled()) {
-            int qty = article.availableQuantity();
+            int qty = Math.max(0, onHand - reserved);
             return qty > 0 ? List.of(catalogSlice(article, qty)) : List.of();
         }
-        List<ArticleStockLot> lots = lotRepository.findOpenLotsForArticleOrderByFifo(
-                article.getId(), ArticleStockLotStatus.OPEN);
+        List<ArticleStockLot> lots = agencyId != null
+                ? lotRepository.findOpenLotsForArticleAndAgencyStrictOrderByFifo(
+                        article.getId(), agencyId, ArticleStockLotStatus.OPEN)
+                : lotRepository.findOpenLotsForArticleOrderByFifo(
+                        article.getId(), ArticleStockLotStatus.OPEN);
         List<Slice> slices = new ArrayList<>();
         int lotted = 0;
         for (ArticleStockLot lot : lots) {
             slices.add(fromLot(lot));
             lotted += lot.getQuantityRemaining();
         }
-        int stock = article.getStockQuantity() != null ? article.getStockQuantity() : 0;
-        if (stock > lotted) {
-            slices.add(catalogSlice(article, stock - lotted));
+        if (onHand > lotted) {
+            slices.add(catalogSlice(article, onHand - lotted));
         }
-        return skipReserved(slices, article.getReservedQuantity() == null ? 0 : article.getReservedQuantity());
+        return skipReserved(slices, reserved);
     }
 
     private List<Slice> skipReserved(List<Slice> slices, int reserved) {

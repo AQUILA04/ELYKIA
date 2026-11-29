@@ -56,6 +56,10 @@ class ArticleStockTrajectoryServiceTest {
         article.setMarque("Samsung");
         article.setModel("Q60");
         article.setStockQuantity(8);
+        // Le stock système courant vient des positions magasin (somme des agences)
+        WarehouseStockService engine = org.mockito.Mockito.mock(WarehouseStockService.class);
+        org.mockito.Mockito.lenient().when(engine.getTotalOnHandAcrossAgencies(10L)).thenReturn(8);
+        trajectoryService.setWarehouseStockService(engine);
 
         inventory = new Inventory();
         inventory.setId(1L);

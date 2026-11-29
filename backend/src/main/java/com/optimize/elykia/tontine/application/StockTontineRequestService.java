@@ -59,6 +59,7 @@ import org.thymeleaf.context.Context;
 /**
  * @deprecated Remplacé par {@code com.optimize.elykia.commercialstock.application.CommercialStockRequestService}.
  */
+@lombok.extern.slf4j.Slf4j
 @Deprecated(since = "2.16.0", forRemoval = true)
 @Service
 @Transactional
@@ -77,11 +78,54 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
     private StockTontineRequestDeliveryLinkRepository deliveryLinkRepository;
     private com.optimize.elykia.tontine.application.TontineStockLayerService tontineStockLayerService;
     private com.optimize.elykia.commercialstock.api.CommercialStockRequestFacade commercialStockRequestFacade;
+    /**
+     * Quantité qu'une ancienne demande peut sortir : disponible de l'agence + ce que sa propre
+     * réservation (portée par la demande unifiée) bloque déjà pour elle.
+     */
+    /**
+     * Plafonne la quantité mobilisable par la préparation de la demande unifiée : une demande préparée
+     * ne sort que ce qui a été prélevé. Sans préparation, la livraison sort tout ce qui est mobilisable.
+     */
+    static int capByPreparation(java.util.Map<Long, Integer> caps, Long articleId, int mobilizable, int requested) {
+        Integer cap = caps.get(articleId);
+        if (cap == null) {
+            return mobilizable;
+        }
+        int allowed = Math.max(0, Math.min(mobilizable, cap));
+        caps.put(articleId, Math.max(0, cap - Math.min(allowed, requested)));
+        return allowed;
+    }
+
+    private java.util.Map<Long, Integer> preparedCaps(Long unifiedRequestId) {
+        if (unifiedRequestId == null || commercialStockRequestFacade == null) {
+            return new java.util.HashMap<>();
+        }
+        return new java.util.HashMap<>(commercialStockRequestFacade.preparedQuantities(unifiedRequestId));
+    }
+
+    private int mobilizableQuantity(Long agencyId, Long articleId, Long unifiedRequestId) {
+        if (warehouseStockPort == null) {
+            throw new IllegalStateException("Le moteur de stock magasin est indisponible.");
+        }
+        int reservedForThis = unifiedRequestId != null
+                ? warehouseStockPort.getOpenReservedQuantity(
+                        com.optimize.elykia.inventory.domain.WarehouseReservationType.COMMERCIAL_STOCK_REQUEST,
+                        unifiedRequestId, articleId)
+                : 0;
+        return warehouseStockPort.getAvailableQuantity(agencyId, articleId) + reservedForThis;
+    }
+
+    private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setCommercialStockRequestFacade(
             com.optimize.elykia.commercialstock.api.CommercialStockRequestFacade commercialStockRequestFacade) {
         this.commercialStockRequestFacade = commercialStockRequestFacade;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setWarehouseStockPort(com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort) {
+        this.warehouseStockPort = warehouseStockPort;
     }
 
     private void syncUnifiedRequest(StockTontineRequest request) {
@@ -113,7 +157,10 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
                     request.getDeliveryDate(),
                     request.getNote(),
                     lines);
-        } catch (Exception ignored) {
+        } catch (RuntimeException e) {
+            // Même transaction que l'opération : un échec de synchronisation annule tout (plus d'échec silencieux)
+            log.error("Synchronisation de la demande {} vers la demande unifiée impossible", request.getId(), e);
+            throw e;
         }
     }
 
@@ -272,14 +319,21 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
         List<PartialDeliveryResponseDTO.DeliveredItemDTO> deliveredItemDTOs = new ArrayList<>();
         List<PartialDeliveryResponseDTO.PendingItemDTO> pendingItemDTOs = new ArrayList<>();
 
-        // 1. Classification
+        // 1. Classification sur la position de l'agence (plus jamais sur les compteurs Articles)
+        Long unifiedRequestId = commercialStockRequestFacade != null
+                ? commercialStockRequestFacade.findUnifiedRequestIdForLegacy(
+                        request.getId(), com.optimize.elykia.commercialstock.api.StockActivityType.TONTINE)
+                : null;
+        java.util.Map<Long, Integer> caps = preparedCaps(unifiedRequestId);
         for (StockTontineRequestItem item : new ArrayList<>(request.getItems())) {
             Articles article = articlesService.getById(item.getArticle().getId());
-            if (article.availableQuantity() >= item.getQuantity()) {
+            int mobilizable = capByPreparation(caps, article.getId(),
+                    mobilizableQuantity(request.getAgencyId(), article.getId(), unifiedRequestId), item.getQuantity());
+            if (mobilizable >= item.getQuantity()) {
                 deliverableItems.add(item);
                 deliveredItemDTOs.add(new PartialDeliveryResponseDTO.DeliveredItemDTO(item.getItemName(), item.getQuantity(), item.getUnitPrice()));
-            } else if (article.availableQuantity() > 0) {
-                int availableQty = article.availableQuantity();
+            } else if (mobilizable > 0) {
+                int availableQty = mobilizable;
                 int missingQty = item.getQuantity() - availableQty;
 
                 item.setQuantity(availableQty);
@@ -308,33 +362,33 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
 
         Map<Long, List<com.optimize.elykia.inventory.web.dto.FifoLotSlice>> slicesByArticle = new HashMap<>();
 
-        // 2. Procéder aux mouvements de sortie magasin
+        // 2. Procéder aux mouvements de sortie magasin via le moteur unique
         for (StockTontineRequestItem item : deliverableItems) {
             Articles article = articlesService.getById(item.getArticle().getId());
 
-            FifoConsumptionResult consumption = stockValuationFacade.consume(
-                    article,
+            FifoConsumptionResult consumption;
+            int reservedConsumed = unifiedRequestId != null
+                    ? Math.min(item.getQuantity(), warehouseStockPort.getOpenReservedQuantity(
+                            com.optimize.elykia.inventory.domain.WarehouseReservationType.COMMERCIAL_STOCK_REQUEST,
+                            unifiedRequestId, article.getId()))
+                    : 0;
+            consumption = warehouseStockPort.releaseStockWithFifo(
+                    request.getAgencyId(),
+                    article.getId(),
                     item.getQuantity(),
-                    ArticleStockLotMovementType.WAREHOUSE_RELEASE,
+                    reservedConsumed,
+                    "SORTIE_TONTINE",
                     "STOCK_TONTINE_REQUEST",
-                    request.getId());
-
-            stockMovementService.recordMovement(
-                    article,
-                    MovementType.RELEASE,
-                    item.getQuantity(),
+                    request.getId(),
+                    request.getReference(),
+                    request.getCollector(),
                     "Livraison Tontine " + request.getReference(),
-                    currentUser.getUsername(),
-                    null,
-                    consumption.getAverageUnitCost(),
-                    ArticleHistoryContext.withReference(
-                            request.getCollector(),
-                            StockHistoryReferenceType.STOCK_TONTINE_REQUEST,
-                            request.getId(),
-                            request.getReference()));
-
-            article.makeRelease(item.getQuantity());
-            articlesService.update(article);
+                    currentUser.getUsername());
+            if (unifiedRequestId != null) {
+                warehouseStockPort.fulfillReservations(
+                        com.optimize.elykia.inventory.domain.WarehouseReservationType.COMMERCIAL_STOCK_REQUEST,
+                        unifiedRequestId, article.getId(), reservedConsumed, currentUser.getUsername());
+            }
 
             StockRequestDeliveryPricing.applyAtDelivery(
                     item,

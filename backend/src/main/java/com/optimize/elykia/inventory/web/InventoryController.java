@@ -74,7 +74,7 @@ public class InventoryController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasRole('ROLE_CONSULT_INVENTORY_HISTORY')")
+    @PreAuthorize("hasAnyRole('ROLE_CONSULT_INVENTORY_HISTORY', 'ROLE_CREATE_INVENTORY', 'ROLE_STOREKEEPER', 'ROLE_STOREKEEPER_MANAGER', 'ROLE_REPORT')")
     @Operation(summary = "Obtenir un inventaire par ID")
     public ResponseEntity<Response> getInventoryById(@PathVariable Long id) {
         InventoryDto dto = inventoryService.toInventoryDto(inventoryService.getInventoryById(id));

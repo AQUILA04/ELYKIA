@@ -3441,6 +3441,96 @@
     "content": "Chef de recouvrement — application web\nPiloter le recouvrement terrain\nVue du gestionnaire : tous les chefs\n\nSans chef choisi, la liste Chef de recouvrement affiche Tous les chefs . Les points d’attention et les chiffres portent alors sur toute l’équipe, et le tableau Chefs de recouvrement côte à côte donne une ligne par chef :\n\n Colonne Lecture \n --- --- \n Recouvré , Opérations Sur la période choisie. \n Taux du mois , vs mois préc. Taux du mois du chef et évolution du recouvré par rapport aux mêmes jours du mois précédent. Un taux sous le repère du jour s’affiche en orange. \n Couverture crédit , Couverture tontine Dossiers en cours contrôlés par le chef depuis le 1er du mois. \n Écarts , Carnets vérifiés Contrôles en écart et vérifications de carnet du chef sur la période. \n Tournée du jour Ouverte ou Clôturée avec les quartiers prévus, En préparation , ou Aucune . \n\nLa ligne Équipe totalise les chefs ; sa couverture compte une seule fois un dossier contrôlé par deux chefs. Un point d’attention signale aussi un chef sans opération depuis 5 jours ou plus. Le nom d’un chef ouvre sa vue ; choisissez Tous les chefs dans la liste pour revenir. L’activité terrain, le détail des opérations et l’export PDF ne s’affichent que pour un chef choisi.\n\nUtilisez l’export uniquement après contrôle de la période et des filtres. Un montant de recouvrement terrain n’est pas automatiquement une remise au gestionnaire : la remise suit son propre circuit de trésorerie."
   },
   {
+    "id": "stock_magasin",
+    "title": "Stock magasin multi-agences et inventaires",
+    "path": "/user-guide/stock_magasin.html",
+    "roles": [
+      "manager"
+    ],
+    "content": "Stock magasin multi-agences et inventaires\n\nLe module Stock & Logistique repose sur une source de vérité unique par agence (WarehouseStockPosition), un moteur de mouvement unique et un grand livre immuable (Journal des mouvements)."
+  },
+  {
+    "id": "stock_magasin__fonctionnalit_s_du_module",
+    "title": "Stock magasin multi-agences et inventaires — Fonctionnalités du module",
+    "path": "/user-guide/stock_magasin.html",
+    "roles": [
+      "manager"
+    ],
+    "content": "Stock magasin multi-agences et inventaires\nFonctionnalités du module\nTableau de bord (/stock/tableau-de-bord) : ce qui doit sortir, entrer ou être contrôlé aujourd'hui (demandes à servir, retours à contrôler, réceptions attendues, inventaires en cours), points d'attention du plus urgent au moins urgent, entrées et sorties sur six mois, répartition du stock et comparaison des agences. La période (aujourd'hui, semaine, mois, 12 mois) et l'agence se choisissent en haut de l'écran.\nStock magasin (/stock/magasin) : consultation paginée par agence des quantités en stock, réservées, disponibles, en transit et en quarantaine, avec filtrage par état (rupture, à commander, réservé, surstock, gelé), par rayon et export CSV.\nFiche stock article (/stock/magasin/:articleId) : répartition par agence, lots FIFO ouverts avec contrôle de cohérence (lots = en stock), et historique des mouvements de l'article.\nJournal des mouvements (/stock/journal) : grand livre unique filtrable par date, référence ou motif, avec totaux d'entrées et de sorties et export CSV.\nRéapprovisionnement (/stock/reappro) : suggestions calculées sur les seuils par agence, le stock en transit et les reliquats commerciaux (avec alerte de surstock dans une autre agence), et gestion des bons de commande fournisseur (Brouillon → Soumis → Approuvé → Envoyé → Reçu → Soldé).\nRéceptions fournisseur (/stock/receptions) : réception depuis un bon de commande ou libre, avec n° de bon de livraison et de facture, quantités reçues et refusées (motif obligatoire), contrôle du prix d'achat et validation par un responsable.\nPréparation et remise (/stock/demandes) : une seule liste des demandes de sortie (crédit et tontine) par étape, avec la couverture du stock, la validation en lot, le bon de préparation et la remise au commercial.\nRetours des commerciaux (/stock/retours) : contrôle ligne par ligne au magasin (bon, abîmé, périmé, manquant) avant la validation."
+  },
+  {
+    "id": "stock_magasin__fonctionnalit_s_du_module_suite_1",
+    "title": "Stock magasin multi-agences et inventaires — Fonctionnalités du module (suite 1)",
+    "path": "/user-guide/stock_magasin.html",
+    "roles": [
+      "manager"
+    ],
+    "content": "Campagnes d'inventaire (/stock/inventaires) : inventaires complets, tournants ou ciblés par agence, comptage à l'aveugle (quantité système masquée pendant le comptage), gel ciblé des seuls articles comptés, second comptage automatique hors tolérance, décision motivée sur chaque écart, et génération automatique de l'ajustement à l'approbation.\nAjustements motivés (/stock/ajustements) : saisie d'ajustements hors inventaire (casse, péremption, vol, perte, échantillon, don, correction) avec séparation stricte des rôles (l'auteur ne peut pas approuver).\nClôtures mensuelles (/stock/clotures) : liste de contrôle mensuelle, instantané figé de la valorisation FIFO par agence et blocage automatique des mouvements sur une période clôturée (réouverture réservée à l'administrateur avec motif obligatoire).\nParamètres du stock (/stock/parametres) : tolérances d'inventaire, plafonds d'approbation, référentiel des motifs d'ajustement et référentiel fournisseurs."
+  },
+  {
+    "id": "stock_magasin__revue_des_carts_d_inventaire",
+    "title": "Stock magasin multi-agences et inventaires — Revue des écarts d'inventaire",
+    "path": "/user-guide/stock_magasin.html",
+    "roles": [
+      "manager"
+    ],
+    "content": "Stock magasin multi-agences et inventaires\nRevue des écarts d'inventaire\n\nQuand le comptage est terminé, la campagne passe en revue . Le tableau Écarts à décider liste les lignes dont l'écart dépasse la tolérance réglée dans les paramètres (en quantité, en pourcentage ou en valeur).\n\nPour chaque écart, saisissez un motif (obligatoire), puis choisissez :\n Accepter : l'écart sera passé en stock à l'approbation.\n Recompter : la ligne repasse en saisie ; un second comptage est attendu dans la colonne 2e comptage .\n Imputer : l'écart est mis à la charge d'un magasinier, dont vous indiquez l'identifiant.\n\nLa campagne ne peut être ni soumise ni approuvée tant qu'une ligne reste à recompter ou qu'un écart hors tolérance n'a pas de décision.\n\nPendant le comptage, seuls les articles comptés sont gelés dans l'agence : leurs sorties sont bloquées, mais les réceptions fournisseur restent possibles."
+  },
+  {
+    "id": "stock_magasin__recevoir_une_livraison_fournisseur",
+    "title": "Stock magasin multi-agences et inventaires — Recevoir une livraison fournisseur",
+    "path": "/user-guide/stock_magasin.html",
+    "roles": [
+      "manager"
+    ],
+    "content": "Stock magasin multi-agences et inventaires\nRecevoir une livraison fournisseur\nDans Réapprovisionnement , sur un bon de commande envoyé, cliquez Réceptionner : la réception reprend les lignes restant à recevoir. Une réception peut aussi être créée sans bon de commande.\nSaisissez le n° du bon de livraison, puis pour chaque ligne la quantité reçue et la quantité refusée (avec son motif : abîmé, non conforme, en trop…).\nSi le prix d'achat s'écarte du prix du bon de commande au-delà de la tolérance réglée dans les paramètres (20 % par défaut), un commentaire est demandé.\n Soumettez la réception. Un responsable la valide (jamais la sienne) : seule la quantité acceptée entre en stock, et le bon de commande passe à « Partiellement reçu » ou « Reçu ».\n\nLes prix d'achat ne s'affichent qu'aux personnes autorisées à les voir."
+  },
+  {
+    "id": "stock_magasin__pr_parer_et_remettre_une_demande_de_sortie",
+    "title": "Stock magasin multi-agences et inventaires — Préparer et remettre une demande de sortie",
+    "path": "/user-guide/stock_magasin.html",
+    "roles": [
+      "manager"
+    ],
+    "content": "Stock magasin multi-agences et inventaires\nPréparer et remettre une demande de sortie\n\nL'écran Préparation et remise suit chaque demande en quatre étapes :\n À valider : cochez plusieurs demandes et cliquez Valider la sélection . La validation réserve le stock disponible ; ce qui manque devient un reliquat .\n À préparer : ouvrez la demande, imprimez le bon de préparation (trié par rayon, lots FIFO proposés, sans prix) et saisissez le prélevé de chaque ligne. Si vous prélevez moins que réservé, choisissez la décision : reliquat pour le commercial, ou écart de stock (un comptage ciblé est alors lancé). Cliquez Marquer préparée . Rien ne sort encore du stock.\n Prêtes à remettre : indiquez qui reçoit la marchandise et cliquez Remettre . Seule la quantité préparée sort du stock.\n Remises : la demande est close.\n\nUn reliquat peut être rendu prioritaire (motif obligatoire) : il sera servi en premier à la prochaine réception. Les demandes validées depuis l'application mobile ou l'ancienne liste restent remises comme avant, sans étape de préparation."
+  },
+  {
+    "id": "stock_magasin__contr_ler_un_retour_de_commercial",
+    "title": "Stock magasin multi-agences et inventaires — Contrôler un retour de commercial",
+    "path": "/user-guide/stock_magasin.html",
+    "roles": [
+      "manager"
+    ],
+    "content": "Stock magasin multi-agences et inventaires\nContrôler un retour de commercial\n\nUn retour déclaré (sur le mobile ou à l'écran) arrive dans l'onglet À contrôler de l'écran Retours .\nOuvrez le retour et, pour chaque article, répartissez la quantité déclarée entre bon , abîmé , périmé et manquant . La somme doit égaler le déclaré.\nCliquez Terminer le contrôle : le retour passe À valider . Rien ne bouge encore dans le stock.\nCliquez Valider le retour . À la validation :\nle stock confié au commercial diminue de toute la quantité déclarée ;\nle bon revient au stock disponible du magasin ;\nl' abîmé et le périmé passent en quarantaine (hors stock disponible) et une mise au rebut est soumise au chef magasinier dans Ajustements . Approuvée, la marchandise sort de la quarantaine ; refusée, elle redevient disponible ;\nle manquant n'entre pas au magasin : un ajustement « Perte » imputé au commercial est soumis à approbation.\n\nUn retour non validé peut être refusé avec un motif. Le bas de l'écran montre la qualité des retours du commercial sur 90 jours (part revenue en bon état, abîmé ou périmé, manquants)."
+  },
+  {
+    "id": "stock_magasin__cart_la_r_ception_d_un_transfert",
+    "title": "Stock magasin multi-agences et inventaires — Écart à la réception d'un transfert",
+    "path": "/user-guide/stock_magasin.html",
+    "roles": [
+      "manager"
+    ],
+    "content": "Stock magasin multi-agences et inventaires\nÉcart à la réception d'un transfert\n\nDans Transferts inter-agences , l'onglet Entrants liste les transferts à recevoir dans votre agence. À la réception, saisissez la quantité comptée de chaque ligne ; un écart demande un motif.\n\nSi l'agence reçoit moins que ce qui a été expédié, la quantité manquante est mise en litige : elle reste réservée et un ajustement « Écart de transfert » est soumis à approbation. Approuvé, l'écart sort du stock ; refusé, la quantité redevient disponible."
+  },
+  {
+    "id": "stock_magasin__imprimer_et_exporter_les_documents",
+    "title": "Stock magasin multi-agences et inventaires — Imprimer et exporter les documents",
+    "path": "/user-guide/stock_magasin.html",
+    "roles": [
+      "manager"
+    ],
+    "content": "Stock magasin multi-agences et inventaires\nImprimer et exporter les documents\n\nChaque document du stock se télécharge depuis son écran, au format PDF aux couleurs de l'entreprise. Les longues listes se téléchargent aussi au format Excel.\n\n Document Où le trouver Formats \n --- --- --- \n Bon de commande fournisseur Réapprovisionnement, onglet Commandes, bouton PDF PDF \n Bon de transfert Transferts inter-agences, bouton Bon PDF PDF \n Bon de réception Réceptions, bouton PDF (liste) ou Bon PDF (détail) PDF \n Bon de préparation Préparation d'une demande, bouton Bon de préparation PDF \n Bon d'ajustement Ajustements, bouton PDF PDF \n Feuille de comptage Inventaires, bouton Feuille PDF PDF \n Rapport d'inventaire Inventaires, à partir de la revue des écarts PDF, Excel \n Rapport de clôture Clôtures, période close PDF, Excel \n État du stock Stock magasin, Exporter Excel (avec les filtres affichés) Excel \n Journal du stock Journal, Exporter Excel (avec la recherche et la période affichées) Excel \n\nÀ savoir :\nLa feuille de comptage sert au comptage sur papier : elle liste les articles par rayon avec des cases vides pour le premier et le second comptage. Elle n'imprime jamais la quantité attendue.\nLe bon de transfert accompagne la marchandise : il ne montre aucun prix. Après la réception, il indique les quantités reçues et les écarts mis en litige.\nLe rapport de clôture reprend la valorisation figée à la clôture : il est identique à chaque téléchargement.\nChaque document demande la même permission que l'écran qui le montre."
+  },
+  {
+    "id": "stock_magasin__qui_peut_faire_quoi",
+    "title": "Stock magasin multi-agences et inventaires — Qui peut faire quoi",
+    "path": "/user-guide/stock_magasin.html",
+    "roles": [
+      "manager"
+    ],
+    "content": "Stock magasin multi-agences et inventaires\nQui peut faire quoi\n\n Action Permission \n --- --- \n Créer et envoyer un bon de commande Bons de commande fournisseur \n Valider une réception saisie par un magasinier (jamais la sienne) Validation des réceptions \n Préparer et remettre une demande, contrôler et valider un retour Gestion du stock ou Magasinier \n Rendre un reliquat prioritaire Chef magasinier \n Créer un ajustement motivé Ajustements de stock \n Approuver ou refuser un ajustement (jamais le sien) Approbation des ajustements \n Planifier, lancer ou annuler un inventaire Planification des inventaires \n Saisir les comptages Comptage d'inventaire \n Décider des écarts et approuver un inventaire Approbation des inventaires \n Clôturer une période Clôture du stock \n Rouvrir une période close Réouverture du stock (administrateur) \n Régler seuils, tolérances, motifs et fournisseurs Paramètres du stock \n\nLes listes du module gardent leur page, leur taille et leurs filtres dans l'adresse : un rechargement ou un lien partagé rouvre la même vue."
+  },
+  {
     "id": "storekeeper_articles",
     "title": "Gestion des articles et seuils de stock (Guide Magasinier)",
     "path": "/user-guide/storekeeper/articles.html",
@@ -3591,7 +3681,7 @@
     "content": "Gestion physique du stock (Sorties & Retours)\nServir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie)\n\nChoisissez Crédit sur le sélecteur avant de préparer une sortie de vente.\n\nToutes les demandes de sortie validées par la gestion arrivent dans le menu Stock Commercial > Demandes Sortie (accessible si vous disposez des habilitations requises)."
   },
   {
-    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_371",
+    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_381",
     "title": "Gestion physique du stock (Sorties & Retours) — 1. Servir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie) — A. Contrôle avant remise physique",
     "path": "/user-guide/storekeeper/stock_commercial.html",
     "roles": [
@@ -3601,7 +3691,7 @@
     "content": "Gestion physique du stock (Sorties & Retours)\nServir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie)\nA. Contrôle avant remise physique\nFiltrez la liste des demandes par statut ou par commercial pour localiser la commande à préparer.\nCliquez sur « Voir » pour ouvrir le détail de la demande :\nLa référence s'affiche en haut de la fenêtre.\nVérifiez la liste exacte des articles et les quantités commandées.\nAssurez-vous que le statut est bien Validée .\nSi la sortie ne doit pas être remise, cliquez sur « Annuler » en bas de la fenêtre, puis confirmez. La demande passe au statut Annulée . La marchandise reste au magasin.\nCliquez sur « Télécharger » pour enregistrer la fiche de sortie de cette demande.\nPrélevez les articles en rayon et regroupez-les dans la zone de délivrance."
   },
   {
-    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_372",
+    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_382",
     "title": "Gestion physique du stock (Sorties & Retours) — 1. Servir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie) — B. Remise physique et validation du départ (`Livrer`)",
     "path": "/user-guide/storekeeper/stock_commercial.html",
     "roles": [
@@ -3611,7 +3701,7 @@
     "content": "Gestion physique du stock (Sorties & Retours)\nServir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie)\nB. Remise physique et validation du départ (Livrer)\nSur la liste, une demande Validée propose Livrer et Annuler . Choisissez Annuler puis confirmez si la sortie ne part pas. La demande passe au statut Annulée et le stock du magasin ne change pas.\nProcédez au comptage contradictoire avec le commercial présent au comptoir.\nCliquez sur le bouton bleu « Livrer » .\n Conséquences automatiques :\nLe statut de la demande passe définitivement à Livrée .\nLe stock physique du magasin est automatiquement débité.\nLe stock commercial du destinataire est automatiquement crédité.\nLa date et l'heure précises de livraison sont horodatées.\nCliquez sur l'icône de téléchargement pour imprimer la Fiche de sortie PDF signée par les deux parties."
   },
   {
-    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_373",
+    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_383",
     "title": "Gestion physique du stock (Sorties & Retours) — 1. Servir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie) — C. Vente au comptant",
     "path": "/user-guide/storekeeper/stock_commercial.html",
     "roles": [

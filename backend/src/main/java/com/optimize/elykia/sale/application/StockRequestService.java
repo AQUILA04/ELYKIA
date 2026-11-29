@@ -124,8 +124,10 @@ public class StockRequestService extends GenericService<StockRequest, Long> {
                     request.getDeliveryDate(),
                     request.getNote(),
                     lines);
-        } catch (Exception e) {
-            log.warn("Unable to sync StockRequest {} to unified CommercialStockRequest: {}", request.getId(), e.getMessage());
+        } catch (RuntimeException e) {
+            // Même transaction que l'opération : un échec de synchronisation annule tout (plus d'échec silencieux)
+            log.error("Synchronisation de la demande {} vers la demande unifiée impossible", request.getId(), e);
+            throw e;
         }
     }
 
@@ -453,15 +455,22 @@ public class StockRequestService extends GenericService<StockRequest, Long> {
         List<PartialDeliveryResponseDTO.DeliveredItemDTO> deliveredItemDTOs = new ArrayList<>();
         List<PartialDeliveryResponseDTO.PendingItemDTO> pendingItemDTOs = new ArrayList<>();
 
-        // 1. Classification
+        // 1. Classification sur la position de l'agence (plus jamais sur les compteurs Articles)
+        Long unifiedRequestId = commercialStockRequestFacade != null
+                ? commercialStockRequestFacade.findUnifiedRequestIdForLegacy(
+                        request.getId(), com.optimize.elykia.commercialstock.api.StockActivityType.CREDIT)
+                : null;
+        java.util.Map<Long, Integer> caps = preparedCaps(unifiedRequestId);
         for (StockRequestItem item : new ArrayList<>(request.getItems())) {
             Articles article = articlesService.getById(item.getArticle().getId());
-            if (article.availableQuantity() >= item.getQuantity()) {
+            int mobilizable = capByPreparation(caps, article.getId(),
+                    mobilizableQuantity(request.getAgencyId(), article.getId(), unifiedRequestId), item.getQuantity());
+            if (mobilizable >= item.getQuantity()) {
                 deliverableItems.add(item);
                 deliveredItemDTOs.add(new PartialDeliveryResponseDTO.DeliveredItemDTO(item.getItemName(), item.getQuantity(), item.getUnitPrice()));
-            } else if (article.availableQuantity() > 0) {
+            } else if (mobilizable > 0) {
                 // partial quantity available
-                int availableQty = article.availableQuantity();
+                int availableQty = mobilizable;
                 int missingQty = item.getQuantity() - availableQty;
                 
                 // modify item for available quantity
@@ -501,33 +510,33 @@ public class StockRequestService extends GenericService<StockRequest, Long> {
             throw new CustomValidationException("Aucun article disponible pour la livraison.");
         }
 
-        // Si tout est OK, procéder aux mouvements pour deliverableItems
+        // Si tout est OK, procéder aux mouvements pour deliverableItems via le moteur magasin unique
         for (StockRequestItem item : deliverableItems) {
             Articles article = articlesService.getById(item.getArticle().getId());
 
-            FifoConsumptionResult consumption = stockValuationFacade.consume(
-                    article,
+            FifoConsumptionResult consumption;
+            int reservedConsumed = unifiedRequestId != null
+                    ? Math.min(item.getQuantity(), warehouseStockPort.getOpenReservedQuantity(
+                            com.optimize.elykia.inventory.domain.WarehouseReservationType.COMMERCIAL_STOCK_REQUEST,
+                            unifiedRequestId, article.getId()))
+                    : 0;
+            consumption = warehouseStockPort.releaseStockWithFifo(
+                    request.getAgencyId(),
+                    article.getId(),
                     item.getQuantity(),
-                    ArticleStockLotMovementType.WAREHOUSE_RELEASE,
+                    reservedConsumed,
+                    "SORTIE",
                     "STOCK_REQUEST",
-                    request.getId());
-
-            stockMovementService.recordMovement(
-                    article,
-                    MovementType.RELEASE,
-                    item.getQuantity(),
+                    request.getId(),
+                    request.getReference(),
+                    request.getCollector(),
                     "Livraison demande " + request.getReference(),
-                    currentUser.getUsername(),
-                    null,
-                    consumption.getAverageUnitCost(),
-                    ArticleHistoryContext.withReference(
-                            request.getCollector(),
-                            StockHistoryReferenceType.STOCK_REQUEST,
-                            request.getId(),
-                            request.getReference()));
-
-            article.makeRelease(item.getQuantity());
-            articlesService.update(article);
+                    currentUser.getUsername());
+            if (unifiedRequestId != null) {
+                warehouseStockPort.fulfillReservations(
+                        com.optimize.elykia.inventory.domain.WarehouseReservationType.COMMERCIAL_STOCK_REQUEST,
+                        unifiedRequestId, article.getId(), reservedConsumed, currentUser.getUsername());
+            }
 
             SaleStockDeliveryPricing.applyAtDelivery(
                     item,
@@ -629,19 +638,76 @@ public class StockRequestService extends GenericService<StockRequest, Long> {
         return response;
     }
 
+    /**
+     * Quantité qu'une ancienne demande peut sortir : disponible de l'agence + ce que sa propre
+     * réservation (portée par la demande unifiée) bloque déjà pour elle.
+     */
+    /**
+     * Plafonne la quantité mobilisable par la préparation de la demande unifiée : une demande préparée
+     * ne sort que ce qui a été prélevé. Sans préparation, la livraison sort tout ce qui est mobilisable.
+     */
+    static int capByPreparation(java.util.Map<Long, Integer> caps, Long articleId, int mobilizable, int requested) {
+        Integer cap = caps.get(articleId);
+        if (cap == null) {
+            return mobilizable;
+        }
+        int allowed = Math.max(0, Math.min(mobilizable, cap));
+        caps.put(articleId, Math.max(0, cap - Math.min(allowed, requested)));
+        return allowed;
+    }
+
+    private java.util.Map<Long, Integer> preparedCaps(Long unifiedRequestId) {
+        if (unifiedRequestId == null || commercialStockRequestFacade == null) {
+            return new java.util.HashMap<>();
+        }
+        return new java.util.HashMap<>(commercialStockRequestFacade.preparedQuantities(unifiedRequestId));
+    }
+
+    private int mobilizableQuantity(Long agencyId, Long articleId, Long unifiedRequestId) {
+        if (warehouseStockPort == null) {
+            throw new IllegalStateException("Le moteur de stock magasin est indisponible.");
+        }
+        int reservedForThis = unifiedRequestId != null
+                ? warehouseStockPort.getOpenReservedQuantity(
+                        com.optimize.elykia.inventory.domain.WarehouseReservationType.COMMERCIAL_STOCK_REQUEST,
+                        unifiedRequestId, articleId)
+                : 0;
+        return warehouseStockPort.getAvailableQuantity(agencyId, articleId) + reservedForThis;
+    }
+
+    private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setWarehouseStockPort(com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort) {
+        this.warehouseStockPort = warehouseStockPort;
+    }
+
     private PartialDeliveryResponseDTO deliverCashSaleRequest(StockRequest request, User currentUser) {
         String saleRef = request.getCredit() != null ? request.getCredit().getReference() : request.getReference();
         request.setCashSaleReference(saleRef);
         if (request.getItems() == null || request.getItems().isEmpty()) {
             throw new CustomValidationException("Cette vente comptant n'a aucun article à livrer.");
         }
-        java.util.Map<Long, Articles> locked = new java.util.LinkedHashMap<>();
+        Long agencyId = request.getAgencyId() != null
+                ? request.getAgencyId()
+                : (request.getCredit() != null ? request.getCredit().getAgencyId() : null);
+
+        if (warehouseStockPort == null) {
+            throw new IllegalStateException("Le moteur de stock magasin est indisponible.");
+        }
+        Long cashSaleId = request.getCredit() != null ? request.getCredit().getId() : null;
+        java.util.Map<Long, Integer> reservedByArticle = new java.util.HashMap<>();
         for (StockRequestItem item : request.getItems()) {
-            Articles article = articlesService.lockById(item.getArticle().getId());
-            locked.put(article.getId(), article);
             int quantity = item.getQuantity() == null ? 0 : item.getQuantity();
-            int physical = article.getStockQuantity() == null ? 0 : article.getStockQuantity();
-            if (physical < quantity) {
+            Long articleId = item.getArticle().getId();
+            int ownReserved = cashSaleId != null
+                    ? warehouseStockPort.getOpenReservedQuantity(
+                            com.optimize.elykia.inventory.domain.WarehouseReservationType.CASH_SALE, cashSaleId, articleId)
+                    : 0;
+            reservedByArticle.put(articleId, ownReserved);
+            // Mobilisable = disponible de l'agence + ce que la vente a déjà réservé pour elle
+            int mobilizable = warehouseStockPort.getAvailableQuantity(agencyId, articleId) + ownReserved;
+            if (mobilizable < quantity) {
                 throw new CustomValidationException(
                         "Le stock magasin ne couvre pas toute la vente comptant. Aucune marchandise n'a été sortie.");
             }
@@ -649,30 +715,26 @@ public class StockRequestService extends GenericService<StockRequest, Long> {
 
         List<PartialDeliveryResponseDTO.DeliveredItemDTO> deliveredItemDTOs = new ArrayList<>();
         for (StockRequestItem item : request.getItems()) {
-            Articles article = locked.get(item.getArticle().getId());
             int quantity = item.getQuantity() == null ? 0 : item.getQuantity();
-            FifoConsumptionResult consumption = stockValuationFacade.consume(
-                    article,
+            Long articleId = item.getArticle().getId();
+            int reservedConsumed = Math.min(quantity, reservedByArticle.getOrDefault(articleId, 0));
+            warehouseStockPort.releaseStockWithFifo(
+                    agencyId,
+                    articleId,
                     quantity,
-                    ArticleStockLotMovementType.WAREHOUSE_RELEASE,
-                    "STOCK_REQUEST",
-                    request.getId());
-            stockMovementService.recordMovement(
-                    article,
-                    MovementType.RELEASE,
-                    quantity,
+                    reservedConsumed,
+                    "CASH_SALE_RELEASE",
+                    "CASH_SALE",
+                    cashSaleId != null ? cashSaleId : request.getId(),
+                    saleRef,
+                    request.getCollector(),
                     "Livraison vente comptant " + request.getCashSaleReference(),
-                    currentUser.getUsername(),
-                    request.getCredit() != null ? request.getCredit().getId() : null,
-                    consumption.getAverageUnitCost(),
-                    ArticleHistoryContext.withReference(
-                            request.getCollector(),
-                            StockHistoryReferenceType.STOCK_REQUEST,
-                            request.getId(),
-                            request.getReference()));
-            article.makeRelease(quantity);
-            article.releaseReservation(quantity);
-            articlesService.update(article);
+                    currentUser.getUsername());
+            if (cashSaleId != null) {
+                warehouseStockPort.fulfillReservations(
+                        com.optimize.elykia.inventory.domain.WarehouseReservationType.CASH_SALE,
+                        cashSaleId, articleId, reservedConsumed, currentUser.getUsername());
+            }
             deliveredItemDTOs.add(new PartialDeliveryResponseDTO.DeliveredItemDTO(
                     item.getItemName(), quantity, item.getUnitPrice()));
         }

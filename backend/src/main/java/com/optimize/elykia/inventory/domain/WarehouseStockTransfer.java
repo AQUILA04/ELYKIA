@@ -40,6 +40,14 @@ public class WarehouseStockTransfer {
     @Column(name = "note", length = 500)
     private String note;
 
+    /** Nom de l'agence d'origine, renseigné à la lecture (non persisté). */
+    @Transient
+    private String sourceAgencyName;
+
+    /** Nom de l'agence de destination, renseigné à la lecture (non persisté). */
+    @Transient
+    private String targetAgencyName;
+
     @Column(name = "created_by", nullable = false, length = 100)
     private String createdBy;
 

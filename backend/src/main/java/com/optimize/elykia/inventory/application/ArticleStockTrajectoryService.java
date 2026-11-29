@@ -36,6 +36,12 @@ public class ArticleStockTrajectoryService {
     private final InventoryItemRepository inventoryItemRepository;
     private final ArticleHistoryRepository articleHistoryRepository;
     private final InventoryReconciliationRepository reconciliationRepository;
+    private WarehouseStockService warehouseStockService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setWarehouseStockService(WarehouseStockService warehouseStockService) {
+        this.warehouseStockService = warehouseStockService;
+    }
 
     public ArticleStockTrajectoryDto getTrajectoryFromInventoryItem(Long inventoryItemId, LocalDate toDate) {
         InventoryItem source = inventoryItemRepository.findByIdWithInventoryAndArticle(inventoryItemId)
@@ -158,7 +164,9 @@ public class ArticleStockTrajectoryService {
             }
         }
 
-        Integer currentSystem = article.getStockQuantity() != null ? article.getStockQuantity() : 0;
+        Integer currentSystem = warehouseStockService != null
+                ? warehouseStockService.getTotalOnHandAcrossAgencies(article.getId())
+                : 0;
         int drift = runningQty - currentSystem;
 
         return ArticleStockTrajectoryDto.builder()

@@ -9,6 +9,7 @@ import com.optimize.elykia.inventory.domain.ArticleHistory;
 import com.optimize.elykia.inventory.domain.Articles;
 import com.optimize.elykia.inventory.domain.ArticleStockLotMovementType;
 import com.optimize.elykia.inventory.domain.StockReception;
+import com.optimize.elykia.inventory.domain.WarehouseStockPosition;
 import com.optimize.elykia.inventory.web.mapper.ArticlesMapper;
 import com.optimize.elykia.inventory.infrastructure.persistence.ArticlePriceHistoryRepository;
 import com.optimize.elykia.inventory.infrastructure.persistence.ArticleStateHistoryRepository;
@@ -29,6 +30,9 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -194,33 +198,40 @@ class ArticlesServiceTest {
     }
 
     @Test
-    void resetStockForArticle_ShouldResetQuantityAndCreateHistory() {
+    void resetStockForArticle_zeroesEachAgencyPositionThroughTheEngine() {
+        WarehouseStockService engine = mock(WarehouseStockService.class);
+        articlesService.setWarehouseStockService(engine);
         when(userService.getCurrentUser()).thenReturn(currentUser);
         when(articlesRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(article));
-        when(articlesRepository.saveAndFlush(any(Articles.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        WarehouseStockPosition lome = WarehouseStockPosition.open(1L, 1L);
+        lome.setOnHandQuantity(7);
+        WarehouseStockPosition kara = WarehouseStockPosition.open(2L, 1L);
+        kara.setOnHandQuantity(3);
+        when(engine.getPositionsInScope(1L)).thenReturn(java.util.List.of(lome, kara));
 
-        Articles result = articlesService.resetStockForArticle(1L);
+        articlesService.resetStockForArticle(1L);
 
-        assertThat(result.getStockQuantity()).isEqualTo(0);
-        verify(articleHistoryService, times(1)).create(any(ArticleHistory.class));
-        verify(stockValuationFacade).alignLotsToArticleStock(article);
-        verify(articlesRepository, times(1)).saveAndFlush(any(Articles.class));
+        verify(engine).adjustPositionStock(eq(1L), eq(article), eq(-7), isNull(), eq("RESET"), eq("RESET"),
+                eq(1L), anyString(), anyString(), eq("testuser"));
+        verify(engine).adjustPositionStock(eq(2L), eq(article), eq(-3), isNull(), eq("RESET"), eq("RESET"),
+                eq(1L), anyString(), anyString(), eq("testuser"));
+        // Plus aucune écriture directe des compteurs Articles
+        verify(articlesRepository, never()).saveAndFlush(any(Articles.class));
     }
 
     @Test
-    void makeStockRelease_ShouldConsumeFifoLotsBeforeReducingStock() {
-        when(userService.getCurrentUser()).thenReturn(currentUser);
+    void resetStockForArticle_refusesWhileQuantitiesAreReserved() {
+        WarehouseStockService engine = mock(WarehouseStockService.class);
+        articlesService.setWarehouseStockService(engine);
         when(articlesRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(article));
-        when(articlesRepository.saveAndFlush(any(Articles.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        WarehouseStockPosition pos = WarehouseStockPosition.open(1L, 1L);
+        pos.setOnHandQuantity(5);
+        pos.setReservedQuantity(2);
+        when(engine.getPositionsInScope(1L)).thenReturn(java.util.List.of(pos));
 
-        articlesService.makeStockRelease(1L, 4, 44L);
-
-        assertThat(article.getStockQuantity()).isEqualTo(6);
-        verify(stockValuationFacade).consume(
-                eq(article),
-                eq(4),
-                eq(ArticleStockLotMovementType.WAREHOUSE_RELEASE),
-                eq("CREDIT"),
-                eq(44L));
+        org.junit.jupiter.api.Assertions.assertThrows(
+                com.optimize.common.entities.exception.CustomValidationException.class,
+                () -> articlesService.resetStockForArticle(1L));
+        verify(engine, never()).adjustPositionStock(any(), any(), anyInt(), any(), any(), any(), any(), any(), any(), any());
     }
 }

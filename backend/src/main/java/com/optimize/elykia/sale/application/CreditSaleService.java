@@ -535,10 +535,22 @@ public class CreditSaleService {
         commercialMonthlyStockRepository.save(monthlyStock);
     }
 
+    private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setWarehouseStockPort(com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort) {
+        this.warehouseStockPort = warehouseStockPort;
+    }
+
     private void releaseWarehouseStockForCreditStart(Credit credit) {
         List<String> articleOutOfStock = new ArrayList<>();
         credit.getArticles().forEach(article -> {
-            if (!article.hasStockAvailable()) {
+            int requested = article.getQuantity() != null ? article.getQuantity() : 0;
+            if (warehouseStockPort == null) {
+                throw new IllegalStateException("Le moteur de stock magasin est indisponible.");
+            }
+            boolean available = warehouseStockPort.getAvailableQuantity(credit.getAgencyId(), article.getArticlesId()) >= requested;
+            if (!available) {
                 articleOutOfStock.add(article.getArticles().getCommercialName());
             }
         });
@@ -550,10 +562,24 @@ public class CreditSaleService {
         }
 
         if (credit.getArticles() != null) {
-            credit.getArticles().forEach(line -> articlesService.makeStockRelease(
-                    line.getArticlesId(),
-                    line.getQuantity(),
-                    line.getCredit() != null ? line.getCredit().getId() : line.getId()));
+            String actor = credit.getCollector() != null ? credit.getCollector() : "SYSTEM";
+            credit.getArticles().forEach(line -> {
+                if (warehouseStockPort == null) {
+                    throw new IllegalStateException("Le moteur de stock magasin est indisponible.");
+                }
+                warehouseStockPort.releaseStockWithFifo(
+                            credit.getAgencyId(),
+                            line.getArticlesId(),
+                            line.getQuantity() != null ? line.getQuantity() : 0,
+                            0,
+                            "CREDIT_WAREHOUSE_RELEASE",
+                            "CREDIT",
+                            credit.getId(),
+                            credit.getReference(),
+                            credit.getCollector(),
+                            "Démarrage crédit depuis le magasin " + credit.getReference(),
+                            actor);
+            });
         }
     }
 

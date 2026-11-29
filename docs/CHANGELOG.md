@@ -9,6 +9,48 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend 2.20.0 & Frontend 3.8.0 — 2026-11-29 (Refonte du stock magasin multi-agences et des inventaires — Lots 1 à 6)
+
+### Added
+
+- **Backend 2.20.0 —** achèvement des écrans du stock v2 (plan `stock_completion_lots_3_5.plan.md`, migration `V078`) :
+  - **transferts** : réception comptée ligne par ligne avec motif d'écart, liste par sens (entrants, sortants) et noms d'agences (`GET /api/v2/stock/agencies`) ;
+  - **réception fournisseur v2** (`/api/v2/stock/receptions`) : réception depuis un bon de commande ou libre, n° de BL et de facture, quantités reçues et refusées, contrôle du prix d'achat (`stock_settings.price_tolerance_percent`, 20 % par défaut), soumission puis validation, mise à jour du bon de commande, bon de réception PDF ;
+  - **demandes de sortie** (`/api/v2/commercial-stock-requests`) : liste par étape (`/board`), compteurs, indicateurs de service, validation en lot, priorité des reliquats, bon de préparation PDF, saisie du prélevé avec décision d'écart (reliquat ou comptage ciblé), statut `PREPARED`, remise avec « reçu par » (`/hand-over`) ; toute remise est plafonnée par le préparé ;
+  - **retours contrôlés** (`/api/v2/commercial-stock-returns`) : contrôle bon / abîmé / périmé / manquant, statut `INSPECTED`, validation (abîmé et périmé en quarantaine avec rebut soumis à approbation, manquant imputé au commercial par un ajustement soumis), refus motivé, statistiques de retour par commercial ;
+  - **quarantaine** dans le moteur (`moveToQuarantine`, `scrapFromQuarantine`, `releaseFromQuarantine`) et origines d'ajustement `RETURN_QUARANTINE` et `RETURN_MISSING` ;
+  - **tableau de bord** `GET /api/v2/stock/dashboard?agencyId&period` : points d'attention, répartition du stock, flux valorisés sur six mois, comparaison des agences et clôture du mois précédent.
+- **Frontend 3.8.0 —** nouveaux écrans standalone : **Tableau de bord** (`/stock/tableau-de-bord`), **Réceptions** v2 (`/stock/receptions`, l'ancienne liste reste sur `/stock/receptions/classic`), **Préparation et remise** (`/stock/demandes`, `/stock/demandes/:id/preparation`), **Retours** contrôlés (`/stock/retours`, `/stock/retours/:id` ; l'ancienne liste reste sur `/stock/return`) et transferts entrants / sortants avec réception comptée ; libellés des origines d'ajustement.
+
+- **Backend 2.20.0 —** socle de pagination serveur (`PageResponse<T>`, `SortWhitelist` dans `shared.web`) et port hexagonal `WarehouseStockPort` (`inventory.api`).
+- **Backend 2.20.0 —** migrations Flyway `V072` à `V076` : fournisseurs & bons de commande (`supplier`, `purchase_order`, `purchase_order_line`), positions enrichies (transit, quarantaine, gel ciblé `frozen_by_count_id`, seuils, état calculé `stock_state`, `stock_settings`), motifs et ajustements motivés (`stock_reason_code`, `stock_adjustment`, `stock_adjustment_line`), campagnes d'inventaire (`stock_count`, `stock_count_line`, `stock_count_assignment`), clôtures mensuelles et instantanés FIFO (`stock_period`, `stock_valuation_snapshot`).
+- **Backend 2.20.0 —** contrôleurs `/api/v2/stock/**` (`StockV2Controller`, `StockProcurementController`, `StockControlController`) : positions paginées + `/summary` + export CSV en flux, fiche article, journal v2 + `/summary` + export CSV, suggestions de réapprovisionnement, bons de commande, campagnes d'inventaire (aveugle, second comptage, gel ciblé), ajustements motivés avec séparation des rôles, clôtures mensuelles, paramètres, motifs, fournisseurs et comparaison inter-agences.
+- **Backend 2.20.0 —** script d'audit en lecture seule `deploy/scripts/audit-warehouse-stock-consistency.sql` (comparaison position / lots FIFO / grand livre / compteur hérité).
+- **Frontend 3.8.0 —** type `ElyPage<T>` (`@shared/models/ely-page.model`) et composant standalone `ely-paginator` (`@shared/ui`, tokens `--ely-*`, slot `[elyTableFooter]` dans `ely-data-table`).
+- **Frontend 3.8.0 —** 8 nouveaux écrans standalone Angular 21 lazy-loaded dans le module **Stock & Logistique** (`/stock/magasin`, `/stock/magasin/:articleId`, `/stock/journal`, `/stock/reappro`, `/stock/inventaires`, `/stock/ajustements`, `/stock/clotures`, `/stock/parametres`) enregistrés dans `app-modules.registry.ts`.
+- **Backend 2.20.0 —** documents imprimables du stock v2 sur un gabarit unique aux couleurs de la charte (`stock-document.html`, pagination n/N, paysage au-delà de 8 colonnes) : bon de commande fournisseur (`GET /api/v2/stock/purchase-orders/{id}/pdf`), bon de transfert sans prix (`GET /api/v2/warehouse-stocks/transfers/{id}/pdf`), bon d'ajustement (`GET /api/v2/stock/adjustments/{id}/pdf`), feuille de comptage à l'aveugle (`GET /api/v2/stock/counts/{id}/count-sheet.pdf`), rapport d'inventaire (`GET /api/v2/stock/counts/{id}/pdf` et `/report.xlsx`), rapport de clôture (`GET /api/v2/stock/periods/{id}/report.pdf` et `/report.xlsx`). Chaque document reprend la permission de lecture de son écran.
+- **Backend 2.20.0 —** export Excel en flux des positions et du journal (`format=xlsx` sur `/positions/export` et `/ledger/export`), avec noms d'agences et d'articles ; le CSV reste le format par défaut.
+- **Frontend 3.8.0 —** boutons de téléchargement PDF et Excel sur Réapprovisionnement, Transferts, Ajustements, Inventaires, Clôtures, Stock magasin et Journal ; téléchargement authentifié commun (`utils/stock-download.ts`).
+
+### Changed
+
+- **Backend 2.20.0 —** suppression de la double source de vérité (Lot 1) : plus aucune écriture sur `Articles.stockQuantity` / `reservedQuantity` ; suppression de `syncLegacyArticleCounters` et du repli inter-agences sur les lots FIFO ; ventes comptant (`CASH_SALE`), crédits magasin, demandes/retours hérités, réceptions, inventaires et lecteurs (`BiStockAnalyticsService`, `CustomerPortalService`, `CashSalePricingService`, `ArticleStockTrajectoryService`) branchés sur `WarehouseStockPosition` et `WarehouseStockLedgerEntry`.
+- **Backend 2.20.0 —** transferts inter-agences enrichis : suivi `in_transit_quantity` à l'expédition/réception et gestion des écarts (`RECEIVED_WITH_DISCREPANCY`).
+- **Docs & IA —** catalogue IA complété pour `V078` (préparation, remise, contrôle des retours, tolérance de prix) ; guide `stock_magasin.md` enrichi (réception fournisseur, préparation et remise, retours contrôlés, transferts entrants, tableau de bord) ; plan principal corrigé et Lot 7 renuméroté `V079`–`V080`.
+- **Docs & IA —** mise à jour de `backend/src/main/resources/ai/schema-catalog.json` (+10 tables), ajout du guide `user-guide/docs/stock_magasin.md` et régénération de l'index RAG.
+- **Backend 2.20.0 —** migration `V077` : permissions fines du stock (`ROLE_PURCHASE_ORDER`, `ROLE_VALIDATE_RECEPTION`, `ROLE_STOCK_ADJUSTMENT`, `ROLE_APPROVE_STOCK_ADJUSTMENT`, `ROLE_PLAN_STOCK_COUNT`, `ROLE_COUNT_STOCK`, `ROLE_APPROVE_STOCK_COUNT`, `ROLE_CLOSE_STOCK_PERIOD`, `ROLE_REOPEN_STOCK_PERIOD`, `ROLE_STOCK_SETTINGS`) rattachées aux profils ; les écritures `/api/v2/stock/**`, les réceptions et les transferts vérifient ces permissions et non plus le nom du profil.
+- **Backend 2.20.0 —** `Articles.stock_quantity` / `reserved_quantity` deviennent une projection en lecture seule recalculée par le moteur à chaque mouvement ; recalcul nocturne des indicateurs des positions (sorties moyennes 30 j, couverture, état).
+- **Frontend 3.8.0 —** écran Inventaires : décisions sur les écarts (accepter, recompter, imputer, motif obligatoire), colonne et saisie du second comptage ; état de la liste dans l'URL sur Inventaires, Ajustements (filtre de statut), Réapprovisionnement et Clôtures.
+
+### Fixed
+
+- **Frontend 3.8.0 —** l'export du stock magasin passait par un simple lien, sans le jeton d'authentification ; il passe désormais par une requête authentifiée.
+- **Backend 2.20.0 —** le démarrage de l'application échouait : requêtes des positions sur des attributs inexistants d'`Articles` (`articleType`, `commercialName`).
+- **Backend 2.20.0 —** livraisons des anciennes demandes (crédit, tontine), des demandes unifiées, des ventes comptant et des transferts : la réservation de la demande n'est plus comptée comme indisponible ni relâchée deux fois ; la synchronisation vers la demande unifiée n'échoue plus en silence.
+- **Backend 2.20.0 —** les lots FIFO de l'agence sont réalignés sur la position avant chaque sortie ; plus de replis hors moteur (crédit, vente comptant, réception, retours) ni de repli sur l'agence par défaut quand plusieurs agences existent.
+- **Backend 2.20.0 —** inventaires : quantité système relevée au moment du comptage, soumission refusée tant qu'un écart hors tolérance n'est pas décidé ; réceptions autorisées pendant un comptage (le gel ne bloque que les sorties).
+- **Backend 2.20.0 —** écart de réception d'un transfert : mis en litige et soumis à approbation au lieu de disparaître ; listes des réservations et des lots paginées en SQL.
+
 ## Backend 2.19.0, Frontend 3.7.0 & Mobile 3.3.0 — 2026-11-29 (report de `main` dans `migration-develop`)
 
 ### Added

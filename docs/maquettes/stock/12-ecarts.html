@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stock — Écarts INV-2026-047</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/stock.css">
+</head>
+<body data-page="inventaires" data-crumb="Inventaires · INV-2026-047" data-profile="CM">
+<div id="page" class="page">
+
+  <section class="card page-header">
+    <span class="surtitle">Inventaire tournant S47 · 30 articles classe A · compté le 27/11</span>
+    <div class="row">
+      <h1><span class="ms" aria-hidden="true">rule</span>Revue des écarts</h1>
+      <div class="actions" data-only="CM">
+        <button class="btn btn-ghost" type="button">Demander un recomptage (1)</button>
+        <button class="btn btn-primary" type="button"><span class="ms s18" aria-hidden="true">send</span>Soumettre au gestionnaire</button>
+      </div>
+      <div class="actions" data-only="GES">
+        <button class="btn btn-danger" type="button">Renvoyer au chef magasinier</button>
+        <button class="btn btn-primary" type="button"><span class="ms s18" aria-hidden="true">check</span>Approuver et passer en stock</button>
+      </div>
+    </div>
+    <div class="steps">
+      <span class="step done"><span class="n">✓</span>Planifié</span><span class="step-sep"></span>
+      <span class="step done"><span class="n">✓</span>Comptage</span><span class="step-sep"></span>
+      <span class="step cur"><span class="n">3</span>Revue des écarts</span><span class="step-sep"></span>
+      <span class="step"><span class="n">4</span>Approuvé</span><span class="step-sep"></span>
+      <span class="step"><span class="n">5</span>Passé en stock</span>
+    </div>
+  </section>
+
+  <section class="kpis">
+    <div class="card kpi tone-ok"><span class="kpi-label">Lignes sans écart</span><span class="kpi-value">25 / 30</span><span class="kpi-sub">83 %</span></div>
+    <div class="card kpi tone-warn"><span class="kpi-label">Écart net</span><span class="kpi-value">−86 500 F</span><span class="kpi-sub">au coût FIFO</span></div>
+    <div class="card kpi tone-caution"><span class="kpi-label">Écart absolu</span><span class="kpi-value">122 500 F</span><span class="kpi-sub">manquants 104 500 · surplus 18 000</span></div>
+    <div class="card kpi tone-navy"><span class="kpi-label">Approbation</span><span class="kpi-value">Gestionnaire</span><span class="kpi-sub">écart net &gt; 50 000 F (paramètre)</span></div>
+  </section>
+
+  <section class="card" style="overflow:hidden">
+    <div class="pad sec-head"><h2>5 lignes en écart</h2><span class="muted" style="font-size:12px">Tolérance : 1 unité ou 2 % de la ligne, et 5 000 F</span></div>
+    <div class="table-wrap" data-paged="5"><table class="data-table" style="min-width:1040px">
+      <thead><tr><th>Article</th><th class="right">Système</th><th class="right">1er comptage</th><th class="right">2e comptage</th><th class="right">Retenu</th><th class="right">Écart</th><th class="right">Valeur</th><th>Décision</th><th>Motif / commentaire</th></tr></thead>
+      <tbody>
+        <tr><td><b>RIZ: Royal Umbrella 25 kg</b></td><td class="right mono">52</td><td class="right mono">49</td><td class="right mono">49</td><td class="right mono">49</td><td class="right mono diff-neg">−3</td><td class="right mono diff-neg">−53 400</td><td><select class="input"><option>Accepter</option><option>Imputer au magasinier</option><option>Recompter</option></select></td><td><input class="input" value="Sac percé jeté sans ajustement (2), 1 inexpliqué" style="width:220px"></td></tr>
+        <tr><td><b>HUILE: Dinor 5 L</b></td><td class="right mono">14</td><td class="right mono">12</td><td class="right mono">12</td><td class="right mono">12</td><td class="right mono diff-neg">−2</td><td class="right mono diff-neg">−15 000</td><td><select class="input"><option>Imputer au magasinier</option><option>Accepter</option></select></td><td><input class="input" value="" placeholder="Motif obligatoire" style="width:220px"></td></tr>
+        <tr><td><b>LAIT: Nido 900 g</b></td><td class="right mono">40</td><td class="right mono">36</td><td class="right mono">38</td><td class="right mono">38</td><td class="right mono diff-neg">−2</td><td class="right mono diff-neg">−18 000</td><td><select class="input"><option>Accepter</option></select></td><td><input class="input" value="2 cartons trouvés en réserve au 2e comptage" style="width:220px"></td></tr>
+        <tr><td><b>SAVON: Marseille 400 g</b></td><td class="right mono">120</td><td class="right mono">132</td><td class="right mono">132</td><td class="right mono">132</td><td class="right mono diff-pos">+12</td><td class="right mono diff-pos">+18 000</td><td><select class="input"><option>Accepter</option></select></td><td><input class="input" value="Retour RT-0109 non saisi" style="width:220px"></td></tr>
+        <tr><td><b>CUBE: Maggi ×100</b></td><td class="right mono">18</td><td class="right mono">10</td><td class="right mono subtle">—</td><td class="right mono subtle">—</td><td class="right mono diff-neg">−8</td><td class="right mono diff-neg">−18 100</td><td><span class="pill p-sur">2e comptage demandé</span></td><td class="muted">Écart de 44 % : second comptage obligatoire</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card pad" style="display:flex;flex-direction:column;gap:10px">
+      <h3>Au passage en stock</h3>
+      <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Un ajustement d’inventaire ADJ-0091 est créé et passé : positions, lots FIFO de Lomé Centre et journal mis à jour ensemble</div>
+      <div class="check ko"><span class="ms" aria-hidden="true">person_alert</span>HUILE Dinor : 15 000 F imputés à K. Agbeko (dette magasinier)</div>
+      <div class="check ok"><span class="ms" aria-hidden="true">lock_open</span>Le gel des 30 articles est levé</div>
+      <div class="check ok"><span class="ms" aria-hidden="true">picture_as_pdf</span>PDF « contrôle d’inventaire » signé par le chef magasinier et le gestionnaire</div>
+    </div>
+    <div class="card pad" style="display:flex;flex-direction:column;gap:8px">
+      <h3>Circuit</h3>
+      <dl class="kv">
+        <div><dt>1er comptage · K. Agbeko</dt><dd>27/11 08:00–10:40</dd></div>
+        <div><dt>2e comptage · E. Mensah</dt><dd>27/11 14:10 (3 lignes)</dd></div>
+        <div><dt>Décisions · D. Ayivi</dt><dd>en cours</dd></div>
+        <div><dt>Approbation</dt><dd style="color:#92600a">A. Mensah, gestionnaire</dd></div>
+      </dl>
+    </div>
+  </section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

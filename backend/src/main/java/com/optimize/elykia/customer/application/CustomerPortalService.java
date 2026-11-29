@@ -103,6 +103,12 @@ public class CustomerPortalService {
     private final TontineCollectionRepository tontineCollectionRepository;
     private final com.optimize.elykia.customer.infrastructure.persistence.CustomerTontineQueryRepository customerTontineQueryRepository;
     private final TontineSessionRepository tontineSessionRepository;
+    private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setWarehouseStockPort(com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort) {
+        this.warehouseStockPort = warehouseStockPort;
+    }
     private final TontineService tontineService;
     private final CommercialMobileMoneyConfigService commercialMobileMoneyConfigService;
     private final AppNotificationFacade appNotificationService;
@@ -846,7 +852,8 @@ public class CustomerPortalService {
                 .category(article.getType())
                 .creditSalePrice(article.getCreditSalePrice())
                 .imageUrl(photo != null ? photo.displayPhotoUrl() : null)
-                .available(article.getStockQuantity() != null && article.getStockQuantity() > 0)
+                .available(warehouseStockPort != null
+                        && warehouseStockPort.getTotalAvailableAcrossAgencies(article.getId()) > 0)
                 .build();
     }
 

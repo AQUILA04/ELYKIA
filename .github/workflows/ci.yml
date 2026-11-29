@@ -12,7 +12,8 @@ on:
   push:
     branches: [ main, develop, 'release/**', 'prod/**' ]
   pull_request:
-    branches: [ main, develop, 'release/**' ]
+    # migration-develop : les PR de la migration (refonte du stock, etc.) passent aussi les tests backend/frontend.
+    branches: [ main, develop, migration-develop, 'release/**' ]
 
 env:
   REGISTRY: ghcr.io

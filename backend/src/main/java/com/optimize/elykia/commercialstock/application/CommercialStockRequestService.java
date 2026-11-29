@@ -140,9 +140,11 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
     public DeliveryOutcomeView deliverRequest(Long requestId) {
         CommercialStockRequest request = requestRepository.findByIdForUpdate(requestId)
                 .orElseThrow(() -> new ResourceNotFoundException("Demande de stock introuvable : " + requestId));
-        if (request.getStatus() != CommercialStockRequestStatus.VALIDATED) {
-            throw new CustomValidationException("Seule une demande au statut VALIDATED peut être livrée.");
+        if (request.getStatus() != CommercialStockRequestStatus.VALIDATED
+                && request.getStatus() != CommercialStockRequestStatus.PREPARED) {
+            throw new CustomValidationException("Seule une demande validée ou préparée peut être livrée.");
         }
+        boolean prepared = request.getStatus() == CommercialStockRequestStatus.PREPARED;
 
         String actor = currentUsername();
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
@@ -160,7 +162,11 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
             int maxMobilizable = Math.min(
                     pos.getOnHandQuantity(),
                     reservedForThisItem + pos.availableQuantity());
-            int deliverableQty = Math.min(item.getQuantityRequested(), maxMobilizable);
+            // Préparée : on ne sort que ce qui a été prélevé ; sinon tout ce qui est mobilisable.
+            int target = prepared && item.getQuantityPrepared() != null
+                    ? Math.min(item.getQuantityRequested(), item.getQuantityPrepared())
+                    : item.getQuantityRequested();
+            int deliverableQty = Math.min(target, maxMobilizable);
             int missingQty = item.getQuantityRequested() - deliverableQty;
 
             if (deliverableQty > 0) {
@@ -199,20 +205,14 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
                     .orElseThrow(() -> new ResourceNotFoundException("Article introuvable : " + item.getArticleId()));
             int qty = item.getQuantityDelivered();
 
-            FifoConsumptionResult consumption = fifoStockValuationService.consumeForAgency(
+            // Sortie unique par le moteur : la réservation de la demande est consommée, puis clôturée
+            int reservedConsumed = Math.min(qty, warehouseStockService.getOpenReservedQuantity(
+                    WarehouseReservationType.COMMERCIAL_STOCK_REQUEST, request.getId(), article.getId()));
+            FifoConsumptionResult consumption = warehouseStockService.releaseStockWithFifo(
                     request.getAgencyId(),
-                    article,
+                    article.getId(),
                     qty,
-                    ArticleStockLotMovementType.WAREHOUSE_RELEASE,
-                    "COMMERCIAL_STOCK_REQUEST",
-                    request.getId());
-
-            warehouseStockService.recordStockRelease(
-                    request.getAgencyId(),
-                    article,
-                    qty,
-                    item.getQuantityReserved() != null ? item.getQuantityReserved() : 0,
-                    consumption.getAverageUnitCost(),
+                    reservedConsumed,
                     "SORTIE",
                     "COMMERCIAL_STOCK_REQUEST",
                     request.getId(),
@@ -220,6 +220,9 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
                     request.getCommercialUsername(),
                     "Livraison demande " + request.getReference(),
                     actor);
+            warehouseStockService.fulfillReservations(
+                    WarehouseReservationType.COMMERCIAL_STOCK_REQUEST, request.getId(), article.getId(),
+                    reservedConsumed, actor);
 
             if (consumption.getAverageUnitCost() > 0) {
                 item.setUnitPurchaseCost(consumption.getAverageUnitCost());
@@ -271,7 +274,7 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
             }
         }
 
-        // Clôturer les réservations de la demande parente
+        // Réservations restantes de la demande parente (lignes non livrées) : libérées
         warehouseStockService.releaseReservationsForReference(
                 WarehouseReservationType.COMMERCIAL_STOCK_REQUEST, request.getId(), actor);
 
@@ -342,7 +345,8 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
         if (request.getStatus() == CommercialStockRequestStatus.DELIVERED) {
             throw new CustomValidationException("Une demande déjà livrée ne peut plus être annulée.");
         }
-        if (request.getStatus() == CommercialStockRequestStatus.VALIDATED) {
+        if (request.getStatus() == CommercialStockRequestStatus.VALIDATED
+                || request.getStatus() == CommercialStockRequestStatus.PREPARED) {
             warehouseStockService.releaseReservationsForReference(
                     WarehouseReservationType.COMMERCIAL_STOCK_REQUEST, request.getId(), currentUsername());
         }
@@ -446,6 +450,15 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
         if (ret.getStatus() != CommercialStockReturnStatus.CREATED) {
             throw new CustomValidationException("Seul un retour au statut CREATED peut être validé.");
         }
+        return toReturnView(validateUnifiedReturn(ret, null));
+    }
+
+    /**
+     * Valide un retour non miroir : le stock du commercial diminue de la quantité déclarée ; au magasin
+     * n'entre que {@code warehouseQuantities} par article ({@code null} : toute la quantité déclarée).
+     */
+    CommercialStockReturn validateUnifiedReturn(CommercialStockReturn ret, Map<Long, Integer> warehouseQuantities) {
+        Map<Long, Integer> remaining = warehouseQuantities != null ? new HashMap<>(warehouseQuantities) : null;
 
         String actor = currentUsername();
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
@@ -476,10 +489,20 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
                     : (article.getPurchasePrice() > 0 ? article.getPurchasePrice() : 1.0);
             item.setUnitPurchaseCost(unitCost);
 
+            int toWarehouse = item.getQuantity();
+            if (remaining != null) {
+                int left = remaining.getOrDefault(item.getArticleId(), 0);
+                toWarehouse = Math.max(0, Math.min(item.getQuantity(), left));
+                remaining.put(item.getArticleId(), left - toWarehouse);
+            }
+            if (toWarehouse <= 0) {
+                continue;
+            }
+
             fifoStockValuationService.registerEntryForAgency(
                     ret.getAgencyId(),
                     article,
-                    item.getQuantity(),
+                    toWarehouse,
                     unitCost,
                     ArticleStockLotSourceType.STOCK_RETURN,
                     null,
@@ -489,7 +512,7 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
             warehouseStockService.recordStockEntry(
                     ret.getAgencyId(),
                     article,
-                    item.getQuantity(),
+                    toWarehouse,
                     unitCost,
                     "RETURN",
                     "COMMERCIAL_STOCK_RETURN",
@@ -503,7 +526,7 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
         ret.setStatus(CommercialStockReturnStatus.VALIDATED);
         ret.setReceivedDate(today);
         ret.setReceivedBy(actor);
-        return toReturnView(returnRepository.save(ret));
+        return returnRepository.save(ret);
     }
 
     @Override
@@ -554,6 +577,38 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Long findUnifiedRequestIdForLegacy(Long legacyRequestId, StockActivityType activityType) {
+        if (legacyRequestId == null) {
+            return null;
+        }
+        Optional<CommercialStockRequest> req = activityType == StockActivityType.TONTINE
+                ? requestRepository.findByLegacyTontineRequestId(legacyRequestId)
+                : requestRepository.findByLegacyCreditRequestId(legacyRequestId);
+        return req.map(CommercialStockRequest::getId).orElse(null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, Integer> preparedQuantities(Long unifiedRequestId) {
+        if (unifiedRequestId == null) {
+            return new HashMap<>();
+        }
+        return requestRepository.findByIdWithItems(unifiedRequestId)
+                .filter(r -> r.getStatus() == CommercialStockRequestStatus.PREPARED)
+                .map(r -> {
+                    Map<Long, Integer> caps = new HashMap<>();
+                    for (CommercialStockRequestItem item : r.getItems()) {
+                        if (item.getQuantityPrepared() != null) {
+                            caps.merge(item.getArticleId(), item.getQuantityPrepared(), Integer::sum);
+                        }
+                    }
+                    return caps;
+                })
+                .orElseGet(HashMap::new);
+    }
+
+    @Override
     public void syncLegacyRequestState(
             Long legacyRequestId,
             StockActivityType activityType,
@@ -593,6 +648,12 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
         });
 
         CommercialStockRequestStatus previousStatus = req.getStatus();
+        boolean keepPreparation = previousStatus == CommercialStockRequestStatus.PREPARED
+                && status == CommercialStockRequestStatus.VALIDATED
+                && (items == null || items.isEmpty());
+        if (keepPreparation) {
+            status = CommercialStockRequestStatus.PREPARED;
+        }
         req.setAgencyId(effectiveAgencyId);
         if (commercialUsername != null && !commercialUsername.isBlank()) {
             req.setCommercialUsername(commercialUsername);
@@ -653,7 +714,8 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
                 || status == CommercialStockRequestStatus.REFUSED
                 || status == CommercialStockRequestStatus.DELIVERED
                 || status == CommercialStockRequestStatus.CREATED)
-                && previousStatus == CommercialStockRequestStatus.VALIDATED) {
+                && (previousStatus == CommercialStockRequestStatus.VALIDATED
+                    || previousStatus == CommercialStockRequestStatus.PREPARED)) {
             warehouseStockService.releaseReservationsForReference(
                     WarehouseReservationType.COMMERCIAL_STOCK_REQUEST, saved.getId(), actor);
         }
@@ -700,7 +762,12 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
         if (commercialUsername != null && !commercialUsername.isBlank()) {
             ret.setCommercialUsername(commercialUsername);
         }
-        ret.setStatus(status);
+        // Le contrôle v2 n'existe pas côté v1 : un retour contrôlé reste INSPECTED tant que le v1 est CREATED,
+        // et sa ventilation par ligne est conservée.
+        boolean inspected = ret.getInspectedAt() != null;
+        boolean keepInspection = inspected && ret.getStatus() == CommercialStockReturnStatus.INSPECTED
+                && status == CommercialStockReturnStatus.CREATED;
+        ret.setStatus(keepInspection ? CommercialStockReturnStatus.INSPECTED : status);
         if (returnDate != null) {
             ret.setReturnDate(returnDate);
         }
@@ -708,7 +775,7 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
         ret.setReceivedBy(receivedBy);
         ret.setNote(note);
 
-        if (items != null && !items.isEmpty()) {
+        if (items != null && !items.isEmpty() && !inspected) {
             ret.getItems().clear();
             for (RequestLineInput line : items) {
                 if (line.articleId() == null || line.quantity() <= 0) {

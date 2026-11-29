@@ -10,6 +10,12 @@ import com.optimize.elykia.sale.infrastructure.persistence.CreditRepository;
 import com.optimize.elykia.bi.application.BiCollectionAnalyticsService;
 import com.optimize.elykia.bi.application.BiDashboardService;
 import com.optimize.elykia.bi.application.BiSalesAnalyticsService;
+import com.optimize.elykia.client.entity.Client;
+import com.optimize.elykia.client.enumeration.ClientType;
+import com.optimize.elykia.client.repository.ClientRepository;
+import com.optimize.elykia.sale.domain.Credit;
+import com.optimize.elykia.sale.domain.CreditStatus;
+import com.optimize.elykia.shared.domain.OperationType;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -40,6 +46,46 @@ class BiPerformanceIntegrationTest extends IntegrationTestSupport {
     
     @Autowired
     private CreditRepository creditRepository; // Assuming this is available for test setup
+
+    @Autowired
+    private ClientRepository clientRepository;
+
+    /** Régression : date_reg est un horodatage, la tendance doit le ramener au jour (projection LocalDate). */
+    @Test
+    void salesTrends_groupRecentCreditsByDay() {
+        Client client = new Client();
+        client.setFirstname("Client");
+        client.setLastname("Tendance");
+        client.setCode("BI-TREND-01");
+        client.setPhone("0700000099");
+        client.setCollector("commercial.bi");
+        client.setClientType(ClientType.CLIENT);
+        client = clientRepository.saveAndFlush(client);
+        for (int i = 0; i < 2; i++) {
+            Credit credit = new Credit();
+            credit.setClient(client);
+            credit.setReference("BI-TREND-CR-" + i);
+            credit.setCollector("commercial.bi");
+            credit.setType(OperationType.CREDIT);
+            credit.setClientType(ClientType.CLIENT);
+            credit.setStatus(CreditStatus.INPROGRESS);
+            credit.setAccountingDate(LocalDate.now());
+            credit.setBeginDate(LocalDate.now());
+            credit.setExpectedEndDate(LocalDate.now().plusDays(10));
+            credit.setTotalAmount(100.0);
+            credit.setTotalPurchase(70.0);
+            credit.setTotalAmountPaid(0.0);
+            credit.setTotalAmountRemaining(100.0);
+            credit.setDailyStake(10.0);
+            credit.setRemainingDaysCount(10);
+            creditRepository.saveAndFlush(credit);
+        }
+
+        var trends = biSalesAnalyticsService.getSalesTrends(LocalDate.now().minusDays(30), LocalDate.now());
+
+        assertFalse(trends.isEmpty());
+        assertTrue(trends.stream().anyMatch(t -> t.getSalesCount() != null && t.getSalesCount() >= 2));
+    }
     
     @Test
     void testGetSalesMetricsWithOptimizedQuery() {

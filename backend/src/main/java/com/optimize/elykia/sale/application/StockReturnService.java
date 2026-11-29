@@ -212,6 +212,14 @@ public class StockReturnService extends GenericService<StockReturn, Long> {
     }
 
     public StockReturn validateReturn(Long returnId) {
+        return validateReturn(returnId, null);
+    }
+
+    /**
+     * Valide le retour ; {@code warehouseQuantities} (par article) plafonne ce qui entre au magasin
+     * (retour contrôlé : le manquant n'entre pas). {@code null} : toute la quantité déclarée entre.
+     */
+    public StockReturn validateReturn(Long returnId, java.util.Map<Long, Integer> warehouseQuantities) {
         assertWarehouseStockMutable();
         stockValuationFacade.lockAndIsFifoEnabled();
 
@@ -229,7 +237,8 @@ public class StockReturnService extends GenericService<StockReturn, Long> {
             updateCommercialMonthlyStock(stockReturn);
         }
 
-        reintegrateToWarehouse(stockReturn, currentUser);
+        reintegrateToWarehouse(stockReturn, currentUser,
+                warehouseQuantities != null ? new java.util.HashMap<>(warehouseQuantities) : null);
 
         stockReturn.setStatus(StockReturnStatus.RECEIVED);
         StockReturn saved = repository.save(stockReturn);
@@ -424,7 +433,7 @@ public class StockReturnService extends GenericService<StockReturn, Long> {
                 applyHistoriqueStockItemUpdate(stockReturn, targetStock, stockItem, itemDto.getQuantity());
             }
             monthlyStockRepository.save(targetStock);
-            reintegrateToWarehouse(stockReturn, currentUser);
+            reintegrateToWarehouse(stockReturn, currentUser, null);
             if (metricsPublisher != null) {
                 metricsPublisher.stockReturnProcessed(stockReturn.getCollector());
             }
@@ -528,10 +537,14 @@ public class StockReturnService extends GenericService<StockReturn, Long> {
         monthlyStockItemRepository.save(stockItem);
     }
 
-    private void reintegrateToWarehouse(StockReturn stockReturn, User currentUser) {
+    private void reintegrateToWarehouse(StockReturn stockReturn, User currentUser, java.util.Map<Long, Integer> remaining) {
         stockValuationFacade.lockAndIsFifoEnabled();
 
         for (StockReturnItem item : stockReturn.getItems()) {
+            int quantity = warehouseQuantity(remaining, item.getArticle().getId(), item.getQuantity());
+            if (quantity <= 0) {
+                continue;
+            }
             Articles article = articlesService.getById(item.getArticle().getId());
 
             double returnUnitCost = article.getPurchasePrice();
@@ -541,31 +554,44 @@ public class StockReturnService extends GenericService<StockReturn, Long> {
                 returnUnitCost = item.getStockItem().getWeightedAveragePurchasePrice();
             }
 
-            stockValuationFacade.registerEntry(
-                    article,
-                    item.getQuantity(),
+            if (warehouseStockPort == null) {
+                throw new IllegalStateException("Le moteur de stock magasin est indisponible.");
+            }
+            warehouseStockPort.enterStockWithFifo(
+                    stockReturn.getAgencyId(),
+                    article.getId(),
+                    quantity,
                     returnUnitCost,
-                    ArticleStockLotSourceType.STOCK_RETURN,
-                    null,
-                    LocalDate.now());
-
-            stockMovementService.recordMovement(
-                    article,
-                    MovementType.RETURN,
-                    item.getQuantity(),
+                    "RETOUR",
+                    "STOCK_RETURN",
+                    stockReturn.getId(),
+                    stockReturn.getReference(),
+                    stockReturn.getCollector(),
                     "Validation retour stock " + stockReturn.getId(),
-                    currentUser.getUsername(),
-                    null,
-                    returnUnitCost,
-                    ArticleHistoryContext.withReference(
-                            stockReturn.getCollector(),
-                            StockHistoryReferenceType.STOCK_RETURN,
-                            stockReturn.getId(),
-                            stockReturn.getReference()));
-
-            article.makeEntry(item.getQuantity());
-            articlesService.update(article);
+                    currentUser.getUsername());
         }
+    }
+
+
+    /**
+     * Quantité à faire entrer au magasin pour une ligne de retour : sans plafond, toute la ligne ;
+     * sinon le reste du plafond de l'article, consommé ligne après ligne.
+     */
+    static int warehouseQuantity(java.util.Map<Long, Integer> remaining, Long articleId, int lineQuantity) {
+        if (remaining == null) {
+            return lineQuantity;
+        }
+        int left = remaining.getOrDefault(articleId, 0);
+        int qty = Math.max(0, Math.min(lineQuantity, left));
+        remaining.put(articleId, left - qty);
+        return qty;
+    }
+
+    private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setWarehouseStockPort(com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort) {
+        this.warehouseStockPort = warehouseStockPort;
     }
 
     private String generateReference() {

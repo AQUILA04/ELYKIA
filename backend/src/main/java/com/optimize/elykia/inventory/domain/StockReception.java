@@ -52,6 +52,27 @@ public class    StockReception extends Auditable<String> {
 
     private LocalDateTime cancelledAt;
 
+    /** Fournisseur (réception v2). */
+    @Column(name = "supplier_id")
+    private Long supplierId;
+
+    /** Bon de commande d'origine, si la réception en découle. */
+    @Column(name = "purchase_order_id")
+    private Long purchaseOrderId;
+
+    @Column(name = "delivery_note_number", length = 100)
+    private String deliveryNoteNumber;
+
+    @Column(name = "invoice_number", length = 100)
+    private String invoiceNumber;
+
+    /** Soumission par le magasinier : la réception attend la validation du responsable. */
+    @Column(name = "submitted_at")
+    private LocalDateTime submittedAt;
+
+    @Column(name = "submitted_by", length = 100)
+    private String submittedBy;
+
     @OneToMany(mappedBy = "stockReception", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<StockReceptionItem> items = new HashSet<>();
 

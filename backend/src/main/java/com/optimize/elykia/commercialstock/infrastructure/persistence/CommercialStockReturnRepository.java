@@ -55,4 +55,48 @@ public interface CommercialStockReturnRepository extends JpaRepository<Commercia
     long countByStatusInAndAgencyId(
             java.util.Collection<com.optimize.elykia.commercialstock.api.CommercialStockReturnStatus> statuses,
             Long agencyId);
+
+    /** Écran Retours (maquette 08) : retours par statuts, recherche sur la référence ou le commercial. */
+    @Query("""
+            SELECT r FROM CommercialStockReturn r
+            WHERE r.status IN :statuses
+              AND (:agencyId IS NULL OR r.agencyId = :agencyId)
+              AND (:q IS NULL OR :q = '' OR LOWER(r.reference) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%'))
+                   OR LOWER(r.commercialUsername) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%')))
+            """)
+    Page<CommercialStockReturn> searchByStatuses(
+            @Param("statuses") java.util.Collection<CommercialStockReturnStatus> statuses,
+            @Param("agencyId") Long agencyId,
+            @Param("q") String q,
+            Pageable pageable);
+
+    @Query("SELECT DISTINCT r FROM CommercialStockReturn r LEFT JOIN FETCH r.items WHERE r.id IN :ids")
+    java.util.List<CommercialStockReturn> findWithItemsByIdIn(@Param("ids") java.util.Collection<Long> ids);
+
+    @Query("""
+            SELECT r.status, COUNT(r) FROM CommercialStockReturn r
+            WHERE (:agencyId IS NULL OR r.agencyId = :agencyId)
+            GROUP BY r.status
+            """)
+    java.util.List<Object[]> countGroupedByStatus(@Param("agencyId") Long agencyId);
+
+    /**
+     * Statistiques de retour d'un commercial : nombre de retours, déclaré, bon, abîmé, périmé, manquant.
+     * Un retour validé sans contrôle compte toute sa quantité comme bonne.
+     */
+    @Query("""
+            SELECT COUNT(DISTINCT r.id), COALESCE(SUM(i.quantity), 0),
+                   COALESCE(SUM(COALESCE(i.quantityGood, i.quantity)), 0),
+                   COALESCE(SUM(COALESCE(i.quantityDamaged, 0)), 0),
+                   COALESCE(SUM(COALESCE(i.quantityExpired, 0)), 0),
+                   COALESCE(SUM(COALESCE(i.quantityMissing, 0)), 0)
+            FROM CommercialStockReturnItem i JOIN i.stockReturn r
+            WHERE r.commercialUsername = :username
+              AND r.status IN :statuses
+              AND r.receivedDate >= :since
+            """)
+    java.util.List<Object[]> returnStats(
+            @Param("username") String username,
+            @Param("statuses") java.util.Collection<CommercialStockReturnStatus> statuses,
+            @Param("since") LocalDate since);
 }

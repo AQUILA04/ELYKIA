@@ -63,6 +63,7 @@ public class Articles extends Auditable<String> {
      */
     @Deprecated(since = "2.16.0", forRemoval = true)
     @PositiveOrZero
+    @Column(name = "stock_quantity", updatable = false)
     private Integer stockQuantity = 0;
 
     /**
@@ -71,7 +72,7 @@ public class Articles extends Auditable<String> {
      */
     @Deprecated(since = "2.16.0", forRemoval = true)
     @PositiveOrZero
-    @Column(name = "reserved_quantity", nullable = false, columnDefinition = "integer default 0")
+    @Column(name = "reserved_quantity", nullable = false, updatable = false, columnDefinition = "integer default 0")
     private Integer reservedQuantity = 0;
 
     /**

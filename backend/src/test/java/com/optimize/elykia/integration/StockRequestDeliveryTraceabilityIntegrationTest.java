@@ -44,6 +44,12 @@ import static org.mockito.Mockito.when;
 @Transactional
 class StockRequestDeliveryTraceabilityIntegrationTest extends IntegrationTestSupport {
 
+    // Stock magasin : seule vérité = positions de l'agence, alimentées par le moteur
+    @Autowired
+    private com.optimize.elykia.inventory.application.WarehouseStockService warehouseStockService;
+    @Autowired
+    private com.optimize.elykia.inventory.infrastructure.persistence.WarehouseStockLedgerEntryRepository warehouseLedgerRepository;
+
     @Autowired
     private StockRequestService stockRequestService;
     @Autowired
@@ -95,31 +101,15 @@ class StockRequestDeliveryTraceabilityIntegrationTest extends IntegrationTestSup
         assertEquals(4_500.0, delivered.getTotalCreditSalePrice());
         assertEquals(2_400.0, delivered.getTotalPurchasePrice());
 
-        // Then: ledger magasin cohérent avec la mutation article
-        List<StockMovement> warehouseMovements = stockMovementRepository.findByArticleIdOrderByMovementDateDesc(article.getId());
-        assertEquals(1, warehouseMovements.size());
-        StockMovement warehouseMovement = warehouseMovements.get(0);
-        assertEquals(MovementType.RELEASE, warehouseMovement.getType());
-        assertEquals(10, warehouseMovement.getStockBefore());
-        assertEquals(3, warehouseMovement.getQuantity());
-        assertEquals(7, warehouseMovement.getStockAfter());
-        assertEquals(800.0, warehouseMovement.getUnitCost());
-        assertEquals("magasinier.chain", warehouseMovement.getPerformedBy());
-        assertEquals("Livraison demande REQ-CHAIN-001", warehouseMovement.getReason());
-
-        // Then: ArticleHistory porte la même variation et la référence métier de demande
-        List<ArticleHistory> histories = articleHistoryRepository.findByArticles_IdOrderByIdDesc(article.getId());
-        assertEquals(1, histories.size());
-        ArticleHistory history = histories.get(0);
-        assertEquals(StockOperationType.SORTIE, history.getOperationType());
-        assertEquals(10, history.getInitialQuantity());
-        assertEquals(3, history.getOperationQuantity());
-        assertEquals(7, history.getFinalQuantity());
-        assertEquals("magasinier.chain", history.getOperationUser());
-        assertEquals("commercial.chain", history.getBeneficiary());
-        assertEquals(StockHistoryReferenceType.STOCK_REQUEST, history.getReferenceType());
-        assertEquals(request.getId(), history.getReferenceId());
-        assertEquals("REQ-CHAIN-001", history.getReferenceLabel());
+        // Then: le grand livre magasin porte la sortie de la demande
+        var ledger = ledgerFor(article.getId(), "STOCK_REQUEST");
+        assertEquals(1, ledger.size());
+        assertEquals(-3, ledger.get(0).getQuantityDelta());
+        assertEquals(10, ledger.get(0).getOnHandBefore());
+        assertEquals(7, ledger.get(0).getOnHandAfter());
+        assertEquals(800.0, ledger.get(0).getUnitCost());
+        assertEquals("magasinier.chain", ledger.get(0).getPerformedBy());
+        assertEquals(request.getId(), ledger.get(0).getDocumentId());
 
         // Then: agrégat du commercial enregistré pour la période de livraison, sans toucher une autre période
         CommercialMonthlyStock monthlyStock = monthlyStockRepository
@@ -221,10 +211,8 @@ class StockRequestDeliveryTraceabilityIntegrationTest extends IntegrationTestSup
                 .findFirst().orElseThrow().getQuantity());
 
         // Then: aucune trace magasin ou commerciale n’est créée pour l’article non livré
-        assertEquals(1, stockMovementRepository.findByArticleIdOrderByMovementDateDesc(partiallyAvailableArticle.getId()).size());
-        assertEquals(0, stockMovementRepository.findByArticleIdOrderByMovementDateDesc(unavailableArticle.getId()).size());
-        assertEquals(1, articleHistoryRepository.findByArticles_IdOrderByIdDesc(partiallyAvailableArticle.getId()).size());
-        assertEquals(0, articleHistoryRepository.findByArticles_IdOrderByIdDesc(unavailableArticle.getId()).size());
+        assertEquals(1, ledgerFor(partiallyAvailableArticle.getId(), "STOCK_REQUEST").size());
+        assertEquals(0, ledgerFor(unavailableArticle.getId(), "STOCK_REQUEST").size());
         assertEquals(1, commercialStockMovementRepository
                 .findByCollectorAndMovementTypeOrderByOperationDateDesc("commercial.partial", CommercialStockMovementType.STOCK_IN)
                 .size());
@@ -250,7 +238,24 @@ class StockRequestDeliveryTraceabilityIntegrationTest extends IntegrationTestSup
         article.setPurchasePrice(purchasePrice);
         article.setSellingPrice(1_200.0);
         article.setCreditSalePrice(creditSalePrice);
-        return articlesRepository.saveAndFlush(article);
+        Articles saved = articlesRepository.saveAndFlush(article);
+        seedWarehouseStock(saved, quantity);
+        return saved;
+    }
+
+    /** Écritures du grand livre magasin produites par un type de document (hors stock initial du test). */
+    private java.util.List<com.optimize.elykia.inventory.domain.WarehouseStockLedgerEntry> ledgerFor(Long articleId, String documentType) {
+        return warehouseLedgerRepository.findAll().stream()
+                .filter(e -> articleId.equals(e.getArticleId()) && documentType.equals(e.getDocumentType()))
+                .toList();
+    }
+
+    /** Stock initial passé par le moteur (position + lot FIFO + journal), jamais par Articles.stockQuantity. */
+    private void seedWarehouseStock(Articles article, int quantity) {
+        if (quantity > 0) {
+            warehouseStockService.enterStockWithFifo(null, article.getId(), quantity, article.getPurchasePrice(),
+                    "ENTREE", "TEST_SEED", article.getId(), "SEED-" + article.getId(), "test", "Stock initial", "test");
+        }
     }
 
     private StockRequest persistValidatedRequest(Articles article, int quantity, String reference, String collector) {

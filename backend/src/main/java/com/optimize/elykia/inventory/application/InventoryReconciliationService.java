@@ -13,6 +13,7 @@ import com.optimize.elykia.inventory.domain.InventoryItemStatus;
 import com.optimize.elykia.inventory.domain.MovementType;
 import com.optimize.elykia.inventory.domain.ReconciliationAction;
 import com.optimize.elykia.inventory.domain.ReconciliationType;
+import com.optimize.elykia.inventory.domain.WarehouseStockLedgerEntry;
 import com.optimize.elykia.inventory.domain.StockHistoryReferenceType;
 import com.optimize.elykia.inventory.domain.StockOperationType;
 import com.optimize.elykia.inventory.infrastructure.persistence.InventoryItemRepository;
@@ -61,6 +62,13 @@ public class InventoryReconciliationService extends GenericService<InventoryReco
         this.stockValuationFacade = stockValuationFacade;
     }
 
+    private WarehouseStockService warehouseStockService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setWarehouseStockService(WarehouseStockService warehouseStockService) {
+        this.warehouseStockService = warehouseStockService;
+    }
+
     @Override
     public InventoryReconciliationRepository getRepository() {
         return reconciliationRepository;
@@ -80,7 +88,10 @@ public class InventoryReconciliationService extends GenericService<InventoryReco
 
         String username = userService.getCurrentUser().getUsername();
         Articles article = item.getArticle();
-        Integer stockBefore = article.getStockQuantity();
+        Long agencyId = item.getInventory() != null ? item.getInventory().getAgencyId() : null;
+        Integer stockBefore = warehouseStockService != null
+                ? warehouseStockService.getOrBuildPositionView(agencyId, article).getOnHandQuantity()
+                : 0;
 
         InventoryReconciliation reconciliation = new InventoryReconciliation();
         reconciliation.setInventoryItem(item);
@@ -90,18 +101,13 @@ public class InventoryReconciliationService extends GenericService<InventoryReco
         reconciliation.setComment(dto.getComment());
 
         if (dto.getAction() == ReconciliationAction.ADJUST_TO_PHYSICAL) {
-            Integer adjustment = item.getDifference();
-            Integer newStock = Math.max(0, article.getStockQuantity() + adjustment);
-            article.setStockQuantity(newStock);
-            stockValuationFacade.alignLotsToArticleStock(article);
+            Integer adjustment = item.getDifference() != null ? item.getDifference() : 0;
+            String reason = "Ajustement inventaire - Correction erreur: " + dto.getComment();
+            Integer newStock = applyInventoryAdjustment(agencyId, article, adjustment, item, username, reason, stockBefore);
 
             reconciliation.setReconciliationType(ReconciliationType.ERROR_CORRECTION);
             reconciliation.setAction(ReconciliationAction.ADJUST_TO_PHYSICAL);
             reconciliation.setStockAfter(newStock);
-
-            String reason = "Ajustement inventaire - Correction erreur: " + dto.getComment();
-            recordInventoryAdjustmentLedger(item, article, stockBefore, newStock, Math.abs(adjustment),
-                    username, reason);
 
             item.setStatus(InventoryItemStatus.RECONCILED);
             item.setReconciliationComment(dto.getComment());
@@ -110,19 +116,13 @@ public class InventoryReconciliationService extends GenericService<InventoryReco
             item.setDebtCancelled(true);
 
         } else if (dto.getAction() == ReconciliationAction.MARK_AS_DEBT) {
-            // Aligne le stock système sur le physique et enregistre la dette financière
-            Integer adjustment = item.getDifference();
-            Integer newStock = Math.max(0, article.getStockQuantity() + adjustment);
-            article.setStockQuantity(newStock);
-            stockValuationFacade.alignLotsToArticleStock(article);
+            Integer adjustment = item.getDifference() != null ? item.getDifference() : 0;
+            String reason = "Dette magasinier - Ajustement inventaire: " + dto.getComment();
+            Integer newStock = applyInventoryAdjustment(agencyId, article, adjustment, item, username, reason, stockBefore);
 
             reconciliation.setReconciliationType(ReconciliationType.DEBT_RESOLUTION);
             reconciliation.setAction(ReconciliationAction.MARK_AS_DEBT);
             reconciliation.setStockAfter(newStock);
-
-            String reason = "Dette magasinier - Ajustement inventaire: " + dto.getComment();
-            recordInventoryAdjustmentLedger(item, article, stockBefore, newStock, Math.abs(adjustment),
-                    username, reason);
 
             item.setStatus(InventoryItemStatus.RECONCILED);
             item.setReconciliationComment(dto.getComment());
@@ -132,16 +132,11 @@ public class InventoryReconciliationService extends GenericService<InventoryReco
             item.setDebtCancelled(false);
 
         } else if (dto.getAction() == ReconciliationAction.CANCEL_DEBT) {
-            // Restaure le stock système si une dette avait baissé le stock
             if (Boolean.TRUE.equals(item.getMarkAsDebt()) && item.getDifference() != null && item.getDifference() < 0) {
                 Integer restoreQty = Math.abs(item.getDifference());
-                Integer newStock = article.getStockQuantity() + restoreQty;
-                article.setStockQuantity(newStock);
-                stockValuationFacade.alignLotsToArticleStock(article);
-                reconciliation.setStockAfter(newStock);
                 String reason = "Annulation dette magasinier: " + dto.getComment();
-                recordInventoryAdjustmentLedger(item, article, stockBefore, newStock, restoreQty,
-                        username, reason);
+                Integer newStock = applyInventoryAdjustment(agencyId, article, restoreQty, item, username, reason, stockBefore);
+                reconciliation.setStockAfter(newStock);
                 if (item.getInventory() != null) {
                     inventoryDebtPort.cancelInventoryDebt(item.getInventory().getId());
                 }
@@ -162,7 +157,6 @@ public class InventoryReconciliationService extends GenericService<InventoryReco
 
         item.addReconciliation(reconciliation);
         create(reconciliation);
-        articlesService.update(article);
         inventoryItemRepository.save(item);
 
         if (dto.getAction() == ReconciliationAction.MARK_AS_DEBT
@@ -185,7 +179,10 @@ public class InventoryReconciliationService extends GenericService<InventoryReco
 
         String username = userService.getCurrentUser().getUsername();
         Articles article = item.getArticle();
-        Integer stockBefore = article.getStockQuantity();
+        Long agencyId = item.getInventory() != null ? item.getInventory().getAgencyId() : null;
+        Integer stockBefore = warehouseStockService != null
+                ? warehouseStockService.getOrBuildPositionView(agencyId, article).getOnHandQuantity()
+                : 0;
 
         InventoryReconciliation reconciliation = new InventoryReconciliation();
         reconciliation.setInventoryItem(item);
@@ -196,15 +193,11 @@ public class InventoryReconciliationService extends GenericService<InventoryReco
         reconciliation.setReconciliationType(ReconciliationType.SURPLUS_RESOLUTION);
         reconciliation.setAction(ReconciliationAction.MARK_AS_SURPLUS);
 
-        Integer adjustment = item.getDifference();
-        Integer newStock = Math.max(0, article.getStockQuantity() + adjustment);
-        article.setStockQuantity(newStock);
-        stockValuationFacade.alignLotsToArticleStock(article);
+        Integer adjustment = item.getDifference() != null ? item.getDifference() : 0;
+        String reason = "Ajustement inventaire - Surplus: " + dto.getComment();
+        Integer newStock = applyInventoryAdjustment(agencyId, article, adjustment, item, username, reason, stockBefore);
 
         reconciliation.setStockAfter(newStock);
-
-        String reason = "Ajustement inventaire - Surplus: " + dto.getComment();
-        recordInventoryAdjustmentLedger(item, article, stockBefore, newStock, adjustment, username, reason);
 
         item.setStatus(InventoryItemStatus.RECONCILED);
         item.setReconciliationComment(dto.getComment());
@@ -213,49 +206,29 @@ public class InventoryReconciliationService extends GenericService<InventoryReco
 
         item.addReconciliation(reconciliation);
         create(reconciliation);
-        articlesService.update(article);
         inventoryItemRepository.save(item);
 
         return item;
     }
 
-    /**
-     * Une seule écriture ArticleHistory (liée à l'item) + StockMovement sans double historique.
-     */
-    private void recordInventoryAdjustmentLedger(InventoryItem item, Articles article,
-            Integer stockBefore, Integer stockAfter, Integer operationQuantity,
-            String username, String reason) {
-        LocalDateTime now = LocalDateTime.now();
-        ArticleHistory history = new ArticleHistory();
-        history.setArticles(article);
-        history.setInitialQuantity(stockBefore);
-        history.setOperationQuantity(operationQuantity);
-        history.setFinalQuantity(stockAfter);
-        history.setOperationType(StockOperationType.INVENTORY_ADJUSTMENT);
-        history.setOperationDate(now.toLocalDate());
-        history.setOccurredAt(now);
-        history.setOperationUser(username);
-        history.setInventoryItem(item);
-        history.setReferenceType(StockHistoryReferenceType.INVENTORY);
-        history.setReferenceId(item.getInventory() != null ? item.getInventory().getId() : null);
-        if (item.getInventory() != null) {
-            history.setReferenceLabel("Inventaire #" + item.getInventory().getId());
+    private Integer applyInventoryAdjustment(Long agencyId, Articles article, int delta,
+            InventoryItem item, String username, String reason, Integer stockBefore) {
+        if (warehouseStockService == null || delta == 0) {
+            return Math.max(0, stockBefore + delta);
         }
-        history.setBeneficiary(username);
-        history.setReason(reason);
-        articleHistoryService.create(history);
-
-        stockMovementService.recordMovementWithSnapshot(
+        Long invId = item.getInventory() != null ? item.getInventory().getId() : item.getId();
+        WarehouseStockLedgerEntry entry = warehouseStockService.adjustPositionStock(
+                agencyId,
                 article,
-                MovementType.INVENTORY_ADJUSTMENT,
-                operationQuantity,
-                stockBefore,
-                stockAfter,
+                delta,
+                article.getPurchasePrice() > 0 ? article.getPurchasePrice() : null,
+                "INVENTORY_ADJUSTMENT",
+                "INVENTORY",
+                invId,
+                "INV-" + invId,
                 reason,
-                username,
-                null,
-                null,
-                false);
+                username);
+        return entry != null ? entry.getOnHandAfter() : stockBefore;
     }
 
     @Transactional

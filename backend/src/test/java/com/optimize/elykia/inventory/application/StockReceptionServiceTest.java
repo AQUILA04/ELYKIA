@@ -56,6 +56,9 @@ class StockReceptionServiceTest {
     @Mock private UserService userService;
     @Mock private StockReceptionItemRepository stockReceptionItemRepository;
 
+    @Mock
+    private WarehouseStockService warehouseStockService;
+
     @Spy
     @InjectMocks
     private StockReceptionService stockReceptionService;
@@ -66,6 +69,7 @@ class StockReceptionServiceTest {
 
     @BeforeEach
     void setUp() {
+        stockReceptionService.setWarehouseStockService(warehouseStockService);
         article = new Articles();
         article.setId(1L);
         article.setName("Article 1");
@@ -167,7 +171,7 @@ class StockReceptionServiceTest {
         assertThat(item.getTotalPrice()).isEqualTo(600.0);
         assertThat(pendingReception.getTotalAmount()).isEqualTo(600.0);
         assertThat(article.getPurchasePrice()).isEqualTo(120.0);
-        assertThat(article.getStockQuantity()).isEqualTo(15);
+        assertThat(article.getStockQuantity()).isEqualTo(10); // Lot 1: Articles.stockQuantity n'est plus incrémenté
 
         verify(stockValuationFacade).registerEntry(
                 eq(article),
@@ -176,8 +180,11 @@ class StockReceptionServiceTest {
                 eq(ArticleStockLotSourceType.STOCK_RECEPTION),
                 eq(item),
                 any());
-        verify(articleHistoryService).create(any());
+        verify(articleHistoryService, never()).create(any());
         verify(articlesService).update(article);
+        // L'entrée passe par la position de l'agence (moteur), jamais par les compteurs Articles
+        verify(warehouseStockService).recordStockEntry(any(), eq(article), eq(5), eq(120.0), eq("ENTREE"),
+                eq("STOCK_RECEPTION"), eq(99L), eq("RCP-TEST"), any(), any(), any());
 
         ArgumentCaptor<String> descCaptor = ArgumentCaptor.forClass(String.class);
         verify(supplyExpensePort).recordSupplyExpense(eq(600.0), any(), descCaptor.capture(), any());
@@ -337,9 +344,19 @@ class StockReceptionServiceTest {
     private User userWithProfiles(String username, String... profiles) {
         User user = org.mockito.Mockito.mock(User.class);
         lenient().when(user.getUsername()).thenReturn(username);
+        java.util.Set<com.optimize.common.securities.models.UserPermission> perms = new java.util.HashSet<>();
         for (String profile : profiles) {
             lenient().when(user.is(profile)).thenReturn(true);
+            // Permissions accordées à ces profils (application.yml / V077) : les droits ne se lisent plus sur le profil
+            switch (profile) {
+                case UserProfilConstant.GESTIONNAIRE, "STOREKEEPER_MANAGER" -> perms.add(
+                        new com.optimize.common.securities.models.UserPermission(
+                                com.optimize.elykia.shared.security.UserPermissionConstant.VALIDATE_RECEPTION));
+                case UserProfilConstant.ADMIN -> perms.add(new com.optimize.common.securities.models.UserPermission("ROLE_ADMIN"));
+                default -> perms.add(new com.optimize.common.securities.models.UserPermission("ROLE_STOREKEEPER"));
+            }
         }
+        lenient().when(user.getPermissions()).thenReturn(perms);
         return user;
     }
 }
