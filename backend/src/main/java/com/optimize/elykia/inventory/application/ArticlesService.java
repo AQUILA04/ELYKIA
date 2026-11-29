@@ -22,6 +22,8 @@ import com.optimize.elykia.inventory.domain.ArticlePackagingRules;
 import com.optimize.elykia.inventory.domain.ReceptionSalePack;
 import com.optimize.elykia.inventory.domain.StockReception;
 import com.optimize.elykia.inventory.domain.StockReceptionItem;
+import com.optimize.elykia.inventory.domain.WarehouseReservationType;
+import com.optimize.elykia.inventory.domain.WarehouseStockPosition;
 import com.optimize.elykia.inventory.domain.ArticleStockLotMovementType;
 import com.optimize.elykia.inventory.domain.ReceptionStatus;
 import com.optimize.elykia.inventory.event.ArticlePriceChangedEvent;
@@ -134,6 +136,13 @@ public class ArticlesService extends GenericService<Articles, Long> {
     }
 
     // AJOUTEZ CETTE MÉTHODE
+    private WarehouseStockService warehouseStockService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setWarehouseStockService(WarehouseStockService warehouseStockService) {
+        this.warehouseStockService = warehouseStockService;
+    }
+
     @Transactional
     @CacheEvict(cacheNames = {
             CacheNames.ARTICLES_ENABLED_LIST,
@@ -144,18 +153,19 @@ public class ArticlesService extends GenericService<Articles, Long> {
     public void resetAllStockQuantities() {
         assertWarehouseStockMutable();
         String username = userService.getCurrentUser().getUsername();
-        int page = 0;
-        Page<Articles> articlesPage;
-        do {
-            articlesPage = getAll(PageRequest.of(page, 100));
-            for (Articles article : articlesPage.getContent()) {
-                articleHistoryService.create(ArticleHistory.buildResetHistory(article, username));
-                article.setStockQuantity(0);
-                stockValuationFacade.alignLotsToArticleStock(article);
-                update(article);
+        if (warehouseStockService == null) {
+            return;
+        }
+        Long agencyId = warehouseStockService.resolveAgencyId(null);
+        for (WarehouseStockPosition pos : warehouseStockService.getPositionsByAgency(agencyId)) {
+            if (pos.getOnHandQuantity() != null && pos.getOnHandQuantity() > 0) {
+                Articles article = getById(pos.getArticleId());
+                warehouseStockService.adjustPositionStock(
+                        agencyId, article, -pos.getOnHandQuantity(), null,
+                        "RESET", "RESET", pos.getId(), "RESET-" + pos.getArticleId(),
+                        "Remise à zéro du stock magasin", username);
             }
-            page++;
-        } while (articlesPage.hasNext());
+        }
     }
 
     @Transactional
@@ -168,15 +178,21 @@ public class ArticlesService extends GenericService<Articles, Long> {
     public Articles resetStockForArticle(Long id) {
         assertWarehouseStockMutable();
         Articles article = getRepository().findByIdForUpdate(id).orElseGet(() -> getById(id));
-        if (article.getReservedQuantity() != null && article.getReservedQuantity() > 0) {
-            throw new CustomValidationException(
-                    "Des quantités sont encore promises à des ventes comptant non livrées.");
+        if (warehouseStockService != null) {
+            Long agencyId = warehouseStockService.resolveAgencyId(null);
+            WarehouseStockPosition pos = warehouseStockService.getOrBuildPositionView(agencyId, article);
+            if (pos.getReservedQuantity() != null && pos.getReservedQuantity() > 0) {
+                throw new CustomValidationException(
+                        "Des quantités sont encore réservées pour cet article dans l'agence.");
+            }
+            if (pos.getOnHandQuantity() != null && pos.getOnHandQuantity() > 0) {
+                warehouseStockService.adjustPositionStock(
+                        agencyId, article, -pos.getOnHandQuantity(), null,
+                        "RESET", "RESET", article.getId(), "RESET-" + article.getId(),
+                        "Remise à zéro du stock article", userService.getCurrentUser().getUsername());
+            }
         }
-        articleHistoryService
-                .create(ArticleHistory.buildResetHistory(article, userService.getCurrentUser().getUsername()));
-        article.setStockQuantity(0);
-        stockValuationFacade.alignLotsToArticleStock(article);
-        return update(article);
+        return article;
     }
 
     @Transactional
@@ -492,27 +508,21 @@ public class ArticlesService extends GenericService<Articles, Long> {
     public String makeStockRelease(Long articleId, Integer requestedQuantity, Long sourceCreditId) {
         assertWarehouseStockMutable();
         final String connectedUser = userService.getCurrentUser().getUsername();
-        Articles articles = getRepository().findByIdForUpdate(articleId)
-                .orElseGet(() -> getById(articleId));
         int quantity = requestedQuantity != null ? requestedQuantity : 0;
-        if (articles.availableQuantity() < quantity) {
-            throw new CustomValidationException(
-                    "Stock magasin insuffisant pour " + articles.getCommercialName() + ".");
-        }
-        if (quantity > 0) {
-            stockValuationFacade.consume(
-                    articles,
+        if (quantity > 0 && warehouseStockService != null) {
+            warehouseStockService.releaseStockWithFifo(
+                    null,
+                    articleId,
                     quantity,
-                    ArticleStockLotMovementType.WAREHOUSE_RELEASE,
+                    0,
+                    "SORTIE",
                     "CREDIT",
-                    sourceCreditId);
+                    sourceCreditId,
+                    sourceCreditId != null ? "CREDIT-" + sourceCreditId : null,
+                    connectedUser,
+                    "Sortie stock crédit",
+                    connectedUser);
         }
-        ArticleHistory articleHistory = ArticleHistory.buildReleaseHistory(articles, requestedQuantity,
-                connectedUser);
-        articleHistory.setBeneficiary(connectedUser);
-        articleHistoryService.create(articleHistory);
-        articles.makeRelease(requestedQuantity);
-        update(articles);
         return "success:true";
     }
 
@@ -526,22 +536,30 @@ public class ArticlesService extends GenericService<Articles, Long> {
             return;
         }
         assertWarehouseStockMutable();
-        Articles article = lockById(articleId);
-        if (article.availableQuantity() < quantity) {
-            throw new CustomValidationException(
-                    "Stock magasin insuffisant pour " + article.getCommercialName() + ".");
+        if (warehouseStockService != null) {
+            String actor = userService.getCurrentUser() != null ? userService.getCurrentUser().getUsername() : "SYSTEM";
+            warehouseStockService.reserveStock(
+                    null,
+                    articleId,
+                    WarehouseReservationType.CASH_SALE,
+                    0L,
+                    "RESERVATION",
+                    actor,
+                    quantity,
+                    true,
+                    actor);
         }
-        article.addReservation(quantity);
-        update(article);
     }
 
     public void releaseWarehouseReservation(Long articleId, int quantity) {
         if (quantity <= 0) {
             return;
         }
-        Articles article = lockById(articleId);
-        article.releaseReservation(quantity);
-        update(article);
+        if (warehouseStockService != null) {
+            WarehouseStockPosition pos = warehouseStockService.lockOrCreatePosition(null, articleId);
+            pos.releaseReserved(quantity);
+            warehouseStockService.autoAllocateIncomingStockToBackorders(pos, "SYSTEM");
+        }
     }
 
     public Page<Articles> getOutOfStock(Pageable pageable) {

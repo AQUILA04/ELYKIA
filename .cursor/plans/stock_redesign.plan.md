@@ -1,14 +1,14 @@
 ---
 name: Refonte du stock magasin et des inventaires
-overview: Proposition de refonte complète de la gestion du stock magasin multi-agences et des inventaires d'ELYKIA (processus, modèle, écrans, maquettes), avant la mise en production de janvier 2027. Aucune implémentation dans cette PR.
-status: proposition — à valider
-branch: migration/stock-redesign-maquettes (depuis origin/migration-develop, a732f2ce)
+overview: Refonte complète de la gestion du stock magasin multi-agences et des inventaires d'ELYKIA (processus, modèle, écrans, maquettes) — Lots 1 à 6 implémentés (Backend 2.20.0, Frontend 3.8.0, Flyway V072–V076) ; Lot 7 réservé après observation en production.
+status: Lots 1–6 implémentés (Lot 7 après mise en production)
+branch: migration/stock-redesign-contrat-backend
 maquettes: docs/maquettes/stock/
 ---
 
 # Refonte du stock magasin et des inventaires
 
-> **Statut : proposition à valider.** Cette PR ne contient que ce document et les maquettes HTML (`docs/maquettes/stock/`). Aucune ligne de code applicatif. Les chiffres des maquettes sont fictifs.
+> **Statut : Lots 1 à 6 implémentés (Backend `2.20.0`, Frontend `3.8.0`, Flyway `V072`–`V076`).** Le Lot 7 (`V077`–`V078` : suppression des colonnes et silos hérités) reste volontairement prévu après la mise en production et une période d'observation. Les maquettes HTML restent dans `docs/maquettes/stock/`.
 
 ## Sommaire
 

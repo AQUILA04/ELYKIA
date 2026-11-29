@@ -3441,6 +3441,15 @@
     "content": "Chef de recouvrement — application web\nPiloter le recouvrement terrain\nVue du gestionnaire : tous les chefs\n\nSans chef choisi, la liste Chef de recouvrement affiche Tous les chefs . Les points d’attention et les chiffres portent alors sur toute l’équipe, et le tableau Chefs de recouvrement côte à côte donne une ligne par chef :\n\n Colonne Lecture \n --- --- \n Recouvré , Opérations Sur la période choisie. \n Taux du mois , vs mois préc. Taux du mois du chef et évolution du recouvré par rapport aux mêmes jours du mois précédent. Un taux sous le repère du jour s’affiche en orange. \n Couverture crédit , Couverture tontine Dossiers en cours contrôlés par le chef depuis le 1er du mois. \n Écarts , Carnets vérifiés Contrôles en écart et vérifications de carnet du chef sur la période. \n Tournée du jour Ouverte ou Clôturée avec les quartiers prévus, En préparation , ou Aucune . \n\nLa ligne Équipe totalise les chefs ; sa couverture compte une seule fois un dossier contrôlé par deux chefs. Un point d’attention signale aussi un chef sans opération depuis 5 jours ou plus. Le nom d’un chef ouvre sa vue ; choisissez Tous les chefs dans la liste pour revenir. L’activité terrain, le détail des opérations et l’export PDF ne s’affichent que pour un chef choisi.\n\nUtilisez l’export uniquement après contrôle de la période et des filtres. Un montant de recouvrement terrain n’est pas automatiquement une remise au gestionnaire : la remise suit son propre circuit de trésorerie."
   },
   {
+    "id": "stock_magasin",
+    "title": "Stock magasin multi-agences et inventaires",
+    "path": "/user-guide/stock_magasin.html",
+    "roles": [
+      "manager"
+    ],
+    "content": "Stock magasin multi-agences et inventaires\n\nLe module Stock & Logistique repose sur une source de vérité unique par agence (WarehouseStockPosition), un moteur de mouvement unique et un grand livre immuable (Journal des mouvements).\nFonctionnalités du module\n Stock magasin (/stock/magasin) : consultation paginée par agence des quantités en stock, réservées, disponibles, en transit et en quarantaine, avec filtrage par état (rupture, à commander, réservé, surstock, gelé), par rayon et export CSV.\n Fiche stock article (/stock/magasin/:articleId) : répartition par agence, lots FIFO ouverts avec contrôle de cohérence (lots = en stock), et historique des mouvements de l'article.\n Journal des mouvements (/stock/journal) : grand livre unique filtrable par date, référence ou motif, avec totaux d'entrées et de sorties et export CSV.\n Réapprovisionnement (/stock/reappro) : suggestions calculées sur les seuils par agence, le stock en transit et les reliquats commerciaux (avec alerte de surstock dans une autre agence), et gestion des bons de commande fournisseur (Brouillon → Soumis → Approuvé → Envoyé → Reçu → Soldé).\n Campagnes d'inventaire (/stock/inventaires) : inventaires complets, tournants ou ciblés par agence, comptage à l'aveugle (quantité système masquée pendant le comptage), gel ciblé des seuls articles comptés, second comptage automatique hors tolérance, et génération automatique de l'ajustement à l'approbation.\n Ajustements motivés (/stock/ajustements) : saisie d'ajustements hors inventaire (casse, péremption, vol, perte, échantillon, don, correction) avec séparation stricte des rôles (l'auteur ne peut pas approuver).\n Clôtures mensuelles (/stock/clotures) : liste de contrôle mensuelle, instantané figé de la valorisation FIFO par agence et blocage automatique des mouvements sur une période clôturée (réouverture réservée à l'administrateur avec motif obligatoire).\n Paramètres du stock (/stock/parametres) : tolérances d'inventaire, plafonds d'approbation, référentiel des motifs d'ajustement et référentiel fournisseurs."
+  },
+  {
     "id": "storekeeper_articles",
     "title": "Gestion des articles et seuils de stock (Guide Magasinier)",
     "path": "/user-guide/storekeeper/articles.html",
@@ -3591,7 +3600,7 @@
     "content": "Gestion physique du stock (Sorties & Retours)\nServir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie)\n\nChoisissez Crédit sur le sélecteur avant de préparer une sortie de vente.\n\nToutes les demandes de sortie validées par la gestion arrivent dans le menu Stock Commercial > Demandes Sortie (accessible si vous disposez des habilitations requises)."
   },
   {
-    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_371",
+    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_372",
     "title": "Gestion physique du stock (Sorties & Retours) — 1. Servir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie) — A. Contrôle avant remise physique",
     "path": "/user-guide/storekeeper/stock_commercial.html",
     "roles": [
@@ -3601,7 +3610,7 @@
     "content": "Gestion physique du stock (Sorties & Retours)\nServir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie)\nA. Contrôle avant remise physique\nFiltrez la liste des demandes par statut ou par commercial pour localiser la commande à préparer.\nCliquez sur « Voir » pour ouvrir le détail de la demande :\nLa référence s'affiche en haut de la fenêtre.\nVérifiez la liste exacte des articles et les quantités commandées.\nAssurez-vous que le statut est bien Validée .\nSi la sortie ne doit pas être remise, cliquez sur « Annuler » en bas de la fenêtre, puis confirmez. La demande passe au statut Annulée . La marchandise reste au magasin.\nCliquez sur « Télécharger » pour enregistrer la fiche de sortie de cette demande.\nPrélevez les articles en rayon et regroupez-les dans la zone de délivrance."
   },
   {
-    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_372",
+    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_373",
     "title": "Gestion physique du stock (Sorties & Retours) — 1. Servir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie) — B. Remise physique et validation du départ (`Livrer`)",
     "path": "/user-guide/storekeeper/stock_commercial.html",
     "roles": [
@@ -3611,7 +3620,7 @@
     "content": "Gestion physique du stock (Sorties & Retours)\nServir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie)\nB. Remise physique et validation du départ (Livrer)\nSur la liste, une demande Validée propose Livrer et Annuler . Choisissez Annuler puis confirmez si la sortie ne part pas. La demande passe au statut Annulée et le stock du magasin ne change pas.\nProcédez au comptage contradictoire avec le commercial présent au comptoir.\nCliquez sur le bouton bleu « Livrer » .\n Conséquences automatiques :\nLe statut de la demande passe définitivement à Livrée .\nLe stock physique du magasin est automatiquement débité.\nLe stock commercial du destinataire est automatiquement crédité.\nLa date et l'heure précises de livraison sont horodatées.\nCliquez sur l'icône de téléchargement pour imprimer la Fiche de sortie PDF signée par les deux parties."
   },
   {
-    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_373",
+    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_374",
     "title": "Gestion physique du stock (Sorties & Retours) — 1. Servir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie) — C. Vente au comptant",
     "path": "/user-guide/storekeeper/stock_commercial.html",
     "roles": [

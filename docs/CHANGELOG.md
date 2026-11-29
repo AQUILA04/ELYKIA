@@ -9,6 +9,23 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend 2.20.0 & Frontend 3.8.0 — 2026-11-29 (Refonte du stock magasin multi-agences et des inventaires — Lots 1 à 6)
+
+### Added
+
+- **Backend 2.20.0 —** socle de pagination serveur (`PageResponse<T>`, `SortWhitelist` dans `shared.web`) et port hexagonal `WarehouseStockPort` (`inventory.api`).
+- **Backend 2.20.0 —** migrations Flyway `V072` à `V076` : fournisseurs & bons de commande (`supplier`, `purchase_order`, `purchase_order_line`), positions enrichies (transit, quarantaine, gel ciblé `frozen_by_count_id`, seuils, état calculé `stock_state`, `stock_settings`), motifs et ajustements motivés (`stock_reason_code`, `stock_adjustment`, `stock_adjustment_line`), campagnes d'inventaire (`stock_count`, `stock_count_line`, `stock_count_assignment`), clôtures mensuelles et instantanés FIFO (`stock_period`, `stock_valuation_snapshot`).
+- **Backend 2.20.0 —** contrôleurs `/api/v2/stock/**` (`StockV2Controller`, `StockProcurementController`, `StockControlController`) : positions paginées + `/summary` + export CSV en flux, fiche article, journal v2 + `/summary` + export CSV, suggestions de réapprovisionnement, bons de commande, campagnes d'inventaire (aveugle, second comptage, gel ciblé), ajustements motivés avec séparation des rôles, clôtures mensuelles, paramètres, motifs, fournisseurs et comparaison inter-agences.
+- **Backend 2.20.0 —** script d'audit en lecture seule `deploy/scripts/audit-warehouse-stock-consistency.sql` (comparaison position / lots FIFO / grand livre / compteur hérité).
+- **Frontend 3.8.0 —** type `ElyPage<T>` (`@shared/models/ely-page.model`) et composant standalone `ely-paginator` (`@shared/ui`, tokens `--ely-*`, slot `[elyTableFooter]` dans `ely-data-table`).
+- **Frontend 3.8.0 —** 8 nouveaux écrans standalone Angular 21 lazy-loaded dans le module **Stock & Logistique** (`/stock/magasin`, `/stock/magasin/:articleId`, `/stock/journal`, `/stock/reappro`, `/stock/inventaires`, `/stock/ajustements`, `/stock/clotures`, `/stock/parametres`) enregistrés dans `app-modules.registry.ts`.
+
+### Changed
+
+- **Backend 2.20.0 —** suppression de la double source de vérité (Lot 1) : plus aucune écriture sur `Articles.stockQuantity` / `reservedQuantity` ; suppression de `syncLegacyArticleCounters` et du repli inter-agences sur les lots FIFO ; ventes comptant (`CASH_SALE`), crédits magasin, demandes/retours hérités, réceptions, inventaires et lecteurs (`BiStockAnalyticsService`, `CustomerPortalService`, `CashSalePricingService`, `ArticleStockTrajectoryService`) branchés sur `WarehouseStockPosition` et `WarehouseStockLedgerEntry`.
+- **Backend 2.20.0 —** transferts inter-agences enrichis : suivi `in_transit_quantity` à l'expédition/réception et gestion des écarts (`RECEIVED_WITH_DISCREPANCY`).
+- **Docs & IA —** mise à jour de `backend/src/main/resources/ai/schema-catalog.json` (+10 tables), ajout du guide `user-guide/docs/stock_magasin.md` et régénération de l'index RAG.
+
 ## Backend 2.19.0, Frontend 3.7.0 & Mobile 3.3.0 — 2026-11-29 (report de `main` dans `migration-develop`)
 
 ### Added

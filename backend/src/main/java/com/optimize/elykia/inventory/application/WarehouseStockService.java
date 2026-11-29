@@ -4,6 +4,7 @@ import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.exception.ResourceNotFoundException;
 import com.optimize.common.securities.security.agency.AgencyContext;
 import com.optimize.elykia.inventory.api.WarehouseCommercialStockPort;
+import com.optimize.elykia.inventory.api.WarehouseStockPort;
 import com.optimize.elykia.inventory.domain.*;
 import com.optimize.elykia.inventory.infrastructure.persistence.*;
 import com.optimize.elykia.inventory.web.dto.FifoConsumptionResult;
@@ -25,16 +26,17 @@ import java.time.ZoneOffset;
 import java.util.*;
 
 /**
- * Service canonique de gestion du stock magasin par agence :
+ * Moteur canonique de gestion du stock magasin par agence ({@link WarehouseStockPort}) :
  * - Positions {@link WarehouseStockPosition} ({@code onHandQuantity}, {@code reservedQuantity}, {@code availableQuantity})
  * - Réservations Option A {@link WarehouseStockReservation} + ré-allocation FIFO automatique à la réception
  * - Grand livre magasin unifié {@link WarehouseStockLedgerEntry}
+ * Ne lit ni n'écrit jamais les compteurs dépréciés {@code Articles.stockQuantity} / {@code reservedQuantity}.
  */
 @Service
 @Transactional
 @RequiredArgsConstructor
 @Slf4j
-public class WarehouseStockService {
+public class WarehouseStockService implements WarehouseStockPort {
 
     private static final List<WarehouseReservationStatus> OPEN_RESERVATION_STATUSES = List.of(
             WarehouseReservationStatus.ACTIVE,
@@ -68,6 +70,7 @@ public class WarehouseStockService {
     /**
      * Résout l'ID de l'agence courante (paramètre explicite, sinon {@link AgencyContext}, sinon agence {@code DEFAULT}).
      */
+    @Override
     @Transactional(readOnly = true)
     public Long resolveAgencyId(Long requestedAgencyId) {
         Long contextAgencyId = AgencyContext.getCurrentAgencyId();
@@ -99,7 +102,7 @@ public class WarehouseStockService {
     }
 
     /**
-     * Verrouille ou initialise la position magasin de l'article pour l'agence donnée.
+     * Verrouille ou initialise la position magasin de l'article pour l'agence donnée (à 0 si inexistante).
      */
     public WarehouseStockPosition lockOrCreatePosition(Long agencyId, Long articleId) {
         Long effectiveAgencyId = resolveAgencyId(agencyId);
@@ -107,15 +110,6 @@ public class WarehouseStockService {
             Articles article = articlesRepository.findById(articleId)
                     .orElseThrow(() -> new ResourceNotFoundException("Article introuvable : " + articleId));
             WarehouseStockPosition pos = WarehouseStockPosition.open(effectiveAgencyId, articleId);
-            // En test (create-drop sans backfill Flyway), si aucune position n'existait encore pour cet article,
-            // on reprend l'éventuel stock initial de l'entité Articles.
-            if (positionRepository.findByArticleId(articleId).isEmpty()) {
-                int initialOnHand = Math.max(0, article.getStockQuantity() != null ? article.getStockQuantity() : 0);
-                int initialReserved = Math.min(initialOnHand,
-                        Math.max(0, article.getReservedQuantity() != null ? article.getReservedQuantity() : 0));
-                pos.setOnHandQuantity(initialOnHand);
-                pos.setReservedQuantity(initialReserved);
-            }
             pos.setReorderPoint(article.getReorderPoint());
             pos.setOptimalStockLevel(article.getOptimalStockLevel());
             pos.setLastRestockDate(article.getLastRestockDate());
@@ -133,18 +127,39 @@ public class WarehouseStockService {
         return positionRepository.findByAgencyIdAndArticleId(effectiveAgencyId, article.getId())
                 .orElseGet(() -> {
                     WarehouseStockPosition pos = WarehouseStockPosition.open(effectiveAgencyId, article.getId());
-                    if (positionRepository.findByArticleId(article.getId()).isEmpty()) {
-                        int onHand = Math.max(0, article.getStockQuantity() != null ? article.getStockQuantity() : 0);
-                        int reserved = Math.min(onHand,
-                                Math.max(0, article.getReservedQuantity() != null ? article.getReservedQuantity() : 0));
-                        pos.setOnHandQuantity(onHand);
-                        pos.setReservedQuantity(reserved);
-                    }
                     pos.setReorderPoint(article.getReorderPoint());
                     pos.setOptimalStockLevel(article.getOptimalStockLevel());
                     pos.setLastRestockDate(article.getLastRestockDate());
                     return pos;
                 });
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public WarehouseStockPosition getPositionView(Long agencyId, Long articleId) {
+        Long effectiveAgencyId = resolveAgencyId(agencyId);
+        return positionRepository.findByAgencyIdAndArticleId(effectiveAgencyId, articleId)
+                .orElseGet(() -> WarehouseStockPosition.open(effectiveAgencyId, articleId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public int getAvailableQuantity(Long agencyId, Long articleId) {
+        return getPositionView(agencyId, articleId).availableQuantity();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public int getTotalOnHandAcrossAgencies(Long articleId) {
+        Integer total = positionRepository.sumOnHandByArticleId(articleId);
+        return total != null ? total : 0;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public int getTotalAvailableAcrossAgencies(Long articleId) {
+        Integer total = positionRepository.sumAvailableByArticleId(articleId);
+        return total != null ? total : 0;
     }
 
     @Transactional(readOnly = true)
@@ -167,6 +182,35 @@ public class WarehouseStockService {
         return map;
     }
 
+    private StockPeriodRepository stockPeriodRepository;
+
+    @Autowired(required = false)
+    public void setStockPeriodRepository(StockPeriodRepository stockPeriodRepository) {
+        this.stockPeriodRepository = stockPeriodRepository;
+    }
+
+    private void assertPeriodOpen(Long agencyId, LocalDate operationDate) {
+        if (stockPeriodRepository == null || agencyId == null || operationDate == null) {
+            return;
+        }
+        if (stockPeriodRepository.existsByAgencyIdAndPeriodYearAndPeriodMonthAndStatus(
+                agencyId, operationDate.getYear(), operationDate.getMonthValue(), StockPeriodStatus.CLOSED)) {
+            throw new CustomValidationException(
+                    "Impossible d'enregistrer un mouvement : la période "
+                            + operationDate.getMonthValue() + "/" + operationDate.getYear()
+                            + " est clôturée pour cette agence.");
+        }
+    }
+
+    private void assertPositionNotFrozen(WarehouseStockPosition pos, Articles article) {
+        if (pos.isFrozen()) {
+            throw new CustomValidationException(
+                    "L'article " + (article != null ? article.getCommercialName() : pos.getArticleId())
+                            + " est gelé par la campagne d'inventaire #" + pos.getFrozenByCountId()
+                            + " dans cette agence.");
+        }
+    }
+
     /**
      * Enregistre une entrée physique en stock magasin (réception fournisseur, retour commercial, transfert entrant, ajustement +)
      * et ré-alloue automatiquement en FIFO le stock disponible aux réservations en attente ({@code BACKORDERED} / {@code PARTIALLY_RESERVED}).
@@ -187,7 +231,10 @@ public class WarehouseStockService {
             throw new CustomValidationException("La quantité d'entrée magasin doit être strictement positive.");
         }
         Long effectiveAgencyId = resolveAgencyId(agencyId);
+        LocalDate opDate = LocalDate.now(ZoneOffset.UTC);
+        assertPeriodOpen(effectiveAgencyId, opDate);
         WarehouseStockPosition pos = lockOrCreatePosition(effectiveAgencyId, article.getId());
+        assertPositionNotFrozen(pos, article);
         int onHandBefore = pos.getOnHandQuantity();
         int reservedBefore = pos.getReservedQuantity();
 
@@ -196,8 +243,6 @@ public class WarehouseStockService {
 
         // Ré-allocation automatique aux réservations en attente (Option A / Scénario B)
         autoAllocateIncomingStockToBackorders(pos, performedBy);
-
-        syncLegacyArticleCounters(article);
 
         WarehouseStockLedgerEntry entry = new WarehouseStockLedgerEntry();
         entry.setAgencyId(effectiveAgencyId);
@@ -295,11 +340,6 @@ public class WarehouseStockService {
         int reservedQty = pos.reserveAvailableUpTo(quantityRequested);
         positionRepository.saveAndFlush(pos);
 
-        Articles article = articlesRepository.findById(articleId).orElse(null);
-        if (article != null) {
-            syncLegacyArticleCounters(article);
-        }
-
         WarehouseStockReservation reservation = WarehouseStockReservation.create(
                 effectiveAgencyId,
                 articleId,
@@ -338,6 +378,7 @@ public class WarehouseStockService {
     /**
      * Libère toutes les réservations ouvertes associées à une référence (annulation ou refus de demande / transfert / vente comptant).
      */
+    @Override
     public void releaseReservationsForReference(
             WarehouseReservationType reservationType,
             Long referenceId,
@@ -359,8 +400,6 @@ public class WarehouseStockService {
 
             // Le stock libéré peut immédiatement couvrir d'autres demandes en attente en FIFO
             autoAllocateIncomingStockToBackorders(pos, performedBy);
-
-            articlesRepository.findById(res.getArticleId()).ifPresent(this::syncLegacyArticleCounters);
 
             WarehouseStockLedgerEntry entry = new WarehouseStockLedgerEntry();
             entry.setAgencyId(res.getAgencyId());
@@ -404,25 +443,29 @@ public class WarehouseStockService {
             throw new CustomValidationException("La quantité de sortie magasin doit être strictement positive.");
         }
         Long effectiveAgencyId = resolveAgencyId(agencyId);
+        assertPeriodOpen(effectiveAgencyId, LocalDate.now(ZoneOffset.UTC));
         WarehouseStockPosition pos = lockOrCreatePosition(effectiveAgencyId, article.getId());
+        assertPositionNotFrozen(pos, article);
         int onHandBefore = pos.getOnHandQuantity();
         int reservedBefore = pos.getReservedQuantity();
 
-        if (reservedQuantityConsumed > 0) {
-            pos.releaseReserved(reservedQuantityConsumed);
+        int actualReservedConsumed = Math.min(reservedBefore, Math.max(0, reservedQuantityConsumed));
+        int unreservedNeeded = Math.max(0, quantityToDeliver - actualReservedConsumed);
+        if (pos.getOnHandQuantity() < quantityToDeliver) {
+            throw new CustomValidationException("Stock physique magasin insuffisant pour l'article "
+                    + article.getCommercialName() + " (en stock : " + pos.getOnHandQuantity()
+                    + ", demandé : " + quantityToDeliver + ").");
         }
-        if (pos.availableQuantity() < (quantityToDeliver - Math.min(reservedBefore, Math.max(0, reservedQuantityConsumed)))) {
-            // Vérification que la quantité non réservée tient dans le disponible
-            if (pos.getOnHandQuantity() < quantityToDeliver) {
-                throw new CustomValidationException("Stock physique magasin insuffisant pour l'article "
-                        + article.getCommercialName() + " (en stock : " + pos.getOnHandQuantity()
-                        + ", demandé : " + quantityToDeliver + ").");
-            }
+        if (pos.availableQuantity() < unreservedNeeded) {
+            throw new CustomValidationException("Stock magasin disponible insuffisant pour l'article "
+                    + article.getCommercialName() + " (disponible : " + pos.availableQuantity()
+                    + ", non réservé requis : " + unreservedNeeded + ").");
+        }
+        if (actualReservedConsumed > 0) {
+            pos.releaseReserved(actualReservedConsumed);
         }
         pos.deductOnHand(quantityToDeliver);
         positionRepository.saveAndFlush(pos);
-
-        syncLegacyArticleCounters(article);
 
         WarehouseStockLedgerEntry entry = new WarehouseStockLedgerEntry();
         entry.setAgencyId(effectiveAgencyId);
@@ -446,18 +489,173 @@ public class WarehouseStockService {
         return ledgerRepository.save(entry);
     }
 
-    /**
-     * Synchronise les compteurs dépréciés {@code Articles.stockQuantity} et {@code Articles.reservedQuantity}
-     * avec la position de l'agence courante (ou la somme des positions si mono-agence) afin que le code legacy reste cohérent.
-     */
-    public void syncLegacyArticleCounters(Articles article) {
-        Integer totalOnHand = positionRepository.sumOnHandByArticleId(article.getId());
-        Integer totalReserved = positionRepository.sumReservedByArticleId(article.getId());
-        article.setStockQuantity(totalOnHand != null ? totalOnHand : 0);
-        article.setReservedQuantity(totalReserved != null ? totalReserved : 0);
-        articlesRepository.save(article);
+    @Override
+    public FifoConsumptionResult releaseStockWithFifo(
+            Long agencyId,
+            Long articleId,
+            int quantity,
+            int reservedQuantityConsumed,
+            String movementType,
+            String documentType,
+            Long documentId,
+            String documentCode,
+            String beneficiary,
+            String reason,
+            String performedBy) {
+        Long effectiveAgencyId = resolveAgencyId(agencyId);
+        Articles article = articlesRepository.findById(articleId)
+                .orElseThrow(() -> new ResourceNotFoundException("Article introuvable : " + articleId));
+
+        // Lock position first to ensure consistency
+        lockOrCreatePosition(effectiveAgencyId, articleId);
+
+        // Consume FIFO lots strictly for this agency if open lots exist, otherwise fall back to catalog cost
+        FifoConsumptionResult consumption;
+        int agencyOpenLots = fifoStockValuationService.getRemainingLotQuantityForAgency(effectiveAgencyId, articleId);
+        if (agencyOpenLots >= quantity) {
+            consumption = fifoStockValuationService.consumeForAgency(
+                    effectiveAgencyId,
+                    article,
+                    quantity,
+                    ArticleStockLotMovementType.WAREHOUSE_RELEASE,
+                    documentType,
+                    documentId);
+        } else {
+            double fallbackUnitCost = article.getPurchasePrice() > 0 ? article.getPurchasePrice() : 0.0;
+            consumption = FifoConsumptionResult.builder()
+                    .quantityConsumed(quantity)
+                    .averageUnitCost(fallbackUnitCost)
+                    .totalCost(fallbackUnitCost * quantity)
+                    .slices(List.of())
+                    .build();
+        }
+
+        recordStockRelease(
+                effectiveAgencyId,
+                article,
+                quantity,
+                reservedQuantityConsumed,
+                consumption.getAverageUnitCost(),
+                movementType,
+                documentType,
+                documentId,
+                documentCode,
+                beneficiary,
+                reason,
+                performedBy);
+        return consumption;
     }
 
+    @Override
+    public WarehouseStockLedgerEntry enterStockWithFifo(
+            Long agencyId,
+            Long articleId,
+            int quantity,
+            Double unitCost,
+            String movementType,
+            String documentType,
+            Long documentId,
+            String documentCode,
+            String beneficiary,
+            String reason,
+            String performedBy) {
+        Long effectiveAgencyId = resolveAgencyId(agencyId);
+        Articles article = articlesRepository.findById(articleId)
+                .orElseThrow(() -> new ResourceNotFoundException("Article introuvable : " + articleId));
+        double effectiveCost = (unitCost != null && unitCost > 0)
+                ? unitCost
+                : (article.getPurchasePrice() > 0 ? article.getPurchasePrice() : 1.0);
+        ArticleStockLotSourceType sourceType = "STOCK_RETURN".equals(documentType) || "STOCK_TONTINE_RETURN".equals(documentType)
+                ? ArticleStockLotSourceType.STOCK_RETURN
+                : ArticleStockLotSourceType.STOCK_RECEPTION;
+        fifoStockValuationService.registerEntryForAgency(
+                effectiveAgencyId,
+                article,
+                quantity,
+                effectiveCost,
+                sourceType,
+                null,
+                null,
+                LocalDate.now(ZoneOffset.UTC));
+        return recordStockEntry(
+                effectiveAgencyId,
+                article,
+                quantity,
+                effectiveCost,
+                movementType,
+                documentType,
+                documentId,
+                documentCode,
+                beneficiary,
+                reason,
+                performedBy);
+    }
+
+    /**
+     * Applique un ajustement positif ou négatif sur la position de l'agence, aligne les lots FIFO de l'agence
+     * et enregistre l'écriture correspondante au grand livre unique.
+     */
+    public WarehouseStockLedgerEntry adjustPositionStock(
+            Long agencyId,
+            Articles article,
+            int quantityDelta,
+            Double unitCost,
+            String movementType,
+            String documentType,
+            Long documentId,
+            String documentCode,
+            String reason,
+            String performedBy) {
+        if (quantityDelta == 0) {
+            return null;
+        }
+        Long effectiveAgencyId = resolveAgencyId(agencyId);
+        WarehouseStockPosition pos = lockOrCreatePosition(effectiveAgencyId, article.getId());
+        int onHandBefore = pos.getOnHandQuantity();
+        int reservedBefore = pos.getReservedQuantity();
+        int targetOnHand = Math.max(0, onHandBefore + quantityDelta);
+        int appliedDelta = targetOnHand - onHandBefore;
+
+        if (appliedDelta > 0) {
+            pos.addOnHand(appliedDelta);
+            positionRepository.saveAndFlush(pos);
+            fifoStockValuationService.alignLotsForAgencyPosition(
+                    effectiveAgencyId, article, targetOnHand, documentType, documentId);
+            autoAllocateIncomingStockToBackorders(pos, performedBy);
+        } else if (appliedDelta < 0) {
+            pos.deductOnHand(Math.abs(appliedDelta));
+            positionRepository.saveAndFlush(pos);
+            fifoStockValuationService.alignLotsForAgencyPosition(
+                    effectiveAgencyId, article, targetOnHand, documentType, documentId);
+        }
+
+        double effectiveUnitCost = (unitCost != null && unitCost > 0)
+                ? unitCost
+                : (article.getPurchasePrice() > 0 ? article.getPurchasePrice() : 0.0);
+
+        WarehouseStockLedgerEntry entry = new WarehouseStockLedgerEntry();
+        entry.setAgencyId(effectiveAgencyId);
+        entry.setArticleId(article.getId());
+        entry.setMovementType(movementType != null ? movementType : "ADJUSTMENT");
+        entry.setQuantityDelta(appliedDelta);
+        entry.setOnHandBefore(onHandBefore);
+        entry.setOnHandAfter(pos.getOnHandQuantity());
+        entry.setReservedBefore(reservedBefore);
+        entry.setReservedAfter(pos.getReservedQuantity());
+        entry.setUnitCost(effectiveUnitCost);
+        entry.setTotalCost(effectiveUnitCost * Math.abs(appliedDelta));
+        entry.setReferenceType(documentType);
+        entry.setReferenceId(documentId);
+        entry.setReferenceCode(documentCode);
+        entry.setBeneficiary(performedBy);
+        entry.setReason(reason);
+        entry.setPerformedBy(performedBy);
+        entry.setOperationDate(LocalDate.now(ZoneOffset.UTC));
+        entry.setOccurredAt(LocalDateTime.now(ZoneOffset.UTC));
+        return ledgerRepository.save(entry);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<WarehouseStockPosition> getPositionsByAgency(Long agencyId) {
         return positionRepository.findByAgencyId(resolveAgencyId(agencyId));

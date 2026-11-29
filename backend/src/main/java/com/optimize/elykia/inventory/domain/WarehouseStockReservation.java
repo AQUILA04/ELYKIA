@@ -63,6 +63,12 @@ public class WarehouseStockReservation {
     @Column(name = "performed_by", length = 100)
     private String performedBy;
 
+    @Column(name = "priority_rank", nullable = false)
+    private Integer priorityRank = 0;
+
+    @Column(name = "priority_reason", length = 500)
+    private String priorityReason;
+
     public static WarehouseStockReservation create(
             Long agencyId,
             Long articleId,

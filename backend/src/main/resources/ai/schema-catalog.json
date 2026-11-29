@@ -4267,6 +4267,398 @@
           "description": "Lot magasin FIFO d'origine réintégré"
         }
       ]
+    },
+    {
+      "name": "supplier",
+      "description": "Référentiel des fournisseurs du magasin (V072)",
+      "synonyms": [
+        "fournisseur",
+        "fournisseurs"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint"
+        },
+        {
+          "name": "code",
+          "type": "varchar"
+        },
+        {
+          "name": "name",
+          "type": "varchar",
+          "description": "Raison sociale du fournisseur"
+        },
+        {
+          "name": "default_lead_time_days",
+          "type": "integer",
+          "description": "Délai moyen de livraison en jours"
+        },
+        {
+          "name": "active",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "purchase_order",
+      "description": "Bons de commande fournisseur par agence (V072)",
+      "synonyms": [
+        "bon de commande",
+        "commande fournisseur",
+        "réapprovisionnement"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint"
+        },
+        {
+          "name": "reference",
+          "type": "varchar"
+        },
+        {
+          "name": "agency_id",
+          "type": "bigint"
+        },
+        {
+          "name": "supplier_id",
+          "type": "bigint"
+        },
+        {
+          "name": "status",
+          "type": "varchar",
+          "description": "DRAFT, SUBMITTED, APPROVED, SENT, PARTIALLY_RECEIVED, RECEIVED, CLOSED, CANCELLED"
+        },
+        {
+          "name": "order_date",
+          "type": "date"
+        },
+        {
+          "name": "expected_delivery_date",
+          "type": "date"
+        },
+        {
+          "name": "total_amount",
+          "type": "double"
+        }
+      ]
+    },
+    {
+      "name": "purchase_order_line",
+      "description": "Lignes de bon de commande fournisseur (V072)",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint"
+        },
+        {
+          "name": "purchase_order_id",
+          "type": "bigint"
+        },
+        {
+          "name": "article_id",
+          "type": "bigint"
+        },
+        {
+          "name": "quantity_ordered",
+          "type": "integer"
+        },
+        {
+          "name": "quantity_received",
+          "type": "integer"
+        },
+        {
+          "name": "unit_price",
+          "type": "double"
+        },
+        {
+          "name": "total_price",
+          "type": "double"
+        }
+      ]
+    },
+    {
+      "name": "stock_reason_code",
+      "description": "Référentiel des motifs d'ajustement de stock (V074)",
+      "columns": [
+        {
+          "name": "code",
+          "type": "varchar"
+        },
+        {
+          "name": "label",
+          "type": "varchar"
+        },
+        {
+          "name": "direction",
+          "type": "varchar",
+          "description": "IN, OUT ou BOTH"
+        },
+        {
+          "name": "imputable",
+          "type": "boolean"
+        },
+        {
+          "name": "active",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "stock_adjustment",
+      "description": "Ajustements de stock motivés par agence (casse, péremption, écart d'inventaire, transfert) (V074)",
+      "synonyms": [
+        "ajustement stock",
+        "démarque",
+        "casse",
+        "perte"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint"
+        },
+        {
+          "name": "reference",
+          "type": "varchar"
+        },
+        {
+          "name": "agency_id",
+          "type": "bigint"
+        },
+        {
+          "name": "reason_code",
+          "type": "varchar"
+        },
+        {
+          "name": "origin_type",
+          "type": "varchar"
+        },
+        {
+          "name": "status",
+          "type": "varchar",
+          "description": "DRAFT, SUBMITTED, APPROVED, POSTED, REJECTED"
+        },
+        {
+          "name": "total_value",
+          "type": "double"
+        },
+        {
+          "name": "created_by",
+          "type": "varchar"
+        },
+        {
+          "name": "posted_at",
+          "type": "timestamp"
+        }
+      ]
+    },
+    {
+      "name": "stock_count",
+      "description": "Campagnes d'inventaire par agence (FULL, CYCLE, SPOT) (V075)",
+      "synonyms": [
+        "inventaire",
+        "campagne inventaire",
+        "comptage"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint"
+        },
+        {
+          "name": "reference",
+          "type": "varchar"
+        },
+        {
+          "name": "agency_id",
+          "type": "bigint"
+        },
+        {
+          "name": "count_type",
+          "type": "varchar",
+          "description": "FULL, CYCLE ou SPOT"
+        },
+        {
+          "name": "status",
+          "type": "varchar",
+          "description": "PLANNED, COUNTING, REVIEW, APPROVED, POSTED, CANCELLED"
+        },
+        {
+          "name": "planned_date",
+          "type": "date"
+        },
+        {
+          "name": "blind_count",
+          "type": "boolean"
+        },
+        {
+          "name": "freeze_positions",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "stock_count_line",
+      "description": "Lignes de comptage d'une campagne d'inventaire (V075)",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint"
+        },
+        {
+          "name": "count_id",
+          "type": "bigint"
+        },
+        {
+          "name": "article_id",
+          "type": "bigint"
+        },
+        {
+          "name": "system_quantity",
+          "type": "integer"
+        },
+        {
+          "name": "final_quantity",
+          "type": "integer"
+        },
+        {
+          "name": "discrepancy_quantity",
+          "type": "integer"
+        },
+        {
+          "name": "discrepancy_value",
+          "type": "double"
+        },
+        {
+          "name": "decision",
+          "type": "varchar"
+        },
+        {
+          "name": "status",
+          "type": "varchar"
+        }
+      ]
+    },
+    {
+      "name": "stock_period",
+      "description": "Périodes mensuelles de clôture du stock par agence (V076)",
+      "synonyms": [
+        "clôture stock",
+        "période stock"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint"
+        },
+        {
+          "name": "agency_id",
+          "type": "bigint"
+        },
+        {
+          "name": "period_year",
+          "type": "integer"
+        },
+        {
+          "name": "period_month",
+          "type": "integer"
+        },
+        {
+          "name": "status",
+          "type": "varchar",
+          "description": "OPEN, CLOSING ou CLOSED"
+        },
+        {
+          "name": "total_valuation",
+          "type": "double"
+        },
+        {
+          "name": "total_articles",
+          "type": "integer"
+        },
+        {
+          "name": "closed_at",
+          "type": "timestamp"
+        }
+      ]
+    },
+    {
+      "name": "stock_valuation_snapshot",
+      "description": "Instantanés mensuels de valorisation FIFO par agence et article (V076)",
+      "columns": [
+        {
+          "name": "period_id",
+          "type": "bigint"
+        },
+        {
+          "name": "agency_id",
+          "type": "bigint"
+        },
+        {
+          "name": "article_id",
+          "type": "bigint"
+        },
+        {
+          "name": "on_hand_quantity",
+          "type": "integer"
+        },
+        {
+          "name": "reserved_quantity",
+          "type": "integer"
+        },
+        {
+          "name": "in_transit_quantity",
+          "type": "integer"
+        },
+        {
+          "name": "quarantine_quantity",
+          "type": "integer"
+        },
+        {
+          "name": "fifo_valuation",
+          "type": "double"
+        }
+      ]
+    },
+    {
+      "name": "stock_settings",
+      "description": "Paramètres de contrôle et tolérances du stock magasin par agence (V073)",
+      "columns": [
+        {
+          "name": "agency_id",
+          "type": "bigint"
+        },
+        {
+          "name": "blind_count_default",
+          "type": "boolean"
+        },
+        {
+          "name": "second_count_enabled",
+          "type": "boolean"
+        },
+        {
+          "name": "freeze_on_count_default",
+          "type": "boolean"
+        },
+        {
+          "name": "tolerance_qty",
+          "type": "integer"
+        },
+        {
+          "name": "tolerance_percent",
+          "type": "double"
+        },
+        {
+          "name": "tolerance_amount",
+          "type": "double"
+        },
+        {
+          "name": "manager_approval_threshold",
+          "type": "double"
+        }
+      ]
     }
   ],
   "views": [

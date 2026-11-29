@@ -167,7 +167,7 @@ class StockReceptionServiceTest {
         assertThat(item.getTotalPrice()).isEqualTo(600.0);
         assertThat(pendingReception.getTotalAmount()).isEqualTo(600.0);
         assertThat(article.getPurchasePrice()).isEqualTo(120.0);
-        assertThat(article.getStockQuantity()).isEqualTo(15);
+        assertThat(article.getStockQuantity()).isEqualTo(10); // Lot 1: Articles.stockQuantity n'est plus incrémenté
 
         verify(stockValuationFacade).registerEntry(
                 eq(article),
@@ -176,7 +176,7 @@ class StockReceptionServiceTest {
                 eq(ArticleStockLotSourceType.STOCK_RECEPTION),
                 eq(item),
                 any());
-        verify(articleHistoryService).create(any());
+        verify(articleHistoryService, never()).create(any());
         verify(articlesService).update(article);
 
         ArgumentCaptor<String> descCaptor = ArgumentCaptor.forClass(String.class);

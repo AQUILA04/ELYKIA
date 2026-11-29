@@ -23,6 +23,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation, input } from '@a
       <div class="ely-table-card__wrapper">
         <ng-content />
       </div>
+      <ng-content select="[elyTableFooter]" />
     </section>
   `,
   styles: [

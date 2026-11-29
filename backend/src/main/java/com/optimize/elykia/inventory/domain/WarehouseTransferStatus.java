@@ -5,5 +5,6 @@ public enum WarehouseTransferStatus {
     VALIDATED,
     SHIPPED,
     RECEIVED,
+    RECEIVED_WITH_DISCREPANCY,
     CANCELLED
 }

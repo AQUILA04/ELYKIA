@@ -85,6 +85,70 @@ const routes: Routes = [
         (m) => m.WarehouseTransferListComponent
       ),
     data: { title: 'Transferts de Stock Inter-Agences' }
+  },
+  {
+    path: 'magasin',
+    loadComponent: () =>
+      import('./pages/warehouse-stock-list/warehouse-stock-list.component').then(
+        (m) => m.WarehouseStockListComponent
+      ),
+    data: { title: 'Stock magasin' }
+  },
+  {
+    path: 'magasin/:articleId',
+    loadComponent: () =>
+      import('./pages/article-stock-detail/article-stock-detail.component').then(
+        (m) => m.ArticleStockDetailComponent
+      ),
+    data: { title: 'Fiche stock article' }
+  },
+  {
+    path: 'journal',
+    loadComponent: () =>
+      import('./pages/stock-ledger/stock-ledger-page.component').then(
+        (m) => m.StockLedgerPageComponent
+      ),
+    data: { title: 'Journal des mouvements' }
+  },
+  {
+    path: 'reappro',
+    loadComponent: () =>
+      import('./pages/stock-replenishment/stock-replenishment-page.component').then(
+        (m) => m.StockReplenishmentPageComponent
+      ),
+    data: { title: 'Réapprovisionnement' }
+  },
+  {
+    path: 'inventaires',
+    loadComponent: () =>
+      import('./pages/stock-counts/stock-counts-page.component').then(
+        (m) => m.StockCountsPageComponent
+      ),
+    data: { title: 'Campagnes d’inventaire' }
+  },
+  {
+    path: 'ajustements',
+    loadComponent: () =>
+      import('./pages/stock-adjustments/stock-adjustments-page.component').then(
+        (m) => m.StockAdjustmentsPageComponent
+      ),
+    data: { title: 'Ajustements motivés' }
+  },
+  {
+    path: 'clotures',
+    loadComponent: () =>
+      import('./pages/stock-periods/stock-periods-page.component').then(
+        (m) => m.StockPeriodsPageComponent
+      ),
+    data: { title: 'Clôtures mensuelles' }
+  },
+  {
+    path: 'parametres',
+    loadComponent: () =>
+      import('./pages/stock-settings/stock-settings-page.component').then(
+        (m) => m.StockSettingsPageComponent
+      ),
+    data: { title: 'Paramètres du stock' }
   }
 ];
 

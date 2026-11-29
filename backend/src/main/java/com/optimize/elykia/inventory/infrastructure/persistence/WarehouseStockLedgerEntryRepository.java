@@ -32,4 +32,54 @@ public interface WarehouseStockLedgerEntryRepository extends JpaRepository<Wareh
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate,
             Pageable pageable);
+
+    @Query("""
+            SELECT e FROM WarehouseStockLedgerEntry e
+            WHERE (:agencyId IS NULL OR e.agencyId = :agencyId)
+              AND (:articleId IS NULL OR e.articleId = :articleId)
+              AND (:movementType IS NULL OR :movementType = '' OR e.movementType = CAST(:movementType AS String))
+              AND (:documentType IS NULL OR :documentType = '' OR e.documentType = CAST(:documentType AS String) OR e.referenceType = CAST(:documentType AS String))
+              AND (CAST(:startDate AS date) IS NULL OR e.operationDate >= :startDate)
+              AND (CAST(:endDate AS date) IS NULL OR e.operationDate <= :endDate)
+              AND (:q IS NULL OR :q = '' OR LOWER(COALESCE(e.referenceCode, '')) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%'))
+                   OR LOWER(COALESCE(e.reason, '')) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%'))
+                   OR LOWER(COALESCE(e.beneficiary, '')) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%'))
+                   OR LOWER(COALESCE(e.performedBy, '')) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%')))
+            """)
+    Page<WarehouseStockLedgerEntry> searchV2(
+            @Param("agencyId") Long agencyId,
+            @Param("articleId") Long articleId,
+            @Param("q") String q,
+            @Param("movementType") String movementType,
+            @Param("documentType") String documentType,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate,
+            Pageable pageable);
+
+    @Query("""
+            SELECT COALESCE(SUM(CASE WHEN e.quantityDelta > 0 THEN e.quantityDelta ELSE 0 END), 0),
+                   COALESCE(SUM(CASE WHEN e.quantityDelta < 0 THEN -e.quantityDelta ELSE 0 END), 0),
+                   COUNT(e),
+                   COALESCE(SUM(CASE WHEN e.quantityDelta > 0 THEN COALESCE(e.totalCost, 0) ELSE 0 END), 0),
+                   COALESCE(SUM(CASE WHEN e.quantityDelta < 0 THEN COALESCE(e.totalCost, 0) ELSE 0 END), 0)
+            FROM WarehouseStockLedgerEntry e
+            WHERE (:agencyId IS NULL OR e.agencyId = :agencyId)
+              AND (:articleId IS NULL OR e.articleId = :articleId)
+              AND (:movementType IS NULL OR :movementType = '' OR e.movementType = CAST(:movementType AS String))
+              AND (:documentType IS NULL OR :documentType = '' OR e.documentType = CAST(:documentType AS String) OR e.referenceType = CAST(:documentType AS String))
+              AND (CAST(:startDate AS date) IS NULL OR e.operationDate >= :startDate)
+              AND (CAST(:endDate AS date) IS NULL OR e.operationDate <= :endDate)
+              AND (:q IS NULL OR :q = '' OR LOWER(COALESCE(e.referenceCode, '')) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%'))
+                   OR LOWER(COALESCE(e.reason, '')) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%'))
+                   OR LOWER(COALESCE(e.beneficiary, '')) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%'))
+                   OR LOWER(COALESCE(e.performedBy, '')) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%')))
+            """)
+    List<Object[]> summarizeV2(
+            @Param("agencyId") Long agencyId,
+            @Param("articleId") Long articleId,
+            @Param("q") String q,
+            @Param("movementType") String movementType,
+            @Param("documentType") String documentType,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
 }

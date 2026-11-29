@@ -501,33 +501,32 @@ public class StockRequestService extends GenericService<StockRequest, Long> {
             throw new CustomValidationException("Aucun article disponible pour la livraison.");
         }
 
-        // Si tout est OK, procéder aux mouvements pour deliverableItems
+        // Si tout est OK, procéder aux mouvements pour deliverableItems via le moteur magasin unique
         for (StockRequestItem item : deliverableItems) {
             Articles article = articlesService.getById(item.getArticle().getId());
 
-            FifoConsumptionResult consumption = stockValuationFacade.consume(
-                    article,
-                    item.getQuantity(),
-                    ArticleStockLotMovementType.WAREHOUSE_RELEASE,
-                    "STOCK_REQUEST",
-                    request.getId());
-
-            stockMovementService.recordMovement(
-                    article,
-                    MovementType.RELEASE,
-                    item.getQuantity(),
-                    "Livraison demande " + request.getReference(),
-                    currentUser.getUsername(),
-                    null,
-                    consumption.getAverageUnitCost(),
-                    ArticleHistoryContext.withReference(
-                            request.getCollector(),
-                            StockHistoryReferenceType.STOCK_REQUEST,
-                            request.getId(),
-                            request.getReference()));
-
-            article.makeRelease(item.getQuantity());
-            articlesService.update(article);
+            FifoConsumptionResult consumption;
+            if (warehouseStockPort != null) {
+                consumption = warehouseStockPort.releaseStockWithFifo(
+                        request.getAgencyId(),
+                        article.getId(),
+                        item.getQuantity(),
+                        0,
+                        "SORTIE",
+                        "STOCK_REQUEST",
+                        request.getId(),
+                        request.getReference(),
+                        request.getCollector(),
+                        "Livraison demande " + request.getReference(),
+                        currentUser.getUsername());
+            } else {
+                consumption = stockValuationFacade.consume(
+                        article,
+                        item.getQuantity(),
+                        ArticleStockLotMovementType.WAREHOUSE_RELEASE,
+                        "STOCK_REQUEST",
+                        request.getId());
+            }
 
             SaleStockDeliveryPricing.applyAtDelivery(
                     item,
@@ -629,50 +628,59 @@ public class StockRequestService extends GenericService<StockRequest, Long> {
         return response;
     }
 
+    private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setWarehouseStockPort(com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort) {
+        this.warehouseStockPort = warehouseStockPort;
+    }
+
     private PartialDeliveryResponseDTO deliverCashSaleRequest(StockRequest request, User currentUser) {
         String saleRef = request.getCredit() != null ? request.getCredit().getReference() : request.getReference();
         request.setCashSaleReference(saleRef);
         if (request.getItems() == null || request.getItems().isEmpty()) {
             throw new CustomValidationException("Cette vente comptant n'a aucun article à livrer.");
         }
-        java.util.Map<Long, Articles> locked = new java.util.LinkedHashMap<>();
+        Long agencyId = request.getAgencyId() != null
+                ? request.getAgencyId()
+                : (request.getCredit() != null ? request.getCredit().getAgencyId() : null);
+
         for (StockRequestItem item : request.getItems()) {
-            Articles article = articlesService.lockById(item.getArticle().getId());
-            locked.put(article.getId(), article);
             int quantity = item.getQuantity() == null ? 0 : item.getQuantity();
-            int physical = article.getStockQuantity() == null ? 0 : article.getStockQuantity();
-            if (physical < quantity) {
-                throw new CustomValidationException(
-                        "Le stock magasin ne couvre pas toute la vente comptant. Aucune marchandise n'a été sortie.");
+            if (warehouseStockPort != null) {
+                int physical = warehouseStockPort.getPositionView(agencyId, item.getArticle().getId()).getOnHandQuantity();
+                if (physical < quantity) {
+                    throw new CustomValidationException(
+                            "Le stock magasin ne couvre pas toute la vente comptant. Aucune marchandise n'a été sortie.");
+                }
             }
         }
 
         List<PartialDeliveryResponseDTO.DeliveredItemDTO> deliveredItemDTOs = new ArrayList<>();
         for (StockRequestItem item : request.getItems()) {
-            Articles article = locked.get(item.getArticle().getId());
             int quantity = item.getQuantity() == null ? 0 : item.getQuantity();
-            FifoConsumptionResult consumption = stockValuationFacade.consume(
-                    article,
-                    quantity,
-                    ArticleStockLotMovementType.WAREHOUSE_RELEASE,
-                    "STOCK_REQUEST",
-                    request.getId());
-            stockMovementService.recordMovement(
-                    article,
-                    MovementType.RELEASE,
-                    quantity,
-                    "Livraison vente comptant " + request.getCashSaleReference(),
-                    currentUser.getUsername(),
-                    request.getCredit() != null ? request.getCredit().getId() : null,
-                    consumption.getAverageUnitCost(),
-                    ArticleHistoryContext.withReference(
-                            request.getCollector(),
-                            StockHistoryReferenceType.STOCK_REQUEST,
-                            request.getId(),
-                            request.getReference()));
-            article.makeRelease(quantity);
-            article.releaseReservation(quantity);
-            articlesService.update(article);
+            if (warehouseStockPort != null) {
+                warehouseStockPort.releaseStockWithFifo(
+                        agencyId,
+                        item.getArticle().getId(),
+                        quantity,
+                        quantity,
+                        "CASH_SALE_RELEASE",
+                        "CASH_SALE",
+                        request.getCredit() != null ? request.getCredit().getId() : request.getId(),
+                        saleRef,
+                        request.getCollector(),
+                        "Livraison vente comptant " + request.getCashSaleReference(),
+                        currentUser.getUsername());
+            } else {
+                Articles article = articlesService.lockById(item.getArticle().getId());
+                stockValuationFacade.consume(
+                        article,
+                        quantity,
+                        ArticleStockLotMovementType.WAREHOUSE_RELEASE,
+                        "STOCK_REQUEST",
+                        request.getId());
+            }
             deliveredItemDTOs.add(new PartialDeliveryResponseDTO.DeliveredItemDTO(
                     item.getItemName(), quantity, item.getUnitPrice()));
         }

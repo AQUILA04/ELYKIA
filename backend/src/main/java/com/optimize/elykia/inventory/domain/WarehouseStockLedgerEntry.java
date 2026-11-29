@@ -63,6 +63,21 @@ public class WarehouseStockLedgerEntry {
     @Column(name = "reference_code", length = 100)
     private String referenceCode;
 
+    @Column(name = "lot_id")
+    private Long lotId;
+
+    @Column(name = "reason_code", length = 40)
+    private String reasonCode;
+
+    @Column(name = "document_type", length = 50)
+    private String documentType;
+
+    @Column(name = "document_id")
+    private Long documentId;
+
+    @Column(name = "period_id")
+    private Long periodId;
+
     @Column(name = "beneficiary", length = 255)
     private String beneficiary;
 
@@ -85,6 +100,12 @@ public class WarehouseStockLedgerEntry {
         }
         if (operationDate == null) {
             operationDate = occurredAt.toLocalDate();
+        }
+        if (documentType == null && referenceType != null) {
+            documentType = referenceType;
+        }
+        if (documentId == null && referenceId != null) {
+            documentId = referenceId;
         }
     }
 }

@@ -10,3 +10,7 @@ export { ElyPillComponent, type ElyPillTone } from './ely-pill/ely-pill.componen
 export { ElyPanelComponent, type ElyPanelRow } from './ely-panel/ely-panel.component';
 export { ElyDataTableComponent } from './ely-data-table/ely-data-table.component';
 export { ElyEmptyStateComponent } from './ely-empty-state/ely-empty-state.component';
+export {
+  ElyPaginatorComponent,
+  type ElyPageChangeEvent,
+} from './ely-paginator/ely-paginator.component';

@@ -283,31 +283,36 @@ public class StockTontineReturnService extends GenericService<StockTontineReturn
             Articles article = articlesService.getById(item.getArticle().getId());
             double returnUnitCost = article.getPurchasePrice();
 
-            stockValuationFacade.registerEntry(
-                    article,
-                    item.getQuantity(),
-                    returnUnitCost,
-                    ArticleStockLotSourceType.STOCK_RETURN,
-                    null,
-                    LocalDate.now());
-
-            stockMovementService.recordMovement(
-                    article,
-                    MovementType.RETURN,
-                    item.getQuantity(),
-                    reasonPrefix + stockReturn.getId(),
-                    actingUsername,
-                    null,
-                    returnUnitCost,
-                    ArticleHistoryContext.withReference(
-                            stockReturn.getCollector(),
-                            StockHistoryReferenceType.STOCK_TONTINE_RETURN,
-                            stockReturn.getId(),
-                            null));
-
-            article.makeEntry(item.getQuantity());
-            articlesService.update(article);
+            if (warehouseStockPort != null) {
+                warehouseStockPort.enterStockWithFifo(
+                        stockReturn.getAgencyId(),
+                        article.getId(),
+                        item.getQuantity(),
+                        returnUnitCost,
+                        "RETOUR_TONTINE",
+                        "STOCK_TONTINE_RETURN",
+                        stockReturn.getId(),
+                        "RET-TON-" + stockReturn.getId(),
+                        stockReturn.getCollector(),
+                        reasonPrefix + stockReturn.getId(),
+                        actingUsername);
+            } else {
+                stockValuationFacade.registerEntry(
+                        article,
+                        item.getQuantity(),
+                        returnUnitCost,
+                        ArticleStockLotSourceType.STOCK_RETURN,
+                        null,
+                        LocalDate.now());
+            }
         }
+    }
+
+    private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setWarehouseStockPort(com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort) {
+        this.warehouseStockPort = warehouseStockPort;
     }
 
     @Override

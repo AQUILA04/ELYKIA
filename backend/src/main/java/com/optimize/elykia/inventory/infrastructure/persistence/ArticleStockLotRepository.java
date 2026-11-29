@@ -85,6 +85,45 @@ public interface ArticleStockLotRepository extends GenericRepository<ArticleStoc
 
     @Query("""
             SELECT l FROM ArticleStockLot l
+            WHERE l.article.id = :articleId
+              AND l.agencyId = :agencyId
+              AND l.status = :status
+              AND l.quantityRemaining > 0
+            ORDER BY l.entryDate ASC, l.id ASC
+            """)
+    List<ArticleStockLot> findOpenLotsForArticleAndAgencyStrictOrderByFifo(
+            @Param("articleId") Long articleId,
+            @Param("agencyId") Long agencyId,
+            @Param("status") ArticleStockLotStatus status);
+
+    @Query("""
+            SELECT COALESCE(SUM(l.quantityRemaining), 0)
+            FROM ArticleStockLot l
+            WHERE l.article.id = :articleId
+              AND l.agencyId = :agencyId
+              AND l.status = :status
+              AND l.quantityRemaining > 0
+            """)
+    Integer sumRemainingQuantityByArticleAndAgency(
+            @Param("articleId") Long articleId,
+            @Param("agencyId") Long agencyId,
+            @Param("status") ArticleStockLotStatus status);
+
+    @Query("""
+            SELECT COALESCE(SUM(l.quantityRemaining * l.unitPurchasePrice), 0)
+            FROM ArticleStockLot l
+            WHERE l.article.id = :articleId
+              AND l.agencyId = :agencyId
+              AND l.status = :status
+              AND l.quantityRemaining > 0
+            """)
+    Double sumRemainingValuationByArticleAndAgency(
+            @Param("articleId") Long articleId,
+            @Param("agencyId") Long agencyId,
+            @Param("status") ArticleStockLotStatus status);
+
+    @Query("""
+            SELECT l FROM ArticleStockLot l
             WHERE (:agencyId IS NULL OR l.agencyId = :agencyId)
               AND (:articleId IS NULL OR l.article.id = :articleId)
             ORDER BY l.entryDate DESC, l.id DESC

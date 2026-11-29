@@ -77,11 +77,17 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
     private StockTontineRequestDeliveryLinkRepository deliveryLinkRepository;
     private com.optimize.elykia.tontine.application.TontineStockLayerService tontineStockLayerService;
     private com.optimize.elykia.commercialstock.api.CommercialStockRequestFacade commercialStockRequestFacade;
+    private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setCommercialStockRequestFacade(
             com.optimize.elykia.commercialstock.api.CommercialStockRequestFacade commercialStockRequestFacade) {
         this.commercialStockRequestFacade = commercialStockRequestFacade;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setWarehouseStockPort(com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort) {
+        this.warehouseStockPort = warehouseStockPort;
     }
 
     private void syncUnifiedRequest(StockTontineRequest request) {
@@ -308,33 +314,32 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
 
         Map<Long, List<com.optimize.elykia.inventory.web.dto.FifoLotSlice>> slicesByArticle = new HashMap<>();
 
-        // 2. Procéder aux mouvements de sortie magasin
+        // 2. Procéder aux mouvements de sortie magasin via le moteur unique
         for (StockTontineRequestItem item : deliverableItems) {
             Articles article = articlesService.getById(item.getArticle().getId());
 
-            FifoConsumptionResult consumption = stockValuationFacade.consume(
-                    article,
-                    item.getQuantity(),
-                    ArticleStockLotMovementType.WAREHOUSE_RELEASE,
-                    "STOCK_TONTINE_REQUEST",
-                    request.getId());
-
-            stockMovementService.recordMovement(
-                    article,
-                    MovementType.RELEASE,
-                    item.getQuantity(),
-                    "Livraison Tontine " + request.getReference(),
-                    currentUser.getUsername(),
-                    null,
-                    consumption.getAverageUnitCost(),
-                    ArticleHistoryContext.withReference(
-                            request.getCollector(),
-                            StockHistoryReferenceType.STOCK_TONTINE_REQUEST,
-                            request.getId(),
-                            request.getReference()));
-
-            article.makeRelease(item.getQuantity());
-            articlesService.update(article);
+            FifoConsumptionResult consumption;
+            if (warehouseStockPort != null) {
+                consumption = warehouseStockPort.releaseStockWithFifo(
+                        request.getAgencyId(),
+                        article.getId(),
+                        item.getQuantity(),
+                        0,
+                        "SORTIE_TONTINE",
+                        "STOCK_TONTINE_REQUEST",
+                        request.getId(),
+                        request.getReference(),
+                        request.getCollector(),
+                        "Livraison Tontine " + request.getReference(),
+                        currentUser.getUsername());
+            } else {
+                consumption = stockValuationFacade.consume(
+                        article,
+                        item.getQuantity(),
+                        ArticleStockLotMovementType.WAREHOUSE_RELEASE,
+                        "STOCK_TONTINE_REQUEST",
+                        request.getId());
+            }
 
             StockRequestDeliveryPricing.applyAtDelivery(
                     item,

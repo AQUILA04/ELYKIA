@@ -133,22 +133,48 @@ public class FifoStockValuationService {
         }
 
         Articles locked = articlesRepository.findByIdForUpdate(article.getId()).orElse(article);
-        if (entityManager != null && entityManager.contains(locked)) {
-            entityManager.flush();
-            entityManager.refresh(locked);
-        }
-        if (locked != article && locked.getStockQuantity() != null) {
-            article.setStockQuantity(locked.getStockQuantity());
-        }
-
-        topUpUnlottedStock(locked, quantity, ArticleStockLotSourceType.MIGRATION);
         return consumeFromOpenLotsForAgency(agencyId, locked, quantity, movementType, sourceType, sourceId);
     }
 
     /**
-     * Aligne les lots sur {@code stockQuantity} après un ajustement déjà appliqué en mémoire
-     * (inventaire). Ne recharge pas l'article : le stock cible est celui passé en argument.
+     * Aligne les lots ouverts d'une agence sur la quantité cible de sa {@code WarehouseStockPosition}
+     * (utilisé lors d'un inventaire ou d'un ajustement motivé).
      */
+    public void alignLotsForAgencyPosition(Long agencyId, Articles article, int targetOnHand, String sourceType, Long sourceId) {
+        if (agencyId == null) {
+            throw new CustomValidationException("L'agence est obligatoire pour aligner les lots FIFO.");
+        }
+        int lotQty = getRemainingLotQuantityForAgency(agencyId, article.getId());
+        if (targetOnHand > lotQty) {
+            int gap = targetOnHand - lotQty;
+            Double unitPrice = resolveOpeningUnitPrice(article);
+            double effectivePrice = (unitPrice != null && unitPrice > 0) ? unitPrice : 1.0;
+            registerEntryForAgency(agencyId, article, gap, effectivePrice,
+                    ArticleStockLotSourceType.INVENTORY_ADJUSTMENT, null, null, LocalDate.now());
+            return;
+        }
+        if (lotQty > targetOnHand) {
+            consumeFromOpenLotsForAgency(
+                    agencyId,
+                    article,
+                    lotQty - targetOnHand,
+                    ArticleStockLotMovementType.ADJUSTMENT,
+                    sourceType != null ? sourceType : "INVENTORY",
+                    sourceId != null ? sourceId : article.getId());
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public int getRemainingLotQuantityForAgency(Long agencyId, Long articleId) {
+        Integer qty = lotRepository.sumRemainingQuantityByArticleAndAgency(
+                articleId, agencyId, ArticleStockLotStatus.OPEN);
+        return qty != null ? qty : 0;
+    }
+
+    /**
+     * @deprecated Utiliser {@link #alignLotsForAgencyPosition(Long, Articles, int, String, Long)}.
+     */
+    @Deprecated(forRemoval = true)
     public void alignLotsToArticleStock(Articles article) {
         int stockQty = stockQuantity(article);
         int lotQty = getRemainingLotQuantity(article.getId());
@@ -183,22 +209,6 @@ public class FifoStockValuationService {
         return validatedItems.get(0).getUnitPrice();
     }
 
-    /**
-     * Le lot d'ouverture ne couvre que le stock présent à l'activation. Une entrée ou un
-     * ajustement qui a augmenté {@code stockQuantity} sans lot laisserait la livraison
-     * échouer alors que le magasin a la quantité. On valorise cet écart au prix d'achat,
-     * derrière les lots déjà ouverts, uniquement quand la sortie en a besoin.
-     */
-    private void topUpUnlottedStock(Articles article, int quantityToConsume, ArticleStockLotSourceType sourceType) {
-        int stockQty = stockQuantity(article);
-        int lotQty = getRemainingLotQuantity(article.getId());
-        int gap = stockQty - lotQty;
-        if (gap <= 0 || lotQty >= quantityToConsume) {
-            return;
-        }
-        registerGap(article, gap, sourceType);
-    }
-
     private void registerGap(Articles article, int gap, ArticleStockLotSourceType sourceType) {
         Double unitPrice = resolveOpeningUnitPrice(article);
         if (unitPrice == null) {
@@ -229,11 +239,8 @@ public class FifoStockValuationService {
             String sourceType,
             Long sourceId) {
         List<ArticleStockLot> openLots = agencyId != null
-                ? lotRepository.findOpenLotsForArticleAndAgencyOrderByFifo(article.getId(), agencyId, ArticleStockLotStatus.OPEN)
+                ? lotRepository.findOpenLotsForArticleAndAgencyStrictOrderByFifo(article.getId(), agencyId, ArticleStockLotStatus.OPEN)
                 : lotRepository.findOpenLotsForArticleOrderByFifo(article.getId(), ArticleStockLotStatus.OPEN);
-        if (openLots.isEmpty() && agencyId != null) {
-            openLots = lotRepository.findOpenLotsForArticleOrderByFifo(article.getId(), ArticleStockLotStatus.OPEN);
-        }
 
         int remainingToConsume = quantity;
         double totalCost = 0.0;

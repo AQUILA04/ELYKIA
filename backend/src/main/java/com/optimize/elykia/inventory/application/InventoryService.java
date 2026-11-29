@@ -57,6 +57,13 @@ public class InventoryService extends GenericService<Inventory, Long> {
         this.userService = userService;
     }
 
+    private WarehouseStockService warehouseStockService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setWarehouseStockService(WarehouseStockService warehouseStockService) {
+        this.warehouseStockService = warehouseStockService;
+    }
+
     public InventoryRepository getRepository() {
         return inventoryRepository;
     }
@@ -68,7 +75,9 @@ public class InventoryService extends GenericService<Inventory, Long> {
             throw new ApplicationException("Un inventaire est déjà en cours. Veuillez finaliser l'inventaire en cours avant d'en créer un nouveau.");
         }
 
+        Long agencyId = warehouseStockService != null ? warehouseStockService.resolveAgencyId(null) : null;
         Inventory inventory = new Inventory();
+        inventory.setAgencyId(agencyId);
         inventory.setInventoryDate(LocalDate.now());
         inventory.setStatus(InventoryStatus.DRAFT);
         inventory.setCreatedByUser(userService.getCurrentUser().getUsername());
@@ -80,17 +89,25 @@ public class InventoryService extends GenericService<Inventory, Long> {
         Page<Articles> articlesPage = articlesRepository.findByState(State.ENABLED, Pageable.unpaged());
         List<Articles> articles = articlesPage.getContent();
 
-        // Créer un InventoryItem pour chaque article
+        // Créer un InventoryItem pour chaque article avec la quantité de la position agence
         for (Articles article : articles) {
             InventoryItem item = new InventoryItem();
             item.setInventory(inventory);
             item.setArticle(article);
-            item.setSystemQuantity(article.getStockQuantity());
+            int systemQty = resolveSystemQuantity(agencyId, article);
+            item.setSystemQuantity(systemQty);
             item.setStatus(InventoryItemStatus.PENDING);
             inventory.addItem(item);
         }
 
         return create(inventory);
+    }
+
+    private int resolveSystemQuantity(Long agencyId, Articles article) {
+        if (warehouseStockService != null) {
+            return warehouseStockService.getOrBuildPositionView(agencyId, article).getOnHandQuantity();
+        }
+        return 0;
     }
 
     public boolean canCreateNewInventory() {
@@ -237,12 +254,13 @@ public class InventoryService extends GenericService<Inventory, Long> {
             throw new ApplicationException("Seul un inventaire suspendu peut être repris.");
         }
 
+        Long agencyId = inventory.getAgencyId();
         List<InventoryItem> items = inventoryItemRepository.findByInventoryId(inventoryId);
         Set<Long> existingArticleIds = new HashSet<>();
         for (InventoryItem item : items) {
             Articles article = item.getArticle();
             existingArticleIds.add(article.getId());
-            item.setSystemQuantity(article.getStockQuantity() != null ? article.getStockQuantity() : 0);
+            item.setSystemQuantity(resolveSystemQuantity(agencyId, article));
             item.setPhysicalQuantity(null);
             item.setDifference(null);
             item.setStatus(InventoryItemStatus.PENDING);
@@ -261,7 +279,7 @@ public class InventoryService extends GenericService<Inventory, Long> {
             InventoryItem item = new InventoryItem();
             item.setInventory(inventory);
             item.setArticle(article);
-            item.setSystemQuantity(article.getStockQuantity() != null ? article.getStockQuantity() : 0);
+            item.setSystemQuantity(resolveSystemQuantity(agencyId, article));
             item.setStatus(InventoryItemStatus.PENDING);
             inventory.addItem(item);
         }

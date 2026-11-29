@@ -153,6 +153,13 @@ public class WarehouseStockTransferService {
 
             item.setQuantityShipped(item.getQuantityRequested());
             item.setAverageUnitCost(consumption.getAverageUnitCost());
+            // Marquer en transit sur la position de l'agence destination
+            WarehouseStockPosition destPos = warehouseStockService.lockOrCreatePosition(
+                    transfer.getTargetAgencyId(), article.getId());
+            if (destPos != null) {
+                destPos.addInTransit(item.getQuantityRequested());
+            }
+
             if (consumption.getSlices() != null && !consumption.getSlices().isEmpty()) {
                 for (FifoLotSlice slice : consumption.getSlices()) {
                     WarehouseStockTransferLotSlice lotSlice = new WarehouseStockTransferLotSlice();
@@ -175,6 +182,13 @@ public class WarehouseStockTransferService {
     }
 
     public WarehouseStockTransfer receiveTransfer(Long transferId) {
+        return receiveTransferWithCounts(transferId, java.util.Map.of(), java.util.Map.of());
+    }
+
+    public WarehouseStockTransfer receiveTransferWithCounts(
+            Long transferId,
+            java.util.Map<Long, Integer> receivedByItemId,
+            java.util.Map<Long, String> reasonByItemId) {
         WarehouseStockTransfer transfer = transferRepository.findByIdForUpdate(transferId)
                 .orElseThrow(() -> new ResourceNotFoundException("Transfert introuvable : " + transferId));
         if (transfer.getStatus() != WarehouseTransferStatus.SHIPPED) {
@@ -184,62 +198,84 @@ public class WarehouseStockTransferService {
 
         String actor = currentUsername();
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        boolean hasDiscrepancy = false;
 
         for (WarehouseStockTransferItem item : transfer.getItems()) {
             Articles article = articlesRepository.findById(item.getArticleId())
                     .orElseThrow(() -> new ResourceNotFoundException("Article introuvable : " + item.getArticleId()));
-            int qtyToReceive = item.getQuantityShipped() != null && item.getQuantityShipped() > 0
+            int qtyShipped = item.getQuantityShipped() != null && item.getQuantityShipped() > 0
                     ? item.getQuantityShipped()
                     : item.getQuantityRequested();
+            int qtyToReceive = (item.getId() != null && receivedByItemId != null && receivedByItemId.containsKey(item.getId()))
+                    ? Math.max(0, Math.min(qtyShipped, receivedByItemId.get(item.getId())))
+                    : qtyShipped;
+            int discrepancy = qtyShipped - qtyToReceive;
+            if (discrepancy > 0) {
+                hasDiscrepancy = true;
+                item.setDiscrepancyQuantity(discrepancy);
+                item.setDiscrepancyReason((item.getId() != null && reasonByItemId != null) ? reasonByItemId.get(item.getId()) : null);
+            } else {
+                item.setDiscrepancyQuantity(0);
+            }
 
-            if (item.getLotSlices() != null && !item.getLotSlices().isEmpty()) {
-                for (WarehouseStockTransferLotSlice slice : item.getLotSlices()) {
-                    double unitCost = slice.getUnitPurchasePrice() != null && slice.getUnitPurchasePrice() > 0
-                            ? slice.getUnitPurchasePrice()
+            // Déduire la totalité expédiée du transit destination
+            WarehouseStockPosition destPos = warehouseStockService.lockOrCreatePosition(
+                    transfer.getTargetAgencyId(), article.getId());
+            if (destPos != null) {
+                destPos.deductInTransit(qtyShipped);
+            }
+
+            if (qtyToReceive > 0) {
+                if (item.getLotSlices() != null && !item.getLotSlices().isEmpty() && discrepancy == 0) {
+                    for (WarehouseStockTransferLotSlice slice : item.getLotSlices()) {
+                        double unitCost = slice.getUnitPurchasePrice() != null && slice.getUnitPurchasePrice() > 0
+                                ? slice.getUnitPurchasePrice()
+                                : (article.getPurchasePrice() > 0 ? article.getPurchasePrice() : 1.0);
+                        ArticleStockLot targetLot = fifoStockValuationService.registerEntryForAgency(
+                                transfer.getTargetAgencyId(),
+                                article,
+                                slice.getQuantity(),
+                                unitCost,
+                                ArticleStockLotSourceType.AGENCY_TRANSFER_IN,
+                                null,
+                                slice.getSourceLotId(),
+                                today);
+                        slice.setTargetLotId(targetLot.getId());
+                    }
+                } else {
+                    double unitCost = item.getAverageUnitCost() != null && item.getAverageUnitCost() > 0
+                            ? item.getAverageUnitCost()
                             : (article.getPurchasePrice() > 0 ? article.getPurchasePrice() : 1.0);
-                    ArticleStockLot targetLot = fifoStockValuationService.registerEntryForAgency(
+                    fifoStockValuationService.registerEntryForAgency(
                             transfer.getTargetAgencyId(),
                             article,
-                            slice.getQuantity(),
+                            qtyToReceive,
                             unitCost,
                             ArticleStockLotSourceType.AGENCY_TRANSFER_IN,
                             null,
-                            slice.getSourceLotId(),
+                            null,
                             today);
-                    slice.setTargetLotId(targetLot.getId());
                 }
-            } else {
-                double unitCost = item.getAverageUnitCost() != null && item.getAverageUnitCost() > 0
-                        ? item.getAverageUnitCost()
-                        : (article.getPurchasePrice() > 0 ? article.getPurchasePrice() : 1.0);
-                fifoStockValuationService.registerEntryForAgency(
+
+                warehouseStockService.recordStockEntry(
                         transfer.getTargetAgencyId(),
                         article,
                         qtyToReceive,
-                        unitCost,
-                        ArticleStockLotSourceType.AGENCY_TRANSFER_IN,
-                        null,
-                        null,
-                        today);
+                        item.getAverageUnitCost(),
+                        "AGENCY_TRANSFER_IN",
+                        "WAREHOUSE_TRANSFER",
+                        transfer.getId(),
+                        transfer.getReference(),
+                        "AGENCE-" + transfer.getSourceAgencyId(),
+                        "Réception transfert " + transfer.getReference()
+                                + (discrepancy > 0 ? " (écart -" + discrepancy + ")" : ""),
+                        actor);
             }
-
-            warehouseStockService.recordStockEntry(
-                    transfer.getTargetAgencyId(),
-                    article,
-                    qtyToReceive,
-                    item.getAverageUnitCost(),
-                    "AGENCY_TRANSFER_IN",
-                    "WAREHOUSE_TRANSFER",
-                    transfer.getId(),
-                    transfer.getReference(),
-                    "AGENCE-" + transfer.getSourceAgencyId(),
-                    "Réception transfert " + transfer.getReference(),
-                    actor);
 
             item.setQuantityReceived(qtyToReceive);
         }
 
-        transfer.setStatus(WarehouseTransferStatus.RECEIVED);
+        transfer.setStatus(hasDiscrepancy ? WarehouseTransferStatus.RECEIVED_WITH_DISCREPANCY : WarehouseTransferStatus.RECEIVED);
         transfer.setReceivedBy(actor);
         transfer.setReceivedAt(LocalDateTime.now(ZoneOffset.UTC));
         return transferRepository.save(transfer);

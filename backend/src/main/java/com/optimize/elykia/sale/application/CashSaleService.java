@@ -214,18 +214,51 @@ public class CashSaleService {
         credit.setType(OperationType.CASH);
     }
 
+    private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setWarehouseStockPort(com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort) {
+        this.warehouseStockPort = warehouseStockPort;
+    }
+
     private void reserveWarehouseForCashSale(Credit credit) {
         if (credit.getArticles() == null) {
             return;
         }
+        String clientName = credit.getClient() != null ? credit.getClient().getFullName() : credit.getCollector();
+        String actor = credit.getCollector() != null ? credit.getCollector() : "SYSTEM";
         credit.getArticles().forEach(line -> {
             int quantity = line.getQuantity() == null ? 0 : line.getQuantity();
-            articlesService.reserveWarehouseQuantity(line.getArticlesId(), quantity);
+            if (quantity <= 0) {
+                return;
+            }
+            if (warehouseStockPort != null) {
+                warehouseStockPort.reserveStock(
+                        credit.getAgencyId(),
+                        line.getArticlesId(),
+                        com.optimize.elykia.inventory.domain.WarehouseReservationType.CASH_SALE,
+                        credit.getId(),
+                        credit.getReference(),
+                        clientName,
+                        quantity,
+                        true,
+                        actor);
+            } else {
+                articlesService.reserveWarehouseQuantity(line.getArticlesId(), quantity);
+            }
         });
     }
 
     private void releaseWarehouseReservation(Credit credit) {
         if (credit.getArticles() == null) {
+            return;
+        }
+        String actor = credit.getCollector() != null ? credit.getCollector() : "SYSTEM";
+        if (warehouseStockPort != null) {
+            warehouseStockPort.releaseReservationsForReference(
+                    com.optimize.elykia.inventory.domain.WarehouseReservationType.CASH_SALE,
+                    credit.getId(),
+                    actor);
             return;
         }
         credit.getArticles().forEach(line -> {
