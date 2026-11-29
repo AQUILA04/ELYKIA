@@ -1,6 +1,15 @@
 # Plan — Compléter les lots 3, 5 et 6 de la refonte du stock
 
-**Statut : proposition à valider.** Complète `stock_redesign.plan.md` (§6.1, 6.2, 6.5, 6.6, 6.8 et contrat des écrans 01, 05 à 09). Livraison prévue sur la PR 310.
+**Statut : implémenté sur la PR 310 (lots T, R, P, Q et D, migration `V078`).** Décisions retenues : préparation obligatoire à l'écran (l'ancien endpoint et le mobile préparent implicitement), « reçu par » à l'écran et code de remise mobile reporté, manquant d'un retour imputé au commercial par un ajustement soumis à approbation.
+
+Écarts avec le plan, assumés à l'implémentation :
+
+- **Demandes.** La liste par étape est `GET /api/v2/commercial-stock-requests/board?stage=` (et non `GET ?stage=`, déjà pris par la recherche historique) ; la remise est `POST /{id}/hand-over {receivedBy}` (et non `deliver`, qui reste la livraison historique sans préparation). Les demandes miroirs d'une demande v1 sont validées et remises par le flux v1 (`LegacyStockRequestGateway`), plafonné par le préparé.
+- **Retours.** Les endpoints sont sous `/api/v2/commercial-stock-returns` : `board`, `counters`, `{id}`, `{id}/inspect`, `{id}/validate`, `{id}/refuse` (motif obligatoire) et `commercials/{username}/stats?days=90`. Le bon revient au stock par un nouveau lot au coût du retour (le lot d'origine n'est pas tracé chez le commercial) ; la décision par ligne est fixe (abîmé et périmé en quarantaine puis rebut, manquant imputé), sans revente à prix réduit. Les retours miroirs passent par le flux v1 (`LegacyStockReturnGateway`), qui n'entre au magasin que le non manquant. La quarantaine est un compteur de la position, hors stock physique et hors lots FIFO : l'ajustement d'origine `RETURN_QUARANTINE` la sort à l'approbation et la remet en stock au refus ; celui d'origine `RETURN_MISSING` ne bouge aucun stock.
+- **Tableau de bord.** `GET /api/v2/stock/dashboard` porte la partie magasin. Les demandes et les retours (module `commercialstock`, dont l'inventaire ne dépend pas) sont lus par l'écran sur leurs compteurs. L'écran est `/stock/tableau-de-bord`, en tête du menu Magasin ; la page d'accueil générique du module reste en place.
+- **Base.** `V078` corrige aussi les contraintes `ck_csr_status` et `ck_csret_status` posées en `V070`, qui refusaient `PREPARED` et `INSPECTED`.
+
+Complète `stock_redesign.plan.md` (§6.1, 6.2, 6.5, 6.6, 6.8 et contrat des écrans 01, 05 à 09). Livraison prévue sur la PR 310.
 
 ## 1. Constat
 

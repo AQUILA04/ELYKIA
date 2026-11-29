@@ -97,7 +97,7 @@ public ResponseEntity<Response> positions(
 
 ## 5. Migrations
 
-- Numéros à partir de `V078` (`V072`–`V077` pris par la refonte, plage `V052`–`V061` réservée à `main`) ; vérifier le dernier numéro de `backend/src/main/resources/db/migration/` et `.github/scripts/check-flyway-versions.py` avant d'en créer une.
+- Numéros à partir de `V079` (`V072`–`V078` pris par la refonte, `V079`–`V080` prévus pour le Lot 7, plage `V052`–`V061` réservée à `main`) ; vérifier le dernier numéro de `backend/src/main/resources/db/migration/` et `.github/scripts/check-flyway-versions.py` avant d'en créer une.
 - Toute DDL met à jour `backend/src/main/resources/ai/schema-catalog.json` (règle `update-ai-schema-catalog-on-ddl-change`).
 - Les colonnes héritées (`articles.stock_quantity`, `reserved_quantity`, tables `article_history`, `stock_movement`) ne sont supprimées qu'au lot 7, après observation en production.
 

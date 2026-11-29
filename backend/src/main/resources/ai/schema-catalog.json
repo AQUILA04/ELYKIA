@@ -4080,7 +4080,7 @@
     },
     {
       "name": "commercial_stock_request",
-      "description": "Demande de sortie de stock commercial unifiée (remplace stock_request et stock_tontine_request) avec support de livraison partielle et reliquat automatique (parent_request_id)",
+      "description": "Demande de sortie de stock commercial unifiée (remplace stock_request et stock_tontine_request) avec support de livraison partielle et reliquat automatique (parent_request_id) ; statut PREPARED (préparée, en attente de remise) depuis V078",
       "synonyms": [
         "demande sortie stock",
         "demande stock commercial",
@@ -4132,6 +4132,23 @@
           "name": "delivered_at",
           "type": "timestamp",
           "description": "Date de livraison physique"
+        },
+        {
+          "name": "prepared_at",
+          "type": "timestamp"
+        },
+        {
+          "name": "prepared_by",
+          "type": "varchar"
+        },
+        {
+          "name": "handed_over_to",
+          "type": "varchar",
+          "description": "Personne qui a reçu la marchandise à la remise"
+        },
+        {
+          "name": "handed_over_at",
+          "type": "timestamp"
         }
       ],
       "relations": [
@@ -4185,6 +4202,20 @@
           "name": "unit_price",
           "type": "double",
           "description": "Prix unitaire"
+        },
+        {
+          "name": "quantity_prepared",
+          "type": "integer",
+          "description": "Quantité prélevée à la préparation ; plafonne la remise"
+        },
+        {
+          "name": "preparation_note",
+          "type": "varchar"
+        },
+        {
+          "name": "gap_decision",
+          "type": "varchar",
+          "description": "BACKORDER ou TARGETED_COUNT quand le prélevé est inférieur au réservé"
         }
       ],
       "relations": [
@@ -4202,7 +4233,7 @@
     },
     {
       "name": "commercial_stock_return",
-      "description": "Retour de stock commercial unifié vers le magasin de l'agence (remplace stock_return et stock_tontine_return)",
+      "description": "Retour de stock commercial unifié vers le magasin de l'agence (remplace stock_return et stock_tontine_return) ; statut INSPECTED (contrôlé, en attente de validation) depuis V078",
       "rowLevelFilter": "commercial_username",
       "columns": [
         {
@@ -4234,6 +4265,28 @@
           "name": "received_at",
           "type": "timestamp",
           "description": "Date de réception en magasin"
+        },
+        {
+          "name": "inspected_at",
+          "type": "timestamp"
+        },
+        {
+          "name": "inspected_by",
+          "type": "varchar"
+        },
+        {
+          "name": "refusal_reason",
+          "type": "varchar"
+        },
+        {
+          "name": "scrap_adjustment_id",
+          "type": "bigint",
+          "description": "Ajustement de rebut (quarantaine) créé à la validation"
+        },
+        {
+          "name": "missing_adjustment_id",
+          "type": "bigint",
+          "description": "Ajustement du manquant imputé au commercial"
         }
       ]
     },
@@ -4265,6 +4318,30 @@
           "name": "origin_warehouse_lot_id",
           "type": "bigint",
           "description": "Lot magasin FIFO d'origine réintégré"
+        },
+        {
+          "name": "quantity_good",
+          "type": "integer",
+          "description": "Contrôle : remis au stock"
+        },
+        {
+          "name": "quantity_damaged",
+          "type": "integer",
+          "description": "Contrôle : abîmé, mis en quarantaine"
+        },
+        {
+          "name": "quantity_expired",
+          "type": "integer",
+          "description": "Contrôle : périmé, mis en quarantaine"
+        },
+        {
+          "name": "quantity_missing",
+          "type": "integer",
+          "description": "Contrôle : manquant, imputé au commercial"
+        },
+        {
+          "name": "inspection_note",
+          "type": "varchar"
         }
       ]
     },
@@ -4657,6 +4734,11 @@
         {
           "name": "manager_approval_threshold",
           "type": "double"
+        },
+        {
+          "name": "price_tolerance_percent",
+          "type": "double",
+          "description": "Écart de prix d'achat toléré à la réception, en % (V078)"
         }
       ]
     }
