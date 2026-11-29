@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ventes — Nouvelle vente à crédit</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/vente.css">
+</head>
+<body data-page="nouvelle" data-crumb="Nouvelle vente à crédit" data-profile="SEC">
+<div id="page" class="page">
+
+  <section class="card page-header">
+    <div class="row"><span class="surtitle">Crédit depuis le magasin · agence Lomé Centre</span></div>
+    <div class="row">
+      <h1><span class="ms" aria-hidden="true">add_card</span>Nouvelle vente à crédit</h1>
+      <div class="actions">
+        <button class="btn btn-ghost" type="button">Enregistrer en brouillon</button>
+        <button class="btn btn-primary" type="button"><span class="ms s18" aria-hidden="true">send</span>Soumettre à validation</button>
+      </div>
+    </div>
+    <div class="steps">
+      <span class="step cur"><span class="n">1</span>Saisie (secrétaire)</span><span class="step-sep"></span>
+      <span class="step"><span class="n">2</span>Validation (gestionnaire) · réservation magasin</span><span class="step-sep"></span>
+      <span class="step"><span class="n">3</span>Remise au client (magasinier)</span><span class="step-sep"></span>
+      <span class="step"><span class="n">4</span>En cours</span>
+    </div>
+    <p>La vente à crédit sur le stock d’un commercial se fait sur son téléphone (distribution) ; cet écran sert aux crédits servis par le magasin.</p>
+  </section>
+
+  <section class="split">
+    <div class="main" style="display:flex;flex-direction:column;gap:16px">
+      <div class="card pad" style="display:flex;flex-direction:column;gap:12px">
+        <h2>Client</h2>
+        <div class="grid3">
+          <label class="field"><span class="lbl">Client</span><input class="input" value="Komlan Agbodjan · 91 45 22 10"></label>
+          <label class="field"><span class="lbl">Objet du crédit</span><select class="input"><option>Commerce</option><option>Personnel</option><option>Événement</option></select></label>
+          <label class="field"><span class="lbl">Commercial chargé du recouvrement</span><select class="input"><option>COM003 · Koffi Ablodé</option></select></label>
+        </div>
+        <div class="note ok"><span class="ms s20" aria-hidden="true">verified</span><span>Aucun crédit « commerce » en cours · autorisation crédit commerce valide jusqu’au 31/12 · 6 crédits soldés, 6 à temps.</span></div>
+      </div>
+
+      <div class="card pad" style="display:flex;flex-direction:column;gap:12px">
+        <div class="sec-head"><h2>Articles · stock de l’agence</h2><input class="input search" placeholder="Ajouter un article…" aria-label="Ajouter un article"></div>
+        <div class="table-wrap"><table class="data-table">
+          <thead><tr><th>Article</th><th class="right">Disponible</th><th class="right">Qté</th><th class="right">Prix crédit</th><th class="right">Remise</th><th class="right">Total</th></tr></thead>
+          <tbody>
+            <tr><td>Congélateur Nasco 200 L</td><td class="right mono">6</td><td class="right"><input class="input num" value="1" aria-label="Quantité"></td><td class="right mono">185 000</td><td class="right"><input class="input num" value="5 000" aria-label="Remise"></td><td class="right mono">180 000</td></tr>
+            <tr><td>Stabilisateur 1000 VA</td><td class="right mono">14</td><td class="right"><input class="input num" value="1" aria-label="Quantité"></td><td class="right mono">60 000</td><td class="right"><input class="input num" value="0" aria-label="Remise"></td><td class="right mono">60 000</td></tr>
+          </tbody>
+          <tfoot><tr><td colspan="4">Total</td><td class="right mono">5 000</td><td class="right mono">240 000</td></tr></tfoot>
+        </table></div>
+        <div class="note sur"><span class="ms s20" aria-hidden="true">percent</span><span>Remise de 2,7 % sur le congélateur : au-delà du seuil de 2 % fixé pour la saisie. Elle sera soumise au gestionnaire avec le motif ci-dessous.</span></div>
+        <label class="field"><span class="lbl">Motif de la remise</span><input class="input" value="Client fidèle, 6 crédits soldés à temps"></label>
+      </div>
+
+      <div class="card pad" style="display:flex;flex-direction:column;gap:12px">
+        <h2>Conditions</h2>
+        <div class="grid3">
+          <label class="field"><span class="lbl">Acompte</span><input class="input mono" value="40 000"></label>
+          <label class="field"><span class="lbl">Mise journalière</span><input class="input mono" value="5 000"></label>
+          <label class="field"><span class="lbl">Durée calculée</span><input class="input mono" value="40 jours · fin le 08/01/2027" readonly></label>
+        </div>
+      </div>
+    </div>
+
+    <aside class="card pad side" style="display:flex;flex-direction:column;gap:12px">
+      <h2>Contrôles</h2>
+      <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Stock disponible dans l’agence</div>
+      <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Un seul crédit « commerce » en cours</div>
+      <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Encours après vente 200 000 F ≤ plafond 300 000 F</div>
+      <div class="check ko"><span class="ms" aria-hidden="true">error</span>Remise au-delà du seuil de saisie → approbation</div>
+      <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Portefeuille du commercial : 7,4 M F ≤ 10 M F</div>
+      <dl class="kv" style="margin-top:6px">
+        <div><dt>Montant</dt><dd>240 000 F</dd></div>
+        <div><dt>Acompte</dt><dd>40 000 F</dd></div>
+        <div><dt>Reste à recouvrer</dt><dd>200 000 F</dd></div>
+        <div><dt>Marge estimée (FIFO)</dt><dd>58 600 F · 24 %</dd></div>
+      </dl>
+      <div class="note info"><span class="ms s20" aria-hidden="true">lock</span><span>Vous ne pourrez pas valider cette vente vous-même : la validation réserve le stock et la fait préparer par le magasin.</span></div>
+    </aside>
+  </section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

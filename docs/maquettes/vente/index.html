@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Refonte des ventes</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/vente.css">
+<style>
+  .wrap{max-width:1100px;margin:0 auto;padding:32px 16px 60px;display:flex;flex-direction:column;gap:20px}
+  .tile{display:flex;flex-direction:column;gap:6px;padding:16px 18px;text-decoration:none;color:var(--ely-text)}
+  .tile:hover{border-color:var(--ely-primary)}
+  .tile .ms{color:var(--ely-primary)}
+  .tile b{font-size:15px}
+  .tile small{color:var(--ely-text-muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="card page-header">
+    <span class="surtitle">Maquettes web · proposition à valider · chiffres fictifs</span>
+    <h1><span class="ms" aria-hidden="true">receipt_long</span>Refonte du module Ventes &amp; Recouvrement</h1>
+    <p>Écrans web du module dans la navigation en trois colonnes. Le bandeau jaune « simuler le profil » (gestionnaire, chef de recouvrement, caissier, secrétaire) n’existe que dans les maquettes. Proposition détaillée : <code>.cursor/plans/sale_redesign.plan.md</code>. Les écrans mobiles seront alignés dans une étape ultérieure.</p>
+  </section>
+
+  <h2>Pilotage et ventes</h2>
+  <div class="grid3">
+    <a class="card tile" href="01-tableau-de-bord.html"><span class="ms">dashboard</span><b>01 · Vue d’ensemble</b><small>Par profil : ventes par canal, marge, encours, PAR30, caisse, recouvrement du jour, points d’attention</small></a>
+    <a class="card tile" href="02-ventes.html"><span class="ms">receipt_long</span><b>02 · Liste des ventes</b><small>Tous canaux, filtres, totaux, pagination serveur, aperçu de la vente</small></a>
+    <a class="card tile" href="03-fiche-vente.html"><span class="ms">description</span><b>03 · Fiche d’une vente</b><small>Articles et coût de couche, paiements, attendu / payé, historique, actions</small></a>
+    <a class="card tile" href="04-nouvelle-vente.html"><span class="ms">add_card</span><b>04 · Nouvelle vente à crédit</b><small>Crédit servi par le magasin : contrôles de plafond et de remise, validation séparée</small></a>
+    <a class="card tile" href="13-distribution.html"><span class="ms">local_mall</span><b>13 · Suivi de la distribution</b><small>Ventes des commerciaux sur leur stock, synchronisation, litiges, prix appliqués</small></a>
+    <a class="card tile" href="07-commandes.html"><span class="ms">shopping_basket</span><b>07 · Commandes clients</b><small>En attente → acceptée et réservée → prête → vendue ; transformation</small></a>
+  </div>
+
+  <h2>Caisse</h2>
+  <div class="grid3">
+    <a class="card tile" href="05-caisse.html"><span class="ms">point_of_sale</span><b>05 · Point de vente</b><small>Stock magasin, client comptoir, prix gros, paiement espèces / Mobile Money / mixte</small></a>
+    <a class="card tile" href="06-sessions-caisse.html"><span class="ms">lock_clock</span><b>06 · Sessions de caisse</b><small>Une session par caissier et par agence, billetage, écart motivé, Z de caisse</small></a>
+  </div>
+
+  <h2>Contrôle et recouvrement</h2>
+  <div class="grid3">
+    <a class="card tile" href="08-a-traiter.html"><span class="ms">inbox</span><b>08 · À traiter</b><small>Remises, annulations et retours clients, litiges de synchronisation</small></a>
+    <a class="card tile" href="09-portefeuille.html"><span class="ms">stacked_bar_chart</span><b>09 · Portefeuille et balance âgée</b><small>Encours par tranche de retard, PAR30, par commercial, localité, agence</small></a>
+    <a class="card tile" href="10-retards.html"><span class="ms">schedule</span><b>10 · Retards et relances</b><small>Par tranche, relances, promesses de paiement, restructuration, contentieux</small></a>
+    <a class="card tile" href="11-cloture.html"><span class="ms">event_available</span><b>11 · Clôture du jour</b><small>Liste de contrôle par agence, bilan ventes / encaissements, journées closes</small></a>
+    <a class="card tile" href="12-parametres.html"><span class="ms">settings</span><b>12 · Paramètres des ventes</b><small>Prix des distributions, remises, plafonds, caisse, reçus, clôture</small></a>
+  </div>
+</div>
+</body>
+</html>

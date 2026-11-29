@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ventes — Liste des ventes</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/vente.css">
+</head>
+<body data-page="ventes" data-crumb="Liste des ventes" data-profile="GES">
+<div id="page" class="page">
+
+  <section class="card page-header">
+    <div class="row"><span class="surtitle">Ventes · toutes les agences · novembre 2026</span></div>
+    <div class="row">
+      <h1><span class="ms" aria-hidden="true">receipt_long</span>Liste des ventes</h1>
+      <div class="actions">
+        <button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">download</span>Excel</button>
+        <a class="btn btn-primary" href="04-nouvelle-vente.html" data-only="GES SEC"><span class="ms s18" aria-hidden="true">add_card</span>Nouvelle vente à crédit</a>
+      </div>
+    </div>
+    <p>Toutes les ventes, quel que soit le canal. Les totaux viennent de <code>/api/v2/sales/summary</code> avec les mêmes filtres que la liste.</p>
+  </section>
+
+  <section class="kpis" aria-label="Totaux filtrés">
+    <div class="card kpi tone-navy"><span class="kpi-label">Montant vendu</span><span class="kpi-value">48,6 M F</span><span class="kpi-sub">1 284 ventes</span></div>
+    <div class="card kpi tone-ok"><span class="kpi-label">Encaissé</span><span class="kpi-value">21,9 M F</span><span class="kpi-sub">dont 6,4 M F au comptant</span></div>
+    <div class="card kpi tone-info"><span class="kpi-label">Reste dû</span><span class="kpi-value">26,7 M F</span><span class="kpi-sub">ventes de la période</span></div>
+    <div class="card kpi tone-caution"><span class="kpi-label">Remises</span><span class="kpi-value">312 000 F</span><span class="kpi-sub">0,6 % · 41 ventes</span></div>
+  </section>
+
+  <section class="card">
+    <div class="toolbar" style="border-bottom:1px solid var(--ely-border-soft)">
+      <div class="segmented" role="group" aria-label="Canal">
+        <button class="seg on" type="button">Toutes <span class="n">1 284</span></button>
+        <button class="seg" type="button">Distribution <span class="n">846</span></button>
+        <button class="seg" type="button">Crédit magasin <span class="n">152</span></button>
+        <button class="seg" type="button">Comptant <span class="n">214</span></button>
+        <button class="seg" type="button">Tontine <span class="n">72</span></button>
+      </div>
+    </div>
+    <div class="toolbar">
+      <input class="input search" type="search" placeholder="Référence, client, téléphone…" aria-label="Rechercher">
+      <select class="input" aria-label="État"><option>Tous les états</option><option>À valider</option><option>Validée, à remettre</option><option>En cours</option><option>En retard</option><option>Soldée</option><option>Payée non remise</option><option>Annulée</option></select>
+      <select class="input" aria-label="Commercial"><option>Tous les commerciaux</option><option>COM003 · Koffi Ablodé</option><option>COM005 · Sena Afeli</option></select>
+      <select class="input" aria-label="Agence" data-only="GES"><option>Toutes les agences</option><option>Lomé Centre</option><option>Kara</option></select>
+      <input class="input" type="text" value="01/11/2026 → 29/11/2026" aria-label="Période" style="width:200px">
+      <span class="chip">Avec remise</span><span class="chip">Retour / avoir</span>
+    </div>
+    <div class="split" style="padding:0 16px 16px">
+      <div class="main">
+        <div class="table-wrap" data-paged="1284"><table class="data-table">
+          <thead><tr><th>Référence</th><th>Canal</th><th>Client</th><th>Commercial / caisse</th><th class="right">Montant</th><th class="right">Reste dû</th><th>État</th><th>Date</th></tr></thead>
+          <tbody>
+            <tr class="sel"><td><a class="ref" href="03-fiche-vente.html">CR-2911-4471</a><span class="sub">objet personnel</span></td><td><span class="pill p-navy">Distribution</span></td><td>Akossiwa Djossou<span class="sub">Bè Kpota</span></td><td>COM005</td><td class="right mono">96 000</td><td class="right mono">72 000</td><td><span class="pill p-info">En cours</span></td><td class="mono">29/11</td></tr>
+            <tr><td><a class="ref" href="03-fiche-vente.html">VC-2911-0036</a></td><td><span class="pill p-idle">Comptant</span></td><td>Akossiwa Djossou</td><td>Caisse 1 · E. Lawson</td><td class="right mono">64 000</td><td class="right mono">0</td><td><span class="pill p-ok">Soldée</span></td><td class="mono">29/11</td></tr>
+            <tr><td><a class="ref" href="03-fiche-vente.html">VC-2911-0037</a></td><td><span class="pill p-idle">Comptant</span></td><td>Client comptoir</td><td>Caisse 1 · E. Lawson</td><td class="right mono">22 500</td><td class="right mono">0</td><td><span class="pill p-sur">Payée non remise</span></td><td class="mono">29/11</td></tr>
+            <tr><td><a class="ref" href="03-fiche-vente.html">CR-2811-4402</a><span class="sub">objet commerce</span></td><td><span class="pill p-info">Crédit magasin</span></td><td>Komlan Agbodjan</td><td>Saisi par A. Dossou</td><td class="right mono">240 000</td><td class="right mono">240 000</td><td><span class="pill p-warn">À valider</span></td><td class="mono">28/11</td></tr>
+            <tr><td><a class="ref" href="03-fiche-vente.html">CR-2811-4398</a></td><td><span class="pill p-navy">Distribution</span></td><td>Enyonam Kudzo</td><td>COM011</td><td class="right mono">58 500</td><td class="right mono">58 500</td><td><span class="pill p-danger">Refusée à la synchro</span></td><td class="mono">28/11</td></tr>
+            <tr><td><a class="ref" href="03-fiche-vente.html">CR-2610-3120</a></td><td><span class="pill p-navy">Distribution</span></td><td>Yawa Amegah</td><td>COM008</td><td class="right mono">120 000</td><td class="right mono">54 000</td><td><span class="pill p-warn">En retard · 18 j</span></td><td class="mono">26/10</td></tr>
+            <tr><td><a class="ref" href="03-fiche-vente.html">TN-2711-0211</a></td><td><span class="pill p-sur">Tontine</span></td><td>Afiwa Mensah</td><td>COM003</td><td class="right mono">75 000</td><td class="right mono">0</td><td><span class="pill p-ok">Soldée</span></td><td class="mono">27/11</td></tr>
+            <tr><td><a class="ref" href="03-fiche-vente.html">CR-2511-4210</a></td><td><span class="pill p-navy">Distribution</span></td><td>Kossi Adjo</td><td>COM003</td><td class="right mono">42 000</td><td class="right mono">0</td><td><span class="pill p-idle">Annulée</span></td><td class="mono">25/11</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+      <!-- ely-panel : aperçu de la vente sélectionnée -->
+      <aside class="card pad side" style="display:flex;flex-direction:column;gap:12px">
+        <div class="sec-head"><div><span class="surtitle">Distribution · synchronisée 29/11 09:12</span><h2 style="margin-top:4px">CR-2911-4471</h2></div><span class="pill p-info">En cours</span></div>
+        <dl class="kv">
+          <div><dt>Client</dt><dd>A. Djossou</dd></div>
+          <div><dt>Encours client / plafond</dt><dd>72 000 / 150 000</dd></div>
+          <div><dt>Mise journalière</dt><dd>2 000 F</dd></div>
+          <div><dt>Acompte</dt><dd>24 000 F</dd></div>
+          <div><dt>Prix appliqué</dt><dd>couche FIFO</dd></div>
+          <div><dt>Marge</dt><dd>26 400 F · 27,5 %</dd></div>
+        </dl>
+        <span class="lbl">Articles</span>
+        <dl class="kv">
+          <div><dt>Ventilateur Binatone 16"</dt><dd>1 × 38 000</dd></div>
+          <div><dt>Marmite inox 10 L</dt><dd>2 × 29 000</dd></div>
+        </dl>
+        <a class="btn btn-ghost" href="03-fiche-vente.html" style="justify-content:space-between">Fiche complète<span class="ms s18" aria-hidden="true">chevron_right</span></a>
+      </aside>
+    </div>
+  </section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ventes — Clôture du jour</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/vente.css">
+</head>
+<body data-page="cloture" data-crumb="Clôture du jour" data-profile="GES">
+<div id="page" class="page">
+
+  <section class="card page-header">
+    <div class="row"><span class="surtitle">Contrôle · agence Lomé Centre · samedi 28/11/2026</span><span class="pill p-warn">Ouverte · 2 points bloquants</span></div>
+    <div class="row">
+      <h1><span class="ms" aria-hidden="true">event_available</span>Clôture des ventes du 28/11</h1>
+      <div class="actions">
+        <button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">picture_as_pdf</span>Aperçu du rapport</button>
+        <button class="btn btn-primary" type="button" disabled style="opacity:.5"><span class="ms s18" aria-hidden="true">lock</span>Clôturer la journée</button>
+      </div>
+    </div>
+    <p>Une journée close fige ventes et encaissements de la date. Une saisie tardive devient une régularisation datée du jour, avec référence à la journée close.</p>
+  </section>
+
+  <section class="split">
+    <div class="card pad main">
+      <h2>Liste de contrôle</h2>
+      <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Ventes synchronisées : 9 commerciaux sur 9 (dernière synchro 20:41)</div>
+      <div class="check ko"><span class="ms" aria-hidden="true">error</span><span>Versements des commerciaux : 7 sur 9 · <b>COM005</b> (318 000 F) et <b>COM012</b> (96 500 F) non versés · <a href="#">Rapport journalier</a></span></div>
+      <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Sessions de caisse : 1 sur 1 close, sans écart</div>
+      <div class="check ko"><span class="ms" aria-hidden="true">error</span><span>Ventes comptant payées non remises : 1 (VC-2811-0183, 48 000 F) · <a href="06-sessions-caisse.html">Voir</a></span></div>
+      <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Litiges de synchronisation du jour : 1 traité, 0 ouvert</div>
+      <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Remises et annulations du jour : toutes décidées</div>
+      <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Crédits magasin validés non remis : 0</div>
+      <div class="note sur" style="margin-top:12px"><span class="ms s20" aria-hidden="true">info</span><span>Un point bloquant peut être levé avec un motif (par exemple « versement COM012 reporté au lundi, accord du gestionnaire »). Il reste alors visible dans le rapport.</span></div>
+    </div>
+
+    <aside class="card pad side" style="display:flex;flex-direction:column;gap:10px">
+      <h2>Bilan du jour</h2>
+      <span class="lbl">Ventes</span>
+      <dl class="kv">
+        <div><dt>Distribution · 31</dt><dd>1 402 000</dd></div>
+        <div><dt>Crédit magasin · 6</dt><dd>918 000</dd></div>
+        <div><dt>Comptant · 41</dt><dd>1 444 500</dd></div>
+        <div><dt>Tontine · 4</dt><dd>212 000</dd></div>
+      </dl>
+      <span class="lbl">Encaissements</span>
+      <dl class="kv">
+        <div><dt>Recouvrements terrain</dt><dd>2 318 500</dd></div>
+        <div><dt>Acomptes</dt><dd>186 000</dd></div>
+        <div><dt>Caisse · espèces</dt><dd>1 046 000</dd></div>
+        <div><dt>Caisse · Mobile Money</dt><dd>398 500</dd></div>
+        <div><dt>Mobile Money espace client</dt><dd>74 000</dd></div>
+      </dl>
+      <span class="lbl">Écarts</span>
+      <dl class="kv">
+        <div><dt>Caisse</dt><dd>0</dd></div>
+        <div><dt>Versements manquants</dt><dd style="color:#b54800">414 500</dd></div>
+      </dl>
+    </aside>
+  </section>
+
+  <section class="card">
+    <div class="toolbar"><h2>Journées récentes</h2></div>
+    <div class="table-wrap" data-paged="58"><table class="data-table">
+      <thead><tr><th>Date</th><th>Agence</th><th class="right">Ventes</th><th class="right">Encaissé</th><th class="right">Écarts</th><th>Clôturée par</th><th>État</th><th></th></tr></thead>
+      <tbody>
+        <tr><td class="mono">28/11</td><td>Lomé Centre</td><td class="right mono">3 976 500</td><td class="right mono">4 023 000</td><td class="right mono diff-neg">414 500</td><td class="muted">—</td><td><span class="pill p-warn">Ouverte</span></td><td></td></tr>
+        <tr><td class="mono">28/11</td><td>Kara</td><td class="right mono">1 284 000</td><td class="right mono">1 512 000</td><td class="right mono diff-neg">7 500</td><td class="muted">—</td><td><span class="pill p-warn">Écart caisse à valider</span></td><td></td></tr>
+        <tr><td class="mono">27/11</td><td>Lomé Centre</td><td class="right mono">4 118 000</td><td class="right mono">3 862 500</td><td class="right mono">0</td><td>A. Mensah · 21:12</td><td><span class="pill p-idle">Close</span></td><td><a href="#">PDF</a></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

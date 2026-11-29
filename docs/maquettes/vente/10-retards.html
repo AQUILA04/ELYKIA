@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ventes — Retards et relances</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/vente.css">
+</head>
+<body data-page="retards" data-crumb="Retards et relances" data-profile="CR">
+<div id="page" class="page">
+
+  <section class="card page-header">
+    <div class="row"><span class="surtitle">Recouvrement · liste paginée côté serveur</span></div>
+    <div class="row">
+      <h1><span class="ms" aria-hidden="true">schedule</span>Retards et relances</h1>
+      <div class="actions">
+        <button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">route</span>Ajouter au plan terrain</button>
+        <button class="btn btn-primary" type="button"><span class="ms s18" aria-hidden="true">picture_as_pdf</span>Fiche de relance du jour</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="kpis">
+    <div class="card kpi tone-warn"><span class="kpi-label">Crédits en retard</span><span class="kpi-value">186</span><span class="kpi-sub">48,4 M F restant · votre périmètre</span></div>
+    <div class="card kpi tone-caution"><span class="kpi-label">Entrés / sortis (7 j)</span><span class="kpi-value">+12 / −9</span><span class="kpi-sub">solde +3</span></div>
+    <div class="card kpi tone-navy"><span class="kpi-label">Promesses en cours</span><span class="kpi-value">31</span><span class="kpi-sub">tenues à 68 % sur 30 j</span></div>
+    <div class="card kpi tone-info"><span class="kpi-label">Sans relance depuis 7 j</span><span class="kpi-value">22</span><span class="kpi-sub">à prioriser</span></div>
+  </section>
+
+  <section class="card">
+    <div class="toolbar" style="border-bottom:1px solid var(--ely-border-soft)">
+      <div class="segmented" role="group" aria-label="Tranche">
+        <button class="seg" type="button">Toutes <span class="n">186</span></button>
+        <button class="seg" type="button">1–7 j <span class="n">48</span></button>
+        <button class="seg on" type="button">8–30 j <span class="n">71</span></button>
+        <button class="seg" type="button">31–90 j <span class="n">46</span></button>
+        <button class="seg" type="button">&gt; 90 j <span class="n">21</span></button>
+      </div>
+    </div>
+    <div class="toolbar">
+      <input class="input search" placeholder="Client, référence, téléphone…" aria-label="Rechercher">
+      <select class="input" aria-label="Type de retard"><option>Délai et échéance</option><option>Fin prévue dépassée</option><option>Mises en retard</option></select>
+      <select class="input" aria-label="Commercial"><option>Tous les commerciaux</option></select>
+      <select class="input" aria-label="Localité"><option>Toutes les localités</option><option>Bè</option><option>Tokoin</option></select>
+      <span class="chip on">Promesse échue</span><span class="chip">Sans relance 7 j</span>
+    </div>
+    <div class="table-wrap" data-paged="71"><table class="data-table">
+      <thead><tr><th>Crédit</th><th>Client</th><th>Commercial</th><th class="right">Reste dû</th><th class="right">Retard</th><th>Dernier paiement</th><th>Dernière relance</th><th>Promesse</th><th></th></tr></thead>
+      <tbody>
+        <tr><td><a class="ref" href="03-fiche-vente.html">CR-2610-3120</a></td><td>Yawa Amegah<span class="sub">Bè Kpota · 90 12 34 56</span></td><td>COM008</td><td class="right mono">54 000</td><td class="right mono">18 j</td><td class="mono">11/11</td><td>Visite 27/11</td><td><span class="pill p-info">10 000 le 02/12</span></td><td style="white-space:nowrap"><button class="btn btn-sm btn-ghost" type="button">Relancer</button></td></tr>
+        <tr><td><a class="ref" href="03-fiche-vente.html">CR-1410-2988</a></td><td>Koku Ahadji<span class="sub">Tokoin · 92 01 55 78</span></td><td>COM005</td><td class="right mono">82 500</td><td class="right mono">27 j</td><td class="mono">29/10</td><td>Appel 20/11</td><td><span class="pill p-warn">Échue 25/11 · non tenue</span></td><td style="white-space:nowrap"><button class="btn btn-sm btn-ghost" type="button">Relancer</button></td></tr>
+        <tr><td><a class="ref" href="03-fiche-vente.html">CR-0910-2902</a></td><td>Afi Dogbe<span class="sub">Adidogomé · 99 87 12 03</span></td><td>COM008</td><td class="right mono">36 000</td><td class="right mono">12 j</td><td class="mono">17/11</td><td class="muted">aucune</td><td class="muted">—</td><td style="white-space:nowrap"><button class="btn btn-sm btn-ghost" type="button">Relancer</button></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- ely-panel : relance -->
+  <section class="card pad" style="display:flex;flex-direction:column;gap:12px">
+    <div class="sec-head"><h2>Relancer · CR-1410-2988 · Koku Ahadji</h2><span class="pill p-warn">2e promesse non tenue</span></div>
+    <div class="grid3">
+      <label class="field"><span class="lbl">Action</span><select class="input"><option>Visite</option><option>Appel</option><option>Message</option></select></label>
+      <label class="field"><span class="lbl">Résultat</span><select class="input"><option>Promesse de paiement</option><option>Paiement reçu</option><option>Injoignable</option><option>Refus</option><option>Client parti</option></select></label>
+      <label class="field"><span class="lbl">Promesse</span><input class="input mono" value="20 000 F le 05/12/2026"></label>
+    </div>
+    <label class="field"><span class="lbl">Commentaire</span><input class="input" value="Commerce fermé pendant 2 semaines, reprend lundi."></label>
+    <div class="actions">
+      <button class="btn btn-primary" type="button">Enregistrer la relance</button>
+      <button class="btn btn-ghost" type="button">Proposer une restructuration (gestionnaire)</button>
+      <button class="btn btn-ghost" type="button">Demander un contrôle terrain</button>
+      <button class="btn btn-danger" type="button" data-only="GES">Passer en contentieux</button>
+    </div>
+  </section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

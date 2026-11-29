@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ventes — Sessions de caisse</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/vente.css">
+</head>
+<body data-page="sessions" data-crumb="Sessions de caisse" data-profile="CAI">
+<div id="page" class="page">
+
+  <section class="card page-header">
+    <div class="row"><span class="surtitle">Caisse · une session par caissier et par agence</span></div>
+    <div class="row">
+      <h1><span class="ms" aria-hidden="true">lock_clock</span>Sessions de caisse</h1>
+      <div class="actions">
+        <button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">savings</span>Remise au coffre</button>
+        <button class="btn btn-primary" type="button"><span class="ms s18" aria-hidden="true">lock</span>Clôturer ma session</button>
+      </div>
+    </div>
+    <p>Plus d’ouverture automatique : on ne vend qu’avec une session ouverte, fond de caisse compté. La clôture produit le Z de caisse (PDF).</p>
+  </section>
+
+  <section class="split">
+    <div class="card pad main" style="display:flex;flex-direction:column;gap:14px">
+      <div class="sec-head"><h2>Clôture de S-LC-2911-01 · Essi Lawson</h2><span class="pill p-ok">Ouverte depuis 07:58</span></div>
+      <div class="grid2">
+        <div>
+          <span class="lbl">Attendu par le système</span>
+          <dl class="kv">
+            <div><dt>Fond de caisse</dt><dd>50 000</dd></div>
+            <div><dt>Encaissements espèces · 23 tickets</dt><dd>812 500</dd></div>
+            <div><dt>Remboursements espèces · 1</dt><dd>−12 000</dd></div>
+            <div><dt>Remise au coffre 12:30</dt><dd>−500 000</dd></div>
+            <div><dt><b>Espèces attendues</b></dt><dd><b>350 500</b></dd></div>
+            <div><dt>Mobile Money · 14 tickets</dt><dd>472 000</dd></div>
+          </dl>
+        </div>
+        <div>
+          <span class="lbl">Billetage</span>
+          <div class="table-wrap"><table class="data-table">
+            <thead><tr><th>Coupure</th><th class="right">Nombre</th><th class="right">Montant</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">10 000</td><td class="right"><input class="input num" value="22" aria-label="Billets de 10 000"></td><td class="right mono">220 000</td></tr>
+              <tr><td class="mono">5 000</td><td class="right"><input class="input num" value="18" aria-label="Billets de 5 000"></td><td class="right mono">90 000</td></tr>
+              <tr><td class="mono">2 000</td><td class="right"><input class="input num" value="12" aria-label="Billets de 2 000"></td><td class="right mono">24 000</td></tr>
+              <tr><td class="mono">Pièces</td><td class="right"><input class="input num" value="—" aria-label="Pièces"></td><td class="right mono">9 000</td></tr>
+            </tbody>
+            <tfoot><tr><td colspan="2">Compté</td><td class="right mono">343 000</td></tr></tfoot>
+          </table></div>
+        </div>
+      </div>
+      <div class="note warn"><span class="ms s20" aria-hidden="true">warning</span><span>Écart de <b class="mono">−7 500 F</b> : au-delà du seuil de 2 000 F, la clôture part en validation chez le gestionnaire. Motif obligatoire.</span></div>
+      <label class="field"><span class="lbl">Motif de l’écart</span><textarea class="input">Rendu de monnaie erroné probable sur VC-2911-0021 (client comptoir).</textarea></label>
+      <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Mobile Money rapproché : 14 transactions, 472 000 F, aucune en attente</div>
+      <div class="check ko"><span class="ms" aria-hidden="true">error</span>1 vente payée non remise (VC-2811-0183) : signalée au magasin, reste ouverte</div>
+    </div>
+
+    <aside class="card pad side" style="display:flex;flex-direction:column;gap:12px" data-only="GES">
+      <h2>Écarts à valider</h2>
+      <div class="tl"><span class="ms" aria-hidden="true">gavel</span><span><b>Kara · S-KA-2811-01</b> · −7 500 F<small>M. Bawa · « billet de 10 000 suspect refusé à la banque »</small></span></div>
+      <button class="btn btn-primary" type="button">Valider l’écart</button>
+      <button class="btn btn-ghost" type="button">Imputer au caissier</button>
+    </aside>
+  </section>
+
+  <section class="card">
+    <div class="toolbar"><h2>Historique des sessions</h2>
+      <select class="input" aria-label="Caissier" style="margin-left:auto"><option>Tous les caissiers</option></select>
+      <select class="input" aria-label="Agence" data-only="GES"><option>Toutes les agences</option></select>
+    </div>
+    <div class="table-wrap" data-paged="214"><table class="data-table">
+      <thead><tr><th>Session</th><th>Caissier</th><th>Agence</th><th>Ouverture → clôture</th><th class="right">Espèces</th><th class="right">Mobile Money</th><th class="right">Écart</th><th>État</th><th></th></tr></thead>
+      <tbody>
+        <tr><td class="mono">S-LC-2911-01</td><td>E. Lawson</td><td>Lomé Centre</td><td class="mono">29/11 07:58 → —</td><td class="right mono">812 500</td><td class="right mono">472 000</td><td class="right mono">—</td><td><span class="pill p-ok">Ouverte</span></td><td></td></tr>
+        <tr><td class="mono">S-KA-2811-01</td><td>M. Bawa</td><td>Kara</td><td class="mono">28/11 08:10 → 18:02</td><td class="right mono">604 000</td><td class="right mono">118 000</td><td class="right mono diff-neg">−7 500</td><td><span class="pill p-warn">Écart à valider</span></td><td><a href="#">Z PDF</a></td></tr>
+        <tr><td class="mono">S-LC-2811-01</td><td>E. Lawson</td><td>Lomé Centre</td><td class="mono">28/11 07:55 → 18:10</td><td class="right mono">1 046 000</td><td class="right mono">398 500</td><td class="right mono">0</td><td><span class="pill p-idle">Close</span></td><td><a href="#">Z PDF</a></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

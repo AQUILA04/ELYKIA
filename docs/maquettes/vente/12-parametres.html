@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ventes — Paramètres des ventes</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/vente.css">
+</head>
+<body data-page="parametres" data-crumb="Paramètres des ventes" data-profile="GES">
+<div id="page" class="page" data-tab-scope>
+
+  <section class="card page-header">
+    <div class="row"><span class="surtitle">Réglages · par agence ou pour toute l’entreprise</span></div>
+    <div class="row">
+      <h1><span class="ms" aria-hidden="true">settings</span>Paramètres des ventes</h1>
+      <div class="actions"><button class="btn btn-primary" type="button"><span class="ms s18" aria-hidden="true">save</span>Enregistrer</button></div>
+    </div>
+    <div class="segmented" role="tablist" data-tabs>
+      <button class="seg" type="button" data-tab="prix">Prix et remises</button>
+      <button class="seg" type="button" data-tab="plafonds">Plafonds</button>
+      <button class="seg" type="button" data-tab="caisse">Caisse</button>
+      <button class="seg" type="button" data-tab="recus">Reçus</button>
+      <button class="seg" type="button" data-tab="cloture">Clôture et recouvrement</button>
+    </div>
+  </section>
+
+  <section class="card pad" data-pane="prix" style="display:flex;flex-direction:column;gap:14px">
+    <h2>Prix des distributions</h2>
+    <label class="check"><input type="radio" name="src" checked> <span><b>Prix de la couche FIFO</b> — figé à la sortie du magasin ou au dernier réalignement (recommandé) <span class="subtle mono">LAYER_FIFO</span></span></label>
+    <label class="check"><input type="radio" name="src"> <span><b>Prix catalogue du jour</b> — la vente applique le prix courant de l’article <span class="subtle mono">CURRENT_CATALOG</span></span></label>
+    <p class="muted" style="margin:0;font-size:13px">Paramètre <code>CREDIT_SALE_PRICE_SOURCE</code>. Le coût d’achat de la couche n’est jamais modifié. Le commercial ne saisit pas le prix sur son téléphone.</p>
+    <h2 style="margin-top:8px">Remises</h2>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Canal</th><th class="right">Sans approbation jusqu’à</th><th class="right">Plafond par vente</th><th>Approuvée par</th></tr></thead>
+      <tbody>
+        <tr><td>Distribution (hors ligne)</td><td class="right"><input class="input num" value="2 %" aria-label="Seuil distribution"></td><td class="right"><input class="input num" value="2 000" aria-label="Plafond distribution"></td><td>Gestionnaire</td></tr>
+        <tr><td>Crédit magasin</td><td class="right"><input class="input num" value="2 %" aria-label="Seuil crédit"></td><td class="right"><input class="input num" value="5 000" aria-label="Plafond crédit"></td><td>Gestionnaire</td></tr>
+        <tr><td>Comptant (caisse)</td><td class="right"><input class="input num" value="3 %" aria-label="Seuil caisse"></td><td class="right"><input class="input num" value="3 000" aria-label="Plafond caisse"></td><td>Gestionnaire</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="card pad" data-pane="plafonds" style="display:flex;flex-direction:column;gap:14px">
+    <h2>Plafond d’encours par client</h2>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Profil du client</th><th>Règle</th><th class="right">Plafond</th></tr></thead>
+      <tbody>
+        <tr><td>Nouveau client</td><td>aucun crédit soldé</td><td class="right"><input class="input num" style="width:110px" value="75 000" aria-label="Plafond nouveau"></td></tr>
+        <tr><td>Client confirmé</td><td>au moins 2 crédits soldés, dont 1 à temps</td><td class="right"><input class="input num" style="width:110px" value="150 000" aria-label="Plafond confirmé"></td></tr>
+        <tr><td>Client fidèle</td><td>au moins 5 crédits soldés à temps</td><td class="right"><input class="input num" style="width:110px" value="300 000" aria-label="Plafond fidèle"></td></tr>
+        <tr><td>Client en retard</td><td>un crédit en retard de plus de 30 jours</td><td class="right">bloqué</td></tr>
+      </tbody>
+    </table></div>
+    <h2>Portefeuille par commercial</h2>
+    <div class="grid3">
+      <label class="field"><span class="lbl">Encours + stock confié maximum</span><input class="input mono" value="10 000 000"></label>
+      <label class="field"><span class="lbl">Alerte à partir de</span><input class="input mono" value="85 %"></label>
+      <label class="field"><span class="lbl">Ventes bloquées si PAR30 du commercial ≥</span><input class="input mono" value="15 %"></label>
+    </div>
+    <p class="muted" style="margin:0;font-size:13px">Hors ligne, le téléphone contrôle sur l’instantané de sa dernière synchronisation ; le serveur rejoue les contrôles et ouvre un litige en cas de refus.</p>
+  </section>
+
+  <section class="card pad" data-pane="caisse" style="display:flex;flex-direction:column;gap:14px">
+    <h2>Caisse</h2>
+    <div class="grid3">
+      <label class="field"><span class="lbl">Écart toléré sans validation</span><input class="input mono" value="2 000"></label>
+      <label class="field"><span class="lbl">Plafond d’espèces en caisse (alerte coffre)</span><input class="input mono" value="800 000"></label>
+      <label class="field"><span class="lbl">Alerte « payée non remise » après</span><input class="input mono" value="24 h"></label>
+    </div>
+    <label class="check"><input type="checkbox" checked> Ventes au client comptoir (sans fiche) autorisées</label>
+    <label class="check"><input type="checkbox" checked> Paiement Mobile Money · Flooz et T-Money</label>
+    <label class="check"><input type="checkbox" checked> Paiement mixte (espèces + Mobile Money)</label>
+  </section>
+
+  <section class="card pad" data-pane="recus" style="display:flex;flex-direction:column;gap:14px">
+    <h2>Reçus et tickets</h2>
+    <label class="check"><input type="checkbox"> Imprimer le prix unitaire sur les reçus de crédit (mobile) <span class="subtle mono">SHOW_RECEIPT_UNIT_PRICE</span></label>
+    <label class="check"><input type="checkbox"> Restreindre l’affichage du prix unitaire des ventes comptant aux profils autorisés <span class="subtle mono">RESTRICT_CASH_SALE_UNIT_PRICE_VISIBILITY</span></label>
+    <label class="field"><span class="lbl">Pied de ticket de caisse</span><input class="input" value="Merci de votre visite · échange sous 7 jours sur présentation du ticket"></label>
+  </section>
+
+  <section class="card pad" data-pane="cloture" style="display:flex;flex-direction:column;gap:14px">
+    <h2>Clôture et recouvrement</h2>
+    <div class="grid3">
+      <label class="field"><span class="lbl">Heure limite de clôture du jour</span><input class="input mono" value="10:00 le lendemain"></label>
+      <label class="field"><span class="lbl">Tranches de la balance âgée (jours)</span><input class="input mono" value="7 · 30 · 90"></label>
+      <label class="field"><span class="lbl">Objectif PAR30</span><input class="input mono" value="5 %"></label>
+    </div>
+    <label class="check"><input type="checkbox" checked> Bloquer les saisies sur une journée close (régularisation datée du jour obligatoire)</label>
+  </section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>
