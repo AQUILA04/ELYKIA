@@ -25,3 +25,29 @@ ALTER TABLE commercial_stock_request_item
     ADD COLUMN IF NOT EXISTS gap_decision VARCHAR(30);
 
 CREATE INDEX IF NOT EXISTS idx_csr_status_agency ON commercial_stock_request (status, agency_id);
+
+-- Le statut PREPARED doit être admis par la contrainte posée en V070.
+ALTER TABLE commercial_stock_request DROP CONSTRAINT IF EXISTS ck_csr_status;
+ALTER TABLE commercial_stock_request
+    ADD CONSTRAINT ck_csr_status CHECK (status IN ('CREATED', 'VALIDATED', 'PREPARED', 'DELIVERED', 'CANCELLED', 'REFUSED'));
+
+-- Lot Q : retours contrôlés (statut INSPECTED, ventilation bon / abîmé / périmé / manquant).
+ALTER TABLE commercial_stock_return DROP CONSTRAINT IF EXISTS ck_csret_status;
+ALTER TABLE commercial_stock_return
+    ADD CONSTRAINT ck_csret_status CHECK (status IN ('CREATED', 'INSPECTED', 'VALIDATED', 'RECEIVED', 'CANCELLED', 'REFUSED'));
+
+ALTER TABLE commercial_stock_return
+    ADD COLUMN IF NOT EXISTS inspected_at TIMESTAMP,
+    ADD COLUMN IF NOT EXISTS inspected_by VARCHAR(100),
+    ADD COLUMN IF NOT EXISTS refusal_reason VARCHAR(500),
+    ADD COLUMN IF NOT EXISTS scrap_adjustment_id BIGINT REFERENCES stock_adjustment(id),
+    ADD COLUMN IF NOT EXISTS missing_adjustment_id BIGINT REFERENCES stock_adjustment(id);
+
+ALTER TABLE commercial_stock_return_item
+    ADD COLUMN IF NOT EXISTS quantity_good INTEGER,
+    ADD COLUMN IF NOT EXISTS quantity_damaged INTEGER,
+    ADD COLUMN IF NOT EXISTS quantity_expired INTEGER,
+    ADD COLUMN IF NOT EXISTS quantity_missing INTEGER,
+    ADD COLUMN IF NOT EXISTS inspection_note VARCHAR(500);
+
+CREATE INDEX IF NOT EXISTS idx_csret_commercial_received ON commercial_stock_return (commercial_username, received_date);

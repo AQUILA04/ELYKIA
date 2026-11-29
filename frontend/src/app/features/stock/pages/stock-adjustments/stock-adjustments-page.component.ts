@@ -15,6 +15,15 @@ import { AlertService } from '@shared/service/alert.service';
 import { ElyPage, emptyElyPage } from '@shared/models/ely-page.model';
 import { StockAdjustment, StockV2Service } from '../../services/stock-v2.service';
 
+export const ADJUSTMENT_ORIGIN_LABELS: Record<string, string> = {
+  MANUAL: 'Saisie manuelle',
+  STOCK_COUNT: 'Inventaire',
+  TRANSFER: 'Transfert',
+  RETURN: 'Retour',
+  RETURN_QUARANTINE: 'Rebut sur retour',
+  RETURN_MISSING: 'Manquant sur retour',
+};
+
 @Component({
   selector: 'app-stock-adjustments-page',
   standalone: true,
@@ -82,7 +91,7 @@ import { StockAdjustment, StockV2Service } from '../../services/stock-v2.service
                 <tr>
                   <td><code>{{ a.reference }}</code></td>
                   <td>{{ a.reasonCode }}</td>
-                  <td>{{ a.originType }}</td>
+                  <td>{{ originLabel(a.originType) }}</td>
                   <td class="ely-num">{{ a.totalValue | number: '1.0-0' }} F</td>
                   <td>{{ a.createdBy || '—' }}</td>
                   <td><ely-pill [tone]="a.status === 'POSTED' ? 'ok' : (a.status === 'REJECTED' ? 'late' : 'warn')" >{{ a.status }}</ely-pill></td>
@@ -144,6 +153,10 @@ import { StockAdjustment, StockV2Service } from '../../services/stock-v2.service
   ],
 })
 export class StockAdjustmentsPageComponent implements OnInit {
+  originLabel(origin: string): string {
+    return ADJUSTMENT_ORIGIN_LABELS[origin] ?? origin;
+  }
+
   private readonly service = inject(StockV2Service);
   private readonly alert = inject(AlertService);
   private readonly route = inject(ActivatedRoute);

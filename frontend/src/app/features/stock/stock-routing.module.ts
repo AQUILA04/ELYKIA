@@ -96,6 +96,16 @@ const routes: Routes = [
       import('./pages/stock-preparation/stock-preparation-page.component').then((m) => m.StockPreparationPageComponent),
   },
   {
+    path: 'retours',
+    loadComponent: () =>
+      import('./pages/stock-retours/stock-retours-page.component').then((m) => m.StockRetoursPageComponent),
+  },
+  {
+    path: 'retours/:id',
+    loadComponent: () =>
+      import('./pages/stock-retour-controle/stock-retour-controle-page.component').then((m) => m.StockRetourControlePageComponent),
+  },
+  {
     path: 'transfers',
     loadComponent: () =>
       import('./pages/warehouse-transfer-list/warehouse-transfer-list.component').then(

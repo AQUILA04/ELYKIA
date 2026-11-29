@@ -450,6 +450,15 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
         if (ret.getStatus() != CommercialStockReturnStatus.CREATED) {
             throw new CustomValidationException("Seul un retour au statut CREATED peut être validé.");
         }
+        return toReturnView(validateUnifiedReturn(ret, null));
+    }
+
+    /**
+     * Valide un retour non miroir : le stock du commercial diminue de la quantité déclarée ; au magasin
+     * n'entre que {@code warehouseQuantities} par article ({@code null} : toute la quantité déclarée).
+     */
+    CommercialStockReturn validateUnifiedReturn(CommercialStockReturn ret, Map<Long, Integer> warehouseQuantities) {
+        Map<Long, Integer> remaining = warehouseQuantities != null ? new HashMap<>(warehouseQuantities) : null;
 
         String actor = currentUsername();
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
@@ -480,10 +489,20 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
                     : (article.getPurchasePrice() > 0 ? article.getPurchasePrice() : 1.0);
             item.setUnitPurchaseCost(unitCost);
 
+            int toWarehouse = item.getQuantity();
+            if (remaining != null) {
+                int left = remaining.getOrDefault(item.getArticleId(), 0);
+                toWarehouse = Math.max(0, Math.min(item.getQuantity(), left));
+                remaining.put(item.getArticleId(), left - toWarehouse);
+            }
+            if (toWarehouse <= 0) {
+                continue;
+            }
+
             fifoStockValuationService.registerEntryForAgency(
                     ret.getAgencyId(),
                     article,
-                    item.getQuantity(),
+                    toWarehouse,
                     unitCost,
                     ArticleStockLotSourceType.STOCK_RETURN,
                     null,
@@ -493,7 +512,7 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
             warehouseStockService.recordStockEntry(
                     ret.getAgencyId(),
                     article,
-                    item.getQuantity(),
+                    toWarehouse,
                     unitCost,
                     "RETURN",
                     "COMMERCIAL_STOCK_RETURN",
@@ -507,7 +526,7 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
         ret.setStatus(CommercialStockReturnStatus.VALIDATED);
         ret.setReceivedDate(today);
         ret.setReceivedBy(actor);
-        return toReturnView(returnRepository.save(ret));
+        return returnRepository.save(ret);
     }
 
     @Override
@@ -743,7 +762,12 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
         if (commercialUsername != null && !commercialUsername.isBlank()) {
             ret.setCommercialUsername(commercialUsername);
         }
-        ret.setStatus(status);
+        // Le contrôle v2 n'existe pas côté v1 : un retour contrôlé reste INSPECTED tant que le v1 est CREATED,
+        // et sa ventilation par ligne est conservée.
+        boolean inspected = ret.getInspectedAt() != null;
+        boolean keepInspection = inspected && ret.getStatus() == CommercialStockReturnStatus.INSPECTED
+                && status == CommercialStockReturnStatus.CREATED;
+        ret.setStatus(keepInspection ? CommercialStockReturnStatus.INSPECTED : status);
         if (returnDate != null) {
             ret.setReturnDate(returnDate);
         }
@@ -751,7 +775,7 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
         ret.setReceivedBy(receivedBy);
         ret.setNote(note);
 
-        if (items != null && !items.isEmpty()) {
+        if (items != null && !items.isEmpty() && !inspected) {
             ret.getItems().clear();
             for (RequestLineInput line : items) {
                 if (line.articleId() == null || line.quantity() <= 0) {

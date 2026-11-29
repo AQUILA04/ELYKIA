@@ -174,4 +174,34 @@ class CommercialStockRequestServiceTest {
         assertEquals(6, stockIn.quantity());
         assertEquals(501L, stockIn.originWarehouseLotId());
     }
+
+    @Test
+    void syncLegacyReturn_keepsInspectionWhileLegacyStillCreated() {
+        CommercialStockReturn ret = new CommercialStockReturn();
+        ret.setId(9L);
+        ret.setLegacyCreditReturnId(77L);
+        ret.setStatus(CommercialStockReturnStatus.INSPECTED);
+        ret.setInspectedAt(java.time.LocalDateTime.now());
+        CommercialStockReturnItem item = new CommercialStockReturnItem();
+        item.setArticleId(5L);
+        item.setQuantity(4);
+        item.setQuantityGood(3);
+        item.setQuantityMissing(1);
+        ret.addItem(item);
+        when(returnRepository.findByLegacyCreditReturnId(77L)).thenReturn(Optional.of(ret));
+
+        service.syncLegacyReturnState(77L, StockActivityType.CREDIT, "RET-77", 1L, "COM001",
+                CommercialStockReturnStatus.CREATED, null, null, null, null,
+                List.of(new CommercialStockRequestFacade.RequestLineInput(5L, 4, 0.0, 0.0)));
+
+        assertEquals(CommercialStockReturnStatus.INSPECTED, ret.getStatus());
+        assertEquals(3, ret.getItems().get(0).getQuantityGood());
+
+        service.syncLegacyReturnState(77L, StockActivityType.CREDIT, "RET-77", 1L, "COM001",
+                CommercialStockReturnStatus.VALIDATED, null, null, null, null,
+                List.of(new CommercialStockRequestFacade.RequestLineInput(5L, 4, 0.0, 0.0)));
+
+        assertEquals(CommercialStockReturnStatus.VALIDATED, ret.getStatus());
+        assertEquals(1, ret.getItems().get(0).getQuantityMissing());
+    }
 }

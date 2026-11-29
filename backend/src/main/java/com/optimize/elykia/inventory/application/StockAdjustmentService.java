@@ -111,6 +111,14 @@ public class StockAdjustmentService {
                 .sorted(Comparator.comparing(StockAdjustmentLine::getArticleId))
                 .toList();
         for (StockAdjustmentLine line : sortedLines) {
+            if (adj.getOriginType() == StockAdjustmentOrigin.RETURN_MISSING) {
+                // Manquant sur retour : rien n'est entré au magasin, l'ajustement acte l'imputation au commercial
+                continue;
+            }
+            if (adj.getOriginType() == StockAdjustmentOrigin.RETURN_QUARANTINE) {
+                warehouseStockService.scrapFromQuarantine(adj.getAgencyId(), line.getArticleId(), Math.abs(line.getQuantityDelta()));
+                continue;
+            }
             Articles article = articlesRepository.findById(line.getArticleId())
                     .orElseThrow(() -> new ResourceNotFoundException("Article introuvable : " + line.getArticleId()));
             WarehouseStockLedgerEntry entry = warehouseStockService.adjustPositionStock(
@@ -136,6 +144,16 @@ public class StockAdjustmentService {
         StockAdjustment adj = adjustmentRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Ajustement introuvable : " + id));
         adj.reject(actor, reason);
+        if (adj.getOriginType() == StockAdjustmentOrigin.RETURN_QUARANTINE) {
+            // Rebut refusé : la marchandise en quarantaine redevient disponible
+            for (StockAdjustmentLine line : adj.getLines()) {
+                Articles article = articlesRepository.findById(line.getArticleId())
+                        .orElseThrow(() -> new ResourceNotFoundException("Article introuvable : " + line.getArticleId()));
+                warehouseStockService.releaseFromQuarantine(adj.getAgencyId(), article, Math.abs(line.getQuantityDelta()),
+                        line.getUnitCost(), "STOCK_ADJUSTMENT", adj.getId(), adj.getReference(),
+                        "Rebut refusé " + adj.getReference(), actor);
+            }
+        }
         if (adj.getOriginType() == StockAdjustmentOrigin.TRANSFER && adj.getOriginId() != null) {
             // Écart refusé (marchandise retrouvée) : la quantité en litige redevient disponible
             warehouseStockService.releaseReservationsForReference(

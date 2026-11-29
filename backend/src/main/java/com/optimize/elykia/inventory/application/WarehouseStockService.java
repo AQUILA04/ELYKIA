@@ -738,6 +738,52 @@ public class WarehouseStockService implements WarehouseStockPort {
     }
 
     /**
+     * Place en quarantaine une quantité déjà entrée au magasin : elle quitte le stock physique disponible
+     * (lots FIFO alignés, écriture QUARANTINE au grand livre) et reste suivie dans la quarantaine de la position.
+     */
+    public void moveToQuarantine(
+            Long agencyId, Articles article, int quantity, Double unitCost,
+            String documentType, Long documentId, String documentCode, String reason, String performedBy) {
+        if (quantity <= 0) {
+            return;
+        }
+        adjustPositionStock(agencyId, article, -quantity, unitCost, "QUARANTINE",
+                documentType, documentId, documentCode, reason, performedBy);
+        WarehouseStockPosition pos = lockOrCreatePosition(resolveMovementAgencyId(agencyId), article.getId());
+        pos.addQuarantine(quantity);
+        persistPosition(pos);
+    }
+
+    /** Sortie définitive (rebut) d'une quantité en quarantaine ; le stock physique a déjà été diminué. */
+    public void scrapFromQuarantine(Long agencyId, Long articleId, int quantity) {
+        if (quantity <= 0) {
+            return;
+        }
+        WarehouseStockPosition pos = lockOrCreatePosition(resolveMovementAgencyId(agencyId), articleId);
+        int current = pos.getQuarantineQuantity() != null ? pos.getQuarantineQuantity() : 0;
+        if (quantity > current) {
+            throw new CustomValidationException("Quarantaine insuffisante pour l'article " + articleId
+                    + " : " + current + " < " + quantity + ".");
+        }
+        pos.deductQuarantine(quantity);
+        persistPosition(pos);
+    }
+
+    /** Remet au stock disponible une quantité sortie de quarantaine (rebut refusé). */
+    public void releaseFromQuarantine(
+            Long agencyId, Articles article, int quantity, Double unitCost,
+            String documentType, Long documentId, String documentCode, String reason, String performedBy) {
+        if (quantity <= 0) {
+            return;
+        }
+        WarehouseStockPosition pos = lockOrCreatePosition(resolveMovementAgencyId(agencyId), article.getId());
+        pos.deductQuarantine(quantity);
+        persistPosition(pos);
+        adjustPositionStock(agencyId, article, quantity, unitCost, "QUARANTINE_RELEASE",
+                documentType, documentId, documentCode, reason, performedBy);
+    }
+
+    /**
      * Applique un ajustement positif ou négatif sur la position de l'agence, aligne les lots FIFO de l'agence
      * et enregistre l'écriture correspondante au grand livre unique.
      */

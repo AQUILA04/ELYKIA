@@ -36,4 +36,20 @@ public class CommercialStockReturnItem {
 
     @Column(name = "unit_purchase_cost")
     private Double unitPurchaseCost = 0.0;
+
+    /** Ventilation du contrôle : la somme des quatre vaut la quantité déclarée. */
+    @Column(name = "quantity_good")
+    private Integer quantityGood;
+
+    @Column(name = "quantity_damaged")
+    private Integer quantityDamaged;
+
+    @Column(name = "quantity_expired")
+    private Integer quantityExpired;
+
+    @Column(name = "quantity_missing")
+    private Integer quantityMissing;
+
+    @Column(name = "inspection_note", length = 500)
+    private String inspectionNote;
 }

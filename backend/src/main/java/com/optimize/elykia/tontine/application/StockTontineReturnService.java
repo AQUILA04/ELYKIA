@@ -147,7 +147,7 @@ public class StockTontineReturnService extends GenericService<StockTontineReturn
 
             if (isStoreKeeper) {
                 processValidationLogic(saved);
-                reintegrateToWarehouse(saved, currentUser.getUsername(), "Retour tontine ");
+                reintegrateToWarehouse(saved, currentUser.getUsername(), "Retour tontine ", null);
             }
 
             return saved;
@@ -190,12 +190,17 @@ public class StockTontineReturnService extends GenericService<StockTontineReturn
         syncUnifiedReturn(saved != null ? saved : entity);
 
         if (reintegrateToWarehouse) {
-            reintegrateToWarehouse(saved, actingUsername, "Réalignement prix — retour tontine ");
+            reintegrateToWarehouse(saved, actingUsername, "Réalignement prix — retour tontine ", null);
         }
         return saved;
     }
 
     public StockTontineReturn validate(Long id) {
+        return validate(id, null);
+    }
+
+    /** Voir {@code StockReturnService#validateReturn(Long, java.util.Map)} : plafond d'entrée au magasin par article. */
+    public StockTontineReturn validate(Long id, java.util.Map<Long, Integer> warehouseQuantities) {
         StockTontineReturn returnRequest = getByIdForValidation(id);
         if (returnRequest.getStatus() != StockReturnStatus.CREATED) {
             throw new CustomValidationException("Seuls les retours au statut CREATED peuvent être validés.");
@@ -204,7 +209,8 @@ public class StockTontineReturnService extends GenericService<StockTontineReturn
         assertWarehouseStockMutable();
         processValidationLogic(returnRequest);
         String validator = userService.getCurrentUser().getUsername();
-        reintegrateToWarehouse(returnRequest, validator, "Retour tontine ");
+        reintegrateToWarehouse(returnRequest, validator, "Retour tontine ",
+                warehouseQuantities != null ? new java.util.HashMap<>(warehouseQuantities) : null);
 
         returnRequest.setStatus(StockReturnStatus.RECEIVED);
         returnRequest.setReceivedDate(LocalDate.now());
@@ -276,10 +282,15 @@ public class StockTontineReturnService extends GenericService<StockTontineReturn
                 totalArticles));
     }
 
-    private void reintegrateToWarehouse(StockTontineReturn stockReturn, String actingUsername, String reasonPrefix) {
+    private void reintegrateToWarehouse(StockTontineReturn stockReturn, String actingUsername, String reasonPrefix,
+            java.util.Map<Long, Integer> remaining) {
         stockValuationFacade.lockAndIsFifoEnabled();
 
         for (StockTontineReturnItem item : stockReturn.getItems()) {
+            int quantity = warehouseQuantity(remaining, item.getArticle().getId(), item.getQuantity());
+            if (quantity <= 0) {
+                continue;
+            }
             Articles article = articlesService.getById(item.getArticle().getId());
             double returnUnitCost = article.getPurchasePrice();
 
@@ -289,7 +300,7 @@ public class StockTontineReturnService extends GenericService<StockTontineReturn
             warehouseStockPort.enterStockWithFifo(
                     stockReturn.getAgencyId(),
                     article.getId(),
-                    item.getQuantity(),
+                    quantity,
                     returnUnitCost,
                     "RETOUR_TONTINE",
                     "STOCK_TONTINE_RETURN",
@@ -299,6 +310,17 @@ public class StockTontineReturnService extends GenericService<StockTontineReturn
                     reasonPrefix + stockReturn.getId(),
                     actingUsername);
         }
+    }
+
+    /** Reste du plafond d'entrée au magasin pour l'article, consommé ligne après ligne ({@code null} : sans plafond). */
+    private static int warehouseQuantity(java.util.Map<Long, Integer> remaining, Long articleId, int lineQuantity) {
+        if (remaining == null) {
+            return lineQuantity;
+        }
+        int left = remaining.getOrDefault(articleId, 0);
+        int qty = Math.max(0, Math.min(lineQuantity, left));
+        remaining.put(articleId, left - qty);
+        return qty;
     }
 
     private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;

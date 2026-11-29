@@ -387,7 +387,7 @@ export const APP_MODULES: readonly AppModule[] = [
             id: 'stock.retours',
             label: 'Retours',
             icon: 'assignment_return',
-            route: '/stock/return',
+            route: '/stock/retours',
             permissions: ['ROLE_STOCK_MANAGEMENT', 'ROLE_STOREKEEPER', 'ROLE_REPORT'],
             badgeKey: 'stock.retours',
           },
