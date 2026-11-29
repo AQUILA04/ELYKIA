@@ -460,9 +460,11 @@ public class StockRequestService extends GenericService<StockRequest, Long> {
                 ? commercialStockRequestFacade.findUnifiedRequestIdForLegacy(
                         request.getId(), com.optimize.elykia.commercialstock.api.StockActivityType.CREDIT)
                 : null;
+        java.util.Map<Long, Integer> caps = preparedCaps(unifiedRequestId);
         for (StockRequestItem item : new ArrayList<>(request.getItems())) {
             Articles article = articlesService.getById(item.getArticle().getId());
-            int mobilizable = mobilizableQuantity(request.getAgencyId(), article.getId(), unifiedRequestId);
+            int mobilizable = capByPreparation(caps, article.getId(),
+                    mobilizableQuantity(request.getAgencyId(), article.getId(), unifiedRequestId), item.getQuantity());
             if (mobilizable >= item.getQuantity()) {
                 deliverableItems.add(item);
                 deliveredItemDTOs.add(new PartialDeliveryResponseDTO.DeliveredItemDTO(item.getItemName(), item.getQuantity(), item.getUnitPrice()));
@@ -640,6 +642,27 @@ public class StockRequestService extends GenericService<StockRequest, Long> {
      * Quantité qu'une ancienne demande peut sortir : disponible de l'agence + ce que sa propre
      * réservation (portée par la demande unifiée) bloque déjà pour elle.
      */
+    /**
+     * Plafonne la quantité mobilisable par la préparation de la demande unifiée : une demande préparée
+     * ne sort que ce qui a été prélevé. Sans préparation, la livraison sort tout ce qui est mobilisable.
+     */
+    static int capByPreparation(java.util.Map<Long, Integer> caps, Long articleId, int mobilizable, int requested) {
+        Integer cap = caps.get(articleId);
+        if (cap == null) {
+            return mobilizable;
+        }
+        int allowed = Math.max(0, Math.min(mobilizable, cap));
+        caps.put(articleId, Math.max(0, cap - Math.min(allowed, requested)));
+        return allowed;
+    }
+
+    private java.util.Map<Long, Integer> preparedCaps(Long unifiedRequestId) {
+        if (unifiedRequestId == null || commercialStockRequestFacade == null) {
+            return new java.util.HashMap<>();
+        }
+        return new java.util.HashMap<>(commercialStockRequestFacade.preparedQuantities(unifiedRequestId));
+    }
+
     private int mobilizableQuantity(Long agencyId, Long articleId, Long unifiedRequestId) {
         if (warehouseStockPort == null) {
             throw new IllegalStateException("Le moteur de stock magasin est indisponible.");

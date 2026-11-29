@@ -137,7 +137,7 @@ class WarehouseStockServiceTest {
                 1L, 5L, WarehouseReservationType.COMMERCIAL_STOCK_REQUEST,
                 42L, "REQ-2026-11-0001", "COM001", 10, 6, "ges003");
         backorder.setId(200L);
-        when(reservationRepository.findByAgencyIdAndArticleIdAndStatusInOrderByCreatedAtAscIdAsc(
+        when(reservationRepository.findByAgencyIdAndArticleIdAndStatusInOrderByPriorityRankDescCreatedAtAscIdAsc(
                 eq(1L), eq(5L), any())).thenReturn(List.of(backorder));
 
         WarehouseStockLedgerEntry entry = service.recordStockEntry(

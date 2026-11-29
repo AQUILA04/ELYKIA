@@ -40,6 +40,17 @@ public class CommercialStockRequestItem {
     @Column(name = "shortage_quantity", nullable = false)
     private Integer shortageQuantity = 0;
 
+    /** Quantité prélevée à la préparation (null tant que la demande n'est pas préparée). */
+    @Column(name = "quantity_prepared")
+    private Integer quantityPrepared;
+
+    @Column(name = "preparation_note", length = 500)
+    private String preparationNote;
+
+    /** Décision sur un prélèvement inférieur au réservé : BACKORDER ou TARGETED_COUNT. */
+    @Column(name = "gap_decision", length = 30)
+    private String gapDecision;
+
     @Column(name = "unit_sale_price", nullable = false)
     private Double unitSalePrice = 0.0;
 

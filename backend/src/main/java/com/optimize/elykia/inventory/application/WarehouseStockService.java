@@ -308,7 +308,7 @@ public class WarehouseStockService implements WarehouseStockPort {
             return 0;
         }
         List<WarehouseStockReservation> backorders = reservationRepository
-                .findByAgencyIdAndArticleIdAndStatusInOrderByCreatedAtAscIdAsc(
+                .findByAgencyIdAndArticleIdAndStatusInOrderByPriorityRankDescCreatedAtAscIdAsc(
                         pos.getAgencyId(), pos.getArticleId(), SHORTAGE_RESERVATION_STATUSES);
         int totalAllocated = 0;
         for (WarehouseStockReservation reservation : backorders) {

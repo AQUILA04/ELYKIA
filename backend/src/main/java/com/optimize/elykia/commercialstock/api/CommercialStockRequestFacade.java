@@ -157,6 +157,13 @@ public interface CommercialStockRequestFacade {
      */
     Long findUnifiedRequestIdForLegacy(Long legacyRequestId, StockActivityType activityType);
 
+    /**
+     * Quantités préparées par article d'une demande au statut {@code PREPARED} ; vide sinon.
+     * Toute livraison (écran, ancien endpoint, mobile) est plafonnée par ces quantités ; sans
+     * préparation, la livraison prépare implicitement tout ce qui est mobilisable.
+     */
+    java.util.Map<Long, Integer> preparedQuantities(Long unifiedRequestId);
+
     void syncLegacyRequestState(
             Long legacyRequestId,
             StockActivityType activityType,

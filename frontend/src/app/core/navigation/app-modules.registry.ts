@@ -377,6 +377,13 @@ export const APP_MODULES: readonly AppModule[] = [
             badgeKey: 'stock.demandes',
           },
           {
+            id: 'stock.preparation',
+            label: 'Préparation et remise',
+            icon: 'inventory',
+            route: '/stock/demandes',
+            permissions: ['ROLE_STOCK_MANAGEMENT', 'ROLE_STOREKEEPER', 'ROLE_STOREKEEPER_MANAGER', 'ROLE_REPORT'],
+          },
+          {
             id: 'stock.retours',
             label: 'Retours',
             icon: 'assignment_return',

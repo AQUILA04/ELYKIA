@@ -21,6 +21,12 @@ public interface WarehouseStockReservationRepository extends JpaRepository<Wareh
             Long articleId,
             Collection<WarehouseReservationStatus> statuses);
 
+    /** Ordre de service des reliquats : priorité décroissante, puis ancienneté. */
+    List<WarehouseStockReservation> findByAgencyIdAndArticleIdAndStatusInOrderByPriorityRankDescCreatedAtAscIdAsc(
+            Long agencyId,
+            Long articleId,
+            Collection<WarehouseReservationStatus> statuses);
+
     List<WarehouseStockReservation> findByAgencyIdAndStatusInOrderByCreatedAtDesc(
             Long agencyId,
             Collection<WarehouseReservationStatus> statuses);
