@@ -510,7 +510,7 @@ public interface CreditRecoveryQueryRepository extends Repository<Credit, Long> 
             SELECT COUNT(c) FROM Credit c
             WHERE c.state = com.optimize.common.entities.enums.State.ENABLED
               AND c.status = com.optimize.elykia.sale.domain.CreditStatus.INPROGRESS
-              AND (:commercial IS NULL OR LOWER(c.collector) = LOWER(:commercial))
+              AND (CAST(:commercial AS String) IS NULL OR LOWER(c.collector) = LOWER(CAST(:commercial AS String)))
             """)
     long countEnabledInProgress(@Param("commercial") String commercial);
 
@@ -522,7 +522,7 @@ public interface CreditRecoveryQueryRepository extends Repository<Credit, Long> 
               AND LOWER(c.carnetVerifiedBy) = LOWER(:observer)
               AND c.carnetVerifiedAt >= :startAt
               AND c.carnetVerifiedAt < :endAt
-              AND (:commercial IS NULL OR LOWER(c.collector) = LOWER(:commercial))
+              AND (CAST(:commercial AS String) IS NULL OR LOWER(c.collector) = LOWER(CAST(:commercial AS String)))
             """)
     long countCarnetVerifiedByObserver(
             @Param("observer") String observer,

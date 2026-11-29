@@ -522,6 +522,14 @@ app:
         key: UI_NAVIGATION_V2
         value: false
         description: "Interface admin (désactivé par défaut, à activer après recette) : active la navigation par modules métier en trois colonnes (barre des modules à gauche, contenu au centre, fonctionnalités à droite) et les tableaux de bord par module."
+      init-data[17]:
+        key: RECOVERY_MONTHLY_RATE_TARGET
+        value: "10"
+        description: "Recouvrement terrain. Taux du mois visé par chef de recouvrement, en % (recouvré du mois / dû des retards délai). Repère du board et alerte au prorata du mois. Vide : pas d’objectif."
+      init-data[18]:
+        key: RECOVERY_COVERAGE_TARGET
+        value: "30"
+        description: "Recouvrement terrain. Part du portefeuille en cours (crédit et tontine) que chaque chef de recouvrement contrôle dans le mois, en %. Repère du board et alerte au prorata du mois. Vide : pas d’objectif."
 
 loki:
   url: ${LOKI_URL:https://logs-prod-028.grafana.net/loki/api/v1/push}
