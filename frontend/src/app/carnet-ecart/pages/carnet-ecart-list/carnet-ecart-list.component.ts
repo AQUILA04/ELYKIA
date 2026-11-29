@@ -171,7 +171,7 @@ export class CarnetEcartListComponent implements OnInit, OnDestroy {
     if (!this.canRevert(item) || !item.decisionId) {
       return;
     }
-    this.alertService.showConfirmation(
+    void this.alertService.showConfirmation(
       'Revenir en arrière',
       'Les recouvrements annulés seront rétablis et le montant réenregistré sera retiré. Continuer ?',
       'Oui',
@@ -194,6 +194,8 @@ export class CarnetEcartListComponent implements OnInit, OnDestroy {
           this.errorMessage = err?.error?.message || 'Le retour en arrière n’a pas abouti.';
         }
       });
+    }).catch(() => {
+      // Dialog fermé sans choix explicite.
     });
   }
 

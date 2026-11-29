@@ -26,6 +26,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Backend 1.69.1 →** le journal de recouvrement crédite la journée avec `operationDate` (test `CreditCollectionJournalAfterCommitTest` aligné).
 - **Backend 1.69.1 →** retour arrière après ré-acceptation : ne lit que les lignes de journal non encore revenues ; `recordAlignmentRecovery` génère une nouvelle référence si `FC-ALIGN-*` est déjà soft-deleted.
+- **Frontend 2.70.1 →** confirmation **Revenir en arrière** : Promise gérée (`void` + `.catch`) pour le Quality Gate Sonar (Reliability / typescript:S9383).
 
 ## Backend, Frontend & Mobile — 2026-11-28 (réajustement de la part société par session)
 
