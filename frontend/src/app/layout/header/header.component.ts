@@ -20,6 +20,8 @@ import {
 } from '@shared/service/app-notification.service';
 import { PendingOpsToastService } from '@shared/service/pending-ops-toast.service';
 import { Subscription, interval } from 'rxjs';
+import { NavigationService } from '@core/navigation/navigation.service';
+import { AppFeatureLink, AppModule } from '@core/navigation/app-modules.registry';
 
 @Component({
   selector: 'app-header',
@@ -34,6 +36,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
   unreadCount = 0;
   notificationGroups: AppNotificationGroup[] = [];
   notificationsLoading = false;
+  quickSearchQuery = '';
   private pollSub?: Subscription;
 
   constructor(private router: Router,
@@ -45,8 +48,40 @@ export class HeaderComponent implements OnInit, OnDestroy {
     private permissionsService: NgxPermissionsService,
     private userService: UserService,
     private appNotificationService: AppNotificationService,
-    private pendingOpsToastService: PendingOpsToastService
+    private pendingOpsToastService: PendingOpsToastService,
+    public readonly nav: NavigationService
   ) {
+  }
+
+  get quickSearchResults(): Array<{ module: AppModule; feature: AppFeatureLink }> {
+    const q = this.quickSearchQuery.trim().toLowerCase();
+    if (q.length < 2) {
+      return [];
+    }
+    const matches: Array<{ module: AppModule; feature: AppFeatureLink }> = [];
+    for (const mod of this.nav.visibleModules()) {
+      for (const section of mod.sections) {
+        for (const feature of section.items) {
+          if (
+            feature.label.toLowerCase().includes(q) ||
+            mod.label.toLowerCase().includes(q) ||
+            section.title.toLowerCase().includes(q)
+          ) {
+            matches.push({ module: mod, feature });
+          }
+        }
+      }
+    }
+    return matches.slice(0, 8);
+  }
+
+  onQuickSearchInput(event: Event): void {
+    this.quickSearchQuery = (event.target as HTMLInputElement)?.value ?? '';
+  }
+
+  navigateFromSearch(route: string): void {
+    this.quickSearchQuery = '';
+    void this.router.navigateByUrl(route);
   }
 
   toggleSidebar() {

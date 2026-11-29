@@ -119,6 +119,8 @@ class FieldSearchPostgresIntegrationTest extends IntegrationTestSupport {
     private TontineSession persistSession(int year) {
         TontineSession session = new TontineSession();
         session.setYear(year);
+        session.setCode("ANNUELLE-" + year);
+        session.setName("Session annuelle " + year);
         session.setStartDate(LocalDate.of(year, 1, 1));
         session.setEndDate(LocalDate.of(year, 12, 31));
         session.setStatus(TontineSessionStatus.ACTIVE);

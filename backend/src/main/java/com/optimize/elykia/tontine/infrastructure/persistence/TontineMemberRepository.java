@@ -396,4 +396,9 @@ public interface TontineMemberRepository extends GenericRepository<TontineMember
                 @Param("startAt") java.time.LocalDateTime startAt,
                 @Param("endAt") java.time.LocalDateTime endAt,
                 @Param("commercial") String commercial);
+
+        /** Tableau de bord Tontine : membres actifs des sessions dans un statut donné. */
+        long countByTontineSession_StatusAndState(
+                com.optimize.elykia.tontine.domain.TontineSessionStatus status,
+                com.optimize.common.entities.enums.State state);
 }

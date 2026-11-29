@@ -50,13 +50,28 @@ public class CompanyPublicController {
     @GetMapping("/logo")
     public ResponseEntity<byte[]> getLogo(
             @RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatch) {
-        Optional<CompanyLogoAsset> logoOpt = companyProfileService.getCurrentLogo();
+        return buildLogoAssetResponse(companyProfileService.getCurrentLogo(), ifNoneMatch, null);
+    }
+
+    @GetMapping("/logo-mark")
+    public ResponseEntity<byte[]> getLogoMark(
+            @RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatch) {
+        return buildLogoAssetResponse(companyProfileService.getCurrentLogoMark(), ifNoneMatch, "company-logo-mark-v");
+    }
+
+    private ResponseEntity<byte[]> buildLogoAssetResponse(
+            Optional<CompanyLogoAsset> logoOpt,
+            String ifNoneMatch,
+            String customEtagPrefix
+    ) {
         if (logoOpt.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
 
         CompanyLogoAsset logo = logoOpt.get();
-        String etag = logo.etag();
+        String etag = customEtagPrefix != null
+                ? "\"" + customEtagPrefix + logo.themeVersion() + "\""
+                : logo.etag();
 
         if (etagMatches(ifNoneMatch, etag)) {
             return ResponseEntity.status(HttpStatus.NOT_MODIFIED)

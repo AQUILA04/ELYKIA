@@ -77,4 +77,23 @@ class CompanyPublicControllerTest {
         ResponseEntity<byte[]> notModified = controller.getLogo("\"company-logo-v9\"");
         assertEquals(HttpStatus.NOT_MODIFIED, notModified.getStatusCode());
     }
+
+    @Test
+    void getLogoMarkReturns404WhenAbsentAndImmutableResponseWhenPresent() {
+        when(service.getCurrentLogoMark()).thenReturn(Optional.empty());
+        assertEquals(HttpStatus.NOT_FOUND, controller.getLogoMark(null).getStatusCode());
+
+        byte[] pngBytes = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47};
+        CompanyLogoAsset asset = new CompanyLogoAsset(pngBytes, "image/png", "mark.png", 3L);
+        when(service.getCurrentLogoMark()).thenReturn(Optional.of(asset));
+
+        ResponseEntity<byte[]> response = controller.getLogoMark(null);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals("\"company-logo-mark-v3\"", response.getHeaders().getETag());
+        assertNotNull(response.getHeaders().getCacheControl());
+        assertTrue(response.getHeaders().getCacheControl().contains("immutable"));
+
+        ResponseEntity<byte[]> notModified = controller.getLogoMark("\"company-logo-mark-v3\"");
+        assertEquals(HttpStatus.NOT_MODIFIED, notModified.getStatusCode());
+    }
 }

@@ -34,4 +34,7 @@ public interface TontineSessionRepository extends GenericRepository<TontineSessi
     List<TontineSession> findByStatusAndEndDateBefore(TontineSessionStatus status, LocalDate date);
 
     List<TontineSession> findByStatus(TontineSessionStatus status);
+
+    /** Tableau de bord Tontine : sessions dans un statut donné. */
+    long countByStatus(com.optimize.elykia.tontine.domain.TontineSessionStatus status);
 }

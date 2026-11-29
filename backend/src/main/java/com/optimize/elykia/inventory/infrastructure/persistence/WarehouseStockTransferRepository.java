@@ -34,4 +34,11 @@ public interface WarehouseStockTransferRepository extends JpaRepository<Warehous
 
     @Query("SELECT COALESCE(MAX(t.id), 0) FROM WarehouseStockTransfer t")
     Long findMaxId();
+
+    /** Tableau de bord Stock : transferts inter-agences non clos et reçus sur la période. */
+    long countByStatusIn(java.util.Collection<com.optimize.elykia.inventory.domain.WarehouseTransferStatus> statuses);
+
+    long countByStatusAndReceivedAtGreaterThanEqual(
+            com.optimize.elykia.inventory.domain.WarehouseTransferStatus status,
+            java.time.LocalDateTime since);
 }

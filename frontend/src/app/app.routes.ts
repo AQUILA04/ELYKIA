@@ -43,6 +43,15 @@ export const APP_ROUTES: Routes = [
           ),
       },
 
+      // Portail des modules & Tableaux de bord par module
+      {
+        path: 'modules',
+        loadChildren: () =>
+          import('@features/module-home/module-home.routes').then(
+            (m) => m.MODULE_HOME_ROUTES,
+          ),
+      },
+
       // Commandes (Order Management)
       {
         path: 'orders',

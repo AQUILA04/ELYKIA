@@ -1,6 +1,6 @@
 {
   "name": "optimize-elykia-ui",
-  "version": "3.5.1",
+  "version": "3.6.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -10,6 +10,7 @@
     "test:ci": "ng test --watch=false",
     "check:lazy-loading": "python ../.github/scripts/check-frontend-lazy-loading.py",
     "check:architecture": "python ../.github/scripts/check-frontend-architecture.py",
+    "check:design-tokens": "python ../.github/scripts/check-frontend-design-tokens.py",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:smoke": "playwright test --project=smoke",

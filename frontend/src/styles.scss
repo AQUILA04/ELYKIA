@@ -1,27 +1,27 @@
+@use './styles/tokens';
+
 // ============================================================
 // ELYKIA — Global Design System
 // Glassmorphism + Navy palette
 // ============================================================
 
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
-
 // ── CSS Custom Properties ────────────────────────────────────
 :root {
   // Configurable enterprise brand palette (overridden dynamically by CompanyBrandingService)
-  --brand-primary: #003366;
-  --brand-primary-dark: #002244;
-  --brand-primary-darker: #001a35;
-  --brand-primary-mid: #1a4775;
+  --brand-primary: #0a2472;
+  --brand-primary-dark: #071a55;
+  --brand-primary-darker: #05133e;
+  --brand-primary-mid: #1a3a8f;
   --brand-primary-light: #3b6fd4;
-  --brand-primary-pale: #e8eef6;
-  --brand-primary-xpale: #f0f4f9;
-  --brand-primary-rgb: 0, 51, 102;
+  --brand-primary-pale: #e8edf8;
+  --brand-primary-xpale: #f2f5fc;
+  --brand-primary-rgb: 10, 36, 114;
   --brand-primary-contrast: #ffffff;
 
-  --brand-secondary: #0095c8;
-  --brand-secondary-dark: #0077a0;
-  --brand-secondary-pale: #e0f2fe;
-  --brand-secondary-rgb: 0, 149, 200;
+  --brand-secondary: #1565c0;
+  --brand-secondary-dark: #0d47a1;
+  --brand-secondary-pale: #e3f0fd;
+  --brand-secondary-rgb: 21, 101, 192;
 
   --brand-accent: #00c2a8;
   --brand-accent-dark: #009e88;
@@ -29,14 +29,14 @@
   --brand-accent-rgb: 0, 194, 168;
 
   --brand-sidebar-bg: #ffffff;
-  --brand-sidebar-bg-hover: #eef3fa;
-  --brand-sidebar-text: #1e293b;
+  --brand-sidebar-bg-hover: #e8edf8;
+  --brand-sidebar-text: #0d1b3e;
   --brand-sidebar-text-muted: #64748b;
-  --brand-sidebar-border: #e5eaef;
-  --brand-sidebar-active-bg: #003366;
+  --brand-sidebar-border: #e2e8f0;
+  --brand-sidebar-active-bg: #0a2472;
   --brand-sidebar-active-text: #ffffff;
 
-  --brand-bg: #f2f4f8;
+  --brand-bg: #f2f5fc;
 
   // Core palette
   --navy-900:  #071540;

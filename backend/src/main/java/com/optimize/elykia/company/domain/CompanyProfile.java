@@ -22,12 +22,30 @@ public class CompanyProfile {
     public static final String DEFAULT_COMPANY_NAME = "AMENOUVEVE-YAVEH";
     public static final String DEFAULT_SHORT_NAME = "ELYKIA";
     public static final String DEFAULT_TAGLINE = "Gestion Elykia";
-    public static final String DEFAULT_PRIMARY_COLOR = "#003366";
-    public static final String DEFAULT_SECONDARY_COLOR = "#0095c8";
+    public static final String DEFAULT_PRIMARY_COLOR = "#0a2472";
+    public static final String DEFAULT_SECONDARY_COLOR = "#1565c0";
     public static final String DEFAULT_ACCENT_COLOR = "#00c2a8";
     public static final String DEFAULT_SIDEBAR_BG_COLOR = "#ffffff";
-    public static final String DEFAULT_SIDEBAR_TEXT_COLOR = "#1e293b";
-    public static final String DEFAULT_BACKGROUND_COLOR = "#f2f4f8";
+    public static final String DEFAULT_SIDEBAR_TEXT_COLOR = "#0d1b3e";
+    public static final String DEFAULT_BACKGROUND_COLOR = "#f2f5fc";
+    public static final String DEFAULT_FONT_SANS = "INTER";
+    public static final String DEFAULT_FONT_MONO = "DM_MONO";
+    public static final String DEFAULT_RADIUS_PRESET = "DEFAULT";
+
+    public static final java.util.Set<String> ALLOWED_FONT_SANS = java.util.Set.of(
+            "INTER",
+            "PLUS_JAKARTA_SANS",
+            "ROBOTO"
+    );
+    public static final java.util.Set<String> ALLOWED_FONT_MONO = java.util.Set.of(
+            "DM_MONO",
+            "ROBOTO_MONO"
+    );
+    public static final java.util.Set<String> ALLOWED_RADIUS_PRESETS = java.util.Set.of(
+            "SHARP",
+            "DEFAULT",
+            "ROUNDED"
+    );
 
     @Id
     private Long id = SINGLETON_ID;
@@ -74,6 +92,15 @@ public class CompanyProfile {
     @Column(name = "background_color", nullable = false, length = 7)
     private String backgroundColor = DEFAULT_BACKGROUND_COLOR;
 
+    @Column(name = "font_sans", nullable = false, length = 40)
+    private String fontSans = DEFAULT_FONT_SANS;
+
+    @Column(name = "font_mono", nullable = false, length = 40)
+    private String fontMono = DEFAULT_FONT_MONO;
+
+    @Column(name = "radius_preset", nullable = false, length = 20)
+    private String radiusPreset = DEFAULT_RADIUS_PRESET;
+
     @Column(name = "logo_data", columnDefinition = "BYTEA")
     private byte[] logoData;
 
@@ -82,6 +109,15 @@ public class CompanyProfile {
 
     @Column(name = "logo_filename", length = 255)
     private String logoFilename;
+
+    @Column(name = "logo_mark_data", columnDefinition = "BYTEA")
+    private byte[] logoMarkData;
+
+    @Column(name = "logo_mark_content_type", length = 80)
+    private String logoMarkContentType;
+
+    @Column(name = "logo_mark_filename", length = 255)
+    private String logoMarkFilename;
 
     @Column(name = "theme_version", nullable = false)
     private Long themeVersion = 1L;
@@ -109,6 +145,10 @@ public class CompanyProfile {
         return logoData != null && logoData.length > 0 && logoContentType != null && !logoContentType.isBlank();
     }
 
+    public boolean hasLogoMark() {
+        return logoMarkData != null && logoMarkData.length > 0 && logoMarkContentType != null && !logoMarkContentType.isBlank();
+    }
+
     public void resetColorsToDefaults() {
         this.primaryColor = DEFAULT_PRIMARY_COLOR;
         this.secondaryColor = DEFAULT_SECONDARY_COLOR;
@@ -116,6 +156,9 @@ public class CompanyProfile {
         this.sidebarBgColor = DEFAULT_SIDEBAR_BG_COLOR;
         this.sidebarTextColor = DEFAULT_SIDEBAR_TEXT_COLOR;
         this.backgroundColor = DEFAULT_BACKGROUND_COLOR;
+        this.fontSans = DEFAULT_FONT_SANS;
+        this.fontMono = DEFAULT_FONT_MONO;
+        this.radiusPreset = DEFAULT_RADIUS_PRESET;
     }
 
     public void bumpVersion(String actor) {

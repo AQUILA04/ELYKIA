@@ -59,7 +59,10 @@ describe('CompanySettingsPageComponent', () => {
   it('creates the page and populates the reactive form from admin profile', () => {
     expect(component).toBeTruthy();
     expect(component.form.get('companyName')?.value).toBe('AMENOUVEVE-YAVEH');
-    expect(component.form.get('primaryColor')?.value).toBe('#003366');
+    expect(component.form.get('primaryColor')?.value).toBe('#0a2472');
+    expect(component.form.get('fontSans')?.value).toBe('INTER');
+    expect(component.form.get('radiusPreset')?.value).toBe('DEFAULT');
+    expect(component.contrastWarnings).toEqual([]);
   });
 
   it('applies a preset for live preview and reverts on cancelPreview', () => {
@@ -67,11 +70,16 @@ describe('CompanySettingsPageComponent', () => {
     component.applyPreset(emerald);
 
     expect(component.isPreviewing()).toBe(true);
-    expect(document.documentElement.style.getPropertyValue('--brand-primary')).toBe('#065f46');
+    expect(document.documentElement.style.getPropertyValue('--ely-color-primary')).toBe('#065f46');
 
     component.cancelPreview();
     expect(component.isPreviewing()).toBe(false);
-    expect(document.documentElement.style.getPropertyValue('--brand-primary')).toBe('#003366');
+    expect(document.documentElement.style.getPropertyValue('--ely-color-primary')).toBe('#0a2472');
+  });
+
+  it('warns on insufficient WCAG contrast before saving', () => {
+    component.form.patchValue({ primaryColor: '#cccccc' });
+    expect(component.contrastWarnings.length).toBeGreaterThan(0);
   });
 
   it('saves updated company identity and color chart via PUT /api/v1/admin/company', () => {

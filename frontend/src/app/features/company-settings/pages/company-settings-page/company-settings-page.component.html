@@ -277,6 +277,15 @@
             </div>
           </div>
 
+          <!-- Alerte contraste WCAG 4,5:1 -->
+          @if (contrastWarnings.length > 0) {
+            <div class="field-error" role="alert" style="margin-bottom: 14px; padding: 10px 14px; border-radius: var(--ely-radius-sm); background: var(--ely-status-late-bg); color: var(--ely-status-late);">
+              @for (warning of contrastWarnings; track warning) {
+                <div><strong>Contraste insuffisant :</strong> {{ warning }}</div>
+              }
+            </div>
+          }
+
           <!-- Sélecteurs individuels -->
           <div class="colors-grid">
             @for (field of colorFields; track field.controlName) {
@@ -299,7 +308,7 @@
                     class="hex-text-input"
                     [formControlName]="field.controlName"
                     maxlength="7"
-                    placeholder="#003366"
+                    placeholder="#0a2472"
                   />
                 </div>
                 @if (form.get(field.controlName)?.invalid && form.get(field.controlName)?.touched) {
@@ -307,6 +316,36 @@
                 }
               </div>
             }
+          </div>
+
+          <!-- Typographie & Arrondis -->
+          <div class="form-grid-2" style="margin-top: 20px;">
+            <div class="field-group">
+              <label for="fontSans">Police d'interface</label>
+              <select id="fontSans" formControlName="fontSans" data-testid="company-font-sans-select">
+                @for (opt of fontSansOptions; track opt.value) {
+                  <option [value]="opt.value">{{ opt.label }} — {{ opt.description }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="fontMono">Police des chiffres (tableaux &amp; montants)</label>
+              <select id="fontMono" formControlName="fontMono" data-testid="company-font-mono-select">
+                @for (opt of fontMonoOptions; track opt.value) {
+                  <option [value]="opt.value">{{ opt.label }} — {{ opt.description }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="field-group field-span-2">
+              <label for="radiusPreset">Style d'arrondis (cartes, boutons, champs)</label>
+              <select id="radiusPreset" formControlName="radiusPreset" data-testid="company-radius-preset-select">
+                @for (opt of radiusPresetOptions; track opt.value) {
+                  <option [value]="opt.value">{{ opt.label }} — {{ opt.description }}</option>
+                }
+              </select>
+            </div>
           </div>
         </div>
       </section>
@@ -354,8 +393,10 @@
             (drop)="onDrop($event)"
             (click)="logoFileInput.click()"
           >
+            <label class="visually-hidden" for="company-logo-file">Logo principal</label>
             <input
               #logoFileInput
+              id="company-logo-file"
               type="file"
               accept="image/png,image/jpeg,image/webp,image/svg+xml"
               class="visually-hidden"
@@ -389,6 +430,59 @@
               </button>
             </div>
           }
+
+          <!-- Logo carré (barre des modules 48 px) -->
+          <div style="margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--ely-border);">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <div
+                  style="width: 48px; height: 48px; border-radius: var(--ely-radius-md); background: var(--ely-color-primary); color: var(--ely-color-on-primary); display: flex; align-items: center; justify-content: center; overflow: hidden; font-family: var(--ely-font-mono); font-weight: 700;"
+                >
+                  @if (brandingService.logoMarkUrl(); as markUrl) {
+                    <img [src]="markUrl" [alt]="brandingService.shortName()" style="width: 100%; height: 100%; object-fit: contain; background: var(--ely-surface-card);" />
+                  } @else {
+                    <span>{{ brandingService.brandInitials() }}</span>
+                  }
+                </div>
+                <div>
+                  <strong style="display: block; font-size: 13px;">Logo carré (barre des modules)</strong>
+                  <span style="font-size: 12px; color: var(--ely-text-muted);">48 × 48 px · repli automatique sur les initiales ({{ brandingService.brandInitials() }})</span>
+                </div>
+              </div>
+
+              <div style="display: flex; gap: 8px;">
+                <label class="visually-hidden" for="company-logo-mark-file">Logo carré</label>
+                <input
+                  #logoMarkFileInput
+                  id="company-logo-mark-file"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  class="visually-hidden"
+                  (change)="onLogoMarkSelected($event)"
+                />
+                <button
+                  type="button"
+                  class="btn-outline"
+                  (click)="logoMarkFileInput.click()"
+                  [disabled]="isUploadingLogoMark()"
+                >
+                  <mat-icon>upload</mat-icon>
+                  <span>{{ isUploadingLogoMark() ? 'Envoi…' : 'Choisir' }}</span>
+                </button>
+                @if (branding().hasLogoMark) {
+                  <button
+                    type="button"
+                    class="btn-danger-outline"
+                    (click)="onDeleteLogoMark()"
+                    [disabled]="isDeletingLogoMark()"
+                  >
+                    <mat-icon>delete_outline</mat-icon>
+                    <span>Retirer</span>
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 

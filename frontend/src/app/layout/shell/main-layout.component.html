@@ -1,39 +1,59 @@
-<div
-  class="page-wrapper"
-  id="main-wrapper"
-  data-testid="e2e-app-shell"
-  data-layout="vertical"
-  data-navbarbg="skin6"
-  data-sidebartype="full"
-  data-sidebar-position="fixed"
-  data-header-position="fixed"
-  [class.show-sidebar]="layoutService.isSidebarOpen$ | async"
->
-  <!-- Mobile sidebar backdrop -->
-  @if (layoutService.isSidebarOpen$ | async) {
-    <div
-      class="sidebar-backdrop"
-      (click)="layoutService.closeSidebar()"
-      aria-hidden="true"
-    ></div>
-  }
+@if (nav.isNavigationV2Enabled()) {
+  <div
+    class="ely-shell"
+    id="main-wrapper"
+    data-testid="e2e-app-shell"
+    [class.ely-shell--has-menu]="nav.activeModule() !== null"
+  >
+    <app-module-rail class="ely-shell__rail" />
 
-  <!-- Sidebar -->
-  <div class="sidebar">
-    <app-sidebar />
+    <div class="ely-shell__center">
+      <app-header class="ely-shell__topbar" />
+
+      @if (nav.activeModule() !== null) {
+        <app-module-menu class="ely-shell__menu-mobile" />
+      }
+
+      <main class="ely-shell__content" id="main-content">
+        <router-outlet />
+      </main>
+    </div>
+
+    @if (nav.activeModule() !== null) {
+      <app-module-menu class="ely-shell__menu-desktop" />
+    }
   </div>
+} @else {
+  <div
+    class="page-wrapper"
+    id="main-wrapper"
+    data-testid="e2e-app-shell"
+    data-layout="vertical"
+    data-navbarbg="skin6"
+    data-sidebartype="full"
+    data-sidebar-position="fixed"
+    data-header-position="fixed"
+    [class.show-sidebar]="layoutService.isSidebarOpen$ | async"
+  >
+    @if (layoutService.isSidebarOpen$ | async) {
+      <div
+        class="sidebar-backdrop"
+        (click)="layoutService.closeSidebar()"
+        aria-hidden="true"
+      ></div>
+    }
 
-  <!-- Content -->
-  <div class="content">
-    <!-- Header -->
-    <app-header />
+    <div class="sidebar">
+      <app-sidebar />
+    </div>
 
-    <!-- Page Content -->
-    <div class="page-content">
-      <app-breadcrumb />
+    <div class="content">
+      <app-header />
 
-      <!-- Main Router Outlet for Authenticated Feature Pages -->
-      <router-outlet />
+      <div class="page-content">
+        <app-breadcrumb />
+        <router-outlet />
+      </div>
     </div>
   </div>
-</div>
+}

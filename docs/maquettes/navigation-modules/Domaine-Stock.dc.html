@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Elykia — Stock &amp; Logistique</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<style>
+body{margin:0;background:#f2f5fc}
+a{color:#0a2472}a:hover{color:#071a55}
+.ms{font-family:'Material Symbols Outlined';font-weight:normal;font-style:normal;font-size:22px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;font-feature-settings:'liga';-webkit-font-smoothing:antialiased}
+.mono{font-family:'DM Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.rail-item{display:flex;flex-direction:column;align-items:center;gap:4px;width:76px;padding:10px 0;border-radius:10px;color:#4a5568;text-decoration:none;font-size:11px;font-weight:600;line-height:1.2;text-align:center}
+.rail-item:hover{background:#e8edf8;color:#0a2472}
+.rail-item.active{background:#0a2472;color:#ffffff}
+.nav-cap{font-family:'DM Mono',monospace;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#64748b;padding:0 12px 6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:#0d1b3e;text-decoration:none;font-size:14px;font-weight:500}
+.nav-item:hover{background:#e8edf8;color:#0a2472}
+.nav-item.active{background:#0a2472;color:#ffffff;font-weight:600}
+.badge{margin-left:auto;font-family:'DM Mono',monospace;font-size:12px;font-weight:500;border-radius:999px;padding:1px 8px;background:#f2f5fc;color:#4a5568}
+.badge.warn{background:#fff3e6;color:#b54800}
+.card{background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 1px 3px rgba(10,36,114,.08)}
+.surtitle{font-family:'DM Mono',monospace;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#64748b}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border-radius:8px;font:600 13px Inter,sans-serif;cursor:pointer;text-decoration:none}
+.btn-primary{background:#0a2472;color:#ffffff;border:none;box-shadow:0 1px 3px rgba(10,36,114,.08)}
+.btn-primary:hover{background:#071a55;color:#ffffff}
+.btn-ghost{background:#ffffff;color:#0d1b3e;border:1px solid #e2e8f0}
+.btn-ghost:hover{border-color:#0a2472;color:#0a2472}
+.btn-link{background:transparent;border:none;color:#0a2472;padding:0 8px}
+.chip{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid #e2e8f0;background:#ffffff;color:#4a5568;font:600 12px Inter,sans-serif;cursor:pointer}
+.chip.on{background:#0a2472;border-color:#0a2472;color:#ffffff}
+.segmented{display:inline-flex;background:#f2f5fc;border-radius:10px;padding:3px;gap:2px}
+.seg-btn{min-height:36px;padding:0 14px;border:none;border-radius:8px;background:transparent;color:#4a5568;font:600 13px Inter,sans-serif;cursor:pointer}
+.seg-btn.on{background:#0a2472;color:#ffffff}
+.kpi-label{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#4a5568}
+.alert-item{display:flex;gap:12px;min-height:56px;padding:10px 14px;border-radius:10px;text-decoration:none;color:#0d1b3e;box-sizing:border-box}
+.alert-item:hover{filter:brightness(.97);color:#0d1b3e}
+.data-table{width:100%;border-collapse:collapse;font-size:14px}
+.data-table th{background:#f2f5fc;color:#0a2472;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding:10px 14px;white-space:nowrap}
+.data-table td{padding:12px 14px;border-top:1px solid #eef1f6;vertical-align:middle}
+.data-table tbody tr:hover{background:#f2f5fc}
+@media (max-width: 760px){
+.rail{flex:1 1 100% !important;flex-direction:row !important;min-height:0 !important;overflow-x:auto;padding:8px !important;border-right:0 !important;border-bottom:1px solid #e2e8f0}
+.rail-bottom{display:none !important}
+.subnav{flex:1 1 100% !important;min-height:0 !important;order:1;border-left:0 !important;border-bottom:1px solid #e2e8f0}
+.content{order:2}
+}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; color: #0d1b3e; background: #f2f5fc">
+
+  <nav class="rail" aria-label="Modules" style="flex: 0 0 92px; background: #ffffff; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 8px; box-sizing: border-box; min-height: 100vh">
+    <div aria-label="Logo de l'entreprise (charte)" style="width: 48px; height: 48px; border-radius: 12px; background: #0a2472; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; margin-bottom: 14px; flex: 0 0 auto">E</div>
+    <sc-for list="{{ rail }}" as="item" hint-placeholder-count="9">
+      <a class="{{ item.cls }}" href="{{ item.href }}" title="{{ item.label }}">
+        <span class="ms" aria-hidden="true">{{ item.icon }}</span>
+        <span>{{ item.short }}</span>
+      </a>
+    </sc-for>
+    <div class="rail-bottom" style="margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 12px; border-top: 1px solid #e2e8f0">
+      <a class="rail-item" href="#" title="Elykia IA"><span class="ms" aria-hidden="true">auto_awesome</span><span>Elykia IA</span></a>
+      <a class="rail-item" href="#" title="Guide d'utilisation"><span class="ms" aria-hidden="true">help</span><span>Guide</span></a>
+    </div>
+  </nav>
+
+
+  <main class="content" style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 24px; border-bottom: 1px dashed #92600a; background: #fff8e1">
+      <span style="font-size: 12px; font-weight: 600; color: #92600a; margin-right: 4px">Maquette — simuler le profil :</span>
+      <sc-for list="{{ profiles }}" as="p" hint-placeholder-count="3">
+        <button type="button" class="{{ p.cls }}" onClick="{{ p.pick }}">{{ p.label }}</button>
+      </sc-for>
+    </div>
+
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 12px 24px; background: #ffffff; border-bottom: 1px solid #e2e8f0">
+      <nav aria-label="Fil d'Ariane" style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: #4a5568">
+        <a href="Main.dc.html" style="display: inline-flex; align-items: center; gap: 6px; color: #4a5568; text-decoration: none"><span class="ms" style="font-size: 16px" aria-hidden="true">home</span>Accueil</a>
+        <span class="ms" style="font-size: 16px" aria-hidden="true">chevron_right</span>
+        <span style="color: #0a2472; font-weight: 600">Stock &amp; Logistique</span>
+      </nav>
+      <div style="display: flex; align-items: center; gap: 10px; margin-left: auto">
+        <button type="button" class="btn btn-ghost">
+          <span class="ms" style="font-size: 18px" aria-hidden="true">warehouse</span>
+          Magasin Lomé Centre
+          <span class="ms" style="font-size: 18px" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" aria-label="Notifications" style="position: relative; width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: #0a2472; cursor: pointer; display: flex; align-items: center; justify-content: center">
+          <span class="ms" aria-hidden="true">notifications</span>
+          <span class="mono" style="position: absolute; top: 6px; right: 5px; min-width: 18px; height: 18px; border-radius: 9px; background: #b54800; color: #ffffff; font-size: 11px; font-weight: 500; display: flex; align-items: center; justify-content: center">4</span>
+        </button>
+        <button type="button" style="display: flex; align-items: center; gap: 10px; border: 0; background: transparent; cursor: pointer; padding: 4px; text-align: left; font-family: Inter, sans-serif">
+          <span style="width: 36px; height: 36px; border-radius: 50%; background: #e8edf8; color: #0a2472; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center">{{ user.initials }}</span>
+          <span style="display: flex; flex-direction: column">
+            <span style="font-size: 13px; font-weight: 600; color: #0d1b3e">{{ user.name }}</span>
+            <span style="font-size: 12px; color: #4a5568">{{ user.role }}</span>
+          </span>
+        </button>
+      </div>
+    </header>
+
+    <div style="padding: 24px 24px 60px; display: flex; flex-direction: column; gap: 16px; max-width: 1320px; width: 100%; box-sizing: border-box">
+
+      <section class="card" style="padding: 20px 24px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+          <span class="surtitle">{{ v.surtitle }}</span>
+          <span class="surtitle">Actualisation : 14:32:08</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <span class="ms" style="color: #0a2472" aria-hidden="true">{{ v.icon }}</span>
+            <h1 style="margin: 0; font-size: 22px; font-weight: 800; color: #0a2472; line-height: 1.1">{{ v.title }}</h1>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <button type="button" class="btn btn-ghost"><span class="ms" style="font-size: 16px" aria-hidden="true">download</span>Exporter</button>
+            <sc-if value="{{ v.showPrimary }}" hint-placeholder-val="{{ true }}">
+              <button type="button" class="btn btn-primary"><span class="ms" style="font-size: 18px" aria-hidden="true">{{ v.primaryIcon }}</span>{{ v.primary }}</button>
+            </sc-if>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 13px; color: #4a5568">{{ v.subtitle }}</p>
+      </section>
+
+      <section class="card" style="padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+        <div class="segmented" role="group" aria-label="Période">
+          <sc-for list="{{ periods }}" as="pe" hint-placeholder-count="4">
+            <button type="button" class="{{ pe.cls }}" onClick="{{ pe.pick }}">{{ pe.label }}</button>
+          </sc-for>
+        </div>
+        <label style="display: flex; align-items: center; gap: 12px">
+          <span style="font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #4a5568">Commercial</span>
+          <select style="min-width: 220px; height: 38px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0 10px; font: 400 13px Inter, sans-serif; color: #4a5568; background: #ffffff">
+            <option>Toute l'équipe</option>
+          </select>
+        </label>
+      </section>
+
+      <section aria-label="Indicateurs clés" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px">
+        <sc-for list="{{ v.kpis }}" as="k" hint-placeholder-count="4">
+          <div class="card" style="position: relative; overflow: hidden; padding: 16px 18px 16px 20px; display: flex; flex-direction: column; gap: 6px">
+            <span style="position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: {{ k.tone }}"></span>
+            <span class="kpi-label">{{ k.label }}</span>
+            <span class="mono" style="font-size: 24px; font-weight: 500; line-height: 1.15; color: {{ k.tone }}">{{ k.value }}</span>
+            <span style="font-size: 12px; color: #4a5568">{{ k.sub }}</span>
+            <sc-if value="{{ k.hasTrend }}" hint-placeholder-val="{{ false }}">
+              <span style="font-size: 12px; color: #4a5568"><span style="font-weight: 600; color: {{ k.trendColor }}">{{ k.trend }}</span> vs période précédente</span>
+            </sc-if>
+          </div>
+        </sc-for>
+      </section>
+
+      <section class="card" style="padding: 16px 20px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap">
+          <h2 style="margin: 0; font-size: 15px; font-weight: 700">{{ v.alertCount }} point(s) d'attention</h2>
+          <span style="font-size: 12px; color: #4a5568">Du plus urgent au moins urgent</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px">
+          <sc-for list="{{ v.todos }}" as="t" hint-placeholder-count="4">
+            <a class="alert-item" href="{{ t.href }}" style="background: {{ t.bg }}">
+              <span style="width: 6px; border-radius: 3px; flex-shrink: 0; background: {{ t.bar }}"></span>
+              <span style="display: flex; flex-direction: column; gap: 2px; font-size: 13px">
+                <strong style="font-size: 14px">{{ t.title }}</strong>
+                <span style="color: #4a5568">{{ t.sub }}</span>
+              </span>
+            </a>
+          </sc-for>
+        </div>
+      </section>
+
+      <section style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+        <div class="card" style="flex: 999 1 560px; min-width: 0; overflow: hidden">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 14px 16px">
+            <h2 style="margin: 0; font-size: 15px; font-weight: 700">{{ v.table.title }}</h2>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap">
+              <sc-for list="{{ v.table.pills }}" as="pl" hint-placeholder-count="2">
+                <span style="display: inline-flex; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: {{ pl.bg }}; color: {{ pl.fg }}">{{ pl.label }}</span>
+              </sc-for>
+            </div>
+          </div>
+          <div style="overflow-x: auto">
+            <table class="data-table" style="min-width: 620px">
+              <thead>
+                <tr>
+                  <sc-for list="{{ v.table.cols }}" as="c" hint-placeholder-count="5">
+                    <th>{{ c }}</th>
+                  </sc-for>
+                </tr>
+              </thead>
+              <tbody>
+                <sc-for list="{{ v.table.rows }}" as="r" hint-placeholder-count="5">
+                  <tr>
+                    <td><a href="#" style="color: #0a2472; font-weight: 700; text-decoration: none">{{ r.a }}</a><span style="display: block; font-size: 12px; color: #4a5568">{{ r.a2 }}</span></td>
+                    <td style="color: #4a5568">{{ r.b }}</td>
+                    <td class="mono" style="color: #4a5568">{{ r.c }}</td>
+                    <td class="mono" style="font-weight: 500">{{ r.d }}</td>
+                    <td><span style="display: inline-flex; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; background: {{ r.bg }}; color: {{ r.fg }}">{{ r.s }}</span></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="flex: 1 1 300px; min-width: 0; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+            <h2 style="margin: 0; font-size: 15px; font-weight: 700">{{ v.side.title }}</h2>
+            <span style="font-size: 12px; color: #4a5568">{{ v.side.hint }}</span>
+          </div>
+          <dl style="margin: 0; display: flex; flex-direction: column">
+            <sc-for list="{{ v.side.rows }}" as="kv" hint-placeholder-count="5">
+              <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 0; border-top: 1px solid #eef1f6; font-size: 13px">
+                <dt style="font-weight: 500; color: #4a5568">{{ kv.k }}</dt>
+                <dd class="mono" style="margin: 0; font-weight: 500; color: {{ kv.color }}">{{ kv.v }}</dd>
+              </div>
+            </sc-for>
+          </dl>
+          <div style="display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: #f2f5fc; gap: 2px">
+            <sc-for list="{{ v.side.share }}" as="sh" hint-placeholder-count="3">
+              <span style="display: block; width: {{ sh.w }}; background: {{ sh.c }}"></span>
+            </sc-for>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: #4a5568">
+            <sc-for list="{{ v.side.share }}" as="sh" hint-placeholder-count="3">
+              <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 2px; background: {{ sh.c }}"></span>{{ sh.label }}</span>
+            </sc-for>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 4px">
+            <sc-for list="{{ v.side.links }}" as="ln" hint-placeholder-count="2">
+              <a class="btn btn-ghost" href="{{ ln.href }}" style="justify-content: space-between; min-height: 44px">{{ ln.label }}<span class="ms" style="font-size: 18px" aria-hidden="true">chevron_right</span></a>
+            </sc-for>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <aside class="subnav" aria-label="Menu du module Stock et Logistique" style="flex: 0 0 256px; background: #ffffff; border-left: 1px solid #e2e8f0; padding: 20px 12px; box-sizing: border-box; min-height: 100vh; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; flex-direction: column; gap: 4px; padding: 0 12px 12px; border-bottom: 1px solid #e2e8f0">
+      <span class="surtitle">Menu du module</span>
+      <span style="display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; color: #0a2472; line-height: 1.2"><span class="ms" aria-hidden="true">inventory_2</span>Stock &amp; Logistique</span>
+    </div>
+    <a class="nav-item active" href="Domaine-Stock.dc.html" aria-current="page"><span class="ms" style="font-size: 20px" aria-hidden="true">dashboard</span>Vue d'ensemble</a>
+    <sc-for list="{{ sections }}" as="s" hint-placeholder-count="4">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span class="nav-cap">{{ s.title }}</span>
+        <sc-for list="{{ s.items }}" as="it" hint-placeholder-count="3">
+          <a class="nav-item" href="{{ it.href }}">
+            <span class="ms" style="font-size: 20px; color: #4a5568" aria-hidden="true">{{ it.icon }}</span>
+            {{ it.label }}
+            <sc-if value="{{ it.hasBadge }}" hint-placeholder-val="{{ false }}">
+              <span class="{{ it.badgeCls }}">{{ it.badge }}</span>
+            </sc-if>
+          </a>
+        </sc-for>
+      </div>
+    </sc-for>
+  </aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { profile: 'MAGASINIER', period: 'jour' }; }
+  renderVals() {
+    const P = this.state.profile;
+    const M = 'MAGASINIER', RM = 'RESPONSABLE', G = 'GESTIONNAIRE';
+    const railAll = [
+      { id: 'home', icon: 'home', short: 'Accueil', label: 'Accueil', href: 'Main.dc.html' },
+      { id: 'ventes', icon: 'receipt_long', short: 'Ventes', label: 'Ventes & Recouvrement', href: 'Domaine-Ventes.dc.html' },
+      { id: 'tontine', icon: 'savings', short: 'Tontine', label: 'Tontine', href: '#' },
+      { id: 'clients', icon: 'groups', short: 'Clients', label: 'Clients & Services en ligne', href: '#' },
+      { id: 'stock', icon: 'inventory_2', short: 'Stock', label: 'Stock & Logistique', href: 'Domaine-Stock.dc.html' },
+      { id: 'finance', icon: 'account_balance_wallet', short: 'Finance', label: 'Finance & Caisse', href: '#' },
+      { id: 'equipe', icon: 'apartment', short: 'Équipe', label: 'Organisation & Équipe', href: '#' },
+      { id: 'pilotage', icon: 'monitoring', short: 'Pilotage', label: 'Pilotage & Rapports', href: '#' },
+      { id: 'admin', icon: 'admin_panel_settings', short: 'Admin', label: 'Administration', href: '#' }
+    ];
+    const access = {
+      MAGASINIER: ['home', 'stock', 'ventes'],
+      RESPONSABLE: ['home', 'stock', 'ventes', 'pilotage'],
+      GESTIONNAIRE: ['home', 'ventes', 'tontine', 'clients', 'stock', 'finance', 'equipe', 'pilotage']
+    };
+    const rail = railAll.filter((r) => access[P].indexOf(r.id) >= 0)
+      .map((r) => ({ ...r, cls: 'rail-item' + (r.id === 'stock' ? ' active' : '') }));
+    const users = {
+      MAGASINIER: { name: 'Komi Agbeko', role: 'Magasinier', initials: 'KA' },
+      RESPONSABLE: { name: 'Dela Ayivi', role: 'Responsable magasin', initials: 'DA' },
+      GESTIONNAIRE: { name: 'Afi Mensah', role: 'Gestionnaire', initials: 'AM' }
+    };
+    const sectionsAll = [
+      { title: 'Catalogue', items: [
+        { label: 'Articles', icon: 'category', roles: [M, RM, G] },
+        { label: 'Types d’article', icon: 'label', roles: [M, RM, G] }
+      ] },
+      { title: 'Magasin', items: [
+        { label: 'Stock magasin', icon: 'warehouse', roles: [M, RM, G] },
+        { label: 'Historique des entrées', icon: 'history', roles: [M, RM, G] },
+        { label: 'Inventaires', icon: 'fact_check', roles: [M, RM, G], badge: '1' },
+        { label: 'Traçabilité des lots', icon: 'qr_code_2', roles: [M, RM, G] },
+        { label: 'Transferts inter-agences', icon: 'local_shipping', roles: [RM, G], badge: '2' }
+      ] },
+      { title: 'Stock commercial', items: [
+        { label: 'Demandes de sortie', icon: 'outbox', roles: [M, RM, G], badge: '12', warn: true },
+        { label: 'Stock des commerciaux', icon: 'badge', roles: [M, RM, G] },
+        { label: 'Retours', icon: 'assignment_return', roles: [M, RM, G], badge: '3', warn: true }
+      ] }
+    ];
+    const sections = sectionsAll.map((s) => ({
+      title: s.title,
+      items: s.items.filter((i) => i.roles.indexOf(P) >= 0).map((i) => ({
+        label: i.label, icon: i.icon, href: '#', hasBadge: !!i.badge, badge: i.badge || '',
+        badgeCls: 'badge' + (i.warn ? ' warn' : '')
+      }))
+    }));
+    const NAVY = '#0a2472', CYAN = '#1565c0', ORANGE = '#b54800', GREEN = '#2e7d32';
+    const LATE = { bg: '#fff3e6', bar: '#b54800' }, SURPLUS = { bg: '#fff8e1', bar: '#92600a' }, INFO = { bg: '#f2f5fc', bar: '#0a2472' };
+    const pLate = { bg: '#fff3e6', fg: '#b54800' }, pSur = { bg: '#fff8e1', fg: '#92600a' }, pOk = { bg: '#e8f5e9', fg: '#2e7d32' }, pIdle = { bg: '#f2f5fc', fg: '#4a5568' };
+    const k = (label, value, tone, sub, trend, trendColor) => ({ label, value, tone, sub, trend: trend || '', trendColor: trendColor || ORANGE, hasTrend: !!trend });
+    const demandes = { title: 'Demandes de sortie à servir', pills: [{ label: '2 à valider', ...pSur }, { label: '1 bloquée', ...pLate }], cols: ['Demande', 'Commercial', 'Activité', 'Articles', 'Statut'], rows: [
+      { a: 'DS-0413', a2: 'Créée le 28/11 à 08:12', b: 'COM008', c: 'TONTINE', d: '15', s: 'À valider', ...pSur },
+      { a: 'DS-0412', a2: 'Créée le 28/11 à 07:55', b: 'COM002', c: 'CREDIT', d: '8', s: 'À valider', ...pSur },
+      { a: 'DS-0409', a2: 'Créée le 27/11', b: 'COM003', c: 'CREDIT', d: '4', s: 'Réservée', ...pIdle },
+      { a: 'DS-0405', a2: 'Créée le 27/11', b: 'COM007', c: 'TONTINE', d: '22', s: 'Prête à remettre', ...pOk },
+      { a: 'DS-0401', a2: 'Créée le 26/11', b: 'COM005', c: 'CREDIT', d: '6', s: 'Stock insuffisant', ...pLate }
+    ] };
+    const repartition = { title: 'Répartition', hint: 'Valeur du stock', rows: [
+      { k: 'Magasin', v: '73 200 000 F', color: '#0d1b3e' }, { k: 'Commerciaux · crédit', v: '15 900 000 F', color: '#0d1b3e' },
+      { k: 'Commerciaux · tontine', v: '5 700 000 F', color: '#0d1b3e' }, { k: 'Total', v: '94 800 000 F', color: GREEN }
+    ], share: [
+      { w: '77%', c: '#0a2472', label: 'Magasin' }, { w: '17%', c: '#4f83e0', label: 'Crédit' }, { w: '6%', c: '#b9c9ef', label: 'Tontine' }
+    ], links: [{ label: 'Traçabilité des lots', href: '#' }, { label: 'Inventaires', href: '#' }] };
+    const views = {
+      MAGASINIER: {
+        surtitle: 'Stock & Logistique · mon magasin', icon: 'warehouse', title: 'Magasin du jour',
+        subtitle: 'Ce qui doit sortir vers les commerciaux, ce qui est entré et ce qui manque · samedi 28/11/2026',
+        showPrimary: true, primary: 'Nouvelle entrée', primaryIcon: 'add',
+        kpis: [
+          k('Demandes à servir', '12', NAVY, 'dont 5 pour la tontine'),
+          k('Entrées de la semaine', '326', CYAN, '3 réception(s) fournisseur'),
+          k('Articles sous le seuil', '18', ORANGE, 'dont 4 en rupture'),
+          k('Retours à contrôler', '3', ORANGE, 'depuis plus de 48 h')
+        ],
+        todos: [
+          { title: '4 articles en rupture', sub: 'Réapprovisionnement à demander', href: '#', ...LATE },
+          { title: 'DS-0401 bloquée · stock insuffisant', sub: '2 articles manquants pour COM005', href: '#', ...LATE },
+          { title: '3 retours de commerciaux', sub: 'À contrôler et réintégrer', href: '#', ...SURPLUS },
+          { title: 'Inventaire de novembre en cours', sub: '2 rayons restants', href: '#', ...INFO }
+        ],
+        table: demandes,
+        side: { title: 'Stock magasin', hint: 'Valorisation FIFO', rows: [
+          { k: 'Disponible', v: '68 950 000 F', color: '#0d1b3e' }, { k: 'Réservé (demandes)', v: '4 250 000 F', color: '#0d1b3e' },
+          { k: 'En rupture', v: '4 article(s)', color: ORANGE }, { k: 'Total magasin', v: '73 200 000 F', color: GREEN }
+        ], share: [
+          { w: '94%', c: '#0a2472', label: 'Disponible' }, { w: '6%', c: '#e9883f', label: 'Réservé' }
+        ], links: [{ label: 'Demandes de sortie', href: '#' }, { label: 'Démarrer un inventaire', href: '#' }] }
+      },
+      RESPONSABLE: {
+        surtitle: 'Stock & Logistique · agence', icon: 'inventory_2', title: 'Stock de l’agence',
+        subtitle: 'Valeur du stock au magasin et chez les commerciaux, transferts et écarts · novembre 2026',
+        showPrimary: true, primary: 'Transfert inter-agences', primaryIcon: 'local_shipping',
+        kpis: [
+          k('Valeur magasin', '73 200 000 F', NAVY, 'valorisation FIFO', '▼ 1,2 %', ORANGE),
+          k('Stock chez les commerciaux', '21 600 000 F', CYAN, '42 commercial(aux) · crédit et tontine'),
+          k('Écart dernier inventaire', '−0,8 %', GREEN, 'seuil toléré : 1 %'),
+          k('Transferts en cours', '2', ORANGE, '1 en attente de réception')
+        ],
+        todos: [
+          { title: 'TR-0027 · écart de 2 unités', sub: 'Kara → Lomé Centre, à justifier', href: '#', ...LATE },
+          { title: 'TR-0030 à réceptionner', sub: 'Atakpamé → Lomé Centre', href: '#', ...SURPLUS },
+          { title: 'Inventaire de novembre à valider', sub: 'Saisi par le magasinier', href: '#', ...INFO }
+        ],
+        table: { title: 'Transferts inter-agences', pills: [{ label: '1 écart', ...pLate }], cols: ['Transfert', 'Origine → destination', 'Articles', 'Valeur', 'Statut'], rows: [
+          { a: 'TR-0031', a2: 'Envoyé le 27/11', b: 'Lomé Centre → Kara', c: '40', d: '2 450 000 F', s: 'En transit', ...pIdle },
+          { a: 'TR-0030', a2: 'Envoyé le 26/11', b: 'Atakpamé → Lomé Centre', c: '12', d: '780 000 F', s: 'À réceptionner', ...pSur },
+          { a: 'TR-0028', a2: 'Reçu le 24/11', b: 'Lomé Centre → Tsévié', c: '25', d: '1 120 000 F', s: 'Réceptionné', ...pOk },
+          { a: 'TR-0027', a2: 'Reçu le 22/11', b: 'Kara → Lomé Centre', c: '8', d: '410 000 F', s: 'Écart signalé', ...pLate }
+        ] },
+        side: repartition
+      },
+      GESTIONNAIRE: {
+        surtitle: 'Stock & Logistique · vue d’ensemble', icon: 'inventory_2', title: 'Stock et rotation',
+        subtitle: 'Magasin et stock commercial, crédit et tontine · novembre 2026',
+        showPrimary: true, primary: 'Réapprovisionnement', primaryIcon: 'add_shopping_cart',
+        kpis: [
+          k('Valeur totale du stock', '94 800 000 F', NAVY, 'magasin + commerciaux'),
+          k('Rotation moyenne', '38 j', CYAN, 'délai moyen de vente', '▼ 4 j', GREEN),
+          k('Articles en rupture', '4', ORANGE, '18 sous le seuil'),
+          k('Demandes en attente', '12', NAVY, 'âge moyen : 1,5 jour')
+        ],
+        todos: [
+          { title: '4 ruptures bloquent 3 demandes', sub: 'Réapprovisionnement à lancer', href: '#', ...LATE },
+          { title: 'Écart sur un transfert depuis Kara', sub: '2 unités, 102 500 F', href: '#', ...SURPLUS },
+          { title: 'Inventaire de novembre à clôturer', sub: 'Validation du responsable faite', href: '#', ...INFO }
+        ],
+        table: demandes,
+        side: repartition
+      }
+    };
+    const v = views[P];
+    v.alertCount = String(v.todos.length);
+    const profiles = [
+      { id: M, label: 'Magasinier' }, { id: RM, label: 'Responsable magasin' }, { id: G, label: 'Gestionnaire' }
+    ].map((p) => ({ ...p, cls: 'chip' + (p.id === P ? ' on' : ''), pick: () => this.setState({ profile: p.id }) }));
+    const periods = [
+      { id: 'jour', label: 'Aujourd’hui' }, { id: 'semaine', label: 'Semaine' }, { id: 'mois', label: 'Mois' }, { id: 'dates', label: 'Dates' }
+    ].map((p) => ({ ...p, cls: 'seg-btn' + (p.id === this.state.period ? ' on' : ''), pick: () => this.setState({ period: p.id }) }));
+    return { rail, sections, profiles, periods, v, user: users[P] };
+  }
+}
+</script>
+</body>
+</html>

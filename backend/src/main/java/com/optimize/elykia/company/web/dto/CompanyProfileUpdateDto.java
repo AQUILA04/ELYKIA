@@ -54,6 +54,15 @@ public record CompanyProfileUpdateDto(
 
         @NotBlank(message = "La couleur de fond est obligatoire")
         @Pattern(regexp = "^#[0-9A-Fa-f]{6}$", message = "La couleur de fond doit être au format hexadécimal #RRGGBB")
-        String backgroundColor
+        String backgroundColor,
+
+        @Size(max = 40, message = "La police de texte est invalide")
+        String fontSans,
+
+        @Size(max = 40, message = "La police des chiffres est invalide")
+        String fontMono,
+
+        @Size(max = 20, message = "Le préréglage d'arrondis est invalide")
+        String radiusPreset
 ) {
 }

@@ -10,4 +10,7 @@ import java.util.Optional;
 public interface MonthlyReportRunRepository extends GenericRepository<MonthlyReportRun, Long> {
     Optional<MonthlyReportRun> findByYearAndMonth(Integer year, Integer month);
     Page<MonthlyReportRun> findAllByOrderByCreatedDateDesc(Pageable pageable);
+
+    /** Tableau de bord Pilotage : rapports mensuels en échec ou incomplets. */
+    long countByStatusIn(java.util.Collection<com.optimize.elykia.reporting.domain.MonthlyReportRunStatus> statuses);
 }

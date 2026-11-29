@@ -353,4 +353,11 @@ public interface ClientRepository extends GenericRepository<Client, Long> {
             @Param("collector") String collector,
             @Param("clientType") ClientType clientType,
             @Param("state") State state);
+
+    /** Tableau de bord Clients. */
+    long countByState(State state);
+
+    long countByStateAndCreatedDateGreaterThanEqual(State state, java.time.LocalDateTime since);
+
+    long countByStateAndCreditInProgressTrue(State state);
 }

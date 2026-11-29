@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Elykia — Retards</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<style>
+body{margin:0;background:#f2f5fc}
+a{color:#0a2472}a:hover{color:#071a55}
+.ms{font-family:'Material Symbols Outlined';font-weight:normal;font-style:normal;font-size:22px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;font-feature-settings:'liga';-webkit-font-smoothing:antialiased}
+.mono{font-family:'DM Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.rail-item{display:flex;flex-direction:column;align-items:center;gap:4px;width:76px;padding:10px 0;border-radius:10px;color:#4a5568;text-decoration:none;font-size:11px;font-weight:600;line-height:1.2;text-align:center}
+.rail-item:hover{background:#e8edf8;color:#0a2472}
+.rail-item.active{background:#0a2472;color:#ffffff}
+.nav-cap{font-family:'DM Mono',monospace;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#64748b;padding:0 12px 6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:#0d1b3e;text-decoration:none;font-size:14px;font-weight:500}
+.nav-item:hover{background:#e8edf8;color:#0a2472}
+.nav-item.active{background:#0a2472;color:#ffffff;font-weight:600}
+.badge{margin-left:auto;font-family:'DM Mono',monospace;font-size:12px;font-weight:500;border-radius:999px;padding:1px 8px;background:#f2f5fc;color:#4a5568}
+.badge.warn{background:#fff3e6;color:#b54800}
+.card{background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 1px 3px rgba(10,36,114,.08)}
+.surtitle{font-family:'DM Mono',monospace;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#64748b}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border-radius:8px;font:600 13px Inter,sans-serif;cursor:pointer;text-decoration:none}
+.btn-primary{background:#0a2472;color:#ffffff;border:none;box-shadow:0 1px 3px rgba(10,36,114,.08)}
+.btn-primary:hover{background:#071a55;color:#ffffff}
+.btn-ghost{background:#ffffff;color:#0d1b3e;border:1px solid #e2e8f0}
+.btn-ghost:hover{border-color:#0a2472;color:#0a2472}
+.btn-link{background:transparent;border:none;color:#0a2472;padding:0 8px}
+.chip{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid #e2e8f0;background:#ffffff;color:#4a5568;font:600 12px Inter,sans-serif;cursor:pointer}
+.chip.on{background:#0a2472;border-color:#0a2472;color:#ffffff}
+.segmented{display:inline-flex;background:#f2f5fc;border-radius:10px;padding:3px;gap:2px}
+.seg-btn{min-height:36px;padding:0 14px;border:none;border-radius:8px;background:transparent;color:#4a5568;font:600 13px Inter,sans-serif;cursor:pointer}
+.seg-btn.on{background:#0a2472;color:#ffffff}
+.kpi-label{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#4a5568}
+.alert-item{display:flex;gap:12px;min-height:56px;padding:10px 14px;border-radius:10px;text-decoration:none;color:#0d1b3e;box-sizing:border-box}
+.alert-item:hover{filter:brightness(.97);color:#0d1b3e}
+.data-table{width:100%;border-collapse:collapse;font-size:14px}
+.data-table th{background:#f2f5fc;color:#0a2472;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding:10px 14px;white-space:nowrap}
+.data-table td{padding:12px 14px;border-top:1px solid #eef1f6;vertical-align:middle}
+.data-table tbody tr:hover{background:#f2f5fc}
+@media (max-width: 760px){
+.rail{flex:1 1 100% !important;flex-direction:row !important;min-height:0 !important;overflow-x:auto;padding:8px !important;border-right:0 !important;border-bottom:1px solid #e2e8f0}
+.rail-bottom{display:none !important}
+.subnav{flex:1 1 100% !important;min-height:0 !important;order:1;border-left:0 !important;border-bottom:1px solid #e2e8f0}
+.content{order:2}
+}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; color: #0d1b3e; background: #f2f5fc">
+
+  <nav class="rail" aria-label="Modules" style="flex: 0 0 92px; background: #ffffff; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 8px; box-sizing: border-box; min-height: 100vh">
+    <div aria-label="Logo de l'entreprise (charte)" style="width: 48px; height: 48px; border-radius: 12px; background: #0a2472; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; margin-bottom: 14px; flex: 0 0 auto">E</div>
+    <sc-for list="{{ rail }}" as="item" hint-placeholder-count="9">
+      <a class="{{ item.cls }}" href="{{ item.href }}" title="{{ item.label }}">
+        <span class="ms" aria-hidden="true">{{ item.icon }}</span>
+        <span>{{ item.short }}</span>
+      </a>
+    </sc-for>
+    <div class="rail-bottom" style="margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 12px; border-top: 1px solid #e2e8f0">
+      <a class="rail-item" href="#" title="Elykia IA"><span class="ms" aria-hidden="true">auto_awesome</span><span>Elykia IA</span></a>
+      <a class="rail-item" href="#" title="Guide d'utilisation"><span class="ms" aria-hidden="true">help</span><span>Guide</span></a>
+    </div>
+  </nav>
+
+
+  <main class="content" style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 24px; border-bottom: 1px dashed #92600a; background: #fff8e1">
+      <span style="font-size: 12px; font-weight: 600; color: #92600a; margin-right: 4px">Maquette — simuler le profil :</span>
+      <sc-for list="{{ profiles }}" as="p" hint-placeholder-count="3">
+        <button type="button" class="{{ p.cls }}" onClick="{{ p.pick }}">{{ p.label }}</button>
+      </sc-for>
+    </div>
+
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 12px 24px; background: #ffffff; border-bottom: 1px solid #e2e8f0">
+      <nav aria-label="Fil d'Ariane" style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: #4a5568">
+        <a href="Main.dc.html" style="display: inline-flex; align-items: center; gap: 6px; color: #4a5568; text-decoration: none"><span class="ms" style="font-size: 16px" aria-hidden="true">home</span>Accueil</a>
+        <span class="ms" style="font-size: 16px" aria-hidden="true">chevron_right</span>
+        <a href="Domaine-Ventes.dc.html" style="color: #4a5568; text-decoration: none">Ventes &amp; Recouvrement</a>
+        <span class="ms" style="font-size: 16px" aria-hidden="true">chevron_right</span>
+        <span style="color: #0a2472; font-weight: 600">Retards</span>
+      </nav>
+      <div style="display: flex; align-items: center; gap: 10px; margin-left: auto">
+        <button type="button" class="btn btn-ghost">
+          <span class="ms" style="font-size: 18px" aria-hidden="true">store</span>
+          Lomé Centre
+          <span class="ms" style="font-size: 18px" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" aria-label="Notifications" style="position: relative; width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: #0a2472; cursor: pointer; display: flex; align-items: center; justify-content: center">
+          <span class="ms" aria-hidden="true">notifications</span>
+          <span class="mono" style="position: absolute; top: 6px; right: 5px; min-width: 18px; height: 18px; border-radius: 9px; background: #b54800; color: #ffffff; font-size: 11px; font-weight: 500; display: flex; align-items: center; justify-content: center">4</span>
+        </button>
+        <button type="button" style="display: flex; align-items: center; gap: 10px; border: 0; background: transparent; cursor: pointer; padding: 4px; text-align: left; font-family: Inter, sans-serif">
+          <span style="width: 36px; height: 36px; border-radius: 50%; background: #e8edf8; color: #0a2472; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center">{{ user.initials }}</span>
+          <span style="display: flex; flex-direction: column">
+            <span style="font-size: 13px; font-weight: 600; color: #0d1b3e">{{ user.name }}</span>
+            <span style="font-size: 12px; color: #4a5568">{{ user.role }}</span>
+          </span>
+        </button>
+      </div>
+    </header>
+
+    <div style="padding: 24px 24px 60px; display: flex; flex-direction: column; gap: 16px; max-width: 1320px; width: 100%; box-sizing: border-box">
+
+      <section class="card" style="padding: 20px 24px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+          <span class="surtitle">Ventes &amp; Recouvrement · échéancier</span>
+          <span class="surtitle">Actualisation : 14:32:08</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <span class="ms" style="color: #0a2472" aria-hidden="true">schedule</span>
+            <h1 style="margin: 0; font-size: 22px; font-weight: 800; color: #0a2472; line-height: 1.1">Retards</h1>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <button type="button" class="btn btn-ghost"><span class="ms" style="font-size: 16px" aria-hidden="true">download</span>Exporter</button>
+            <button type="button" class="btn btn-primary"><span class="ms" style="font-size: 18px" aria-hidden="true">route</span>Ajouter au plan de tournée</button>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 13px; color: #4a5568">Ventes à crédit dont au moins une échéance est dépassée · <span class="mono" style="color: #b54800; font-weight: 500">{{ total }}</span> restant dû sur la sélection</p>
+      </section>
+
+      <section class="card" style="padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+        <label style="flex: 1 1 260px; display: flex; align-items: center; gap: 8px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0 12px; height: 38px; color: #64748b">
+          <span class="ms" style="font-size: 20px" aria-hidden="true">search</span>
+          <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Rechercher</span>
+          <input type="search" placeholder="Client, téléphone ou n° de vente" style="border: 0; outline: none; flex: 1; font: 400 13px Inter, sans-serif; color: #0d1b3e; background: transparent; min-width: 0">
+        </label>
+        <label style="display: flex; align-items: center; gap: 10px">
+          <span style="font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #4a5568">Commercial</span>
+          <select style="min-width: 180px; height: 38px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0 10px; font: 400 13px Inter, sans-serif; color: #4a5568; background: #ffffff">
+            <option>Toute l'équipe</option>
+          </select>
+        </label>
+        <div role="group" aria-label="Ancienneté du retard" style="display: flex; flex-wrap: wrap; gap: 6px">
+          <sc-for list="{{ buckets }}" as="b" hint-placeholder-count="4">
+            <button type="button" class="{{ b.cls }}" onClick="{{ b.pick }}">{{ b.label }} · {{ b.count }}</button>
+          </sc-for>
+        </div>
+      </section>
+
+      <section class="card" style="overflow: hidden">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 14px 16px">
+          <h2 style="margin: 0; font-size: 15px; font-weight: 700">Clients en retard · situation au 28/11/2026</h2>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap">
+            <span style="display: inline-flex; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #fff3e6; color: #b54800">12 &gt; 30 jours</span>
+            <span style="display: inline-flex; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #fff8e1; color: #92600a">11 de 8 à 30 jours</span>
+          </div>
+        </div>
+        <div style="overflow-x: auto">
+          <table class="data-table" style="min-width: 860px">
+            <thead>
+              <tr>
+                <th style="width: 20px"><input type="checkbox" aria-label="Tout sélectionner"></th>
+                <th>Client</th>
+                <th>Commercial</th>
+                <th>Vente</th>
+                <th>Échéance</th>
+                <th>Retard</th>
+                <th style="text-align: right">Reste dû</th>
+                <th style="text-align: right"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <sc-for list="{{ rows }}" as="r" hint-placeholder-count="8">
+                <tr>
+                  <td><input type="checkbox" aria-label="Sélectionner {{ r.client }}"></td>
+                  <td><a href="#" style="color: #0a2472; font-weight: 700; text-decoration: none">{{ r.client }}</a><span style="display: block; font-size: 12px; color: #4a5568">{{ r.phone }}</span></td>
+                  <td style="color: #4a5568">{{ r.com }}</td>
+                  <td class="mono" style="color: #4a5568">{{ r.sale }}</td>
+                  <td class="mono" style="color: #4a5568">{{ r.due }}</td>
+                  <td><span style="display: inline-flex; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; background: {{ r.bg }}; color: {{ r.fg }}">{{ r.days }} j</span></td>
+                  <td class="mono" style="text-align: right; font-weight: 500; color: #b54800">{{ r.left }}</td>
+                  <td style="text-align: right"><a href="#" class="btn btn-ghost" style="min-height: 32px; padding: 0 10px">Ouvrir</a></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 1px solid #eef1f6; background: #f2f5fc">
+          <span style="font-size: 12px; color: #4a5568">{{ shown }} sur {{ count }} vente(s) en retard</span>
+          <div class="segmented" role="group" aria-label="Pagination">
+            <button type="button" class="seg-btn" aria-label="Page précédente">‹</button>
+            <button type="button" class="seg-btn on" aria-current="page">1</button>
+            <button type="button" class="seg-btn">2</button>
+            <button type="button" class="seg-btn">3</button>
+            <button type="button" class="seg-btn">4</button>
+            <button type="button" class="seg-btn" aria-label="Page suivante">›</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <aside class="subnav" aria-label="Menu du module Ventes et Recouvrement" style="flex: 0 0 256px; background: #ffffff; border-left: 1px solid #e2e8f0; padding: 20px 12px; box-sizing: border-box; min-height: 100vh; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; flex-direction: column; gap: 4px; padding: 0 12px 12px; border-bottom: 1px solid #e2e8f0">
+      <span class="surtitle">Menu du module</span>
+      <span style="display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; color: #0a2472; line-height: 1.2"><span class="ms" aria-hidden="true">receipt_long</span>Ventes &amp; Recouvrement</span>
+    </div>
+    <a class="nav-item" href="Domaine-Ventes.dc.html"><span class="ms" style="font-size: 20px" aria-hidden="true">dashboard</span>Vue d'ensemble</a>
+    <sc-for list="{{ sections }}" as="s" hint-placeholder-count="4">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span class="nav-cap">{{ s.title }}</span>
+        <sc-for list="{{ s.items }}" as="it" hint-placeholder-count="3">
+          <a class="{{ it.cls }}" href="{{ it.href }}">
+            <span class="ms" style="font-size: 20px; color: #4a5568" aria-hidden="true">{{ it.icon }}</span>
+            {{ it.label }}
+            <sc-if value="{{ it.hasBadge }}" hint-placeholder-val="{{ false }}">
+              <span class="{{ it.badgeCls }}">{{ it.badge }}</span>
+            </sc-if>
+          </a>
+        </sc-for>
+      </div>
+    </sc-for>
+  </aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { profile: 'GESTIONNAIRE', bucket: 'all' }; }
+  renderVals() {
+    const P = this.state.profile;
+    const G = 'GESTIONNAIRE', R = 'RECOUVREMENT';
+    const railAll = [
+      { id: 'home', icon: 'home', short: 'Accueil', label: 'Accueil', href: 'Main.dc.html' },
+      { id: 'ventes', icon: 'receipt_long', short: 'Ventes', label: 'Ventes & Recouvrement', href: 'Domaine-Ventes.dc.html' },
+      { id: 'tontine', icon: 'savings', short: 'Tontine', label: 'Tontine', href: '#' },
+      { id: 'clients', icon: 'groups', short: 'Clients', label: 'Clients & Services en ligne', href: '#' },
+      { id: 'stock', icon: 'inventory_2', short: 'Stock', label: 'Stock & Logistique', href: 'Domaine-Stock.dc.html' },
+      { id: 'finance', icon: 'account_balance_wallet', short: 'Finance', label: 'Finance & Caisse', href: '#' },
+      { id: 'equipe', icon: 'apartment', short: 'Équipe', label: 'Organisation & Équipe', href: '#' },
+      { id: 'pilotage', icon: 'monitoring', short: 'Pilotage', label: 'Pilotage & Rapports', href: '#' }
+    ];
+    const access = {
+      GESTIONNAIRE: ['home', 'ventes', 'tontine', 'clients', 'stock', 'finance', 'equipe', 'pilotage'],
+      RECOUVREMENT: ['home', 'ventes', 'tontine', 'clients']
+    };
+    const rail = railAll.filter((r) => access[P].indexOf(r.id) >= 0)
+      .map((r) => ({ ...r, cls: 'rail-item' + (r.id === 'ventes' ? ' active' : '') }));
+    const users = {
+      GESTIONNAIRE: { name: 'Afi Mensah', role: 'Gestionnaire', initials: 'AM' },
+      RECOUVREMENT: { name: 'Yao Dossou', role: 'Chef de recouvrement', initials: 'YD' }
+    };
+    const sectionsAll = [
+      { title: 'Ventes', items: [
+        { label: 'Liste des ventes', icon: 'list_alt', roles: [G, R] },
+        { label: 'Articles vendus', icon: 'sell', roles: [G, R] },
+        { label: 'Annulations', icon: 'block', roles: [G], badge: '3' }
+      ] },
+      { title: 'Échéancier', items: [
+        { label: 'Échéances', icon: 'event', roles: [G, R], badge: '64' },
+        { id: 'retards', label: 'Retards', icon: 'schedule', roles: [G, R], badge: '37', warn: true, href: 'Ventes-Retards.dc.html' },
+        { label: 'Recouvrements', icon: 'payments', roles: [G, R] },
+        { label: 'Rattrapages', icon: 'update', roles: [G, R] }
+      ] },
+      { title: 'Portefeuille', items: [
+        { label: 'Transfert de ventes', icon: 'swap_horiz', roles: [G] },
+        { label: 'Ancien portefeuille', icon: 'history', roles: [G, R] }
+      ] },
+      { title: 'Contrôle', items: [
+        { label: 'Écarts de carnet', icon: 'menu_book', roles: [G, R], badge: '6', warn: true },
+        { label: 'Dettes commerciales', icon: 'money_off', roles: [G] }
+      ] }
+    ];
+    const sections = sectionsAll.map((s) => ({
+      title: s.title,
+      items: s.items.filter((i) => i.roles.indexOf(P) >= 0).map((i) => ({
+        label: i.label, icon: i.icon, href: i.href || '#', hasBadge: !!i.badge, badge: i.badge || '',
+        badgeCls: 'badge' + (i.warn ? ' warn' : ''), cls: 'nav-item' + (i.id === 'retards' ? ' active' : '')
+      }))
+    })).filter((s) => s.items.length > 0);
+    const all = [
+      { client: 'Kodjo Ahiable', phone: '90 12 34 56', com: 'COM003', sale: 'V-2026-0855', due: '14/10/2026', days: 45, left: 120000 },
+      { client: 'Esso Bilakani', phone: '91 22 08 47', com: 'COM005', sale: 'V-2026-0977', due: '28/10/2026', days: 31, left: 86000 },
+      { client: 'Yawa Klutse', phone: '92 45 11 03', com: 'COM005', sale: 'V-2026-0912', due: '03/11/2026', days: 25, left: 64500 },
+      { client: 'Edem Fiagbe', phone: '93 70 21 88', com: 'COM007', sale: 'V-2026-1003', due: '10/11/2026', days: 18, left: 42000 },
+      { client: 'Mawuena Agbo', phone: '90 66 54 12', com: 'COM002', sale: 'V-2026-1047', due: '15/11/2026', days: 13, left: 37500 },
+      { client: 'Sena Dzidzienyo', phone: '98 31 40 27', com: 'COM003', sale: 'V-2026-1088', due: '22/11/2026', days: 6, left: 25000 },
+      { client: 'Afiwa Tete', phone: '99 02 76 19', com: 'COM002', sale: 'V-2026-1112', due: '24/11/2026', days: 4, left: 18000 },
+      { client: 'Kokou Adzoh', phone: '91 58 93 60', com: 'COM007', sale: 'V-2026-1130', due: '26/11/2026', days: 2, left: 12500 }
+    ];
+    const B = this.state.bucket;
+    const inB = (d) => B === 'all' || (B === 'b1' && d <= 7) || (B === 'b2' && d > 7 && d <= 30) || (B === 'b3' && d > 30);
+    const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' F';
+    const sev = (d) => d > 30 ? { bg: '#fff3e6', fg: '#b54800' } : d > 7 ? { bg: '#fff8e1', fg: '#92600a' } : { bg: '#f2f5fc', fg: '#4a5568' };
+    const rows = all.filter((r) => inB(r.days)).map((r) => ({ ...r, ...sev(r.days), left: fmt(r.left) }));
+    const counts = { all: 37, b1: 14, b2: 11, b3: 12 };
+    const totals = { all: '4 180 000 F', b1: '610 000 F', b2: '1 240 000 F', b3: '2 330 000 F' };
+    const buckets = [
+      { id: 'all', label: 'Tous' }, { id: 'b1', label: '1 à 7 j' }, { id: 'b2', label: '8 à 30 j' }, { id: 'b3', label: 'Plus de 30 j' }
+    ].map((b) => ({ ...b, count: String(counts[b.id]), cls: 'chip' + (b.id === B ? ' on' : ''), pick: () => this.setState({ bucket: b.id }) }));
+    const profiles = [
+      { id: G, label: 'Gestionnaire' }, { id: R, label: 'Chef de recouvrement' }
+    ].map((p) => ({ ...p, cls: 'chip' + (p.id === P ? ' on' : ''), pick: () => this.setState({ profile: p.id }) }));
+    return { rail, sections, profiles, rows, buckets, user: users[P], total: totals[B], count: String(counts[B]), shown: String(rows.length) };
+  }
+}
+</script>
+</body>
+</html>

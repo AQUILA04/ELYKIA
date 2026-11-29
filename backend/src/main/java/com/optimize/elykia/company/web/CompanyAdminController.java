@@ -58,6 +58,20 @@ public class CompanyAdminController {
         return ResponseEntity.ok(ResponseUtil.successResponse(updated, "Logo de l'entreprise supprimé avec succès."));
     }
 
+    @PostMapping(value = "/logo-mark", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Response> uploadLogoMark(
+            @RequestParam("file") MultipartFile file,
+            Authentication authentication) {
+        CompanyProfileDto updated = companyProfileService.uploadLogoMark(file, resolveActor(authentication));
+        return ResponseEntity.ok(ResponseUtil.successResponse(updated, "Logo carré de l'entreprise mis à jour avec succès."));
+    }
+
+    @DeleteMapping("/logo-mark")
+    public ResponseEntity<Response> deleteLogoMark(Authentication authentication) {
+        CompanyProfileDto updated = companyProfileService.deleteLogoMark(resolveActor(authentication));
+        return ResponseEntity.ok(ResponseUtil.successResponse(updated, "Logo carré de l'entreprise supprimé avec succès."));
+    }
+
     @PostMapping("/reset-theme")
     public ResponseEntity<Response> resetTheme(Authentication authentication) {
         CompanyProfileDto updated = companyProfileService.resetThemeToDefaults(resolveActor(authentication));

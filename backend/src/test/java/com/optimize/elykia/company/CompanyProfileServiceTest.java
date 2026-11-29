@@ -83,7 +83,10 @@ class CompanyProfileServiceTest {
                 "#D97706",
                 "#0F2922",
                 "#F1F5F9",
-                "#F8FAFC"
+                "#F8FAFC",
+                "plus_jakarta_sans",
+                "roboto_mono",
+                "rounded"
         );
 
         CompanyProfileDto updated = service.updateProfile(payload, "admin.user");
@@ -98,8 +101,103 @@ class CompanyProfileServiceTest {
         assertEquals("#0f2922", updated.sidebarBgColor());
         assertEquals("#f1f5f9", updated.sidebarTextColor());
         assertEquals("#f8fafc", updated.backgroundColor());
+        assertEquals("PLUS_JAKARTA_SANS", updated.fontSans());
+        assertEquals("ROBOTO_MONO", updated.fontMono());
+        assertEquals("ROUNDED", updated.radiusPreset());
         assertEquals(4L, updated.themeVersion());
         assertEquals("admin.user", updated.updatedBy());
+    }
+
+    @Test
+    void updateProfileRejectsInsufficientContrastAndInvalidFontOrRadius() {
+        // Primary too light against white (#cccccc has ~1.6:1 contrast with white)
+        CompanyProfileUpdateDto lowPrimaryContrast = new CompanyProfileUpdateDto(
+                "ACME", "ACME", null, null, null, null, null, null,
+                "#cccccc", "#1565c0", "#00c2a8", "#ffffff", "#0d1b3e", "#f2f5fc",
+                "INTER", "DM_MONO", "DEFAULT"
+        );
+        CustomValidationException primaryEx = assertThrows(
+                CustomValidationException.class,
+                () -> service.updateProfile(lowPrimaryContrast, "admin")
+        );
+        assertTrue(primaryEx.getMessage().contains("contraste"));
+
+        // Navigation text too light on white background
+        CompanyProfileUpdateDto lowNavContrast = new CompanyProfileUpdateDto(
+                "ACME", "ACME", null, null, null, null, null, null,
+                "#0a2472", "#1565c0", "#00c2a8", "#ffffff", "#d0d7de", "#f2f5fc",
+                "INTER", "DM_MONO", "DEFAULT"
+        );
+        CustomValidationException navEx = assertThrows(
+                CustomValidationException.class,
+                () -> service.updateProfile(lowNavContrast, "admin")
+        );
+        assertTrue(navEx.getMessage().contains("navigation"));
+
+        // Font not in closed allowlist
+        CompanyProfileUpdateDto invalidFont = new CompanyProfileUpdateDto(
+                "ACME", "ACME", null, null, null, null, null, null,
+                "#0a2472", "#1565c0", "#00c2a8", "#ffffff", "#0d1b3e", "#f2f5fc",
+                "COMIC_SANS", "DM_MONO", "DEFAULT"
+        );
+        assertThrows(CustomValidationException.class, () -> service.updateProfile(invalidFont, "admin"));
+
+        // Radius preset not in closed allowlist
+        CompanyProfileUpdateDto invalidRadius = new CompanyProfileUpdateDto(
+                "ACME", "ACME", null, null, null, null, null, null,
+                "#0a2472", "#1565c0", "#00c2a8", "#ffffff", "#0d1b3e", "#f2f5fc",
+                "INTER", "DM_MONO", "PILL"
+        );
+        assertThrows(CustomValidationException.class, () -> service.updateProfile(invalidRadius, "admin"));
+    }
+
+    @Test
+    void legacyLowContrastPaletteCanStillEditOtherFieldsAndKeepsFonts() {
+        CompanyProfile existing = CompanyProfile.createDefault();
+        existing.setPrimaryColor("#cccccc");
+        existing.setFontSans("ROBOTO");
+        existing.setFontMono("ROBOTO_MONO");
+        existing.setRadiusPreset("SHARP");
+        when(repository.findById(CompanyProfile.SINGLETON_ID)).thenReturn(Optional.of(existing));
+        when(repository.save(any(CompanyProfile.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // Same colors as stored, new address, font fields omitted by an older client.
+        CompanyProfileUpdateDto payload = new CompanyProfileUpdateDto(
+                "ACME", "ACME", null, "Nouvelle adresse", null, null, null, null,
+                "#CCCCCC", existing.getSecondaryColor(), existing.getAccentColor(),
+                existing.getSidebarBgColor(), existing.getSidebarTextColor(), existing.getBackgroundColor(),
+                null, null, null
+        );
+
+        CompanyProfileDto updated = service.updateProfile(payload, "admin");
+
+        assertEquals("Nouvelle adresse", updated.address());
+        assertEquals("ROBOTO", updated.fontSans());
+        assertEquals("ROBOTO_MONO", updated.fontMono());
+        assertEquals("SHARP", updated.radiusPreset());
+    }
+
+    @Test
+    void uploadAndDeleteLogoMarkWorksAndBumpsVersion() {
+        CompanyProfile existing = CompanyProfile.createDefault();
+        when(repository.findById(CompanyProfile.SINGLETON_ID)).thenReturn(Optional.of(existing));
+        when(repository.save(any(CompanyProfile.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        MockMultipartFile pngFile = new MockMultipartFile("file", "mark.png", "image/png", VALID_PNG);
+        CompanyProfileDto afterUpload = service.uploadLogoMark(pngFile, "admin");
+        assertTrue(afterUpload.hasLogoMark());
+        assertEquals("mark.png", afterUpload.logoMarkFilename());
+        assertEquals("/api/public/company/logo-mark?v=2", afterUpload.logoMarkUrl());
+        assertEquals(2L, afterUpload.themeVersion());
+
+        Optional<CompanyLogoAsset> mark = service.getCurrentLogoMark();
+        assertTrue(mark.isPresent());
+        assertArrayEquals(VALID_PNG, mark.get().data());
+
+        CompanyProfileDto afterDelete = service.deleteLogoMark("admin");
+        assertFalse(afterDelete.hasLogoMark());
+        assertNull(afterDelete.logoMarkUrl());
+        assertEquals(3L, afterDelete.themeVersion());
     }
 
     @Test
@@ -163,6 +261,9 @@ class CompanyProfileServiceTest {
         CompanyProfile existing = CompanyProfile.createDefault();
         existing.setCompanyName("Ma Société");
         existing.setPrimaryColor("#991b1b");
+        existing.setFontSans("ROBOTO");
+        existing.setFontMono("ROBOTO_MONO");
+        existing.setRadiusPreset("SHARP");
         existing.setLogoData(VALID_PNG);
         existing.setLogoContentType("image/png");
         existing.setLogoFilename("logo.png");
@@ -174,6 +275,9 @@ class CompanyProfileServiceTest {
         CompanyProfileDto afterReset = service.resetThemeToDefaults("admin");
         assertEquals("Ma Société", afterReset.companyName());
         assertEquals(CompanyProfile.DEFAULT_PRIMARY_COLOR, afterReset.primaryColor());
+        assertEquals(CompanyProfile.DEFAULT_FONT_SANS, afterReset.fontSans());
+        assertEquals(CompanyProfile.DEFAULT_FONT_MONO, afterReset.fontMono());
+        assertEquals(CompanyProfile.DEFAULT_RADIUS_PRESET, afterReset.radiusPreset());
         assertTrue(afterReset.hasLogo());
         assertEquals(6L, afterReset.themeVersion());
 
