@@ -38,7 +38,7 @@ public interface BiCreditQueryRepository extends Repository<Credit, Long> {
 
     @Query(value = """
         SELECT
-            c.date_reg as date,
+            CAST(c.date_reg AS date) as date,
             COUNT(c.id) as salesCount,
             COALESCE(SUM(c.total_amount), 0) as totalAmount,
             COALESCE(SUM(c.total_amount - c.total_purchase), 0) as totalProfit,
@@ -47,8 +47,8 @@ public interface BiCreditQueryRepository extends Repository<Credit, Long> {
         WHERE c.accounting_date BETWEEN :startDate AND :endDate
         AND c.type = 'CREDIT'
         AND c.client_type = 'CLIENT'
-        GROUP BY c.date_reg
-        ORDER BY c.date_reg
+        GROUP BY CAST(c.date_reg AS date)
+        ORDER BY CAST(c.date_reg AS date)
         """, nativeQuery = true)
     List<SalesTrendProjection> getSalesTrends(
         @Param("startDate") LocalDate startDate,
