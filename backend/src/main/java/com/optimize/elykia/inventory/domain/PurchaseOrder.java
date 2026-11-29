@@ -150,6 +150,9 @@ public class PurchaseOrder {
             this.status = PurchaseOrderStatus.RECEIVED;
         } else if (anyReceived) {
             this.status = PurchaseOrderStatus.PARTIALLY_RECEIVED;
+        } else if (status == PurchaseOrderStatus.PARTIALLY_RECEIVED || status == PurchaseOrderStatus.RECEIVED) {
+            // Annulation de la seule réception : le bon redevient « envoyé ».
+            this.status = PurchaseOrderStatus.SENT;
         }
         touch();
     }

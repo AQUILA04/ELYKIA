@@ -226,6 +226,7 @@ public class StockV2QueryService {
         if (payload.getPoManagerApprovalThreshold() != null) target.setPoManagerApprovalThreshold(payload.getPoManagerApprovalThreshold());
         if (payload.getReservationExpiryDays() != null) target.setReservationExpiryDays(payload.getReservationExpiryDays());
         if (payload.getDefaultLeadTimeDays() != null) target.setDefaultLeadTimeDays(payload.getDefaultLeadTimeDays());
+        if (payload.getPriceTolerancePercent() != null) target.setPriceTolerancePercent(payload.getPriceTolerancePercent());
         target.setUpdatedAt(LocalDateTime.now(ZoneOffset.UTC));
         target.setUpdatedBy(actor);
         return settingsRepository.save(target);

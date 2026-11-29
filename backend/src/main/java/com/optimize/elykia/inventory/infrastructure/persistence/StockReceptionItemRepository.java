@@ -25,6 +25,17 @@ public interface StockReceptionItemRepository extends BaseRepository<StockRecept
             @Param("stockReceptionId") Long stockReceptionId,
             Pageable pageable);
 
+    /** Agrégats par réception : lignes, quantité livrée, quantité refusée. */
+    @Query("""
+            SELECT i.stockReception.id, COUNT(i),
+                   COALESCE(SUM(COALESCE(i.quantityReceived, i.quantity)), 0),
+                   COALESCE(SUM(COALESCE(i.quantityRejected, 0)), 0)
+            FROM StockReceptionItem i
+            WHERE i.stockReception.id IN :ids
+            GROUP BY i.stockReception.id
+            """)
+    List<Object[]> totalsByReceptionIds(@Param("ids") java.util.Collection<Long> ids);
+
     @Query("""
             SELECT sri FROM StockReceptionItem sri
             JOIN sri.stockReception sr

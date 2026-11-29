@@ -150,6 +150,9 @@ import { PurchaseOrder, ReplenishmentSuggestion, StockV2Service } from '../../se
                       @if (po.status === 'APPROVED') {
                         <button type="button" class="ely-btn ely-btn--sm" (click)="transition(po.id, 'send')">Envoyer</button>
                       }
+                      @if (po.status === 'APPROVED' || po.status === 'SENT' || po.status === 'PARTIALLY_RECEIVED') {
+                        <button type="button" class="ely-btn ely-btn--sm ely-btn--primary" (click)="receive(po)">Réceptionner</button>
+                      }
                       @if (po.status === 'SENT' || po.status === 'PARTIALLY_RECEIVED' || po.status === 'RECEIVED') {
                         <button type="button" class="ely-btn ely-btn--sm" (click)="transition(po.id, 'close')">Solder</button>
                       }
@@ -281,6 +284,11 @@ export class StockReplenishmentPageComponent implements OnInit {
         this.alert.showError('Le bon de commande n’a pas pu être téléchargé.');
       },
     });
+  }
+
+    /** Ouvre l'écran de réception avec ce bon présélectionné (les reliquats sont préremplis à la création). */
+    receive(po: PurchaseOrder): void {
+    this.router.navigate(['/stock/receptions'], { queryParams: { fromPo: po.id } });
   }
 
     transition(id: number, action: string): void {

@@ -69,6 +69,10 @@ import { StockReasonCode, StockSettings, StockV2Service, Supplier } from '../../
               <input type="number" [(ngModel)]="settings()!.defaultLeadTimeDays" />
             </label>
             <label class="stock-v2-field">
+              <span>Tolérance de prix à la réception (%)</span>
+              <input type="number" min="0" [(ngModel)]="settings()!.priceTolerancePercent" />
+            </label>
+            <label class="stock-v2-field">
               <span>Expiration réservation (jours)</span>
               <input type="number" [(ngModel)]="settings()!.reservationExpiryDays" />
             </label>

@@ -26,7 +26,32 @@ public class StockReceptionItem extends Auditable<String> {
     @JoinColumn(name = "article_id")
     private Articles article;
 
+    /** Quantité qui entre en stock : la quantité acceptée en réception v2. */
     private Integer quantity;
+
+    /** Reliquat du bon de commande au moment de la réception. */
+    @Column(name = "quantity_ordered")
+    private Integer quantityOrdered;
+
+    /** Quantité livrée et comptée par le magasinier. */
+    @Column(name = "quantity_received")
+    private Integer quantityReceived;
+
+    @Column(name = "quantity_accepted")
+    private Integer quantityAccepted;
+
+    @Column(name = "quantity_rejected")
+    private Integer quantityRejected = 0;
+
+    @Column(name = "rejection_reason", length = 500)
+    private String rejectionReason;
+
+    @Column(name = "purchase_order_line_id")
+    private Long purchaseOrderLineId;
+
+    /** Justification d'un prix facturé hors tolérance par rapport au dernier prix d'achat. */
+    @Column(name = "price_comment", length = 500)
+    private String priceComment;
 
     private Double unitPrice;
 

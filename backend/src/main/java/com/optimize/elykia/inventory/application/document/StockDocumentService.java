@@ -17,6 +17,8 @@ import com.optimize.elykia.inventory.domain.StockCountLine;
 import com.optimize.elykia.inventory.domain.StockCountStatus;
 import com.optimize.elykia.inventory.domain.StockPeriod;
 import com.optimize.elykia.inventory.domain.StockPeriodStatus;
+import com.optimize.elykia.inventory.domain.StockReception;
+import com.optimize.elykia.inventory.domain.StockReceptionItem;
 import com.optimize.elykia.inventory.domain.StockValuationSnapshot;
 import com.optimize.elykia.inventory.domain.Supplier;
 import com.optimize.elykia.inventory.domain.WarehouseStockTransfer;
@@ -28,6 +30,8 @@ import com.optimize.elykia.inventory.infrastructure.persistence.StockCountLineRe
 import com.optimize.elykia.inventory.infrastructure.persistence.StockCountRepository;
 import com.optimize.elykia.inventory.infrastructure.persistence.StockPeriodRepository;
 import com.optimize.elykia.inventory.infrastructure.persistence.StockReasonCodeRepository;
+import com.optimize.elykia.inventory.infrastructure.persistence.StockReceptionRepository;
+import com.optimize.elykia.inventory.infrastructure.persistence.SupplierRepository;
 import com.optimize.elykia.inventory.infrastructure.persistence.StockValuationSnapshotRepository;
 import com.optimize.elykia.inventory.infrastructure.persistence.WarehouseStockTransferRepository;
 import com.optimize.elykia.organization.domain.Agency;
@@ -80,6 +84,96 @@ public class StockDocumentService {
     private final WarehouseStockTransferRepository transferRepository;
     private final ArticlesRepository articlesRepository;
     private final AgencyRepository agencyRepository;
+    private final StockReceptionRepository receptionRepository;
+    private final SupplierRepository supplierRepository;
+
+    // ---------------------------------------------------------------- Bon de réception
+
+    /**
+     * Bon de réception v2 : commandé, reçu, refusé, accepté, motifs et prix facturé.
+     * Sans le droit de voir les prix d'achat, les colonnes de prix sont retirées.
+     */
+    public StockDocument reception(Long id, boolean withPrices) {
+        StockReception r = receptionRepository.findByIdWithItems(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Réception introuvable : " + id));
+        List<StockReceptionItem> items = r.getItems().stream()
+                .sorted(java.util.Comparator.comparing(StockReceptionItem::getId,
+                        java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())))
+                .toList();
+        Map<Long, Articles> articles = articles(items.stream().map(i -> i.getArticle().getId()).toList());
+        Supplier supplier = r.getSupplierId() != null ? supplierRepository.findById(r.getSupplierId()).orElse(null) : null;
+        String poRef = r.getPurchaseOrderId() != null
+                ? purchaseOrderRepository.findById(r.getPurchaseOrderId()).map(PurchaseOrder::getReference).orElse(null)
+                : null;
+
+        List<List<String>> rows = new ArrayList<>();
+        List<List<String>> remarks = new ArrayList<>();
+        int i = 1;
+        int received = 0;
+        int refused = 0;
+        int accepted = 0;
+        double amount = 0;
+        for (StockReceptionItem item : items) {
+            Articles a = articles.get(item.getArticle().getId());
+            String name = name(a, item.getArticle().getId());
+            int rec = item.getQuantityReceived() != null ? item.getQuantityReceived() : nz(item.getQuantity());
+            int ref = nz(item.getQuantityRejected());
+            int acc = Math.max(0, rec - ref);
+            double line = acc * (item.getUnitPrice() != null ? item.getUnitPrice() : 0.0);
+            received += rec;
+            refused += ref;
+            accepted += acc;
+            amount += line;
+            List<String> row = new ArrayList<>(List.of(String.valueOf(i++), code(a), name, optQty(item.getQuantityOrdered()),
+                    qty(rec), qty(ref), qty(acc)));
+            if (withPrices) {
+                row.add(money(item.getUnitPrice()));
+                row.add(money(line));
+            }
+            rows.add(row);
+            if (ref > 0) {
+                remarks.add(List.of(name, "Refus de " + qty(ref), orDash(item.getRejectionReason())));
+            }
+            if (withPrices && item.getPriceComment() != null && !item.getPriceComment().isBlank()) {
+                remarks.add(List.of(name, "Prix facturé", item.getPriceComment()));
+            }
+        }
+        List<Column> columns = new ArrayList<>(List.of(Column.text("#"), Column.text("Code"), Column.text("Article"),
+                Column.number("Commandé"), Column.number("Reçu"), Column.number("Refusé"), Column.number("Accepté")));
+        if (withPrices) {
+            columns.add(Column.number("Prix facturé"));
+            columns.add(Column.number("Montant"));
+        }
+        List<Section> sections = new ArrayList<>();
+        sections.add(new Section("Articles livrés", columns, rows, "Aucune ligne sur cette réception."));
+        if (!remarks.isEmpty()) {
+            sections.add(new Section("Refus et remarques",
+                    List.of(Column.text("Article"), Column.text("Objet"), Column.text("Motif")), remarks, null));
+        }
+        String stage = r.getStatus().name().equals("PENDING") && r.getSubmittedAt() != null ? "SUBMITTED" : r.getStatus().name();
+        return new StockDocument(
+                "BR-" + r.getReference(),
+                "Bon de réception fournisseur",
+                r.getReference(),
+                label(stage, RECEPTION_STATUS),
+                List.of(
+                        new Card("Fournisseur", supplier != null ? supplier.getName() : DASH, nonBlank(
+                                poRef != null ? "Bon de commande " + poRef : "Réception sans bon de commande",
+                                r.getDeliveryNoteNumber() != null ? "BL " + r.getDeliveryNoteNumber() : null,
+                                r.getInvoiceNumber() != null ? "Facture " + r.getInvoiceNumber() : null)),
+                        new Card("Livraison", agencyName(r.getAgencyId()), nonBlank("Reçue le " + date(r.getReceptionDate()))),
+                        new Card("Réception", orDash(r.getReceivedBy()), nonBlank(
+                                r.getSubmittedAt() != null ? "Soumise le " + dateTime(r.getSubmittedAt()) : null,
+                                r.getValidatedBy() != null ? "Validée par " + r.getValidatedBy() + " le " + dateTime(r.getValidatedAt()) : null,
+                                r.getRefusedBy() != null ? "Refusée par " + r.getRefusedBy() : null))),
+                sections,
+                List.of(new Total("Quantité reçue", qty(received)), new Total("Quantité refusée", qty(refused)),
+                        new Total("Quantité acceptée", qty(accepted))),
+                withPrices ? new Total("Montant accepté", money(amount) + " FCFA") : null,
+                r.getRefusalReason() != null ? "Motif du refus : " + r.getRefusalReason() : null,
+                List.of("Livré par (fournisseur)", "Reçu par", "Validé par"),
+                now());
+    }
 
     // ---------------------------------------------------------------- Bon de commande
 
@@ -504,6 +598,9 @@ public class StockDocumentService {
     private static final Map<String, String> PO_STATUS = Map.of(
             "DRAFT", "Brouillon", "SUBMITTED", "Soumis", "APPROVED", "Approuvé", "SENT", "Envoyé au fournisseur",
             "PARTIALLY_RECEIVED", "Reçu partiellement", "RECEIVED", "Reçu", "CLOSED", "Soldé", "CANCELLED", "Annulé");
+    private static final Map<String, String> RECEPTION_STATUS = Map.of(
+            "PENDING", "En saisie", "SUBMITTED", "À valider", "VALIDATED", "Validée, entrée en stock",
+            "REFUSED", "Refusée", "CANCELLED", "Annulée");
     private static final Map<String, String> TRANSFER_STATUS = Map.of(
             "CREATED", "Créé", "VALIDATED", "Validé", "SHIPPED", "Expédié, en transit", "RECEIVED", "Reçu",
             "RECEIVED_WITH_DISCREPANCY", "Reçu avec écart", "CANCELLED", "Annulé");

@@ -77,6 +77,8 @@ class StockDocumentServiceTest {
     @Mock private WarehouseStockTransferRepository transferRepository;
     @Mock private ArticlesRepository articlesRepository;
     @Mock private AgencyRepository agencyRepository;
+    @Mock private com.optimize.elykia.inventory.infrastructure.persistence.StockReceptionRepository receptionRepository;
+    @Mock private com.optimize.elykia.inventory.infrastructure.persistence.SupplierRepository supplierRepository;
 
     private StockDocumentService service;
     private StockDocumentRenderer renderer;
@@ -85,7 +87,7 @@ class StockDocumentServiceTest {
     void setUp() {
         service = new StockDocumentService(purchaseOrderRepository, adjustmentRepository, reasonCodeRepository,
                 countRepository, countLineRepository, periodRepository, snapshotRepository, periodService,
-                transferRepository, articlesRepository, agencyRepository);
+                transferRepository, articlesRepository, agencyRepository, receptionRepository, supplierRepository);
         renderer = new StockDocumentRenderer(DailyReportPdfServiceTest.realTemplateEngine(), new PdfHtmlRenderer());
         Articles article = new Articles();
         article.setId(7L);
@@ -130,6 +132,45 @@ class StockDocumentServiceTest {
         assertTrue(text.contains("TV: Elykia X55"));
         assertTrue(text.contains("125 000 FCFA"), text);
         assertTrue(text.contains("1/1"), "pagination n/N");
+    }
+
+    @Test
+    void receptionSlip_printsRefusalsAndHidesPricesWithoutPermission() throws Exception {
+        Supplier supplier = new Supplier();
+        supplier.setName("Fournisseur Atlas");
+        when(supplierRepository.findById(3L)).thenReturn(Optional.of(supplier));
+        com.optimize.elykia.inventory.domain.StockReception r = new com.optimize.elykia.inventory.domain.StockReception();
+        r.setId(5L);
+        r.setReference("RCP-77");
+        r.setAgencyId(1L);
+        r.setSupplierId(3L);
+        r.setDeliveryNoteNumber("BL-123");
+        r.setStatus(com.optimize.elykia.inventory.domain.ReceptionStatus.PENDING);
+        r.setSubmittedAt(java.time.LocalDateTime.now());
+        Articles article = new Articles();
+        article.setId(7L);
+        com.optimize.elykia.inventory.domain.StockReceptionItem item = new com.optimize.elykia.inventory.domain.StockReceptionItem();
+        item.setId(1L);
+        item.setArticle(article);
+        item.setQuantityOrdered(10);
+        item.setQuantityReceived(10);
+        item.setQuantityRejected(2);
+        item.setRejectionReason("Écran fissuré");
+        item.setUnitPrice(25_000.0);
+        r.addItem(item);
+        when(receptionRepository.findByIdWithItems(5L)).thenReturn(Optional.of(r));
+
+        String withPrices = DailyReportPdfServiceTest.text(renderer.toPdf(service.reception(5L, true)));
+        assertTrue(withPrices.contains("Bon de réception fournisseur"), withPrices);
+        assertTrue(withPrices.contains("RCP-77"));
+        assertTrue(withPrices.contains("Fournisseur Atlas"));
+        assertTrue(withPrices.contains("BL BL-123"), withPrices);
+        assertTrue(withPrices.contains("À valider"));
+        assertTrue(withPrices.contains("Écran fissuré"));
+        assertTrue(withPrices.contains("200 000 FCFA"), withPrices);
+
+        String without = DailyReportPdfServiceTest.text(renderer.toPdf(service.reception(5L, false)));
+        assertTrue(!without.contains("25 000") && !without.contains("FCFA"), without);
     }
 
     @Test

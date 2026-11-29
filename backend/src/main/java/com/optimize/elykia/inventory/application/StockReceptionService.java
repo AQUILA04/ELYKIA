@@ -306,6 +306,10 @@ public class StockReceptionService extends GenericService<StockReception, Long> 
 
         double totalAmount = 0.0;
         for (StockReceptionItem item : reception.getItems()) {
+            if (isFullyRejected(item)) {
+                item.setTotalPrice(0.0);
+                continue;
+            }
             Articles article = articlesService.getById(item.getArticle().getId());
             StockReceptionValidateRequest.Line line = linesByItemId.get(item.getId());
             StockEntry entry = buildFifoValidationEntry(item, article, line);
@@ -482,6 +486,9 @@ public class StockReceptionService extends GenericService<StockReception, Long> 
         double recalculatedTotal = 0.0;
 
         for (StockReceptionItem item : reception.getItems()) {
+            if (isFullyRejected(item)) {
+                continue;
+            }
             Articles article = articlesService.getById(item.getArticle().getId());
             int quantity = item.getQuantity() != null ? item.getQuantity() : 0;
             double unitPrice;
@@ -547,6 +554,9 @@ public class StockReceptionService extends GenericService<StockReception, Long> 
         validateStockAvailabilityForCancellation(reception);
 
         for (StockReceptionItem item : reception.getItems()) {
+            if (isFullyRejected(item)) {
+                continue;
+            }
             stockValuationFacade.cancelEntry(item);
 
             Articles article = item.getArticle();
@@ -639,6 +649,11 @@ public class StockReceptionService extends GenericService<StockReception, Long> 
                     "Impossible d'annuler la réception : stock insuffisant pour les articles suivants : "
                             + String.join("; ", insufficientArticles));
         }
+    }
+
+    /** Ligne v2 dont toute la livraison a été refusée : rien n'entre en stock. */
+    static boolean isFullyRejected(StockReceptionItem item) {
+        return item.getQuantityReceived() != null && (item.getQuantity() == null || item.getQuantity() <= 0);
     }
 
     private WarehouseStockService requireWarehouseStockService() {

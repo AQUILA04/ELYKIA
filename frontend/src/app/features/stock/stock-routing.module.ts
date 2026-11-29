@@ -54,6 +54,13 @@ const routes: Routes = [
   },
   {
     path: 'receptions',
+    loadComponent: () =>
+      import('./pages/stock-reception-v2/stock-reception-v2-page.component').then(
+        (m) => m.StockReceptionV2PageComponent
+      ),
+  },
+  {
+    path: 'receptions/classic',
     component: StockReceptionListComponent
   },
   {

@@ -56,6 +56,10 @@ public class StockSettings {
     @Column(name = "default_lead_time_days", nullable = false)
     private Integer defaultLeadTimeDays = 7;
 
+    /** Écart de prix (en %) au-delà duquel une réception exige un commentaire. */
+    @Column(name = "price_tolerance_percent", nullable = false)
+    private Double priceTolerancePercent = 20.0;
+
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt = LocalDateTime.now(ZoneOffset.UTC);
 

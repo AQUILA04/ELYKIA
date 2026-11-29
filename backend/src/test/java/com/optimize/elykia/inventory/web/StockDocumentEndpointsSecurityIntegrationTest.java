@@ -26,7 +26,9 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -39,6 +41,7 @@ class StockDocumentEndpointsSecurityIntegrationTest extends IntegrationTestSuppo
 
     @Autowired private StockControlController controlController;
     @Autowired private StockProcurementController procurementController;
+    @Autowired private StockReceptionV2Controller receptionController;
     @MockitoBean private StockDocumentService documentService;
     @MockitoBean private StockDocumentRenderer documentRenderer;
 
@@ -50,6 +53,7 @@ class StockDocumentEndpointsSecurityIntegrationTest extends IntegrationTestSuppo
         when(documentService.countReport(anyLong())).thenReturn(doc);
         when(documentService.periodReport(anyLong())).thenReturn(doc);
         when(documentService.purchaseOrder(anyLong())).thenReturn(doc);
+        when(documentService.reception(anyLong(), anyBoolean())).thenReturn(doc);
         when(documentRenderer.toPdf(any())).thenReturn(new byte[]{'%', 'P', 'D', 'F'});
         when(documentRenderer.toXlsx(any())).thenReturn(new byte[]{'P', 'K'});
     }
@@ -88,6 +92,21 @@ class StockDocumentEndpointsSecurityIntegrationTest extends IntegrationTestSuppo
         authenticate("ges01", "GESTIONNAIRE", "ROLE_CLOSE_STOCK_PERIOD", "ROLE_PURCHASE_ORDER");
         assertThat(controlController.periodReportXlsx(5L).getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(procurementController.purchaseOrderPdf(1L).getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
+    void receptionSlip_readByStorekeeper_pricesOnlyWithPermission_andValidationReservedToApprover() {
+        authenticate("com01", "COMMERCIAL", "ROLE_CREDIT");
+        assertThatThrownBy(() -> receptionController.pdf(4L)).isInstanceOf(AccessDeniedException.class);
+
+        authenticate("mag01", "MAGASINIER", "ROLE_STOREKEEPER");
+        assertThat(receptionController.pdf(4L).getStatusCode()).isEqualTo(HttpStatus.OK);
+        verify(documentService).reception(4L, false);
+        assertThatThrownBy(() -> receptionController.validate(4L)).isInstanceOf(AccessDeniedException.class);
+
+        authenticate("chef01", "CHEF_MAGASIN", "ROLE_VALIDATE_RECEPTION", "ROLE_SHOW_PURCHASE_PRICE");
+        receptionController.pdf(4L);
+        verify(documentService).reception(4L, true);
     }
 
     private static void authenticate(String username, String profile, String... permissions) {

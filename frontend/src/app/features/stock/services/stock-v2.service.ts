@@ -189,6 +189,8 @@ export interface StockSettings {
   poManagerApprovalThreshold: number;
   reservationExpiryDays: number;
   defaultLeadTimeDays: number;
+  /** Écart de prix (%) au-delà duquel une réception exige un commentaire. */
+  priceTolerancePercent?: number;
 }
 
 export interface StockReasonCode {
