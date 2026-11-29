@@ -41,6 +41,7 @@ public class WarehouseStockTransferService {
     private final StockAdjustmentService stockAdjustmentService;
     private final ArticlesRepository articlesRepository;
     private final UserService userService;
+    private final com.optimize.elykia.organization.infrastructure.persistence.AgencyRepository agencyRepository;
 
     public record TransferItemRequest(Long articleId, int quantity) {
     }
@@ -204,9 +205,14 @@ public class WarehouseStockTransferService {
                     : qtyShipped;
             int discrepancy = qtyShipped - qtyToReceive;
             if (discrepancy > 0) {
+                String reason = (item.getId() != null && reasonByItemId != null) ? reasonByItemId.get(item.getId()) : null;
+                if (reason == null || reason.isBlank()) {
+                    throw new CustomValidationException("Motif obligatoire pour l'écart sur « "
+                            + article.getCommercialName() + " » (" + discrepancy + " manquant(s)).");
+                }
                 hasDiscrepancy = true;
                 item.setDiscrepancyQuantity(discrepancy);
-                item.setDiscrepancyReason((item.getId() != null && reasonByItemId != null) ? reasonByItemId.get(item.getId()) : null);
+                item.setDiscrepancyReason(reason.trim());
             } else {
                 item.setDiscrepancyQuantity(0);
             }
@@ -325,8 +331,73 @@ public class WarehouseStockTransferService {
 
     @Transactional(readOnly = true)
     public WarehouseStockTransfer getById(Long transferId) {
-        return transferRepository.findByIdWithItems(transferId)
+        WarehouseStockTransfer transfer = transferRepository.findByIdWithItems(transferId)
                 .orElseThrow(() -> new ResourceNotFoundException("Transfert introuvable : " + transferId));
+        withAgencyNames(List.of(transfer));
+        return transfer;
+    }
+
+    /**
+     * Liste des transferts d'une agence par sens : {@code IN} (à recevoir ou reçus), {@code OUT} (envoyés),
+     * {@code ALL}. L'agence du contexte prime sur le paramètre.
+     */
+    @Transactional(readOnly = true)
+    public Page<WarehouseStockTransfer> search(Long agencyId, String direction, WarehouseTransferStatus status, Pageable pageable) {
+        Long effectiveAgencyId = AgencyContext.getCurrentAgencyId() != null
+                ? AgencyContext.getCurrentAgencyId()
+                : agencyId;
+        String dir = direction == null ? "ALL" : direction.trim().toUpperCase(java.util.Locale.ROOT);
+        if (!List.of("IN", "OUT", "ALL").contains(dir)) {
+            throw new CustomValidationException("Sens de transfert inconnu : " + direction);
+        }
+        Page<WarehouseStockTransfer> page = transferRepository.searchByDirection(effectiveAgencyId, dir, status, pageable);
+        withAgencyNames(page.getContent());
+        return page;
+    }
+
+    /** Indicateurs : transferts en transit (nombre, unités, valeur) et écarts de réception sur 30 jours. */
+    @Transactional(readOnly = true)
+    public java.util.Map<String, Object> getKpis(Long agencyId) {
+        Long effectiveAgencyId = AgencyContext.getCurrentAgencyId() != null
+                ? AgencyContext.getCurrentAgencyId()
+                : agencyId;
+        Object[] transit = first(transferRepository.inTransitTotals(effectiveAgencyId));
+        Object[] gaps = first(transferRepository.discrepancyTotals(effectiveAgencyId,
+                java.time.LocalDateTime.now(ZoneOffset.UTC).minusDays(30)));
+        java.util.Map<String, Object> kpis = new java.util.LinkedHashMap<>();
+        kpis.put("inTransitCount", number(transit, 0).longValue());
+        kpis.put("inTransitUnits", number(transit, 1).longValue());
+        kpis.put("inTransitValue", number(transit, 2).doubleValue());
+        kpis.put("discrepancyCount30d", number(gaps, 0).longValue());
+        kpis.put("discrepancyUnits30d", number(gaps, 1).longValue());
+        kpis.put("discrepancyValue30d", number(gaps, 2).doubleValue());
+        return kpis;
+    }
+
+    private static Object[] first(List<Object[]> rows) {
+        return rows == null || rows.isEmpty() ? new Object[0] : rows.get(0);
+    }
+
+    private static Number number(Object[] row, int index) {
+        return row.length > index && row[index] instanceof Number n ? n : 0;
+    }
+
+    private void withAgencyNames(List<WarehouseStockTransfer> transfers) {
+        java.util.Set<Long> ids = new java.util.HashSet<>();
+        transfers.forEach(t -> {
+            ids.add(t.getSourceAgencyId());
+            ids.add(t.getTargetAgencyId());
+        });
+        ids.remove(null);
+        if (ids.isEmpty()) {
+            return;
+        }
+        java.util.Map<Long, String> names = new java.util.HashMap<>();
+        agencyRepository.findAllById(ids).forEach(a -> names.put(a.getId(), a.getName()));
+        for (WarehouseStockTransfer t : transfers) {
+            t.setSourceAgencyName(names.get(t.getSourceAgencyId()));
+            t.setTargetAgencyName(names.get(t.getTargetAgencyId()));
+        }
     }
 
     @Transactional(readOnly = true)

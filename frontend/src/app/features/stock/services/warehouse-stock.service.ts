@@ -112,7 +112,13 @@ export interface LotLifecycleTrace {
   }>;
 }
 
-export type WarehouseTransferStatus = 'CREATED' | 'VALIDATED' | 'SHIPPED' | 'RECEIVED' | 'CANCELLED';
+export type WarehouseTransferStatus =
+  | 'CREATED'
+  | 'VALIDATED'
+  | 'SHIPPED'
+  | 'RECEIVED'
+  | 'RECEIVED_WITH_DISCREPANCY'
+  | 'CANCELLED';
 
 export interface WarehouseTransferItem {
   id: number;
@@ -121,7 +127,26 @@ export interface WarehouseTransferItem {
   quantityRequested: number;
   quantityShipped: number;
   quantityReceived: number;
+  discrepancyQuantity?: number;
+  discrepancyReason?: string | null;
   averageUnitCost?: number;
+}
+
+export type TransferDirection = 'ALL' | 'IN' | 'OUT';
+
+export interface TransferKpis {
+  inTransitCount: number;
+  inTransitUnits: number;
+  inTransitValue: number;
+  discrepancyCount30d: number;
+  discrepancyUnits30d: number;
+  discrepancyValue30d: number;
+}
+
+export interface TransferReceiptLine {
+  itemId: number;
+  quantityReceived: number;
+  reason?: string | null;
 }
 
 export interface WarehouseStockTransfer {
@@ -129,6 +154,8 @@ export interface WarehouseStockTransfer {
   reference: string;
   sourceAgencyId: number;
   targetAgencyId: number;
+  sourceAgencyName?: string | null;
+  targetAgencyName?: string | null;
   status: WarehouseTransferStatus;
   note?: string;
   createdBy: string;
@@ -218,9 +245,10 @@ export class WarehouseStockService {
     agencyId?: number | null,
     status?: WarehouseTransferStatus | '',
     page = 0,
-    size = 20
-  ): Observable<{ content: WarehouseStockTransfer[]; totalElements: number }> {
-    let params = new HttpParams().set('page', String(page)).set('size', String(size));
+    size = 20,
+    direction: TransferDirection = 'ALL'
+  ): Observable<{ content: WarehouseStockTransfer[]; totalElements: number; totalPages: number }> {
+    let params = new HttpParams().set('page', String(page)).set('size', String(size)).set('direction', direction);
     if (agencyId != null) {
       params = params.set('agencyId', String(agencyId));
     }
@@ -228,7 +256,14 @@ export class WarehouseStockService {
       params = params.set('status', status);
     }
     return this.http
-      .get<{ data: { content: WarehouseStockTransfer[]; totalElements?: number; page?: { totalElements: number } } }>(
+      .get<{
+        data: {
+          content: WarehouseStockTransfer[];
+          totalElements?: number;
+          totalPages?: number;
+          page?: { totalElements: number; totalPages?: number };
+        };
+      }>(
         `${this.baseUrl}/transfers`,
         { params }
       )
@@ -236,6 +271,7 @@ export class WarehouseStockService {
         map((res) => ({
           content: res?.data?.content ?? [],
           totalElements: res?.data?.page?.totalElements ?? res?.data?.totalElements ?? 0,
+          totalPages: res?.data?.page?.totalPages ?? res?.data?.totalPages ?? 1,
         }))
       );
   }
@@ -258,9 +294,20 @@ export class WarehouseStockService {
       .pipe(map((res) => res.data));
   }
 
-  receiveTransfer(transferId: number): Observable<WarehouseStockTransfer> {
+  /** Réception : sans lignes, tout l'expédié est reçu ; avec lignes, l'écart part en litige (motif obligatoire). */
+  receiveTransfer(transferId: number, lines: TransferReceiptLine[] = []): Observable<WarehouseStockTransfer> {
     return this.http
-      .post<{ data: WarehouseStockTransfer }>(`${this.baseUrl}/transfers/${transferId}/receive`, {})
+      .post<{ data: WarehouseStockTransfer }>(`${this.baseUrl}/transfers/${transferId}/receive`, lines.length ? { lines } : {})
+      .pipe(map((res) => res.data));
+  }
+
+  getTransferKpis(agencyId?: number | null): Observable<TransferKpis> {
+    let params = new HttpParams();
+    if (agencyId != null) {
+      params = params.set('agencyId', String(agencyId));
+    }
+    return this.http
+      .get<{ data: TransferKpis }>(`${this.baseUrl}/transfers/kpis`, { params })
       .pipe(map((res) => res.data));
   }
 

@@ -36,6 +36,7 @@ class WarehouseStockTransferServiceTest {
     @Mock private StockAdjustmentService stockAdjustmentService;
     @Mock private ArticlesRepository articlesRepository;
     @Mock private UserService userService;
+    @Mock private com.optimize.elykia.organization.infrastructure.persistence.AgencyRepository agencyRepository;
 
     private WarehouseStockTransferService service;
     private final AtomicLong idGen = new AtomicLong(10);
@@ -48,7 +49,8 @@ class WarehouseStockTransferServiceTest {
                 fifoStockValuationService,
                 stockAdjustmentService,
                 articlesRepository,
-                userService);
+                userService,
+                agencyRepository);
 
         User chefMag = mock(User.class);
         when(chefMag.getUsername()).thenReturn("chefmag01");
@@ -177,6 +179,29 @@ class WarehouseStockTransferServiceTest {
                 eq(2L), eq(7L), eq(WarehouseReservationType.TRANSFER), eq(50L), eq("XFER-TEST"),
                 anyString(), eq(2), eq(true), eq("chefmag01"));
         verify(stockAdjustmentService).submit(77L, "chefmag01");
+    }
+
+    @Test
+    void receiveWithShortage_withoutReason_isRefused() {
+        Articles art = new Articles(7L);
+        art.setName("Bidon");
+        when(articlesRepository.findById(7L)).thenReturn(Optional.of(art));
+        WarehouseStockTransfer transfer = new WarehouseStockTransfer();
+        transfer.setId(51L);
+        transfer.setTargetAgencyId(2L);
+        transfer.setStatus(WarehouseTransferStatus.SHIPPED);
+        WarehouseStockTransferItem item = new WarehouseStockTransferItem();
+        item.setId(901L);
+        item.setArticleId(7L);
+        item.setQuantityRequested(4);
+        item.setQuantityShipped(4);
+        transfer.addItem(item);
+        when(transferRepository.findByIdForUpdate(51L)).thenReturn(Optional.of(transfer));
+
+        assertThrows(CustomValidationException.class,
+                () -> service.receiveTransferWithCounts(51L, java.util.Map.of(901L, 3), java.util.Map.of()));
+        verify(warehouseStockService, never()).removeFromTransit(anyLong(), anyLong(), anyInt());
+        assertEquals(WarehouseTransferStatus.SHIPPED, transfer.getStatus());
     }
 
     @Test

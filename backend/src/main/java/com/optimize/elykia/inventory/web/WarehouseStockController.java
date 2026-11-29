@@ -152,13 +152,20 @@ public class WarehouseStockController {
     }
 
     @GetMapping("/transfers")
-    @Operation(summary = "Recherche des transferts de stock inter-agences")
+    @Operation(summary = "Recherche des transferts inter-agences (direction IN, OUT ou ALL)")
     public ResponseEntity<Response> searchTransfers(
             @RequestParam(required = false) Long agencyId,
+            @RequestParam(required = false, defaultValue = "ALL") String direction,
             @RequestParam(required = false) WarehouseTransferStatus status,
             Pageable pageable) {
         return ResponseEntity.ok(ResponseUtil.successResponse(
-                transferService.search(agencyId, status, pageable)));
+                transferService.search(agencyId, direction, status, pageable)));
+    }
+
+    @GetMapping("/transfers/kpis")
+    @Operation(summary = "Indicateurs des transferts : en transit et écarts de réception sur 30 jours")
+    public ResponseEntity<Response> transferKpis(@RequestParam(required = false) Long agencyId) {
+        return ResponseEntity.ok(ResponseUtil.successResponse(transferService.getKpis(agencyId)));
     }
 
     @GetMapping("/transfers/{id}/pdf")
@@ -197,8 +204,33 @@ public class WarehouseStockController {
 
     @PostMapping("/transfers/{id}/receive")
     @Operation(summary = "Réceptionner un transfert inter-agences (entrée FIFO magasin cible avec parent_lot_id)")
-    public ResponseEntity<Response> receiveTransfer(@PathVariable Long id) {
-        return ResponseEntity.ok(ResponseUtil.successResponse(transferService.receiveTransfer(id)));
+    public ResponseEntity<Response> receiveTransfer(
+            @PathVariable Long id,
+            @RequestBody(required = false) ReceiveTransferRequest body) {
+        if (body == null || body.lines() == null || body.lines().isEmpty()) {
+            return ResponseEntity.ok(ResponseUtil.successResponse(transferService.receiveTransfer(id)));
+        }
+        Map<Long, Integer> received = new java.util.HashMap<>();
+        Map<Long, String> reasons = new java.util.HashMap<>();
+        for (ReceiveTransferLine line : body.lines()) {
+            if (line.itemId() == null || line.quantityReceived() == null || line.quantityReceived() < 0) {
+                throw new com.optimize.common.entities.exception.CustomValidationException(
+                        "Chaque ligne comptée doit indiquer la ligne du transfert et une quantité positive ou nulle.");
+            }
+            received.put(line.itemId(), line.quantityReceived());
+            if (line.reason() != null) {
+                reasons.put(line.itemId(), line.reason());
+            }
+        }
+        return ResponseEntity.ok(ResponseUtil.successResponse(
+                transferService.receiveTransferWithCounts(id, received, reasons)));
+    }
+
+    /** Quantités réellement comptées à l'arrivée ; une ligne absente est reçue en totalité. */
+    public record ReceiveTransferRequest(List<ReceiveTransferLine> lines) {
+    }
+
+    public record ReceiveTransferLine(Long itemId, Integer quantityReceived, String reason) {
     }
 
     @PostMapping("/transfers/{id}/cancel")

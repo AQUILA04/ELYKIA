@@ -205,6 +205,12 @@ interface ApiResponse<T> {
   data: T;
 }
 
+export interface StockAgency {
+  id: number;
+  code: string | null;
+  name: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class StockV2Service {
   private readonly http = inject(HttpClient);
@@ -218,6 +224,10 @@ export class StockV2Service {
       }
     });
     return params;
+  }
+
+  getAgencies(): Observable<StockAgency[]> {
+    return this.http.get<ApiResponse<StockAgency[]>>(`${this.base}/agencies`).pipe(map((r) => r?.data ?? []));
   }
 
   getPositions(query: {

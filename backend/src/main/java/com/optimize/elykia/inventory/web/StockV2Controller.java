@@ -380,6 +380,22 @@ public class StockV2Controller {
         return ResponseEntity.ok(ResponseUtil.successResponse(queryService.saveSupplier(payload, currentUsername())));
     }
 
+    @GetMapping("/agencies")
+    @Operation(summary = "Agences actives (listes de choix des écrans du stock)")
+    public ResponseEntity<Response> agencies() {
+        List<Map<String, Object>> rows = agencyRepository.findAll().stream()
+                .filter(a -> a.isActive())
+                .map(a -> {
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("id", a.getId());
+                    m.put("code", a.getCode());
+                    m.put("name", a.getName());
+                    return m;
+                })
+                .toList();
+        return ResponseEntity.ok(ResponseUtil.successResponse(rows));
+    }
+
     @GetMapping("/dashboard/agencies")
     @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_REPORT','ROLE_ADMIN')")
     @Operation(summary = "Comparaison du stock par agence (tableau de bord gestionnaire)")
