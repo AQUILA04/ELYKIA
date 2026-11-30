@@ -9,6 +9,15 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [2.21.0] — 2026-11-30
+
+### Changed
+
+- **Vente sur le stock continu (lot 1 de la refonte Vente).** La distribution, le rattrapage, l'annulation de vente et le retour commercial consomment ou restituent `CommercialStockFacade`. Le prix de la distribution suit le paramètre `CREDIT_SALE_PRICE_SOURCE`. Ces flux n'écrivent plus le stock mensuel et ne rejouent plus le miroir, pour ne pas compter deux fois la même sortie.
+- **Caisse ventes comptant.** Une session ouverte par caissier et par agence (`V081`), plus d'ouverture automatique. L'encaissement exige une session ouverte ; un échec d'écriture annule la vente. La vente comptant n'augmente plus le stock du commercial ni son montant à verser. Les droits d'ouverture et de vente passent par `ROLE_CASH_REGISTER_MANAGE` et `ROLE_CASH_REGISTER_SALE`.
+- Script de contrôle en lecture seule `deploy/scripts/audit-commercial-stock-consistency.sql`.
+- **Stock mensuel déprécié pour suppression.** Les flux qui l'écrivent encore sont marqués `@Deprecated(forRemoval = true)` : livraison des demandes v1, retour v1, dette marchandise issue du mois, clôture mensuelle du stock commercial, amorçage E2E du stock résiduel, historique de valeur vendue.
+
 ## Backend 2.20.0 & Frontend 3.8.0 — 2026-11-29 (Refonte du stock magasin multi-agences et des inventaires — Lots 1 à 6)
 
 ### Added

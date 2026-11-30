@@ -2,6 +2,7 @@ package com.optimize.elykia.finance.application;
 
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.securities.models.User;
+import com.optimize.common.securities.security.agency.AgencyContext;
 import com.optimize.common.securities.security.services.UserService;
 import com.optimize.elykia.finance.api.CashSalesRegisterPort;
 import com.optimize.elykia.finance.domain.CashSalesRegisterEntry;
@@ -11,8 +12,6 @@ import com.optimize.elykia.finance.domain.CashSalesRegisterStatus;
 import com.optimize.elykia.finance.infrastructure.persistence.CashSalesRegisterEntryRepository;
 import com.optimize.elykia.finance.infrastructure.persistence.CashSalesRegisterSessionRepository;
 import com.optimize.elykia.finance.web.dto.CashSalesRegisterSummaryDto;
-import com.optimize.elykia.shared.security.UserPermissionConstant;
-import com.optimize.elykia.shared.security.UserProfilConstant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,13 +22,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Caisse dédiée aux ventes au comptant en agence, autonome (sans dépendance à {@code AccountingDay}).
- * <ul>
- *   <li>Peuvent vendre en caisse : {@code CASHIER}, {@code SECRETARY}, {@code GESTIONNAIRE}, {@code ADMIN}, {@code SUPER_ADMIN}
- *       (ou permission {@code ROLE_CASH_REGISTER_SALE}).</li>
- *   <li>Peuvent ouvrir/clôturer la session : {@code CASHIER}, {@code GESTIONNAIRE}, {@code ADMIN}, {@code SUPER_ADMIN}
- *       (ou permission {@code ROLE_CASH_REGISTER_MANAGE}).</li>
- * </ul>
+ * Caisse dédiée aux ventes au comptant, une session ouverte par caissier et par agence.
+ * Les droits sont portés par {@code ROLE_CASH_REGISTER_SALE} et {@code ROLE_CASH_REGISTER_MANAGE}.
  */
 @Service
 @Transactional
@@ -48,25 +42,31 @@ public class CashSalesRegisterService implements CashSalesRegisterPort {
     }
 
     public CashSalesRegisterSession openSession(double openingFloat) {
-        User user = requireCanManage();
         if (openingFloat < 0) {
             throw new CustomValidationException("Le fond de caisse ne peut pas être négatif.");
         }
+        Long agencyId = requireAgencyId();
+        String cashier = requireCashier();
         Optional<CashSalesRegisterSession> active = sessionRepository
-                .findFirstByStatusOrderByOpenedAtDesc(CashSalesRegisterStatus.OPEN);
+                .findFirstByAgencyIdAndCashierUsernameAndStatusOrderByOpenedAtDesc(
+                        agencyId, cashier, CashSalesRegisterStatus.OPEN);
         if (active.isPresent()) {
-            throw new CustomValidationException("Une session de caisse ventes comptant est déjà ouverte (#"
+            throw new CustomValidationException("Votre session de caisse est déjà ouverte pour cette agence (#"
                     + active.get().getId() + ").");
         }
-        return createOpenSession(user.getUsername(), openingFloat, LocalDate.now(ZoneOffset.UTC));
+        return createOpenSession(agencyId, cashier, openingFloat, LocalDate.now(ZoneOffset.UTC));
     }
 
     public CashSalesRegisterSession closeSession(Long sessionId, Double countedClosing, String closingNotes) {
-        User user = requireCanManage();
-        CashSalesRegisterSession session = (sessionId != null
+        Long agencyId = requireAgencyId();
+        String cashier = requireCashier();
+        CashSalesRegisterSession session = sessionId != null
                 ? sessionRepository.findById(sessionId)
-                : sessionRepository.findFirstByStatusOrderByOpenedAtDesc(CashSalesRegisterStatus.OPEN))
-                .orElseThrow(() -> new CustomValidationException("Aucune session de caisse à clôturer."));
+                .orElseThrow(() -> new CustomValidationException("Aucune session de caisse à clôturer."))
+                : requireOpenSession(agencyId, cashier);
+        if (!agencyId.equals(session.getAgencyId())) {
+            throw new CustomValidationException("Cette session n'appartient pas à l'agence en cours.");
+        }
         if (session.getStatus() == CashSalesRegisterStatus.CLOSED) {
             throw new CustomValidationException("Cette session de caisse est déjà clôturée.");
         }
@@ -77,44 +77,50 @@ public class CashSalesRegisterService implements CashSalesRegisterPort {
         session.setClosingNotes(closingNotes);
         session.setStatus(CashSalesRegisterStatus.CLOSED);
         session.setClosedAt(LocalDateTime.now(ZoneOffset.UTC));
-        session.setClosedBy(user.getUsername());
+        session.setClosedBy(cashier);
         return sessionRepository.save(session);
     }
 
     @Transactional(readOnly = true)
     public Optional<CashSalesRegisterSession> getCurrentOpenSession() {
-        return sessionRepository.findFirstByStatusOrderByOpenedAtDesc(CashSalesRegisterStatus.OPEN);
+        Long agencyId = AgencyContext.getCurrentAgencyId();
+        User user = userService.getCurrentUser();
+        if (agencyId == null || user == null || user.getUsername() == null) {
+            return Optional.empty();
+        }
+        return sessionRepository.findFirstByAgencyIdAndCashierUsernameAndStatusOrderByOpenedAtDesc(
+                agencyId, user.getUsername(), CashSalesRegisterStatus.OPEN);
     }
 
     @Override
     public void recordCashSaleReceipt(Long saleId, String saleReference, double amount, Long clientId,
                                       String clientName, String collector, String performedBy,
-                                      LocalDate accountingDate) {
+                                      LocalDate accountingDate, Long agencyId) {
         if (amount <= 0) {
             return;
         }
         LocalDate date = accountingDate != null ? accountingDate : LocalDate.now(ZoneOffset.UTC);
-        String actor = resolveActor(performedBy, collector);
-        CashSalesRegisterSession session = getOrAutoOpenSession(actor, date);
+        String actor = requireCashier();
+        CashSalesRegisterSession session = requireOpenSession(agencyId, actor);
         session.addReceipt(amount);
         sessionRepository.save(session);
-        saveEntry(session.getId(), CashSalesRegisterEntryType.RECEIPT, amount, amount, saleId, saleReference,
+        saveEntry(session, CashSalesRegisterEntryType.RECEIPT, amount, amount, saleId, saleReference,
                 clientId, clientName, collector, actor, date, "Encaissement vente comptant " + saleReference);
     }
 
     @Override
     public void recordCashSaleReversal(Long saleId, String saleReference, double amount, Long clientId,
                                        String clientName, String collector, String performedBy,
-                                       LocalDate accountingDate) {
+                                       LocalDate accountingDate, Long agencyId) {
         if (amount <= 0) {
             return;
         }
         LocalDate date = accountingDate != null ? accountingDate : LocalDate.now(ZoneOffset.UTC);
-        String actor = resolveActor(performedBy, collector);
-        CashSalesRegisterSession session = getOrAutoOpenSession(actor, date);
+        String actor = requireCashier();
+        CashSalesRegisterSession session = requireOpenSession(agencyId, actor);
         session.addReversal(amount);
         sessionRepository.save(session);
-        saveEntry(session.getId(), CashSalesRegisterEntryType.REVERSAL, amount, -amount, saleId, saleReference,
+        saveEntry(session, CashSalesRegisterEntryType.REVERSAL, amount, -amount, saleId, saleReference,
                 clientId, clientName, collector, actor, date, "Annulation vente comptant " + saleReference);
     }
 
@@ -153,47 +159,49 @@ public class CashSalesRegisterService implements CashSalesRegisterPort {
                 openingFloat, receipts, reversals, receipts - reversals, totalDiscrepancy, sessions, entries);
     }
 
-    /** Vérifie qu'un utilisateur connecté a le droit de vendre en caisse (caissier, secrétaire, gestionnaire, admins). */
-    public static boolean canSellAtCashRegister(User user) {
-        if (user == null) {
-            return false;
+    private Long requireAgencyId() {
+        Long agencyId = AgencyContext.getCurrentAgencyId();
+        if (agencyId == null) {
+            throw new CustomValidationException("Aucune agence n'est sélectionnée pour cette caisse.");
         }
-        return user.is(UserProfilConstant.CASHIER)
-                || user.is(UserProfilConstant.SECRETARY)
-                || user.is(UserProfilConstant.GESTIONNAIRE)
-                || user.is(UserProfilConstant.ADMIN)
-                || user.is(UserProfilConstant.SU)
-                || hasPermission(user, UserPermissionConstant.CASH_REGISTER_SALE);
+        return agencyId;
     }
 
-    /** Vérifie qu'un utilisateur connecté a le droit d'ouvrir/clôturer une session de caisse. */
-    public static boolean canManageCashRegister(User user) {
-        if (user == null) {
-            return false;
-        }
-        return user.is(UserProfilConstant.CASHIER)
-                || user.is(UserProfilConstant.GESTIONNAIRE)
-                || user.is(UserProfilConstant.ADMIN)
-                || user.is(UserProfilConstant.SU)
-                || hasPermission(user, UserPermissionConstant.CASH_REGISTER_MANAGE);
-    }
-
-    private User requireCanManage() {
+    private String requireCashier() {
         User user = userService.getCurrentUser();
-        if (!canManageCashRegister(user)) {
-            throw new CustomValidationException(
-                    "L'ouverture et la clôture de la caisse sont réservées au caissier, au gestionnaire et aux administrateurs.");
+        if (user == null || user.getUsername() == null || user.getUsername().isBlank()) {
+            throw new CustomValidationException("Utilisateur de caisse introuvable.");
         }
-        return user;
+        return user.getUsername();
     }
 
-    private CashSalesRegisterSession getOrAutoOpenSession(String actor, LocalDate date) {
-        return sessionRepository.findFirstByStatusOrderByOpenedAtDesc(CashSalesRegisterStatus.OPEN)
-                .orElseGet(() -> createOpenSession(actor, 0.0, date));
+    private CashSalesRegisterSession requireOpenSession(Long agencyId, String cashier) {
+        Long agency = agencyId != null ? agencyId : AgencyContext.getCurrentAgencyId();
+        if (agency == null) {
+            throw new CustomValidationException("Aucune agence n'est sélectionnée pour cette caisse.");
+        }
+        Optional<CashSalesRegisterSession> own = sessionRepository
+                .findFirstByAgencyIdAndCashierUsernameAndStatusOrderByOpenedAtDesc(
+                        agency, cashier, CashSalesRegisterStatus.OPEN);
+        if (own.isPresent()) {
+            return own.get();
+        }
+        List<CashSalesRegisterSession> open = sessionRepository.findByAgencyIdAndStatusOrderByOpenedAtDesc(
+                agency, CashSalesRegisterStatus.OPEN);
+        if (open.size() == 1) {
+            return open.get(0);
+        }
+        if (open.isEmpty()) {
+            throw new CustomValidationException(
+                    "Ouvrez une session de caisse pour cette agence avant d'enregistrer la vente.");
+        }
+        throw new CustomValidationException(
+                "Plusieurs caisses sont ouvertes dans l'agence. Enregistrez la vente depuis la session du caissier.");
     }
 
-    private CashSalesRegisterSession createOpenSession(String cashier, double openingFloat, LocalDate date) {
+    private CashSalesRegisterSession createOpenSession(Long agencyId, String cashier, double openingFloat, LocalDate date) {
         CashSalesRegisterSession session = new CashSalesRegisterSession();
+        session.setAgencyId(agencyId);
         session.setSessionDate(date);
         session.setCashierUsername(cashier);
         session.setStatus(CashSalesRegisterStatus.OPEN);
@@ -203,11 +211,12 @@ public class CashSalesRegisterService implements CashSalesRegisterPort {
         return sessionRepository.save(session);
     }
 
-    private void saveEntry(Long sessionId, CashSalesRegisterEntryType type, double amount, double signed,
+    private void saveEntry(CashSalesRegisterSession session, CashSalesRegisterEntryType type, double amount, double signed,
                            Long saleId, String saleRef, Long clientId, String clientName, String collector,
                            String performedBy, LocalDate accountingDate, String notes) {
         CashSalesRegisterEntry entry = new CashSalesRegisterEntry();
-        entry.setSessionId(sessionId);
+        entry.setSessionId(session.getId());
+        entry.setAgencyId(session.getAgencyId());
         entry.setEntryType(type);
         entry.setAmount(amount);
         entry.setSignedAmount(signed);
@@ -221,24 +230,5 @@ public class CashSalesRegisterService implements CashSalesRegisterPort {
         entry.setOccurredAt(LocalDateTime.now(ZoneOffset.UTC));
         entry.setNotes(notes);
         entryRepository.save(entry);
-    }
-
-    private String resolveActor(String performedBy, String fallbackCollector) {
-        if (performedBy != null && !performedBy.isBlank()) {
-            return performedBy;
-        }
-        try {
-            User current = userService.getCurrentUser();
-            if (current != null && current.getUsername() != null) {
-                return current.getUsername();
-            }
-        } catch (RuntimeException ignored) {
-        }
-        return fallbackCollector != null && !fallbackCollector.isBlank() ? fallbackCollector : "cash-desk";
-    }
-
-    private static boolean hasPermission(User user, String permission) {
-        return user.getPermissions() != null
-                && user.getPermissions().stream().anyMatch(p -> permission.equals(p.getName()));
     }
 }

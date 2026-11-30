@@ -140,6 +140,11 @@ public class DebtService {
         return debtDocumentRepository.existsActiveMerchandiseForStock(stockId);
     }
 
+    /**
+     * @deprecated Met le reste du stock mensuel à zéro. Cette dette, tirée de
+     * {@code CommercialMonthlyStock}, disparaît avec ce stock.
+     */
+    @Deprecated(since = "2.21.0", forRemoval = true)
     @Transactional
     public DebtDocumentDto createMerchandiseDebt(Long monthlyStockId) {
         requireDebtManagement();
@@ -220,7 +225,7 @@ public class DebtService {
         }
 
         if (document.getDebtType() == DebtType.MERCHANDISE) {
-            reverseMerchandiseDebt(document);
+            reverseMonthlyStockOnMerchandiseCancel(document);
             reverseContinuousDebtWriteOff(document);
         } else if (document.getDebtType() == DebtType.INVENTORY_SHORTAGE) {
             throw new CustomValidationException(
@@ -658,6 +663,16 @@ public class DebtService {
         return line;
     }
 
+    @SuppressWarnings("deprecation")
+    private void reverseMonthlyStockOnMerchandiseCancel(DebtDocument document) {
+        reverseMerchandiseDebt(document);
+    }
+
+    /**
+     * @deprecated Réécrit les quantités du stock mensuel lors de l'annulation.
+     * Disparaît avec {@code CommercialMonthlyStock}.
+     */
+    @Deprecated(since = "2.21.0", forRemoval = true)
     private void reverseMerchandiseDebt(DebtDocument document) {
         CommercialMonthlyStock stock = document.getMonthlyStock();
         if (stock == null) {

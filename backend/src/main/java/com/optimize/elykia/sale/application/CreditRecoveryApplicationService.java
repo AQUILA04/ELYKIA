@@ -461,7 +461,7 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
                 }
             }
 
-            if (payment.source().publishesCollectionEventImmediately() && eventPublisher != null) {
+            if (payment.source().publishesCommercialDailyReport(credit.isCash()) && eventPublisher != null) {
                 String clientName = credit.getClient() != null ? credit.getClient().getFullName() : "N/A";
                 String ref = credit.getReference() + " | Client : " + clientName;
                 eventPublisher.publishEvent(new CreditCollectionEvent(
@@ -572,7 +572,7 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
             double amount,
             double generated,
             double used) {
-        if (eventPublisher == null) {
+        if (eventPublisher == null || credit.isCash()) {
             return;
         }
         String ref = credit.getReference() + " | Client : "

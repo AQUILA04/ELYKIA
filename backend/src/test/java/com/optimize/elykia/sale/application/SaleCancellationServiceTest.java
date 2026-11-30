@@ -61,9 +61,7 @@ class SaleCancellationServiceTest {
 
     @Mock private CreditRepository creditRepository;
     @Mock private CreditTimelineRepository creditTimelineRepository;
-    @Mock private CommercialMonthlyStockRepository commercialMonthlyStockRepository;
-    @Mock private CommercialMonthlyStockItemRepository commercialMonthlyStockItemRepository;
-    @Mock private CommercialStockMovementService commercialStockMovementService;
+    @Mock private CommercialStockSaleGateway commercialStockSaleGateway;
     @Mock private DailyCommercialReportRepository dailyCommercialReportRepository;
     @Mock private DailyCommercialReportPersistence reportPersistence;
     @Mock private DailyOperationService dailyOperationService;
@@ -81,9 +79,6 @@ class SaleCancellationServiceTest {
         service = new SaleCancellationService(
                 creditRepository,
                 creditTimelineRepository,
-                commercialMonthlyStockRepository,
-                commercialMonthlyStockItemRepository,
-                commercialStockMovementService,
                 dailyCommercialReportRepository,
                 reportPersistence,
                 dailyOperationService,
@@ -94,6 +89,7 @@ class SaleCancellationServiceTest {
                 pdfService,
                 storageService,
                 JsonMapper.builder().build());
+        service.setCommercialStockSaleGateway(commercialStockSaleGateway);
     }
 
     @Test
@@ -209,13 +205,6 @@ class SaleCancellationServiceTest {
         when(storageService.storeFile(any(), any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(null);
 
-        CommercialMonthlyStockItem stockItem = stockItem(50L, 2, 20_000, 8_000);
-        CommercialMonthlyStock monthlyStock = new CommercialMonthlyStock();
-        monthlyStock.setCollector("com.a");
-        monthlyStock.setItems(new HashSet<>(Set.of(stockItem)));
-        when(commercialMonthlyStockRepository.findByCollectorAndMonthAndYear(
-                eq("com.a"), anyInt(), anyInt())).thenReturn(Optional.of(monthlyStock));
-
         DailyCommercialReport report = new DailyCommercialReport();
         report.setCreditSalesCount(3);
         report.setCreditSalesAmount(50_000.0);
@@ -234,12 +223,10 @@ class SaleCancellationServiceTest {
         assertEquals(CreditStatus.CANCELLED, eligible.getStatus());
         assertEquals(State.DELETED, eligible.getState());
         assertEquals(CreditStatus.INPROGRESS, recovered.getStatus());
-        assertEquals(0, stockItem.getQuantitySold());
-        assertEquals(0.0, stockItem.getTotalSoldValue());
         verify(creditRepository).save(eligible);
         verify(creditRepository, never()).save(recovered);
-        verify(commercialStockMovementService).record(
-                any(), eq(2L), any(), any(), any(), eq(2), any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
+        verify(commercialStockSaleGateway).restoreSale(
+                eq("com.a"), eq(50L), any(), eq(2), eq(2L), any(), eq("com.a"));
         verify(dailyOperationService).logOperationInCurrentTransaction(
                 eq("com.a"), eq(OperationType.CREDIT_SALE_CANCEL), eq(-20_000.0),
                 anyString(), anyString(), eq(0.0), eq(0.0), eq(today));
@@ -259,12 +246,6 @@ class SaleCancellationServiceTest {
             return run;
         });
 
-        CommercialMonthlyStockItem stockItem = stockItem(50L, 1, 20_000, 5_000);
-        CommercialMonthlyStock monthlyStock = new CommercialMonthlyStock();
-        monthlyStock.setCollector("com.a");
-        monthlyStock.setItems(new HashSet<>(Set.of(stockItem)));
-        when(commercialMonthlyStockRepository.findByCollectorAndMonthAndYear(any(), anyInt(), anyInt()))
-                .thenReturn(Optional.of(monthlyStock));
         when(dailyCommercialReportRepository.findByDateAndCommercialUsername(any(), any()))
                 .thenReturn(Optional.empty());
 
@@ -280,7 +261,7 @@ class SaleCancellationServiceTest {
                 .thenReturn(List.of(extra));
 
         assertThrows(CustomValidationException.class, () -> service.executeCancellation(executeDto(List.of(99L))));
-        verify(commercialMonthlyStockRepository, never()).findByCollectorAndMonthAndYear(any(), anyInt(), anyInt());
+        verify(commercialStockSaleGateway, never()).restoreSale(any(), any(), any(), anyInt(), any(), any(), any());
     }
 
     @Test
@@ -341,24 +322,14 @@ class SaleCancellationServiceTest {
         when(storageService.storeFile(any(), any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(null);
 
-        CommercialMonthlyStockItem stockItem = stockItem(50L, 2, 12_000, 0);
-        CommercialMonthlyStock sourceStock = new CommercialMonthlyStock();
-        sourceStock.setCollector("com.a");
-        sourceStock.setMonth(saleDay.getMonthValue());
-        sourceStock.setYear(saleDay.getYear());
-        stockItem.setMonthlyStock(sourceStock);
-        when(commercialMonthlyStockItemRepository.findByIdWithArticle(7L)).thenReturn(Optional.of(stockItem));
-
         var result = service.executeCancellation(executeDto(List.of(8L)));
 
         assertEquals(SaleCancellationRunStatus.COMPLETED, result.getStatus());
         assertEquals(1, result.getCancelledSalesCount());
         assertEquals(CreditStatus.CANCELLED, rattrapage.getStatus());
         assertEquals(State.DELETED, rattrapage.getState());
-        assertEquals(0, stockItem.getQuantitySold());
-        assertEquals(10, stockItem.getQuantityRemaining());
-        verify(commercialMonthlyStockRepository).save(sourceStock);
-        verify(commercialMonthlyStockRepository, never()).findByCollectorAndMonthAndYear(any(), anyInt(), anyInt());
+        verify(commercialStockSaleGateway).restoreSale(
+                eq("com.a"), eq(50L), any(), eq(2), eq(8L), any(), eq("com.a"));
         verify(dailyCommercialReportRepository, never()).findByDateAndCommercialUsername(any(), any());
         verify(reportPersistence, never()).save(any());
         verify(dailyOperationService).logOperationInCurrentTransaction(

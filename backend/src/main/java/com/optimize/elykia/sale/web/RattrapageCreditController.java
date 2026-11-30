@@ -54,7 +54,10 @@ public class RattrapageCreditController {
     /**
      * POST /api/v1/commercial-stock/e2e/seed-residual
      * Prépare un stock résiduel du mois précédent (tests E2E rattrapage).
+     *
+     * @deprecated Écrit {@code CommercialMonthlyStock}. Suppression avec le stock mensuel.
      */
+    @Deprecated(since = "2.21.0", forRemoval = true)
     @PostMapping("api/v1/commercial-stock/e2e/seed-residual")
     public ResponseEntity<Response> seedResidualStockForE2e(@RequestBody @Valid E2eSeedResidualStockDto dto) {
         log.info("[RattrapageCreditController] POST /api/v1/commercial-stock/e2e/seed-residual collector={} articleId={}",

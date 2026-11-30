@@ -11,7 +11,6 @@ import com.optimize.elykia.sale.domain.Credit;
 import com.optimize.elykia.sale.domain.CreditArticles;
 import com.optimize.elykia.sale.domain.CommercialMonthlyStock;
 import com.optimize.elykia.sale.domain.CommercialMonthlyStockItem;
-import com.optimize.elykia.sale.domain.CommercialStockMovementType;
 import com.optimize.elykia.sale.domain.CreditStatus;
 import com.optimize.elykia.shared.domain.OperationType;
 import com.optimize.elykia.sale.infrastructure.persistence.CommercialMonthlyStockRepository;
@@ -39,18 +38,12 @@ public class RattrapageCreditService {
     private final CreditRepository creditRepository;
     private final ClientService clientService;
     private final DebtDocumentRepository debtDocumentRepository;
-    private CommercialStockMovementService commercialStockMovementService;
-    private CommercialMonthlyStockItemSoldValueHistoryService soldValueHistoryService;
+    private CommercialStockSaleGateway commercialStockSaleGateway;
     private BusinessMetricsPublisher metricsPublisher;
 
     @org.springframework.beans.factory.annotation.Autowired
-    public void setCommercialStockMovementService(CommercialStockMovementService commercialStockMovementService) {
-        this.commercialStockMovementService = commercialStockMovementService;
-    }
-
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    public void setSoldValueHistoryService(CommercialMonthlyStockItemSoldValueHistoryService soldValueHistoryService) {
-        this.soldValueHistoryService = soldValueHistoryService;
+    public void setCommercialStockSaleGateway(CommercialStockSaleGateway commercialStockSaleGateway) {
+        this.commercialStockSaleGateway = commercialStockSaleGateway;
     }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -149,19 +142,6 @@ public class RattrapageCreditService {
                     .orElseThrow(() -> new CustomValidationException(
                             "Article introuvable dans le stock source pour stockItemId=" + itemDto.getStockItemId()));
 
-            // Vérifier que la quantité demandée ne dépasse pas quantityRemaining
-            if (itemDto.getQuantity() > stockItem.getQuantityRemaining()) {
-                if (metricsPublisher != null) {
-                    metricsPublisher.rattrapageStockInsufficient(dto.getCommercial());
-                }
-                String articleName = stockItem.getArticle() != null
-                        ? stockItem.getArticle().getCommercialName()
-                        : "Article id=" + itemDto.getArticleId();
-                throw new CustomValidationException(String.format(
-                        "Stock insuffisant pour l'article '%s' : disponible=%d, demandé=%d",
-                        articleName, stockItem.getQuantityRemaining(), itemDto.getQuantity()));
-            }
-
             // Construire le CreditArticles
             CreditArticles ca = new CreditArticles();
             ca.setArticles(stockItem.getArticle());
@@ -229,61 +209,51 @@ public class RattrapageCreditService {
     }
 
     private void updateSourceStock(RattrapageCreditDto dto, CommercialMonthlyStock sourceStock, Credit credit) {
-        for (RattrapageCreditDto.RattrapageItemDto itemDto : dto.getItems()) {
-            CommercialMonthlyStockItem stockItem = sourceStock.getItems().stream()
-                    .filter(i -> i.getId().equals(itemDto.getStockItemId()))
-                    .findFirst()
-                    .orElseThrow(() -> new CustomValidationException(
-                            "Erreur lors de la mise à jour du stock : stockItemId=" + itemDto.getStockItemId()));
-
-            Integer quantityBefore = stockItem.getQuantityRemaining();
-
-            // Incrémenter quantitySold et recalculer quantityRemaining
-            stockItem.setQuantitySold(stockItem.getQuantitySold() + itemDto.getQuantity());
-            stockItem.updateRemaining();
-
-            double currentSoldValue = stockItem.getTotalSoldValue() != null ? stockItem.getTotalSoldValue() : 0.0;
-            double currentPmp = stockItem.getWeightedAverageUnitPrice() != null ? stockItem.getWeightedAverageUnitPrice() : 0.0;
-            double saleUnitPrice = itemDto.getUnitPrice();
-            double newSoldValue = currentSoldValue + (itemDto.getQuantity() * saleUnitPrice);
-            stockItem.setTotalSoldValue(newSoldValue);
-
-            if (soldValueHistoryService != null) {
-                soldValueHistoryService.record(
-                        stockItem,
-                        credit.getId(),
-                        credit.getReference(),
-                        CommercialStockMovementType.CREDIT_SALE,
-                        itemDto.getQuantity(),
-                        saleUnitPrice,
-                        currentPmp,
-                        currentSoldValue,
-                        newSoldValue);
-            }
-
-            // Enregistrement du mouvement de stock CREDIT_SALE pour le rattrapage
-            if (commercialStockMovementService != null) {
-                commercialStockMovementService.record(
-                        stockItem.getId(),
-                        credit.getId(),
-                        credit.getReference(),
-                        CommercialStockMovementType.CREDIT_SALE,
-                        quantityBefore,
-                        itemDto.getQuantity(),
-                        stockItem.getQuantityRemaining(),
-                        null,
-                        sourceStock.getCollector(),
-                        stockItem.getArticle().getId(),
-                        stockItem.getArticle().getCommercialName()
-                );
-            }
-
-            log.debug("[RattrapageCreditService] Stock mis à jour stockItemId={} quantitySold={} quantityRemaining={} totalSoldValue={}",
-                    stockItem.getId(), stockItem.getQuantitySold(), stockItem.getQuantityRemaining(), stockItem.getTotalSoldValue());
+        if (commercialStockSaleGateway == null) {
+            throw new IllegalStateException("Le moteur de stock commercial est indisponible.");
         }
-
-        // Persister le stock mis à jour (cascade ALL sur items)
-        commercialMonthlyStockRepository.save(sourceStock);
+        LocalDate accountingDate = LocalDate.of(sourceStock.getYear(), sourceStock.getMonth(), 1);
+        String reason = dto.getNote() != null && !dto.getNote().isBlank()
+                ? dto.getNote() : "Rattrapage de vente";
+        for (CreditArticles line : credit.getArticles()) {
+            String articleName = line.getArticles() != null ? line.getArticles().getCommercialName() : "article";
+            try {
+                var result = commercialStockSaleGateway.sell(
+                        dto.getCommercial(),
+                        line.getArticlesId(),
+                        articleName,
+                        line.getQuantity(),
+                        line.getArticles() != null ? line.getArticles().getCreditSalePrice() : null,
+                        credit.getId(),
+                        credit.getReference(),
+                        accountingDate,
+                        reason,
+                        dto.getCommercial());
+                line.setUnitPrice(result.averageSalePrice());
+                line.setUnitPurchaseCost(result.averagePurchaseCost());
+            } catch (CustomValidationException ex) {
+                if (metricsPublisher != null) {
+                    metricsPublisher.rattrapageStockInsufficient(dto.getCommercial());
+                }
+                throw ex;
+            }
+        }
+        double totalAmount = credit.getArticles().stream()
+                .mapToDouble(ca -> ca.getUnitPrice() * ca.getQuantity())
+                .sum();
+        credit.setTotalAmount(totalAmount);
+        double advance = credit.getAdvance() != null ? credit.getAdvance() : 0.0;
+        double amountRemaining = totalAmount - advance;
+        if (amountRemaining <= 0) {
+            credit.setTotalAmountRemaining(0.0);
+            credit.setRemainingDaysCount(0);
+        } else {
+            credit.setTotalAmountRemaining(amountRemaining);
+            int days = (int) Math.ceil(amountRemaining / credit.getDailyStake());
+            credit.setRemainingDaysCount(days);
+            credit.setExpectedEndDate(credit.getBeginDate().plusDays(days));
+        }
+        creditRepository.save(credit);
     }
 
     /**

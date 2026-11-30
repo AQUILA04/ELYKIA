@@ -1,14 +1,14 @@
 ---
 name: Refonte du module Vente
 overview: Refonte métier du module Vente d'ELYKIA (ventes à crédit des commerciaux, distribution mobile hors ligne, vente comptant à la caisse, commandes, retours et annulations, recouvrement, clôture journalière), dans la continuité de la refonte du stock (PR 309/310). Livrable 1 = ce plan, à valider avant les maquettes HTML de docs/maquettes/vente/ (web uniquement ; alignement mobile reporté).
-status: Proposition — plan validé, maquettes web produites (à valider avant implémentation)
+status: Lot 1 implémenté (stock continu + caisse). Lots 2 à 8 en attente.
 branch: migration/sale-redesign-maquettes
 maquettes: docs/maquettes/vente/
 ---
 
 # Refonte du module Vente
 
-> **Statut : plan validé, maquettes web produites** dans [`docs/maquettes/vente/`](../../docs/maquettes/vente/README.md) (13 écrans). Rien n’est implémenté. Les maquettes mobiles sont reportées (§10, lot 8).
+> **Statut : lot 1 implémenté** (stock continu + caisse). Les écritures restantes du stock mensuel sont dépréciées (`forRemoval`) en attendant le lot 7. Les maquettes web sont dans [`docs/maquettes/vente/`](../../docs/maquettes/vente/README.md) (13 écrans) ; lots 2 à 8 pas encore dans le code. Les maquettes mobiles sont reportées (§10, lot 8).
 
 ## Sommaire
 

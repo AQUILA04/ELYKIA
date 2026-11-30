@@ -41,6 +41,14 @@ public enum RecoverySource {
         return publishesCollectionEventImmediately;
     }
 
+    /**
+     * Une vente comptant est encaissée dans la caisse, pas dans le « à verser » du commercial.
+     * Les autres origines qui publient un recouvrement continuent d'alimenter le rapport journalier.
+     */
+    public boolean publishesCommercialDailyReport(boolean cashSale) {
+        return publishesCollectionEventImmediately && !cashSale;
+    }
+
     public static RecoverySource fromStringOrDefault(String raw, RecoverySource defaultSource) {
         if (!StringUtils.hasText(raw)) {
             return defaultSource;

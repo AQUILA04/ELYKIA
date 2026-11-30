@@ -12,6 +12,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 
+/**
+ * @deprecated Passe {@code CommercialMonthlyStock} au statut clôturé. Le stock continu
+ * n'a pas de clôture de mois commercial. Suppression avec le stock mensuel.
+ */
+@Deprecated(since = "2.21.0", forRemoval = true)
 @Service
 @RequiredArgsConstructor
 @Slf4j

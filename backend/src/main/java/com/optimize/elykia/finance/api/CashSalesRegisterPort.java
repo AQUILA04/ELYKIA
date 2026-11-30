@@ -6,8 +6,8 @@ import java.time.LocalDate;
 public interface CashSalesRegisterPort {
 
     void recordCashSaleReceipt(Long saleId, String saleReference, double amount, Long clientId, String clientName,
-                               String collector, String performedBy, LocalDate accountingDate);
+                               String collector, String performedBy, LocalDate accountingDate, Long agencyId);
 
     void recordCashSaleReversal(Long saleId, String saleReference, double amount, Long clientId, String clientName,
-                                String collector, String performedBy, LocalDate accountingDate);
+                                String collector, String performedBy, LocalDate accountingDate, Long agencyId);
 }

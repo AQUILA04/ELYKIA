@@ -1,6 +1,5 @@
 package com.optimize.elykia.sale.application;
 
-import com.optimize.elykia.sale.domain.CommercialStockMovementType;
 import com.optimize.elykia.sale.domain.Credit;
 import com.optimize.elykia.sale.domain.CreditArticles;
 import com.optimize.elykia.sale.domain.CreditPurpose;
@@ -10,8 +9,6 @@ import com.optimize.elykia.sale.domain.SaleCancellationFile;
 import com.optimize.elykia.sale.domain.SaleCancellationFileType;
 import com.optimize.elykia.sale.domain.SaleCancellationRun;
 import com.optimize.elykia.sale.domain.SaleCancellationRunStatus;
-import com.optimize.elykia.sale.infrastructure.persistence.CommercialMonthlyStockItemRepository;
-import com.optimize.elykia.sale.infrastructure.persistence.CommercialMonthlyStockRepository;
 import com.optimize.elykia.sale.infrastructure.persistence.CreditRepository;
 import com.optimize.elykia.sale.infrastructure.persistence.CreditTimelineRepository;
 import com.optimize.elykia.sale.infrastructure.persistence.SaleCancellationFileRepository;
@@ -28,14 +25,13 @@ import com.optimize.common.securities.security.services.UserService;
 import com.optimize.elykia.client.enumeration.ClientType;
 import com.optimize.elykia.client.service.ClientService;
 import com.optimize.elykia.finance.domain.DailyCommercialReport;
-import com.optimize.elykia.sale.domain.CommercialMonthlyStock;
-import com.optimize.elykia.sale.domain.CommercialMonthlyStockItem;
 import com.optimize.elykia.shared.domain.OperationType;
 import com.optimize.elykia.finance.infrastructure.persistence.DailyCommercialReportRepository;
 import com.optimize.elykia.finance.application.DailyCommercialReportPersistence;
 import com.optimize.elykia.finance.application.DailyOperationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -61,9 +57,6 @@ public class SaleCancellationService {
 
     private final CreditRepository creditRepository;
     private final CreditTimelineRepository creditTimelineRepository;
-    private final CommercialMonthlyStockRepository commercialMonthlyStockRepository;
-    private final CommercialMonthlyStockItemRepository commercialMonthlyStockItemRepository;
-    private final CommercialStockMovementService commercialStockMovementService;
     private final DailyCommercialReportRepository dailyCommercialReportRepository;
     private final DailyCommercialReportPersistence reportPersistence;
     private final DailyOperationService dailyOperationService;
@@ -75,6 +68,12 @@ public class SaleCancellationService {
     private final SaleCancellationPdfService pdfService;
     private final SaleCancellationStorageService storageService;
     private final ObjectMapper objectMapper;
+    private CommercialStockSaleGateway commercialStockSaleGateway;
+
+    @Autowired
+    public void setCommercialStockSaleGateway(CommercialStockSaleGateway commercialStockSaleGateway) {
+        this.commercialStockSaleGateway = commercialStockSaleGateway;
+    }
 
     public void validateDates(LocalDate startDate, LocalDate endDate) {
         if (startDate == null || endDate == null) {
@@ -263,22 +262,10 @@ public class SaleCancellationService {
             pending.add(credit);
         }
 
-        boolean needsCurrentMonthStock = pending.stream().anyMatch(credit -> !isRattrapage(credit));
-        CommercialMonthlyStock monthlyStock = null;
-        if (needsCurrentMonthStock) {
-            monthlyStock = commercialMonthlyStockRepository
-                    .findByCollectorAndMonthAndYear(executeDto.getCommercialUsername(), now.getMonthValue(), now.getYear())
-                    .orElseThrow(() -> new CustomValidationException(
-                            "Stock mensuel commercial introuvable pour " + executeDto.getCommercialUsername()
-                                    + " (" + now.getMonthValue() + "/" + now.getYear() + ")."));
-        }
-
         List<Credit> toCancel = new ArrayList<>();
         for (Credit credit : pending) {
-            if (isRattrapage(credit)) {
-                assertSourceStockRestorable(credit);
-            } else {
-                assertStockRestorable(credit, monthlyStock);
+            assertArticlesPresent(credit);
+            if (!isRattrapage(credit)) {
                 LocalDate saleDate = credit.getBeginDate() != null ? credit.getBeginDate() : now;
                 dailyCommercialReportRepository
                         .findByDateAndCommercialUsername(saleDate, executeDto.getCommercialUsername())
@@ -311,10 +298,8 @@ public class SaleCancellationService {
             double saleAmt = nz(credit.getTotalAmount());
             LocalDate saleDate = credit.getBeginDate() != null ? credit.getBeginDate() : now;
             LocalDate journalDate = isRattrapage(credit) ? registrationDate(credit) : saleDate;
-            if (isRattrapage(credit)) {
-                restoreRattrapageStock(credit, executeDto.getCommercialUsername());
-            } else {
-                restoreCommercialStock(credit, monthlyStock);
+            restoreContinuousStock(credit, executeDto.getCommercialUsername());
+            if (!isRattrapage(credit)) {
                 adjustDailyReport(credit, executeDto.getCommercialUsername(), saleDate, saleAmt);
             }
 
@@ -362,10 +347,6 @@ public class SaleCancellationService {
                     initialStatus != null ? initialStatus.name() : "VALIDATED",
                     saleAmt,
                     summaryArts.toString()));
-        }
-
-        if (monthlyStock != null) {
-            commercialMonthlyStockRepository.save(monthlyStock);
         }
 
         run.setCancelledSalesCount(cancelledRows.size());
@@ -518,146 +499,34 @@ public class SaleCancellationService {
         reportPersistence.save(report);
     }
 
-    private void assertSourceStockRestorable(Credit credit) {
+    private void assertArticlesPresent(Credit credit) {
         if (credit.getArticles() == null || credit.getArticles().isEmpty()) {
             throw new CustomValidationException(
                     "La vente " + credit.getReference() + " n'a aucun article à réintégrer en stock.");
         }
         for (CreditArticles ca : credit.getArticles()) {
-            resolveSourceStockItem(credit, ca);
-        }
-    }
-
-    private void restoreRattrapageStock(Credit credit, String fallbackCollector) {
-        Set<CommercialMonthlyStock> sourceStocks = new LinkedHashSet<>();
-        for (CreditArticles ca : credit.getArticles()) {
-            CommercialMonthlyStockItem stockItem = resolveSourceStockItem(credit, ca);
-            CommercialMonthlyStock sourceStock = stockItem.getMonthlyStock();
-            String collector = sourceStock != null && StringUtils.hasText(sourceStock.getCollector())
-                    ? sourceStock.getCollector()
-                    : fallbackCollector;
-            applyStockReturn(credit, stockItem, ca, collector);
-            if (sourceStock != null) {
-                sourceStocks.add(sourceStock);
+            if (ca.getArticles() == null) {
+                throw new CustomValidationException(
+                        "Article introuvable sur la vente " + credit.getReference() + " : restitution stock impossible.");
             }
         }
-        for (CommercialMonthlyStock sourceStock : sourceStocks) {
-            commercialMonthlyStockRepository.save(sourceStock);
-        }
     }
 
-    private CommercialMonthlyStockItem resolveSourceStockItem(Credit credit, CreditArticles ca) {
-        if (ca.getArticles() == null) {
-            throw new CustomValidationException(
-                    "Article introuvable sur la vente " + credit.getReference() + " : restitution stock impossible.");
-        }
-        if (ca.getStockItemId() == null) {
-            throw new CustomValidationException(
-                    "Stock source introuvable pour le rattrapage " + credit.getReference() + ".");
-        }
-        CommercialMonthlyStockItem stockItem = commercialMonthlyStockItemRepository
-                .findByIdWithArticle(ca.getStockItemId())
-                .orElseThrow(() -> new CustomValidationException(
-                        "Ligne de stock source introuvable pour le rattrapage " + credit.getReference() + "."));
-        assertSoldCoversReturn(credit, ca, stockItem);
-        return stockItem;
-    }
-
-    private void assertStockRestorable(Credit credit, CommercialMonthlyStock monthlyStock) {
-        if (credit.getArticles() == null || credit.getArticles().isEmpty()) {
-            throw new CustomValidationException(
-                    "La vente " + credit.getReference() + " n'a aucun article à réintégrer en stock.");
-        }
-        if (monthlyStock.getItems() == null) {
-            throw new CustomValidationException("Le stock mensuel du commercial n'a aucune ligne d'article.");
+    private void restoreContinuousStock(Credit credit, String collector) {
+        if (commercialStockSaleGateway == null) {
+            throw new IllegalStateException("Le moteur de stock commercial est indisponible.");
         }
         for (CreditArticles ca : credit.getArticles()) {
-            resolveStockItem(credit, monthlyStock, ca);
+            int qty = ca.getQuantity() != null ? ca.getQuantity() : 0;
+            commercialStockSaleGateway.restoreSale(
+                    collector,
+                    ca.getArticles().getId(),
+                    ca.getArticles().getCommercialName(),
+                    qty,
+                    credit.getId(),
+                    LocalDate.now(),
+                    collector);
         }
-    }
-
-    private CommercialMonthlyStockItem resolveStockItem(
-            Credit credit, CommercialMonthlyStock monthlyStock, CreditArticles ca) {
-        if (ca.getArticles() == null) {
-            throw new CustomValidationException(
-                    "Article introuvable sur la vente " + credit.getReference() + " : restitution stock impossible.");
-        }
-        CommercialMonthlyStockItem stockItem = monthlyStock.getItems().stream()
-                .filter(item -> item.getArticle() != null
-                        && item.getArticle().getId().equals(ca.getArticles().getId()))
-                .findFirst()
-                .orElseThrow(() -> new CustomValidationException(
-                        "Article non trouvé dans le stock du commercial : "
-                                + ca.getArticles().getCommercialName()
-                                + " (vente " + credit.getReference() + ")."));
-        assertSoldCoversReturn(credit, ca, stockItem);
-        return stockItem;
-    }
-
-    private void assertSoldCoversReturn(Credit credit, CreditArticles ca, CommercialMonthlyStockItem stockItem) {
-        int qty = ca.getQuantity() != null ? ca.getQuantity() : 0;
-        int sold = stockItem.getQuantitySold() != null ? stockItem.getQuantitySold() : 0;
-        if (sold < qty) {
-            throw new CustomValidationException(
-                    "Quantité vendue insuffisante pour restituer " + qty + " x "
-                            + ca.getArticles().getCommercialName()
-                            + " (stock vendu actuel : " + sold + ").");
-        }
-    }
-
-    private void restoreCommercialStock(Credit credit, CommercialMonthlyStock monthlyStock) {
-        for (CreditArticles ca : credit.getArticles()) {
-            CommercialMonthlyStockItem stockItem = resolveStockItem(credit, monthlyStock, ca);
-            applyStockReturn(credit, stockItem, ca, monthlyStock.getCollector());
-        }
-    }
-
-    private void applyStockReturn(
-            Credit credit, CommercialMonthlyStockItem stockItem, CreditArticles ca, String collector) {
-        int qty = ca.getQuantity() != null ? ca.getQuantity() : 0;
-        int sold = stockItem.getQuantitySold() != null ? stockItem.getQuantitySold() : 0;
-
-        int beforeQty = stockItem.getQuantityRemaining() != null ? stockItem.getQuantityRemaining() : 0;
-        stockItem.setQuantitySold(sold - qty);
-
-        double unitSale = ca.getUnitPrice() != null && ca.getUnitPrice() > 0
-                ? ca.getUnitPrice()
-                : nz(stockItem.getWeightedAverageUnitPrice());
-        double lineSold = ca.getSaleLine() != null && ca.getSaleLine().getLineAmount() != null
-                && ca.getSaleLine().getLineAmount() > 0
-                ? ca.getSaleLine().getLineAmount()
-                : qty * unitSale;
-        stockItem.setTotalSoldValue(Math.max(0.0, nz(stockItem.getTotalSoldValue()) - lineSold));
-
-        double purchasePmp = ca.getUnitPurchaseCost() != null && ca.getUnitPurchaseCost() > 0
-                ? ca.getUnitPurchaseCost()
-                : nz(stockItem.getWeightedAveragePurchasePrice());
-        double lineMargin = ca.getSaleLine() != null && ca.getSaleLine().getLineMargin() != null
-                ? ca.getSaleLine().getLineMargin()
-                : qty * (unitSale - purchasePmp);
-        stockItem.setTotalMargeValue(Math.max(0.0, nz(stockItem.getTotalMargeValue()) - lineMargin));
-
-        stockItem.updateRemaining();
-        commercialMonthlyStockItemRepository.save(stockItem);
-
-        commercialStockMovementService.record(
-                stockItem.getId(),
-                credit.getId(),
-                credit.getReference(),
-                CommercialStockMovementType.SALE_CANCELLATION,
-                beforeQty,
-                qty,
-                stockItem.getQuantityRemaining(),
-                null,
-                collector,
-                stockItem.getArticle().getId(),
-                stockItem.getArticle().getCommercialName(),
-                stockItem.getWeightedAveragePurchasePrice(),
-                unitSale,
-                -lineMargin,
-                "CREDIT_CANCEL",
-                credit.getId()
-        );
     }
 
     private static String sanitizeFileToken(String value) {

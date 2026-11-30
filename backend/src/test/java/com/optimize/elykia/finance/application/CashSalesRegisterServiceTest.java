@@ -2,6 +2,7 @@ package com.optimize.elykia.finance.application;
 
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.securities.models.User;
+import com.optimize.common.securities.security.agency.AgencyContext;
 import com.optimize.common.securities.security.services.UserService;
 import com.optimize.elykia.finance.domain.CashSalesRegisterEntry;
 import com.optimize.elykia.finance.domain.CashSalesRegisterEntryType;
@@ -11,6 +12,7 @@ import com.optimize.elykia.finance.infrastructure.persistence.CashSalesRegisterE
 import com.optimize.elykia.finance.infrastructure.persistence.CashSalesRegisterSessionRepository;
 import com.optimize.elykia.finance.web.dto.CashSalesRegisterSummaryDto;
 import com.optimize.elykia.shared.security.UserProfilConstant;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -39,11 +41,17 @@ class CashSalesRegisterServiceTest {
         entryRepository = mock(CashSalesRegisterEntryRepository.class);
         userService = mock(UserService.class);
         service = new CashSalesRegisterService(sessionRepository, entryRepository, userService);
+        AgencyContext.setCurrentAgencyId(4L);
         when(sessionRepository.save(any())).thenAnswer(inv -> {
             CashSalesRegisterSession s = inv.getArgument(0);
             if (s.getId() == null) s.setId(1L);
             return s;
         });
+    }
+
+    @AfterEach
+    void clearAgency() {
+        AgencyContext.clear();
     }
 
     private User userWithProfile(String profile) {
@@ -54,33 +62,21 @@ class CashSalesRegisterServiceTest {
     }
 
     @Test
-    void roleMatrix_allowsCashierSecretaryManagerAndAdminsToSell_andBlocksSecretaryFromClosing() {
-        assertTrue(CashSalesRegisterService.canSellAtCashRegister(userWithProfile(UserProfilConstant.CASHIER)));
-        assertTrue(CashSalesRegisterService.canSellAtCashRegister(userWithProfile(UserProfilConstant.SECRETARY)));
-        assertTrue(CashSalesRegisterService.canSellAtCashRegister(userWithProfile(UserProfilConstant.GESTIONNAIRE)));
-        assertTrue(CashSalesRegisterService.canSellAtCashRegister(userWithProfile(UserProfilConstant.ADMIN)));
-        assertTrue(CashSalesRegisterService.canSellAtCashRegister(userWithProfile(UserProfilConstant.SU)));
-        assertFalse(CashSalesRegisterService.canSellAtCashRegister(userWithProfile(UserProfilConstant.PROMOTER)));
-
-        assertTrue(CashSalesRegisterService.canManageCashRegister(userWithProfile(UserProfilConstant.CASHIER)));
-        assertTrue(CashSalesRegisterService.canManageCashRegister(userWithProfile(UserProfilConstant.GESTIONNAIRE)));
-        assertTrue(CashSalesRegisterService.canManageCashRegister(userWithProfile(UserProfilConstant.ADMIN)));
-        assertFalse(CashSalesRegisterService.canManageCashRegister(userWithProfile(UserProfilConstant.SECRETARY)));
-    }
-
-    @Test
     void openReceiptReversalAndClose_computesExpectedClosingAndDiscrepancy() {
         User cashier = userWithProfile(UserProfilConstant.CASHIER);
         when(userService.getCurrentUser()).thenReturn(cashier);
-        when(sessionRepository.findFirstByStatusOrderByOpenedAtDesc(CashSalesRegisterStatus.OPEN))
+        when(sessionRepository.findFirstByAgencyIdAndCashierUsernameAndStatusOrderByOpenedAtDesc(
+                4L, cashier.getUsername(), CashSalesRegisterStatus.OPEN))
                 .thenReturn(Optional.empty());
 
         CashSalesRegisterSession opened = service.openSession(10_000.0);
-        when(sessionRepository.findFirstByStatusOrderByOpenedAtDesc(CashSalesRegisterStatus.OPEN))
+        assertEquals(4L, opened.getAgencyId());
+        when(sessionRepository.findFirstByAgencyIdAndCashierUsernameAndStatusOrderByOpenedAtDesc(
+                4L, cashier.getUsername(), CashSalesRegisterStatus.OPEN))
                 .thenReturn(Optional.of(opened));
 
-        service.recordCashSaleReceipt(11L, "CSH-1", 25_000.0, 1L, "Client A", "agency", "sec.1", LocalDate.now());
-        service.recordCashSaleReversal(11L, "CSH-1", 5_000.0, 1L, "Client A", "agency", "sec.1", LocalDate.now());
+        service.recordCashSaleReceipt(11L, "CSH-1", 25_000.0, 1L, "Client A", "agency", "sec.1", LocalDate.now(), 4L);
+        service.recordCashSaleReversal(11L, "CSH-1", 5_000.0, 1L, "Client A", "agency", "sec.1", LocalDate.now(), 4L);
 
         assertEquals(30_000.0, opened.getExpectedClosing(), 0.001);
 
@@ -90,10 +86,17 @@ class CashSalesRegisterServiceTest {
     }
 
     @Test
-    void secretary_cannotOpenOrCloseSession() {
-        User secretary = userWithProfile(UserProfilConstant.SECRETARY);
-        when(userService.getCurrentUser()).thenReturn(secretary);
-        assertThrows(CustomValidationException.class, () -> service.openSession(0));
+    void receiptWithoutOpenSession_isRejected() {
+        User cashier = userWithProfile(UserProfilConstant.CASHIER);
+        when(userService.getCurrentUser()).thenReturn(cashier);
+        when(sessionRepository.findFirstByAgencyIdAndCashierUsernameAndStatusOrderByOpenedAtDesc(
+                4L, cashier.getUsername(), CashSalesRegisterStatus.OPEN))
+                .thenReturn(Optional.empty());
+        when(sessionRepository.findByAgencyIdAndStatusOrderByOpenedAtDesc(4L, CashSalesRegisterStatus.OPEN))
+                .thenReturn(List.of());
+
+        assertThrows(CustomValidationException.class, () -> service.recordCashSaleReceipt(
+                11L, "CSH-1", 25_000.0, 1L, "Client A", "agency", null, LocalDate.now(), 4L));
     }
 
     @Test

@@ -51,13 +51,11 @@ class CreditSaleServiceTest {
     @Mock private ClientService clientService;
     @Mock private ArticlesService articlesService;
     @Mock private CreditArticlesService creditArticlesService;
-    @Mock private CommercialMonthlyStockRepository commercialMonthlyStockRepository;
     @Mock private CommercialMonthlyStockItemRepository commercialMonthlyStockItemRepository;
     @Mock private CreditDailyStakeHistoryRepository creditDailyStakeHistoryRepository;
     @Mock private CreditEnrichmentService creditEnrichmentService;
-    @Mock private CommercialStockMovementService commercialStockMovementService;
+    @Mock private CommercialStockSaleGateway commercialStockSaleGateway;
     @Mock private SalePostStartPublisher postStartPublisher;
-    @Mock private CommercialMonthlyStockItemSoldValueHistoryService soldValueHistoryService;
     @Mock private AdhesionCreditPort adhesionService;
     @Mock private BusinessMetricsPublisher metricsPublisher;
 
@@ -71,13 +69,11 @@ class CreditSaleServiceTest {
                 clientService,
                 articlesService,
                 creditArticlesService,
-                commercialMonthlyStockRepository,
                 commercialMonthlyStockItemRepository,
                 creditDailyStakeHistoryRepository,
                 creditEnrichmentService,
-                commercialStockMovementService,
+                commercialStockSaleGateway,
                 postStartPublisher,
-                Optional.of(soldValueHistoryService),
                 Optional.of(adhesionService),
                 Optional.of(metricsPublisher));
         service.setWarehouseStockPort(warehouseStockPort);

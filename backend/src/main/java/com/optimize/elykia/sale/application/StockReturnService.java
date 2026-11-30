@@ -13,7 +13,6 @@ import com.optimize.elykia.sale.domain.CommercialMonthlyStockItem;
 import com.optimize.elykia.sale.domain.StockReturn;
 import com.optimize.elykia.sale.domain.StockReturnItem;
 import com.optimize.elykia.inventory.domain.ArticleStockLotSourceType;
-import com.optimize.elykia.sale.domain.CommercialStockMovementType;
 import com.optimize.elykia.inventory.domain.MovementType;
 import com.optimize.elykia.inventory.domain.StockHistoryReferenceType;
 import com.optimize.elykia.sale.domain.StockReturnStatus;
@@ -55,7 +54,7 @@ public class StockReturnService extends GenericService<StockReturn, Long> {
     private final UserService userService;
     private final StockMovementService stockMovementService;
     private final StockValuationFacade stockValuationFacade;
-    private CommercialStockMovementService commercialStockMovementService;
+    private CommercialStockSaleGateway commercialStockSaleGateway;
     private final org.springframework.context.ApplicationEventPublisher eventPublisher;
     private BusinessMetricsPublisher metricsPublisher;
     private DebtDocumentRepository debtDocumentRepository;
@@ -138,8 +137,8 @@ public class StockReturnService extends GenericService<StockReturn, Long> {
     }
 
     @org.springframework.beans.factory.annotation.Autowired
-    public void setCommercialStockMovementService(CommercialStockMovementService commercialStockMovementService) {
-        this.commercialStockMovementService = commercialStockMovementService;
+    public void setCommercialStockSaleGateway(CommercialStockSaleGateway commercialStockSaleGateway) {
+        this.commercialStockSaleGateway = commercialStockSaleGateway;
     }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -308,72 +307,12 @@ public class StockReturnService extends GenericService<StockReturn, Long> {
 
     private double updateCommercialMonthlyStock(StockReturn stockReturn) {
         LocalDate date = Objects.nonNull(stockReturn.getTargetStockDate()) ? stockReturn.getTargetStockDate() : LocalDate.now();
-        int month = date.getMonthValue();
-        int year = date.getYear();
-
-        CommercialMonthlyStock monthlyStock = monthlyStockRepository
-                .findByCollectorAndMonthAndYear(stockReturn.getCollector(), month, year)
-                .orElseThrow(() -> new CustomValidationException("Aucun stock mensuel trouvé pour ce commercial."));
-
         double totalReturnAmount = 0.0;
-
         for (StockReturnItem returnItem : stockReturn.getItems()) {
-            Optional<CommercialMonthlyStockItem> existingItem = monthlyStock.getItems().stream()
-                    .filter(item -> item.getArticle().getId().equals(returnItem.getArticle().getId()))
-                    .findFirst();
-
-            if (existingItem.isPresent()) {
-                CommercialMonthlyStockItem item = existingItem.get();
-                // Vérifier que le commercial a assez de stock à retourner
-                if (item.getQuantityRemaining() < returnItem.getQuantity()) {
-                    if (metricsPublisher != null) {
-                        metricsPublisher.stockReturnExceedsStock(stockReturn.getCollector());
-                    }
-                    throw new CustomValidationException(
-                            "Quantité retournée supérieure au stock restant pour l'article : "
-                                    + item.getArticle().getCommercialName());
-                }
-
-                Integer quantityBefore = item.getQuantityRemaining();
-
-                item.setQuantityReturned(item.getQuantityReturned() + returnItem.getQuantity());
-                item.updateRemaining();
-
-                // Enregistrement du mouvement de stock RETURN pour le commercial
-                if (commercialStockMovementService != null) {
-                    commercialStockMovementService.record(
-                            item.getId(),
-                            null,
-                            null,
-                            CommercialStockMovementType.RETURN,
-                            quantityBefore,
-                            returnItem.getQuantity(),
-                            item.getQuantityRemaining(),
-                            stockReturn.getId(),
-                            monthlyStock.getCollector(),
-                            item.getArticle().getId(),
-                            item.getArticle().getCommercialName(),
-                            item.getWeightedAveragePurchasePrice(),
-                            item.getWeightedAverageUnitPrice(),
-                            (item.getWeightedAverageUnitPrice() - item.getWeightedAveragePurchasePrice()) * returnItem.getQuantity(),
-                            "STOCK_RETURN",
-                            stockReturn.getId()
-                    );
-                }
-                
-                // Set unit price from monthly stock item
-                returnItem.setUnitPrice(item.getWeightedAverageUnitPrice());
-
-                monthlyStockItemRepository.save(item);
-
-                // Calculate the value of returned stock based on current PMP
-                totalReturnAmount += returnItem.getQuantity() * item.getWeightedAverageUnitPrice();
-            } else {
-                throw new CustomValidationException("Article non trouvé dans le stock du commercial : "
-                        + returnItem.getArticle().getCommercialName());
-            }
+            var result = consumeCommercialReturn(stockReturn, returnItem.getArticle(), returnItem.getQuantity(), date, null);
+            returnItem.setUnitPrice(result.averageSalePrice());
+            totalReturnAmount += result.totalSaleValue();
         }
-        monthlyStockRepository.save(monthlyStock);
         return totalReturnAmount;
     }
 
@@ -472,12 +411,10 @@ public class StockReturnService extends GenericService<StockReturn, Long> {
     private void validateHistoriqueReturnQuantity(
             CommercialMonthlyStockItem stockItem,
             StockReturnDto.StockReturnItemDto itemDto) {
-        if (itemDto.getQuantity() > stockItem.getQuantityRemaining()) {
+        if (itemDto.getQuantity() == null || itemDto.getQuantity() <= 0) {
             throw new CustomValidationException(
-                    "Quantité demandée supérieure au stock restant pour l'article : "
-                            + stockItem.getArticle().getCommercialName()
-                            + ". Dispo: " + stockItem.getQuantityRemaining()
-                            + ", Demandé: " + itemDto.getQuantity());
+                    "Quantité de retour invalide pour l'article : "
+                            + stockItem.getArticle().getCommercialName());
         }
     }
 
@@ -488,15 +425,6 @@ public class StockReturnService extends GenericService<StockReturn, Long> {
             CommercialMonthlyStockItem stockItem = returnItem.getStockItem();
             if (stockItem == null) {
                 throw new CustomValidationException("Ligne de retour sans référence au stock cible.");
-            }
-
-            if (stockItem.getQuantityRemaining() < returnItem.getQuantity()) {
-                if (metricsPublisher != null) {
-                    metricsPublisher.stockReturnExceedsStock(stockReturn.getCollector());
-                }
-                throw new CustomValidationException(
-                        "Quantité retournée supérieure au stock restant pour l'article : "
-                                + stockItem.getArticle().getCommercialName());
             }
 
             applyHistoriqueStockItemUpdate(stockReturn, targetStock, stockItem, returnItem.getQuantity());
@@ -510,31 +438,33 @@ public class StockReturnService extends GenericService<StockReturn, Long> {
             CommercialMonthlyStock targetStock,
             CommercialMonthlyStockItem stockItem,
             Integer quantity) {
-        Integer quantityBefore = stockItem.getQuantityRemaining();
-        stockItem.setQuantityReturned(stockItem.getQuantityReturned() + quantity);
-        stockItem.updateRemaining();
+        LocalDate accountingDate = stockReturn.getTargetStockDate() != null
+                ? stockReturn.getTargetStockDate() : LocalDate.now();
+        consumeCommercialReturn(stockReturn, stockItem.getArticle(), quantity, accountingDate, "Retour historique");
+    }
 
-        if (commercialStockMovementService != null) {
-            commercialStockMovementService.record(
-                    stockItem.getId(),
-                    null,
-                    null,
-                    CommercialStockMovementType.RETURN,
-                    quantityBefore,
-                    quantity,
-                    stockItem.getQuantityRemaining(),
-                    stockReturn.getId(),
-                    targetStock.getCollector(),
-                    stockItem.getArticle().getId(),
-                    stockItem.getArticle().getCommercialName(),
-                    stockItem.getWeightedAveragePurchasePrice(),
-                    stockItem.getWeightedAverageUnitPrice(),
-                    (stockItem.getWeightedAverageUnitPrice() - stockItem.getWeightedAveragePurchasePrice()) * quantity,
-                    "STOCK_RETURN",
-                    stockReturn.getId());
+    private com.optimize.elykia.commercialstock.api.CommercialStockConsumptionResult consumeCommercialReturn(
+            StockReturn stockReturn, Articles article, int quantity, LocalDate accountingDate, String backdatedReason) {
+        if (commercialStockSaleGateway == null) {
+            throw new IllegalStateException("Le moteur de stock commercial est indisponible.");
         }
-
-        monthlyStockItemRepository.save(stockItem);
+        String articleName = article != null ? article.getCommercialName() : "article";
+        try {
+            return commercialStockSaleGateway.returnToWarehouse(
+                    stockReturn.getCollector(),
+                    article != null ? article.getId() : null,
+                    articleName,
+                    quantity,
+                    stockReturn.getId(),
+                    accountingDate,
+                    backdatedReason,
+                    stockReturn.getCollector());
+        } catch (CustomValidationException ex) {
+            if (metricsPublisher != null) {
+                metricsPublisher.stockReturnExceedsStock(stockReturn.getCollector());
+            }
+            throw ex;
+        }
     }
 
     private void reintegrateToWarehouse(StockReturn stockReturn, User currentUser, java.util.Map<Long, Integer> remaining) {

@@ -20,6 +20,7 @@ import java.util.concurrent.TimeUnit;
 public class MonthlyReportJobOrchestrator {
 
     private final MonthlyReportRunLifecycleService lifecycleService;
+    @SuppressWarnings("deprecation")
     private final CommercialMonthlyStockCloseExecutor stockCloseExecutor;
     private final MonthlyReportPdfPersistenceService pdfPersistenceService;
     private final MonthlyReportAggregationService aggregationService;
@@ -27,6 +28,7 @@ public class MonthlyReportJobOrchestrator {
     private final MonthlyReportPdfService pdfService;
     private final ReportObjectKeyBuilder objectKeyBuilder;
 
+    @SuppressWarnings("deprecation")
     public MonthlyReportRun runMonthlyReport(int year, int month) {
         MonthlyReportRunLifecycleService.PreparedRun prepared = lifecycleService.prepare(year, month);
         stockCloseExecutor.closeMonthStocksSafely(year, month);

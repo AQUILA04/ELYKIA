@@ -4,7 +4,11 @@ Arrêt au **2026-11-28** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **3.8.0** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.20.0** (`1.63.0` sur `main`) — Mobile **3.3.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2) — Espace client **0.19.1** (2026-11-29).
+- Frontend **3.8.0** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.21.0** (`1.63.0` sur `main`) — Mobile **3.3.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2) — Espace client **0.19.1** (2026-11-29).
+
+## Travail en cours
+
+Branche `migration/sale-redesign-maquettes`. Lot 1 de `.cursor/plans/sale_redesign.plan.md` : distribution, rattrapage, annulation et retour passent par `CommercialStockSaleGateway` (`CREDIT_SALE_PRICE_SOURCE`). Caisse : session par caissier et agence (`V081`), plus de double comptage dans le « à verser » du commercial, plus d'ouverture automatique. Les écritures restantes du stock mensuel (livraison v1, retour v1, dette marchandise, clôture de mois, amorçage E2E) sont dépréciées pour suppression. Lots 2 à 8 restent à faire.
 
 ## Focus récent (changelog et PR)
 
@@ -54,10 +58,6 @@ Arrêt au **2026-11-28** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 ## Fuseau
 
 Production et métier : GMT (UTC+0, Lomé). Citer les heures en GMT. Ne pas convertir en heure Maurice. Voir `decisions.md`.
-
-## Travail en cours dans l’arbre
-
-Branche `migration/unified-recovery-hexagonal-ddd` : refonte DDD & Hexagonale du recouvrement unifié (`CreditRecoveryUseCase`, Backend `2.17.0`, Frontend `3.5.1`, Mobile `3.2.1`) implémentée et vérifiée (prête pour PR vers `migration-develop`).
 
 ## Quand on touche au code
 

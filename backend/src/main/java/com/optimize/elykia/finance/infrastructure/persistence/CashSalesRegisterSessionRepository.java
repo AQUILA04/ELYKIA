@@ -12,6 +12,12 @@ public interface CashSalesRegisterSessionRepository extends JpaRepository<CashSa
 
     Optional<CashSalesRegisterSession> findFirstByStatusOrderByOpenedAtDesc(CashSalesRegisterStatus status);
 
+    Optional<CashSalesRegisterSession> findFirstByAgencyIdAndCashierUsernameAndStatusOrderByOpenedAtDesc(
+            Long agencyId, String cashierUsername, CashSalesRegisterStatus status);
+
+    List<CashSalesRegisterSession> findByAgencyIdAndStatusOrderByOpenedAtDesc(
+            Long agencyId, CashSalesRegisterStatus status);
+
     List<CashSalesRegisterSession> findBySessionDateBetweenOrderBySessionDateDescOpenedAtDesc(
             LocalDate startDate, LocalDate endDate);
 }
