@@ -1,14 +1,14 @@
 ---
 name: Refonte du module Vente
 overview: Refonte métier du module Vente d'ELYKIA (ventes à crédit des commerciaux, distribution mobile hors ligne, vente comptant à la caisse, commandes, retours et annulations, recouvrement, clôture journalière), dans la continuité de la refonte du stock (PR 309/310). Livrable 1 = ce plan, à valider avant les maquettes HTML de docs/maquettes/vente/ (web uniquement ; alignement mobile reporté).
-status: Lots 1 à 5 implémentés. Lots 6 à 8 en attente (V086). Lot 9 spécifié, non commencé : historique des échecs de synchronisation, plus de litige à décider.
+status: Lots 1 à 6 implémentés. Lot 7 non exécuté : le stock mensuel est encore lu par les écrans stock, les dettes et la clôture mensuelle. Lot 9 spécifié. Flyway vente jusqu'à V086.
 branch: migration/sale-redesign-maquettes
 maquettes: docs/maquettes/vente/
 ---
 
 # Refonte du module Vente
 
-> **Statut : lots 1 à 5 implémentés** (stock continu, point de vente, registre, demandes, balance âgée). Les écritures restantes du stock mensuel sont dépréciées (`forRemoval`) en attendant le lot 7. `V081` à `V085` sont posées. Les lots 6 à 8 commencent à `V086`. Le lot 9 (§11) remplace le « litige de synchronisation » par un historique des échecs : le commercial corrige et resynchronise. Les maquettes mobiles sont reportées (§10, lot 8).
+> **Statut : lots 1 à 6 implémentés** (stock continu, point de vente, registre, demandes, balance âgée, clôture du jour `V086`). Le lot 7 ne supprime pas encore le stock mensuel : la fiche stock, les dettes, l'export tontine et la clôture mensuelle le lisent. Le lot 9 (§11) remplace le « litige de synchronisation » par un historique des échecs. Les maquettes mobiles sont reportées (§10, lot 8).
 
 ## Sommaire
 
@@ -346,7 +346,7 @@ Dernière migration avant la refonte Vente : `V078` ; `V079`–`V080` sont rése
 | `V083__sale_requests.sql` | `sale_discount_request`, `sale_cancel_request`, `sale_customer_return` (+ lignes) | Livré (lot 4) |
 | `V084__sale_sync_disputes.sql` | `sale_sync_dispute` | Livré (lot 4), retiré de l'écran par le lot 9 |
 | `V085__recovery_promises_and_aging.sql` | `recovery_promise`, index de la balance âgée | Livré (lot 5) |
-| `V086__sale_day_closure.sql` | `sale_day_closure`, paramètres et permissions de clôture | À faire (lot 6) |
+| `V086__sale_day_closure.sql` | `sale_day_closure`, `sale_day_regularization` | Livré (lot 6) |
 | `V087__sale_sync_failures.sql` | `sale_sync_failure`, historique append-only | À faire (lot 9) |
 
 Chaque DDL met à jour `backend/src/main/resources/ai/schema-catalog.json`.
@@ -373,8 +373,8 @@ Chaque DDL met à jour `backend/src/main/resources/ai/schema-catalog.json`.
 | **3. Liste, fiche et pilotage** | `/api/v2/sales` paginé, fiche vente, tableau de bord, écrans `/sales` (l'ancien `/credit` reste) | 1 | **Livré** |
 | **4. Demandes** | Remises, annulations, retours clients (`V083`). `V084` et l'onglet Litiges sont un détour : le lot 9 les remplace par un historique. | 1 | **Livré** (décision de litige à retirer au lot 9) |
 | **5. Recouvrement** | Balance âgée SQL, PAR30, relances, promesses (`V085`) | 3 | **Livré** |
-| **6. Clôture** | Clôture du jour, régularisations (`V086`) ; fin de journée mobile au lot 8 | 2, 4 | Moyenne |
-| **7. Nettoyage** | Suppression des écritures et tables du stock mensuel, colonnes `credit` non utilisées, écrans hérités | 6 + observation | Après production |
+| **6. Clôture** | Clôture du jour, régularisations (`V086`) ; fin de journée mobile au lot 8 | 2, 4 | **Livré** |
+| **7. Nettoyage** | Suppression des écritures et tables du stock mensuel, colonnes `credit` non utilisées, écrans hérités. Non exécuté : `CommercialMonthlyStock` est encore lu par la fiche stock, les retours historiques, `DebtService`, l'export tontine et la clôture mensuelle. À faire après cette observation. | 6 + observation | Après production |
 | **8. Alignement mobile** | Maquettes puis écrans mobiles (§10) : prix de couche, ajustement du stock du commercial, état « Refusée » avec motif, fin de journée ; montée SQLite et version | 1, 4 | Après les écrans web |
 | **9. Historique des échecs de synchronisation** | Voir le détail ci-dessous. Pas de dossier à accepter ou à refuser. | 4 | À faire |
 

@@ -3355,6 +3355,32 @@
       "relations": [{ "column": "sale_id", "refTable": "credit", "refColumn": "id" }]
     },
     {
+      "name": "sale_day_closure",
+      "description": "Clôture des ventes d'une agence pour une date",
+      "synonyms": ["clôture du jour", "journée des ventes"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "business_date", "type": "date", "description": "Date clôturée" },
+        { "name": "status", "type": "varchar", "description": "OPEN ou CLOSED" },
+        { "name": "closed_by", "type": "varchar", "description": "Personne qui clôture" },
+        { "name": "waiver_note", "type": "varchar", "description": "Motif si un contrôle bloquait" }
+      ]
+    },
+    {
+      "name": "sale_day_regularization",
+      "description": "Saisie autorisée sur une journée de ventes déjà close",
+      "synonyms": ["régularisation", "saisie tardive"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "business_date", "type": "date", "description": "Journée close concernée" },
+        { "name": "reason", "type": "varchar", "description": "Motif" },
+        { "name": "recorded_by", "type": "varchar", "description": "Auteur" },
+        { "name": "recorded_at", "type": "timestamp", "description": "Horodatage" }
+      ]
+    },
+    {
       "name": "cash_sales_register_session",
       "description": "Session autonome de la caisse dédiée aux ventes au comptant en agence (ouverture, fond de caisse, total encaissements, annulations, billetage de clôture, écart)",
       "synonyms": [

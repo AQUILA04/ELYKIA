@@ -11,4 +11,5 @@ public interface SaleCustomerReturnRepository extends JpaRepository<SaleCustomer
     List<SaleCustomerReturn> findByStatusAndAgencyIdOrderByIdDesc(SaleRequestStatus status, Long agencyId);
     List<SaleCustomerReturn> findBySaleIdOrderByIdDesc(Long saleId);
     boolean existsBySaleIdAndStatus(Long saleId, SaleRequestStatus status);
+    long countByStatusAndAgencyId(SaleRequestStatus status, Long agencyId);
 }

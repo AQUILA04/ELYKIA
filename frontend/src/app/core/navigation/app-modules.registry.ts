@@ -113,6 +113,13 @@ export const APP_MODULES: readonly AppModule[] = [
             permissions: ['ROLE_CONSULT_CREDIT'],
           },
           {
+            id: 'sale.day-close',
+            label: 'Clôture du jour',
+            icon: 'event_available',
+            route: '/sales/day-close',
+            permissions: ['ROLE_SALE_DAY_CLOSE'],
+          },
+          {
             id: 'sale.list',
             label: 'Liste des ventes',
             icon: 'list_alt',

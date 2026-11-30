@@ -62,6 +62,12 @@ public class CreditSaleService {
     private final SalePostStartPublisher postStartPublisher;
     private final Optional<AdhesionCreditPort> adhesionService;
     private final Optional<BusinessMetricsPublisher> metricsPublisher;
+    private SaleDayClosureService dayClosures;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setDayClosures(SaleDayClosureService dayClosures) {
+        this.dayClosures = dayClosures;
+    }
 
     public CreditSaleService(
             CreditRepository creditRepository,
@@ -236,6 +242,9 @@ public class CreditSaleService {
 
     public CreditRespDto distributeArticlesV2(DistributeArticleDto dto) {
         dto.validateEntryArticles();
+        if (dayClosures != null) {
+            dayClosures.ensureWritable(com.optimize.common.securities.security.agency.AgencyContext.getCurrentAgencyId(), java.time.LocalDate.now());
+        }
 
         Client client = clientService.getById(dto.getClientId());
         client.validateClientOperation();

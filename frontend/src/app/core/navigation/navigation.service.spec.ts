@@ -111,6 +111,7 @@ describe('NavigationService & AppModulesRegistry', () => {
     expect(findFeatureByUrl('/sales/pos/sessions')?.feature.id).toBe('sale.sessions');
     expect(findFeatureByUrl('/sales/inbox')?.feature.id).toBe('sale.inbox');
     expect(findFeatureByUrl('/sales/portfolio')?.feature.id).toBe('sale.portfolio');
+    expect(findFeatureByUrl('/sales/day-close')?.feature.id).toBe('sale.day-close');
   });
 
   it('covers 100% of routes declared in app.routes.ts with zero orphan routes', () => {

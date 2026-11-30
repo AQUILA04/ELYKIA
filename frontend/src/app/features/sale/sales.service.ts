@@ -259,6 +259,18 @@ export class SalesService {
   closePromise(saleId: number, promiseId: number, decision: string): Observable<RecoveryPromise> {
     return this.http.post<RecoveryPromise>(`${this.sales}/${saleId}/promises/${promiseId}/outcome`, { decision, note: '' });
   }
+
+  dayClosure(date: string): Observable<SaleDayClosure> {
+    return this.http.get<SaleDayClosure>(`${this.sales}/day-closures`, { params: { date } });
+  }
+
+  closeDay(date: string, note: string): Observable<SaleDayClosure> {
+    return this.http.post<SaleDayClosure>(`${this.sales}/day-closures/${date}/close`, { note });
+  }
+
+  dayClosurePdf(date: string): Observable<Blob> {
+    return this.http.get(`${this.sales}/day-closures/${date}/pdf`, { responseType: 'blob' });
+  }
 }
 
 export interface SaleRequest {
@@ -309,4 +321,15 @@ export interface RecoveryPromise {
   status: string;
   note: string | null;
   createdBy: string;
+}
+
+export interface SaleDayClosure {
+  date: string;
+  status: string;
+  checks: { code: string; label: string; blocking: boolean; ok: boolean; detail: string }[];
+  salesByType: { type: string | null; count: number; amount: number }[];
+  cashAmount: number;
+  mobileMoneyAmount: number;
+  closedBy: string | null;
+  waiverNote: string | null;
 }

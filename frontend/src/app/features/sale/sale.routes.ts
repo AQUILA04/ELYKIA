@@ -33,6 +33,12 @@ export const SALE_ROUTES: Routes = [
     loadComponent: () => import('./pages/sale-portfolio.component').then((m) => m.SalesPortfolioComponent),
   },
   {
+    path: 'day-close',
+    canActivate: [NgxPermissionsGuard],
+    data: { permissions: { only: ['ROLE_SALE_DAY_CLOSE'], redirectTo: '/home' } },
+    loadComponent: () => import('./pages/sale-day-close.component').then((m) => m.SalesDayCloseComponent),
+  },
+  {
     path: ':id',
     loadComponent: () => import('./pages/sale-sheet.component').then((m) => m.SalesSheetComponent),
   },

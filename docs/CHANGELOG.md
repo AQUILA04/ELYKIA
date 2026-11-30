@@ -9,6 +9,18 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [2.24.0] — 2026-11-30
+
+### Added
+
+- **Clôture du jour (lot 6).** `GET /api/v2/sales/day-closures` affiche les sessions de caisse ouvertes, les remises, annulations et retours en attente, les ventes payées non remises, les ventes du jour et les encaissements caisse. `POST …/{date}/close` fige la date (`V086`). Un point bloquant exige un motif. Une vente au comptoir ou une distribution sur une date close est refusée, sauf régularisation tracée. PDF sur `…/{date}/pdf`.
+
+## Frontend — [3.11.0] — 2026-11-30
+
+### Added
+
+- **Clôture du jour.** Écran `/sales/day-close` : contrôles, motif, clôture et PDF.
+
 ## Backend — [2.23.0] — 2026-11-30
 
 ### Added

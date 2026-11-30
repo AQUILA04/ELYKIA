@@ -41,6 +41,9 @@ public class SaleWorkflowPermissionsInit implements ApplicationListener<Applicat
                 grant(MANAGERS, UserPermissionConstant.SALE_SYNC_DISPUTE);
                 grant(REQUESTERS, UserPermissionConstant.SALE_CANCEL_REQUEST);
                 grant(RECOVERY, UserPermissionConstant.RECOVERY_PROMISE);
+                grant(MANAGERS, UserPermissionConstant.SALE_DAY_CLOSE);
+                grant(List.of("ADMIN", "SUPER_ADMIN"), UserPermissionConstant.SALE_DAY_REOPEN);
+                grant(List.of("ADMIN", "SUPER_ADMIN"), UserPermissionConstant.SALE_DAY_REGULARIZE);
             });
         } catch (Exception exception) {
             log.warn("Impossible d'accorder les permissions de vente : {}", exception.getMessage());

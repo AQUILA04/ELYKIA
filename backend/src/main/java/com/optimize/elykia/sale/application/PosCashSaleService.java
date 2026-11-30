@@ -49,6 +49,12 @@ public class PosCashSaleService {
     private final UserService userService;
     private final CashSalesRegisterPort cashSalesRegisterPort;
     private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;
+    private SaleDayClosureService dayClosures;
+
+    @Autowired(required = false)
+    public void setDayClosures(SaleDayClosureService dayClosures) {
+        this.dayClosures = dayClosures;
+    }
 
     public PosCashSaleService(CreditRepository creditRepository,
                               ClientService clientService,
@@ -94,6 +100,9 @@ public class PosCashSaleService {
         }
         Long agencyId = requireAgency();
         String actor = requireActor();
+        if (dayClosures != null) {
+            dayClosures.ensureWritable(agencyId, LocalDate.now());
+        }
         Credit credit = new Credit();
         credit.setAgencyId(agencyId);
         credit.setType(OperationType.CASH);

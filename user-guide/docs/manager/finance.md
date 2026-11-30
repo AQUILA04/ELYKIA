@@ -193,3 +193,12 @@ Les ventes au comptant réalisées en agence sont tracées dans une caisse dédi
 3. **PAR30** est la part du reste dû qui a plus de 30 jours de retard.
 4. Le tableau **Retards** liste les ventes dont la fin prévue est dépassée. Cliquez la référence pour ouvrir la fiche.
 5. Sur la fiche, section **Promesses de paiement** : saisissez le montant, la date, puis **Appel** ou **Visite**, et cliquez sur **Enregistrer la promesse**. Plus tard, marquez-la **Tenue** ou **Non tenue**.
+
+## 10. Clôture du jour
+
+1. Ouvrez **Ventes & Recouvrement > Clôture du jour**.
+2. Choisissez la date. La liste indique les sessions de caisse encore ouvertes, les remises, annulations et retours en attente, et les ventes payées dont le magasin n'a pas encore remis les articles.
+3. Le bilan reprend les ventes de la date, les espèces et le Mobile Money encaissés en caisse.
+4. Cliquez sur **Clôturer la journée**. Si un point bloque, indiquez le motif avant de clôturer.
+5. **Télécharger le PDF** reprend les contrôles et les encaissements.
+6. Une journée close refuse une nouvelle vente de cette date.

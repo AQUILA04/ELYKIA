@@ -11,4 +11,5 @@ public interface SaleCancelRequestRepository extends JpaRepository<SaleCancelReq
     List<SaleCancelRequest> findByStatusAndAgencyIdOrderByIdDesc(SaleRequestStatus status, Long agencyId);
     List<SaleCancelRequest> findBySaleIdOrderByIdDesc(Long saleId);
     boolean existsBySaleIdAndStatus(Long saleId, SaleRequestStatus status);
+    long countByStatusAndAgencyId(SaleRequestStatus status, Long agencyId);
 }

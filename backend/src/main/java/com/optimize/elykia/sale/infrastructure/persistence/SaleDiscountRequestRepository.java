@@ -11,4 +11,5 @@ public interface SaleDiscountRequestRepository extends JpaRepository<SaleDiscoun
     List<SaleDiscountRequest> findByStatusAndAgencyIdOrderByIdDesc(SaleRequestStatus status, Long agencyId);
     List<SaleDiscountRequest> findBySaleIdOrderByIdDesc(Long saleId);
     boolean existsBySaleIdAndStatus(Long saleId, SaleRequestStatus status);
+    long countByStatusAndAgencyId(SaleRequestStatus status, Long agencyId);
 }

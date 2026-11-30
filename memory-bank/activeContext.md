@@ -4,11 +4,11 @@ Arrêt au **2026-11-30** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **3.10.0** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.23.0** (`1.63.0` sur `main`) — Mobile **3.3.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2) — Espace client **0.19.1** (2026-11-29).
+- Frontend **3.11.0** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.24.0** (`1.63.0` sur `main`) — Mobile **3.3.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2) — Espace client **0.19.1** (2026-11-29).
 
 ## Travail en cours
 
-Branche `migration/sale-redesign-maquettes`. Lots 1 à 5 de `.cursor/plans/sale_redesign.plan.md` : stock continu, caisse, point de vente, registre `/sales`, file `/sales/inbox` (`V083`–`V084`) et portefeuille `/sales/portfolio` (`V085`, balance âgée SQL, PAR30, promesses). L'onglet Litiges du lot 4 ne correspond pas au métier : le lot 9 (non commencé, `V087`) le remplace par un historique des échecs, écrit par un intercepteur sur les HTTP 400 de `PATCH /api/v1/credits/distribute-articles`. Le code du domaine est `sale` ; les libellés d'écran restent en français. Les lectures du stock mensuel sur les anciens écrans crédit ne sont pas encore basculées. Prochaine migration prévue pour le lot 6 : `V086` (clôture du jour).
+Branche `migration/sale-redesign-maquettes`. Lots 1 à 6 : stock continu, caisse, point de vente, registre `/sales`, file `/sales/inbox`, portefeuille `/sales/portfolio`, clôture `/sales/day-close` (`V086`). Le lot 7 (suppression du stock mensuel) n'est pas fait : la fiche stock, les dettes, l'export tontine et la clôture mensuelle lisent encore `CommercialMonthlyStock`. Le lot 9 (historique des échecs de synchro, `V087`) est spécifié, pas commencé. Prochaine migration libre : `V087`.
 
 ## Focus récent (changelog et PR)
 
