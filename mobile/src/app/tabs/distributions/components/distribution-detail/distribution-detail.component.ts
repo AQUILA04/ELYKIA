@@ -109,6 +109,10 @@ export class DistributionDetailComponent implements OnInit {
     return `${this.distribution.client?.firstname} ${this.distribution.client?.lastname}`;
   }
 
+  statusLabel(): string {
+    return this.distribution?.status === 'REFUSED' ? 'Refusée' : (this.distribution?.status || '');
+  }
+
   getStatusColor(): string {
     const statusValue = typeof this.distribution.status === 'string' ? this.distribution.status : (this.distribution.status as any)?.label || '';
     switch (statusValue.toLowerCase()) {
@@ -120,6 +124,8 @@ export class DistributionDetailComponent implements OnInit {
         return 'medium';
       case 'en retard':
       case 'late':
+      case 'refused':
+      case 'refusée':
         return 'danger';
       default:
         return 'medium';

@@ -1,6 +1,6 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { PageEvent } from '@angular/material/paginator';
-import { CreditService } from '@features/credit/service/credit.service';
+import { CreditService } from '@features/sale/api/credit-api.service';
 
 @Component({
   selector: 'app-client-credit-list',

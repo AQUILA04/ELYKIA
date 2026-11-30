@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ventes — Vue d’ensemble</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/vente.css">
+</head>
+<body data-page="dashboard" data-profile="GES">
+<div id="page" class="page">
+
+  <!-- ely-page-header -->
+  <section class="card page-header">
+    <div class="row">
+      <span class="surtitle" data-only="GES">Ventes &amp; Recouvrement · toutes les agences</span>
+      <span class="surtitle" data-only="CR">Ventes &amp; Recouvrement · mon portefeuille de contrôle</span>
+      <span class="surtitle" data-only="CAI">Ventes &amp; Recouvrement · caisse Lomé Centre</span>
+      <span class="surtitle" data-only="SEC">Ventes &amp; Recouvrement · agence Lomé Centre</span>
+      <span class="surtitle">Actualisation : 14:32</span>
+    </div>
+    <div class="row">
+      <h1><span class="ms" aria-hidden="true">dashboard</span>
+        <span data-only="GES">Ventes et risque</span><span data-only="CR">Recouvrement du jour</span><span data-only="CAI">Ma caisse du jour</span><span data-only="SEC">Ventes de l’agence</span>
+      </h1>
+      <div class="actions">
+        <button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">download</span>Exporter</button>
+        <a class="btn btn-primary" href="11-cloture.html" data-only="GES"><span class="ms s18" aria-hidden="true">event_available</span>Clôturer le 28/11</a>
+        <a class="btn btn-primary" href="10-retards.html" data-only="CR"><span class="ms s18" aria-hidden="true">schedule</span>Plan de relance</a>
+        <a class="btn btn-primary" href="05-caisse.html" data-only="CAI"><span class="ms s18" aria-hidden="true">point_of_sale</span>Ouvrir le point de vente</a>
+        <a class="btn btn-primary" href="04-nouvelle-vente.html" data-only="SEC"><span class="ms s18" aria-hidden="true">add_card</span>Nouvelle vente à crédit</a>
+      </div>
+    </div>
+    <p data-only="GES">Ventes par canal, marge, encours et risque, caisse et litiges · novembre 2026</p>
+    <p data-only="CR">Mises attendues, retards par tranche, promesses du jour · dimanche 29/11/2026</p>
+    <p data-only="CAI">Session en cours, encaissements par mode, ventes à remettre · dimanche 29/11/2026</p>
+    <p data-only="SEC">Crédits à valider ou à remettre, commandes, ventes du jour · dimanche 29/11/2026</p>
+  </section>
+
+  <section class="card toolbar">
+    <div class="segmented" role="group" aria-label="Période">
+      <button class="seg" type="button">Aujourd’hui</button><button class="seg" type="button">Semaine</button><button class="seg on" type="button">Mois</button><button class="seg" type="button">12 mois</button>
+    </div>
+    <div class="segmented" role="group" aria-label="Canal de vente" data-only="GES SEC">
+      <button class="seg on" type="button">Tous</button><button class="seg" type="button">Crédit magasin</button><button class="seg" type="button">Distribution</button><button class="seg" type="button">Comptant</button><button class="seg" type="button">Tontine</button>
+    </div>
+  </section>
+
+  <!-- ely-kpi-card × 4 -->
+  <section class="kpis" aria-label="Indicateurs clés" data-only="GES">
+    <div class="card kpi tone-navy"><span class="kpi-label">Ventes de novembre</span><span class="kpi-value">48,6 M F</span><span class="kpi-sub"><span class="trend-up">▲ 6,1 %</span> vs octobre · 1 284 ventes</span></div>
+    <div class="card kpi tone-ok"><span class="kpi-label">Marge brute</span><span class="kpi-value">27,4 %</span><span class="kpi-sub">13,3 M F · coût de couche FIFO</span></div>
+    <div class="card kpi tone-info"><span class="kpi-label">Encours</span><span class="kpi-value">186,2 M F</span><span class="kpi-sub">2 941 crédits en cours</span></div>
+    <div class="card kpi tone-warn"><span class="kpi-label">PAR30</span><span class="kpi-value">7,8 %</span><span class="kpi-sub">14,5 M F en retard &gt; 30 j · cible 5 %</span></div>
+  </section>
+  <section class="kpis" aria-label="Indicateurs clés" data-only="CR">
+    <div class="card kpi tone-navy"><span class="kpi-label">Mises attendues aujourd’hui</span><span class="kpi-value">2,41 M F</span><span class="kpi-sub">612 crédits · 9 commerciaux</span></div>
+    <div class="card kpi tone-ok"><span class="kpi-label">Taux de recouvrement</span><span class="kpi-value">88,3 %</span><span class="kpi-sub">à 14:30 · objectif 90 %</span></div>
+    <div class="card kpi tone-warn"><span class="kpi-label">Retards</span><span class="kpi-value">186</span><span class="kpi-sub"><span class="trend-down">+12</span> entrés cette semaine · 9 sortis</span></div>
+    <div class="card kpi tone-caution"><span class="kpi-label">Promesses du jour</span><span class="kpi-value">14</span><span class="kpi-sub">5 tenues · 9 à vérifier ce soir</span></div>
+  </section>
+  <section class="kpis" aria-label="Indicateurs clés" data-only="CAI">
+    <div class="card kpi tone-navy"><span class="kpi-label">Encaissé aujourd’hui</span><span class="kpi-value">1 284 500 F</span><span class="kpi-sub">37 tickets · panier moyen 34 700 F</span></div>
+    <div class="card kpi tone-info"><span class="kpi-label">Espèces / Mobile Money</span><span class="kpi-value">812 / 472 k</span><span class="kpi-sub">63 % espèces · 37 % Mobile Money</span></div>
+    <div class="card kpi tone-warn"><span class="kpi-label">Payées non remises</span><span class="kpi-value">4</span><span class="kpi-sub">dont 1 depuis hier · 96 000 F</span></div>
+    <div class="card kpi tone-caution"><span class="kpi-label">Remises accordées</span><span class="kpi-value">18 500 F</span><span class="kpi-sub">1,4 % du chiffre · seuil 3 %</span></div>
+  </section>
+  <section class="kpis" aria-label="Indicateurs clés" data-only="SEC">
+    <div class="card kpi tone-navy"><span class="kpi-label">Ventes du jour</span><span class="kpi-value">42</span><span class="kpi-sub">1,86 M F · 31 distributions, 11 crédits magasin</span></div>
+    <div class="card kpi tone-warn"><span class="kpi-label">Crédits à valider</span><span class="kpi-value">3</span><span class="kpi-sub">saisis par vous · en attente du gestionnaire</span></div>
+    <div class="card kpi tone-info"><span class="kpi-label">À remettre au magasin</span><span class="kpi-value">5</span><span class="kpi-sub">validés, en préparation</span></div>
+    <div class="card kpi tone-caution"><span class="kpi-label">Commandes acceptées</span><span class="kpi-value">9</span><span class="kpi-sub">non encore vendues · la plus ancienne : 6 j</span></div>
+  </section>
+
+  <!-- ely-attention-list -->
+  <section class="card pad" style="display:flex;flex-direction:column;gap:12px">
+    <div class="sec-head"><h2>Points d’attention</h2><span class="muted" style="font-size:12px">Du plus urgent au moins urgent</span></div>
+    <div class="attention" data-only="GES">
+      <a class="alert-item a-late" href="08-a-traiter.html#litiges"><span class="bar"></span><span><strong>7 ventes refusées à la synchronisation</strong><span class="d">COM005, COM011 · 412 000 F · la plus ancienne : 3 j</span></span></a>
+      <a class="alert-item a-late" href="06-sessions-caisse.html"><span class="bar"></span><span><strong>Écart de caisse à valider</strong><span class="d">Session Kara du 28/11 · −7 500 F</span></span></a>
+      <a class="alert-item a-late" href="11-cloture.html"><span class="bar"></span><span><strong>Journée du 28/11 non clôturée</strong><span class="d">Lomé Centre · 2 versements commerciaux manquants</span></span></a>
+      <a class="alert-item a-sur" href="08-a-traiter.html"><span class="bar"></span><span><strong>4 remises au-delà du seuil</strong><span class="d">22 500 F au total · à approuver</span></span></a>
+      <a class="alert-item a-sur" href="08-a-traiter.html#annulations"><span class="bar"></span><span><strong>3 demandes d’annulation</strong><span class="d">dont 1 après encaissement (retour client)</span></span></a>
+      <a class="alert-item a-info" href="09-portefeuille.html"><span class="bar"></span><span><strong>PAR30 au-dessus de la cible à Tsévié</strong><span class="d">11,2 % · 3 commerciaux concernés</span></span></a>
+    </div>
+    <div class="attention" data-only="CR">
+      <a class="alert-item a-late" href="10-retards.html"><span class="bar"></span><span><strong>23 crédits passés à plus de 30 jours</strong><span class="d">cette semaine · 2,1 M F</span></span></a>
+      <a class="alert-item a-late" href="10-retards.html"><span class="bar"></span><span><strong>9 promesses à vérifier ce soir</strong><span class="d">Bè, Tokoin, Adidogomé</span></span></a>
+      <a class="alert-item a-sur" href="#"><span class="bar"></span><span><strong>4 écarts de carnet à recontrôler</strong><span class="d">plan terrain de la semaine</span></span></a>
+      <a class="alert-item a-info" href="09-portefeuille.html"><span class="bar"></span><span><strong>COM008 : taux du jour 61 %</strong><span class="d">18 clients non visités</span></span></a>
+    </div>
+    <div class="attention" data-only="CAI">
+      <a class="alert-item a-late" href="06-sessions-caisse.html"><span class="bar"></span><span><strong>VC-2611-0183 payée hier, non remise</strong><span class="d">Client comptoir · 48 000 F · à voir avec le magasin</span></span></a>
+      <a class="alert-item a-sur" href="06-sessions-caisse.html"><span class="bar"></span><span><strong>Plafond d’espèces en caisse atteint</strong><span class="d">812 500 F · faire une remise au coffre</span></span></a>
+      <a class="alert-item a-info" href="08-a-traiter.html"><span class="bar"></span><span><strong>1 remise en attente d’approbation</strong><span class="d">Ticket en suspens · Kossi A.</span></span></a>
+    </div>
+    <div class="attention" data-only="SEC">
+      <a class="alert-item a-late" href="07-commandes.html"><span class="bar"></span><span><strong>CMD-0912 acceptée il y a 6 jours</strong><span class="d">Stock absent chez COM003 · proposer le magasin</span></span></a>
+      <a class="alert-item a-sur" href="02-ventes.html"><span class="bar"></span><span><strong>3 crédits en attente de validation</strong><span class="d">le plus ancien depuis hier 16:10</span></span></a>
+      <a class="alert-item a-info" href="02-ventes.html"><span class="bar"></span><span><strong>5 crédits validés à remettre</strong><span class="d">préparation magasin en cours</span></span></a>
+    </div>
+  </section>
+
+  <section class="split">
+    <div class="card pad main" style="display:flex;flex-direction:column;gap:12px" data-only="GES SEC">
+      <div class="sec-head"><h2>Ventes par canal, 6 derniers mois</h2>
+        <div class="legend"><span><i style="background:#0a2472"></i>Distribution</span><span><i style="background:#1565c0"></i>Crédit magasin</span><span><i style="background:#b9c9ef"></i>Comptant</span><span><i style="background:#92600a"></i>Tontine</span></div></div>
+      <div class="bars" aria-label="Histogramme fictif">
+        <div class="b"><span style="height:40%"></span><span style="height:10%;background:#1565c0"></span><span class="alt" style="height:8%"></span>juin</div>
+        <div class="b"><span style="height:44%"></span><span style="height:11%;background:#1565c0"></span><span class="alt" style="height:9%"></span>juil.</div>
+        <div class="b"><span style="height:38%"></span><span style="height:9%;background:#1565c0"></span><span class="alt" style="height:10%"></span>août</div>
+        <div class="b"><span style="height:46%"></span><span style="height:12%;background:#1565c0"></span><span class="alt" style="height:11%"></span>sept.</div>
+        <div class="b"><span style="height:50%"></span><span style="height:12%;background:#1565c0"></span><span class="alt" style="height:12%"></span>oct.</div>
+        <div class="b"><span style="height:54%"></span><span style="height:13%;background:#1565c0"></span><span class="alt" style="height:14%"></span>nov.</div>
+      </div>
+      <p class="muted" style="font-size:12px;margin:0">Les ventes tontine (livraisons) restent pilotées dans le module Tontine ; elles sont montrées ici pour la vue d’ensemble.</p>
+    </div>
+
+    <div class="card pad main" style="display:flex;flex-direction:column;gap:12px" data-only="CR">
+      <div class="sec-head"><h2>Recouvrement du jour par commercial</h2><a href="09-portefeuille.html" style="font-size:13px;font-weight:600">Portefeuille complet</a></div>
+      <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Commercial</th><th class="right">Attendu</th><th class="right">Encaissé</th><th class="right">Taux</th><th class="right">Retards</th></tr></thead>
+        <tbody>
+          <tr><td>COM003 · Koffi Ablodé</td><td class="right mono">412 000</td><td class="right mono">398 500</td><td class="right mono">96,7 %</td><td class="right mono">14</td></tr>
+          <tr><td>COM005 · Sena Afeli</td><td class="right mono">356 000</td><td class="right mono">318 000</td><td class="right mono">89,3 %</td><td class="right mono">27</td></tr>
+          <tr><td>COM008 · Edem Tsogbe</td><td class="right mono">298 500</td><td class="right mono" style="color:#b54800">182 000</td><td class="right mono" style="color:#b54800">61,0 %</td><td class="right mono">41</td></tr>
+          <tr><td>COM011 · Mawuli Ahiaku</td><td class="right mono">264 000</td><td class="right mono">251 500</td><td class="right mono">95,3 %</td><td class="right mono">9</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="card pad main" style="display:flex;flex-direction:column;gap:12px" data-only="CAI">
+      <div class="sec-head"><h2>Derniers tickets</h2><a href="06-sessions-caisse.html" style="font-size:13px;font-weight:600">Session en cours</a></div>
+      <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Ticket</th><th>Client</th><th>Mode</th><th class="right">Montant</th><th>Remise magasin</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">VC-2911-0037</td><td>Client comptoir</td><td><span class="pill p-navy">Espèces</span></td><td class="right mono">22 500</td><td><span class="pill p-sur">À remettre</span></td></tr>
+          <tr><td class="mono">VC-2911-0036</td><td>Akossiwa Djossou</td><td><span class="pill p-info">Mobile Money</span></td><td class="right mono">64 000</td><td><span class="pill p-ok">Remis</span></td></tr>
+          <tr><td class="mono">VC-2911-0035</td><td>Client comptoir</td><td><span class="pill p-navy">Mixte</span></td><td class="right mono">118 000</td><td><span class="pill p-ok">Remis</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <aside class="card pad side" style="display:flex;flex-direction:column;gap:12px" data-only="GES CR">
+      <div class="sec-head"><h2>Balance âgée</h2><a href="09-portefeuille.html" style="font-size:13px;font-weight:600">Détail</a></div>
+      <div class="stack" aria-label="Répartition de l’encours"><span style="width:74%;background:#2e7d32"></span><span style="width:9%;background:#92600a"></span><span style="width:9%;background:#b54800"></span><span style="width:5%;background:#b71c1c"></span><span style="width:3%;background:#7f1414"></span></div>
+      <dl class="kv">
+        <div><dt>À jour</dt><dd>137,8 M F</dd></div>
+        <div><dt>1–7 jours</dt><dd>16,9 M F</dd></div>
+        <div><dt>8–30 jours</dt><dd>17,0 M F</dd></div>
+        <div><dt>31–90 jours</dt><dd>9,0 M F</dd></div>
+        <div><dt>Plus de 90 jours</dt><dd style="color:#b71c1c">5,5 M F</dd></div>
+      </dl>
+    </aside>
+
+    <aside class="card pad side" style="display:flex;flex-direction:column;gap:12px" data-only="CAI SEC">
+      <div class="sec-head"><h2>Accès rapides</h2></div>
+      <a class="btn btn-ghost" href="05-caisse.html" style="justify-content:space-between" data-only="CAI SEC">Point de vente<span class="ms s18" aria-hidden="true">chevron_right</span></a>
+      <a class="btn btn-ghost" href="06-sessions-caisse.html" style="justify-content:space-between" data-only="CAI">Clôturer ma session<span class="ms s18" aria-hidden="true">chevron_right</span></a>
+      <a class="btn btn-ghost" href="07-commandes.html" style="justify-content:space-between" data-only="SEC">Commandes<span class="ms s18" aria-hidden="true">chevron_right</span></a>
+      <a class="btn btn-ghost" href="02-ventes.html" style="justify-content:space-between" data-only="SEC">Liste des ventes<span class="ms s18" aria-hidden="true">chevron_right</span></a>
+    </aside>
+  </section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

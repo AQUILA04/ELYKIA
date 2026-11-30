@@ -55,6 +55,10 @@ public class DebtController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    /**
+     * @deprecated Écrit le stock mensuel (reste à zéro). Suppression avec {@code CommercialMonthlyStock}.
+     */
+    @Deprecated(since = "2.21.0", forRemoval = true)
     @PostMapping("/merchandise")
     @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.DEBT_MANAGEMENT + "','" + UserPermissionConstant.ADMIN + "')")
     public ResponseEntity<DebtDocumentDto> createMerchandise(

@@ -75,6 +75,14 @@ public class CashSalesRegisterSession {
     @Column(name = "closed_by", length = 100)
     private String closedBy;
 
+    /** Remises caisse accordées pendant la session (brut − net). Indicateur, jamais une sortie de tiroir. */
+    @Column(name = "total_discounts", nullable = false)
+    private Double totalDiscounts = 0.0;
+
+    public void addDiscount(double amount) {
+        totalDiscounts = (totalDiscounts != null ? totalDiscounts : 0.0) + amount;
+    }
+
     public void addReceipt(double amount) {
         totalReceipts = (totalReceipts != null ? totalReceipts : 0.0) + amount;
         receiptsCount = (receiptsCount != null ? receiptsCount : 0) + 1;

@@ -30,7 +30,6 @@ import { CreditListComponent } from './credit-list/credit-list.component';
 import { CreditDetailsComponent } from './credit-details/credit-details.component';
 import { DistributionComponent } from './distribution/distribution.component';
 import { CreditViewComponent } from './credit-view/credit-view.component';
-import { CreditMergeModalComponent } from './credit-merge-modal/credit-merge-modal.component';
 import { DailyStakeModalComponent } from './components/daily-stake-modal/daily-stake-modal.component';
 import { CreditLateComponent } from './credit-late/credit-late.component';
 import { CreditLateKpiComponent } from './credit-late/components/credit-late-kpi/credit-late-kpi.component';
@@ -53,6 +52,11 @@ import { CreditArticlesVendusComponent } from './credit-articles-vendus/credit-a
 import { SaleCancellationComponent } from './sale-cancellation/sale-cancellation.component';
 import { FormerPortfolioComponent } from './former-portfolio/former-portfolio.component';
 
+/**
+ * @deprecated Écrans hérités du module « crédit », remplacés par `features/sale` (routes `/sales/...`).
+ * Les adresses `/credit/...` redirigent vers les nouveaux écrans (`legacy-redirects.routes.ts`).
+ * Plus aucune évolution ici : suppression à l'itération de nettoyage après la mise en production.
+ */
 @NgModule({
   declarations: [
     CreditAddComponent,
@@ -60,7 +64,6 @@ import { FormerPortfolioComponent } from './former-portfolio/former-portfolio.co
     CreditDetailsComponent,
     DistributionComponent,
     CreditViewComponent,
-    CreditMergeModalComponent,
     DailyStakeModalComponent,
     CreditLateComponent,
     CreditLateKpiComponent,

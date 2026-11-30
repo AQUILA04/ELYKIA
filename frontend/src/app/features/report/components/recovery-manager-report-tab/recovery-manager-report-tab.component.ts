@@ -1,11 +1,11 @@
 import { Component, Input, OnInit, OnChanges, SimpleChanges } from '@angular/core';
-import { RecoveryManagerService } from '@features/credit/service/recovery-manager.service';
+import { RecoveryManagerService } from '@features/sale/api/recovery-manager.service';
 import {
   RecoveryManagerReportSummaryDto,
   RecoveryManagerOperation,
   MonthlyRecoveryRateDto,
   RecoveryManagerActivityDto
-} from '@features/credit/models/recovery-manager.model';
+} from '@features/sale/api/recovery-manager.model';
 import { UserService } from '@features/user/service/user.service';
 import { UserProfile } from '@shared/models/user-profile.enum';
 

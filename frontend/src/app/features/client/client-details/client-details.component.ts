@@ -4,7 +4,7 @@ import { ClientService, Client, AdhesionSubmission, ClientAdhesion, ClientCommer
 import { TokenStorageService } from '@shared/service/token-storage.service';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
-import { CreditService } from '@features/credit/service/credit.service';
+import { CreditService } from '@features/sale/api/credit-api.service';
 import { PageEvent } from '@angular/material/paginator';
 import { UserService } from '@features/user/service/user.service';
 import { UserProfile } from '@shared/models/user-profile.enum';

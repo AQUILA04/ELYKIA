@@ -126,6 +126,7 @@ Une fois la cliente enregistrée, vous pouvez lui remettre des articles à créd
    * **En cours** : la cliente a reçu sa marchandise et rembourse ses mises tous les jours.
    * **Terminé (Soldé)** : la cliente a totalement remboursé sa dette. Bravo !
    * **En retard** : la cliente n'a pas versé ses dernières échéances.
+   * **Refusée** : la vente n'a pas été acceptée à la synchronisation. Le motif s'affiche sous la ligne. Corrigez la vente, puis renvoyez-la.
    * Badge **Local** : la vente est enregistrée sur votre téléphone en attente de synchronisation.
    * Badge **Synchronisé** : la vente est scellée sur le serveur central.
 
@@ -459,3 +460,12 @@ Ce montant correspond très exactement aux espèces physiques que le caissier va
 4. L'onglet **Crédit** liste les contrats transférés et vos recouvrements.
 5. L'onglet **Agence** liste vos ventes comptant pour les clients que vous ne suivez plus en agence.
 6. Ces écrans n'ont pas de bouton d'enregistrement. Une nouvelle collecte ou un nouveau recouvrement se fait depuis le portefeuille actuel.
+
+## Règles des ventes à crédit (version 3.4.0)
+
+* **Mise journalière** : elle est calculée à partir du total. Une vente se recouvre en 30 jours au plus ; une mise plus faible est refusée. Vous pouvez proposer une mise plus forte.
+* **Prix** : il vient de votre stock, vous ne le saisissez pas. Si le prix du téléphone n'est plus celui du serveur, la vente est refusée : synchronisez votre stock puis refaites la vente.
+* **Retours en attente** : les articles d'une demande de retour pas encore validée ne sont plus vendables. Pour les vendre, annulez d'abord la demande de retour (menu Stock, tant qu'elle n'est pas validée). Sinon le serveur refuse la vente pour **stock manquant**.
+* **Plafond** : votre gestionnaire peut fixer un plafond d'encours. Au-delà, la vente est refusée.
+* **Distribution par commande** : si le paramètre est activé, vous ne distribuez plus directement ; vous créez une commande pour le client et vous vendez en la livrant.
+* **Vente refusée** : elle reste visible avec le statut **Refusée** et le motif du serveur.

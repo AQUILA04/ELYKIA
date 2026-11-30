@@ -1,8 +1,8 @@
 import { Injectable } from '@angular/core';
 import { forkJoin, Observable, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
-import { CreditService } from '@features/credit/service/credit.service';
-import { CreditListSummary } from '@features/credit/types/credit-list-summary.types';
+import { CreditService } from '@features/sale/api/credit-api.service';
+import { CreditListSummary } from '@features/sale/api/credit-list-summary.types';
 import { ClientService, ClientKpis } from '@features/client/service/client.service';
 import { TontineCollecteService } from '@features/tontine/services/tontine-collecte.service';
 import { ItemService, ArticleStockKpis } from '@features/article/service/item.service';

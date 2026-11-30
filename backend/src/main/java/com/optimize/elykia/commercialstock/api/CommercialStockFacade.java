@@ -37,6 +37,15 @@ public interface CommercialStockFacade {
 
     int availableQuantity(String collector, Long articleId, StockActivityType activityType);
 
+    /** Quantité réservée par les demandes de retour du commercial en attente (créées ou contrôlées). */
+    int reservedForPendingReturns(String collector, Long articleId, StockActivityType activityType);
+
+    /** Quantité vendable : en main moins les retours en attente. */
+    default int availableForSale(String collector, Long articleId, StockActivityType activityType) {
+        return Math.max(0, availableQuantity(collector, articleId, activityType)
+                - reservedForPendingReturns(collector, articleId, activityType));
+    }
+
     List<CommercialStockPositionView> getPositions(String collector, StockActivityType activityType, boolean onlyPositive);
 
     /** Timeline du ledger filtrée (par date comptable), du plus récent au plus ancien. */

@@ -103,7 +103,7 @@ export class RemainingAtClientsDialogComponent implements OnInit, OnDestroy {
       return;
     }
     this.dialogRef.close();
-    this.router.navigate(['/credit/details', row.id]);
+    this.router.navigate(['/sales', row.id]);
   }
 
   downloadPdf(): void {

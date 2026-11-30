@@ -70,6 +70,24 @@ public class OrderService extends GenericService<Order, Long> {
     private final AppNotificationFacade appNotificationService;
     private final OrderCustomerNotificationPort customerNotificationService;
     private final StockRequestOrderLinkRepository stockRequestOrderLinkRepository;
+    private SaleSettings saleSettings;
+    private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;
+    private com.optimize.elykia.commercialstock.api.CommercialStockFacade commercialStock;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setSaleSettings(SaleSettings saleSettings) {
+        this.saleSettings = saleSettings;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setWarehouseStockPort(com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort) {
+        this.warehouseStockPort = warehouseStockPort;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setCommercialStock(com.optimize.elykia.commercialstock.api.CommercialStockFacade commercialStock) {
+        this.commercialStock = commercialStock;
+    }
 
     protected OrderService(OrderRepository repository,
             OrderItemRepository orderItemRepository,
@@ -190,14 +208,16 @@ public class OrderService extends GenericService<Order, Long> {
         Order order = super.getById(orderId);
         String username = userService.getCurrentUser().getUsername();
 
-        if (order.getStatus() != OrderStatus.ACCEPTED) {
-            throw new CustomValidationException("Seules les commandes acceptées peuvent être vendues.");
+        OrderStatus before = order.getStatus();
+        if (before != OrderStatus.ACCEPTED && before != OrderStatus.READY) {
+            throw new CustomValidationException("Seules les commandes acceptées ou prêtes peuvent être livrées.");
         }
         Long newCreditId = creditService.transformOrderToCredit(order);
+        releaseWarehouseReservation(order, username);
 
         order.setStatus(OrderStatus.SOLD);
         super.update(order);
-        historyService.createHistory(order, OrderStatus.ACCEPTED, OrderStatus.SOLD, username);
+        historyService.createHistory(order, before, OrderStatus.SOLD, username);
         clientService.updateOrderStatus(order.getClient().getId(), Boolean.FALSE);
         customerNotificationService.notifyOrderStatusChanged(order, OrderStatus.SOLD);
         return creditService.getById(newCreditId);
@@ -216,12 +236,21 @@ public class OrderService extends GenericService<Order, Long> {
 
             validateStatusTransition(oldStatus, newStatus);
             assertStatusChangeAllowed(currentUser, order, newStatus);
+            applyStockRules(order, oldStatus, newStatus, username);
 
             order.setStatus(newStatus);
             Order updatedOrder = super.update(order);
             updatedOrders.add(updatedOrder);
 
             historyService.createHistory(updatedOrder, oldStatus, newStatus, username);
+            if (newStatus == OrderStatus.ACCEPTED && saleSettings != null
+                    && saleSettings.orderReservation() == SaleSettings.OrderReservation.COMMERCIAL
+                    && commercialHasStock(updatedOrder)) {
+                updatedOrder.setStatus(OrderStatus.READY);
+                updatedOrder = super.update(updatedOrder);
+                updatedOrders.set(updatedOrders.size() - 1, updatedOrder);
+                historyService.createHistory(updatedOrder, OrderStatus.ACCEPTED, OrderStatus.READY, username);
+            }
 
             if (oldStatus == OrderStatus.PENDING && newStatus != OrderStatus.PENDING) {
                 appNotificationService.resolveByTypeAndEntityId(AppNotificationType.CUSTOMER_ORDER, orderId);
@@ -279,8 +308,14 @@ public class OrderService extends GenericService<Order, Long> {
                 }
                 break;
             case ACCEPTED:
-                if (newStatus != OrderStatus.SOLD) {
-                    throw new CustomValidationException("Une commande acceptée ne peut que passer au statut 'vendu'.");
+                if (newStatus != OrderStatus.SOLD && newStatus != OrderStatus.READY && newStatus != OrderStatus.CANCEL) {
+                    throw new CustomValidationException(
+                            "Une commande acceptée ne peut que passer à « prête », « vendue » ou « annulée ».");
+                }
+                break;
+            case READY:
+                if (newStatus != OrderStatus.SOLD && newStatus != OrderStatus.CANCEL) {
+                    throw new CustomValidationException("Une commande prête ne peut qu'être vendue ou annulée.");
                 }
                 break;
             case DENIED:
@@ -293,6 +328,73 @@ public class OrderService extends GenericService<Order, Long> {
             default:
                 throw new CustomValidationException("Transition de statut non autorisée depuis " + oldStatus);
         }
+    }
+
+    /**
+     * Règles de stock d'une commande (paramètre {@code ORDER_STOCK_RESERVATION}).
+     * <ul>
+     *   <li>NONE : rien n'est réservé ; le commercial demande son stock ensuite.</li>
+     *   <li>WAREHOUSE : l'acceptation réserve au magasin de l'agence ; la réservation est rendue à la vente,
+     *       à l'annulation ou quand la demande de stock du commercial est créée depuis la commande.</li>
+     *   <li>COMMERCIAL : l'acceptation passe directement la commande à « prête » si le commercial a le stock.</li>
+     * </ul>
+     * Le passage à « prête » exige que le stock vendable du commercial couvre la commande.
+     */
+    private void applyStockRules(Order order, OrderStatus oldStatus, OrderStatus newStatus, String username) {
+        if (oldStatus == OrderStatus.PENDING && newStatus == OrderStatus.ACCEPTED && saleSettings != null
+                && saleSettings.orderReservation() == SaleSettings.OrderReservation.WAREHOUSE) {
+            reserveAtWarehouse(order, username);
+        }
+        if (newStatus == OrderStatus.READY) {
+            assertCommercialHasStock(order);
+        }
+        if ((oldStatus == OrderStatus.ACCEPTED || oldStatus == OrderStatus.READY)
+                && (newStatus == OrderStatus.CANCEL || newStatus == OrderStatus.DENIED)) {
+            releaseWarehouseReservation(order, username);
+        }
+    }
+
+    /** Vrai si le stock vendable du commercial (hors retours en attente) couvre toutes les lignes. */
+    public boolean commercialHasStock(Order order) {
+        if (commercialStock == null || order.getClient() == null || !StringUtils.hasText(order.getClient().getCollector())
+                || order.getItems() == null) {
+            return false;
+        }
+        String collector = order.getClient().getCollector().trim();
+        return order.getItems().stream().allMatch(item -> item.getArticle() != null && item.getQuantity() != null
+                && commercialStock.availableForSale(collector, item.getArticle().getId(),
+                com.optimize.elykia.commercialstock.api.StockActivityType.CREDIT) >= item.getQuantity());
+    }
+
+    private void assertCommercialHasStock(Order order) {
+        if (!commercialHasStock(order)) {
+            throw new CustomValidationException(
+                    "Le stock du commercial ne couvre pas cette commande : demandez le stock puis marquez-la prête.");
+        }
+    }
+
+    private void reserveAtWarehouse(Order order, String username) {
+        if (warehouseStockPort == null || order.getItems() == null) {
+            return;
+        }
+        String beneficiary = order.getClient() != null ? order.getClient().getFullName() : null;
+        for (com.optimize.elykia.sale.domain.OrderItem item : order.getItems()) {
+            if (item.getArticle() == null || item.getQuantity() == null || item.getQuantity() <= 0) {
+                continue;
+            }
+            warehouseStockPort.reserveStock(order.getAgencyId(), item.getArticle().getId(),
+                    com.optimize.elykia.inventory.domain.WarehouseReservationType.CUSTOMER_ORDER,
+                    order.getId(), "CMD-" + order.getId(), beneficiary, item.getQuantity(), false, username);
+        }
+    }
+
+    /** Rend au disponible ce que la commande réservait au magasin (sans effet si rien n'est réservé). */
+    public void releaseWarehouseReservation(Order order, String username) {
+        if (warehouseStockPort == null || order == null || order.getId() == null) {
+            return;
+        }
+        warehouseStockPort.releaseReservationsForReference(
+                com.optimize.elykia.inventory.domain.WarehouseReservationType.CUSTOMER_ORDER, order.getId(), username);
     }
 
     public Page<ArticleOrderSummaryDto> getAcceptedArticleSummary(String commercialUsername, Pageable pageable) {

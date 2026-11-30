@@ -173,4 +173,35 @@ public class UserPermissionConstant {
     public static final String REOPEN_STOCK_PERIOD = "ROLE_REOPEN_STOCK_PERIOD";
     /** Régler seuils, emplacements, tolérances, motifs et fournisseurs. */
     public static final String STOCK_SETTINGS = "ROLE_STOCK_SETTINGS";
+
+    /**
+     * Approuver une demande de remise.
+     *
+     * @deprecated la remise n'existe plus qu'à la caisse, accordée directement avec {@link #CASH_SALE_DISCOUNT}.
+     */
+    @Deprecated(since = "2.26.0", forRemoval = true)
+    public static final String SALE_DISCOUNT_APPROVE = "ROLE_SALE_DISCOUNT_APPROVE";
+    /** Accorder une remise à la caisse (permission nominative, plafond {@code CASH_SALE_DISCOUNT_MAX_PERCENT}). */
+    public static final String CASH_SALE_DISCOUNT = "ROLE_CASH_SALE_DISCOUNT";
+    /** Demander une annulation ou un échange client. */
+    public static final String SALE_CANCEL_REQUEST = "ROLE_SALE_CANCEL_REQUEST";
+    /** Approuver une annulation ou un échange client (jamais le sien). */
+    public static final String SALE_CANCEL_APPROVE = "ROLE_SALE_CANCEL_APPROVE";
+    /**
+     * Accepter ou refuser un litige de synchronisation.
+     *
+     * @deprecated les refus de synchronisation sont historisés ({@code sale_sync_failure}) et corrigés par le commercial.
+     */
+    @Deprecated(since = "2.26.0", forRemoval = true)
+    public static final String SALE_SYNC_DISPUTE = "ROLE_SALE_SYNC_DISPUTE";
+    /** Enregistrer une relance et clôturer une promesse de paiement. */
+    public static final String RECOVERY_PROMISE = "ROLE_RECOVERY_PROMISE";
+    /** Clôturer la journée des ventes d'une agence. */
+    public static final String SALE_DAY_CLOSE = "ROLE_SALE_DAY_CLOSE";
+    /** Rouvrir une journée de ventes déjà clôturée. */
+    public static final String SALE_DAY_REOPEN = "ROLE_SALE_DAY_REOPEN";
+    /** Saisir une vente sur une journée déjà clôturée. */
+    public static final String SALE_DAY_REGULARIZE = "ROLE_SALE_DAY_REGULARIZE";
+    /** Régler les paramètres des ventes et le plafond d'encours de chaque commercial. */
+    public static final String SALE_SETTINGS = "ROLE_SALE_SETTINGS";
 }

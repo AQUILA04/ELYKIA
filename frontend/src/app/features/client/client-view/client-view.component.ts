@@ -6,7 +6,7 @@ import { MatTabChangeEvent } from '@angular/material/tabs';
 import { ClientService } from '@features/client/service/client.service';
 import { PageEvent } from '@angular/material/paginator';
 import { Router } from '@angular/router';
-import { CreditService } from '@features/credit/service/credit.service';
+import { CreditService } from '@features/sale/api/credit-api.service';
 
 @Component({
   selector: 'app-client-view',
@@ -185,11 +185,11 @@ export class ClientViewComponent implements OnInit {
 
   // Méthode pour voir les détails d'un achat
   viewCreditDetails(creditId: number): void {
-    this.router.navigate(['/credit/details', creditId]);
+    this.router.navigate(['/sales', creditId]);
   }
 
   navigateToCreditView(creditId: number, clientType: string): void {
-    this.router.navigate(['/credit/view', creditId, clientType]);
+    this.router.navigate(['/sales', creditId]);
   }
 
 

@@ -592,7 +592,8 @@ export class SynchronizationService {
     const headers = this.getAuthHeaders();
 
     return firstValueFrom(
-      this.http.patch<ApiResponse<DistributionSyncResponse>>(`${this.baseUrl}/api/v1/credits/distribute-articles`, syncRequest, { headers })
+      this.http.post<DistributionSyncResponse>(`${this.baseUrl}/api/v2/sales/distributions`, syncRequest, { headers })
+        .pipe(map((data) => ({ data } as ApiResponse<DistributionSyncResponse>)))
         .pipe(
           switchMap(async (response) => {
             if (!response || !response.data) {

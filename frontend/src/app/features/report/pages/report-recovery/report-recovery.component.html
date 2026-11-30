@@ -330,7 +330,7 @@
               <td><span [ngClass]="controlClass(row)">{{ controlLabel(row) }}</span>@if (row.latestObservedBy) {
               <span class="cell-sub">par {{ row.latestObservedBy }}</span>
             }</td>
-            <td><a class="btn-link" [routerLink]="['/credit/details', row.creditId]">Voir</a></td>
+            <td><a class="btn-link" [routerLink]="['/sales', row.creditId]">Voir</a></td>
           </tr>
         }
       </tbody>

@@ -192,6 +192,7 @@ export class OrderTableComponent implements OnChanges {
       [OrderAction.ACCEPT]: this.onlineMode ? 'Valider' : 'Accepter',
       [OrderAction.DENY]: 'Refuser',
       [OrderAction.SELL]: this.onlineMode ? 'Marquer livrée' : 'Vendre',
+      [OrderAction.MARK_READY]: 'Marquer prête',
       [OrderAction.CANCEL]: 'Annuler',
       [OrderAction.STOCK_REQUEST]: 'Demande stock'
     };
@@ -201,6 +202,7 @@ export class OrderTableComponent implements OnChanges {
   getActionButtonClass(action: OrderAction): string {
     switch (action) {
       case OrderAction.ACCEPT:
+      case OrderAction.MARK_READY:
       case OrderAction.SELL:
       case OrderAction.STOCK_REQUEST:
         return 'btn-success';
@@ -236,6 +238,7 @@ export class OrderTableComponent implements OnChanges {
     const classes: Record<string, string> = {
       [OrderStatus.PENDING]: 'status-pending',
       [OrderStatus.ACCEPTED]: 'status-accepted',
+      [OrderStatus.READY]: 'status-accepted',
       [OrderStatus.SOLD]: 'status-sold',
       [OrderStatus.DENIED]: 'status-denied',
       [OrderStatus.CANCEL]: 'status-cancelled'

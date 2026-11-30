@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ventes — Suivi de la distribution</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/vente.css">
+</head>
+<body data-page="distribution" data-crumb="Suivi de la distribution" data-profile="GES">
+<div id="page" class="page">
+
+  <section class="card page-header">
+    <div class="row"><span class="surtitle">Ventes des commerciaux sur leur stock sorti · agence Lomé Centre · novembre 2026</span></div>
+    <div class="row">
+      <h1><span class="ms" aria-hidden="true">local_mall</span>Suivi de la distribution</h1>
+      <div class="actions">
+        <button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">download</span>Excel</button>
+        <a class="btn btn-primary" href="08-a-traiter.html#litiges"><span class="ms s18" aria-hidden="true">sync_problem</span>7 ventes refusées</a>
+      </div>
+    </div>
+    <p>Les ventes faites sur le terrain (hors ligne) arrivent à la synchronisation. Cet écran montre ce que chaque commercial a vendu, à quel prix, sur quel stock, et ce qui n’est pas encore arrivé.</p>
+  </section>
+
+  <section class="kpis">
+    <div class="card kpi tone-navy"><span class="kpi-label">Distributions du mois</span><span class="kpi-value">31,2 M F</span><span class="kpi-sub">846 ventes · 23 commerciaux</span></div>
+    <div class="card kpi tone-info"><span class="kpi-label">Stock confié restant</span><span class="kpi-value">24,8 M F</span><span class="kpi-sub">au coût FIFO · couverture 19 j</span></div>
+    <div class="card kpi tone-warn"><span class="kpi-label">Non synchronisé &gt; 24 h</span><span class="kpi-value">2</span><span class="kpi-sub">téléphones · COM012, COM019</span></div>
+    <div class="card kpi tone-caution"><span class="kpi-label">Écart au prix catalogue</span><span class="kpi-value">−1,8 %</span><span class="kpi-sub">couches anciennes moins chères</span></div>
+  </section>
+
+  <section class="split">
+    <div class="card main">
+      <div class="toolbar">
+        <input class="input search" placeholder="Commercial…" aria-label="Rechercher un commercial">
+        <div class="segmented" role="group" aria-label="Période"><button class="seg" type="button">Aujourd’hui</button><button class="seg" type="button">Semaine</button><button class="seg on" type="button">Mois</button></div>
+        <span class="chip">Avec litige</span><span class="chip">Synchro en retard</span>
+      </div>
+      <div class="table-wrap" data-paged="23"><table class="data-table">
+        <thead><tr><th>Commercial</th><th class="right">Ventes (mois)</th><th class="right">Aujourd’hui</th><th class="right">Remises</th><th class="right">Stock restant</th><th class="right">Couverture</th><th>Dernière synchro</th><th>Litiges</th></tr></thead>
+        <tbody>
+          <tr class="sel"><td>COM005 · Sena Afeli</td><td class="right mono">2 840 000</td><td class="right mono">96 000</td><td class="right mono">12 500</td><td class="right mono">1 960 000</td><td class="right mono">21 j</td><td class="mono">29/11 09:12</td><td><span class="pill p-danger">2</span></td></tr>
+          <tr><td>COM003 · Koffi Ablodé</td><td class="right mono">3 120 000</td><td class="right mono">142 000</td><td class="right mono">0</td><td class="right mono">2 410 000</td><td class="right mono">23 j</td><td class="mono">29/11 13:50</td><td><span class="pill p-ok">0</span></td></tr>
+          <tr><td>COM011 · Mawuli Ahiaku</td><td class="right mono">2 215 000</td><td class="right mono">58 500</td><td class="right mono">4 000</td><td class="right mono">1 150 000</td><td class="right mono">15 j</td><td class="mono">29/11 12:05</td><td><span class="pill p-danger">2</span></td></tr>
+          <tr><td>COM012 · Elom Fiagbe</td><td class="right mono">1 480 000</td><td class="right mono muted">—</td><td class="right mono">0</td><td class="right mono">1 720 000</td><td class="right mono">35 j</td><td class="mono" style="color:#b54800">27/11 18:22</td><td><span class="pill p-sur">synchro en retard</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <aside class="card pad side" style="display:flex;flex-direction:column;gap:12px">
+      <div class="sec-head"><div><span class="surtitle">Téléphone synchronisé à 09:12</span><h2 style="margin-top:4px">COM005 · Sena Afeli</h2></div></div>
+      <span class="lbl">Stock confié (crédit)</span>
+      <dl class="kv">
+        <div><dt>Ventilateur Binatone 16"</dt><dd>6 · 2 couches</dd></div>
+        <div><dt>Marmite inox 10 L</dt><dd>4</dd></div>
+        <div><dt>Matelas 2 places</dt><dd>3</dd></div>
+        <div><dt>Valeur au coût FIFO</dt><dd>1 960 000</dd></div>
+      </dl>
+      <span class="lbl">Dernières ventes</span>
+      <div class="tl"><span class="ms" aria-hidden="true">shopping_bag</span><span><b>CR-2911-4471</b> · 96 000 F · A. Djossou<small>29/11 08:47 · synchronisée</small></span></div>
+      <div class="tl"><span class="ms" aria-hidden="true">sync_problem</span><span><b>M-COM005-1127-0003</b> · 150 000 F · A. Gbedze<small>refusée : plafond client dépassé</small></span></div>
+      <div class="tl"><span class="ms" aria-hidden="true">percent</span><span><b>CR-2811-4391</b> · remise 5 000 F<small>en attente d’approbation</small></span></div>
+      <span class="lbl">Contrôle de transition</span>
+      <div class="note ok"><span class="ms s20" aria-hidden="true">compare_arrows</span><span>Stock mensuel hérité et stock continu concordent pour ce commercial (0 écart sur 14 articles). Indicateur affiché tant que l’ancien stock mensuel existe.</span></div>
+      <a class="btn btn-ghost" href="#" style="justify-content:space-between">Stock du commercial (module Stock)<span class="ms s18" aria-hidden="true">chevron_right</span></a>
+    </aside>
+  </section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

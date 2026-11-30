@@ -92,7 +92,7 @@
                   <td>{{ row.quarter }}</td>
                   <td>{{ row.sessionYear }}</td>
                   <td class="num">{{ row.ownCollectionsTotal | number:'1.0-0' }} FCFA</td>
-                  <td><a class="btn-detail" [routerLink]="['/credit/ancien-portefeuille', 'tontine', row.memberId]" [queryParams]="tontineQueryParams">Voir</a></td>
+                  <td><a class="btn-detail" [routerLink]="['/sales/former-portfolio', 'tontine', row.memberId]" [queryParams]="tontineQueryParams">Voir</a></td>
                 </tr>
               }
             </tbody>
@@ -131,7 +131,7 @@
                   <td class="num">{{ row.totalAmountAtHandover != null ? (row.totalAmountAtHandover | number:'1.0-0') + ' FCFA' : '—' }}</td>
                   <td class="num">{{ row.totalRemainingAtHandover != null ? (row.totalRemainingAtHandover | number:'1.0-0') + ' FCFA' : '—' }}</td>
                   <td class="num">{{ row.ownRecoveriesTotal | number:'1.0-0' }} FCFA</td>
-                  <td><a class="btn-detail" [routerLink]="['/credit/ancien-portefeuille', 'credit', row.creditId]" [queryParams]="{ tab: 'credit' }">Voir</a></td>
+                  <td><a class="btn-detail" [routerLink]="['/sales/former-portfolio', 'credit', row.creditId]" [queryParams]="{ tab: 'credit' }">Voir</a></td>
                 </tr>
               }
             </tbody>
@@ -168,7 +168,7 @@
                   <td>{{ row.phone }}</td>
                   <td>{{ row.quarter }}</td>
                   <td class="num">{{ row.ownSalesTotal | number:'1.0-0' }} FCFA</td>
-                  <td><a class="btn-detail" [routerLink]="['/credit/ancien-portefeuille', 'agence', row.clientId]" [queryParams]="{ tab: 'agence' }">Voir</a></td>
+                  <td><a class="btn-detail" [routerLink]="['/sales/former-portfolio', 'agence', row.clientId]" [queryParams]="{ tab: 'agence' }">Voir</a></td>
                 </tr>
               }
             </tbody>
@@ -186,7 +186,7 @@
     }
 
     @if (!loading && tontineDetail; as detail) {
-      <a class="btn-detail back-link" routerLink="/credit/ancien-portefeuille" [queryParams]="tontineQueryParams">Retour à la liste</a>
+      <a class="btn-detail back-link" routerLink="/sales/former-portfolio" [queryParams]="tontineQueryParams">Retour à la liste</a>
       <h2 class="detail-title">{{ personName(detail.firstname, detail.lastname) }}</h2>
       <p class="detail-meta">{{ detail.clientCode }} · {{ detail.phone }} · {{ detail.quarter }} · Session {{ detail.sessionYear }}</p>
       <p class="detail-total">Total de vos collectes : {{ detail.ownCollectionsTotal | number:'1.0-0' }} FCFA</p>
@@ -243,7 +243,7 @@
     }
 
     @if (!loading && creditDetail; as detail) {
-      <a class="btn-detail back-link" routerLink="/credit/ancien-portefeuille" [queryParams]="{ tab: 'credit' }">Retour à la liste</a>
+      <a class="btn-detail back-link" routerLink="/sales/former-portfolio" [queryParams]="{ tab: 'credit' }">Retour à la liste</a>
       <h2 class="detail-title">{{ detail.reference }}</h2>
       <p class="detail-meta">{{ personName(detail.firstname, detail.lastname) }} · {{ detail.clientCode }} · {{ detail.phone }}</p>
       @if (detail.totalRemainingAtHandover != null) {
@@ -277,7 +277,7 @@
     }
 
     @if (!loading && agencyDetail; as detail) {
-      <a class="btn-detail back-link" routerLink="/credit/ancien-portefeuille" [queryParams]="{ tab: 'agence' }">Retour à la liste</a>
+      <a class="btn-detail back-link" routerLink="/sales/former-portfolio" [queryParams]="{ tab: 'agence' }">Retour à la liste</a>
       <h2 class="detail-title">{{ personName(detail.firstname, detail.lastname) }}</h2>
       <p class="detail-meta">{{ detail.clientCode }} · {{ detail.phone }} · {{ detail.quarter }}</p>
       <p class="detail-total">Total de vos ventes comptant : {{ detail.ownSalesTotal | number:'1.0-0' }} FCFA</p>

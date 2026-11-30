@@ -96,6 +96,7 @@ export class OrderActionBarComponent implements OnChanges {
       [OrderAction.DENY]: 'Refuser la sélection',
       [OrderAction.DELETE]: 'Supprimer la sélection',
       [OrderAction.SELL]: this.onlineMode ? 'Marquer comme livrée' : 'Vendre la sélection',
+      [OrderAction.MARK_READY]: 'Marquer prête',
       [OrderAction.CANCEL]: 'Annuler la sélection',
       [OrderAction.STOCK_REQUEST]: 'Faire une demande de stock'
     };
@@ -110,6 +111,7 @@ export class OrderActionBarComponent implements OnChanges {
       [OrderAction.DENY]: 'close',
       [OrderAction.DELETE]: 'delete',
       [OrderAction.SELL]: this.onlineMode ? 'local_shipping' : 'monetization_on',
+      [OrderAction.MARK_READY]: 'inventory',
       [OrderAction.CANCEL]: 'cancel',
       [OrderAction.STOCK_REQUEST]: 'inventory_2'
     };
@@ -124,6 +126,7 @@ export class OrderActionBarComponent implements OnChanges {
       [OrderAction.DENY]: 'warn',
       [OrderAction.DELETE]: 'warn',
       [OrderAction.SELL]: 'primary',
+      [OrderAction.MARK_READY]: 'primary',
       [OrderAction.CANCEL]: 'warn',
       [OrderAction.STOCK_REQUEST]: 'accent'
     };

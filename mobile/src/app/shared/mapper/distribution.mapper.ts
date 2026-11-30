@@ -30,7 +30,8 @@ export class DistributionMapper {
       items: this.mapItems(backendData),
       carnetVerified: backendData.carnetVerified === true || backendData.carnetVerified === 1,
       carnetVerifiedAt: backendData.carnetVerifiedAt ?? null,
-      carnetVerifiedBy: backendData.carnetVerifiedBy ?? null
+      carnetVerifiedBy: backendData.carnetVerifiedBy ?? null,
+      syncRefusal: backendData.syncRefusal ?? null
     };
   }
 

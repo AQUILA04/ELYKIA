@@ -11,22 +11,19 @@ import com.optimize.elykia.finance.api.CashSalesRegisterPort;
 import com.optimize.elykia.sale.api.CreditRecoveryUseCase;
 import com.optimize.elykia.sale.api.RecordRecoveryCommand;
 import com.optimize.elykia.sale.api.WarehouseCashSalePricingPort;
-import com.optimize.elykia.sale.domain.CommercialMonthlyStock;
 import com.optimize.elykia.sale.domain.CommercialMonthlyStockCashSalePricing;
-import com.optimize.elykia.sale.domain.CommercialMonthlyStockItem;
-import com.optimize.elykia.sale.domain.CommercialStockMovementType;
 import com.optimize.elykia.sale.domain.Credit;
 import com.optimize.elykia.sale.domain.CreditStatus;
 import com.optimize.elykia.sale.domain.RecoverySource;
-import com.optimize.elykia.sale.infrastructure.persistence.CommercialMonthlyStockItemRepository;
-import com.optimize.elykia.sale.infrastructure.persistence.CommercialMonthlyStockRepository;
 import com.optimize.elykia.sale.infrastructure.persistence.CreditRepository;
 import com.optimize.elykia.sale.web.dto.CreditDto;
 import com.optimize.elykia.sale.web.dto.CreditRespDto;
 import com.optimize.elykia.sale.web.mapper.CreditMapper;
 import com.optimize.elykia.shared.domain.OperationType;
 import com.optimize.elykia.shared.monitoring.BusinessMetricsPublisher;
+import com.optimize.elykia.shared.security.UserPermissionConstant;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -38,9 +35,13 @@ import java.util.Optional;
 /**
  * Service applicatif dédié au cycle de vie des ventes au comptant ({@code CASH}) :
  * création avec réservation magasin, clôture à la livraison, annulation avant livraison et rejet de modification.
+ *
+ * @deprecated vente comptant de la première génération, passée par le stock et le « à verser » du commercial d'agence.
+ * Remplacée par {@link PosCashSaleService} (caisse indépendante des commerciaux). La création est refusée ;
+ * l'annulation et la remise restent pour les ventes déjà saisies, jusqu'au nettoyage après la mise en production.
  */
+@Deprecated(since = "2.26.0", forRemoval = true)
 @Service
-@lombok.extern.slf4j.Slf4j
 @Transactional
 public class CashSaleService {
 
@@ -49,10 +50,6 @@ public class CashSaleService {
     private final ClientService clientService;
     private final ArticlesService articlesService;
     private final CreditArticlesService creditArticlesService;
-    private final CommercialMonthlyStockRepository commercialMonthlyStockRepository;
-    private final CommercialMonthlyStockItemRepository commercialMonthlyStockItemRepository;
-    private final CommercialStockMovementService commercialStockMovementService;
-    private final Optional<CommercialMonthlyStockItemSoldValueHistoryService> soldValueHistoryService;
     private final Optional<WarehouseCashSalePricingPort> cashSalePricingService;
     private final Optional<BusinessMetricsPublisher> metricsPublisher;
     private final StockRequestService stockRequestService;
@@ -70,10 +67,6 @@ public class CashSaleService {
             ClientService clientService,
             ArticlesService articlesService,
             CreditArticlesService creditArticlesService,
-            CommercialMonthlyStockRepository commercialMonthlyStockRepository,
-            CommercialMonthlyStockItemRepository commercialMonthlyStockItemRepository,
-            CommercialStockMovementService commercialStockMovementService,
-            Optional<CommercialMonthlyStockItemSoldValueHistoryService> soldValueHistoryService,
             Optional<WarehouseCashSalePricingPort> cashSalePricingService,
             Optional<BusinessMetricsPublisher> metricsPublisher,
             @Lazy StockRequestService stockRequestService,
@@ -83,17 +76,26 @@ public class CashSaleService {
         this.clientService = clientService;
         this.articlesService = articlesService;
         this.creditArticlesService = creditArticlesService;
-        this.commercialMonthlyStockRepository = commercialMonthlyStockRepository;
-        this.commercialMonthlyStockItemRepository = commercialMonthlyStockItemRepository;
-        this.commercialStockMovementService = commercialStockMovementService;
-        this.soldValueHistoryService = soldValueHistoryService;
         this.cashSalePricingService = cashSalePricingService;
         this.metricsPublisher = metricsPublisher;
         this.stockRequestService = stockRequestService;
         this.creditRecoveryUseCase = creditRecoveryUseCase;
     }
 
+    /**
+     * @deprecated passait par le commercial d'agence et comptait l'encaissement deux fois (caisse et « à verser »).
+     * Utiliser {@code POST /api/v2/cash-sales} ({@link PosCashSaleService#sell}).
+     */
+    @Deprecated(since = "2.26.0", forRemoval = true)
+    @PreAuthorize("hasAuthority('" + UserPermissionConstant.CASH_REGISTER_SALE + "')")
     public CreditRespDto createCashSale(CreditDto creditDto) {
+        throw new CustomValidationException(
+                "La vente comptant se fait désormais au point de vente (Ventes > Caisse > Point de vente).");
+    }
+
+    /** Ancienne implémentation, gardée pour lecture jusqu'au nettoyage ; plus jamais appelée. */
+    @SuppressWarnings("unused")
+    private CreditRespDto legacyCreateCashSale(CreditDto creditDto) {
         Credit credit = creditMapper.toEntity(creditDto);
         Client client = clientService.getById(credit.getClientId());
 
@@ -134,7 +136,6 @@ public class CashSaleService {
         credit.setCreditToCreditArticles();
         credit.getArticles().forEach(creditArticlesService::create);
         reserveWarehouseForCashSale(credit);
-        stockRequestService.createValidatedCashSaleRequest(credit);
         recordInitialRecovery(credit);
         recordCashRegisterReceipt(credit, client);
         return CreditRespDto.fromCredit(credit);
@@ -151,12 +152,12 @@ public class CashSaleService {
         if (!credit.awaitingWarehouseDelivery()) {
             throw new CustomValidationException("Cette vente comptant n'est pas en attente de livraison.");
         }
-        handleStockCommercialForCashSale(credit);
         credit.settleAfterWarehouseDelivery();
         creditRepository.saveAndFlush(credit);
         metricsPublisher.ifPresent(m -> m.creditSettled(credit.getCollector()));
     }
 
+    @PreAuthorize("hasAuthority('" + UserPermissionConstant.CASH_REGISTER_SALE + "')")
     public void cancelPendingCashSale(Long creditId) {
         Credit credit = creditRepository.findById(creditId)
                 .orElseThrow(() -> new ResourceNotFoundException("resource.not.found"));
@@ -167,6 +168,21 @@ public class CashSaleService {
         releaseWarehouseReservation(credit);
         stockRequestService.cancelLinkedCashSaleRequest(credit.getId());
         creditRecoveryUseCase.reverseCollectionsForCancelledCashSale(credit);
+        if (cashSalesRegisterPort != null && cashSalesRegisterPort.hasPosPayments(credit.getId())) {
+            String clientName = credit.getCounterCustomerName() != null
+                    ? credit.getCounterCustomerName()
+                    : (credit.getClient() != null ? credit.getClient().getFullName() : null);
+            cashSalesRegisterPort.reversePosPayments(credit.getId(), credit.getReference(), credit.getClientId(),
+                    clientName, credit.getCollector(), LocalDate.now(), credit.getAgencyId(),
+                    credit.getDiscountAmount() != null ? credit.getDiscountAmount() : 0.0);
+            credit.setStatus(CreditStatus.CANCELLED);
+            credit.setPendingWarehouseDelivery(false);
+            credit.setTotalAmountRemaining(0.0);
+            credit.setRemainingDaysCount(0);
+            credit.setEffectiveEndDate(null);
+            creditRepository.saveAndFlush(credit);
+            return;
+        }
         credit.setStatus(CreditStatus.CANCELLED);
         credit.setPendingWarehouseDelivery(false);
         credit.setTotalAmountRemaining(0.0);
@@ -177,29 +193,27 @@ public class CashSaleService {
     }
 
     private void recordCashRegisterReceipt(Credit credit, Client client) {
-        if (cashSalesRegisterPort == null || credit.getTotalAmount() == null) {
+        if (credit.getTotalAmount() == null) {
             return;
         }
-        try {
-            String clientName = client != null ? client.getFullName() : null;
-            cashSalesRegisterPort.recordCashSaleReceipt(credit.getId(), credit.getReference(), credit.getTotalAmount(),
-                    credit.getClientId(), clientName, credit.getCollector(), null, LocalDate.now());
-        } catch (RuntimeException ex) {
-            log.warn("Écriture caisse vente comptant en échec pour {} : {}", credit.getReference(), ex.getMessage());
+        if (cashSalesRegisterPort == null) {
+            throw new IllegalStateException("La caisse ventes comptant est indisponible.");
         }
+        String clientName = client != null ? client.getFullName() : null;
+        cashSalesRegisterPort.recordCashSaleReceipt(credit.getId(), credit.getReference(), credit.getTotalAmount(),
+                credit.getClientId(), clientName, credit.getCollector(), null, LocalDate.now(), credit.getAgencyId());
     }
 
     private void recordCashRegisterReversal(Credit credit) {
-        if (cashSalesRegisterPort == null || credit.getTotalAmount() == null) {
+        if (credit.getTotalAmount() == null) {
             return;
         }
-        try {
-            String clientName = credit.getClient() != null ? credit.getClient().getFullName() : null;
-            cashSalesRegisterPort.recordCashSaleReversal(credit.getId(), credit.getReference(), credit.getTotalAmount(),
-                    credit.getClientId(), clientName, credit.getCollector(), null, LocalDate.now());
-        } catch (RuntimeException ex) {
-            log.warn("Extourne caisse vente comptant en échec pour {} : {}", credit.getReference(), ex.getMessage());
+        if (cashSalesRegisterPort == null) {
+            throw new IllegalStateException("La caisse ventes comptant est indisponible.");
         }
+        String clientName = credit.getClient() != null ? credit.getClient().getFullName() : null;
+        cashSalesRegisterPort.recordCashSaleReversal(credit.getId(), credit.getReference(), credit.getTotalAmount(),
+                credit.getClientId(), clientName, credit.getCollector(), null, LocalDate.now(), credit.getAgencyId());
     }
 
     private void attachClient(Credit credit, Client client) {
@@ -279,103 +293,4 @@ public class CashSaleService {
         creditRecoveryUseCase.recordInitialSaleRecovery(credit, command);
     }
 
-    private void handleStockCommercialForCashSale(Credit credit) {
-        if (!credit.isCash()) {
-            return;
-        }
-        LocalDate now = LocalDate.now();
-
-        String commercialUsername = StringUtils.hasText(credit.getAgencyCommercial())
-                ? credit.getAgencyCommercial()
-                : credit.getCollector();
-
-        CommercialMonthlyStock monthlyStock = commercialMonthlyStockRepository
-                .findByCollectorAndMonthAndYear(commercialUsername, now.getMonthValue(), now.getYear())
-                .orElseGet(() -> {
-                    CommercialMonthlyStock newStock = new CommercialMonthlyStock();
-                    newStock.setCollector(commercialUsername);
-                    newStock.setMonth(now.getMonthValue());
-                    newStock.setYear(now.getYear());
-                    return commercialMonthlyStockRepository.save(newStock);
-                });
-
-        credit.getArticles().forEach(creditArticle -> {
-            CommercialMonthlyStockItem stockItem = monthlyStock.getItems().stream()
-                    .filter(item -> item.getArticle().getId().equals(creditArticle.getArticlesId()))
-                    .findFirst()
-                    .orElseGet(() -> {
-                        CommercialMonthlyStockItem newItem = new CommercialMonthlyStockItem();
-                        newItem.setArticle(creditArticle.getArticles());
-                        newItem.setMonthlyStock(monthlyStock);
-                        monthlyStock.addItem(newItem);
-                        return commercialMonthlyStockItemRepository.save(newItem);
-                    });
-
-            stockItem.setQuantityTaken(stockItem.getQuantityTaken() + creditArticle.getQuantity());
-            stockItem.setQuantitySold(stockItem.getQuantitySold() + creditArticle.getQuantity());
-
-            double saleUnitPrice = CommercialMonthlyStockCashSalePricing.resolveSaleUnitPrice(creditArticle);
-            CommercialMonthlyStockCashSalePricing.ensureCreditArticleUnitPrice(creditArticle, saleUnitPrice);
-            CommercialMonthlyStockCashSalePricing.initializeStockItemPricingIfAbsent(
-                    stockItem, saleUnitPrice, creditArticle.getArticles());
-
-            double currentTotalSold = stockItem.getTotalSoldValue() == null ? 0.0 : stockItem.getTotalSoldValue();
-            boolean pricedLine = creditArticle.getSaleLine() != null
-                    && creditArticle.getSaleLine().getLineAmount() != null
-                    && creditArticle.getSaleLine().getLineAmount() > 0;
-            double lineSold = pricedLine
-                    ? creditArticle.getSaleLine().getLineAmount()
-                    : creditArticle.getQuantity() * saleUnitPrice;
-            double lineMargin = pricedLine && creditArticle.getSaleLine().getLineMargin() != null
-                    ? creditArticle.getSaleLine().getLineMargin()
-                    : creditArticle.getQuantity() * (saleUnitPrice - (stockItem.getWeightedAveragePurchasePrice() == null
-                            ? 0.0 : stockItem.getWeightedAveragePurchasePrice()));
-            double newTotalSold = CommercialMonthlyStockCashSalePricing.applyExplicitSoldValueAndMargin(
-                    stockItem, lineSold, lineMargin);
-            stockItem.updateRemaining();
-
-            double stockPmp = stockItem.getWeightedAverageUnitPrice() == null ? 0.0
-                    : stockItem.getWeightedAverageUnitPrice();
-            soldValueHistoryService.ifPresent(svc -> svc.record(
-                    stockItem,
-                    credit.getId(),
-                    credit.getReference(),
-                    CommercialStockMovementType.CASH_SALE,
-                    creditArticle.getQuantity(),
-                    saleUnitPrice,
-                    stockPmp,
-                    currentTotalSold,
-                    newTotalSold));
-
-            if (commercialStockMovementService != null) {
-                commercialStockMovementService.record(
-                        stockItem.getId(),
-                        credit.getId(),
-                        credit.getReference(),
-                        CommercialStockMovementType.CASH_SALE,
-                        creditArticle.getQuantity(),
-                        creditArticle.getQuantity(),
-                        0,
-                        null,
-                        monthlyStock.getCollector(),
-                        stockItem.getArticle().getId(),
-                        stockItem.getArticle().getCommercialName(),
-                        stockItem.getWeightedAveragePurchasePrice(),
-                        saleUnitPrice,
-                        creditArticle.getSaleLine() != null && creditArticle.getSaleLine().getLineMargin() != null
-                                ? creditArticle.getSaleLine().getLineMargin()
-                                : (saleUnitPrice - (stockItem.getWeightedAveragePurchasePrice() == null
-                                        ? 0.0 : stockItem.getWeightedAveragePurchasePrice()))
-                                        * creditArticle.getQuantity(),
-                        "CREDIT",
-                        credit.getId());
-            }
-
-            creditArticle.setStockItemId(stockItem.getId());
-            if (creditArticle.getId() != null) {
-                creditArticlesService.update(creditArticle);
-            }
-        });
-        commercialMonthlyStockRepository.save(monthlyStock);
-    }
 }

@@ -38,8 +38,9 @@
         </div>
         <div class="detail-row">
           <span class="detail-label">Statut</span>
-          <span class="elyk-badge status-chip" [ngClass]="'status-' + getStatusColor()">{{ distribution.status }}</span>
+          <span class="elyk-badge status-chip" [ngClass]="'status-' + getStatusColor()">{{ statusLabel() }}</span>
         </div>
+        <p class="detail-refusal" *ngIf="distribution.syncRefusal">{{ distribution.syncRefusal }}</p>
       </ion-card-content>
     </ion-card>
 

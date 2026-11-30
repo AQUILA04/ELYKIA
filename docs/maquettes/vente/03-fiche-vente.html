@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ventes — Fiche d’une vente</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/vente.css">
+</head>
+<body data-page="ventes" data-crumb="CR-2610-3120" data-profile="GES">
+<div id="page" class="page">
+
+  <section class="card page-header">
+    <div class="row"><span class="surtitle">Distribution · COM008 Edem Tsogbe · agence Lomé Centre</span><span class="pill p-warn">En retard · 18 jours</span></div>
+    <div class="row">
+      <h1><span class="ms" aria-hidden="true">receipt_long</span>CR-2610-3120 · Yawa Amegah</h1>
+      <div class="actions">
+        <button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">print</span>Reçu</button>
+        <button class="btn btn-ghost" type="button" data-only="GES CR"><span class="ms s16" aria-hidden="true">event_repeat</span>Restructurer la mise</button>
+        <button class="btn btn-ghost" type="button" data-only="GES CR"><span class="ms s16" aria-hidden="true">swap_horiz</span>Transférer</button>
+        <button class="btn btn-danger" type="button" data-only="GES SEC"><span class="ms s16" aria-hidden="true">undo</span>Demander un retour client</button>
+        <button class="btn btn-primary" type="button" data-only="GES CR"><span class="ms s18" aria-hidden="true">phone_in_talk</span>Relancer</button>
+      </div>
+    </div>
+    <div class="steps" aria-label="Cycle de la vente">
+      <span class="step done"><span class="n">1</span>Vendue sur le terrain 26/10</span><span class="step-sep"></span>
+      <span class="step done"><span class="n">2</span>Synchronisée 26/10 18:40</span><span class="step-sep"></span>
+      <span class="step cur"><span class="n">3</span>Recouvrement</span><span class="step-sep"></span>
+      <span class="step"><span class="n">4</span>Soldée</span>
+    </div>
+  </section>
+
+  <section class="kpis">
+    <div class="card kpi tone-navy"><span class="kpi-label">Montant</span><span class="kpi-value">120 000 F</span><span class="kpi-sub">acompte 12 000 · remise 0</span></div>
+    <div class="card kpi tone-ok"><span class="kpi-label">Payé</span><span class="kpi-value">66 000 F</span><span class="kpi-sub">55 % · 27 mises</span></div>
+    <div class="card kpi tone-warn"><span class="kpi-label">Reste dû</span><span class="kpi-value">54 000 F</span><span class="kpi-sub">27 mises de 2 000 F</span></div>
+    <div class="card kpi tone-caution"><span class="kpi-label">Retard d’échéance</span><span class="kpi-value">9 mises</span><span class="kpi-sub">18 000 F attendus non payés</span></div>
+  </section>
+
+  <section class="split">
+    <div class="card main" data-tab-scope>
+      <div class="toolbar" style="border-bottom:1px solid var(--ely-border-soft)">
+        <div class="segmented" role="tablist" data-tabs>
+          <button class="seg" type="button" data-tab="articles">Articles</button>
+          <button class="seg" type="button" data-tab="paiements">Paiements <span class="n">28</span></button>
+          <button class="seg" type="button" data-tab="echeancier">Attendu / payé</button>
+          <button class="seg" type="button" data-tab="historique">Historique</button>
+        </div>
+      </div>
+      <section data-pane="articles" class="pad">
+        <div class="table-wrap"><table class="data-table">
+          <thead><tr><th>Article</th><th class="right">Qté</th><th class="right">Prix</th><th class="right">Coût de couche</th><th class="right">Marge</th><th>Couche FIFO</th></tr></thead>
+          <tbody>
+            <tr><td>Téléviseur Hisense 32"</td><td class="right mono">1</td><td class="right mono">95 000</td><td class="right mono">71 500</td><td class="right mono">23 500</td><td class="mono">CL-COM008-1007 · sortie DS-0377</td></tr>
+            <tr><td>Support mural TV</td><td class="right mono">1</td><td class="right mono">25 000</td><td class="right mono">14 000</td><td class="right mono">11 000</td><td class="mono">CL-COM008-0989 · sortie DS-0351</td></tr>
+          </tbody>
+          <tfoot><tr><td colspan="2">Total</td><td class="right mono">120 000</td><td class="right mono">85 500</td><td class="right mono">34 500</td><td>28,8 %</td></tr></tfoot>
+        </table></div>
+        <div class="note info" style="margin-top:12px"><span class="ms s20" aria-hidden="true">info</span><span>Prix de vente = prix de la couche FIFO (paramètre « Prix des distributions »). Le coût d’achat de la couche est repris tel quel sur la ligne : la marge est exacte, sans prix moyen du mois.</span></div>
+      </section>
+      <section data-pane="paiements" class="pad">
+        <div class="table-wrap" data-paged="28" data-pane><table class="data-table">
+          <thead><tr><th>Date</th><th>Canal</th><th>Par</th><th class="right">Montant</th><th class="right">Reste après</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">11/11</td><td><span class="pill p-navy">Terrain (mobile)</span></td><td>COM008</td><td class="right mono">2 000</td><td class="right mono">54 000</td></tr>
+            <tr><td class="mono">09/11</td><td><span class="pill p-info">Mobile Money</span></td><td>Espace client</td><td class="right mono">4 000</td><td class="right mono">56 000</td></tr>
+            <tr><td class="mono">08/11</td><td><span class="pill p-sur">Contrôle terrain</span></td><td>Y. Kpodar</td><td class="right mono">2 000</td><td class="right mono">60 000</td></tr>
+            <tr><td class="mono">26/10</td><td><span class="pill p-idle">Acompte</span></td><td>COM008</td><td class="right mono">12 000</td><td class="right mono">108 000</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+      <section data-pane="echeancier" class="pad" style="display:flex;flex-direction:column;gap:12px">
+        <p class="muted" style="margin:0;font-size:13px">Cumul attendu (mise × jours ouvrés écoulés) comparé au cumul payé. Le retard d’échéance est l’écart entre les deux.</p>
+        <div class="bars" aria-label="Attendu et payé par semaine (fictif)">
+          <div class="b"><span style="height:20%"></span><span class="alt" style="height:20%"></span>S44</div>
+          <div class="b"><span style="height:35%"></span><span class="alt" style="height:32%"></span>S45</div>
+          <div class="b"><span style="height:50%"></span><span class="alt" style="height:44%"></span>S46</div>
+          <div class="b"><span style="height:65%"></span><span class="alt" style="height:50%"></span>S47</div>
+          <div class="b"><span style="height:80%"></span><span class="alt" style="height:55%"></span>S48</div>
+        </div>
+        <div class="legend"><span><i style="background:#0a2472"></i>Attendu cumulé</span><span><i style="background:#b9c9ef"></i>Payé cumulé</span></div>
+      </section>
+      <section data-pane="historique" class="pad">
+        <div class="tl"><span class="ms" aria-hidden="true">handshake</span><span><b>Promesse de paiement</b> · 10 000 F pour le 02/12<small>Y. Kpodar · visite du 27/11 · « attend la paie de son mari »</small></span></div>
+        <div class="tl"><span class="ms" aria-hidden="true">fact_check</span><span><b>Contrôle terrain</b> · carnet conforme<small>Y. Kpodar · 08/11</small></span></div>
+        <div class="tl"><span class="ms" aria-hidden="true">swap_horiz</span><span><b>Relais de portefeuille</b> COM002 → COM008<small>A. Mensah · 01/11 · réaffectation de la zone Bè</small></span></div>
+        <div class="tl"><span class="ms" aria-hidden="true">sync</span><span><b>Synchronisée</b> depuis le téléphone de COM002<small>26/10 18:40 · référence mobile M-COM002-20261026-0007</small></span></div>
+        <div class="tl"><span class="ms" aria-hidden="true">shopping_bag</span><span><b>Vendue</b> sur le stock du commercial<small>26/10 11:02 · hors ligne · consentement 4812</small></span></div>
+      </section>
+    </div>
+
+    <aside class="side" style="display:flex;flex-direction:column;gap:16px">
+      <div class="card pad" style="display:flex;flex-direction:column;gap:10px">
+        <h2>Client</h2>
+        <dl class="kv">
+          <div><dt>Yawa Amegah</dt><dd>90 12 34 56</dd></div>
+          <div><dt>Quartier</dt><dd>Bè Kpota</dd></div>
+          <div><dt>Encours total</dt><dd>54 000 F</dd></div>
+          <div><dt>Plafond d’encours</dt><dd>150 000 F</dd></div>
+          <div><dt>Crédits soldés</dt><dd>4 · 3 à temps</dd></div>
+          <div><dt>Tranche de retard</dt><dd style="color:#b54800">8–30 jours</dd></div>
+        </dl>
+      </div>
+      <div class="card pad" style="display:flex;flex-direction:column;gap:10px">
+        <h2>Conditions</h2>
+        <dl class="kv">
+          <div><dt>Début</dt><dd>26/10/2026</dd></div>
+          <div><dt>Fin prévue</dt><dd>11/11/2026</dd></div>
+          <div><dt>Mise</dt><dd>2 000 F / jour</dd></div>
+          <div><dt>Objet</dt><dd>personnel</dd></div>
+          <div><dt>Commercial actuel</dt><dd>COM008</dd></div>
+        </dl>
+      </div>
+    </aside>
+  </section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

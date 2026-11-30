@@ -57,6 +57,10 @@ import { SharedComponentsModule } from '@shared/components/shared-components.mod
 // Services
 import { OrderService } from './services/order.service';
 
+/**
+ * @deprecated Écrans hérités des commandes, remplacés par `/sales/orders` (`features/sale`).
+ * Les adresses `/orders/...` redirigent vers le nouvel écran. Suppression à l'itération de nettoyage.
+ */
 @NgModule({
   declarations: [
     // Pages principales

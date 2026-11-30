@@ -9,6 +9,131 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [2.26.0] — 2026-11-30
+
+### Added
+
+- **Remise magasin des ventes caisse.** `GET /api/v2/cash-sales/deliveries` liste les ventes payées non remises de l'agence ; `POST /api/v2/cash-sales/{id}/deliver` (magasinier) consomme la réservation en sortie FIFO, inscrit le coût d'achat réel sur la ligne et solde la vente. Sans cette remise, une vente du point de vente restait « payée, non remise ».
+- **Remise caisse par ligne** (`V088`). Permission nominative `ROLE_CASH_SALE_DISCOUNT`, motif obligatoire, plafond `CASH_SALE_DISCOUNT_MAX_PERCENT` (10 % par défaut), prix net au moins égal au coût d'achat sauf `CASH_SALE_ALLOW_BELOW_COST`. Une remise au ticket est répartie au prorata des lignes. Chiffre d'affaires et Z de caisse sur le net, « dont remises » à part (`cash_sales_register_session.total_discounts`).
+- **Flooz et Mixx by Yas** à la caisse (référence de transaction obligatoire), modes acceptés `CASH_SALE_PAYMENT_MODES`, paiement mixte `CASH_SALE_MIXED_PAYMENT`. Le point de vente reprend les conditionnements et prix gros du magasin.
+- **Contrat de distribution v2** `POST /api/v2/sales/distributions` (mobile et web, même service).
+- **Règles des ventes des commerciaux.** Mise journalière au moins égale au reste ÷ 30 jours ; total imprimé par le téléphone contrôlé contre le prix du stock ; plafond d'encours par commercial (`commercial_sale_limit`, `V089`, écran Paramètres) ; paramètre `SALE_DISTRIBUTION_ORDER_ONLY` (vente par livraison de commande uniquement).
+- **Retours en attente réservés.** Les articles d'une demande de retour pas encore validée ne sont plus vendables ; le commercial annule sa demande pour les vendre, sinon la vente est refusée « stock manquant ». L'instantané du téléphone (`/api/commercial-stocks/available/{collector}`) lit désormais le stock continu, retours en attente déduits.
+- **Commandes** : état `READY` (« Prête »), réservation paramétrable `ORDER_STOCK_RESERVATION` (`NONE`, `WAREHOUSE`, `COMMERCIAL`), réservation magasin `CUSTOMER_ORDER` rendue à la vente, à l'annulation ou à la création de la demande de stock.
+- **Échange client** (`SALE_CUSTOMER_EXCHANGE`) : article défectueux remplacé à l'identique ; vente caisse : entrée puis quarantaine de l'article rendu, sortie FIFO du remplaçant.
+- `GET /api/v2/sales/closing` : échéances (crédits en cours dont la fin prévue tombe sur la période), en SQL et paginé.
+- `GET /api/v2/sales/settings` et `/settings/commercial-limits` (`ROLE_SALE_SETTINGS`). Clôture du jour : heure limite `SALE_DAY_CLOSE_TIME` (21:00), chiffre d'affaires marchandises tous canaux (caisse, crédit, tontine), Flooz, Mixx by Yas et remises.
+
+### Changed
+
+- Le crédit magasin prend le prix catalogue à crédit (plus le prix du stock mensuel d'un commercial). Le registre `/api/v2/sales` n'affiche plus les ventes tontine (elles restent au module Tontine).
+- Report tel quel de `V052__carnet_ecart_credit_alignment.sql` depuis `main` (garde-fou Flyway).
+
+### Deprecated
+
+- `PATCH /api/v1/credits/distribute-articles`, `CashSaleService` (vente comptant via le commercial d'agence : création refusée), `Client.agencyCommercialUsername`, demandes de remise (`ROLE_SALE_DISCOUNT_APPROVE`), `SaleRefundMode.CREDIT_NOTE` / `CASH_REFUND`, `CashRegisterPaymentMode.MOBILE_MONEY`, `CreditStatus.MERGED`, `ROLE_SALE_SYNC_DISPUTE`. Tous `@Deprecated(forRemoval = true)`, supprimés à l'itération de nettoyage après la mise en production.
+
+### Removed
+
+- Fusion de crédits (`MergeCreditDto`).
+
+## Frontend — [3.13.0] — 2026-11-30
+
+### Added
+
+- **Remises magasin** (`/sales/deliveries`) et **Paramètres des ventes** (`/sales/settings`, plafonds d'encours par commercial).
+- **Écrans du module crédit reconstruits dans Ventes** (composants autonomes, listes paginées) : nouvelle vente à crédit sur le web (`/sales/new`, stock du commercial, contrat v2), commandes (`/sales/orders` : statuts, prête, livraison, demande de stock, PDF, filtre agence / en ligne), échéances (`/sales/closing`), recouvrements (`/sales/recoveries`), articles vendus (`/sales/sold-articles`, PDF), transferts de ventes (`/sales/transfers`), ancien portefeuille (`/sales/former-portfolio`), annulation en masse (`/sales/bulk-cancel`), restructuration de la mise sur la fiche vente.
+- Point de vente : Flooz, Mixx by Yas, paiement mixte selon le paramètre, remise caisse avec motif réservée à `ROLE_CASH_SALE_DISCOUNT`.
+- Commandes : état « Prête », action « Marquer prête » ; les commandes passent dans le module **Ventes & Recouvrement**.
+
+### Changed
+
+- À traiter : plus d'onglet Remises ; « Retours » devient « Échanges ». Fiche vente : demande d'échange (pas de remboursement). Clôture et Z de caisse : Flooz, Mixx by Yas, remises, chiffre d'affaires tous canaux, heure limite.
+
+### Deprecated
+
+- `features/credit` et `features/orders` : plus routés. Les adresses `/credit/...` et `/orders/...` redirigent vers `/sales/...`. Les pièces partagées ont été déplacées (`features/sale/api/` pour le client d'API vente, `shared/components/article-selector`) ; des relais `@deprecated` restent aux anciennes adresses jusqu'à la suppression.
+
+### Removed
+
+- Fusion de crédits (modal, appels `merge` / `mergeable`).
+
+## Mobile — [3.4.0] — 2026-11-30
+
+### Changed
+
+- La synchronisation des ventes crédit utilise `POST /api/v2/sales/distributions`. Le stock téléchargé est le stock continu, retours en attente déduits. Un refus « stock manquant » ou « mise trop faible » passe la vente au statut **Refusée** avec le motif.
+
+## Backend — [2.25.0] — 2026-11-30
+
+### Added
+
+- **Historique des échecs de synchronisation.** Un filtre enregistre le HTTP 400 de `PATCH /api/v1/credits/distribute-articles` dans `sale_sync_failure` (`V087`), sans changer la réponse du téléphone. `GET /api/v2/sales/sync-failures` liste la date, la référence, le commercial et le message.
+
+### Changed
+
+- Les écritures et lectures du stock mensuel restent dépréciées. Aucune table n'est supprimée : la suppression attend la migration des données en production.
+- `POST /api/v2/sales/sync-disputes` et la décision associée sont dépréciés. La table `sale_sync_dispute` est conservée.
+
+## Frontend — [3.12.0] — 2026-11-30
+
+### Changed
+
+- **À traiter.** L'onglet **Échecs** remplace les litiges. Il affiche l'historique des ventes refusées à la synchronisation, sans bouton Accepter ni Refuser.
+
+## Mobile — [3.3.1] — 2026-11-30
+
+### Changed
+
+- Une vente crédit refusée à la synchronisation (HTTP 400) passe au statut **Refusée** avec le message du serveur. Une synchronisation réussie retire ce statut. Schéma SQLite v44 (`syncRefusal`).
+
+## Backend — [2.24.0] — 2026-11-30
+
+### Added
+
+- **Clôture du jour (lot 6).** `GET /api/v2/sales/day-closures` affiche les sessions de caisse ouvertes, les remises, annulations et retours en attente, les ventes payées non remises, les ventes du jour et les encaissements caisse. `POST …/{date}/close` fige la date (`V086`). Un point bloquant exige un motif. Une vente au comptoir ou une distribution sur une date close est refusée, sauf régularisation tracée. PDF sur `…/{date}/pdf`.
+
+## Frontend — [3.11.0] — 2026-11-30
+
+### Added
+
+- **Clôture du jour.** Écran `/sales/day-close` : contrôles, motif, clôture et PDF.
+
+## Backend — [2.23.0] — 2026-11-30
+
+### Added
+
+- **Demandes de vente (lot 4).** Remise, annulation et retour client se demandent sur la fiche et se décident dans la file (`V083`). Le demandeur ne valide pas sa propre demande. Une vente déjà commencée ne s'annule pas : elle passe par un retour (avoir sur le reste dû, ou remboursement caisse pour une vente au comptoir). Une vente refusée à la synchronisation s'ouvre comme litige (`V084`).
+- **Portefeuille (lot 5).** `GET /api/v2/sales/portfolio/aging` calcule en SQL les tranches à jour, 1–7, 8–30, 31–90 et plus de 90 jours, plus le PAR30. `GET /api/v2/sales/late` pagine les retards. Une promesse d'appel ou de visite se note sur la fiche (`V085`).
+
+## Frontend — [3.10.0] — 2026-11-30
+
+### Added
+
+- **À traiter et portefeuille.** Écrans `/sales/inbox` (remises, annulations, retours, litiges) et `/sales/portfolio` (balance âgée, PAR30, retards). La fiche vente permet de demander une remise, une annulation ou un retour, et d'enregistrer une promesse.
+
+## Backend — [2.22.0] — 2026-11-30
+
+### Added
+
+- **Point de vente (lot 2).** `POST /api/v2/cash-sales` encaisse un client de la fiche ou un client de passage, sans commercial et sans demande de sortie. Les paiements espèces et Mobile Money sont enregistrés (`V082`, `cash_register_payment`) ; seul le cash entre dans le tiroir. Le stock magasin est réservé pour la remise. Le ticket porte un code `ELY-XXXX-XXXX` vérifiable (`GET /api/v2/cash-sales/verify`). Le ticket Z est disponible en JSON et en PDF sur la session.
+- **Registre des ventes (lot 3).** `GET /api/v2/sales`, `/summary`, `/dashboard` et `/{id}` : liste paginée, totaux, répartition par type et fiche (articles et paiements).
+
+## Frontend — [3.9.0] — 2026-11-30
+
+### Added
+
+- **Ventes.** Écrans `/sales` (vue d'ensemble), `/sales/list`, `/sales/:id`, `/sales/pos` et `/sales/pos/sessions`. L'ancien menu Crédit reste en place. Le caissier voit le point de vente et les sessions. Le code (dossiers, classes, routes) est en anglais ; seuls les libellés d'écran sont en français.
+
+## Backend — [2.21.0] — 2026-11-30
+
+### Changed
+
+- **Vente sur le stock continu (lot 1 de la refonte Vente).** La distribution, le rattrapage, l'annulation de vente et le retour commercial consomment ou restituent `CommercialStockFacade`. Le prix de la distribution suit le paramètre `CREDIT_SALE_PRICE_SOURCE`. Ces flux n'écrivent plus le stock mensuel et ne rejouent plus le miroir, pour ne pas compter deux fois la même sortie.
+- **Caisse ventes comptant.** Une session ouverte par caissier et par agence (`V081`), plus d'ouverture automatique. L'encaissement exige une session ouverte ; un échec d'écriture annule la vente. La vente comptant n'augmente plus le stock du commercial ni son montant à verser. Les droits d'ouverture et de vente passent par `ROLE_CASH_REGISTER_MANAGE` et `ROLE_CASH_REGISTER_SALE`.
+- Script de contrôle en lecture seule `deploy/scripts/audit-commercial-stock-consistency.sql`.
+- **Stock mensuel déprécié pour suppression.** Les flux qui l'écrivent encore sont marqués `@Deprecated(forRemoval = true)` : livraison des demandes v1, retour v1, dette marchandise issue du mois, clôture mensuelle du stock commercial, amorçage E2E du stock résiduel, historique de valeur vendue.
+
 ## Backend 2.20.0 & Frontend 3.8.0 — 2026-11-29 (Refonte du stock magasin multi-agences et des inventaires — Lots 1 à 6)
 
 ### Added

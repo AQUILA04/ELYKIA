@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ventes — Portefeuille et balance âgée</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/vente.css">
+</head>
+<body data-page="portefeuille" data-crumb="Portefeuille et balance âgée" data-profile="GES">
+<div id="page" class="page">
+
+  <section class="card page-header">
+    <div class="row"><span class="surtitle">Recouvrement · arrêté au 29/11/2026 · calculé en base</span></div>
+    <div class="row">
+      <h1><span class="ms" aria-hidden="true">stacked_bar_chart</span>Portefeuille et balance âgée</h1>
+      <div class="actions"><button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">download</span>Excel</button><button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">picture_as_pdf</span>PDF</button></div>
+    </div>
+    <p>Chaque crédit en cours est rangé selon l’ancienneté de son retard (jours depuis la fin prévue, ou mises en retard si la fin n’est pas atteinte).</p>
+  </section>
+
+  <section class="card pad" style="display:flex;flex-direction:column;gap:12px">
+    <div class="sec-head"><h2>Encours 186,2 M F · 2 941 crédits</h2><span class="kpi-value" style="font-size:18px;color:#b54800">PAR30 7,8 %</span></div>
+    <div class="aging">
+      <div class="t t1"><span>À jour</span><b>137,8 M</b><span>2 112 crédits · 74 %</span></div>
+      <div class="t t2"><span>1–7 jours</span><b>16,9 M</b><span>318 · 9 %</span></div>
+      <div class="t t3"><span>8–30 jours</span><b>17,0 M</b><span>325 · 9 %</span></div>
+      <div class="t t4"><span>31–90 jours</span><b>9,0 M</b><span>131 · 5 %</span></div>
+      <div class="t t5"><span>Plus de 90 jours</span><b>5,5 M</b><span>55 · 3 %</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="toolbar">
+      <div class="segmented" role="group" aria-label="Regrouper par"><button class="seg on" type="button">Par commercial</button><button class="seg" type="button">Par localité</button><button class="seg" type="button">Par chef de recouvrement</button><button class="seg" type="button" data-only="GES">Par agence</button></div>
+      <select class="input" aria-label="Canal" style="margin-left:auto"><option>Crédit et distribution</option><option>Tontine (reliquats)</option></select>
+    </div>
+    <div class="table-wrap" data-paged="23"><table class="data-table">
+      <thead><tr><th>Commercial</th><th class="right">Encours</th><th class="right">À jour</th><th class="right">1–7 j</th><th class="right">8–30 j</th><th class="right">31–90 j</th><th class="right">&gt; 90 j</th><th class="right">PAR30</th><th class="right">Recouvr. 30 j</th><th>Tendance</th></tr></thead>
+      <tbody>
+        <tr><td>COM003 · Koffi Ablodé</td><td class="right mono">21 400 000</td><td class="right mono">17 900 000</td><td class="right mono">1 600 000</td><td class="right mono">1 200 000</td><td class="right mono">500 000</td><td class="right mono">200 000</td><td class="right mono">3,3 %</td><td class="right mono">94,1 %</td><td><span class="pill p-ok">▼ stable</span></td></tr>
+        <tr><td>COM005 · Sena Afeli</td><td class="right mono">18 750 000</td><td class="right mono">13 100 000</td><td class="right mono">2 100 000</td><td class="right mono">1 900 000</td><td class="right mono">1 050 000</td><td class="right mono">600 000</td><td class="right mono">8,8 %</td><td class="right mono">88,7 %</td><td><span class="pill p-sur">▲ +1,2 pt</span></td></tr>
+        <tr><td>COM008 · Edem Tsogbe</td><td class="right mono">16 200 000</td><td class="right mono">9 800 000</td><td class="right mono">2 300 000</td><td class="right mono">2 100 000</td><td class="right mono">1 300 000</td><td class="right mono">700 000</td><td class="right mono" style="color:#b71c1c">12,3 %</td><td class="right mono" style="color:#b54800">71,4 %</td><td><span class="pill p-warn">▲ +3,0 pt</span></td></tr>
+        <tr><td>COM011 · Mawuli Ahiaku</td><td class="right mono">14 900 000</td><td class="right mono">12 300 000</td><td class="right mono">1 200 000</td><td class="right mono">900 000</td><td class="right mono">350 000</td><td class="right mono">150 000</td><td class="right mono">3,4 %</td><td class="right mono">95,0 %</td><td><span class="pill p-ok">▼ −0,4 pt</span></td></tr>
+      </tbody>
+      <tfoot><tr><td>23 commerciaux</td><td class="right mono">186 200 000</td><td class="right mono">137 800 000</td><td class="right mono">16 900 000</td><td class="right mono">17 000 000</td><td class="right mono">9 000 000</td><td class="right mono">5 500 000</td><td class="right mono">7,8 %</td><td class="right mono">89,6 %</td><td></td></tr></tfoot>
+    </table></div>
+    <div class="pad muted" style="font-size:12px">PAR30 = encours des crédits en retard de plus de 30 jours ÷ encours total. Recouvrement 30 j = encaissé ÷ mises attendues sur 30 jours. Un clic sur une cellule ouvre les crédits correspondants dans « Retards et relances ».</div>
+  </section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

@@ -34,4 +34,5 @@ export interface Distribution {
   carnetVerified?: boolean;
   carnetVerifiedAt?: string | null;
   carnetVerifiedBy?: string | null;
+  syncRefusal?: string | null;
 }

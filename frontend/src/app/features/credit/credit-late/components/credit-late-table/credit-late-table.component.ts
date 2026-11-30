@@ -81,7 +81,7 @@ export class CreditLateTableComponent implements OnChanges {
   }
 
   viewDetails(creditId: number) {
-    this.router.navigate(['/credit/details', creditId]);
+    this.router.navigate(['/sales', creditId]);
   }
 
   getGraviteClass(d: CreditLateDTO): string {

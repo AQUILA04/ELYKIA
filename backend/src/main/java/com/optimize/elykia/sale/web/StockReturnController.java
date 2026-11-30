@@ -20,6 +20,11 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 
+/**
+ * @deprecated Le retour v1 s'appuie sur {@code CommercialMonthlyStock}. Remplacé par
+ * {@code /api/v2/commercial-stock-returns}. Suppression avec le stock mensuel.
+ */
+@Deprecated(since = "2.21.0", forRemoval = true)
 @RestController
 @RequestMapping("/api/stock-returns")
 public class StockReturnController  {

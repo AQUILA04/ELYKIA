@@ -2,7 +2,7 @@ import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
-import { CreditService } from '@features/credit/service/credit.service';
+import { CreditService } from '@features/sale/api/credit-api.service';
 import { CommercialStockService } from '../../services/commercial-stock.service';
 import { CreditSaleDetail, SoldValueHistoryEntry, SoldValueHistoryRow } from '../../models/sold-value-history.model';
 import { UnitPriceVisibilityService } from '@shared/service/unit-price-visibility.service';

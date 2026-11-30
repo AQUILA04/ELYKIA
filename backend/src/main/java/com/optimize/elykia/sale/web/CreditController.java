@@ -233,6 +233,11 @@ public class CreditController {
                 HttpStatus.OK);
     }
 
+    /**
+     * @deprecated contrat de la première génération (applications mobiles 3.3.x et antérieures).
+     * Utiliser {@code POST /api/v2/sales/distributions}. Supprimé au nettoyage après la mise en production.
+     */
+    @Deprecated(since = "2.26.0", forRemoval = true)
     @PatchMapping(value = "distribute-articles")
     public ResponseEntity<Response> distributeArticle(@RequestBody @Valid DistributeArticleDto dto) {
         return new ResponseEntity<>(ResponseUtil.successResponse(creditService.distributeArticlesV2(dto)),

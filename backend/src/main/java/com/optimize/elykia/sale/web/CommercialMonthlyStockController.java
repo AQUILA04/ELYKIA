@@ -27,9 +27,10 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Stock mensuel des commerciaux. Un commercial (PROMOTER) n'accède qu'à son propre stock,
- * quel que soit le commercial demandé.
+ * Stock mensuel des commerciaux. Déprécié : les ventes écrivent le stock continu.
+ * La table reste jusqu'à la migration des données en production. Ne pas la supprimer avant.
  */
+@Deprecated(since = "2.25.0", forRemoval = true)
 @RestController
 @RequestMapping("/api/commercial-stocks")
 @CrossOrigin
@@ -96,11 +97,47 @@ public class CommercialMonthlyStockController {
                 scopedCollector(collector), month, year));
     }
 
+    private com.optimize.elykia.commercialstock.api.CommercialStockFacade continuousStock;
+    private com.optimize.elykia.sale.application.CommercialStockSaleGateway saleGateway;
+    private com.optimize.elykia.inventory.application.ArticlesService articlesService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setContinuousStock(com.optimize.elykia.commercialstock.api.CommercialStockFacade continuousStock,
+                                   com.optimize.elykia.sale.application.CommercialStockSaleGateway saleGateway,
+                                   com.optimize.elykia.inventory.application.ArticlesService articlesService) {
+        this.continuousStock = continuousStock;
+        this.saleGateway = saleGateway;
+        this.articlesService = articlesService;
+    }
+
+    /**
+     * Stock vendable téléchargé par le téléphone (instantané). Lit le stock continu : quantité en main moins
+     * les retours en attente, prix selon {@code CREDIT_SALE_PRICE_SOURCE}. Le stock mensuel n'est plus la source.
+     */
     @GetMapping("/available/{collector}")
     public ResponseEntity<List<CommercialStockItemDto>> getAvailableItems(@PathVariable String collector) {
-        LocalDate now = LocalDate.now();
-        return ResponseEntity.ok(repository.findAvailableItemsByCollector(
-                scopedCollector(collector), now.getMonthValue(), now.getYear()));
+        String scoped = scopedCollector(collector);
+        if (continuousStock == null || saleGateway == null || articlesService == null) {
+            LocalDate now = LocalDate.now();
+            return ResponseEntity.ok(repository.findAvailableItemsByCollector(scoped, now.getMonthValue(), now.getYear()));
+        }
+        boolean catalog = saleGateway.currentPriceSource()
+                == com.optimize.elykia.commercialstock.api.CommercialSalePriceSource.CURRENT_CATALOG;
+        List<CommercialStockItemDto> items = new java.util.ArrayList<>();
+        for (var position : continuousStock.getPositions(scoped,
+                com.optimize.elykia.commercialstock.api.StockActivityType.CREDIT, true)) {
+            int sellable = continuousStock.availableForSale(scoped, position.articleId(),
+                    com.optimize.elykia.commercialstock.api.StockActivityType.CREDIT);
+            if (sellable <= 0) {
+                continue;
+            }
+            var article = articlesService.getById(position.articleId());
+            Double price = catalog || position.currentSaleUnitPrice() == null || position.currentSaleUnitPrice() <= 0
+                    ? article.getCreditSalePrice() : position.currentSaleUnitPrice();
+            items.add(new CommercialStockItemDto(article.getId(), article.getName(), article.getCommercialName(),
+                    article.getSellingPrice(), price, sellable));
+        }
+        return ResponseEntity.ok(items);
     }
 
     @GetMapping("/items/{stockItemId}/sold-value-history")

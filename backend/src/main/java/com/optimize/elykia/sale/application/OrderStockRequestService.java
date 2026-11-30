@@ -69,6 +69,8 @@ public class OrderStockRequestService {
         for (Map.Entry<String, List<Order>> entry : byCollector.entrySet()) {
             created.add(createForCollector(entry.getKey(), entry.getValue(), forNextMonth));
         }
+        // La demande de stock réserve à son tour au magasin : la réservation de la commande est rendue.
+        orders.forEach(order -> orderService.releaseWarehouseReservation(order, currentUser.getUsername()));
         return created;
     }
 

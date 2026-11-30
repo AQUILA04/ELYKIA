@@ -59,6 +59,13 @@ public class CommercialStockLedgerService implements CommercialStockFacade {
     private final CommercialStockPositionRepository positionRepository;
     private final CommercialStockLedgerEntryRepository ledgerRepository;
     private final CommercialStockLayerConsumptionRepository consumptionRepository;
+    private com.optimize.elykia.commercialstock.infrastructure.persistence.CommercialStockReturnRepository returnRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setReturnRepository(
+            com.optimize.elykia.commercialstock.infrastructure.persistence.CommercialStockReturnRepository returnRepository) {
+        this.returnRepository = returnRepository;
+    }
 
     public CommercialStockLedgerService(CommercialStockPositionRepository positionRepository,
                                         CommercialStockLedgerEntryRepository ledgerRepository,
@@ -292,6 +299,16 @@ public class CommercialStockLedgerService implements CommercialStockFacade {
     public int availableQuantity(String collector, Long articleId, StockActivityType activityType) {
         return positionRepository.findByCollectorAndArticleIdAndActivityType(collector, articleId, activityType)
                 .map(CommercialStockPosition::getQuantityOnHand).orElse(0);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public int reservedForPendingReturns(String collector, Long articleId, StockActivityType activityType) {
+        if (returnRepository == null || collector == null || articleId == null || activityType == null) {
+            return 0;
+        }
+        Long reserved = returnRepository.sumPendingReturnQuantity(collector, articleId, activityType);
+        return reserved == null ? 0 : reserved.intValue();
     }
 
     @Override

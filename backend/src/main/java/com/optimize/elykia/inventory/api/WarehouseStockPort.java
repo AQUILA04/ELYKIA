@@ -75,6 +75,20 @@ public interface WarehouseStockPort {
             String performedBy);
 
     /**
+     * Place en quarantaine une quantité déjà entrée au magasin (article défectueux rendu par un client).
+     */
+    void moveToQuarantine(
+            Long agencyId,
+            com.optimize.elykia.inventory.domain.Articles article,
+            int quantity,
+            Double unitCost,
+            String documentType,
+            Long documentId,
+            String documentCode,
+            String reason,
+            String performedBy);
+
+    /**
      * Exécute une entrée magasin atomique (création du lot FIFO de l'agence, incrément de la position,
      * ré-allocation FIFO aux reliquats, écriture au grand livre unique).
      */

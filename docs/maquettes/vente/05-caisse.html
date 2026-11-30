@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ventes — Point de vente</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/vente.css">
+</head>
+<body data-page="caisse" data-crumb="Point de vente" data-profile="CAI">
+<div id="page" class="page">
+
+  <div class="session-band" role="status">
+    <span class="ms s20" aria-hidden="true">lock_open</span>
+    <span>Session S-LC-2911-01 ouverte à 07:58 par Essi Lawson · Caisse 1 · Lomé Centre</span>
+    <span>Fond <span class="mono">50 000</span></span>
+    <span>Encaissé <span class="mono">1 284 500</span></span>
+    <a href="06-sessions-caisse.html" style="margin-left:auto;color:inherit">Gérer la session</a>
+  </div>
+
+  <section class="pos">
+    <div class="card pad" style="display:flex;flex-direction:column;gap:12px">
+      <div class="sec-head">
+        <h2>Articles · stock magasin Lomé Centre</h2>
+        <div class="segmented" role="group" aria-label="Catégorie"><button class="seg on" type="button">Tous</button><button class="seg" type="button">Alimentaire</button><button class="seg" type="button">Électroménager</button><button class="seg" type="button">Maison</button></div>
+      </div>
+      <input class="input search" placeholder="Nom, code ou code-barres…" aria-label="Rechercher un article">
+      <div class="tiles">
+        <button class="art-tile" type="button"><b>Riz Royal Umbrella 25 kg</b><span class="price">19 500 F</span><small>Dispo 8 · sac</small></button>
+        <button class="art-tile" type="button"><b>Huile Dinor 5 L</b><span class="price">7 800 F</span><small>Dispo 64 · carton de 4 : 30 000 F</small></button>
+        <button class="art-tile" type="button"><b>Sucre St Louis 1 kg</b><span class="price">850 F</span><small>Dispo 240 · balle de 20 : 16 000 F</small></button>
+        <button class="art-tile" type="button"><b>Ventilateur Binatone 16"</b><span class="price">36 000 F</span><small>Dispo 11</small></button>
+        <button class="art-tile" type="button"><b>Marmite inox 10 L</b><span class="price">27 500 F</span><small>Dispo 23</small></button>
+        <button class="art-tile" type="button" disabled style="opacity:.5"><b>Congélateur Nasco 200 L</b><span class="price">172 000 F</span><small>Réservé · 0 disponible</small></button>
+      </div>
+      <div class="note info"><span class="ms s20" aria-hidden="true">info</span><span>Prix comptant du magasin (conditionnements et prix gros compris). La vente réserve le stock à l’encaissement ; le magasinier le sort à la remise au client.</span></div>
+    </div>
+
+    <aside class="card pad" style="display:flex;flex-direction:column;gap:12px">
+      <div class="sec-head"><h2>Ticket en cours</h2><span class="mono muted">VC-2911-0038</span></div>
+      <div class="segmented" role="group" aria-label="Client"><button class="seg on" type="button">Client comptoir</button><button class="seg" type="button">Client en fiche</button></div>
+      <div class="grid2" style="grid-template-columns:1fr 1fr;gap:8px">
+        <input class="input" placeholder="Nom (facultatif)" aria-label="Nom">
+        <input class="input" placeholder="Téléphone (facultatif)" aria-label="Téléphone">
+      </div>
+      <div>
+        <div class="cart-line"><span>Huile Dinor 5 L<span class="sub muted" style="display:block;font-size:12px">1 carton de 4 · prix gros</span></span><span class="mono">30 000</span></div>
+        <div class="cart-line"><span>Sucre St Louis 1 kg<span class="sub muted" style="display:block;font-size:12px">5 × 850</span></span><span class="mono">4 250</span></div>
+        <div class="cart-line"><span>Marmite inox 10 L<span class="sub muted" style="display:block;font-size:12px">1 × 27 500</span></span><span class="mono">27 500</span></div>
+        <div class="cart-line"><span>Remise <span class="muted" style="font-size:12px">· arrondi client</span></span><span class="mono" style="color:#b54800">−750</span></div>
+      </div>
+      <div class="sec-head"><span class="lbl">Total à encaisser</span><span class="total-big">61 000 F</span></div>
+      <span class="lbl">Mode de paiement</span>
+      <div class="pay-modes">
+        <button class="pay-mode on" type="button"><span class="ms" aria-hidden="true">payments</span>Espèces</button>
+        <button class="pay-mode" type="button"><span class="ms" aria-hidden="true">smartphone</span>Mobile Money</button>
+        <button class="pay-mode" type="button"><span class="ms" aria-hidden="true">call_split</span>Mixte</button>
+      </div>
+      <div class="grid2" style="grid-template-columns:1fr 1fr;gap:8px">
+        <label class="field"><span class="lbl">Reçu</span><input class="input mono" value="65 000"></label>
+        <label class="field"><span class="lbl">Rendu</span><input class="input mono" value="4 000" readonly></label>
+      </div>
+      <button class="btn btn-primary" type="button" style="min-height:48px;font-size:15px"><span class="ms" aria-hidden="true">print</span>Encaisser et imprimer le ticket</button>
+      <button class="btn btn-ghost" type="button">Mettre en attente</button>
+      <p class="muted" style="font-size:12px;margin:0">L’encaissement s’inscrit uniquement dans cette session de caisse : il n’apparaît pas dans le « à verser » d’un commercial.</p>
+    </aside>
+  </section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

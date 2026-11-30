@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ventes — À traiter</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/vente.css">
+</head>
+<body data-page="traiter" data-crumb="À traiter" data-profile="GES">
+<div id="page" class="page" data-tab-scope>
+
+  <section class="card page-header">
+    <div class="row"><span class="surtitle">File de travail du gestionnaire · celui qui demande ne décide pas</span></div>
+    <div class="row">
+      <h1><span class="ms" aria-hidden="true">inbox</span>À traiter</h1>
+      <div class="actions"><button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">auto_delete</span>Annulation en masse (administration)</button></div>
+    </div>
+    <div class="segmented" role="tablist" data-tabs>
+      <button class="seg" type="button" data-tab="remises">Remises <span class="n">4</span></button>
+      <button class="seg" type="button" data-tab="annulations">Annulations et retours <span class="n">3</span></button>
+      <button class="seg" type="button" data-tab="litiges">Litiges de synchronisation <span class="n">7</span></button>
+    </div>
+  </section>
+
+  <section class="card" data-pane="remises">
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th><input type="checkbox" aria-label="Tout sélectionner"></th><th>Vente</th><th>Demandée par</th><th>Article</th><th class="right">Prix</th><th class="right">Remise</th><th class="right">Taux</th><th>Motif</th><th></th></tr></thead>
+      <tbody>
+        <tr><td><input type="checkbox" aria-label="Sélectionner"></td><td><a class="ref" href="03-fiche-vente.html">CR-2811-4402</a><span class="sub">crédit magasin</span></td><td>A. Dossou</td><td>Congélateur Nasco 200 L</td><td class="right mono">185 000</td><td class="right mono">5 000</td><td class="right mono">2,7 %</td><td>Client fidèle, 6 crédits soldés à temps</td><td style="white-space:nowrap"><button class="btn btn-sm btn-primary" type="button">Approuver</button> <button class="btn btn-sm btn-ghost" type="button">Refuser</button></td></tr>
+        <tr><td><input type="checkbox" aria-label="Sélectionner"></td><td><a class="ref" href="03-fiche-vente.html">VC-2911-0039</a><span class="sub">comptant · ticket en attente</span></td><td>E. Lawson</td><td>Gazinière 4 feux</td><td class="right mono">145 000</td><td class="right mono">10 000</td><td class="right mono">6,9 %</td><td>Rayure sur le côté (article d’exposition)</td><td style="white-space:nowrap"><button class="btn btn-sm btn-primary" type="button">Approuver</button> <button class="btn btn-sm btn-ghost" type="button">Refuser</button></td></tr>
+        <tr><td><input type="checkbox" aria-label="Sélectionner"></td><td><a class="ref" href="03-fiche-vente.html">CR-2811-4391</a><span class="sub">distribution · hors ligne</span></td><td>COM005</td><td>Matelas 2 places</td><td class="right mono">68 000</td><td class="right mono">5 000</td><td class="right mono">7,4 %</td><td>Négociée avec le client</td><td style="white-space:nowrap"><button class="btn btn-sm btn-primary" type="button">Approuver</button> <button class="btn btn-sm btn-ghost" type="button">Refuser</button></td></tr>
+      </tbody>
+    </table></div>
+    <div class="pad"><div class="note info"><span class="ms s20" aria-hidden="true">info</span><span>Une remise refusée sur une distribution déjà faite : le prix est rétabli et la différence s’ajoute au reste dû du client ; le commercial est prévenu à sa prochaine synchronisation.</span></div></div>
+  </section>
+
+  <section class="card" data-pane="annulations">
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Vente</th><th>Type de demande</th><th>Demandée par</th><th class="right">Montant</th><th class="right">Déjà encaissé</th><th>Effet proposé</th><th>Motif</th><th></th></tr></thead>
+      <tbody>
+        <tr><td><a class="ref" href="03-fiche-vente.html">CR-2911-4466</a></td><td><span class="pill p-idle">Annulation</span></td><td>COM011</td><td class="right mono">42 000</td><td class="right mono">0</td><td>Stock rendu dans la couche d’origine CL-COM011-1021</td><td>Client absent à la livraison</td><td style="white-space:nowrap"><button class="btn btn-sm btn-primary" type="button">Approuver</button> <button class="btn btn-sm btn-ghost" type="button">Refuser</button></td></tr>
+        <tr><td><a class="ref" href="03-fiche-vente.html">CR-2011-4011</a></td><td><span class="pill p-warn">Retour client</span></td><td>A. Dossou</td><td class="right mono">60 000</td><td class="right mono">22 000</td><td>Avoir 60 000 → reste dû 0, trop-perçu 22 000 en reliquat client ; article en quarantaine (retour contrôlé magasin)</td><td>Stabilisateur défectueux</td><td style="white-space:nowrap"><button class="btn btn-sm btn-primary" type="button">Approuver</button> <button class="btn btn-sm btn-ghost" type="button">Refuser</button></td></tr>
+        <tr><td><a class="ref" href="03-fiche-vente.html">VC-2711-0102</a></td><td><span class="pill p-warn">Retour client</span></td><td>E. Lawson</td><td class="right mono">27 500</td><td class="right mono">27 500</td><td>Remboursement en caisse (session du jour)</td><td>Marmite cabossée, échange impossible</td><td style="white-space:nowrap"><button class="btn btn-sm btn-primary" type="button">Approuver</button> <button class="btn btn-sm btn-ghost" type="button">Refuser</button></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="card" data-pane="litiges">
+    <div class="split" style="padding:16px">
+      <div class="main">
+        <div class="table-wrap" data-paged="7"><table class="data-table">
+          <thead><tr><th>Référence mobile</th><th>Commercial</th><th>Client</th><th class="right">Montant</th><th>Motif du refus</th><th>Vendue le</th><th>Âge</th></tr></thead>
+          <tbody>
+            <tr class="sel"><td class="mono">M-COM011-1128-0004</td><td>COM011</td><td>Enyonam Kudzo</td><td class="right mono">58 500</td><td><span class="pill p-danger">Stock insuffisant</span></td><td class="mono">28/11 10:14</td><td class="mono">1 j</td></tr>
+            <tr><td class="mono">M-COM005-1126-0011</td><td>COM005</td><td>Kodjo Sena</td><td class="right mono">96 000</td><td><span class="pill p-danger">Crédit déjà en cours</span></td><td class="mono">26/11 15:40</td><td class="mono" style="color:#b71c1c">3 j</td></tr>
+            <tr><td class="mono">M-COM005-1127-0003</td><td>COM005</td><td>Ayélé Gbedze</td><td class="right mono">150 000</td><td><span class="pill p-warn">Plafond client dépassé</span></td><td class="mono">27/11 09:02</td><td class="mono">2 j</td></tr>
+            <tr><td class="mono">M-COM011-1128-0006</td><td>COM011</td><td>Kossi Dzidzo</td><td class="right mono">33 000</td><td><span class="pill p-sur">Client désactivé</span></td><td class="mono">28/11 16:20</td><td class="mono">1 j</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+      <aside class="card pad side" style="display:flex;flex-direction:column;gap:10px">
+        <span class="surtitle">Litige · stock insuffisant</span>
+        <h2>M-COM011-1128-0004</h2>
+        <p class="muted" style="margin:0;font-size:13px">Le téléphone vendait sur un instantané du 27/11 18:05. Entre-temps, le retour RT-0121 (validé le 28/11 08:30) a repris 1 marmite au commercial.</p>
+        <dl class="kv">
+          <div><dt>Marmite inox 10 L · vendu</dt><dd>2</dd></div>
+          <div><dt>Stock du commercial au serveur</dt><dd style="color:#b71c1c">1</dd></div>
+          <div><dt>Ventilateur 16" · vendu</dt><dd>0</dd></div>
+        </dl>
+        <span class="lbl">Décision</span>
+        <button class="btn btn-ghost" type="button" style="justify-content:flex-start"><span class="ms s18" aria-hidden="true">edit_note</span>Accepter avec correction (1 marmite, 29 000 F)</button>
+        <button class="btn btn-ghost" type="button" style="justify-content:flex-start"><span class="ms s18" aria-hidden="true">outbox</span>Accepter après sortie complémentaire au commercial</button>
+        <button class="btn btn-danger" type="button" style="justify-content:flex-start"><span class="ms s18" aria-hidden="true">block</span>Refuser (vente à reprendre avec le client)</button>
+        <label class="field"><span class="lbl">Commentaire envoyé au commercial</span><textarea class="input">Le client garde 1 marmite ; récupérer la seconde ou passer une demande de sortie.</textarea></label>
+      </aside>
+    </div>
+  </section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

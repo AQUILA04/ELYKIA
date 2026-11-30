@@ -109,7 +109,7 @@ class StockReturnServiceTest {
         CustomValidationException exception = assertThrows(CustomValidationException.class, () -> service.cancelReturn(10L));
 
         // Then
-        assertTrue(exception.getMessage().contains("CREATED"));
+        assertTrue(exception.getMessage().contains("ne peut plus être annulé"));
         verify(repository, never()).save(stockReturn);
     }
 

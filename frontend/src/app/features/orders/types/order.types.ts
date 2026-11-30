@@ -117,6 +117,8 @@ export interface OrderArticle {
 export enum OrderStatus {
   PENDING = 'PENDING',
   ACCEPTED = 'ACCEPTED',
+  /** Prête : la marchandise est dans le stock du commercial. */
+  READY = 'READY',
   DENIED = 'DENIED',
   CANCEL = 'CANCEL',
   SOLD = 'SOLD'
@@ -134,6 +136,7 @@ export enum OrderAction {
   ACCEPT = 'accept',
   DENY = 'deny',
   SELL = 'sell',
+  MARK_READY = 'mark_ready',
   CANCEL = 'cancel',
   STOCK_REQUEST = 'stock_request'
 }
@@ -289,6 +292,7 @@ export const ORDER_VALIDATION_MESSAGES = {
 export const ORDER_STATUS_LABELS = {
   [OrderStatus.PENDING]: 'En Attente',
   [OrderStatus.ACCEPTED]: 'Validée',
+  [OrderStatus.READY]: 'Prête',
   [OrderStatus.DENIED]: 'Refusée',
   [OrderStatus.CANCEL]: 'Annulée',
   [OrderStatus.SOLD]: 'Livrée'
@@ -298,6 +302,7 @@ export const ORDER_STATUS_LABELS = {
 export const ORDER_STATUS_COLORS = {
   [OrderStatus.PENDING]: 'warning',
   [OrderStatus.ACCEPTED]: 'primary',
+  [OrderStatus.READY]: 'info',
   [OrderStatus.DENIED]: 'danger',
   [OrderStatus.CANCEL]: 'secondary',
   [OrderStatus.SOLD]: 'success'
@@ -316,6 +321,12 @@ export const DEFAULT_STATUS_TABS: StatusTabConfig[] = [
     label: 'Validées',
     icon: 'check_circle',
     color: 'primary'
+  },
+  {
+    status: OrderStatus.READY,
+    label: 'Prêtes',
+    icon: 'inventory',
+    color: 'info'
   },
   {
     status: OrderStatus.SOLD,
@@ -375,6 +386,11 @@ export const canAcceptOrder = (status: OrderStatus): boolean => {
 };
 
 export const canSellOrder = (status: OrderStatus): boolean => {
+  return status === OrderStatus.ACCEPTED || status === OrderStatus.READY;
+};
+
+/** Une commande acceptée passe « prête » quand le stock du commercial la couvre. */
+export const canMarkReady = (status: OrderStatus): boolean => {
   return status === OrderStatus.ACCEPTED;
 };
 
@@ -420,6 +436,10 @@ export const getAvailableActions = (
     actions.push(OrderAction.STOCK_REQUEST);
   }
 
+  if (canMarkReady(status) && !onlineMode) {
+    actions.push(OrderAction.MARK_READY);
+  }
+
   if (canSellOrder(status)) {
     actions.push(OrderAction.SELL);
   }
@@ -427,7 +447,8 @@ export const getAvailableActions = (
   if (canUserCancelOrder(order, context.username)
       && status !== OrderStatus.CANCEL
       && status !== OrderStatus.SOLD
-      && status !== OrderStatus.ACCEPTED) {
+      && status !== OrderStatus.ACCEPTED
+      && status !== OrderStatus.READY) {
     actions.push(OrderAction.CANCEL);
   }
 

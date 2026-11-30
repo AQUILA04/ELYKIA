@@ -188,58 +188,58 @@
           </li>
           <!-- MENU VENTES -->
           <li class="sidebar-item" *ngxPermissionsOnly="['ROLE_CONSULT_CREDIT']">
-            <a class="sidebar-link has-arrow" (click)="onVentesClick()" aria-expanded="false"
-              data-testid="e2e-sidebar-ventes"
-              [ngClass]="{ 'active': isRouteActive('/ventes') }">
+            <a class="sidebar-link has-arrow" (click)="onSalesClick()" aria-expanded="false"
+              data-testid="e2e-sidebar-sales"
+              [ngClass]="{ 'active': isRouteActive('/sales') }">
               <span>
                 <mat-icon>monetization_on</mat-icon>
               </span>
               <span class="hide-menu">Ventes</span>
             </a>
-            <ul aria-expanded="false" class="collapse first-level" [ngClass]="{ 'show': isVentesOpen }">
+            <ul aria-expanded="false" class="collapse first-level" [ngClass]="{ 'show': isSalesOpen }">
               <li class="sidebar-item submenu-item">
-                <a class="sidebar-link" routerLink="/credit/list"
+                <a class="sidebar-link" routerLink="/sales/list"
                   data-testid="e2e-sidebar-credit-list"
-                  [ngClass]="{ 'active': isSubRouteActive('/credit/list') }">
+                  [ngClass]="{ 'active': isSubRouteActive('/sales/list') }">
                   <span class="material-icons">list</span>
                   <span class="hide-menu">Liste</span>
                 </a>
               </li>
               @if (isPromoterOnly()) {
                 <li class="sidebar-item submenu-item">
-                  <a class="sidebar-link" routerLink="/credit/ancien-portefeuille"
+                  <a class="sidebar-link" routerLink="/sales/former-portfolio"
                     [queryParams]="{ tab: 'credit' }"
-                    [ngClass]="{ 'active': isSubRouteActive('/credit/ancien-portefeuille') }">
+                    [ngClass]="{ 'active': isSubRouteActive('/sales/former-portfolio') }">
                     <span class="material-icons">history</span>
                     <span class="hide-menu">Ancien portefeuille</span>
                   </a>
                 </li>
               }
               <li class="sidebar-item submenu-item">
-                <a class="sidebar-link" routerLink="/credit/late"
-                  [ngClass]="{ 'active': isSubRouteActive('/credit/late') }">
+                <a class="sidebar-link" routerLink="/sales/portfolio"
+                  [ngClass]="{ 'active': isSubRouteActive('/sales/portfolio') }">
                   <span class="material-icons">assignment_late</span>
                   <span class="hide-menu">Retards</span>
                 </a>
               </li>
               <li class="sidebar-item submenu-item">
-                <a class="sidebar-link" routerLink="/credit/echeance"
-                  [ngClass]="{ 'active': isSubRouteActive('/credit/echeance') }">
+                <a class="sidebar-link" routerLink="/sales/closing"
+                  [ngClass]="{ 'active': isSubRouteActive('/sales/closing') }">
                   <span class="material-icons">event_available</span>
                   <span class="hide-menu">Échéances</span>
                 </a>
               </li>
               <li class="sidebar-item submenu-item">
-                <a class="sidebar-link" routerLink="/credit/recouvrements"
-                  [ngClass]="{ 'active': isSubRouteActive('/credit/recouvrements') }">
+                <a class="sidebar-link" routerLink="/sales/recoveries"
+                  [ngClass]="{ 'active': isSubRouteActive('/sales/recoveries') }">
                   <span class="material-icons">history</span>
                   <span class="hide-menu">Recouvrements</span>
                 </a>
               </li>
               @if (canViewCollectorTransfers()) {
                 <li class="sidebar-item submenu-item">
-                  <a class="sidebar-link" routerLink="/credit/transferts-commerciaux"
-                    [ngClass]="{ 'active': isSubRouteActive('/credit/transferts-commerciaux') }">
+                  <a class="sidebar-link" routerLink="/sales/transfers"
+                    [ngClass]="{ 'active': isSubRouteActive('/sales/transfers') }">
                     <span class="material-icons">swap_horiz</span>
                     <span class="hide-menu">Transfert Ventes</span>
                   </a>
@@ -254,16 +254,16 @@
                 </a>
               </li>
               <li class="sidebar-item submenu-item">
-                <a class="sidebar-link" routerLink="/credit/articles-vendus"
-                  [ngClass]="{ 'active': isSubRouteActive('/credit/articles-vendus') }">
+                <a class="sidebar-link" routerLink="/sales/sold-articles"
+                  [ngClass]="{ 'active': isSubRouteActive('/sales/sold-articles') }">
                   <span class="material-icons">sell</span>
                   <span class="hide-menu">Articles</span>
                 </a>
               </li>
               <li class="sidebar-item submenu-item" *ngxPermissionsOnly="['ROLE_ADMIN', 'ROLE_GESTIONNAIRE']">
-                <a class="sidebar-link" routerLink="/credit/annulation"
+                <a class="sidebar-link" routerLink="/sales/bulk-cancel"
                   data-testid="e2e-sidebar-credit-annulation"
-                  [ngClass]="{ 'active': isSubRouteActive('/credit/annulation') }">
+                  [ngClass]="{ 'active': isSubRouteActive('/sales/bulk-cancel') }">
                   <span class="material-icons">cancel_presentation</span>
                   <span class="hide-menu">Annulation Ventes</span>
                 </a>
@@ -299,9 +299,9 @@
         </li>
         @if (isPromoterOnly()) {
           <li class="sidebar-item submenu-item">
-            <a class="sidebar-link" routerLink="/credit/ancien-portefeuille"
+            <a class="sidebar-link" routerLink="/sales/former-portfolio"
               [queryParams]="{ tab: 'tontine' }"
-              [ngClass]="{ 'active': isSubRouteActive('/credit/ancien-portefeuille') }">
+              [ngClass]="{ 'active': isSubRouteActive('/sales/former-portfolio') }">
               <span class="material-icons">history</span>
               <span class="hide-menu">Ancien portefeuille</span>
             </a>
@@ -341,8 +341,8 @@
       </ul>
     </li>
     <li class="sidebar-item" *ngxPermissionsOnly="['ROLE_CONSULT_ORDER','ROLE_EDIT_ORDER','ROLE_ADMIN']">
-      <a class="sidebar-link" routerLink="/orders" aria-expanded="false"
-        [ngClass]="{ 'active': isRouteActive('/orders') }">
+      <a class="sidebar-link" routerLink="/sales/orders" aria-expanded="false"
+        [ngClass]="{ 'active': isRouteActive('/sales/orders') }">
         <span>
           <mat-icon>shopping_cart</mat-icon>
         </span>
@@ -374,8 +374,8 @@
           </li>
           <li class="sidebar-item submenu-item"
             *ngxPermissionsOnly="['ROLE_CONSULT_ORDER','ROLE_EDIT_ORDER','ROLE_ADMIN']">
-            <a class="sidebar-link" routerLink="/orders/online"
-              [ngClass]="{ 'active': isSubRouteActive('/orders/online') }"
+            <a class="sidebar-link" routerLink="/sales/orders" [queryParams]="{ source: 'CUSTOMER_SPACE' }"
+              [ngClass]="{ 'active': isSubRouteActive('/sales/orders?source=CUSTOMER_SPACE') }"
               data-testid="e2e-sidebar-online-orders">
               <span class="material-icons">shopping_cart</span>
               <span class="hide-menu">Commandes</span>

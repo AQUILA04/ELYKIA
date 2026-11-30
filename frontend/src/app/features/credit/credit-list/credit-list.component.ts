@@ -14,7 +14,7 @@ import { AuthService } from '@features/auth/service/auth.service';
 import { KpiFinancierPermissions } from '@shared/constants/kpi-financier-permission.constant';
 import { CreditSearchDto } from '../components/advanced-search/advanced-search.types';
 import { CreditService } from '../service/credit.service';
-import { Collector } from '../types/credit-merge.types';
+import { Collector } from '../types/collector.types';
 import { CreditTimelineDto } from '../types/credit.types';
 import {
   CreditListPeriodPreset,
@@ -41,7 +41,6 @@ export class CreditListComponent extends ErrorHandlingMixin implements OnInit, O
   currentPage = 0;
   isLoading = true;
   totalElement = 0;
-  showMergeModal = false;
   collectors: Collector[] = [];
 
   showDailyStakeModal = false;
@@ -396,7 +395,7 @@ export class CreditListComponent extends ErrorHandlingMixin implements OnInit, O
 
   viewDetails(id: number): void {
     this.saveState();
-    this.router.navigate(['/credit/details', id]);
+    this.router.navigate(['/sales', id]);
   }
 
   editCredit(id: number): void {
@@ -682,25 +681,6 @@ export class CreditListComponent extends ErrorHandlingMixin implements OnInit, O
       });
       this.subscriptions.push(sub);
     });
-  }
-
-  closeMergeModal(): void {
-    this.showMergeModal = false;
-  }
-
-  onMergeSuccess(newCreditReference: string): void {
-    const sanitizedReference = this.sanitizeInput(newCreditReference);
-    if (!sanitizedReference) {
-      this.alertService.showError('Référence de crédit invalide reçue');
-      return;
-    }
-
-    this.alertService.showSuccess(
-      `Fusion réussie ! Nouvelle référence : ${sanitizedReference}`,
-      'Fusion des crédits'
-    );
-    this.reloadAfterMutation();
-    this.closeMergeModal();
   }
 
   private sanitizeInput(input: string): string {

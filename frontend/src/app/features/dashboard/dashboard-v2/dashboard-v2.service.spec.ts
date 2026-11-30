@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { DashboardV2Service } from './dashboard-v2.service';
-import { CreditService } from '@features/credit/service/credit.service';
+import { CreditService } from '@features/sale/api/credit-api.service';
 import { ClientService } from '@features/client/service/client.service';
 import { TontineCollecteService } from '@features/tontine/services/tontine-collecte.service';
 import { ItemService } from '@features/article/service/item.service';

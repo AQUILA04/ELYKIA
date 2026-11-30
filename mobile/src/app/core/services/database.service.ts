@@ -106,7 +106,7 @@ export class DatabaseService {
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 43; // v40-v42 de main (stock magasin lu, part société) + v43 : colonnes de la migration, reprises pour les deux origines
+    const targetVersion = 44; // v43 + motif de refus de synchronisation sur la vente
     const dbVersion = currentVersion.version ?? 2;
     const isWeb = Capacitor.getPlatform() === 'web';
 
@@ -384,7 +384,8 @@ export class DatabaseService {
             creditPurpose TEXT DEFAULT 'PERSONAL',
             carnetVerified BOOLEAN DEFAULT 0,
             carnetVerifiedAt TEXT,
-            carnetVerifiedBy TEXT
+            carnetVerifiedBy TEXT,
+            syncRefusal TEXT
             -- FOREIGN KEY(creditId) REFERENCES stock_outputs(id),
             -- FOREIGN KEY(clientId) REFERENCES clients(id)
         );

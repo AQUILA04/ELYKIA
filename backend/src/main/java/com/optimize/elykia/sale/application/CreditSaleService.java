@@ -10,10 +10,6 @@ import com.optimize.elykia.client.service.ClientService;
 import com.optimize.elykia.inventory.application.ArticlesService;
 import com.optimize.elykia.inventory.domain.Articles;
 import com.optimize.elykia.sale.api.AdhesionCreditPort;
-import com.optimize.elykia.sale.domain.CommercialMonthlyStock;
-import com.optimize.elykia.sale.domain.CommercialMonthlyStockCashSalePricing;
-import com.optimize.elykia.sale.domain.CommercialMonthlyStockItem;
-import com.optimize.elykia.sale.domain.CommercialStockMovementType;
 import com.optimize.elykia.sale.domain.Credit;
 import com.optimize.elykia.sale.domain.CreditArticleUnitPricePolicy;
 import com.optimize.elykia.sale.domain.CreditArticles;
@@ -22,7 +18,6 @@ import com.optimize.elykia.sale.domain.CreditPurpose;
 import com.optimize.elykia.sale.domain.CreditStatus;
 import com.optimize.elykia.sale.domain.Order;
 import com.optimize.elykia.sale.infrastructure.persistence.CommercialMonthlyStockItemRepository;
-import com.optimize.elykia.sale.infrastructure.persistence.CommercialMonthlyStockRepository;
 import com.optimize.elykia.sale.infrastructure.persistence.CreditDailyStakeHistoryRepository;
 import com.optimize.elykia.sale.infrastructure.persistence.CreditRepository;
 import com.optimize.elykia.sale.web.dto.ChangeDailyStakeDto;
@@ -60,15 +55,32 @@ public class CreditSaleService {
     private final ClientService clientService;
     private final ArticlesService articlesService;
     private final CreditArticlesService creditArticlesService;
-    private final CommercialMonthlyStockRepository commercialMonthlyStockRepository;
     private final CommercialMonthlyStockItemRepository commercialMonthlyStockItemRepository;
     private final CreditDailyStakeHistoryRepository creditDailyStakeHistoryRepository;
     private final CreditEnrichmentService creditEnrichmentService;
-    private final CommercialStockMovementService commercialStockMovementService;
+    private final CommercialStockSaleGateway commercialStockSaleGateway;
     private final SalePostStartPublisher postStartPublisher;
-    private final Optional<CommercialMonthlyStockItemSoldValueHistoryService> soldValueHistoryService;
     private final Optional<AdhesionCreditPort> adhesionService;
     private final Optional<BusinessMetricsPublisher> metricsPublisher;
+    private SaleDayClosureService dayClosures;
+
+    private SaleLimitsService saleLimits;
+    private SaleSettings saleSettings;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setSaleLimits(SaleLimitsService saleLimits) {
+        this.saleLimits = saleLimits;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setSaleSettings(SaleSettings saleSettings) {
+        this.saleSettings = saleSettings;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setDayClosures(SaleDayClosureService dayClosures) {
+        this.dayClosures = dayClosures;
+    }
 
     public CreditSaleService(
             CreditRepository creditRepository,
@@ -76,13 +88,11 @@ public class CreditSaleService {
             ClientService clientService,
             ArticlesService articlesService,
             CreditArticlesService creditArticlesService,
-            CommercialMonthlyStockRepository commercialMonthlyStockRepository,
             CommercialMonthlyStockItemRepository commercialMonthlyStockItemRepository,
             CreditDailyStakeHistoryRepository creditDailyStakeHistoryRepository,
             CreditEnrichmentService creditEnrichmentService,
-            CommercialStockMovementService commercialStockMovementService,
+            CommercialStockSaleGateway commercialStockSaleGateway,
             SalePostStartPublisher postStartPublisher,
-            Optional<CommercialMonthlyStockItemSoldValueHistoryService> soldValueHistoryService,
             Optional<AdhesionCreditPort> adhesionService,
             Optional<BusinessMetricsPublisher> metricsPublisher) {
         this.creditRepository = creditRepository;
@@ -90,13 +100,11 @@ public class CreditSaleService {
         this.clientService = clientService;
         this.articlesService = articlesService;
         this.creditArticlesService = creditArticlesService;
-        this.commercialMonthlyStockRepository = commercialMonthlyStockRepository;
         this.commercialMonthlyStockItemRepository = commercialMonthlyStockItemRepository;
         this.creditDailyStakeHistoryRepository = creditDailyStakeHistoryRepository;
         this.creditEnrichmentService = creditEnrichmentService;
-        this.commercialStockMovementService = commercialStockMovementService;
+        this.commercialStockSaleGateway = commercialStockSaleGateway;
         this.postStartPublisher = postStartPublisher;
-        this.soldValueHistoryService = soldValueHistoryService;
         this.adhesionService = adhesionService;
         this.metricsPublisher = metricsPublisher;
     }
@@ -117,9 +125,10 @@ public class CreditSaleService {
         return result;
     }
 
+    /** Livraison d'une commande : seul chemin de vente du commercial quand {@code SALE_DISTRIBUTION_ORDER_ONLY} est actif. */
     public Long transformOrderToCredit(Order order) {
         DistributeArticleDto distributeArticleDto = DistributeArticleDto.fromOrder(order);
-        CreditRespDto credit = distributeArticlesV2(distributeArticleDto);
+        CreditRespDto credit = distribute(distributeArticleDto, true);
         return credit.id();
     }
 
@@ -246,22 +255,26 @@ public class CreditSaleService {
     }
 
     public CreditRespDto distributeArticlesV2(DistributeArticleDto dto) {
+        return distribute(dto, false);
+    }
+
+    private CreditRespDto distribute(DistributeArticleDto dto, boolean fromOrder) {
+        if (!fromOrder && saleSettings != null && saleSettings.distributionOrderOnly()) {
+            throw new CustomValidationException(
+                    "La distribution directe est désactivée : créez une commande pour ce client puis livrez-la.");
+        }
         dto.validateEntryArticles();
+        if (dayClosures != null) {
+            dayClosures.ensureWritable(com.optimize.common.securities.security.agency.AgencyContext.getCurrentAgencyId(), java.time.LocalDate.now());
+        }
 
         Client client = clientService.getById(dto.getClientId());
         client.validateClientOperation();
-        CommercialMonthlyStock monthlyStock = commercialMonthlyStockRepository
-                .getCommercialMonthStock(client.getCollector());
 
         Credit clientCredit = Credit.buildDistribution(client, dto);
-        creditControlProcess(clientCredit);
-        applyDistributionPricingFromStock(clientCredit, monthlyStock);
-        if (!clientCredit.isMobileFinancialTermsLocked()) {
-            clientCredit.setTotalAmount(clientCredit.getTotalAmountByCalcul());
-        }
+        prepareDistributionCredit(clientCredit, client);
         CreditPurpose requested = dto.getCreditPurpose() != null
                 ? dto.getCreditPurpose() : CreditPurpose.PERSONAL;
-        adhesionService.ifPresent(port -> port.assertCreditAllowed(client, requested, clientCredit.getTotalAmount()));
         boolean dualCredit = dualCreditAuthorizationEnabled();
         CreditPurpose explicitPurpose = dualCredit ? requested : CreditPurpose.PERSONAL;
         clientCredit.setCreditPurpose(explicitPurpose);
@@ -274,11 +287,20 @@ public class CreditSaleService {
             clientCredit.setReference(dto.getReference());
         }
 
+        creditRepository.saveAndFlush(clientCredit);
+        consumeDistributionStock(clientCredit);
+        clientCredit.setUp();
+        clientCredit.checkAdvance();
+        DistributionTerms.assertConsistent(clientCredit);
+        if (saleLimits != null) {
+            saleLimits.assertWithinCommercialLimit(clientCredit.getCollector(),
+                    clientCredit.getTotalAmountRemaining() != null ? clientCredit.getTotalAmountRemaining() : 0.0);
+        }
+        if (clientCredit.getTotalAmount() != null && clientCredit.getTotalAmount() > 0) {
+            adhesionService.ifPresent(port -> port.assertCreditAllowed(client, explicitPurpose, clientCredit.getTotalAmount()));
+        }
         clientCredit.validate();
         clientCredit.start();
-        creditRepository.saveAndFlush(clientCredit);
-
-        checkAndUpdateStockCommercial(clientCredit, monthlyStock);
         creditRepository.saveAndFlush(clientCredit);
         postStartPublisher.publishAfterStart(clientCredit);
 
@@ -344,11 +366,7 @@ public class CreditSaleService {
             Articles oneArticle = articlesService.getById(article.getArticlesId());
             article.setArticles(oneArticle);
 
-            if (credit.isClientCredit()) {
-                setCommercialPricing(article, oneArticle, now, credit.getCollector());
-            } else {
-                article.setUnitPrice(oneArticle.getCreditSalePrice());
-            }
+            setStorePricing(article, oneArticle);
         });
     }
 
@@ -380,50 +398,75 @@ public class CreditSaleService {
         }
     }
 
-    private void setCommercialPricing(CreditArticles article, Articles oneArticle, LocalDate now, String collector) {
+    /**
+     * Crédit magasin : prix catalogue à crédit de l'article. La marchandise sort du magasin de l'agence au démarrage
+     * (coût FIFO du magasin) ; le stock d'un commercial n'intervient jamais.
+     */
+    private void setStorePricing(CreditArticles article, Articles oneArticle) {
         if (!CreditArticleUnitPricePolicy.isUnitPriceMutable(article)) {
             return;
         }
-        Double unitPrice = commercialMonthlyStockItemRepository
-                .getUnitPriceByArticleId(oneArticle.getId(), now.getMonthValue(), now.getYear(), collector);
+        Double unitPrice = oneArticle.getCreditSalePrice();
         if (unitPrice == null || unitPrice <= 0) {
             throw new CustomValidationException(
-                    "Prix moyen de vente à crédit indisponible dans le stock commercial pour l'article : "
-                            + oneArticle.getCommercialName());
+                    "Prix de vente à crédit indisponible au catalogue pour l'article : " + oneArticle.getCommercialName());
         }
         article.setUnitPrice(unitPrice);
-
-        Long stockItemId = commercialMonthlyStockItemRepository
-                .getIdByArticleId(oneArticle.getId(), now.getMonthValue(), now.getYear(), collector);
-        article.setStockItemId(stockItemId);
+        article.setStockItemId(null);
     }
 
     private void setNewArticleDefaults(CreditArticles article, LocalDate now, String collector) {
         Articles oneArticle = articlesService.getById(article.getArticlesId());
         article.setArticles(oneArticle);
-        setCommercialPricing(article, oneArticle, now, collector);
+        setStorePricing(article, oneArticle);
     }
 
-    private void applyDistributionPricingFromStock(Credit credit, CommercialMonthlyStock monthlyStock) {
-        if (CreditArticleUnitPricePolicy.isUnitPriceFrozen(credit.getStatus())) {
-            return;
+    private void prepareDistributionCredit(Credit credit, Client client) {
+        credit.setCollector(client.getCollector());
+        credit.setClient(client);
+        credit.getArticles().forEach(article -> {
+            Articles oneArticle = articlesService.getById(article.getArticlesId());
+            article.setArticles(oneArticle);
+        });
+        if (credit.getCreditPurpose() == null) {
+            credit.setCreditPurpose(CreditPurpose.PERSONAL);
         }
-        credit.getArticles().forEach(creditArticle -> {
-            CommercialMonthlyStockItem stockItem = monthlyStock.getItems().stream()
-                    .filter(item -> item.getArticle().getId().equals(creditArticle.getArticlesId()))
-                    .findFirst()
-                    .orElseThrow(() -> new CustomValidationException(
-                            "Article non trouvé dans le stock du commercial : "
-                                    + creditArticle.getArticles().getCommercialName()));
+        credit.setType(OperationType.CREDIT);
+        credit.setClientType(Objects.nonNull(client.getClientType()) ? client.getClientType() : ClientType.CLIENT);
+        if (!StringUtils.hasText(credit.getReference())) {
+            credit.setReference(SaleReferenceGenerator.generate(client.getId().toString(), credit.getClientType()));
+        }
+        credit.setCreditToCreditArticles();
+    }
 
-            Double pmp = stockItem.getWeightedAverageUnitPrice();
-            if (pmp == null || pmp <= 0) {
-                throw new CustomValidationException(
-                        "Prix moyen de vente à crédit indisponible dans le stock commercial pour l'article : "
-                                + stockItem.getArticle().getCommercialName());
+    private void consumeDistributionStock(Credit credit) {
+        String collector = credit.getCollector();
+        credit.getArticles().forEach(line -> {
+            Articles article = line.getArticles();
+            String articleName = article != null ? article.getCommercialName() : "article";
+            int quantity = line.getQuantity() != null ? line.getQuantity() : 0;
+            try {
+                var result = commercialStockSaleGateway.sell(
+                        collector,
+                        line.getArticlesId(),
+                        articleName,
+                        quantity,
+                        article != null ? article.getCreditSalePrice() : null,
+                        credit.getId(),
+                        credit.getReference(),
+                        LocalDate.now(),
+                        null,
+                        collector);
+                if (CreditArticleUnitPricePolicy.isUnitPriceMutable(line)) {
+                    line.setUnitPrice(result.averageSalePrice());
+                }
+                line.setUnitPurchaseCost(result.averagePurchaseCost());
+            } catch (CustomValidationException ex) {
+                if (ex.getMessage() != null && ex.getMessage().startsWith("Stock manquant")) {
+                    metricsPublisher.ifPresent(m -> m.creditDistributionStockOut(collector));
+                }
+                throw ex;
             }
-            creditArticle.setUnitPrice(pmp);
-            creditArticle.setStockItemId(stockItem.getId());
         });
     }
 
@@ -455,84 +498,6 @@ public class CreditSaleService {
         if (!StringUtils.hasText(credit.getReference())) {
             credit.setReference(SaleReferenceGenerator.generate(client.getId().toString(), credit.getClientType()));
         }
-    }
-
-    private void checkAndUpdateStockCommercial(Credit clientCredit, CommercialMonthlyStock monthlyStock) {
-        clientCredit.getArticles().forEach(creditArticles -> {
-            CommercialMonthlyStockItem stockItem = monthlyStock.getItems().stream()
-                    .filter(item -> item.getArticle().getId().equals(creditArticles.getArticlesId()))
-                    .findFirst()
-                    .orElseThrow(() -> new CustomValidationException("Article non trouvé dans le stock du commercial : "
-                            + creditArticles.getArticles().getCommercialName()));
-
-            if (stockItem.getQuantityRemaining() < creditArticles.getQuantity()) {
-                metricsPublisher.ifPresent(m -> m.creditDistributionStockOut(clientCredit.getCollector()));
-                throw new CustomValidationException("Stock insuffisant chez le commercial pour l'article : "
-                        + creditArticles.getArticles().getCommercialName());
-            }
-
-            Integer quantityBefore = stockItem.getQuantityRemaining();
-
-            stockItem.setQuantitySold(stockItem.getQuantitySold() + creditArticles.getQuantity());
-            double currentTotalSold = stockItem.getTotalSoldValue() == null ? 0.0 : stockItem.getTotalSoldValue();
-            double saleUnitPrice = stockItem.getWeightedAverageUnitPrice() == null ? 0.0
-                    : stockItem.getWeightedAverageUnitPrice();
-            if (saleUnitPrice <= 0) {
-                throw new CustomValidationException(
-                        "Prix moyen de vente à crédit indisponible dans le stock commercial pour l'article : "
-                                + stockItem.getArticle().getCommercialName());
-            }
-            if (CreditArticleUnitPricePolicy.isUnitPriceMutable(creditArticles)) {
-                creditArticles.setUnitPrice(saleUnitPrice);
-            }
-            double newTotalSold = currentTotalSold + (creditArticles.getQuantity() * saleUnitPrice);
-            stockItem.setTotalSoldValue(newTotalSold);
-            double purchasePmp = stockItem.getWeightedAveragePurchasePrice() == null
-                    ? 0.0
-                    : stockItem.getWeightedAveragePurchasePrice();
-            CommercialMonthlyStockCashSalePricing.addMarginToStockItem(
-                    stockItem,
-                    creditArticles.getQuantity(),
-                    saleUnitPrice,
-                    purchasePmp);
-            creditArticles.setUnitPurchaseCost(purchasePmp);
-            stockItem.updateRemaining();
-
-            soldValueHistoryService.ifPresent(svc -> svc.record(
-                    stockItem,
-                    clientCredit.getId(),
-                    clientCredit.getReference(),
-                    CommercialStockMovementType.CREDIT_SALE,
-                    creditArticles.getQuantity(),
-                    saleUnitPrice,
-                    saleUnitPrice,
-                    currentTotalSold,
-                    newTotalSold));
-
-            if (commercialStockMovementService != null) {
-                commercialStockMovementService.record(
-                        stockItem.getId(),
-                        clientCredit.getId(),
-                        clientCredit.getReference(),
-                        CommercialStockMovementType.CREDIT_SALE,
-                        quantityBefore,
-                        creditArticles.getQuantity(),
-                        stockItem.getQuantityRemaining(),
-                        null,
-                        monthlyStock.getCollector(),
-                        stockItem.getArticle().getId(),
-                        stockItem.getArticle().getCommercialName(),
-                        stockItem.getWeightedAveragePurchasePrice(),
-                        saleUnitPrice,
-                        (saleUnitPrice - stockItem.getWeightedAveragePurchasePrice()) * creditArticles.getQuantity(),
-                        "CREDIT",
-                        clientCredit.getId());
-            }
-
-            creditArticles.setStockItemId(stockItem.getId());
-        });
-
-        commercialMonthlyStockRepository.save(monthlyStock);
     }
 
     private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;

@@ -57,7 +57,7 @@ describe('NavigationService & AppModulesRegistry', () => {
     // ADMIN sees all 8 modules
     const adminMods = service.filterModulesByPermissions(APP_MODULES, new Set(PROFILE_PERMISSIONS['ADMIN']));
     expect(adminMods.map((m) => m.id)).toEqual([
-      'ventes',
+      'sale',
       'tontine',
       'clients',
       'stock',
@@ -80,31 +80,39 @@ describe('NavigationService & AppModulesRegistry', () => {
 
     // CASHIER sees only finance
     const cashierMods = service.filterModulesByPermissions(APP_MODULES, new Set(PROFILE_PERMISSIONS['CASHIER']));
-    expect(cashierMods.map((m) => m.id)).toEqual(['finance']);
+    expect(cashierMods.map((m) => m.id)).toEqual(['sale', 'finance']);
 
     // RECOVERY_MANAGER sees ventes & pilotage (and stock/finance via ROLE_REPORT), NOT admin or tontine
     const rmMods = service.filterModulesByPermissions(APP_MODULES, new Set(PROFILE_PERMISSIONS['RECOVERY_MANAGER']));
-    expect(rmMods.map((m) => m.id)).toContain('ventes');
+    expect(rmMods.map((m) => m.id)).toContain('sale');
     expect(rmMods.map((m) => m.id)).toContain('pilotage');
     expect(rmMods.map((m) => m.id)).not.toContain('admin');
     expect(rmMods.map((m) => m.id)).not.toContain('tontine');
 
     // PROMOTER sees ventes & clients, NOT admin
     const promoterMods = service.filterModulesByPermissions(APP_MODULES, new Set(PROFILE_PERMISSIONS['PROMOTER']));
-    expect(promoterMods.map((m) => m.id)).toEqual(['ventes', 'clients']);
+    expect(promoterMods.map((m) => m.id)).toEqual(['sale', 'clients']);
 
     // Empty permissions => 0 modules visible
     expect(service.filterModulesByPermissions(APP_MODULES, new Set())).toEqual([]);
   });
 
   it('resolves module and feature using longest-prefix matching for overlapping URLs', () => {
-    expect(findModuleByUrl('/credit/late')?.id).toBe('ventes');
-    expect(findModuleByUrl('/stock/credit/rattrapage')?.id).toBe('ventes');
+    expect(findModuleByUrl('/credit/late')?.id).toBe('sale');
+    expect(findModuleByUrl('/stock/credit/rattrapage')?.id).toBe('sale');
+    expect(findModuleByUrl('/sales/list')?.id).toBe('sale');
+    expect(findModuleByUrl('/sales/pos/sessions')?.id).toBe('sale');
     expect(findModuleByUrl('/stock/request')?.id).toBe('stock');
     expect(findModuleByUrl('/configuration/mobile-money')?.id).toBe('clients');
     expect(findModuleByUrl('/configuration/mobile-money/frais-retrait')?.id).toBe('finance');
     expect(findModuleByUrl('/modules/stock')?.id).toBe('stock');
-    expect(findFeatureByUrl('/credit/late')?.feature.id).toBe('ventes.retards');
+    expect(findFeatureByUrl('/sales/portfolio')?.feature.id).toBe('sale.late');
+    expect(findFeatureByUrl('/sales/pos')?.feature.id).toBe('sale.pos');
+    expect(findFeatureByUrl('/sales/pos/sessions')?.feature.id).toBe('sale.sessions');
+    expect(findFeatureByUrl('/sales/inbox')?.feature.id).toBe('sale.inbox');
+    expect(findFeatureByUrl('/sales/orders')?.feature.id).toBe('clients.commandes');
+    expect(findFeatureByUrl('/sales/closing')?.feature.id).toBe('sale.due-dates');
+    expect(findFeatureByUrl('/sales/day-close')?.feature.id).toBe('sale.day-close');
   });
 
   it('covers 100% of routes declared in app.routes.ts with zero orphan routes', () => {

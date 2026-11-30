@@ -19,6 +19,11 @@ import java.time.LocalDate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
+/**
+ * @deprecated La livraison alimente {@code CommercialMonthlyStock}. Remplacé par
+ * {@code /api/v2/commercial-stock-requests}. Suppression avec le stock mensuel.
+ */
+@Deprecated(since = "2.21.0", forRemoval = true)
 @RestController
 @RequestMapping("/api/stock-requests")
 public class StockRequestController {

@@ -56,6 +56,33 @@
           "description": "CREDIT, CASH, etc."
         },
         {
+          "name": "sale_channel",
+          "type": "varchar",
+          "description": "Canal : STORE (guichet), DISTRIBUTION (tournée), CASH_DESK (caisse), TONTINE",
+          "synonyms": ["canal de vente", "comptoir", "caisse"]
+        },
+        {
+          "name": "counter_customer_name",
+          "type": "varchar",
+          "description": "Nom du client de passage lorsqu'il n'a pas de fiche"
+        },
+        {
+          "name": "counter_customer_phone",
+          "type": "varchar",
+          "description": "Téléphone du client de passage"
+        },
+        {
+          "name": "authenticity_code",
+          "type": "varchar",
+          "description": "Code de vérification du reçu, format ELY-XXXX-XXXX"
+        },
+        {
+          "name": "discount_amount",
+          "type": "double",
+          "description": "Remise accordée sur la vente au comptoir",
+          "synonyms": ["remise"]
+        },
+        {
           "name": "pending_warehouse_delivery",
           "type": "boolean",
           "description": "Vente comptant encaissée, en attente de remise au magasin"
@@ -197,6 +224,21 @@
         {
           "name": "unit_price",
           "type": "double"
+        },
+        {
+          "name": "discount_amount",
+          "type": "double",
+          "description": "Remise caisse de la ligne (brut - net), permission ROLE_CASH_SALE_DISCOUNT"
+        },
+        {
+          "name": "discount_reason",
+          "type": "varchar",
+          "description": "Motif de la remise caisse"
+        },
+        {
+          "name": "discount_by",
+          "type": "varchar",
+          "description": "Utilisateur qui a accordé la remise"
         },
         {
           "name": "sale_pack_mode",
@@ -1348,7 +1390,7 @@
         {
           "name": "status",
           "type": "varchar",
-          "description": "PENDING, ACCEPTED, DENIED, CANCEL, SOLD",
+          "description": "PENDING, ACCEPTED, READY (prête : marchandise chez le commercial), DENIED, CANCEL, SOLD",
           "synonyms": [
             "statut commande"
           ]
@@ -1735,7 +1777,7 @@
     },
     {
       "name": "commercial_monthly_stock",
-      "description": "Stock mensuel d'un commercial (inventaire terrain par mois)",
+      "description": "Stock mensuel d'un commercial. Déprécié, table conservée jusqu'à la migration des données en production.",
       "synonyms": [
         "stock commercial",
         "stock mensuel"
@@ -3242,6 +3284,145 @@
       ]
     },
     {
+      "name": "commercial_sale_limit",
+      "description": "Plafond d'encours d'un commercial : reste dû cumulé de ses ventes à crédit en cours. Sans ligne, pas de plafond",
+      "synonyms": ["plafond commercial", "encours maximum"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "commercial_username", "type": "varchar", "description": "Commercial" },
+        { "name": "max_outstanding", "type": "double", "description": "Plafond d'encours (FCFA)" },
+        { "name": "note", "type": "varchar", "description": "Note" },
+        { "name": "updated_by", "type": "varchar", "description": "Auteur de la dernière modification" },
+        { "name": "updated_at", "type": "timestamp", "description": "Date de la dernière modification" }
+      ]
+    },
+    {
+      "name": "cash_register_payment",
+      "description": "Paiement d'une vente au comptoir : espèces (entrent dans le tiroir), Flooz ou Mixx by Yas (référence, hors tiroir)",
+      "synonyms": ["paiement caisse", "mobile money", "flooz", "mixx", "espèces"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "session_id", "type": "bigint", "description": "Session de caisse" },
+        { "name": "sale_id", "type": "bigint", "description": "Vente (credit.id)" },
+        { "name": "mode", "type": "varchar", "description": "CASH, FLOOZ ou MIXX_BY_YAS (MOBILE_MONEY : ancienne saisie)" },
+        { "name": "amount", "type": "double", "description": "Montant" },
+        { "name": "external_reference", "type": "varchar", "description": "Référence de la transaction Flooz ou Mixx by Yas" },
+        { "name": "created_at", "type": "timestamp", "description": "Date d'enregistrement" }
+      ],
+      "relations": [
+        { "column": "sale_id", "refTable": "credit", "refColumn": "id" },
+        { "column": "session_id", "refTable": "cash_sales_register_session", "refColumn": "id" }
+      ]
+    },
+    {
+      "name": "sale_discount_request",
+      "description": "Demande de remise sur une vente, approuvée par une autre personne",
+      "synonyms": ["remise à approuver", "demande de remise"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "sale_id", "type": "bigint", "description": "Vente (credit.id)" },
+        { "name": "amount", "type": "double", "description": "Montant de la remise" },
+        { "name": "reason", "type": "varchar", "description": "Motif" },
+        { "name": "status", "type": "varchar", "description": "PENDING, APPROVED ou REJECTED" },
+        { "name": "requested_by", "type": "varchar", "description": "Demandeur" }
+      ],
+      "relations": [{ "column": "sale_id", "refTable": "credit", "refColumn": "id" }]
+    },
+    {
+      "name": "sale_cancel_request",
+      "description": "Demande d'annulation d'une vente qui n'a pas encore commencé",
+      "synonyms": ["annulation à approuver"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "sale_id", "type": "bigint", "description": "Vente (credit.id)" },
+        { "name": "reason", "type": "varchar", "description": "Motif" },
+        { "name": "status", "type": "varchar", "description": "PENDING, APPROVED ou REJECTED" },
+        { "name": "requested_by", "type": "varchar", "description": "Demandeur" }
+      ],
+      "relations": [{ "column": "sale_id", "refTable": "credit", "refColumn": "id" }]
+    },
+    {
+      "name": "sale_customer_return",
+      "description": "Retour client : avoir sur le reste dû ou remboursement caisse",
+      "synonyms": ["retour client", "avoir"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "sale_id", "type": "bigint", "description": "Vente (credit.id)" },
+        { "name": "refund_mode", "type": "varchar", "description": "CREDIT_NOTE ou CASH_REFUND" },
+        { "name": "credit_note_amount", "type": "double", "description": "Montant du retour" },
+        { "name": "status", "type": "varchar", "description": "PENDING, APPROVED ou REJECTED" }
+      ],
+      "relations": [{ "column": "sale_id", "refTable": "credit", "refColumn": "id" }]
+    },
+    {
+      "name": "sale_sync_dispute",
+      "description": "Ancien dossier de litige. Table conservée jusqu'à la migration des données en production. Les refus récents sont dans sale_sync_failure.",
+      "synonyms": ["litige de synchronisation", "vente refusée"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "sale_reference", "type": "varchar", "description": "Référence refusée" },
+        { "name": "commercial_username", "type": "varchar", "description": "Commercial" },
+        { "name": "reason", "type": "varchar", "description": "Motif du refus" },
+        { "name": "status", "type": "varchar", "description": "OPEN, ACCEPTED ou REJECTED" }
+      ]
+    },
+    {
+      "name": "sale_sync_failure",
+      "description": "Historique des ventes refusées à la synchronisation. Le commercial corrige sur le téléphone et resynchronise.",
+      "synonyms": ["échec de synchronisation", "vente refusée", "historique des échecs"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "commercial_username", "type": "varchar", "description": "Commercial authentifié" },
+        { "name": "sale_reference", "type": "varchar", "description": "Référence lue dans la requête" },
+        { "name": "path", "type": "varchar", "description": "Chemin de la synchronisation" },
+        { "name": "message", "type": "varchar", "description": "Message renvoyé au téléphone" },
+        { "name": "occurred_at", "type": "timestamp", "description": "Date du refus" }
+      ]
+    },
+    {
+      "name": "recovery_promise",
+      "description": "Promesse de paiement datée sur une vente",
+      "synonyms": ["promesse de paiement", "relance"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "sale_id", "type": "bigint", "description": "Vente (credit.id)" },
+        { "name": "amount", "type": "double", "description": "Montant promis" },
+        { "name": "promised_on", "type": "date", "description": "Date promise" },
+        { "name": "channel", "type": "varchar", "description": "CALL ou VISIT" },
+        { "name": "status", "type": "varchar", "description": "OPEN, KEPT ou BROKEN" }
+      ],
+      "relations": [{ "column": "sale_id", "refTable": "credit", "refColumn": "id" }]
+    },
+    {
+      "name": "sale_day_closure",
+      "description": "Clôture des ventes d'une agence pour une date",
+      "synonyms": ["clôture du jour", "journée des ventes"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "business_date", "type": "date", "description": "Date clôturée" },
+        { "name": "status", "type": "varchar", "description": "OPEN ou CLOSED" },
+        { "name": "closed_by", "type": "varchar", "description": "Personne qui clôture" },
+        { "name": "waiver_note", "type": "varchar", "description": "Motif si un contrôle bloquait" }
+      ]
+    },
+    {
+      "name": "sale_day_regularization",
+      "description": "Saisie autorisée sur une journée de ventes déjà close",
+      "synonyms": ["régularisation", "saisie tardive"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "business_date", "type": "date", "description": "Journée close concernée" },
+        { "name": "reason", "type": "varchar", "description": "Motif" },
+        { "name": "recorded_by", "type": "varchar", "description": "Auteur" },
+        { "name": "recorded_at", "type": "timestamp", "description": "Horodatage" }
+      ]
+    },
+    {
       "name": "cash_sales_register_session",
       "description": "Session autonome de la caisse dédiée aux ventes au comptant en agence (ouverture, fond de caisse, total encaissements, annulations, billetage de clôture, écart)",
       "synonyms": [
@@ -3280,6 +3461,11 @@
           "name": "total_reversals",
           "type": "double",
           "description": "Cumul des annulations"
+        },
+        {
+          "name": "total_discounts",
+          "type": "double",
+          "description": "Remises caisse accordées pendant la session (brut - net), indicateur hors tiroir"
         },
         {
           "name": "receipts_count",
@@ -3828,7 +4014,7 @@
         {
           "name": "reservation_type",
           "type": "varchar",
-          "description": "COMMERCIAL_REQUEST, TONTINE_REQUEST, CASH_SALE_PENDING_DELIVERY, INTER_AGENCY_TRANSFER"
+          "description": "CASH_SALE, COMMERCIAL_STOCK_REQUEST, TRANSFER, CUSTOMER_ORDER (commande client acceptée)"
         },
         {
           "name": "source_reference_type",

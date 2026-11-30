@@ -164,7 +164,7 @@ export class CollectorTransfersComponent implements OnInit, OnDestroy {
 
   openCredit(creditId: number): void {
     this.saveState();
-    this.router.navigate(['/credit/details', creditId]);
+    this.router.navigate(['/sales', creditId]);
   }
 
   private loadDetails(): void {

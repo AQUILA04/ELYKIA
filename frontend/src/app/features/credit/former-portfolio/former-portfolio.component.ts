@@ -80,7 +80,7 @@ export class FormerPortfolioComponent implements OnInit, OnDestroy {
   selectTab(tab: Tab): void {
     this.tab = tab;
     this.pageIndex = 0;
-    void this.router.navigate(['/credit/ancien-portefeuille'], {
+    void this.router.navigate(['/sales/former-portfolio'], {
       queryParams: tab === 'tontine' ? this.tontineQueryParams : { tab },
       replaceUrl: !this.kind
     });

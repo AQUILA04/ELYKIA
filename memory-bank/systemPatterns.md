@@ -4,6 +4,14 @@ Monorepo. Le backend PostgreSQL est la source de vérité. Le web admin et l’e
 
 Schémas d’intégration (partiellement périmés sur les versions Angular) : `docs/integration-architecture.md`, `docs/architecture-backend.md`, `docs/architecture-mobile.md`. S’y fier pour les flux, pas pour les numéros de version (voir `techContext.md`).
 
+## Langue : code en anglais, écran en français
+
+Tout identifiant technique est en anglais : dossier de feature, classe, méthode, variable, attribut, propriété, table, colonne, endpoint, segment d’URL, id de module, clé de badge, classe CSS, sélecteur, nom de fichier. Le français est réservé à ce que l’utilisateur lit : libellé de menu, titre, bouton, message, guide, placeholder.
+
+Le domaine vente s’appelle `sale` (dossier `features/sale`, module `sale`, API `/api/v1/sale`, écrans `/sales`, `/sales/list`, `/sales/pos`). On ne crée pas `ventes`, `caisse`, `liste` dans le code.
+
+Les routes déjà en service (`/credit`, `/debts`) et les ids historiques `equipe` et `pilotage` restent tels quels jusqu’à une migration dédiée. On ne les recopie pas pour du nouveau code.
+
 ## Pièces
 
 | Dossier | Rôle |

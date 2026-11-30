@@ -21,6 +21,11 @@ public class CommercialMonthlyStockItemSoldValueHistoryService {
         this.repository = repository;
     }
 
+    /**
+     * @deprecated Historique d'écriture du stock mensuel. La vente n'appelle plus cette méthode.
+     * Suppression avec {@code CommercialMonthlyStock}.
+     */
+    @Deprecated(since = "2.21.0", forRemoval = true)
     public void record(
             CommercialMonthlyStockItem stockItem,
             Long creditId,
