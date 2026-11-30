@@ -17,10 +17,12 @@
       [ngClass]="{
         'status-active': distribution.status === 'INPROGRESS' || distribution.status === 'ACTIVE',
         'status-completed': distribution.status === 'COMPLETED',
-        'status-overdue': distribution.status === 'OVERDUE'
+        'status-overdue': distribution.status === 'OVERDUE',
+        'status-refused': distribution.status === 'REFUSED'
       }">
       {{ getStatusLabel(distribution.status) }}
     </span>
+    <span class="distribution-refusal" *ngIf="distribution.syncRefusal">{{ distribution.syncRefusal }}</span>
     <span class="elyk-badge elyk-badge--local" *ngIf="!distribution.isSync">Local</span>
     <span class="elyk-badge elyk-badge--sync" *ngIf="distribution.isSync">Sync</span>
   </div>

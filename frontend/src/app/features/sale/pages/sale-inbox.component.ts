@@ -3,10 +3,10 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { RouterLink } from '@angular/router';
 import { ElyEmptyStateComponent, ElyPageHeaderComponent, ElySegmentedComponent, ElySegmentedOption } from '@shared/ui';
 import { AlertService } from '@shared/service/alert.service';
-import { SaleDispute, SaleRequest, SalesService } from '../sales.service';
+import { SaleRequest, SaleSyncFailure, SalesService } from '../sales.service';
 import { SALE_PAGE_STYLES } from '../sale-page.styles';
 
-type InboxTab = 'DISCOUNT' | 'CANCELLATION' | 'RETURN' | 'DISPUTE';
+type InboxTab = 'DISCOUNT' | 'CANCELLATION' | 'RETURN' | 'FAILURE';
 
 @Component({
   selector: 'app-sales-inbox',
@@ -26,24 +26,18 @@ type InboxTab = 'DISCOUNT' | 'CANCELLATION' | 'RETURN' | 'DISPUTE';
 
       @if (loading()) {
         <ely-empty-state icon="hourglass_empty" title="Chargement de la file…" [loading]="true" />
-      } @else if (tab() === 'DISPUTE') {
-        @if (disputes().length === 0) {
-          <ely-empty-state icon="inbox" title="Aucun litige ouvert" subtitle="Les ventes refusées à la synchronisation apparaîtront ici." />
+      } @else if (tab() === 'FAILURE') {
+        @if (failures().length === 0) {
+          <ely-empty-state icon="inbox" title="Aucun échec de synchronisation" subtitle="Les ventes refusées au téléphone apparaîtront ici." />
         } @else {
-          @for (item of disputes(); track item.id) {
+          @for (item of failures(); track item.id) {
             <article class="sale-card">
               <div class="sale-row">
-                <strong>{{ item.saleReference }}</strong>
+                <strong>{{ item.saleReference || 'Référence non indiquée' }}</strong>
                 <span class="sale-muted">{{ item.commercial || 'Commercial non indiqué' }}</span>
               </div>
-              <p>{{ item.reason }}</p>
-              <label class="sale-field">Note
-                <input class="sale-input" [value]="note()" (input)="note.set($any($event.target).value)" />
-              </label>
-              <div class="sale-actions">
-                <button type="button" class="sale-btn sale-btn--primary" (click)="decideDispute(item, 'ACCEPTED')">Accepter</button>
-                <button type="button" class="sale-btn" (click)="decideDispute(item, 'REJECTED')">Refuser</button>
-              </div>
+              <p>{{ item.message }}</p>
+              <p class="sale-muted">{{ item.occurredAt | date: 'dd/MM/yyyy HH:mm' }}</p>
             </article>
           }
         }
@@ -89,12 +83,12 @@ export class SalesInboxComponent implements OnInit {
     { value: 'DISCOUNT', label: 'Remises' },
     { value: 'CANCELLATION', label: 'Annulations' },
     { value: 'RETURN', label: 'Retours' },
-    { value: 'DISPUTE', label: 'Litiges' },
+    { value: 'FAILURE', label: 'Échecs' },
   ];
   readonly tab = signal<InboxTab>('DISCOUNT');
   readonly loading = signal(true);
   readonly requests = signal<SaleRequest[]>([]);
-  readonly disputes = signal<SaleDispute[]>([]);
+  readonly failures = signal<SaleSyncFailure[]>([]);
   readonly note = signal('');
 
   ngOnInit(): void {
@@ -123,23 +117,12 @@ export class SalesInboxComponent implements OnInit {
     });
   }
 
-  decideDispute(item: SaleDispute, decision: string): void {
-    this.sales.decideDispute(item.id, decision, this.note()).subscribe({
-      next: () => {
-        this.alerts.showSuccess(decision === 'ACCEPTED' ? 'Litige accepté.' : 'Litige refusé.');
-        this.note.set('');
-        this.load();
-      },
-      error: (err) => this.alerts.showError(err?.error?.message || 'La décision n’a pas pu être enregistrée.'),
-    });
-  }
-
   private load(): void {
     this.loading.set(true);
-    if (this.tab() === 'DISPUTE') {
-      this.sales.disputes().subscribe({
+    if (this.tab() === 'FAILURE') {
+      this.sales.syncFailures().subscribe({
         next: (rows) => {
-          this.disputes.set(rows);
+          this.failures.set(rows);
           this.loading.set(false);
         },
         error: () => this.loading.set(false),

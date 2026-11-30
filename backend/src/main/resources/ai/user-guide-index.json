@@ -572,7 +572,7 @@
       "commercial",
       "manager"
     ],
-    "content": "Application mobile de terrain\nModule Ventes à crédit (Distributions de marchandises)\nA. Consulter vos contrats de vente\nDans la barre du bas de l'écran, touchez l'onglet Distributions .\nVous retrouvez toutes les ventes que vous avez réalisées avec le nom de la cliente, les articles remis, le montant total et la mise à payer chaque jour.\nLes statuts affichés :\n En cours : la cliente a reçu sa marchandise et rembourse ses mises tous les jours.\n Terminé (Soldé) : la cliente a totalement remboursé sa dette. Bravo !\n En retard : la cliente n'a pas versé ses dernières échéances.\nBadge Local : la vente est enregistrée sur votre téléphone en attente de synchronisation.\nBadge Synchronisé : la vente est scellée sur le serveur central."
+    "content": "Application mobile de terrain\nModule Ventes à crédit (Distributions de marchandises)\nA. Consulter vos contrats de vente\nDans la barre du bas de l'écran, touchez l'onglet Distributions .\nVous retrouvez toutes les ventes que vous avez réalisées avec le nom de la cliente, les articles remis, le montant total et la mise à payer chaque jour.\nLes statuts affichés :\n En cours : la cliente a reçu sa marchandise et rembourse ses mises tous les jours.\n Terminé (Soldé) : la cliente a totalement remboursé sa dette. Bravo !\n En retard : la cliente n'a pas versé ses dernières échéances.\n Refusée : la vente n'a pas été acceptée à la synchronisation. Le motif s'affiche sous la ligne. Corrigez la vente, puis renvoyez-la.\nBadge Local : la vente est enregistrée sur votre téléphone en attente de synchronisation.\nBadge Synchronisé : la vente est scellée sur le serveur central."
   },
   {
     "id": "commercial_mobile_app__3_module_ventes_cr_dit_distributions_de_marchand_60",
@@ -2356,7 +2356,7 @@
     "roles": [
       "manager"
     ],
-    "content": "Gestion financière, Dépenses & Remises de trésorerie (Guide Gestionnaire)\nÀ traiter\nOuvrez Ventes & Recouvrement > À traiter .\nOnglet Remises : lisez le montant et le motif, puis Approuver ou Refuser . Vous ne traitez pas une demande que vous avez vous-même envoyée.\nOnglet Annulations : une vente qui n'a pas encore commencé peut être annulée. Si elle a déjà démarré, la décision est refusée : utilisez un retour.\nOnglet Retours : Avoir sur le reste dû diminue ce que le client doit encore. Remboursement caisse concerne une vente au comptoir ; le montant à rendre est indiqué sur la demande.\nOnglet Litiges : une vente refusée au moment de la synchronisation. Accepter ou Refuser , avec une note."
+    "content": "Gestion financière, Dépenses & Remises de trésorerie (Guide Gestionnaire)\nÀ traiter\nOuvrez Ventes & Recouvrement > À traiter .\nOnglet Remises : lisez le montant et le motif, puis Approuver ou Refuser . Vous ne traitez pas une demande que vous avez vous-même envoyée.\nOnglet Annulations : une vente qui n'a pas encore commencé peut être annulée. Si elle a déjà démarré, la décision est refusée : utilisez un retour.\nOnglet Retours : Avoir sur le reste dû diminue ce que le client doit encore. Remboursement caisse concerne une vente au comptoir ; le montant à rendre est indiqué sur la demande.\nOnglet Échecs : ventes refusées au moment de la synchronisation. Vous lisez la date, la référence, le commercial et le message renvoyé au téléphone. La correction se fait sur le téléphone, puis la vente est renvoyée."
   },
   {
     "id": "manager_finance__9_portefeuille",

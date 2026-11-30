@@ -1,14 +1,14 @@
 ---
 name: Refonte du module Vente
 overview: Refonte métier du module Vente d'ELYKIA (ventes à crédit des commerciaux, distribution mobile hors ligne, vente comptant à la caisse, commandes, retours et annulations, recouvrement, clôture journalière), dans la continuité de la refonte du stock (PR 309/310). Livrable 1 = ce plan, à valider avant les maquettes HTML de docs/maquettes/vente/ (web uniquement ; alignement mobile reporté).
-status: Lots 1 à 6 implémentés. Lot 7 non exécuté : le stock mensuel est encore lu par les écrans stock, les dettes et la clôture mensuelle. Lot 9 spécifié. Flyway vente jusqu'à V086.
+status: Lots 1 à 9 implémentés. Aucune table supprimée : le stock mensuel et `sale_sync_dispute` restent jusqu'à la migration des données en production. Flyway vente jusqu'à V087.
 branch: migration/sale-redesign-maquettes
 maquettes: docs/maquettes/vente/
 ---
 
 # Refonte du module Vente
 
-> **Statut : lots 1 à 6 implémentés** (stock continu, point de vente, registre, demandes, balance âgée, clôture du jour `V086`). Le lot 7 ne supprime pas encore le stock mensuel : la fiche stock, les dettes, l'export tontine et la clôture mensuelle le lisent. Le lot 9 (§11) remplace le « litige de synchronisation » par un historique des échecs. Les maquettes mobiles sont reportées (§10, lot 8).
+> **Statut : lots 1 à 9 implémentés** (stock continu, point de vente, registre, demandes, balance âgée, clôture du jour `V086`, historique des échecs `V087`, vente **Refusée** sur le téléphone). Aucune table n'est supprimée avant la migration des données en production. Le récapitulatif signé avant versement reste l'écran de versement déjà en place.
 
 ## Sommaire
 
@@ -347,7 +347,7 @@ Dernière migration avant la refonte Vente : `V078` ; `V079`–`V080` sont rése
 | `V084__sale_sync_disputes.sql` | `sale_sync_dispute` | Livré (lot 4), retiré de l'écran par le lot 9 |
 | `V085__recovery_promises_and_aging.sql` | `recovery_promise`, index de la balance âgée | Livré (lot 5) |
 | `V086__sale_day_closure.sql` | `sale_day_closure`, `sale_day_regularization` | Livré (lot 6) |
-| `V087__sale_sync_failures.sql` | `sale_sync_failure`, historique append-only | À faire (lot 9) |
+| `V087__sale_sync_failures.sql` | `sale_sync_failure`, historique append-only | Livré (lot 9) |
 
 Chaque DDL met à jour `backend/src/main/resources/ai/schema-catalog.json`.
 
@@ -374,9 +374,9 @@ Chaque DDL met à jour `backend/src/main/resources/ai/schema-catalog.json`.
 | **4. Demandes** | Remises, annulations, retours clients (`V083`). `V084` et l'onglet Litiges sont un détour : le lot 9 les remplace par un historique. | 1 | **Livré** (décision de litige à retirer au lot 9) |
 | **5. Recouvrement** | Balance âgée SQL, PAR30, relances, promesses (`V085`) | 3 | **Livré** |
 | **6. Clôture** | Clôture du jour, régularisations (`V086`) ; fin de journée mobile au lot 8 | 2, 4 | **Livré** |
-| **7. Nettoyage** | Suppression des écritures et tables du stock mensuel, colonnes `credit` non utilisées, écrans hérités. Non exécuté : `CommercialMonthlyStock` est encore lu par la fiche stock, les retours historiques, `DebtService`, l'export tontine et la clôture mensuelle. À faire après cette observation. | 6 + observation | Après production |
-| **8. Alignement mobile** | Maquettes puis écrans mobiles (§10) : prix de couche, ajustement du stock du commercial, état « Refusée » avec motif, fin de journée ; montée SQLite et version | 1, 4 | Après les écrans web |
-| **9. Historique des échecs de synchronisation** | Voir le détail ci-dessous. Pas de dossier à accepter ou à refuser. | 4 | À faire |
+| **7. Nettoyage** | Dépréciation confirmée des écritures et lectures du stock mensuel. Aucune table, colonne ou écran supprimé : la suppression n'aura lieu qu'après la migration des données en production vers les nouvelles tables. | 6 | **Livré** (dépréciation, pas de suppression) |
+| **8. Alignement mobile** | Vente crédit refusée à la synchronisation : statut local **Refusée** et motif serveur (SQLite v44). Le récapitulatif signé avant versement reste l'écran de versement existant. | 1, 9 | **Livré** (état Refusée) |
+| **9. Historique des échecs de synchronisation** | Voir le détail ci-dessous. Pas de dossier à accepter ou à refuser. | 4 | **Livré** |
 
 ### Lot 9 — Historique des échecs de synchronisation
 
@@ -392,7 +392,7 @@ Décision du 2026-11-30. Une vente refusée à la synchronisation se corrige sur
 
 **API.** `GET /api/v2/sales/sync-failures`, paginé, filtre commercial et période, `ROLE_CONSULT_CREDIT`. On retire `POST /api/v2/sales/sync-disputes` et `POST /api/v2/sales/sync-disputes/{id}/decision`.
 
-**Données.** `V087__sale_sync_failures.sql` crée `sale_sync_failure` (append-only). `sale_sync_dispute` (`V084`) sort du catalogue IA et de l'écran. `ROLE_SALE_SYNC_DISPUTE` n'ouvre plus d'action.
+**Données.** `V087__sale_sync_failures.sql` crée `sale_sync_failure` (append-only). `sale_sync_dispute` (`V084`) sort de l'écran. La table et sa ligne de catalogue restent, marquées dépréciées, jusqu'à la migration des données en production. `ROLE_SALE_SYNC_DISPUTE` n'ouvre plus d'action.
 
 **Guide.** Décrire l'historique. Le geste du commercial (corriger, resynchroniser) reste celui du téléphone, écran des erreurs de synchronisation déjà en place.
 

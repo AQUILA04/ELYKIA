@@ -9,6 +9,29 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [2.25.0] — 2026-11-30
+
+### Added
+
+- **Historique des échecs de synchronisation.** Un filtre enregistre le HTTP 400 de `PATCH /api/v1/credits/distribute-articles` dans `sale_sync_failure` (`V087`), sans changer la réponse du téléphone. `GET /api/v2/sales/sync-failures` liste la date, la référence, le commercial et le message.
+
+### Changed
+
+- Les écritures et lectures du stock mensuel restent dépréciées. Aucune table n'est supprimée : la suppression attend la migration des données en production.
+- `POST /api/v2/sales/sync-disputes` et la décision associée sont dépréciés. La table `sale_sync_dispute` est conservée.
+
+## Frontend — [3.12.0] — 2026-11-30
+
+### Changed
+
+- **À traiter.** L'onglet **Échecs** remplace les litiges. Il affiche l'historique des ventes refusées à la synchronisation, sans bouton Accepter ni Refuser.
+
+## Mobile — [3.3.1] — 2026-11-30
+
+### Changed
+
+- Une vente crédit refusée à la synchronisation (HTTP 400) passe au statut **Refusée** avec le message du serveur. Une synchronisation réussie retire ce statut. Schéma SQLite v44 (`syncRefusal`).
+
 ## Backend — [2.24.0] — 2026-11-30
 
 ### Added

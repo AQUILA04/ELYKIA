@@ -84,3 +84,16 @@
   background: #fff3e6;
   color: var(--elyk-orange);
 }
+
+.amount-status.status-refused {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.distribution-refusal {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.3;
+  color: #dc2626;
+}

@@ -126,6 +126,7 @@ Une fois la cliente enregistrée, vous pouvez lui remettre des articles à créd
    * **En cours** : la cliente a reçu sa marchandise et rembourse ses mises tous les jours.
    * **Terminé (Soldé)** : la cliente a totalement remboursé sa dette. Bravo !
    * **En retard** : la cliente n'a pas versé ses dernières échéances.
+   * **Refusée** : la vente n'a pas été acceptée à la synchronisation. Le motif s'affiche sous la ligne. Corrigez la vente, puis renvoyez-la.
    * Badge **Local** : la vente est enregistrée sur votre téléphone en attente de synchronisation.
    * Badge **Synchronisé** : la vente est scellée sur le serveur central.
 

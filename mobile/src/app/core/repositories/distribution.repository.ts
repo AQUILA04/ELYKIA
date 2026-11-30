@@ -228,6 +228,27 @@ export class DistributionRepository extends BaseRepository<Distribution, string>
         await this.databaseService.executeSet(updateSet);
     }
 
+    async markAsRefused(localId: string, message: string): Promise<void> {
+        if (!this.databaseService['db']) {
+            return;
+        }
+        const reason = (message || 'Vente refusée').slice(0, 500);
+        await this.databaseService.execute(
+            `UPDATE distributions SET status = 'REFUSED', syncRefusal = ? WHERE id = ? AND isSync = 0`,
+            [reason, localId]
+        );
+    }
+
+    async clearRefusal(localId: string): Promise<void> {
+        if (!this.databaseService['db']) {
+            return;
+        }
+        await this.databaseService.execute(
+            `UPDATE distributions SET status = 'INPROGRESS', syncRefusal = NULL WHERE id = ? AND status = 'REFUSED'`,
+            [localId]
+        );
+    }
+
     /**
      * Avant un pull serveur : réécrit ou fusionne les UUID locaux déjà liés au crédit
      * (id_mappings / creditId / reference) pour éviter uuid + id numérique côte à côte.

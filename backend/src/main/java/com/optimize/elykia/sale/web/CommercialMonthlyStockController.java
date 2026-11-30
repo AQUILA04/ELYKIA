@@ -27,9 +27,10 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Stock mensuel des commerciaux. Un commercial (PROMOTER) n'accède qu'à son propre stock,
- * quel que soit le commercial demandé.
+ * Stock mensuel des commerciaux. Déprécié : les ventes écrivent le stock continu.
+ * La table reste jusqu'à la migration des données en production. Ne pas la supprimer avant.
  */
+@Deprecated(since = "2.25.0", forRemoval = true)
 @RestController
 @RequestMapping("/api/commercial-stocks")
 @CrossOrigin

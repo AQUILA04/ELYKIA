@@ -13,6 +13,11 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
+/**
+ * Ancien dossier de litige. Conservé en base jusqu'à la migration de production.
+ * Les nouveaux refus sont dans {@link SaleSyncFailure}.
+ */
+@Deprecated(since = "2.25.0", forRemoval = true)
 @Entity
 @Table(name = "sale_sync_dispute")
 @Getter

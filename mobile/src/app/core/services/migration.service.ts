@@ -178,6 +178,9 @@ export class MigrationService {
       case 43:
         await this.migrateToV43(db);
         break;
+      case 44:
+        await this.migrateToV44(db);
+        break;
       default:
         console.log(`No migration needed for version ${version}`);
     }
@@ -1075,6 +1078,10 @@ export class MigrationService {
     await this.migrateToV40(db);
     await this.migrateToV41(db);
     await this.migrateToV42(db);
+  }
+
+  private async migrateToV44(db: SQLiteDBConnection): Promise<void> {
+    await this.migrateAddColumnIfMissing(db, 'v44', 'distributions', 'syncRefusal', 'TEXT');
   }
 
   private async migrateToV39(db: SQLiteDBConnection): Promise<void> {

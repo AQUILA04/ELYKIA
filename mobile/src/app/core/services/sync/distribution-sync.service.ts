@@ -75,6 +75,9 @@ export class DistributionSyncService extends BaseSyncService<Distribution, Distr
                 errors++;
                 failedIds.push(distribution.id);
                 await this.handleError(distribution.id, 'CREATE', error, distribution, `Distribution ${distribution.reference || distribution.id}`);
+                if (this.isBadRequest(error)) {
+                    await this.repository.markAsRefused(distribution.id, this.refusalMessage(error));
+                }
             }
         }
 
@@ -129,6 +132,7 @@ export class DistributionSyncService extends BaseSyncService<Distribution, Distr
         }
 
         const syncedDistribution = response.data;
+        await this.repository.clearRefusal(distribution.id);
         const serverId = syncedDistribution.id.toString();
 
         await this.repository.saveIdMapping(distribution.id, serverId, 'distribution');
@@ -183,5 +187,14 @@ export class DistributionSyncService extends BaseSyncService<Distribution, Distr
             syncConsentCode: this.syncConsentCode ?? null,
             ...(distribution.creditPurpose ? { creditPurpose: distribution.creditPurpose } : {})
         };
+    }
+
+    private isBadRequest(error: unknown): boolean {
+        return !!error && typeof error === 'object' && (error as { status?: number }).status === 400;
+    }
+
+    private refusalMessage(error: unknown): string {
+        const body = error && typeof error === 'object' ? (error as { error?: { message?: string }; message?: string }) : null;
+        return body?.error?.message || body?.message || 'Vente refusée';
     }
 }

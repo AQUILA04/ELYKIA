@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { environment } from '@env/environment';
 import { ElyPage } from '@shared/models/ely-page.model';
 
@@ -204,8 +204,10 @@ export class SalesService {
     return this.http.get<SaleRequest[]>(`${this.sales}/inbox/customer-returns`, { params: { status } });
   }
 
-  disputes(status = 'OPEN'): Observable<SaleDispute[]> {
-    return this.http.get<SaleDispute[]>(`${this.sales}/sync-disputes`, { params: { status } });
+  syncFailures(): Observable<SaleSyncFailure[]> {
+    return this.http.get<{ content: SaleSyncFailure[] }>(`${this.sales}/sync-failures`, {
+      params: { page: 0, size: 50 },
+    }).pipe(map((page) => page.content ?? []));
   }
 
   decideDiscount(saleId: number, requestId: number, decision: string, note: string): Observable<SaleRequest> {
@@ -220,10 +222,6 @@ export class SalesService {
     return this.http.post<SaleRequest>(`${this.sales}/${saleId}/customer-returns/${requestId}/decision`, { decision, note });
   }
 
-  decideDispute(disputeId: number, decision: string, note: string): Observable<SaleDispute> {
-    return this.http.post<SaleDispute>(`${this.sales}/sync-disputes/${disputeId}/decision`, { decision, note });
-  }
-
   askDiscount(saleId: number, amount: number, reason: string): Observable<SaleRequest> {
     return this.http.post<SaleRequest>(`${this.sales}/${saleId}/discount-requests`, { amount, reason });
   }
@@ -234,10 +232,6 @@ export class SalesService {
 
   askReturn(saleId: number, body: { reason: string; refundMode: string; lines: { articleId: number; quantity: number }[] }): Observable<SaleRequest> {
     return this.http.post<SaleRequest>(`${this.sales}/${saleId}/customer-returns`, body);
-  }
-
-  openDispute(body: { saleReference: string; commercialUsername: string; reason: string }): Observable<SaleDispute> {
-    return this.http.post<SaleDispute>(`${this.sales}/sync-disputes`, body);
   }
 
   aging(): Observable<SaleAging> {
@@ -286,14 +280,12 @@ export interface SaleRequest {
   requestedAt: string;
 }
 
-export interface SaleDispute {
+export interface SaleSyncFailure {
   id: number;
-  saleReference: string;
+  saleReference: string | null;
   commercial: string | null;
-  reason: string;
-  status: string;
-  openedAt: string;
-  decisionNote: string | null;
+  message: string;
+  occurredAt: string;
 }
 
 export interface SaleAging {

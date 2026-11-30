@@ -1762,7 +1762,7 @@
     },
     {
       "name": "commercial_monthly_stock",
-      "description": "Stock mensuel d'un commercial (inventaire terrain par mois)",
+      "description": "Stock mensuel d'un commercial. Déprécié, table conservée jusqu'à la migration des données en production.",
       "synonyms": [
         "stock commercial",
         "stock mensuel"
@@ -3330,7 +3330,7 @@
     },
     {
       "name": "sale_sync_dispute",
-      "description": "Vente refusée à la synchronisation, en attente d'une décision",
+      "description": "Ancien dossier de litige. Table conservée jusqu'à la migration des données en production. Les refus récents sont dans sale_sync_failure.",
       "synonyms": ["litige de synchronisation", "vente refusée"],
       "columns": [
         { "name": "id", "type": "bigint", "description": "Identifiant" },
@@ -3338,6 +3338,20 @@
         { "name": "commercial_username", "type": "varchar", "description": "Commercial" },
         { "name": "reason", "type": "varchar", "description": "Motif du refus" },
         { "name": "status", "type": "varchar", "description": "OPEN, ACCEPTED ou REJECTED" }
+      ]
+    },
+    {
+      "name": "sale_sync_failure",
+      "description": "Historique des ventes refusées à la synchronisation. Le commercial corrige sur le téléphone et resynchronise.",
+      "synonyms": ["échec de synchronisation", "vente refusée", "historique des échecs"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "commercial_username", "type": "varchar", "description": "Commercial authentifié" },
+        { "name": "sale_reference", "type": "varchar", "description": "Référence lue dans la requête" },
+        { "name": "path", "type": "varchar", "description": "Chemin de la synchronisation" },
+        { "name": "message", "type": "varchar", "description": "Message renvoyé au téléphone" },
+        { "name": "occurred_at", "type": "timestamp", "description": "Date du refus" }
       ]
     },
     {

@@ -30,7 +30,8 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * @deprecated Remplacé par {@code com.optimize.elykia.commercialstock.application.CommercialStockLedgerService}.
+ * @deprecated Remplacé par le stock continu. La table {@code commercial_monthly_stock} reste
+ * jusqu'à la migration des données en production : ne pas la supprimer avant.
  */
 @Deprecated(since = "2.16.0", forRemoval = true)
 @Service

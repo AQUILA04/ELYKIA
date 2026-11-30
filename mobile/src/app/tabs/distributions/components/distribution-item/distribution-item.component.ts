@@ -27,6 +27,8 @@ export class DistributionItemComponent  implements OnInit {
         return 'Terminé';
       case 'OVERDUE':
         return 'En retard';
+      case 'REFUSED':
+        return 'Refusée';
       default:
         return 'Inconnu';
     }

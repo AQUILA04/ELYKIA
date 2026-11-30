@@ -1,6 +1,7 @@
 package com.optimize.elykia.sale.web;
 
 import com.optimize.elykia.sale.application.SaleRequestService;
+import com.optimize.elykia.sale.application.SaleSyncFailureService;
 import com.optimize.elykia.sale.domain.SaleRequestStatus;
 import com.optimize.elykia.sale.domain.SaleSyncDisputeStatus;
 import com.optimize.elykia.sale.web.dto.SaleCustomerReturnBody;
@@ -10,7 +11,9 @@ import com.optimize.elykia.sale.web.dto.SaleReasonBody;
 import com.optimize.elykia.sale.web.dto.SaleRequestView;
 import com.optimize.elykia.sale.web.dto.SaleSyncDisputeBody;
 import com.optimize.elykia.sale.web.dto.SaleSyncDisputeView;
+import com.optimize.elykia.sale.web.dto.SaleSyncFailureView;
 import com.optimize.elykia.shared.security.UserPermissionConstant;
+import com.optimize.elykia.shared.web.PageResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -35,9 +38,11 @@ public class SaleRequestController {
             + UserPermissionConstant.CASH_REGISTER_SALE + "','" + UserPermissionConstant.SALE_CANCEL_REQUEST + "')";
 
     private final SaleRequestService service;
+    private final SaleSyncFailureService failures;
 
-    public SaleRequestController(SaleRequestService service) {
+    public SaleRequestController(SaleRequestService service, SaleSyncFailureService failures) {
         this.service = service;
+        this.failures = failures;
     }
 
     @GetMapping("/inbox/discount-requests")
@@ -94,18 +99,32 @@ public class SaleRequestController {
         return service.decideReturn(id, requestId, body);
     }
 
+    @GetMapping("/sync-failures")
+    @PreAuthorize(READ)
+    public PageResponse<SaleSyncFailureView> failures(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return failures.list(page, size);
+    }
+
+    /** @deprecated Le litige n'est plus une décision. L'historique est {@code /sync-failures}. La table reste jusqu'à la migration de production. */
+    @Deprecated(since = "2.25.0", forRemoval = true)
     @GetMapping("/sync-disputes")
     @PreAuthorize(READ)
     public List<SaleSyncDisputeView> disputes(@RequestParam(required = false) SaleSyncDisputeStatus status) {
         return service.listDisputes(status);
     }
 
+    /** @deprecated Aucune personne n'accepte ni ne refuse un échec de synchronisation. */
+    @Deprecated(since = "2.25.0", forRemoval = true)
     @PostMapping("/sync-disputes")
     @PreAuthorize(ASK)
     public ResponseEntity<SaleSyncDisputeView> openDispute(@RequestBody SaleSyncDisputeBody body) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.openDispute(body));
     }
 
+    /** @deprecated Aucune personne n'accepte ni ne refuse un échec de synchronisation. */
+    @Deprecated(since = "2.25.0", forRemoval = true)
     @PostMapping("/sync-disputes/{disputeId}/decision")
     @PreAuthorize("hasAuthority('" + UserPermissionConstant.SALE_SYNC_DISPUTE + "')")
     public SaleSyncDisputeView decideDispute(@PathVariable Long disputeId, @RequestBody SaleDecisionBody body) {

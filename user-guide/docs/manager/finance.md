@@ -184,7 +184,7 @@ Les ventes au comptant réalisées en agence sont tracées dans une caisse dédi
 2. Onglet **Remises** : lisez le montant et le motif, puis **Approuver** ou **Refuser**. Vous ne traitez pas une demande que vous avez vous-même envoyée.
 3. Onglet **Annulations** : une vente qui n'a pas encore commencé peut être annulée. Si elle a déjà démarré, la décision est refusée : utilisez un retour.
 4. Onglet **Retours** : **Avoir sur le reste dû** diminue ce que le client doit encore. **Remboursement caisse** concerne une vente au comptoir ; le montant à rendre est indiqué sur la demande.
-5. Onglet **Litiges** : une vente refusée au moment de la synchronisation. **Accepter** ou **Refuser**, avec une note.
+5. Onglet **Échecs** : ventes refusées au moment de la synchronisation. Vous lisez la date, la référence, le commercial et le message renvoyé au téléphone. La correction se fait sur le téléphone, puis la vente est renvoyée.
 
 ## 9. Portefeuille
 

@@ -4,11 +4,11 @@ Arrêt au **2026-11-30** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **3.11.0** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.24.0** (`1.63.0` sur `main`) — Mobile **3.3.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2) — Espace client **0.19.1** (2026-11-29).
+- Frontend **3.12.0** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.25.0** (`1.63.0` sur `main`) — Mobile **3.3.1** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2) — Espace client **0.19.1** (2026-11-29).
 
 ## Travail en cours
 
-Branche `migration/sale-redesign-maquettes`. Lots 1 à 6 : stock continu, caisse, point de vente, registre `/sales`, file `/sales/inbox`, portefeuille `/sales/portfolio`, clôture `/sales/day-close` (`V086`). Le lot 7 (suppression du stock mensuel) n'est pas fait : la fiche stock, les dettes, l'export tontine et la clôture mensuelle lisent encore `CommercialMonthlyStock`. Le lot 9 (historique des échecs de synchro, `V087`) est spécifié, pas commencé. Prochaine migration libre : `V087`.
+Branche `migration/sale-redesign-maquettes`. Lots 1 à 9 : stock continu, caisse, point de vente, registre `/sales`, file `/sales/inbox` (onglet **Échecs**), portefeuille, clôture `/sales/day-close` (`V086`), historique `sale_sync_failure` (`V087`), vente mobile **Refusée** (SQLite v44). Aucune table n'est supprimée : le stock mensuel et `sale_sync_dispute` restent jusqu'à la migration des données en production. Prochaine migration libre : `V088`.
 
 ## Focus récent (changelog et PR)
 
