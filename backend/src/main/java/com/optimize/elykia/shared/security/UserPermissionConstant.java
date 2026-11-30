@@ -173,4 +173,15 @@ public class UserPermissionConstant {
     public static final String REOPEN_STOCK_PERIOD = "ROLE_REOPEN_STOCK_PERIOD";
     /** Régler seuils, emplacements, tolérances, motifs et fournisseurs. */
     public static final String STOCK_SETTINGS = "ROLE_STOCK_SETTINGS";
+
+    /** Approuver une remise au-delà du seuil (jamais la sienne). */
+    public static final String SALE_DISCOUNT_APPROVE = "ROLE_SALE_DISCOUNT_APPROVE";
+    /** Demander une annulation ou un retour client. */
+    public static final String SALE_CANCEL_REQUEST = "ROLE_SALE_CANCEL_REQUEST";
+    /** Approuver une annulation ou un retour client (jamais le sien). */
+    public static final String SALE_CANCEL_APPROVE = "ROLE_SALE_CANCEL_APPROVE";
+    /** Accepter ou refuser un litige de synchronisation. */
+    public static final String SALE_SYNC_DISPUTE = "ROLE_SALE_SYNC_DISPUTE";
+    /** Enregistrer une relance et clôturer une promesse de paiement. */
+    public static final String RECOVERY_PROMISE = "ROLE_RECOVERY_PROMISE";
 }

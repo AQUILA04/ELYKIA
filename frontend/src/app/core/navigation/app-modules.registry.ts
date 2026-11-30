@@ -99,6 +99,20 @@ export const APP_MODULES: readonly AppModule[] = [
             permissions: ['ROLE_CASH_REGISTER_MANAGE'],
           },
           {
+            id: 'sale.inbox',
+            label: 'À traiter',
+            icon: 'inbox',
+            route: '/sales/inbox',
+            permissions: ['ROLE_CONSULT_CREDIT'],
+          },
+          {
+            id: 'sale.portfolio',
+            label: 'Portefeuille',
+            icon: 'account_balance',
+            route: '/sales/portfolio',
+            permissions: ['ROLE_CONSULT_CREDIT'],
+          },
+          {
             id: 'sale.list',
             label: 'Liste des ventes',
             icon: 'list_alt',

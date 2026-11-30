@@ -4,11 +4,11 @@ Arrêt au **2026-11-30** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **3.9.0** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.22.0** (`1.63.0` sur `main`) — Mobile **3.3.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2) — Espace client **0.19.1** (2026-11-29).
+- Frontend **3.10.0** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.23.0** (`1.63.0` sur `main`) — Mobile **3.3.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2) — Espace client **0.19.1** (2026-11-29).
 
 ## Travail en cours
 
-Branche `migration/sale-redesign-maquettes`. Lots 1 à 3 de `.cursor/plans/sale_redesign.plan.md` : stock continu (`CommercialStockSaleGateway`), caisse par caissier (`V081`), point de vente sans commercial (`V082`, `POST /api/v2/cash-sales`, ticket `ELY-`, Z) et registre `/sales` (`GET /api/v2/sales`). Le code du domaine est `sale` (pas `ventes`) ; les libellés d'écran restent en français. Les écrans `/credit` restent. Les lectures du stock mensuel sur les anciens écrans crédit ne sont pas encore basculées : l'alignement complet est prévu à la fin des lots. Lots 4 à 8 restent à faire (prochaine migration `V083`).
+Branche `migration/sale-redesign-maquettes`. Lots 1 à 5 de `.cursor/plans/sale_redesign.plan.md` : stock continu, caisse, point de vente, registre `/sales`, file `/sales/inbox` (`V083`–`V084`) et portefeuille `/sales/portfolio` (`V085`, balance âgée SQL, PAR30, promesses). L'onglet Litiges du lot 4 ne correspond pas au métier : le lot 9 (non commencé, `V087`) le remplace par un historique des échecs, écrit par un intercepteur sur les HTTP 400 de `PATCH /api/v1/credits/distribute-articles`. Le code du domaine est `sale` ; les libellés d'écran restent en français. Les lectures du stock mensuel sur les anciens écrans crédit ne sont pas encore basculées. Prochaine migration prévue pour le lot 6 : `V086` (clôture du jour).
 
 ## Focus récent (changelog et PR)
 

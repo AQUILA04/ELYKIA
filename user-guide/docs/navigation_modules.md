@@ -12,7 +12,7 @@ L'interface d'administration ELYKIA organise votre travail en **trois zones** po
 
 Seuls les modules correspondant à vos permissions sont affichés :
 
-- **Ventes & Recouvrement** : vue d'ensemble, registre des ventes, point de vente, sessions de caisse, liste des ventes, articles vendus, annulation de ventes, retards, échéances, recouvrements, rattrapages, écarts de carnet, dettes, transferts et ancien portefeuille.
+- **Ventes & Recouvrement** : vue d'ensemble, registre des ventes, point de vente, sessions de caisse, à traiter, portefeuille, liste des ventes, articles vendus, annulation de ventes, retards, échéances, recouvrements, rattrapages, écarts de carnet, dettes, transferts et ancien portefeuille.
 - **Tontine** : sessions et membres, collectes, livraisons, doublons et archives des collectes.
 - **Clients & Services en ligne** : clients, comptes, commandes, commandes en ligne, inscriptions, paiements en ligne et configuration Mobile Money.
 - **Stock & Logistique** : articles, types d'article, inventaires, historique des entrées, demandes de sortie, stock commercial, retours, traçabilité des lots et transferts inter-agences.

@@ -25,6 +25,14 @@ export const SALE_ROUTES: Routes = [
     loadComponent: () => import('./pages/sale-pos.component').then((m) => m.SalesPosComponent),
   },
   {
+    path: 'inbox',
+    loadComponent: () => import('./pages/sale-inbox.component').then((m) => m.SalesInboxComponent),
+  },
+  {
+    path: 'portfolio',
+    loadComponent: () => import('./pages/sale-portfolio.component').then((m) => m.SalesPortfolioComponent),
+  },
+  {
     path: ':id',
     loadComponent: () => import('./pages/sale-sheet.component').then((m) => m.SalesSheetComponent),
   },

@@ -3288,6 +3288,73 @@
       ]
     },
     {
+      "name": "sale_discount_request",
+      "description": "Demande de remise sur une vente, approuvée par une autre personne",
+      "synonyms": ["remise à approuver", "demande de remise"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "sale_id", "type": "bigint", "description": "Vente (credit.id)" },
+        { "name": "amount", "type": "double", "description": "Montant de la remise" },
+        { "name": "reason", "type": "varchar", "description": "Motif" },
+        { "name": "status", "type": "varchar", "description": "PENDING, APPROVED ou REJECTED" },
+        { "name": "requested_by", "type": "varchar", "description": "Demandeur" }
+      ],
+      "relations": [{ "column": "sale_id", "refTable": "credit", "refColumn": "id" }]
+    },
+    {
+      "name": "sale_cancel_request",
+      "description": "Demande d'annulation d'une vente qui n'a pas encore commencé",
+      "synonyms": ["annulation à approuver"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "sale_id", "type": "bigint", "description": "Vente (credit.id)" },
+        { "name": "reason", "type": "varchar", "description": "Motif" },
+        { "name": "status", "type": "varchar", "description": "PENDING, APPROVED ou REJECTED" },
+        { "name": "requested_by", "type": "varchar", "description": "Demandeur" }
+      ],
+      "relations": [{ "column": "sale_id", "refTable": "credit", "refColumn": "id" }]
+    },
+    {
+      "name": "sale_customer_return",
+      "description": "Retour client : avoir sur le reste dû ou remboursement caisse",
+      "synonyms": ["retour client", "avoir"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "sale_id", "type": "bigint", "description": "Vente (credit.id)" },
+        { "name": "refund_mode", "type": "varchar", "description": "CREDIT_NOTE ou CASH_REFUND" },
+        { "name": "credit_note_amount", "type": "double", "description": "Montant du retour" },
+        { "name": "status", "type": "varchar", "description": "PENDING, APPROVED ou REJECTED" }
+      ],
+      "relations": [{ "column": "sale_id", "refTable": "credit", "refColumn": "id" }]
+    },
+    {
+      "name": "sale_sync_dispute",
+      "description": "Vente refusée à la synchronisation, en attente d'une décision",
+      "synonyms": ["litige de synchronisation", "vente refusée"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "sale_reference", "type": "varchar", "description": "Référence refusée" },
+        { "name": "commercial_username", "type": "varchar", "description": "Commercial" },
+        { "name": "reason", "type": "varchar", "description": "Motif du refus" },
+        { "name": "status", "type": "varchar", "description": "OPEN, ACCEPTED ou REJECTED" }
+      ]
+    },
+    {
+      "name": "recovery_promise",
+      "description": "Promesse de paiement datée sur une vente",
+      "synonyms": ["promesse de paiement", "relance"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "sale_id", "type": "bigint", "description": "Vente (credit.id)" },
+        { "name": "amount", "type": "double", "description": "Montant promis" },
+        { "name": "promised_on", "type": "date", "description": "Date promise" },
+        { "name": "channel", "type": "varchar", "description": "CALL ou VISIT" },
+        { "name": "status", "type": "varchar", "description": "OPEN, KEPT ou BROKEN" }
+      ],
+      "relations": [{ "column": "sale_id", "refTable": "credit", "refColumn": "id" }]
+    },
+    {
       "name": "cash_sales_register_session",
       "description": "Session autonome de la caisse dédiée aux ventes au comptant en agence (ouverture, fond de caisse, total encaissements, annulations, billetage de clôture, écart)",
       "synonyms": [

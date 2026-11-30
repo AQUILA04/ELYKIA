@@ -176,3 +176,20 @@ Les ventes au comptant réalisées en agence sont tracées dans une caisse dédi
 1. Ouvrez **Ventes & Recouvrement > Vue d'ensemble** pour voir les montants du mois et le nombre de ventes encore à remettre au magasin.
 2. Ouvrez **Registre des ventes**. Filtrez par Comptant, Crédit ou Tontine.
 3. Cliquez sur **Fiche** pour voir les articles, les quantités, les paiements et le code du reçu.
+4. Sur la fiche, vous pouvez **Demander une remise**, **Demander une annulation** ou **Demander un retour**. Indiquez le motif. Une autre personne décide.
+
+## 8. À traiter
+
+1. Ouvrez **Ventes & Recouvrement > À traiter**.
+2. Onglet **Remises** : lisez le montant et le motif, puis **Approuver** ou **Refuser**. Vous ne traitez pas une demande que vous avez vous-même envoyée.
+3. Onglet **Annulations** : une vente qui n'a pas encore commencé peut être annulée. Si elle a déjà démarré, la décision est refusée : utilisez un retour.
+4. Onglet **Retours** : **Avoir sur le reste dû** diminue ce que le client doit encore. **Remboursement caisse** concerne une vente au comptoir ; le montant à rendre est indiqué sur la demande.
+5. Onglet **Litiges** : une vente refusée au moment de la synchronisation. **Accepter** ou **Refuser**, avec une note.
+
+## 9. Portefeuille
+
+1. Ouvrez **Ventes & Recouvrement > Portefeuille**.
+2. Les cartes montrent le reste dû des ventes à jour, puis les retards de 1 à 7 jours, de 8 à 30 jours, de 31 à 90 jours et de plus de 90 jours.
+3. **PAR30** est la part du reste dû qui a plus de 30 jours de retard.
+4. Le tableau **Retards** liste les ventes dont la fin prévue est dépassée. Cliquez la référence pour ouvrir la fiche.
+5. Sur la fiche, section **Promesses de paiement** : saisissez le montant, la date, puis **Appel** ou **Visite**, et cliquez sur **Enregistrer la promesse**. Plus tard, marquez-la **Tenue** ou **Non tenue**.

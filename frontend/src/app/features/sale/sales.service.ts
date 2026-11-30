@@ -39,7 +39,7 @@ export interface SaleSheet {
   discount: number;
   authenticityCode: string | null;
   pendingWarehouseDelivery: boolean;
-  lines: { article: string; quantity: number; unitPrice: number; amount: number }[];
+  lines: { articleId: number | null; article: string; quantity: number; unitPrice: number; amount: number }[];
   payments: { mode: string; amount: number; reference: string | null }[];
 }
 
@@ -191,4 +191,122 @@ export class SalesService {
   zPdf(sessionId: number): Observable<Blob> {
     return this.http.get(`${this.register}/sessions/${sessionId}/z.pdf`, { responseType: 'blob' });
   }
+
+  discountRequests(status = 'PENDING'): Observable<SaleRequest[]> {
+    return this.http.get<SaleRequest[]>(`${this.sales}/inbox/discount-requests`, { params: { status } });
+  }
+
+  cancelRequests(status = 'PENDING'): Observable<SaleRequest[]> {
+    return this.http.get<SaleRequest[]>(`${this.sales}/inbox/cancel-requests`, { params: { status } });
+  }
+
+  customerReturns(status = 'PENDING'): Observable<SaleRequest[]> {
+    return this.http.get<SaleRequest[]>(`${this.sales}/inbox/customer-returns`, { params: { status } });
+  }
+
+  disputes(status = 'OPEN'): Observable<SaleDispute[]> {
+    return this.http.get<SaleDispute[]>(`${this.sales}/sync-disputes`, { params: { status } });
+  }
+
+  decideDiscount(saleId: number, requestId: number, decision: string, note: string): Observable<SaleRequest> {
+    return this.http.post<SaleRequest>(`${this.sales}/${saleId}/discount-requests/${requestId}/decision`, { decision, note });
+  }
+
+  decideCancellation(saleId: number, requestId: number, decision: string, note: string): Observable<SaleRequest> {
+    return this.http.post<SaleRequest>(`${this.sales}/${saleId}/cancel-requests/${requestId}/decision`, { decision, note });
+  }
+
+  decideReturn(saleId: number, requestId: number, decision: string, note: string): Observable<SaleRequest> {
+    return this.http.post<SaleRequest>(`${this.sales}/${saleId}/customer-returns/${requestId}/decision`, { decision, note });
+  }
+
+  decideDispute(disputeId: number, decision: string, note: string): Observable<SaleDispute> {
+    return this.http.post<SaleDispute>(`${this.sales}/sync-disputes/${disputeId}/decision`, { decision, note });
+  }
+
+  askDiscount(saleId: number, amount: number, reason: string): Observable<SaleRequest> {
+    return this.http.post<SaleRequest>(`${this.sales}/${saleId}/discount-requests`, { amount, reason });
+  }
+
+  askCancellation(saleId: number, reason: string): Observable<SaleRequest> {
+    return this.http.post<SaleRequest>(`${this.sales}/${saleId}/cancel-requests`, { reason });
+  }
+
+  askReturn(saleId: number, body: { reason: string; refundMode: string; lines: { articleId: number; quantity: number }[] }): Observable<SaleRequest> {
+    return this.http.post<SaleRequest>(`${this.sales}/${saleId}/customer-returns`, body);
+  }
+
+  openDispute(body: { saleReference: string; commercialUsername: string; reason: string }): Observable<SaleDispute> {
+    return this.http.post<SaleDispute>(`${this.sales}/sync-disputes`, body);
+  }
+
+  aging(): Observable<SaleAging> {
+    return this.http.get<SaleAging>(`${this.sales}/portfolio/aging`);
+  }
+
+  lateSales(page: number, size: number): Observable<ElyPage<SaleLateItem>> {
+    return this.http.get<ElyPage<SaleLateItem>>(`${this.sales}/late`, { params: { page, size } });
+  }
+
+  promises(saleId: number): Observable<RecoveryPromise[]> {
+    return this.http.get<RecoveryPromise[]>(`${this.sales}/${saleId}/promises`);
+  }
+
+  addPromise(saleId: number, body: { amount: number; promisedOn: string; channel: string; note: string }): Observable<RecoveryPromise> {
+    return this.http.post<RecoveryPromise>(`${this.sales}/${saleId}/promises`, body);
+  }
+
+  closePromise(saleId: number, promiseId: number, decision: string): Observable<RecoveryPromise> {
+    return this.http.post<RecoveryPromise>(`${this.sales}/${saleId}/promises/${promiseId}/outcome`, { decision, note: '' });
+  }
+}
+
+export interface SaleRequest {
+  kind: string;
+  id: number;
+  saleId: number;
+  reference: string | null;
+  amount: number | null;
+  refundMode: string | null;
+  reason: string;
+  status: string;
+  requestedBy: string;
+  requestedAt: string;
+}
+
+export interface SaleDispute {
+  id: number;
+  saleReference: string;
+  commercial: string | null;
+  reason: string;
+  status: string;
+  openedAt: string;
+  decisionNote: string | null;
+}
+
+export interface SaleAging {
+  buckets: { bucket: string; count: number; outstanding: number }[];
+  outstanding: number;
+  par30: number;
+  openPromises: number;
+}
+
+export interface SaleLateItem {
+  id: number;
+  reference: string | null;
+  commercial: string | null;
+  expectedEnd: string | null;
+  daysLate: number;
+  remaining: number;
+}
+
+export interface RecoveryPromise {
+  id: number;
+  saleId: number;
+  amount: number;
+  promisedOn: string;
+  channel: string;
+  status: string;
+  note: string | null;
+  createdBy: string;
 }

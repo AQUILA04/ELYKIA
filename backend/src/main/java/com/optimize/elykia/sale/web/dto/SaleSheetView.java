@@ -21,7 +21,7 @@ public record SaleSheetView(
         List<Line> lines,
         List<Payment> payments) {
 
-    public record Line(String article, int quantity, double unitPrice, double amount) {
+    public record Line(Long articleId, String article, int quantity, double unitPrice, double amount) {
     }
 
     public record Payment(String mode, double amount, String reference) {

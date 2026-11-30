@@ -95,7 +95,8 @@ public class SaleV2QueryService {
                 String name = row.getArticles() != null ? row.getArticles().getCommercialName() : "Article";
                 double unit = row.getUnitPrice() != null ? row.getUnitPrice() : 0.0;
                 int qty = row.getQuantity() != null ? row.getQuantity() : 0;
-                lines.add(new SaleSheetView.Line(name, qty, unit, unit * qty));
+                Long articleId = row.getArticles() != null ? row.getArticles().getId() : null;
+                lines.add(new SaleSheetView.Line(articleId, name, qty, unit, unit * qty));
             }
         }
         List<SaleSheetView.Payment> payments = paymentRepository.findBySaleIdOrderByIdAsc(id).stream()

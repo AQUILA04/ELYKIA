@@ -1,14 +1,14 @@
 ---
 name: Refonte du module Vente
 overview: Refonte métier du module Vente d'ELYKIA (ventes à crédit des commerciaux, distribution mobile hors ligne, vente comptant à la caisse, commandes, retours et annulations, recouvrement, clôture journalière), dans la continuité de la refonte du stock (PR 309/310). Livrable 1 = ce plan, à valider avant les maquettes HTML de docs/maquettes/vente/ (web uniquement ; alignement mobile reporté).
-status: Lots 1 à 3 implémentés (stock continu, point de vente, registre). Lots 4 à 8 en attente. Flyway vente : V081 (session), V082 (canal et paiements). La suite commence à V083.
+status: Lots 1 à 5 implémentés. Lots 6 à 8 en attente (V086). Lot 9 spécifié, non commencé : historique des échecs de synchronisation, plus de litige à décider.
 branch: migration/sale-redesign-maquettes
 maquettes: docs/maquettes/vente/
 ---
 
 # Refonte du module Vente
 
-> **Statut : lots 1 à 3 implémentés** (stock continu, point de vente, registre et vue d'ensemble). Les écritures restantes du stock mensuel sont dépréciées (`forRemoval`) en attendant le lot 7. `V081` = une session ouverte par caissier ; `V082` = canal de vente, client comptoir et paiements. Les lots 4 à 8 commencent à `V083`. Les maquettes mobiles sont reportées (§10, lot 8).
+> **Statut : lots 1 à 5 implémentés** (stock continu, point de vente, registre, demandes, balance âgée). Les écritures restantes du stock mensuel sont dépréciées (`forRemoval`) en attendant le lot 7. `V081` à `V085` sont posées. Les lots 6 à 8 commencent à `V086`. Le lot 9 (§11) remplace le « litige de synchronisation » par un historique des échecs : le commercial corrige et resynchronise. Les maquettes mobiles sont reportées (§10, lot 8).
 
 ## Sommaire
 
@@ -148,9 +148,9 @@ Le module **Ventes & Recouvrement** gagne : un point de vente pour la caisse, un
 1. **Une vente, un document typé.** `CREDIT` (magasin), `DISTRIBUTION` (stock du commercial), `CASH` (caisse), `TONTINE` (livraison). Le type décide du stock consommé et de la caisse qui encaisse ; il est visible partout (liste, indicateurs, filtres).
 2. **Un seul stock par canal, un seul moteur.** Magasin → `WarehouseStockPort` (déjà fait). Commercial → `CommercialStockFacade.consume` (couches FIFO, prix selon `CREDIT_SALE_PRICE_SOURCE`, coût de couche sur la ligne). Plus aucune écriture dans `CommercialMonthlyStock` : il devient une **vue** (rapport mensuel calculé depuis le ledger du stock continu).
 3. **Une seule caisse par encaissement.** Terrain → journée du commercial. Comptoir → session de caisse du caissier, par agence. Un encaissement n'alimente jamais les deux.
-4. **Contrôles avant, pas après.** Plafonds (client, commercial), prix et remises vérifiés à la vente — y compris hors ligne, sur un instantané daté — et rejoués au serveur ; tout refus serveur devient un **litige** traité par une personne.
+4. **Contrôles avant, pas après.** Plafonds (client, commercial), prix et remises vérifiés à la vente — y compris hors ligne, sur un instantané daté — et rejoués au serveur. Un refus 400 à la synchronisation d'une vente est un **échec** : le téléphone garde le message, le commercial corrige et resynchronise. Le serveur en garde l'historique (lot 9). Personne n'accepte ni ne refuse cet échec.
 5. **Séparation des rôles.** Celui qui vend ne valide pas sa remise, son annulation ni sa clôture de caisse.
-6. **Clôture journalière par agence.** Chaque jour : journées des commerciaux, sessions de caisse, litiges, demandes en attente. Une journée close interdit les saisies antidatées sans régularisation motivée (règle déjà posée pour le stock commercial).
+6. **Clôture journalière par agence.** Chaque jour : journées des commerciaux, sessions de caisse, échecs de synchronisation du jour (lecture), demandes en attente. Une journée close interdit les saisies antidatées sans régularisation motivée (règle déjà posée pour le stock commercial).
 7. **Pilotable.** Indicateurs de vente, de risque (balance âgée, PAR30), de recouvrement et de caisse ; points d'attention avec lien vers l'écran qui permet d'agir.
 8. **Paginé côté serveur** (`PageResponse`, `ely-paginator`, état dans l'URL), comme le stock v2.
 
@@ -169,9 +169,9 @@ Abréviations : **COM** commercial, **CR** chef de recouvrement (`RECOVERY_MANAG
 ### 5.2 Distribution par le commercial (mobile, hors ligne)
 
 - **Étapes (téléphone).** COM choisit le client (portefeuille actif) → panier depuis **Mon stock** (activité CREDIT) → conditions (mise, acompte, durée) → récapitulatif avec plafonds → signature / code de consentement → reçu → vente `PENDING_SYNC` en local, stock local décrémenté.
-- **Étapes (serveur, à la synchronisation).** Rejeu idempotent (référence générée sur le téléphone) → consommation FIFO du stock continu → crédit `INPROGRESS`. En cas de refus : **litige** (`SYNC_REJECTED`) avec le motif, visible du chef d'agence / GES, et la vente reste visible (non comptée) sur le téléphone avec l'état « Refusée ».
+- **Étapes (serveur, à la synchronisation).** Rejeu idempotent (référence générée sur le téléphone) → consommation FIFO du stock continu → crédit `INPROGRESS`. En cas de refus (HTTP 400) : la réponse et son message restent ceux du téléphone. Le commercial corrige la vente selon cette erreur et resynchronise. Le serveur ajoute une ligne à l'historique des échecs (lot 9). La vente locale n'est pas comptée tant qu'elle n'est pas acceptée.
 - **Contrôles hors ligne (instantané daté, rejoués au serveur).** Stock du commercial (version de l'instantané), prix selon `CREDIT_SALE_PRICE_SOURCE` (le prix vient de la couche ; le commercial ne le saisit pas), remise dans la limite autorisée hors ligne, plafond d'encours client (instantané) et du commercial, unicité du crédit en cours.
-- **Indicateurs.** Ventes du jour (nombre, montant), litiges ouverts et âge, ventes non synchronisées depuis plus de 24 h, stock du commercial restant (valeur, jours de couverture).
+- **Indicateurs.** Ventes du jour (nombre, montant), échecs de synchronisation du jour, ventes non synchronisées depuis plus de 24 h, stock du commercial restant (valeur, jours de couverture).
 
 ### 5.3 Vente comptant à la caisse
 
@@ -204,7 +204,7 @@ Abréviations : **COM** commercial, **CR** chef de recouvrement (`RECOVERY_MANAG
 
 ### 5.7 Clôture journalière des ventes
 
-- **Par agence, chaque soir** (GES) : liste de contrôle — journées des commerciaux versées, sessions de caisse closes, ventes payées non remises, litiges de synchronisation ouverts, demandes d'annulation / remise en attente, ventes non synchronisées.
+- **Par agence, chaque soir** (GES) : liste de contrôle — journées des commerciaux versées, sessions de caisse closes, ventes payées non remises, échecs de synchronisation du jour (information), demandes d'annulation / remise en attente, ventes non synchronisées.
 - **Effet.** Journée `CLOSED` : ventes et encaissements de la date figés ; une saisie tardive devient une **régularisation** datée du jour avec référence (permission dédiée), comme les ventes oubliées du stock continu.
 - **Rapport.** PDF « Clôture des ventes du jour » (ventes par type, encaissements par canal, écarts).
 
@@ -224,13 +224,13 @@ Abréviations : **COM** commercial, **CR** chef de recouvrement (`RECOVERY_MANAG
 | Approuver une remise au-delà du seuil | | | | | ✓ | ✓ |
 | Demander une annulation / un retour client | ✓ | | ✓ | ✓ | ✓ | |
 | Approuver une annulation / un retour client | | | | | ✓ | ✓ |
-| Traiter un litige de synchronisation | | | | | ✓ | ✓ |
+| Consulter l'historique des échecs de synchronisation | | | | | ✓ | ✓ |
 | Restructurer une mise | | ✓ (demande) | | | ✓ | ✓ |
 | Enregistrer relance / promesse | ✓ | ✓ | | | ✓ | |
 | Clôturer la journée des ventes | | | | | ✓ | ✓ |
 | Rouvrir une journée | | | | | | ✓ |
 
-Permissions proposées (contrôlées par `@PreAuthorize`, jamais par nom de profil) : `ROLE_SALE_DISCOUNT_APPROVE`, `ROLE_SALE_CANCEL_REQUEST`, `ROLE_SALE_CANCEL_APPROVE`, `ROLE_SALE_SYNC_DISPUTE`, `ROLE_SALE_DAY_CLOSE`, `ROLE_SALE_DAY_REOPEN`, `ROLE_SALE_SETTINGS`, `ROLE_RECOVERY_PROMISE`. Existantes conservées : `ROLE_CASH_REGISTER_SALE`, `ROLE_CASH_REGISTER_MANAGE`, `ROLE_VALIDATE_CREDIT`, `ROLE_CANCEL_RECOVERY`, `ROLE_ASSIGN_CREDIT_COLLECTOR`, `ROLE_KPI_FINANCIER_*`. `CashSalesRegisterService.canSellAtCashRegister / canManageCashRegister` sont remplacés par des `@PreAuthorize`.
+Permissions proposées (contrôlées par `@PreAuthorize`, jamais par nom de profil) : `ROLE_SALE_DISCOUNT_APPROVE`, `ROLE_SALE_CANCEL_REQUEST`, `ROLE_SALE_CANCEL_APPROVE`, `ROLE_SALE_DAY_CLOSE`, `ROLE_SALE_DAY_REOPEN`, `ROLE_SALE_SETTINGS`, `ROLE_RECOVERY_PROMISE`. `ROLE_SALE_SYNC_DISPUTE` a été posée avec le lot 4 pour décider un litige : le lot 9 la retire de l'écran. La lecture de l'historique passe par `ROLE_CONSULT_CREDIT`. Existantes conservées : `ROLE_CASH_REGISTER_SALE`, `ROLE_CASH_REGISTER_MANAGE`, `ROLE_VALIDATE_CREDIT`, `ROLE_CANCEL_RECOVERY`, `ROLE_ASSIGN_CREDIT_COLLECTOR`, `ROLE_KPI_FINANCIER_*`. `CashSalesRegisterService.canSellAtCashRegister / canManageCashRegister` sont remplacés par des `@PreAuthorize`.
 
 ---
 
@@ -273,7 +273,7 @@ Maquettes dans `docs/maquettes/vente/` (après validation), sur le modèle de `d
 | | Articles vendus | `/credit/articles-vendus` | GES |
 | Caisse | Point de vente | `/sales/pos` | CAI, SEC, GES |
 | | Sessions de caisse | `/sales/pos/sessions` | CAI, GES |
-| À traiter | File de travail (remises, annulations, retours, litiges) | `/sales/inbox` | GES |
+| À traiter | File de travail (remises, annulations, retours) et historique des échecs de synchronisation (lecture) | `/sales/inbox` | GES |
 | Recouvrement | Portefeuille et balance âgée | `/sales/portfolio` | GES, CR |
 | | Retards | `/credit/late` (refondu) | GES, CR |
 | | Recouvrements | `/credit/recouvrements` | GES, CR |
@@ -295,13 +295,13 @@ Maquettes dans `docs/maquettes/vente/` (après validation), sur le modèle de `d
 | `05-caisse.html` | Point de vente | Session ouverte (bandeau), client fiche / comptoir, recherche article (disponible magasin, conditionnements, prix gros), panier, remise, paiement multi-mode, ticket |
 | `06-sessions-caisse.html` | Sessions et Z de caisse | Ouverture (fond compté), session en cours, clôture avec billetage et Mobile Money, écart motivé, historique paginé, ventes payées non remises |
 | `07-commandes.html` | Commandes clients | Pipeline `En attente → Acceptée → Prête → Vendue`, réservation, délais, transformation |
-| `08-a-traiter.html` | File de travail | Onglets : remises à approuver, annulations / retours clients, litiges de synchronisation (motif, téléphone, action : accepter avec correction, refuser, contacter) |
+| `08-a-traiter.html` | File de travail | Onglets : remises à approuver, annulations / retours clients. L'onglet « litiges » de la maquette est abandonné (lot 9) : à la place, un historique des échecs de synchronisation, sans accepter ni refuser. |
 | `09-portefeuille.html` | Portefeuille et balance âgée | Balance par tranche × commercial / localité / chef de recouvrement, PAR30, tendance, détail cliquable |
 | `10-retards.html` | Retards et relances | Liste paginée par tranche, dernière relance, promesse en cours, actions (relancer, promesse, restructurer, contentieux, contrôle terrain) |
 | `11-cloture.html` | Clôture du jour | Liste de contrôle par agence (§5.7), écarts, bouton clôturer, PDF |
 | `12-parametres.html` | Paramètres des ventes | Prix des distributions (`CREDIT_SALE_PRICE_SOURCE`), seuils de remise (hors ligne / approbation), plafonds d'encours, reçus (`SHOW_RECEIPT_UNIT_PRICE`, prix comptant), seuils d'écart de caisse, heure de clôture |
 
-| `13-distribution.html` | Suivi de la distribution (côté gestionnaire) | Par commercial : stock sorti restant (valeur, couverture), ventes du jour et de la période, prix appliqués (source `CREDIT_SALE_PRICE_SOURCE`, écarts au catalogue), remises, ventes non synchronisées depuis plus de 24 h, litiges ouverts ; panneau du commercial avec ses dernières distributions et l'écart stock mensuel ↔ stock continu pendant la transition |
+| `13-distribution.html` | Suivi de la distribution (côté gestionnaire) | Par commercial : stock sorti restant (valeur, couverture), ventes du jour et de la période, prix appliqués (source `CREDIT_SALE_PRICE_SOURCE`, écarts au catalogue), remises, ventes non synchronisées depuis plus de 24 h, échecs de synchronisation du jour ; panneau du commercial avec ses dernières distributions et l'écart stock mensuel ↔ stock continu pendant la transition |
 
 ### 8.3 Mobile : pas de maquette dans ce livrable
 
@@ -317,7 +317,7 @@ Les maquettes de ce livrable sont **uniquement web**. La distribution mobile res
 |---|---|---|
 | Liste des ventes typée, paginée | `POST /api/v1/credits/fetch` (Pageable), `list-summary` | `GET /api/v2/sales?type=&status=&…` + `/summary` (`PageResponse`, tri en liste blanche) |
 | Distribution sur stock continu | `PATCH /api/v1/credits/distribute-articles` | Même contrat, implémentation sur `CommercialStockFacade.consume` ; réponse enrichie (motif de refus typé) |
-| Litiges de synchro | — | `GET/POST /api/v2/sales/sync-disputes` (création serveur sur refus, décision) |
+| Échecs de synchronisation | `sync-errors` sur le téléphone seulement | Lot 4 a livré `GET/POST /api/v2/sales/sync-disputes` et une décision. Le lot 9 le remplace par `GET /api/v2/sales/sync-failures` (lecture) et un intercepteur qui enregistre les HTTP 400 des ventes synchronisées. |
 | Point de vente | `POST /api/v1/credits` (type `CASH`) | `POST /api/v2/cash-sales` (`@PreAuthorize`), client comptoir, paiements multiples |
 | Sessions de caisse | `/api/v1/cash-sales-register/{current,open,close,report}` | Par caissier et agence ; billetage ; validation d'écart ; Z PDF |
 | Remises, annulations, retours clients | `cancel-cash`, annulation en masse | `/api/v2/sales/{id}/discount-requests`, `/cancel-requests`, `/customer-returns` + décisions |
@@ -343,10 +343,11 @@ Dernière migration avant la refonte Vente : `V078` ; `V079`–`V080` sont rése
 |---|---|---|
 | `V081__cash_register_one_open_session_per_cashier.sql` | Une seule session ouverte par `(agency_id, cashier_username)` | Livrée (lot 1) |
 | `V082__cash_desk_channel_and_payments.sql` | `credit.sale_channel`, client comptoir, code de reçu, remise, table `cash_register_payment` | Livrée (lot 2) |
-| `V083__sale_requests.sql` | `sale_discount_request`, `sale_cancel_request`, `sale_customer_return` (+ lignes) | À faire (lot 4) |
-| `V084__sale_sync_disputes.sql` | `sale_sync_dispute` | À faire (lot 4) |
-| `V085__recovery_promises_and_aging.sql` | `recovery_promise`, index de la balance âgée | À faire (lot 5) |
+| `V083__sale_requests.sql` | `sale_discount_request`, `sale_cancel_request`, `sale_customer_return` (+ lignes) | Livré (lot 4) |
+| `V084__sale_sync_disputes.sql` | `sale_sync_dispute` | Livré (lot 4), retiré de l'écran par le lot 9 |
+| `V085__recovery_promises_and_aging.sql` | `recovery_promise`, index de la balance âgée | Livré (lot 5) |
 | `V086__sale_day_closure.sql` | `sale_day_closure`, paramètres et permissions de clôture | À faire (lot 6) |
+| `V087__sale_sync_failures.sql` | `sale_sync_failure`, historique append-only | À faire (lot 9) |
 
 Chaque DDL met à jour `backend/src/main/resources/ai/schema-catalog.json`.
 
@@ -370,11 +371,30 @@ Chaque DDL met à jour `backend/src/main/resources/ai/schema-catalog.json`.
 | **1. Un seul stock, une seule caisse** | Vente / annulation / retour / rattrapage sur `CommercialStockFacade` ; `CREDIT_SALE_PRICE_SOURCE` appliqué ; caisse : correction du double comptage (C2), sessions par caissier et agence, `@PreAuthorize`, écriture caisse transactionnelle ; script de contrôle stock mensuel ↔ stock continu | Stock v2 (fait) | **Avant janvier 2027** |
 | **2. Point de vente** | Vente comptant sans commercial, client comptoir, paiements multiples, remise magasin directe, Z de caisse (`V082`) | 1 | **Livré** |
 | **3. Liste, fiche et pilotage** | `/api/v2/sales` paginé, fiche vente, tableau de bord, écrans `/sales` (l'ancien `/credit` reste) | 1 | **Livré** |
-| **4. Demandes et litiges** | Remises, annulations, retours clients, litiges de synchro côté serveur et écran web (`V083`, `V084`) | 1 | Haute |
-| **5. Recouvrement** | Balance âgée SQL, PAR30, relances, promesses (`V085`) | 3 | Moyenne |
+| **4. Demandes** | Remises, annulations, retours clients (`V083`). `V084` et l'onglet Litiges sont un détour : le lot 9 les remplace par un historique. | 1 | **Livré** (décision de litige à retirer au lot 9) |
+| **5. Recouvrement** | Balance âgée SQL, PAR30, relances, promesses (`V085`) | 3 | **Livré** |
 | **6. Clôture** | Clôture du jour, régularisations (`V086`) ; fin de journée mobile au lot 8 | 2, 4 | Moyenne |
 | **7. Nettoyage** | Suppression des écritures et tables du stock mensuel, colonnes `credit` non utilisées, écrans hérités | 6 + observation | Après production |
 | **8. Alignement mobile** | Maquettes puis écrans mobiles (§10) : prix de couche, ajustement du stock du commercial, état « Refusée » avec motif, fin de journée ; montée SQLite et version | 1, 4 | Après les écrans web |
+| **9. Historique des échecs de synchronisation** | Voir le détail ci-dessous. Pas de dossier à accepter ou à refuser. | 4 | À faire |
+
+### Lot 9 — Historique des échecs de synchronisation
+
+Décision du 2026-11-30. Une vente refusée à la synchronisation se corrige sur le téléphone, selon le message d'erreur, puis se resynchronise. Le web ne décide pas.
+
+**Écran.** Dans **À traiter**, l'onglet s'appelle **Échecs de synchronisation**. Il liste la date, la référence, le commercial et le message renvoyé au téléphone. Aucun bouton Approuver, Accepter ou Refuser. Libellés en français ; identifiants en anglais (`sale.sync-failures`, `/api/v2/sales/sync-failures`).
+
+**Intercepteur.** Un `HandlerInterceptor` (ou filtre équivalent) ne vise que les écritures de synchronisation des ventes. Périmètre minimum : `PATCH /api/v1/credits/distribute-articles`. Les autres 400 (caisse, saisie web, remises) ne sont pas enregistrés. Quand la réponse est 400 :
+
+1. La réponse du téléphone ne change pas (même statut, même message).
+2. Après cette réponse, une ligne `sale_sync_failure` est ajoutée : agence, identifiant du commercial authentifié, référence lue dans le corps s'il y en a une, chemin, message d'erreur, horodatage.
+3. Un échec d'écriture de l'historique ne transforme pas la 400 et ne la fait pas réussir.
+
+**API.** `GET /api/v2/sales/sync-failures`, paginé, filtre commercial et période, `ROLE_CONSULT_CREDIT`. On retire `POST /api/v2/sales/sync-disputes` et `POST /api/v2/sales/sync-disputes/{id}/decision`.
+
+**Données.** `V087__sale_sync_failures.sql` crée `sale_sync_failure` (append-only). `sale_sync_dispute` (`V084`) sort du catalogue IA et de l'écran. `ROLE_SALE_SYNC_DISPUTE` n'ouvre plus d'action.
+
+**Guide.** Décrire l'historique. Le geste du commercial (corriger, resynchroniser) reste celui du téléphone, écran des erreurs de synchronisation déjà en place.
 
 Chaque lot : changelog par composant, guide utilisateur + index RAG, `schema-catalog.json`, memory-bank, tests (unitaires + intégration Testcontainers sur vente, annulation, caisse).
 

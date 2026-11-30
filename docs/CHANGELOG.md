@@ -9,6 +9,19 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [2.23.0] — 2026-11-30
+
+### Added
+
+- **Demandes de vente (lot 4).** Remise, annulation et retour client se demandent sur la fiche et se décident dans la file (`V083`). Le demandeur ne valide pas sa propre demande. Une vente déjà commencée ne s'annule pas : elle passe par un retour (avoir sur le reste dû, ou remboursement caisse pour une vente au comptoir). Une vente refusée à la synchronisation s'ouvre comme litige (`V084`).
+- **Portefeuille (lot 5).** `GET /api/v2/sales/portfolio/aging` calcule en SQL les tranches à jour, 1–7, 8–30, 31–90 et plus de 90 jours, plus le PAR30. `GET /api/v2/sales/late` pagine les retards. Une promesse d'appel ou de visite se note sur la fiche (`V085`).
+
+## Frontend — [3.10.0] — 2026-11-30
+
+### Added
+
+- **À traiter et portefeuille.** Écrans `/sales/inbox` (remises, annulations, retours, litiges) et `/sales/portfolio` (balance âgée, PAR30, retards). La fiche vente permet de demander une remise, une annulation ou un retour, et d'enregistrer une promesse.
+
 ## Backend — [2.22.0] — 2026-11-30
 
 ### Added
