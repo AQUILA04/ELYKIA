@@ -211,6 +211,11 @@ export const APP_ROUTES: Routes = [
 
       // Ventes, Crédits, Dettes, Écarts Carnet
       {
+        path: 'sales',
+        loadChildren: () =>
+          import('@features/sale/sale.routes').then((m) => m.SALE_ROUTES),
+      },
+      {
         path: 'credit',
         loadChildren: () =>
           import('@features/credit/credit.module').then((m) => m.CreditModule),

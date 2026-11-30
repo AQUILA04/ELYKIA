@@ -8,6 +8,7 @@ import com.optimize.elykia.finance.domain.CashSalesRegisterEntry;
 import com.optimize.elykia.finance.domain.CashSalesRegisterEntryType;
 import com.optimize.elykia.finance.domain.CashSalesRegisterSession;
 import com.optimize.elykia.finance.domain.CashSalesRegisterStatus;
+import com.optimize.elykia.finance.infrastructure.persistence.CashRegisterPaymentRepository;
 import com.optimize.elykia.finance.infrastructure.persistence.CashSalesRegisterEntryRepository;
 import com.optimize.elykia.finance.infrastructure.persistence.CashSalesRegisterSessionRepository;
 import com.optimize.elykia.finance.web.dto.CashSalesRegisterSummaryDto;
@@ -40,7 +41,8 @@ class CashSalesRegisterServiceTest {
         sessionRepository = mock(CashSalesRegisterSessionRepository.class);
         entryRepository = mock(CashSalesRegisterEntryRepository.class);
         userService = mock(UserService.class);
-        service = new CashSalesRegisterService(sessionRepository, entryRepository, userService);
+        service = new CashSalesRegisterService(sessionRepository, entryRepository,
+                mock(CashRegisterPaymentRepository.class), userService);
         AgencyContext.setCurrentAgencyId(4L);
         when(sessionRepository.save(any())).thenAnswer(inv -> {
             CashSalesRegisterSession s = inv.getArgument(0);

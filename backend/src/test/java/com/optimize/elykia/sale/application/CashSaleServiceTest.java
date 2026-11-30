@@ -35,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -115,7 +116,7 @@ class CashSaleServiceTest {
         verify(warehouseStockPort).reserveStock(
                 any(), eq(5L), eq(com.optimize.elykia.inventory.domain.WarehouseReservationType.CASH_SALE),
                 eq(99L), any(), any(), eq(2), eq(true), any());
-        verify(stockRequestService).createValidatedCashSaleRequest(any(Credit.class));
+        verify(stockRequestService, never()).createValidatedCashSaleRequest(any(Credit.class));
         verify(creditRecoveryUseCase).recordInitialSaleRecovery(any(Credit.class), any());
         verify(cashSalesRegisterPort).recordCashSaleReceipt(eq(99L), any(), eq(8_000.0), eq(10L), any(), eq("AG_COM01"),
                 any(), any(), any());

@@ -5,10 +5,14 @@ import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.security.agency.AgencyContext;
 import com.optimize.common.securities.security.services.UserService;
 import com.optimize.elykia.finance.api.CashSalesRegisterPort;
+import com.optimize.elykia.finance.api.CashSalesRegisterPort.CashRegisterPaymentLine;
+import com.optimize.elykia.finance.domain.CashRegisterPayment;
+import com.optimize.elykia.finance.domain.CashRegisterPaymentMode;
 import com.optimize.elykia.finance.domain.CashSalesRegisterEntry;
 import com.optimize.elykia.finance.domain.CashSalesRegisterEntryType;
 import com.optimize.elykia.finance.domain.CashSalesRegisterSession;
 import com.optimize.elykia.finance.domain.CashSalesRegisterStatus;
+import com.optimize.elykia.finance.infrastructure.persistence.CashRegisterPaymentRepository;
 import com.optimize.elykia.finance.infrastructure.persistence.CashSalesRegisterEntryRepository;
 import com.optimize.elykia.finance.infrastructure.persistence.CashSalesRegisterSessionRepository;
 import com.optimize.elykia.finance.web.dto.CashSalesRegisterSummaryDto;
@@ -31,13 +35,16 @@ public class CashSalesRegisterService implements CashSalesRegisterPort {
 
     private final CashSalesRegisterSessionRepository sessionRepository;
     private final CashSalesRegisterEntryRepository entryRepository;
+    private final CashRegisterPaymentRepository paymentRepository;
     private final UserService userService;
 
     public CashSalesRegisterService(CashSalesRegisterSessionRepository sessionRepository,
                                     CashSalesRegisterEntryRepository entryRepository,
+                                    CashRegisterPaymentRepository paymentRepository,
                                     UserService userService) {
         this.sessionRepository = sessionRepository;
         this.entryRepository = entryRepository;
+        this.paymentRepository = paymentRepository;
         this.userService = userService;
     }
 
@@ -74,6 +81,9 @@ public class CashSalesRegisterService implements CashSalesRegisterPort {
         double counted = countedClosing != null ? countedClosing : session.getExpectedClosing();
         session.setCountedClosing(counted);
         session.setDiscrepancy(counted - session.getExpectedClosing());
+        if (Math.abs(session.getDiscrepancy()) > 0.5 && (closingNotes == null || closingNotes.isBlank())) {
+            throw new CustomValidationException("Indiquez le motif de l'écart de caisse.");
+        }
         session.setClosingNotes(closingNotes);
         session.setStatus(CashSalesRegisterStatus.CLOSED);
         session.setClosedAt(LocalDateTime.now(ZoneOffset.UTC));
@@ -122,6 +132,147 @@ public class CashSalesRegisterService implements CashSalesRegisterPort {
         sessionRepository.save(session);
         saveEntry(session, CashSalesRegisterEntryType.REVERSAL, amount, -amount, saleId, saleReference,
                 clientId, clientName, collector, actor, date, "Annulation vente comptant " + saleReference);
+    }
+
+    @Override
+    public Long recordPosPayments(Long saleId, String saleReference, Long clientId, String clientName, String collector,
+                                  LocalDate accountingDate, Long agencyId, List<CashRegisterPaymentLine> payments) {
+        if (payments == null || payments.isEmpty()) {
+            throw new CustomValidationException("Indiquez au moins un paiement.");
+        }
+        LocalDate date = accountingDate != null ? accountingDate : LocalDate.now(ZoneOffset.UTC);
+        String actor = requireCashier();
+        CashSalesRegisterSession session = requireOpenSession(agencyId, actor);
+        double cash = 0.0;
+        for (CashRegisterPaymentLine line : payments) {
+            CashRegisterPaymentMode mode = parseMode(line.mode());
+            if (line.amount() <= 0) {
+                throw new CustomValidationException("Chaque paiement doit être supérieur à zéro.");
+            }
+            if (mode == CashRegisterPaymentMode.MOBILE_MONEY
+                    && (line.externalReference() == null || line.externalReference().isBlank())) {
+                throw new CustomValidationException("Le Mobile Money exige une référence de transaction.");
+            }
+            if (mode == CashRegisterPaymentMode.CASH) {
+                cash += line.amount();
+            }
+            CashRegisterPayment payment = new CashRegisterPayment();
+            payment.setAgencyId(session.getAgencyId());
+            payment.setSessionId(session.getId());
+            payment.setSaleId(saleId);
+            payment.setMode(mode);
+            payment.setAmount(line.amount());
+            payment.setExternalReference(line.externalReference());
+            payment.setCreatedAt(LocalDateTime.now(ZoneOffset.UTC));
+            paymentRepository.save(payment);
+        }
+        if (cash > 0) {
+            session.addReceipt(cash);
+            sessionRepository.save(session);
+            saveEntry(session, CashSalesRegisterEntryType.RECEIPT, cash, cash, saleId, saleReference,
+                    clientId, clientName, collector, actor, date, "Encaissement espèces " + saleReference);
+        }
+        return session.getId();
+    }
+
+    @Override
+    public void reversePosPayments(Long saleId, String saleReference, Long clientId, String clientName, String collector,
+                                   LocalDate accountingDate, Long agencyId) {
+        double cash = paymentRepository.findBySaleIdOrderByIdAsc(saleId).stream()
+                .filter(payment -> payment.getMode() == CashRegisterPaymentMode.CASH)
+                .mapToDouble(payment -> payment.getAmount() != null ? payment.getAmount() : 0.0)
+                .sum();
+        if (cash <= 0) {
+            return;
+        }
+        LocalDate date = accountingDate != null ? accountingDate : LocalDate.now(ZoneOffset.UTC);
+        String actor = requireCashier();
+        CashSalesRegisterSession session = requireOpenSession(agencyId, actor);
+        session.addReversal(cash);
+        sessionRepository.save(session);
+        saveEntry(session, CashSalesRegisterEntryType.REVERSAL, cash, -cash, saleId, saleReference,
+                clientId, clientName, collector, actor, date, "Annulation espèces " + saleReference);
+    }
+
+    @Override
+    public boolean hasPosPayments(Long saleId) {
+        return saleId != null && !paymentRepository.findBySaleIdOrderByIdAsc(saleId).isEmpty();
+    }
+
+    public com.optimize.elykia.finance.web.dto.CashRegisterZReportDto zReport(Long sessionId) {
+        CashSalesRegisterSession session = sessionRepository.findById(sessionId)
+                .orElseThrow(() -> new CustomValidationException("Session de caisse introuvable."));
+        Long agencyId = requireAgencyId();
+        if (!agencyId.equals(session.getAgencyId())) {
+            throw new CustomValidationException("Cette session n'appartient pas à l'agence en cours.");
+        }
+        List<CashRegisterPayment> payments = paymentRepository.findBySessionIdOrderByIdAsc(sessionId);
+        double cash = 0.0;
+        double mobile = 0.0;
+        for (CashRegisterPayment payment : payments) {
+            double amount = payment.getAmount() != null ? payment.getAmount() : 0.0;
+            if (payment.getMode() == CashRegisterPaymentMode.MOBILE_MONEY) {
+                mobile += amount;
+            } else {
+                cash += amount;
+            }
+        }
+        session.refreshExpected();
+        return new com.optimize.elykia.finance.web.dto.CashRegisterZReportDto(
+                session.getId(),
+                session.getCashierUsername(),
+                session.getSessionDate(),
+                session.getStatus() != null ? session.getStatus().name() : null,
+                session.getOpeningFloat() != null ? session.getOpeningFloat() : 0.0,
+                cash,
+                mobile,
+                session.getTotalReversals() != null ? session.getTotalReversals() : 0.0,
+                session.getExpectedClosing() != null ? session.getExpectedClosing() : 0.0,
+                session.getCountedClosing(),
+                session.getDiscrepancy(),
+                session.getClosingNotes());
+    }
+
+    public byte[] zReportPdf(Long sessionId) {
+        com.optimize.elykia.finance.web.dto.CashRegisterZReportDto report = zReport(sessionId);
+        String html = """
+                <html><body style="font-family:sans-serif;font-size:12px">
+                <h1>Z de caisse</h1>
+                <p>Session %s — %s — %s</p>
+                <p>Fond %s · Espèces %s · Mobile Money %s · Extournes %s</p>
+                <p>Attendu tiroir %s · Compté %s · Écart %s</p>
+                <p>%s</p>
+                </body></html>
+                """.formatted(
+                report.sessionId(),
+                report.cashier(),
+                report.sessionDate(),
+                report.openingFloat(),
+                report.cashAmount(),
+                report.mobileMoneyAmount(),
+                report.reversals(),
+                report.expectedClosing(),
+                report.countedClosing(),
+                report.discrepancy(),
+                report.closingNotes() == null ? "" : escape(report.closingNotes()));
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        com.itextpdf.html2pdf.HtmlConverter.convertToPdf(html, out);
+        return out.toByteArray();
+    }
+
+    private static CashRegisterPaymentMode parseMode(String mode) {
+        if (mode == null || mode.isBlank()) {
+            throw new CustomValidationException("Le mode de paiement est obligatoire.");
+        }
+        try {
+            return CashRegisterPaymentMode.valueOf(mode.trim().toUpperCase());
+        } catch (IllegalArgumentException ex) {
+            throw new CustomValidationException("Mode de paiement inconnu : " + mode);
+        }
+    }
+
+    private static String escape(String value) {
+        return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     @Transactional(readOnly = true)

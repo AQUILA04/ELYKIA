@@ -152,4 +152,14 @@ public interface ArticlesRepository extends GenericRepository<Articles, Long> {
     @Query("SELECT AVG(a.stockTurnoverRate) FROM Articles a")
     Double getAverageTurnoverRate();
 
+    @Query("""
+            SELECT a FROM Articles a
+            WHERE lower(a.name) LIKE lower(concat('%', :q, '%'))
+               OR lower(a.marque) LIKE lower(concat('%', :q, '%'))
+               OR lower(a.model) LIKE lower(concat('%', :q, '%'))
+               OR lower(coalesce(a.code, '')) LIKE lower(concat('%', :q, '%'))
+            ORDER BY a.name
+            """)
+    List<Articles> searchByLabel(@Param("q") String query, Pageable pageable);
+
 }

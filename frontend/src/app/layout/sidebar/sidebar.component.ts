@@ -30,7 +30,7 @@ export class SidebarComponent implements OnInit {
   isCaisseOpen: boolean = false;
   isSecurityOpen: boolean = false;
   isStockOpen: boolean = false;
-  isVentesOpen: boolean = false; // AJOUTÉ
+  isSalesOpen = false;
   isTontineOpen: boolean = false;
   isConfigurationOpen: boolean = false;
   isServicesEnLigneOpen: boolean = false;
@@ -65,9 +65,8 @@ export class SidebarComponent implements OnInit {
       return this.activeRoute.startsWith('/stock-tontine');
     }
 
-    // Gestion pour le menu Ventes
-    if (route === '/ventes') {
-      return this.activeRoute.startsWith('/credit');
+    if (route === '/sales') {
+      return this.salesMenuActive();
     }
 
     // Gestion pour le menu Configuration
@@ -191,16 +190,17 @@ export class SidebarComponent implements OnInit {
     }
   }
 
-  // Gestionnaire de clic pour le menu Ventes
-  onVentesClick() {
-    const isVentesActive = this.activeRoute.startsWith('/credit');
-
-    if (isVentesActive) {
-      this.isVentesOpen = !this.isVentesOpen;
+  onSalesClick() {
+    if (this.salesMenuActive()) {
+      this.isSalesOpen = !this.isSalesOpen;
     } else {
       this.router.navigate(['/credit/list']);
-      this.isVentesOpen = true;
+      this.isSalesOpen = true;
     }
+  }
+
+  private salesMenuActive(): boolean {
+    return this.activeRoute.startsWith('/credit') || this.activeRoute.startsWith('/sales');
   }
 
   // Gestionnaire de clic pour le menu Tontines
@@ -288,11 +288,10 @@ export class SidebarComponent implements OnInit {
         this.isStockOpen = false;
       }
 
-      // Gestion de l'état ouvert/fermé pour Ventes
-      if (this.activeRoute.startsWith('/credit')) {
-        this.isVentesOpen = true;
+      if (this.salesMenuActive()) {
+        this.isSalesOpen = true;
       } else {
-        this.isVentesOpen = false;
+        this.isSalesOpen = false;
       }
 
       // Gestion de l'état ouvert/fermé pour Tontines
@@ -332,7 +331,7 @@ export class SidebarComponent implements OnInit {
     this.isCaisseOpen = false;
     this.isSecurityOpen = false;
     this.isStockOpen = false;
-    this.isVentesOpen = false;
+    this.isSalesOpen = false;
     this.isTontineOpen = false;
     this.isConfigurationOpen = false;
     this.isServicesEnLigneOpen = false;

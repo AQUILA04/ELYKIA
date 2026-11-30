@@ -1,5 +1,5 @@
 export type AppModuleId =
-  | 'ventes'
+  | 'sale'
   | 'tontine'
   | 'clients'
   | 'stock'
@@ -54,12 +54,13 @@ export const NON_MODULE_ROUTE_PREFIXES: readonly string[] = [
  */
 export const APP_MODULES: readonly AppModule[] = [
   {
-    id: 'ventes',
+    id: 'sale',
     label: 'Ventes & Recouvrement',
     shortLabel: 'Ventes',
     icon: 'receipt_long',
     description: 'Crédits, ventes comptant, échéances, retards, recouvrements, dettes et écarts de carnet.',
     routePrefixes: [
+      '/sales',
       '/stock/credit/rattrapage',
       '/credit',
       '/debts',
@@ -70,21 +71,49 @@ export const APP_MODULES: readonly AppModule[] = [
         title: 'Ventes',
         items: [
           {
-            id: 'ventes.liste',
+            id: 'sale.overview',
+            label: 'Vue d\'ensemble',
+            icon: 'dashboard',
+            route: '/sales',
+            permissions: ['ROLE_CONSULT_CREDIT'],
+          },
+          {
+            id: 'sale.register',
+            label: 'Registre des ventes',
+            icon: 'receipt_long',
+            route: '/sales/list',
+            permissions: ['ROLE_CONSULT_CREDIT'],
+          },
+          {
+            id: 'sale.pos',
+            label: 'Point de vente',
+            icon: 'point_of_sale',
+            route: '/sales/pos',
+            permissions: ['ROLE_CASH_REGISTER_SALE'],
+          },
+          {
+            id: 'sale.sessions',
+            label: 'Sessions de caisse',
+            icon: 'account_balance_wallet',
+            route: '/sales/pos/sessions',
+            permissions: ['ROLE_CASH_REGISTER_MANAGE'],
+          },
+          {
+            id: 'sale.list',
             label: 'Liste des ventes',
             icon: 'list_alt',
             route: '/credit/list',
             permissions: ['ROLE_CONSULT_CREDIT'],
           },
           {
-            id: 'ventes.articles',
+            id: 'sale.articles',
             label: 'Articles vendus',
             icon: 'shopping_bag',
             route: '/credit/articles-vendus',
             permissions: ['ROLE_CONSULT_CREDIT'],
           },
           {
-            id: 'ventes.annulation',
+            id: 'sale.cancellation',
             label: 'Annulation ventes',
             icon: 'cancel',
             route: '/credit/annulation',
@@ -96,30 +125,30 @@ export const APP_MODULES: readonly AppModule[] = [
         title: 'Recouvrement',
         items: [
           {
-            id: 'ventes.retards',
+            id: 'sale.late',
             label: 'Retards',
             icon: 'schedule',
             route: '/credit/late',
             permissions: ['ROLE_CONSULT_CREDIT'],
-            badgeKey: 'ventes.retards',
+            badgeKey: 'sale.late',
           },
           {
-            id: 'ventes.echeances',
+            id: 'sale.due-dates',
             label: 'Échéances',
             icon: 'event',
             route: '/credit/echeance',
             permissions: ['ROLE_CONSULT_CREDIT'],
-            badgeKey: 'ventes.echeances',
+            badgeKey: 'sale.due-dates',
           },
           {
-            id: 'ventes.recouvrements',
+            id: 'sale.recoveries',
             label: 'Recouvrements',
             icon: 'payments',
             route: '/credit/recouvrements',
             permissions: ['ROLE_CONSULT_CREDIT'],
           },
           {
-            id: 'ventes.rattrapages',
+            id: 'sale.catch-up',
             label: 'Rattrapages',
             icon: 'history',
             route: '/stock/credit/rattrapage',
@@ -131,30 +160,30 @@ export const APP_MODULES: readonly AppModule[] = [
         title: 'Contrôle & Portefeuille',
         items: [
           {
-            id: 'ventes.carnet-ecarts',
+            id: 'sale.ledger-gaps',
             label: 'Écarts de carnet',
             icon: 'fact_check',
             route: '/carnet-ecarts',
             permissions: ['ROLE_CONSULT_CREDIT', 'ROLE_ADMIN', 'ROLE_GESTIONNAIRE', 'ROLE_RECOVERY_MANAGER'],
-            badgeKey: 'ventes.carnet-ecarts',
+            badgeKey: 'sale.ledger-gaps',
           },
           {
-            id: 'ventes.dettes',
+            id: 'sale.debts',
             label: 'Dettes',
             icon: 'account_balance',
             route: '/debts',
             permissions: ['ROLE_DEBT_MANAGEMENT', 'ROLE_ADMIN', 'ROLE_PROMOTER', 'ROLE_STOREKEEPER'],
-            badgeKey: 'ventes.dettes',
+            badgeKey: 'sale.debts',
           },
           {
-            id: 'ventes.transferts',
+            id: 'sale.transfers',
             label: 'Transfert ventes',
             icon: 'swap_horiz',
             route: '/credit/transferts-commerciaux',
             permissions: ['ROLE_CONSULT_CREDIT'],
           },
           {
-            id: 'ventes.ancien-portefeuille',
+            id: 'sale.former-portfolio',
             label: 'Ancien portefeuille',
             icon: 'archive',
             route: '/credit/ancien-portefeuille',

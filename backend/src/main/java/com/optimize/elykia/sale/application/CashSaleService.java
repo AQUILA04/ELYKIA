@@ -119,7 +119,6 @@ public class CashSaleService {
         credit.setCreditToCreditArticles();
         credit.getArticles().forEach(creditArticlesService::create);
         reserveWarehouseForCashSale(credit);
-        stockRequestService.createValidatedCashSaleRequest(credit);
         recordInitialRecovery(credit);
         recordCashRegisterReceipt(credit, client);
         return CreditRespDto.fromCredit(credit);
@@ -152,6 +151,20 @@ public class CashSaleService {
         releaseWarehouseReservation(credit);
         stockRequestService.cancelLinkedCashSaleRequest(credit.getId());
         creditRecoveryUseCase.reverseCollectionsForCancelledCashSale(credit);
+        if (cashSalesRegisterPort != null && cashSalesRegisterPort.hasPosPayments(credit.getId())) {
+            String clientName = credit.getCounterCustomerName() != null
+                    ? credit.getCounterCustomerName()
+                    : (credit.getClient() != null ? credit.getClient().getFullName() : null);
+            cashSalesRegisterPort.reversePosPayments(credit.getId(), credit.getReference(), credit.getClientId(),
+                    clientName, credit.getCollector(), LocalDate.now(), credit.getAgencyId());
+            credit.setStatus(CreditStatus.CANCELLED);
+            credit.setPendingWarehouseDelivery(false);
+            credit.setTotalAmountRemaining(0.0);
+            credit.setRemainingDaysCount(0);
+            credit.setEffectiveEndDate(null);
+            creditRepository.saveAndFlush(credit);
+            return;
+        }
         credit.setStatus(CreditStatus.CANCELLED);
         credit.setPendingWarehouseDelivery(false);
         credit.setTotalAmountRemaining(0.0);

@@ -1,14 +1,14 @@
 ---
 name: Refonte du module Vente
 overview: Refonte métier du module Vente d'ELYKIA (ventes à crédit des commerciaux, distribution mobile hors ligne, vente comptant à la caisse, commandes, retours et annulations, recouvrement, clôture journalière), dans la continuité de la refonte du stock (PR 309/310). Livrable 1 = ce plan, à valider avant les maquettes HTML de docs/maquettes/vente/ (web uniquement ; alignement mobile reporté).
-status: Lot 1 implémenté (stock continu + caisse). Lots 2 à 8 en attente.
+status: Lots 1 à 3 implémentés (stock continu, point de vente, registre). Lots 4 à 8 en attente. Flyway vente : V081 (session), V082 (canal et paiements). La suite commence à V083.
 branch: migration/sale-redesign-maquettes
 maquettes: docs/maquettes/vente/
 ---
 
 # Refonte du module Vente
 
-> **Statut : lot 1 implémenté** (stock continu + caisse). Les écritures restantes du stock mensuel sont dépréciées (`forRemoval`) en attendant le lot 7. Les maquettes web sont dans [`docs/maquettes/vente/`](../../docs/maquettes/vente/README.md) (13 écrans) ; lots 2 à 8 pas encore dans le code. Les maquettes mobiles sont reportées (§10, lot 8).
+> **Statut : lots 1 à 3 implémentés** (stock continu, point de vente, registre et vue d'ensemble). Les écritures restantes du stock mensuel sont dépréciées (`forRemoval`) en attendant le lot 7. `V081` = une session ouverte par caissier ; `V082` = canal de vente, client comptoir et paiements. Les lots 4 à 8 commencent à `V083`. Les maquettes mobiles sont reportées (§10, lot 8).
 
 ## Sommaire
 
@@ -61,7 +61,7 @@ Le module **Ventes & Recouvrement** gagne : un point de vente pour la caisse, un
 | Rattrapages | `RattrapageCreditService` | Vente oubliée sur un stock mensuel passé | Concept légitime (régularisation antidatée) mais branché sur l'ancien stock |
 | Dettes | `DebtService` (1 039 lignes), `DebtDocument` | Dettes commerciales et magasinier (manquants, écarts) | Raccordé au stock continu (`DEBT_WRITE_OFF`) |
 | Portefeuille | `ClientCommercialPortfolioService` (`client`), `InProgressCreditsTransferService`, `CollectorTransferReportService`, `change-collector` | Multi-assignation, relais, transfert des crédits en cours | Fonctionnel ; pas de vue « portefeuille » côté Ventes |
-| Pilotage | `VentesModuleDashboardController` (`/api/v1/ventes/dashboard`), `SaleNavigationProvider`, `CreditListSummaryService` | 4 indicateurs (ventes, retards, en cours, part en retard), points d'attention retards | Mélange les types de vente ; aucun indicateur de recouvrement ni de caisse |
+| Pilotage | `SaleModuleDashboardController` (`/api/v1/sale/dashboard`), `SaleNavigationProvider`, `CreditListSummaryService` | 4 indicateurs (ventes, retards, en cours, part en retard), points d'attention retards | Mélange les types de vente ; aucun indicateur de recouvrement ni de caisse |
 
 ### 2.2 Modules voisins
 
@@ -266,20 +266,20 @@ Maquettes dans `docs/maquettes/vente/` (après validation), sur le modèle de `d
 
 | Section | Fonctionnalité | Route proposée | Profils |
 |---|---|---|---|
-| — | Vue d'ensemble | `/ventes` | tous |
-| Ventes | Liste des ventes (tous types) | `/ventes/liste` (remplace `/credit/list`) | SEC, GES, CR |
-| | Nouvelle vente à crédit | `/ventes/nouvelle` | SEC, GES |
-| | Commandes | `/ventes/commandes` (déplacé depuis Clients, lien conservé) | SEC, GES |
+| — | Vue d'ensemble | `/sales` | tous |
+| Ventes | Liste des ventes (tous types) | `/sales/list` (l'ancien `/credit/list` reste) | SEC, GES, CR |
+| | Nouvelle vente à crédit | `/sales/new` | SEC, GES |
+| | Commandes | `/sales/orders` (déplacé depuis Clients, lien conservé) | SEC, GES |
 | | Articles vendus | `/credit/articles-vendus` | GES |
-| Caisse | Point de vente | `/ventes/caisse` | CAI, SEC, GES |
-| | Sessions de caisse | `/ventes/caisse/sessions` | CAI, GES |
-| À traiter | File de travail (remises, annulations, retours, litiges) | `/ventes/a-traiter` | GES |
-| Recouvrement | Portefeuille et balance âgée | `/ventes/portefeuille` | GES, CR |
+| Caisse | Point de vente | `/sales/pos` | CAI, SEC, GES |
+| | Sessions de caisse | `/sales/pos/sessions` | CAI, GES |
+| À traiter | File de travail (remises, annulations, retours, litiges) | `/sales/inbox` | GES |
+| Recouvrement | Portefeuille et balance âgée | `/sales/portfolio` | GES, CR |
 | | Retards | `/credit/late` (refondu) | GES, CR |
 | | Recouvrements | `/credit/recouvrements` | GES, CR |
 | | Écarts de carnet, Dettes, Transfert ventes, Ancien portefeuille | routes actuelles | inchangés |
-| Contrôle | Clôture du jour | `/ventes/cloture` | GES |
-| Réglages | Paramètres des ventes | `/ventes/parametres` | GES, ADM |
+| Contrôle | Clôture du jour | `/sales/day-close` | GES |
+| Réglages | Paramètres des ventes | `/sales/settings` | GES, ADM |
 
 « Rattrapages » rejoint la régularisation du stock commercial (module Stock, déjà refondu). « Annulation ventes » (en masse) passe dans « À traiter » comme outil d'administration.
 
@@ -324,7 +324,7 @@ Les maquettes de ce livrable sont **uniquement web**. La distribution mobile res
 | Balance âgée, retards | `/api/v1/credits/late*` (mémoire) | `GET /api/v2/sales/portfolio/aging` (SQL), `/late` paginé |
 | Promesses de paiement | — | `/api/v2/sales/{id}/promises` |
 | Clôture du jour | — | `GET /api/v2/sales/day-closures/{agency}/{date}` (contrôles) + `POST …/close` |
-| Tableau de bord | `/api/v1/ventes/dashboard` | Indicateurs §7, ventilation par type |
+| Tableau de bord | `/api/v1/sale/dashboard` | Indicateurs §7, ventilation par type |
 
 ### 9.2 Services
 
@@ -337,15 +337,16 @@ Les maquettes de ce livrable sont **uniquement web**. La distribution mobile res
 
 ### 9.3 Migrations Flyway proposées
 
-Dernière migration sur `migration-develop` : `V078` ; `V079`–`V080` sont réservées au Lot 7 du stock ; `V052`–`V061` à `main`. La refonte Vente commence donc à **`V081`** :
+Dernière migration avant la refonte Vente : `V078` ; `V079`–`V080` sont réservées au Lot 7 du stock ; `V052`–`V061` à `main`.
 
-| Migration | Contenu |
-|---|---|
-| `V081__sale_type_and_cash_register_scope.sql` | `credit.sale_channel` (`STORE`, `DISTRIBUTION`, `CASH_DESK`, `TONTINE`), contrainte d'unicité de session ouverte par `(agency_id, cashier_username)`, table `cash_register_payment` (mode, montant, référence Mobile Money), client comptoir |
-| `V082__sale_requests.sql` | `sale_discount_request`, `sale_cancel_request`, `sale_customer_return` (+ lignes), statuts et auteurs |
-| `V083__sale_sync_disputes.sql` | `sale_sync_dispute` (référence mobile, commercial, charge utile, motif, décision) |
-| `V084__recovery_promises_and_aging.sql` | `recovery_promise`, index de la balance âgée |
-| `V085__sale_day_closure.sql` | `sale_day_closure` (agence, date, statut, contrôles, auteur), paramètres (seuils, plafonds), permissions `ROLE_SALE_*` |
+| Migration | Contenu | État |
+|---|---|---|
+| `V081__cash_register_one_open_session_per_cashier.sql` | Une seule session ouverte par `(agency_id, cashier_username)` | Livrée (lot 1) |
+| `V082__cash_desk_channel_and_payments.sql` | `credit.sale_channel`, client comptoir, code de reçu, remise, table `cash_register_payment` | Livrée (lot 2) |
+| `V083__sale_requests.sql` | `sale_discount_request`, `sale_cancel_request`, `sale_customer_return` (+ lignes) | À faire (lot 4) |
+| `V084__sale_sync_disputes.sql` | `sale_sync_dispute` | À faire (lot 4) |
+| `V085__recovery_promises_and_aging.sql` | `recovery_promise`, index de la balance âgée | À faire (lot 5) |
+| `V086__sale_day_closure.sql` | `sale_day_closure`, paramètres et permissions de clôture | À faire (lot 6) |
 
 Chaque DDL met à jour `backend/src/main/resources/ai/schema-catalog.json`.
 
@@ -367,11 +368,11 @@ Chaque DDL met à jour `backend/src/main/resources/ai/schema-catalog.json`.
 | Lot | Contenu | Dépend de | Priorité |
 |---|---|---|---|
 | **1. Un seul stock, une seule caisse** | Vente / annulation / retour / rattrapage sur `CommercialStockFacade` ; `CREDIT_SALE_PRICE_SOURCE` appliqué ; caisse : correction du double comptage (C2), sessions par caissier et agence, `@PreAuthorize`, écriture caisse transactionnelle ; script de contrôle stock mensuel ↔ stock continu | Stock v2 (fait) | **Avant janvier 2027** |
-| **2. Point de vente** | Vente comptant sans commercial, client comptoir, paiements multiples, remise magasin directe, Z de caisse (`V081`) | 1 | **Avant janvier 2027** |
-| **3. Liste, fiche et pilotage** | `/api/v2/sales` paginé, fiche vente, tableau de bord, migration `features/credit` en standalone, navigation §8.1 | 1 | Haute |
-| **4. Demandes et litiges** | Remises, annulations, retours clients, litiges de synchro côté serveur et écran web (`V082`, `V083`) | 1 | Haute |
-| **5. Recouvrement** | Balance âgée SQL, PAR30, relances, promesses (`V084`) | 3 | Moyenne |
-| **6. Clôture** | Clôture du jour, régularisations (`V085`) ; fin de journée mobile au lot 8 | 2, 4 | Moyenne |
+| **2. Point de vente** | Vente comptant sans commercial, client comptoir, paiements multiples, remise magasin directe, Z de caisse (`V082`) | 1 | **Livré** |
+| **3. Liste, fiche et pilotage** | `/api/v2/sales` paginé, fiche vente, tableau de bord, écrans `/sales` (l'ancien `/credit` reste) | 1 | **Livré** |
+| **4. Demandes et litiges** | Remises, annulations, retours clients, litiges de synchro côté serveur et écran web (`V083`, `V084`) | 1 | Haute |
+| **5. Recouvrement** | Balance âgée SQL, PAR30, relances, promesses (`V085`) | 3 | Moyenne |
+| **6. Clôture** | Clôture du jour, régularisations (`V086`) ; fin de journée mobile au lot 8 | 2, 4 | Moyenne |
 | **7. Nettoyage** | Suppression des écritures et tables du stock mensuel, colonnes `credit` non utilisées, écrans hérités | 6 + observation | Après production |
 | **8. Alignement mobile** | Maquettes puis écrans mobiles (§10) : prix de couche, ajustement du stock du commercial, état « Refusée » avec motif, fin de journée ; montée SQLite et version | 1, 4 | Après les écrans web |
 

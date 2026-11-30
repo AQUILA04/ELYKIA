@@ -56,6 +56,33 @@
           "description": "CREDIT, CASH, etc."
         },
         {
+          "name": "sale_channel",
+          "type": "varchar",
+          "description": "Canal : STORE (guichet), DISTRIBUTION (tournée), CASH_DESK (caisse), TONTINE",
+          "synonyms": ["canal de vente", "comptoir", "caisse"]
+        },
+        {
+          "name": "counter_customer_name",
+          "type": "varchar",
+          "description": "Nom du client de passage lorsqu'il n'a pas de fiche"
+        },
+        {
+          "name": "counter_customer_phone",
+          "type": "varchar",
+          "description": "Téléphone du client de passage"
+        },
+        {
+          "name": "authenticity_code",
+          "type": "varchar",
+          "description": "Code de vérification du reçu, format ELY-XXXX-XXXX"
+        },
+        {
+          "name": "discount_amount",
+          "type": "double",
+          "description": "Remise accordée sur la vente au comptoir",
+          "synonyms": ["remise"]
+        },
+        {
           "name": "pending_warehouse_delivery",
           "type": "boolean",
           "description": "Vente comptant encaissée, en attente de remise au magasin"
@@ -3239,6 +3266,25 @@
           "refTable": "articles",
           "refColumn": "id"
         }
+      ]
+    },
+    {
+      "name": "cash_register_payment",
+      "description": "Paiement d'une vente au comptoir : espèces (entrent dans le tiroir) ou Mobile Money (référence, hors tiroir)",
+      "synonyms": ["paiement caisse", "mobile money", "espèces"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "session_id", "type": "bigint", "description": "Session de caisse" },
+        { "name": "sale_id", "type": "bigint", "description": "Vente (credit.id)" },
+        { "name": "mode", "type": "varchar", "description": "CASH ou MOBILE_MONEY" },
+        { "name": "amount", "type": "double", "description": "Montant" },
+        { "name": "external_reference", "type": "varchar", "description": "Référence de la transaction Mobile Money" },
+        { "name": "created_at", "type": "timestamp", "description": "Date d'enregistrement" }
+      ],
+      "relations": [
+        { "column": "sale_id", "refTable": "credit", "refColumn": "id" },
+        { "column": "session_id", "refTable": "cash_sales_register_session", "refColumn": "id" }
       ]
     },
     {

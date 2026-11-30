@@ -38,8 +38,8 @@ public class SaleNavigationProvider implements AttentionPointProvider, FeatureBa
             CreditLateSummaryDTO late = creditLateService.getSummary(resolveCommercialScope(context), null, null);
             if (late.getTotalLate() > 0) {
                 points.add(new NavigationContracts.AttentionPointDto(
-                        "ventes-late",
-                        "ventes",
+                        "sale-late",
+                        "sale",
                         NavigationContracts.AttentionSeverity.LATE.code(),
                         "Crédits en retard",
                         late.getTotalLate() + " dossier(s), "
@@ -72,7 +72,7 @@ public class SaleNavigationProvider implements AttentionPointProvider, FeatureBa
         if (context.hasAnyAuthority(CREDIT_PERMISSIONS)) {
             long late = creditLateService.getSummary(resolveCommercialScope(context), null, null).getTotalLate();
             if (late > 0) {
-                badges.put("ventes.retards", late);
+                badges.put("sale.late", late);
             }
         }
         long pendingOrders = pendingOrders(context);

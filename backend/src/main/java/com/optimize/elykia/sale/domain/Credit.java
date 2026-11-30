@@ -81,6 +81,22 @@ public class Credit extends BaseEntity<String> implements CarnetVerifiable {
     private String commercialUsername;
     @Enumerated(EnumType.STRING)
     private OperationType type;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "sale_channel", length = 20)
+    private SaleChannel saleChannel;
+
+    @Column(name = "counter_customer_name", length = 200)
+    private String counterCustomerName;
+
+    @Column(name = "counter_customer_phone", length = 40)
+    private String counterCustomerPhone;
+
+    @Column(name = "authenticity_code", length = 13)
+    private String authenticityCode;
+
+    @Column(name = "discount_amount")
+    private Double discountAmount;
     @Column(columnDefinition = "boolean default false")
     private Boolean dailyPaid = false;
     @Enumerated(EnumType.STRING)
@@ -721,6 +737,7 @@ public class Credit extends BaseEntity<String> implements CarnetVerifiable {
             CreditPurpose purpose) {
         Credit credit = new Credit();
         credit.setType(OperationType.CREDIT);
+        credit.setSaleChannel(SaleChannel.STORE);
         credit.setStatus(CreditStatus.CREATED);
         credit.setClient(client);
         if (client != null) {
@@ -769,6 +786,7 @@ public class Credit extends BaseEntity<String> implements CarnetVerifiable {
         this.effectiveEndDate = null;
         this.status = CreditStatus.VALIDATED;
         this.pendingWarehouseDelivery = true;
+        this.saleChannel = SaleChannel.CASH_DESK;
     }
 
     public static Credit newTontineSale(
@@ -781,6 +799,7 @@ public class Credit extends BaseEntity<String> implements CarnetVerifiable {
         LocalDate effectiveDate = saleDate != null ? saleDate : LocalDate.now();
         Credit credit = new Credit();
         credit.setType(OperationType.TONTINE);
+        credit.setSaleChannel(SaleChannel.TONTINE);
         credit.setStatus(CreditStatus.SETTLED);
         credit.setTotalAmount(totalAmount);
         credit.setTotalAmountPaid(totalAmount);
@@ -805,6 +824,7 @@ public class Credit extends BaseEntity<String> implements CarnetVerifiable {
     public static Credit buildDistribution(Client client, DistributeArticleDto dto) {
         Credit credit = new Credit();
         credit.setType(OperationType.CREDIT);
+        credit.setSaleChannel(SaleChannel.DISTRIBUTION);
         credit.setClient(client);
         credit.setArticles(CreditArticles.from(dto.getArticles()));
         credit.setCreditToCreditArticles();

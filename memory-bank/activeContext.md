@@ -1,14 +1,14 @@
 # Contexte actif
 
-Arrêt au **2026-11-28** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
+Arrêt au **2026-11-30** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
 
 ## Versions en tête
 
-- Frontend **3.8.0** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.21.0** (`1.63.0` sur `main`) — Mobile **3.3.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2) — Espace client **0.19.1** (2026-11-29).
+- Frontend **3.9.0** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.22.0** (`1.63.0` sur `main`) — Mobile **3.3.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2) — Espace client **0.19.1** (2026-11-29).
 
 ## Travail en cours
 
-Branche `migration/sale-redesign-maquettes`. Lot 1 de `.cursor/plans/sale_redesign.plan.md` : distribution, rattrapage, annulation et retour passent par `CommercialStockSaleGateway` (`CREDIT_SALE_PRICE_SOURCE`). Caisse : session par caissier et agence (`V081`), plus de double comptage dans le « à verser » du commercial, plus d'ouverture automatique. Les écritures restantes du stock mensuel (livraison v1, retour v1, dette marchandise, clôture de mois, amorçage E2E) sont dépréciées pour suppression. Lots 2 à 8 restent à faire.
+Branche `migration/sale-redesign-maquettes`. Lots 1 à 3 de `.cursor/plans/sale_redesign.plan.md` : stock continu (`CommercialStockSaleGateway`), caisse par caissier (`V081`), point de vente sans commercial (`V082`, `POST /api/v2/cash-sales`, ticket `ELY-`, Z) et registre `/sales` (`GET /api/v2/sales`). Le code du domaine est `sale` (pas `ventes`) ; les libellés d'écran restent en français. Les écrans `/credit` restent. Les lectures du stock mensuel sur les anciens écrans crédit ne sont pas encore basculées : l'alignement complet est prévu à la fin des lots. Lots 4 à 8 restent à faire (prochaine migration `V083`).
 
 ## Focus récent (changelog et PR)
 

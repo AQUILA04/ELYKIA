@@ -188,15 +188,15 @@
           </li>
           <!-- MENU VENTES -->
           <li class="sidebar-item" *ngxPermissionsOnly="['ROLE_CONSULT_CREDIT']">
-            <a class="sidebar-link has-arrow" (click)="onVentesClick()" aria-expanded="false"
-              data-testid="e2e-sidebar-ventes"
-              [ngClass]="{ 'active': isRouteActive('/ventes') }">
+            <a class="sidebar-link has-arrow" (click)="onSalesClick()" aria-expanded="false"
+              data-testid="e2e-sidebar-sales"
+              [ngClass]="{ 'active': isRouteActive('/sales') }">
               <span>
                 <mat-icon>monetization_on</mat-icon>
               </span>
               <span class="hide-menu">Ventes</span>
             </a>
-            <ul aria-expanded="false" class="collapse first-level" [ngClass]="{ 'show': isVentesOpen }">
+            <ul aria-expanded="false" class="collapse first-level" [ngClass]="{ 'show': isSalesOpen }">
               <li class="sidebar-item submenu-item">
                 <a class="sidebar-link" routerLink="/credit/list"
                   data-testid="e2e-sidebar-credit-list"

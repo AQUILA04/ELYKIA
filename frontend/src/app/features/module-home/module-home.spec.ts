@@ -21,7 +21,7 @@ describe('module-home feature', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
 
-    expect(el.querySelector('[data-testid="e2e-portal-card-ventes"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="e2e-portal-card-sale"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="e2e-portal-card-stock"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="e2e-portal-card-admin"]')).toBeNull();
     expect(el.textContent?.toLowerCase()).not.toContain('domaine');
@@ -29,7 +29,7 @@ describe('module-home feature', () => {
 
   it('renders ModuleDashboardComponent with permission-filtered KPIs and reloads on period switch', () => {
     const sampleData: ModuleDashboardData = {
-      moduleId: 'ventes',
+      moduleId: 'sale',
       period: 'MONTH',
       generatedAt: '2026-11-28T12:00:00Z',
       kpis: [
@@ -74,7 +74,7 @@ describe('module-home feature', () => {
         provideRouter([]),
         {
           provide: ActivatedRoute,
-          useValue: { paramMap: of(convertToParamMap({ moduleId: 'ventes' })) },
+          useValue: { paramMap: of(convertToParamMap({ moduleId: 'sale' })) },
         },
         {
           provide: ModuleDashboardService,
@@ -90,7 +90,7 @@ describe('module-home feature', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
 
-    expect(getDashboardSpy).toHaveBeenCalledWith('ventes', 'MONTH');
+    expect(getDashboardSpy).toHaveBeenCalledWith('sale', 'MONTH');
     const kpiLabels = Array.from(el.querySelectorAll('.ely-kpi-card__label')).map((n) =>
       n.textContent?.trim(),
     );
@@ -101,7 +101,7 @@ describe('module-home feature', () => {
     const firstPeriodBtn = el.querySelectorAll<HTMLButtonElement>('.ely-segmented__btn')[0];
     firstPeriodBtn.click();
     fixture.detectChanges();
-    expect(getDashboardSpy).toHaveBeenCalledWith('ventes', 'DAY');
+    expect(getDashboardSpy).toHaveBeenCalledWith('sale', 'DAY');
   });
 
   it('ignores a slower previous dashboard response when the period changes', () => {
@@ -115,7 +115,7 @@ describe('module-home feature', () => {
       imports: [ModuleDashboardComponent, NgxPermissionsModule.forRoot()],
       providers: [
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ moduleId: 'ventes' })) } },
+        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ moduleId: 'sale' })) } },
         { provide: ModuleDashboardService, useValue: { getDashboard: getDashboardSpy } },
       ],
     });
@@ -124,7 +124,7 @@ describe('module-home feature', () => {
     fixture.detectChanges();
     fixture.componentInstance.onPeriodChange('DAY');
 
-    const base = { moduleId: 'ventes', generatedAt: '2026-11-28T12:00:00Z', kpis: [], attentionPoints: [],
+    const base = { moduleId: 'sale', generatedAt: '2026-11-28T12:00:00Z', kpis: [], attentionPoints: [],
       panelTitle: '', panelRows: [], tableTitle: '', tableColumns: [], tableRows: [] };
     dayResponse.next({ ...base, period: 'DAY' });
     monthResponse.next({ ...base, period: 'MONTH' });

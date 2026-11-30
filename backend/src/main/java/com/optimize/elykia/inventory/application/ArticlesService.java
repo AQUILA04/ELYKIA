@@ -671,4 +671,11 @@ public class ArticlesService extends GenericService<Articles, Long> {
                 avgTurnover != null ? avgTurnover : 0.0);
     }
 
+    public List<Articles> searchByLabel(String query) {
+        if (query == null || query.isBlank()) {
+            return List.of();
+        }
+        return getRepository().searchByLabel(query.trim(), org.springframework.data.domain.PageRequest.of(0, 20));
+    }
+
 }

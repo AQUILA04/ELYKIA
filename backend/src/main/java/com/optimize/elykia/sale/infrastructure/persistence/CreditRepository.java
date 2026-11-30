@@ -38,6 +38,31 @@ public interface CreditRepository extends GenericRepository<Credit, Long> {
 
     Optional<Credit> findByReference(String reference);
 
+    boolean existsByAuthenticityCode(String authenticityCode);
+
+    Optional<Credit> findByAuthenticityCode(String authenticityCode);
+
+    @org.springframework.data.jpa.repository.Query("""
+            select c.type, count(c), coalesce(sum(c.totalAmount), 0)
+            from Credit c
+            where c.beginDate between :from and :to
+              and (c.status is null or c.status <> com.optimize.elykia.sale.domain.CreditStatus.CANCELLED)
+              and (:agencyId is null or c.agencyId = :agencyId)
+            group by c.type
+            """)
+    java.util.List<Object[]> summarizeSalesByType(
+            @org.springframework.data.repository.query.Param("from") java.time.LocalDate from,
+            @org.springframework.data.repository.query.Param("to") java.time.LocalDate to,
+            @org.springframework.data.repository.query.Param("agencyId") Long agencyId);
+
+    @org.springframework.data.jpa.repository.Query("""
+            select count(c) from Credit c
+            where c.pendingWarehouseDelivery = true
+              and c.status = com.optimize.elykia.sale.domain.CreditStatus.VALIDATED
+              and (:agencyId is null or c.agencyId = :agencyId)
+            """)
+    long countAwaitingWarehouseDelivery(@org.springframework.data.repository.query.Param("agencyId") Long agencyId);
+
     List<Credit> findByParent_id(Long parentId);
 
     Page<Credit> findByParent_id(Long parentId, Pageable pageable);

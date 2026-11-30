@@ -17,14 +17,14 @@ class ModuleDashboardAccessTest {
 
     private static NavigationContracts.ModuleDashboardDto sample() {
         return new NavigationContracts.ModuleDashboardDto(
-                "ventes",
+                "sale",
                 "MONTH",
                 "2026-11-29T10:00:00Z",
                 List.of(
                         new NavigationContracts.DashboardKpiDto("credits", "Crédits", "12", null, "primary", "ROLE_CONSULT_CREDIT"),
                         new NavigationContracts.DashboardKpiDto("orders", "Commandes", "3", null, "late", "ROLE_CONSULT_ORDER")
                 ),
-                List.of(new NavigationContracts.AttentionPointDto("a", "ventes", "warn", "Commandes", "3", 3L, "/orders", "Ouvrir")),
+                List.of(new NavigationContracts.AttentionPointDto("a", "sale", "warn", "Commandes", "3", 3L, "/orders", "Ouvrir")),
                 "Répartition",
                 List.of(new NavigationContracts.DashboardPanelRowDto("Commandes", "3", 30, "warn")),
                 "Accès rapides",
@@ -65,7 +65,7 @@ class ModuleDashboardAccessTest {
     @Test
     void everyModuleDashboardEndpointIsProtected() throws Exception {
         List<String> controllers = List.of(
-                "com.optimize.elykia.sale.web.VentesModuleDashboardController",
+                "com.optimize.elykia.sale.web.SaleModuleDashboardController",
                 "com.optimize.elykia.tontine.web.TontineModuleDashboardController",
                 "com.optimize.elykia.client.controller.ClientsModuleDashboardController",
                 "com.optimize.elykia.inventory.web.StockModuleDashboardController",

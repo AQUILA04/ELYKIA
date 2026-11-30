@@ -9,6 +9,19 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [2.22.0] — 2026-11-30
+
+### Added
+
+- **Point de vente (lot 2).** `POST /api/v2/cash-sales` encaisse un client de la fiche ou un client de passage, sans commercial et sans demande de sortie. Les paiements espèces et Mobile Money sont enregistrés (`V082`, `cash_register_payment`) ; seul le cash entre dans le tiroir. Le stock magasin est réservé pour la remise. Le ticket porte un code `ELY-XXXX-XXXX` vérifiable (`GET /api/v2/cash-sales/verify`). Le ticket Z est disponible en JSON et en PDF sur la session.
+- **Registre des ventes (lot 3).** `GET /api/v2/sales`, `/summary`, `/dashboard` et `/{id}` : liste paginée, totaux, répartition par type et fiche (articles et paiements).
+
+## Frontend — [3.9.0] — 2026-11-30
+
+### Added
+
+- **Ventes.** Écrans `/sales` (vue d'ensemble), `/sales/list`, `/sales/:id`, `/sales/pos` et `/sales/pos/sessions`. L'ancien menu Crédit reste en place. Le caissier voit le point de vente et les sessions. Le code (dossiers, classes, routes) est en anglais ; seuls les libellés d'écran sont en français.
+
 ## Backend — [2.21.0] — 2026-11-30
 
 ### Changed

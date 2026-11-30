@@ -28,9 +28,9 @@ import java.util.List;
  * Un commercial ne voit que son portefeuille ; un profil à vue globale voit toutes les ventes.
  */
 @RestController
-@RequestMapping("/api/v1/ventes")
+@RequestMapping("/api/v1/sale")
 @RequiredArgsConstructor
-public class VentesModuleDashboardController {
+public class SaleModuleDashboardController {
 
     /** Mêmes permissions que les fonctionnalités du module dans le registre frontend (app-modules.registry.ts). */
     static final String MODULE_ACCESS = "hasAnyAuthority("
@@ -69,7 +69,7 @@ public class VentesModuleDashboardController {
         CreditLateSummaryDTO late = creditLateService.getSummary(commercial, null, null);
         long lateCount = late.getTotalLate();
 
-        NavigationContracts.ModuleDashboardDto dto = ModuleDashboardBuilder.forModule("ventes", dashboardPeriod)
+        NavigationContracts.ModuleDashboardDto dto = ModuleDashboardBuilder.forModule("sale", dashboardPeriod)
                 .kpi("sold", "Ventes " + dashboardPeriod.label(), ModuleDashboardBuilder.amount(sold),
                         "Crédits démarrés sur la période", "primary", CREDIT)
                 .kpi("late", "Crédits en retard", ModuleDashboardBuilder.count(lateCount),

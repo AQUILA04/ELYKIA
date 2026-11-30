@@ -157,4 +157,22 @@ Les ventes au comptant réalisées en agence sont tracées dans une caisse dédi
 3. **Qui peut vendre en caisse** : le **Caissier**, la **Secrétaire**, le **Gestionnaire** et les **Administrateurs**. La vente est refusée tant qu'aucune session n'est ouverte pour l'agence. Chaque personne a sa propre session : deux caisses peuvent être ouvertes en même temps dans la même agence. L'encaissement reste dans cette caisse. Il n'est pas ajouté au montant à verser du commercial.
 4. **Ouverture et clôture de session** (réservées au Caissier, au Gestionnaire et aux Administrateurs) :
    * Saisissez le **Fond de caisse ouverture** puis cliquez sur **« Ouvrir la caisse »**. La caisse ne s'ouvre plus toute seule à la première vente.
-   * En fin de journée, saisissez le **Montant compté clôture** et les éventuelles **Notes clôture**, puis cliquez sur **« Clôturer la session »**. L'écart entre le solde attendu et le montant compté est calculé automatiquement.
+   * En fin de journée, saisissez le **Montant compté clôture** et les éventuelles **Notes clôture**, puis cliquez sur **« Clôturer la session »**. L'écart entre le solde attendu et le montant compté est calculé automatiquement. S'il y a un écart, indiquez le motif.
+
+## 6. Point de vente
+
+1. Ouvrez **Ventes & Recouvrement > Sessions de caisse**.
+2. Saisissez le fond de caisse puis cliquez sur **Ouvrir la session**.
+3. Ouvrez **Point de vente**.
+4. Indiquez le **N° de fiche client** s'il est déjà enregistré. Sinon, saisissez le nom du **Client de passage**.
+5. Cherchez l'article, cliquez sur **Ajouter**, puis ajustez la quantité.
+6. Répartissez le montant entre **Espèces** et **Mobile Money**. Le Mobile Money demande la référence de la transaction. Seules les espèces comptent dans le tiroir.
+7. Cliquez sur **Encaisser**. Le ticket affiche la référence et, en bas, la mention **vérif. reçu Elykia** avec son code.
+8. Le magasin remet les articles. Tant que ce n'est pas fait, la fiche indique que la remise magasin est en attente.
+9. En fin de journée, revenez sur **Sessions de caisse**, saisissez le comptage, le motif s'il y a un écart, puis **Clôturer**. Le bouton **Ticket Z** puis **Télécharger le PDF** reprend les espèces, le Mobile Money et le montant attendu dans le tiroir.
+
+## 7. Registre des ventes
+
+1. Ouvrez **Ventes & Recouvrement > Vue d'ensemble** pour voir les montants du mois et le nombre de ventes encore à remettre au magasin.
+2. Ouvrez **Registre des ventes**. Filtrez par Comptant, Crédit ou Tontine.
+3. Cliquez sur **Fiche** pour voir les articles, les quantités, les paiements et le code du reçu.

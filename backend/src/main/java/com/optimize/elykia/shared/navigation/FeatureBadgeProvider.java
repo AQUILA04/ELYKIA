@@ -4,7 +4,7 @@ import java.util.Map;
 
 /**
  * Implemented by each business module on its own read model to provide feature badge counters
- * keyed by the frontend registry {@code badgeKey} (e.g. {@code ventes.retards}).
+ * keyed by the frontend registry {@code badgeKey} (e.g. {@code sale.late}).
  */
 public interface FeatureBadgeProvider {
 
