@@ -18,19 +18,19 @@ import com.optimize.elykia.finance.domain.DailyAccounting;
 import com.optimize.elykia.inventory.domain.Articles;
 import com.optimize.elykia.sale.domain.Credit;
 import com.optimize.elykia.sale.domain.CreditTimeline;
-import com.optimize.elykia.sale.domain.CommercialMonthlyStock;
-import com.optimize.elykia.sale.domain.CommercialMonthlyStockItem;
-import com.optimize.elykia.sale.domain.CommercialStockMovement;
 import com.optimize.elykia.finance.domain.AccountingDayStatus;
-import com.optimize.elykia.sale.domain.CommercialStockMovementType;
 import com.optimize.elykia.sale.domain.CreditStatus;
 import com.optimize.elykia.inventory.infrastructure.persistence.ArticlesRepository;
-import com.optimize.elykia.sale.infrastructure.persistence.CommercialMonthlyStockRepository;
-import com.optimize.elykia.sale.infrastructure.persistence.CommercialStockMovementRepository;
 import com.optimize.elykia.sale.infrastructure.persistence.CreditRepository;
 import com.optimize.elykia.sale.infrastructure.persistence.CreditTimelineRepository;
 import com.optimize.elykia.finance.application.DailyAccountingService;
 import com.optimize.elykia.customer.application.AdhesionService;
+import com.optimize.elykia.commercialstock.api.CommercialStockFacade;
+import com.optimize.elykia.commercialstock.api.CommercialStockMovementType;
+import com.optimize.elykia.commercialstock.api.CommercialStockMovementView;
+import com.optimize.elykia.commercialstock.api.CommercialStockReferenceType;
+import com.optimize.elykia.commercialstock.api.StockActivityType;
+import com.optimize.elykia.commercialstock.api.StockInCommand;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -61,20 +61,19 @@ class CreditPaymentAccountingIntegrationTest extends IntegrationTestSupport {
     @Autowired private AdhesionService adhesionService;
     @Autowired private CreditRepository creditRepository;
     @Autowired private CreditTimelineRepository timelineRepository;
-    @Autowired private CommercialMonthlyStockRepository monthlyStockRepository;
-    @Autowired private CommercialStockMovementRepository commercialStockMovementRepository;
+    @Autowired private CommercialStockFacade commercialStockFacade;
     @Autowired private EntityManager entityManager;
 
     @Test
     void distributeCredit_thenCollectAndCloseAccounting_persistsOneConsistentBusinessChain() {
-        // Given: a client and a commercial monthly stock line containing four units available for credit sale.
+        // Given: a client and a continuous commercial stock position holding four units available for credit sale.
         LocalDate accountingDate = LocalDate.now();
         double baselineCollected = amountOrZero(timelineRepository.sumAmountByDate(
                 accountingDate.atStartOfDay(), accountingDate.atTime(23, 59, 59)));
         Articles article = persistArticle("CREDIT-CHAIN-ARTICLE", 10, 800.0, 1_500.0);
         Client client = persistClient("client.credit.chain");
         openActivePersonalAdhesion(client);
-        CommercialMonthlyStockItem stockItem = persistCommercialStock(article, 4, 1_500.0, 800.0);
+        stockInCommercial(article, 4, 1_500.0, 800.0);
         DistributeArticleDto distribution = distribution(client.getId(), article.getId(), 2, CREDIT_REFERENCE);
 
         // When: the commercial distributes two units on credit, records the same mobile recovery twice, then closes the day.
@@ -111,40 +110,23 @@ class CreditPaymentAccountingIntegrationTest extends IntegrationTestSupport {
         assertEquals(0.0, timeline.getReliquatUsedAmount());
         assertNotNull(timeline.getDailyAccountancy());
 
-        // Then: the commercial aggregate and its ledger expose the same exact credit-sale variation.
-        CommercialMonthlyStock persistedMonthlyStock = monthlyStockRepository
-                .findByIdWithItems(stockItem.getMonthlyStock().getId())
-                .orElseThrow();
-        CommercialMonthlyStockItem persistedItem = persistedMonthlyStock.getItems().stream()
-                .filter(item -> item.getId().equals(stockItem.getId()))
-                .findFirst()
-                .orElseThrow();
-        assertEquals(4, persistedItem.getQuantityTaken());
-        assertEquals(2, persistedItem.getQuantitySold());
-        assertEquals(0, persistedItem.getQuantityReturned());
-        assertEquals(2, persistedItem.getQuantityRemaining());
-        assertEquals(3_000.0, persistedItem.getTotalSoldValue());
-        assertEquals(1_400.0, persistedItem.getTotalMargeValue());
-        assertEquals(1_500.0, persistedItem.getWeightedAverageUnitPrice());
-        assertEquals(800.0, persistedItem.getWeightedAveragePurchasePrice());
-
-        CommercialStockMovement commercialMovement = commercialStockMovementRepository
-                .findByCollectorAndMovementTypeOrderByOperationDateDesc(COLLECTOR, CommercialStockMovementType.CREDIT_SALE)
+        // Then: the continuous commercial stock ledger records the exact FIFO credit-sale variation.
+        assertEquals(2, commercialStockFacade.availableQuantity(COLLECTOR, article.getId(), StockActivityType.CREDIT));
+        CommercialStockMovementView commercialMovement = commercialStockFacade
+                .getMovements(COLLECTOR, article.getId(), StockActivityType.CREDIT,
+                        CommercialStockMovementType.CREDIT_SALE, accountingDate, accountingDate, 10)
                 .stream()
-                .filter(movement -> credit.getId().equals(movement.getCreditId()))
+                .filter(movement -> credit.getId().equals(movement.referenceId()))
                 .findFirst()
                 .orElseThrow();
-        assertEquals(persistedItem.getId(), commercialMovement.getStockItem().getId());
-        assertEquals(article.getId(), commercialMovement.getArticle().getId());
-        assertEquals(CREDIT_REFERENCE, commercialMovement.getCreditReference());
-        assertEquals(4, commercialMovement.getQuantityBefore());
-        assertEquals(2, commercialMovement.getQuantityMoved());
-        assertEquals(2, commercialMovement.getQuantityAfter());
-        assertEquals(800.0, commercialMovement.getUnitPurchasePrice());
-        assertEquals(1_500.0, commercialMovement.getUnitSalePrice());
-        assertEquals(1_400.0, commercialMovement.getMarginAmount());
-        assertEquals("CREDIT", commercialMovement.getSourceType());
-        assertEquals(credit.getId(), commercialMovement.getSourceId());
+        assertEquals(CommercialStockReferenceType.CREDIT, commercialMovement.referenceType());
+        assertEquals(CREDIT_REFERENCE, commercialMovement.referenceCode());
+        assertEquals(-2, commercialMovement.deltaQuantity());
+        assertEquals(4, commercialMovement.quantityBefore());
+        assertEquals(2, commercialMovement.quantityAfter());
+        assertEquals(800.0, commercialMovement.unitPurchaseCost());
+        assertEquals(1_500.0, commercialMovement.unitSalePrice());
+        assertEquals(1_400.0, commercialMovement.marginAmount());
 
         // Then: closing totals only the persisted, idempotent payment once.
         assertNotNull(closed);
@@ -220,27 +202,19 @@ class CreditPaymentAccountingIntegrationTest extends IntegrationTestSupport {
         adhesionService.ensurePersonalFromAccountOpening(client.getId(), 500);
     }
 
-    private CommercialMonthlyStockItem persistCommercialStock(
-            Articles article, int quantityTaken, double saleUnitPrice, double purchaseUnitPrice) {
-        CommercialMonthlyStock stock = new CommercialMonthlyStock();
-        stock.setCollector(COLLECTOR);
-        stock.setMonth(LocalDate.now().getMonthValue());
-        stock.setYear(LocalDate.now().getYear());
-
-        CommercialMonthlyStockItem item = new CommercialMonthlyStockItem();
-        item.setArticle(article);
-        item.setQuantityTaken(quantityTaken);
-        item.setQuantitySold(0);
-        item.setQuantityReturned(0);
-        item.setWeightedAverageUnitPrice(saleUnitPrice);
-        item.setWeightedAveragePurchasePrice(purchaseUnitPrice);
-        item.setLastUnitPrice(saleUnitPrice);
-        item.setLastPurchasePrice(purchaseUnitPrice);
-        item.setTotalSoldValue(0.0);
-        item.setTotalMargeValue(0.0);
-        item.updateRemaining();
-        stock.addItem(item);
-
-        return monthlyStockRepository.saveAndFlush(stock).getItems().iterator().next();
+    private void stockInCommercial(Articles article, int quantity, double saleUnitPrice, double purchaseUnitPrice) {
+        commercialStockFacade.stockIn(new StockInCommand(
+                COLLECTOR,
+                article.getId(),
+                StockActivityType.CREDIT,
+                quantity,
+                purchaseUnitPrice,
+                saleUnitPrice,
+                CommercialStockReferenceType.STOCK_REQUEST,
+                null,
+                "SEED-CREDIT-CHAIN",
+                null,
+                LocalDate.now(),
+                "test"));
     }
 }

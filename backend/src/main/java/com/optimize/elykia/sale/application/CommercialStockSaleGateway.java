@@ -40,7 +40,7 @@ public class CommercialStockSaleGateway {
                                                  LocalDate accountingDate, String backdatedReason, String performedBy) {
         requireLine(collector, articleId, quantity, articleName);
         if (backdatedReason == null || backdatedReason.isBlank()) {
-            assertAvailable(collector, articleId, quantity, articleName);
+            assertSellable(collector, articleId, quantity, articleName);
         }
         try {
             CommercialStockConsumptionResult result = facade.consume(new ConsumeStockCommand(
@@ -112,6 +112,25 @@ public class CommercialStockSaleGateway {
                     "Impossible de restituer " + quantity + " x " + articleName
                             + " dans le stock du commercial (restitué : " + restored + ").");
         }
+    }
+
+    /**
+     * Les articles d'une demande de retour pas encore validée sont réservés : pour les vendre, le commercial annule
+     * d'abord sa demande. Une vente sur des articles manquants est refusée (« stock manquant »).
+     */
+    private void assertSellable(String collector, Long articleId, int quantity, String articleName) {
+        int onHand = facade.availableQuantity(collector, articleId, StockActivityType.CREDIT);
+        int reserved = facade.reservedForPendingReturns(collector, articleId, StockActivityType.CREDIT);
+        if (onHand - reserved >= quantity) {
+            return;
+        }
+        if (reserved > 0 && onHand >= quantity) {
+            throw new CustomValidationException(String.format(
+                    "Stock manquant pour %s : %d en main dont %d réservé(s) par une demande de retour en attente. "
+                            + "Annulez la demande de retour pour vendre ces articles.", articleName, onHand, reserved));
+        }
+        throw new CustomValidationException(String.format(
+                "Stock manquant pour %s : %d disponible(s), %d demandé(s).", articleName, Math.max(0, onHand - reserved), quantity));
     }
 
     private void assertAvailable(String collector, Long articleId, int quantity, String articleName) {

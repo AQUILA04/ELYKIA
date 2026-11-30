@@ -52,7 +52,8 @@ import { SALE_PAGE_STYLES } from '../sale-page.styles';
       @if (z(); as report) {
         <section class="sale-card">
           <strong>Ticket Z · {{ report.sessionDate }} · {{ report.cashier }}</strong>
-          <p class="sale-muted">Espèces {{ report.cashAmount | number: '1.0-0' }} F · Mobile Money {{ report.mobileMoneyAmount | number: '1.0-0' }} F · Annulations {{ report.reversals | number: '1.0-0' }} F</p>
+          <p class="sale-muted">Espèces {{ report.cashAmount | number: '1.0-0' }} F · Flooz {{ report.floozAmount | number: '1.0-0' }} F · Mixx by Yas {{ report.mixxByYasAmount | number: '1.0-0' }} F · Annulations {{ report.reversals | number: '1.0-0' }} F</p>
+          <p class="sale-muted">Ventes nettes de remise · dont remises {{ report.discountAmount | number: '1.0-0' }} F</p>
           <p>Attendu tiroir {{ report.expectedClosing | number: '1.0-0' }} F</p>
           <button type="button" class="sale-btn" (click)="download(report.sessionId)">Télécharger le PDF</button>
         </section>

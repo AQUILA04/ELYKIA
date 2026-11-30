@@ -534,6 +534,38 @@ app:
         key: SHOW_RECEIPT_UNIT_PRICE
         value: false
         description: "Reçus mobiles. Activé : le reçu de crédit et le reçu de livraison tontine impriment le prix unitaire et le montant de ligne, pour tous les profils. Désactivé : seul le total est imprimé."
+      init-data[20]:
+        key: SALE_DISTRIBUTION_ORDER_ONLY
+        value: false
+        description: "Ventes des commerciaux. Activé : un commercial ne peut plus distribuer directement ; il crée une commande client et sa vente naît de la livraison de cette commande. Désactivé : distribution directe permise."
+      init-data[21]:
+        key: ORDER_STOCK_RESERVATION
+        value: NONE
+        description: "Commandes clients. NONE : l'acceptation ne réserve rien, le commercial demande son stock ensuite. WAREHOUSE : l'acceptation réserve au magasin de l'agence. COMMERCIAL : l'acceptation réserve dans le stock du commercial s'il l'a."
+      init-data[22]:
+        key: CASH_SALE_MIXED_PAYMENT
+        value: true
+        description: "Caisse. Activé : un ticket peut être réglé avec plusieurs modes (espèces, Flooz, Mixx by Yas). Désactivé : un seul mode par ticket."
+      init-data[23]:
+        key: CASH_SALE_PAYMENT_MODES
+        value: "CASH,FLOOZ,MIXX_BY_YAS"
+        description: "Caisse. Modes de paiement acceptés au comptoir, séparés par des virgules (CASH, FLOOZ, MIXX_BY_YAS). Flooz et Mixx by Yas exigent la référence de transaction."
+      init-data[24]:
+        key: CASH_SALE_DISCOUNT_MAX_PERCENT
+        value: "10"
+        description: "Caisse. Remise maximale en % du montant brut d'une ligne, accordée seulement avec la permission de remise caisse. 0 : aucune remise."
+      init-data[25]:
+        key: CASH_SALE_ALLOW_BELOW_COST
+        value: false
+        description: "Caisse. Activé : une remise peut faire passer le prix net d'une ligne sous son coût d'achat. Désactivé : le prix net reste au moins égal au coût d'achat."
+      init-data[26]:
+        key: SALE_CUSTOMER_EXCHANGE
+        value: false
+        description: "Ventes. Activé : un article défectueux peut être échangé (jamais remboursé). Désactivé : aucun retour client n'est accepté après encaissement."
+      init-data[27]:
+        key: SALE_DAY_CLOSE_TIME
+        value: "21:00"
+        description: "Clôture du jour des ventes. Heure limite (HH:mm) à laquelle la journée de l'agence doit être clôturée. Au-delà, le tableau de bord signale la journée non close."
 
 loki:
   url: ${LOKI_URL:https://logs-prod-028.grafana.net/loki/api/v1/push}

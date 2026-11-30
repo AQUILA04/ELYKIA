@@ -51,6 +51,20 @@ public class SalePortfolioController {
         return service.late(commercial, page, size);
     }
 
+    /** Échéances : crédits en cours dont la fin prévue tombe entre {@code from} et {@code to} (SQL, paginé). */
+    @GetMapping("/closing")
+    @PreAuthorize(READ)
+    public PageResponse<com.optimize.elykia.sale.web.dto.SaleClosingItemView> closing(
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(
+                    iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate from,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(
+                    iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate to,
+            @RequestParam(required = false) String commercial,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return service.closing(from, to, commercial, page, size);
+    }
+
     @GetMapping("/{id}/promises")
     @PreAuthorize(READ)
     public List<RecoveryPromiseView> promises(@PathVariable Long id) {

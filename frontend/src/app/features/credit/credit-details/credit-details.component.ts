@@ -89,7 +89,7 @@ export class CreditDetailsComponent extends ErrorHandlingMixin implements OnInit
   }
 
   onCancel(): void {
-    this.router.navigate(['/credit/list']);
+    this.router.navigate(['/sales/list']);
   }
 
   onToggleCarnetVerification(): void {

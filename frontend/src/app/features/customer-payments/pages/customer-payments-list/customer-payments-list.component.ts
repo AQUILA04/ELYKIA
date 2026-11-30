@@ -269,7 +269,7 @@ export class CustomerPaymentsListComponent implements OnInit, OnDestroy {
   }
 
   openCredit(row: CustomerMobileMoneySubmission): void {
-    void this.router.navigate(['/credit/details', row.creditId]);
+    void this.router.navigate(['/sales', row.creditId]);
   }
 
   private rowKey(kind: PaymentTab, id: number): string {

@@ -9,22 +9,32 @@ import com.optimize.elykia.client.enumeration.ClientType;
 import com.optimize.elykia.client.service.ClientService;
 import com.optimize.elykia.finance.api.CashSalesRegisterPort;
 import com.optimize.elykia.finance.api.CashSalesRegisterPort.CashRegisterPaymentLine;
+import com.optimize.elykia.inventory.api.WarehouseStockPort;
 import com.optimize.elykia.inventory.application.ArticlesService;
 import com.optimize.elykia.inventory.domain.Articles;
+import com.optimize.elykia.inventory.domain.SalePackMode;
 import com.optimize.elykia.inventory.domain.WarehouseReservationType;
+import com.optimize.elykia.inventory.web.dto.FifoConsumptionResult;
+import com.optimize.elykia.sale.api.WarehouseCashSalePricingPort;
 import com.optimize.elykia.sale.domain.Credit;
 import com.optimize.elykia.sale.domain.CreditArticles;
 import com.optimize.elykia.sale.domain.SaleAuthenticityCodes;
 import com.optimize.elykia.sale.domain.SaleChannel;
+import com.optimize.elykia.sale.domain.SaleLinePricing;
 import com.optimize.elykia.sale.infrastructure.persistence.CreditRepository;
 import com.optimize.elykia.sale.web.dto.PosArticleView;
 import com.optimize.elykia.sale.web.dto.PosCashSaleRequest;
 import com.optimize.elykia.sale.web.dto.PosCashSaleResponse;
+import com.optimize.elykia.sale.web.dto.PosDeliveryView;
 import com.optimize.elykia.sale.web.dto.SaleReceiptView;
 import com.optimize.elykia.shared.domain.OperationType;
 import com.optimize.elykia.shared.security.UserPermissionConstant;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -32,15 +42,26 @@ import org.springframework.util.StringUtils;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
 
 /**
  * Vente au comptoir : stock magasin de l'agence, client fiche ou comptoir, paiements multiples.
- * Aucune demande de sortie au nom d'un commercial.
+ * La caisse est indépendante des commerciaux : aucune demande de sortie, aucun stock ni « à verser » de commercial.
+ *
+ * <p>Règles de remise (rapports exacts) : la remise est portée par chaque ligne ; une remise au ticket est répartie
+ * au prorata des montants bruts, arrondie au franc, le reste sur la dernière ligne. Chiffre d'affaires = prix nets ;
+ * marge = net − coût d'achat FIFO (connu à la remise magasin) ; la remise est un indicateur à part.</p>
  */
 @Service
 @Transactional
 public class PosCashSaleService {
+
+    static final String HANDOVER = "hasAnyAuthority('ROLE_STOREKEEPER','ROLE_STOREKEEPER_MANAGER','ROLE_STOCK_MANAGEMENT','ROLE_ADMIN')";
+    private static final double MONEY_EPSILON = 1.0;
 
     private final CreditRepository creditRepository;
     private final ClientService clientService;
@@ -48,13 +69,10 @@ public class PosCashSaleService {
     private final CreditArticlesService creditArticlesService;
     private final UserService userService;
     private final CashSalesRegisterPort cashSalesRegisterPort;
-    private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;
+    private WarehouseStockPort warehouseStockPort;
     private SaleDayClosureService dayClosures;
-
-    @Autowired(required = false)
-    public void setDayClosures(SaleDayClosureService dayClosures) {
-        this.dayClosures = dayClosures;
-    }
+    private SaleSettings settings;
+    private Optional<WarehouseCashSalePricingPort> pricing = Optional.empty();
 
     public PosCashSaleService(CreditRepository creditRepository,
                               ClientService clientService,
@@ -71,16 +89,29 @@ public class PosCashSaleService {
     }
 
     @Autowired(required = false)
-    public void setWarehouseStockPort(com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort) {
+    public void setDayClosures(SaleDayClosureService dayClosures) {
+        this.dayClosures = dayClosures;
+    }
+
+    @Autowired(required = false)
+    public void setWarehouseStockPort(WarehouseStockPort warehouseStockPort) {
         this.warehouseStockPort = warehouseStockPort;
+    }
+
+    @Autowired(required = false)
+    public void setSettings(SaleSettings settings) {
+        this.settings = settings;
+    }
+
+    @Autowired(required = false)
+    public void setPricing(WarehouseCashSalePricingPort pricing) {
+        this.pricing = Optional.ofNullable(pricing);
     }
 
     @Transactional(readOnly = true)
     public List<PosArticleView> searchArticles(String query) {
         Long agencyId = requireAgency();
-        if (warehouseStockPort == null) {
-            throw new IllegalStateException("Le moteur de stock magasin est indisponible.");
-        }
+        requireStockPort();
         return articlesService.searchByLabel(query).stream()
                 .map(article -> new PosArticleView(
                         article.getId(),
@@ -92,9 +123,10 @@ public class PosCashSaleService {
 
     @PreAuthorize("hasAuthority('" + UserPermissionConstant.CASH_REGISTER_SALE + "')")
     public PosCashSaleResponse sell(PosCashSaleRequest request) {
-        if (cashSalesRegisterPort == null || warehouseStockPort == null) {
-            throw new IllegalStateException("La caisse ou le stock magasin est indisponible.");
+        if (cashSalesRegisterPort == null) {
+            throw new IllegalStateException("La caisse est indisponible.");
         }
+        requireStockPort();
         if (request == null || request.lines() == null || request.lines().isEmpty()) {
             throw new CustomValidationException("Le panier est vide.");
         }
@@ -109,29 +141,20 @@ public class PosCashSaleService {
         credit.setSaleChannel(SaleChannel.CASH_DESK);
         String clientName = attachBuyer(credit, request);
         credit.setArticles(new HashSet<>());
+        List<CreditArticles> rows = new ArrayList<>();
+        List<Double> lineDiscounts = new ArrayList<>();
         for (PosCashSaleRequest.Line line : request.lines()) {
-            if (line.articleId() == null || line.quantity() == null || line.quantity() <= 0) {
-                throw new CustomValidationException("Chaque ligne doit avoir un article et une quantité.");
-            }
-            Articles article = articlesService.getById(line.articleId());
-            CreditArticles row = new CreditArticles();
-            row.setArticles(article);
-            row.setQuantity(line.quantity());
-            row.setUnitPrice(article.getSellingPrice());
-            row.setUnitPurchaseCost(article.getPurchasePrice());
-            credit.getArticles().add(row);
+            rows.add(priceLine(line));
+            lineDiscounts.add(line.discountAmount() != null ? line.discountAmount() : 0.0);
         }
-        double gross = credit.getTotalAmountByCalcul();
-        double discount = request.discountAmount() != null ? request.discountAmount() : 0.0;
-        if (discount < 0 || discount >= gross) {
-            throw new CustomValidationException("La remise doit être inférieure au total du panier.");
-        }
-        credit.setDiscountAmount(discount);
+        double discount = applyDiscounts(rows, lineDiscounts, request.discountAmount(), request.discountReason(), actor);
+        rows.forEach(credit.getArticles()::add);
+        credit.setDiscountAmount(discount > 0 ? discount : null);
         credit.initializeAsPendingCashSale(LocalDate.now());
-        double net = gross - discount;
-        credit.setTotalAmount(net);
-        credit.setTotalAmountPaid(net);
-        credit.setDailyStake(net);
+        double net = credit.getTotalAmount();
+        if (net <= 0) {
+            throw new CustomValidationException("Le montant net du ticket doit être positif.");
+        }
         List<CashRegisterPaymentLine> payments = toPayments(request, net);
         credit.setReference(SaleReferenceGenerator.generate(
                 credit.getClientId() != null ? credit.getClientId().toString() : "COMPTOIR",
@@ -163,7 +186,8 @@ public class PosCashSaleService {
                 null,
                 LocalDate.now(),
                 agencyId,
-                payments);
+                payments,
+                discount);
         return new PosCashSaleResponse(
                 credit.getId(),
                 credit.getReference(),
@@ -173,10 +197,81 @@ public class PosCashSaleService {
                 true);
     }
 
+    /** Ventes caisse payées que le magasin de l'agence doit remettre au client. */
+    @Transactional(readOnly = true)
+    @PreAuthorize(HANDOVER)
+    public Page<PosDeliveryView> pendingDeliveries(Pageable pageable) {
+        return creditRepository.findAwaitingWarehouseDelivery(requireAgency(), pageable)
+                .map(credit -> new PosDeliveryView(
+                        credit.getId(),
+                        credit.getReference(),
+                        credit.getAuthenticityCode(),
+                        customerName(credit),
+                        credit.getBeginDate(),
+                        credit.getTotalAmount() != null ? credit.getTotalAmount() : 0.0,
+                        lineLabels(credit)));
+    }
+
+    /**
+     * Remise magasin d'une vente caisse : sortie FIFO de l'agence qui consomme la réservation,
+     * coût d'achat réel inscrit sur la ligne (marge exacte), vente soldée.
+     */
+    @PreAuthorize(HANDOVER)
+    public PosDeliveryView deliver(Long saleId) {
+        requireStockPort();
+        Credit credit = creditRepository.findById(saleId)
+                .orElseThrow(() -> new CustomValidationException("Vente introuvable."));
+        Long agencyId = requireAgency();
+        if (!agencyId.equals(credit.getAgencyId())) {
+            throw new CustomValidationException("Cette vente n'appartient pas à l'agence en cours.");
+        }
+        if (!credit.isCash() || !credit.awaitingWarehouseDelivery()) {
+            throw new CustomValidationException("Cette vente comptant n'est pas en attente de remise.");
+        }
+        String actor = requireActor();
+        String beneficiary = customerName(credit);
+        for (CreditArticles row : credit.getArticles()) {
+            int quantity = row.getQuantity() != null ? row.getQuantity() : 0;
+            if (quantity <= 0) {
+                continue;
+            }
+            int reserved = warehouseStockPort.getOpenReservedQuantity(
+                    WarehouseReservationType.CASH_SALE, credit.getId(), row.getArticlesId());
+            FifoConsumptionResult result = warehouseStockPort.releaseStockWithFifo(
+                    agencyId,
+                    row.getArticlesId(),
+                    quantity,
+                    Math.min(reserved, quantity),
+                    "CASH_SALE_RELEASE",
+                    "CASH_SALE",
+                    credit.getId(),
+                    credit.getReference(),
+                    beneficiary,
+                    "Remise vente caisse " + credit.getReference(),
+                    actor);
+            warehouseStockPort.fulfillReservations(
+                    WarehouseReservationType.CASH_SALE, credit.getId(), row.getArticlesId(), quantity, actor);
+            if (result != null && result.getQuantityConsumed() > 0) {
+                row.setUnitPurchaseCost(result.getAverageUnitCost());
+                SaleLinePricing line = row.getSaleLine();
+                if (line != null && line.getLineAmount() != null) {
+                    line.setLinePurchaseAmount(result.getTotalCost());
+                    line.setLineMargin(line.getLineAmount() - result.getTotalCost());
+                }
+            }
+        }
+        credit.settleAfterWarehouseDelivery();
+        credit.getTotalAmountByCalcul();
+        creditRepository.saveAndFlush(credit);
+        return new PosDeliveryView(credit.getId(), credit.getReference(), credit.getAuthenticityCode(), beneficiary,
+                credit.getBeginDate(), credit.getTotalAmount() != null ? credit.getTotalAmount() : 0.0,
+                lineLabels(credit));
+    }
+
     @Transactional(readOnly = true)
     @PreAuthorize("hasAuthority('" + UserPermissionConstant.CASH_REGISTER_SALE + "')")
     public SaleReceiptView verify(String code) {
-        String normalized = code == null ? "" : code.trim().toUpperCase();
+        String normalized = code == null ? "" : code.trim().toUpperCase(Locale.ROOT);
         if (!SaleAuthenticityCodes.matches(normalized)) {
             return SaleReceiptView.unknown();
         }
@@ -186,10 +281,164 @@ public class PosCashSaleService {
                 .orElseGet(SaleReceiptView::unknown);
     }
 
+    private CreditArticles priceLine(PosCashSaleRequest.Line line) {
+        if (line.articleId() == null || line.quantity() == null || line.quantity() <= 0) {
+            throw new CustomValidationException("Chaque ligne doit avoir un article et une quantité.");
+        }
+        Articles article = articlesService.getById(line.articleId());
+        CreditArticles row = new CreditArticles();
+        row.setArticles(article);
+        row.setQuantity(line.quantity());
+        SalePackMode mode = parsePackMode(line.packMode());
+        if (pricing.isPresent()) {
+            pricing.get().quoteWarehouse(article, mode, line.packCount(), line.unitsPerPack(), line.quantity())
+                    .apply(row);
+        } else {
+            double unit = article.getSellingPrice();
+            double purchase = article.getPurchasePrice();
+            row.setUnitPrice(unit);
+            row.setUnitPurchaseCost(purchase);
+            SaleLinePricing saleLine = row.getSaleLine() != null ? row.getSaleLine() : new SaleLinePricing();
+            saleLine.setSalePackMode(SalePackMode.UNIT);
+            saleLine.setPackPrice(unit);
+            saleLine.setLineAmount(unit * line.quantity());
+            saleLine.setLinePurchaseAmount(purchase * line.quantity());
+            saleLine.setLineMargin((unit - purchase) * line.quantity());
+            row.setSaleLine(saleLine);
+        }
+        if (grossOf(row) <= 0) {
+            throw new CustomValidationException("Prix de vente indisponible pour l'article : " + article.getCommercialName());
+        }
+        return row;
+    }
+
+    /**
+     * Applique les remises de ligne puis répartit la remise au ticket. Renvoie la remise totale.
+     */
+    double applyDiscounts(List<CreditArticles> rows, List<Double> lineDiscounts, Double ticketDiscount,
+                          String reason, String actor) {
+        double ticket = ticketDiscount != null ? ticketDiscount : 0.0;
+        double explicit = lineDiscounts.stream().mapToDouble(Double::doubleValue).sum();
+        if (ticket < 0 || lineDiscounts.stream().anyMatch(value -> value < 0)) {
+            throw new CustomValidationException("Une remise ne peut pas être négative.");
+        }
+        if (ticket + explicit <= 0) {
+            return 0.0;
+        }
+        if (!hasAuthority(UserPermissionConstant.CASH_SALE_DISCOUNT)) {
+            throw new CustomValidationException("Vous n'avez pas la permission d'accorder une remise à la caisse.");
+        }
+        if (!StringUtils.hasText(reason)) {
+            throw new CustomValidationException("Indiquez le motif de la remise.");
+        }
+        double[] gross = rows.stream().mapToDouble(PosCashSaleService::grossOf).toArray();
+        double[] discounts = new double[rows.size()];
+        for (int i = 0; i < rows.size(); i++) {
+            discounts[i] = Math.round(lineDiscounts.get(i));
+        }
+        if (ticket > 0) {
+            double totalGross = 0;
+            for (int i = 0; i < gross.length; i++) {
+                totalGross += Math.max(0, gross[i] - discounts[i]);
+            }
+            if (totalGross <= 0) {
+                throw new CustomValidationException("La remise dépasse le montant du ticket.");
+            }
+            double roundedTicket = Math.round(ticket);
+            double allocated = 0;
+            for (int i = 0; i < gross.length; i++) {
+                double share = i == gross.length - 1
+                        ? roundedTicket - allocated
+                        : Math.floor(roundedTicket * Math.max(0, gross[i] - discounts[i]) / totalGross);
+                discounts[i] += share;
+                allocated += share;
+            }
+        }
+        double maxPercent = settings != null ? settings.discountMaxPercent() : 10.0;
+        boolean belowCost = settings != null && settings.allowBelowCost();
+        double total = 0;
+        for (int i = 0; i < rows.size(); i++) {
+            CreditArticles row = rows.get(i);
+            double lineDiscount = discounts[i];
+            if (lineDiscount <= 0) {
+                continue;
+            }
+            String label = row.getArticles() != null ? row.getArticles().getCommercialName() : "article";
+            if (lineDiscount > gross[i] * maxPercent / 100.0 + 0.5) {
+                throw new CustomValidationException("La remise sur " + label + " dépasse le plafond de "
+                        + formatPercent(maxPercent) + " %.");
+            }
+            double net = gross[i] - lineDiscount;
+            double purchase = purchaseOf(row);
+            if (!belowCost && net < purchase) {
+                throw new CustomValidationException("La remise sur " + label
+                        + " ferait vendre sous le coût d'achat.");
+            }
+            SaleLinePricing saleLine = row.getSaleLine();
+            saleLine.setLineAmount(net);
+            saleLine.setLineMargin(net - purchase);
+            row.setDiscountAmount(lineDiscount);
+            row.setDiscountReason(reason.trim());
+            row.setDiscountBy(actor);
+            total += lineDiscount;
+        }
+        return total;
+    }
+
+    private static double grossOf(CreditArticles row) {
+        SaleLinePricing line = row.getSaleLine();
+        if (line != null && line.getLineAmount() != null && line.getLineAmount() > 0) {
+            return line.getLineAmount();
+        }
+        double unit = row.getUnitPrice() != null ? row.getUnitPrice() : 0.0;
+        return unit * (row.getQuantity() != null ? row.getQuantity() : 0);
+    }
+
+    private static double purchaseOf(CreditArticles row) {
+        SaleLinePricing line = row.getSaleLine();
+        if (line != null && line.getLinePurchaseAmount() != null) {
+            return line.getLinePurchaseAmount();
+        }
+        double unit = row.getUnitPurchaseCost() != null ? row.getUnitPurchaseCost() : 0.0;
+        return unit * (row.getQuantity() != null ? row.getQuantity() : 0);
+    }
+
+    private static String formatPercent(double value) {
+        return value == Math.rint(value) ? String.valueOf((long) value) : String.valueOf(value);
+    }
+
+    private static SalePackMode parsePackMode(String value) {
+        if (!StringUtils.hasText(value)) {
+            return SalePackMode.UNIT;
+        }
+        try {
+            return SalePackMode.valueOf(value.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            throw new CustomValidationException("Conditionnement inconnu : " + value);
+        }
+    }
+
     private SaleReceiptView toReceipt(Credit credit) {
-        String name = StringUtils.hasText(credit.getCounterCustomerName())
-                ? credit.getCounterCustomerName()
-                : (credit.getClient() != null ? credit.getClient().getFullName() : "Client comptoir");
+        return new SaleReceiptView(
+                true,
+                null,
+                credit.getReference(),
+                customerName(credit),
+                credit.getBeginDate(),
+                credit.getStatus() != null ? credit.getStatus().name() : null,
+                credit.getTotalAmount() != null ? credit.getTotalAmount() : 0.0,
+                lineLabels(credit),
+                credit.getAuthenticityCode());
+    }
+
+    private static String customerName(Credit credit) {
+        if (StringUtils.hasText(credit.getCounterCustomerName())) {
+            return credit.getCounterCustomerName();
+        }
+        return credit.getClient() != null ? credit.getClient().getFullName() : "Client comptoir";
+    }
+
+    private static List<String> lineLabels(Credit credit) {
         List<String> lines = new ArrayList<>();
         if (credit.getArticles() != null) {
             for (CreditArticles row : credit.getArticles()) {
@@ -197,16 +446,7 @@ public class PosCashSaleService {
                 lines.add(row.getQuantity() + " × " + label);
             }
         }
-        return new SaleReceiptView(
-                true,
-                null,
-                credit.getReference(),
-                name,
-                credit.getBeginDate(),
-                credit.getStatus() != null ? credit.getStatus().name() : null,
-                credit.getTotalAmount() != null ? credit.getTotalAmount() : 0.0,
-                lines,
-                credit.getAuthenticityCode());
+        return lines;
     }
 
     private boolean visibleHere(Credit credit) {
@@ -214,16 +454,12 @@ public class PosCashSaleService {
         return agencyId == null || agencyId.equals(credit.getAgencyId());
     }
 
+    /** Client fiche ou client comptoir. Jamais de commercial : la caisse ne passe plus par le commercial d'agence. */
     private String attachBuyer(Credit credit, PosCashSaleRequest request) {
         if (request.clientId() != null) {
             Client client = clientService.getById(request.clientId());
             credit.setClient(client);
             credit.setClientType(ClientType.CLIENT);
-            if (StringUtils.hasText(client.getAgencyCollector())) {
-                credit.setCollector(client.getAgencyCollector());
-            } else if (StringUtils.hasText(client.getCollector())) {
-                credit.setCollector(client.getCollector());
-            }
             return client.getFullName();
         }
         if (!StringUtils.hasText(request.counterCustomerName())) {
@@ -239,17 +475,33 @@ public class PosCashSaleService {
         if (request.payments() == null || request.payments().isEmpty()) {
             throw new CustomValidationException("Indiquez au moins un paiement.");
         }
+        Set<String> allowed = settings != null ? settings.paymentModes() : Set.of("CASH", "FLOOZ", "MIXX_BY_YAS");
+        Set<String> used = new LinkedHashSet<>();
         double paid = 0.0;
         List<CashRegisterPaymentLine> lines = new ArrayList<>();
         for (PosCashSaleRequest.Payment payment : request.payments()) {
+            String mode = payment.mode() == null ? "" : payment.mode().trim().toUpperCase(Locale.ROOT);
+            if (!allowed.contains(mode)) {
+                throw new CustomValidationException("Mode de paiement non accepté à la caisse : " + payment.mode());
+            }
             double amount = payment.amount() != null ? payment.amount() : 0.0;
             paid += amount;
-            lines.add(new CashRegisterPaymentLine(payment.mode(), amount, payment.externalReference()));
+            used.add(mode);
+            lines.add(new CashRegisterPaymentLine(mode, amount, payment.externalReference()));
         }
-        if (Math.abs(paid - net) > 1.0) {
-            throw new CustomValidationException("La somme des paiements doit couvrir le montant de la vente.");
+        if (used.size() > 1 && settings != null && !settings.mixedPaymentAllowed()) {
+            throw new CustomValidationException("Le paiement mixte n'est pas autorisé : un seul mode par ticket.");
+        }
+        if (Math.abs(paid - net) > MONEY_EPSILON) {
+            throw new CustomValidationException("La somme des paiements doit couvrir le montant net de la vente.");
         }
         return lines;
+    }
+
+    private static boolean hasAuthority(String authority) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(granted -> authority.equals(granted.getAuthority()));
     }
 
     private String nextAuthenticityCode() {
@@ -265,6 +517,12 @@ public class PosCashSaleService {
             return warehouseStockPort.getAvailableQuantity(agencyId, articleId);
         } catch (RuntimeException ex) {
             return 0;
+        }
+    }
+
+    private void requireStockPort() {
+        if (warehouseStockPort == null) {
+            throw new IllegalStateException("Le moteur de stock magasin est indisponible.");
         }
     }
 

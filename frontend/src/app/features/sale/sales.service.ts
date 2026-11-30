@@ -93,7 +93,12 @@ export interface ZReport {
   status: string;
   openingFloat: number;
   cashAmount: number;
+  floozAmount: number;
+  mixxByYasAmount: number;
+  /** Total électronique (Flooz + Mixx by Yas + anciennes saisies Mobile Money). */
   mobileMoneyAmount: number;
+  /** « Dont remises » : brut − net, indicateur hors tiroir. */
+  discountAmount: number;
   reversals: number;
   expectedClosing: number;
   countedClosing: number | null;
@@ -151,11 +156,41 @@ export class SalesService {
     clientId?: number | null;
     counterCustomerName?: string;
     counterCustomerPhone?: string;
+    /** Remise au ticket, répartie au prorata des lignes. Exige ROLE_CASH_SALE_DISCOUNT et un motif. */
     discountAmount?: number;
-    lines: { articleId: number; quantity: number }[];
-    payments: { mode: string; amount: number; externalReference?: string }[];
+    discountReason?: string;
+    lines: { articleId: number; quantity: number; discountAmount?: number }[];
+    payments: { mode: PaymentMode; amount: number; externalReference?: string }[];
   }): Observable<PosSaleResult> {
     return this.http.post<PosSaleResult>(this.cash, body);
+  }
+
+  /** Ventes caisse payées que le magasin doit remettre. */
+  pendingDeliveries(page: number, size: number): Observable<ElyPage<PosDelivery>> {
+    return this.http.get<ElyPage<PosDelivery>>(`${this.cash}/deliveries`, { params: { page, size } });
+  }
+
+  deliver(saleId: number): Observable<PosDelivery> {
+    return this.http.post<PosDelivery>(`${this.cash}/${saleId}/deliver`, {});
+  }
+
+  settings(): Observable<SaleSettings> {
+    return this.http.get<SaleSettings>(`${this.sales}/settings`);
+  }
+
+  commercialLimits(): Observable<CommercialLimit[]> {
+    return this.http.get<CommercialLimit[]>(`${this.sales}/settings/commercial-limits`);
+  }
+
+  saveCommercialLimit(commercial: string, maxOutstanding: number, note: string): Observable<CommercialLimit> {
+    return this.http.put<CommercialLimit>(
+      `${this.sales}/settings/commercial-limits/${encodeURIComponent(commercial)}`,
+      { maxOutstanding, note },
+    );
+  }
+
+  removeCommercialLimit(commercial: string): Observable<void> {
+    return this.http.delete<void>(`${this.sales}/settings/commercial-limits/${encodeURIComponent(commercial)}`);
   }
 
   currentSession(): Observable<CashSession | null> {
@@ -192,10 +227,6 @@ export class SalesService {
     return this.http.get(`${this.register}/sessions/${sessionId}/z.pdf`, { responseType: 'blob' });
   }
 
-  discountRequests(status = 'PENDING'): Observable<SaleRequest[]> {
-    return this.http.get<SaleRequest[]>(`${this.sales}/inbox/discount-requests`, { params: { status } });
-  }
-
   cancelRequests(status = 'PENDING'): Observable<SaleRequest[]> {
     return this.http.get<SaleRequest[]>(`${this.sales}/inbox/cancel-requests`, { params: { status } });
   }
@@ -210,10 +241,6 @@ export class SalesService {
     }).pipe(map((page) => page.content ?? []));
   }
 
-  decideDiscount(saleId: number, requestId: number, decision: string, note: string): Observable<SaleRequest> {
-    return this.http.post<SaleRequest>(`${this.sales}/${saleId}/discount-requests/${requestId}/decision`, { decision, note });
-  }
-
   decideCancellation(saleId: number, requestId: number, decision: string, note: string): Observable<SaleRequest> {
     return this.http.post<SaleRequest>(`${this.sales}/${saleId}/cancel-requests/${requestId}/decision`, { decision, note });
   }
@@ -222,15 +249,12 @@ export class SalesService {
     return this.http.post<SaleRequest>(`${this.sales}/${saleId}/customer-returns/${requestId}/decision`, { decision, note });
   }
 
-  askDiscount(saleId: number, amount: number, reason: string): Observable<SaleRequest> {
-    return this.http.post<SaleRequest>(`${this.sales}/${saleId}/discount-requests`, { amount, reason });
-  }
-
   askCancellation(saleId: number, reason: string): Observable<SaleRequest> {
     return this.http.post<SaleRequest>(`${this.sales}/${saleId}/cancel-requests`, { reason });
   }
 
-  askReturn(saleId: number, body: { reason: string; refundMode: string; lines: { articleId: number; quantity: number }[] }): Observable<SaleRequest> {
+  /** Échange à l'identique d'articles défectueux (pas de remboursement ni d'avoir). */
+  askReturn(saleId: number, body: { reason: string; refundMode?: 'EXCHANGE'; lines: { articleId: number; quantity: number }[] }): Observable<SaleRequest> {
     return this.http.post<SaleRequest>(`${this.sales}/${saleId}/customer-returns`, body);
   }
 
@@ -321,7 +345,53 @@ export interface SaleDayClosure {
   checks: { code: string; label: string; blocking: boolean; ok: boolean; detail: string }[];
   salesByType: { type: string | null; count: number; amount: number }[];
   cashAmount: number;
+  floozAmount: number;
+  mixxByYasAmount: number;
   mobileMoneyAmount: number;
+  discountAmount: number;
+  /** Chiffre d'affaires marchandises du jour, tous canaux (caisse, crédit, tontine). */
+  merchandiseRevenue: number;
+  closeDeadline: string;
+  pastDeadline: boolean;
   closedBy: string | null;
   waiverNote: string | null;
+}
+
+export type PaymentMode = 'CASH' | 'FLOOZ' | 'MIXX_BY_YAS';
+
+export const PAYMENT_MODE_LABELS: Record<PaymentMode, string> = {
+  CASH: 'Espèces',
+  FLOOZ: 'Flooz',
+  MIXX_BY_YAS: 'Mixx by Yas',
+};
+
+export interface PosDelivery {
+  saleId: number;
+  reference: string;
+  authenticityCode: string | null;
+  customerName: string;
+  saleDate: string;
+  amount: number;
+  lines: string[];
+}
+
+export interface SaleSettings {
+  distributionOrderOnly: boolean;
+  orderStockReservation: 'NONE' | 'WAREHOUSE' | 'COMMERCIAL';
+  mixedPaymentAllowed: boolean;
+  paymentModes: PaymentMode[];
+  discountMaxPercent: number;
+  allowBelowCost: boolean;
+  customerExchangeEnabled: boolean;
+  dayCloseTime: string;
+  maxRecoveryDays: number;
+}
+
+export interface CommercialLimit {
+  commercialUsername: string;
+  maxOutstanding: number;
+  outstanding: number;
+  note: string | null;
+  updatedBy: string | null;
+  updatedAt: string | null;
 }

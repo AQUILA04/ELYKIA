@@ -1,7 +1,7 @@
 ---
 name: Refonte du module Vente
 overview: Refonte métier du module Vente d'ELYKIA (ventes à crédit des commerciaux, distribution mobile hors ligne, vente comptant à la caisse, commandes, retours et annulations, recouvrement, clôture journalière), dans la continuité de la refonte du stock (PR 309/310). Livrable 1 = ce plan, à valider avant les maquettes HTML de docs/maquettes/vente/ (web uniquement ; alignement mobile reporté).
-status: Réponses métier du 2026-11-30 = référence. Une première vague (V081–V087) est dans la branche et reste à réaligner sur le nouveau contrat de distribution.
+status: Réponses métier du 2026-11-30 = référence. Première vague (V081–V087) puis corrections de revue (V088–V089, contrat v2) dans la branche ; reste la migration standalone de features/credit, le réalignement des maquettes et l’alignement mobile (lot 8).
 branch: migration/sale-redesign-maquettes
 maquettes: docs/maquettes/vente/
 ---
@@ -9,6 +9,8 @@ maquettes: docs/maquettes/vente/
 # Refonte du module Vente
 
 > **Statut : réponses métier du 2026-11-30 = référence.** Une première vague est déjà dans la branche (`V081`–`V087` : caisse, registre, demandes, balance, clôture, historique des 400). Elle est encore branchée sur `PATCH /api/v1/credits/distribute-articles`. Le contrat cible est `POST /api/v2/sales/distributions` ; l'ancien point d'entrée est à déprécier, pas à prolonger. Les maquettes web restent à réaligner (§10, lot 8 pour le mobile).
+>
+> **Revue PR 312 (2026-11-30) corrigée.** Remise magasin des ventes caisse, remise caisse par ligne avec permission, Flooz / Mixx by Yas, échange seulement, `POST /api/v2/sales/distributions`, mise ≥ reste ÷ 30, plafond par commercial, commandes `READY` et réservation paramétrable, retours en attente réservés, instantané mobile lu dans le stock continu, fusion retirée, ancien code déprécié. Écart assumé : avec `ORDER_STOCK_RESERVATION = COMMERCIAL`, l'acceptation passe la commande à « prête » si le stock du commercial la couvre, sans réservation ferme dans son stock. Les refus de synchronisation sont historisés (`sale_sync_failure`) et corrigés par le commercial plutôt que décidés par le gestionnaire (décision du propriétaire).
 >
 > **2026-11-30 : réponses métier intégrées** (§13). Les maquettes web restent à réaligner sur ces réponses : fusion de crédits retirée, paiements Flooz / Mixx by Yas, paramètre « distribution par commande uniquement », réservation de commande paramétrable, clôture à 21 h par SEC / GES / ADM, ventes tontine hors de la liste des ventes.
 >
@@ -350,7 +352,9 @@ Maquettes dans `docs/maquettes/vente/` (après validation), sur le modèle de `d
 | Contrôle | Clôture du jour | `/ventes/cloture` | SEC (perm.), GES, ADM |
 | Réglages | Paramètres des ventes | `/ventes/parametres` | GES, ADM |
 
-« Rattrapages » rejoint la régularisation du stock commercial (module Stock, déjà refondu). « Annulation ventes » (en masse) passe dans « À traiter » comme outil d'administration.
+« Rattrapages » rejoint la régularisation du stock commercial (module Stock, déjà refondu). « Annulation ventes » (en masse) devient l'écran `/sales/bulk-cancel` (outil d'administration).
+
+**Fait (2026-11-30).** `features/credit` et `features/orders` ne sont plus migrés mais remplacés : écrans reconstruits dans `features/sale` (`/sales/new`, `/sales/orders`, `/sales/closing`, `/sales/recoveries`, `/sales/sold-articles`, `/sales/transfers`, `/sales/former-portfolio`, `/sales/bulk-cancel`, restructuration de mise sur la fiche), anciennes routes redirigées, les deux dossiers dépréciés et supprimés au lot 7. La saisie « crédit magasin » distincte n'existe pas dans l'usage réel : la vente à crédit web est une vente du commercial du client sur son stock (contrat v2).
 
 ### 8.2 Maquettes web
 

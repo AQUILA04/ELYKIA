@@ -171,6 +171,8 @@ public class SaleV2QueryService {
             if (agencyId != null) {
                 predicates.add(cb.equal(root.get("agencyId"), agencyId));
             }
+            // Les ventes tontine restent au module Tontine ; le chiffre d'affaires tous canaux est au tableau de bord.
+            predicates.add(cb.or(cb.isNull(root.get("type")), cb.notEqual(root.get("type"), OperationType.TONTINE)));
             if (type != null) {
                 predicates.add(cb.equal(root.get("type"), type));
             }

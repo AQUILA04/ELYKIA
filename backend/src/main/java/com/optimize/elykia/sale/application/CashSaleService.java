@@ -35,7 +35,12 @@ import java.util.Optional;
 /**
  * Service applicatif dédié au cycle de vie des ventes au comptant ({@code CASH}) :
  * création avec réservation magasin, clôture à la livraison, annulation avant livraison et rejet de modification.
+ *
+ * @deprecated vente comptant de la première génération, passée par le stock et le « à verser » du commercial d'agence.
+ * Remplacée par {@link PosCashSaleService} (caisse indépendante des commerciaux). La création est refusée ;
+ * l'annulation et la remise restent pour les ventes déjà saisies, jusqu'au nettoyage après la mise en production.
  */
+@Deprecated(since = "2.26.0", forRemoval = true)
 @Service
 @Transactional
 public class CashSaleService {
@@ -77,8 +82,20 @@ public class CashSaleService {
         this.creditRecoveryUseCase = creditRecoveryUseCase;
     }
 
+    /**
+     * @deprecated passait par le commercial d'agence et comptait l'encaissement deux fois (caisse et « à verser »).
+     * Utiliser {@code POST /api/v2/cash-sales} ({@link PosCashSaleService#sell}).
+     */
+    @Deprecated(since = "2.26.0", forRemoval = true)
     @PreAuthorize("hasAuthority('" + UserPermissionConstant.CASH_REGISTER_SALE + "')")
     public CreditRespDto createCashSale(CreditDto creditDto) {
+        throw new CustomValidationException(
+                "La vente comptant se fait désormais au point de vente (Ventes > Caisse > Point de vente).");
+    }
+
+    /** Ancienne implémentation, gardée pour lecture jusqu'au nettoyage ; plus jamais appelée. */
+    @SuppressWarnings("unused")
+    private CreditRespDto legacyCreateCashSale(CreditDto creditDto) {
         Credit credit = creditMapper.toEntity(creditDto);
         Client client = clientService.getById(credit.getClientId());
 
@@ -156,7 +173,8 @@ public class CashSaleService {
                     ? credit.getCounterCustomerName()
                     : (credit.getClient() != null ? credit.getClient().getFullName() : null);
             cashSalesRegisterPort.reversePosPayments(credit.getId(), credit.getReference(), credit.getClientId(),
-                    clientName, credit.getCollector(), LocalDate.now(), credit.getAgencyId());
+                    clientName, credit.getCollector(), LocalDate.now(), credit.getAgencyId(),
+                    credit.getDiscountAmount() != null ? credit.getDiscountAmount() : 0.0);
             credit.setStatus(CreditStatus.CANCELLED);
             credit.setPendingWarehouseDelivery(false);
             credit.setTotalAmountRemaining(0.0);

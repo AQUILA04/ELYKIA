@@ -23,6 +23,22 @@ public interface CommercialStockReturnRepository extends JpaRepository<Commercia
     @Query("SELECT r FROM CommercialStockReturn r LEFT JOIN FETCH r.items WHERE r.id = :id")
     Optional<CommercialStockReturn> findByIdWithItems(@Param("id") Long id);
 
+    /**
+     * Quantité réservée par les demandes de retour du commercial pas encore validées (créées ou contrôlées) :
+     * elle n'est plus vendable tant que la demande n'est pas annulée ou refusée.
+     */
+    @Query("""
+            SELECT COALESCE(SUM(i.quantity), 0) FROM CommercialStockReturnItem i JOIN i.stockReturn r
+            WHERE lower(r.commercialUsername) = lower(:collector)
+              AND i.articleId = :articleId
+              AND r.activityType = :activityType
+              AND r.status IN (com.optimize.elykia.commercialstock.api.CommercialStockReturnStatus.CREATED,
+                               com.optimize.elykia.commercialstock.api.CommercialStockReturnStatus.INSPECTED)
+            """)
+    Long sumPendingReturnQuantity(@Param("collector") String collector,
+                                  @Param("articleId") Long articleId,
+                                  @Param("activityType") StockActivityType activityType);
+
     Optional<CommercialStockReturn> findByLegacyCreditReturnId(Long legacyCreditReturnId);
 
     Optional<CommercialStockReturn> findByLegacyTontineReturnId(Long legacyTontineReturnId);

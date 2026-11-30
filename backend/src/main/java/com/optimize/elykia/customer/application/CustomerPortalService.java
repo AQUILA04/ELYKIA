@@ -894,7 +894,7 @@ public class CustomerPortalService {
         if (status == null) return "INITIE";
         return switch (status) {
             case PENDING -> "INITIE";
-            case ACCEPTED -> "VALIDE";
+            case ACCEPTED, READY -> "VALIDE";
             case SOLD -> "LIVRE";
             default -> "INITIE";
         };

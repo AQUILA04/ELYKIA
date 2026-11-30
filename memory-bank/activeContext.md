@@ -4,11 +4,12 @@ Arrêt au **2026-11-30** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **3.12.0** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.25.0** (`1.63.0` sur `main`) — Mobile **3.3.1** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2) — Espace client **0.19.1** (2026-11-29).
+- Frontend **3.13.0** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.26.0** (`1.63.0` sur `main`) — Mobile **3.4.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2) — Espace client **0.19.1** (2026-11-29).
 
 ## Travail en cours
 
 Branche `migration/sale-redesign-maquettes`. Lots 1 à 9 : stock continu, caisse, point de vente, registre `/sales`, file `/sales/inbox` (onglet **Échecs**), portefeuille, clôture `/sales/day-close` (`V086`), historique `sale_sync_failure` (`V087`), vente mobile **Refusée** (SQLite v44). Aucune table n'est supprimée : le stock mensuel et `sale_sync_dispute` restent jusqu'à la migration des données en production. Prochaine migration libre : `V088`.
+Revue du 2026-11-30 contre le plan (PR 312) corrigée : remise magasin des ventes caisse (`/sales/deliveries`), remise caisse par ligne (`ROLE_CASH_SALE_DISCOUNT`, `V088`), Flooz / Mixx by Yas, échange seulement, contrat `POST /api/v2/sales/distributions` (mobile 3.4.0), mise ≥ reste ÷ 30, plafond par commercial et commande `READY` (`V089`), retours en attente réservés, instantané mobile lu dans le stock continu, fusion de crédits retirée, `V052` reporté de `main`. Paramètres `SALE_*` / `CASH_SALE_*` / `ORDER_STOCK_RESERVATION` dans `application.yml`. Les écrans de `features/credit` et `features/orders` sont reconstruits dans `features/sale` (`/sales/new`, `/orders`, `/closing`, `/recoveries`, `/sold-articles`, `/transfers`, `/former-portfolio`, `/bulk-cancel`, mise sur la fiche) ; les anciennes routes redirigent (`features/sale/legacy-redirects.routes.ts`) ; client d'API vente déplacé dans `features/sale/api/`, sélecteur d'articles dans `shared/components/`. Reste : réalignement des maquettes et écrans mobiles (lot 8), itération de suppression du code déprécié après production (dont `features/credit`, `features/orders` et leurs relais).
 
 ## Focus récent (changelog et PR)
 

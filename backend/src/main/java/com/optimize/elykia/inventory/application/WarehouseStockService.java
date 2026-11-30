@@ -741,6 +741,7 @@ public class WarehouseStockService implements WarehouseStockPort {
      * Place en quarantaine une quantité déjà entrée au magasin : elle quitte le stock physique disponible
      * (lots FIFO alignés, écriture QUARANTINE au grand livre) et reste suivie dans la quarantaine de la position.
      */
+    @Override
     public void moveToQuarantine(
             Long agencyId, Articles article, int quantity, Double unitCost,
             String documentType, Long documentId, String documentCode, String reason, String performedBy) {

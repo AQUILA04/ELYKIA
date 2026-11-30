@@ -258,6 +258,7 @@ public class CustomerNotificationService implements OrderCustomerNotificationPor
         return switch (Objects.requireNonNullElse(status, OrderStatus.PENDING)) {
             case PENDING -> "En attente";
             case ACCEPTED -> "Acceptée";
+            case READY -> "Prête";
             case DENIED -> "Refusée";
             case CANCEL -> "Annulée";
             case SOLD -> "Livrée";

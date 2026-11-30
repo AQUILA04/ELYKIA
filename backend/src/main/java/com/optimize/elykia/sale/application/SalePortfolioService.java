@@ -71,6 +71,24 @@ public class SalePortfolioService {
               AND (CAST(:commercial AS varchar) IS NULL OR COALESCE(c.commercial_username, c.collector) = CAST(:commercial AS varchar))
             """;
 
+    private static final String CLOSING_FROM = """
+            FROM credit c
+            LEFT JOIN client cl ON cl.id = c.client_id
+            WHERE c.status = 'INPROGRESS'
+              AND c.expected_end_date BETWEEN CAST(:fromDate AS date) AND CAST(:toDate AS date)
+              AND COALESCE(c.total_amount_remaining, 0) > 0.5
+              AND (CAST(:agencyId AS bigint) IS NULL OR c.agency_id = CAST(:agencyId AS bigint))
+              AND (CAST(:commercial AS varchar) IS NULL OR COALESCE(c.commercial_username, c.collector) = CAST(:commercial AS varchar))
+            """;
+
+    private static final String CLOSING_SQL = """
+            SELECT c.id, c.reference, TRIM(CONCAT(COALESCE(cl.firstname, ''), ' ', COALESCE(cl.lastname, ''))),
+                   COALESCE(c.commercial_username, c.collector), c.expected_end_date,
+                   COALESCE(c.daily_stake, 0), COALESCE(c.total_amount_remaining, 0)
+            """ + CLOSING_FROM + " ORDER BY c.expected_end_date ASC, c.id ASC";
+
+    private static final String CLOSING_COUNT_SQL = "SELECT COUNT(*) " + CLOSING_FROM;
+
     private final EntityManager entityManager;
     private final CreditRepository credits;
     private final RecoveryPromiseRepository promises;
@@ -144,6 +162,51 @@ public class SalePortfolioService {
         long total = ((Number) countQuery.getSingleResult()).longValue();
         int totalPages = safeSize == 0 ? 0 : (int) Math.ceil(total / (double) safeSize);
         return new PageResponse<>(content, new PageResponse.PageMetadata(safeSize, safePage, total, totalPages));
+    }
+
+    /**
+     * Échéances : ventes à crédit en cours qui doivent se clôturer sur la période (fin prévue).
+     * Les mises sont dues chaque jour ; il n'y a pas d'échéancier stocké.
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<com.optimize.elykia.sale.web.dto.SaleClosingItemView> closing(
+            java.time.LocalDate from, java.time.LocalDate to, String commercial, int page, int size) {
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 1), 100);
+        java.time.LocalDate start = from != null ? from : java.time.LocalDate.now();
+        java.time.LocalDate end = to != null && !to.isBefore(start) ? to : start;
+        Long agencyId = AgencyContext.getCurrentAgencyId();
+        String commercialFilter = commercial == null || commercial.isBlank() ? null : commercial.trim();
+        Query rows = entityManager.createNativeQuery(CLOSING_SQL);
+        bindClosing(rows, start, end, agencyId, commercialFilter);
+        rows.setFirstResult(safePage * safeSize);
+        rows.setMaxResults(safeSize);
+        List<com.optimize.elykia.sale.web.dto.SaleClosingItemView> content = new java.util.ArrayList<>();
+        for (Object row : rows.getResultList()) {
+            Object[] cells = (Object[]) row;
+            content.add(new com.optimize.elykia.sale.web.dto.SaleClosingItemView(
+                    ((Number) cells[0]).longValue(),
+                    cells[1] == null ? null : cells[1].toString(),
+                    cells[2] == null || cells[2].toString().isBlank() ? null : cells[2].toString(),
+                    cells[3] == null ? null : cells[3].toString(),
+                    cells[4] instanceof java.sql.Date date ? date.toLocalDate()
+                            : cells[4] instanceof java.time.LocalDate local ? local : null,
+                    cells[5] instanceof Number n ? n.doubleValue() : 0.0,
+                    cells[6] instanceof Number n ? n.doubleValue() : 0.0));
+        }
+        Query countQuery = entityManager.createNativeQuery(CLOSING_COUNT_SQL);
+        bindClosing(countQuery, start, end, agencyId, commercialFilter);
+        long total = ((Number) countQuery.getSingleResult()).longValue();
+        int totalPages = (int) Math.ceil(total / (double) safeSize);
+        return new PageResponse<>(content, new PageResponse.PageMetadata(safeSize, safePage, total, totalPages));
+    }
+
+    private static void bindClosing(Query query, java.time.LocalDate from, java.time.LocalDate to,
+                                    Long agencyId, String commercial) {
+        query.setParameter("fromDate", from);
+        query.setParameter("toDate", to);
+        query.setParameter("agencyId", agencyId);
+        query.setParameter("commercial", commercial);
     }
 
     @Transactional

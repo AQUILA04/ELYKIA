@@ -51,6 +51,12 @@ public class SaleDayClosureService {
     private final CreditRepository credits;
     private final EntityManager entityManager;
     private final UserService users;
+    private SaleSettings settings;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setSettings(SaleSettings settings) {
+        this.settings = settings;
+    }
 
     public SaleDayClosureService(
             SaleDayClosureRepository closures,
@@ -143,10 +149,12 @@ public class SaleDayClosureService {
                 <h1>Clôture des ventes du %s</h1>
                 <p>État : %s</p>
                 <ul>%s</ul>
-                <p>Espèces %s · Mobile Money %s</p>
+                <p>Chiffre d'affaires marchandises (caisse, crédit, tontine) %s · dont remises caisse %s</p>
+                <p>Espèces %s · Flooz %s · Mixx by Yas %s</p>
                 <p>%s</p>
                 </body></html>
-                """.formatted(view.date(), view.status(), rows, view.cashAmount(), view.mobileMoneyAmount(),
+                """.formatted(view.date(), view.status(), rows, view.merchandiseRevenue(), view.discountAmount(),
+                view.cashAmount(), view.floozAmount(), view.mixxByYasAmount(),
                 escape(view.waiverNote() == null ? "" : view.waiverNote()));
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         com.itextpdf.html2pdf.HtmlConverter.convertToPdf(html, out);
@@ -180,23 +188,22 @@ public class SaleDayClosureService {
 
     private SaleDayClosureView toView(SaleDayClosure row, Long agencyId, LocalDate businessDate) {
         int openSessions = sessions.findByAgencyIdAndStatusOrderByOpenedAtDesc(agencyId, CashSalesRegisterStatus.OPEN).size();
-        long pendingDiscounts = discounts.countByStatusAndAgencyId(SaleRequestStatus.PENDING, agencyId);
         long pendingCancellations = cancellations.countByStatusAndAgencyId(SaleRequestStatus.PENDING, agencyId);
         long pendingReturns = returns.countByStatusAndAgencyId(SaleRequestStatus.PENDING, agencyId);
         long awaiting = credits.countAwaitingWarehouseDelivery(agencyId);
         List<SaleDayCheckView> checks = List.of(
                 new SaleDayCheckView("CASH_SESSIONS", "Sessions de caisse ouvertes", true, openSessions == 0,
                         openSessions == 0 ? "Toutes les sessions sont closes." : openSessions + " session(s) encore ouverte(s)."),
-                new SaleDayCheckView("DISCOUNTS", "Remises en attente", true, pendingDiscounts == 0,
-                        pendingDiscounts + " demande(s)."),
                 new SaleDayCheckView("CANCELLATIONS", "Annulations en attente", true, pendingCancellations == 0,
                         pendingCancellations + " demande(s)."),
-                new SaleDayCheckView("RETURNS", "Retours en attente", true, pendingReturns == 0,
+                new SaleDayCheckView("RETURNS", "Échanges en attente", true, pendingReturns == 0,
                         pendingReturns + " demande(s)."),
                 new SaleDayCheckView("DELIVERY", "Ventes payées non remises", false, awaiting == 0,
                         awaiting + " vente(s) en attente de remise magasin.")
         );
         double cash = 0;
+        double flooz = 0;
+        double mixx = 0;
         double mobile = 0;
         var query = entityManager.createNativeQuery(PAYMENTS_SQL);
         query.setParameter("agencyId", agencyId);
@@ -204,19 +211,27 @@ public class SaleDayClosureService {
         for (Object result : query.getResultList()) {
             Object[] cells = (Object[]) result;
             double amount = cells[1] instanceof Number number ? number.doubleValue() : 0;
-            if ("CASH".equals(String.valueOf(cells[0]))) {
-                cash = amount;
-            } else if ("MOBILE_MONEY".equals(String.valueOf(cells[0]))) {
-                mobile = amount;
+            switch (String.valueOf(cells[0])) {
+                case "CASH" -> cash += amount;
+                case "FLOOZ" -> flooz += amount;
+                case "MIXX_BY_YAS" -> mixx += amount;
+                default -> mobile += amount;
             }
         }
         List<SaleDayTotalView> totals = new ArrayList<>();
+        double merchandise = 0;
         for (Object[] cells : credits.summarizeSalesByType(businessDate, businessDate, agencyId)) {
             String type = cells[0] == null ? null : String.valueOf(cells[0]);
             long count = cells[1] instanceof Number number ? number.longValue() : 0;
             double amount = cells[2] instanceof Number number ? number.doubleValue() : 0;
             totals.add(new SaleDayTotalView(type, count, amount));
+            merchandise += amount;
         }
+        Double discountSum = credits.sumDiscountsBetween(businessDate, businessDate, agencyId);
+        double discount = discountSum != null ? discountSum : 0.0;
+        java.time.LocalTime deadline = settings != null ? settings.dayCloseTime() : java.time.LocalTime.of(21, 0);
+        boolean closed = row != null && row.getStatus() == SaleDayStatus.CLOSED;
+        boolean pastDeadline = !closed && LocalDateTime.now().isAfter(businessDate.atTime(deadline));
         String status = row == null || row.getStatus() == null ? SaleDayStatus.OPEN.name() : row.getStatus().name();
         return new SaleDayClosureView(
                 businessDate,
@@ -224,7 +239,13 @@ public class SaleDayClosureService {
                 checks,
                 totals,
                 cash,
-                mobile,
+                flooz,
+                mixx,
+                flooz + mixx + mobile,
+                discount,
+                merchandise,
+                deadline,
+                pastDeadline,
                 row == null ? null : row.getClosedBy(),
                 row == null ? null : row.getClosedAt(),
                 row == null ? null : row.getWaiverNote());

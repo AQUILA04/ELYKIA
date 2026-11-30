@@ -111,7 +111,7 @@ export class StockLinkedSalesPanelComponent implements OnChanges, AfterViewInit,
 
   openCredit(sale: StockLinkedSale): void {
     if (sale.creditId) {
-      this.router.navigate(['/credit/details', sale.creditId]);
+      this.router.navigate(['/sales', sale.creditId]);
     }
   }
 

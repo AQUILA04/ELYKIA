@@ -844,6 +844,9 @@ public class Credit extends BaseEntity<String> implements CarnetVerifiable {
     /**
      * Applique les termes financiers calculés et imprimés sur le mobile (mise, avance, échéance).
      * Ne recalcule pas la mise sur la base du montant restant / 30 jours.
+     * Le prix n'est plus pris du téléphone : le serveur le lit dans le stock du commercial et refuse
+     * un total imprimé différent ou une mise inférieure au minimum sur 30 jours
+     * ({@code DistributionTerms#assertConsistent}).
      */
     public void applyMobileFinancialTerms(DistributeArticleDto dto) {
         if (dto.getTotalAmount() == null || dto.getTotalAmount() <= 0) {

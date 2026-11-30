@@ -37,9 +37,12 @@ public class SaleSyncFailureFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String uri = request.getRequestURI();
-        return !"PATCH".equalsIgnoreCase(request.getMethod())
-                || uri == null
-                || !uri.contains("/api/v1/credits/distribute-articles");
+        if (uri == null) {
+            return true;
+        }
+        boolean legacy = "PATCH".equalsIgnoreCase(request.getMethod()) && uri.contains("/api/v1/credits/distribute-articles");
+        boolean current = "POST".equalsIgnoreCase(request.getMethod()) && uri.endsWith("/api/v2/sales/distributions");
+        return !legacy && !current;
     }
 
     @Override

@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
 import { DistributionRepository } from '../../repositories/distribution.repository';
 import { DistributionRepositoryExtensions } from '../../repositories/distribution.repository.extensions';
 import { AuthService } from '../auth.service';
@@ -96,7 +96,8 @@ export class DistributionSyncService extends BaseSyncService<Distribution, Distr
         const headers = this.getAuthHeaders();
 
         const response = await firstValueFrom(
-            this.http.patch<ApiResponse<DistributionSyncResponse>>(`${this.baseUrl}/api/v1/credits/distribute-articles`, syncRequest, { headers })
+            this.http.post<DistributionSyncResponse>(`${this.baseUrl}/api/v2/sales/distributions`, syncRequest, { headers })
+                .pipe(map((data) => ({ data } as ApiResponse<DistributionSyncResponse>)))
         );
 
         if (!response?.data) {
@@ -124,7 +125,8 @@ export class DistributionSyncService extends BaseSyncService<Distribution, Distr
         const headers = this.getAuthHeaders();
 
         const response = await firstValueFrom(
-            this.http.patch<ApiResponse<DistributionSyncResponse>>(`${this.baseUrl}/api/v1/credits/distribute-articles`, syncRequest, { headers })
+            this.http.post<DistributionSyncResponse>(`${this.baseUrl}/api/v2/sales/distributions`, syncRequest, { headers })
+                .pipe(map((data) => ({ data } as ApiResponse<DistributionSyncResponse>)))
         );
 
         if (!response?.data) {

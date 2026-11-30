@@ -341,6 +341,7 @@ export class OrderDetailsComponent implements OnInit, OnDestroy {
       [OrderAction.VIEW]: 'visibility', [OrderAction.EDIT]: 'edit', [OrderAction.DELETE]: 'delete',
       [OrderAction.ACCEPT]: 'check', [OrderAction.DENY]: 'close',
       [OrderAction.SELL]: this.onlineMode ? 'local_shipping' : 'monetization_on',
+      [OrderAction.MARK_READY]: 'inventory',
       [OrderAction.CANCEL]: 'cancel',
       [OrderAction.STOCK_REQUEST]: 'inventory_2'
     };
@@ -353,6 +354,7 @@ export class OrderDetailsComponent implements OnInit, OnDestroy {
       [OrderAction.ACCEPT]: this.onlineMode ? 'Valider' : 'Accepter',
       [OrderAction.DENY]: 'Refuser',
       [OrderAction.SELL]: this.onlineMode ? 'Marquer comme livrée' : 'Transformer en vente',
+      [OrderAction.MARK_READY]: 'Marquer prête',
       [OrderAction.CANCEL]: 'Annuler',
       [OrderAction.STOCK_REQUEST]: 'Faire une demande de stock'
     };
@@ -363,6 +365,7 @@ export class OrderDetailsComponent implements OnInit, OnDestroy {
     const classes: Record<string, string> = {
       [OrderStatus.PENDING]: 'status-pending',
       [OrderStatus.ACCEPTED]: 'status-accepted',
+      [OrderStatus.READY]: 'status-accepted',
       [OrderStatus.SOLD]: 'status-sold',
       [OrderStatus.DENIED]: 'status-denied',
       [OrderStatus.CANCEL]: 'status-cancelled'
@@ -373,6 +376,7 @@ export class OrderDetailsComponent implements OnInit, OnDestroy {
   getActionButtonClass(action: OrderAction): string {
     switch (action) {
       case OrderAction.ACCEPT:
+      case OrderAction.MARK_READY:
       case OrderAction.SELL:
       case OrderAction.STOCK_REQUEST:
         return 'btn-success';
@@ -390,6 +394,7 @@ export class OrderDetailsComponent implements OnInit, OnDestroy {
       case OrderAction.EDIT: this.editOrder(); break;
       case OrderAction.DELETE: this.deleteOrder(); break;
       case OrderAction.ACCEPT: this.acceptOrder(); break;
+      case OrderAction.MARK_READY: this.updateOrderStatus(OrderStatus.READY, 'prête'); break;
       case OrderAction.DENY: this.denyOrder(); break;
       case OrderAction.SELL: this.sellOrder(); break;
       case OrderAction.CANCEL: this.cancelOrder(); break;

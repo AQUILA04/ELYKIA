@@ -34,7 +34,12 @@ import { SALE_PAGE_STYLES } from '../sale-page.styles';
               {{ check.ok ? 'OK' : (check.blocking ? 'Bloquant' : 'À voir') }} — {{ check.label }} — {{ check.detail }}
             </p>
           }
-          <p>Espèces {{ day.cashAmount | number: '1.0-0' }} F · Mobile Money {{ day.mobileMoneyAmount | number: '1.0-0' }} F</p>
+          <p><strong>Chiffre d'affaires marchandises (caisse, crédit, tontine) : {{ day.merchandiseRevenue | number: '1.0-0' }} F</strong>
+            · dont remises caisse {{ day.discountAmount | number: '1.0-0' }} F</p>
+          <p>Espèces {{ day.cashAmount | number: '1.0-0' }} F · Flooz {{ day.floozAmount | number: '1.0-0' }} F · Mixx by Yas {{ day.mixxByYasAmount | number: '1.0-0' }} F</p>
+          <p class="sale-muted">Heure limite de clôture : {{ day.closeDeadline }}
+            @if (day.pastDeadline) { · <strong>heure limite dépassée</strong> }
+          </p>
           @for (row of day.salesByType; track row.type) {
             <p class="sale-row"><span>{{ row.type }} · {{ row.count }}</span><strong class="sale-num">{{ row.amount | number: '1.0-0' }} F</strong></p>
           }

@@ -1,21 +1,2 @@
-export type FieldControlStatus = 'CONFORME' | 'ECART';
-
-export interface CreditFieldControlDto {
-  id: number;
-  creditId: number;
-  reference?: string;
-  notebookTotalAmount: number;
-  systemTotalAmountPaid: number;
-  differenceAmount: number;
-  status: FieldControlStatus;
-  observedAt: string;
-  observedBy: string;
-  note?: string | null;
-}
-
-export interface CreateCreditFieldControlPayload {
-  reference: string;
-  notebookTotalAmount: number;
-  observedAt?: string;
-  note?: string;
-}
+/** @deprecated déplacé vers features/sale/api/credit-field-control.model.ts ; ce relais disparaît avec `features/credit`. */
+export * from '@features/sale/api/credit-field-control.model';

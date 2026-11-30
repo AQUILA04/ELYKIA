@@ -321,14 +321,6 @@
   </div>
 </div>
 
-@if (showMergeModal) {
-  <app-credit-merge-modal
-    [collectors]="collectors"
-    (onMergeSuccess)="onMergeSuccess($event)"
-    (onClose)="closeMergeModal()">
-  </app-credit-merge-modal>
-}
-
 @if (showDailyStakeModal) {
   <app-daily-stake-modal
     [credit]="selectedCreditForStake"

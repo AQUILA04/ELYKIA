@@ -108,6 +108,7 @@ public class OrderSheetPdfService {
         return switch (status) {
             case PENDING -> "En attente";
             case ACCEPTED -> "Validée";
+            case READY -> "Prête";
             case DENIED -> "Refusée";
             case CANCEL -> "Annulée";
             case SOLD -> "Livrée";

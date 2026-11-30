@@ -40,6 +40,18 @@ public class CreditArticles extends Auditable<String> {
 
     private Long tontineItemId;
 
+    /** Remise caisse de la ligne (brut − net), accordée avec la permission de remise caisse. Null hors caisse. */
+    @Column(name = "discount_amount")
+    private Double discountAmount;
+
+    /** Motif obligatoire de la remise caisse. */
+    @Column(name = "discount_reason", length = 200)
+    private String discountReason;
+
+    /** Utilisateur qui a accordé la remise caisse. */
+    @Column(name = "discount_by", length = 120)
+    private String discountBy;
+
     @Embedded
     @com.fasterxml.jackson.annotation.JsonUnwrapped
     private SaleLinePricing saleLine = new SaleLinePricing();

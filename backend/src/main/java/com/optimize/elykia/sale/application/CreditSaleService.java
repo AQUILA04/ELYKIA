@@ -64,6 +64,19 @@ public class CreditSaleService {
     private final Optional<BusinessMetricsPublisher> metricsPublisher;
     private SaleDayClosureService dayClosures;
 
+    private SaleLimitsService saleLimits;
+    private SaleSettings saleSettings;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setSaleLimits(SaleLimitsService saleLimits) {
+        this.saleLimits = saleLimits;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setSaleSettings(SaleSettings saleSettings) {
+        this.saleSettings = saleSettings;
+    }
+
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setDayClosures(SaleDayClosureService dayClosures) {
         this.dayClosures = dayClosures;
@@ -112,9 +125,10 @@ public class CreditSaleService {
         return result;
     }
 
+    /** Livraison d'une commande : seul chemin de vente du commercial quand {@code SALE_DISTRIBUTION_ORDER_ONLY} est actif. */
     public Long transformOrderToCredit(Order order) {
         DistributeArticleDto distributeArticleDto = DistributeArticleDto.fromOrder(order);
-        CreditRespDto credit = distributeArticlesV2(distributeArticleDto);
+        CreditRespDto credit = distribute(distributeArticleDto, true);
         return credit.id();
     }
 
@@ -241,6 +255,14 @@ public class CreditSaleService {
     }
 
     public CreditRespDto distributeArticlesV2(DistributeArticleDto dto) {
+        return distribute(dto, false);
+    }
+
+    private CreditRespDto distribute(DistributeArticleDto dto, boolean fromOrder) {
+        if (!fromOrder && saleSettings != null && saleSettings.distributionOrderOnly()) {
+            throw new CustomValidationException(
+                    "La distribution directe est désactivée : créez une commande pour ce client puis livrez-la.");
+        }
         dto.validateEntryArticles();
         if (dayClosures != null) {
             dayClosures.ensureWritable(com.optimize.common.securities.security.agency.AgencyContext.getCurrentAgencyId(), java.time.LocalDate.now());
@@ -269,6 +291,11 @@ public class CreditSaleService {
         consumeDistributionStock(clientCredit);
         clientCredit.setUp();
         clientCredit.checkAdvance();
+        DistributionTerms.assertConsistent(clientCredit);
+        if (saleLimits != null) {
+            saleLimits.assertWithinCommercialLimit(clientCredit.getCollector(),
+                    clientCredit.getTotalAmountRemaining() != null ? clientCredit.getTotalAmountRemaining() : 0.0);
+        }
         if (clientCredit.getTotalAmount() != null && clientCredit.getTotalAmount() > 0) {
             adhesionService.ifPresent(port -> port.assertCreditAllowed(client, explicitPurpose, clientCredit.getTotalAmount()));
         }
@@ -339,11 +366,7 @@ public class CreditSaleService {
             Articles oneArticle = articlesService.getById(article.getArticlesId());
             article.setArticles(oneArticle);
 
-            if (credit.isClientCredit()) {
-                setCommercialPricing(article, oneArticle, now, credit.getCollector());
-            } else {
-                article.setUnitPrice(oneArticle.getCreditSalePrice());
-            }
+            setStorePricing(article, oneArticle);
         });
     }
 
@@ -375,28 +398,27 @@ public class CreditSaleService {
         }
     }
 
-    private void setCommercialPricing(CreditArticles article, Articles oneArticle, LocalDate now, String collector) {
+    /**
+     * Crédit magasin : prix catalogue à crédit de l'article. La marchandise sort du magasin de l'agence au démarrage
+     * (coût FIFO du magasin) ; le stock d'un commercial n'intervient jamais.
+     */
+    private void setStorePricing(CreditArticles article, Articles oneArticle) {
         if (!CreditArticleUnitPricePolicy.isUnitPriceMutable(article)) {
             return;
         }
-        Double unitPrice = commercialMonthlyStockItemRepository
-                .getUnitPriceByArticleId(oneArticle.getId(), now.getMonthValue(), now.getYear(), collector);
+        Double unitPrice = oneArticle.getCreditSalePrice();
         if (unitPrice == null || unitPrice <= 0) {
             throw new CustomValidationException(
-                    "Prix moyen de vente à crédit indisponible dans le stock commercial pour l'article : "
-                            + oneArticle.getCommercialName());
+                    "Prix de vente à crédit indisponible au catalogue pour l'article : " + oneArticle.getCommercialName());
         }
         article.setUnitPrice(unitPrice);
-
-        Long stockItemId = commercialMonthlyStockItemRepository
-                .getIdByArticleId(oneArticle.getId(), now.getMonthValue(), now.getYear(), collector);
-        article.setStockItemId(stockItemId);
+        article.setStockItemId(null);
     }
 
     private void setNewArticleDefaults(CreditArticles article, LocalDate now, String collector) {
         Articles oneArticle = articlesService.getById(article.getArticlesId());
         article.setArticles(oneArticle);
-        setCommercialPricing(article, oneArticle, now, collector);
+        setStorePricing(article, oneArticle);
     }
 
     private void prepareDistributionCredit(Credit credit, Client client) {
@@ -435,12 +457,12 @@ public class CreditSaleService {
                         LocalDate.now(),
                         null,
                         collector);
-                if (!credit.isMobileFinancialTermsLocked() && CreditArticleUnitPricePolicy.isUnitPriceMutable(line)) {
+                if (CreditArticleUnitPricePolicy.isUnitPriceMutable(line)) {
                     line.setUnitPrice(result.averageSalePrice());
                 }
                 line.setUnitPurchaseCost(result.averagePurchaseCost());
             } catch (CustomValidationException ex) {
-                if (ex.getMessage() != null && ex.getMessage().startsWith("Stock insuffisant")) {
+                if (ex.getMessage() != null && ex.getMessage().startsWith("Stock manquant")) {
                     metricsPublisher.ifPresent(m -> m.creditDistributionStockOut(collector));
                 }
                 throw ex;

@@ -194,7 +194,7 @@ export class SidebarComponent implements OnInit {
     if (this.salesMenuActive()) {
       this.isSalesOpen = !this.isSalesOpen;
     } else {
-      this.router.navigate(['/credit/list']);
+      this.router.navigate(['/sales/list']);
       this.isSalesOpen = true;
     }
   }

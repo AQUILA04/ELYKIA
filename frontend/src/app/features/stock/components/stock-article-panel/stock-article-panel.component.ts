@@ -1,7 +1,7 @@
 import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, ViewChild } from '@angular/core';
 import { Subscription, forkJoin, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
-import { CreditService } from '@features/credit/service/credit.service';
+import { CreditService } from '@features/sale/api/credit-api.service';
 import { CommercialMonthlyStockItem, ContinuousStockPositionView } from '../../models/commercial-stock.model';
 import { AlertService } from '@shared/service/alert.service';
 import { CreditSaleDetail, SoldValueHistoryEntry } from '../../models/sold-value-history.model';

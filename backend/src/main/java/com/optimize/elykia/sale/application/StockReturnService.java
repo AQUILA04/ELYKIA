@@ -271,7 +271,8 @@ public class StockReturnService extends GenericService<StockReturn, Long> {
         User currentUser = userService.getCurrentUser();
 
         if (returnRequest.getStatus() != StockReturnStatus.CREATED) {
-            throw new CustomValidationException("Seuls les retours au statut CREATED peuvent être annulés.");
+            throw new CustomValidationException(
+                    "Ce retour est déjà validé ou clos : il ne peut plus être annulé.");
         }
 
         boolean isCreator = returnRequest.getCollector().equals(currentUser.getUsername());

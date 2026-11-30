@@ -1,25 +1,25 @@
 package com.optimize.elykia.integration;
 
 import com.optimize.elykia.sale.application.StockReturnService;
+import com.optimize.elykia.commercialstock.api.CommercialStockFacade;
+import com.optimize.elykia.commercialstock.api.CommercialStockMovementType;
+import com.optimize.elykia.commercialstock.api.CommercialStockMovementView;
+import com.optimize.elykia.commercialstock.api.CommercialStockReferenceType;
+import com.optimize.elykia.commercialstock.api.StockActivityType;
+import com.optimize.elykia.commercialstock.api.StockInCommand;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.security.services.UserService;
 import com.optimize.elykia.inventory.domain.ArticleHistory;
 import com.optimize.elykia.inventory.domain.Articles;
-import com.optimize.elykia.sale.domain.CommercialMonthlyStock;
-import com.optimize.elykia.sale.domain.CommercialMonthlyStockItem;
-import com.optimize.elykia.sale.domain.CommercialStockMovement;
 import com.optimize.elykia.inventory.domain.StockMovement;
 import com.optimize.elykia.sale.domain.StockReturn;
 import com.optimize.elykia.sale.domain.StockReturnItem;
-import com.optimize.elykia.sale.domain.CommercialStockMovementType;
 import com.optimize.elykia.inventory.domain.MovementType;
 import com.optimize.elykia.inventory.domain.StockHistoryReferenceType;
 import com.optimize.elykia.inventory.domain.StockOperationType;
 import com.optimize.elykia.sale.domain.StockReturnStatus;
 import com.optimize.elykia.inventory.infrastructure.persistence.ArticleHistoryRepository;
 import com.optimize.elykia.inventory.infrastructure.persistence.ArticlesRepository;
-import com.optimize.elykia.sale.infrastructure.persistence.CommercialMonthlyStockRepository;
-import com.optimize.elykia.sale.infrastructure.persistence.CommercialStockMovementRepository;
 import com.optimize.elykia.inventory.infrastructure.persistence.StockMovementRepository;
 import com.optimize.elykia.sale.infrastructure.persistence.StockReturnRepository;
 import jakarta.persistence.EntityManager;
@@ -60,9 +60,7 @@ class StockReturnTraceabilityIntegrationTest extends IntegrationTestSupport {
     @Autowired
     private ArticleHistoryRepository articleHistoryRepository;
     @Autowired
-    private CommercialMonthlyStockRepository monthlyStockRepository;
-    @Autowired
-    private CommercialStockMovementRepository commercialStockMovementRepository;
+    private CommercialStockFacade commercialStockFacade;
     @Autowired
     private EntityManager entityManager;
 
@@ -72,10 +70,10 @@ class StockReturnTraceabilityIntegrationTest extends IntegrationTestSupport {
     private User currentUser;
 
     @Test
-    void validateReturn_reintegratesWarehouseAndDecrementsTheCorrectCommercialMonthlyStockWithTraceability() {
+    void validateReturn_reintegratesWarehouseAndDecrementsTheContinuousCommercialStockWithTraceability() {
         // Given
         Articles article = persistArticle("CHAINE-RETOUR", 7, 800.0, 1_500.0);
-        CommercialMonthlyStock monthlyStock = persistMonthlyStock("commercial.return", article, 3);
+        stockInCommercial("commercial.return", article, 3);
         StockReturn stockReturn = persistCreatedReturn("RET-CHAIN-001", "commercial.return", article, 2);
         when(userService.getCurrentUser()).thenReturn(currentUser);
         when(currentUser.getUsername()).thenReturn("magasinier.return");
@@ -102,38 +100,21 @@ class StockReturnTraceabilityIntegrationTest extends IntegrationTestSupport {
         assertEquals("magasinier.return", ledger.get(0).getPerformedBy());
         assertEquals(stockReturn.getId(), ledger.get(0).getDocumentId());
 
-        // Then: seul le stock mensuel du commercial et de la période concernés est décrémenté
-        CommercialMonthlyStock persistedMonthlyStock = monthlyStockRepository.findByIdWithItems(monthlyStock.getId()).orElseThrow();
-        assertEquals("commercial.return", persistedMonthlyStock.getCollector());
-        assertEquals(LocalDate.now().getMonthValue(), persistedMonthlyStock.getMonth());
-        assertEquals(LocalDate.now().getYear(), persistedMonthlyStock.getYear());
-        CommercialMonthlyStockItem monthlyItem = persistedMonthlyStock.getItems().iterator().next();
-        assertEquals(article.getId(), monthlyItem.getArticle().getId());
-        assertEquals(3, monthlyItem.getQuantityTaken());
-        assertEquals(0, monthlyItem.getQuantitySold());
-        assertEquals(2, monthlyItem.getQuantityReturned());
-        assertEquals(1, monthlyItem.getQuantityRemaining());
-        assertEquals(1_500.0, monthlyItem.getWeightedAverageUnitPrice());
-        assertEquals(800.0, monthlyItem.getWeightedAveragePurchasePrice());
-
-        // Then: le mouvement commercial relie le retour à la même ligne mensuelle et aux montants attendus
-        List<CommercialStockMovement> commercialMovements = commercialStockMovementRepository
-                .findByCollectorAndMovementTypeOrderByOperationDateDesc("commercial.return", CommercialStockMovementType.RETURN);
+        // Then: le stock continu du commercial est décrémenté par un mouvement de retour relié au document
+        assertEquals(1, commercialStockFacade.availableQuantity("commercial.return", article.getId(), StockActivityType.CREDIT));
+        List<CommercialStockMovementView> commercialMovements = commercialStockFacade.getMovements(
+                "commercial.return", article.getId(), StockActivityType.CREDIT, CommercialStockMovementType.RETURN,
+                LocalDate.now(), LocalDate.now(), 10);
         assertEquals(1, commercialMovements.size());
-        CommercialStockMovement commercialMovement = commercialMovements.get(0);
-        assertEquals(monthlyItem.getId(), commercialMovement.getStockItem().getId());
-        assertEquals(article.getId(), commercialMovement.getArticle().getId());
-        assertEquals(3, commercialMovement.getQuantityBefore());
-        assertEquals(2, commercialMovement.getQuantityMoved());
-        assertEquals(1, commercialMovement.getQuantityAfter());
-        assertEquals(stockReturn.getId(), commercialMovement.getStockReturnId());
-        assertEquals(800.0, commercialMovement.getUnitPurchasePrice());
-        assertEquals(1_500.0, commercialMovement.getUnitSalePrice());
-        assertEquals(1_400.0, commercialMovement.getMarginAmount());
-        assertEquals("STOCK_RETURN", commercialMovement.getSourceType());
-        assertEquals(stockReturn.getId(), commercialMovement.getSourceId());
-        assertNotNull(commercialMovement.getOperationDate());
-        assertTrue(commercialMovement.getOperationDate().toLocalDate().equals(LocalDate.now()));
+        CommercialStockMovementView commercialMovement = commercialMovements.get(0);
+        assertEquals(-2, commercialMovement.deltaQuantity());
+        assertEquals(3, commercialMovement.quantityBefore());
+        assertEquals(1, commercialMovement.quantityAfter());
+        assertEquals(CommercialStockReferenceType.STOCK_RETURN, commercialMovement.referenceType());
+        assertEquals(stockReturn.getId(), commercialMovement.referenceId());
+        assertEquals(800.0, commercialMovement.unitPurchaseCost());
+        assertNotNull(commercialMovement.accountingDate());
+        assertTrue(commercialMovement.accountingDate().equals(LocalDate.now()));
     }
 
     private Articles persistArticle(String name, int quantity, double purchasePrice, double creditSalePrice) {
@@ -166,23 +147,20 @@ class StockReturnTraceabilityIntegrationTest extends IntegrationTestSupport {
         }
     }
 
-    private CommercialMonthlyStock persistMonthlyStock(String collector, Articles article, int quantityTaken) {
-        CommercialMonthlyStock monthlyStock = new CommercialMonthlyStock();
-        monthlyStock.setCollector(collector);
-        monthlyStock.setMonth(LocalDate.now().getMonthValue());
-        monthlyStock.setYear(LocalDate.now().getYear());
-        CommercialMonthlyStockItem item = new CommercialMonthlyStockItem();
-        item.setArticle(article);
-        item.setQuantityTaken(quantityTaken);
-        item.setQuantitySold(0);
-        item.setQuantityReturned(0);
-        item.setWeightedAverageUnitPrice(1_500.0);
-        item.setWeightedAveragePurchasePrice(800.0);
-        item.setLastUnitPrice(1_500.0);
-        item.setLastPurchasePrice(800.0);
-        item.updateRemaining();
-        monthlyStock.addItem(item);
-        return monthlyStockRepository.saveAndFlush(monthlyStock);
+    private void stockInCommercial(String collector, Articles article, int quantity) {
+        commercialStockFacade.stockIn(new StockInCommand(
+                collector,
+                article.getId(),
+                StockActivityType.CREDIT,
+                quantity,
+                800.0,
+                1_500.0,
+                CommercialStockReferenceType.STOCK_REQUEST,
+                null,
+                "SEED-RETURN-CHAIN",
+                null,
+                LocalDate.now(),
+                "test"));
     }
 
     private StockReturn persistCreatedReturn(String reference, String collector, Articles article, int quantity) {

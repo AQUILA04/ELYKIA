@@ -6,7 +6,7 @@ import { MatListModule } from '@angular/material/list';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { PermissionPicklistComponent } from './permission-picklist/permission-picklist.component';
-import { ArticleSelectorComponent } from '@features/credit/components/article-selector/article-selector.component';
+import { ArticleSelectorComponent } from '@shared/components/article-selector/article-selector.component';
 import { ChangeDailyStakeComponent } from '@features/credit/change-daily-stake/change-daily-stake.component';
 import { CreateTontineComponent } from '@features/credit/components/create-tontine/create-tontine.component';
 import { AdvancedSearchComponent } from '@features/credit/components/advanced-search/advanced-search.component';

@@ -106,11 +106,12 @@ describe('NavigationService & AppModulesRegistry', () => {
     expect(findModuleByUrl('/configuration/mobile-money')?.id).toBe('clients');
     expect(findModuleByUrl('/configuration/mobile-money/frais-retrait')?.id).toBe('finance');
     expect(findModuleByUrl('/modules/stock')?.id).toBe('stock');
-    expect(findFeatureByUrl('/credit/late')?.feature.id).toBe('sale.late');
+    expect(findFeatureByUrl('/sales/portfolio')?.feature.id).toBe('sale.late');
     expect(findFeatureByUrl('/sales/pos')?.feature.id).toBe('sale.pos');
     expect(findFeatureByUrl('/sales/pos/sessions')?.feature.id).toBe('sale.sessions');
     expect(findFeatureByUrl('/sales/inbox')?.feature.id).toBe('sale.inbox');
-    expect(findFeatureByUrl('/sales/portfolio')?.feature.id).toBe('sale.portfolio');
+    expect(findFeatureByUrl('/sales/orders')?.feature.id).toBe('clients.commandes');
+    expect(findFeatureByUrl('/sales/closing')?.feature.id).toBe('sale.due-dates');
     expect(findFeatureByUrl('/sales/day-close')?.feature.id).toBe('sale.day-close');
   });
 

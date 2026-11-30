@@ -84,7 +84,7 @@ export class StockSoldSalesDialogComponent implements OnInit {
       return;
     }
     this.dialogRef.close();
-    this.router.navigate(['/credit/details', row.creditId]);
+    this.router.navigate(['/sales', row.creditId]);
   }
 
   close(): void {

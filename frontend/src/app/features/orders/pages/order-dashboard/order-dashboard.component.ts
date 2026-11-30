@@ -271,6 +271,7 @@ export class OrderDashboardComponent implements OnInit, AfterViewInit, OnDestroy
       case OrderAction.ACCEPT: this.acceptOrder(order); break;
       case OrderAction.DENY: this.denyOrder(order); break;
       case OrderAction.SELL: this.sellOrder(order); break;
+      case OrderAction.MARK_READY: this.updateOrderStatus([order.id], OrderStatus.READY, 'prête'); break;
       case OrderAction.CANCEL: this.cancelOrder(order); break;
       case OrderAction.STOCK_REQUEST: this.createStockRequest([order]); break;
     }

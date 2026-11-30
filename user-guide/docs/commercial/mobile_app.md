@@ -460,3 +460,12 @@ Ce montant correspond très exactement aux espèces physiques que le caissier va
 4. L'onglet **Crédit** liste les contrats transférés et vos recouvrements.
 5. L'onglet **Agence** liste vos ventes comptant pour les clients que vous ne suivez plus en agence.
 6. Ces écrans n'ont pas de bouton d'enregistrement. Une nouvelle collecte ou un nouveau recouvrement se fait depuis le portefeuille actuel.
+
+## Règles des ventes à crédit (version 3.4.0)
+
+* **Mise journalière** : elle est calculée à partir du total. Une vente se recouvre en 30 jours au plus ; une mise plus faible est refusée. Vous pouvez proposer une mise plus forte.
+* **Prix** : il vient de votre stock, vous ne le saisissez pas. Si le prix du téléphone n'est plus celui du serveur, la vente est refusée : synchronisez votre stock puis refaites la vente.
+* **Retours en attente** : les articles d'une demande de retour pas encore validée ne sont plus vendables. Pour les vendre, annulez d'abord la demande de retour (menu Stock, tant qu'elle n'est pas validée). Sinon le serveur refuse la vente pour **stock manquant**.
+* **Plafond** : votre gestionnaire peut fixer un plafond d'encours. Au-delà, la vente est refusée.
+* **Distribution par commande** : si le paramètre est activé, vous ne distribuez plus directement ; vous créez une commande pour le client et vous vendez en la livrant.
+* **Vente refusée** : elle reste visible avec le statut **Refusée** et le motif du serveur.

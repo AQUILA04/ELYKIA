@@ -136,7 +136,8 @@ public class CashSalesRegisterService implements CashSalesRegisterPort {
 
     @Override
     public Long recordPosPayments(Long saleId, String saleReference, Long clientId, String clientName, String collector,
-                                  LocalDate accountingDate, Long agencyId, List<CashRegisterPaymentLine> payments) {
+                                  LocalDate accountingDate, Long agencyId, List<CashRegisterPaymentLine> payments,
+                                  double discountAmount) {
         if (payments == null || payments.isEmpty()) {
             throw new CustomValidationException("Indiquez au moins un paiement.");
         }
@@ -149,9 +150,9 @@ public class CashSalesRegisterService implements CashSalesRegisterPort {
             if (line.amount() <= 0) {
                 throw new CustomValidationException("Chaque paiement doit être supérieur à zéro.");
             }
-            if (mode == CashRegisterPaymentMode.MOBILE_MONEY
+            if (mode.isElectronic()
                     && (line.externalReference() == null || line.externalReference().isBlank())) {
-                throw new CustomValidationException("Le Mobile Money exige une référence de transaction.");
+                throw new CustomValidationException("Flooz et Mixx by Yas exigent la référence de transaction.");
             }
             if (mode == CashRegisterPaymentMode.CASH) {
                 cash += line.amount();
@@ -166,9 +167,14 @@ public class CashSalesRegisterService implements CashSalesRegisterPort {
             payment.setCreatedAt(LocalDateTime.now(ZoneOffset.UTC));
             paymentRepository.save(payment);
         }
+        if (discountAmount > 0) {
+            session.addDiscount(discountAmount);
+        }
         if (cash > 0) {
             session.addReceipt(cash);
-            sessionRepository.save(session);
+        }
+        sessionRepository.save(session);
+        if (cash > 0) {
             saveEntry(session, CashSalesRegisterEntryType.RECEIPT, cash, cash, saleId, saleReference,
                     clientId, clientName, collector, actor, date, "Encaissement espèces " + saleReference);
         }
@@ -177,17 +183,24 @@ public class CashSalesRegisterService implements CashSalesRegisterPort {
 
     @Override
     public void reversePosPayments(Long saleId, String saleReference, Long clientId, String clientName, String collector,
-                                   LocalDate accountingDate, Long agencyId) {
+                                   LocalDate accountingDate, Long agencyId, double discountAmount) {
         double cash = paymentRepository.findBySaleIdOrderByIdAsc(saleId).stream()
                 .filter(payment -> payment.getMode() == CashRegisterPaymentMode.CASH)
                 .mapToDouble(payment -> payment.getAmount() != null ? payment.getAmount() : 0.0)
                 .sum();
-        if (cash <= 0) {
+        if (cash <= 0 && discountAmount <= 0) {
             return;
         }
         LocalDate date = accountingDate != null ? accountingDate : LocalDate.now(ZoneOffset.UTC);
         String actor = requireCashier();
         CashSalesRegisterSession session = requireOpenSession(agencyId, actor);
+        if (discountAmount > 0) {
+            session.addDiscount(-discountAmount);
+        }
+        if (cash <= 0) {
+            sessionRepository.save(session);
+            return;
+        }
         session.addReversal(cash);
         sessionRepository.save(session);
         saveEntry(session, CashSalesRegisterEntryType.REVERSAL, cash, -cash, saleId, saleReference,
@@ -208,11 +221,18 @@ public class CashSalesRegisterService implements CashSalesRegisterPort {
         }
         List<CashRegisterPayment> payments = paymentRepository.findBySessionIdOrderByIdAsc(sessionId);
         double cash = 0.0;
-        double mobile = 0.0;
+        double flooz = 0.0;
+        double mixx = 0.0;
+        double legacyMobile = 0.0;
         for (CashRegisterPayment payment : payments) {
             double amount = payment.getAmount() != null ? payment.getAmount() : 0.0;
-            if (payment.getMode() == CashRegisterPaymentMode.MOBILE_MONEY) {
-                mobile += amount;
+            CashRegisterPaymentMode mode = payment.getMode();
+            if (mode == CashRegisterPaymentMode.FLOOZ) {
+                flooz += amount;
+            } else if (mode == CashRegisterPaymentMode.MIXX_BY_YAS) {
+                mixx += amount;
+            } else if (mode != null && mode.isElectronic()) {
+                legacyMobile += amount;
             } else {
                 cash += amount;
             }
@@ -225,7 +245,10 @@ public class CashSalesRegisterService implements CashSalesRegisterPort {
                 session.getStatus() != null ? session.getStatus().name() : null,
                 session.getOpeningFloat() != null ? session.getOpeningFloat() : 0.0,
                 cash,
-                mobile,
+                flooz,
+                mixx,
+                flooz + mixx + legacyMobile,
+                session.getTotalDiscounts() != null ? session.getTotalDiscounts() : 0.0,
                 session.getTotalReversals() != null ? session.getTotalReversals() : 0.0,
                 session.getExpectedClosing() != null ? session.getExpectedClosing() : 0.0,
                 session.getCountedClosing(),
@@ -239,7 +262,8 @@ public class CashSalesRegisterService implements CashSalesRegisterPort {
                 <html><body style="font-family:sans-serif;font-size:12px">
                 <h1>Z de caisse</h1>
                 <p>Session %s — %s — %s</p>
-                <p>Fond %s · Espèces %s · Mobile Money %s · Extournes %s</p>
+                <p>Fond %s · Espèces %s · Flooz %s · Mixx by Yas %s · Extournes %s</p>
+                <p>Ventes nettes de remise · dont remises %s</p>
                 <p>Attendu tiroir %s · Compté %s · Écart %s</p>
                 <p>%s</p>
                 </body></html>
@@ -249,8 +273,10 @@ public class CashSalesRegisterService implements CashSalesRegisterPort {
                 report.sessionDate(),
                 report.openingFloat(),
                 report.cashAmount(),
-                report.mobileMoneyAmount(),
+                report.floozAmount(),
+                report.mixxByYasAmount(),
                 report.reversals(),
+                report.discountAmount(),
                 report.expectedClosing(),
                 report.countedClosing(),
                 report.discrepancy(),

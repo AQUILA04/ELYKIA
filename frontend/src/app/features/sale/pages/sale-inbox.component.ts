@@ -6,7 +6,7 @@ import { AlertService } from '@shared/service/alert.service';
 import { SaleRequest, SaleSyncFailure, SalesService } from '../sales.service';
 import { SALE_PAGE_STYLES } from '../sale-page.styles';
 
-type InboxTab = 'DISCOUNT' | 'CANCELLATION' | 'RETURN' | 'FAILURE';
+type InboxTab = 'CANCELLATION' | 'RETURN' | 'FAILURE';
 
 @Component({
   selector: 'app-sales-inbox',
@@ -18,7 +18,7 @@ type InboxTab = 'DISCOUNT' | 'CANCELLATION' | 'RETURN' | 'FAILURE';
       <ely-page-header
         surtitle="VENTES"
         title="À traiter"
-        subtitle="Remises, annulations, retours et ventes refusées à la synchronisation."
+        subtitle="Annulations, échanges d'articles défectueux et ventes refusées à la synchronisation."
         icon="inbox"
       />
 
@@ -55,11 +55,8 @@ type InboxTab = 'DISCOUNT' | 'CANCELLATION' | 'RETURN' | 'FAILURE';
               @if (item.amount) {
                 · {{ item.amount | number: '1.0-0' }} F
               }
-              @if (item.refundMode === 'CASH_REFUND') {
-                · Remboursement caisse
-              }
-              @if (item.refundMode === 'CREDIT_NOTE') {
-                · Avoir sur le reste dû
+              @if (item.kind === 'RETURN') {
+                · Échange à l'identique
               }
             </p>
             <label class="sale-field">Note
@@ -80,12 +77,11 @@ export class SalesInboxComponent implements OnInit {
   private readonly sales = inject(SalesService);
   private readonly alerts = inject(AlertService);
   readonly tabs: ElySegmentedOption<InboxTab>[] = [
-    { value: 'DISCOUNT', label: 'Remises' },
     { value: 'CANCELLATION', label: 'Annulations' },
-    { value: 'RETURN', label: 'Retours' },
+    { value: 'RETURN', label: 'Échanges' },
     { value: 'FAILURE', label: 'Échecs' },
   ];
-  readonly tab = signal<InboxTab>('DISCOUNT');
+  readonly tab = signal<InboxTab>('CANCELLATION');
   readonly loading = signal(true);
   readonly requests = signal<SaleRequest[]>([]);
   readonly failures = signal<SaleSyncFailure[]>([]);
@@ -102,11 +98,9 @@ export class SalesInboxComponent implements OnInit {
   }
 
   decide(item: SaleRequest, decision: string): void {
-    const call = this.tab() === 'DISCOUNT'
-      ? this.sales.decideDiscount(item.saleId, item.id, decision, this.note())
-      : this.tab() === 'CANCELLATION'
-        ? this.sales.decideCancellation(item.saleId, item.id, decision, this.note())
-        : this.sales.decideReturn(item.saleId, item.id, decision, this.note());
+    const call = this.tab() === 'CANCELLATION'
+      ? this.sales.decideCancellation(item.saleId, item.id, decision, this.note())
+      : this.sales.decideReturn(item.saleId, item.id, decision, this.note());
     call.subscribe({
       next: () => {
         this.alerts.showSuccess(decision === 'APPROVED' ? 'Demande approuvée.' : 'Demande refusée.');
@@ -129,11 +123,9 @@ export class SalesInboxComponent implements OnInit {
       });
       return;
     }
-    const source = this.tab() === 'DISCOUNT'
-      ? this.sales.discountRequests()
-      : this.tab() === 'CANCELLATION'
-        ? this.sales.cancelRequests()
-        : this.sales.customerReturns();
+    const source = this.tab() === 'CANCELLATION'
+      ? this.sales.cancelRequests()
+      : this.sales.customerReturns();
     source.subscribe({
       next: (rows) => {
         this.requests.set(rows);

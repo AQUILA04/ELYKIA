@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CashDeskService } from '../service/cash-desk.service';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { Router } from '@angular/router';
-import { CreditService } from '@features/credit/service/credit.service';
+import { CreditService } from '@features/sale/api/credit-api.service';
 import { UserService } from '@features/user/service/user.service';
 import { saveAs } from 'file-saver';
 import { TokenStorageService } from '@shared/service/token-storage.service';
@@ -76,7 +76,7 @@ export class DailyOperationComponent implements OnInit {
   }
 
   viewDetails(id: number): void {
-    this.router.navigate(['/credit/details', id]);
+    this.router.navigate(['/sales', id]);
   }
 
   onTFJClick(): void {

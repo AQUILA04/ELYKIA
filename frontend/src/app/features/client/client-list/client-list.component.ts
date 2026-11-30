@@ -8,7 +8,7 @@ import { AuthService } from '@features/auth/service/auth.service';
 import { FeatureFlagService, FeatureFlags } from '@shared/service/feature-flag.service';
 import { UserService } from '@features/user/service/user.service';
 import { UserProfile } from '@shared/models/user-profile.enum';
-import { Collector } from '@features/credit/types/credit-merge.types';
+import { Collector } from '@features/sale/api/collector.types';
 import { NgxSpinnerService } from 'ngx-spinner';
 
 interface ClientListState {

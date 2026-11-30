@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ElyDataTableComponent, ElyEmptyStateComponent, ElyPageHeaderComponent } from '@shared/ui';
 import { AlertService } from '@shared/service/alert.service';
 import { RecoveryPromise, SaleSheet, SalesService } from '../sales.service';
+import { SaleOperationsService, StakeHistoryRow } from '../sale-operations.service';
 import { SALE_PAGE_STYLES } from '../sale-page.styles';
 
 @Component({
@@ -93,20 +94,16 @@ import { SALE_PAGE_STYLES } from '../sale-page.styles';
         <section class="sale-card">
           <h2>Demandes</h2>
           <div class="sale-form">
-            <label>Remise (F)
-              <input class="sale-input" inputmode="numeric" [value]="discountAmount()" (input)="discountAmount.set($any($event.target).value)" />
-            </label>
             <label>Motif
               <input class="sale-input" [value]="reason()" (input)="reason.set($any($event.target).value)" />
             </label>
           </div>
           <div class="sale-actions">
-            <button type="button" class="sale-btn" (click)="askDiscount(sale.id)">Demander une remise</button>
             <button type="button" class="sale-btn" (click)="askCancellation(sale.id)">Demander une annulation</button>
           </div>
           @if (sale.lines.length) {
             <div class="sale-form">
-              <label>Article retourné
+              <label>Article défectueux
                 <select class="sale-input" [value]="returnArticleId()" (change)="returnArticleId.set($any($event.target).value)">
                   @for (line of sale.lines; track line.articleId) {
                     <option [value]="line.articleId">{{ line.article }}</option>
@@ -116,16 +113,30 @@ import { SALE_PAGE_STYLES } from '../sale-page.styles';
               <label>Quantité
                 <input class="sale-input" inputmode="numeric" [value]="returnQuantity()" (input)="returnQuantity.set($any($event.target).value)" />
               </label>
-              <label>Suite
-                <select class="sale-input" [value]="refundMode()" (change)="refundMode.set($any($event.target).value)">
-                  <option value="CREDIT_NOTE">Avoir sur le reste dû</option>
-                  <option value="CASH_REFUND">Remboursement caisse</option>
-                </select>
-              </label>
             </div>
-            <button type="button" class="sale-btn" (click)="askReturn(sale.id)">Demander un retour</button>
+            <p class="sale-muted">Pas de remboursement : l'article défectueux est échangé à l'identique (si l'échange est activé).</p>
+            <button type="button" class="sale-btn" (click)="askReturn(sale.id)">Demander un échange</button>
           }
         </section>
+
+        @if (sale.type === 'CREDIT' && sale.status === 'INPROGRESS') {
+          <section class="sale-card">
+            <h2>Restructurer la mise</h2>
+            <p class="sale-muted">Reste {{ sale.remaining | number: '1.0-0' }} F. Au-delà de 30 jours depuis le début, une mise plus faible est refusée.</p>
+            <div class="sale-form">
+              <label>Nouvelle mise journalière (F)
+                <input class="sale-input" inputmode="numeric" [value]="newStake()" (input)="newStake.set($any($event.target).value)" />
+              </label>
+            </div>
+            <button type="button" class="sale-btn sale-btn--primary" (click)="changeStake(sale.id)">Enregistrer la mise</button>
+            @for (row of stakeHistory(); track row.changeDate) {
+              <div class="sale-row">
+                <span>{{ row.changeDate | date: 'dd/MM/yyyy HH:mm' }} · {{ row.oldDailyStake | number: '1.0-0' }} → {{ row.newDailyStake | number: '1.0-0' }} F</span>
+                <span class="sale-muted">{{ row.author || '' }}</span>
+              </div>
+            }
+          </section>
+        }
 
         <section class="sale-card">
           <h2>Promesses de paiement</h2>
@@ -168,14 +179,15 @@ export class SalesSheetComponent implements OnInit {
   readonly loading = signal(true);
   readonly sheet = signal<SaleSheet | null>(null);
   readonly promises = signal<RecoveryPromise[]>([]);
-  readonly discountAmount = signal('');
   readonly reason = signal('');
   readonly returnArticleId = signal('');
   readonly returnQuantity = signal('1');
-  readonly refundMode = signal('CREDIT_NOTE');
   readonly promiseAmount = signal('');
   readonly promiseDate = signal('');
   readonly promiseChannel = signal('CALL');
+  private readonly ops = inject(SaleOperationsService);
+  readonly newStake = signal('');
+  readonly stakeHistory = signal<StakeHistoryRow[]>([]);
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
@@ -191,12 +203,23 @@ export class SalesSheetComponent implements OnInit {
       error: () => this.loading.set(false),
     });
     this.loadPromises(id);
+    this.ops.stakeHistory(id).subscribe({ next: (rows) => this.stakeHistory.set(rows), error: () => this.stakeHistory.set([]) });
   }
 
-  askDiscount(saleId: number): void {
-    this.sales.askDiscount(saleId, Number(this.discountAmount()), this.reason()).subscribe({
-      next: () => this.alerts.showSuccess('Demande de remise envoyée.'),
-      error: (err) => this.alerts.showError(err?.error?.message || 'La demande n’a pas pu être envoyée.'),
+  changeStake(saleId: number): void {
+    const value = Number(this.newStake());
+    if (!value || value <= 0) {
+      this.alerts.showError('Indiquez la nouvelle mise.');
+      return;
+    }
+    this.ops.changeDailyStake(saleId, value).subscribe({
+      next: () => {
+        this.alerts.showSuccess('Mise journalière modifiée.');
+        this.newStake.set('');
+        this.ops.stakeHistory(saleId).subscribe({ next: (rows) => this.stakeHistory.set(rows) });
+        this.sales.sheet(saleId).subscribe({ next: (sale) => this.sheet.set(sale) });
+      },
+      error: (err) => this.alerts.showError(err?.error?.message || 'La mise n’a pas pu être modifiée.'),
     });
   }
 
@@ -210,10 +233,10 @@ export class SalesSheetComponent implements OnInit {
   askReturn(saleId: number): void {
     this.sales.askReturn(saleId, {
       reason: this.reason(),
-      refundMode: this.refundMode(),
+      refundMode: 'EXCHANGE',
       lines: [{ articleId: Number(this.returnArticleId()), quantity: Number(this.returnQuantity()) }],
     }).subscribe({
-      next: () => this.alerts.showSuccess('Demande de retour envoyée.'),
+      next: () => this.alerts.showSuccess('Demande d’échange envoyée.'),
       error: (err) => this.alerts.showError(err?.error?.message || 'La demande n’a pas pu être envoyée.'),
     });
   }

@@ -72,101 +72,10 @@ class CashSaleServiceTest {
     }
 
     @Test
-    void createCashSale_reservesWarehouseCreatesRequestAndRecordsRecovery() {
-        Client client = new Client();
-        client.setId(10L);
-        client.setAgencyCollector("AG_COM01");
-        client.setClientType(ClientType.CLIENT);
-
-        Articles article = new Articles(5L);
-        article.setName("Riz");
-        article.setSellingPrice(4_000.0);
-        article.setPurchasePrice(3_000.0);
-
-        CreditArticles line = new CreditArticles();
-        line.setArticles(new Articles(5L));
-        line.setQuantity(2);
-
-        Credit mapped = new Credit();
-        mapped.setClient(client);
-        mapped.setArticles(new HashSet<>(Set.of(line)));
-
-        CreditDto dto = new CreditDto();
-        dto.setClientId(10L);
-        dto.setType(OperationType.CASH);
-
-        when(creditMapper.toEntity(dto)).thenReturn(mapped);
-        when(clientService.getById(10L)).thenReturn(client);
-        when(articlesService.getById(5L)).thenReturn(article);
-        when(creditRepository.save(any(Credit.class))).thenAnswer(inv -> {
-            Credit c = inv.getArgument(0);
-            c.setId(99L);
-            return c;
-        });
-        when(creditRepository.saveAndFlush(any(Credit.class))).thenAnswer(inv -> inv.getArgument(0));
-
-        CreditRespDto resp = service.createCashSale(dto);
-
-        assertEquals(99L, resp.id());
-        assertEquals(8_000.0, resp.totalAmount());
-        assertEquals(CreditStatus.VALIDATED, resp.status());
-        assertTrue(resp.pendingWarehouseDelivery());
-        assertTrue(resp.reference().startsWith("CSH-"));
-        assertEquals("AG_COM01", resp.collector());
-        verify(warehouseStockPort).reserveStock(
-                any(), eq(5L), eq(com.optimize.elykia.inventory.domain.WarehouseReservationType.CASH_SALE),
-                eq(99L), any(), any(), eq(2), eq(true), any());
-        verify(stockRequestService, never()).createValidatedCashSaleRequest(any(Credit.class));
-        verify(creditRecoveryUseCase).recordInitialSaleRecovery(any(Credit.class), any());
-        verify(cashSalesRegisterPort).recordCashSaleReceipt(eq(99L), any(), eq(8_000.0), eq(10L), any(), eq("AG_COM01"),
-                any(), any(), any());
-    }
-
-    @Test
-    void createCashSale_failsWhenCashRegisterRejectsTheReceipt() {
-        Client client = new Client();
-        client.setId(10L);
-        client.setAgencyCollector("AG_COM01");
-        client.setClientType(ClientType.CLIENT);
-        Articles article = new Articles(5L);
-        article.setSellingPrice(4_000.0);
-        CreditArticles line = new CreditArticles();
-        line.setArticles(new Articles(5L));
-        line.setQuantity(1);
-        Credit mapped = new Credit();
-        mapped.setClient(client);
-        mapped.setArticles(new HashSet<>(Set.of(line)));
-        CreditDto dto = new CreditDto();
-        dto.setClientId(10L);
-        when(creditMapper.toEntity(dto)).thenReturn(mapped);
-        when(clientService.getById(10L)).thenReturn(client);
-        when(articlesService.getById(5L)).thenReturn(article);
-        when(creditRepository.save(any(Credit.class))).thenAnswer(inv -> {
-            Credit c = inv.getArgument(0);
-            c.setId(99L);
-            return c;
-        });
-        when(creditRepository.saveAndFlush(any(Credit.class))).thenAnswer(inv -> inv.getArgument(0));
-        org.mockito.Mockito.doThrow(new CustomValidationException("Ouvrez une session de caisse"))
-                .when(cashSalesRegisterPort).recordCashSaleReceipt(
-                        any(), any(), org.mockito.ArgumentMatchers.anyDouble(), any(), any(), any(), any(), any(), any());
-
-        assertThrows(CustomValidationException.class, () -> service.createCashSale(dto));
-    }
-
-    @Test
-    void createCashSale_rejectsClientWithoutCollector() {
-        Client client = new Client();
-        client.setId(11L);
-        Credit mapped = new Credit();
-        mapped.setClient(client);
-        mapped.setArticles(new HashSet<>());
-        CreditDto dto = new CreditDto();
-
-        when(creditMapper.toEntity(dto)).thenReturn(mapped);
-        when(clientService.getById(11L)).thenReturn(client);
-
-        assertThrows(CustomValidationException.class, () -> service.createCashSale(dto));
+    void createCashSale_isRefusedInFavourOfThePointOfSale() {
+        CustomValidationException error = assertThrows(CustomValidationException.class,
+                () -> service.createCashSale(new CreditDto()));
+        assertTrue(error.getMessage().contains("point de vente"));
     }
 
     @Test

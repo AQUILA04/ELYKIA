@@ -226,6 +226,21 @@
           "type": "double"
         },
         {
+          "name": "discount_amount",
+          "type": "double",
+          "description": "Remise caisse de la ligne (brut - net), permission ROLE_CASH_SALE_DISCOUNT"
+        },
+        {
+          "name": "discount_reason",
+          "type": "varchar",
+          "description": "Motif de la remise caisse"
+        },
+        {
+          "name": "discount_by",
+          "type": "varchar",
+          "description": "Utilisateur qui a accordé la remise"
+        },
+        {
           "name": "sale_pack_mode",
           "type": "varchar",
           "description": "UNIT, WHOLESALE, HALF_WHOLESALE ou CUSTOM"
@@ -1375,7 +1390,7 @@
         {
           "name": "status",
           "type": "varchar",
-          "description": "PENDING, ACCEPTED, DENIED, CANCEL, SOLD",
+          "description": "PENDING, ACCEPTED, READY (prête : marchandise chez le commercial), DENIED, CANCEL, SOLD",
           "synonyms": [
             "statut commande"
           ]
@@ -3269,17 +3284,30 @@
       ]
     },
     {
+      "name": "commercial_sale_limit",
+      "description": "Plafond d'encours d'un commercial : reste dû cumulé de ses ventes à crédit en cours. Sans ligne, pas de plafond",
+      "synonyms": ["plafond commercial", "encours maximum"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "commercial_username", "type": "varchar", "description": "Commercial" },
+        { "name": "max_outstanding", "type": "double", "description": "Plafond d'encours (FCFA)" },
+        { "name": "note", "type": "varchar", "description": "Note" },
+        { "name": "updated_by", "type": "varchar", "description": "Auteur de la dernière modification" },
+        { "name": "updated_at", "type": "timestamp", "description": "Date de la dernière modification" }
+      ]
+    },
+    {
       "name": "cash_register_payment",
-      "description": "Paiement d'une vente au comptoir : espèces (entrent dans le tiroir) ou Mobile Money (référence, hors tiroir)",
-      "synonyms": ["paiement caisse", "mobile money", "espèces"],
+      "description": "Paiement d'une vente au comptoir : espèces (entrent dans le tiroir), Flooz ou Mixx by Yas (référence, hors tiroir)",
+      "synonyms": ["paiement caisse", "mobile money", "flooz", "mixx", "espèces"],
       "columns": [
         { "name": "id", "type": "bigint", "description": "Identifiant" },
         { "name": "agency_id", "type": "bigint", "description": "Agence" },
         { "name": "session_id", "type": "bigint", "description": "Session de caisse" },
         { "name": "sale_id", "type": "bigint", "description": "Vente (credit.id)" },
-        { "name": "mode", "type": "varchar", "description": "CASH ou MOBILE_MONEY" },
+        { "name": "mode", "type": "varchar", "description": "CASH, FLOOZ ou MIXX_BY_YAS (MOBILE_MONEY : ancienne saisie)" },
         { "name": "amount", "type": "double", "description": "Montant" },
-        { "name": "external_reference", "type": "varchar", "description": "Référence de la transaction Mobile Money" },
+        { "name": "external_reference", "type": "varchar", "description": "Référence de la transaction Flooz ou Mixx by Yas" },
         { "name": "created_at", "type": "timestamp", "description": "Date d'enregistrement" }
       ],
       "relations": [
@@ -3433,6 +3461,11 @@
           "name": "total_reversals",
           "type": "double",
           "description": "Cumul des annulations"
+        },
+        {
+          "name": "total_discounts",
+          "type": "double",
+          "description": "Remises caisse accordées pendant la session (brut - net), indicateur hors tiroir"
         },
         {
           "name": "receipts_count",
@@ -3981,7 +4014,7 @@
         {
           "name": "reservation_type",
           "type": "varchar",
-          "description": "COMMERCIAL_REQUEST, TONTINE_REQUEST, CASH_SALE_PENDING_DELIVERY, INTER_AGENCY_TRANSFER"
+          "description": "CASH_SALE, COMMERCIAL_STOCK_REQUEST, TRANSFER, CUSTOMER_ORDER (commande client acceptée)"
         },
         {
           "name": "source_reference_type",

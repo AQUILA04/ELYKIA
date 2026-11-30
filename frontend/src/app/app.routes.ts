@@ -56,7 +56,7 @@ export const APP_ROUTES: Routes = [
       {
         path: 'orders',
         loadChildren: () =>
-          import('@features/orders/orders.module').then((m) => m.OrdersModule),
+          import('@features/sale/legacy-redirects.routes').then((m) => m.ORDER_REDIRECT_ROUTES),
         canActivate: [NgxPermissionsGuard],
         data: {
           permissions: {
@@ -218,7 +218,7 @@ export const APP_ROUTES: Routes = [
       {
         path: 'credit',
         loadChildren: () =>
-          import('@features/credit/credit.module').then((m) => m.CreditModule),
+          import('@features/sale/legacy-redirects.routes').then((m) => m.CREDIT_REDIRECT_ROUTES),
       },
       {
         path: 'debts',

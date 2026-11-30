@@ -65,7 +65,6 @@ class SaleDayClosureServiceTest {
         when(entityManager.createNativeQuery(anyString())).thenReturn(query);
         when(query.setParameter(anyString(), any())).thenReturn(query);
         when(query.getResultList()).thenReturn(List.of());
-        when(discounts.countByStatusAndAgencyId(SaleRequestStatus.PENDING, 1L)).thenReturn(0L);
         when(cancellations.countByStatusAndAgencyId(SaleRequestStatus.PENDING, 1L)).thenReturn(0L);
         when(returns.countByStatusAndAgencyId(SaleRequestStatus.PENDING, 1L)).thenReturn(0L);
         when(credits.countAwaitingWarehouseDelivery(1L)).thenReturn(0L);

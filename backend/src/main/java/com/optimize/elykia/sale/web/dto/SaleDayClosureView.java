@@ -10,7 +10,13 @@ public record SaleDayClosureView(
         List<SaleDayCheckView> checks,
         List<SaleDayTotalView> salesByType,
         double cashAmount,
+        double floozAmount,
+        double mixxByYasAmount,
         double mobileMoneyAmount,
+        double discountAmount,
+        double merchandiseRevenue,
+        java.time.LocalTime closeDeadline,
+        boolean pastDeadline,
         String closedBy,
         LocalDateTime closedAt,
         String waiverNote) {

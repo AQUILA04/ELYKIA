@@ -45,6 +45,18 @@ public class SaleRequestService {
     private final SaleSyncDisputeRepository disputes;
     private final CashSaleService cashSales;
     private final UserService users;
+    private SaleSettings settings;
+    private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setSettings(SaleSettings settings) {
+        this.settings = settings;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setWarehouseStockPort(com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort) {
+        this.warehouseStockPort = warehouseStockPort;
+    }
 
     public SaleRequestService(
             CreditRepository credits,
@@ -63,8 +75,20 @@ public class SaleRequestService {
         this.users = users;
     }
 
+    /**
+     * @deprecated la remise n'existe qu'à la caisse, accordée directement au point de vente
+     * avec la permission {@code ROLE_CASH_SALE_DISCOUNT}. Plus de demande de remise.
+     */
+    @Deprecated(since = "2.26.0", forRemoval = true)
     @Transactional
     public SaleRequestView requestDiscount(Long saleId, SaleDiscountBody body) {
+        throw new CustomValidationException(
+                "La remise se fait à la caisse, au moment de la vente, avec la permission de remise caisse.");
+    }
+
+    /** Ancienne demande de remise, conservée pour lecture jusqu'au nettoyage ; plus jamais appelée. */
+    @SuppressWarnings("unused")
+    private SaleRequestView legacyRequestDiscount(Long saleId, SaleDiscountBody body) {
         Credit sale = requireSale(saleId);
         if (body == null || body.amount() == null || body.amount() <= 0) {
             throw new CustomValidationException("Indiquez le montant de la remise.");
@@ -87,6 +111,8 @@ public class SaleRequestService {
         return toView(discounts.save(request), sale.getReference());
     }
 
+    /** @deprecated décide les demandes de remise saisies avant la règle « remise caisse seulement ». */
+    @Deprecated(since = "2.26.0", forRemoval = true)
     @Transactional
     public SaleRequestView decideDiscount(Long saleId, Long requestId, SaleDecisionBody body) {
         SaleDiscountRequest request = discounts.findById(requestId)
@@ -148,18 +174,23 @@ public class SaleRequestService {
     @Transactional
     public SaleRequestView requestReturn(Long saleId, SaleCustomerReturnBody body) {
         Credit sale = requireSale(saleId);
+        if (settings == null || !settings.customerExchangeEnabled()) {
+            throw new CustomValidationException(
+                    "Les retours clients ne sont pas acceptés : aucun remboursement, et l'échange n'est pas activé.");
+        }
         if (body == null || body.lines() == null || body.lines().isEmpty()) {
-            throw new CustomValidationException("Indiquez les articles retournés.");
+            throw new CustomValidationException("Indiquez les articles défectueux à échanger.");
         }
         SaleRefundMode mode = parseRefundMode(body.refundMode());
-        double amount = returnedAmount(sale, body.lines());
+        returnedAmount(sale, body.lines());
+        double amount = 0.0;
         if (returns.existsBySaleIdAndStatus(saleId, SaleRequestStatus.PENDING)) {
-            throw new CustomValidationException("Un retour est déjà en attente sur cette vente.");
+            throw new CustomValidationException("Un échange est déjà en attente sur cette vente.");
         }
         SaleCustomerReturn request = new SaleCustomerReturn();
         request.setAgencyId(sale.getAgencyId());
         request.setSaleId(saleId);
-        request.setReason(requireText(body.reason(), "Indiquez le motif du retour."));
+        request.setReason(requireText(body.reason(), "Indiquez le motif de l'échange."));
         request.setRefundMode(mode);
         request.setCreditNoteAmount(amount);
         request.setStatus(SaleRequestStatus.PENDING);
@@ -271,7 +302,17 @@ public class SaleRequestService {
         throw new CustomValidationException("Cette vente a déjà commencé. Demandez un retour client.");
     }
 
+    /**
+     * Échange à l'identique. Vente caisse : l'article rendu entre au magasin puis part en quarantaine,
+     * le remplaçant sort du même magasin en FIFO. Vente d'un commercial : le commercial remplace l'article
+     * depuis son stock ; l'article défectueux compte à sa place et revient au magasin par son retour contrôlé
+     * (ventilé « abîmé »). Aucun mouvement d'argent : chiffre d'affaires et reste dû inchangés.
+     */
     private void applyReturn(Credit sale, SaleCustomerReturn request) {
+        if (request.getRefundMode() == SaleRefundMode.EXCHANGE) {
+            applyExchange(sale, request);
+            return;
+        }
         double amount = request.getCreditNoteAmount() == null ? 0 : request.getCreditNoteAmount();
         if (request.getRefundMode() == SaleRefundMode.CREDIT_NOTE) {
             double remaining = sale.getTotalAmountRemaining() == null ? 0 : sale.getTotalAmountRemaining();
@@ -286,6 +327,39 @@ public class SaleRequestService {
         }
         if (!sale.isCash()) {
             throw new CustomValidationException("Le remboursement caisse concerne une vente au comptoir.");
+        }
+    }
+
+    private void applyExchange(Credit sale, SaleCustomerReturn request) {
+        if (!sale.isCash() || sale.awaitingWarehouseDelivery()) {
+            return;
+        }
+        if (warehouseStockPort == null) {
+            throw new IllegalStateException("Le moteur de stock magasin est indisponible.");
+        }
+        Map<Long, CreditArticles> sold = new HashMap<>();
+        for (CreditArticles line : sale.getArticles()) {
+            if (line.getArticles() != null) {
+                sold.put(line.getArticles().getId(), line);
+            }
+        }
+        String actor = currentUsername();
+        String reference = sale.getReference();
+        for (SaleCustomerReturnLine line : request.getLines()) {
+            CreditArticles soldLine = sold.get(line.getArticleId());
+            if (soldLine == null) {
+                continue;
+            }
+            int quantity = line.getQuantity() != null ? line.getQuantity() : 0;
+            Double cost = soldLine.getUnitPurchaseCost();
+            warehouseStockPort.enterStockWithFifo(sale.getAgencyId(), line.getArticleId(), quantity, cost,
+                    "CUSTOMER_EXCHANGE_IN", "CUSTOMER_EXCHANGE", request.getId(), reference, null,
+                    "Article défectueux rendu (échange)", actor);
+            warehouseStockPort.moveToQuarantine(sale.getAgencyId(), soldLine.getArticles(), quantity, cost,
+                    "CUSTOMER_EXCHANGE", request.getId(), reference, "Article défectueux rendu (échange)", actor);
+            warehouseStockPort.releaseStockWithFifo(sale.getAgencyId(), line.getArticleId(), quantity, 0,
+                    "CUSTOMER_EXCHANGE_OUT", "CUSTOMER_EXCHANGE", request.getId(), reference, null,
+                    "Article de remplacement (échange)", actor);
         }
     }
 
@@ -405,13 +479,10 @@ public class SaleRequestService {
     }
 
     private static SaleRefundMode parseRefundMode(String value) {
-        if ("CASH_REFUND".equalsIgnoreCase(value)) {
-            return SaleRefundMode.CASH_REFUND;
+        if (value == null || value.isBlank() || "EXCHANGE".equalsIgnoreCase(value)) {
+            return SaleRefundMode.EXCHANGE;
         }
-        if ("CREDIT_NOTE".equalsIgnoreCase(value)) {
-            return SaleRefundMode.CREDIT_NOTE;
-        }
-        throw new CustomValidationException("Mode attendu : CREDIT_NOTE ou CASH_REFUND.");
+        throw new CustomValidationException("Pas de remboursement ni d'avoir : seul l'échange est possible.");
     }
 
     private static SaleRequestView toView(SaleDiscountRequest request, String reference) {

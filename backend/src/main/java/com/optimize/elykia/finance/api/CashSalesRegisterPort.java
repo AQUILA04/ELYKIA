@@ -17,11 +17,12 @@ public interface CashSalesRegisterPort {
      * Renvoie l'identifiant de la session utilisée.
      */
     Long recordPosPayments(Long saleId, String saleReference, Long clientId, String clientName, String collector,
-                           LocalDate accountingDate, Long agencyId, List<CashRegisterPaymentLine> payments);
+                           LocalDate accountingDate, Long agencyId, List<CashRegisterPaymentLine> payments,
+                           double discountAmount);
 
     /** Retire du tiroir la part espèces déjà encaissée pour cette vente. */
     void reversePosPayments(Long saleId, String saleReference, Long clientId, String clientName, String collector,
-                            LocalDate accountingDate, Long agencyId);
+                            LocalDate accountingDate, Long agencyId, double discountAmount);
 
     boolean hasPosPayments(Long saleId);
 

@@ -85,6 +85,13 @@ public class Client extends Auditable<String> {
     @Column(name = "tontine_commercial_username")
     private String tontineCommercialUsername;
 
+    /**
+     * Commercial d'agence : portait le stock et le « à verser » des ventes comptant de la caisse.
+     *
+     * @deprecated la caisse est indépendante des commerciaux ({@code PosCashSaleService}) ;
+     * le champ reste lisible jusqu'au nettoyage après la mise en production.
+     */
+    @Deprecated(since = "2.26.0", forRemoval = true)
     @Column(name = "agency_commercial_username")
     private String agencyCommercialUsername;
 
@@ -133,11 +140,15 @@ public class Client extends Auditable<String> {
         this.tontineCommercialUsername = tontineCollector;
     }
 
+    /** @deprecated voir {@link #agencyCommercialUsername}. */
+    @Deprecated(since = "2.26.0", forRemoval = true)
     public void setAgencyCommercialUsername(String agencyCommercialUsername) {
         this.agencyCommercialUsername = agencyCommercialUsername;
         this.agencyCollector = agencyCommercialUsername;
     }
 
+    /** @deprecated voir {@link #agencyCommercialUsername}. */
+    @Deprecated(since = "2.26.0", forRemoval = true)
     public String getAgencyCommercialUsername() {
         return agencyCommercialUsername != null ? agencyCommercialUsername : agencyCollector;
     }

@@ -42,6 +42,32 @@ public interface CreditRepository extends GenericRepository<Credit, Long> {
 
     Optional<Credit> findByAuthenticityCode(String authenticityCode);
 
+    /** Remises caisse accordées sur la période (brut − net), ventes annulées exclues. */
+    @org.springframework.data.jpa.repository.Query("""
+            select coalesce(sum(c.discountAmount), 0) from Credit c
+            where c.beginDate between :from and :to
+              and c.discountAmount is not null
+              and (c.status is null or c.status <> com.optimize.elykia.sale.domain.CreditStatus.CANCELLED)
+              and (:agencyId is null or c.agencyId = :agencyId)
+            """)
+    Double sumDiscountsBetween(
+            @org.springframework.data.repository.query.Param("from") java.time.LocalDate from,
+            @org.springframework.data.repository.query.Param("to") java.time.LocalDate to,
+            @org.springframework.data.repository.query.Param("agencyId") Long agencyId);
+
+    /** Ventes caisse payées en attente de remise magasin, de la plus ancienne à la plus récente. */
+    @org.springframework.data.jpa.repository.Query("""
+            select c from Credit c
+            where c.type = com.optimize.elykia.shared.domain.OperationType.CASH
+              and c.pendingWarehouseDelivery = true
+              and c.status = com.optimize.elykia.sale.domain.CreditStatus.VALIDATED
+              and (:agencyId is null or c.agencyId = :agencyId)
+            order by c.id asc
+            """)
+    org.springframework.data.domain.Page<Credit> findAwaitingWarehouseDelivery(
+            @org.springframework.data.repository.query.Param("agencyId") Long agencyId,
+            org.springframework.data.domain.Pageable pageable);
+
     @org.springframework.data.jpa.repository.Query("""
             select c.type, count(c), coalesce(sum(c.totalAmount), 0)
             from Credit c
@@ -114,6 +140,16 @@ public interface CreditRepository extends GenericRepository<Credit, Long> {
             @Param("purpose") CreditPurpose purpose,
             @Param("statuses") List<CreditStatus> statuses,
             @Param("state") State state);
+
+    /** Reste dû des ventes à crédit en cours d'un commercial (plafond d'encours par commercial). */
+    @Query("""
+            select coalesce(sum(c.totalAmountRemaining), 0) from Credit c
+            where lower(c.collector) = lower(:collector)
+              and c.type = com.optimize.elykia.shared.domain.OperationType.CREDIT
+              and c.status = com.optimize.elykia.sale.domain.CreditStatus.INPROGRESS
+              and c.state = com.optimize.common.entities.enums.State.ENABLED
+            """)
+    Double sumOutstandingByCollector(@Param("collector") String collector);
 
     default boolean hasCreditInProgressForPurpose(Long clientId, CreditPurpose purpose) {
         return countByClientIdAndPurposeAndStatusIn(

@@ -19,6 +19,8 @@ import java.util.stream.Collectors;
 /**
  * Accorde les décisions de vente et les promesses de paiement aux profils qui les portent déjà :
  * gestionnaire et administrateurs décident ; le chef de recouvrement enregistre les promesses.
+ * La remise caisse et la clôture du jour restent nominatives pour le caissier et le secrétaire :
+ * elles leur sont accordées une par une depuis la gestion des utilisateurs.
  */
 @Component
 @RequiredArgsConstructor
@@ -36,9 +38,9 @@ public class SaleWorkflowPermissionsInit implements ApplicationListener<Applicat
     public void onApplicationEvent(@NonNull ApplicationReadyEvent event) {
         try {
             transactionTemplate.executeWithoutResult(status -> {
-                grant(MANAGERS, UserPermissionConstant.SALE_DISCOUNT_APPROVE);
+                grant(MANAGERS, UserPermissionConstant.CASH_SALE_DISCOUNT);
                 grant(MANAGERS, UserPermissionConstant.SALE_CANCEL_APPROVE);
-                grant(MANAGERS, UserPermissionConstant.SALE_SYNC_DISPUTE);
+                grant(MANAGERS, UserPermissionConstant.SALE_SETTINGS);
                 grant(REQUESTERS, UserPermissionConstant.SALE_CANCEL_REQUEST);
                 grant(RECOVERY, UserPermissionConstant.RECOVERY_PROMISE);
                 grant(MANAGERS, UserPermissionConstant.SALE_DAY_CLOSE);

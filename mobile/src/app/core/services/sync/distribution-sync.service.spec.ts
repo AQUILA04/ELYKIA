@@ -97,9 +97,9 @@ describe('DistributionSyncService', () => {
         const promise = service.syncSingle(distribution);
         await new Promise((resolve) => setTimeout(resolve, 0));
 
-        const req = httpMock.expectOne(`${environment.apiUrl}/api/v1/credits/distribute-articles`);
-        expect(req.request.method).toBe('PATCH');
-        req.flush({ data: { id: 12345, reference: 'REF-1' } });
+        const req = httpMock.expectOne(`${environment.apiUrl}/api/v2/sales/distributions`);
+        expect(req.request.method).toBe('POST');
+        req.flush({ id: 12345, reference: 'REF-1' });
         await promise;
 
         expect(repository.saveIdMapping).toHaveBeenCalledWith('uuid-dist-1', '12345', 'distribution');

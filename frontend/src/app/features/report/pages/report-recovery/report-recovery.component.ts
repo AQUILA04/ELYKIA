@@ -7,13 +7,13 @@ import { KpiFinancierPermissions } from '@shared/constants/kpi-financier-permiss
 import { UserProfile } from '@shared/models/user-profile.enum';
 import { TokenStorageService } from '@shared/service/token-storage.service';
 import { UserService } from '@features/user/service/user.service';
-import { RecoveryManagerService } from '@features/credit/service/recovery-manager.service';
+import { RecoveryManagerService } from '@features/sale/api/recovery-manager.service';
 import {
     RecoveryBoardAttention,
     RecoveryBoardDto,
     RecoveryBoardManagerRow,
     RecoveryBoardPriorityLate
-} from '@features/credit/models/recovery-manager.model';
+} from '@features/sale/api/recovery-manager.model';
 import { RecoveryManagerReportTabComponent } from '../../components/recovery-manager-report-tab/recovery-manager-report-tab.component';
 import { AgentOption } from '../../components/report-filter-bar/report-filter-bar.component';
 import { ReportFilters, classicParams, filtersFromParams, filtersToParams } from '../../models/report-period';

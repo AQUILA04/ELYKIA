@@ -36,7 +36,7 @@ import { SALE_PAGE_STYLES } from '../sale-page.styles';
       <ely-page-header
         surtitle="VENTES"
         title="Registre des ventes"
-        subtitle="Toutes les ventes de l'agence, avec le reste à recouvrer."
+        subtitle="Ventes à crédit et ventes caisse de l'agence, avec le reste à recouvrer. Les ventes tontine restent au module Tontine."
         icon="list_alt"
       />
 
@@ -115,7 +115,6 @@ export class SalesListComponent implements OnInit {
     { value: '', label: 'Toutes' },
     { value: 'CASH', label: 'Comptant' },
     { value: 'CREDIT', label: 'Crédit' },
-    { value: 'TONTINE', label: 'Tontine' },
   ];
   readonly type = signal('');
   readonly loading = signal(true);

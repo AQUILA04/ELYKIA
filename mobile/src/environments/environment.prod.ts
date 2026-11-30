@@ -4,5 +4,5 @@ export const environment = {
   appName: 'Elykia',
   /** Injecté au build APK (test|prod). prod = pas de bandeau. */
   envName: 'prod',
-  version: '3.3.1'
+  version: '3.4.0'
 };

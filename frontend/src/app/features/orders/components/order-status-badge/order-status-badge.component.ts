@@ -40,6 +40,7 @@ export class OrderStatusBadgeComponent {
     const icons = {
       [OrderStatus.PENDING]: 'schedule',
       [OrderStatus.ACCEPTED]: 'check_circle',
+      [OrderStatus.READY]: 'inventory',
       [OrderStatus.DENIED]: 'cancel',
       [OrderStatus.CANCEL]: 'block',
       [OrderStatus.SOLD]: 'monetization_on'
