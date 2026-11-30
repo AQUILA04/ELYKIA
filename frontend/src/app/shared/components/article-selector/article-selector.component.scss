@@ -1,23 +1,23 @@
 /* Sélecteur d'articles — palette frontend-ui-style */
 
 .elykia-article-selector {
-  --navy: var(--brand-primary, #003366);
-  --navy-dark: var(--brand-primary-dark, #002244);
-  --navy-pale: var(--brand-primary-pale, #e8eef6);
-  --navy-xpale: var(--brand-primary-xpale, #f0f4f9);
-  --bg-white: #ffffff;
-  --border: #dde3ec;
-  --text-muted: #6b7a99;
-  --text-light: #9aacc4;
-  --green: #1d8a3c;
-  --orange: #c75000;
-  --kpi-cyan: var(--brand-secondary, #0095c8);
-  --red: #b91c1c;
+  --navy: var(--ely-color-primary);
+  --navy-dark: var(--ely-color-primary-hover);
+  --navy-pale: var(--ely-color-primary-subtle);
+  --navy-xpale: var(--ely-color-primary-surface);
+  --bg-white: var(--ely-surface-card);
+  --border: var(--ely-border);
+  --text-muted: var(--ely-text-muted);
+  --text-light: var(--ely-text-subtle);
+  --green: var(--ely-status-ok);
+  --orange: var(--ely-status-warn);
+  --kpi-cyan: var(--ely-status-info);
+  --red: var(--ely-status-late);
   --shadow-sm: 0 1px 3px rgba(0, 51, 102, 0.08);
   --radius: 12px;
   --radius-sm: 8px;
 
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--ely-font-sans);
 }
 
 .elykia-article-selector .article-rows {
@@ -47,8 +47,8 @@
   }
 
   &.stock-exceeded {
-    border-color: #fca5a5;
-    background: #fef2f2;
+    border-color: var(--ely-status-late);
+    background: var(--ely-status-late-bg);
 
     &.with-validation::before {
       content: 'Stock insuffisant';
@@ -89,8 +89,8 @@
 .elykia-article-selector .field-input {
   padding: 10px 12px;
   font-size: 14px;
-  font-family: 'Inter', sans-serif;
-  color: #333;
+  font-family: var(--ely-font-sans);
+  color: var(--ely-text);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--bg-white);
@@ -109,7 +109,7 @@
 }
 
 .elykia-article-selector .field-mono {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
 }
 
 .elykia-article-selector .field-error {
@@ -177,9 +177,9 @@
   width: 42px;
   height: 42px;
   padding: 0;
-  border: 1px solid #fca5a5;
+  border: 1px solid var(--ely-status-late);
   border-radius: var(--radius-sm);
-  background: #fef2f2;
+  background: var(--ely-status-late-bg);
   color: var(--red);
   cursor: pointer;
   transition: background .18s, border-color .18s, color .18s;
@@ -260,24 +260,24 @@
   white-space: nowrap;
 
   &.stock-empty {
-    background: #fef2f2;
+    background: var(--ely-status-late-bg);
     color: var(--red);
-    border: 1px solid #fca5a5;
+    border: 1px solid var(--ely-status-late);
   }
   &.stock-low {
-    background: #fff7ed;
+    background: var(--ely-status-warn-bg);
     color: var(--orange);
-    border: 1px solid #fdba74;
+    border: 1px solid var(--ely-status-warn);
   }
   &.stock-medium {
-    background: #ecfeff;
+    background: var(--ely-status-info-bg);
     color: var(--kpi-cyan);
-    border: 1px solid #67e8f9;
+    border: 1px solid var(--ely-status-info);
   }
   &.stock-good {
-    background: #f0fdf4;
+    background: var(--ely-status-ok-bg);
     color: var(--green);
-    border: 1px solid #86efac;
+    border: 1px solid var(--ely-status-ok);
   }
 }
 
@@ -307,38 +307,38 @@
   white-space: nowrap;
   padding: 4px 8px;
   border-radius: var(--radius-sm);
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
 
   &.stock-empty {
     color: var(--red);
-    background: #fef2f2;
-    border: 1px solid #fca5a5;
+    background: var(--ely-status-late-bg);
+    border: 1px solid var(--ely-status-late);
   }
   &.stock-low {
     color: var(--orange);
-    background: #fff7ed;
-    border: 1px solid #fdba74;
+    background: var(--ely-status-warn-bg);
+    border: 1px solid var(--ely-status-warn);
   }
   &.stock-medium {
     color: var(--kpi-cyan);
-    background: #ecfeff;
-    border: 1px solid #67e8f9;
+    background: var(--ely-status-info-bg);
+    border: 1px solid var(--ely-status-info);
   }
   &.stock-good {
     color: var(--green);
-    background: #f0fdf4;
-    border: 1px solid #86efac;
+    background: var(--ely-status-ok-bg);
+    border: 1px solid var(--ely-status-ok);
   }
 }
 
 .elykia-article-selector .stock-warning {
   border-color: var(--red) !important;
-  background: #fef2f2 !important;
+  background: var(--ely-status-late-bg) !important;
 }
 
 .elykia-article-selector .article-option .option-title {
   font-weight: 600;
-  color: #333;
+  color: var(--ely-text);
   margin-bottom: 2px;
   font-size: 13px;
 }

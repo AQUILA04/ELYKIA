@@ -74,6 +74,9 @@ public class CreditArticles extends Auditable<String> {
     public void setUnitPrice(Double unitPrice) {
         if (!Objects.equals(this.unitPrice, unitPrice)) {
             CreditArticleUnitPricePolicy.assertUnitPriceMutable(this);
+            // Prix accepté tant que la vente n'est pas figée (valorisation au stock pendant la distribution) :
+            // il devient la référence contrôlée par preventFrozenUnitPriceChange une fois la vente en cours.
+            this.persistedUnitPrice = unitPrice;
         }
         this.unitPrice = unitPrice;
     }

@@ -36,6 +36,8 @@ class FlywayProductionUpgradeIntegrationTest extends IntegrationTestSupport {
 
     /** Dernière version livrée en production par {@code main} au moment du report. */
     private static final String PRODUCTION_VERSION = "51";
+    /** Scripts de main (plage V052–V061) reportés à l'identique dans la migration ; à compléter à chaque report. */
+    private static final java.util.Set<Integer> MAIN_SCRIPTS_IN_RESERVED_RANGE = java.util.Set.of(52);
 
     /**
      * Sommes de contrôle Flyway des scripts {@code V046}–{@code V051} de {@code main}
@@ -79,8 +81,8 @@ class FlywayProductionUpgradeIntegrationTest extends IntegrationTestSupport {
         assertThat(Arrays.stream(migration.info().applied())
                 .map(info -> Integer.parseInt(info.getVersion().getVersion()))
                 .filter(version -> version >= 52 && version <= 61))
-                .as("V052–V061 réservés à main")
-                .isEmpty();
+                .as("V052–V061 réservés à main : seuls les scripts reportés de main y figurent")
+                .allMatch(MAIN_SCRIPTS_IN_RESERVED_RANGE::contains);
 
         try (Connection connection = connect(url);
              Statement statement = connection.createStatement()) {
