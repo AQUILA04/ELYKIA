@@ -1,7 +1,7 @@
 ---
 name: Refonte du module Finance & Caisse
 overview: Refonte métier du module Finance & Caisse d'ELYKIA (journée de chaque commercial et « à verser », versements, caisse des versements, coffre, banque et Mobile Money, dépenses, mouvements de trésorerie, écarts et dettes de caisse, surplus, remises au gestionnaire, arrêté de caisse du jour et clôture du mois, rapport journalier), dans la continuité des refontes Stock (PR 310) et Ventes (PR 312). Livrable 1 = ce plan et les maquettes web de docs/maquettes/finance/, à valider avant toute implémentation.
-status: Lots 1 et 2 livrés (registre V090–V092, guichet et versements V093). Lots 3 à 9 restent à faire. La trésorerie prévue en V093 est reportée en V094, Flyway n'étant pas out-of-order. Réponses métier du 2026-12-01 intégrées (§13).
+status: Lots 1 à 3 livrés (registre V090–V092, guichet V093, trésorerie V094, remises V095). Lots 4 à 9 restent à faire. Flyway n'est pas out-of-order : la trésorerie suit les versements. Réponses métier du 2026-12-01 intégrées (§13).
 branch: migration/finance-redesign-maquettes
 maquettes: docs/maquettes/finance/
 ---

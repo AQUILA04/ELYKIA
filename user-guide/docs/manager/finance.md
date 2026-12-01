@@ -237,4 +237,18 @@ Les anciens écrans « Crédit » et « Commandes » sont remplacés. Les ancien
 5. Cliquez sur **Calculer la ventilation**. L'argent est affecté d'abord au jour le plus ancien, crédit puis tontine puis adhésions. Vous pouvez corriger une ligne avant d'enregistrer. Ce qui dépasse l'attendu est indiqué comme surplus.
 6. Cliquez sur **Enregistrer le versement**. Le reçu indique le numéro, le commercial, la ventilation et le total. **Télécharger le PDF** reprend le même contenu.
 7. Dans **Versements**, saisissez le code du reçu puis **Vérifier**. S'il est inconnu, le message indique que ce reçu ne provient pas d'Elykia.
-8. Pour annuler, cliquez sur **Annuler** et indiquez le motif. Le délai dépend de votre habilitation. Une journée de caisse déjà close ne s'annule que si votre habilitation le permet.
+8. Pour annuler, cliquez sur **Annuler** et indiquez le motif. Le délai dépend de votre habilitation. Une journée de caisse déjà close ne s'annule que si votre habilitation le permet. Un versement déjà compris dans une remise reçue ne s'annule plus.
+
+## 14. Trésorerie et remises
+
+1. Ouvrez **Finance & Caisse > Trésorerie**. Chaque carte indique un compte de l'agence et son solde : guichet, coffre, Flooz, Mixx by Yas, et les comptes banque.
+2. Si un plafond d'espèces est défini et que le guichet le dépasse, un message invite à faire une remise.
+3. Pour ajouter une banque, indiquez le nom et la référence, puis cliquez sur **Ajouter le compte**.
+4. Pour envoyer des espèces à la banque, choisissez **Versement banque**, le coffre, le compte banque, le montant et le numéro du bordereau, puis **Enregistrer**. Un retrait banque ramène l'argent de la banque vers le coffre : la référence est obligatoire. Un virement relie deux autres comptes, avec une référence.
+5. Le passage du guichet au coffre se fait par une remise, pas par un virement.
+6. Pour compter le guichet ou le coffre, choisissez le compte, saisissez le nombre de chaque coupure et, si le total diffère du solde, le motif. Cliquez sur **Valider le comptage**.
+7. Le journal reprend chaque mouvement : date, nature, comptes, montant et référence.
+8. Ouvrez **Finance & Caisse > Remises**. Une caisse clôturée apparaît dans **Caisses à réceptionner**, avec les espèces, Flooz et Mixx by Yas attendus. Saisissez les montants recomptés. S'ils diffèrent, indiquez le motif, puis **Réceptionner**.
+9. Pour la remise au gestionnaire, cliquez sur **Cette semaine** ou **Ce mois**, ou saisissez les dates. **Calculer** affiche le montant à remettre : les versements en espèces de la période et les caisses déjà réceptionnées. Saisissez le montant compté. S'il diffère, indiquez le motif, puis **Remettre**. La remise reste en attente.
+10. Sur la ligne en attente, une autre personne saisit le montant recompté et, s'il diffère, le motif, puis **Réceptionner**. Les espèces passent au coffre.
+11. Si la remise a déjà été faite sans saisie préalable, ouvrez **Déclarer une remise reçue**. Indiquez la secrétaire, la période et le montant, puis **Déclarer et réceptionner**.

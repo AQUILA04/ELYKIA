@@ -566,6 +566,24 @@ export const APP_MODULES: readonly AppModule[] = [
             route: '/finance/deposits',
             permissions: ['ROLE_FINANCE_VIEW'],
           },
+          {
+            id: 'finance.tresorerie',
+            label: 'Trésorerie',
+            icon: 'account_balance',
+            route: '/finance/treasury',
+            permissions: ['ROLE_FINANCE_VIEW'],
+          },
+          {
+            id: 'finance.remises',
+            label: 'Remises',
+            icon: 'swap_horiz',
+            route: '/finance/remittances',
+            permissions: [
+              'ROLE_FINANCE_REMITTANCE_SUBMIT',
+              'ROLE_FINANCE_REMITTANCE_RECEIVE',
+              'ROLE_FINANCE_SESSION_REMITTANCE_RECEIVE',
+            ],
+          },
         ],
       },
       {

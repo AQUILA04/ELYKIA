@@ -33,6 +33,7 @@ import java.util.stream.Collectors;
 
 @Service
 @Transactional
+@Deprecated(since = "2.29.0", forRemoval = true)
 public class CashPeriodRemittanceService extends GenericService<CashPeriodRemittance, Long> {
 
     static final String APPROVISIONNEMENT_EXPENSE_TYPE = "Approvisionnement";

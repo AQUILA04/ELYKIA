@@ -9,6 +9,23 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [2.29.0] — 2026-12-01
+
+### Added
+
+- **Trésorerie et remises** (lot 3, `V094`, `V095`). Comptes par agence : guichet, coffre, banque, Flooz, Mixx by Yas. Le solde est la somme des mouvements. Un versement reçu écrit l'entrée correspondante ; son annulation écrit le mouvement inverse, sauf si la date est déjà dans une remise reçue. La clôture d'une session de caisse ouvre une remise à réceptionner. La remise au gestionnaire couvre une période sans chevauchement, au plus une remise en attente, et fait passer le montant reçu du guichet au coffre. Le versement banque exige le numéro de bordereau. Un comptage avec écart exige un motif et ajuste le compte.
+- Plafond d'espèces du guichet : `FINANCE_GUICHET_CASH_LIMIT` vide signifie sans plafond. Au-delà, la synthèse signale de faire une remise.
+
+### Deprecated
+
+- `AgencyDailyReport`, `AgencyWeeklyReport`, `AgencyWeeklyDeposit`, `CashPeriodRemittance` et leurs API `/api/v1`. Le journal de trésorerie les remplace. Retrait au lot de nettoyage.
+
+## Frontend — [3.15.0] — 2026-12-01
+
+### Added
+
+- **Trésorerie et remises** (`/finance/treasury`, `/finance/remittances`). Soldes, compte banque, versement ou retrait banque, virement, comptage par coupure, réception des caisses clôturées, remise de période et déclaration d'une remise déjà reçue.
+
 ## Backend — [2.28.0] — 2026-12-01
 
 ### Added

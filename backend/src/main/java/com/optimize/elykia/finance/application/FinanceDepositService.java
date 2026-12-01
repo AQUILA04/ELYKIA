@@ -79,6 +79,8 @@ public class FinanceDepositService {
     private final FinanceDayService financeDayService;
     private final ParameterService parameters;
     private final UserService users;
+    private final TreasuryPosting treasury;
+    private final DepositRemittanceGuard remittances;
 
     public FinanceDepositService(
             FinanceDepositRepository deposits,
@@ -90,7 +92,9 @@ public class FinanceDepositService {
             FinanceDayRegularizationRepository regularizations,
             FinanceDayService financeDayService,
             ParameterService parameters,
-            UserService users) {
+            UserService users,
+            TreasuryPosting treasury,
+            DepositRemittanceGuard remittances) {
         this.deposits = deposits;
         this.allocations = allocations;
         this.cancellations = cancellations;
@@ -101,6 +105,8 @@ public class FinanceDepositService {
         this.financeDayService = financeDayService;
         this.parameters = parameters;
         this.users = users;
+        this.treasury = treasury;
+        this.remittances = remittances;
     }
 
     @Transactional(readOnly = true)
@@ -190,6 +196,7 @@ public class FinanceDepositService {
         deposits.saveAndFlush(deposit);
         deposit.setReceiptNumber(String.format("VRS-%08d", deposit.getId()));
         deposits.save(deposit);
+        treasury.postDeposit(deposit);
         proposal.lines().stream().map(DepositAllocator.Line::date).distinct().forEach(date -> refreshDay(commercial, date));
         return detailOf(deposit);
     }
@@ -247,6 +254,8 @@ public class FinanceDepositService {
                 throw new CustomValidationException("Une journée déjà soldée ne s'annule pas par ce versement.");
             }
         }
+        remittances.assertDepositCancellable(deposit.getAgencyId(), deposit.getBusinessDate());
+        treasury.reverseDeposit(deposit);
         deposit.setStatus(FinanceDepositStatus.CANCELLED);
         deposits.save(deposit);
         FinanceDepositCancellation cancellation = new FinanceDepositCancellation();

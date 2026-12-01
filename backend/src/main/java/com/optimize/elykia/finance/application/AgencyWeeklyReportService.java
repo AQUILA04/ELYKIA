@@ -15,6 +15,7 @@ import java.time.temporal.WeekFields;
 
 @Service
 @Transactional
+@Deprecated(since = "2.29.0", forRemoval = true)
 public class AgencyWeeklyReportService extends GenericService<AgencyWeeklyReport, Long> {
 
     protected AgencyWeeklyReportService(AgencyWeeklyReportRepository repository) {

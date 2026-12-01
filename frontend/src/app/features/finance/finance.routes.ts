@@ -36,4 +36,16 @@ export const FINANCE_ROUTES: Routes = [
     data: view,
     loadComponent: () => import('./pages/finance-receipt.component').then((m) => m.FinanceReceiptComponent),
   },
+  {
+    path: 'treasury',
+    canActivate: [NgxPermissionsGuard],
+    data: view,
+    loadComponent: () => import('./pages/finance-treasury.component').then((m) => m.FinanceTreasuryComponent),
+  },
+  {
+    path: 'remittances',
+    canActivate: [NgxPermissionsGuard],
+    data: view,
+    loadComponent: () => import('./pages/finance-remittances.component').then((m) => m.FinanceRemittancesComponent),
+  },
 ];

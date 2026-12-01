@@ -98,6 +98,8 @@ export class FinanceDeskService {
   private readonly http = inject(HttpClient);
   private readonly days = `${environment.apiUrl}/api/v2/finance/commercial-days`;
   private readonly deposits = `${environment.apiUrl}/api/v2/finance/deposits`;
+  private readonly treasury = `${environment.apiUrl}/api/v2/finance/treasury`;
+  private readonly api = `${environment.apiUrl}/api/v2/finance`;
 
   listDays(date: string, page: number, size: number): Observable<ElyPage<CommercialDayRow>> {
     const params = new HttpParams().set('date', date).set('page', page).set('size', size);
@@ -147,6 +149,57 @@ export class FinanceDeskService {
   verify(code: string): Observable<DepositVerification> {
     return this.http.get<DepositVerification>(`${this.deposits}/verify`, { params: { code } });
   }
+
+  accounts(): Observable<TreasuryAccount[]> {
+    return this.http.get<TreasuryAccount[]>(`${this.treasury}/accounts`);
+  }
+
+  openBank(label: string, externalReference: string): Observable<TreasuryAccount> {
+    return this.http.post<TreasuryAccount>(`${this.treasury}/accounts`, { label, externalReference });
+  }
+
+  movements(page: number, size: number): Observable<ElyPage<TreasuryMovement>> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http.get<ElyPage<TreasuryMovement>>(`${this.treasury}/movements`, { params });
+  }
+
+  transfer(payload: TreasuryTransfer): Observable<TreasuryMovement> {
+    return this.http.post<TreasuryMovement>(`${this.treasury}/transfers`, payload);
+  }
+
+  countCash(payload: CashCountPayload): Observable<CashCountResult> {
+    return this.http.post<CashCountResult>(`${this.treasury}/counts`, payload);
+  }
+
+  pendingSessions(): Observable<SessionRemittance[]> {
+    return this.http.get<SessionRemittance[]>(`${this.api}/session-remittances/pending`);
+  }
+
+  receiveSession(id: number, payload: ReceiveSessionPayload): Observable<SessionRemittance> {
+    return this.http.post<SessionRemittance>(`${this.api}/session-remittances/${id}/receive`, payload);
+  }
+
+  previewRemittance(start: string, end: string): Observable<RemittancePreview> {
+    const params = new HttpParams().set('start', start).set('end', end);
+    return this.http.get<RemittancePreview>(`${this.api}/remittances/preview`, { params });
+  }
+
+  remittances(page: number, size: number): Observable<ElyPage<ManagerRemittance>> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http.get<ElyPage<ManagerRemittance>>(`${this.api}/remittances`, { params });
+  }
+
+  submitRemittance(payload: SubmitRemittancePayload): Observable<ManagerRemittance> {
+    return this.http.post<ManagerRemittance>(`${this.api}/remittances`, payload);
+  }
+
+  receiveRemittance(id: number, recountedAmount: number, note: string): Observable<ManagerRemittance> {
+    return this.http.post<ManagerRemittance>(`${this.api}/remittances/${id}/receive`, { recountedAmount, note });
+  }
+
+  declareRemittance(payload: DeclareRemittancePayload): Observable<ManagerRemittance> {
+    return this.http.post<ManagerRemittance>(`${this.api}/remittances/declared`, payload);
+  }
 }
 
 export function fcfa(value: number | null | undefined): string {
@@ -184,3 +237,116 @@ export const DENOMINATIONS: { faceValue: number; kind: 'BILL' | 'COIN'; label: s
   { faceValue: 50, kind: 'COIN', label: '50', image: 'assets/images/money/p50.jpg' },
   { faceValue: 25, kind: 'COIN', label: '25', image: 'assets/images/money/p25.jpg' },
 ];
+
+export interface TreasuryAccount {
+  id: number;
+  kind: string;
+  label: string;
+  externalReference: string | null;
+  balance: number;
+  attention: boolean;
+  attentionMessage: string | null;
+}
+
+export interface TreasuryMovement {
+  id: number;
+  businessDate: string;
+  fromLabel: string | null;
+  toLabel: string | null;
+  amount: number;
+  nature: string;
+  reference: string | null;
+  note: string | null;
+  recordedBy: string;
+}
+
+export interface TreasuryTransfer {
+  fromAccountId: number;
+  toAccountId: number;
+  amount: number;
+  nature: string;
+  reference: string;
+  note: string;
+}
+
+export interface CashCountPayload {
+  accountId: number;
+  businessDate: string;
+  lines: { faceValue: number; kind: string; quantity: number }[];
+  countedAmount: number | null;
+  note: string;
+}
+
+export interface CashCountResult {
+  countedAmount: number;
+  calculatedAmount: number;
+  gapAmount: number;
+}
+
+export interface SessionRemittance {
+  id: number;
+  sessionId: number;
+  cashierUsername: string;
+  businessDate: string;
+  expectedCash: number;
+  expectedFlooz: number;
+  expectedMixx: number;
+  status: string;
+}
+
+export interface ReceiveSessionPayload {
+  recountedCash: number;
+  recountedFlooz: number;
+  recountedMixx: number;
+  note: string;
+}
+
+export interface RemittancePreview {
+  periodStart: string;
+  periodEnd: string;
+  calculatedAmount: number;
+}
+
+export interface ManagerRemittance {
+  id: number;
+  periodStart: string;
+  periodEnd: string;
+  calculatedAmount: number;
+  countedAmount: number;
+  recountedAmount: number | null;
+  gapNote: string | null;
+  status: string;
+  declaredByManager: boolean;
+  submittedBy: string;
+  receivedBy: string | null;
+}
+
+export interface SubmitRemittancePayload {
+  periodStart: string;
+  periodEnd: string;
+  countedAmount: number;
+  note: string;
+}
+
+export interface DeclareRemittancePayload extends SubmitRemittancePayload {
+  remitterUsername: string;
+}
+
+export const MOVEMENT_LABEL: Record<string, string> = {
+  COMMERCIAL_DEPOSIT: 'Versement commercial',
+  DEPOSIT_REVERSAL: 'Annulation de versement',
+  SESSION_REMITTANCE: 'Remise de caisse',
+  MANAGER_REMITTANCE: 'Remise au coffre',
+  BANK_DEPOSIT: 'Versement banque',
+  BANK_WITHDRAWAL: 'Retrait banque',
+  TRANSFER: 'Virement',
+  COUNT_ADJUSTMENT: 'Ajustement de comptage',
+};
+
+export const ACCOUNT_LABEL: Record<string, string> = {
+  GUICHET: 'Guichet',
+  COFFRE: 'Coffre',
+  BANQUE: 'Banque',
+  FLOOZ: 'Flooz',
+  MIXX_BY_YAS: 'Mixx by Yas',
+};

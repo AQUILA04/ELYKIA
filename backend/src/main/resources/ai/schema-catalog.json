@@ -5041,6 +5041,109 @@
         { "name": "quantity", "type": "integer", "description": "Nombre" },
         { "name": "amount", "type": "numeric", "description": "Sous-total" }
       ]
+    },
+    {
+      "name": "treasury_account",
+      "description": "Compte de trésorerie d'une agence : guichet, coffre, banque, Flooz ou Mixx by Yas",
+      "synonyms": ["guichet", "coffre", "compte banque"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "kind", "type": "varchar", "description": "GUICHET, COFFRE, BANQUE, FLOOZ ou MIXX_BY_YAS" },
+        { "name": "label", "type": "varchar", "description": "Libellé" },
+        { "name": "external_reference", "type": "varchar", "description": "IBAN ou numéro marchand" },
+        { "name": "cash_limit", "type": "numeric", "description": "Plafond d'espèces, vide si aucun" },
+        { "name": "active", "type": "boolean", "description": "Compte utilisable" }
+      ]
+    },
+    {
+      "name": "treasury_movement",
+      "description": "Mouvement de trésorerie. Le solde d'un compte est la somme des entrées moins les sorties.",
+      "synonyms": ["mouvement de caisse", "journal de trésorerie"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "business_date", "type": "date", "description": "Date du mouvement" },
+        { "name": "from_account_id", "type": "bigint", "description": "Compte de départ, vide si entrée extérieure" },
+        { "name": "to_account_id", "type": "bigint", "description": "Compte d'arrivée, vide si sortie" },
+        { "name": "amount", "type": "numeric", "description": "Montant" },
+        { "name": "nature", "type": "varchar", "description": "Nature : versement, remise, banque, ajustement" },
+        { "name": "source_type", "type": "varchar", "description": "Type de pièce à l'origine" },
+        { "name": "source_id", "type": "varchar", "description": "Identifiant de la pièce" },
+        { "name": "reference", "type": "varchar", "description": "Bordereau ou référence" },
+        { "name": "note", "type": "varchar", "description": "Motif" },
+        { "name": "recorded_by", "type": "varchar", "description": "Auteur" },
+        { "name": "recorded_at", "type": "timestamp", "description": "Horodatage" }
+      ]
+    },
+    {
+      "name": "cash_count",
+      "description": "Comptage d'un compte espèces. L'écart est le compté moins le solde calculé.",
+      "synonyms": ["comptage", "billetage de caisse"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "account_id", "type": "bigint", "description": "Compte compté" },
+        { "name": "business_date", "type": "date", "description": "Date" },
+        { "name": "calculated_amount", "type": "numeric", "description": "Solde calculé" },
+        { "name": "counted_amount", "type": "numeric", "description": "Montant compté" },
+        { "name": "gap_amount", "type": "numeric", "description": "Écart" },
+        { "name": "note", "type": "varchar", "description": "Motif de l'écart" },
+        { "name": "counted_by", "type": "varchar", "description": "Auteur" },
+        { "name": "counted_at", "type": "timestamp", "description": "Horodatage" }
+      ]
+    },
+    {
+      "name": "cash_count_line",
+      "description": "Ligne de comptage : coupure, billet ou pièce, quantité",
+      "synonyms": ["ligne de billetage"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "cash_count_id", "type": "bigint", "description": "Comptage" },
+        { "name": "face_value", "type": "integer", "description": "Valeur de la coupure" },
+        { "name": "kind", "type": "varchar", "description": "BILL ou COIN" },
+        { "name": "quantity", "type": "integer", "description": "Nombre" },
+        { "name": "amount", "type": "numeric", "description": "Sous-total" }
+      ]
+    },
+    {
+      "name": "finance_session_remittance",
+      "description": "Remise d'une session de caisse vers le guichet, Flooz ou Mixx, après clôture",
+      "synonyms": ["remise de caisse", "remise de session"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "session_id", "type": "bigint", "description": "Session de caisse" },
+        { "name": "cashier_username", "type": "varchar", "description": "Caissier" },
+        { "name": "business_date", "type": "date", "description": "Date de la session" },
+        { "name": "expected_cash", "type": "numeric", "description": "Espèces attendues" },
+        { "name": "expected_flooz", "type": "numeric", "description": "Flooz attendu" },
+        { "name": "expected_mixx", "type": "numeric", "description": "Mixx attendu" },
+        { "name": "recounted_cash", "type": "numeric", "description": "Espèces recomptées" },
+        { "name": "recounted_flooz", "type": "numeric", "description": "Flooz recompté" },
+        { "name": "recounted_mixx", "type": "numeric", "description": "Mixx recompté" },
+        { "name": "gap_amount", "type": "numeric", "description": "Écart" },
+        { "name": "status", "type": "varchar", "description": "PENDING ou RECEIVED" }
+      ]
+    },
+    {
+      "name": "finance_manager_remittance",
+      "description": "Remise du guichet vers le coffre sur une période. Les périodes d'une agence ne se chevauchent pas.",
+      "synonyms": ["remise au gestionnaire", "remise au coffre"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "period_start", "type": "date", "description": "Début de période" },
+        { "name": "period_end", "type": "date", "description": "Fin de période" },
+        { "name": "calculated_amount", "type": "numeric", "description": "Montant dû" },
+        { "name": "counted_amount", "type": "numeric", "description": "Montant compté" },
+        { "name": "recounted_amount", "type": "numeric", "description": "Montant reçu" },
+        { "name": "status", "type": "varchar", "description": "PENDING ou RECEIVED" },
+        { "name": "declared_by_manager", "type": "boolean", "description": "Déclarée directement reçue" },
+        { "name": "submitted_by", "type": "varchar", "description": "Personne qui remet" },
+        { "name": "received_by", "type": "varchar", "description": "Personne qui réceptionne" },
+        { "name": "movement_id", "type": "bigint", "description": "Mouvement guichet vers coffre" }
+      ]
     }
   ],
   "views": [
@@ -5063,6 +5166,7 @@
     "Stock magasin multi-agences = warehouse_stock_position (agency_id, article_id, on_hand_quantity = En stock, reserved_quantity = Réservé, available_quantity = Disponible, shortage_quantity = Manquant réservé) ; journal immuable = warehouse_stock_ledger_entry ; réservations = warehouse_stock_reservation ; transferts inter-agences = warehouse_stock_transfer. Les colonnes globales articles.stock_quantity et articles.reserved_quantity sont synchronisées pour rétrocompatibilité mais dépréciées (@Deprecated 2.16.0).",
     "Traçabilité de bout en bout des lots (article_stock_lot) : chaque lot est rattaché à agency_id et possède un lot_code (et parent_lot_id lors d'un transfert inter-agences). Lors d'une livraison magasin à un commercial, commercial_stock_layer.origin_warehouse_lot_id conserve l'ID du lot magasin d'origine pour suivre quelles quantités du lot ont été livrées à quels commerciaux, vendues aux clients ou retournées.",
     "Versements caisse = cash_deposit lié à daily_commercial_report via daily_report_id",
+    "Trésorerie d'agence = treasury_account et treasury_movement. Le solde d'un compte est la somme des mouvements entrants moins les sortants. Un versement reçu (finance_deposit) entre au guichet, sur Flooz ou sur Mixx. Une remise reçue (finance_manager_remittance) fait passer le guichet vers le coffre.",
     "Pour filtrer stock commercial d'un user PROMOTER : utiliser collector ou commercial_username selon la table",
     "Qui utilisait un compte commercial à une date : commercial_account_assignment joint à promoter. user_id identifie le compte ; le username COM des ventes reste collector ou commercial_username.",
     "Toujours filtrer visibility = 'ENABLED' si la colonne existe",

@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
+@Deprecated(since = "2.29.0", forRemoval = true)
 public class AgencyWeeklyDepositService extends GenericService<AgencyWeeklyDeposit, Long> {
     private final AgencyWeeklyDepositMapper agencyWeeklyDepositMapper;
     private final AgencyWeeklyReportService agencyWeeklyReportService;

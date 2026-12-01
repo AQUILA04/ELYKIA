@@ -59,6 +59,8 @@ class FinanceDepositServiceTest {
     @Mock private FinanceDayService financeDayService;
     @Mock private ParameterService parameters;
     @Mock private UserService users;
+    @Mock private TreasuryPosting treasury;
+    @Mock private DepositRemittanceGuard remittances;
     @Mock private User user;
 
     private final LocalDate dayDate = LocalDate.of(2026, 12, 1);
@@ -177,6 +179,6 @@ class FinanceDepositServiceTest {
     private FinanceDepositService service() {
         return new FinanceDepositService(
                 deposits, allocations, cancellations, days, entries, financeDays, regularizations,
-                financeDayService, parameters, users);
+                financeDayService, parameters, users, treasury, remittances);
     }
 }

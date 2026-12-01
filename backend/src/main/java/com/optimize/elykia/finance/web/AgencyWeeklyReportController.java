@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("api/v1/agency-weekly-reports")
 @RequiredArgsConstructor
 @CrossOrigin
+@Deprecated(since = "2.29.0", forRemoval = true)
 public class AgencyWeeklyReportController {
     private final AgencyWeeklyReportService agencyWeeklyReportService;
 

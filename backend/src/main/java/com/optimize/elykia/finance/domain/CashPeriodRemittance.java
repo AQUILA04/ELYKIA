@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @NoArgsConstructor
+@Deprecated(since = "2.29.0", forRemoval = true)
 public class CashPeriodRemittance extends Auditable<String> {
 
     @Id

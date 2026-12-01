@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("api/v1/agency-weekly-deposits")
 @RequiredArgsConstructor
 @CrossOrigin
+@Deprecated(since = "2.29.0", forRemoval = true)
 public class AgencyWeeklyDepositController {
     private final AgencyWeeklyDepositService agencyWeeklyDepositService;
 

@@ -18,6 +18,7 @@ import java.util.Locale;
 
 @Service
 @Transactional
+@Deprecated(since = "2.29.0", forRemoval = true)
 public class AgencyDailyReportService extends GenericService<AgencyDailyReport, Long> {
 
     private final AgencyWeeklyReportService agencyWeeklyReportService;
