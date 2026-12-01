@@ -4986,6 +4986,61 @@
         { "name": "amount_deposited", "type": "numeric", "description": "Versé" },
         { "name": "gap_amount", "type": "numeric", "description": "Écart" }
       ]
+    },
+    {
+      "name": "finance_deposit",
+      "description": "Versement reçu au guichet : montant, surplus, reçu, code d'authenticité, statut RECEIVED ou CANCELLED",
+      "synonyms": ["versement", "reçu de versement", "guichet"],
+      "rowLevelFilter": "commercial_username",
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "commercial_username", "type": "varchar", "description": "Commercial" },
+        { "name": "receipt_number", "type": "varchar", "description": "Numéro de reçu" },
+        { "name": "authenticity_code", "type": "varchar", "description": "Code ELY-XXXX-XXXX" },
+        { "name": "amount", "type": "numeric", "description": "Montant compté" },
+        { "name": "surplus_amount", "type": "numeric", "description": "Surplus non ventilé" },
+        { "name": "status", "type": "varchar", "description": "RECEIVED ou CANCELLED" },
+        { "name": "business_date", "type": "date", "description": "Date de réception" },
+        { "name": "received_by", "type": "varchar", "description": "Personne qui reçoit" }
+      ]
+    },
+    {
+      "name": "finance_deposit_allocation",
+      "description": "Ventilation d'un versement sur un jour et une catégorie",
+      "synonyms": ["ventilation de versement"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "deposit_id", "type": "bigint", "description": "Versement" },
+        { "name": "commercial_username", "type": "varchar", "description": "Commercial" },
+        { "name": "business_date", "type": "date", "description": "Jour ventilé" },
+        { "name": "category", "type": "varchar", "description": "CREDIT, TONTINE, ADHESION ou FIELD_CONTROL" },
+        { "name": "amount", "type": "numeric", "description": "Montant affecté" }
+      ]
+    },
+    {
+      "name": "finance_deposit_payment",
+      "description": "Paiement d'un versement : espèces, Flooz ou Mixx by Yas",
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "deposit_id", "type": "bigint", "description": "Versement" },
+        { "name": "mode", "type": "varchar", "description": "CASH, FLOOZ ou MIXX_BY_YAS" },
+        { "name": "amount", "type": "numeric", "description": "Montant" },
+        { "name": "reference", "type": "varchar", "description": "Référence Mobile Money" }
+      ]
+    },
+    {
+      "name": "finance_deposit_bill",
+      "description": "Ligne de billetage d'un versement : coupure, billet ou pièce, quantité",
+      "synonyms": ["billetage"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "deposit_id", "type": "bigint", "description": "Versement" },
+        { "name": "face_value", "type": "integer", "description": "Valeur de la coupure" },
+        { "name": "kind", "type": "varchar", "description": "BILL ou COIN" },
+        { "name": "quantity", "type": "integer", "description": "Nombre" },
+        { "name": "amount", "type": "numeric", "description": "Sous-total" }
+      ]
     }
   ],
   "views": [

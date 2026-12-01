@@ -23,4 +23,13 @@ public interface CommercialCashEntryRepository extends JpaRepository<CommercialC
               and entry.businessDate = :businessDate
             """)
     BigDecimal sumAmount(@Param("username") String username, @Param("businessDate") LocalDate businessDate);
+
+    @Query("""
+            select entry.category, coalesce(sum(entry.amount), 0)
+            from CommercialCashEntry entry
+            where entry.commercialUsername = :username
+              and entry.businessDate = :businessDate
+            group by entry.category
+            """)
+    List<Object[]> sumByCategory(@Param("username") String username, @Param("businessDate") LocalDate businessDate);
 }

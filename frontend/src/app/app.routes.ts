@@ -209,6 +209,12 @@ export const APP_ROUTES: Routes = [
           import('@features/locality/locality.module').then((m) => m.LocalityModule),
       },
 
+      {
+        path: 'finance',
+        loadChildren: () =>
+          import('@features/finance/finance.routes').then((m) => m.FINANCE_ROUTES),
+      },
+
       // Ventes, Crédits, Dettes, Écarts Carnet
       {
         path: 'sales',

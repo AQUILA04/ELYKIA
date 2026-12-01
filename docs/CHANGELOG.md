@@ -9,6 +9,18 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [2.28.0] — 2026-12-01
+
+### Added
+
+- **Versements du guichet** (lot 2, `V093`). `POST /api/v2/finance/deposits` enregistre le billetage, Flooz et Mixx by Yas (référence obligatoire), ventile du jour le plus ancien au plus récent (crédit, tontine, adhésions, contrôle terrain) et laisse le surplus visible. Le reçu porte un numéro `VRS-…` et un code `ELY-XXXX-XXXX`. `GET …/verify` répond « Ce reçu ne provient pas d'Elykia » si le code est inconnu ou hors agence. L'annulation suit le délai de la permission et refuse une journée de caisse close sans l'habilitation illimitée.
+
+## Frontend — [3.14.0] — 2026-12-01
+
+### Added
+
+- **Journées des commerciaux, fiche, guichet et versements** (`/finance/days`, `/finance/counter`, `/finance/deposits`). Le billetage affiche l'image de chaque coupure. Le reçu se télécharge en PDF. La vérification d'un code se fait sur Versements.
+
 ## Backend — [2.27.0] — 2026-12-01
 
 ### Added

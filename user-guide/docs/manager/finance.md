@@ -227,3 +227,14 @@ Les anciens écrans « Crédit » et « Commandes » sont remplacés. Les ancien
 2. La page résume les règles en vigueur : distribution par commande uniquement, réservation des commandes, modes de paiement et paiement mixte, plafond de remise caisse, échange d'un article défectueux, heure limite de clôture. Pour les modifier, cliquez sur **Modifier les paramètres**.
 3. **Plafond d'encours par commercial** : saisissez l'identifiant du commercial et le plafond, puis **Enregistrer le plafond**. Au-delà, ses nouvelles ventes à crédit sont refusées. Sans plafond, il n'y a pas de limite. Le stock du commercial n'a pas de seuil : c'est vous qui autorisez ses demandes de stock.
 4. Le plafond d'un client dépend de son adhésion : montant fixe pour l'adhésion personnelle, solde de l'adhésion multiplié par le coefficient pour l'adhésion business ou événement.
+
+## 13. Recevoir un versement
+
+1. Ouvrez **Finance & Caisse > Journées des commerciaux**. Choisissez la date. Chaque ligne indique le commercial, l'à verser, le versé et l'écart.
+2. Cliquez sur **Voir** pour le détail des encaissements de la journée, ou sur **Recevoir un versement** pour ouvrir le guichet.
+3. Au guichet, choisissez le commercial. Le tableau rappelle les jours encore ouverts, du plus ancien au plus récent, avec le crédit, la tontine, les adhésions et le contrôle terrain.
+4. Comptez les billets et les pièces : chaque coupure a son image, sa valeur et le nombre. Ajoutez Flooz ou Mixx by Yas seulement avec la référence de la transaction.
+5. Cliquez sur **Calculer la ventilation**. L'argent est affecté d'abord au jour le plus ancien, crédit puis tontine puis adhésions. Vous pouvez corriger une ligne avant d'enregistrer. Ce qui dépasse l'attendu est indiqué comme surplus.
+6. Cliquez sur **Enregistrer le versement**. Le reçu indique le numéro, le commercial, la ventilation et le total. **Télécharger le PDF** reprend le même contenu.
+7. Dans **Versements**, saisissez le code du reçu puis **Vérifier**. S'il est inconnu, le message indique que ce reçu ne provient pas d'Elykia.
+8. Pour annuler, cliquez sur **Annuler** et indiquez le motif. Le délai dépend de votre habilitation. Une journée de caisse déjà close ne s'annule que si votre habilitation le permet.

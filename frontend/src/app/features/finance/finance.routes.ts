@@ -1,0 +1,39 @@
+import { Routes } from '@angular/router';
+import { NgxPermissionsGuard } from 'ngx-permissions';
+
+const view = { permissions: { only: ['ROLE_FINANCE_VIEW'], redirectTo: '/home' } };
+const receive = { permissions: { only: ['ROLE_FINANCE_DEPOSIT_RECEIVE'], redirectTo: '/home' } };
+
+export const FINANCE_ROUTES: Routes = [
+  { path: '', pathMatch: 'full', redirectTo: 'days' },
+  {
+    path: 'days',
+    canActivate: [NgxPermissionsGuard],
+    data: view,
+    loadComponent: () => import('./pages/finance-days.component').then((m) => m.FinanceDaysComponent),
+  },
+  {
+    path: 'days/:username/:date',
+    canActivate: [NgxPermissionsGuard],
+    data: view,
+    loadComponent: () => import('./pages/finance-day.component').then((m) => m.FinanceDayComponent),
+  },
+  {
+    path: 'counter',
+    canActivate: [NgxPermissionsGuard],
+    data: receive,
+    loadComponent: () => import('./pages/finance-counter.component').then((m) => m.FinanceCounterComponent),
+  },
+  {
+    path: 'deposits',
+    canActivate: [NgxPermissionsGuard],
+    data: view,
+    loadComponent: () => import('./pages/finance-deposits.component').then((m) => m.FinanceDepositsComponent),
+  },
+  {
+    path: 'deposits/:id',
+    canActivate: [NgxPermissionsGuard],
+    data: view,
+    loadComponent: () => import('./pages/finance-receipt.component').then((m) => m.FinanceReceiptComponent),
+  },
+];

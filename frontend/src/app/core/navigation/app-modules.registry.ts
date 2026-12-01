@@ -533,6 +533,7 @@ export const APP_MODULES: readonly AppModule[] = [
     icon: 'account_balance_wallet',
     description: 'Caisse, opérations journalières, dépenses, versements agence et frais de retrait.',
     routePrefixes: [
+      '/finance',
       '/configuration/mobile-money/frais-retrait',
       '/cash-desk',
       '/accounting-day',
@@ -541,6 +542,32 @@ export const APP_MODULES: readonly AppModule[] = [
       '/deposit',
     ],
     sections: [
+      {
+        title: 'Versements',
+        items: [
+          {
+            id: 'finance.journees',
+            label: 'Journées des commerciaux',
+            icon: 'calendar_today',
+            route: '/finance/days',
+            permissions: ['ROLE_FINANCE_VIEW'],
+          },
+          {
+            id: 'finance.guichet',
+            label: 'Guichet',
+            icon: 'payments',
+            route: '/finance/counter',
+            permissions: ['ROLE_FINANCE_DEPOSIT_RECEIVE'],
+          },
+          {
+            id: 'finance.versements',
+            label: 'Versements',
+            icon: 'savings',
+            route: '/finance/deposits',
+            permissions: ['ROLE_FINANCE_VIEW'],
+          },
+        ],
+      },
       {
         title: 'Caisse & Journée',
         items: [

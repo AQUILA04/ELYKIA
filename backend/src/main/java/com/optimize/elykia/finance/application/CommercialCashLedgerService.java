@@ -86,14 +86,10 @@ public class CommercialCashLedgerService implements CommercialCashLedgerPort {
             day.setState(CommercialCashDayState.OPEN);
             day.setAmountDeposited(BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY));
         }
-        day.setAmountDue(due);
         BigDecimal deposited = day.getAmountDeposited() == null
                 ? BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY)
                 : day.getAmountDeposited();
-        day.setGapAmount(due.subtract(deposited).setScale(2, RoundingMode.HALF_UP));
-        if (day.getState() == null) {
-            day.setState(CommercialCashDayState.OPEN);
-        }
+        CommercialCashDayBalances.apply(day, due, deposited);
         days.save(day);
     }
 

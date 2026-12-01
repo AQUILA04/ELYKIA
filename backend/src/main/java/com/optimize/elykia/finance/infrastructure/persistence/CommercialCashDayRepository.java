@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 public interface CommercialCashDayRepository extends JpaRepository<CommercialCashDay, Long> {
@@ -21,4 +22,9 @@ public interface CommercialCashDayRepository extends JpaRepository<CommercialCas
 
     long countByAgencyIdAndBusinessDateAndStateIn(
             Long agencyId, LocalDate businessDate, Collection<CommercialCashDayState> states);
+
+    List<CommercialCashDay> findByAgencyIdAndCommercialUsernameAndStateInOrderByBusinessDateAsc(
+            Long agencyId, String commercialUsername, Collection<CommercialCashDayState> states);
+
+    List<CommercialCashDay> findByAgencyIdAndStateIn(Long agencyId, Collection<CommercialCashDayState> states);
 }
