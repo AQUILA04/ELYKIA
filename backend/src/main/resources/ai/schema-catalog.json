@@ -978,7 +978,7 @@
         },
         {
           "name": "total_stock_request_amount",
-          "type": "double",
+          "type": "numeric",
           "description": "Montant demandes stock crédit",
           "synonyms": [
             "stock sorti"
@@ -986,7 +986,7 @@
         },
         {
           "name": "total_tontine_stock_request_amount",
-          "type": "double",
+          "type": "numeric",
           "description": "Montant demandes stock tontine"
         },
         {
@@ -995,7 +995,7 @@
         },
         {
           "name": "credit_sales_amount",
-          "type": "double",
+          "type": "numeric",
           "synonyms": [
             "CA crédit",
             "ventes crédit"
@@ -1003,12 +1003,12 @@
         },
         {
           "name": "credit_sales_margin",
-          "type": "double",
+          "type": "numeric",
           "description": "Marge ventes crédit"
         },
         {
           "name": "stock_request_margin",
-          "type": "double",
+          "type": "numeric",
           "description": "Marge sur sorties stock"
         },
         {
@@ -1017,7 +1017,7 @@
         },
         {
           "name": "collections_amount",
-          "type": "double",
+          "type": "numeric",
           "synonyms": [
             "recouvrement jour"
           ]
@@ -1028,7 +1028,7 @@
         },
         {
           "name": "orders_amount",
-          "type": "double"
+          "type": "numeric"
         },
         {
           "name": "tontine_collections_count",
@@ -1036,7 +1036,7 @@
         },
         {
           "name": "tontine_collections_amount",
-          "type": "double"
+          "type": "numeric"
         },
         {
           "name": "tontine_deliveries_count",
@@ -1044,11 +1044,11 @@
         },
         {
           "name": "tontine_deliveries_amount",
-          "type": "double"
+          "type": "numeric"
         },
         {
           "name": "total_amount_to_deposit",
-          "type": "double",
+          "type": "numeric",
           "synonyms": [
             "recettes",
             "à verser"
@@ -1056,7 +1056,7 @@
         },
         {
           "name": "total_amount_deposited",
-          "type": "double",
+          "type": "numeric",
           "synonyms": [
             "versé",
             "versement caisse"
@@ -1064,24 +1064,24 @@
         },
         {
           "name": "total_credit_amount_deposited",
-          "type": "double"
+          "type": "numeric"
         },
         {
           "name": "total_tontine_amount_deposited",
-          "type": "double"
+          "type": "numeric"
         },
         {
           "name": "total_new_balance_amount_deposited",
-          "type": "double"
+          "type": "numeric"
         },
         {
           "name": "total_surplus_amount_deposited",
-          "type": "double",
+          "type": "numeric",
           "description": "Surplus de versement non affecté à une catégorie"
         },
         {
           "name": "surplus_coverage_credit",
-          "type": "double",
+          "type": "numeric",
           "description": "Manque crédit de ce jour couvert par un surplus",
           "synonyms": [
             "couvert par surplus crédit"
@@ -1089,7 +1089,7 @@
         },
         {
           "name": "surplus_coverage_tontine",
-          "type": "double",
+          "type": "numeric",
           "description": "Manque tontine de ce jour couvert par un surplus",
           "synonyms": [
             "couvert par surplus tontine"
@@ -1097,16 +1097,16 @@
         },
         {
           "name": "surplus_coverage_new_balance",
-          "type": "double",
+          "type": "numeric",
           "description": "Manque solde nouveaux comptes de ce jour couvert par un surplus"
         },
         {
           "name": "total_advances_amount",
-          "type": "double"
+          "type": "numeric"
         },
         {
           "name": "recovery_manager_collections_amount",
-          "type": "double"
+          "type": "numeric"
         },
         {
           "name": "agency_id",
@@ -3306,7 +3306,7 @@
         { "name": "session_id", "type": "bigint", "description": "Session de caisse" },
         { "name": "sale_id", "type": "bigint", "description": "Vente (credit.id)" },
         { "name": "mode", "type": "varchar", "description": "CASH, FLOOZ ou MIXX_BY_YAS (MOBILE_MONEY : ancienne saisie)" },
-        { "name": "amount", "type": "double", "description": "Montant" },
+        { "name": "amount", "type": "numeric", "description": "Montant" },
         { "name": "external_reference", "type": "varchar", "description": "Référence de la transaction Flooz ou Mixx by Yas" },
         { "name": "created_at", "type": "timestamp", "description": "Date d'enregistrement" }
       ],
@@ -3449,22 +3449,22 @@
         },
         {
           "name": "opening_float",
-          "type": "double",
+          "type": "numeric",
           "description": "Fond de caisse d'ouverture"
         },
         {
           "name": "total_receipts",
-          "type": "double",
+          "type": "numeric",
           "description": "Cumul des ventes comptant encaissées"
         },
         {
           "name": "total_reversals",
-          "type": "double",
+          "type": "numeric",
           "description": "Cumul des annulations"
         },
         {
           "name": "total_discounts",
-          "type": "double",
+          "type": "numeric",
           "description": "Remises caisse accordées pendant la session (brut - net), indicateur hors tiroir"
         },
         {
@@ -3477,16 +3477,16 @@
         },
         {
           "name": "expected_closing",
-          "type": "double",
+          "type": "numeric",
           "description": "opening_float + total_receipts - total_reversals"
         },
         {
           "name": "counted_closing",
-          "type": "double"
+          "type": "numeric"
         },
         {
           "name": "discrepancy",
-          "type": "double",
+          "type": "numeric",
           "description": "counted_closing - expected_closing"
         },
         {
@@ -3538,11 +3538,11 @@
         },
         {
           "name": "amount",
-          "type": "double"
+          "type": "numeric"
         },
         {
           "name": "signed_amount",
-          "type": "double",
+          "type": "numeric",
           "description": "+amount pour RECEIPT, -amount pour REVERSAL"
         },
         {
@@ -4927,6 +4927,65 @@
           "description": "Écart de prix d'achat toléré à la réception, en % (V078)"
         }
       ]
+    },
+    {
+      "name": "finance_day",
+      "description": "Journée de caisse d'une agence. Une date close refuse les écritures, sauf régularisation.",
+      "synonyms": ["journée de caisse", "journée finance"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "business_date", "type": "date", "description": "Date" },
+        { "name": "status", "type": "varchar", "description": "OPEN ou CLOSED" },
+        { "name": "closed_by", "type": "varchar", "description": "Personne qui clôture" },
+        { "name": "waiver_note", "type": "varchar", "description": "Motif si un contrôle bloquait" }
+      ]
+    },
+    {
+      "name": "finance_day_regularization",
+      "description": "Saisie autorisée sur une journée de caisse déjà close",
+      "synonyms": ["régularisation de caisse"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "business_date", "type": "date", "description": "Journée close" },
+        { "name": "reason", "type": "varchar", "description": "Motif" },
+        { "name": "recorded_by", "type": "varchar", "description": "Auteur" },
+        { "name": "recorded_at", "type": "timestamp", "description": "Horodatage" }
+      ]
+    },
+    {
+      "name": "commercial_cash_entry",
+      "description": "Ligne du registre à verser d'un commercial : un encaissement terrain, montant signé",
+      "synonyms": ["à verser", "registre de caisse", "encaissement terrain"],
+      "rowLevelFilter": "commercial_username",
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "commercial_username", "type": "varchar", "description": "Commercial" },
+        { "name": "business_date", "type": "date", "description": "Date métier" },
+        { "name": "category", "type": "varchar", "description": "CREDIT, TONTINE, ADHESION ou FIELD_CONTROL" },
+        { "name": "amount", "type": "numeric", "description": "Montant signé" },
+        { "name": "source_type", "type": "varchar", "description": "Type de la pièce source" },
+        { "name": "source_id", "type": "varchar", "description": "Identifiant de la pièce source" },
+        { "name": "idempotency_key", "type": "varchar", "description": "Clé d'idempotence" }
+      ]
+    },
+    {
+      "name": "commercial_cash_day",
+      "description": "Journée d'un commercial : à verser, versé, écart, état OPEN, DEPOSITED, GAP_PENDING ou SETTLED",
+      "synonyms": ["journée du commercial", "caisse commercial"],
+      "rowLevelFilter": "commercial_username",
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "commercial_username", "type": "varchar", "description": "Commercial" },
+        { "name": "business_date", "type": "date", "description": "Date" },
+        { "name": "state", "type": "varchar", "description": "OPEN, DEPOSITED, GAP_PENDING ou SETTLED" },
+        { "name": "amount_due", "type": "numeric", "description": "À verser" },
+        { "name": "amount_deposited", "type": "numeric", "description": "Versé" },
+        { "name": "gap_amount", "type": "numeric", "description": "Écart" }
+      ]
     }
   ],
   "views": [
@@ -4954,6 +5013,7 @@
     "Toujours filtrer visibility = 'ENABLED' si la colonne existe",
     "Toute requête SQL générée qui doit afficher le nom d'un article doit le formater sous l'alias commercialName en concaténant ses attributs (ex: CONCAT(a.type, ': ', a.marque, ' ', a.model, ' ', a.name) AS commercialName).",
     "Stock commercial continu (tables commercial_stock_*) : équation de conservation sur une période [D1,D2] = ouverture + entrées + transferts entrants + annulations − ventes/livraisons − retours − transferts sortants − dettes ± ajustements = clôture. Les mouvements se rattachent aux périodes par accounting_date (et non occurred_at). Le coût d'achat (unit_purchase_cost) est immuable ; seul le prix de vente effectif peut être réaligné. Les tables commercial_monthly_stock*, tontine_stock* et l'ancien commercial_stock_movement restent des archives.",
+    "Le registre à verser d'un commercial est commercial_cash_entry (montant signé, une ligne par encaissement). commercial_cash_day en est la synthèse par jour. finance_day est la journée de caisse de l'agence. Les compteurs total_amount_to_deposit du rapport journalier ne sont plus la source de l'argent.",
     "Identifiant standardisé du commercial : toutes les tables exposent commercial_username (les anciennes colonnes collector, commercial et commercial_id sont dépréciées et synchronisées par triggers). Portefeuille commercial : table client_commercial_assignment (status ACTIVE = lecture/écriture, INACTIVE = consultation seule uniquement sur ses propres opérations) et tontine_member_commercial_assignment (relais de carnet tontine sans écraser les collectes passées)."
   ]
 }

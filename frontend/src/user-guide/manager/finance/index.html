@@ -1045,6 +1045,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#11-autres-ecrans-du-module-ventes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Autres écrans du module Ventes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-parametres-des-ventes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. Paramètres des ventes
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2308,6 +2330,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#11-autres-ecrans-du-module-ventes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Autres écrans du module Ventes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-parametres-des-ventes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. Paramètres des ventes
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2516,7 +2560,7 @@
 <li>Ouvrez <strong>Rapports &gt; Rapport Journalier</strong>, choisissez la période puis cliquez sur l'onglet <strong>« Caisse ventes comptant »</strong>.</li>
 <li>Les cartes en haut affichent : <strong>Encaissements ventes comptant</strong>, <strong>Annulations / Extournes</strong>, <strong>Net encaissé caisse</strong> et <strong>Sessions (ouvertes)</strong>.</li>
 <li><strong>Qui peut vendre en caisse</strong> : le <strong>Caissier</strong>, la <strong>Secrétaire</strong>, le <strong>Gestionnaire</strong> et les <strong>Administrateurs</strong>. La vente est refusée tant qu'aucune session n'est ouverte pour l'agence. Chaque personne a sa propre session : deux caisses peuvent être ouvertes en même temps dans la même agence. L'encaissement reste dans cette caisse. Il n'est pas ajouté au montant à verser du commercial.</li>
-<li><strong>Ouverture et clôture de session</strong> (réservées au Caissier, au Gestionnaire et aux Administrateurs) :</li>
+<li><strong>Ouverture et clôture de session</strong> (Caissier, Gestionnaire, Administrateurs, et Secrétaire qui a la permission de caissier) :</li>
 <li>Saisissez le <strong>Fond de caisse ouverture</strong> puis cliquez sur <strong>« Ouvrir la caisse »</strong>. La caisse ne s'ouvre plus toute seule à la première vente.</li>
 <li>En fin de journée, saisissez le <strong>Montant compté clôture</strong> et les éventuelles <strong>Notes clôture</strong>, puis cliquez sur <strong>« Clôturer la session »</strong>. L'écart entre le solde attendu et le montant compté est calculé automatiquement. S'il y a un écart, indiquez le motif.</li>
 </ol>
@@ -2527,24 +2571,25 @@
 <li>Ouvrez <strong>Point de vente</strong>.</li>
 <li>Indiquez le <strong>N° de fiche client</strong> s'il est déjà enregistré. Sinon, saisissez le nom du <strong>Client de passage</strong>.</li>
 <li>Cherchez l'article, cliquez sur <strong>Ajouter</strong>, puis ajustez la quantité.</li>
-<li>Répartissez le montant entre <strong>Espèces</strong> et <strong>Mobile Money</strong>. Le Mobile Money demande la référence de la transaction. Seules les espèces comptent dans le tiroir.</li>
+<li><strong>Remise caisse</strong> (seulement si votre compte a la permission de remise caisse) : saisissez le montant de la remise et son <strong>motif</strong>. La remise ne dépasse pas le plafond fixé (10 % par défaut) et le prix ne descend pas sous le coût d'achat. Elle est répartie sur les lignes du ticket. Le chiffre d'affaires est enregistré <strong>net de remise</strong>.</li>
+<li>Section <strong>Paiement</strong> : choisissez <strong>Espèces</strong>, <strong>Flooz</strong> ou <strong>Mixx by Yas</strong> et le montant. Flooz et Mixx by Yas demandent la référence de la transaction. <strong>Ajouter un mode</strong> permet un paiement mixte, si le paramètre l'autorise. Seules les espèces comptent dans le tiroir.</li>
 <li>Cliquez sur <strong>Encaisser</strong>. Le ticket affiche la référence et, en bas, la mention <strong>vérif. reçu Elykia</strong> avec son code.</li>
-<li>Le magasin remet les articles. Tant que ce n'est pas fait, la fiche indique que la remise magasin est en attente.</li>
-<li>En fin de journée, revenez sur <strong>Sessions de caisse</strong>, saisissez le comptage, le motif s'il y a un écart, puis <strong>Clôturer</strong>. Le bouton <strong>Ticket Z</strong> puis <strong>Télécharger le PDF</strong> reprend les espèces, le Mobile Money et le montant attendu dans le tiroir.</li>
+<li>Le magasinier ouvre <strong>Ventes &amp; Recouvrement &gt; Remises magasin</strong> et clique sur <strong>Remettre</strong> quand le client récupère ses articles. La vente est alors soldée et le stock du magasin baisse.</li>
+<li>En fin de journée, revenez sur <strong>Sessions de caisse</strong>, saisissez le comptage, le motif s'il y a un écart, puis <strong>Clôturer</strong>. Le bouton <strong>Ticket Z</strong> puis <strong>Télécharger le PDF</strong> reprend les espèces, Flooz, Mixx by Yas, les remises accordées et le montant attendu dans le tiroir.</li>
 </ol>
+<p>La caisse ne passe par aucun commercial : une vente au comptoir ne compte ni dans le stock, ni dans les objectifs, ni dans le montant à verser d'un commercial.</p>
 <h2 id="7-registre-des-ventes">7. Registre des ventes</h2>
 <ol>
 <li>Ouvrez <strong>Ventes &amp; Recouvrement &gt; Vue d'ensemble</strong> pour voir les montants du mois et le nombre de ventes encore à remettre au magasin.</li>
-<li>Ouvrez <strong>Registre des ventes</strong>. Filtrez par Comptant, Crédit ou Tontine.</li>
+<li>Ouvrez <strong>Registre des ventes</strong>. Filtrez par Comptant ou Crédit. Les ventes tontine restent dans le module Tontine.</li>
 <li>Cliquez sur <strong>Fiche</strong> pour voir les articles, les quantités, les paiements et le code du reçu.</li>
-<li>Sur la fiche, vous pouvez <strong>Demander une remise</strong>, <strong>Demander une annulation</strong> ou <strong>Demander un retour</strong>. Indiquez le motif. Une autre personne décide.</li>
+<li>Sur la fiche, vous pouvez <strong>Demander une annulation</strong> ou <strong>Demander un échange</strong> (article défectueux remplacé à l'identique, si l'échange est activé). Il n'y a jamais de remboursement. Indiquez le motif. Une autre personne décide.</li>
 </ol>
 <h2 id="8-a-traiter">8. À traiter</h2>
 <ol>
 <li>Ouvrez <strong>Ventes &amp; Recouvrement &gt; À traiter</strong>.</li>
-<li>Onglet <strong>Remises</strong> : lisez le montant et le motif, puis <strong>Approuver</strong> ou <strong>Refuser</strong>. Vous ne traitez pas une demande que vous avez vous-même envoyée.</li>
-<li>Onglet <strong>Annulations</strong> : une vente qui n'a pas encore commencé peut être annulée. Si elle a déjà démarré, la décision est refusée : utilisez un retour.</li>
-<li>Onglet <strong>Retours</strong> : <strong>Avoir sur le reste dû</strong> diminue ce que le client doit encore. <strong>Remboursement caisse</strong> concerne une vente au comptoir ; le montant à rendre est indiqué sur la demande.</li>
+<li>Onglet <strong>Annulations</strong> : une vente qui n'a pas encore commencé peut être annulée. Si elle a déjà démarré, la décision est refusée. Vous ne traitez pas une demande que vous avez vous-même envoyée.</li>
+<li>Onglet <strong>Échanges</strong> : l'article défectueux est remplacé à l'identique, sans mouvement d'argent. Pour une vente caisse, l'article rendu part en quarantaine au magasin et le remplaçant sort du magasin. Pour une vente d'un commercial, il remplace l'article depuis son stock puis rapporte l'article défectueux par un retour.</li>
 <li>Onglet <strong>Échecs</strong> : ventes refusées au moment de la synchronisation. Vous lisez la date, la référence, le commercial et le message renvoyé au téléphone. La correction se fait sur le téléphone, puis la vente est renvoyée.</li>
 </ol>
 <h2 id="9-portefeuille">9. Portefeuille</h2>
@@ -2558,11 +2603,66 @@
 <h2 id="10-cloture-du-jour">10. Clôture du jour</h2>
 <ol>
 <li>Ouvrez <strong>Ventes &amp; Recouvrement &gt; Clôture du jour</strong>.</li>
-<li>Choisissez la date. La liste indique les sessions de caisse encore ouvertes, les remises, annulations et retours en attente, et les ventes payées dont le magasin n'a pas encore remis les articles.</li>
-<li>Le bilan reprend les ventes de la date, les espèces et le Mobile Money encaissés en caisse.</li>
-<li>Cliquez sur <strong>Clôturer la journée</strong>. Si un point bloque, indiquez le motif avant de clôturer.</li>
+<li>Choisissez la date. La liste indique les sessions de caisse encore ouvertes, les journées des commerciaux qui ne sont pas encore versées, les annulations et échanges en attente, et les ventes payées dont le magasin n'a pas encore remis les articles.</li>
+<li>Le bilan reprend le <strong>chiffre d'affaires marchandises</strong> de la date (caisse, crédit et tontine), les remises caisse, les espèces, Flooz et Mixx by Yas encaissés en caisse.</li>
+<li>Cliquez sur <strong>Clôturer la journée</strong> avant l'heure limite (21 h par défaut). La clôture est faite par le Gestionnaire, l'Administrateur, ou la Secrétaire qui en a la permission. Si un point bloque, indiquez le motif avant de clôturer.</li>
 <li><strong>Télécharger le PDF</strong> reprend les contrôles et les encaissements.</li>
 <li>Une journée close refuse une nouvelle vente de cette date.</li>
+</ol>
+<h2 id="11-autres-ecrans-du-module-ventes">11. Autres écrans du module Ventes</h2>
+<p>Les anciens écrans « Crédit » et « Commandes » sont remplacés. Les anciennes adresses ouvrent automatiquement le nouvel écran.</p>
+<table>
+<thead>
+<tr>
+<th>Besoin</th>
+<th>Écran (Ventes &amp; Recouvrement)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vendre à crédit depuis le web</td>
+<td><strong>Nouvelle vente à crédit</strong> : choisissez le client ; le stock proposé est celui de son commercial, au prix du stock. La mise est calculée par le serveur (reste ÷ 30 jours au plus).</td>
+</tr>
+<tr>
+<td>Suivre les commandes</td>
+<td><strong>Commandes</strong> : onglets En attente, Acceptées, Prêtes, Livrées. <strong>Demander le stock</strong> crée la demande du commercial ; <strong>Marquer prête</strong> quand il a la marchandise ; <strong>Livrer</strong> crée la vente. Filtre Agence / En ligne.</td>
+</tr>
+<tr>
+<td>Crédits qui se terminent</td>
+<td><strong>Échéances</strong> : aujourd'hui, 7 jours ou une période.</td>
+</tr>
+<tr>
+<td>Mises encaissées</td>
+<td><strong>Recouvrements</strong> : période et commercial.</td>
+</tr>
+<tr>
+<td>Quantités vendues</td>
+<td><strong>Articles vendus</strong> : période, commercial, export PDF.</td>
+</tr>
+<tr>
+<td>Ventes changées de commercial</td>
+<td><strong>Transfert ventes</strong>.</td>
+</tr>
+<tr>
+<td>Données de l'année précédente</td>
+<td><strong>Ancien portefeuille</strong> : crédits, tontine, agence.</td>
+</tr>
+<tr>
+<td>Régularisation de fin de mois</td>
+<td><strong>Annulation en masse</strong> (Gestionnaire, Administrateur) : prévisualisez, indiquez le motif, puis annulez.</td>
+</tr>
+<tr>
+<td>Augmenter ou baisser une mise</td>
+<td>Fiche vente, section <strong>Restructurer la mise</strong>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="12-parametres-des-ventes">12. Paramètres des ventes</h2>
+<ol>
+<li>Ouvrez <strong>Ventes &amp; Recouvrement &gt; Paramètres des ventes</strong>.</li>
+<li>La page résume les règles en vigueur : distribution par commande uniquement, réservation des commandes, modes de paiement et paiement mixte, plafond de remise caisse, échange d'un article défectueux, heure limite de clôture. Pour les modifier, cliquez sur <strong>Modifier les paramètres</strong>.</li>
+<li><strong>Plafond d'encours par commercial</strong> : saisissez l'identifiant du commercial et le plafond, puis <strong>Enregistrer le plafond</strong>. Au-delà, ses nouvelles ventes à crédit sont refusées. Sans plafond, il n'y a pas de limite. Le stock du commercial n'a pas de seuil : c'est vous qui autorisez ses demandes de stock.</li>
+<li>Le plafond d'un client dépend de son adhésion : montant fixe pour l'adhésion personnelle, solde de l'adhésion multiplié par le coefficient pour l'adhésion business ou événement.</li>
 </ol>
 
 

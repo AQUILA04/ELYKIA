@@ -22,6 +22,10 @@ import java.util.Optional;
 @Service
 @Transactional(readOnly = true)
 @Slf4j
+/**
+ * @deprecated remplacé par {@code FinanceDay}.
+ */
+@Deprecated(since = "2.27.0", forRemoval = true)
 public class DailyAccountingService extends GenericService<DailyAccounting, Long> {
     private final CreditAccountingPort creditAccountingPort;
     private final DailyAccountancyService dailyAccountancyService;

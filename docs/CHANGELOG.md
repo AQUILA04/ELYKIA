@@ -9,6 +9,29 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [2.27.0] — 2026-12-01
+
+### Added
+
+- **Journée de caisse par agence et registre « à verser »** (lot 1 de la refonte Finance, `V090`–`V092`). `finance_day` est unique par agence et par date ; une journée close refuse l'écriture, sauf régularisation (`ROLE_FINANCE_DAY_REGULARIZE`). Chaque encaissement terrain écrit une ligne `commercial_cash_entry` dans la transaction de la pièce (crédit, tontine, adhésion), avec clé d'idempotence. `GET /api/v2/finance/commercial-days` et `/summary` lisent la synthèse.
+- La clôture des ventes bloque si une journée de commercial est encore ouverte (`COMMERCIAL_DEPOSITS`). Le motif de levée reste possible.
+- Permissions `ROLE_FINANCE_*`. L'annulation d'un versement et la remise de période suivent ces permissions : 3 jours, 7 jours, ou sans limite.
+
+### Changed
+
+- Montants encore actifs de la caisse ventes et du rapport journalier : `numeric(19,2)` (`V090`). Les tables gelées ne sont pas modifiées.
+- Le cockpit, pour un jour déjà présent au registre, lit l'à verser et le versé sur ce registre.
+
+### Deprecated
+
+- `AccountingDay`, `DailyAccounting`, `DailyAccountancy`, `/api/v1/accounting-days`, `/api/v1/cash-desks`, et les compteurs « à verser » / « versé » du rapport journalier. `@Deprecated(forRemoval = true)`, retirés au lot de nettoyage.
+
+## Frontend — [3.13.1] — 2026-12-01
+
+### Changed
+
+- Guide : la clôture du jour signale aussi les journées des commerciaux qui ne sont pas encore versées.
+
 ## Backend — [2.26.0] — 2026-11-30
 
 ### Added

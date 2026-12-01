@@ -4,6 +4,7 @@ import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.security.agency.AgencyContext;
 import com.optimize.common.securities.security.services.UserService;
+import com.optimize.elykia.finance.api.CommercialCashDayPort;
 import com.optimize.elykia.finance.domain.CashSalesRegisterSession;
 import com.optimize.elykia.finance.domain.CashSalesRegisterStatus;
 import com.optimize.elykia.finance.infrastructure.persistence.CashSalesRegisterSessionRepository;
@@ -52,6 +53,7 @@ class SaleDayClosureServiceTest {
     @Mock private CreditRepository credits;
     @Mock private EntityManager entityManager;
     @Mock private UserService users;
+    @Mock private CommercialCashDayPort commercialDays;
     @Mock private Query query;
 
     private final LocalDate day = LocalDate.of(2026, 11, 30);
@@ -126,9 +128,20 @@ class SaleDayClosureServiceTest {
         verify(regularizations).save(any());
     }
 
+    @Test
+    void unsettledCommercialDayBlocksCloseWithoutAReason() {
+        stubSheet();
+        when(sessions.findByAgencyIdAndStatusOrderByOpenedAtDesc(1L, CashSalesRegisterStatus.OPEN)).thenReturn(List.of());
+        when(closures.findByAgencyIdAndBusinessDate(1L, day)).thenReturn(Optional.empty());
+        when(commercialDays.unsettled(1L, day)).thenReturn(2L);
+
+        assertThrows(CustomValidationException.class, () -> service().close(day, null));
+        verify(closures, never()).save(any());
+    }
+
     private SaleDayClosureService service() {
         return new SaleDayClosureService(closures, regularizations, sessions, discounts, cancellations, returns,
-                credits, entityManager, users);
+                credits, entityManager, users, commercialDays);
     }
 
     private static User user() {

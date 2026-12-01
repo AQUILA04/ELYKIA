@@ -1,5 +1,7 @@
 package com.optimize.elykia.finance.application;
 
+import com.optimize.elykia.finance.api.CommercialCashDayAmounts;
+import com.optimize.elykia.finance.api.CommercialCashDayPort;
 import com.optimize.elykia.finance.web.dto.CatchupCashAdjustmentDto;
 import com.optimize.elykia.finance.web.dto.CatchupCashAdjustmentLineDto;
 import com.optimize.elykia.finance.web.dto.CommercialYearlySummaryDto;
@@ -53,6 +55,7 @@ public class CommercialCockpitService {
     private final CashSurplusReallocationService surplusReallocationService;
     private final ExpenseRepository expenseRepository;
     private final CommercialReportMonthlyService monthlyService;
+    private final CommercialCashDayPort cashDays;
 
     /**
      * @param commercial  commercial à isoler (null : toute l'équipe)
@@ -102,9 +105,16 @@ public class CommercialCockpitService {
                 .findByCommercialUsernameAndDateBetweenOrderByDateAsc(commercial, seriesStart, end)) {
             DailyPoint current = byDay.get(day.getDate());
             if (current != null) {
-                byDay.put(day.getDate(), new DailyPoint(day.getDate(),
-                        current.amountToDeposit() + safe(day.getTotalAmountToDeposit()),
-                        current.deposited() + safe(day.getTotalAmountDeposited())));
+                CommercialCashDayAmounts ledger = cashDays == null
+                        ? null
+                        : cashDays.amounts(commercial, day.getDate());
+                double due = ledger != null && ledger.recorded()
+                        ? ledger.due().doubleValue()
+                        : current.amountToDeposit() + safe(day.getTotalAmountToDeposit());
+                double deposited = ledger != null && ledger.recorded()
+                        ? ledger.deposited().doubleValue()
+                        : current.deposited() + safe(day.getTotalAmountDeposited());
+                byDay.put(day.getDate(), new DailyPoint(day.getDate(), due, deposited));
             }
         }
         return new CommercialReportSummaryDto(start, end, line, activity, new ArrayList<>(byDay.values()));

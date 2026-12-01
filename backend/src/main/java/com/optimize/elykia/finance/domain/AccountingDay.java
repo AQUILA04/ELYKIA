@@ -7,6 +7,10 @@ import lombok.Setter;
 
 import java.time.LocalDate;
 
+/**
+ * @deprecated journée unique par date. Remplacée par {@code FinanceDay} (une journée par agence).
+ */
+@Deprecated(since = "2.27.0", forRemoval = true)
 @Entity
 @Getter
 @Setter

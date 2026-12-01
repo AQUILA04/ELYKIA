@@ -204,4 +204,45 @@ public class UserPermissionConstant {
     public static final String SALE_DAY_REGULARIZE = "ROLE_SALE_DAY_REGULARIZE";
     /** Régler les paramètres des ventes et le plafond d'encours de chaque commercial. */
     public static final String SALE_SETTINGS = "ROLE_SALE_SETTINGS";
+
+    /** Lire le module Finance (journées, versements, trésorerie). */
+    public static final String FINANCE_VIEW = "ROLE_FINANCE_VIEW";
+    /** Lire les données de toute l'agence, pas seulement les siennes. */
+    public static final String FINANCE_VIEW_AGENCY = "ROLE_FINANCE_VIEW_AGENCY";
+    /** Recevoir un versement au guichet. */
+    public static final String FINANCE_DEPOSIT_RECEIVE = "ROLE_FINANCE_DEPOSIT_RECEIVE";
+    /** Annuler un versement dans les 3 jours. */
+    public static final String FINANCE_DEPOSIT_CANCEL = "ROLE_FINANCE_DEPOSIT_CANCEL";
+    /** Annuler un versement dans les 7 jours. */
+    public static final String FINANCE_DEPOSIT_CANCEL_EXTENDED = "ROLE_FINANCE_DEPOSIT_CANCEL_EXTENDED";
+    /** Annuler un versement sans limite de temps. */
+    public static final String FINANCE_DEPOSIT_CANCEL_UNLIMITED = "ROLE_FINANCE_DEPOSIT_CANCEL_UNLIMITED";
+    /** Recompter et réceptionner la remise d'une session de caisse ventes. */
+    public static final String FINANCE_SESSION_REMITTANCE_RECEIVE = "ROLE_FINANCE_SESSION_REMITTANCE_RECEIVE";
+    /** Restituer un avoir en fin d'exercice ou au départ du commercial. */
+    public static final String FINANCE_CREDIT_BALANCE_REFUND = "ROLE_FINANCE_CREDIT_BALANCE_REFUND";
+    /** Enregistrer une dépense déjà payée. */
+    public static final String FINANCE_EXPENSE_PAY = "ROLE_FINANCE_EXPENSE_PAY";
+    /** Créer une remise au gestionnaire. */
+    public static final String FINANCE_REMITTANCE_SUBMIT = "ROLE_FINANCE_REMITTANCE_SUBMIT";
+    /** Réceptionner une remise, ou la déclarer et la réceptionner. */
+    public static final String FINANCE_REMITTANCE_RECEIVE = "ROLE_FINANCE_REMITTANCE_RECEIVE";
+    /** Déposer, retirer, apporter ou virer entre comptes de trésorerie. */
+    public static final String FINANCE_TREASURY_MOVE = "ROLE_FINANCE_TREASURY_MOVE";
+    /** Saisir un comptage de caisse. */
+    public static final String FINANCE_CASH_COUNT = "ROLE_FINANCE_CASH_COUNT";
+    /** Décider un écart de caisse (report, imputation, dette). */
+    public static final String FINANCE_GAP_DECIDE = "ROLE_FINANCE_GAP_DECIDE";
+    /** Accorder un écart (perte). */
+    public static final String FINANCE_GAP_WRITE_OFF = "ROLE_FINANCE_GAP_WRITE_OFF";
+    /** Clôturer la journée de caisse de l'agence. */
+    public static final String FINANCE_DAY_CLOSE = "ROLE_FINANCE_DAY_CLOSE";
+    /** Saisir sur une journée de caisse déjà close. */
+    public static final String FINANCE_DAY_REGULARIZE = "ROLE_FINANCE_DAY_REGULARIZE";
+    /** Rouvrir une journée de caisse ou un mois clos. */
+    public static final String FINANCE_DAY_REOPEN = "ROLE_FINANCE_DAY_REOPEN";
+    /** Clôturer le mois de l'agence. */
+    public static final String FINANCE_MONTH_CLOSE = "ROLE_FINANCE_MONTH_CLOSE";
+    /** Régler les paramètres Finance et les types de dépense. */
+    public static final String FINANCE_SETTINGS = "ROLE_FINANCE_SETTINGS";
 }

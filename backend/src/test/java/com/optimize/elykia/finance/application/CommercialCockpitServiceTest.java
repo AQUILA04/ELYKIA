@@ -1,5 +1,6 @@
 package com.optimize.elykia.finance.application;
 
+import com.optimize.elykia.finance.api.CommercialCashDayPort;
 import com.optimize.elykia.finance.web.dto.CatchupCashAdjustmentDto;
 import com.optimize.elykia.finance.web.dto.CatchupCashAdjustmentLineDto;
 import com.optimize.elykia.finance.web.dto.CommercialYearlySummaryDto;
@@ -46,6 +47,7 @@ class CommercialCockpitServiceTest {
     @Mock private CashSurplusReallocationService surplusReallocationService;
     @Mock private ExpenseRepository expenseRepository;
     @Mock private CommercialReportMonthlyService monthlyService;
+    @Mock private CommercialCashDayPort cashDays;
     @InjectMocks private CommercialCockpitService service;
 
     @BeforeEach

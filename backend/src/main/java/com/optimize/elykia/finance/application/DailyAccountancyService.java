@@ -28,6 +28,10 @@ import java.util.Objects;
 @Service
 @Transactional(readOnly = true)
 @Slf4j
+/**
+ * @deprecated ouverture de caisse à la synchronisation. Remplacée par {@code CommercialCashLedgerService}.
+ */
+@Deprecated(since = "2.27.0", forRemoval = true)
 public class DailyAccountancyService extends GenericService<DailyAccountancy, Long> {
     private final CreditAccountingPort creditAccountingPort;
     private final UserService userService;

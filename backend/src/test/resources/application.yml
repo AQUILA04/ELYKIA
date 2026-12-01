@@ -76,6 +76,26 @@ app:
         key: RECOVERY_COVERAGE_TARGET
         value: "30"
         description: "Recouvrement terrain. Part du portefeuille en cours (crédit et tontine) que chaque chef de recouvrement contrôle dans le mois, en %. Repère du board et alerte au prorata du mois. Vide : pas d’objectif."
+      init-data[7]:
+        key: FINANCE_DEPOSIT_CANCEL_DAYS
+        value: "3"
+        description: "Finance. Délai, en jours, pour annuler un versement avec la permission d'annulation simple."
+      init-data[8]:
+        key: FINANCE_DEPOSIT_CANCEL_EXTENDED_DAYS
+        value: "7"
+        description: "Finance. Délai, en jours, pour annuler un versement avec la permission d'annulation étendue."
+      init-data[9]:
+        key: FINANCE_GAP_MAX_DEFER_DAYS
+        value: "30"
+        description: "Finance. Report maximal d'un manquant de caisse, en jours."
+      init-data[10]:
+        key: FINANCE_GUICHET_CASH_LIMIT
+        value: ""
+        description: "Finance. Plafond d'espèces au guichet, en francs. Vide : pas de plafond."
+      init-data[11]:
+        key: FINANCE_MONTH_CLOSE_DAYS
+        value: "5"
+        description: "Finance. Délai, en jours après la fin du mois, pour clôturer le mois de l'agence."
 
 minio:
   endpoint: http://localhost:9000

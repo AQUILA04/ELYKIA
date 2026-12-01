@@ -1,7 +1,7 @@
 ---
 name: Refonte du module Finance & Caisse
 overview: Refonte métier du module Finance & Caisse d'ELYKIA (journée de chaque commercial et « à verser », versements, caisse des versements, coffre, banque et Mobile Money, dépenses, mouvements de trésorerie, écarts et dettes de caisse, surplus, remises au gestionnaire, arrêté de caisse du jour et clôture du mois, rapport journalier), dans la continuité des refontes Stock (PR 310) et Ventes (PR 312). Livrable 1 = ce plan et les maquettes web de docs/maquettes/finance/, à valider avant toute implémentation.
-status: Réponses métier du 2026-12-01 intégrées (§13), points A à E compris. Aucun point ouvert. Aucun code applicatif.
+status: Lot 1 livré (journée par agence, registre, contrôle de clôture des ventes, V090–V092). Lots 2 à 9 restent à faire. Réponses métier du 2026-12-01 intégrées (§13).
 branch: migration/finance-redesign-maquettes
 maquettes: docs/maquettes/finance/
 ---

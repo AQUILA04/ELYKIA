@@ -18,7 +18,7 @@ import com.optimize.elykia.finance.infrastructure.persistence.CashDepositReposit
 import com.optimize.elykia.finance.infrastructure.persistence.CashPeriodRemittanceExpenseRepository;
 import com.optimize.elykia.finance.infrastructure.persistence.CashPeriodRemittanceRepository;
 import com.optimize.elykia.finance.infrastructure.persistence.ExpenseRepository;
-import com.optimize.elykia.shared.security.UserProfilConstant;
+import com.optimize.elykia.shared.security.UserPermissionConstant;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -73,8 +73,8 @@ public class CashPeriodRemittanceService extends GenericService<CashPeriodRemitt
                 .orElse(null);
         double alreadyRemittedAmount = safe(getRemittanceRepository().sumReceivedTotalByYearAndMonth(year, month));
 
-        boolean isSecretary = currentUser.is(UserProfilConstant.SECRETARY);
-        boolean isManager = currentUser.is(UserProfilConstant.GESTIONNAIRE);
+        boolean canSubmitRemittance = FinanceAccess.has(currentUser, UserPermissionConstant.FINANCE_REMITTANCE_SUBMIT);
+        boolean canReceiveRemittance = FinanceAccess.has(currentUser, UserPermissionConstant.FINANCE_REMITTANCE_RECEIVE);
         boolean hasUnremitted = unremittedTotals.totalAmount() > 0;
 
         RemittanceStatus status = null;
@@ -101,11 +101,11 @@ public class CashPeriodRemittanceService extends GenericService<CashPeriodRemitt
             expenseAmount = pending.getExpenseAmount();
             netAmount = pending.getNetAmount();
             linkedExpenses = loadLinkedExpenses(pending.getId());
-            canAcknowledge = isManager;
+            canAcknowledge = canReceiveRemittance;
         } else if (hasUnremitted) {
             candidateExpenses = getCandidateExpenses(year, month);
-            canSubmit = isSecretary;
-            canInitiate = isManager;
+            canSubmit = canSubmitRemittance;
+            canInitiate = canReceiveRemittance;
         } else if (alreadyRemittedAmount > 0 && !hasUnremittedInMonth(year, month, range, unremittedTotals)) {
             status = RemittanceStatus.RECEIVED;
         }
@@ -137,8 +137,8 @@ public class CashPeriodRemittanceService extends GenericService<CashPeriodRemitt
     public CashPeriodRemittanceDto submitBySecretary(int year, int month, List<Long> expenseIds,
             LocalDate startDate, LocalDate endDate) {
         User currentUser = userService.getCurrentUser();
-        if (!currentUser.is(UserProfilConstant.SECRETARY)) {
-            throw new RuntimeException("Seul le secrétaire peut soumettre une remise.");
+        if (!FinanceAccess.has(currentUser, UserPermissionConstant.FINANCE_REMITTANCE_SUBMIT)) {
+            throw new RuntimeException("Vous n'êtes pas autorisé à soumettre une remise.");
         }
         assertNoPendingRemittance(year, month);
 
@@ -172,8 +172,8 @@ public class CashPeriodRemittanceService extends GenericService<CashPeriodRemitt
 
     public CashPeriodRemittanceDto acknowledgeByManager(Long id, List<Long> expenseIds) {
         User currentUser = userService.getCurrentUser();
-        if (!currentUser.is(UserProfilConstant.GESTIONNAIRE)) {
-            throw new RuntimeException("Seul le gestionnaire peut accuser réception.");
+        if (!FinanceAccess.has(currentUser, UserPermissionConstant.FINANCE_REMITTANCE_RECEIVE)) {
+            throw new RuntimeException("Vous n'êtes pas autorisé à réceptionner une remise.");
         }
 
         CashPeriodRemittance remittance = repository.findById(id)
@@ -219,8 +219,8 @@ public class CashPeriodRemittanceService extends GenericService<CashPeriodRemitt
     public CashPeriodRemittanceDto initiateByManager(int year, int month, List<Long> expenseIds,
             LocalDate startDate, LocalDate endDate) {
         User currentUser = userService.getCurrentUser();
-        if (!currentUser.is(UserProfilConstant.GESTIONNAIRE)) {
-            throw new RuntimeException("Seul le gestionnaire peut initier une réception.");
+        if (!FinanceAccess.has(currentUser, UserPermissionConstant.FINANCE_REMITTANCE_RECEIVE)) {
+            throw new RuntimeException("Vous n'êtes pas autorisé à déclarer une remise.");
         }
         assertNoPendingRemittance(year, month);
 

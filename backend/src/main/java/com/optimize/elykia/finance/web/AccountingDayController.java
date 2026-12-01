@@ -16,6 +16,10 @@ import org.springframework.web.bind.annotation.*;
 
 import com.optimize.elykia.finance.application.DailyAccountancyService;
 
+/**
+ * @deprecated utiliser {@code /api/v2/finance}.
+ */
+@Deprecated(since = "2.27.0", forRemoval = true)
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("api/v1/accounting-days")

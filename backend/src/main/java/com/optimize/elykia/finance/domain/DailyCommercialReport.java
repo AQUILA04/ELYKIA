@@ -85,11 +85,15 @@ public class DailyCommercialReport extends BaseEntity<String> {
     private Double tontineDeliveriesAmount = 0.0;
 
     // Cash Management
+    /** @deprecated source de l'argent : {@code commercial_cash_entry}. */
+    @Deprecated(since = "2.27.0", forRemoval = true)
     @Column(columnDefinition = "double precision default 0")
-        private Double totalAmountToDeposit = 0.0; // Recettes total (Cash-in)
+        private Double totalAmountToDeposit = 0.0;
 
+    /** @deprecated source de l'argent : {@code commercial_cash_day.amount_deposited}. */
+    @Deprecated(since = "2.27.0", forRemoval = true)
     @Column(columnDefinition = "double precision default 0")
-    private Double totalAmountDeposited = 0.0; // Somme des versements effectués
+    private Double totalAmountDeposited = 0.0;
 
     @Column(columnDefinition = "double precision default 0")
     private Double totalCreditAmountDeposited = 0.0;

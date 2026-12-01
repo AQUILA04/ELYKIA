@@ -199,7 +199,7 @@ La caisse ne passe par aucun commercial : une vente au comptoir ne compte ni dan
 ## 10. Clôture du jour
 
 1. Ouvrez **Ventes & Recouvrement > Clôture du jour**.
-2. Choisissez la date. La liste indique les sessions de caisse encore ouvertes, les annulations et échanges en attente, et les ventes payées dont le magasin n'a pas encore remis les articles.
+2. Choisissez la date. La liste indique les sessions de caisse encore ouvertes, les journées des commerciaux qui ne sont pas encore versées, les annulations et échanges en attente, et les ventes payées dont le magasin n'a pas encore remis les articles.
 3. Le bilan reprend le **chiffre d'affaires marchandises** de la date (caisse, crédit et tontine), les remises caisse, les espèces, Flooz et Mixx by Yas encaissés en caisse.
 4. Cliquez sur **Clôturer la journée** avant l'heure limite (21 h par défaut). La clôture est faite par le Gestionnaire, l'Administrateur, ou la Secrétaire qui en a la permission. Si un point bloque, indiquez le motif avant de clôturer.
 5. **Télécharger le PDF** reprend les contrôles et les encaissements.
