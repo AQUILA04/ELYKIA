@@ -1,12 +1,15 @@
 import {
   DeliveryArticleSelectionModalComponent,
   buildStockArticleRows,
+  canAdjustSocietyShareInOrder,
   directDeliveryBlocker,
   offerForItem,
+  orderBalancesAfterSocietyShare,
   packQuantityOfItem,
+  societyShareStepRequiredForOrder,
   StockArticleRow
 } from './delivery-article-selection-modal.component';
-import { TontineSessionStatus } from '../../../types/tontine.types';
+import { TontineMember, TontineSessionStatus } from '../../../types/tontine.types';
 import { Article as CatalogArticle } from 'src/app/article/service/item.service';
 
 describe('DeliveryArticleSelectionModalComponent article labels', () => {
@@ -112,5 +115,70 @@ describe('order prefill', () => {
     const offer = offerForItem(offers, { salePackMode: null, unitsPerPack: null });
     expect(offer.mode).toBe('UNIT');
     expect(packQuantityOfItem({ quantity: 3, packCount: null }, offer)).toBe(3);
+  });
+});
+
+describe('orderBalancesAfterSocietyShare', () => {
+  const member = {
+    totalContribution: 100000,
+    totalDeliveryCollections: 0,
+    availableContribution: 90000,
+    societyShare: 10000,
+    societyShareComputed: 10000,
+    projectedBalance: 120000
+  };
+
+  it('keeps server balances when no draft is entered', () => {
+    expect(orderBalancesAfterSocietyShare(member, null)).toEqual({
+      availableBalance: 90000,
+      projectedBalance: 120000,
+      orderCeiling: 120000
+    });
+  });
+
+  it('recomputes available and lowers the ceiling when the share increases', () => {
+    const balances = orderBalancesAfterSocietyShare(member, 15000);
+    expect(balances.availableBalance).toBe(85000);
+    expect(balances.projectedBalance).toBe(115000);
+    expect(balances.orderCeiling).toBe(115000);
+  });
+
+  it('raises available when the share decreases without raising the projected ceiling', () => {
+    const balances = orderBalancesAfterSocietyShare(member, 5000);
+    expect(balances.availableBalance).toBe(95000);
+    expect(balances.projectedBalance).toBe(120000);
+    expect(balances.orderCeiling).toBe(120000);
+  });
+});
+
+describe('societyShareStepRequiredForOrder', () => {
+  const member = (partial: Partial<TontineMember>): Pick<TontineMember,
+    'societyShareStatus' | 'societyShareLocked' | 'deliveryStatus'
+    | 'totalContribution' | 'totalDeliveryCollections' | 'tontineSession'> => ({
+    societyShareStatus: 'AUTO',
+    societyShareLocked: false,
+    deliveryStatus: 'PENDING' as TontineMember['deliveryStatus'],
+    totalContribution: 50000,
+    totalDeliveryCollections: 0,
+    tontineSession: { societyShareAdjustmentMode: 'MANDATORY' } as TontineMember['tontineSession'],
+    ...partial
+  });
+
+  it('requires the step for a mandatory session with an automatic share', () => {
+    expect(societyShareStepRequiredForOrder(member({}))).toBe(true);
+  });
+
+  it('skips the step when a draft is already entered', () => {
+    expect(societyShareStepRequiredForOrder(member({}), 'MANDATORY', { amount: 1000, comment: null })).toBe(false);
+  });
+
+  it('skips the step when the share is already validated', () => {
+    expect(societyShareStepRequiredForOrder(member({ societyShareStatus: 'CONFIRMED' }))).toBe(false);
+  });
+
+  it('hides the adjust action when the session disables it', () => {
+    expect(canAdjustSocietyShareInOrder(member({
+      tontineSession: { societyShareAdjustmentMode: 'DISABLED' } as TontineMember['tontineSession']
+    }))).toBe(false);
   });
 });

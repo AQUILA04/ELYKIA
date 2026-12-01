@@ -247,6 +247,20 @@ mat-dialog-actions {
   }
 }
 
+.society-share-adjust {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.society-share-note {
+  margin: 0;
+  font-size: 13px;
+  color: #0a2472;
+  font-weight: 600;
+}
+
 .stock-hint {
   margin: 4px 0 8px;
   font-size: 12px;

@@ -40,7 +40,10 @@ import {
 import { AddMemberModalComponent } from '../../components/modals/add-member-modal/add-member-modal.component';
 import { TontineFieldControlModalComponent } from '../../components/modals/tontine-field-control-modal/tontine-field-control-modal.component';
 import { EditAdhesionDateModalComponent } from '../../components/modals/edit-adhesion-date-modal/edit-adhesion-date-modal.component';
-import { AdjustSocietyShareModalComponent } from '../../components/modals/adjust-society-share-modal/adjust-society-share-modal.component';
+import {
+  AdjustSocietyShareModalComponent,
+  AdjustSocietyShareModalResult
+} from '../../components/modals/adjust-society-share-modal/adjust-society-share-modal.component';
 import { TontineSocietyShareAdjustment, TontineSocietyShareAdjustmentMode } from '../../types/tontine.types';
 import { UserProfilConstant } from 'src/app/shared/constants/user-profil.constant';
 import { UserService } from 'src/app/user/service/user.service';
@@ -886,13 +889,6 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
     return (this.member?.totalContribution || 0) - (this.member?.totalDeliveryCollections || 0);
   }
 
-  /** Session obligatoire, part ni validée ni corrigée : l'étape passe avant la commande. */
-  private get societyShareStepRequired(): boolean {
-    return this.societyShareMode === 'MANDATORY'
-      && (this.member?.societyShareStatus ?? 'AUTO') === 'AUTO'
-      && this.regularContribution > 0;
-  }
-
   get canViewSocietyShare(): boolean {
     return this.authService.hasRole('ROLE_VIEW_TONTINE_SOCIETY_SHARE')
       || this.authService.hasRole(UserProfilConstant.ADMIN)
@@ -938,7 +934,7 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
     this.openSocietyShareDialog(false);
   }
 
-  private openSocietyShareDialog(mandatory: boolean, then?: () => void): void {
+  private openSocietyShareDialog(mandatory = false): void {
     if (!this.member) {
       return;
     }
@@ -951,13 +947,14 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
         canReset: !mandatory && this.authService.hasRole('ROLE_RESET_TONTINE_SOCIETY_SHARE')
       }
     });
-    dialogRef.afterClosed().subscribe((result: TontineSocietyShareAdjustment | null | undefined) => {
-      if (!result || !this.member) {
+    dialogRef.afterClosed().subscribe((result: AdjustSocietyShareModalResult | null | undefined) => {
+      if (!result || !this.member || ('deferred' in result && result.deferred)) {
         return;
       }
+      const saved = result as TontineSocietyShareAdjustment;
       const memberId = this.member.id;
       this.loadSocietyShareAdjustments(memberId);
-      this.showSuccess(result.message || 'Part société enregistrée');
+      this.showSuccess(saved.message || 'Part société enregistrée');
       // Toutes les vues reprennent le disponible après réajustement renvoyé par le serveur.
       this.tontineService.getMemberById(memberId).pipe(takeUntil(this.destroy$)).subscribe({
         next: (response) => {
@@ -965,7 +962,6 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
             this.member = response.data;
           }
           this.loadMemberDetails(memberId);
-          then?.();
         },
         error: () => this.loadMemberDetails(memberId)
       });
@@ -1060,12 +1056,7 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
     if (!this.canCreateOrder) {
       return;
     }
-
-    if (this.societyShareStepRequired) {
-      // Session en mode obligatoire : la part société réelle est saisie avant le choix des articles.
-      this.openSocietyShareDialog(true, () => this.openDeliveryEditor('CREATE'));
-      return;
-    }
+    // La part société obligatoire se saisit dans la fenêtre de commande (comme sur le mobile).
     this.openDeliveryEditor('CREATE');
   }
 
@@ -1081,7 +1072,8 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
       member: this.member,
       mode,
       delivery: mode === 'CREATE' ? undefined : this.member.delivery,
-      sessionStatus: this.currentSessionStatus
+      sessionStatus: this.currentSessionStatus,
+      societyShareAdjustmentMode: this.societyShareMode
     };
     const dialogRef = this.dialog.open(DeliveryArticleSelectionModalComponent, {
       width: '900px',

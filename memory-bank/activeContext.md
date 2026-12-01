@@ -4,9 +4,11 @@ Arrêt au **2026-12-01** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.71.1** — Backend **1.69.3** — Mobile **2.53.0** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.71.2** — Backend **1.69.3** — Mobile **2.53.0** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
 
 ## Focus récent (changelog et PR)
+
+- **Part société dans la commande tontine web** (2026-12-01, branche `fix/tontine-web-order-society-share`, Frontend 2.71.2). La fenêtre de commande aligne le parcours mobile : saisie différée (mode `deferPersist` de `AdjustSocietyShareModalComponent`), étape obligatoire avant les articles, plafond local via `orderBalancesAfterSocietyShare`, `CreateDeliveryDto.societyShareAdjustment` sur commande et livraison directe. La fiche membre n'enregistre plus la part à part avant d'ouvrir les articles.
 
 - **Rattrapage tontine après clôture** (2026-12-01, branche `feat/tontine-catchup-after-session-closed`, Backend 1.69.3, Frontend 2.71.1). `recordCollection` accepte une date passée tant que la session est `CLOSED` (refus si `ENDED` ou si la date sort de la session). La cotisation du jour reste bloquée. Le bouton **Collecte de rattrapage** de la fiche membre web reste visible après clôture. Le mobile n'a pas d'écran de rattrapage : **Cotiser** reste réservé à la session ouverte.
 

@@ -1,9 +1,9 @@
 import { Component, Inject, OnDestroy, OnInit, ChangeDetectorRef, ViewChild } from '@angular/core';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { FormControl } from '@angular/forms';
 import { debounceTime, distinctUntilChanged, switchMap, catchError, map, startWith, takeUntil, finalize } from 'rxjs/operators';
-import { forkJoin, Observable, of, Subject, Subscription } from 'rxjs';
+import { firstValueFrom, forkJoin, Observable, of, Subject, Subscription } from 'rxjs';
 import { TontineStockService } from 'src/app/stock-tontine/services/tontine-stock.service';
 import { TontineStock } from 'src/app/stock-tontine/models/tontine-stock.model';
 import { TontineArticleReservation, TontineDeliveryService } from '../../../services/tontine-delivery.service';
@@ -15,10 +15,17 @@ import {
   TontineDelivery,
   TontineDeliveryItem,
   TontineSessionStatus,
+  TontineSocietyShareAdjustmentMode,
   DeliveryItemDto,
   CreateDeliveryDto,
+  AdjustTontineSocietyShareRequest,
   formatCurrency
 } from '../../../types/tontine.types';
+import {
+  AdjustSocietyShareModalComponent,
+  AdjustSocietyShareModalResult,
+  DeferredSocietyShareDraft
+} from '../adjust-society-share-modal/adjust-society-share-modal.component';
 
 interface SaleOffer {
   mode: 'UNIT' | 'WHOLESALE' | 'HALF_WHOLESALE' | 'CUSTOM';
@@ -61,6 +68,8 @@ export interface DeliveryEditorData {
   /** Rétrocompatibilité : identifiant seul de la commande à réduire. */
   replaceDeliveryId?: number;
   sessionStatus?: TontineSessionStatus | null;
+  /** Mode de réajustement de la session courante (repli si absent sur le membre). */
+  societyShareAdjustmentMode?: TontineSocietyShareAdjustmentMode | null;
 }
 
 /** Résultat renvoyé à la fiche membre. */
@@ -74,6 +83,99 @@ export interface DirectDeliveryLine {
   articleId: number;
   articleName: string;
   units: number;
+}
+
+/** Saisie de part société gardée dans la fenêtre jusqu'à l'enregistrement de la commande. */
+export interface SocietyShareDraftInput {
+  amount: number;
+  comment: string | null;
+}
+
+export interface OrderBalanceAfterSocietyShare {
+  availableBalance: number;
+  projectedBalance: number;
+  orderCeiling: number;
+}
+
+/** Cotisations hors collectes à la livraison. */
+export function regularContributionOf(member: Pick<TontineMember, 'totalContribution' | 'totalDeliveryCollections'>): number {
+  return Math.max(0, (member.totalContribution || 0) - (member.totalDeliveryCollections || 0));
+}
+
+/**
+ * Solde et plafond après une saisie locale de part société (même règle que le mobile) :
+ * le disponible suit la part saisie ; le prévisionnel baisse seulement d'une hausse
+ * au-dessus de la part du système (une baisse ne le relève pas).
+ */
+export function orderBalancesAfterSocietyShare(
+  member: Pick<TontineMember,
+    'availableContribution' | 'societyShare' | 'societyShareComputed' | 'projectedBalance'
+    | 'totalContribution' | 'totalDeliveryCollections'>,
+  declaredSocietyShare: number | null | undefined
+): OrderBalanceAfterSocietyShare {
+  const baseAvailable = member.availableContribution ?? 0;
+  const baseProjected = member.projectedBalance ?? 0;
+  if (declaredSocietyShare == null || !Number.isFinite(Number(declaredSocietyShare))) {
+    return {
+      availableBalance: baseAvailable,
+      projectedBalance: baseProjected,
+      orderCeiling: Math.max(baseProjected, baseAvailable)
+    };
+  }
+
+  const regular = regularContributionOf(member);
+  const currentShare = member.societyShare || 0;
+  const systemShare = member.societyShareComputed ?? member.societyShare ?? 0;
+  const declared = Math.min(Math.max(0, Math.round(Number(declaredSocietyShare))), regular);
+  const availableBalance = Math.max(0, baseAvailable + currentShare - declared);
+  const oldIncrease = Math.max(0, currentShare - systemShare);
+  const newIncrease = Math.max(0, declared - systemShare);
+  const projectedBalance = Math.max(0, baseProjected - Math.max(0, newIncrease - oldIncrease));
+  return {
+    availableBalance,
+    projectedBalance,
+    orderCeiling: Math.max(projectedBalance, availableBalance)
+  };
+}
+
+/**
+ * Session obligatoire, part ni validée ni corrigée, avec des cotisations :
+ * l'étape de part société passe avant le choix des articles (création seulement).
+ */
+export function societyShareStepRequiredForOrder(
+  member: Pick<TontineMember, 'societyShareStatus' | 'societyShareLocked' | 'deliveryStatus'
+    | 'totalContribution' | 'totalDeliveryCollections' | 'tontineSession'>,
+  sessionMode?: TontineSocietyShareAdjustmentMode | null,
+  draft?: SocietyShareDraftInput | null
+): boolean {
+  if (draft) {
+    return false;
+  }
+  if (!canAdjustSocietyShareInOrder(member, sessionMode)) {
+    return false;
+  }
+  const mode = member.tontineSession?.societyShareAdjustmentMode ?? sessionMode ?? 'DISABLED';
+  if (mode !== 'MANDATORY') {
+    return false;
+  }
+  if (member.societyShareLocked) {
+    return false;
+  }
+  return (member.societyShareStatus ?? 'AUTO') === 'AUTO';
+}
+
+export function canAdjustSocietyShareInOrder(
+  member: Pick<TontineMember, 'deliveryStatus' | 'totalContribution' | 'totalDeliveryCollections' | 'tontineSession'>,
+  sessionMode?: TontineSocietyShareAdjustmentMode | null
+): boolean {
+  if (String(member.deliveryStatus || '').toUpperCase() === 'DELIVERED') {
+    return false;
+  }
+  const mode = member.tontineSession?.societyShareAdjustmentMode ?? sessionMode ?? 'DISABLED';
+  if (mode === 'DISABLED') {
+    return false;
+  }
+  return regularContributionOf(member) > 0;
 }
 
 /**
@@ -202,6 +304,7 @@ export class DeliveryArticleSelectionModalComponent implements OnInit, OnDestroy
     public dialogRef: MatDialogRef<DeliveryArticleSelectionModalComponent>,
     @Inject(MAT_DIALOG_DATA) public data: DeliveryEditorData,
     private cdr: ChangeDetectorRef,
+    private dialog: MatDialog,
     private tontineDeliveryService: TontineDeliveryService,
     private itemService: ItemService,
     private tontineStockService: TontineStockService,
@@ -215,6 +318,10 @@ export class DeliveryArticleSelectionModalComponent implements OnInit, OnDestroy
   prefilling = false;
   /** Envoi en cours (distinct de loading, qui suit la recherche dans le catalogue). */
   saving = false;
+  /** Part société saisie dans cette fenêtre ; envoyée avec la commande. */
+  societyShareInput: SocietyShareDraftInput | null = null;
+  private readonly societyShareReference = DeliveryArticleSelectionModalComponent.newSocietyShareReference();
+  private mandatorySocietySharePrompted = false;
 
   /** Commande existante (modification ou réduction). */
   get editedDeliveryId(): number | undefined {
@@ -252,6 +359,30 @@ export class DeliveryArticleSelectionModalComponent implements OnInit, OnDestroy
       this.plannedDeliveryDate = this.data.delivery?.plannedDeliveryDate ?? '';
       this.prefillFromDelivery();
     }
+    if (this.isCreate) {
+      // Après l'ouverture : étape obligatoire de part société, comme sur le mobile.
+      setTimeout(() => void this.ensureMandatorySocietyShare(), 0);
+    }
+  }
+
+  get societyShareMode(): TontineSocietyShareAdjustmentMode {
+    return this.member.tontineSession?.societyShareAdjustmentMode
+      ?? this.data.societyShareAdjustmentMode
+      ?? 'DISABLED';
+  }
+
+  get canAdjustSocietyShare(): boolean {
+    return this.isCreate
+      && canAdjustSocietyShareInOrder(this.member, this.societyShareMode)
+      && !this.member.societyShareLocked;
+  }
+
+  get societyShareStepRequired(): boolean {
+    return this.isCreate && societyShareStepRequiredForOrder(this.member, this.societyShareMode, this.societyShareInput);
+  }
+
+  private get balances(): OrderBalanceAfterSocietyShare {
+    return orderBalancesAfterSocietyShare(this.member, this.societyShareInput?.amount ?? null);
   }
 
   /** Reprend les articles de la commande avec leur conditionnement, pour les modifier. */
@@ -511,11 +642,11 @@ export class DeliveryArticleSelectionModalComponent implements OnInit, OnDestroy
   }
 
   get availableBalance(): number {
-    return this.member.availableContribution ?? 0;
+    return this.balances.availableBalance;
   }
 
   get orderCeiling(): number {
-    return Math.max(this.member.projectedBalance ?? 0, this.availableBalance);
+    return this.balances.orderCeiling;
   }
 
   get remainingBalance(): number {
@@ -525,6 +656,9 @@ export class DeliveryArticleSelectionModalComponent implements OnInit, OnDestroy
   /** Commande ou modification : au moins un article et le total sous le plafond ; réduction : sous le solde net. */
   get isValid(): boolean {
     if (this.saving || this.prefilling || this.selectedArticles.length === 0 || this.remainingBalance < -0.001) {
+      return false;
+    }
+    if (this.societyShareStepRequired) {
       return false;
     }
     if (this.mode === 'REDUCE') {
@@ -584,6 +718,11 @@ export class DeliveryArticleSelectionModalComponent implements OnInit, OnDestroy
   /** Commande (création), modification ou réduction de la commande existante. */
   onValidate(): void {
     if (!this.isValid) return;
+    if (this.societyShareStepRequired) {
+      this.error = 'Réajustez d\'abord la part société de ce membre : c\'est obligatoire pour cette session.';
+      this.cdr.markForCheck();
+      return;
+    }
     const items = this.buildItems();
     if (this.mode === 'CREATE') {
       this.submit(this.tontineDeliveryService.createDelivery(this.buildCreateDto(items)), 'ORDER');
@@ -601,6 +740,11 @@ export class DeliveryArticleSelectionModalComponent implements OnInit, OnDestroy
   /** Livraison directe : la commande est créée, validée et remise en une fois depuis le stock tontine. */
   async onDirectDeliver(): Promise<void> {
     if (!this.canDirectDeliver) return;
+    if (this.societyShareStepRequired) {
+      this.error = 'Réajustez d\'abord la part société de ce membre : c\'est obligatoire pour cette session.';
+      this.cdr.markForCheck();
+      return;
+    }
     const confirmed = await this.alertService.showConfirmation(
       'Livraison directe',
       `Remettre maintenant ces articles (${formatCurrency(this.totalAmount)}) depuis le stock tontine du commercial ? `
@@ -610,8 +754,62 @@ export class DeliveryArticleSelectionModalComponent implements OnInit, OnDestroy
     );
     if (!confirmed || !this.canDirectDeliver) return;
     // Une livraison directe n'a pas de date prévue : elle est remise tout de suite.
-    const dto: CreateDeliveryDto = { tontineMemberId: this.member.id, items: this.buildItems() };
+    const dto = this.buildCreateDto(this.buildItems(), false);
     this.submit(this.tontineDeliveryService.distributeDelivery(dto), 'DIRECT');
+  }
+
+  /**
+   * Part société réelle saisie pendant la commande : le solde et le plafond se recalculent tout de suite,
+   * et la part part avec la commande (même requête).
+   */
+  async adjustSocietyShare(mandatory = false): Promise<boolean> {
+    if (!this.canAdjustSocietyShare && !mandatory) {
+      return false;
+    }
+    if (this.member.societyShareLocked) {
+      this.alertService.showWarning(
+        'Le chef de recouvrement a déjà validé la part société de ce membre : elle ne peut plus être modifiée ici.',
+        'Part société validée'
+      );
+      return false;
+    }
+    const dialogRef = this.dialog.open(AdjustSocietyShareModalComponent, {
+      width: '520px',
+      panelClass: 'elykia-tontine-dialog',
+      disableClose: mandatory,
+      data: {
+        member: this.member,
+        mandatory,
+        canReset: false,
+        deferPersist: true,
+        submitLabel: mandatory ? 'Enregistrer et continuer' : 'Enregistrer',
+        initialDeclaredSocietyShare: this.societyShareInput?.amount ?? null,
+        initialComment: this.societyShareInput?.comment ?? null
+      }
+    });
+    const result = await firstValueFrom(dialogRef.afterClosed()) as AdjustSocietyShareModalResult | null | undefined;
+    if (!result || !('deferred' in result) || !result.deferred) {
+      return false;
+    }
+    const draft = result as DeferredSocietyShareDraft;
+    this.societyShareInput = {
+      amount: draft.declaredSocietyShare,
+      comment: draft.comment
+    };
+    this.error = null;
+    this.cdr.markForCheck();
+    return true;
+  }
+
+  private async ensureMandatorySocietyShare(): Promise<void> {
+    if (this.mandatorySocietySharePrompted || !this.societyShareStepRequired) {
+      return;
+    }
+    this.mandatorySocietySharePrompted = true;
+    const done = await this.adjustSocietyShare(true);
+    if (!done) {
+      this.dialogRef.close();
+    }
   }
 
   private buildItems(): DeliveryItemDto[] {
@@ -629,11 +827,25 @@ export class DeliveryArticleSelectionModalComponent implements OnInit, OnDestroy
     });
   }
 
-  private buildCreateDto(items: DeliveryItemDto[]): CreateDeliveryDto {
+  private buildCreateDto(items: DeliveryItemDto[], includePlannedDate = true): CreateDeliveryDto {
+    const societyShareAdjustment = this.buildSocietyShareAdjustment();
     return {
       tontineMemberId: this.member.id,
       items,
-      ...(this.plannedDeliveryDate ? { plannedDeliveryDate: this.plannedDeliveryDate } : {})
+      ...(includePlannedDate && this.plannedDeliveryDate ? { plannedDeliveryDate: this.plannedDeliveryDate } : {}),
+      ...(societyShareAdjustment ? { societyShareAdjustment } : {})
+    };
+  }
+
+  private buildSocietyShareAdjustment(): AdjustTontineSocietyShareRequest | null {
+    if (!this.societyShareInput) {
+      return null;
+    }
+    return {
+      reference: this.societyShareReference,
+      declaredSocietyShare: this.societyShareInput.amount,
+      comment: this.societyShareInput.comment,
+      source: 'DELIVERY_CREATION'
     };
   }
 
@@ -652,5 +864,10 @@ export class DeliveryArticleSelectionModalComponent implements OnInit, OnDestroy
         this.cdr.markForCheck();
       }
     });
+  }
+
+  private static newSocietyShareReference(): string {
+    const random = Math.random().toString(36).slice(2, 10);
+    return `SSA-WEB-CMD-${Date.now()}-${random}`;
   }
 }
