@@ -612,9 +612,17 @@ public class TontineService extends GenericService<TontineMember, Long> {
     public TontineCollectionRespDto recordCollection(TontineCollectionDto dto) {
         assertTontineWritesAllowed();
         TontineSession currentSession = getActiveSession();
-        boolean deliveryTopUp = Boolean.TRUE.equals(dto.getIsDeliveryCollection())
-                && TontineSessionStatus.CLOSED.equals(currentSession.getStatus());
-        if (!TontineSessionStatus.ACTIVE.equals(currentSession.getStatus()) && !deliveryTopUp) {
+        LocalDate today = LocalDate.now();
+        LocalDate requestedDate = dto.getCollectionDate();
+        // Date du jour (ou absente) = collecte live. Seule une date strictement passée est un rattrapage.
+        boolean catchup = requestedDate != null && requestedDate.isBefore(today);
+        boolean sessionClosed = TontineSessionStatus.CLOSED.equals(currentSession.getStatus());
+        boolean deliveryTopUp = Boolean.TRUE.equals(dto.getIsDeliveryCollection()) && sessionClosed;
+        // Après clôture, la cotisation du jour est fermée. Le rattrapage d'un jour déjà passé reste ouvert.
+        boolean catchupOnClosedSession = catchup && sessionClosed;
+        if (!TontineSessionStatus.ACTIVE.equals(currentSession.getStatus())
+                && !deliveryTopUp
+                && !catchupOnClosedSession) {
             throw new CustomValidationException(
                     "La session de cette année est déjà clôturer, Vous ne pouvez plus enregistrer de collecte !");
         }
@@ -635,11 +643,9 @@ public class TontineService extends GenericService<TontineMember, Long> {
                 userService.getCurrentUser(),
                 client != null ? client.getTontineCollector() : null);
 
-        LocalDate allocationDate = LocalDate.now();
+        LocalDate allocationDate = today;
         LocalDateTime collectionDateTime = LocalDateTime.now();
-        LocalDate requestedDate = dto.getCollectionDate();
-        // Date du jour (ou absente) = collecte live. Seule une date strictement passée est un rattrapage.
-        if (requestedDate != null && requestedDate.isBefore(allocationDate)) {
+        if (catchup) {
             validateCatchupCollectionDate(member, currentSession, requestedDate);
             allocationDate = requestedDate;
             collectionDateTime = requestedDate.atStartOfDay();
@@ -647,7 +653,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
             if (dto.getCatchupDailyStake() != null) {
                 applyCatchupDailyStakeIfNeeded(member, allocationDate, dto.getCatchupDailyStake());
             }
-        } else if (requestedDate != null && requestedDate.isAfter(allocationDate)) {
+        } else if (requestedDate != null && requestedDate.isAfter(today)) {
             throw new CustomValidationException(
                     "La date de rattrapage doit être strictement antérieure à la date du jour.");
         }
@@ -674,7 +680,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
 
         if (StringUtils.hasText(dto.getNotes())) {
             collection.setNotes(dto.getNotes());
-        } else if (requestedDate != null && requestedDate.isBefore(LocalDate.now())) {
+        } else if (catchup) {
             collection.setNotes("Rattrapage");
         }
 

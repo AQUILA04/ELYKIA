@@ -743,8 +743,8 @@ La note apparaît sur la ligne de la nouvelle période dans **Historique des mon
 
 ### 8. Enregistrer une cotisation
 Deux boutons vous permettent d'enregistrer des versements :
-- **Enregistrer une Collecte** : Pour un encaissement réalisé le jour même.
-- **Collecte de rattrapage** : Si une cotisation d'un jour antérieur n'avait pas pu être saisie à temps. Vous choisissez la date concernée, confirmez la mise applicable à ce moment-là, et visualisez immédiatement l'effet sur le solde et les mois validés avant de confirmer.
+- **Enregistrer une Collecte** : pour un encaissement réalisé le jour même, pendant que la session est ouverte.
+- **Collecte de rattrapage** : pour une cotisation d'un jour antérieur qui n'avait pas pu être saisie à temps. Ce bouton reste disponible après la clôture de la session. Vous choisissez une date déjà passée, comprise dans la session, confirmez la mise applicable à ce moment-là, et visualisez immédiatement l'effet sur le solde et les mois validés avant de confirmer.
 
 ### 9. Annulation d'une collecte
 En cas d'erreur de saisie, les utilisateurs habilités peuvent annuler une ligne de collecte directement dans l'historique. Les collectes les plus récentes sont en haut de la liste. Après confirmation, l'application recalcule automatiquement le total épargné, le solde disponible, la part société et les compteurs de jours.

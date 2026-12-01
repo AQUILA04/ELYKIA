@@ -1418,7 +1418,7 @@
       "commercial",
       "manager"
     ],
-    "content": "Guide Tontines\nFiche détaillée d'un membre\nEnregistrer une cotisation\n\nDeux boutons vous permettent d'enregistrer des versements :\n Enregistrer une Collecte : Pour un encaissement réalisé le jour même.\n Collecte de rattrapage : Si une cotisation d'un jour antérieur n'avait pas pu être saisie à temps. Vous choisissez la date concernée, confirmez la mise applicable à ce moment-là, et visualisez immédiatement l'effet sur le solde et les mois validés avant de confirmer."
+    "content": "Guide Tontines\nFiche détaillée d'un membre\nEnregistrer une cotisation\n\nDeux boutons vous permettent d'enregistrer des versements :\n Enregistrer une Collecte : pour un encaissement réalisé le jour même, pendant que la session est ouverte.\n Collecte de rattrapage : pour une cotisation d'un jour antérieur qui n'avait pas pu être saisie à temps. Ce bouton reste disponible après la clôture de la session. Vous choisissez une date déjà passée, comprise dans la session, confirmez la mise applicable à ce moment-là, et visualisez immédiatement l'effet sur le solde et les mois validés avant de confirmer."
   },
   {
     "id": "commercial_tontine__4_fiche_d_taill_e_d_un_membre_9_annulation_d_une",

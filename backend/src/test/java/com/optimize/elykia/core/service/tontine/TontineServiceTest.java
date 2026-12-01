@@ -339,6 +339,70 @@ class TontineServiceTest {
     }
 
     @Test
+    void recordCollection_allowsCatchupWhenSessionClosed() {
+        LocalDate catchupDate = LocalDate.now().minusDays(1);
+        int year = catchupDate.getYear();
+        TontineSession closedSession = session(10L, year, TontineSessionStatus.CLOSED);
+        closedSession.setStartDate(catchupDate.minusMonths(1));
+        closedSession.setEndDate(catchupDate.plusMonths(1));
+        Client client = new Client();
+        client.setTontineCollector("COM015");
+        client.setFirstname("Client");
+        client.setLastname("A1");
+        TontineMember member = member(TontineMemberDeliveryStatus.PENDING);
+        member.setId(50L);
+        member.setClient(client);
+        member.setTontineSession(closedSession);
+        member.setAmount(1000.0);
+
+        when(tontineSessionRepository.findByYear(LocalDate.now().getYear())).thenReturn(Optional.of(closedSession));
+        when(tontineMemberRepository.findById(50L)).thenReturn(Optional.of(member));
+        when(allocationPolicyResolver.resolve()).thenReturn(allocationPolicy);
+        when(tontineCollectionRepository.findByTontineMember_IdAndStateOrderByCollectionDateAscIdAsc(
+                50L, State.ENABLED)).thenReturn(List.of());
+        when(tontineCollectionRepository.save(any(TontineCollection.class))).thenAnswer(inv -> {
+            TontineCollection saved = inv.getArgument(0);
+            saved.setId(130L);
+            saved.setCreatedDate(LocalDateTime.now());
+            return saved;
+        });
+
+        TontineCollectionDto dto = new TontineCollectionDto();
+        dto.setMemberId(50L);
+        dto.setAmount(500.0);
+        dto.setCollectionDate(catchupDate);
+        dto.setIsDeliveryCollection(Boolean.FALSE);
+
+        service.recordCollection(dto);
+
+        ArgumentCaptor<TontineCollection> saved = ArgumentCaptor.forClass(TontineCollection.class);
+        verify(tontineCollectionRepository).save(saved.capture());
+        assertEquals(catchupDate, saved.getValue().getAccountingDate());
+        assertEquals(catchupDate.atStartOfDay(), saved.getValue().getCollectionDate());
+        assertEquals("Rattrapage", saved.getValue().getNotes());
+        assertEquals(Boolean.FALSE, saved.getValue().getBalanceTopUp());
+    }
+
+    @Test
+    void recordCollection_rejectsCatchupWhenSessionEnded() {
+        LocalDate catchupDate = LocalDate.now().minusDays(1);
+        TontineSession endedSession = session(10L, LocalDate.now().getYear(), TontineSessionStatus.ENDED);
+        endedSession.setStartDate(catchupDate.minusMonths(1));
+        endedSession.setEndDate(catchupDate.plusMonths(1));
+        when(tontineSessionRepository.findByYear(LocalDate.now().getYear())).thenReturn(Optional.of(endedSession));
+
+        TontineCollectionDto dto = new TontineCollectionDto();
+        dto.setMemberId(50L);
+        dto.setAmount(500.0);
+        dto.setCollectionDate(catchupDate);
+
+        CustomValidationException ex = assertThrows(CustomValidationException.class,
+                () -> service.recordCollection(dto));
+        assertTrue(ex.getMessage().contains("clôturer"));
+        verify(tontineCollectionRepository, never()).save(any());
+    }
+
+    @Test
     void recordCollection_allowsDeliveryTopUpWhenSessionClosed() {
         int year = LocalDate.now().getYear();
         TontineSession closedSession = session(10L, year, TontineSessionStatus.CLOSED);
