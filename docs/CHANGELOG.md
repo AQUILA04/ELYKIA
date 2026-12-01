@@ -9,6 +9,13 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend & Frontend — 2026-12-01 (rattrapage tontine après clôture)
+
+### Added
+
+- **Backend 1.69.3 → collecte tontine →** une **Collecte de rattrapage** (date strictement antérieure à aujourd'hui, dans la période de la session) reste acceptée quand la session est `CLOSED`. La cotisation du jour reste refusée. Une session `ENDED` refuse aussi le rattrapage.
+- **Frontend 2.71.1 → fiche membre tontine →** le bouton **Collecte de rattrapage** reste affiché après la clôture de la session. **Enregistrer une Collecte** reste réservé à la session ouverte.
+
 ## Backend & Frontend — 2026-12-01 (commande et livraison tontine web alignées sur le mobile)
 
 ### Added

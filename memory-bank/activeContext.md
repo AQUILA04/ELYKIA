@@ -4,9 +4,11 @@ Arrêt au **2026-12-01** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.71.0** — Backend **1.69.2** — Mobile **2.53.0** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.71.1** — Backend **1.69.3** — Mobile **2.53.0** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
 
 ## Focus récent (changelog et PR)
+
+- **Rattrapage tontine après clôture** (2026-12-01, branche `feat/tontine-catchup-after-session-closed`, Backend 1.69.3, Frontend 2.71.1). `recordCollection` accepte une date passée tant que la session est `CLOSED` (refus si `ENDED` ou si la date sort de la session). La cotisation du jour reste bloquée. Le bouton **Collecte de rattrapage** de la fiche membre web reste visible après clôture. Le mobile n'a pas d'écran de rattrapage : **Cotiser** reste réservé à la session ouverte.
 
 - **Commande / livraison tontine web alignée sur le mobile** (2026-12-01, branche `feat/tontine-web-delivery-order`, Frontend 2.71.0, Backend 1.69.2). Fiche membre web : boutons pilotés par la commande réelle (`hasOpenOrder` = `member.delivery.id` + statut PENDING/VALIDATED, `deliveryLoaded`), pas par le statut membre seul (à la clôture tous les membres passent `PENDING`). `DeliveryArticleSelectionModalComponent` a trois modes : `CREATE` (commande, ou **Livraison directe** `POST /deliveries/distribute` si session `CLOSED`, articles du stock tontine dans le disponible et solde net couvrant le total, `directDeliveryBlocker`), `EDIT` (commande reprise avec son conditionnement, plafond, date prévue via `updatePlannedDate`), `REDUCE` (depuis « Livrer », plafond = solde net). `TontineDeliveryItemDto` porte `salePackMode`/`packCount`/`unitsPerPack`/`packLabel`/`packPrice`. **Livrer** proposé pour PENDING comme VALIDATED (comme le mobile). Guide : build MkDocs local d'une autre version du thème : seules les `<article>` des pages touchées et `search_index.json` sont recopiées dans `frontend/src/user-guide`.
 

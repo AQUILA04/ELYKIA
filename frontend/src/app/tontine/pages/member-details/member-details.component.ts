@@ -92,6 +92,12 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
   currentSessionStatus: TontineSessionStatus | null = null;
   currentSessionMode: TontineSocietyShareAdjustmentMode | null = null;
   isSessionActive: boolean = false;
+
+  /** Rattrapage : session ouverte ou déjà clôturée. Fermé seulement quand la campagne est terminée. */
+  get canRecordCatchup(): boolean {
+    return this.currentSessionStatus === TontineSessionStatus.ACTIVE
+      || this.currentSessionStatus === TontineSessionStatus.CLOSED;
+  }
   /** Faux tant que la commande du membre n'est pas relue : évite d'afficher « Commande » puis « Valider ». */
   deliveryLoaded = false;
 
