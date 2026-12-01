@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Refonte de la finance</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/finance.css">
+<style>
+  .wrap{max-width:1100px;margin:0 auto;padding:32px 16px 60px;display:flex;flex-direction:column;gap:20px}
+  .tile{display:flex;flex-direction:column;gap:6px;padding:16px 18px;text-decoration:none;color:var(--ely-text)}
+  .tile:hover{border-color:var(--ely-primary)}
+  .tile .ms{color:var(--ely-primary)}
+  .tile b{font-size:15px}
+  .tile small{color:var(--ely-text-muted);font-size:13px}
+  .prof{padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+  .prof b{color:var(--ely-primary)}
+  .prof small{color:var(--ely-text-muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="card page-header">
+    <span class="surtitle">Maquettes web · proposition à valider · chiffres fictifs</span>
+    <h1><span class="ms" aria-hidden="true">account_balance_wallet</span>Refonte du module Finance &amp; Caisse</h1>
+    <p>Écrans web du module dans la navigation en trois colonnes. Le bandeau jaune « simuler le profil » n’existe que dans les maquettes ; en production, ce que voit chacun dépend de ses permissions <code>ROLE_*</code>, jamais du nom de son profil. Proposition détaillée et questions à trancher : <code>.cursor/plans/finance_redesign.plan.md</code>. Les écrans mobiles seront alignés dans une étape ultérieure.</p>
+    <div class="flow" aria-label="Circuit de l’argent">
+      <span class="node">Encaissements terrain</span><span class="ms" aria-hidden="true">arrow_forward</span><span class="node">Registre « à verser »</span><span class="ms" aria-hidden="true">arrow_forward</span><span class="node">Versement au guichet</span><span class="ms" aria-hidden="true">arrow_forward</span><span class="node">Coffre</span><span class="ms" aria-hidden="true">arrow_forward</span><span class="node">Banque</span>
+    </div>
+    <p>La caisse « ventes comptant » (point de vente, sessions, Z) reste dans le module Ventes : la Finance ne fait que recompter sa remise et la ranger au coffre. Une vente caisse n’entre jamais dans le « à verser » d’un commercial.</p>
+  </section>
+
+  <h2>Profils simulés</h2>
+  <div class="legend-prof">
+    <div class="card prof"><b>GES · Gestionnaire</b><small>Pilote l’argent de l’agence : approuve dépenses et annulations, réceptionne les remises, décide les écarts, arrête la caisse, clôture le mois.</small></div>
+    <div class="card prof"><b>SEC · Secrétaire</b><small>Tient le guichet : reçoit les versements, demande et paie les dépenses, compte le guichet, remet au gestionnaire, arrête la caisse s’il en a la permission.</small></div>
+    <div class="card prof"><b>CAI · Caissier</b><small>Vend au point de vente (module Ventes) ; ici, il suit seulement la remise de ses sessions au coffre et leur recomptage.</small></div>
+    <div class="card prof"><b>ADM · Administrateur</b><small>Règle les paramètres, accorde les pertes, régularise et rouvre une journée ou un mois, contrôle toutes les agences.</small></div>
+  </div>
+  <p class="muted" style="margin:0;font-size:13px">Le commercial et le chef de recouvrement n’ont pas d’écran web ici : ils voient leur journée, leurs reçus et leurs écarts sur le mobile (plan, §10).</p>
+
+  <h2>Pilotage et versements</h2>
+  <div class="grid3">
+    <a class="card tile" href="01-tableau-de-bord.html"><span class="ms">dashboard</span><b>01 · Vue d’ensemble</b><small>Par profil : à verser et versé, écarts, trésorerie par compte, dépenses, clôtures, points d’attention</small></a>
+    <a class="card tile" href="02-journees.html"><span class="ms">event_note</span><b>02 · Journées des commerciaux</b><small>À verser par catégorie, versé, écart, fin de journée signée ; ce que lit la clôture des ventes</small></a>
+    <a class="card tile" href="03-fiche-journee.html"><span class="ms">person</span><b>03 · Fiche d’une journée</b><small>Registre ligne à ligne avec la pièce source, versements, ventilation, historique</small></a>
+    <a class="card tile" href="04-guichet.html"><span class="ms">payments</span><b>04 · Guichet : nouveau versement</b><small>Jours non soldés, billetage, Flooz / Mixx by Yas, ventilation proposée, reçu numéroté</small></a>
+    <a class="card tile" href="05-versements.html"><span class="ms">receipt</span><b>05 · Versements</b><small>Liste paginée, reçus, annulation demandée puis validée par une autre personne</small></a>
+  </div>
+
+  <h2>Trésorerie et dépenses</h2>
+  <div class="grid3">
+    <a class="card tile" href="06-tresorerie.html"><span class="ms">account_balance</span><b>06 · Caisse, coffre et banque</b><small>Soldes calculés, comptages, dépôt en banque ; remplace opérations et dépôts d’agence</small></a>
+    <a class="card tile" href="07-journal.html"><span class="ms">list_alt</span><b>07 · Journal de trésorerie</b><small>Tous les mouvements d’un compte vers un autre, avec leur pièce</small></a>
+    <a class="card tile" href="08-remises.html"><span class="ms">move_down</span><b>08 · Remises</b><small>Guichet → coffre (gestionnaire) et sessions de caisse du point de vente après le Z</small></a>
+    <a class="card tile" href="09-depenses.html"><span class="ms">money_off</span><b>09 · Dépenses</b><small>Demande, approbation au-delà du seuil, paiement depuis un compte, justificatif, budgets</small></a>
+  </div>
+
+  <h2>Contrôle et réglages</h2>
+  <div class="grid3">
+    <a class="card tile" href="10-ecarts.html"><span class="ms">rule</span><b>10 · Écarts et dettes de caisse</b><small>Écarts à décider (reporter, avoir, dette, perte), dettes de caisse, avoirs des commerciaux</small></a>
+    <a class="card tile" href="11-arrete-jour.html"><span class="ms">event_available</span><b>11 · Arrêté de caisse du jour</b><small>Après la clôture des ventes : versements, remises, comptages, dépenses ; régularisation</small></a>
+    <a class="card tile" href="12-cloture-mois.html"><span class="ms">calendar_month</span><b>12 · Clôture du mois</b><small>Écarts décidés, avoirs, remises, rapprochement bancaire, trésorerie du mois</small></a>
+    <a class="card tile" href="13-parametres.html"><span class="ms">settings</span><b>13 · Paramètres Finance</b><small>Tolérance, reports, avoirs, plafond du guichet, remises, heures limites, comptes, types de dépense</small></a>
+  </div>
+</div>
+</body>
+</html>
