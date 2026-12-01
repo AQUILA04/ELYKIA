@@ -14,4 +14,10 @@ public class TontineDeliveryItemDto {
     private Integer quantity;
     private Double unitPrice;
     private Double totalPrice;
+    /** Conditionnement vendu (UNIT, WHOLESALE…) : sert à reprendre la ligne en modification. */
+    private String salePackMode;
+    private String packLabel;
+    private Integer packCount;
+    private Integer unitsPerPack;
+    private Double packPrice;
 }

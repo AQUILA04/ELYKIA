@@ -3,13 +3,18 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { FormControl } from '@angular/forms';
 import { debounceTime, distinctUntilChanged, switchMap, catchError, map, startWith, takeUntil, finalize } from 'rxjs/operators';
-import { forkJoin, of, Subject, Subscription } from 'rxjs';
+import { forkJoin, Observable, of, Subject, Subscription } from 'rxjs';
 import { TontineStockService } from 'src/app/stock-tontine/services/tontine-stock.service';
 import { TontineStock } from 'src/app/stock-tontine/models/tontine-stock.model';
 import { TontineArticleReservation, TontineDeliveryService } from '../../../services/tontine-delivery.service';
+import { AlertService } from 'src/app/shared/service/alert.service';
 import { Article as CatalogArticle, ItemService } from 'src/app/article/service/item.service';
 import {
+  ApiResponse,
   TontineMember,
+  TontineDelivery,
+  TontineDeliveryItem,
+  TontineSessionStatus,
   DeliveryItemDto,
   CreateDeliveryDto,
   formatCurrency
@@ -38,6 +43,102 @@ interface SelectedArticle {
   totalPrice: number;
   offers: SaleOffer[];
   offerKey: string;
+}
+
+/**
+ * Ouverture de la modale, comme sur le mobile :
+ * - CREATE : commande (session ouverte ou clôturée) ou livraison directe (session clôturée, stock tontine) ;
+ * - EDIT : modification d'une commande pas encore livrée, jusqu'au plafond ;
+ * - REDUCE : réduction depuis « Livrer », jusqu'au solde net cotisé.
+ */
+export type DeliveryEditorMode = 'CREATE' | 'EDIT' | 'REDUCE';
+
+export interface DeliveryEditorData {
+  member: TontineMember;
+  mode?: DeliveryEditorMode;
+  /** Commande à modifier (EDIT, REDUCE). */
+  delivery?: TontineDelivery;
+  /** Rétrocompatibilité : identifiant seul de la commande à réduire. */
+  replaceDeliveryId?: number;
+  sessionStatus?: TontineSessionStatus | null;
+}
+
+/** Résultat renvoyé à la fiche membre. */
+export interface DeliveryEditorResult {
+  operation: 'ORDER' | 'DIRECT' | 'EDIT';
+  delivery?: TontineDelivery;
+}
+
+/** Une ligne à contrôler pour la livraison directe : article et nombre d'unités. */
+export interface DirectDeliveryLine {
+  articleId: number;
+  articleName: string;
+  units: number;
+}
+
+/**
+ * Raison qui empêche la livraison directe, ou `null` si elle est possible.
+ * Mêmes règles que le mobile : session clôturée, articles pris dans le stock tontine du commercial
+ * (quantité disponible suffisante) et solde net cotisé couvrant le total.
+ */
+export function directDeliveryBlocker(
+  sessionStatus: TontineSessionStatus | string | null | undefined,
+  lines: DirectDeliveryLine[],
+  stockRows: StockArticleRow[],
+  totalAmount: number,
+  availableBalance: number
+): string | null {
+  if (sessionStatus !== TontineSessionStatus.CLOSED) {
+    return 'La livraison directe n\'est possible qu\'une fois la session clôturée.';
+  }
+  if (!lines.length) {
+    return 'Ajoutez au moins un article.';
+  }
+  const unitsByArticle = new Map<number, DirectDeliveryLine>();
+  for (const line of lines) {
+    const current = unitsByArticle.get(Number(line.articleId));
+    unitsByArticle.set(Number(line.articleId), current
+      ? { ...current, units: current.units + line.units }
+      : { ...line });
+  }
+  for (const line of unitsByArticle.values()) {
+    const row = stockRows.find(r => Number(r.articleId) === Number(line.articleId));
+    if (!row) {
+      return `« ${line.articleName} » n'est pas dans le stock tontine du commercial : enregistrez une commande.`;
+    }
+    if (line.units > row.available) {
+      return `Stock insuffisant pour « ${line.articleName} » : ${row.available} disponible(s), ${line.units} demandé(s).`;
+    }
+  }
+  if (totalAmount > availableBalance + 0.001) {
+    return `Le solde net cotisé (${formatCurrency(availableBalance)}) ne couvre pas le total (${formatCurrency(totalAmount)}) : `
+      + 'enregistrez une commande ou complétez le solde.';
+  }
+  return null;
+}
+
+/** Offre correspondant à une ligne déjà commandée (conditionnement et unités par lot), sinon l'unité. */
+export function offerForItem(offers: SaleOffer[], item: Pick<TontineDeliveryItem, 'salePackMode' | 'unitsPerPack'>): SaleOffer {
+  const mode = item.salePackMode || 'UNIT';
+  const units = item.unitsPerPack || 1;
+  return offers.find(o => o.mode === mode && (o.unitsPerPack || 1) === units)
+    ?? offers.find(o => o.mode === mode)
+    ?? offers.find(o => o.mode === 'UNIT')
+    ?? offers[0];
+}
+
+/** Nombre de conditionnements d'une ligne déjà commandée (packCount pour un lot, sinon les unités). */
+export function packQuantityOfItem(
+  item: Pick<TontineDeliveryItem, 'quantity' | 'packCount'>,
+  offer: SaleOffer
+): number {
+  if (offer.mode === 'UNIT') {
+    return Math.max(1, item.quantity || 1);
+  }
+  if (item.packCount && item.packCount > 0) {
+    return item.packCount;
+  }
+  return Math.max(1, Math.round((item.quantity || 1) / (offer.unitsPerPack || 1)));
 }
 
 /**
@@ -99,17 +200,95 @@ export class DeliveryArticleSelectionModalComponent implements OnInit, OnDestroy
 
   constructor(
     public dialogRef: MatDialogRef<DeliveryArticleSelectionModalComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: { member: TontineMember; replaceDeliveryId?: number },
+    @Inject(MAT_DIALOG_DATA) public data: DeliveryEditorData,
     private cdr: ChangeDetectorRef,
     private tontineDeliveryService: TontineDeliveryService,
     private itemService: ItemService,
-    private tontineStockService: TontineStockService
+    private tontineStockService: TontineStockService,
+    private alertService: AlertService
   ) {
     this.member = data.member;
+    this.mode = data.mode ?? (data.replaceDeliveryId != null ? 'REDUCE' : 'CREATE');
+  }
+
+  readonly mode: DeliveryEditorMode;
+  prefilling = false;
+  /** Envoi en cours (distinct de loading, qui suit la recherche dans le catalogue). */
+  saving = false;
+
+  /** Commande existante (modification ou réduction). */
+  get editedDeliveryId(): number | undefined {
+    return this.data.delivery?.id ?? this.data.replaceDeliveryId;
+  }
+
+  get isCreate(): boolean {
+    return this.mode === 'CREATE';
+  }
+
+  get isSessionClosed(): boolean {
+    return this.data.sessionStatus === TontineSessionStatus.CLOSED;
+  }
+
+  /** La livraison directe n'est proposée qu'à la création, session clôturée (comme le mobile). */
+  get canOfferDirectDelivery(): boolean {
+    return this.isCreate && this.isSessionClosed;
+  }
+
+  get title(): string {
+    switch (this.mode) {
+      case 'EDIT': return 'Modifier la commande';
+      case 'REDUCE': return 'Réduire la commande';
+      default: return this.isSessionClosed ? 'Livraison fin d\'année' : 'Commande de tontine';
+    }
   }
 
   ngOnInit(): void {
     this.setupSearch();
+    // Session clôturée : le stock tontine du commercial est la source par défaut (livraison directe possible).
+    if (this.isCreate && this.isSessionClosed) {
+      this.setArticleSource('STOCK');
+    }
+    if (!this.isCreate) {
+      this.plannedDeliveryDate = this.data.delivery?.plannedDeliveryDate ?? '';
+      this.prefillFromDelivery();
+    }
+  }
+
+  /** Reprend les articles de la commande avec leur conditionnement, pour les modifier. */
+  private prefillFromDelivery(): void {
+    const items = this.data.delivery?.items ?? [];
+    if (!items.length) {
+      return;
+    }
+    const commercial = this.member.client?.tontineCollector;
+    this.prefilling = true;
+    forkJoin(items.map(item => this.itemService.getSaleOffers(item.articleId, 'TONTINE', commercial).pipe(
+      map((response: any) => (response?.data?.length ? response.data : null) as SaleOffer[] | null),
+      catchError(() => of(null))
+    ))).pipe(takeUntil(this.destroy$)).subscribe(offersPerItem => {
+      this.selectedArticles = items.map((item, index) => {
+        const fallback: SaleOffer = { mode: 'UNIT', label: 'Unité', unitsPerPack: 1, salePrice: item.unitPrice };
+        const offers = offersPerItem[index] ?? [fallback];
+        const offer = offerForItem(offers, item);
+        const selected: SelectedArticle = {
+          article: {
+            id: item.articleId,
+            name: item.articleName,
+            commercialName: '',
+            code: item.articleCode,
+            sellingPrice: item.unitPrice
+          } as unknown as CatalogArticle,
+          quantity: packQuantityOfItem(item, offer),
+          totalPrice: 0,
+          offers,
+          offerKey: this.offerKey(offer)
+        };
+        this.reprice(selected);
+        return selected;
+      });
+      this.prefilling = false;
+      this.cdr.markForCheck();
+    });
   }
 
   /**
@@ -343,14 +522,51 @@ export class DeliveryArticleSelectionModalComponent implements OnInit, OnDestroy
     return this.orderCeiling - this.totalAmount;
   }
 
+  /** Commande ou modification : au moins un article et le total sous le plafond ; réduction : sous le solde net. */
   get isValid(): boolean {
-    if (this.selectedArticles.length === 0 || this.remainingBalance < -0.001) {
+    if (this.saving || this.prefilling || this.selectedArticles.length === 0 || this.remainingBalance < -0.001) {
       return false;
     }
-    if (this.data.replaceDeliveryId != null) {
+    if (this.mode === 'REDUCE') {
       return this.totalAmount <= this.availableBalance + 0.001;
     }
     return true;
+  }
+
+  /** Raison qui bloque la livraison directe (affichée sous les boutons), ou null. */
+  get directDeliveryBlockReason(): string | null {
+    if (!this.canOfferDirectDelivery) {
+      return null;
+    }
+    if (this.stockLoading) {
+      return 'Chargement du stock tontine…';
+    }
+    if (this.stockError) {
+      return this.stockError;
+    }
+    if (this.remainingBalance < -0.001) {
+      return 'Le montant dépasse le plafond.';
+    }
+    return directDeliveryBlocker(
+      this.data.sessionStatus,
+      this.selectedArticles.map(sa => ({
+        articleId: sa.article.id,
+        articleName: this.formatArticleLabel(sa.article),
+        units: sa.quantity * this.unitsOf(sa)
+      })),
+      this.stockRows,
+      this.totalAmount,
+      this.availableBalance
+    );
+  }
+
+  get canDirectDeliver(): boolean {
+    return this.canOfferDirectDelivery && !this.saving && !this.prefilling && this.directDeliveryBlockReason === null;
+  }
+
+  private unitsOf(selected: SelectedArticle): number {
+    const offer = this.offerOf(selected);
+    return offer && offer.mode !== 'UNIT' ? (offer.unitsPerPack || 1) : 1;
   }
 
   formatCurrency(amount: number): string {
@@ -365,12 +581,43 @@ export class DeliveryArticleSelectionModalComponent implements OnInit, OnDestroy
     this.dialogRef.close();
   }
 
+  /** Commande (création), modification ou réduction de la commande existante. */
   onValidate(): void {
     if (!this.isValid) return;
+    const items = this.buildItems();
+    if (this.mode === 'CREATE') {
+      this.submit(this.tontineDeliveryService.createDelivery(this.buildCreateDto(items)), 'ORDER');
+      return;
+    }
+    const deliveryId = this.editedDeliveryId;
+    if (deliveryId == null) return;
+    // La modification remplace aussi la date prévue ; la réduction depuis « Livrer » la garde.
+    const request = this.mode === 'EDIT'
+      ? this.tontineDeliveryService.updateItems(deliveryId, items, this.plannedDeliveryDate || null)
+      : this.tontineDeliveryService.updateItems(deliveryId, items);
+    this.submit(request, 'EDIT');
+  }
 
-    const items: DeliveryItemDto[] = this.selectedArticles.map(sa => {
+  /** Livraison directe : la commande est créée, validée et remise en une fois depuis le stock tontine. */
+  async onDirectDeliver(): Promise<void> {
+    if (!this.canDirectDeliver) return;
+    const confirmed = await this.alertService.showConfirmation(
+      'Livraison directe',
+      `Remettre maintenant ces articles (${formatCurrency(this.totalAmount)}) depuis le stock tontine du commercial ? `
+        + 'Le stock est débité et le reliquat versé sur le compte du client.',
+      'Livrer',
+      'Annuler'
+    );
+    if (!confirmed || !this.canDirectDeliver) return;
+    // Une livraison directe n'a pas de date prévue : elle est remise tout de suite.
+    const dto: CreateDeliveryDto = { tontineMemberId: this.member.id, items: this.buildItems() };
+    this.submit(this.tontineDeliveryService.distributeDelivery(dto), 'DIRECT');
+  }
+
+  private buildItems(): DeliveryItemDto[] {
+    return this.selectedArticles.map(sa => {
       const offer = this.offerOf(sa);
-      const units = offer && offer.mode !== 'UNIT' ? offer.unitsPerPack : 1;
+      const units = this.unitsOf(sa);
       return {
         articleId: sa.article.id,
         quantity: sa.quantity * units,
@@ -380,26 +627,29 @@ export class DeliveryArticleSelectionModalComponent implements OnInit, OnDestroy
         unitsPerPack: units
       };
     });
+  }
 
-    const createDeliveryDto: CreateDeliveryDto = {
+  private buildCreateDto(items: DeliveryItemDto[]): CreateDeliveryDto {
+    return {
       tontineMemberId: this.member.id,
       items,
       ...(this.plannedDeliveryDate ? { plannedDeliveryDate: this.plannedDeliveryDate } : {})
     };
+  }
 
-    this.loading = true;
-    const request = this.data.replaceDeliveryId != null
-      ? this.tontineDeliveryService.updateItems(this.data.replaceDeliveryId, items)
-      : this.tontineDeliveryService.createDelivery(createDeliveryDto);
-    request.subscribe({
+  private submit(request: Observable<ApiResponse<TontineDelivery>>, operation: DeliveryEditorResult['operation']): void {
+    this.saving = true;
+    this.error = null;
+    request.pipe(takeUntil(this.destroy$)).subscribe({
       next: (response) => {
-        this.loading = false;
-        this.dialogRef.close(response?.data ?? true);
+        this.saving = false;
+        const result: DeliveryEditorResult = { operation, delivery: response?.data ?? undefined };
+        this.dialogRef.close(result);
       },
       error: (error) => {
-        console.error('Error creating delivery', error);
-        this.loading = false;
-        this.error = error.message || 'Erreur lors de la création de la livraison.';
+        this.saving = false;
+        this.error = error?.message || 'Erreur lors de l\'enregistrement.';
+        this.cdr.markForCheck();
       }
     });
   }
