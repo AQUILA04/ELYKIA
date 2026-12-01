@@ -1,7 +1,7 @@
 ---
 name: Bilan et clôture d'exercice annuel
 overview: Clôture de l'exercice de gestion d'ELYKIA (année civile, agences puis entreprise) — préparation de décembre, inventaires du dernier jour ouvré, période complémentaire, bilan et résultat de gestion, comptabilité en partie double et états SYSCOHADA produits par ELYKIA (pas de comptable aujourd'hui), report à nouveau des éléments ouverts vers l'année suivante, archivage des opérations soldées dans des tables d'archive. Complète le plan Finance & Caisse.
-status: Réponses métier du 2026-12-01 intégrées (§15). Trois nouvelles questions (§15.2). Aucun code applicatif.
+status: Réponses métier du 2026-12-01 intégrées (§15), questions A à C comprises. Aucun point ouvert. Aucun code applicatif.
 branch: migration/finance-redesign-maquettes
 depends_on: .cursor/plans/finance_redesign.plan.md
 ---
@@ -45,7 +45,7 @@ La clôture produit, par agence puis pour l'entreprise :
 - un **bilan de gestion au 31/12** : ce que l'entreprise possède (trésorerie, créances clients, stock, créances sur les commerciaux) et ce qu'elle doit (cotisations tontine non livrées, soldes des comptes clients, avoirs des commerciaux) ;
 - un **compte de résultat** : marge sur ventes au coût FIFO, part société tontine, charges, pertes, provisions sur créances anciennes ;
 - la **comptabilité de l'exercice** : journal en partie double, grand livre, balance et états SYSCOHADA, produits par ELYKIA ;
-- un **dossier de clôture** (PDF signé, exports Excel, empreinte SHA-256) conservé dix ans.
+- un **dossier de clôture** (PDF signé, exports Excel, empreinte SHA-256) conservé dix ans sur votre Google Drive, par le même mécanisme `rclone` que les sauvegardes de la base (§8.4).
 
 Les **inventaires** se font le **dernier jour ouvré** de l'année (lundi au samedi). Les éléments encore ouverts au 31/12 continuent dans leurs documents d'origine ; la clôture enregistre une **ligne d'à-nouveau** par élément, qui ouvre l'exercice suivant et sert de contrôle. Les opérations **soldées** de l'exercice clos sont **basculées dans des tables d'archive**, pour que les tables de travail restent légères (§8).
 
@@ -92,7 +92,7 @@ Les **inventaires** se font le **dernier jour ouvré** de l'année (lundi au sam
 3. **Ne rien recopier, tout tracer.** Un crédit, une dette, un membre tontine non livré restent dans **leur document** ; la clôture enregistre une **ligne d'à-nouveau** (montant au 31/12, référence). Ouverture N+1 = somme des à-nouveaux ; tout écart entre les à-nouveaux et la réalité du 1er janvier est une anomalie.
 4. **Un exercice clos refuse toute écriture.** Une correction découverte après la clôture est passée **dans l'exercice ouvert**, datée du jour, avec référence à la pièce d'origine (« correction sur exercice antérieur »). Réouverture exceptionnelle par le gestionnaire, avec motif, avant l'archivage seulement.
 5. **Période complémentaire du 1er au 15 janvier.** Seules les **écritures d'inventaire** datées du 31/12 sont permises (écarts d'inventaire, provisions, passages en perte, imputation des avoirs). Les opérations courantes de janvier vivent dans N+1 dès le 1er janvier.
-6. **Dernier jour ouvré.** On travaille du lundi au samedi. Les inventaires et les comptages de fin d'année se font le **dernier jour ouvré** de l'année : le 31/12, ou le samedi 30/12 quand le 31/12 est un dimanche (par exemple en 2028). Le bilan reste daté du 31/12.
+6. **Dernier jour ouvré.** On travaille du lundi au samedi. Les inventaires et les comptages de fin d'année se font le **dernier jour ouvré** de l'année : le 31/12, ou le samedi 30/12 quand le 31/12 est un dimanche (par exemple en 2028). Un **calendrier des jours fériés**, paramétrable, est pris en compte ; en pratique il n'y a en général aucun jour férié après le 25 décembre. Le bilan reste daté du 31/12.
 7. **Prudence.** Les créances anciennes sont **provisionnées** selon une grille par ancienneté ; un passage en perte est une décision nominative du gestionnaire, jamais automatique. Un recouvrement ultérieur d'une créance passée en perte est un produit de l'année où il arrive.
 8. **Une opération, une écriture.** Chaque opération qui fait bouger de la valeur produit automatiquement son **écriture en partie double**, équilibrée ; personne ne saisit d'écriture à la main, sauf les écritures d'inventaire guidées.
 9. **Archiver n'est pas supprimer.** L'archive est en lecture seule, consultable, exportable et conservée **dix ans** ; elle est séparée des tables de travail (§8).
@@ -128,7 +128,7 @@ Ouverte automatiquement le 1er décembre. Le tableau de bord de clôture (maquet
 
 ### 5.2 Le dernier jour ouvré de l'année
 
-Date calculée par ELYKIA (`lastWorkingDay(year)` : le 31/12, ou le samedi 30/12 si le 31/12 est un dimanche) et affichée dès le 1er décembre :
+Date calculée par ELYKIA (`lastWorkingDay(year)` : le dernier jour de l'année qui n'est ni un dimanche ni un jour férié du calendrier ; en pratique le 31/12, ou le samedi 30/12 si le 31/12 est un dimanche) et affichée dès le 1er décembre :
 
 1. **Inventaire physique** de l'entrepôt **et** du stock confié à **chaque commercial** (module Stock, inventaire de type `ANNUAL`), après la fin des ventes du jour.
 2. Comptage du guichet et du coffre ; relevés Flooz et Mixx by Yas.
@@ -221,7 +221,7 @@ Le gestionnaire revoit les propositions crédit par crédit (client décédé, p
 
 Sans comptable, ELYKIA tient la comptabilité lui-même, **à partir des opérations**, sans saisie manuelle :
 
-- **Plan de comptes** SYSCOHADA livré pré-rempli avec les comptes utiles (classes 1 à 7), modifiable par le gestionnaire ; un compte de tiers par client et par commercial, ou un compte collectif avec le tiers en détail (proposé : collectif, détail par tiers).
+- **Plan de comptes** SYSCOHADA livré pré-rempli avec les comptes utiles (classes 1 à 7), modifiable par le gestionnaire. **Comptes de tiers collectifs** (clients, commerciaux, fournisseurs), avec le détail par tiers sur chaque ligne d'écriture (décision C) : le grand livre et la balance âgée se lisent par tiers sans multiplier les comptes.
 - **Schémas d'écriture** (`accounting_posting_rule`) : chaque type d'opération produit son écriture équilibrée, dans le même enregistrement que l'opération. Exemples :
 
   | Opération | Débit | Crédit |
@@ -242,7 +242,17 @@ Sans comptable, ELYKIA tient la comptabilité lui-même, **à partir des opérat
 - **Sorties** : journal, **grand livre**, **balance générale**, balance âgée des tiers ; **bilan**, **compte de résultat** et **tableau des flux de trésorerie** au format SYSCOHADA, avec la note des principales méthodes (coût FIFO, grille de provisions).
 - **Contrôles** : chaque écriture est équilibrée (refus sinon) ; la balance est équilibrée ; le bilan SYSCOHADA et le bilan de gestion (§6.1) concordent, rubrique par rubrique ; un écart bloque la clôture de l'entreprise.
 - **Démarrage** : la comptabilité commence au 1er janvier 2027 avec le modèle Finance neuf ; les à-nouveaux du 31/12/2026 (§13) forment l'écriture d'ouverture.
-- **Fiscalité** : ELYKIA prépare les chiffres ; le choix du système SYSCOHADA (normal ou minimal de trésorerie) et les déclarations fiscales annuelles dépendent du régime de l'entreprise, à préciser (§15.2).
+- **Méthode selon l'entreprise (décision A).** Les informations légales et fiscales de l'entreprise sont saisies dans la **fiche entreprise** (table `company_profile` existante, complétée) ; ELYKIA en déduit la bonne méthode, sans code propre à une entreprise :
+
+  | Information de la fiche entreprise | Effet |
+  |---|---|
+  | Forme juridique, RCCM, NIF (`tax_id` existant), adresse | En-tête des états et du dossier de clôture |
+  | **Régime fiscal** (liste paramétrable : réel normal, réel simplifié, taxe professionnelle unique…) | Choix proposé du **système comptable** |
+  | **Système comptable SYSCOHADA** : `NORMAL` ou `MINIMAL_TRESORERIE` (proposé d'après le régime, modifiable) | `NORMAL` : bilan, compte de résultat, tableau des flux de trésorerie, notes. `MINIMAL_TRESORERIE` : état des recettes et des dépenses, état de la trésorerie, état du patrimoine |
+  | **Assujetti à la TVA** (oui / non), taux applicables | Oui : les schémas d'écriture séparent la TVA collectée et la TVA récupérable ; état mensuel de TVA. Non : montants sans TVA |
+  | Devise (`XOF`), date de début de l'exercice (1er janvier) | Formats et bornes de l'exercice |
+
+  La correspondance entre régime et système proposée par défaut est à vérifier par l'entreprise au moment du paramétrage ; ELYKIA prépare les chiffres et les états, les déclarations fiscales restent faites par l'entreprise.
 
 ### 6.6 Dossier de clôture
 
@@ -328,11 +338,32 @@ Les données de référence (clients, articles, commerciaux, agences) ne sont ja
 - **Vues d'historique** (`history.credit`, `history.tontine_collection`…) : réunion des tables de travail et des tables d'archive, utilisées **uniquement** par les écrans d'historique, les rapports pluriannuels et l'Espace Client. Les écrans de travail, les recherches par défaut et la synchronisation mobile ne lisent que les tables de travail.
 - **Filtre « inclure les exercices archivés »** dans les écrans d'historique, avec un bandeau « Exercice 2027 archivé — lecture seule ».
 
-### 8.4 Conserver l'archive dix ans
+### 8.4 Conserver l'archive dix ans : même principe que les sauvegardes
 
-- Le schéma `archive` peut être placé sur un espace de stockage moins coûteux (tablespace dédié).
-- À chaque archivage : **sauvegarde complète** de la base juste avant, puis **export de l'exercice** (une sauvegarde du schéma `archive` pour l'année, CSV par table, manifeste et empreintes SHA-256) déposé avec le dossier de clôture sur le **stockage objet Contabo**, conservé dix ans.
-- **Test de restauration** annuel de l'export de l'année précédente sur une base de recette.
+Les sauvegardes de la base partent déjà du serveur Contabo vers votre **Google Drive** avec `rclone` (`deploy/setup-rclone.sh`, `deploy/db_backup_upload.sh` : remote `gdrive`, dossier `ELYKIA/backup/`, 30 jours de rétention). L'archive suit le même principe, avec ses propres règles :
+
+| | Sauvegardes (existant) | Archive d'exercice (proposé) |
+|---|---|---|
+| Dossier sur le Drive | `ELYKIA/backup/` | `ELYKIA/archive/<année>/` |
+| Contenu | Dump quotidien de la base, compressé | Dossier de clôture (§6.6) ; sauvegarde du schéma `archive` de l'année ; CSV par table ; `MANIFEST.json` (fichiers, lignes, sommes, empreintes SHA-256) ; sauvegarde complète prise juste avant l'archivage |
+| Fréquence | Chaque soir (cron) | Une fois par exercice, à l'archivage |
+| Rétention sur le Drive | 30 jours (`rclone delete --min-age`) | **Dix ans, aucune suppression automatique** |
+| Script | `db_backup_upload.sh` | `archive_upload.sh` (nouveau) |
+| Restauration | `db_restore_from_drive.sh` | `archive_restore_from_drive.sh` (nouveau) |
+
+**Fonctionnement :**
+
+1. Le traitement d'archivage d'ELYKIA écrit les fichiers de l'année dans un dossier du serveur partagé avec le conteneur (`ARCHIVE_ROOT`, par exemple `/var/archives/elykia/2027/`), avec le manifeste.
+2. `archive_upload.sh` (cron sur le serveur, mêmes variables `RCLONE_CONFIG` et `RCLONE_REMOTE` que les sauvegardes) repère un dossier prêt, compresse, envoie par `rclone copy` vers `gdrive:ELYKIA/archive/<année>/`, puis vérifie par `rclone check` (empreintes) que le Drive contient exactement les fichiers du manifeste.
+3. Le script écrit un **reçu de dépôt** (`UPLOADED.json` : date, nombre de fichiers, vérification réussie) dans le dossier ; ELYKIA le lit et affiche « Déposé sur le Drive le …, vérifié » dans l'écran d'archivage. L'exercice ne passe à `ARCHIVED` qu'une fois ce reçu présent.
+4. La copie locale est conservée jusqu'à l'archivage de l'exercice suivant, puis supprimée du serveur ; le Drive reste la copie de référence.
+
+**Règles de sécurité :**
+
+- Toujours `rclone copy`, jamais `rclone sync` ni `rclone delete` sur `ELYKIA/archive/` : rien n'y est effacé automatiquement. Le nettoyage des sauvegardes ne touche que `ELYKIA/backup/` et ses fichiers `elykia_db_backup_prod_*.dump.gz`.
+- **Test de restauration** chaque année : `archive_restore_from_drive.sh` restaure l'export de l'année précédente sur une base de recette et compare au manifeste.
+- **Place sur le Drive** : un exercice archivé pèse de quelques centaines de Mo à quelques Go ; prévoir l'espace pour dix exercices. Une alerte prévient si l'espace libre du Drive descend sous un seuil.
+- Le schéma `archive` peut aussi être placé, dans la base, sur un espace de stockage moins coûteux (tablespace dédié).
 - Pas de suppression pendant la durée de conservation ; une purge au-delà de dix ans est une décision séparée.
 
 ---
@@ -363,7 +394,7 @@ Les données de référence (clients, articles, commerciaux, agences) ne sont ja
 
 ## 10. Écrans proposés
 
-Dans le module **Finance & Caisse**, rubrique « Exercice ». Maquettes à produire après validation de ce plan (`docs/maquettes/exercice/`, même charte que `finance/`).
+Dans le module **Finance & Caisse**, rubrique « Exercice ». Pas de maquette pour l'instant (décision du 2026-12-01) ; liste indicative des écrans, à maquetter plus tard dans `docs/maquettes/exercice/`.
 
 | Maquette | Écran | Contenu |
 |---|---|---|
@@ -376,7 +407,7 @@ Dans le module **Finance & Caisse**, rubrique « Exercice ». Maquettes à produ
 | `Y7` | Comptabilité | Journaux, grand livre, balance, états SYSCOHADA, contrôles de concordance |
 | `Y8` | À-nouveaux et ouverture N+1 | Lignes reportées par type, contrôle d'ouverture, écarts |
 | `Y9` | Dossier et archivage | Signatures, dossier de clôture (téléchargement, empreinte), validation du comptable si activée, archivage |
-| `Y10` | Paramètres de l'exercice | Grille de provisions, période complémentaire, date limite tontine, validation par un comptable (désactivée), plan de comptes, schémas d'écriture |
+| `Y10` | Paramètres de l'exercice | Fiche entreprise (régime fiscal, système comptable, TVA), calendrier des jours fériés, grille de provisions, période complémentaire, date limite tontine, validation par un comptable (désactivée), plan de comptes, schémas d'écriture |
 
 ---
 
@@ -397,7 +428,7 @@ Dans le module **Finance & Caisse**, rubrique « Exercice ». Maquettes à produ
 | `accounting_posting_rule` | Type d'opération → comptes débit et crédit, conditions (agence, type de dépense, mode de paiement) |
 | `accounting_entry` + `accounting_entry_line` | Écriture (journal, date, pièce, source, exercice, agence) et lignes (compte, tiers, débit, crédit) ; contrainte d'équilibre |
 | `fiscal_year_closing_bundle` | Année, fichier, empreinte SHA-256, emplacement de stockage, date |
-| `fiscal_year_archive_run` | Année, table, nombre de lignes et sommes avant / après, statut, durée |
+| `fiscal_year_archive_run` | Année, table, nombre de lignes et sommes avant / après, statut, durée, reçu de dépôt sur le Drive |
 
 Les autres modules exposent leurs montants au 31/12 par des **ports** (`finance.api.YearEndSnapshotPort` implémenté par `sale`, `tontine`, `inventory`, `commercialstock`, `finance`) et publient leurs opérations vers `finance.accounting` par un port d'écriture appelé dans la transaction de l'opération (`AccountingPostingPort`). La clôture n'accède jamais aux tables des autres modules.
 
@@ -411,7 +442,7 @@ Les autres modules exposent leurs montants au 31/12 par des **ports** (`finance.
 
 | Migration | Contenu |
 |---|---|
-| `V099__fiscal_year.sql` | Exercice, clôtures d'agence, bilan, à-nouveaux, dossier, paramètre `FISCAL_YEAR_ACCOUNTANT_VALIDATION_ENABLED = false` |
+| `V099__fiscal_year.sql` | Exercice, clôtures d'agence, bilan, à-nouveaux, dossier, calendrier des jours fériés (`non_working_day`), paramètre `FISCAL_YEAR_ACCOUNTANT_VALIDATION_ENABLED = false` ; `company_profile` complétée : forme juridique, RCCM, régime fiscal, système comptable, assujettissement et taux de TVA, devise |
 | `V100__receivable_provisions.sql` | Provisions, passages en perte |
 | `V101__accounting.sql` | Plan de comptes SYSCOHADA pré-rempli, journaux, schémas d'écriture, écritures |
 | `V102__document_numbering_per_year.sql` | Séries par exercice et par agence |
@@ -451,7 +482,7 @@ L'exercice 2026 est tenu dans l'**ancien modèle** Finance ; la bascule vers le 
 | **5. Tontine fin de session et avoirs** | Sort des non livrés, dépôt sur compte client, imputation des avoirs | 1, 2 |
 | **6. Bilan, résultat, états SYSCOHADA, dossier** | Calcul figé, concordance gestion ↔ comptabilité, signatures, PDF et Excel | 2 à 5 |
 | **7. À-nouveaux et ouverture** | Lignes reportées, écriture d'ouverture, contrôle d'ouverture | 6 |
-| **8. Archivage** | Schéma `archive`, partitions des mouvements, déplacement des documents, vues `history.*`, export Contabo, test de restauration, synchronisation mobile allégée | 7 |
+| **8. Archivage** | Schéma `archive`, partitions des mouvements, déplacement des documents, vues `history.*`, scripts `archive_upload.sh` et `archive_restore_from_drive.sh` (Drive via `rclone`), test de restauration, synchronisation mobile allégée | 7 |
 
 | Risque | Parade |
 |---|---|
@@ -460,7 +491,7 @@ L'exercice 2026 est tenu dans l'**ancien modèle** Finance ; la bascule vers le 
 | Écritures tardives après le 31/12 | Garde par exercice ; correction sur exercice antérieur dans l'exercice ouvert |
 | Partitionnement d'une table déjà volumineuse | Migration par étapes, hors heures de travail, contrôle des comptes de lignes avant / après |
 | Document archivé encore référencé | Un document n'est déplacé que si aucun élément ouvert ne le référence ; contrôle avant chaque lot |
-| Perte de l'archive | Export annuel sur Contabo avec empreintes, test de restauration annuel |
+| Perte de l'archive | Export annuel sur le Google Drive (`rclone`), vérifié par empreintes, jamais effacé automatiquement ; test de restauration annuel |
 | Oubli d'un élément reporté | Contrôle d'ouverture par type (à-nouveaux ↔ réalité du 1er janvier) bloquant |
 
 ---
@@ -482,12 +513,12 @@ L'exercice 2026 est tenu dans l'**ancien modèle** Finance ; la bascule vers le 
 | 9 | Avoirs | **Imputés** sur les dettes ouvertes, le **reste conservé** pour l'année suivante ; **restitution à tout moment en fin de contrat** | §7.2 |
 | 10 | Numérotation par année | **Oui** | §7.4 |
 | 11 | Correspondance SYSCOHADA | **Oui, important** : devient une comptabilité complète en partie double | §6.5 |
-| 12 | Conservation de l'archive | Tables d'archive (votre proposition), obtenues par détachement de partitions pour les mouvements et par déplacement par lots pour les documents ; export dix ans sur Contabo | §8 |
+| 12 | Conservation de l'archive | Tables d'archive (votre proposition), obtenues par détachement de partitions pour les mouvements et par déplacement par lots pour les documents ; export conservé dix ans sur le **Google Drive** via `rclone`, comme les sauvegardes | §8 |
+
+| A | Régime fiscal et TVA | **Configurable** dans la fiche entreprise : régime, système comptable, TVA ; la bonne méthode s'applique selon l'entreprise | §6.5 |
+| B | Jours fériés | **Oui**, calendrier paramétrable ; en général aucun jour férié après le 25 décembre | §4, §5.2 |
+| C | Comptes de tiers | **Compte collectif**, détail par tiers | §6.5 |
 
 ### 15.2 Questions
 
-| # | Question | Proposition |
-|---|---|---|
-| A | **Régime fiscal** de l'entreprise (réel normal, réel simplifié, taxe professionnelle unique…) et **TVA** sur les ventes ? Le système SYSCOHADA à produire (normal ou minimal de trésorerie) et les déclarations annuelles en dépendent | À préciser ; le plan produit le système normal par défaut |
-| B | **Jours fériés** : faut-il un calendrier des jours non travaillés (en plus du dimanche) pour calculer le dernier jour ouvré ? | Oui, un calendrier paramétrable, vide par défaut |
-| C | **Comptes de tiers** : un compte comptable par client et par commercial, ou un compte collectif avec le détail par tiers ? | Compte collectif, détail par tiers |
+Aucune.
