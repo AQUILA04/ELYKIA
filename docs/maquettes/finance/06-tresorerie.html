@@ -23,14 +23,14 @@
     <p>Le solde d’un compte est la somme de ses mouvements : il ne se saisit pas. Un comptage le confirme ou fait apparaître un écart, à motiver. Les anciens « Opérations agence » et « Dépôts agence » deviennent des vues de ce journal.</p>
     <div class="flow" aria-label="Circuit de l’argent">
       <span class="node">Commerciaux</span><span class="ms" aria-hidden="true">arrow_forward</span><span class="node">Guichet</span><span class="ms" aria-hidden="true">arrow_forward</span><span class="node">Coffre</span><span class="ms" aria-hidden="true">arrow_forward</span><span class="node">Banque</span>
-      <span class="muted" style="margin-left:12px">·</span><span class="node">Caisse ventes (Z)</span><span class="ms" aria-hidden="true">arrow_forward</span><span class="node">Coffre</span>
+      <span class="muted" style="margin-left:12px">·</span><span class="node">Caisse ventes (Z)</span><span class="ms" aria-hidden="true">arrow_forward</span><span class="node">Guichet</span>
       <span class="muted" style="margin-left:12px">·</span><span class="node">Guichet / coffre / banque</span><span class="ms" aria-hidden="true">arrow_forward</span><span class="node">Dépenses</span>
     </div>
   </section>
 
   <section class="accounts">
-    <div class="account alert"><span class="head"><span class="ms" aria-hidden="true">payments</span>Guichet</span><span class="bal">1 086 000</span><small>Tenu par A. Dossou · compté 19:30, écart 0</small><small style="color:#b54800">Plafond 1 000 000 dépassé : faire la remise au coffre</small></div>
-    <div class="account"><span class="head"><span class="ms" aria-hidden="true">lock</span>Coffre</span><span class="bal">4 620 500</span><small>Dernier comptage hier 21:48 par A. Mensah · écart 0</small></div>
+    <div class="account alert"><span class="head"><span class="ms" aria-hidden="true">payments</span>Guichet</span><span class="bal">1 086 000</span><small>Tenu par A. Dossou · compté 19:30, écart 0</small><small style="color:#b54800">Plafond fixé pour cette agence (1 000 000) dépassé : remettre au gestionnaire</small></div>
+    <div class="account"><span class="head"><span class="ms" aria-hidden="true">lock</span>Coffre</span><span class="bal">3 918 500</span><small>Dernier comptage hier 21:48 par A. Mensah · écart 0</small></div>
     <div class="account"><span class="head"><span class="ms" aria-hidden="true">account_balance</span>Banque · Ecobank</span><span class="bal">18 304 000</span><small>Relevé au 30/11 : 18 304 000 · rapproché</small></div>
     <div class="account"><span class="head"><span class="ms" aria-hidden="true">smartphone</span>Flooz</span><span class="bal">612 000</span><small>Numéro marchand 22 90 •• •• 41</small></div>
     <div class="account"><span class="head"><span class="ms" aria-hidden="true">smartphone</span>Mixx by Yas</span><span class="bal">398 500</span><small>Numéro marchand 70 •• •• 18</small></div>
@@ -45,7 +45,7 @@
           <tr><td class="mono">18:12</td><td><span class="pill p-navy">Versement</span></td><td>COM003 → Guichet</td><td class="mono">VER-0112-0031</td><td class="right mono">530 000</td><td>A. Dossou</td></tr>
           <tr><td class="mono">18:05</td><td><span class="pill p-navy">Versement</span></td><td>COM014 → Guichet / Flooz</td><td class="mono">VER-0112-0030</td><td class="right mono">610 000</td><td>A. Dossou</td></tr>
           <tr><td class="mono">16:40</td><td><span class="pill p-sur">Dépense</span></td><td>Guichet → Fournisseur</td><td class="mono">DEP-0112-0009 · carburant</td><td class="right mono diff-neg">−24 000</td><td>A. Dossou</td></tr>
-          <tr><td class="mono">10:05</td><td><span class="pill p-info">Remise de session</span></td><td>Caisse ventes → Coffre / Flooz / Mixx</td><td class="mono">SC-3011-02 · Z</td><td class="right mono">884 500</td><td>A. Mensah</td></tr>
+          <tr><td class="mono">10:05</td><td><span class="pill p-info">Remise de session</span></td><td>Caisse ventes → Guichet / Flooz / Mixx</td><td class="mono">SC-3011-02 · Z</td><td class="right mono">884 500</td><td>K. Amedzro → A. Dossou</td></tr>
           <tr><td class="mono">09:30</td><td><span class="pill p-idle">Remise au gestionnaire</span></td><td>Guichet → Coffre</td><td class="mono">RG-3011-LC</td><td class="right mono">1 214 000</td><td>A. Dossou → A. Mensah</td></tr>
         </tbody>
       </table></div>
@@ -53,9 +53,9 @@
 
     <aside class="card pad side" style="display:flex;flex-direction:column;gap:12px">
       <h2>Dépôt en banque</h2>
-      <div class="field"><label for="from">Depuis</label><select id="from" class="input"><option>Coffre · 4 620 500</option></select></div>
+      <div class="field"><label for="from">Depuis</label><select id="from" class="input"><option>Coffre · 3 918 500</option></select></div>
       <div class="field"><label for="to">Vers</label><select id="to" class="input"><option>Banque · Ecobank</option></select></div>
-      <div class="field"><label for="amt">Montant</label><input id="amt" class="input mono" value="4 000 000"></div>
+      <div class="field"><label for="amt">Montant</label><input id="amt" class="input mono" value="3 500 000"></div>
       <div class="field"><label for="bord">N° de bordereau</label><input id="bord" class="input" placeholder="Bordereau de la banque"></div>
       <div class="field"><label>Bordereau scanné</label><button class="btn btn-ghost" type="button"><span class="ms s18" aria-hidden="true">upload_file</span>Joindre (photo ou PDF)</button></div>
       <div class="note info"><span class="ms s20" aria-hidden="true">info</span><span>Le coffre est recompté avant le dépôt ; le relevé bancaire est rapproché à la clôture du mois.</span></div>

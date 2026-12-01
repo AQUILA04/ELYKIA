@@ -21,7 +21,7 @@
     </div>
     <div class="row">
       <h1><span class="ms" aria-hidden="true">dashboard</span>
-        <span data-only="GES">Argent de l’agence</span><span data-only="SEC">Mon guichet du jour</span><span data-only="CAI">Mes remises au coffre</span><span data-only="ADM">Clôtures et écarts</span>
+        <span data-only="GES">Argent de l’agence</span><span data-only="SEC">Mon guichet du jour</span><span data-only="CAI">Mes remises de caisse</span><span data-only="ADM">Clôtures et écarts</span>
       </h1>
       <div class="actions">
         <button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">download</span>Exporter</button>
@@ -33,7 +33,7 @@
     </div>
     <p data-only="GES">Versements, écarts, trésorerie, dépenses et clôtures · mardi 01/12/2026</p>
     <p data-only="SEC">À verser des commerciaux, versements reçus, guichet et dépenses à payer · mardi 01/12/2026</p>
-    <p data-only="CAI">Sessions du point de vente clôturées (Z) et leur remise au coffre · mardi 01/12/2026</p>
+    <p data-only="CAI">Mes sessions du point de vente clôturées (Z) et leur remise au secrétaire · mardi 01/12/2026</p>
     <p data-only="ADM">Arrêtés du jour, clôtures du mois et pertes accordées, par agence · novembre 2026</p>
   </section>
 
@@ -48,19 +48,19 @@
   <section class="kpis" aria-label="Indicateurs clés" data-only="GES">
     <div class="card kpi tone-navy"><span class="kpi-label">À verser aujourd’hui</span><span class="kpi-value">3 184 500 F</span><span class="kpi-sub">12 commerciaux · crédit 2,31 M, tontine 0,69 M</span></div>
     <div class="card kpi tone-ok"><span class="kpi-label">Taux de versement</span><span class="kpi-value">86,9 %</span><span class="kpi-sub">2 768 000 F versés · 8 journées versées</span></div>
-    <div class="card kpi tone-warn"><span class="kpi-label">Écarts à décider</span><span class="kpi-value">5</span><span class="kpi-sub">441 500 F · le plus ancien : 3 j</span></div>
+    <div class="card kpi tone-warn"><span class="kpi-label">Écarts à décider</span><span class="kpi-value">5</span><span class="kpi-sub">429 500 F · le plus ancien : 3 j</span></div>
     <div class="card kpi tone-caution"><span class="kpi-label">Dépenses du mois</span><span class="kpi-value">74 %</span><span class="kpi-sub">1,11 M F sur un budget de 1,50 M F</span></div>
   </section>
   <section class="kpis" aria-label="Indicateurs clés" data-only="SEC">
     <div class="card kpi tone-navy"><span class="kpi-label">Versements reçus</span><span class="kpi-value">2 768 000 F</span><span class="kpi-sub">14 versements · 2 par Flooz, 1 par Mixx by Yas</span></div>
     <div class="card kpi tone-warn"><span class="kpi-label">Commerciaux à recevoir</span><span class="kpi-value">4</span><span class="kpi-sub">416 500 F encore attendus avant 21 h</span></div>
-    <div class="card kpi tone-caution"><span class="kpi-label">Espèces au guichet</span><span class="kpi-value">1 086 000 F</span><span class="kpi-sub">plafond 1 000 000 F · faire une remise au coffre</span></div>
+    <div class="card kpi tone-caution"><span class="kpi-label">Espèces au guichet</span><span class="kpi-value">1 086 000 F</span><span class="kpi-sub">plafond fixé pour l’agence : 1 000 000 F · remettre au gestionnaire</span></div>
     <div class="card kpi tone-info"><span class="kpi-label">Dépenses à payer</span><span class="kpi-value">2</span><span class="kpi-sub">approuvées · 38 500 F</span></div>
   </section>
   <section class="kpis" aria-label="Indicateurs clés" data-only="CAI">
     <div class="card kpi tone-navy"><span class="kpi-label">Session du jour</span><span class="kpi-value">1 284 500 F</span><span class="kpi-sub">Z non encore fait · 37 tickets</span></div>
     <div class="card kpi tone-ok"><span class="kpi-label">Remises reçues ce mois</span><span class="kpi-value">27</span><span class="kpi-sub">31,4 M F · recomptées sans écart</span></div>
-    <div class="card kpi tone-warn"><span class="kpi-label">Remise en attente</span><span class="kpi-value">1</span><span class="kpi-sub">Z du 30/11 · pas encore recompté</span></div>
+    <div class="card kpi tone-warn"><span class="kpi-label">Remise en attente</span><span class="kpi-value">1</span><span class="kpi-sub">Z du 30/11 · pas encore recompté par le secrétaire</span></div>
     <div class="card kpi tone-caution"><span class="kpi-label">Écart de recomptage</span><span class="kpi-value">−2 000 F</span><span class="kpi-sub">session du 27/11 · motif saisi</span></div>
   </section>
   <section class="kpis" aria-label="Indicateurs clés" data-only="ADM">
@@ -75,21 +75,21 @@
     <div class="sec-head"><h2>Points d’attention</h2><span class="muted" style="font-size:12px">Du plus urgent au moins urgent</span></div>
     <div class="attention" data-only="GES">
       <a class="alert-item a-late" href="11-arrete-jour.html"><span class="bar"></span><span><strong>Kara : caisse du 30/11 non arrêtée</strong><span class="d">Comptage du coffre manquant · bloque la clôture du mois</span></span></a>
-      <a class="alert-item a-late" href="10-ecarts.html"><span class="bar"></span><span><strong>2 reports dépassés</strong><span class="d">COM005 (318 000 F) et COM012 (96 500 F) · à mettre en dette</span></span></a>
+      <a class="alert-item a-late" href="10-ecarts.html"><span class="bar"></span><span><strong>2 reports dépassés</strong><span class="d">COM005 (318 000 F) et COM012 (96 500 F) · reporter (30 j au plus) ou mettre en dette</span></span></a>
       <a class="alert-item a-sur" href="08-remises.html"><span class="bar"></span><span><strong>Remise du guichet à réceptionner</strong><span class="d">Lomé Centre · 1 086 000 F comptés par A. Dossou</span></span></a>
       <a class="alert-item a-sur" href="09-depenses.html"><span class="bar"></span><span><strong>3 dépenses à approuver</strong><span class="d">dont carburant 62 000 F au-delà du seuil</span></span></a>
       <a class="alert-item a-sur" href="05-versements.html#annulations"><span class="bar"></span><span><strong>2 demandes d’annulation de versement</strong><span class="d">saisies par le guichet hier</span></span></a>
-      <a class="alert-item a-info" href="06-tresorerie.html"><span class="bar"></span><span><strong>Dépôt en banque de la semaine</strong><span class="d">Coffre Lomé Centre : 4,62 M F</span></span></a>
+      <a class="alert-item a-info" href="06-tresorerie.html"><span class="bar"></span><span><strong>Dépôt en banque de la semaine</strong><span class="d">Coffre Lomé Centre : 3,92 M F</span></span></a>
     </div>
     <div class="attention" data-only="SEC">
       <a class="alert-item a-late" href="02-journees.html"><span class="bar"></span><span><strong>4 commerciaux n’ont pas versé</strong><span class="d">COM005, COM008, COM011, COM012 · clôture des ventes à 21 h</span></span></a>
-      <a class="alert-item a-sur" href="08-remises.html"><span class="bar"></span><span><strong>Guichet au-dessus du plafond</strong><span class="d">1 086 000 F · créer la remise au coffre</span></span></a>
+      <a class="alert-item a-sur" href="08-remises.html"><span class="bar"></span><span><strong>Guichet au-dessus du plafond</strong><span class="d">1 086 000 F · créer la remise au gestionnaire</span></span></a>
       <a class="alert-item a-sur" href="08-remises.html#sessions"><span class="bar"></span><span><strong>Z SC-3011-01 d’E. Lawson à recompter</strong><span class="d">1 154 500 F attendus · espèces, Flooz, Mixx by Yas</span></span></a>
       <a class="alert-item a-info" href="09-depenses.html"><span class="bar"></span><span><strong>2 dépenses approuvées à payer</strong><span class="d">38 500 F depuis le guichet</span></span></a>
     </div>
     <div class="attention" data-only="CAI">
-      <a class="alert-item a-sur" href="08-remises.html#sessions"><span class="bar"></span><span><strong>Remise du 30/11 non recomptée</strong><span class="d">en attente du guichet depuis 22 h</span></span></a>
-      <a class="alert-item a-info" href="#"><span class="bar"></span><span><strong>Clôturer la session du jour dans Ventes</strong><span class="d">le Z crée la remise au coffre automatiquement</span></span></a>
+      <a class="alert-item a-sur" href="08-remises.html#sessions"><span class="bar"></span><span><strong>Remise du 30/11 non recomptée</strong><span class="d">en attente du secrétaire depuis 22 h</span></span></a>
+      <a class="alert-item a-info" href="#"><span class="bar"></span><span><strong>Clôturer la session du jour dans Ventes</strong><span class="d">le Z crée la remise au secrétaire automatiquement</span></span></a>
     </div>
     <div class="attention" data-only="ADM">
       <a class="alert-item a-late" href="11-arrete-jour.html"><span class="bar"></span><span><strong>Kara : caisse du 30/11 non arrêtée</strong><span class="d">Le gestionnaire est relancé</span></span></a>
@@ -102,7 +102,7 @@
     <div class="sec-head"><h2>Trésorerie de l’agence Lomé Centre</h2><a href="06-tresorerie.html" style="font-size:13px;font-weight:600">Caisse, coffre et banque</a></div>
     <div class="accounts">
       <div class="account alert"><span class="head"><span class="ms" aria-hidden="true">payments</span>Guichet</span><span class="bal">1 086 000</span><small>Compté à 19:30 · écart 0 · au-dessus du plafond</small></div>
-      <div class="account"><span class="head"><span class="ms" aria-hidden="true">lock</span>Coffre</span><span class="bal">4 620 500</span><small>Dernier comptage hier 21:48 · écart 0</small></div>
+      <div class="account"><span class="head"><span class="ms" aria-hidden="true">lock</span>Coffre</span><span class="bal">3 918 500</span><small>Dernier comptage hier 21:48 · écart 0</small></div>
       <div class="account"><span class="head"><span class="ms" aria-hidden="true">account_balance</span>Banque · Ecobank</span><span class="bal">18 304 000</span><small>Dernier dépôt 27/11 · relevé au 30/11</small></div>
       <div class="account"><span class="head"><span class="ms" aria-hidden="true">smartphone</span>Flooz</span><span class="bal">612 000</span><small>Versements et caisse ventes</small></div>
       <div class="account"><span class="head"><span class="ms" aria-hidden="true">smartphone</span>Mixx by Yas</span><span class="bal">398 500</span><small>Versements et caisse ventes</small></div>
@@ -122,7 +122,7 @@
         <div class="b"><span class="alt" style="height:74%"></span><span style="height:69%"></span>lun.</div>
         <div class="b"><span class="alt" style="height:68%"></span><span style="height:59%"></span>mar.</div>
       </div>
-      <p class="muted" style="font-size:12px;margin:0">Les ventes de la caisse (point de vente) ne sont pas dans le « à verser » : elles arrivent au coffre par la remise du Z.</p>
+      <p class="muted" style="font-size:12px;margin:0">Les ventes de la caisse (point de vente) ne sont pas dans le « à verser » : elles arrivent au guichet du secrétaire par la remise du Z.</p>
     </div>
 
     <div class="card pad main" style="display:flex;flex-direction:column;gap:12px" data-only="CAI">
@@ -154,9 +154,9 @@
       <div class="sec-head"><h2>Écarts du mois</h2><a href="10-ecarts.html" style="font-size:13px;font-weight:600">Détail</a></div>
       <dl class="kv">
         <div><dt>Manquants constatés</dt><dd style="color:#b54800">1 248 500</dd></div>
-        <div><dt>dont à décider ou reportés</dt><dd>463 500</dd></div>
+        <div><dt>dont à décider ou reportés</dt><dd>451 500</dd></div>
         <div><dt>dont mis en dette</dt><dd>667 000</dd></div>
-        <div><dt>dont couverts par un avoir</dt><dd>110 000</dd></div>
+        <div><dt>dont couverts par un avoir</dt><dd>122 000</dd></div>
         <div><dt>dont accordés (perte)</dt><dd>8 000</dd></div>
         <div><dt>Avoirs créés (surplus)</dt><dd style="color:#2e7d32">184 000</dd></div>
       </dl>

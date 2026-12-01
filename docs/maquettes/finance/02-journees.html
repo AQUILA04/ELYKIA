@@ -11,7 +11,7 @@
 <div id="page" class="page">
 
   <section class="card page-header">
-    <div class="row"><span class="surtitle">Versements · agence Lomé Centre · mardi 01/12/2026</span><span class="pill p-warn">Clôture des ventes à 21:00</span></div>
+    <div class="row"><span class="surtitle">Versements · agence Lomé Centre · mardi 01/12/2026</span><span class="pill p-warn">Clôture d’agence à 21:00</span></div>
     <div class="row">
       <h1><span class="ms" aria-hidden="true">event_note</span>Journées des commerciaux</h1>
       <div class="actions">
@@ -19,7 +19,7 @@
         <a class="btn btn-primary" href="04-guichet.html"><span class="ms s18" aria-hidden="true">payments</span>Recevoir un versement</a>
       </div>
     </div>
-    <p>Une ligne par commercial (et chef de recouvrement) ayant encaissé dans la journée. Le « à verser » est la somme de son registre ; une journée est versée quand le versé la couvre, à la tolérance près (100 F).</p>
+    <p>Une ligne par commercial (et chef de recouvrement) ayant encaissé dans la journée. Le « à verser » est la somme de son registre ; une journée est versée quand le versé la couvre au franc près ; un surplus devient un avoir du commercial.</p>
   </section>
 
   <section class="card toolbar">
@@ -52,13 +52,13 @@
         <tr><td><a class="ref" href="03-fiche-journee.html">COM003 · Koffi Ablodé</a></td><td><span class="pill p-ok">Signée 17:41</span></td><td class="right mono">398 500</td><td class="right mono">112 000</td><td class="right mono">24 000</td><td class="right mono">534 500</td><td class="right mono">530 000</td><td class="right mono diff-neg">−4 500</td><td><span class="pill p-sur">Écart</span></td><td><a class="btn btn-sm btn-ghost" href="03-fiche-journee.html">Voir</a></td></tr>
         <tr><td><a class="ref" href="03-fiche-journee.html">COM014 · Yawa Klutse</a></td><td><span class="pill p-ok">Signée 18:05</span></td><td class="right mono">412 000</td><td class="right mono">146 000</td><td class="right mono">40 000</td><td class="right mono">598 000</td><td class="right mono">610 000</td><td class="right mono diff-pos">+12 000</td><td><span class="pill p-ok">Versée · avoir</span></td><td><a class="btn btn-sm btn-ghost" href="05-versements.html">Reçu</a></td></tr>
         <tr><td><a class="ref" href="03-fiche-journee.html">CR02 · Yao Kpodar</a><span class="sub">chef de recouvrement</span></td><td><span class="pill p-ok">Signée 18:30</span></td><td class="right mono">186 000</td><td class="right mono">0</td><td class="right mono">0</td><td class="right mono">186 000</td><td class="right mono">186 000</td><td class="right mono">0</td><td><span class="pill p-ok">Versée</span></td><td><a class="btn btn-sm btn-ghost" href="05-versements.html">Reçu</a></td></tr>
-        <tr><td><a class="ref" href="03-fiche-journee.html">COM006 · Akossiwa Djossou</a></td><td><span class="pill p-ok">Signée 17:12</span></td><td class="right mono">356 000</td><td class="right mono">92 000</td><td class="right mono">48 000</td><td class="right mono">496 000</td><td class="right mono">496 050</td><td class="right mono">+50</td><td><span class="pill p-ok">Versée</span></td><td><a class="btn btn-sm btn-ghost" href="05-versements.html">Reçu</a></td></tr>
+        <tr><td><a class="ref" href="03-fiche-journee.html">COM006 · Akossiwa Djossou</a></td><td><span class="pill p-ok">Signée 17:12</span></td><td class="right mono">356 000</td><td class="right mono">92 000</td><td class="right mono">48 000</td><td class="right mono">496 000</td><td class="right mono">496 000</td><td class="right mono">0</td><td><span class="pill p-ok">Versée</span></td><td><a class="btn btn-sm btn-ghost" href="05-versements.html">Reçu</a></td></tr>
       </tbody>
-      <tfoot><tr><td colspan="5">Total de la page</td><td class="right mono">2 231 000</td><td class="right mono">1 822 050</td><td class="right mono">−408 950</td><td colspan="2"></td></tr></tfoot>
+      <tfoot><tr><td colspan="5">Total de la page</td><td class="right mono">2 231 000</td><td class="right mono">1 822 000</td><td class="right mono">−409 000</td><td colspan="2"></td></tr></tfoot>
     </table></div>
   </section>
 
-  <div class="note info"><span class="ms s20" aria-hidden="true">info</span><span>La clôture des ventes du jour (module Ventes, 21 h) lit cet état : une journée « non versée » sans écart décidé la bloque. À l’arrêté de caisse, chaque écart restant part dans la file « Écarts et dettes de caisse » ; un écart sous 100 F est soldé automatiquement (ligne COM006).</span></div>
+  <div class="note info"><span class="ms s20" aria-hidden="true">info</span><span>La clôture des ventes du jour (module Ventes, 21 h) lit cet état : une journée « non versée » sans écart décidé la bloque. À la clôture, un manquant est d’abord couvert par l’avoir du commercial s’il en a un ; le reste part dans la file « Écarts et dettes de caisse ». Il n’y a pas de tolérance : même 50 F est décidé.</span></div>
 
 </div>
 <script src="assets/shell.js"></script>

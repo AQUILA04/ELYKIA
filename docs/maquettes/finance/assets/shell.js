@@ -23,20 +23,20 @@
     ['', [['dashboard', 'Vue d’ensemble', 'dashboard', '01-tableau-de-bord.html', 'GES SEC CAI ADM']]],
     ['Versements', [
       ['journees', 'Journées des commerciaux', 'event_note', '02-journees.html', 'GES SEC ADM', '4', true],
-      ['guichet', 'Guichet : nouveau versement', 'payments', '04-guichet.html', 'SEC GES'],
-      ['versements', 'Versements', 'receipt', '05-versements.html', 'GES SEC ADM', '2', true]
+      ['guichet', 'Guichet : nouveau versement', 'payments', '04-guichet.html', 'SEC'],
+      ['versements', 'Versements', 'receipt', '05-versements.html', 'GES SEC ADM']
     ]],
     ['Trésorerie', [
       ['tresorerie', 'Caisse, coffre et banque', 'account_balance', '06-tresorerie.html', 'GES SEC ADM'],
       ['journal', 'Journal de trésorerie', 'list_alt', '07-journal.html', 'GES SEC ADM'],
-      ['remises', 'Remises', 'move_down', '08-remises.html', 'GES SEC CAI ADM', '2', true]
+      ['remises', 'Remises', 'move_down', '08-remises.html', 'GES SEC CAI ADM', '1', true]
     ]],
     ['Dépenses', [
       ['depenses', 'Dépenses', 'money_off', '09-depenses.html', 'GES SEC ADM', '3']
     ]],
     ['Contrôle', [
       ['ecarts', 'Écarts et dettes de caisse', 'rule', '10-ecarts.html', 'GES ADM', '5', true],
-      ['arrete', 'Arrêté de caisse du jour', 'event_available', '11-arrete-jour.html', 'GES SEC ADM'],
+      ['arrete', 'Clôture d’agence et arrêté', 'event_available', '11-arrete-jour.html', 'GES SEC ADM'],
       ['mois', 'Clôture du mois', 'calendar_month', '12-cloture-mois.html', 'GES ADM']
     ]],
     ['Réglages', [
@@ -67,12 +67,15 @@
       return '<button type="button" class="chip' + (k === P ? ' on' : '') + '" data-profil="' + k + '">' + PROFILES[k].label + '</button>';
     }).join('') + '<a href="index.html" style="margin-left:auto;font-size:12px;font-weight:600">Sommaire des maquettes</a></div>';
 
+  // Périmètre : profils GLOBAL (gestionnaire, administrateur) = toutes les agences ; TERRAIN (secrétaire, caissier) = agence du compte
+  var GLOBAL = P === 'GES' || P === 'ADM';
   var u = PROFILES[P];
   var top = '<header class="topbar"><nav class="crumbs" aria-label="Fil d’Ariane">' +
     '<a href="#"><span class="ms s16" aria-hidden="true">home</span> Accueil</a><span class="ms s16" aria-hidden="true">chevron_right</span>' +
     (crumb ? '<a href="01-tableau-de-bord.html">Finance &amp; Caisse</a><span class="ms s16" aria-hidden="true">chevron_right</span><b>' + esc(crumb) + '</b>' : '<b>Finance &amp; Caisse</b>') +
     '</nav><div class="top-actions">' +
-    '<button type="button" class="btn btn-ghost"><span class="ms s18" aria-hidden="true">apartment</span>' + (P === 'GES' || P === 'ADM' ? 'Toutes les agences' : 'Agence Lomé Centre') + '<span class="ms s18" aria-hidden="true">expand_more</span></button>' +
+    (GLOBAL ? '<button type="button" class="btn btn-ghost" title="Profil GLOBAL : choix de l’agence"><span class="ms s18" aria-hidden="true">apartment</span>Toutes les agences<span class="ms s18" aria-hidden="true">expand_more</span></button>'
+      : '<span class="scope" title="Profil TERRAIN : agence imposée par le compte"><span class="ms s18" aria-hidden="true">lock</span>Agence Lomé Centre</span>') +
     '<button type="button" class="icon-btn" aria-label="Notifications"><span class="ms" aria-hidden="true">notifications</span><span class="dot">5</span></button>' +
     '<div class="user"><span class="avatar">' + u.initials + '</span><span><strong>' + u.name + '</strong><small>' + u.label + '</small></span></div>' +
     '</div></header>';
@@ -90,6 +93,15 @@
     }).join('') + '</aside>';
 
   var content = document.getElementById('page');
+  // Écran hors du périmètre du profil : le serveur refuse, l'écran l'explique (ely-empty-state)
+  var entry = null;
+  MENU.forEach(function (sec) { sec[1].forEach(function (i) { if (i[0] === page) entry = i; }); });
+  if (entry && entry[4].split(' ').indexOf(P) < 0) {
+    content.innerHTML = '<section class="card pad" style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:48px 20px;text-align:center">' +
+      '<span class="ms" style="font-size:40px;color:var(--ely-text-subtle)" aria-hidden="true">lock</span><h2>Cet écran n’est pas dans votre périmètre</h2>' +
+      '<p class="muted" style="margin:0;max-width:520px">Profil ' + esc(PROFILES[P].label) + ' : il vous manque la permission nécessaire. Le serveur refuse aussi la lecture des données, pas seulement l’écran.</p>' +
+      '<a class="btn btn-primary" href="01-tableau-de-bord.html">Vue d’ensemble</a></section>';
+  }
   var shell = document.createElement('div');
   shell.className = 'shell';
   shell.innerHTML = rail + '<main class="content">' + sim + top + '</main>' + sub;

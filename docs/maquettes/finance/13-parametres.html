@@ -28,18 +28,24 @@
       <h2>Versements</h2>
       <div class="field"><label>Modes de versement acceptés</label>
         <div class="actions"><button class="chip on" type="button">Espèces</button><button class="chip on" type="button">Flooz</button><button class="chip on" type="button">Mixx by Yas</button></div>
-        <span class="muted" style="font-size:12px">Référence de transaction obligatoire pour Flooz et Mixx by Yas (question 2).</span></div>
-      <div class="field"><label for="dl">Délai d’annulation d’un versement (jours)</label><input id="dl" class="input num" value="3"><span class="muted" style="font-size:12px">FINANCE_DEPOSIT_CANCEL_DAYS · au-delà : régularisation par l’administrateur (question 16)</span></div>
+        <span class="muted" style="font-size:12px">Référence de transaction obligatoire pour Flooz et Mixx by Yas.</span></div>
+      <div class="field"><label>Délai d’annulation d’un versement, par permission</label>
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>Permission</th><th>Profil par défaut</th><th class="right">Jours</th></tr></thead><tbody>
+          <tr><td class="mono">ROLE_FINANCE_DEPOSIT_CANCEL</td><td>Secrétaire</td><td class="right"><input class="input num" value="3" aria-label="Jours secrétaire"></td></tr>
+          <tr><td class="mono">…_CANCEL_EXTENDED</td><td>Gestionnaire</td><td class="right"><input class="input num" value="7" aria-label="Jours gestionnaire"></td></tr>
+          <tr><td class="mono">…_CANCEL_UNLIMITED</td><td>Administrateur</td><td class="right mono">sans limite</td></tr>
+        </tbody></table></div></div>
       <div class="field"><label>Ventilation automatique</label><select class="input"><option>Du jour le plus ancien au plus récent, crédit puis tontine puis comptes puis adhésions</option></select></div>
       <div class="field"><label>Coupures du billetage</label>
-        <div class="actions"><span class="pill p-navy">10 000</span><span class="pill p-navy">5 000</span><span class="pill p-navy">2 000</span><span class="pill p-navy">1 000</span><span class="pill p-navy">500</span><span class="pill p-idle">500 pièce</span><span class="pill p-idle">200</span><span class="pill p-idle">100</span><span class="pill p-idle">50</span><span class="pill p-idle">25</span></div></div>
+        <div class="actions"><span class="pill p-navy">10 000</span><span class="pill p-navy">5 000</span><span class="pill p-navy">2 000</span><span class="pill p-navy">1 000</span><span class="pill p-navy">500</span><span class="pill p-idle">500 pièce</span><span class="pill p-idle">250</span><span class="pill p-idle">200</span><span class="pill p-idle">100</span><span class="pill p-idle">50</span><span class="pill p-idle">25</span></div></div>
     </div>
     <div class="card pad" style="display:flex;flex-direction:column;gap:12px">
       <h2>Écarts et avoirs</h2>
-      <div class="field"><label for="tol">Tolérance d’écart (F)</label><input id="tol" class="input num" value="100"><span class="muted" style="font-size:12px">FINANCE_GAP_TOLERANCE · sous ce montant, la journée est soldée automatiquement (question 3)</span></div>
-      <div class="field"><label for="rep">Report maximal d’un manquant (jours)</label><input id="rep" class="input num" value="2"><span class="muted" style="font-size:12px">FINANCE_GAP_MAX_DEFER_DAYS (question 4)</span></div>
-      <label class="check"><input type="checkbox" checked> Imputer automatiquement un avoir sur l’écart le plus ancien (FINANCE_SURPLUS_AUTO_IMPUTE, question 5)</label>
-      <label class="check"><input type="checkbox"> Autoriser la restitution d’un avoir en espèces au commercial</label>
+      <div class="note info"><span class="ms s20" aria-hidden="true">info</span><span>Pas de tolérance : tout écart, même de quelques francs, est décidé. Les montants sont calculés au franc près.</span></div>
+      <div class="field"><label for="rep">Report maximal d’un manquant (jours)</label><input id="rep" class="input num" value="30"><span class="muted" style="font-size:12px">FINANCE_GAP_MAX_DEFER_DAYS</span></div>
+      <label class="check"><input type="checkbox" checked disabled> Avoir conservé et imputé automatiquement sur le prochain manquant (règle fixe)</label>
+      <label class="check"><input type="checkbox" checked> Restitution d’un avoir en fin d’exercice</label>
+      <label class="check"><input type="checkbox" checked> Restitution d’un avoir au départ du commercial</label>
       <label class="check"><input type="checkbox" checked> À la clôture du mois, proposer la mise en dette des écarts non décidés</label>
     </div>
   </section>
@@ -58,14 +64,15 @@
         </tbody>
       </table></div>
       <button class="btn btn-ghost" type="button" data-only="ADM"><span class="ms s18" aria-hidden="true">add</span>Ajouter un compte</button>
-      <div class="field"><label for="pl">Plafond d’espèces au guichet (F)</label><input id="pl" class="input mono" value="1 000 000"><span class="muted" style="font-size:12px">FINANCE_GUICHET_CASH_LIMIT (question 17)</span></div>
+      <div class="field"><label for="pl">Plafond d’espèces au guichet (F)</label><div style="display:flex;gap:8px;align-items:center"><input id="pl" class="input mono" value="1 000 000"><label class="check" style="border:0;padding:0"><input type="checkbox"> Illimité</label></div><span class="muted" style="font-size:12px">FINANCE_GUICHET_CASH_LIMIT · illimité par défaut ; fixé ici pour Lomé Centre</span></div>
       <div class="field"><label>Frais de retrait Mobile Money</label><a href="#">Réglés dans Frais de retrait (écran conservé)</a></div>
     </div>
     <div class="card pad" style="display:flex;flex-direction:column;gap:12px">
       <h2>Remises et clôtures</h2>
-      <div class="field"><label for="fq">Fréquence de la remise au gestionnaire</label><select id="fq" class="input"><option>Quotidienne, à l’arrêté du soir</option><option>Hebdomadaire</option><option>Mensuelle</option></select><span class="muted" style="font-size:12px">FINANCE_REMITTANCE_FREQUENCY (question 6)</span></div>
-      <div class="field"><label for="ar">Heure limite de l’arrêté de caisse</label><input id="ar" class="input" type="time" value="22:00"><span class="muted" style="font-size:12px">FINANCE_DAY_CLOSE_TIME · après la clôture des ventes (21:00, réglée dans Paramètres des ventes) (question 10)</span></div>
-      <div class="field"><label for="mc">Délai de clôture du mois (jours après la fin du mois)</label><input id="mc" class="input num" value="3"><span class="muted" style="font-size:12px">FINANCE_MONTH_CLOSE_DAYS (question 11)</span></div>
+      <div class="field"><label for="fq">Période proposée pour la remise au gestionnaire</label><select id="fq" class="input"><option>Semaine</option><option>Mois</option></select><span class="muted" style="font-size:12px">Le secrétaire peut toujours choisir d’autres dates de début et de fin</span></div>
+      <div class="field"><label for="mode">Clôture du soir</label><select id="mode" class="input"><option>Clôture d’agence : ventes et arrêté de caisse ensemble</option><option>Séparée : clôture des ventes, puis arrêté de caisse</option></select><span class="muted" style="font-size:12px">FINANCE_DAY_CLOSE_MODE · heure limite : celle des ventes (21:00) ; en mode séparé, heure de l’arrêté ci-dessous</span></div>
+      <div class="field"><label for="ar">Heure limite de l’arrêté (mode séparé)</label><input id="ar" class="input" type="time" value="22:00"></div>
+      <div class="field"><label for="mc">Délai de clôture du mois (jours après la fin du mois)</label><input id="mc" class="input num" value="3"><span class="muted" style="font-size:12px">FINANCE_MONTH_CLOSE_DAYS (à confirmer, point D)</span></div>
       <label class="check"><input type="checkbox" checked> Contrôle « journées versées » bloquant pour la clôture des ventes</label>
       <label class="check"><input type="checkbox"> Mode avertissement seulement (première semaine de production)</label>
     </div>
@@ -84,7 +91,7 @@
         <tr><td>Achats de marchandises</td><td>Achats (réceptions fournisseur)</td><td class="right mono">—</td><td class="right mono">bon de commande</td><td class="right mono">—</td><td><span class="pill p-idle">Non</span></td></tr>
       </tbody>
     </table></div>
-    <div class="pad"><div class="note info"><span class="ms s20" aria-hidden="true">info</span><span>Seuil 0 : toute dépense du type demande une approbation. Les seuils et budgets sont des propositions à valider (question 7).</span></div></div>
+    <div class="pad"><div class="note info"><span class="ms s20" aria-hidden="true">info</span><span>Seuil : au-dessus, le gestionnaire approuve avant paiement (0 = toujours). Justificatif : photo du reçu obligatoire au-delà du montant. Budget : alerte en cas de dépassement. « Charge de l’agence » : décoché pour les achats de marchandises, configurable. Propositions à confirmer (point B).</span></div></div>
   </section>
 
 </div>
