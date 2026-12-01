@@ -302,6 +302,7 @@ Ordre du soir dans une agence :
 - **Par agence**, du 1er au 5 du mois suivant (délai `FINANCE_MONTH_CLOSE_DAYS` = 5), par GES (`ROLE_FINANCE_MONTH_CLOSE`).
 - **Liste de contrôle** : toutes les clôtures d'agence du mois faites ; aucun écart sans décision (les reports encore dans leurs 30 jours passent au mois suivant) ; avoirs reportés (ils sont conservés, §5.4) ; remises au gestionnaire couvrant le mois reçues ; dépôts en banque rapprochés du relevé (saisie du solde de relevé, écart motivé) ; dépenses du mois comprises dans une remise reçue ; rapport mensuel des commerciaux généré (`CommercialReportMonthly`) et figé.
 - **Effet.** Mois `CLOS` : plus aucune écriture du mois, même en régularisation journalière ; réouverture ADM motivée.
+- **Fin d'exercice.** La clôture de décembre est le prérequis de la clôture annuelle (bilan de gestion, à-nouveaux, archivage), proposée dans un plan séparé : [`year_end_closure.plan.md`](year_end_closure.plan.md).
 - **Rapport.** PDF et Excel « Clôture du mois » : trésorerie (soldes d'ouverture, mouvements, soldes de clôture par compte), versements, dépenses par type vs budget, écarts et dettes, surplus.
 
 ### 5.10 Rapport journalier
