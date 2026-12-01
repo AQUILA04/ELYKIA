@@ -692,12 +692,12 @@ Le bouton **Réajuster la part société** (en-tête de la fiche) corrige la par
 - Le chef de recouvrement est prioritaire : après sa validation ou sa correction, la saisie d'un commercial est refusée. Une commande en attente qui dépasse le nouveau plafond repasse **En attente** et doit être réduite avant la remise.
 - Un membre déjà livré est en lecture seule.
 - Le réajustement se règle par session, dans **Paramètres de la session** (tableau de bord tontine) : **Obligatoire**, **Facultatif** ou **Aucun**. Le réglage reste modifiable après la clôture, mais plus une fois la session terminée.
-  - **Obligatoire** : **Préparer la livraison** ouvre d'abord la fenêtre de part société si elle n'est ni validée ni corrigée ; la commande n'est possible qu'après l'enregistrement. Le serveur refuse aussi une commande ou une livraison directe faite sans cette étape.
-  - **Facultatif** : le bouton est disponible, sans être imposé.
+  - **Obligatoire** : **Commande de tontine** ou **Livraison fin d'année** ouvre d'abord la fenêtre de part société si elle n'est ni validée ni corrigée ; sans saisie, la fenêtre de commande se ferme. La part est enregistrée avec la commande.
+  - **Facultatif** : le bouton est disponible sur la fiche et dans la fenêtre de commande, sans être imposé.
   - **Aucun** : le bouton est caché et aucune saisie n'est acceptée ; les parts déjà saisies restent appliquées.
 - L'indicateur **Part Société** affiche **Validée** ou **Corrigée**, avec la mention du chef de recouvrement lorsque c'est lui qui a statué.
 - La section **Historique de la part société** liste chaque saisie : date, auteur, écran d'origine, résultat, part **calculée** par l'application, part **avant** la saisie, montant **saisi**, part **retenue**, solde après et commentaire.
-- Les administrateurs (permission `ROLE_RESET_TONTINE_SOCIETY_SHARE`) peuvent cliquer sur **Revenir au calcul automatique** dans la même fenêtre : la saisie est retirée et l'application reprend son calcul.
+- Les administrateurs peuvent cliquer sur **Revenir au calcul automatique** dans la fenêtre de la fiche membre : la saisie est retirée et l'application reprend son calcul.
 - Les KPI de part société (par période et par commercial) intègrent l'écart des parts réajustées, à la date de la saisie.
 
 ### 3. Répartition des cotisations par commercial
@@ -774,6 +774,7 @@ flowchart LR
 1. **Enregistrer une commande** :
    - Un membre sans commande a le bouton **Commande de tontine** tant que la session est ouverte, puis **Livraison fin d'année** une fois la session clôturée. La commande reste possible après la clôture, jusqu'à la fin de la session.
    - Après la clôture, les boutons **Valider la Livraison** et **Livrer** n'apparaissent que si le membre a réellement une commande.
+   - Quand le réajustement de la part société est **Obligatoire** pour la session et que la part n'est ni validée ni corrigée, la fenêtre de part société s'ouvre d'abord. Touchez **Enregistrer et continuer**. Si vous annulez, la fenêtre de commande se ferme. **Réajuster la part société** reste aussi disponible pendant le choix des articles (modes Obligatoire et Facultatif) : le **Solde disponible** et le **Solde prévisionnel** se mettent à jour tout de suite, et la part part avec la commande.
    - La fenêtre affiche le **Solde disponible** (déjà encaissé) et le **Solde prévisionnel** (estimation de fin d'année si chaque mois est cotisé en entier). Le panier peut aller jusqu'à ce prévisionnel, même si l'épargne déjà encaissée est plus basse. Il ne peut pas aller au-delà : le **Reste au plafond** passe en dessous de zéro et l'enregistrement est refusé.
    - Choisissez la source des articles : **Catalogue général** (pas besoin que le commercial ait déjà du stock tontine) ou **Stock tontine de** son commercial. Le stock affiche, pour chaque article, **Disponible**, **Réservé** (déjà commandé par d'autres membres pas encore livrés) et **Libre**, à titre indicatif. **Ajouter** met l'article dans la commande ; une commande ne sort rien du stock, seule la remise le décompte.
    - Pour chaque article, la liste **Offre** propose l'unité, le gros, le demi-gros lorsqu'il existe, et les offres libres de la fiche (par exemple 3 unités pour 250). Le montant retenu est le prix de l'offre, pas un prix unitaire recalculé.

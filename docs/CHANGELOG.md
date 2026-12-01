@@ -9,6 +9,12 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Frontend — 2026-12-01 (part société dans la commande tontine web)
+
+### Fixed
+
+- **Frontend 2.71.2 → commande tontine web →** la saisie de la part société se fait dans la fenêtre de commande, comme sur le mobile : étape obligatoire avant les articles, bouton **Réajuster la part société** pendant le choix, solde et plafond recalculés tout de suite, part envoyée avec la commande ou la livraison directe (`societyShareAdjustment`). Plus de refus serveur seulement à l'enregistrement.
+
 ## Backend & Frontend — 2026-12-01 (rattrapage tontine après clôture)
 
 ### Added

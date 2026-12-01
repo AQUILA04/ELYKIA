@@ -34,15 +34,20 @@
     </div>
 
     <div class="error-banner" *ngIf="data.mandatory" role="note">
-      Étape obligatoire pour cette session : enregistrez la part société réelle avant de préparer la commande.
+      Étape obligatoire pour cette session : enregistrez la part société réelle avant de choisir les articles.
     </div>
 
     <div class="info-banner">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
-      <p>
+      <p *ngIf="!isDeferred">
         Saisissez la part société que ce membre doit sur <strong>toute l'année</strong>.
         Si elle est égale à la part en place, elle est simplement validée. Sinon, elle remplace le calcul
         de l'application et le solde disponible est recalculé tout de suite. Le calcul d'origine reste dans l'historique.
+      </p>
+      <p *ngIf="isDeferred">
+        Saisissez la part société que ce membre doit sur <strong>toute l'année</strong>.
+        Le solde disponible et le plafond de la commande se mettent à jour tout de suite.
+        La part est enregistrée avec la commande ou la livraison directe.
       </p>
     </div>
 
@@ -81,7 +86,7 @@
       <div class="error-banner" *ngIf="error" role="alert">{{ error }}</div>
 
       <div class="modal-footer">
-        <button type="button" class="btn-outline" *ngIf="data.canReset && isAdjusted" (click)="onReset()"
+        <button type="button" class="btn-outline" *ngIf="!isDeferred && data.canReset && isAdjusted" (click)="onReset()"
                 [disabled]="loading" data-testid="e2e-tontine-society-share-reset">
           Revenir au calcul automatique
         </button>
@@ -89,7 +94,7 @@
         <button type="submit" class="btn-primary" [disabled]="loading || form.invalid"
                 data-testid="e2e-tontine-society-share-submit">
           <span class="btn-spinner" *ngIf="loading" aria-hidden="true"></span>
-          Enregistrer
+          {{ submitLabel }}
         </button>
       </div>
     </form>

@@ -249,6 +249,11 @@ export interface CreateDeliveryDto {
   readonly items: DeliveryItemDto[];
   /** Date de livraison prévue (AAAA-MM-JJ), facultative. */
   readonly plannedDeliveryDate?: string;
+  /**
+   * Part société réelle saisie pendant la commande (facultatif).
+   * Appliquée avant le contrôle du plafond, dans la même requête.
+   */
+  readonly societyShareAdjustment?: AdjustTontineSocietyShareRequest | null;
 }
 
 export interface DeliveryItemDto {
