@@ -26,9 +26,9 @@ Le bandeau jaune « Maquette — simuler le profil » bascule entre Gestionnaire
 | `06-tresorerie.html` | Caisse, coffre et banque | cartes de compte, `ely-data-table`, `ely-paginator`, `ely-panel` |
 | `07-journal.html` | Journal de trésorerie | filtres, `ely-kpi-card`, `ely-data-table`, `ely-paginator` |
 | `08-remises.html` | Remises (gestionnaire, sessions de caisse) | `ely-segmented` (onglets), billetage, `ely-data-table`, `ely-paginator` |
-| `09-depenses.html` | Dépenses | `ely-segmented`, `ely-data-table`, `ely-paginator`, `ely-panel` |
+| `09-depenses.html` | Dépenses (enregistrées après paiement, déduites à la remise) | `ely-segmented`, `ely-data-table`, `ely-paginator`, `ely-panel` |
 | `10-ecarts.html` | Écarts et dettes de caisse, avoirs | `ely-segmented` (onglets), `ely-data-table`, `ely-panel` |
-| `11-arrete-jour.html` | Clôture d’agence et arrêté de caisse | liste de contrôle, `ely-panel`, `ely-data-table` |
+| `11-arrete-jour.html` | Clôture d’agence et arrêtés de caisse | caisses de l’agence, liste de contrôle, `ely-panel`, `ely-data-table` |
 | `12-cloture-mois.html` | Clôture du mois | liste de contrôle, `ely-data-table`, `ely-panel` |
 | `13-parametres.html` | Paramètres Finance | `ely-segmented` (onglets), formulaires, `ely-data-table` |
 

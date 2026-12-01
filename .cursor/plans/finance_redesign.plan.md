@@ -1,14 +1,14 @@
 ---
 name: Refonte du module Finance & Caisse
 overview: Refonte métier du module Finance & Caisse d'ELYKIA (journée de chaque commercial et « à verser », versements, caisse des versements, coffre, banque et Mobile Money, dépenses, mouvements de trésorerie, écarts et dettes de caisse, surplus, remises au gestionnaire, arrêté de caisse du jour et clôture du mois, rapport journalier), dans la continuité des refontes Stock (PR 310) et Ventes (PR 312). Livrable 1 = ce plan et les maquettes web de docs/maquettes/finance/, à valider avant toute implémentation.
-status: Réponses métier du 2026-12-01 intégrées (§13). Restent 5 points à confirmer (§13.2). Aucun code applicatif.
+status: Réponses métier du 2026-12-01 intégrées (§13), points A à E compris. Aucun point ouvert. Aucun code applicatif.
 branch: claude/finance-redesign-maquettes-94ff48
 maquettes: docs/maquettes/finance/
 ---
 
 # Refonte du module Finance & Caisse
 
-> **Statut : réponses métier du 2026-12-01 intégrées.** Plan et maquettes seulement, aucun code applicatif. Les décisions sont au §13.1 ; cinq points restent à confirmer (§13.2) avant le lot 1. Retours du propriétaire pris en compte : billetage avec les images des billets et des pièces, remise déclarée et reçue directement par le gestionnaire, écrans limités à l'agence et à l'utilisateur selon le profil TERRAIN ou GLOBAL (§6.1).
+> **Statut : réponses métier du 2026-12-01 intégrées.** Plan et maquettes seulement, aucun code applicatif. Les décisions sont au §13.1 (questions 1 à 19 et points A à E) ; plus aucun point ouvert, la validation du lot 1 peut se faire sur cette base. Retours du propriétaire pris en compte : billetage avec les images des billets et des pièces, remise déclarée et reçue directement par le gestionnaire, écrans limités à l'agence et à l'utilisateur selon le profil TERRAIN ou GLOBAL (§6.1).
 >
 > **Règle de transition (s'applique à tout le chantier).** Tout ancien mécanisme remplacé (journée comptable globale, « caisse » ouverte par commercial, TFJ, opérations et dépôts d'agence saisis à la main, remise de période mensuelle, contrôles par nom de profil…) est marqué **`@Deprecated(forRemoval = true)`** côté Java (et `/** @deprecated */` côté TypeScript) **dès que son remplaçant existe**, avec un renvoi vers le remplaçant. Il ne reçoit plus de nouvelle fonctionnalité. Il est conservé le temps de la mise en production et de la vérification sur le nouveau code, puis supprimé en bloc dans une **itération de nettoyage** (lot 9).
 >
@@ -28,7 +28,7 @@ maquettes: docs/maquettes/finance/
 10. [Mobile](#10-mobile)
 11. [Mise en œuvre par lots](#11-mise-en-œuvre-par-lots)
 12. [Reprise des données et risques](#12-reprise-des-données-et-risques)
-13. [Questions métier ouvertes](#13-questions-métier-ouvertes)
+13. [Réponses métier et évolutions](#13-réponses-métier-et-évolutions)
 
 ---
 
@@ -43,7 +43,7 @@ La refonte des ventes a fixé une règle : **un encaissement appartient à une s
 
 La cible tient en une phrase : **chaque franc encaissé par un commercial est une ligne de son registre « à verser » ; chaque versement, remise, dépense ou dépôt en banque est un mouvement entre deux comptes de trésorerie de l'agence ; chaque soir, la journée de chaque commercial est soldée (versée, ou son écart décidé), puis l'agence arrête sa caisse ; chaque mois, l'agence clôture.**
 
-Le module **Finance & Caisse** gagne : un tableau de bord par profil, les **journées des commerciaux** (à verser, versé, écart), un **guichet de versement** avec billetage et reçu, la **trésorerie de l'agence** (caisse des versements, coffre, banque, Flooz, Mixx by Yas) avec journal et comptages, un circuit de **dépenses** (demande, approbation, paiement, justificatif), une file **écarts et dettes de caisse**, la gestion des **surplus**, les **remises au gestionnaire**, l'**arrêté de caisse du jour** et la **clôture du mois**.
+Le module **Finance & Caisse** gagne : un tableau de bord par profil, les **journées des commerciaux** (à verser, versé, écart), un **guichet de versement** avec billetage et reçu, la **trésorerie de l'agence** (caisse des versements, coffre, banque, Flooz, Mixx by Yas) avec journal et comptages, l'enregistrement des **dépenses** payées au guichet (reçu, budget indicatif, déduction à la remise), une file **écarts et dettes de caisse**, la gestion des **surplus**, les **remises au gestionnaire**, les **arrêtés de caisse**, la **clôture d'agence** qui les totalise et la **clôture du mois**.
 
 ---
 
@@ -159,8 +159,8 @@ Le module **Finance & Caisse** gagne : un tableau de bord par profil, les **jour
 2. **Une journée par commercial, soldée chaque soir.** La journée est **ouverte** dès la première ligne, **versée** quand le versé couvre le « à verser » au franc près, sinon son **écart est décidé** (report motivé, dette, perte). Plus d'ouverture ni de fermeture manuelle de « caisse ».
 3. **L'argent se déplace entre comptes, jamais ne disparaît.** Comptes de trésorerie par agence : caisse des versements, coffre, banque(s), Flooz, Mixx by Yas. Versement, remise de session de caisse, paiement de dépense, remise au gestionnaire, dépôt en banque, ajustement : chacun est **un mouvement** d'un compte vers un autre, avec pièce et auteur. Le solde d'un compte se calcule, il ne se saisit pas.
 4. **Compter, c'est contrôler.** Tout comptage (billetage au guichet, coffre, arrêté du soir) produit un écart motivé ; l'écart de caisse d'agence est distinct de l'écart d'un commercial.
-5. **Séparation des rôles.** Celui qui reçoit un versement ne l'annule pas ; celui qui demande une dépense ne l'approuve pas ; celui qui remet ne réceptionne pas ; celui qui arrête la caisse ne rouvre pas la journée.
-6. **Une journée par agence, puis un mois par agence.** Arrêté de caisse quotidien (après la clôture des ventes), clôture mensuelle ; une date close refuse toute écriture sauf **régularisation** datée du jour, motivée et tracée (même règle que les ventes).
+5. **Séparation des rôles.** Celui qui reçoit un versement ne l'annule pas ; une dépense payée par le secrétaire est contrôlée par le gestionnaire à la remise ; celui qui remet ne réceptionne pas ; celui qui arrête la caisse ne rouvre pas la journée.
+6. **Une journée par agence, puis un mois par agence.** Arrêtés de caisse au fil de la soirée, clôture d'agence (supérieure, avec les ventes) qui arrête les caisses restantes, clôture mensuelle ; une date close refuse toute écriture sauf **régularisation** datée du jour, motivée et tracée (même règle que les ventes).
 7. **Pas de duplication avec Ventes.** La Finance lit le Z de la caisse ventes et reçoit sa remise ; elle fournit à la clôture des ventes le contrôle « journées versées » par un port `finance.api`.
 8. **Droits par permission `ROLE_*`**, jamais par nom de profil ; plus de permission d'indicateur pour autoriser une action.
 9. **Paginé côté serveur** (`PageResponse`, `ely-paginator`, tri en liste blanche, état dans l'URL), avec `/summary` pour les totaux.
@@ -182,12 +182,11 @@ Abréviations : **COM** commercial, **CR** chef de recouvrement, **CAI** caissie
   |---|---|
   | Crédit | Recouvrements (`CREDIT_COLLECTION`, annulations en négatif), avances / acomptes de distribution, **comptant terrain** (distribution soldée, plan Ventes §5.3), recouvrements du chef de recouvrement |
   | Tontine | Collectes (`TONTINE_COLLECTION`), rattrapages (répartis par jour de cotisation) |
-  | Nouveaux comptes | Soldes initiaux (`NEW_ACCOUNT`) |
-  | Adhésions | `ADHESION_PERSONAL`, `ADHESION_BUSINESS`, `ADHESION_EVENT`, `ADHESION_TOP_UP` (rangées aujourd'hui avec les nouveaux comptes — §13.2, point A) |
+  | Adhésions (nouveaux comptes) | `NEW_ACCOUNT`, `ADHESION_PERSONAL`, `ADHESION_BUSINESS`, `ADHESION_EVENT`, `ADHESION_TOP_UP` : dans la version à plusieurs souscriptions, l'argent d'un nouveau compte **est** l'adhésion ; une seule catégorie (point A) |
   | Contrôle terrain | Montants retenus par un contrôle (`carnet`), affichés au guichet |
 
   Une vente **caisse** n'écrit jamais dans ce registre (règle Ventes). Le **chef de recouvrement** a sa propre journée et verse au même guichet (réponse 15).
-- **Ventilation (réponse à la question 14).** Ventiler un versement, c'est dire à quelle catégorie et à quel jour chaque franc versé est affecté. Exemple : COM005 doit 318 000 du 28/11 (262 000 crédit, 56 000 tontine) et 364 000 du 01/12 ; il verse 600 000. La ventilation solde d'abord le 28/11 (crédit puis tontine), puis affecte les 282 000 restants au 01/12 ; il reste 82 000 dus sur le 01/12, et l'écran dit dans quelle catégorie. Cela sert à trois choses : savoir si l'argent des **cotisations tontine** (qui appartient aux clients) est bien rentré, imputer chaque **rattrapage tontine** au bon jour de cotisation, et calculer les dettes de caisse par nature. Aujourd'hui, la ventilation a quatre cases : crédit, tontine, nouveaux comptes, surplus ; les **adhésions** sont comptées avec les nouveaux comptes. La cible propose une case **adhésions** séparée (§13.2, point A).
+- **Ventilation (réponse à la question 14).** Ventiler un versement, c'est dire à quelle catégorie et à quel jour chaque franc versé est affecté. Exemple : COM005 doit 318 000 du 28/11 (262 000 crédit, 56 000 tontine) et 364 000 du 01/12 ; il verse 600 000. La ventilation solde d'abord le 28/11 (crédit puis tontine), puis affecte les 282 000 restants au 01/12 ; il reste 82 000 dus sur le 01/12, et l'écran dit dans quelle catégorie. Cela sert à trois choses : savoir si l'argent des **cotisations tontine** (qui appartient aux clients) est bien rentré, imputer chaque **rattrapage tontine** au bon jour de cotisation, et calculer les dettes de caisse par nature. La ventilation a trois catégories : **crédit**, **tontine**, **adhésions** (nouveaux comptes compris, point A), plus le surplus qui devient un avoir. Les catégories sont une liste de référence, pas des colonnes : une catégorie **« solde de compte »** (argent ajouté par un client sur un compte BUSINESS ou EVENT) pourra être séparée des adhésions sans migration de structure (§13.3).
 - **États de la journée** : `OUVERTE` (au moins une ligne) → `VERSÉE` (versé = à verser, au franc près) **ou** `ÉCART À DÉCIDER` (à l'arrêté du soir) → `SOLDÉE` (écart décidé : reporté, imputé sur l'avoir, mis en dette, accordé). **Pas de tolérance** (réponse 3) : tout écart, même de 50 F, est décidé ; un surplus devient un avoir. Une journée sans aucune ligne n'existe pas.
 - **Fin de journée (mobile, lot 8 Ventes).** Le commercial signe son récapitulatif (à verser par catégorie) avant de passer au guichet ; le SEC voit la signature.
 - **Indicateurs.** À verser du jour, taux de versement (versé ÷ à verser), journées non versées à 21 h, écart cumulé par commercial.
@@ -232,7 +231,7 @@ Abréviations : **COM** commercial, **CR** chef de recouvrement, **CAI** caissie
 
 ### 5.5 Trésorerie de l'agence : caisse des versements, coffre, banque, Mobile Money
 
-- **Comptes par agence** (`treasury_account`) : `GUICHET` (caisse des versements tenue par le SEC), `COFFRE` (tenu par le GES), `BANQUE` (un ou plusieurs comptes, réponse 9), `FLOOZ`, `MIXX_BY_YAS`. Option `PETITE_CAISSE` pour les menues dépenses (§13.2, point E).
+- **Comptes par agence** (`treasury_account`) : `GUICHET` (caisse des versements tenue par le SEC), `COFFRE` (tenu par le GES), `BANQUE` (un ou plusieurs comptes, réponse 9), `FLOOZ`, `MIXX_BY_YAS`. Pas de petite caisse : les dépenses se paient avec l'espèce du guichet (point E ; évolution possible au §13.3).
 - **Mouvements** (`treasury_movement`, un compte source, un compte destination, montant, nature, pièce, auteur) :
 
   | Nature | De → vers | Déclencheur |
@@ -252,40 +251,42 @@ Abréviations : **COM** commercial, **CR** chef de recouvrement, **CAI** caissie
 
 ### 5.6 Dépenses
 
-- **Étapes.** Demande (SEC, GES ; type, montant, bénéficiaire, motif, **justificatif** photo ou PDF) → `DEMANDÉE` → approbation par une autre personne (`ROLE_FINANCE_EXPENSE_APPROVE`) au-delà du **seuil du type** (en dessous : approuvée d'office) → `APPROUVÉE` → **paiement** depuis un compte (GUICHET, COFFRE, BANQUE, Flooz, Mixx) → `PAYÉE` (mouvement de trésorerie) ; `REFUSÉE`, `ANNULÉE` (contre-mouvement si payée ; jamais de suppression).
-- **Types** : libellé, catégorie (`FONCTIONNEMENT`, `PERSONNEL`, `TRANSPORT`, `ACHAT_MARCHANDISES`…), seuil d'approbation, **budget mensuel** facultatif par agence, justificatif obligatoire au-delà d'un montant.
-- **Ce que la question 7 demandait (§13.2, point B).** Trois réglages par type de dépense, chacun facultatif : (1) un **seuil d'approbation** — en dessous, la dépense est payée sans attendre le gestionnaire (exemple : fournitures sous 5 000 F) ; au-dessus, le gestionnaire doit l'approuver avant paiement (exemple : carburant de 62 000 F) ; (2) un **justificatif obligatoire** (photo du reçu) au-delà d'un montant ; (3) un **budget mensuel** par agence, avec alerte quand il est dépassé.
+- **Pas d'approbation (point B).** Une dépense est faite **avant** d'être enregistrée : le secrétaire la paie avec l'espèce dont il dispose au guichet, puis l'enregistre (type, montant, bénéficiaire, motif, date de paiement). Elle naît `PAYÉE` et crée le mouvement GUICHET → extérieur. Le gestionnaire peut aussi enregistrer une dépense payée depuis le coffre ou la banque.
+- **Contrôle à la remise.** À la remise au gestionnaire (§5.7), les dépenses de la période sont **déduites** pour calculer le montant réel à remettre ; le gestionnaire les voit, avec leurs reçus, au moment de réceptionner. Une dépense comprise dans une remise reçue ne peut plus être annulée.
+- **Annulation ou correction** : avec motif, par contre-mouvement (`ANNULÉE`), jamais de suppression ; même délai par permission que les versements.
+- **Types** : libellé, catégorie (`FONCTIONNEMENT`, `PERSONNEL`, `TRANSPORT`, `ACHAT_MARCHANDISES`…), **photo du reçu obligatoire au-delà d'un montant** configurable par type, **budget mensuel** facultatif par agence : alerte **indicative** quand il est dépassé, jamais de blocage.
 - **Achats de marchandises (réponse 8).** Les dépenses créées par une réception fournisseur (`SupplyExpensePort`) gardent leur type ; le type porte un réglage **« compte dans les charges de l'agence »** (oui / non), désactivé par défaut pour `ACHAT_MARCHANDISES`.
-- **Indicateurs.** Dépenses du mois par type et vs budget, en attente d'approbation (âge), payées sans justificatif.
+- **Indicateurs.** Dépenses du mois par type et vs budget (indicatif), dépenses à déduire de la prochaine remise, dépenses sans reçu au-delà du seuil.
 
 ### 5.7 Remise au gestionnaire
 
 - Remplace la remise de période mensuelle. **Qui** : le SEC remet l'argent reçu des commerciaux et des caissiers ; le GES (ou ADM) réceptionne.
 - **Période choisie (réponse 6).** La remise porte sur une période **date de début – date de fin** choisie à la création, avec deux raccourcis : **semaine** (par défaut) et **mois**. Les périodes de deux remises d'une même agence ne se chevauchent pas.
-- **Étapes (cas normal).** Le SEC choisit la période et compte le GUICHET (billetage) → crée la remise (montant compté ; versements, remises de sessions et dépenses de la période **en information**, plus en déduction) → `EN ATTENTE` → le GES recompte et **accuse réception** → `REÇUE` (mouvement GUICHET → COFFRE) ; écart de recomptage motivé. Celui qui remet ne réceptionne pas.
+- **Étapes (cas normal).** Le SEC choisit la période et compte le GUICHET (billetage) → crée la remise. **Montant à remettre** = versements en espèces + remises de sessions recomptées − **dépenses payées par le secrétaire** − annulations de la période ; le comptage du guichet doit retrouver ce montant, sinon l'écart est motivé → `EN ATTENTE` → le GES recompte et **accuse réception** → `REÇUE` (mouvement GUICHET → COFFRE) ; écart de recomptage motivé. Celui qui remet ne réceptionne pas.
 - **Remise déclarée par le gestionnaire.** Quand l'argent lui a été remis en main et que c'est le GES qui l'enregistre, il **déclare et réceptionne en une seule étape** (`ROLE_FINANCE_REMITTANCE_RECEIVE`) : la remise naît `REÇUE`, avec le nom du remettant choisi dans la liste (SEC de l'agence) et la mention « déclarée par le gestionnaire ». Aucune autre validation n'est attendue ; le remettant la voit dans son historique.
 - **Par agence.** Une remise en attente au plus par agence.
 - **Versements remis** : un versement inclus dans une remise reçue ne peut plus être annulé (règle actuelle conservée).
 
-### 5.8 Arrêté de caisse du jour (Finance) et articulation avec la clôture des ventes
+### 5.8 Arrêtés de caisse et clôture d'agence
 
-**Configurable (réponse 10).** Paramètre `FINANCE_DAY_CLOSE_MODE` :
+**Arrêtés de caisse et clôture d'agence (réponse 10, point C).** Les deux coexistent, et la clôture d'agence est **supérieure** :
 
-- `AGENCY` (proposé par défaut) : une seule **clôture d'agence** du soir. L'écran de clôture des ventes (`/sales/day-close`) inclut l'arrêté de caisse : ses contrôles et ceux de la liste ci-dessous sont montrés ensemble, une seule action clôture les ventes **et** arrête la caisse de l'agence.
-- `SEPARATE` : deux étapes, clôture des ventes puis arrêté de caisse Finance, chacune avec son heure limite.
+- Chaque **caisse** de l'agence (guichet du secrétaire, coffre du gestionnaire, comptes Flooz et Mixx by Yas ; les sessions de caisse ventes ont leur Z dans Ventes) peut être **arrêtée une à une** au fil de la soirée : comptage (billetage) ou relevé, écart motivé, état `ARRÊTÉE`, auteur et heure.
+- La **clôture d'agence** (`/sales/day-close`, 21 h) clôture les ventes et la caisse en une action. Elle **arrête d'office** chaque caisse restée ouverte, à son solde calculé, avec la mention « arrêtée par la clôture d'agence, non comptée », et fait le **total de l'agence** (somme des caisses arrêtées). Il n'y a donc plus de paramètre de mode ni d'heure d'arrêté séparée.
 
-Dans les deux modes, les contrôles et l'effet sont les mêmes (§13.2, point C, à confirmer). Ordre du soir dans une agence :
+Ordre du soir dans une agence :
 
 1. Les commerciaux versent (avant 21 h par défaut).
 2. Les caissiers clôturent leur session (Z, Ventes) et **remettent** l’argent au secrétaire, qui recompte (§5.5).
 3. La **clôture des ventes du jour** (`/sales/day-close`, 21 h, SEC / GES / ADM) appelle le nouveau port `finance.api.CommercialCashDayPort` : contrôle **bloquant** « journées des commerciaux versées ou écart décidé ». Ce contrôle manque aujourd'hui (A1) ; il est ajouté par le lot 1.
-4. L'**arrêté de caisse Finance** (`ROLE_FINANCE_DAY_CLOSE` : SEC avec permission, GES, ADM), après la clôture des ventes, avant l'heure limite `FINANCE_DAY_CLOSE_TIME` (mode `SEPARATE`) ; en mode `AGENCY`, dans la même action que la clôture des ventes. Liste de contrôle :
+4. Les **caisses** peuvent être arrêtées une à une (`ROLE_FINANCE_CASH_CLOSE` : SEC pour le guichet, GES pour le coffre).
+5. La **clôture d'agence** (`ROLE_FINANCE_DAY_CLOSE` : SEC avec permission, GES, ADM) montre les contrôles des ventes et de la caisse sur une seule liste, arrête les caisses restantes et totalise. Liste de contrôle :
    - clôture des ventes du jour faite ;
    - toutes les journées des commerciaux versées ou leur écart décidé ;
    - remises de sessions de caisse ventes reçues et recomptées ;
-   - dépenses du jour approuvées et payées (ou reportées) ;
+   - dépenses du jour enregistrées, reçu joint au-delà du seuil (non bloquant) ;
    - demandes d'annulation de versement décidées ;
-   - comptage du GUICHET et du COFFRE saisi, écarts motivés ;
+   - caisses arrêtées une à une, écarts motivés ; à défaut, arrêtées d'office au solde calculé (information) ;
    - (information) montant du guichet en attente de remise au gestionnaire.
    Un point bloquant peut être levé avec un motif (comme pour les ventes).
 - **Effet.** Journée Finance de l'agence `CLOSE` : versements, dépenses et mouvements de la date figés ; saisie tardive = **régularisation** du jour avec référence (`ROLE_FINANCE_DAY_REGULARIZE`). Réouverture : ADM (`ROLE_FINANCE_DAY_REOPEN`), motif.
@@ -294,9 +295,9 @@ Dans les deux modes, les contrôles et l'effet sont les mêmes (§13.2, point C,
 
 ### 5.9 Clôture du mois
 
-- **Ce que la question 11 demandait (§13.2, point D).** L'arrêté du soir fige **un jour**. La clôture du mois fige **le mois entier** d'une agence une fois tout vérifié : on ne peut plus rien modifier sur ce mois (ni versement, ni dépense, ni annulation, ni régularisation), et les chiffres du rapport mensuel ne bougent plus. Il reste à décider **qui** la fait (proposé : le gestionnaire), **quand** (proposé : au plus tard le 3 du mois suivant) et si un oubli bloque quelque chose (proposé : simple alerte, rien n'est bloqué).
-- **Par agence**, à partir du 1er du mois suivant (délai `FINANCE_MONTH_CLOSE_DAYS`), par GES (`ROLE_FINANCE_MONTH_CLOSE`).
-- **Liste de contrôle** : tous les arrêtés du mois faits ; aucun écart sans décision (les reports encore dans leurs 30 jours passent au mois suivant) ; avoirs reportés (ils sont conservés, §5.4) ; remises au gestionnaire couvrant le mois reçues ; dépôts en banque rapprochés du relevé (saisie du solde de relevé, écart motivé) ; dépenses du mois payées ou annulées ; rapport mensuel des commerciaux généré (`CommercialReportMonthly`) et figé.
+- **Ce que fait la clôture du mois (question 11).** L'arrêté du soir fige **un jour**. La clôture du mois fige **le mois entier** d'une agence une fois tout vérifié : on ne peut plus rien modifier sur ce mois (ni versement, ni dépense, ni annulation, ni régularisation), et les chiffres du rapport mensuel ne bougent plus. Décision (point D) : le **gestionnaire** la fait, **au plus tard le 5 du mois suivant** ; un oubli déclenche une **alerte** au tableau de bord, rien n'est bloqué.
+- **Par agence**, du 1er au 5 du mois suivant (délai `FINANCE_MONTH_CLOSE_DAYS` = 5), par GES (`ROLE_FINANCE_MONTH_CLOSE`).
+- **Liste de contrôle** : toutes les clôtures d'agence du mois faites ; aucun écart sans décision (les reports encore dans leurs 30 jours passent au mois suivant) ; avoirs reportés (ils sont conservés, §5.4) ; remises au gestionnaire couvrant le mois reçues ; dépôts en banque rapprochés du relevé (saisie du solde de relevé, écart motivé) ; dépenses du mois comprises dans une remise reçue ; rapport mensuel des commerciaux généré (`CommercialReportMonthly`) et figé.
 - **Effet.** Mois `CLOS` : plus aucune écriture du mois, même en régularisation journalière ; réouverture ADM motivée.
 - **Rapport.** PDF et Excel « Clôture du mois » : trésorerie (soldes d'ouverture, mouvements, soldes de clôture par compte), versements, dépenses par type vs budget, écarts et dettes, surplus.
 
@@ -316,9 +317,8 @@ Dans les deux modes, les contrôles et l'effet sont les mêmes (§13.2, point C,
 | Annuler un versement (3 j / 7 j / sans limite selon la permission) | | | | ✓ (3 j) | ✓ (7 j) | ✓ |
 | Remettre sa session de caisse ventes au secrétaire | | | ✓ | | | |
 | Recompter et réceptionner une remise de session de caisse | | | | ✓ | ✓ | |
-| Demander une dépense | | | | ✓ | ✓ | |
-| Approuver une dépense (au-delà du seuil) | | | | | ✓ | ✓ |
-| Payer une dépense | | | | ✓ (perm.) | ✓ | |
+| Enregistrer une dépense déjà payée (guichet ; coffre ou banque pour le GES) | | | | ✓ | ✓ | |
+| Annuler une dépense (motif, délai de la permission) | | | | ✓ (3 j) | ✓ (7 j) | ✓ |
 | Créer une remise au gestionnaire | | | | ✓ | | |
 | Réceptionner une remise, ou la déclarer et la réceptionner en une étape | | | | | ✓ | ✓ |
 | Restituer un avoir (fin d'exercice, départ du commercial) | | | | | ✓ | ✓ |
@@ -326,7 +326,8 @@ Dans les deux modes, les contrôles et l'effet sont les mêmes (§13.2, point C,
 | Saisir un comptage (guichet, coffre) | | | | ✓ | ✓ | |
 | Décider un écart (reporter, imputer, dette) | | | | | ✓ | ✓ |
 | Accorder un écart (perte) | | | | | | ✓ |
-| Arrêter la caisse du jour | | | | ✓ (perm.) | ✓ | ✓ |
+| Arrêter une caisse (guichet pour le SEC, coffre pour le GES) | | | | ✓ | ✓ | ✓ |
+| Clôturer l'agence (ventes, caisses restantes, total) | | | | ✓ (perm.) | ✓ | ✓ |
 | Régulariser sur une journée close | | | | | ✓ (perm.) | ✓ |
 | Rouvrir une journée, un mois | | | | | | ✓ |
 | Clôturer le mois | | | | | ✓ | ✓ |
@@ -377,7 +378,7 @@ Tableau de bord du module (maquette `01`), adapté au profil (GES, SEC, CAI, ADM
 
 | Indicateur | Définition | Cible / alerte (à confirmer) |
 |---|---|---|
-| À verser du jour | Σ registre du jour, par catégorie (crédit, tontine, nouveaux comptes, adhésions) | — |
+| À verser du jour | Σ registre du jour, par catégorie (crédit, tontine, adhésions) | — |
 | Taux de versement | Versé ÷ à verser (jour, mois) | < 100 % à 21 h en orange |
 | Journées non versées | Commerciaux dont la journée n'est ni versée ni décidée | > 0 à l'heure de clôture en orange, veille en rouge |
 | Écarts à décider | Nombre, montant, âge | Âge > 2 j en rouge |
@@ -385,7 +386,7 @@ Tableau de bord du module (maquette `01`), adapté au profil (GES, SEC, CAI, ADM
 | Dettes de caisse en cours | Montant restant, nombre de commerciaux | Tendance |
 | Trésorerie | Solde calculé par compte (guichet, coffre, banque, Flooz, Mixx) et dernier comptage | Écart de comptage ≠ 0 en orange ; guichet > plafond (s'il est fixé) en orange |
 | Remises | Remises de sessions de caisse non reçues ; remise au gestionnaire en attente | Âge > 24 h en orange |
-| Dépenses | Payées du mois vs budget, par type ; en attente d'approbation | Budget dépassé en orange |
+| Dépenses | Payées du mois vs budget, par type ; à déduire de la prochaine remise ; sans reçu au-delà du seuil | Budget dépassé en orange (indicatif) |
 | Clôtures | Arrêté du jour fait ? veille ? mois précédent clos ? | Veille non arrêtée en rouge |
 
 Points d'attention (`ely-attention-list`) du plus urgent au moins urgent, chacun avec un lien vers l'écran d'action.
@@ -412,7 +413,7 @@ Code dans `features/finance` (standalone, chargé à la demande), routes en angl
 | | Remises | `/finance/remittances` | `/report/daily/remittance` | SEC, GES, CAI (ses remises) |
 | Dépenses | Dépenses | `/finance/expenses` | `/expense`, `/expense/list` | SEC, GES |
 | Contrôle | Écarts et dettes de caisse | `/finance/gaps` | dettes de caisse de `/debts`, `surplus-reallocation-dialog` | GES, ADM |
-| | Clôture d’agence et arrêté de caisse | `/finance/day-close` (en mode `AGENCY`, même écran que `/sales/day-close`) | `/accounting-day`, `/cash-desk/open` (fermeture) | SEC (perm.), GES, ADM |
+| | Clôture d’agence et arrêté de caisse | `/finance/day-close` (même action que `/sales/day-close`) | `/accounting-day`, `/cash-desk/open` (fermeture) | SEC (perm.), GES, ADM |
 | | Clôture du mois | `/finance/month-close` | remise de période mensuelle | GES, ADM |
 | Réglages | Paramètres Finance | `/finance/settings` | `/expense/types`, `/configuration/mobile-money/frais-retrait` (lien) | GES, ADM |
 
@@ -431,11 +432,11 @@ Les écrans hérités sont **remplacés**, pas migrés : `features/cash-desk`, `
 | `06-tresorerie.html` | Caisse, coffre et banque | Comptes de l'agence (solde calculé, dernier comptage), mouvements du jour, actions : comptage, dépôt en banque, apport, virement ; remises de sessions de caisse à recevoir |
 | `07-journal.html` | Journal de trésorerie | Tous les mouvements, filtres (compte, nature, période), paginé, export |
 | `08-remises.html` | Remises | Remises des sessions de caisse au secrétaire (Z, recomptage ; le caissier ne voit que les siennes) ; remise au gestionnaire sur une période choisie (création par le secrétaire puis accusé, ou déclaration et réception directes par le gestionnaire) |
-| `09-depenses.html` | Dépenses | Liste paginée par état (demandées, approuvées, payées), formulaire de demande avec justificatif, panneau d'approbation et de paiement, budget par type |
+| `09-depenses.html` | Dépenses | Enregistrement d'une dépense déjà payée (compte, reçu photo au-delà du seuil), liste paginée (à déduire de la remise, remises, annulées), budget indicatif par type |
 | `10-ecarts.html` | Écarts et dettes de caisse | File des écarts à décider (reporter jusqu'à 30 j, dette, accorder ; avoir imputé automatiquement), dettes de caisse en cours, avoirs des commerciaux et restitution |
-| `11-arrete-jour.html` | Clôture d’agence et arrêté de caisse | Mode `AGENCY` : contrôles des ventes et de la caisse sur une seule liste (§5.8), comptages, bilan, historique limité à l’agence pour un profil TERRAIN |
+| `11-arrete-jour.html` | Clôture d’agence et arrêtés de caisse | Caisses de l'agence arrêtées une à une ou d'office par la clôture, total de l'agence, contrôles des ventes et de la caisse sur une seule liste (§5.8), historique limité à l’agence pour un profil TERRAIN |
 | `12-cloture-mois.html` | Clôture du mois | Liste de contrôle (§5.9), trésorerie d'ouverture / clôture, rapprochement bancaire, rapport |
-| `13-parametres.html` | Paramètres Finance | Report maximal (30 j), avoirs (imputation automatique, restitution), plafond du guichet (illimité par défaut), période par défaut des remises, délais d'annulation par permission, mode de clôture (agence ou séparée), heure de l'arrêté, modes de versement, coupures du billetage, comptes de trésorerie, types de dépense (seuil, budget, catégorie, justificatif) |
+| `13-parametres.html` | Paramètres Finance | Report maximal (30 j), avoirs (imputation automatique, restitution), plafond du guichet (illimité par défaut), période par défaut des remises, délais d'annulation par permission, clôture d'agence et délai de clôture du mois (5 jours), modes de versement, coupures du billetage, comptes de trésorerie, types de dépense (reçu au-delà d'un montant, budget indicatif, catégorie, charge de l'agence) |
 
 ### 8.3 Mobile : pas de maquette dans ce livrable
 
@@ -472,7 +473,7 @@ Les maquettes sont web. Le mobile (journée du commercial, reçus de versement, 
 - `CashDepositService` : agence, reçu, Mobile Money, annulation selon le délai de la permission, `@PreAuthorize` ; la ventilation et les rattrapages tontine sont conservés.
 - `CashSurplusReallocationService` et l'imputation `CASH_SURPLUS` de `DebtService` → avoir du commercial.
 - `CashPeriodRemittanceService` → remise au gestionnaire par agence.
-- `ExpenseService` : circuit demande / approbation / paiement, annulation tracée ; `SupplyExpensePortAdapter` → catégorie `ACHAT_MARCHANDISES`.
+- `ExpenseService` : dépense enregistrée payée (compte, reçu), déduite à la remise, annulation tracée par contre-mouvement ; `SupplyExpensePortAdapter` → catégorie `ACHAT_MARCHANDISES`.
 - `AgencyDailyReportService`, `AgencyWeeklyReportService`, `AgencyWeeklyDepositService` → vues du journal de trésorerie.
 - `DebtService.computeCashGapForDay/Month` : retrait de la ligne « Ventes au comptant » ; dette constituée depuis les écarts décidés.
 - `SaleDayClosureService` : ajout du contrôle bloquant « journées des commerciaux versées » (par le port Finance).
@@ -485,12 +486,12 @@ Dernière migration sur la branche : `V089` ; `V052`–`V061` restent réservés
 | Migration | Contenu |
 |---|---|
 | `V090__finance_amounts_to_numeric.sql` | Passage des montants Finance de `double precision` à `numeric(19,2)` (`BigDecimal` en Java, réponse 3) : `cash_deposit`, `daily_commercial_report`, `daily_operation_log`, `cash_period_remittance` (+ dépenses liées), `cash_surplus_reallocation` (+ lignes), `cash_register_payment`, `cash_sales_register_entry`, `cash_sales_register_session`. Conversion sans perte (`ROUND(x, 2)`), contrôle des sommes avant / après dans la migration. Les tables dépréciées (`daily_accountancy`, `agency_*`) ne sont pas converties |
-| `V091__finance_day_per_agency.sql` | `finance_day` (agence, date, statut, contrôles, auteur, motif ; unique `(agency_id, business_date)`), `finance_day_regularization` ; abandon de l'unicité `accounting_day.accounting_date` (table conservée en lecture jusqu'au lot 9) ; paramètres `FINANCE_*` dont `FINANCE_DAY_CLOSE_MODE` |
+| `V091__finance_day_per_agency.sql` | `finance_day` (agence, date, statut, contrôles, auteur, motif ; unique `(agency_id, business_date)`), `finance_day_regularization` ; abandon de l'unicité `accounting_day.accounting_date` (table conservée en lecture jusqu'au lot 9) ; paramètres `FINANCE_*` |
 | `V092__commercial_cash_ledger.sql` | `commercial_cash_entry` (agence, commercial, date métier, catégorie, montant signé `numeric`, `source_type`, `source_id`, clé unique d'idempotence, auteur) ; index par commercial et date ; `daily_commercial_report.state` (journée `OPEN`, `DEPOSITED`, `GAP_PENDING`, `SETTLED`) |
-| `V093__treasury_accounts_and_movements.sql` | `treasury_account` (agence, nature, libellé, IBAN / numéro marchand, plafond, actif), `treasury_movement` (compte source, compte destination, montant, nature, pièce, auteur, régularisation), `cash_count` + `cash_count_line` (coupure, quantité) |
+| `V093__treasury_accounts_and_movements.sql` | `treasury_account` (agence, nature, libellé, IBAN / numéro marchand, plafond, actif), `treasury_movement` (compte source, compte destination, montant, nature, pièce, auteur, régularisation), `cash_count` + `cash_count_line` (coupure, quantité), `treasury_account_closure` (compte, date, calculé, compté, écart, `closed_by_agency_closure`) |
 | `V094__deposits_v2.sql` | `cash_deposit` : `agency_id`, `receipt_number`, `status`, lien `treasury_movement`, `cash_count_id`, catégorie adhésions ; `cash_deposit_payment` (mode `CASH` / `FLOOZ` / `MIXX_BY_YAS`, référence) ; `cash_deposit_cancellation` (auteur, motif, délai appliqué) |
 | `V095__session_and_manager_remittances.sql` | `cash_session_remittance` (session de caisse ventes, attendu par mode, recompté, écart, reçu par) ; `cash_period_remittance` : `agency_id`, `period_start`, `period_end`, montant compté, recompté, `declared_by_manager`, lien mouvement |
-| `V096__expense_workflow.sql` | `expense` : `status`, `requested_by`, `approved_by`, `paid_by`, `paid_from_account_id`, `attachment_id`, `cancel_reason` ; `expense_type` : `category`, `approval_threshold`, `monthly_budget`, `attachment_required_above`, `counts_as_agency_charge` |
+| `V096__expense_v2.sql` | `expense` : `status` (`PAYÉE`, `ANNULÉE`), `paid_by`, `paid_from_account_id`, `attachment_id`, `remittance_id`, `cancel_reason`, lien mouvement ; `expense_type` : `category`, `monthly_budget`, `attachment_required_above`, `counts_as_agency_charge` |
 | `V097__cash_gaps_and_credit_balances.sql` | `cash_gap` (agence, commercial, date, montant, statut, décision, date limite de report, dette liée, auteur), `commercial_credit_balance` + mouvements d'avoir (imputation, restitution) |
 | `V098__finance_month_closure_and_permissions.sql` | `finance_month_closure` (agence, mois, contrôles, solde de relevé bancaire, auteur), permissions `ROLE_FINANCE_*` et rattachement aux profils par défaut |
 
@@ -517,9 +518,9 @@ Chaque DDL met à jour `backend/src/main/resources/ai/schema-catalog.json`.
 | **1. Journée par agence et registre** | `finance_day` + garde de date close, registre « à verser » dans la transaction source, projection du rapport journalier, port `CommercialCashDayPort` et **contrôle bloquant ajouté à la clôture des ventes**, `@PreAuthorize` à la place des noms de profil, dépréciation de `AccountingDay`, `DailyAccountancy`, `/cash-desks`, script de contrôle compteurs ↔ registre (`V090`–`V092`, dont le passage des montants en `BigDecimal`) | Ventes (fait) | **Avant janvier 2027** |
 | **2. Guichet et versements** | Versement v2 (agence, billetage structuré, Mobile Money, reçu numéroté), annulation selon le délai de la permission, billetage avec images, écrans Journées, Fiche journée, Guichet, Versements (`V094`) | 1 | **Avant janvier 2027** |
 | **3. Trésorerie et remises** | Comptes, mouvements, comptages ; remise des sessions de caisse ventes (événement Z) ; remise au gestionnaire par agence ; dépôts en banque ; opérations et dépôts d'agence dépréciés (`V093`, `V095`) | 2 | **Avant janvier 2027** (comptes, remises) ; banque : haute |
-| **4. Arrêté de caisse du jour** | Liste de contrôle, comptages du soir, régularisation, PDF | 1, 2, 3 | **Avant janvier 2027** |
+| **4. Arrêtés de caisse et clôture d'agence** | Arrêté par caisse, arrêt d'office et total à la clôture d'agence, liste de contrôle, régularisation, PDF | 1, 2, 3 | **Avant janvier 2027** |
 | **5. Écarts, avoirs et dettes de caisse** | File des écarts, décisions, avoir unique, port `CashDebtPort`, retrait de « Ventes au comptant » du calcul de dette (`V097`) | 2, 4 | Haute |
-| **6. Dépenses** | Circuit demande / approbation / paiement, justificatif, budgets, réglage « compte dans les charges » (`V096`) | 3 | Haute |
+| **6. Dépenses** | Dépense enregistrée payée, reçu au-delà du seuil, déduction à la remise, budgets indicatifs, réglage « compte dans les charges » (`V096`) | 3 | Haute |
 | **7. Clôture du mois, tableau de bord, navigation** | Clôture mensuelle, rapprochement bancaire, rapport ; tableau de bord §7 ; menu §8.1 ; anciennes routes redirigées (`V098`) | 4, 5, 6 | Moyenne |
 | **8. Mobile** | Journée locale, versements et écarts copiés, fin de journée signée, plus d'ouverture de caisse | 2, 5 | Après les écrans web |
 | **9. Nettoyage** | Suppression en bloc de tout ce qui porte `@Deprecated(forRemoval = true)` : `AccountingDay`, `DailyAccounting`, `DailyAccountancy`, `/cash-desks`, TFJ, opérations et dépôts d'agence, remise de période mensuelle, réallocation de surplus, écritures « à verser » des écouteurs, permissions remplacées, écrans hérités | Production stable | Après production |
@@ -543,7 +544,7 @@ Chaque lot : changelog par composant, guide utilisateur + index RAG, `schema-cat
 
 ---
 
-## 13. Réponses métier et points à confirmer
+## 13. Réponses métier et évolutions
 
 ### 13.1 Réponses du 2026-12-01
 
@@ -557,7 +558,7 @@ Chaque lot : changelog par composant, guide utilisateur + index RAG, `schema-cat
 | 6 | Remise au gestionnaire | Sur une **période choisie** (date de début – date de fin), raccourcis **semaine** (par défaut) et **mois** ; le gestionnaire peut déclarer et réceptionner en une étape quand l'argent lui est remis en main | §5.7 |
 | 8 | Achats de marchandises | Hors charges de l'agence, **configurable** par type de dépense | §5.6 |
 | 9 | Banque | **Oui** : plusieurs comptes possibles, bordereau scanné, rapprochement mensuel | §5.5, §5.9 |
-| 10 | Ordre des clôtures | **Configurable** ; la clôture d'agence assure l'arrêté de caisse de l'agence | §5.8 |
+| 10 | Ordre des clôtures | Les caisses peuvent être arrêtées une à une ; la **clôture d'agence est supérieure** : elle arrête celles qui restent et fait le total (point C) | §5.8 |
 | 12 | Dettes de caisse | Dans **Finance** (dettes de marchandise dans Ventes) | §5.3, §8.1 |
 | 13 | Rapport journalier | Cockpit dans Pilotage, partie argent dans Finance | §5.10 |
 | 15 | Chef de recouvrement | Même circuit que le commercial | §5.1 |
@@ -565,14 +566,19 @@ Chaque lot : changelog par composant, guide utilisateur + index RAG, `schema-cat
 | 17 | Plafond d'espèces au guichet | **Configurable**, illimité par défaut | §5.5 |
 | 19 | Versements et écarts hors ligne sur le mobile | **Oui** | §10 |
 
-Retours du même jour sur les maquettes : billetage avec les images des billets et des pièces (§5.2) ; remise déclarée et reçue par le gestionnaire (§5.7) ; données limitées à l'agence pour les profils TERRAIN et à l'utilisateur pour le caissier (§6.1).
+| A | Nouveaux comptes et adhésions | **Même argent** dans la version à plusieurs souscriptions : une catégorie « adhésions » ; le solde de compte BUSINESS / EVENT pourra être séparé plus tard | §5.1, §13.3 |
+| B | Dépenses | **Pas d'approbation** (la dépense est faite avant d'être enregistrée) ; photo du reçu au-delà d'un montant configurable ; budget mensuel **indicatif**, sans blocage ; le **secrétaire** paie avec l'espèce du guichet et les dépenses sont déduites à la remise au gestionnaire | §5.6, §5.7 |
+| C | Arrêté et clôture d'agence | Les arrêtés de caisse coexistent avec la clôture d'agence, qui leur est **supérieure** : une caisse non arrêtée est arrêtée et totalisée par la clôture | §5.8 |
+| D | Clôture du mois | Par le **gestionnaire**, au plus tard le **5** du mois suivant ; alerte si oubliée, rien n'est bloqué | §5.9 |
+| E | Petite caisse | **Non** pour l'instant (évolution possible) | §5.5, §13.3 |
+
+Retours sur les maquettes : billetage avec les images des billets et des pièces (§5.2) ; remise déclarée et reçue par le gestionnaire (§5.7) ; données limitées à l'agence pour les profils TERRAIN et à l'utilisateur pour le caissier (§6.1).
 
 ### 13.2 Points à confirmer
 
-| Point | Question reformulée | Proposition |
-|---|---|---|
-| **A** (q. 14) | La ventilation répartit chaque versement entre catégories et jours (exemple au §5.1). Aujourd'hui, l'argent des **adhésions** est mélangé avec les **soldes des nouveaux comptes**. Faut-il les suivre séparément (une case de plus au guichet et dans les dettes) ? | Oui, séparer |
-| **B** (q. 7) | Pour chaque type de dépense, voulez-vous : un montant au-delà duquel le gestionnaire doit **approuver** avant paiement ; une **photo du reçu** obligatoire au-delà d'un montant ; un **budget mensuel** avec alerte ? Qui **paie** : le secrétaire depuis le guichet, ou le gestionnaire depuis le coffre ? | Les trois réglages, facultatifs par type ; le secrétaire paie depuis le guichet, le gestionnaire depuis le coffre ou la banque |
-| **C** (q. 10) | Votre réponse « la clôture d'agence assure l'arrêté de caisse » est comprise ainsi : par défaut, **une seule clôture d'agence** le soir (ventes et caisse ensemble) ; un paramètre permet de séparer les deux. Est-ce bien cela ? | Oui, mode `AGENCY` par défaut |
-| **D** (q. 11) | La clôture du mois fige tout le mois d'une agence (§5.9). Qui la fait, avant quel jour, et que se passe-t-il si elle n'est pas faite ? | Le gestionnaire, avant le 3 du mois suivant ; simple alerte si elle manque |
-| **E** (q. 18) | Une **petite caisse** est une petite somme confiée à une personne (par exemple 50 000 F) pour payer les menues dépenses sans toucher au guichet ; elle est réapprovisionnée sur justificatifs. En avez-vous besoin, ou les dépenses se paient-elles toujours depuis le guichet ? | Pas de petite caisse au départ |
+Aucun.
+
+### 13.3 TODO — évolutions souhaitables (nice-to-have)
+
+- **Petite caisse** (`PETITE_CAISSE`) : somme confiée à une personne pour les menues dépenses, réapprovisionnée sur justificatifs (point E).
+- **Catégorie « solde de compte »** : séparer des adhésions l'argent ajouté par un client sur un compte BUSINESS ou EVENT, si le métier le demande (point A).

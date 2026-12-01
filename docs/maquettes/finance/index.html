@@ -32,8 +32,8 @@
 
   <h2>Profils simulés</h2>
   <div class="legend-prof">
-    <div class="card prof"><b>GES · Gestionnaire</b><small>Toutes les agences (sélecteur) : approuve les dépenses, réceptionne ou déclare les remises, décide les écarts, clôture l’agence et le mois.</small></div>
-    <div class="card prof"><b>SEC · Secrétaire</b><small>Tient le guichet de son agence : reçoit l’argent des commerciaux et des caissiers, demande et paie les dépenses, compte le guichet, remet au gestionnaire, clôture l’agence s’il en a la permission.</small></div>
+    <div class="card prof"><b>GES · Gestionnaire</b><small>Toutes les agences (sélecteur) : réceptionne ou déclare les remises (dépenses comprises), décide les écarts, clôture l’agence et le mois.</small></div>
+    <div class="card prof"><b>SEC · Secrétaire</b><small>Tient le guichet de son agence : reçoit l’argent des commerciaux et des caissiers, paie les dépenses avec l’espèce du guichet et les enregistre, arrête le guichet, remet au gestionnaire, clôture l’agence s’il en a la permission.</small></div>
     <div class="card prof"><b>CAI · Caissier</b><small>Vend au point de vente (module Ventes) ; ici, il suit seulement la remise de <b>ses</b> sessions au secrétaire et leur recomptage.</small></div>
     <div class="card prof"><b>ADM · Administrateur</b><small>Toutes les agences : règle les paramètres, accorde les pertes, régularise et rouvre une journée ou un mois.</small></div>
   </div>
@@ -54,15 +54,15 @@
     <a class="card tile" href="06-tresorerie.html"><span class="ms">account_balance</span><b>06 · Caisse, coffre et banque</b><small>Soldes calculés, comptages, dépôt en banque ; remplace opérations et dépôts d’agence</small></a>
     <a class="card tile" href="07-journal.html"><span class="ms">list_alt</span><b>07 · Journal de trésorerie</b><small>Tous les mouvements d’un compte vers un autre, avec leur pièce</small></a>
     <a class="card tile" href="08-remises.html"><span class="ms">move_down</span><b>08 · Remises</b><small>Sessions de caisse au secrétaire ; remise au gestionnaire sur une période choisie, ou déclarée directement par lui</small></a>
-    <a class="card tile" href="09-depenses.html"><span class="ms">money_off</span><b>09 · Dépenses</b><small>Demande, approbation au-delà du seuil, paiement depuis un compte, justificatif, budgets</small></a>
+    <a class="card tile" href="09-depenses.html"><span class="ms">money_off</span><b>09 · Dépenses</b><small>Enregistrées après paiement, reçu au-delà d’un montant, budget indicatif, déduites à la remise</small></a>
   </div>
 
   <h2>Contrôle et réglages</h2>
   <div class="grid3">
     <a class="card tile" href="10-ecarts.html"><span class="ms">rule</span><b>10 · Écarts et dettes de caisse</b><small>Sans tolérance ; avoir imputé automatiquement ; reporter (30 j), dette, perte ; restitution des avoirs</small></a>
-    <a class="card tile" href="11-arrete-jour.html"><span class="ms">event_available</span><b>11 · Clôture d’agence et arrêté</b><small>Ventes et caisse ensemble (ou séparées, paramètre) : versements, remises, comptages, dépenses</small></a>
+    <a class="card tile" href="11-arrete-jour.html"><span class="ms">event_available</span><b>11 · Clôture d’agence et arrêtés</b><small>Caisses arrêtées une à une ; la clôture d’agence arrête les autres et fait le total, avec les ventes</small></a>
     <a class="card tile" href="12-cloture-mois.html"><span class="ms">calendar_month</span><b>12 · Clôture du mois</b><small>Écarts décidés, avoirs, remises, rapprochement bancaire, trésorerie du mois</small></a>
-    <a class="card tile" href="13-parametres.html"><span class="ms">settings</span><b>13 · Paramètres Finance</b><small>Reports (30 j), avoirs, plafond du guichet, mode de clôture, remises, heures limites, comptes, types de dépense</small></a>
+    <a class="card tile" href="13-parametres.html"><span class="ms">settings</span><b>13 · Paramètres Finance</b><small>Reports (30 j), avoirs, plafond du guichet, remises, clôture du mois (5 j), comptes, types de dépense</small></a>
   </div>
 </div>
 </body>

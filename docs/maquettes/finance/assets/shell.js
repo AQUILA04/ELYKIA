@@ -32,11 +32,11 @@
       ['remises', 'Remises', 'move_down', '08-remises.html', 'GES SEC CAI ADM', '1', true]
     ]],
     ['Dépenses', [
-      ['depenses', 'Dépenses', 'money_off', '09-depenses.html', 'GES SEC ADM', '3']
+      ['depenses', 'Dépenses', 'money_off', '09-depenses.html', 'GES SEC ADM', '1']
     ]],
     ['Contrôle', [
       ['ecarts', 'Écarts et dettes de caisse', 'rule', '10-ecarts.html', 'GES ADM', '5', true],
-      ['arrete', 'Clôture d’agence et arrêté', 'event_available', '11-arrete-jour.html', 'GES SEC ADM'],
+      ['arrete', 'Clôture d’agence et arrêtés', 'event_available', '11-arrete-jour.html', 'GES SEC ADM'],
       ['mois', 'Clôture du mois', 'calendar_month', '12-cloture-mois.html', 'GES ADM']
     ]],
     ['Réglages', [

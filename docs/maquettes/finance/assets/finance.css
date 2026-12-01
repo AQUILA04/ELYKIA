@@ -267,3 +267,6 @@ dl.kv dd{margin:0;font-family:'DM Mono',monospace;font-weight:500}
 .denoms .tot b{font-family:'DM Mono',monospace;font-weight:500;color:var(--ely-primary);font-size:16px}
 .scope{display:inline-flex;align-items:center;gap:6px;padding:0 12px;min-height:40px;border:1px dashed var(--ely-border);border-radius:8px;font-size:13px;font-weight:600;color:var(--ely-text-muted);white-space:nowrap}
 @media (max-width:760px){.denom{grid-template-columns:64px 1fr 72px;}.denom img{width:64px;height:34px}.denom .sub{grid-column:2 / 4}.denom .qty .input{width:56px}}
+
+/* Montants jamais coupés */
+.data-table td.mono,.data-table td.right{white-space:nowrap}

@@ -35,7 +35,7 @@
           <tr><td class="mono">…_CANCEL_EXTENDED</td><td>Gestionnaire</td><td class="right"><input class="input num" value="7" aria-label="Jours gestionnaire"></td></tr>
           <tr><td class="mono">…_CANCEL_UNLIMITED</td><td>Administrateur</td><td class="right mono">sans limite</td></tr>
         </tbody></table></div></div>
-      <div class="field"><label>Ventilation automatique</label><select class="input"><option>Du jour le plus ancien au plus récent, crédit puis tontine puis comptes puis adhésions</option></select></div>
+      <div class="field"><label>Ventilation automatique</label><select class="input"><option>Du jour le plus ancien au plus récent, crédit puis tontine puis adhésions (nouveaux comptes compris)</option></select></div>
       <div class="field"><label>Coupures du billetage</label>
         <div class="actions"><span class="pill p-navy">10 000</span><span class="pill p-navy">5 000</span><span class="pill p-navy">2 000</span><span class="pill p-navy">1 000</span><span class="pill p-navy">500</span><span class="pill p-idle">500 pièce</span><span class="pill p-idle">250</span><span class="pill p-idle">200</span><span class="pill p-idle">100</span><span class="pill p-idle">50</span><span class="pill p-idle">25</span></div></div>
     </div>
@@ -70,9 +70,8 @@
     <div class="card pad" style="display:flex;flex-direction:column;gap:12px">
       <h2>Remises et clôtures</h2>
       <div class="field"><label for="fq">Période proposée pour la remise au gestionnaire</label><select id="fq" class="input"><option>Semaine</option><option>Mois</option></select><span class="muted" style="font-size:12px">Le secrétaire peut toujours choisir d’autres dates de début et de fin</span></div>
-      <div class="field"><label for="mode">Clôture du soir</label><select id="mode" class="input"><option>Clôture d’agence : ventes et arrêté de caisse ensemble</option><option>Séparée : clôture des ventes, puis arrêté de caisse</option></select><span class="muted" style="font-size:12px">FINANCE_DAY_CLOSE_MODE · heure limite : celle des ventes (21:00) ; en mode séparé, heure de l’arrêté ci-dessous</span></div>
-      <div class="field"><label for="ar">Heure limite de l’arrêté (mode séparé)</label><input id="ar" class="input" type="time" value="22:00"></div>
-      <div class="field"><label for="mc">Délai de clôture du mois (jours après la fin du mois)</label><input id="mc" class="input num" value="3"><span class="muted" style="font-size:12px">FINANCE_MONTH_CLOSE_DAYS (à confirmer, point D)</span></div>
+      <div class="field"><label>Clôture du soir</label><div class="note info"><span class="ms s20" aria-hidden="true">info</span><span>Chaque caisse (guichet, coffre, Flooz, Mixx by Yas) peut être arrêtée une à une. La clôture d’agence, à l’heure des ventes (21:00), arrête d’office les caisses restées ouvertes, à leur solde calculé, et fait le total de l’agence. Pas de réglage de mode.</span></div></div>
+      <div class="field"><label for="mc">Délai de clôture du mois (jours après la fin du mois)</label><input id="mc" class="input num" value="5"><span class="muted" style="font-size:12px">FINANCE_MONTH_CLOSE_DAYS · par le gestionnaire ; alerte si oubliée, rien n’est bloqué</span></div>
       <label class="check"><input type="checkbox" checked> Contrôle « journées versées » bloquant pour la clôture des ventes</label>
       <label class="check"><input type="checkbox"> Mode avertissement seulement (première semaine de production)</label>
     </div>
@@ -81,17 +80,17 @@
   <section data-pane="depenses" class="card">
     <div class="toolbar"><h2>Types de dépense</h2><button class="btn btn-primary btn-sm" type="button" style="margin-left:auto"><span class="ms s16" aria-hidden="true">add</span>Nouveau type</button></div>
     <div class="table-wrap"><table class="data-table">
-      <thead><tr><th>Type</th><th>Catégorie</th><th class="right">Seuil d’approbation</th><th class="right">Justificatif au-delà de</th><th class="right">Budget mensuel</th><th>Charge de l’agence</th></tr></thead>
+      <thead><tr><th>Type</th><th>Catégorie</th><th class="right">Reçu exigé au-delà de</th><th class="right">Budget mensuel (indicatif)</th><th>Charge de l’agence</th></tr></thead>
       <tbody>
-        <tr><td>Carburant</td><td>Transport</td><td class="right mono">20 000</td><td class="right mono">2 000</td><td class="right mono">350 000</td><td><span class="pill p-ok">Oui</span></td></tr>
-        <tr><td>Réparations moto</td><td>Transport</td><td class="right mono">10 000</td><td class="right mono">2 000</td><td class="right mono">250 000</td><td><span class="pill p-ok">Oui</span></td></tr>
-        <tr><td>Électricité et eau</td><td>Fonctionnement</td><td class="right mono">0</td><td class="right mono">0</td><td class="right mono">120 000</td><td><span class="pill p-ok">Oui</span></td></tr>
-        <tr><td>Fournitures</td><td>Fonctionnement</td><td class="right mono">5 000</td><td class="right mono">2 000</td><td class="right mono">80 000</td><td><span class="pill p-ok">Oui</span></td></tr>
-        <tr><td>Primes et indemnités</td><td>Personnel</td><td class="right mono">0</td><td class="right mono">0</td><td class="right mono">700 000</td><td><span class="pill p-ok">Oui</span></td></tr>
-        <tr><td>Achats de marchandises</td><td>Achats (réceptions fournisseur)</td><td class="right mono">—</td><td class="right mono">bon de commande</td><td class="right mono">—</td><td><span class="pill p-idle">Non</span></td></tr>
+        <tr><td>Carburant</td><td>Transport</td><td class="right mono">2 000</td><td class="right mono">350 000</td><td><span class="pill p-ok">Oui</span></td></tr>
+        <tr><td>Réparations moto</td><td>Transport</td><td class="right mono">2 000</td><td class="right mono">250 000</td><td><span class="pill p-ok">Oui</span></td></tr>
+        <tr><td>Électricité et eau</td><td>Fonctionnement</td><td class="right mono">0</td><td class="right mono">120 000</td><td><span class="pill p-ok">Oui</span></td></tr>
+        <tr><td>Fournitures</td><td>Fonctionnement</td><td class="right mono">2 000</td><td class="right mono">80 000</td><td><span class="pill p-ok">Oui</span></td></tr>
+        <tr><td>Primes et indemnités</td><td>Personnel</td><td class="right mono">0</td><td class="right mono">700 000</td><td><span class="pill p-ok">Oui</span></td></tr>
+        <tr><td>Achats de marchandises</td><td>Achats (réceptions fournisseur)</td><td class="right mono">bon de commande</td><td class="right mono">—</td><td><span class="pill p-idle">Non</span></td></tr>
       </tbody>
     </table></div>
-    <div class="pad"><div class="note info"><span class="ms s20" aria-hidden="true">info</span><span>Seuil : au-dessus, le gestionnaire approuve avant paiement (0 = toujours). Justificatif : photo du reçu obligatoire au-delà du montant. Budget : alerte en cas de dépassement. « Charge de l’agence » : décoché pour les achats de marchandises, configurable. Propositions à confirmer (point B).</span></div></div>
+    <div class="pad"><div class="note info"><span class="ms s20" aria-hidden="true">info</span><span>Pas d’approbation : la dépense est déjà payée quand elle est enregistrée. Reçu : photo obligatoire au-delà du montant (0 = toujours). Budget : alerte indicative, jamais de blocage. « Charge de l’agence » : décoché pour les achats de marchandises, configurable.</span></div></div>
   </section>
 
 </div>
