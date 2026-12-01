@@ -2,7 +2,7 @@
 name: Refonte du module Finance & Caisse
 overview: Refonte métier du module Finance & Caisse d'ELYKIA (journée de chaque commercial et « à verser », versements, caisse des versements, coffre, banque et Mobile Money, dépenses, mouvements de trésorerie, écarts et dettes de caisse, surplus, remises au gestionnaire, arrêté de caisse du jour et clôture du mois, rapport journalier), dans la continuité des refontes Stock (PR 310) et Ventes (PR 312). Livrable 1 = ce plan et les maquettes web de docs/maquettes/finance/, à valider avant toute implémentation.
 status: Réponses métier du 2026-12-01 intégrées (§13), points A à E compris. Aucun point ouvert. Aucun code applicatif.
-branch: claude/finance-redesign-maquettes-94ff48
+branch: migration/finance-redesign-maquettes
 maquettes: docs/maquettes/finance/
 ---
 
@@ -11,6 +11,8 @@ maquettes: docs/maquettes/finance/
 > **Statut : réponses métier du 2026-12-01 intégrées.** Plan et maquettes seulement, aucun code applicatif. Les décisions sont au §13.1 (questions 1 à 19 et points A à E) ; plus aucun point ouvert, la validation du lot 1 peut se faire sur cette base. Retours du propriétaire pris en compte : billetage avec les images des billets et des pièces, remise déclarée et reçue directement par le gestionnaire, écrans limités à l'agence et à l'utilisateur selon le profil TERRAIN ou GLOBAL (§6.1).
 >
 > **Règle de transition (s'applique à tout le chantier).** Tout ancien mécanisme remplacé (journée comptable globale, « caisse » ouverte par commercial, TFJ, opérations et dépôts d'agence saisis à la main, remise de période mensuelle, contrôles par nom de profil…) est marqué **`@Deprecated(forRemoval = true)`** côté Java (et `/** @deprecated */` côté TypeScript) **dès que son remplaçant existe**, avec un renvoi vers le remplaçant. Il ne reçoit plus de nouvelle fonctionnalité. Il est conservé le temps de la mise en production et de la vérification sur le nouveau code, puis supprimé en bloc dans une **itération de nettoyage** (lot 9).
+>
+> **Bases neuves pour les journées et les caisses.** L'existant (`AccountingDay`, `DailyAccounting`, `DailyAccountancy`, `CashDeposit`, `CashPeriodRemittance`, `CashSurplusReallocation`, `DailyOperationLog`, compteurs « à verser » de `DailyCommercialReport`, `AgencyDailyReport`, `AgencyWeeklyDeposit`) a été construit par ajouts successifs. **La refonte ne l'étend pas et n'en hérite pas** : elle pose un modèle neuf, dans de nouvelles tables et de nouvelles classes, conçu d'emblée pour le multi-agence, le `BigDecimal`, les permissions et la pagination. L'ancien modèle est **gelé** (lecture seule) à la bascule du 1er janvier 2027, déprécié, puis supprimé au lot 9. Seules les **règles métier** utiles sont reprises et réécrites (ventilation du jour le plus ancien, rattrapages tontine, versement remis non annulable), pas le code (§9.2).
 >
 > **Frontière avec le module Ventes (déjà fusionné).** La caisse « ventes comptant » (point de vente, sessions par caissier et par agence, Flooz et Mixx by Yas, Z de caisse) reste dans **Ventes**. Une vente caisse n'alimente jamais la journée ni le « à verser » d'un commercial. La clôture des ventes du jour (`/sales/day-close`, 21 h, SEC / GES / ADM) exige que les journées des commerciaux soient versées : la Finance lui **fournit** ce contrôle, sans dupliquer la clôture. La Finance ne reçoit de la caisse ventes que l'argent remis après le Z (§5.4).
 
@@ -155,7 +157,7 @@ Le module **Finance & Caisse** gagne : un tableau de bord par profil, les **jour
 
 ## 4. Principes de la cible
 
-1. **Un registre « à verser » par commercial.** Chaque encaissement terrain écrit **une ligne** (`commercial_cash_entry`) dans la même transaction que la pièce source, avec catégorie, montant signé, référence source et clé d'idempotence. « À verser » = somme des lignes. Le rapport journalier devient une **projection recalculable**.
+1. **Un registre « à verser » par commercial.** Chaque encaissement terrain écrit **une ligne** (`commercial_cash_entry`) dans la même transaction que la pièce source, avec catégorie, montant signé, référence source et clé d'idempotence. « À verser » = somme des lignes. La journée du commercial (`commercial_cash_day`) en est la synthèse recalculable ; l'ancien rapport journalier n'est plus la source de l'argent.
 2. **Une journée par commercial, soldée chaque soir.** La journée est **ouverte** dès la première ligne, **versée** quand le versé couvre le « à verser » au franc près, sinon son **écart est décidé** (report motivé, dette, perte). Plus d'ouverture ni de fermeture manuelle de « caisse ».
 3. **L'argent se déplace entre comptes, jamais ne disparaît.** Comptes de trésorerie par agence : caisse des versements, coffre, banque(s), Flooz, Mixx by Yas. Versement, remise de session de caisse, paiement de dépense, remise au gestionnaire, dépôt en banque, ajustement : chacun est **un mouvement** d'un compte vers un autre, avec pièce et auteur. Le solde d'un compte se calcule, il ne se saisit pas.
 4. **Compter, c'est contrôler.** Tout comptage (billetage au guichet, coffre, arrêté du soir) produit un écart motivé ; l'écart de caisse d'agence est distinct de l'écart d'un commercial.
@@ -165,8 +167,9 @@ Le module **Finance & Caisse** gagne : un tableau de bord par profil, les **jour
 8. **Droits par permission `ROLE_*`**, jamais par nom de profil ; plus de permission d'indicateur pour autoriser une action.
 9. **Paginé côté serveur** (`PageResponse`, `ely-paginator`, tri en liste blanche, état dans l'URL), avec `/summary` pour les totaux.
 10. **L'ancien code est déprécié puis supprimé** (règle de transition en tête, lot 9).
-11. **Montants exacts.** Tout montant Finance est un `BigDecimal` (colonne `numeric(19,2)`), additionné sans arrondi ; l'affichage arrondit au franc. Plus de `Double` dans le nouveau code (migration des colonnes existantes, §9.3).
+11. **Montants exacts.** Tout montant Finance est un `BigDecimal` (colonne `numeric(19,2)`), additionné sans arrondi ; l'affichage arrondit au franc. Les nouvelles tables naissent en `numeric(19,2)` ; seules les tables qui restent actives hors de ce modèle sont converties (§9.3).
 12. **Chacun ne voit que son périmètre.** Un profil TERRAIN ne voit que son agence, et un caissier ou un commercial que ses propres données ; un profil GLOBAL choisit l'agence. Le serveur applique ce filtre, pas l'écran (§6.1).
+13. **Modèle neuf, indépendant de l'existant.** Journées, registre, versements, trésorerie, remises, écarts et clôtures ont leurs **propres tables et classes** ; aucune colonne ajoutée aux anciennes tables de caisse, aucun nouveau code qui lit ou écrit l'ancien modèle hors de la reprise d'ouverture. Pas d'écriture double entre l'ancien et le nouveau modèle.
 
 ---
 
@@ -303,7 +306,7 @@ Ordre du soir dans une agence :
 
 ### 5.10 Rapport journalier
 
-- Le **cockpit** de pilotage (`/report/daily` : performance, fiche commercial, synthèse annuelle) reste dans **Pilotage & Rapports** et lit la projection du registre.
+- Le **cockpit** de pilotage (`/report/daily` : performance, fiche commercial, synthèse annuelle) reste dans **Pilotage & Rapports** et lit les montants d'argent (à verser, versé, écart) par le port `CommercialCashDayPort` du nouveau modèle.
 - La **partie argent** (saisie d'un versement, liste des versements, journal des opérations, remise, réallocation de surplus) passe dans **Finance** : écrans « Journées des commerciaux », « Versements », « Journal de trésorerie », « Remises ». Les pages `report/daily/deposits`, `daily/journal`, `daily/remittance` et `daily/classic` sont remplacées et redirigées.
 
 ---
@@ -365,7 +368,7 @@ Deux filtres s'appliquent **côté serveur**, sur chaque lecture comme sur chaqu
 
 Règles de mise en œuvre :
 
-- Chaque requête Finance prend l'agence dans `AgencyContext` pour un profil TERRAIN ; pour un profil GLOBAL, `agencyId` est un filtre facultatif. Les entités Finance portent toutes `agency_id` (ajout sur `cash_deposit`, `cash_period_remittance`, `treasury_*`, `cash_gap`).
+- Chaque requête Finance prend l'agence dans `AgencyContext` pour un profil TERRAIN ; pour un profil GLOBAL, `agencyId` est un filtre facultatif. Toutes les nouvelles tables Finance naissent avec `agency_id` (`finance_day`, `commercial_cash_day`, `finance_deposit`, `finance_*_remittance`, `treasury_*`, `cash_gap`) ; aucune ancienne table n'est complétée.
 - Le filtre utilisateur s'appuie sur la permission : sans `ROLE_FINANCE_VIEW_AGENCY`, un utilisateur ne lit que ses propres lignes (`cashier_username`, `commercial_username`) ; avec, il lit toute son agence. Le caissier ne l'a pas.
 - Tests d'intégration obligatoires par point d'entrée : un utilisateur TERRAIN de l'agence A ne lit ni n'écrit rien de l'agence B ; un caissier ne lit pas la session d'un autre caissier.
 - Constat sur l'existant : le cloisonnement des profils TERRAIN repose sur le nom du profil (`AgencyProfils`). Il est conservé tel quel pour le périmètre d'agence ; les **droits d'action** restent des permissions `ROLE_*`.
@@ -464,20 +467,25 @@ Les maquettes sont web. Le mobile (journée du commercial, reçus de versement, 
 | Paramètres | propriétés applicatives | `GET/PUT /api/v2/finance/settings` |
 | Tableau de bord | `/api/v1/finance/dashboard` | Indicateurs §7, filtrés par agence et par permission |
 
-### 9.2 Services
+### 9.2 Code : nouveau modèle et ancien modèle gelé
 
-- **Dépréciation systématique** dans la PR qui livre chaque remplaçant, liste suivie dans le changelog de chaque lot.
-- `AccountingDay`, `AccountingDayService`, `AccountingDayStepExecutor`, `DailyAccounting`, `DailyAccountingService` → remplacés par `FinanceDay` (agence, date) et sa garde `ensureWritable(agencyId, date)` ; plus de bascule automatique ni de `synchronized`. Les appelants de `getOpenAccountingDate()` (recouvrement, synchronisation) utilisent la date métier du jour.
-- `DailyAccountancy`, `DailyAccountancyService`, `/api/v1/cash-desks/*` → remplacés par la journée du commercial (calculée) ; TFJ → saisie des recouvrements de Ventes.
-- `reporting.DailyReportEventListener` : n'écrit plus le « à verser » ; `DailyCommercialReport` devient une projection recalculée depuis le registre et les versements (commande de recalcul par commercial et période).
-- `CashDepositService` : agence, reçu, Mobile Money, annulation selon le délai de la permission, `@PreAuthorize` ; la ventilation et les rattrapages tontine sont conservés.
-- `CashSurplusReallocationService` et l'imputation `CASH_SURPLUS` de `DebtService` → avoir du commercial.
-- `CashPeriodRemittanceService` → remise au gestionnaire par agence.
-- `ExpenseService` : dépense enregistrée payée (compte, reçu), déduite à la remise, annulation tracée par contre-mouvement ; `SupplyExpensePortAdapter` → catégorie `ACHAT_MARCHANDISES`.
-- `AgencyDailyReportService`, `AgencyWeeklyReportService`, `AgencyWeeklyDepositService` → vues du journal de trésorerie.
-- `DebtService.computeCashGapForDay/Month` : retrait de la ligne « Ventes au comptant » ; dette constituée depuis les écarts décidés.
-- `SaleDayClosureService` : ajout du contrôle bloquant « journées des commerciaux versées » (par le port Finance).
-- `CashSalesRegisterService` (Ventes) : à la clôture de session, publie `CashSessionClosedEvent` (montants par mode) consommé par la Finance.
+**Nouveau code**, dans le module `finance`, en sous-paquets par fonctionnalité (`finance.day`, `finance.ledger`, `finance.deposit`, `finance.treasury`, `finance.remittance`, `finance.expense`, `finance.gap`, `finance.closure`, `finance.api` pour les ports). Aucune de ces classes n'étend, n'appelle ni ne lit une classe de l'ancien modèle ; les tests portent sur le nouveau modèle seul.
+
+| Fonctionnalité | Nouvelles classes (indicatif) | Remplace (gelé puis supprimé) |
+|---|---|---|
+| Journée d'agence | `FinanceDay`, `FinanceDayService.ensureWritable(agencyId, date)`, `FinanceDayRegularization` | `AccountingDay`, `AccountingDayService`, `AccountingDayStepExecutor`, `DailyAccounting`, `DailyAccountingService` (bascule automatique, `synchronized`) |
+| Journée du commercial et registre | `CommercialCashDay` (état `OPEN`, `DEPOSITED`, `GAP_PENDING`, `SETTLED`), `CommercialCashEntry`, `CommercialCashLedgerService` derrière le port `CommercialCashLedgerPort` | `DailyAccountancy`, `DailyAccountancyService`, `/api/v1/cash-desks/*`, TFJ, écritures « à verser » / « versé » de `reporting.DailyReportEventListener` |
+| Versements | `Deposit`, `DepositPayment` (espèces, Flooz, Mixx by Yas), `DepositAllocation` (ventilation par jour et catégorie), `DepositCancellation`, `ReceiptNumberGenerator`, `DepositService` | `CashDeposit`, `CashDepositService`, billetage JSON, lignes filles de rattrapage |
+| Trésorerie | `TreasuryAccount`, `TreasuryMovement`, `CashCount`, `CashCountLine`, `TreasuryAccountClosure` | `AgencyDailyReport`, `AgencyWeeklyReport`, `AgencyWeeklyDeposit` (saisie de totaux) |
+| Remises | `SessionRemittance` (Z de Ventes), `ManagerRemittance` (période, déclarée ou non) | `CashPeriodRemittance`, `CashPeriodRemittanceService` |
+| Écarts et avoirs | `CashGap`, `CommercialCreditBalance`, `CreditBalanceMovement`, port `CashDebtPort` | `CashSurplusReallocation`, `CashSurplusReallocationService`, imputation `CASH_SURPLUS` de `DebtService` |
+| Clôtures | `AgencyClosureService` (arrête les caisses restantes, total), `FinanceMonthClosure` | Bascule de `AccountingDay` |
+
+- **Dépenses** : `Expense` est déjà par agence et en `BigDecimal` ; elle est **conservée et complétée** (compte payeur, reçu, lien remise, annulation par contre-mouvement), car ce n'est pas une classe de journée ou de caisse. `SupplyExpensePortAdapter` → catégorie `ACHAT_MARCHANDISES`.
+- **Rapport journalier (Pilotage)** : `DailyCommercialReport` reste la source des indicateurs de performance du cockpit, mais n'est plus la source de l'argent. Ses compteurs « à verser » et « versé » sont dépréciés ; le cockpit lit ces montants par le port `finance.api.CommercialCashDayPort`.
+- **Points d'entrée hors Finance** : `SaleDayClosureService` ajoute le contrôle bloquant « journées des commerciaux versées » (port Finance) ; `CashSalesRegisterService` (Ventes) publie `CashSessionClosedEvent` à la clôture de session ; `DebtService.computeCashGapForDay/Month` perd la ligne « Ventes au comptant » et constitue la dette depuis les écarts décidés ; les appelants de `getOpenAccountingDate()` (recouvrement, synchronisation) passent à la date métier du jour.
+- **Règles reprises, code réécrit** : ventilation automatique du jour le plus ancien et des catégories, imputation des rattrapages tontine au jour de cotisation, versement compris dans une remise reçue non annulable.
+- **Ancien modèle gelé** : à la bascule, ses écritures sont coupées (services marqués `@Deprecated(forRemoval = true)`, points d'entrée renvoyant vers `/api/v2/finance`), ses tables restent en lecture pour l'historique, puis tout est supprimé au lot 9.
 
 ### 9.3 Migrations Flyway proposées
 
@@ -485,17 +493,17 @@ Dernière migration sur la branche : `V089` ; `V052`–`V061` restent réservés
 
 | Migration | Contenu |
 |---|---|
-| `V090__finance_amounts_to_numeric.sql` | Passage des montants Finance de `double precision` à `numeric(19,2)` (`BigDecimal` en Java, réponse 3) : `cash_deposit`, `daily_commercial_report`, `daily_operation_log`, `cash_period_remittance` (+ dépenses liées), `cash_surplus_reallocation` (+ lignes), `cash_register_payment`, `cash_sales_register_entry`, `cash_sales_register_session`. Conversion sans perte (`ROUND(x, 2)`), contrôle des sommes avant / après dans la migration. Les tables dépréciées (`daily_accountancy`, `agency_*`) ne sont pas converties |
-| `V091__finance_day_per_agency.sql` | `finance_day` (agence, date, statut, contrôles, auteur, motif ; unique `(agency_id, business_date)`), `finance_day_regularization` ; abandon de l'unicité `accounting_day.accounting_date` (table conservée en lecture jusqu'au lot 9) ; paramètres `FINANCE_*` |
-| `V092__commercial_cash_ledger.sql` | `commercial_cash_entry` (agence, commercial, date métier, catégorie, montant signé `numeric`, `source_type`, `source_id`, clé unique d'idempotence, auteur) ; index par commercial et date ; `daily_commercial_report.state` (journée `OPEN`, `DEPOSITED`, `GAP_PENDING`, `SETTLED`) |
+| `V090__finance_amounts_to_numeric.sql` | Passage en `numeric(19,2)` (`BigDecimal`, réponse 3) des seules tables qui **restent actives** hors du nouveau modèle : `cash_register_payment`, `cash_sales_register_entry`, `cash_sales_register_session` (caisse Ventes), `daily_commercial_report` (cockpit). Conversion sans perte (`ROUND(x, 2)`), contrôle des sommes avant / après. Les tables gelées (`cash_deposit`, `cash_period_remittance`, `cash_surplus_reallocation`, `daily_operation_log`, `daily_accountancy`, `accounting_day`, `agency_*`) ne sont pas modifiées |
+| `V091__finance_day_per_agency.sql` | `finance_day` (agence, date, statut, contrôles, auteur, motif ; unique `(agency_id, business_date)`), `finance_day_regularization` ; `accounting_day` n'est pas modifiée (gelée, supprimée au lot 9) ; paramètres `FINANCE_*` |
+| `V092__commercial_cash_ledger.sql` | `commercial_cash_entry` (agence, commercial, date métier, catégorie, montant signé `numeric`, `source_type`, `source_id`, clé unique d'idempotence, auteur) ; index par commercial et date ; `commercial_cash_day` (agence, commercial, date, état `OPEN` / `DEPOSITED` / `GAP_PENDING` / `SETTLED`, à verser, versé, écart, signature de fin de journée ; unique `(commercial, business_date)`) |
 | `V093__treasury_accounts_and_movements.sql` | `treasury_account` (agence, nature, libellé, IBAN / numéro marchand, plafond, actif), `treasury_movement` (compte source, compte destination, montant, nature, pièce, auteur, régularisation), `cash_count` + `cash_count_line` (coupure, quantité), `treasury_account_closure` (compte, date, calculé, compté, écart, `closed_by_agency_closure`) |
-| `V094__deposits_v2.sql` | `cash_deposit` : `agency_id`, `receipt_number`, `status`, lien `treasury_movement`, `cash_count_id`, catégorie adhésions ; `cash_deposit_payment` (mode `CASH` / `FLOOZ` / `MIXX_BY_YAS`, référence) ; `cash_deposit_cancellation` (auteur, motif, délai appliqué) |
-| `V095__session_and_manager_remittances.sql` | `cash_session_remittance` (session de caisse ventes, attendu par mode, recompté, écart, reçu par) ; `cash_period_remittance` : `agency_id`, `period_start`, `period_end`, montant compté, recompté, `declared_by_manager`, lien mouvement |
+| `V094__finance_deposits.sql` | Tables neuves : `finance_deposit` (agence, commercial, numéro de reçu unique, montant, statut, reçu par, lien `treasury_movement`, `cash_count_id`, clé d'idempotence), `finance_deposit_payment` (mode `CASH` / `FLOOZ` / `MIXX_BY_YAS`, référence), `finance_deposit_allocation` (journée, catégorie, montant), `finance_deposit_cancellation` (auteur, motif, délai appliqué). `cash_deposit` n'est pas modifiée |
+| `V095__finance_remittances.sql` | Tables neuves : `finance_session_remittance` (session de caisse ventes, attendu par mode, recompté, écart, reçu par), `finance_manager_remittance` (agence, `period_start`, `period_end`, montant calculé, compté, recompté, `declared_by_manager`, remettant, réceptionnaire, lien mouvement). `cash_period_remittance` n'est pas modifiée |
 | `V096__expense_v2.sql` | `expense` : `status` (`PAYÉE`, `ANNULÉE`), `paid_by`, `paid_from_account_id`, `attachment_id`, `remittance_id`, `cancel_reason`, lien mouvement ; `expense_type` : `category`, `monthly_budget`, `attachment_required_above`, `counts_as_agency_charge` |
 | `V097__cash_gaps_and_credit_balances.sql` | `cash_gap` (agence, commercial, date, montant, statut, décision, date limite de report, dette liée, auteur), `commercial_credit_balance` + mouvements d'avoir (imputation, restitution) |
 | `V098__finance_month_closure_and_permissions.sql` | `finance_month_closure` (agence, mois, contrôles, solde de relevé bancaire, auteur), permissions `ROLE_FINANCE_*` et rattachement aux profils par défaut |
 
-Chaque DDL met à jour `backend/src/main/resources/ai/schema-catalog.json`.
+Chaque DDL met à jour `backend/src/main/resources/ai/schema-catalog.json`. La reprise d'ouverture (§12) est une **commande applicative** exécutée une fois à la bascule, pas une migration : elle lit l'ancien modèle et crée les soldes d'ouverture du nouveau.
 
 ---
 
@@ -515,8 +523,8 @@ Chaque DDL met à jour `backend/src/main/resources/ai/schema-catalog.json`.
 
 | Lot | Contenu | Dépend de | Priorité |
 |---|---|---|---|
-| **1. Journée par agence et registre** | `finance_day` + garde de date close, registre « à verser » dans la transaction source, projection du rapport journalier, port `CommercialCashDayPort` et **contrôle bloquant ajouté à la clôture des ventes**, `@PreAuthorize` à la place des noms de profil, dépréciation de `AccountingDay`, `DailyAccountancy`, `/cash-desks`, script de contrôle compteurs ↔ registre (`V090`–`V092`, dont le passage des montants en `BigDecimal`) | Ventes (fait) | **Avant janvier 2027** |
-| **2. Guichet et versements** | Versement v2 (agence, billetage structuré, Mobile Money, reçu numéroté), annulation selon le délai de la permission, billetage avec images, écrans Journées, Fiche journée, Guichet, Versements (`V094`) | 1 | **Avant janvier 2027** |
+| **1. Journée par agence et registre** | Modèle neuf : `finance_day` + garde de date close, `commercial_cash_day` et registre « à verser » écrit dans la transaction source, lecture du cockpit par port, port `CommercialCashDayPort` et **contrôle bloquant ajouté à la clôture des ventes**, `@PreAuthorize` à la place des noms de profil, dépréciation de `AccountingDay`, `DailyAccountancy`, `/cash-desks`, script de contrôle compteurs ↔ registre (`V090`–`V092`, dont le passage des montants en `BigDecimal`) | Ventes (fait) | **Avant janvier 2027** |
+| **2. Guichet et versements** | Versements neufs (`finance_deposit` : agence, billetage structuré, Mobile Money, ventilation, reçu numéroté), annulation selon le délai de la permission, billetage avec images, écrans Journées, Fiche journée, Guichet, Versements (`V094`) | 1 | **Avant janvier 2027** |
 | **3. Trésorerie et remises** | Comptes, mouvements, comptages ; remise des sessions de caisse ventes (événement Z) ; remise au gestionnaire par agence ; dépôts en banque ; opérations et dépôts d'agence dépréciés (`V093`, `V095`) | 2 | **Avant janvier 2027** (comptes, remises) ; banque : haute |
 | **4. Arrêtés de caisse et clôture d'agence** | Arrêté par caisse, arrêt d'office et total à la clôture d'agence, liste de contrôle, régularisation, PDF | 1, 2, 3 | **Avant janvier 2027** |
 | **5. Écarts, avoirs et dettes de caisse** | File des écarts, décisions, avoir unique, port `CashDebtPort`, retrait de « Ventes au comptant » du calcul de dette (`V097`) | 2, 4 | Haute |
@@ -539,6 +547,7 @@ Chaque lot : changelog par composant, guide utilisateur + index RAG, `schema-cat
 | Remise de période en attente au moment de la bascule | Obligation de réceptionner (ou d'annuler) toutes les remises `PENDING` avant le 31 décembre |
 | Double imputation des surplus pendant la transition | Désactivation de la réallocation dès que l'avoir est livré ; surplus non imputés repris en avoir d'ouverture |
 | Clôture des ventes bloquée par le nouveau contrôle | Motif de levée (comme les autres contrôles) ; lancement en mode « avertissement » la première semaine |
+| Deux modèles en parallèle | Pas d'écriture double : l'ancien modèle est coupé et gelé le jour de la bascule ; la commande de reprise crée les ouvertures du nouveau (écarts non décidés, avoirs, soldes de trésorerie comptés, remises en attente) et produit un rapport de contrôle ancien ↔ nouveau signé par le GES |
 | Plusieurs instances du backend | Plus de verrou Java : unicité en base (`finance_day`, idempotence du registre et des versements) |
 | Ancien code laissé trop longtemps | `@Deprecated(forRemoval = true)` dès le remplacement ; lot 9 planifié dès la mise en production |
 
