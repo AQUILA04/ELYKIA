@@ -31,7 +31,12 @@ import { AuthService } from 'src/app/auth/service/auth.service';
 import { AlertService } from 'src/app/shared/service/alert.service';
 import { RecordCollectionModalComponent } from '../../components/modals/record-collection-modal/record-collection-modal.component';
 import { RecordCatchupCollectionModalComponent } from '../../components/modals/record-catchup-collection-modal/record-catchup-collection-modal.component';
-import { DeliveryArticleSelectionModalComponent } from '../../components/modals/delivery-article-selection-modal/delivery-article-selection-modal.component';
+import {
+  DeliveryArticleSelectionModalComponent,
+  DeliveryEditorData,
+  DeliveryEditorMode,
+  DeliveryEditorResult
+} from '../../components/modals/delivery-article-selection-modal/delivery-article-selection-modal.component';
 import { AddMemberModalComponent } from '../../components/modals/add-member-modal/add-member-modal.component';
 import { TontineFieldControlModalComponent } from '../../components/modals/tontine-field-control-modal/tontine-field-control-modal.component';
 import { EditAdhesionDateModalComponent } from '../../components/modals/edit-adhesion-date-modal/edit-adhesion-date-modal.component';
@@ -87,6 +92,8 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
   currentSessionStatus: TontineSessionStatus | null = null;
   currentSessionMode: TontineSocietyShareAdjustmentMode | null = null;
   isSessionActive: boolean = false;
+  /** Faux tant que la commande du membre n'est pas relue : évite d'afficher « Commande » puis « Valider ». */
+  deliveryLoaded = false;
 
   get canVerifyCarnet(): boolean {
     return this.currentSessionStatus === TontineSessionStatus.ACTIVE
@@ -171,6 +178,7 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
 
   private loadMemberDetails(memberId: number): void {
     this.loading = true;
+    this.deliveryLoaded = false;
     this.tontineService.getMemberById(memberId).pipe(
       takeUntil(this.destroy$)
     ).subscribe({
@@ -181,6 +189,7 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
             this.loadDelivery(memberId);
           } else if (this.member) {
             this.member = { ...this.member, delivery: undefined };
+            this.deliveryLoaded = true;
           }
           this.lastUpdate = new Date();
         }
@@ -198,20 +207,71 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$)
     ).subscribe({
       next: (response) => {
-        if (response.data && this.member) {
-          // Ajouter la livraison au membre
+        if (this.member) {
+          // Une réponse sans identifiant n'est pas une commande (ancien `delivery: { id: null }`).
           this.member = {
             ...this.member,
-            delivery: response.data
+            delivery: response.data?.id != null ? response.data : undefined
           };
         }
+        this.deliveryLoaded = true;
       },
       error: () => {
+        // 404 : aucune commande. Après la clôture, tous les membres sans commande sont en PENDING.
         if (this.member) {
           this.member = { ...this.member, delivery: undefined };
         }
+        this.deliveryLoaded = true;
       }
     });
+  }
+
+  /**
+   * Commande enregistrée et pas encore remise. Le statut PENDING du membre ne suffit pas :
+   * à la clôture, tous les membres sans commande passent aussi en PENDING.
+   */
+  get hasOpenOrder(): boolean {
+    const status = this.member?.deliveryStatus;
+    return this.deliveryLoaded
+      && this.member?.delivery?.id != null
+      && (status === TontineMemberDeliveryStatus.PENDING || status === TontineMemberDeliveryStatus.VALIDATED);
+  }
+
+  /** Session ouverte ou clôturée : commande possible ; clôturée : livraison directe aussi (comme le mobile). */
+  private get sessionAllowsOrder(): boolean {
+    return this.currentSessionStatus === TontineSessionStatus.ACTIVE
+      || this.currentSessionStatus === TontineSessionStatus.CLOSED;
+  }
+
+  /** Aucune commande ni livraison pour ce membre : on propose d'en créer une. */
+  get canCreateOrder(): boolean {
+    return !!this.member
+      && this.deliveryLoaded
+      && this.sessionAllowsOrder
+      && this.member.deliveryStatus !== TontineMemberDeliveryStatus.DELIVERED
+      && this.member.delivery?.id == null;
+  }
+
+  /** Libellé du mobile : commande pendant la session, livraison de fin d'année après la clôture. */
+  get createOrderLabel(): string {
+    return this.currentSessionStatus === TontineSessionStatus.CLOSED
+      ? 'Livraison fin d\'année'
+      : 'Commande de tontine';
+  }
+
+  /** Commande modifiable tant qu'elle n'est pas livrée et que la session n'est pas terminée. */
+  get canEditOrder(): boolean {
+    return this.hasOpenOrder && this.sessionAllowsOrder;
+  }
+
+  /** Validation par un responsable : seulement une commande réelle en attente. */
+  get canValidateOrder(): boolean {
+    return this.hasOpenOrder && this.member?.deliveryStatus === TontineMemberDeliveryStatus.PENDING;
+  }
+
+  /** Remise : commande en attente ou validée, session clôturée (même règle que le mobile et le serveur). */
+  get canDeliverOrder(): boolean {
+    return this.hasOpenOrder && this.currentSessionStatus === TontineSessionStatus.CLOSED;
   }
 
   private loadCollections(memberId: number): void {
@@ -688,7 +748,7 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
   }
 
   async onValidateDelivery(): Promise<void> {
-    if (!this.member?.delivery?.id) return;
+    if (!this.canValidateOrder || !this.member?.delivery?.id) return;
 
     const isConfirmed = await this.alertService.showConfirmation(
       'Confirmation',
@@ -941,7 +1001,7 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
   }
 
   async onMarkAsDelivered(): Promise<void> {
-    if (!this.member?.delivery?.id) return;
+    if (!this.canDeliverOrder || !this.member?.delivery?.id) return;
     if (this.currentSessionStatus !== TontineSessionStatus.CLOSED) {
       this.showError('La remise n\'est possible qu\'une fois la session clôturée.');
       return;
@@ -965,7 +1025,7 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
       }).afterClosed());
 
     if (choice === 'reduce') {
-      this.openDeliveryEditor(delivery.id);
+      this.openDeliveryEditor('REDUCE');
       return;
     }
 
@@ -984,42 +1044,65 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Nouvelle commande (session ouverte ou clôturée) ou livraison directe (session clôturée). */
   onPrepareDelivery(): void {
     if (!this.member) return;
-    if (this.currentSessionStatus !== TontineSessionStatus.ACTIVE) {
-      this.showError('La préparation de livraison n\'est possible que tant que la session est ouverte.');
+    if (!this.sessionAllowsOrder) {
+      this.showError('La commande n\'est possible que tant que la session est ouverte ou clôturée.');
+      return;
+    }
+    if (!this.canCreateOrder) {
       return;
     }
 
     if (this.societyShareStepRequired) {
       // Session en mode obligatoire : la part société réelle est saisie avant le choix des articles.
-      this.openSocietyShareDialog(true, () => this.openDeliveryEditor());
+      this.openSocietyShareDialog(true, () => this.openDeliveryEditor('CREATE'));
       return;
     }
-    this.openDeliveryEditor();
+    this.openDeliveryEditor('CREATE');
   }
 
-  private openDeliveryEditor(replaceDeliveryId?: number): void {
+  /** Modifier la commande enregistrée, dans la limite du plafond (articles du stock ou du catalogue). */
+  onEditOrder(): void {
+    if (!this.canEditOrder) return;
+    this.openDeliveryEditor('EDIT');
+  }
+
+  private openDeliveryEditor(mode: DeliveryEditorMode): void {
     if (!this.member) return;
+    const data: DeliveryEditorData = {
+      member: this.member,
+      mode,
+      delivery: mode === 'CREATE' ? undefined : this.member.delivery,
+      sessionStatus: this.currentSessionStatus
+    };
     const dialogRef = this.dialog.open(DeliveryArticleSelectionModalComponent, {
       width: '900px',
       maxHeight: '90vh',
-      data: { member: this.member, replaceDeliveryId }
+      data
     });
 
-    dialogRef.afterClosed().subscribe(result => {
+    dialogRef.afterClosed().subscribe((result: DeliveryEditorResult | undefined) => {
       if (!result || !this.member) {
         return;
       }
-      const saved = typeof result === 'object' ? result as { id?: number; reference?: string } : null;
-      this.showSuccess(replaceDeliveryId != null ? 'Commande mise à jour' : 'Commande enregistrée');
+      const saved = result.delivery;
+      if (result.operation === 'DIRECT') {
+        this.showSuccess('Livraison effectuée. Le reçu indique le total cotisé, utilisé et restant.');
+      } else if (result.operation === 'EDIT') {
+        this.showSuccess('Commande mise à jour');
+      } else {
+        this.showSuccess('Commande enregistrée');
+      }
       this.loadMemberDetails(this.member.id);
-      const deliveryId = saved?.id ?? replaceDeliveryId;
+      this.loadCollections(this.member.id);
+      const deliveryId = saved?.id ?? this.member.delivery?.id;
       if (!deliveryId) {
         return;
       }
       void this.alertService.showConfirmation(
-        'Reçu de commande',
+        result.operation === 'DIRECT' ? 'Reçu de livraison' : 'Reçu de commande',
         'Voulez-vous télécharger le reçu ?',
         'Télécharger',
         'Plus tard'

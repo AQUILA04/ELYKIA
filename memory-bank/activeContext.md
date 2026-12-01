@@ -1,12 +1,14 @@
 # Contexte actif
 
-Arrêt au **2026-11-29** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
+Arrêt au **2026-12-01** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
 
 ## Versions en tête
 
-- Frontend **2.70.0** — Backend **1.69.0** — Mobile **2.53.0** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.71.0** — Backend **1.69.2** — Mobile **2.53.0** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
 
 ## Focus récent (changelog et PR)
+
+- **Commande / livraison tontine web alignée sur le mobile** (2026-12-01, branche `feat/tontine-web-delivery-order`, Frontend 2.71.0, Backend 1.69.2). Fiche membre web : boutons pilotés par la commande réelle (`hasOpenOrder` = `member.delivery.id` + statut PENDING/VALIDATED, `deliveryLoaded`), pas par le statut membre seul (à la clôture tous les membres passent `PENDING`). `DeliveryArticleSelectionModalComponent` a trois modes : `CREATE` (commande, ou **Livraison directe** `POST /deliveries/distribute` si session `CLOSED`, articles du stock tontine dans le disponible et solde net couvrant le total, `directDeliveryBlocker`), `EDIT` (commande reprise avec son conditionnement, plafond, date prévue via `updatePlannedDate`), `REDUCE` (depuis « Livrer », plafond = solde net). `TontineDeliveryItemDto` porte `salePackMode`/`packCount`/`unitsPerPack`/`packLabel`/`packPrice`. **Livrer** proposé pour PENDING comme VALIDATED (comme le mobile). Guide : build MkDocs local d'une autre version du thème : seules les `<article>` des pages touchées et `search_index.json` sont recopiées dans `frontend/src/user-guide`.
 
 - **Alignement carnet vente (système > carnet)** (2026-11-29, branche `feat/credit-carnet-inverse-align`, Backend 1.69.0, Frontend 2.70.0). Acceptation d’un écart vente inverse : annulation des derniers recouvrements (+ réenregistrement du trop-annulé sur le jour d’origine), journal `carnet_ecart_credit_alignment` (`V052`), retour arrière admin (`POST …/carnet-ecarts/{id}/revert`, statut `REVERTED`). Guide + index RAG + schema catalog à jour.
 

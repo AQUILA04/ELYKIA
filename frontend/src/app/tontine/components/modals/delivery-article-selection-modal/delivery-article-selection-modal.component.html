@@ -1,5 +1,5 @@
 <div class="modal-header">
-  <h2 mat-dialog-title data-testid="e2e-tontine-delivery-modal">Préparer la Livraison - {{ member.client.firstname }} {{ member.client.lastname }}</h2>
+  <h2 mat-dialog-title data-testid="e2e-tontine-delivery-modal">{{ title }} - {{ member.client.firstname }} {{ member.client.lastname }}</h2>
   <button mat-icon-button (click)="onCancel()" class="close-button">
     <mat-icon>close</mat-icon>
   </button>
@@ -22,6 +22,8 @@
     </div>
   </div>
 
+  <p class="stock-hint" *ngIf="prefilling" data-testid="e2e-tontine-delivery-prefill">Chargement des articles de la commande…</p>
+
   <!-- Filtre rapide : catalogue général ou stock tontine du commercial -->
   <div class="source-toggle" role="group" aria-label="Source des articles">
     <button type="button" class="source-pill" [class.active]="articleSource === 'CATALOGUE'"
@@ -36,6 +38,7 @@
 
   <div class="stock-section" *ngIf="articleSource === 'STOCK'" data-testid="e2e-tontine-stock-articles">
     <p class="stock-hint">Une commande prise dans le stock ne le débite pas : seule la remise le fait. « Réservé » additionne les commandes en cours de ce commercial, à titre indicatif.</p>
+    <p class="stock-hint" *ngIf="canOfferDirectDelivery">Livraison directe : seuls les articles de ce stock peuvent être remis, dans la limite du disponible.</p>
     <p class="stock-hint" *ngIf="stockLoading">Chargement du stock…</p>
     <p class="error-message" *ngIf="stockError"><mat-icon>error</mat-icon><span>{{ stockError }}</span></p>
     <p class="stock-hint" *ngIf="!stockLoading && !stockError && stockRows.length === 0">Aucun article disponible dans ce stock tontine.</p>
@@ -156,7 +159,7 @@
     </table>
   </div>
 
-  <div class="planned-date" *ngIf="data.replaceDeliveryId == null">
+  <div class="planned-date" *ngIf="mode !== 'REDUCE'">
     <label for="planned-delivery-date">Date de livraison prévue (facultatif)</label>
     <input id="planned-delivery-date" type="date" lang="fr-FR" [(ngModel)]="plannedDeliveryDate" [min]="today"
            data-testid="e2e-tontine-planned-date">
@@ -167,15 +170,28 @@
     <mat-icon>error</mat-icon>
     <span>Le montant dépasse le solde prévisionnel. Retirez ou diminuez des articles.</span>
   </div>
-  <div *ngIf="data.replaceDeliveryId && remainingBalance >= 0 && totalAmount > availableBalance" class="error-message">
+  <div *ngIf="mode === 'REDUCE' && remainingBalance >= 0 && totalAmount > availableBalance" class="error-message">
     <mat-icon>error</mat-icon>
     <span>Le solde réel ne couvre pas la commande. Réduisez les articles jusqu'au solde disponible.</span>
+  </div>
+  <div *ngIf="canOfferDirectDelivery && selectedArticles.length > 0 && directDeliveryBlockReason" class="direct-hint"
+       data-testid="e2e-tontine-direct-delivery-hint">
+    <mat-icon>info</mat-icon>
+    <span>Livraison directe indisponible : {{ directDeliveryBlockReason }}</span>
+  </div>
+  <div *ngIf="error" class="error-message" data-testid="e2e-tontine-delivery-error">
+    <mat-icon>error</mat-icon>
+    <span>{{ error }}</span>
   </div>
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
   <button mat-button (click)="onCancel()">Annuler</button>
+  <button *ngIf="canOfferDirectDelivery" mat-stroked-button color="primary" (click)="onDirectDeliver()"
+          [disabled]="!canDirectDeliver" data-testid="e2e-tontine-delivery-direct-submit">
+    Livraison directe
+  </button>
   <button mat-raised-button color="primary" (click)="onValidate()" [disabled]="!isValid" data-testid="e2e-tontine-delivery-submit">
-    Valider la Livraison
+    {{ isCreate ? 'Enregistrer la commande' : (mode === 'EDIT' ? 'Enregistrer les modifications' : 'Réduire la commande') }}
   </button>
 </mat-dialog-actions>

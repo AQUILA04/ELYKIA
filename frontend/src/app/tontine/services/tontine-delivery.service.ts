@@ -89,9 +89,30 @@ export class TontineDeliveryService {
       .pipe(catchError(this.handleError));
   }
 
-  updateItems(deliveryId: number, items: CreateDeliveryDto['items']): Observable<ApiResponse<TontineDelivery>> {
+  /**
+   * Livraison directe (session clôturée) : la commande est créée, validée et remise en une seule fois,
+   * avec débit du stock tontine du commercial. Le serveur refuse si le membre a déjà une commande.
+   */
+  distributeDelivery(deliveryData: CreateDeliveryDto): Observable<ApiResponse<TontineDelivery>> {
     const headers = this.getHeaders();
-    return this.http.put<ApiResponse<TontineDelivery>>(`${this.apiUrl}/${deliveryId}/items`, { items }, { headers })
+    return this.http.post<ApiResponse<TontineDelivery>>(`${this.apiUrl}/distribute`, deliveryData, { headers })
+      .pipe(catchError(this.handleError));
+  }
+
+  /**
+   * Remplace les articles d'une commande pas encore livrée. Avec `plannedDeliveryDate` (même `null`),
+   * la date prévue est aussi remplacée ; sans, elle est conservée.
+   */
+  updateItems(
+    deliveryId: number,
+    items: CreateDeliveryDto['items'],
+    plannedDeliveryDate?: string | null
+  ): Observable<ApiResponse<TontineDelivery>> {
+    const headers = this.getHeaders();
+    const body = plannedDeliveryDate === undefined
+      ? { items }
+      : { items, updatePlannedDate: true, plannedDeliveryDate: plannedDeliveryDate || null };
+    return this.http.put<ApiResponse<TontineDelivery>>(`${this.apiUrl}/${deliveryId}/items`, body, { headers })
       .pipe(catchError(this.handleError));
   }
 

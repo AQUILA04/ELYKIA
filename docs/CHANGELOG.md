@@ -9,6 +9,18 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend & Frontend — 2026-12-01 (commande et livraison tontine web alignées sur le mobile)
+
+### Added
+
+- **Frontend 2.71.0 → fiche membre tontine →** un membre sans commande a un bouton **Commande de tontine** (session ouverte) ou **Livraison fin d'année** (session clôturée). La fenêtre propose le stock tontine du commercial ou le catalogue général ; après la clôture, le stock est la source par défaut.
+- **Frontend 2.71.0 → livraison directe →** session clôturée : bouton **Livraison directe** (`POST /deliveries/distribute`), possible si tous les articles viennent du stock tontine du commercial, dans la limite du disponible, et si le solde net cotisé couvre le total. Sinon la raison est affichée et il reste **Enregistrer la commande**.
+- **Frontend 2.71.0 → Modifier la commande →** une commande en attente ou validée se modifie (articles du stock ou du catalogue, quantités, conditionnement, date prévue) jusqu'au plafond, tant que la session n'est pas terminée. Les articles de la commande sont repris avec leur conditionnement.
+- **Backend 1.69.2 →** les lignes de commande tontine (`TontineDeliveryItemDto`) portent le conditionnement vendu (`salePackMode`, `packLabel`, `packCount`, `unitsPerPack`, `packPrice`).
+
+### Fixed
+
+- **Frontend 2.71.0 → fiche membre tontine →** après la clôture, **Valider la Livraison** s'affichait pour un membre sans commande (tous les membres passent en `PENDING`). Les boutons **Valider la Livraison** et **Livrer** ne s'affichent plus que pour une commande réellement enregistrée. **Livrer** est aussi proposé pour une commande en attente, comme sur le mobile.
 ## Backend & Frontend — 2026-11-29 (alignement carnet vente système > carnet)
 
 ### Added

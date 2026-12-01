@@ -663,6 +663,12 @@ public class TontineDeliveryService {
                         .quantity(item.getQuantity())
                         .unitPrice(item.getUnitPrice())
                         .totalPrice(item.getTotalPrice())
+                        .salePackMode(item.getSaleLine() != null && item.getSaleLine().getSalePackMode() != null
+                                ? item.getSaleLine().getSalePackMode().name() : null)
+                        .packLabel(item.getSaleLine() != null ? item.getSaleLine().getPackLabel() : null)
+                        .packCount(item.getSaleLine() != null ? item.getSaleLine().getPackCount() : null)
+                        .unitsPerPack(item.getSaleLine() != null ? item.getSaleLine().getUnitsPerPack() : null)
+                        .packPrice(item.getSaleLine() != null ? item.getSaleLine().getPackPrice() : null)
                         .build())
                 .collect(Collectors.toList());
 

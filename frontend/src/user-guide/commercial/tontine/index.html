@@ -2617,13 +2617,15 @@
 <p>Les membres choisissent leurs marchandises pendant la campagne ouverte. La remise en mains propres se fait après la clôture de la session.</p>
 <h3 id="le-cycle-dune-livraison">Le cycle d'une livraison</h3>
 <div class="highlight"><pre><span></span><code>flowchart LR
-    A[Session ouverte] --&gt;|Préparer livraison| B[Choix des articles au catalogue]
-    B --&gt;|Validation administrative| C[Livraison validée]
-    C --&gt;|Session clôturée puis remise| D[Livraison terminée]
+    A[Session ouverte ou clôturée] --&gt;|Commande| B[Choix des articles : stock tontine ou catalogue]
+    B --&gt;|Validation administrative| C[Commande validée]
+    C --&gt;|Session clôturée puis Livrer| D[Livraison terminée]
+    A --&gt;|Session clôturée : Livraison directe| D
 </code></pre></div>
 <ol>
-<li><strong>Préparer la Livraison</strong> :</li>
-<li>Tant que la session est ouverte, le bouton <strong>Préparer la Livraison</strong> est disponible sur la fiche du membre.</li>
+<li><strong>Enregistrer une commande</strong> :</li>
+<li>Un membre sans commande a le bouton <strong>Commande de tontine</strong> tant que la session est ouverte, puis <strong>Livraison fin d'année</strong> une fois la session clôturée. La commande reste possible après la clôture, jusqu'à la fin de la session.</li>
+<li>Après la clôture, les boutons <strong>Valider la Livraison</strong> et <strong>Livrer</strong> n'apparaissent que si le membre a réellement une commande.</li>
 <li>La fenêtre affiche le <strong>Solde disponible</strong> (déjà encaissé) et le <strong>Solde prévisionnel</strong> (estimation de fin d'année si chaque mois est cotisé en entier). Le panier peut aller jusqu'à ce prévisionnel, même si l'épargne déjà encaissée est plus basse. Il ne peut pas aller au-delà : le <strong>Reste au plafond</strong> passe en dessous de zéro et l'enregistrement est refusé.</li>
 <li>Choisissez la source des articles : <strong>Catalogue général</strong> (pas besoin que le commercial ait déjà du stock tontine) ou <strong>Stock tontine de</strong> son commercial. Le stock affiche, pour chaque article, <strong>Disponible</strong>, <strong>Réservé</strong> (déjà commandé par d'autres membres pas encore livrés) et <strong>Libre</strong>, à titre indicatif. <strong>Ajouter</strong> met l'article dans la commande ; une commande ne sort rien du stock, seule la remise le décompte.</li>
 <li>Pour chaque article, la liste <strong>Offre</strong> propose l'unité, le gros, le demi-gros lorsqu'il existe, et les offres libres de la fiche (par exemple 3 unités pour 250). Le montant retenu est le prix de l'offre, pas un prix unitaire recalculé.</li>
@@ -2635,6 +2637,16 @@
 <p>Sur la fiche, <strong>Télécharger le reçu</strong> ressort le même document. Après une réduction du panier, la même proposition s'affiche.</p>
 </li>
 <li>
+<p><strong>Livraison directe</strong> (session clôturée seulement) : la fenêtre s'ouvre sur le <strong>Stock tontine</strong> du commercial. <strong>Livraison directe</strong> enregistre, valide et remet la commande en une seule fois : le stock est décompté et le reliquat versé sur le compte du client. Le bouton n'est actif que si tous les articles viennent de ce stock, dans la limite de la quantité <strong>Disponible</strong>, et si le <strong>Solde disponible</strong> couvre le total ; sinon la raison s'affiche sous le panier et seule <strong>Enregistrer la commande</strong> reste possible.</p>
+</li>
+<li>
+<p><strong>Modifier la commande</strong> :</p>
+</li>
+<li>Tant que la commande n'est pas livrée et que la session n'est pas terminée, <strong>Modifier la commande</strong> rouvre la fenêtre avec les articles déjà commandés (offre et quantité reprises).</li>
+<li>
+<p>Ajoutez des articles du stock tontine ou du catalogue, changez les quantités ou la date prévue, puis <strong>Enregistrer les modifications</strong>. Le total ne peut pas dépasser le plafond (le plus grand du solde prévisionnel et du solde disponible).</p>
+</li>
+<li>
 <p><strong>Valider la Livraison</strong> :</p>
 </li>
 <li>
@@ -2643,7 +2655,7 @@
 <li>
 <p><strong>Livrer</strong> :</p>
 </li>
-<li>Une fois la session clôturée, au moment de la remise en mains propres, cliquez sur <strong>Livrer</strong>.</li>
+<li>Une fois la session clôturée, au moment de la remise en mains propres, cliquez sur <strong>Livrer</strong>. Le bouton est proposé pour une commande en attente comme pour une commande validée, comme sur le mobile.</li>
 <li>La fenêtre <strong>Livrer la commande</strong> s'ouvre : articles, <strong>Plafond de la commande</strong> (le plus grand du solde prévisionnel et du solde net), <strong>Solde net cotisé</strong>, <strong>Montant de la commande</strong>, puis <strong>Reste à payer</strong> ou <strong>Reliquat à restituer</strong>. Une commande au-dessus du plafond ne peut pas être livrée : réduisez-la.</li>
 <li><strong>Confirmer la livraison</strong> n'est possible que si le solde couvre la commande. Sinon, cliquez sur <strong>Réduire la commande</strong> : retirez ou diminuez des articles jusqu'à ce que le total tienne dans le solde, enregistrez, puis cliquez de nouveau sur <strong>Livrer</strong>. Le complément de cotisation au moment de la remise se fait sur l'application mobile.</li>
 <li>Après la confirmation, <strong>Télécharger le reçu</strong> donne le reçu de remise : <strong>Total cotisé (net)</strong>, <strong>Total utilisé</strong> et <strong>Total restant</strong>.</li>
