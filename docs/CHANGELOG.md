@@ -21,6 +21,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Fixed
 
 - **Frontend 2.71.0 → fiche membre tontine →** après la clôture, **Valider la Livraison** s'affichait pour un membre sans commande (tous les membres passent en `PENDING`). Les boutons **Valider la Livraison** et **Livrer** ne s'affichent plus que pour une commande réellement enregistrée. **Livrer** est aussi proposé pour une commande en attente, comme sur le mobile.
+- **Backend (tests) →** `CustomerPortalServiceTest` : la session de test finissait au 30 novembre de l'année courante et n'était plus joignable à partir du 1er décembre (2 erreurs en CI). Fin au 31 décembre, plus un test explicite d'une session dont la date de fin est passée.
 ## Backend & Frontend — 2026-11-29 (alignement carnet vente système > carnet)
 
 ### Added
