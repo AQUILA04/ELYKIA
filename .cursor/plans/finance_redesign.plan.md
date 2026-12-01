@@ -220,7 +220,7 @@ Abréviations : **COM** commercial, **CR** chef de recouvrement, **CAI** caissie
   | **Reporter** (versement promis) | Date limite jusqu'à **30 jours** (`FINANCE_GAP_MAX_DEFER_DAYS` = 30, réponse 4) ; l'écart reste ouvert ; passé la date, il revient dans la file en rouge |
   | **Imputer un surplus** | Fait automatiquement quand l'avoir existe ; manuel seulement pour un avoir créé après l'écart |
   | **Constituer une dette de caisse** | Crée un `DebtDocument` `CASH_SHORTAGE` par le port `CashDebtPort` (implémenté par `sale.DebtService`), avec le détail du registre au lieu des lignes recalculées ; règlement en espèces au guichet, par surplus, ou passage en perte (ADM) |
-  | **Accorder** (perte acceptée) | Réservé à ADM, motif obligatoire ; apparaît dans les indicateurs |
+  | **Accorder** (perte acceptée) | Décision du GES (l'ADM en appui), motif obligatoire ; apparaît dans les indicateurs |
 
 - **Clôture du mois** : aucun écart du mois ne peut rester **sans décision** ; un report encore dans ses 30 jours passe au mois suivant tel quel ; un écart non décidé est proposé en dette.
 - **Correction de l'existant.** La ligne « Ventes au comptant » du calcul de dette disparaît (E3) ; la dette mensuelle devient la somme des écarts décidés « dette » du mois, plus un recalcul global.
@@ -229,7 +229,8 @@ Abréviations : **COM** commercial, **CR** chef de recouvrement, **CAI** caissie
 
 - Un versement au-delà du « à verser » crée un **avoir** du commercial (`commercial_credit_balance`), visible au guichet et sur son reçu.
 - **Conservation et imputation (réponse 5).** L'avoir est **conservé** d'un jour, d'un mois à l'autre ; il est **imputé automatiquement** sur le prochain manquant du commercial (le plus ancien d'abord), puis sur ses dettes de caisse ouvertes. Chaque imputation est un mouvement daté, annulable par contre-écriture.
-- **Restitution** en espèces seulement dans deux cas : **fin d'exercice** (clôture de l'année) ou **départ du commercial** de l'entreprise. Décision du GES (`ROLE_FINANCE_CREDIT_BALANCE_REFUND`), mouvement de sortie du guichet, reçu signé.
+- **Fin d'exercice** : l'avoir est imputé sur les dettes ouvertes du commercial ; le **reste est conservé** et reste utilisable l'année suivante pour régler d'autres dettes (plan [`year_end_closure.plan.md`](year_end_closure.plan.md), §7.2).
+- **Restitution** en espèces seulement en cas de **fin de contrat** du commercial, à tout moment. Décision du GES (`ROLE_FINANCE_CREDIT_BALANCE_REFUND`), mouvement de sortie du guichet, reçu signé.
 - **Un seul mécanisme** : `CashSurplusReallocationService` et l'imputation `CASH_SURPLUS` de `DebtService` sont remplacés par l'avoir ; les deux sont dépréciés.
 
 ### 5.5 Trésorerie de l'agence : caisse des versements, coffre, banque, Mobile Money
@@ -292,7 +293,7 @@ Ordre du soir dans une agence :
    - caisses arrêtées une à une, écarts motivés ; à défaut, arrêtées d'office au solde calculé (information) ;
    - (information) montant du guichet en attente de remise au gestionnaire.
    Un point bloquant peut être levé avec un motif (comme pour les ventes).
-- **Effet.** Journée Finance de l'agence `CLOSE` : versements, dépenses et mouvements de la date figés ; saisie tardive = **régularisation** du jour avec référence (`ROLE_FINANCE_DAY_REGULARIZE`). Réouverture : ADM (`ROLE_FINANCE_DAY_REOPEN`), motif.
+- **Effet.** Journée Finance de l'agence `CLOSE` : versements, dépenses et mouvements de la date figés ; saisie tardive = **régularisation** du jour avec référence (`ROLE_FINANCE_DAY_REGULARIZE`). Réouverture : GES (`ROLE_FINANCE_DAY_REOPEN`, l'ADM en appui), motif.
 - **Rapport.** PDF « Arrêté de caisse du jour » : à verser / versé / écarts par commercial, mouvements par compte, soldes comptés, dépenses.
 - **Remplace** la journée comptable globale (`AccountingDay`, `DailyAccounting`) et sa bascule automatique.
 
@@ -301,7 +302,7 @@ Ordre du soir dans une agence :
 - **Ce que fait la clôture du mois (question 11).** L'arrêté du soir fige **un jour**. La clôture du mois fige **le mois entier** d'une agence une fois tout vérifié : on ne peut plus rien modifier sur ce mois (ni versement, ni dépense, ni annulation, ni régularisation), et les chiffres du rapport mensuel ne bougent plus. Décision (point D) : le **gestionnaire** la fait, **au plus tard le 5 du mois suivant** ; un oubli déclenche une **alerte** au tableau de bord, rien n'est bloqué.
 - **Par agence**, du 1er au 5 du mois suivant (délai `FINANCE_MONTH_CLOSE_DAYS` = 5), par GES (`ROLE_FINANCE_MONTH_CLOSE`).
 - **Liste de contrôle** : toutes les clôtures d'agence du mois faites ; aucun écart sans décision (les reports encore dans leurs 30 jours passent au mois suivant) ; avoirs reportés (ils sont conservés, §5.4) ; remises au gestionnaire couvrant le mois reçues ; dépôts en banque rapprochés du relevé (saisie du solde de relevé, écart motivé) ; dépenses du mois comprises dans une remise reçue ; rapport mensuel des commerciaux généré (`CommercialReportMonthly`) et figé.
-- **Effet.** Mois `CLOS` : plus aucune écriture du mois, même en régularisation journalière ; réouverture ADM motivée.
+- **Effet.** Mois `CLOS` : plus aucune écriture du mois, même en régularisation journalière ; réouverture par le GES (l'ADM en appui), motivée.
 - **Fin d'exercice.** La clôture de décembre est le prérequis de la clôture annuelle (bilan de gestion, à-nouveaux, archivage), proposée dans un plan séparé : [`year_end_closure.plan.md`](year_end_closure.plan.md).
 - **Rapport.** PDF et Excel « Clôture du mois » : trésorerie (soldes d'ouverture, mouvements, soldes de clôture par compte), versements, dépenses par type vs budget, écarts et dettes, surplus.
 
@@ -314,6 +315,8 @@ Ordre du soir dans une agence :
 
 ## 6. Rôles et droits
 
+Le **gestionnaire** gère l'entreprise (toutes les agences) et prend **toutes les décisions financières** ; il peut déléguer au secrétaire la gestion courante d'une agence. L'**administrateur** est un superviseur technique : il a les mêmes accès que le gestionnaire pour lui venir en appui, sans décision qui lui soit réservée (réponse du 2026-12-01, plan de clôture d'exercice). La colonne ADM ci-dessous se lit ainsi.
+
 | Action | COM | CR | CAI | SEC | GES | ADM |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
 | Consulter sa journée, son à verser, ses versements, son avoir | ✓ (mobile) | ✓ | | | | |
@@ -325,15 +328,15 @@ Ordre du soir dans une agence :
 | Annuler une dépense (motif, délai de la permission) | | | | ✓ (3 j) | ✓ (7 j) | ✓ |
 | Créer une remise au gestionnaire | | | | ✓ | | |
 | Réceptionner une remise, ou la déclarer et la réceptionner en une étape | | | | | ✓ | ✓ |
-| Restituer un avoir (fin d'exercice, départ du commercial) | | | | | ✓ | ✓ |
+| Restituer un avoir (fin de contrat du commercial) | | | | | ✓ | ✓ |
 | Dépôt / retrait en banque, apport, virement entre agences | | | | | ✓ | ✓ |
 | Saisir un comptage (guichet, coffre) | | | | ✓ | ✓ | |
 | Décider un écart (reporter, imputer, dette) | | | | | ✓ | ✓ |
-| Accorder un écart (perte) | | | | | | ✓ |
+| Accorder un écart (perte) | | | | | ✓ | ✓ |
 | Arrêter une caisse (guichet pour le SEC, coffre pour le GES) | | | | ✓ | ✓ | ✓ |
 | Clôturer l'agence (ventes, caisses restantes, total) | | | | ✓ (perm.) | ✓ | ✓ |
 | Régulariser sur une journée close | | | | | ✓ (perm.) | ✓ |
-| Rouvrir une journée, un mois | | | | | | ✓ |
+| Rouvrir une journée, un mois | | | | | ✓ | ✓ |
 | Clôturer le mois | | | | | ✓ | ✓ |
 | Paramètres Finance, types de dépense | | | | | ✓ (types) | ✓ |
 
@@ -564,7 +567,7 @@ Chaque lot : changelog par composant, guide utilisateur + index RAG, `schema-cat
 | 2 | Versement par Flooz / Mixx by Yas | **Oui**, référence de transaction obligatoire | §5.2 |
 | 3 | Tolérance d'écart | **Aucune** : tout écart est décidé ; montants Finance migrés de `Double` vers `BigDecimal` | §4, §5.1, §5.3, §9.3 |
 | 4 | Report d'un manquant | Jusqu'à **30 jours** | §5.3 |
-| 5 | Surplus | **Avoir conservé**, imputé automatiquement sur les manquants ; restitué seulement en **fin d'exercice** ou au **départ du commercial** | §5.4 |
+| 5 | Surplus | **Avoir conservé**, imputé automatiquement sur les manquants ; en fin d'exercice, imputé sur les dettes ouvertes et **reste conservé** pour l'année suivante ; restitué seulement en **fin de contrat** du commercial | §5.4 |
 | 6 | Remise au gestionnaire | Sur une **période choisie** (date de début – date de fin), raccourcis **semaine** (par défaut) et **mois** ; le gestionnaire peut déclarer et réceptionner en une étape quand l'argent lui est remis en main | §5.7 |
 | 8 | Achats de marchandises | Hors charges de l'agence, **configurable** par type de dépense | §5.6 |
 | 9 | Banque | **Oui** : plusieurs comptes possibles, bordereau scanné, rapprochement mensuel | §5.5, §5.9 |

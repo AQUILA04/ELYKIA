@@ -11,10 +11,10 @@
 <div id="page" class="page" data-tab-scope>
 
   <section class="card page-header">
-    <div class="row"><span class="surtitle">Réglages · toutes les agences · modification par l’administrateur, types de dépense par le gestionnaire</span></div>
+    <div class="row"><span class="surtitle">Réglages · toutes les agences · modification par le gestionnaire (l’administrateur en appui)</span></div>
     <div class="row">
       <h1><span class="ms" aria-hidden="true">settings</span>Paramètres Finance</h1>
-      <div class="actions"><button class="btn btn-primary" type="button" data-only="ADM"><span class="ms s18" aria-hidden="true">save</span>Enregistrer</button></div>
+      <div class="actions"><button class="btn btn-primary" type="button" data-only="GES ADM"><span class="ms s18" aria-hidden="true">save</span>Enregistrer</button></div>
     </div>
     <div class="segmented" role="tablist" data-tabs>
       <button class="seg" type="button" data-tab="versements">Versements et écarts</button>
@@ -44,8 +44,8 @@
       <div class="note info"><span class="ms s20" aria-hidden="true">info</span><span>Pas de tolérance : tout écart, même de quelques francs, est décidé. Les montants sont calculés au franc près.</span></div>
       <div class="field"><label for="rep">Report maximal d’un manquant (jours)</label><input id="rep" class="input num" value="30"><span class="muted" style="font-size:12px">FINANCE_GAP_MAX_DEFER_DAYS</span></div>
       <label class="check"><input type="checkbox" checked disabled> Avoir conservé et imputé automatiquement sur le prochain manquant (règle fixe)</label>
-      <label class="check"><input type="checkbox" checked> Restitution d’un avoir en fin d’exercice</label>
-      <label class="check"><input type="checkbox" checked> Restitution d’un avoir au départ du commercial</label>
+      <label class="check"><input type="checkbox" checked disabled> Fin d’exercice : avoir imputé sur les dettes ouvertes, reste conservé pour l’année suivante (règle fixe)</label>
+      <label class="check"><input type="checkbox" checked> Restitution d’un avoir en fin de contrat du commercial, à tout moment</label>
       <label class="check"><input type="checkbox" checked> À la clôture du mois, proposer la mise en dette des écarts non décidés</label>
     </div>
   </section>
@@ -63,7 +63,7 @@
           <tr><td>Mixx by Yas</td><td>Mobile Money</td><td class="mono">70 •• •• 18</td><td><span class="pill p-ok">Oui</span></td></tr>
         </tbody>
       </table></div>
-      <button class="btn btn-ghost" type="button" data-only="ADM"><span class="ms s18" aria-hidden="true">add</span>Ajouter un compte</button>
+      <button class="btn btn-ghost" type="button" data-only="GES ADM"><span class="ms s18" aria-hidden="true">add</span>Ajouter un compte</button>
       <div class="field"><label for="pl">Plafond d’espèces au guichet (F)</label><div style="display:flex;gap:8px;align-items:center"><input id="pl" class="input mono" value="1 000 000"><label class="check" style="border:0;padding:0"><input type="checkbox"> Illimité</label></div><span class="muted" style="font-size:12px">FINANCE_GUICHET_CASH_LIMIT · illimité par défaut ; fixé ici pour Lomé Centre</span></div>
       <div class="field"><label>Frais de retrait Mobile Money</label><a href="#">Réglés dans Frais de retrait (écran conservé)</a></div>
     </div>
