@@ -199,9 +199,9 @@ La caisse ne passe par aucun commercial : une vente au comptoir ne compte ni dan
 ## 10. Clôture du jour
 
 1. Ouvrez **Ventes & Recouvrement > Clôture du jour**.
-2. Choisissez la date. La liste indique les sessions de caisse encore ouvertes, les journées des commerciaux qui ne sont pas encore versées, les annulations et échanges en attente, et les ventes payées dont le magasin n'a pas encore remis les articles.
+2. Choisissez la date. La liste indique les sessions de caisse encore ouvertes, les journées des commerciaux qui ne sont pas encore versées, les remises de caisse encore à réceptionner, les annulations et échanges en attente, et les ventes payées dont le magasin n'a pas encore remis les articles. Les caisses encore ouvertes sont signalées : la clôture les arrête au solde calculé.
 3. Le bilan reprend le **chiffre d'affaires marchandises** de la date (caisse, crédit et tontine), les remises caisse, les espèces, Flooz et Mixx by Yas encaissés en caisse.
-4. Cliquez sur **Clôturer la journée** avant l'heure limite (21 h par défaut). La clôture est faite par le Gestionnaire, l'Administrateur, ou la Secrétaire qui en a la permission. Si un point bloque, indiquez le motif avant de clôturer.
+4. Cliquez sur **Clôturer la journée** avant l'heure limite (21 h par défaut). La clôture est faite par le Gestionnaire, l'Administrateur, ou la Secrétaire qui en a la permission. Elle fige les ventes de la date et arrête les caisses de l'agence qui ne l'ont pas été. Si un point bloque, indiquez le motif avant de clôturer.
 5. **Télécharger le PDF** reprend les contrôles et les encaissements.
 6. Une journée close refuse une nouvelle vente de cette date.
 
@@ -252,3 +252,11 @@ Les anciens écrans « Crédit » et « Commandes » sont remplacés. Les ancien
 9. Pour la remise au gestionnaire, cliquez sur **Cette semaine** ou **Ce mois**, ou saisissez les dates. **Calculer** affiche le montant à remettre : les versements en espèces de la période et les caisses déjà réceptionnées. Saisissez le montant compté. S'il diffère, indiquez le motif, puis **Remettre**. La remise reste en attente.
 10. Sur la ligne en attente, une autre personne saisit le montant recompté et, s'il diffère, le motif, puis **Réceptionner**. Les espèces passent au coffre.
 11. Si la remise a déjà été faite sans saisie préalable, ouvrez **Déclarer une remise reçue**. Indiquez la secrétaire, la période et le montant, puis **Déclarer et réceptionner**.
+
+## 15. Arrêté de caisse
+
+1. Ouvrez **Finance & Caisse > Arrêté de caisse**. Choisissez la date.
+2. L'écran indique si la journée est ouverte ou close, le total des caisses déjà arrêtées, et les points du soir : remises de caisse encore à réceptionner, caisses encore ouvertes, espèces encore au guichet.
+3. Pour le guichet ou le coffre, saisissez le nombre de chaque coupure. Pour Flooz et Mixx by Yas, saisissez le montant du relevé. Si le total diffère du solde calculé, indiquez le motif, puis **Arrêter cette caisse**.
+4. Cliquez sur **Clôturer l'agence**. C'est la même clôture que **Ventes & Recouvrement > Clôture du jour** : les ventes de la date sont figées, et chaque caisse encore ouverte est arrêtée au solde calculé, avec la mention « Arrêtée par la clôture d'agence, non comptée. » Si un point bloque, indiquez le motif : la journée se ferme quand même.
+5. Cliquez sur **Télécharger l'arrêté**. Le document reprend chaque caisse (solde calculé, montant compté, note) et, pour chaque commercial, le montant à verser, le montant versé et l'écart.

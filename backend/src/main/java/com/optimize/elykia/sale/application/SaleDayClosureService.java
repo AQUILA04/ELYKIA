@@ -3,6 +3,8 @@ package com.optimize.elykia.sale.application;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.securities.security.agency.AgencyContext;
 import com.optimize.common.securities.security.services.UserService;
+import com.optimize.elykia.finance.api.AgencyDayCheck;
+import com.optimize.elykia.finance.api.AgencyDayClosePort;
 import com.optimize.elykia.finance.api.CommercialCashDayPort;
 import com.optimize.elykia.finance.domain.CashSalesRegisterStatus;
 import com.optimize.elykia.finance.infrastructure.persistence.CashSalesRegisterSessionRepository;
@@ -53,6 +55,7 @@ public class SaleDayClosureService {
     private final EntityManager entityManager;
     private final UserService users;
     private final CommercialCashDayPort commercialDays;
+    private final AgencyDayClosePort agencyDays;
     private SaleSettings settings;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -70,7 +73,8 @@ public class SaleDayClosureService {
             CreditRepository credits,
             EntityManager entityManager,
             UserService users,
-            CommercialCashDayPort commercialDays) {
+            CommercialCashDayPort commercialDays,
+            AgencyDayClosePort agencyDays) {
         this.closures = closures;
         this.regularizations = regularizations;
         this.sessions = sessions;
@@ -81,6 +85,7 @@ public class SaleDayClosureService {
         this.entityManager = entityManager;
         this.users = users;
         this.commercialDays = commercialDays;
+        this.agencyDays = agencyDays;
     }
 
     @Transactional(readOnly = true)
@@ -118,7 +123,11 @@ public class SaleDayClosureService {
         row.setClosedBy(currentUsername());
         row.setClosedAt(LocalDateTime.now());
         row.setWaiverNote(waiverNote == null || waiverNote.isBlank() ? null : waiverNote.trim());
-        return toView(closures.save(row), agencyId, businessDate);
+        closures.save(row);
+        if (agencyDays != null) {
+            agencyDays.closeWithSale(agencyId, businessDate, row.getWaiverNote(), row.getClosedBy());
+        }
+        return toView(row, agencyId, businessDate);
     }
 
     @Transactional
@@ -137,7 +146,11 @@ public class SaleDayClosureService {
         row.setReopenedBy(currentUsername());
         row.setReopenedAt(LocalDateTime.now());
         row.setReopenReason(reason.trim());
-        return toView(closures.save(row), agencyId, businessDate);
+        closures.save(row);
+        if (agencyDays != null) {
+            agencyDays.reopenFromSale(agencyId, businessDate, row.getReopenReason(), row.getReopenedBy());
+        }
+        return toView(row, agencyId, businessDate);
     }
 
     @Transactional(readOnly = true)
@@ -209,6 +222,14 @@ public class SaleDayClosureService {
                 unsettledDays == 0
                         ? "Toutes les journées sont versées ou leur écart est décidé."
                         : unsettledDays + " journée(s) encore ouverte(s)."));
+        if (agencyDays != null) {
+            java.util.List<AgencyDayCheck> financeChecks = agencyDays.checks(agencyId, businessDate);
+            if (financeChecks != null) {
+                for (AgencyDayCheck check : financeChecks) {
+                    checks.add(new SaleDayCheckView(check.code(), check.label(), check.blocking(), check.ok(), check.detail()));
+                }
+            }
+        }
         double cash = 0;
         double flooz = 0;
         double mixx = 0;

@@ -48,4 +48,10 @@ export const FINANCE_ROUTES: Routes = [
     data: view,
     loadComponent: () => import('./pages/finance-remittances.component').then((m) => m.FinanceRemittancesComponent),
   },
+  {
+    path: 'day-close',
+    canActivate: [NgxPermissionsGuard],
+    data: view,
+    loadComponent: () => import('./pages/finance-day-close.component').then((m) => m.FinanceDayCloseComponent),
+  },
 ];

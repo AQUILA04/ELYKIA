@@ -17,6 +17,8 @@ public interface CommercialCashDayRepository extends JpaRepository<CommercialCas
 
     Page<CommercialCashDay> findByAgencyIdAndBusinessDate(Long agencyId, LocalDate businessDate, Pageable pageable);
 
+    List<CommercialCashDay> findAllByAgencyIdAndBusinessDate(Long agencyId, LocalDate businessDate);
+
     Page<CommercialCashDay> findByAgencyIdAndBusinessDateAndState(
             Long agencyId, LocalDate businessDate, CommercialCashDayState state, Pageable pageable);
 

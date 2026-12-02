@@ -9,6 +9,18 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [2.30.0] — 2026-12-01
+
+### Added
+
+- **Arrêtés de caisse et clôture d'agence** (lot 4, `V096`). Chaque caisse (guichet, coffre, Flooz, Mixx by Yas) s'arrête au comptage. La clôture des ventes arrête celles qui restent au solde calculé, avec la mention « Arrêtée par la clôture d'agence, non comptée. », et clôt la journée de caisse. La réouverture retire seulement ces arrêts automatiques. La liste de contrôle signale les remises de caisse encore à réceptionner. Le PDF « Arrêté de caisse du jour » reprend les caisses et les journées des commerciaux. Le coffre se ferme avec la clôture de journée ou le mouvement de trésorerie.
+
+## Frontend — [3.16.0] — 2026-12-01
+
+### Added
+
+- **Arrêté de caisse** (`/finance/day-close`). Comptage par caisse, liste de contrôle, clôture de l'agence (la même action que la clôture des ventes) et téléchargement de l'arrêté. La page Ventes « Clôture du jour » indique que la clôture arrête aussi les caisses encore ouvertes.
+
 ## Backend — [2.29.0] — 2026-12-01
 
 ### Added

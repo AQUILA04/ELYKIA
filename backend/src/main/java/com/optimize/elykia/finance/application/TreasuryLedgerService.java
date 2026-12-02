@@ -82,6 +82,10 @@ public class TreasuryLedgerService implements TreasuryPosting {
                 .toList();
     }
 
+    public List<TreasuryAccount> listAccountsRaw(Long agencyId) {
+        return accounts.findByAgencyIdAndActiveTrueOrderByIdAsc(agencyId);
+    }
+
     @Transactional(readOnly = true)
     public PageResponse<TreasuryMovementView> listMovements(Pageable pageable) {
         Long agencyId = requireAgency();

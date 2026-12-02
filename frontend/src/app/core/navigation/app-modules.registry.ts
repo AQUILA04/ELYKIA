@@ -584,6 +584,13 @@ export const APP_MODULES: readonly AppModule[] = [
               'ROLE_FINANCE_SESSION_REMITTANCE_RECEIVE',
             ],
           },
+          {
+            id: 'finance.arrete',
+            label: 'Arrêté de caisse',
+            icon: 'event_available',
+            route: '/finance/day-close',
+            permissions: ['ROLE_FINANCE_VIEW', 'ROLE_FINANCE_CASH_COUNT', 'ROLE_FINANCE_DAY_CLOSE'],
+          },
         ],
       },
       {

@@ -200,6 +200,22 @@ export class FinanceDeskService {
   declareRemittance(payload: DeclareRemittancePayload): Observable<ManagerRemittance> {
     return this.http.post<ManagerRemittance>(`${this.api}/remittances/declared`, payload);
   }
+
+  agencySheet(date: string): Observable<AgencyClosureSheet> {
+    return this.http.get<AgencyClosureSheet>(`${this.api}/agency-closure`, { params: { date } });
+  }
+
+  closeCashAccount(payload: CloseCashAccountPayload): Observable<CashAccountClosure> {
+    return this.http.post<CashAccountClosure>(`${this.api}/agency-closure/accounts`, payload);
+  }
+
+  agencyPdf(date: string): Observable<Blob> {
+    return this.http.get(`${this.api}/agency-closure/sheet.pdf`, { params: { date }, responseType: 'blob' });
+  }
+
+  closeAgencyDay(date: string, note: string): Observable<unknown> {
+    return this.http.post(`${environment.apiUrl}/api/v2/sales/day-closures/${date}/close`, { note });
+  }
 }
 
 export function fcfa(value: number | null | undefined): string {
@@ -350,3 +366,39 @@ export const ACCOUNT_LABEL: Record<string, string> = {
   FLOOZ: 'Flooz',
   MIXX_BY_YAS: 'Mixx by Yas',
 };
+
+export interface AgencyDayCheck {
+  code: string;
+  label: string;
+  blocking: boolean;
+  ok: boolean;
+  detail: string;
+}
+
+export interface CashAccountClosure {
+  accountId: number;
+  kind: string;
+  label: string;
+  calculatedAmount: number;
+  countedAmount: number | null;
+  gapAmount: number | null;
+  closed: boolean;
+  closedByAgency: boolean;
+  note: string | null;
+}
+
+export interface AgencyClosureSheet {
+  date: string;
+  status: string;
+  total: number;
+  accounts: CashAccountClosure[];
+  checks: AgencyDayCheck[];
+}
+
+export interface CloseCashAccountPayload {
+  accountId: number;
+  businessDate: string;
+  countedAmount: number | null;
+  lines: { faceValue: number; kind: string; quantity: number }[] | null;
+  note: string;
+}

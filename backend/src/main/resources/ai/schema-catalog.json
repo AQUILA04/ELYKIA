@@ -5144,6 +5144,23 @@
         { "name": "received_by", "type": "varchar", "description": "Personne qui réceptionne" },
         { "name": "movement_id", "type": "bigint", "description": "Mouvement guichet vers coffre" }
       ]
+    },
+    {
+      "name": "treasury_account_closure",
+      "description": "Arrêté d'une caisse pour une date. closed_by_agency_closure indique un arrêt au solde calculé lors de la clôture d'agence.",
+      "synonyms": ["arrêté de caisse", "clôture de caisse"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "account_id", "type": "bigint", "description": "Compte arrêté" },
+        { "name": "business_date", "type": "date", "description": "Date" },
+        { "name": "calculated_amount", "type": "numeric", "description": "Solde calculé" },
+        { "name": "counted_amount", "type": "numeric", "description": "Montant compté ou relevé" },
+        { "name": "gap_amount", "type": "numeric", "description": "Écart" },
+        { "name": "note", "type": "varchar", "description": "Motif ou mention d'arrêt d'office" },
+        { "name": "closed_by", "type": "varchar", "description": "Auteur" },
+        { "name": "closed_at", "type": "timestamp", "description": "Horodatage" },
+        { "name": "closed_by_agency_closure", "type": "boolean", "description": "Arrêtée par la clôture d'agence" }
+      ]
     }
   ],
   "views": [

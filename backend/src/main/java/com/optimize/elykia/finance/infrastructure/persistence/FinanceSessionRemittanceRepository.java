@@ -18,6 +18,8 @@ public interface FinanceSessionRemittanceRepository extends JpaRepository<Financ
     List<FinanceSessionRemittance> findByAgencyIdAndStatusOrderByBusinessDateAscIdAsc(
             Long agencyId, RemittanceStatus status);
 
+    long countByAgencyIdAndStatusAndBusinessDate(Long agencyId, RemittanceStatus status, LocalDate businessDate);
+
     @Query("""
             select coalesce(sum(r.recountedCash), 0) from FinanceSessionRemittance r
             where r.agencyId = :agencyId

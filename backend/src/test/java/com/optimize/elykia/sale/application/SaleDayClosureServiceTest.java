@@ -141,7 +141,7 @@ class SaleDayClosureServiceTest {
 
     private SaleDayClosureService service() {
         return new SaleDayClosureService(closures, regularizations, sessions, discounts, cancellations, returns,
-                credits, entityManager, users, commercialDays);
+                credits, entityManager, users, commercialDays, org.mockito.Mockito.mock(com.optimize.elykia.finance.api.AgencyDayClosePort.class));
     }
 
     private static User user() {
