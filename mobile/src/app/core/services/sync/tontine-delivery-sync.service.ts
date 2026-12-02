@@ -1,4 +1,6 @@
 import { Injectable } from '@angular/core';
+import { LoggerService } from '../logger.service';
+import { tontineLog, tontineLogError } from '../../utils/tontine-flow-log';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { TontineDeliveryRepository } from '../../repositories/tontine-delivery.repository';
@@ -20,7 +22,8 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
         protected override http: HttpClient,
         protected override repository: TontineDeliveryRepository,
         protected override authService: AuthService,
-        protected override syncErrorService: SyncErrorService
+        protected override syncErrorService: SyncErrorService,
+        private readonly logger: LoggerService
     ) {
         super(http, repository, authService, syncErrorService, 'tontine-delivery');
     }
@@ -39,6 +42,7 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
         await this.repository.purgeSyncedOrphans();
         await this.repository.purgePhantomDeliveries();
         const unsyncedDeliveries = await this.fetchUnsynced(limit, dateFilter);
+        tontineLog(this.logger, 'synchro commandes : début', { aEnvoyer: unsyncedDeliveries.length });
 
         let success = 0;
         let errors = 0;
@@ -65,10 +69,17 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
             } catch (error) {
                 errors++;
                 failedIds.push(delivery.id);
+                tontineLogError(this.logger, 'synchro commande : échec', error, {
+                    deliveryId: delivery.id,
+                    status: delivery.status,
+                    needsDeliverSync: delivery.needsDeliverSync === true,
+                    needsItemsSync: delivery.needsItemsSync === true
+                });
                 await this.handleError(delivery.id, 'CREATE', error, delivery, `Livraison Tontine ${delivery.id}`);
             }
         }
 
+        tontineLog(this.logger, 'synchro commandes : fin', { success, errors });
         return { success, errors, failedIds };
     }
 
@@ -171,6 +182,28 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
     }
 
     private async syncSingleTontineDelivery(delivery: TontineDelivery): Promise<TontineDeliverySyncResponse> {
+        tontineLog(this.logger, 'synchro commande', {
+            deliveryId: delivery.id,
+            status: delivery.status,
+            isLocal: delivery.isLocal === true,
+            needsDeliverSync: delivery.needsDeliverSync === true,
+            needsItemsSync: delivery.needsItemsSync === true
+        });
+        if (delivery.needsItemsSync) {
+            // Articles ou date prévue modifiés hors ligne : ils partent avant une éventuelle remise.
+            const serverId = await this.resolveServerDeliveryId(delivery);
+            if (!serverId) {
+                throw new Error(`Impossible de trouver l'ID serveur pour la commande tontine ${delivery.id}`);
+            }
+            const items = await this.repository.getItems(delivery.id);
+            const replaced = await this.postReplaceItems(serverId, items, {
+                plannedDeliveryDate: delivery.plannedDeliveryDate ?? null
+            });
+            await this.repository.markItemsSynced(delivery.id);
+            if (!delivery.needsDeliverSync) {
+                return replaced;
+            }
+        }
         if (delivery.needsDeliverSync) {
             const serverId = await this.resolveServerDeliveryId(delivery);
             if (!serverId) {

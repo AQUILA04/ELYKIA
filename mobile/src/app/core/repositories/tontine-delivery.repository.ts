@@ -20,7 +20,8 @@ export class TontineDeliveryRepository extends BaseRepository<TontineDelivery, s
             ...row,
             isLocal: row.isLocal === 1 || row.isLocal === true,
             isSync: row.isSync === 1 || row.isSync === true,
-            needsDeliverSync: row.needsDeliverSync === 1 || row.needsDeliverSync === true
+            needsDeliverSync: row.needsDeliverSync === 1 || row.needsDeliverSync === true,
+            needsItemsSync: row.needsItemsSync === 1 || row.needsItemsSync === true
         };
     }
 
@@ -59,6 +60,7 @@ export class TontineDeliveryRepository extends BaseRepository<TontineDelivery, s
               AND (
                 (isSync = 0 AND isLocal = 1)
                 OR needsDeliverSync = 1
+                OR needsItemsSync = 1
               )${dateClause}
             LIMIT ? OFFSET ?
         `;
@@ -71,7 +73,7 @@ export class TontineDeliveryRepository extends BaseRepository<TontineDelivery, s
         if (!this.databaseService['db'] || localId === serverId) {
             if (this.databaseService['db'] && localId === serverId) {
                 await this.databaseService.execute(
-                    `UPDATE tontine_deliveries SET isSync = 1, isLocal = 0, needsDeliverSync = 0, syncDate = datetime('now', 'localtime') WHERE id = ?`,
+                    `UPDATE tontine_deliveries SET isSync = 1, isLocal = 0, needsDeliverSync = 0, needsItemsSync = 0, syncDate = datetime('now', 'localtime') WHERE id = ?`,
                     [localId]
                 );
             }
@@ -212,6 +214,24 @@ export class TontineDeliveryRepository extends BaseRepository<TontineDelivery, s
         );
     }
 
+    /** Les nouveaux articles de la commande sont partis au serveur (PUT /items). */
+    async markItemsSynced(deliveryId: string): Promise<void> {
+        if (!this.databaseService['db']) throw new Error('Database not initialized.');
+        await this.databaseService.execute(
+            `UPDATE tontine_deliveries SET needsItemsSync = 0, isSync = 1, syncDate = datetime('now', 'localtime') WHERE id = ?`,
+            [deliveryId]
+        );
+    }
+
+    /** Articles modifiés hors ligne sur une commande déjà synchronisée : à envoyer à la prochaine synchro. */
+    async markItemsPending(deliveryId: string): Promise<void> {
+        if (!this.databaseService['db']) throw new Error('Database not initialized.');
+        await this.databaseService.execute(
+            `UPDATE tontine_deliveries SET needsItemsSync = 1 WHERE id = ?`,
+            [deliveryId]
+        );
+    }
+
     async updateDeliveryStatusFields(
         deliveryId: string,
         fields: {
@@ -252,8 +272,8 @@ export class TontineDeliveryRepository extends BaseRepository<TontineDelivery, s
         const queryDelivery = `
       INSERT OR REPLACE INTO tontine_deliveries(
           id, reference, tontineMemberId, commercialUsername, requestDate, deliveryDate, totalAmount, status, isLocal, isSync, syncDate, syncHash, operationConsentCode, needsDeliverSync, authenticityCode, plannedDeliveryDate,
-          declaredSocietyShare, societyShareReference, societyShareComment
-        ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          declaredSocietyShare, societyShareReference, societyShareComment, needsItemsSync
+        ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           `;
 
         const queryItems = `
@@ -277,7 +297,8 @@ export class TontineDeliveryRepository extends BaseRepository<TontineDelivery, s
                     delivery.plannedDeliveryDate || null,
                     delivery.declaredSocietyShare ?? null,
                     delivery.societyShareReference || null,
-                    delivery.societyShareComment || null
+                    delivery.societyShareComment || null,
+                    delivery.needsItemsSync ? 1 : 0
                 ]
             });
 

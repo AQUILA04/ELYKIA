@@ -10,7 +10,7 @@ describe('OrderEditPage', () => {
     items: [{ id: 'i1', tontineDeliveryId: '5', articleId: 'a1', articleName: 'Riz', quantity: 4, unitPrice: 3200, totalPrice: 12800 }]
   };
 
-  function create(options: { ceiling?: number; replace?: () => Promise<number>; deliveries?: any[]; members?: any[] } = {}) {
+  function create(options: { ceiling?: number; replace?: () => Promise<{ total: number; savedOffline: boolean }>; deliveries?: any[]; members?: any[] } = {}) {
     const loading = {
       present: jasmine.createSpy('present').and.resolveTo(),
       dismiss: jasmine.createSpy('dismiss').and.resolveTo(true)
@@ -24,7 +24,8 @@ describe('OrderEditPage', () => {
       confirm: jasmine.createSpy('confirm').and.resolveTo(false)
     };
     const writeService = {
-      replaceDeliveryItems: jasmine.createSpy('replaceDeliveryItems').and.callFake(options.replace ?? (() => Promise.resolve(16000)))
+      replaceDeliveryItemsWithMode: jasmine.createSpy('replaceDeliveryItemsWithMode')
+        .and.callFake(options.replace ?? (() => Promise.resolve({ total: 16000, savedOffline: false })))
     };
     const outcome = new TontineOrderEditOutcomeService();
     const page = new OrderEditPage(
@@ -72,7 +73,7 @@ describe('OrderEditPage', () => {
     expect(page.canSave).toBeTrue();
     await page.save();
 
-    expect(writeService.replaceDeliveryItems.calls.mostRecent().args[2]).toEqual({ plannedDeliveryDate: '2026-12-15' });
+    expect(writeService.replaceDeliveryItemsWithMode.calls.mostRecent().args[2]).toEqual({ plannedDeliveryDate: '2026-12-15' });
   });
 
   it('does not send the date when only the articles changed', async () => {
@@ -81,7 +82,7 @@ describe('OrderEditPage', () => {
     page.change(page.lines[0], 1);
     await page.save();
 
-    expect(writeService.replaceDeliveryItems.calls.mostRecent().args[2]).toBeUndefined();
+    expect(writeService.replaceDeliveryItemsWithMode.calls.mostRecent().args[2]).toBeUndefined();
   });
 
   it('blocks a total above the ceiling and never calls the server', async () => {
@@ -93,7 +94,7 @@ describe('OrderEditPage', () => {
     expect(page.canSave).toBeFalse();
     await page.save();
 
-    expect(writeService.replaceDeliveryItems).not.toHaveBeenCalled();
+    expect(writeService.replaceDeliveryItemsWithMode).not.toHaveBeenCalled();
     expect(feedback.error.calls.mostRecent().args[0]).toContain('plafond de ce membre (25 500 FCFA) de 11 300 FCFA');
   });
 
@@ -111,6 +112,20 @@ describe('OrderEditPage', () => {
     expect(navCtrl.back).toHaveBeenCalled();
     expect(outcome.consumeReceiptRequest('m2')).toBeTrue();
     expect(outcome.consumeReceiptRequest('m2')).toBeFalse();
+  });
+
+  it('lets an order that is not on the server yet be edited, and says it will be sent at the next sync', async () => {
+    const { page, feedback, navCtrl } = create({
+      replace: () => Promise.resolve({ total: 16000, savedOffline: true })
+    });
+    await page.ngOnInit();
+    page.change(page.lines[0], 1);
+
+    expect(page.canSave).toBeTrue();
+    await page.save();
+
+    expect(feedback.success.calls.mostRecent().args[0]).toContain('prochaine synchronisation');
+    expect(navCtrl.back).toHaveBeenCalled();
   });
 
   it('shows the backend message and stays on the page when the server refuses', async () => {

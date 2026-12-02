@@ -1,4 +1,6 @@
 import { warehouseStockLabel } from 'src/app/core/utils/warehouse-stock.util';
+import { LoggerService } from 'src/app/core/services/logger.service';
+import { tontineLog, tontineLogError } from 'src/app/core/utils/tontine-flow-log';
 import { Component, OnInit, OnDestroy, Optional, ViewChild } from '@angular/core';
 import { TontineSocietyShareService, newSocietyShareReference } from 'src/app/core/services/tontine-society-share.service';
 import { SocietyShareInput, regularContributionOf } from 'src/app/core/utils/tontine-society-share-prompt.util';
@@ -172,7 +174,8 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
         private dailyConsentGuard: DailyConsentGuardService,
         private dailyConsentState: DailyConsentStateService,
         private feedback: FeedbackService,
-        @Optional() private societyShareService?: TontineSocietyShareService
+        @Optional() private societyShareService?: TontineSocietyShareService,
+        @Optional() private logger?: LoggerService
     ) {
         this.stocks$ = this.store.select(selectPaginatedTontineStocks);
         this.catalogue$ = this.store.select(selectCatalogueArticles);
@@ -244,8 +247,19 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
         }
     }
 
+
+    /** Trace du parcours dans le journal de l'application (`grep TONTINE`). */
+    private flow(step: string, details?: Record<string, unknown>): void {
+        tontineLog(this.logger, step, details);
+    }
+
+    private flowError(step: string, error: unknown, details?: Record<string, unknown>): void {
+        tontineLogError(this.logger, step, error, details);
+    }
+
     async ngOnInit() {
         this.memberId = this.route.snapshot.queryParamMap.get('memberId');
+        this.flow('page commande/livraison : ouverture', { memberId: this.memberId });
 
         if (!this.memberId) {
             this.showError('ID du membre manquant');
@@ -280,6 +294,7 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
 
         if (this.commercialUsername && this.memberId) {
             const hasExistingDelivery = await this.checkExistingDelivery();
+            this.flow('page commande/livraison : commande existante ?', { hasExistingDelivery });
             if (hasExistingDelivery) {
                 const alert = await this.alertCtrl.create({
                     header: 'Livraison déjà effectuée',
@@ -302,6 +317,7 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
     }
 
     async ionViewWillEnter() {
+        this.flow('page commande/livraison : ionViewWillEnter', { memberId: this.memberId });
         if (this.memberId) {
             await this.loadMemberData();
         }
@@ -379,6 +395,16 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
                     this.vm.allocationVersion = status.version;
                     this.vm.isOfflineEstimate = status.isOfflineEstimate;
                     this.vm.isExactBudget = status.isExact && !status.isOfflineEstimate;
+                    this.flow('solde du membre calculé', {
+                        memberId: this.memberId,
+                        sessionStatus: this.vm.session.status,
+                        available: this.vm.availableBudget,
+                        projected: this.vm.projectedBudget,
+                        societyShare: this.vm.societyShare,
+                        offlineEstimate: this.vm.isOfflineEstimate,
+                        pendingSocietyShare: this.hasPendingSocietyShare,
+                        societyShareInput: this.societyShareInput?.amount ?? null
+                    });
                 } else {
                     this.vm.availableBudget = this.vm.totalBudget;
                     this.vm.isExactBudget = false;
@@ -388,6 +414,7 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
             }
         } catch (error) {
             console.error('Error loading member:', error);
+            this.flowError('solde du membre : chargement impossible', error, { memberId: this.memberId });
         }
     }
 
@@ -436,11 +463,15 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
                 // Session pas encore chargée : le serveur contrôle aussi l'étape.
             }
         }
-        if (!this.societyShareStepRequired()) {
+        const required = this.societyShareStepRequired();
+        this.flow('part société obligatoire ?', { required, sessionStatus: this.vm.session?.status });
+        if (!required) {
             return true;
         }
         const done = await this.adjustSocietyShare(true);
+        this.flow('part société obligatoire : étape terminée', { done });
         if (!done) {
+            this.flow('retour arrière : part société non saisie');
             await this.feedback.warning(
                 'Le réajustement de la part société est obligatoire pour cette session avant la commande ou la livraison directe.',
                 { title: 'Part société obligatoire' }
@@ -456,10 +487,16 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
      * et la part part avec la commande (même requête) pour être appliquée avant le contrôle du plafond.
      */
     async adjustSocietyShare(mandatory = false): Promise<boolean> {
+        this.flow('part société : ouverture', { mandatory, canAdjust: this.canAdjustSocietyShare() });
         if (!this.canAdjustSocietyShare() || !this.vm.member) {
+            this.flow('part société : réajustement impossible', {
+                hasMember: !!this.vm.member,
+                regularContribution: this.regularContribution
+            });
             return false;
         }
         if (this.vm.member.societyShareLocked) {
+            this.flow('part société : verrouillée par le chef de recouvrement');
             await this.feedback.warning(
                 'Le chef de recouvrement a déjà validé la part société de ce membre : elle ne peut plus être modifiée ici.',
                 { title: 'Part société validée' }
@@ -477,8 +514,10 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
             submitLabel: mandatory ? 'Enregistrer et continuer' : 'Enregistrer'
         });
         if (!input) {
+            this.flow('part société : formulaire fermé sans saisie', { mandatory });
             return false;
         }
+        this.flow('part société : saisie validée', { amount: input.amount, reference: this.societyShareReference });
         this.societyShareInput = input;
         await this.loadMemberData();
         await this.feedback.success(
@@ -875,6 +914,7 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
     }
 
     private async showSessionGateMessage(mode: TontineDeliveryCreationMode): Promise<void> {
+        this.flow('action refusée par la session', { mode, sessionStatus: this.vm.session?.status });
         let message: string;
         if (mode === 'ORDER') {
             message = 'La commande n\'est plus possible : la session de tontine est terminée.';
@@ -900,6 +940,12 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
     }
 
     private async confirmAndProcess(mode: TontineDeliveryCreationMode): Promise<void> {
+        this.flow('validation du panier', {
+            mode,
+            lines: this.cart.size,
+            total: this.vm.usedBudget,
+            sessionStatus: this.vm.session?.status
+        });
         if (!(await this.ensureMandatorySocietyShare())) {
             return;
         }
@@ -925,6 +971,7 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
             });
             await modal.present();
             const { data, role } = await modal.onDidDismiss<TontineOrderConfirmResult>();
+            this.flow('confirmation de la commande', { role, plannedDeliveryDate: data?.plannedDeliveryDate ?? null });
             if (role !== 'confirm') {
                 return;
             }
@@ -984,8 +1031,19 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
     async processDelivery(mode: TontineDeliveryCreationMode = 'DIRECT', forceOffline = false) {
         const loading = await this.loadingCtrl.create({ message: 'Enregistrement...' });
         const isOrder = mode === 'ORDER';
+        const startedAt = Date.now();
+        this.flow('enregistrement : début', {
+            mode,
+            forceOffline,
+            lines: this.cart.size,
+            total: this.vm.usedBudget,
+            projected: this.vm.projectedBudget,
+            available: this.vm.availableBudget,
+            sessionStatus: this.vm.session?.status
+        });
         if (!forceOffline) {
             await this.refreshSessionForGate();
+            this.flow('enregistrement : session relue', { sessionStatus: this.vm.session?.status });
         }
 
         if (isOrder && !canCreateTontineOrder(this.vm.session?.status)) {
@@ -1004,12 +1062,14 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
             return;
         }
         if (this.exceedsProjected()) {
+            this.flow('enregistrement refusé : plafond dépassé', { total: this.vm.usedBudget, projected: this.vm.projectedBudget });
             await this.feedback.error(tontineCeilingExceededMessage(this.vm.usedBudget, this.vm.projectedBudget), {
                 title: 'Plafond dépassé'
             });
             return;
         }
         if (!isOrder && this.cashGap < -0.001) {
+            this.flow('enregistrement refusé : solde insuffisant', { cashGap: this.cashGap });
             await this.promptBalanceShortfall();
             return;
         }
@@ -1046,6 +1106,7 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
             });
 
             await this.dailyConsentGuard.requireDailyConsent();
+            this.flow('enregistrement : consentement du jour OK', { items: items.length });
             await loading.present();
 
             const delivery: TontineDelivery = {
@@ -1076,6 +1137,14 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
                 member: this.vm.member!
             }, forceOffline);
 
+            this.flow('enregistrement : terminé', {
+                mode,
+                id: savedDelivery.id,
+                status: savedDelivery.status,
+                isSync: savedDelivery.isSync === true,
+                total: savedDelivery.totalAmount,
+                ms: Date.now() - startedAt
+            });
             if (this.societyShareInput && this.societyShareService && this.vm.member) {
                 // Le téléphone garde la part saisie (fiche membre, plafond) ; le serveur la confirme à la synchro.
                 try {
@@ -1147,6 +1216,12 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
 
         } catch (error) {
             console.error('Error processing delivery:', error);
+            this.flowError('enregistrement : ÉCHEC', error, {
+                mode,
+                kind: error instanceof OnlineWriteError ? error.kind : 'inattendue',
+                status: error instanceof OnlineWriteError ? error.status : undefined,
+                ms: Date.now() - startedAt
+            });
             if (await this.loadingCtrl.getTop()) {
                 await loading.dismiss();
             }
@@ -1293,6 +1368,7 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
     }
 
     private navigateToTontineDashboard(): void {
+        this.flow('navigation : retour au tableau de bord tontine');
         this.navCtrl.navigateRoot(['/tabs/dashboard']).then(() => {
             setTimeout(() => {
                 this.navCtrl.navigateForward(['/tontine/dashboard']);

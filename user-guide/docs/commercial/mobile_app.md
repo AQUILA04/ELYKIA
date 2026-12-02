@@ -13,7 +13,7 @@ Dès que vous vous connectez avec votre identifiant et votre mot de passe, vous 
 * **Votre nom** : votre nom et prénom s'affichent en haut à gauche.
 * **Le témoin de connexion** :
   * Une pastille **Verte (En ligne)** : votre téléphone est bien connecté au serveur central.
-  * Une pastille **Grise ou Orange (Hors ligne)** : vous travaillez sans Internet. Pas d'inquiétude, l'application continue de fonctionner normalement et enregistre tout sur votre téléphone !
+  * Une pastille **Grise ou Orange (Hors ligne)** : vous travaillez sans Internet. Pas d'inquiétude, l'application continue de fonctionner normalement et enregistre tout sur votre téléphone ! Si le réseau se coupe sans que le téléphone s'en aperçoive (wifi sans internet), une fenêtre **Serveur injoignable** peut s'ouvrir : touchez **Rester ici** pour continuer votre saisie (elle est gardée sur le téléphone), ou **Retour** pour revenir à l'écran précédent.
 * **Le bouton de synchronisation (en haut à droite)** : une petite icône avec des flèches en cercle. Un chiffre dans une bulle orange vous indique exactement le nombre d'opérations enregistrées sur votre téléphone qui attendent d'être envoyées au bureau.
 * **Les 4 pastilles de période** : d'un simple toucher du doigt, vous recalculez tous les chiffres de l'écran :
   * **Jour** : ce que vous avez fait aujourd'hui.
@@ -316,8 +316,8 @@ Pendant la campagne, la membre peut déjà choisir ses articles. La remise en ma
 * **Plafond de la commande** : la carte **Livraison** de la fiche affiche le plafond tant que la commande n'est pas livrée. C'est le plus grand du **solde prévisionnel** et du **solde net cotisé**. **Livrée le** n'apparaît qu'une fois la commande remise.
 * **Modifier la commande** : la fiche membre affiche la commande sans la modifier. Tant qu'elle n'est pas livrée, touchez le crayon de la carte **Livraison**, le bouton **Modifier la commande** ou le menu ⋮ : la page **Modifier la commande** s'ouvre. Vous ajustez les quantités avec **−** et **+**, ou touchez **Ajouter un article** : choisissez **Mon stock** (stock tontine) ou **Catalogue**, cherchez l'article, touchez-le. La fenêtre rappelle ce qu'il reste sous le plafond. Touchez ensuite **Enregistrer** : le message **Commande mise à jour** propose **Voir le reçu**, puis vous revenez à la fiche.
   * Au-dessus du plafond, le dépassement s'affiche en rouge et **Enregistrer** reste grisé : réduisez la commande.
-  * La modification se fait en ligne. Sans réseau, un message **Pas de connexion** s'affiche et la commande reste telle qu'elle était. Une commande pas encore synchronisée ne peut pas être modifiée : synchronisez d'abord.
-  * **Annuler** (ou la flèche retour) demande confirmation si vous avez changé quelque chose ; rien n'est enregistré.
+  * **Sans réseau**, la modification est enregistrée sur le téléphone et le message **Commande mise à jour** précise qu'elle sera envoyée à la prochaine synchronisation. Une commande pas encore synchronisée se modifie de la même façon : c'est la version modifiée qui est envoyée. Si vous remettez la commande avant la synchronisation, les nouveaux articles partent d'abord, puis la remise.
+  * Quand le réseau répond, la modification part tout de suite. Si le serveur la refuse (par exemple le plafond), un message en clair l'explique et la commande reste telle qu'elle était.  * **Annuler** (ou la flèche retour) demande confirmation si vous avez changé quelque chose ; rien n'est enregistré.
   * Le total peut rester au-dessus du solde déjà encaissé : le contrôle du solde réel se fait à la remise.
 * **Livrer une commande déjà enregistrée** : sur la fiche membre, touchez **Livrer** (bouton sous la commande ou menu ⋮). Le **Récapitulatif avant remise** s'ouvre :
   * les articles, avec votre stock tontine pour chacun ;
@@ -426,7 +426,7 @@ En fin de tournée, avant de remettre les espèces au caissier de l'agence, vous
   2. **Recouvrements** : nombre de clientes encaissées et total des mises perçues.
   3. **Nouveaux clients** : nombre de nouvelles personnes enrôlées dans la journée.
   4. **Avances encaissées** : acomptes en espèces perçus lors des ventes.
-  5. **Tontine** : cotisations d'épargne collectées aujourd'hui.
+  5. **Tontine** : cotisations d'épargne collectées aujourd'hui. Les onglets du bas séparent les **Commandes** (passées aujourd'hui et pas encore remises : rien n'est encaissé) des **Livraisons** (remises aujourd'hui, même si la commande date d'un autre jour). Une commande remise plus tard passe des **Commandes** aux **Livraisons** du jour de la remise.
   6. **Reliquats nets** : solde des monnaies laissées ou déduites.
 
 ### B. Le chiffre le plus important : « Montant total à verser »

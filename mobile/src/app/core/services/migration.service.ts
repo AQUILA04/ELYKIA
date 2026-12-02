@@ -175,6 +175,9 @@ export class MigrationService {
       case 42:
         await this.migrateToV42(db);
         break;
+      case 43:
+        await this.migrateToV43(db);
+        break;
       default:
         console.log(`No migration needed for version ${version}`);
     }
@@ -1052,6 +1055,11 @@ export class MigrationService {
   private async migrateToV42(db: SQLiteDBConnection): Promise<void> {
     await this.migrateAddColumnIfMissing(db, 'v42', 'tontine_sessions', 'societyShareAdjustmentMode', 'TEXT');
     await this.addColumnIfNotExists(db, 'tontine_members', 'societyShareComputed', 'REAL');
+  }
+
+  /** Commande tontine déjà synchronisée puis modifiée hors ligne : le PUT /items attend la synchro. */
+  private async migrateToV43(db: SQLiteDBConnection): Promise<void> {
+    await this.migrateAddColumnIfMissing(db, 'v43', 'tontine_deliveries', 'needsItemsSync', 'BOOLEAN DEFAULT 0');
   }
 
   private async migrateToV39(db: SQLiteDBConnection): Promise<void> {

@@ -133,6 +133,12 @@
             <ion-badge color="primary" class="count-badge">{{ reportData.tontineCollections?.count || 0 }}</ion-badge>
           </ion-label>
         </ion-segment-button>
+        <ion-segment-button value="tontine-commandes">
+          <ion-label>
+            Commandes
+            <ion-badge color="primary" class="count-badge">{{ reportData.tontineOrders?.count || 0 }}</ion-badge>
+          </ion-label>
+        </ion-segment-button>
         <ion-segment-button value="tontine-livraisons">
           <ion-label>
             Livraisons
@@ -348,6 +354,47 @@
         </ng-container>
       </div>
 
+      <!-- Onglet Commandes Tontine (non encore remises) -->
+      <div class="tab-content" [class.active]="activeTab === 'tontine-commandes'">
+        <ng-container *ngIf="activeTab === 'tontine-commandes'">
+          <div *ngIf="loadingTontineOrders" class="loading-state">
+            <ion-spinner name="crescent"></ion-spinner>
+            <p>Chargement des commandes...</p>
+          </div>
+          <div *ngIf="!loadingTontineOrders && (!reportData.tontineOrders || reportData.tontineOrders.items.length === 0)"
+            class="empty-state">
+            <div class="empty-icon">
+              <ion-icon name="receipt-outline"></ion-icon>
+            </div>
+            <div class="empty-title">Aucune commande</div>
+            <div class="empty-message">Aucune commande de tontine en attente de remise n'a été passée aujourd'hui.</div>
+          </div>
+
+          <cdk-virtual-scroll-viewport itemSize="80" class="transaction-list-viewport"
+            *ngIf="reportData.tontineOrders && reportData.tontineOrders.items.length > 0">
+            <div class="transaction-item"
+              *cdkVirtualFor="let item of reportData.tontineOrders.items; trackBy: trackByFn">
+              <div class="transaction-time">{{ item.time }}</div>
+              <div class="transaction-info">
+                <div class="transaction-client">{{ item.memberName }}</div>
+                <div class="transaction-details">{{ item.details }}</div>
+              </div>
+              <div class="transaction-amount amount-tontine">
+                <div>{{ item.amount | number:'1.0-0':'fr-FR' }} FCFA</div>
+                <ion-badge *ngIf="!item.isSync" color="medium" style="margin-top: 4px; font-size: 10px;">
+                  <ion-icon name="cloud-offline-outline" style="font-size: 10px; margin-right: 2px;"></ion-icon>
+                  Local
+                </ion-badge>
+                <ion-badge *ngIf="item.isSync" color="success" style="margin-top: 4px; font-size: 10px;">
+                  <ion-icon name="cloud-done-outline" style="font-size: 10px; margin-right: 2px;"></ion-icon>
+                  Sync
+                </ion-badge>
+              </div>
+            </div>
+          </cdk-virtual-scroll-viewport>
+        </ng-container>
+      </div>
+
       <!-- Onglet Livraisons Tontine -->
       <div class="tab-content" [class.active]="activeTab === 'tontine-livraisons'">
         <ng-container *ngIf="activeTab === 'tontine-livraisons'">
@@ -362,7 +409,7 @@
               <ion-icon name="cube-outline"></ion-icon>
             </div>
             <div class="empty-title">Aucune livraison</div>
-            <div class="empty-message">Aucune livraison de tontine n'a été effectuée aujourd'hui.</div>
+            <div class="empty-message">Aucune livraison de tontine n'a été remise aujourd'hui.</div>
           </div>
 
           <cdk-virtual-scroll-viewport itemSize="80" class="transaction-list-viewport"

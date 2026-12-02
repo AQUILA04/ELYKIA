@@ -201,6 +201,8 @@ export const loadTontineSummaryKpiSuccess = createAction(
     dailyCollectionsAmount: number;
     dailyDeliveriesCount: number;
     dailyDeliveriesAmount: number;
+    dailyOrdersCount: number;
+    dailyOrdersAmount: number;
   }>()
 );
 
