@@ -39,6 +39,9 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class FinanceMonthClosureServiceTest {
 
+    /** Date du test : fixe, en décembre, de sorte que novembre est un mois terminé quelle que soit la date du système. */
+    private static final LocalDate TODAY = LocalDate.of(2026, 12, 2);
+
     @Mock private FinanceMonthClosureRepository months;
     @Mock private FinanceDayRepository days;
     @Mock private com.optimize.elykia.finance.infrastructure.persistence.CommercialCashDayRepository commercialDays;
@@ -107,8 +110,8 @@ class FinanceMonthClosureServiceTest {
     void theCurrentMonthCannotBeClosed() {
         AgencyContext.setCurrentAgencyId(4L);
         allowClose();
-        String thisMonth = java.time.YearMonth.now().toString();
-        when(months.findByAgencyIdAndMonthStart(4L, java.time.YearMonth.now().atDay(1))).thenReturn(Optional.empty());
+        String thisMonth = java.time.YearMonth.from(TODAY).toString();
+        when(months.findByAgencyIdAndMonthStart(4L, java.time.YearMonth.from(TODAY).atDay(1))).thenReturn(Optional.empty());
 
         CustomValidationException error = assertThrows(CustomValidationException.class,
                 () -> service().close(thisMonth, new CloseMonthRequest(BigDecimal.ZERO, null)));
@@ -152,6 +155,7 @@ class FinanceMonthClosureServiceTest {
 
     private FinanceMonthClosureService service() {
         return new FinanceMonthClosureService(
-                months, days, commercialDays, gaps, remittances, expenses, accounts, movements, pdf, users);
+                months, days, commercialDays, gaps, remittances, expenses, accounts, movements, pdf, users,
+                com.optimize.elykia.shared.time.FixedClocks.at(TODAY));
     }
 }

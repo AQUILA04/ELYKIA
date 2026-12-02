@@ -91,7 +91,7 @@ class DebtServiceCashAndSettlementTest {
     }
 
     @Test
-    void createCashDebtForDay_createsShortageIncludingCashSales() {
+    void createCashDebtForDay_createsShortageWithoutCashSales() {
         LocalDate day = LocalDate.now().minusDays(2);
         DailyCommercialReport report = new DailyCommercialReport();
         report.setDate(day);
@@ -105,8 +105,6 @@ class DebtServiceCashAndSettlementTest {
 
         when(dailyCommercialReportRepository.findByDateAndCommercialUsername(day, "promo1"))
                 .thenReturn(Optional.of(report));
-        when(creditRepository.sumCashSalesAmountBetween(eq("promo1"), eq(day), eq(day), eq(State.ENABLED)))
-                .thenReturn(2000.0);
         when(debtDocumentRepository.findActiveCashMonth(eq("promo1"), anyInt(), anyInt()))
                 .thenReturn(Optional.empty());
         when(debtDocumentRepository.findActiveCashDay("promo1", day)).thenReturn(Optional.empty());
@@ -120,9 +118,9 @@ class DebtServiceCashAndSettlementTest {
 
         DebtDocumentDto dto = debtService.createCashDebt(request);
 
-        // declared = 8000 + 2000 cash sales, deposited = 5000 → shortage 5000
+        // À verser 8000, versé 5000 → manquant 3000. Une vente au comptant (caisse) n'entre plus dans le calcul.
         assertEquals(DebtType.CASH_SHORTAGE, dto.getDebtType());
-        assertEquals(5000.0, dto.getGrossAmount());
+        assertEquals(3000.0, dto.getGrossAmount());
         assertEquals(DebtStatus.OPEN, dto.getStatus());
     }
 

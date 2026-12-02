@@ -31,6 +31,7 @@ class CommercialCashLedgerServiceTest {
     @Mock private CommercialCashEntryRepository entries;
     @Mock private CommercialCashDayRepository days;
     @Mock private FinanceDayService financeDays;
+    @Mock private com.optimize.elykia.organization.infrastructure.persistence.AgencyRepository agencies;
 
     private final LocalDate day = LocalDate.of(2026, 12, 1);
 
@@ -104,13 +105,15 @@ class CommercialCashLedgerServiceTest {
     @Test
     void aMissingAgencyWithoutHistoryIsRefusedLoudly() {
         when(days.findFirstByCommercialUsernameOrderByBusinessDateDesc("COM009")).thenReturn(Optional.empty());
+        when(agencies.findAll()).thenReturn(java.util.List.of(
+                new com.optimize.elykia.organization.domain.Agency(), new com.optimize.elykia.organization.domain.Agency()));
         assertThrows(CustomValidationException.class, () -> service().record(new CommercialCashLedgerCommand(
                 null, "COM009", day, CommercialCashCategory.CREDIT, new BigDecimal("5.00"),
                 "CREDIT_COLLECTION", "REC", "k2", "COM009")));
     }
 
     private CommercialCashLedgerService service() {
-        return new CommercialCashLedgerService(entries, days, financeDays);
+        return new CommercialCashLedgerService(entries, days, financeDays, agencies);
     }
 
     private CommercialCashLedgerCommand command(String key, BigDecimal amount) {

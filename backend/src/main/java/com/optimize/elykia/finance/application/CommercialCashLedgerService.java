@@ -8,6 +8,8 @@ import com.optimize.elykia.finance.domain.CommercialCashDayState;
 import com.optimize.elykia.finance.domain.CommercialCashEntry;
 import com.optimize.elykia.finance.infrastructure.persistence.CommercialCashDayRepository;
 import com.optimize.elykia.finance.infrastructure.persistence.CommercialCashEntryRepository;
+import com.optimize.elykia.organization.domain.Agency;
+import com.optimize.elykia.organization.infrastructure.persistence.AgencyRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -16,6 +18,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 public class CommercialCashLedgerService implements CommercialCashLedgerPort {
@@ -23,14 +26,17 @@ public class CommercialCashLedgerService implements CommercialCashLedgerPort {
     private final CommercialCashEntryRepository entries;
     private final CommercialCashDayRepository days;
     private final FinanceDayService financeDays;
+    private final AgencyRepository agencyRepository;
 
     public CommercialCashLedgerService(
             CommercialCashEntryRepository entries,
             CommercialCashDayRepository days,
-            FinanceDayService financeDays) {
+            FinanceDayService financeDays,
+            AgencyRepository agencyRepository) {
         this.entries = entries;
         this.days = days;
         this.financeDays = financeDays;
+        this.agencyRepository = agencyRepository;
     }
 
     @Override
@@ -77,18 +83,34 @@ public class CommercialCashLedgerService implements CommercialCashLedgerPort {
         refreshDay(entry);
     }
 
+    /**
+     * Agence d'un encaissement reçu hors requête d'un profil terrain : celle de la dernière journée du commercial,
+     * sinon l'agence unique de l'installation. Avec plusieurs agences et aucun indice, l'encaissement est refusé
+     * plutôt que perdu.
+     */
     private Long agencyOf(String commercialUsername) {
         if (!StringUtils.hasText(commercialUsername)) {
             return null;
         }
-        Long agencyId = days.findFirstByCommercialUsernameOrderByBusinessDateDesc(commercialUsername.trim())
+        Long known = days.findFirstByCommercialUsernameOrderByBusinessDateDesc(commercialUsername.trim())
                 .map(CommercialCashDay::getAgencyId)
                 .orElse(null);
-        if (agencyId == null) {
-            throw new CustomValidationException(
-                    "Choisissez l'agence avant d'enregistrer cet encaissement : le commercial n'en a pas encore.");
+        if (known != null) {
+            return known;
         }
-        return agencyId;
+        List<Agency> agencies = agencyRepository.findAll();
+        if (agencies.isEmpty()) {
+            Agency created = new Agency();
+            created.setCode("DEFAULT");
+            created.setName("Agence par défaut");
+            created.setActive(true);
+            return agencyRepository.saveAndFlush(created).getId();
+        }
+        if (agencies.size() == 1) {
+            return agencies.get(0).getId();
+        }
+        throw new CustomValidationException(
+                "Choisissez l'agence avant d'enregistrer cet encaissement : le commercial n'en a pas encore.");
     }
 
     private void refreshDay(CommercialCashEntry entry) {

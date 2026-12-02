@@ -28,7 +28,8 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ### Fixed
 
-- **Registre « à verser » (`V101`).** Un encaissement daté d'une journée ou d'un mois clos n'annule plus l'opération d'origine : il est inscrit sur la première journée ouverte, avec sa date réelle. L'agence manquante est retrouvée par le commercial. Chaque adhésion et chaque cotisation sans identifiant a sa propre clé d'idempotence.
+- **Dates des tests.** L'application lit la date par une horloge injectée (`Clock`) pour les sessions de tontine du portail client et la clôture du mois. Les tests fixent leur date et passent à n'importe quel moment de l'année, y compris hors de la session annuelle.
+- **Registre « à verser » (`V101`).** Un encaissement daté d'une journée ou d'un mois clos n'annule plus l'opération d'origine : il est inscrit sur la première journée ouverte, avec sa date réelle. L'agence manquante est retrouvée par le commercial, sinon par l'agence unique de l'installation ; avec plusieurs agences et aucun indice, l'encaissement est refusé. Chaque adhésion et chaque cotisation sans identifiant a sa propre clé d'idempotence.
 - **Versements et écarts.** Un écart reporté reste ventilable et se solde par un versement. Les journées d'un commercial sont verrouillées pendant la ventilation.
 - **Avoirs.** L'annulation d'un versement est refusée si son surplus a déjà servi ; le solde est verrouillé pendant sa mise à jour ; la restitution n'a lieu qu'en fin de contrat.
 - **Trésorerie.** Un montant nul ou négatif est refusé ; une sortie ne peut pas dépasser le solde du compte, y compris pour une dépense payée depuis le coffre ou la banque.

@@ -55,6 +55,7 @@ public class FinanceMonthClosureService {
     private final TreasuryMovementRepository movements;
     private final PdfHtmlRenderer pdf;
     private final UserService users;
+    private final java.time.Clock clock;
 
     public FinanceMonthClosureService(
             FinanceMonthClosureRepository months,
@@ -66,7 +67,8 @@ public class FinanceMonthClosureService {
             TreasuryAccountRepository accounts,
             TreasuryMovementRepository movements,
             PdfHtmlRenderer pdf,
-            UserService users) {
+            UserService users,
+            java.time.Clock clock) {
         this.months = months;
         this.days = days;
         this.commercialDays = commercialDays;
@@ -77,6 +79,7 @@ public class FinanceMonthClosureService {
         this.movements = movements;
         this.pdf = pdf;
         this.users = users;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
@@ -201,10 +204,10 @@ public class FinanceMonthClosureService {
         LocalDate end = period.atEndOfMonth();
         List<MonthCheckView> checks = new ArrayList<>();
         checks.add(new MonthCheckView("MONTH_ENDED",
-                period.atEndOfMonth().isBefore(LocalDate.now())
+                period.atEndOfMonth().isBefore(LocalDate.now(clock))
                         ? "Le mois est terminé."
                         : "Le mois n'est pas terminé : sa clôture bloquerait toute écriture jusqu'à sa fin.",
-                true, period.atEndOfMonth().isBefore(LocalDate.now())));
+                true, period.atEndOfMonth().isBefore(LocalDate.now(clock))));
         // Un jour sans ligne finance_day n'est pas arrêté : on part des jours qui ont eu de l'activité.
         java.util.Set<LocalDate> activeDates = new java.util.TreeSet<>(commercialDays.activeDates(agencyId, start, end));
         activeDates.addAll(movements.activeDates(agencyId, start, end));
