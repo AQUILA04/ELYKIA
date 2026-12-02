@@ -5161,6 +5161,50 @@
         { "name": "closed_at", "type": "timestamp", "description": "Horodatage" },
         { "name": "closed_by_agency_closure", "type": "boolean", "description": "Arrêtée par la clôture d'agence" }
       ]
+    },
+    {
+      "name": "cash_gap",
+      "description": "Écart d'une journée de commercial encore à décider, reporté, mis en dette ou accordé.",
+      "synonyms": ["écart de caisse", "manquant"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "commercial_username", "type": "varchar", "description": "Commercial" },
+        { "name": "business_date", "type": "date", "description": "Date de la journée" },
+        { "name": "amount", "type": "numeric", "description": "Écart" },
+        { "name": "covered_amount", "type": "numeric", "description": "Part couverte par l'avoir" },
+        { "name": "status", "type": "varchar", "description": "OPEN, DEFERRED ou DECIDED" },
+        { "name": "decision", "type": "varchar", "description": "DEFER, APPLY_CREDIT, DEBT ou WRITE_OFF" },
+        { "name": "defer_until", "type": "date", "description": "Date limite du report" },
+        { "name": "debt_reference", "type": "varchar", "description": "Référence de la dette de caisse" }
+      ]
+    },
+    {
+      "name": "commercial_credit_balance",
+      "description": "Avoir d'un commercial dans une agence. Il couvre les manquants suivants.",
+      "synonyms": ["avoir", "surplus du commercial"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "commercial_username", "type": "varchar", "description": "Commercial" },
+        { "name": "balance", "type": "numeric", "description": "Solde de l'avoir" }
+      ]
+    },
+    {
+      "name": "credit_balance_movement",
+      "description": "Mouvement d'avoir : surplus de versement, imputation, restitution ou annulation.",
+      "synonyms": ["mouvement d'avoir"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "balance_id", "type": "bigint", "description": "Avoir" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "commercial_username", "type": "varchar", "description": "Commercial" },
+        { "name": "business_date", "type": "date", "description": "Date" },
+        { "name": "amount", "type": "numeric", "description": "Montant signé" },
+        { "name": "nature", "type": "varchar", "description": "DEPOSIT_SURPLUS, GAP_IMPUTATION, REFUND ou REVERSAL" },
+        { "name": "source_type", "type": "varchar", "description": "Origine" },
+        { "name": "source_id", "type": "varchar", "description": "Identifiant d'origine" }
+      ]
     }
   ],
   "views": [

@@ -1,7 +1,7 @@
 ---
 name: Refonte du module Finance & Caisse
 overview: Refonte métier du module Finance & Caisse d'ELYKIA (journée de chaque commercial et « à verser », versements, caisse des versements, coffre, banque et Mobile Money, dépenses, mouvements de trésorerie, écarts et dettes de caisse, surplus, remises au gestionnaire, arrêté de caisse du jour et clôture du mois, rapport journalier), dans la continuité des refontes Stock (PR 310) et Ventes (PR 312). Livrable 1 = ce plan et les maquettes web de docs/maquettes/finance/, à valider avant toute implémentation.
-status: Lots 1 à 4 livrés (registre V090–V092, guichet V093, trésorerie V094, remises V095, origine d'arrêté V096). Lots 5 à 9 restent à faire. Les dépenses passent en V099 : V096 a servi au drapeau d'arrêté, Flyway n'étant pas out-of-order. Réponses métier du 2026-12-01 intégrées (§13).
+status: Lots 1 à 5 livrés (registre V090–V092, guichet V093, trésorerie V094, remises V095, origine d'arrêté V096, écarts et avoirs V097). Lots 6 à 9 restent à faire. Les dépenses sont en V099. Réponses métier du 2026-12-01 intégrées (§13).
 branch: migration/finance-redesign-maquettes
 maquettes: docs/maquettes/finance/
 ---
@@ -532,7 +532,7 @@ Chaque DDL met à jour `backend/src/main/resources/ai/schema-catalog.json`. La r
 | **2. Guichet et versements** | Versements neufs (`finance_deposit` : agence, billetage structuré, Mobile Money, ventilation, reçu numéroté), annulation selon le délai de la permission, billetage avec images, écrans Journées, Fiche journée, Guichet, Versements (`V093`) | 1 | **Avant janvier 2027** |
 | **3. Trésorerie et remises** | Comptes, mouvements, comptages ; remise des sessions de caisse ventes (événement Z) ; remise au gestionnaire par agence ; dépôts en banque ; opérations et dépôts d'agence dépréciés (`V094`, `V095`) | 2 | **Avant janvier 2027** (comptes, remises) ; banque : haute |
 | **4. Arrêtés de caisse et clôture d'agence** | Livré : arrêté par caisse, arrêt d'office à la clôture des ventes, liste de contrôle, PDF (`V096`) | 1, 2, 3 | **Avant janvier 2027** |
-| **5. Écarts, avoirs et dettes de caisse** | File des écarts, décisions, avoir unique, port `CashDebtPort`, retrait de « Ventes au comptant » du calcul de dette (`V097`) | 2, 4 | Haute |
+| **5. Écarts, avoirs et dettes de caisse** | Livré : file des écarts, avoir unique, dette depuis l'écart décidé, ventes au comptant retirées du calcul (`V097`) | 2, 4 | Haute |
 | **6. Dépenses** | Dépense enregistrée payée, reçu au-delà du seuil, déduction à la remise, budgets indicatifs, réglage « compte dans les charges » (`V099`) | 3 | Haute |
 | **7. Clôture du mois, tableau de bord, navigation** | Clôture mensuelle, rapprochement bancaire, rapport ; tableau de bord §7 ; menu §8.1 ; anciennes routes redirigées (`V098`) | 4, 5, 6 | Moyenne |
 | **8. Mobile** | Journée locale, versements et écarts copiés, fin de journée signée, plus d'ouverture de caisse | 2, 5 | Après les écrans web |

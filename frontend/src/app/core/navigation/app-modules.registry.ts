@@ -591,6 +591,13 @@ export const APP_MODULES: readonly AppModule[] = [
             route: '/finance/day-close',
             permissions: ['ROLE_FINANCE_VIEW', 'ROLE_FINANCE_CASH_COUNT', 'ROLE_FINANCE_DAY_CLOSE'],
           },
+          {
+            id: 'finance.ecarts',
+            label: 'Écarts et avoirs',
+            icon: 'balance',
+            route: '/finance/gaps',
+            permissions: ['ROLE_FINANCE_VIEW', 'ROLE_FINANCE_GAP_DECIDE'],
+          },
         ],
       },
       {

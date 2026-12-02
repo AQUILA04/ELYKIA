@@ -81,6 +81,7 @@ public class FinanceDepositService {
     private final UserService users;
     private final TreasuryPosting treasury;
     private final DepositRemittanceGuard remittances;
+    private final CreditBalanceService credits;
 
     public FinanceDepositService(
             FinanceDepositRepository deposits,
@@ -94,7 +95,8 @@ public class FinanceDepositService {
             ParameterService parameters,
             UserService users,
             TreasuryPosting treasury,
-            DepositRemittanceGuard remittances) {
+            DepositRemittanceGuard remittances,
+            CreditBalanceService credits) {
         this.deposits = deposits;
         this.allocations = allocations;
         this.cancellations = cancellations;
@@ -107,6 +109,7 @@ public class FinanceDepositService {
         this.users = users;
         this.treasury = treasury;
         this.remittances = remittances;
+        this.credits = credits;
     }
 
     @Transactional(readOnly = true)
@@ -197,6 +200,9 @@ public class FinanceDepositService {
         deposit.setReceiptNumber(String.format("VRS-%08d", deposit.getId()));
         deposits.save(deposit);
         treasury.postDeposit(deposit);
+        if (proposal.surplus().signum() > 0) {
+            credits.creditFromDeposit(agencyId, commercial, today, proposal.surplus(), deposit.getId());
+        }
         proposal.lines().stream().map(DepositAllocator.Line::date).distinct().forEach(date -> refreshDay(commercial, date));
         return detailOf(deposit);
     }
@@ -256,6 +262,7 @@ public class FinanceDepositService {
         }
         remittances.assertDepositCancellable(deposit.getAgencyId(), deposit.getBusinessDate());
         treasury.reverseDeposit(deposit);
+        credits.reverseDeposit(deposit.getId());
         deposit.setStatus(FinanceDepositStatus.CANCELLED);
         deposits.save(deposit);
         FinanceDepositCancellation cancellation = new FinanceDepositCancellation();

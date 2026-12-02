@@ -234,7 +234,7 @@ Les anciens écrans « Crédit » et « Commandes » sont remplacés. Les ancien
 2. Cliquez sur **Voir** pour le détail des encaissements de la journée, ou sur **Recevoir un versement** pour ouvrir le guichet.
 3. Au guichet, choisissez le commercial. Le tableau rappelle les jours encore ouverts, du plus ancien au plus récent, avec le crédit, la tontine, les adhésions et le contrôle terrain.
 4. Comptez les billets et les pièces : chaque coupure a son image, sa valeur et le nombre. Ajoutez Flooz ou Mixx by Yas seulement avec la référence de la transaction.
-5. Cliquez sur **Calculer la ventilation**. L'argent est affecté d'abord au jour le plus ancien, crédit puis tontine puis adhésions. Vous pouvez corriger une ligne avant d'enregistrer. Ce qui dépasse l'attendu est indiqué comme surplus.
+5. Cliquez sur **Calculer la ventilation**. L'argent est affecté d'abord au jour le plus ancien, crédit puis tontine puis adhésions. Vous pouvez corriger une ligne avant d'enregistrer. Ce qui dépasse l'attendu devient un avoir du commercial.
 6. Cliquez sur **Enregistrer le versement**. Le reçu indique le numéro, le commercial, la ventilation et le total. **Télécharger le PDF** reprend le même contenu.
 7. Dans **Versements**, saisissez le code du reçu puis **Vérifier**. S'il est inconnu, le message indique que ce reçu ne provient pas d'Elykia.
 8. Pour annuler, cliquez sur **Annuler** et indiquez le motif. Le délai dépend de votre habilitation. Une journée de caisse déjà close ne s'annule que si votre habilitation le permet. Un versement déjà compris dans une remise reçue ne s'annule plus.
@@ -260,3 +260,11 @@ Les anciens écrans « Crédit » et « Commandes » sont remplacés. Les ancien
 3. Pour le guichet ou le coffre, saisissez le nombre de chaque coupure. Pour Flooz et Mixx by Yas, saisissez le montant du relevé. Si le total diffère du solde calculé, indiquez le motif, puis **Arrêter cette caisse**.
 4. Cliquez sur **Clôturer l'agence**. C'est la même clôture que **Ventes & Recouvrement > Clôture du jour** : les ventes de la date sont figées, et chaque caisse encore ouverte est arrêtée au solde calculé, avec la mention « Arrêtée par la clôture d'agence, non comptée. » Si un point bloque, indiquez le motif : la journée se ferme quand même.
 5. Cliquez sur **Télécharger l'arrêté**. Le document reprend chaque caisse (solde calculé, montant compté, note) et, pour chaque commercial, le montant à verser, le montant versé et l'écart.
+
+## 16. Écarts et avoirs
+
+1. Ouvrez **Finance & Caisse > Écarts et avoirs**. Chaque ligne indique le commercial, la date, le reste à décider et le motif déjà saisi.
+2. Un avoir du commercial couvre d'abord le manquant le plus ancien. S'il le couvre en entier, la ligne passe à **Décidé**.
+3. Pour laisser le versement à plus tard, indiquez la date limite (au plus 30 jours) et le motif, puis **Reporter**. Passé cette date, la ligne revient avec la mention **Report dépassé**.
+4. **Imputer l'avoir** utilise l'avoir encore disponible. **Mettre en dette** ouvre une dette de caisse : le motif est obligatoire. **Accorder** solde le manquant : le motif est obligatoire.
+5. La liste **Avoirs** montre le solde de chaque commercial. Pour rendre des espèces, indiquez le commercial, le montant, **Fin d'exercice** ou **Départ du commercial**, une précision, puis **Restituer en espèces**. Le montant sort du guichet.

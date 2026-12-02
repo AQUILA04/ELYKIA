@@ -4,5 +4,6 @@ public enum CommercialCashDayState {
     OPEN,
     DEPOSITED,
     GAP_PENDING,
+    DEFERRED,
     SETTLED
 }

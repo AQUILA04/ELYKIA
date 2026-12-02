@@ -8,5 +8,6 @@ public enum TreasuryMovementNature {
     BANK_DEPOSIT,
     BANK_WITHDRAWAL,
     TRANSFER,
-    COUNT_ADJUSTMENT
+    COUNT_ADJUSTMENT,
+    CREDIT_BALANCE_REFUND
 }

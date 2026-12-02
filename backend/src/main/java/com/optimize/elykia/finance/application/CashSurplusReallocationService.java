@@ -39,6 +39,7 @@ import java.util.Map;
 import java.util.Set;
 
 @Service
+@Deprecated(since = "2.31.0", forRemoval = true)
 @RequiredArgsConstructor
 @Transactional
 public class CashSurplusReallocationService {

@@ -109,6 +109,7 @@ export class FinanceDaysComponent implements OnInit {
       case 'OPEN': return 'Ouverte';
       case 'DEPOSITED': return 'Versée';
       case 'GAP_PENDING': return 'Écart à décider';
+      case 'DEFERRED': return 'Reporté';
       case 'SETTLED': return 'Soldée';
       default: return state;
     }

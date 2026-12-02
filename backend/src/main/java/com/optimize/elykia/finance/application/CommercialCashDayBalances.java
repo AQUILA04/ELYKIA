@@ -18,8 +18,15 @@ public final class CommercialCashDayBalances {
         BigDecimal gap = owed.subtract(paid);
         day.setAmountDue(owed);
         day.setAmountDeposited(paid);
+        BigDecimal previousGap = scale(day.getGapAmount());
         day.setGapAmount(gap);
         if (day.getState() == CommercialCashDayState.SETTLED) {
+            return;
+        }
+        if (day.getState() == CommercialCashDayState.DEFERRED) {
+            if (gap.compareTo(previousGap) > 0) {
+                day.setState(CommercialCashDayState.OPEN);
+            }
             return;
         }
         if (gap.signum() == 0 && owed.signum() > 0) {

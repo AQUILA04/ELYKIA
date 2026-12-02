@@ -216,6 +216,23 @@ export class FinanceDeskService {
   closeAgencyDay(date: string, note: string): Observable<unknown> {
     return this.http.post(`${environment.apiUrl}/api/v2/sales/day-closures/${date}/close`, { note });
   }
+
+  gaps(page: number, size: number): Observable<ElyPage<CashGap>> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http.get<ElyPage<CashGap>>(`${this.api}/gaps`, { params });
+  }
+
+  decideGap(id: number, decision: string, deferUntil: string, note: string): Observable<CashGap> {
+    return this.http.post<CashGap>(`${this.api}/gaps/${id}/decisions`, { decision, deferUntil: deferUntil || null, note });
+  }
+
+  creditBalances(): Observable<CreditBalance[]> {
+    return this.http.get<CreditBalance[]>(`${this.api}/credit-balances`);
+  }
+
+  refundCredit(payload: RefundCreditPayload): Observable<CreditBalance> {
+    return this.http.post<CreditBalance>(`${this.api}/credit-balances/refunds`, payload);
+  }
 }
 
 export function fcfa(value: number | null | undefined): string {
@@ -400,5 +417,32 @@ export interface CloseCashAccountPayload {
   businessDate: string;
   countedAmount: number | null;
   lines: { faceValue: number; kind: string; quantity: number }[] | null;
+  note: string;
+}
+
+export interface CashGap {
+  id: number;
+  commercialUsername: string;
+  businessDate: string;
+  amount: number;
+  coveredAmount: number;
+  remaining: number;
+  status: string;
+  decision: string | null;
+  deferUntil: string | null;
+  debtReference: string | null;
+  note: string | null;
+  overdue: boolean;
+}
+
+export interface CreditBalance {
+  commercialUsername: string;
+  balance: number;
+}
+
+export interface RefundCreditPayload {
+  commercialUsername: string;
+  amount: number;
+  reason: string;
   note: string;
 }

@@ -9,6 +9,22 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [2.31.0] — 2026-12-02
+
+### Added
+
+- **Écarts, avoirs et dettes de caisse** (lot 5, `V097`). Le surplus d'un versement alimente l'avoir du commercial. Cet avoir couvre le manquant le plus ancien. La file permet de reporter (30 jours), d'imputer l'avoir, de constituer une dette de caisse ou d'accorder le manquant. La restitution d'un avoir, en fin d'exercice ou au départ du commercial, sort du guichet. La constitution de dette de caisse ne reprend plus les ventes au comptant.
+
+### Deprecated
+
+- `CashSurplusReallocationService` : l'avoir du commercial le remplace.
+
+## Frontend — [3.17.0] — 2026-12-02
+
+### Added
+
+- **Écarts et avoirs** (`/finance/gaps`). File des manquants, décisions, liste des avoirs et restitution en espèces. Une journée reportée s'affiche **Reporté** dans les journées des commerciaux.
+
 ## Backend — [2.30.0] — 2026-12-01
 
 ### Added

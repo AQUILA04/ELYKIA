@@ -54,4 +54,10 @@ export const FINANCE_ROUTES: Routes = [
     data: view,
     loadComponent: () => import('./pages/finance-day-close.component').then((m) => m.FinanceDayCloseComponent),
   },
+  {
+    path: 'gaps',
+    canActivate: [NgxPermissionsGuard],
+    data: view,
+    loadComponent: () => import('./pages/finance-gaps.component').then((m) => m.FinanceGapsComponent),
+  },
 ];
