@@ -68,7 +68,9 @@ public class FinanceExpenseService {
     }
 
     public ExpenseTypeView updateType(Long id, ExpenseTypeSettingsRequest request) {
-        requirePayer();
+        if (!FinanceAccess.has(users.getCurrentUser(), UserPermissionConstant.FINANCE_SETTINGS)) {
+            throw new CustomValidationException("Seul le gestionnaire règle les types de dépense.");
+        }
         if (request == null || !StringUtils.hasText(request.category())) {
             throw new CustomValidationException("Indiquez la catégorie.");
         }
@@ -110,6 +112,9 @@ public class FinanceExpenseService {
         financeDays.ensureWritable(agencyId, date);
         treasury.ensureDefaults(agencyId);
         Long accountId = treasury.accountId(agencyId, kind);
+        if (kind != TreasuryAccountKind.GUICHET) {
+            treasury.assertFunds(accountId, amount);
+        }
         Expense expense = new Expense();
         expense.setAgencyId(agencyId);
         expense.setExpenseType(type);

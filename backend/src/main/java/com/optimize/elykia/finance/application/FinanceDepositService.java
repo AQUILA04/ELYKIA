@@ -66,8 +66,9 @@ public class FinanceDepositService {
 
     private static final SortWhitelist SORT = SortWhitelist.of(
             "receiptNumber", "commercialUsername", "amount", "businessDate", "status", "receivedAt");
+    /** Une journée dont l'écart est reporté reste ventilable : le commercial peut la payer avant l'échéance. */
     private static final EnumSet<CommercialCashDayState> OPENABLE = EnumSet.of(
-            CommercialCashDayState.OPEN, CommercialCashDayState.GAP_PENDING);
+            CommercialCashDayState.OPEN, CommercialCashDayState.GAP_PENDING, CommercialCashDayState.DEFERRED);
 
     private final FinanceDepositRepository deposits;
     private final FinanceDepositAllocationRepository allocations;
@@ -155,6 +156,8 @@ public class FinanceDepositService {
             throw new CustomValidationException("Le montant compté est nul.");
         }
         Long agencyId = requireAgency();
+        // Verrou sur les journées du commercial avant de lire les tranches et la clé d'enregistrement.
+        days.lockOpenDays(agencyId, commercial, OPENABLE);
         String key = request.idempotencyKey().trim();
         FinanceDeposit existing = deposits.findByIdempotencyKey(key).orElse(null);
         if (existing != null) {
@@ -253,6 +256,7 @@ public class FinanceDepositService {
             throw new CustomValidationException("Le délai d'annulation de " + window + " jours est dépassé.");
         }
         assertDayAllowsCancellation(deposit, user);
+        credits.assertDepositReversible(deposit.getId());
         for (FinanceDepositAllocation allocation : deposit.getAllocations()) {
             CommercialCashDay day = days.findByCommercialUsernameAndBusinessDate(
                     deposit.getCommercialUsername(), allocation.getBusinessDate()).orElse(null);

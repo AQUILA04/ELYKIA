@@ -32,6 +32,7 @@ public class FinanceExpenseController {
 
     private static final String VIEW = "hasAuthority('" + UserPermissionConstant.FINANCE_VIEW + "')";
     private static final String PAY = "hasAuthority('" + UserPermissionConstant.FINANCE_EXPENSE_PAY + "')";
+    private static final String SETTINGS = "hasAuthority('" + UserPermissionConstant.FINANCE_SETTINGS + "')";
 
     private final FinanceExpenseService expenses;
 
@@ -46,7 +47,7 @@ public class FinanceExpenseController {
     }
 
     @PutMapping("/expense-types/{id}")
-    @PreAuthorize(PAY)
+    @PreAuthorize(SETTINGS)
     public ExpenseTypeView updateType(@PathVariable Long id, @RequestBody ExpenseTypeSettingsRequest request) {
         return expenses.updateType(id, request);
     }

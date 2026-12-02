@@ -48,6 +48,12 @@ import java.util.Map;
 public class TreasuryLedgerService implements TreasuryPosting {
 
     static final String GUICHET_LIMIT = "FINANCE_GUICHET_CASH_LIMIT";
+    /** Sorties qui ne peuvent pas dépasser le solde du compte source. Un paiement de dépense déjà fait au guichet s'enregistre toujours. */
+    private static final java.util.Set<TreasuryMovementNature> REQUIRES_FUNDS = java.util.EnumSet.of(
+            TreasuryMovementNature.TRANSFER,
+            TreasuryMovementNature.BANK_DEPOSIT,
+            TreasuryMovementNature.BANK_WITHDRAWAL,
+            TreasuryMovementNature.CREDIT_BALANCE_REFUND);
     static final String ATTENTION = "Le guichet dépasse le plafond d'espèces : faites une remise au gestionnaire.";
 
     private static final SortWhitelist SORT = SortWhitelist.of("businessDate", "recordedAt", "amount", "nature");
@@ -138,6 +144,9 @@ public class TreasuryLedgerService implements TreasuryPosting {
         }
         if (request.fromAccountId().equals(request.toAccountId())) {
             throw new CustomValidationException("Le compte de départ et le compte d'arrivée sont identiques.");
+        }
+        if (request.amount() == null || request.amount().signum() <= 0) {
+            throw new CustomValidationException("Le montant du mouvement doit être supérieur à zéro.");
         }
         TreasuryMovementNature nature = parseTransferNature(request.nature());
         if (!StringUtils.hasText(request.reference())) {
@@ -274,6 +283,9 @@ public class TreasuryLedgerService implements TreasuryPosting {
                 && movements.existsBySourceTypeAndSourceId(sourceType, sourceId)) {
             return null;
         }
+        if (fromAccountId != null && REQUIRES_FUNDS.contains(nature)) {
+            assertFunds(fromAccountId, amount);
+        }
         TreasuryMovement movement = new TreasuryMovement();
         movement.setAgencyId(agencyId);
         movement.setBusinessDate(businessDate != null ? businessDate : LocalDate.now());
@@ -288,6 +300,18 @@ public class TreasuryLedgerService implements TreasuryPosting {
         movement.setRecordedBy(actor);
         movement.setRecordedAt(LocalDateTime.now());
         return movements.saveAndFlush(movement);
+    }
+
+    /** Refuse une sortie qui rendrait le compte négatif ; le compte est verrouillé pendant le contrôle. */
+    public void assertFunds(Long accountId, BigDecimal rawAmount) {
+        BigDecimal amount = money(rawAmount);
+        TreasuryAccount account = accounts.lockById(accountId)
+                .orElseThrow(() -> new CustomValidationException("Ce compte de trésorerie est introuvable."));
+        BigDecimal available = balance(accountId);
+        if (available.compareTo(amount) < 0) {
+            throw new CustomValidationException("Le solde de « " + account.getLabel() + " » ("
+                    + available.toPlainString() + ") ne couvre pas ce montant.");
+        }
     }
 
     public BigDecimal balance(Long accountId) {

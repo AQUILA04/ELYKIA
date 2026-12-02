@@ -102,6 +102,17 @@ public class FinanceGapService {
     private void sync(Long agencyId) {
         LocalDate today = LocalDate.now();
         for (CashGap gap : gaps.findByAgencyIdAndStatusNot(agencyId, CashGapStatus.DECIDED)) {
+            if (gap.getStatus() == CashGapStatus.DEFERRED) {
+                CommercialCashDay deferredDay = days.findByCommercialUsernameAndBusinessDate(
+                        gap.getCommercialUsername(), gap.getBusinessDate()).orElse(null);
+                if (deferredDay != null && CommercialCashDayBalances.scale(deferredDay.getGapAmount()).signum() <= 0) {
+                    // Le commercial a payé l'écart reporté avant l'échéance.
+                    gap.setNote("Couvert par un versement avant l'échéance du report.");
+                    closeAsCovered(gap, deferredDay);
+                    gaps.save(gap);
+                    continue;
+                }
+            }
             if (gap.getStatus() == CashGapStatus.DEFERRED
                     && gap.getDeferUntil() != null
                     && gap.getDeferUntil().isBefore(today)) {

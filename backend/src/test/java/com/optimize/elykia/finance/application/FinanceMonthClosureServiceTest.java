@@ -41,6 +41,7 @@ class FinanceMonthClosureServiceTest {
 
     @Mock private FinanceMonthClosureRepository months;
     @Mock private FinanceDayRepository days;
+    @Mock private com.optimize.elykia.finance.infrastructure.persistence.CommercialCashDayRepository commercialDays;
     @Mock private CashGapRepository gaps;
     @Mock private FinanceManagerRemittanceRepository remittances;
     @Mock private ExpenseRepository expenses;
@@ -90,6 +91,49 @@ class FinanceMonthClosureServiceTest {
         assertEquals(0, view.gapAmount().signum());
     }
 
+    @Test
+    void aDayWithActivityButNoClosureBlocksTheMonth() {
+        AgencyContext.setCurrentAgencyId(4L);
+        allowClose();
+        when(months.findByAgencyIdAndMonthStart(4L, LocalDate.of(2026, 11, 1))).thenReturn(Optional.empty());
+        when(commercialDays.activeDates(any(), any(), any())).thenReturn(List.of(LocalDate.of(2026, 11, 3)));
+
+        CustomValidationException error = assertThrows(CustomValidationException.class,
+                () -> service().close("2026-11", new CloseMonthRequest(BigDecimal.ZERO, null)));
+        assertTrue(error.getMessage().contains("journée"));
+    }
+
+    @Test
+    void theCurrentMonthCannotBeClosed() {
+        AgencyContext.setCurrentAgencyId(4L);
+        allowClose();
+        String thisMonth = java.time.YearMonth.now().toString();
+        when(months.findByAgencyIdAndMonthStart(4L, java.time.YearMonth.now().atDay(1))).thenReturn(Optional.empty());
+
+        CustomValidationException error = assertThrows(CustomValidationException.class,
+                () -> service().close(thisMonth, new CloseMonthRequest(BigDecimal.ZERO, null)));
+        assertTrue(error.getMessage().contains("pas terminé"));
+    }
+
+    @Test
+    void theBankBalanceStopsAtTheEndOfTheMonth() {
+        AgencyContext.setCurrentAgencyId(4L);
+        allowClose();
+        ready();
+        com.optimize.elykia.finance.domain.TreasuryAccount bank = new com.optimize.elykia.finance.domain.TreasuryAccount();
+        bank.setId(7L);
+        bank.setAgencyId(4L);
+        bank.setKind(com.optimize.elykia.finance.domain.TreasuryAccountKind.BANQUE);
+        when(accounts.findByAgencyIdAndActiveTrueOrderByIdAsc(4L)).thenReturn(List.of(bank));
+        when(movements.sumIncomingUntil(7L, LocalDate.of(2026, 11, 30))).thenReturn(new BigDecimal("1000.00"));
+        when(movements.sumOutgoingUntil(7L, LocalDate.of(2026, 11, 30))).thenReturn(BigDecimal.ZERO);
+        when(months.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        MonthClosureView view = service().close("2026-11", new CloseMonthRequest(new BigDecimal("1000.00"), null));
+
+        assertEquals(0, view.gapAmount().signum());
+    }
+
     private void ready() {
         when(months.findByAgencyIdAndMonthStart(4L, LocalDate.of(2026, 11, 1))).thenReturn(Optional.empty());
         when(days.findByAgencyIdAndBusinessDateBetween(any(), any(), any())).thenReturn(List.of());
@@ -108,6 +152,6 @@ class FinanceMonthClosureServiceTest {
 
     private FinanceMonthClosureService service() {
         return new FinanceMonthClosureService(
-                months, days, gaps, remittances, expenses, accounts, movements, pdf, users);
+                months, days, commercialDays, gaps, remittances, expenses, accounts, movements, pdf, users);
     }
 }

@@ -66,6 +66,36 @@ public class FinanceDayService {
         regularizations.save(trace);
     }
 
+    /** Journée et mois encore ouverts pour cette agence, sans aucun effet de bord. */
+    @Transactional(readOnly = true)
+    public boolean isOpen(Long agencyId, LocalDate businessDate) {
+        if (agencyId == null || businessDate == null) {
+            return false;
+        }
+        if (months.existsByAgencyIdAndMonthStartAndStatus(
+                agencyId, businessDate.withDayOfMonth(1), FinanceMonthStatus.CLOSED)) {
+            return false;
+        }
+        FinanceDay day = days.findByAgencyIdAndBusinessDate(agencyId, businessDate).orElse(null);
+        return day == null || day.getStatus() != FinanceDayStatus.CLOSED;
+    }
+
+    /**
+     * Première date ouverte à partir de {@code from}. Un encaissement terrain daté d'une journée close
+     * n'est jamais refusé : il est inscrit sur la première journée ouverte qui suit.
+     */
+    @Transactional(readOnly = true)
+    public LocalDate firstOpenDate(Long agencyId, LocalDate from) {
+        LocalDate candidate = from;
+        for (int attempt = 0; attempt < 400; attempt++) {
+            if (isOpen(agencyId, candidate)) {
+                return candidate;
+            }
+            candidate = candidate.plusDays(1);
+        }
+        throw new CustomValidationException("Aucune journée de caisse ouverte après le " + from + ".");
+    }
+
     private boolean canRegularize() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null) {

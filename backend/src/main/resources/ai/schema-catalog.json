@@ -5004,7 +5004,8 @@
         { "name": "amount", "type": "numeric", "description": "Montant signé" },
         { "name": "source_type", "type": "varchar", "description": "Type de la pièce source" },
         { "name": "source_id", "type": "varchar", "description": "Identifiant de la pièce source" },
-        { "name": "idempotency_key", "type": "varchar", "description": "Clé d'idempotence" }
+        { "name": "idempotency_key", "type": "varchar", "description": "Clé d'idempotence" },
+        { "name": "original_business_date", "type": "date", "description": "Date réelle de l'encaissement quand il a été inscrit sur une journée ultérieure (journée close)" }
       ]
     },
     {

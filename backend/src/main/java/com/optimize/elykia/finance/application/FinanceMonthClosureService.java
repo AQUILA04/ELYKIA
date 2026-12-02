@@ -13,6 +13,7 @@ import com.optimize.elykia.finance.domain.RemittanceStatus;
 import com.optimize.elykia.finance.domain.TreasuryAccount;
 import com.optimize.elykia.finance.domain.TreasuryAccountKind;
 import com.optimize.elykia.finance.infrastructure.persistence.CashGapRepository;
+import com.optimize.elykia.finance.infrastructure.persistence.CommercialCashDayRepository;
 import com.optimize.elykia.finance.infrastructure.persistence.ExpenseRepository;
 import com.optimize.elykia.finance.infrastructure.persistence.FinanceDayRepository;
 import com.optimize.elykia.finance.infrastructure.persistence.FinanceManagerRemittanceRepository;
@@ -46,6 +47,7 @@ public class FinanceMonthClosureService {
 
     private final FinanceMonthClosureRepository months;
     private final FinanceDayRepository days;
+    private final CommercialCashDayRepository commercialDays;
     private final CashGapRepository gaps;
     private final FinanceManagerRemittanceRepository remittances;
     private final ExpenseRepository expenses;
@@ -57,6 +59,7 @@ public class FinanceMonthClosureService {
     public FinanceMonthClosureService(
             FinanceMonthClosureRepository months,
             FinanceDayRepository days,
+            CommercialCashDayRepository commercialDays,
             CashGapRepository gaps,
             FinanceManagerRemittanceRepository remittances,
             ExpenseRepository expenses,
@@ -66,6 +69,7 @@ public class FinanceMonthClosureService {
             UserService users) {
         this.months = months;
         this.days = days;
+        this.commercialDays = commercialDays;
         this.gaps = gaps;
         this.remittances = remittances;
         this.expenses = expenses;
@@ -98,7 +102,7 @@ public class FinanceMonthClosureService {
         if (request == null || request.statementBalance() == null) {
             throw new CustomValidationException("Indiquez le solde du relevé bancaire.");
         }
-        BigDecimal bank = bankBalance(agencyId);
+        BigDecimal bank = bankBalance(agencyId, period.atEndOfMonth());
         BigDecimal statement = request.statementBalance().setScale(2, RoundingMode.HALF_UP);
         BigDecimal gap = statement.subtract(bank).setScale(2, RoundingMode.HALF_UP);
         if (gap.signum() != 0 && !StringUtils.hasText(request.note())) {
@@ -181,7 +185,7 @@ public class FinanceMonthClosureService {
     }
 
     private MonthClosureView toView(Long agencyId, YearMonth period, FinanceMonthClosure closure) {
-        BigDecimal bank = closure.getBankBalance() != null ? closure.getBankBalance() : bankBalance(agencyId);
+        BigDecimal bank = closure.getBankBalance() != null ? closure.getBankBalance() : bankBalance(agencyId, period.atEndOfMonth());
         return new MonthClosureView(
                 period.toString(),
                 closure.getStatus().name(),
@@ -196,9 +200,19 @@ public class FinanceMonthClosureService {
         LocalDate start = period.atDay(1);
         LocalDate end = period.atEndOfMonth();
         List<MonthCheckView> checks = new ArrayList<>();
-        long openDays = days.findByAgencyIdAndBusinessDateBetween(agencyId, start, end).stream()
-                .filter(day -> day.getStatus() != FinanceDayStatus.CLOSED)
-                .count();
+        checks.add(new MonthCheckView("MONTH_ENDED",
+                period.atEndOfMonth().isBefore(LocalDate.now())
+                        ? "Le mois est terminé."
+                        : "Le mois n'est pas terminé : sa clôture bloquerait toute écriture jusqu'à sa fin.",
+                true, period.atEndOfMonth().isBefore(LocalDate.now())));
+        // Un jour sans ligne finance_day n'est pas arrêté : on part des jours qui ont eu de l'activité.
+        java.util.Set<LocalDate> activeDates = new java.util.TreeSet<>(commercialDays.activeDates(agencyId, start, end));
+        activeDates.addAll(movements.activeDates(agencyId, start, end));
+        java.util.Set<LocalDate> closedDates = days.findByAgencyIdAndBusinessDateBetween(agencyId, start, end).stream()
+                .filter(day -> day.getStatus() == FinanceDayStatus.CLOSED)
+                .map(FinanceDay::getBusinessDate)
+                .collect(java.util.stream.Collectors.toSet());
+        long openDays = activeDates.stream().filter(date -> !closedDates.contains(date)).count();
         checks.add(new MonthCheckView("AGENCY_DAYS",
                 openDays == 0 ? "Toutes les journées ouvertes du mois sont arrêtées."
                         : openDays + " journée(s) du mois ne sont pas arrêtées.",
@@ -225,14 +239,14 @@ public class FinanceMonthClosureService {
         return checks;
     }
 
-    private BigDecimal bankBalance(Long agencyId) {
+    private BigDecimal bankBalance(Long agencyId, LocalDate until) {
         BigDecimal total = BigDecimal.ZERO;
         for (TreasuryAccount account : accounts.findByAgencyIdAndActiveTrueOrderByIdAsc(agencyId)) {
             if (account.getKind() != TreasuryAccountKind.BANQUE) {
                 continue;
             }
-            BigDecimal incoming = money(movements.sumIncoming(account.getId()));
-            BigDecimal outgoing = money(movements.sumOutgoing(account.getId()));
+            BigDecimal incoming = money(movements.sumIncomingUntil(account.getId(), until));
+            BigDecimal outgoing = money(movements.sumOutgoingUntil(account.getId(), until));
             total = total.add(incoming.subtract(outgoing));
         }
         return total.setScale(2, RoundingMode.HALF_UP);

@@ -51,6 +51,25 @@ public class CreditBalanceService {
                 "DEPOSIT", "deposit-" + depositId, "Surplus du versement");
     }
 
+    /** Refuse l'annulation d'un versement dont le surplus a déjà servi à régler un écart ou a été restitué. */
+    public void assertDepositReversible(Long depositId) {
+        String sourceId = "deposit-" + depositId;
+        if (movements.existsBySourceTypeAndSourceId("DEPOSIT_REVERSAL", sourceId)) {
+            return;
+        }
+        for (CreditBalanceMovement original : movements.findBySourceTypeAndSourceId("DEPOSIT", sourceId)) {
+            if (original.getAmount() == null || original.getAmount().signum() <= 0) {
+                continue;
+            }
+            BigDecimal available = lockedHeader(original.getAgencyId(), original.getCommercialUsername()).getBalance();
+            if (available.compareTo(original.getAmount()) < 0) {
+                throw new CustomValidationException(
+                        "Le surplus de ce versement a déjà servi à régler un écart ou a été restitué : "
+                                + "l'annulation n'est plus possible.");
+            }
+        }
+    }
+
     public void reverseDeposit(Long depositId) {
         String sourceId = "deposit-" + depositId;
         if (movements.existsBySourceTypeAndSourceId("DEPOSIT_REVERSAL", sourceId)) {
@@ -102,8 +121,9 @@ public class CreditBalanceService {
             throw new CustomValidationException("Vous n'êtes pas autorisé à restituer un avoir.");
         }
         String reason = request.reason() == null ? "" : request.reason().trim();
-        if (!"YEAR_END".equals(reason) && !"DEPARTURE".equals(reason)) {
-            throw new CustomValidationException("La restitution se fait en fin d'exercice ou au départ du commercial.");
+        if (!"DEPARTURE".equals(reason)) {
+            throw new CustomValidationException(
+                    "L'avoir ne se restitue qu'à la fin du contrat du commercial ; en fin d'exercice il est imputé sur ses dettes et le reste est conservé.");
         }
         if (!StringUtils.hasText(request.note())) {
             throw new CustomValidationException("Indiquez le motif de la restitution.");
@@ -159,7 +179,11 @@ public class CreditBalanceService {
     }
 
     private CommercialCreditBalance header(Long agencyId, String commercial) {
-        return balances.findByAgencyIdAndCommercialUsername(agencyId, commercial).orElseGet(() -> {
+        return lockedHeader(agencyId, commercial);
+    }
+
+    private CommercialCreditBalance lockedHeader(Long agencyId, String commercial) {
+        return balances.lockByAgencyAndCommercial(agencyId, commercial).orElseGet(() -> {
             CommercialCreditBalance created = new CommercialCreditBalance();
             created.setAgencyId(agencyId);
             created.setCommercialUsername(commercial);

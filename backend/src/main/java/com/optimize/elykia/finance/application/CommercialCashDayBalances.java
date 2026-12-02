@@ -26,6 +26,9 @@ public final class CommercialCashDayBalances {
         if (day.getState() == CommercialCashDayState.DEFERRED) {
             if (gap.compareTo(previousGap) > 0) {
                 day.setState(CommercialCashDayState.OPEN);
+            } else if (gap.signum() == 0 && owed.signum() > 0) {
+                // L'écart reporté vient d'être payé : la journée est versée.
+                day.setState(CommercialCashDayState.DEPOSITED);
             }
             return;
         }

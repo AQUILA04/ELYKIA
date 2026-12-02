@@ -1,9 +1,11 @@
 package com.optimize.elykia.bootstrap.config;
 
+import com.optimize.common.securities.models.Parameter;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.models.UserPermission;
 import com.optimize.common.securities.security.services.UserPermissionService;
 import com.optimize.common.securities.security.services.UserService;
+import com.optimize.common.securities.service.ParameterService;
 import com.optimize.elykia.shared.security.UserPermissionConstant;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -70,17 +72,23 @@ public class FinancePermissionsInit implements ApplicationListener<ApplicationRe
             UserPermissionConstant.FINANCE_TREASURY_MOVE,
             UserPermissionConstant.FINANCE_CASH_COUNT,
             UserPermissionConstant.FINANCE_GAP_DECIDE,
+            UserPermissionConstant.FINANCE_GAP_WRITE_OFF,
             UserPermissionConstant.FINANCE_DAY_CLOSE,
             UserPermissionConstant.FINANCE_DAY_REGULARIZE,
+            UserPermissionConstant.FINANCE_DAY_REOPEN,
             UserPermissionConstant.FINANCE_MONTH_CLOSE,
             UserPermissionConstant.FINANCE_SETTINGS);
 
+    /** Le gestionnaire décide toute la finance ; l'administrateur l'aide, et seul lui annule sans limite de délai. */
     private static final List<String> ADMIN = List.of(
-            UserPermissionConstant.FINANCE_DEPOSIT_CANCEL_UNLIMITED,
-            UserPermissionConstant.FINANCE_GAP_WRITE_OFF,
-            UserPermissionConstant.FINANCE_DAY_REOPEN);
+            UserPermissionConstant.FINANCE_DEPOSIT_CANCEL_UNLIMITED);
+
+    /** À incrémenter quand la liste des permissions par défaut change : elles ne sont accordées qu'une fois par version. */
+    private static final String GRANT_VERSION = "2";
+    private static final String GRANT_MARKER = "FINANCE_PERMISSIONS_GRANTED_VERSION";
 
     private final UserService userService;
+    private final ParameterService parameters;
     private final UserPermissionService permissions;
     private final TransactionTemplate transactionTemplate;
 
@@ -89,13 +97,31 @@ public class FinancePermissionsInit implements ApplicationListener<ApplicationRe
         try {
             transactionTemplate.executeWithoutResult(status -> {
                 ALL.forEach(this::ensure);
+                if (GRANT_VERSION.equals(parameters.getValue(GRANT_MARKER))) {
+                    // Déjà accordées : un retrait fait à la main n'est pas annulé au redémarrage.
+                    return;
+                }
                 grant(List.of("SECRETARY"), SECRETARY);
                 grant(List.of("GESTIONNAIRE", "ADMIN", "SUPER_ADMIN"), MANAGER);
                 grant(List.of("ADMIN", "SUPER_ADMIN"), ADMIN);
                 grant(List.of("CASHIER"), List.of(UserPermissionConstant.FINANCE_VIEW));
+                markGranted();
             });
         } catch (Exception exception) {
             log.warn("Impossible d'accorder les permissions Finance : {}", exception.getMessage());
+        }
+    }
+
+    private void markGranted() {
+        Parameter marker = parameters.findByKey(GRANT_MARKER).orElse(null);
+        if (marker == null) {
+            marker = new Parameter();
+            marker.setKey(GRANT_MARKER);
+            marker.setDescription("Version des permissions Finance accordées par défaut");
+            marker.setValue(GRANT_VERSION);
+            parameters.create(marker);
+        } else {
+            parameters.update(marker.getId(), GRANT_VERSION, null);
         }
     }
 

@@ -137,6 +137,36 @@ class TreasuryLedgerServiceTest {
         assertTrue(view.attentionMessage().contains("remise"));
     }
 
+    @Test
+    void aTransferOfZeroOrLessIsRejected() {
+        for (String amount : new String[] {"0", "-500"}) {
+            TreasuryTransferRequest request = new TreasuryTransferRequest(
+                    1L, 2L, new BigDecimal(amount), "TRANSFER", "DOC-1", null);
+            CustomValidationException error = assertThrows(CustomValidationException.class, () -> service().transfer(request));
+            assertTrue(error.getMessage().contains("supérieur à zéro"));
+        }
+    }
+
+    @Test
+    void aTransferBeyondTheBalanceIsRejected() {
+        AgencyContext.setCurrentAgencyId(4L);
+        TreasuryAccount safe = account(1L, TreasuryAccountKind.COFFRE);
+        TreasuryAccount bank = account(2L, TreasuryAccountKind.BANQUE);
+        when(accounts.findByAgencyIdAndKind(any(), any())).thenReturn(Optional.of(safe));
+        when(accounts.findById(1L)).thenReturn(Optional.of(safe));
+        when(accounts.findById(2L)).thenReturn(Optional.of(bank));
+        when(accounts.lockById(1L)).thenReturn(Optional.of(safe));
+        when(movements.sumIncoming(1L)).thenReturn(new BigDecimal("1000.00"));
+        when(movements.sumOutgoing(1L)).thenReturn(BigDecimal.ZERO);
+        TreasuryTransferRequest request = new TreasuryTransferRequest(
+                1L, 2L, new BigDecimal("5000"), "TRANSFER", "DOC-1", null);
+
+        CustomValidationException error = assertThrows(CustomValidationException.class, () -> service().transfer(request));
+
+        assertTrue(error.getMessage().contains("ne couvre pas"));
+        org.mockito.Mockito.verify(movements, org.mockito.Mockito.never()).saveAndFlush(any());
+    }
+
     private TreasuryLedgerService service() {
         return new TreasuryLedgerService(accounts, movements, counts, financeDays, parameters, users,
                 org.mockito.Mockito.mock(FinanceDocumentStorage.class));

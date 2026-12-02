@@ -25,6 +25,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
 import java.util.HexFormat;
+import java.util.UUID;
 
 /**
  * Écrit le registre « à verser » dans la transaction qui publie l'événement
@@ -87,7 +88,7 @@ public class CommercialCashLedgerRecorder {
         double amount = event.getAmount() == null ? 0.0 : event.getAmount();
         String sourceId = event.getCollectionId() != null
                 ? String.valueOf(event.getCollectionId())
-                : firstText(event.getCollectionReference(), digest(event.getCollector() + amount + event.getOperationDate()));
+                : firstText(event.getCollectionReference(), UUID.randomUUID().toString());
         record(event.getCollector(), event.getOperationDate(), CommercialCashCategory.TONTINE, amount,
                 "TONTINE_COLLECTION", sourceId, "tontine-collection:" + sourceId);
     }
@@ -98,7 +99,7 @@ public class CommercialCashLedgerRecorder {
         double amount = event.getAmount() == null ? 0.0 : event.getAmount();
         String sourceId = event.getCollectionId() != null
                 ? String.valueOf(event.getCollectionId())
-                : firstText(event.getReference(), digest(event.getCollector() + amount + event.getOperationDate()));
+                : firstText(event.getReference(), UUID.randomUUID().toString());
         record(event.getCollector(), event.getOperationDate(), CommercialCashCategory.TONTINE, -amount,
                 "TONTINE_COLLECTION_CANCEL", sourceId, "tontine-collection-cancel:" + sourceId);
     }
@@ -109,8 +110,9 @@ public class CommercialCashLedgerRecorder {
         if (event.getOperationType() == null) {
             return;
         }
-        String sourceId = digest(event.getCollector() + "|" + event.getOperationType() + "|"
-                + event.getAmount() + "|" + event.getDescription());
+        String sourceId = StringUtils.hasText(event.getReference())
+                ? event.getReference().trim()
+                : UUID.randomUUID().toString();
         record(event.getCollector(), LocalDate.now(), CommercialCashCategory.ADHESION, event.getAmount(),
                 event.getOperationType().name(), sourceId, "adhesion:" + sourceId);
     }
@@ -120,11 +122,8 @@ public class CommercialCashLedgerRecorder {
         if (!StringUtils.hasText(commercial) || amount == 0.0) {
             return;
         }
+        // L'agence peut manquer (appel hors requête) : le registre la retrouve par le commercial, sinon il refuse.
         Long agencyId = AgencyContext.getCurrentAgencyId();
-        if (agencyId == null) {
-            log.warn("Encaissement non inscrit au registre, agence absente : {} {}", sourceType, commercial);
-            return;
-        }
         LocalDate businessDate = date == null ? LocalDate.now() : date;
         ledger.record(new CommercialCashLedgerCommand(
                 agencyId,

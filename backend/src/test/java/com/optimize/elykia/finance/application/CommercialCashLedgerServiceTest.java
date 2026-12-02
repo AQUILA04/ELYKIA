@@ -36,6 +36,7 @@ class CommercialCashLedgerServiceTest {
 
     @Test
     void recordSumsTheDayAndIsIdempotent() {
+        when(financeDays.firstOpenDate(1L, day)).thenReturn(day);
         when(entries.existsByIdempotencyKey("credit-collection:REC-1")).thenReturn(false, true);
         when(entries.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(entries.sumAmount("COM005", day)).thenReturn(new BigDecimal("318.00"));
@@ -54,14 +55,58 @@ class CommercialCashLedgerServiceTest {
     }
 
     @Test
-    void closedDayRejectsTheEntry() {
+    void closedDayMovesTheEntryToTheNextOpenDay() {
+        LocalDate next = day.plusDays(1);
         when(entries.existsByIdempotencyKey("credit-collection:REC-2")).thenReturn(false);
-        org.mockito.Mockito.doThrow(new CustomValidationException("Cette journée de caisse est close."))
-                .when(financeDays).ensureWritable(1L, day);
+        when(financeDays.firstOpenDate(1L, day)).thenReturn(next);
+        when(entries.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(entries.sumAmount("COM005", next)).thenReturn(new BigDecimal("50.00"));
+        when(days.findByCommercialUsernameAndBusinessDate("COM005", next)).thenReturn(Optional.empty());
+        when(days.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        assertThrows(CustomValidationException.class,
-                () -> service().record(command("credit-collection:REC-2", new BigDecimal("50.00"))));
+        service().record(command("credit-collection:REC-2", new BigDecimal("50.00")));
+
+        ArgumentCaptor<CommercialCashEntry> saved = ArgumentCaptor.forClass(CommercialCashEntry.class);
+        verify(entries).saveAndFlush(saved.capture());
+        assertEquals(next, saved.getValue().getBusinessDate());
+        assertEquals(day, saved.getValue().getOriginalBusinessDate());
+    }
+
+    @Test
+    void anIncompleteEntryIsRejected() {
+        assertThrows(CustomValidationException.class, () -> service().record(new CommercialCashLedgerCommand(
+                1L, " ", day, CommercialCashCategory.CREDIT, new BigDecimal("5.00"),
+                "CREDIT_COLLECTION", "REC", "key", "COM005")));
         verify(entries, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void aMissingAgencyIsFoundFromTheCommercialHistory() {
+        CommercialCashDay known = new CommercialCashDay();
+        known.setAgencyId(3L);
+        when(days.findFirstByCommercialUsernameOrderByBusinessDateDesc("COM005")).thenReturn(Optional.of(known));
+        when(entries.existsByIdempotencyKey("k")).thenReturn(false);
+        when(financeDays.firstOpenDate(3L, day)).thenReturn(day);
+        when(entries.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(entries.sumAmount("COM005", day)).thenReturn(new BigDecimal("5.00"));
+        when(days.findByCommercialUsernameAndBusinessDate("COM005", day)).thenReturn(Optional.empty());
+        when(days.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service().record(new CommercialCashLedgerCommand(
+                null, "COM005", day, CommercialCashCategory.CREDIT, new BigDecimal("5.00"),
+                "CREDIT_COLLECTION", "REC", "k", "COM005"));
+
+        ArgumentCaptor<CommercialCashEntry> saved = ArgumentCaptor.forClass(CommercialCashEntry.class);
+        verify(entries).saveAndFlush(saved.capture());
+        assertEquals(3L, saved.getValue().getAgencyId());
+    }
+
+    @Test
+    void aMissingAgencyWithoutHistoryIsRefusedLoudly() {
+        when(days.findFirstByCommercialUsernameOrderByBusinessDateDesc("COM009")).thenReturn(Optional.empty());
+        assertThrows(CustomValidationException.class, () -> service().record(new CommercialCashLedgerCommand(
+                null, "COM009", day, CommercialCashCategory.CREDIT, new BigDecimal("5.00"),
+                "CREDIT_COLLECTION", "REC", "k2", "COM009")));
     }
 
     private CommercialCashLedgerService service() {

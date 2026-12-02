@@ -23,6 +23,27 @@ public interface TreasuryMovementRepository extends JpaRepository<TreasuryMoveme
 
     @Query("""
             select coalesce(sum(m.amount), 0) from TreasuryMovement m
+            where m.toAccountId = :accountId and m.businessDate <= :date
+            """)
+    BigDecimal sumIncomingUntil(@Param("accountId") Long accountId, @Param("date") java.time.LocalDate date);
+
+    @Query("""
+            select coalesce(sum(m.amount), 0) from TreasuryMovement m
+            where m.fromAccountId = :accountId and m.businessDate <= :date
+            """)
+    BigDecimal sumOutgoingUntil(@Param("accountId") Long accountId, @Param("date") java.time.LocalDate date);
+
+    @Query("""
+            select distinct m.businessDate from TreasuryMovement m
+            where m.agencyId = :agencyId and m.businessDate between :start and :end
+            """)
+    java.util.List<java.time.LocalDate> activeDates(
+            @Param("agencyId") Long agencyId,
+            @Param("start") java.time.LocalDate start,
+            @Param("end") java.time.LocalDate end);
+
+    @Query("""
+            select coalesce(sum(m.amount), 0) from TreasuryMovement m
             where m.toAccountId = :accountId and m.businessDate < :date
             """)
     BigDecimal sumIncomingBefore(@Param("accountId") Long accountId, @Param("date") java.time.LocalDate date);

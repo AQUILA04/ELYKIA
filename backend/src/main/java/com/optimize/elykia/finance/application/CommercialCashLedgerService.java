@@ -14,6 +14,7 @@ import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Service
@@ -42,7 +43,8 @@ public class CommercialCashLedgerService implements CommercialCashLedgerPort {
         if (amount.signum() == 0) {
             return;
         }
-        if (command.agencyId() == null
+        Long agencyId = command.agencyId() != null ? command.agencyId() : agencyOf(command.commercialUsername());
+        if (agencyId == null
                 || !StringUtils.hasText(command.commercialUsername())
                 || command.businessDate() == null
                 || command.category() == null
@@ -54,12 +56,16 @@ public class CommercialCashLedgerService implements CommercialCashLedgerPort {
         if (entries.existsByIdempotencyKey(command.idempotencyKey())) {
             return;
         }
-        financeDays.ensureWritable(command.agencyId(), command.businessDate());
+        LocalDate bookingDate = financeDays.firstOpenDate(agencyId, command.businessDate());
+        financeDays.ensureWritable(agencyId, bookingDate);
 
         CommercialCashEntry entry = new CommercialCashEntry();
-        entry.setAgencyId(command.agencyId());
+        if (!bookingDate.equals(command.businessDate())) {
+            entry.setOriginalBusinessDate(command.businessDate());
+        }
+        entry.setAgencyId(agencyId);
         entry.setCommercialUsername(command.commercialUsername().trim());
-        entry.setBusinessDate(command.businessDate());
+        entry.setBusinessDate(bookingDate);
         entry.setCategory(command.category());
         entry.setAmount(amount);
         entry.setSourceType(command.sourceType());
@@ -69,6 +75,20 @@ public class CommercialCashLedgerService implements CommercialCashLedgerPort {
         entry.setCreatedAt(LocalDateTime.now());
         entries.saveAndFlush(entry);
         refreshDay(entry);
+    }
+
+    private Long agencyOf(String commercialUsername) {
+        if (!StringUtils.hasText(commercialUsername)) {
+            return null;
+        }
+        Long agencyId = days.findFirstByCommercialUsernameOrderByBusinessDateDesc(commercialUsername.trim())
+                .map(CommercialCashDay::getAgencyId)
+                .orElse(null);
+        if (agencyId == null) {
+            throw new CustomValidationException(
+                    "Choisissez l'agence avant d'enregistrer cet encaissement : le commercial n'en a pas encore.");
+        }
+        return agencyId;
     }
 
     private void refreshDay(CommercialCashEntry entry) {

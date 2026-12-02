@@ -52,6 +52,10 @@ public class CommercialCashEntry {
     @Column(name = "idempotency_key", nullable = false, length = 160)
     private String idempotencyKey;
 
+    /** Date réelle de l'encaissement quand elle tombait sur une journée close et qu'il a été inscrit plus tard. */
+    @Column(name = "original_business_date")
+    private LocalDate originalBusinessDate;
+
     @Column(name = "recorded_by", length = 120)
     private String recordedBy;
 
