@@ -244,12 +244,12 @@ Les anciens écrans « Crédit » et « Commandes » sont remplacés. Les ancien
 1. Ouvrez **Finance & Caisse > Trésorerie**. Chaque carte indique un compte de l'agence et son solde : guichet, coffre, Flooz, Mixx by Yas, et les comptes banque.
 2. Si un plafond d'espèces est défini et que le guichet le dépasse, un message invite à faire une remise.
 3. Pour ajouter une banque, indiquez le nom et la référence, puis cliquez sur **Ajouter le compte**.
-4. Pour envoyer des espèces à la banque, choisissez **Versement banque**, le coffre, le compte banque, le montant et le numéro du bordereau, puis **Enregistrer**. Un retrait banque ramène l'argent de la banque vers le coffre : la référence est obligatoire. Un virement relie deux autres comptes, avec une référence.
+4. Pour envoyer des espèces à la banque, choisissez **Versement banque**, le coffre, le compte banque, le montant, le numéro du bordereau et le scan (photo JPEG, PNG ou PDF, 5 Mo au plus), puis **Enregistrer**. Le versement est conservé même si l'archivage du scan prend un moment : **Voir le bordereau** l'ouvre quand même. Un retrait banque ramène l'argent de la banque vers le coffre : la référence est obligatoire. Un virement relie deux autres comptes, avec une référence.
 5. Le passage du guichet au coffre se fait par une remise, pas par un virement.
 6. Pour compter le guichet ou le coffre, choisissez le compte, saisissez le nombre de chaque coupure et, si le total diffère du solde, le motif. Cliquez sur **Valider le comptage**.
 7. Le journal reprend chaque mouvement : date, nature, comptes, montant et référence.
 8. Ouvrez **Finance & Caisse > Remises**. Une caisse clôturée apparaît dans **Caisses à réceptionner**, avec les espèces, Flooz et Mixx by Yas attendus. Saisissez les montants recomptés. S'ils diffèrent, indiquez le motif, puis **Réceptionner**.
-9. Pour la remise au gestionnaire, cliquez sur **Cette semaine** ou **Ce mois**, ou saisissez les dates. **Calculer** affiche le montant à remettre : les versements en espèces de la période et les caisses déjà réceptionnées. Saisissez le montant compté. S'il diffère, indiquez le motif, puis **Remettre**. La remise reste en attente.
+9. Pour la remise au gestionnaire, cliquez sur **Cette semaine** ou **Ce mois**, ou saisissez les dates. **Calculer** affiche le montant à remettre : les versements en espèces de la période et les caisses déjà réceptionnées, moins les dépenses du guichet qui comptent dans les charges de l'agence. Chaque dépense déduite est listée. **Voir le reçu** ouvre la photo ou le PDF joint. Saisissez le montant compté. S'il diffère, indiquez le motif, puis **Remettre**. La remise reste en attente.
 10. Sur la ligne en attente, une autre personne saisit le montant recompté et, s'il diffère, le motif, puis **Réceptionner**. Les espèces passent au coffre.
 11. Si la remise a déjà été faite sans saisie préalable, ouvrez **Déclarer une remise reçue**. Indiquez la secrétaire, la période et le montant, puis **Déclarer et réceptionner**.
 
@@ -268,3 +268,13 @@ Les anciens écrans « Crédit » et « Commandes » sont remplacés. Les ancien
 3. Pour laisser le versement à plus tard, indiquez la date limite (au plus 30 jours) et le motif, puis **Reporter**. Passé cette date, la ligne revient avec la mention **Report dépassé**.
 4. **Imputer l'avoir** utilise l'avoir encore disponible. **Mettre en dette** ouvre une dette de caisse : le motif est obligatoire. **Accorder** solde le manquant : le motif est obligatoire.
 5. La liste **Avoirs** montre le solde de chaque commercial. Pour rendre des espèces, indiquez le commercial, le montant, **Fin d'exercice** ou **Départ du commercial**, une précision, puis **Restituer en espèces**. Le montant sort du guichet.
+
+## 17. Dépenses
+
+1. Ouvrez **Finance & Caisse > Dépenses**. La dépense est saisie une fois qu'elle a été payée.
+2. Choisissez le type, le montant, la date, le bénéficiaire et le motif. La caisse par défaut est le **Guichet**. Le **Coffre** et la **Banque** se règlent par le gestionnaire.
+3. Dans **Réglage du type**, indiquez le budget du mois, le montant à partir duquel la référence du reçu est demandée, et si ce type compte dans les charges de l'agence. Cliquez sur **Enregistrer le type**.
+4. Si le montant dépasse le seuil du type, indiquez la **référence du reçu** et joignez la photo ou le PDF (5 Mo au plus), puis **Enregistrer la dépense**. La dépense est conservée même si l'archivage du fichier prend un moment. **Voir le reçu** rouvre ce fichier, y compris après une annulation.
+5. Si le total du mois dépasse le budget du type, un message l'indique. La dépense reste enregistrée.
+6. Pour annuler une dépense encore payée, indiquez le motif et cliquez sur **Annuler**. Le délai est le même que pour un versement. Une dépense déjà comprise dans une remise reçue ne s'annule plus.
+7. Les dépenses du guichet qui comptent dans les charges de l'agence sont déduites quand vous cliquez sur **Calculer** dans **Remises**.

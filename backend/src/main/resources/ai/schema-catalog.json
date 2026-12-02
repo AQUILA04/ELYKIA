@@ -5073,7 +5073,10 @@
         { "name": "reference", "type": "varchar", "description": "Bordereau ou référence" },
         { "name": "note", "type": "varchar", "description": "Motif" },
         { "name": "recorded_by", "type": "varchar", "description": "Auteur" },
-        { "name": "recorded_at", "type": "timestamp", "description": "Horodatage" }
+        { "name": "recorded_at", "type": "timestamp", "description": "Horodatage" },
+        { "name": "slip_file_name", "type": "varchar", "description": "Nom du fichier du bordereau" },
+        { "name": "slip_content_type", "type": "varchar", "description": "Type du fichier : JPEG, PNG ou PDF" },
+        { "name": "slip_object_key", "type": "varchar", "description": "Emplacement du scan du bordereau" }
       ]
     },
     {
@@ -5204,6 +5207,41 @@
         { "name": "nature", "type": "varchar", "description": "DEPOSIT_SURPLUS, GAP_IMPUTATION, REFUND ou REVERSAL" },
         { "name": "source_type", "type": "varchar", "description": "Origine" },
         { "name": "source_id", "type": "varchar", "description": "Identifiant d'origine" }
+      ]
+    },
+    {
+      "name": "expense",
+      "description": "Dépense payée par une caisse de l'agence. Celles du guichet qui comptent dans les charges réduisent le montant à remettre.",
+      "synonyms": ["dépense", "sortie de caisse"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "expense_type_id", "type": "bigint", "description": "Type de dépense" },
+        { "name": "amount", "type": "numeric", "description": "Montant" },
+        { "name": "expense_date", "type": "date", "description": "Date" },
+        { "name": "beneficiary", "type": "varchar", "description": "Bénéficiaire" },
+        { "name": "description", "type": "varchar", "description": "Motif" },
+        { "name": "status", "type": "varchar", "description": "PAID ou CANCELLED" },
+        { "name": "paid_from_kind", "type": "varchar", "description": "Caisse d'origine : GUICHET, COFFRE ou BANQUE" },
+        { "name": "receipt_reference", "type": "varchar", "description": "Référence du reçu" },
+        { "name": "receipt_file_name", "type": "varchar", "description": "Nom du fichier du reçu" },
+        { "name": "receipt_content_type", "type": "varchar", "description": "Type du fichier : JPEG, PNG ou PDF" },
+        { "name": "receipt_object_key", "type": "varchar", "description": "Emplacement du fichier du reçu" },
+        { "name": "remittance_id", "type": "bigint", "description": "Remise reçue qui a déjà déduit cette dépense" }
+      ]
+    },
+    {
+      "name": "expense_type",
+      "description": "Type de dépense : catégorie, budget mensuel indicatif, seuil de reçu, et si le type compte dans les charges de l'agence.",
+      "synonyms": ["type de dépense", "poste de dépense"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "name", "type": "varchar", "description": "Libellé" },
+        { "name": "code", "type": "varchar", "description": "Code" },
+        { "name": "category", "type": "varchar", "description": "Catégorie, FONCTIONNEMENT par défaut" },
+        { "name": "monthly_budget", "type": "numeric", "description": "Budget mensuel indicatif" },
+        { "name": "attachment_required_above", "type": "numeric", "description": "Seuil au-delà duquel la référence du reçu est obligatoire" },
+        { "name": "counts_as_agency_charge", "type": "boolean", "description": "Vrai si la dépense du guichet réduit le montant à remettre" }
       ]
     }
   ],

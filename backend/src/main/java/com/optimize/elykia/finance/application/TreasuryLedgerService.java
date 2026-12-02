@@ -58,6 +58,7 @@ public class TreasuryLedgerService implements TreasuryPosting {
     private final FinanceDayService financeDays;
     private final ParameterService parameters;
     private final UserService users;
+    private final FinanceDocumentStorage documents;
 
     public TreasuryLedgerService(
             TreasuryAccountRepository accounts,
@@ -65,13 +66,15 @@ public class TreasuryLedgerService implements TreasuryPosting {
             CashCountRepository counts,
             FinanceDayService financeDays,
             ParameterService parameters,
-            UserService users) {
+            UserService users,
+            FinanceDocumentStorage documents) {
         this.accounts = accounts;
         this.movements = movements;
         this.counts = counts;
         this.financeDays = financeDays;
         this.parameters = parameters;
         this.users = users;
+        this.documents = documents;
     }
 
     public List<TreasuryAccountView> listAccounts() {
@@ -98,6 +101,17 @@ public class TreasuryLedgerService implements TreasuryPosting {
                 .map(movement -> toView(movement, labels)));
     }
 
+    @Transactional(readOnly = true)
+    public FinanceDocument openSlip(Long id) {
+        TreasuryMovement movement = movements.findById(id)
+                .orElseThrow(() -> new CustomValidationException("Le justificatif est introuvable."));
+        if (!requireAgency().equals(movement.getAgencyId()) || !StringUtils.hasText(movement.getSlipObjectKey())) {
+            throw new CustomValidationException("Le justificatif est introuvable.");
+        }
+        return new FinanceDocument(
+                movement.getSlipFileName(), movement.getSlipContentType(), documents.read(movement.getSlipObjectKey()));
+    }
+
     public TreasuryAccountView openBank(OpenBankAccountRequest request) {
         if (request == null || !StringUtils.hasText(request.label())) {
             throw new CustomValidationException("Indiquez le nom du compte banque.");
@@ -115,6 +129,10 @@ public class TreasuryLedgerService implements TreasuryPosting {
     }
 
     public TreasuryMovementView transfer(TreasuryTransferRequest request) {
+        return transfer(request, null);
+    }
+
+    public TreasuryMovementView transfer(TreasuryTransferRequest request, FinanceDocument slip) {
         if (request == null || request.fromAccountId() == null || request.toAccountId() == null) {
             throw new CustomValidationException("Indiquez le compte de départ et le compte d'arrivée.");
         }
@@ -127,6 +145,12 @@ public class TreasuryLedgerService implements TreasuryPosting {
                     ? "Indiquez le numéro du bordereau."
                     : "Indiquez la référence du mouvement.");
         }
+        if (nature == TreasuryMovementNature.BANK_DEPOSIT) {
+            if (slip == null || slip.content() == null || slip.content().length == 0) {
+                throw new CustomValidationException("Joignez le scan du bordereau.");
+            }
+            documents.requireSupported(slip);
+        }
         Long agencyId = requireAgency();
         ensureDefaults(agencyId);
         TreasuryAccount from = requireOwned(request.fromAccountId(), agencyId);
@@ -137,6 +161,14 @@ public class TreasuryLedgerService implements TreasuryPosting {
         TreasuryMovement movement = post(
                 agencyId, from.getId(), to.getId(), request.amount(), nature,
                 "TRANSFER", null, today, request.reference().trim(), request.note(), currentUsername());
+        if (movement != null && nature == TreasuryMovementNature.BANK_DEPOSIT && slip != null) {
+            String key = "finance/bank-deposits/" + agencyId + "/" + movement.getId() + "/slip";
+            documents.store(key, slip);
+            movement.setSlipObjectKey(key);
+            movement.setSlipContentType(FinanceDocumentStorage.normalize(slip.contentType()));
+            movement.setSlipFileName(slip.fileName());
+            movements.save(movement);
+        }
         return toView(movement, Map.of(from.getId(), from.getLabel(), to.getId(), to.getLabel()));
     }
 
@@ -434,7 +466,8 @@ public class TreasuryLedgerService implements TreasuryPosting {
                 movement.getReference(),
                 movement.getNote(),
                 movement.getRecordedBy(),
-                movement.getRecordedAt());
+                movement.getRecordedAt(),
+                StringUtils.hasText(movement.getSlipObjectKey()));
     }
 
     private static CashCountView toView(CashCount count) {

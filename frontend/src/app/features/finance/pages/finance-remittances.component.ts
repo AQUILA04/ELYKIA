@@ -12,9 +12,11 @@ import { AlertService } from '@shared/service/alert.service';
 import {
   FinanceDeskService,
   ManagerRemittance,
+  RemittanceExpenseLine,
   SessionRemittance,
   apiMessage,
   fcfa,
+  openBlob,
 } from '../finance-desk.service';
 import { FINANCE_PAGE_STYLES } from '../finance-page.styles';
 
@@ -94,6 +96,15 @@ import { FINANCE_PAGE_STYLES } from '../finance-page.styles';
         </div>
         @if (due() != null) {
           <p>Montant à remettre : <strong class="finance-num">{{ fcfa(due()) }}</strong></p>
+          <p class="finance-muted">Dépenses du guichet déjà déduites : {{ fcfa(expenses()) }}</p>
+          @for (row of charges(); track row.expenseId) {
+            <p>
+              {{ row.typeName }} — {{ row.beneficiary }} — <span class="finance-num">{{ fcfa(row.amount) }}</span>
+              @if (row.receiptStored) {
+                <button type="button" class="finance-btn" (click)="openReceipt(row.expenseId)">Voir le reçu</button>
+              }
+            </p>
+          }
         }
         <div class="finance-actions">
           <button type="button" class="finance-btn" (click)="preview()">Calculer</button>
@@ -185,6 +196,8 @@ export class FinanceRemittancesComponent implements OnInit {
   readonly counted = signal('');
   readonly note = signal('');
   readonly due = signal<number | null>(null);
+  readonly expenses = signal(0);
+  readonly charges = signal<RemittanceExpenseLine[]>([]);
   readonly remitter = signal('');
   readonly declareStart = signal(week().start);
   readonly declareEnd = signal(week().end);
@@ -229,9 +242,20 @@ export class FinanceRemittancesComponent implements OnInit {
     this.receiveNote.update((current) => ({ ...current, [id]: value }));
   }
 
+  openReceipt(id: number): void {
+    this.desk.openDocument(this.desk.expenseReceiptUrl(id)).subscribe({
+      next: (blob) => openBlob(blob),
+      error: () => this.alerts.showError('Le reçu n’a pas pu être ouvert.'),
+    });
+  }
+
   preview(): void {
     this.desk.previewRemittance(this.start(), this.end()).subscribe({
-      next: (preview) => this.due.set(preview.calculatedAmount),
+      next: (preview) => {
+        this.due.set(preview.calculatedAmount);
+        this.expenses.set(preview.expenseAmount ?? 0);
+        this.charges.set(preview.expenses ?? []);
+      },
       error: (error) => this.alerts.showError(apiMessage(error, 'Le montant à remettre n’a pas pu être calculé.')),
     });
   }

@@ -61,6 +61,14 @@ class TreasuryLedgerServiceTest {
     }
 
     @Test
+    void bankDepositWithoutScanIsRejected() {
+        TreasuryTransferRequest request = new TreasuryTransferRequest(
+                1L, 2L, new BigDecimal("1000"), "BANK_DEPOSIT", "BRD-1", null);
+        CustomValidationException error = assertThrows(CustomValidationException.class, () -> service().transfer(request));
+        assertTrue(error.getMessage().contains("scan"));
+    }
+
+    @Test
     void guichetToSafeIsARemittanceNotATransfer() {
         AgencyContext.setCurrentAgencyId(4L);
         when(accounts.findByAgencyIdAndKind(any(), any())).thenReturn(Optional.of(account(9L, TreasuryAccountKind.COFFRE)));
@@ -130,7 +138,8 @@ class TreasuryLedgerServiceTest {
     }
 
     private TreasuryLedgerService service() {
-        return new TreasuryLedgerService(accounts, movements, counts, financeDays, parameters, users);
+        return new TreasuryLedgerService(accounts, movements, counts, financeDays, parameters, users,
+                org.mockito.Mockito.mock(FinanceDocumentStorage.class));
     }
 
     private static TreasuryAccount account(Long id, TreasuryAccountKind kind) {

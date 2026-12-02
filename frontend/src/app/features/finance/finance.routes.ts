@@ -60,4 +60,10 @@ export const FINANCE_ROUTES: Routes = [
     data: view,
     loadComponent: () => import('./pages/finance-gaps.component').then((m) => m.FinanceGapsComponent),
   },
+  {
+    path: 'expenses',
+    canActivate: [NgxPermissionsGuard],
+    data: view,
+    loadComponent: () => import('./pages/finance-expenses.component').then((m) => m.FinanceExpensesComponent),
+  },
 ];

@@ -61,4 +61,13 @@ public class TreasuryMovement {
 
     @Column(name = "recorded_at", nullable = false)
     private LocalDateTime recordedAt;
+
+    @Column(name = "slip_file_name", length = 255)
+    private String slipFileName;
+
+    @Column(name = "slip_content_type", length = 80)
+    private String slipContentType;
+
+    @Column(name = "slip_object_key", length = 255)
+    private String slipObjectKey;
 }

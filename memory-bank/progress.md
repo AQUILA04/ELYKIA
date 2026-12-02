@@ -1,10 +1,10 @@
 # Avancement
 
-État au 2026-12-01 (GMT). « Ça marche » signifie : le parcours est dans le produit et le changelog, pas qu’un essai runtime a été refait pour cette note.
+État au 2026-12-02 (GMT). « Ça marche » signifie : le parcours est dans le produit et le changelog, pas qu’un essai runtime a été refait pour cette note.
 
 ## En place
 
-- Finance lots 1 à 5 (`migration/finance-redesign-maquettes`, Backend 2.31.0, Frontend 3.17.0, `V090`–`V097`) : journée de caisse, registre « à verser », guichet, trésorerie, remises, arrêtés, écarts et avoirs. Lots 6 à 9 pas encore faits. Le montant à remettre n'enlève pas encore les dépenses de la secrétaire (`V099`).
+- Finance lots 1 à 6 (`migration/finance-redesign-maquettes`, Backend 2.32.2, Frontend 3.18.1, `V090`–`V098`) : journée de caisse, registre « à verser », guichet, trésorerie, remises, arrêtés, écarts et avoirs, dépenses déduites de la remise. Le reçu et le bordereau banque sont des fichiers rouverts à l'écran ; un échec d'archivage ne défait pas l'opération. Lots 7 à 9 pas encore faits. Prochaine migration : `V099` (clôture du mois).
 - Cycle agence : référentiels, stock magasin multi-agences (`En stock / Réservé / Disponible`, réservations Option A, transferts inter-agences 2 étapes, traçabilité de liquidation des lots FIFO, Bon de Commande Fournisseur PDF Navy Elykia, profil `STOREKEEPER_MANAGER`), stock commercial continu et demandes/retours unifiés (`CREDIT` & `TONTINE`, livraison partielle avec reliquat automatique), crédits, comptant avec remise magasin, caisse, rapport journalier, BI, commandes.
 - Refonte vente, lots 1 à 9 puis corrections de revue (`migration/sale-redesign-maquettes`, Backend 2.26.0, Frontend 3.13.0, Mobile 3.4.0 ; remise magasin caisse, remise par ligne, Flooz / Mixx by Yas, contrat v2, retours réservés, commandes prêtes) : stock continu, point de vente, registre `/sales`, file À traiter, balance âgée, promesses, clôture du jour, historique des échecs de synchronisation, statut **Refusée** sur le téléphone. Le stock mensuel et l'ancienne table de litige restent en base, dépréciés, jusqu'à la migration des données en production.
 - Tontine : adhésion multi-sessions (`ANNUAL` + `EXTRA`), collectes, session, livraison plafonnée, écarts de carnet, annulation des collectes d’un commercial (admin), ancien portefeuille et relais de carnet. Sur la fiche membre mobile, **Commande de tontine** (session ouverte) et **Livraison Fin d’Année** (session clôturée) ne s’appuient que sur la livraison en cours de cette membre.

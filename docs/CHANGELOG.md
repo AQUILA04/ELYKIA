@@ -9,6 +9,36 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [2.32.2] — 2026-12-02
+
+### Changed
+
+- **Justificatifs.** Si l'archivage du reçu ou du bordereau n'aboutit pas tout de suite, la dépense ou le versement banque reste enregistré. Le fichier est conservé localement et renvoyé plus tard. **Voir le reçu** et **Voir le bordereau** l'ouvrent pendant ce délai. La saisie est refusée seulement si le fichier est absent, illisible ou trop lourd, ou si la copie locale elle-même échoue.
+
+## Backend — [2.32.1] — 2026-12-02
+
+### Added
+
+- **Justificatifs** (`V098`). La photo du reçu (JPEG, PNG ou PDF, 5 Mo) est enregistrée avec la dépense et se rouvre depuis la dépense et depuis le calcul de la remise. Le scan du bordereau est enregistré avec le versement banque et se rouvre depuis le journal. L'annulation d'une dépense conserve le fichier.
+
+## Frontend — [3.18.1] — 2026-12-02
+
+### Added
+
+- **Justificatifs**. Dépenses : joindre et rouvrir le reçu. Trésorerie : joindre le scan du bordereau et le rouvrir dans le journal. Remises : chaque dépense déduite propose **Voir le reçu**.
+
+## Backend — [2.32.0] — 2026-12-02
+
+### Added
+
+- **Dépenses** (lot 6, `V098`). Une dépense naît payée et sort de la caisse choisie (guichet par défaut ; coffre et banque par le gestionnaire). Au-delà du seuil du type, la référence du reçu est obligatoire. Le dépassement du budget mensuel est un message, pas un blocage. L'annulation suit le même délai qu'un versement et écrit le mouvement inverse. Le montant à remettre retranche les dépenses du guichet qui comptent dans les charges, tant qu'elles ne sont pas déjà liées à une remise reçue. La clôture du mois passe en `V099`.
+
+## Frontend — [3.18.0] — 2026-12-02
+
+### Added
+
+- **Dépenses** (`/finance/expenses`). Saisie après paiement, liste, annulation avec motif. **Calculer** sur Remises indique le montant des dépenses du guichet déjà déduit.
+
 ## Backend — [2.31.0] — 2026-12-02
 
 ### Added

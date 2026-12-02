@@ -18,6 +18,7 @@ import {
   TreasuryAccount,
   TreasuryMovement,
   apiMessage,
+  openBlob,
   fcfa,
 } from '../finance-desk.service';
 import { FINANCE_PAGE_STYLES } from '../finance-page.styles';
@@ -102,6 +103,11 @@ import { FINANCE_PAGE_STYLES } from '../finance-page.styles';
           <label class="finance-field">Note
             <input class="finance-input" [ngModel]="note()" (ngModelChange)="note.set($event)" />
           </label>
+          @if (nature() === 'BANK_DEPOSIT') {
+            <label class="finance-field">Scan du bordereau
+              <input class="finance-input" type="file" accept="image/jpeg,image/png,application/pdf" (change)="chooseSlip($event)" />
+            </label>
+          }
         </div>
         <div class="finance-actions">
           <button type="button" class="finance-btn finance-btn--primary" [disabled]="busy()" (click)="transfer()">Enregistrer</button>
@@ -154,7 +160,12 @@ import { FINANCE_PAGE_STYLES } from '../finance-page.styles';
                   <td>{{ row.fromLabel || '—' }}</td>
                   <td>{{ row.toLabel || '—' }}</td>
                   <td class="finance-num">{{ fcfa(row.amount) }}</td>
-                  <td>{{ row.reference || row.note || '' }}</td>
+                  <td>
+                    {{ row.reference || row.note || '' }}
+                    @if (row.slipStored) {
+                      <button type="button" class="finance-btn" (click)="openSlip(row.id)">Voir le bordereau</button>
+                    }
+                  </td>
                 </tr>
               }
             </tbody>
@@ -190,6 +201,7 @@ export class FinanceTreasuryComponent implements OnInit {
   readonly amount = signal('');
   readonly reference = signal('');
   readonly note = signal('');
+  private slipFile: File | null = null;
   readonly countAccountId = signal<number | null>(null);
   readonly countNote = signal('');
   private readonly quantities = signal<Record<string, number>>({});
@@ -240,6 +252,18 @@ export class FinanceTreasuryComponent implements OnInit {
     });
   }
 
+  chooseSlip(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.slipFile = input.files && input.files.length > 0 ? input.files[0] : null;
+  }
+
+  openSlip(id: number): void {
+    this.desk.openDocument(this.desk.slipUrl(id)).subscribe({
+      next: (blob) => openBlob(blob),
+      error: () => this.alerts.showError('Le bordereau n’a pas pu être ouvert.'),
+    });
+  }
+
   transfer(): void {
     const fromAccountId = this.fromId();
     const toAccountId = this.toId();
@@ -256,7 +280,7 @@ export class FinanceTreasuryComponent implements OnInit {
       nature: this.nature(),
       reference: this.reference(),
       note: this.note(),
-    }).subscribe({
+    }, this.nature() === 'BANK_DEPOSIT' ? this.slipFile : null).subscribe({
       next: () => {
         this.busy.set(false);
         this.amount.set('');

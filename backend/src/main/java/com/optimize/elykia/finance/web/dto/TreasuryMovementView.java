@@ -16,5 +16,6 @@ public record TreasuryMovementView(
         String reference,
         String note,
         String recordedBy,
-        LocalDateTime recordedAt) {
+        LocalDateTime recordedAt,
+        boolean slipStored) {
 }

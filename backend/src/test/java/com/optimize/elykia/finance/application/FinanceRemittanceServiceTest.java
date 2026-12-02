@@ -38,6 +38,7 @@ class FinanceRemittanceServiceTest {
     @Mock private FinanceSessionRemittanceRepository sessions;
     @Mock private FinanceManagerRemittanceRepository remittances;
     @Mock private FinanceDepositPaymentRepository depositPayments;
+    @Mock private com.optimize.elykia.finance.infrastructure.persistence.ExpenseRepository expenses;
     @Mock private CashRegisterPaymentRepository registerPayments;
     @Mock private TreasuryLedgerService treasury;
     @Mock private FinanceDayService financeDays;
@@ -114,12 +115,13 @@ class FinanceRemittanceServiceTest {
         when(depositPayments.sumByAgencyAndStatusAndModeBetween(any(), any(), any(), any(), any()))
                 .thenReturn(new BigDecimal("80.00"));
         when(sessions.sumRecountedCashBetween(any(), any(), any(), any())).thenReturn(new BigDecimal("20.00"));
+        when(expenses.sumGuichetCharges(4L, start, end)).thenReturn(new BigDecimal("15.00"));
         BigDecimal due = service().calculated(4L, new FinanceRemittanceService.Period(start, end));
-        assertEquals(new BigDecimal("100.00"), due);
+        assertEquals(new BigDecimal("85.00"), due);
     }
 
     private FinanceRemittanceService service() {
         return new FinanceRemittanceService(
-                sessions, remittances, depositPayments, registerPayments, treasury, financeDays, users);
+                sessions, remittances, depositPayments, expenses, registerPayments, treasury, financeDays, users);
     }
 }

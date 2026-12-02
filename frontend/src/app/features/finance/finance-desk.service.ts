@@ -163,8 +163,8 @@ export class FinanceDeskService {
     return this.http.get<ElyPage<TreasuryMovement>>(`${this.treasury}/movements`, { params });
   }
 
-  transfer(payload: TreasuryTransfer): Observable<TreasuryMovement> {
-    return this.http.post<TreasuryMovement>(`${this.treasury}/transfers`, payload);
+  transfer(payload: TreasuryTransfer, file: File | null): Observable<TreasuryMovement> {
+    return this.http.post<TreasuryMovement>(`${this.treasury}/transfers`, formData(payload, file));
   }
 
   countCash(payload: CashCountPayload): Observable<CashCountResult> {
@@ -233,6 +233,39 @@ export class FinanceDeskService {
   refundCredit(payload: RefundCreditPayload): Observable<CreditBalance> {
     return this.http.post<CreditBalance>(`${this.api}/credit-balances/refunds`, payload);
   }
+
+  expenseTypes(): Observable<ExpenseTypeRow[]> {
+    return this.http.get<ExpenseTypeRow[]>(`${this.api}/expense-types`);
+  }
+
+  expenses(page: number, size: number): Observable<ElyPage<PaidExpense>> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http.get<ElyPage<PaidExpense>>(`${this.api}/expenses`, { params });
+  }
+
+  payExpense(payload: PayExpensePayload, file: File | null): Observable<PaidExpense> {
+    return this.http.post<PaidExpense>(`${this.api}/expenses`, formData(payload, file));
+  }
+
+  openDocument(url: string): Observable<Blob> {
+    return this.http.get(url, { responseType: 'blob' });
+  }
+
+  expenseReceiptUrl(id: number): string {
+    return `${this.api}/expenses/${id}/receipt`;
+  }
+
+  slipUrl(id: number): string {
+    return `${this.treasury}/movements/${id}/slip`;
+  }
+
+  updateExpenseType(id: number, payload: ExpenseTypeSettings): Observable<ExpenseTypeRow> {
+    return this.http.put<ExpenseTypeRow>(`${this.api}/expense-types/${id}`, payload);
+  }
+
+  cancelExpense(id: number, reason: string): Observable<PaidExpense> {
+    return this.http.post<PaidExpense>(`${this.api}/expenses/${id}/cancellations`, { reason });
+  }
 }
 
 export function fcfa(value: number | null | undefined): string {
@@ -291,6 +324,7 @@ export interface TreasuryMovement {
   reference: string | null;
   note: string | null;
   recordedBy: string;
+  slipStored: boolean;
 }
 
 export interface TreasuryTransfer {
@@ -338,6 +372,16 @@ export interface RemittancePreview {
   periodStart: string;
   periodEnd: string;
   calculatedAmount: number;
+  expenseAmount: number;
+  expenses: RemittanceExpenseLine[];
+}
+
+export interface RemittanceExpenseLine {
+  expenseId: number;
+  typeName: string;
+  amount: number;
+  beneficiary: string;
+  receiptStored: boolean;
 }
 
 export interface ManagerRemittance {
@@ -445,4 +489,60 @@ export interface RefundCreditPayload {
   amount: number;
   reason: string;
   note: string;
+}
+
+export interface ExpenseTypeRow {
+  id: number;
+  name: string;
+  code: string;
+  category: string;
+  monthlyBudget: number | null;
+  attachmentRequiredAbove: number | null;
+  countsAsAgencyCharge: boolean;
+}
+
+export interface PaidExpense {
+  id: number;
+  typeName: string;
+  amount: number;
+  expenseDate: string;
+  beneficiary: string;
+  description: string;
+  status: string;
+  paidFromKind: string | null;
+  receiptReference: string | null;
+  remittanceId: number | null;
+  receiptStored: boolean;
+  budgetWarning: string | null;
+}
+
+export interface PayExpensePayload {
+  expenseTypeId: number;
+  amount: number;
+  expenseDate: string;
+  beneficiary: string;
+  description: string;
+  accountKind: string;
+  receiptReference: string;
+}
+
+export interface ExpenseTypeSettings {
+  category: string;
+  monthlyBudget: number | null;
+  attachmentRequiredAbove: number | null;
+  countsAsAgencyCharge: boolean;
+}
+
+function formData(payload: object, file: File | null): FormData {
+  const body = new FormData();
+  body.append('request', new Blob([JSON.stringify(payload)], { type: 'application/json' }));
+  if (file) {
+    body.append('file', file, file.name);
+  }
+  return body;
+}
+
+export function openBlob(blob: Blob): void {
+  const url = URL.createObjectURL(blob);
+  window.open(url, '_blank');
 }

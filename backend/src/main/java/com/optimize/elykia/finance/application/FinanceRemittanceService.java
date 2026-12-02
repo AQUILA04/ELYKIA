@@ -16,6 +16,7 @@ import com.optimize.elykia.finance.domain.TreasuryAccountKind;
 import com.optimize.elykia.finance.domain.TreasuryMovement;
 import com.optimize.elykia.finance.domain.TreasuryMovementNature;
 import com.optimize.elykia.finance.infrastructure.persistence.CashRegisterPaymentRepository;
+import com.optimize.elykia.finance.infrastructure.persistence.ExpenseRepository;
 import com.optimize.elykia.finance.infrastructure.persistence.FinanceDepositPaymentRepository;
 import com.optimize.elykia.finance.infrastructure.persistence.FinanceManagerRemittanceRepository;
 import com.optimize.elykia.finance.infrastructure.persistence.FinanceSessionRemittanceRepository;
@@ -23,6 +24,7 @@ import com.optimize.elykia.finance.web.dto.DeclareRemittanceRequest;
 import com.optimize.elykia.finance.web.dto.ManagerRemittanceView;
 import com.optimize.elykia.finance.web.dto.ReceiveRemittanceRequest;
 import com.optimize.elykia.finance.web.dto.ReceiveSessionRemittanceRequest;
+import com.optimize.elykia.finance.web.dto.RemittanceExpenseView;
 import com.optimize.elykia.finance.web.dto.RemittancePreviewView;
 import com.optimize.elykia.finance.web.dto.SessionRemittanceView;
 import com.optimize.elykia.finance.web.dto.SubmitRemittanceRequest;
@@ -51,6 +53,7 @@ public class FinanceRemittanceService implements DepositRemittanceGuard {
     private final FinanceSessionRemittanceRepository sessions;
     private final FinanceManagerRemittanceRepository remittances;
     private final FinanceDepositPaymentRepository depositPayments;
+    private final ExpenseRepository expenses;
     private final CashRegisterPaymentRepository registerPayments;
     private final TreasuryLedgerService treasury;
     private final FinanceDayService financeDays;
@@ -60,6 +63,7 @@ public class FinanceRemittanceService implements DepositRemittanceGuard {
             FinanceSessionRemittanceRepository sessions,
             FinanceManagerRemittanceRepository remittances,
             FinanceDepositPaymentRepository depositPayments,
+            ExpenseRepository expenses,
             CashRegisterPaymentRepository registerPayments,
             TreasuryLedgerService treasury,
             FinanceDayService financeDays,
@@ -67,6 +71,7 @@ public class FinanceRemittanceService implements DepositRemittanceGuard {
         this.sessions = sessions;
         this.remittances = remittances;
         this.depositPayments = depositPayments;
+        this.expenses = expenses;
         this.registerPayments = registerPayments;
         this.treasury = treasury;
         this.financeDays = financeDays;
@@ -136,7 +141,17 @@ public class FinanceRemittanceService implements DepositRemittanceGuard {
     @Transactional(readOnly = true)
     public RemittancePreviewView preview(LocalDate start, LocalDate end) {
         Period period = period(start, end);
-        return new RemittancePreviewView(period.start(), period.end(), calculated(requireAgency(), period));
+        Long agencyId = requireAgency();
+        List<RemittanceExpenseView> charges = expenses.findGuichetCharges(agencyId, period.start(), period.end()).stream()
+                .map(expense -> new RemittanceExpenseView(
+                        expense.getId(),
+                        expense.getExpenseType() == null ? "" : expense.getExpenseType().getName(),
+                        expense.getAmount(),
+                        expense.getBeneficiary(),
+                        StringUtils.hasText(expense.getReceiptObjectKey())))
+                .toList();
+        return new RemittancePreviewView(period.start(), period.end(), calculated(agencyId, period),
+                guichetExpenses(agencyId, period), charges);
     }
 
     public ManagerRemittanceView submit(SubmitRemittanceRequest request) {
@@ -177,6 +192,7 @@ public class FinanceRemittanceService implements DepositRemittanceGuard {
         remittance.setReceivedAt(LocalDateTime.now());
         remittance.setStatus(RemittanceStatus.RECEIVED);
         remittance.setMovementId(moveToSafe(remittance, recounted, actor, today));
+        expensesAttach(remittance);
         return toView(remittances.save(remittance));
     }
 
@@ -205,6 +221,7 @@ public class FinanceRemittanceService implements DepositRemittanceGuard {
         remittance.setReceivedAt(LocalDateTime.now());
         remittances.saveAndFlush(remittance);
         remittance.setMovementId(moveToSafe(remittance, counted, actor, today));
+        expensesAttach(remittance);
         return toView(remittances.save(remittance));
     }
 
@@ -230,8 +247,18 @@ public class FinanceRemittanceService implements DepositRemittanceGuard {
                 agencyId, FinanceDepositStatus.RECEIVED, FinancePaymentMode.CASH, period.start(), period.end()));
         BigDecimal sessionsCash = money(sessions.sumRecountedCashBetween(
                 agencyId, RemittanceStatus.RECEIVED, period.start(), period.end()));
-        // Les dépenses payées par la secrétaire seront retranchées au lot 6.
-        return deposits.add(sessionsCash).setScale(2, RoundingMode.HALF_UP);
+        return deposits.add(sessionsCash).subtract(guichetExpenses(agencyId, period)).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private BigDecimal guichetExpenses(Long agencyId, Period period) {
+        return money(expenses.sumGuichetCharges(agencyId, period.start(), period.end()));
+    }
+
+    private void expensesAttach(FinanceManagerRemittance remittance) {
+        for (com.optimize.elykia.finance.domain.Expense expense : expenses.findGuichetCharges(
+                remittance.getAgencyId(), remittance.getPeriodStart(), remittance.getPeriodEnd())) {
+            expense.setRemittanceId(remittance.getId());
+        }
     }
 
     private void assertPeriodFree(Long agencyId, Period period) {

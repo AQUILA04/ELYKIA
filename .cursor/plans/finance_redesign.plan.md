@@ -1,7 +1,7 @@
 ---
 name: Refonte du module Finance & Caisse
 overview: Refonte métier du module Finance & Caisse d'ELYKIA (journée de chaque commercial et « à verser », versements, caisse des versements, coffre, banque et Mobile Money, dépenses, mouvements de trésorerie, écarts et dettes de caisse, surplus, remises au gestionnaire, arrêté de caisse du jour et clôture du mois, rapport journalier), dans la continuité des refontes Stock (PR 310) et Ventes (PR 312). Livrable 1 = ce plan et les maquettes web de docs/maquettes/finance/, à valider avant toute implémentation.
-status: Lots 1 à 5 livrés (registre V090–V092, guichet V093, trésorerie V094, remises V095, origine d'arrêté V096, écarts et avoirs V097). Lots 6 à 9 restent à faire. Les dépenses sont en V099. Réponses métier du 2026-12-01 intégrées (§13).
+status: Lots 1 à 6 livrés (registre V090–V092, guichet V093, trésorerie V094, remises V095, origine d'arrêté V096, écarts et avoirs V097, dépenses V098). Lots 7 à 9 restent à faire. La clôture du mois est en V099. Réponses métier du 2026-12-01 intégrées (§13).
 branch: migration/finance-redesign-maquettes
 maquettes: docs/maquettes/finance/
 ---
@@ -504,9 +504,9 @@ Dernière migration sur la branche : `V089` ; `V052`–`V061` restent réservés
 | `V094__treasury_accounts_and_movements.sql` | `treasury_account` (agence, nature, libellé, IBAN / numéro marchand, plafond, actif), `treasury_movement` (compte source, compte destination, montant, nature, pièce, auteur, régularisation), `cash_count` + `cash_count_line` (coupure, quantité), `treasury_account_closure` (compte, date, calculé, compté, écart). Le drapeau d'origine est ajouté ensuite : la migration était déjà appliquée |
 | `V095__finance_remittances.sql` | Tables neuves : `finance_session_remittance` (session de caisse ventes, attendu par mode, recompté, écart, reçu par), `finance_manager_remittance` (agence, `period_start`, `period_end`, montant calculé, compté, recompté, `declared_by_manager`, remettant, réceptionnaire, lien mouvement). `cash_period_remittance` n'est pas modifiée |
 | `V096__treasury_account_closure_origin.sql` | `treasury_account_closure.closed_by_agency_closure` : vrai quand la clôture d'agence a arrêté la caisse au solde calculé |
-| `V099__expense_v2.sql` | `expense` : `status` (`PAYÉE`, `ANNULÉE`), `paid_by`, `paid_from_account_id`, `attachment_id`, `remittance_id`, `cancel_reason`, lien mouvement ; `expense_type` : `category`, `monthly_budget`, `attachment_required_above`, `counts_as_agency_charge`. Numéro avancé : `V096` est pris par l'origine d'arrêté |
 | `V097__cash_gaps_and_credit_balances.sql` | `cash_gap` (agence, commercial, date, montant, statut, décision, date limite de report, dette liée, auteur), `commercial_credit_balance` + mouvements d'avoir (imputation, restitution) |
-| `V098__finance_month_closure_and_permissions.sql` | `finance_month_closure` (agence, mois, contrôles, solde de relevé bancaire, auteur), permissions `ROLE_FINANCE_*` et rattachement aux profils par défaut |
+| `V098__expense_v2.sql` | `expense` : `status` (`PAID`, `CANCELLED`), `beneficiary`, `paid_by`, `paid_from_account_id`, `paid_from_kind`, `receipt_reference`, `remittance_id`, `cancel_reason`, lien mouvement ; `expense_type` : `category`, `monthly_budget`, `attachment_required_above`, `counts_as_agency_charge`. Livré avant la clôture du mois |
+| `V099__finance_month_closure_and_permissions.sql` | `finance_month_closure` (agence, mois, contrôles, solde de relevé bancaire, auteur), permissions `ROLE_FINANCE_*` et rattachement aux profils par défaut |
 
 Chaque DDL met à jour `backend/src/main/resources/ai/schema-catalog.json`. La reprise d'ouverture (§12) est une **commande applicative** exécutée une fois à la bascule, pas une migration : elle lit l'ancien modèle et crée les soldes d'ouverture du nouveau.
 
@@ -533,8 +533,8 @@ Chaque DDL met à jour `backend/src/main/resources/ai/schema-catalog.json`. La r
 | **3. Trésorerie et remises** | Comptes, mouvements, comptages ; remise des sessions de caisse ventes (événement Z) ; remise au gestionnaire par agence ; dépôts en banque ; opérations et dépôts d'agence dépréciés (`V094`, `V095`) | 2 | **Avant janvier 2027** (comptes, remises) ; banque : haute |
 | **4. Arrêtés de caisse et clôture d'agence** | Livré : arrêté par caisse, arrêt d'office à la clôture des ventes, liste de contrôle, PDF (`V096`) | 1, 2, 3 | **Avant janvier 2027** |
 | **5. Écarts, avoirs et dettes de caisse** | Livré : file des écarts, avoir unique, dette depuis l'écart décidé, ventes au comptant retirées du calcul (`V097`) | 2, 4 | Haute |
-| **6. Dépenses** | Dépense enregistrée payée, reçu au-delà du seuil, déduction à la remise, budgets indicatifs, réglage « compte dans les charges » (`V099`) | 3 | Haute |
-| **7. Clôture du mois, tableau de bord, navigation** | Clôture mensuelle, rapprochement bancaire, rapport ; tableau de bord §7 ; menu §8.1 ; anciennes routes redirigées (`V098`) | 4, 5, 6 | Moyenne |
+| **6. Dépenses** | Dépense enregistrée payée, photo du reçu au-delà du seuil, scan du bordereau, déduction à la remise, budgets indicatifs, réglage « compte dans les charges » (`V098`) — livré | 3 | Haute |
+| **7. Clôture du mois, tableau de bord, navigation** | Clôture mensuelle, rapprochement bancaire, rapport ; tableau de bord §7 ; menu §8.1 ; anciennes routes redirigées (`V099`) | 4, 5, 6 | Moyenne |
 | **8. Mobile** | Journée locale, versements et écarts copiés, fin de journée signée, plus d'ouverture de caisse | 2, 5 | Après les écrans web |
 | **9. Nettoyage** | Suppression en bloc de tout ce qui porte `@Deprecated(forRemoval = true)` : `AccountingDay`, `DailyAccounting`, `DailyAccountancy`, `/cash-desks`, TFJ, opérations et dépôts d'agence, remise de période mensuelle, réallocation de surplus, écritures « à verser » des écouteurs, permissions remplacées, écrans hérités | Production stable | Après production |
 

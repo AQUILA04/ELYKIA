@@ -598,6 +598,13 @@ export const APP_MODULES: readonly AppModule[] = [
             route: '/finance/gaps',
             permissions: ['ROLE_FINANCE_VIEW', 'ROLE_FINANCE_GAP_DECIDE'],
           },
+          {
+            id: 'finance.depenses',
+            label: 'Dépenses',
+            icon: 'payments',
+            route: '/finance/expenses',
+            permissions: ['ROLE_FINANCE_VIEW', 'ROLE_FINANCE_EXPENSE_PAY'],
+          },
         ],
       },
       {
