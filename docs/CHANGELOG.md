@@ -28,6 +28,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ### Fixed
 
+- **Garde-fou sur l'horloge.** Un test d'architecture (`SystemClockUsageTest`) refuse tout nouvel appel à `LocalDate.now()` sans horloge. Les 563 usages existants sont gelés dans `src/test/resources/archunit_store` et se convertissent petit à petit ; chaque conversion retire sa ligne. En production, la `Clock` de l'application est celle du système : la date réelle est utilisée.
 - **Dates des tests.** L'application lit la date par une horloge injectée (`Clock`) pour les sessions de tontine du portail client et la clôture du mois. Les tests fixent leur date et passent à n'importe quel moment de l'année, y compris hors de la session annuelle.
 - **Registre « à verser » (`V101`).** Un encaissement daté d'une journée ou d'un mois clos n'annule plus l'opération d'origine : il est inscrit sur la première journée ouverte, avec sa date réelle. L'agence manquante est retrouvée par le commercial, sinon par l'agence unique de l'installation ; avec plusieurs agences et aucun indice, l'encaissement est refusé. Chaque adhésion et chaque cotisation sans identifiant a sa propre clé d'idempotence.
 - **Versements et écarts.** Un écart reporté reste ventilable et se solde par un versement. Les journées d'un commercial sont verrouillées pendant la ventilation.

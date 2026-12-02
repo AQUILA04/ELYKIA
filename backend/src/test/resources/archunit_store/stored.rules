@@ -1,0 +1,3 @@
+#
+#Wed Dec 02 12:06:15 GMT+04:00 2026
+no\ classes\ should\ call\ method\ where\ read\ the\ system\ clock\ (java.time\ now()\ without\ a\ Clock),\ because\ la\ date\ doit\ venir\ de\ la\ Clock\ de\ l'application,\ pour\ que\ les\ tests\ ne\ d\u00E9pendent\ pas\ de\ la\ date\ du\ syst\u00E8me\ (LocalDate.now(clock)\ au\ lieu\ de\ LocalDate.now())=7da2feb9-00f1-42ac-80b1-15b7b0a573ba
