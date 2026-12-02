@@ -4,6 +4,7 @@ Journal court. Date = jour où la décision est visible dans le changelog, une r
 
 | Date | Décision | Pourquoi (source) |
 |------|----------|-------------------|
+| 2026-12-02 | Toute opération d'entreprise (vente, crédit, recouvrement, tontine, caisse, stock, clôture, synchro) est livrée seulement si la table des cas qui faussent l'opération est verte. Un chemin nominal ne suffit pas. | Skill `.cursor/skills/elykia-operations-rigor/SKILL.md`, règle `.cursor/rules/elykia-operations-rigor.mdc`. |
 | 2026-12-02 | Le téléphone ne dépend plus d'une caisse ouverte pour synchroniser. Il copie ses versements, ses écarts et son avoir, et signe un récapitulatif. Les adhésions et le contrôle terrain de ce récapitulatif ne sont pas encore calculés sur l'appareil. | Plan lot 8. Changelog Mobile `3.5.0`, Backend `2.34.0`. |
 | 2026-12-02 | Le reçu de dépense et le scan du bordereau sont des fichiers JPEG, PNG ou PDF (5 Mo) dans le bucket des rapports. Postgres garde le nom, le type et la clé. On les rouvre par une adresse authentifiée. L'annulation ne supprime pas le fichier. | Plan `.cursor/plans/finance_redesign.plan.md` §5.5 et §5.6. Changelog Backend `2.32.1`. |
 | 2026-12-02 | Les dépenses prennent `V098`, le prochain numéro Flyway libre. La clôture du mois passe en `V099`. Seules les dépenses du guichet, payées, encore libres et dont le type compte dans les charges, réduisent le montant à remettre. Elles sont rattachées à la remise au moment de la réception. | Plan `.cursor/plans/finance_redesign.plan.md` lot 6. Changelog Backend `2.32.0`. |
