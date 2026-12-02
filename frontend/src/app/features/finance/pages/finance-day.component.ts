@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { AlertService } from '@shared/service/alert.service';
 import { ElyDataTableComponent, ElyEmptyStateComponent, ElyPageHeaderComponent } from '@shared/ui';
-import { CATEGORY_LABEL, CommercialDayDetail, DaySheet, FinanceDeskService, fcfa } from '../finance-desk.service';
+import { CATEGORY_LABEL, CommercialDayDetail, DaySheet, FinanceDeskService, apiMessage, fcfa } from '../finance-desk.service';
 import { FINANCE_PAGE_STYLES } from '../finance-page.styles';
 
 @Component({
@@ -58,6 +59,7 @@ import { FINANCE_PAGE_STYLES } from '../finance-page.styles';
 export class FinanceDayComponent implements OnInit {
   private readonly api = inject(FinanceDeskService);
   private readonly route = inject(ActivatedRoute);
+  private readonly alerts = inject(AlertService);
   readonly fcfa = fcfa;
   readonly detail = signal<CommercialDayDetail | null>(null);
   readonly sheet = signal<DaySheet | null>(null);
@@ -69,8 +71,14 @@ export class FinanceDayComponent implements OnInit {
     const date = this.route.snapshot.paramMap.get('date') ?? '';
     this.username.set(username);
     this.title.set(`${username} · ${date}`);
-    this.api.day(username, date).subscribe((detail) => this.detail.set(detail));
-    this.api.daySheet(username, date).subscribe((sheet) => this.sheet.set(sheet));
+    this.api.day(username, date).subscribe({
+      next: (detail) => this.detail.set(detail),
+      error: (error) => this.alerts.showError(apiMessage(error, 'La journée n’a pas pu être chargée.')),
+    });
+    this.api.daySheet(username, date).subscribe({
+      next: (sheet) => this.sheet.set(sheet),
+      error: () => this.sheet.set(null),
+    });
   }
 
   category(code: string): string {

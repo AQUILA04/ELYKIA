@@ -9,7 +9,8 @@ import {
   ElyPaginatorComponent,
 } from '@shared/ui';
 import { ElyPage, emptyElyPage } from '@shared/models/ely-page.model';
-import { CommercialDayRow, CommercialDaySummary, FinanceDeskService, fcfa } from '../finance-desk.service';
+import { AlertService } from '@shared/service/alert.service';
+import { CommercialDayRow, CommercialDaySummary, FinanceDeskService, apiMessage, fcfa } from '../finance-desk.service';
 import { FINANCE_PAGE_STYLES } from '../finance-page.styles';
 
 @Component({
@@ -85,6 +86,7 @@ import { FINANCE_PAGE_STYLES } from '../finance-page.styles';
 })
 export class FinanceDaysComponent implements OnInit {
   private readonly api = inject(FinanceDeskService);
+  private readonly alerts = inject(AlertService);
   readonly fcfa = fcfa;
   readonly date = signal(new Date().toISOString().slice(0, 10));
   readonly page = signal<ElyPage<CommercialDayRow>>(emptyElyPage());
@@ -126,7 +128,10 @@ export class FinanceDaysComponent implements OnInit {
         this.page.set(rows);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: (error) => {
+        this.loading.set(false);
+        this.alerts.showError(apiMessage(error, 'Les journées n’ont pas pu être chargées.'));
+      },
     });
   }
 }

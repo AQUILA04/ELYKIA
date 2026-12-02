@@ -3427,28 +3427,32 @@ export class DatabaseService {
     if (!this.db) {
       return;
     }
-    await this.db.run('DELETE FROM finance_deposit_copy WHERE commercialUsername = ?', [commercialUsername]);
-    await this.db.run('DELETE FROM finance_gap_copy WHERE commercialUsername = ?', [commercialUsername]);
-    await this.db.run(
-      'INSERT OR REPLACE INTO finance_credit_copy (commercialUsername, balance) VALUES (?, ?)',
-      [commercialUsername, creditBalance ?? 0]
-    );
+    // Une seule transaction : si une ligne échoue, l'ancienne copie reste intacte.
+    const sqlSet: { statement: string; values: any[] }[] = [
+      { statement: 'DELETE FROM finance_deposit_copy WHERE commercialUsername = ?', values: [commercialUsername] },
+      { statement: 'DELETE FROM finance_gap_copy WHERE commercialUsername = ?', values: [commercialUsername] },
+      {
+        statement: 'INSERT OR REPLACE INTO finance_credit_copy (commercialUsername, balance) VALUES (?, ?)',
+        values: [commercialUsername, creditBalance ?? 0],
+      },
+    ];
     for (const deposit of deposits) {
-      await this.db.run(
-        `INSERT OR REPLACE INTO finance_deposit_copy
+      sqlSet.push({
+        statement: `INSERT OR REPLACE INTO finance_deposit_copy
           (id, commercialUsername, businessDate, amount, receiptNumber, authenticityCode, status)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [deposit.id, commercialUsername, deposit.businessDate, deposit.amount, deposit.receiptNumber, deposit.authenticityCode, deposit.status]
-      );
+        values: [deposit.id, commercialUsername, deposit.businessDate, deposit.amount, deposit.receiptNumber, deposit.authenticityCode, deposit.status],
+      });
     }
     for (const gap of gaps) {
-      await this.db.run(
-        `INSERT OR REPLACE INTO finance_gap_copy
+      sqlSet.push({
+        statement: `INSERT OR REPLACE INTO finance_gap_copy
           (id, commercialUsername, businessDate, remaining, status, deferUntil, note)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [gap.id, commercialUsername, gap.businessDate, gap.remaining, gap.status, gap.deferUntil, gap.note]
-      );
+        values: [gap.id, commercialUsername, gap.businessDate, gap.remaining, gap.status, gap.deferUntil, gap.note],
+      });
     }
+    await this.db.executeSet(sqlSet);
   }
 
   async listFinanceDeposits(commercialUsername: string): Promise<any[]> {
@@ -3489,7 +3493,9 @@ export class DatabaseService {
       return { credit: 0, tontine: 0 };
     }
     const credit = await this.db.query(
-      `SELECT COALESCE(SUM(amount), 0) AS total FROM recoveries
+      // Même règle que le registre du serveur : l'encaissé plus le reliquat généré, moins le reliquat utilisé.
+      `SELECT COALESCE(SUM(amount + COALESCE(reliquatGeneratedAmount, 0) - COALESCE(reliquatUsedAmount, 0)), 0) AS total
+       FROM recoveries
        WHERE commercialId = ? AND substr(paymentDate, 1, 10) = ?`,
       [commercialUsername, day]
     );
@@ -3534,13 +3540,14 @@ export class DatabaseService {
     return result.values ?? [];
   }
 
-  async markDaySheetSynced(commercialUsername: string, businessDate: string): Promise<void> {
+  /** @param state 1 = reçue par le serveur, 2 = refusée par le serveur (journée close) : elle ne repart plus. */
+  async markDaySheetSynced(commercialUsername: string, businessDate: string, state: 1 | 2 = 1): Promise<void> {
     if (!this.db) {
       return;
     }
     await this.db.run(
-      'UPDATE finance_day_sheet_local SET synced = 1 WHERE commercialUsername = ? AND businessDate = ?',
-      [commercialUsername, businessDate]
+      'UPDATE finance_day_sheet_local SET synced = ? WHERE commercialUsername = ? AND businessDate = ?',
+      [state, commercialUsername, businessDate]
     );
   }
 }

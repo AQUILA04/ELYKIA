@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { NgxPermissionsService } from 'ngx-permissions';
 import { ElyEmptyStateComponent, ElyPageHeaderComponent, ElyPaginatorComponent } from '@shared/ui';
 import { ElyPage, emptyElyPage } from '@shared/models/ely-page.model';
 import { AlertService } from '@shared/service/alert.service';
@@ -58,6 +59,7 @@ import { FINANCE_PAGE_STYLES } from '../finance-page.styles';
           <p>{{ warning() }}</p>
         }
       </section>
+      @if (canSetTypes()) {
       <section class="finance-card">
         <h2>Réglage du type</h2>
         <div class="finance-form">
@@ -74,6 +76,7 @@ import { FINANCE_PAGE_STYLES } from '../finance-page.styles';
         </div>
         <button type="button" class="finance-btn" [disabled]="busy()" (click)="saveType()">Enregistrer le type</button>
       </section>
+      }
       @if (loading()) {
         <ely-empty-state title="Chargement" [loading]="true" icon="hourglass_empty" />
       } @else if (page().content.length === 0) {
@@ -129,9 +132,12 @@ export class FinanceExpensesComponent implements OnInit {
   readonly loading = signal(true);
   readonly page = signal<ElyPage<PaidExpense>>(emptyElyPage());
   readonly reasons = signal<Record<number, string>>({});
+  readonly canSetTypes = signal(false);
+  private readonly permissions = inject(NgxPermissionsService);
   private receiptFile: File | null = null;
 
   ngOnInit(): void {
+    void this.permissions.hasPermission('ROLE_FINANCE_SETTINGS').then((allowed) => this.canSetTypes.set(allowed));
     this.desk.expenseTypes().subscribe({
       next: (rows) => {
         this.types.set(rows);
@@ -215,6 +221,10 @@ export class FinanceExpensesComponent implements OnInit {
       this.alerts.showError('Choisissez un type de dépense.');
       return;
     }
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      this.alerts.showError('Indiquez le montant payé.');
+      return;
+    }
     this.busy.set(true);
     this.desk.payExpense({
       expenseTypeId: this.typeId()!,
@@ -228,6 +238,12 @@ export class FinanceExpensesComponent implements OnInit {
       next: (saved) => {
         this.busy.set(false);
         this.warning.set(saved.budgetWarning ?? '');
+        // Le formulaire est vidé : un second clic n'enregistre pas la même dépense deux fois.
+        this.amount.set('');
+        this.beneficiary.set('');
+        this.description.set('');
+        this.receipt.set('');
+        this.receiptFile = null;
         this.alerts.showSuccess('Dépense enregistrée.');
         this.load(0, this.page().page.size);
       },

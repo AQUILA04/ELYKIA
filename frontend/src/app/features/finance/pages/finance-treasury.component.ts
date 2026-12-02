@@ -286,6 +286,8 @@ export class FinanceTreasuryComponent implements OnInit {
         this.amount.set('');
         this.reference.set('');
         this.note.set('');
+        // Le bordereau déjà envoyé ne doit pas partir avec le mouvement suivant.
+        this.slipFile = null;
         this.alerts.showSuccess('Mouvement enregistré.');
         this.reload();
       },

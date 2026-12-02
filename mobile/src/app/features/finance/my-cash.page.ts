@@ -89,10 +89,14 @@ export class MyCashPage implements OnInit {
 
   async sign(): Promise<void> {
     try {
-      await this.mirror.signToday(this.note);
-      this.message = 'La journée est signée.';
-    } catch {
-      this.message = 'La signature est gardée sur le téléphone. Elle partira à la prochaine synchronisation.';
+      const result = await this.mirror.signToday(this.note);
+      this.message = result === 'SENT'
+        ? 'La journée est signée.'
+        : 'La signature est gardée sur le téléphone. Elle partira à la prochaine synchronisation.';
+    } catch (error) {
+      this.message = error instanceof Error && error.message
+        ? error.message
+        : 'La journée n\'a pas pu être signée.';
     }
   }
 

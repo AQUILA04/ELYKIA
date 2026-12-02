@@ -16,7 +16,7 @@ import { FINANCE_PAGE_STYLES } from '../finance-page.styles';
       <ely-page-header
         surtitle="Finance et caisse"
         title="Écarts et avoirs"
-        subtitle="Un manquant se reporte, devient une dette ou s'accorde. Un surplus reste un avoir et couvre le prochain manquant."
+        subtitle="Un manquant se reporte, devient une dette ou s'accorde. Un surplus reste un avoir et couvre le prochain manquant ; il ne se restitue qu'à la fin du contrat du commercial."
         icon="balance" />
       @if (loading()) {
         <ely-empty-state title="Chargement" [loading]="true" icon="hourglass_empty" />
@@ -72,8 +72,7 @@ import { FINANCE_PAGE_STYLES } from '../finance-page.styles';
         </label>
         <label class="finance-field">Motif
           <select class="finance-input" [ngModel]="refundReason()" (ngModelChange)="refundReason.set($event)">
-            <option value="YEAR_END">Fin d'exercice</option>
-            <option value="DEPARTURE">Départ du commercial</option>
+            <option value="DEPARTURE">Fin du contrat du commercial</option>
           </select>
         </label>
         <label class="finance-field">Précision
@@ -97,7 +96,7 @@ export class FinanceGapsComponent implements OnInit {
   readonly drafts = signal<Record<number, { until: string; note: string }>>({});
   readonly refundUser = signal('');
   readonly refundAmount = signal('');
-  readonly refundReason = signal('YEAR_END');
+  readonly refundReason = signal('DEPARTURE');
   readonly refundNote = signal('');
 
   ngOnInit(): void {
@@ -146,6 +145,10 @@ export class FinanceGapsComponent implements OnInit {
 
   refund(): void {
     const amount = Number(this.refundAmount().replace(',', '.'));
+    if (!this.refundUser().trim() || !Number.isFinite(amount) || amount <= 0) {
+      this.alerts.showError('Indiquez le commercial et le montant à restituer.');
+      return;
+    }
     this.busy.set(true);
     this.desk.refundCredit({
       commercialUsername: this.refundUser().trim(),
@@ -155,6 +158,8 @@ export class FinanceGapsComponent implements OnInit {
     }).subscribe({
       next: () => {
         this.busy.set(false);
+        this.refundAmount.set('');
+        this.refundNote.set('');
         this.alerts.showSuccess('Avoir restitué.');
         this.load(this.page().page.number, this.page().page.size);
       },

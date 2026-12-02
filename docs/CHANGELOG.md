@@ -9,6 +9,32 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Mobile — [3.5.1] — 2026-12-02
+
+### Fixed
+
+- **Ma journée.** Une signature refusée par le serveur (journée close) affiche son message et ne repart plus ; elle ne bloque plus les autres signatures en attente. Le téléphone dit « signée » seulement quand le serveur l'a reçue, et « gardée sur le téléphone » quand il manque le réseau. La copie des versements et des écarts se fait en une seule transaction. Le crédit du jour compte le reliquat généré et utilisé, comme le registre du serveur.
+
+## Frontend — [3.19.2] — 2026-12-02
+
+### Fixed
+
+- **Écarts et avoirs.** L'avoir ne se restitue plus qu'à la fin du contrat du commercial (le motif « fin d'exercice » est retiré).
+- **Clôture du mois.** Le mois proposé est le mois précédent ; le solde du relevé est obligatoire.
+- **Dépenses.** Le réglage des types est réservé au gestionnaire ; le formulaire est vidé après l'enregistrement, ce qui évite un doublon au second clic.
+- **Caisse et coffre.** Le bordereau déjà envoyé ne part plus avec le mouvement suivant ; les dépenses, annulations de dépense et restitutions d'avoir ont leur libellé dans le journal. Les journées, versements et fiches affichent l'erreur du serveur au lieu d'une liste vide.
+
+## Backend — [2.34.1] — 2026-12-02
+
+### Fixed
+
+- **Registre « à verser » (`V101`).** Un encaissement daté d'une journée ou d'un mois clos n'annule plus l'opération d'origine : il est inscrit sur la première journée ouverte, avec sa date réelle. L'agence manquante est retrouvée par le commercial. Chaque adhésion et chaque cotisation sans identifiant a sa propre clé d'idempotence.
+- **Versements et écarts.** Un écart reporté reste ventilable et se solde par un versement. Les journées d'un commercial sont verrouillées pendant la ventilation.
+- **Avoirs.** L'annulation d'un versement est refusée si son surplus a déjà servi ; le solde est verrouillé pendant sa mise à jour ; la restitution n'a lieu qu'en fin de contrat.
+- **Trésorerie.** Un montant nul ou négatif est refusé ; une sortie ne peut pas dépasser le solde du compte, y compris pour une dépense payée depuis le coffre ou la banque.
+- **Clôture du mois.** Toute journée avec activité doit avoir été arrêtée ; le mois doit être terminé ; le solde bancaire est celui de la fin du mois.
+- **Droits.** Les types de dépense sont réservés au gestionnaire. Le gestionnaire accorde les pertes et rouvre une journée ou un mois. Les permissions par défaut ne sont accordées qu'une fois par version.
+
 ## Mobile — [3.5.0] — 2026-12-02
 
 ### Added

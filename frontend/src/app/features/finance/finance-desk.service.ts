@@ -459,6 +459,9 @@ export const MOVEMENT_LABEL: Record<string, string> = {
   BANK_WITHDRAWAL: 'Retrait banque',
   TRANSFER: 'Virement',
   COUNT_ADJUSTMENT: 'Ajustement de comptage',
+  EXPENSE_PAYMENT: 'Dépense',
+  EXPENSE_REVERSAL: 'Annulation de dépense',
+  CREDIT_BALANCE_REFUND: 'Restitution d’avoir',
 };
 
 export const ACCOUNT_LABEL: Record<string, string> = {
@@ -629,4 +632,6 @@ function formData(payload: object, file: File | null): FormData {
 export function openBlob(blob: Blob): void {
   const url = URL.createObjectURL(blob);
   window.open(url, '_blank');
+  // L'onglet a déjà reçu le document : on libère la mémoire un peu plus tard.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }

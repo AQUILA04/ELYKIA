@@ -117,7 +117,10 @@ export class FinanceDepositsComponent implements OnInit {
         this.page.set(rows);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: (error) => {
+        this.loading.set(false);
+        this.alerts.showError(apiMessage(error, 'Les versements n’ont pas pu être chargés.'));
+      },
     });
   }
 

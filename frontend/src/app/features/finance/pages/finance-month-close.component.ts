@@ -55,7 +55,8 @@ export class FinanceMonthCloseComponent implements OnInit {
   private readonly desk = inject(FinanceDeskService);
   private readonly alerts = inject(AlertService);
 
-  readonly month = signal(currentMonth());
+  // Le mois en cours ne peut pas être clos : on propose le mois précédent.
+  readonly month = signal(previousMonth());
   readonly statement = signal('');
   readonly note = signal('');
   readonly reason = signal('');
@@ -74,8 +75,9 @@ export class FinanceMonthCloseComponent implements OnInit {
   }
 
   close(): void {
-    const amount = Number(String(this.statement()).replace(',', '.'));
-    if (!Number.isFinite(amount)) {
+    const raw = String(this.statement() ?? '').trim();
+    const amount = Number(raw.replace(',', '.'));
+    if (raw === '' || !Number.isFinite(amount)) {
       this.alerts.showError('Indiquez le solde du relevé bancaire.');
       return;
     }
@@ -121,7 +123,8 @@ export class FinanceMonthCloseComponent implements OnInit {
   }
 }
 
-function currentMonth(): string {
+function previousMonth(): string {
   const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const previous = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  return `${previous.getFullYear()}-${String(previous.getMonth() + 1).padStart(2, '0')}`;
 }

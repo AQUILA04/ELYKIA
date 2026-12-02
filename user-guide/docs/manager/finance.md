@@ -267,7 +267,7 @@ Les anciens écrans « Crédit » et « Commandes » sont remplacés. Les ancien
 2. Un avoir du commercial couvre d'abord le manquant le plus ancien. S'il le couvre en entier, la ligne passe à **Décidé**.
 3. Pour laisser le versement à plus tard, indiquez la date limite (au plus 30 jours) et le motif, puis **Reporter**. Passé cette date, la ligne revient avec la mention **Report dépassé**.
 4. **Imputer l'avoir** utilise l'avoir encore disponible. **Mettre en dette** ouvre une dette de caisse : le motif est obligatoire. **Accorder** solde le manquant : le motif est obligatoire.
-5. La liste **Avoirs** montre le solde de chaque commercial. Pour rendre des espèces, indiquez le commercial, le montant, **Fin d'exercice** ou **Départ du commercial**, une précision, puis **Restituer en espèces**. Le montant sort du guichet.
+5. La liste **Avoirs** montre le solde de chaque commercial. Pour rendre des espèces, indiquez le commercial, le montant, le motif **Fin du contrat du commercial**, une précision, puis **Restituer en espèces**. Le montant sort du guichet. En fin d'année, l'avoir n'est pas rendu : il est imputé sur les dettes du commercial et le reste est conservé pour l'année suivante.
 
 ## 17. Dépenses
 
