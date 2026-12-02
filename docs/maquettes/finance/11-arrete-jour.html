@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Finance — Clôture d’agence et arrêtés de caisse</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/finance.css">
+</head>
+<body data-page="arrete" data-crumb="Clôture d’agence et arrêtés" data-profile="GES">
+<div id="page" class="page">
+
+  <section class="card page-header">
+    <div class="row"><span class="surtitle">Contrôle · agence Lomé Centre · mardi 01/12/2026</span><span class="pill p-warn">Ouverte · 2 points bloquants</span><span class="pill p-navy">1 caisse arrêtée sur 4</span></div>
+    <div class="row">
+      <h1><span class="ms" aria-hidden="true">event_available</span>Clôture d’agence du 01/12</h1>
+      <div class="actions">
+        <button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">picture_as_pdf</span>Aperçu du rapport</button>
+        <button class="btn btn-primary" type="button" disabled style="opacity:.5"><span class="ms s18" aria-hidden="true">lock</span>Clôturer l’agence</button>
+      </div>
+    </div>
+    <div class="flow" aria-label="Ordre du soir">
+      <span class="node">Versements des commerciaux</span><span class="ms" aria-hidden="true">arrow_forward</span>
+      <span class="node">Z et remise des sessions de caisse</span><span class="ms" aria-hidden="true">arrow_forward</span>
+      <span class="node">Arrêté de chaque caisse (facultatif)</span><span class="ms" aria-hidden="true">arrow_forward</span>
+      <span class="node">Clôture d’agence · 21:00 : ventes + caisses restantes + total</span>
+    </div>
+    <p>Chaque caisse peut être arrêtée une à une quand elle ferme. La clôture d’agence leur est supérieure : en une action, elle clôture les ventes, <b>arrête d’office</b> les caisses restées ouvertes à leur solde calculé, fait le <b>total de l’agence</b> et fige l’argent de la date. Une saisie tardive devient une régularisation datée du jour.</p>
+  </section>
+
+  <section class="card">
+    <div class="toolbar"><h2>Caisses de l’agence</h2><span class="muted" style="font-size:12px;margin-left:auto">Arrêtées une à une, ou d’office par la clôture d’agence</span></div>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Caisse</th><th>Tenue par</th><th class="right">Calculé</th><th class="right">Compté / relevé</th><th class="right">Écart</th><th>État</th><th></th></tr></thead>
+      <tbody>
+        <tr><td>Guichet</td><td>A. Dossou (secrétaire)</td><td class="right mono">1 086 000</td><td class="right mono">1 086 000</td><td class="right mono">0</td><td><span class="pill p-ok">Arrêtée · 19:30</span></td><td></td></tr>
+        <tr><td>Coffre</td><td>Gestionnaire</td><td class="right mono">3 918 500</td><td class="right mono muted">—</td><td class="right mono muted">—</td><td><span class="pill p-sur">Ouverte</span></td><td data-only="GES ADM"><button class="btn btn-ghost btn-sm" type="button">Arrêter</button></td></tr>
+        <tr><td>Flooz</td><td>Agence</td><td class="right mono">612 000</td><td class="right mono muted">—</td><td class="right mono muted">—</td><td><span class="pill p-sur">Ouverte</span></td><td data-only="SEC GES ADM"><button class="btn btn-ghost btn-sm" type="button">Saisir le relevé</button></td></tr>
+        <tr><td>Mixx by Yas</td><td>Agence</td><td class="right mono">398 500</td><td class="right mono muted">—</td><td class="right mono muted">—</td><td><span class="pill p-sur">Ouverte</span></td><td data-only="SEC GES ADM"><button class="btn btn-ghost btn-sm" type="button">Saisir le relevé</button></td></tr>
+        <tr><td>Sessions de caisse ventes (2)</td><td>Caissiers · Z dans Ventes</td><td class="right mono muted" colspan="3">remises au guichet après recomptage</td><td><span class="pill p-ok">Z faits</span></td><td></td></tr>
+      </tbody>
+      <tfoot><tr><td colspan="2">Total de l’agence à la clôture</td><td class="right mono">6 015 000</td><td class="right mono" colspan="2">dont 1 086 000 comptés</td><td colspan="2" class="muted">3 caisses seront arrêtées d’office, « non comptées »</td></tr></tfoot>
+    </table></div>
+  </section>
+
+  <section class="split">
+    <div class="card pad main">
+      <h2>Liste de contrôle</h2>
+      <span class="lbl" style="margin-top:8px">Ventes</span>
+      <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Sessions de caisse closes (Z faits) : 2 sur 2</div>
+      <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Annulations et échanges en attente : aucun</div>
+      <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Ventes payées non remises par le magasin : aucune (non bloquant)</div>
+      <span class="lbl" style="margin-top:8px">Caisse</span>
+      <div class="check ko"><span class="ms" aria-hidden="true">error</span><span>Journées des commerciaux : 8 versées sur 12 · <b>COM005, COM008, COM011, COM012</b> (416 500 F) · <a href="02-journees.html">Journées</a></span></div>
+      <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Avoirs imputés automatiquement : 1 (COM017, 12 000 F)</div>
+      <div class="check ko"><span class="ms" aria-hidden="true">error</span><span>Remises de sessions de caisse au secrétaire : SC-3011-01 (1 154 500 F) non recomptée · <a href="08-remises.html">Remises</a></span></div>
+      <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Demandes d’annulation de versement du jour : aucune</div>
+      <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Dépenses du jour : 1 enregistrée (24 000 F), reçu joint</div>
+      <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Guichet arrêté à 19:30 par A. Dossou, écart 0</div>
+      <div class="check ok"><span class="ms" aria-hidden="true">info</span>Coffre, Flooz et Mixx by Yas non arrêtés : la clôture d’agence les arrêtera à leur solde calculé (information, non bloquant)</div>
+      <div class="check ok"><span class="ms" aria-hidden="true">info</span>Remise au gestionnaire : RG-0112-LC en attente d’accusé (information, non bloquant)</div>
+      <div class="note sur" style="margin-top:12px"><span class="ms s20" aria-hidden="true">info</span><span>Un point bloquant peut être levé avec un motif (par exemple « COM012 en déplacement, versement demain, accord du gestionnaire »). Il reste visible dans le rapport, et l’écart part dans la file des écarts.</span></div>
+    </div>
+
+    <aside class="card pad side" style="display:flex;flex-direction:column;gap:10px">
+      <h2>Bilan du jour</h2>
+      <span class="lbl">Commerciaux</span>
+      <dl class="kv">
+        <div><dt>À verser</dt><dd>3 184 500</dd></div>
+        <div><dt>Versé</dt><dd>2 768 000</dd></div>
+        <div><dt>Reste</dt><dd style="color:#b54800">416 500</dd></div>
+      </dl>
+      <span class="lbl">Trésorerie</span>
+      <dl class="kv">
+        <div><dt>Guichet (compté)</dt><dd>1 086 000</dd></div>
+        <div><dt>Coffre (calculé)</dt><dd>3 918 500</dd></div>
+        <div><dt>Flooz</dt><dd>612 000</dd></div>
+        <div><dt>Mixx by Yas</dt><dd>398 500</dd></div>
+        <div><dt>Dépenses payées</dt><dd>24 000</dd></div>
+      </dl>
+      <span class="lbl" data-only="GES ADM">Arrêter le coffre maintenant</span>
+      <div class="field" data-only="GES ADM"><input class="input mono" placeholder="Montant compté (billetage)" aria-label="Montant compté au coffre"></div>
+      <button class="btn btn-ghost" type="button" data-only="GES ADM"><span class="ms s18" aria-hidden="true">calculate</span>Saisir le billetage</button>
+    </aside>
+  </section>
+
+  <section class="card">
+    <div class="toolbar"><h2>Clôtures récentes</h2><span class="muted" style="font-size:12px" data-only="SEC">Votre agence seulement</span></div>
+    <div class="table-wrap" data-paged="30"><table class="data-table">
+      <thead><tr><th>Date</th><th data-only="GES ADM">Agence</th><th class="right">À verser</th><th class="right">Versé</th><th class="right">Écarts</th><th class="right">Dépenses</th><th>Arrêtée par</th><th>État</th><th></th></tr></thead>
+      <tbody>
+        <tr><td class="mono">01/12</td><td data-only="GES ADM">Lomé Centre</td><td class="right mono">3 184 500</td><td class="right mono">2 768 000</td><td class="right mono diff-neg">416 500</td><td class="right mono">24 000</td><td class="muted">—</td><td><span class="pill p-warn">Ouverte</span></td><td></td></tr>
+        <tr data-only="GES ADM"><td class="mono">30/11</td><td data-only="GES ADM">Kara</td><td class="right mono">1 412 000</td><td class="right mono">1 388 500</td><td class="right mono diff-neg">23 500</td><td class="right mono">18 000</td><td class="muted">—</td><td><span class="pill p-danger">Non arrêtée</span></td><td></td></tr>
+        <tr><td class="mono">30/11</td><td data-only="GES ADM">Lomé Centre</td><td class="right mono">2 948 000</td><td class="right mono">2 829 000</td><td class="right mono diff-neg">119 000</td><td class="right mono">32 500</td><td>A. Mensah · 21:52 · avec motif</td><td><span class="pill p-idle">Arrêtée</span></td><td><a href="#">PDF</a></td></tr>
+        <tr><td class="mono">28/11</td><td data-only="GES ADM">Lomé Centre</td><td class="right mono">3 402 500</td><td class="right mono">3 072 000</td><td class="right mono diff-neg">330 500</td><td class="right mono">41 000</td><td>A. Dossou · 21:31</td><td><span class="pill p-idle">Arrêtée</span></td><td><a href="#">PDF</a></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

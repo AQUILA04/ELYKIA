@@ -23,6 +23,10 @@ import java.time.LocalDate;
 import java.util.Map;
 import java.util.Optional;
 
+/**
+ * @deprecated bascule sous verrou Java. Remplacée par {@link FinanceDayService#ensureWritable}.
+ */
+@Deprecated(since = "2.27.0", forRemoval = true)
 @Service
 @Transactional(readOnly = true)
 @Getter

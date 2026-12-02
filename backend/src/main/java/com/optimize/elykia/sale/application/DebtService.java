@@ -47,6 +47,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -590,8 +591,8 @@ public class DebtService {
         double deposited = report != null && report.getTotalAmountDeposited() != null
                 ? report.getTotalAmountDeposited()
                 : 0D;
-        double cashSales = sumCashSales(commercial, day, day);
-        double declared = toDeposit + cashSales;
+        double cashSales = 0D;
+        double declared = toDeposit;
         double openFieldControl = openFieldControlRemaining(commercial, day);
         return new CashGap(toDeposit, cashSales, deposited,
                 CarnetEcartRules.constitutionGap(declared, deposited, openFieldControl),
@@ -624,22 +625,31 @@ public class DebtService {
             newBalance += safe(report.getNewAccountsBalance());
         }
         double cashSales = 0D;
-        for (LocalDate d = start; !d.isAfter(end); d = d.plusDays(1)) {
-            if (excludedDays != null && excludedDays.contains(d)) {
-                continue;
-            }
-            cashSales += sumCashSales(commercial, d, d);
-        }
-        double declared = toDeposit + cashSales;
+        double declared = toDeposit;
         double openFieldControl = openFieldControlRemaining(commercial, start, end, excludedDays);
         return new CashGap(toDeposit, cashSales, deposited,
                 CarnetEcartRules.constitutionGap(declared, deposited, openFieldControl),
                 advances, collections, tontine, newBalance);
     }
 
-    private double sumCashSales(String commercial, LocalDate start, LocalDate end) {
-        Double sum = creditRepository.sumCashSalesAmountBetween(commercial, start, end, State.ENABLED);
-        return sum != null ? sum : 0D;
+    /** Dette de caisse ouverte depuis un écart décidé en finance. Le montant est celui de l'écart. */
+    @Transactional
+    public String openShortageFromFinance(String commercialUsername, LocalDate day, BigDecimal amount, String note) {
+        if (commercialUsername == null || commercialUsername.isBlank() || day == null || amount == null || amount.signum() <= 0) {
+            throw new CustomValidationException("L'écart à mettre en dette est incomplet.");
+        }
+        DebtDocument document = newDebtDocument(
+                commercialUsername.trim(),
+                DebtHolderProfile.COMMERCIAL,
+                DebtType.CASH_SHORTAGE,
+                DebtPeriodGrain.DAY,
+                day.getYear(),
+                day.getMonthValue(),
+                day);
+        document.addLine(cashLine("GAP", "Écart de caisse", amount.doubleValue(), 0));
+        document.setGrossAmount(ceil(amount.doubleValue()));
+        document.refreshRemainingAndStatus();
+        return debtDocumentRepository.save(document).getReference();
     }
 
     private void applyCashLines(DebtDocument document, CashGap gap) {
@@ -648,8 +658,7 @@ public class DebtService {
         document.addLine(cashLine("COLLECTIONS", "Recouvrements", gap.collections(), order++));
         document.addLine(cashLine("TONTINE", "Collectes tontine", gap.tontine(), order++));
         document.addLine(cashLine("NEW_BALANCE", "Soldes nouveaux comptes", gap.newBalance(), order++));
-        document.addLine(cashLine("CASH_SALES", "Ventes au comptant", gap.cashSales(), order++));
-        document.addLine(cashLine("DECLARED", "Total déclaré (à verser + comptant)", gap.toDeposit() + gap.cashSales(), order++));
+        document.addLine(cashLine("DECLARED", "Total à verser", gap.toDeposit(), order++));
         document.addLine(cashLine("DEPOSITED", "Total versé", gap.deposited(), order++));
         document.addLine(cashLine("GAP", gap.gap() >= 0 ? "Manquant" : "Surplus", Math.abs(gap.gap()), order));
     }

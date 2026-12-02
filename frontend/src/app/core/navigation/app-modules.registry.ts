@@ -533,6 +533,7 @@ export const APP_MODULES: readonly AppModule[] = [
     icon: 'account_balance_wallet',
     description: 'Caisse, opérations journalières, dépenses, versements agence et frais de retrait.',
     routePrefixes: [
+      '/finance',
       '/configuration/mobile-money/frais-retrait',
       '/cash-desk',
       '/accounting-day',
@@ -542,13 +543,92 @@ export const APP_MODULES: readonly AppModule[] = [
     ],
     sections: [
       {
+        title: 'Versements',
+        items: [
+          {
+            id: 'finance.vue',
+            label: "Vue d'ensemble",
+            icon: 'dashboard',
+            route: '/finance',
+            permissions: ['ROLE_FINANCE_VIEW'],
+          },
+          {
+            id: 'finance.journees',
+            label: 'Journées des commerciaux',
+            icon: 'calendar_today',
+            route: '/finance/days',
+            permissions: ['ROLE_FINANCE_VIEW'],
+          },
+          {
+            id: 'finance.guichet',
+            label: 'Guichet',
+            icon: 'payments',
+            route: '/finance/counter',
+            permissions: ['ROLE_FINANCE_DEPOSIT_RECEIVE'],
+          },
+          {
+            id: 'finance.versements',
+            label: 'Versements',
+            icon: 'savings',
+            route: '/finance/deposits',
+            permissions: ['ROLE_FINANCE_VIEW'],
+          },
+          {
+            id: 'finance.tresorerie',
+            label: 'Trésorerie',
+            icon: 'account_balance',
+            route: '/finance/treasury',
+            permissions: ['ROLE_FINANCE_VIEW'],
+          },
+          {
+            id: 'finance.remises',
+            label: 'Remises',
+            icon: 'swap_horiz',
+            route: '/finance/remittances',
+            permissions: [
+              'ROLE_FINANCE_REMITTANCE_SUBMIT',
+              'ROLE_FINANCE_REMITTANCE_RECEIVE',
+              'ROLE_FINANCE_SESSION_REMITTANCE_RECEIVE',
+            ],
+          },
+          {
+            id: 'finance.arrete',
+            label: 'Arrêté de caisse',
+            icon: 'event_available',
+            route: '/finance/day-close',
+            permissions: ['ROLE_FINANCE_VIEW', 'ROLE_FINANCE_CASH_COUNT', 'ROLE_FINANCE_DAY_CLOSE'],
+          },
+          {
+            id: 'finance.cloture-mois',
+            label: 'Clôture du mois',
+            icon: 'event_busy',
+            route: '/finance/month-close',
+            permissions: ['ROLE_FINANCE_VIEW', 'ROLE_FINANCE_MONTH_CLOSE'],
+          },
+          {
+            id: 'finance.ecarts',
+            label: 'Écarts et avoirs',
+            icon: 'balance',
+            route: '/finance/gaps',
+            permissions: ['ROLE_FINANCE_VIEW', 'ROLE_FINANCE_GAP_DECIDE'],
+          },
+          {
+            id: 'finance.depenses',
+            label: 'Dépenses',
+            icon: 'payments',
+            route: '/finance/expenses',
+            permissions: ['ROLE_FINANCE_VIEW', 'ROLE_FINANCE_EXPENSE_PAY'],
+          },
+        ],
+      },
+      {
         title: 'Caisse & Journée',
         items: [
           {
             id: 'finance.caisse-ouverture',
             label: 'Ouverture / Fermeture',
             icon: 'point_of_sale',
-            route: '/cash-desk/open',
+            route: '/finance/day-close',
             permissions: ['ROLE_OPEN_CASH_DESK', 'ROLE_CLOSE_CASH_DESK'],
           },
           {
@@ -562,7 +642,7 @@ export const APP_MODULES: readonly AppModule[] = [
             id: 'finance.journee-comptable',
             label: 'Journée comptable',
             icon: 'today',
-            route: '/accounting-day',
+            route: '/finance/day-close',
             permissions: ['ROLE_OPEN_ACCOUNTING_DAY', 'ROLE_CLOSE_ACCOUNTING_DAY'],
             hidden: true,
           },
@@ -572,31 +652,32 @@ export const APP_MODULES: readonly AppModule[] = [
         title: 'Dépenses & Trésorerie',
         items: [
           {
-            id: 'finance.depenses',
+            id: 'finance.depenses-historique',
             label: 'Dépenses',
             icon: 'money_off',
-            route: '/expense',
+            route: '/finance/expenses',
             permissions: ['ROLE_ADMIN', 'ROLE_GESTIONNAIRE', 'ROLE_REPORT', 'ROLE_OPEN_CASH_DESK'],
+            hidden: true,
           },
           {
             id: 'finance.types-depense',
             label: 'Types de dépense',
             icon: 'category',
-            route: '/expense/types',
+            route: '/finance/expenses',
             permissions: ['ROLE_ADMIN', 'ROLE_GESTIONNAIRE'],
           },
           {
             id: 'finance.operations-agence',
             label: 'Opérations agence',
             icon: 'account_balance',
-            route: '/operation/list',
+            route: '/finance/treasury',
             permissions: ['ROLE_CONSULT_AGENCY_REPORT', 'ROLE_EDIT_AGENCY_REPORT'],
           },
           {
             id: 'finance.depots',
             label: 'Dépôts agence',
             icon: 'savings',
-            route: '/deposit/list',
+            route: '/finance/treasury',
             permissions: ['ROLE_CONSULT_AGENCY_DEPOSIT', 'ROLE_EDIT_AGENCY_DEPOSIT'],
           },
           {

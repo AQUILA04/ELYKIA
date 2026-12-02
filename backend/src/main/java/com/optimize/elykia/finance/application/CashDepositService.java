@@ -17,7 +17,7 @@ import com.optimize.elykia.finance.application.CashDepositCatchupAllocator.Alloc
 import com.optimize.elykia.finance.application.CashDepositCatchupAllocator.Slice;
 import com.optimize.elykia.finance.api.FieldControlDebtPort;
 import com.optimize.elykia.finance.domain.CashDepositCategoryCalculator;
-import com.optimize.elykia.shared.security.UserProfilConstant;
+import com.optimize.elykia.shared.security.UserPermissionConstant;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -360,7 +360,7 @@ public class CashDepositService extends GenericService<CashDeposit, Long> {
 
         User currentUser = userService.getCurrentUser();
         if (!canCancel(currentUser)) {
-            throw new RuntimeException("Seul le gestionnaire ou l'administrateur est autorisé à annuler un versement.");
+            throw new RuntimeException("Vous n'êtes pas autorisé à annuler ce versement.");
         }
 
         List<CashDeposit> group = loadGroup(requested);
@@ -369,10 +369,11 @@ public class CashDepositService extends GenericService<CashDeposit, Long> {
                 .findFirst()
                 .orElse(requested);
         LocalDate basis = anchor.getCaptureDate() != null ? anchor.getCaptureDate() : anchor.getDate();
-        if (!bypassesCancellationWindow(currentUser)) {
+        Integer windowDays = cancellationWindowDays(currentUser);
+        if (windowDays != null) {
             long daysBetween = ChronoUnit.DAYS.between(basis, LocalDate.now());
-            if (daysBetween > 3) {
-                throw new RuntimeException("Le délai d'annulation de 3 jours est dépassé.");
+            if (daysBetween > windowDays) {
+                throw new RuntimeException("Le délai d'annulation de " + windowDays + " jours est dépassé.");
             }
         }
 
@@ -548,14 +549,20 @@ public class CashDepositService extends GenericService<CashDeposit, Long> {
     }
 
     private boolean canCancel(User user) {
-        return user.is(UserProfilConstant.GESTIONNAIRE)
-                || user.is(UserProfilConstant.ADMIN)
-                || user.is(UserProfilConstant.SU);
+        return FinanceAccess.has(user, UserPermissionConstant.FINANCE_DEPOSIT_CANCEL)
+                || FinanceAccess.has(user, UserPermissionConstant.FINANCE_DEPOSIT_CANCEL_EXTENDED)
+                || FinanceAccess.has(user, UserPermissionConstant.FINANCE_DEPOSIT_CANCEL_UNLIMITED);
     }
 
-    /** Admin et super admin annulent un versement sans limite de temps. */
-    private boolean bypassesCancellationWindow(User user) {
-        return user.is(UserProfilConstant.ADMIN) || user.is(UserProfilConstant.SU);
+    /** Null : pas de limite. Sinon le nombre de jours de la permission la plus large. */
+    private Integer cancellationWindowDays(User user) {
+        if (FinanceAccess.has(user, UserPermissionConstant.FINANCE_DEPOSIT_CANCEL_UNLIMITED)) {
+            return null;
+        }
+        if (FinanceAccess.has(user, UserPermissionConstant.FINANCE_DEPOSIT_CANCEL_EXTENDED)) {
+            return 7;
+        }
+        return 3;
     }
 
     private static String referenceOf(CashDeposit deposit) {

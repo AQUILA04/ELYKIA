@@ -9,6 +9,179 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Mobile — [3.5.1] — 2026-12-02
+
+### Fixed
+
+- **Ma journée.** Une signature refusée par le serveur (journée close) affiche son message et ne repart plus ; elle ne bloque plus les autres signatures en attente. Le téléphone dit « signée » seulement quand le serveur l'a reçue, et « gardée sur le téléphone » quand il manque le réseau. La copie des versements et des écarts se fait en une seule transaction. Le crédit du jour compte le reliquat généré et utilisé, comme le registre du serveur.
+
+## Frontend — [3.19.2] — 2026-12-02
+
+### Fixed
+
+- **Écarts et avoirs.** L'avoir ne se restitue plus qu'à la fin du contrat du commercial (le motif « fin d'exercice » est retiré).
+- **Clôture du mois.** Le mois proposé est le mois précédent ; le solde du relevé est obligatoire.
+- **Dépenses.** Le réglage des types est réservé au gestionnaire ; le formulaire est vidé après l'enregistrement, ce qui évite un doublon au second clic.
+- **Caisse et coffre.** Le bordereau déjà envoyé ne part plus avec le mouvement suivant ; les dépenses, annulations de dépense et restitutions d'avoir ont leur libellé dans le journal. Les journées, versements et fiches affichent l'erreur du serveur au lieu d'une liste vide.
+
+## Backend — [2.34.1] — 2026-12-02
+
+### Fixed
+
+- **Garde-fou sur l'horloge.** Un test d'architecture (`SystemClockUsageTest`) refuse tout nouvel appel à `LocalDate.now()` sans horloge. Les 563 usages existants sont gelés dans `src/test/resources/archunit_store` et se convertissent petit à petit ; chaque conversion retire sa ligne. En production, la `Clock` de l'application est celle du système : la date réelle est utilisée.
+- **Dates des tests.** L'application lit la date par une horloge injectée (`Clock`) pour les sessions de tontine du portail client et la clôture du mois. Les tests fixent leur date et passent à n'importe quel moment de l'année, y compris hors de la session annuelle.
+- **Registre « à verser » (`V101`).** Un encaissement daté d'une journée ou d'un mois clos n'annule plus l'opération d'origine : il est inscrit sur la première journée ouverte, avec sa date réelle. L'agence manquante est retrouvée par le commercial, sinon par l'agence unique de l'installation ; avec plusieurs agences et aucun indice, l'encaissement est refusé. Chaque adhésion et chaque cotisation sans identifiant a sa propre clé d'idempotence.
+- **Versements et écarts.** Un écart reporté reste ventilable et se solde par un versement. Les journées d'un commercial sont verrouillées pendant la ventilation.
+- **Avoirs.** L'annulation d'un versement est refusée si son surplus a déjà servi ; le solde est verrouillé pendant sa mise à jour ; la restitution n'a lieu qu'en fin de contrat.
+- **Trésorerie.** Un montant nul ou négatif est refusé ; une sortie ne peut pas dépasser le solde du compte, y compris pour une dépense payée depuis le coffre ou la banque.
+- **Clôture du mois.** Toute journée avec activité doit avoir été arrêtée ; le mois doit être terminé ; le solde bancaire est celui de la fin du mois.
+- **Droits.** Les types de dépense sont réservés au gestionnaire. Le gestionnaire accorde les pertes et rouvre une journée ou un mois. Les permissions par défaut ne sont accordées qu'une fois par version.
+
+## Mobile — [3.5.0] — 2026-12-02
+
+### Added
+
+- **Ma journée**. Le téléphone calcule le crédit et la tontine du jour, montre l'avoir, les versements reçus et les écarts copiés à la synchronisation, et envoie une fin de journée signée. Sans réseau, la signature reste sur le téléphone. SQLite v45.
+
+### Changed
+
+- **Synchronisation.** Elle ne vérifie plus ni n'ouvre une caisse.
+
+## Frontend — [3.19.1] — 2026-12-02
+
+### Added
+
+- **Fiche journée**. Quand le commercial a signé sa journée, la fiche affiche **Fin de journée signée**.
+
+## Backend — [2.34.0] — 2026-12-02
+
+### Added
+
+- **Journée du commercial** (`V100`). Le téléphone reçoit ses versements, ses écarts et son avoir, et dépose le récapitulatif signé. Un mois clos refuse cette signature. La fiche web affiche le récapitulatif.
+
+## Backend — [2.33.0] — 2026-12-02
+
+### Added
+
+- **Clôture du mois** (`V099`). Le gestionnaire clôture un mois d'agence : journées arrêtées, écarts décidés, remises reçues, dépenses du guichet rattachées, solde du relevé bancaire. Un écart avec le relevé demande un motif. Un mois clos refuse toute saisie de ce mois. La réouverture demande un motif. Le rapport sort en PDF et en Excel.
+- **Vue d'ensemble** (`GET /api/v2/finance/dashboard`). Montants du jour, écarts, remises en attente, soldes de caisse et liste des points à traiter. Un mois précédent non clos après le 5 est signalé, sans blocage avant la clôture. Le rapport mensuel des commerciaux n'est pas figé par cette clôture.
+
+## Frontend — [3.19.0] — 2026-12-02
+
+### Added
+
+- **Vue d'ensemble** (`/finance`) et **Clôture du mois** (`/finance/month-close`). Le menu Finance & Caisse ouvre ces écrans. Les anciennes adresses de journée, dépenses, dépôts et opérations, ainsi que les pages d'argent du rapport quotidien, ouvrent les écrans neufs. Le cockpit **Pilotage** reste en place.
+
+## Backend — [2.32.2] — 2026-12-02
+
+### Changed
+
+- **Justificatifs.** Si l'archivage du reçu ou du bordereau n'aboutit pas tout de suite, la dépense ou le versement banque reste enregistré. Le fichier est conservé localement et renvoyé plus tard. **Voir le reçu** et **Voir le bordereau** l'ouvrent pendant ce délai. La saisie est refusée seulement si le fichier est absent, illisible ou trop lourd, ou si la copie locale elle-même échoue.
+
+## Backend — [2.32.1] — 2026-12-02
+
+### Added
+
+- **Justificatifs** (`V098`). La photo du reçu (JPEG, PNG ou PDF, 5 Mo) est enregistrée avec la dépense et se rouvre depuis la dépense et depuis le calcul de la remise. Le scan du bordereau est enregistré avec le versement banque et se rouvre depuis le journal. L'annulation d'une dépense conserve le fichier.
+
+## Frontend — [3.18.1] — 2026-12-02
+
+### Added
+
+- **Justificatifs**. Dépenses : joindre et rouvrir le reçu. Trésorerie : joindre le scan du bordereau et le rouvrir dans le journal. Remises : chaque dépense déduite propose **Voir le reçu**.
+
+## Backend — [2.32.0] — 2026-12-02
+
+### Added
+
+- **Dépenses** (lot 6, `V098`). Une dépense naît payée et sort de la caisse choisie (guichet par défaut ; coffre et banque par le gestionnaire). Au-delà du seuil du type, la référence du reçu est obligatoire. Le dépassement du budget mensuel est un message, pas un blocage. L'annulation suit le même délai qu'un versement et écrit le mouvement inverse. Le montant à remettre retranche les dépenses du guichet qui comptent dans les charges, tant qu'elles ne sont pas déjà liées à une remise reçue. La clôture du mois passe en `V099`.
+
+## Frontend — [3.18.0] — 2026-12-02
+
+### Added
+
+- **Dépenses** (`/finance/expenses`). Saisie après paiement, liste, annulation avec motif. **Calculer** sur Remises indique le montant des dépenses du guichet déjà déduit.
+
+## Backend — [2.31.0] — 2026-12-02
+
+### Added
+
+- **Écarts, avoirs et dettes de caisse** (lot 5, `V097`). Le surplus d'un versement alimente l'avoir du commercial. Cet avoir couvre le manquant le plus ancien. La file permet de reporter (30 jours), d'imputer l'avoir, de constituer une dette de caisse ou d'accorder le manquant. La restitution d'un avoir, en fin d'exercice ou au départ du commercial, sort du guichet. La constitution de dette de caisse ne reprend plus les ventes au comptant.
+
+### Deprecated
+
+- `CashSurplusReallocationService` : l'avoir du commercial le remplace.
+
+## Frontend — [3.17.0] — 2026-12-02
+
+### Added
+
+- **Écarts et avoirs** (`/finance/gaps`). File des manquants, décisions, liste des avoirs et restitution en espèces. Une journée reportée s'affiche **Reporté** dans les journées des commerciaux.
+
+## Backend — [2.30.0] — 2026-12-01
+
+### Added
+
+- **Arrêtés de caisse et clôture d'agence** (lot 4, `V096`). Chaque caisse (guichet, coffre, Flooz, Mixx by Yas) s'arrête au comptage. La clôture des ventes arrête celles qui restent au solde calculé, avec la mention « Arrêtée par la clôture d'agence, non comptée. », et clôt la journée de caisse. La réouverture retire seulement ces arrêts automatiques. La liste de contrôle signale les remises de caisse encore à réceptionner. Le PDF « Arrêté de caisse du jour » reprend les caisses et les journées des commerciaux. Le coffre se ferme avec la clôture de journée ou le mouvement de trésorerie.
+
+## Frontend — [3.16.0] — 2026-12-01
+
+### Added
+
+- **Arrêté de caisse** (`/finance/day-close`). Comptage par caisse, liste de contrôle, clôture de l'agence (la même action que la clôture des ventes) et téléchargement de l'arrêté. La page Ventes « Clôture du jour » indique que la clôture arrête aussi les caisses encore ouvertes.
+
+## Backend — [2.29.0] — 2026-12-01
+
+### Added
+
+- **Trésorerie et remises** (lot 3, `V094`, `V095`). Comptes par agence : guichet, coffre, banque, Flooz, Mixx by Yas. Le solde est la somme des mouvements. Un versement reçu écrit l'entrée correspondante ; son annulation écrit le mouvement inverse, sauf si la date est déjà dans une remise reçue. La clôture d'une session de caisse ouvre une remise à réceptionner. La remise au gestionnaire couvre une période sans chevauchement, au plus une remise en attente, et fait passer le montant reçu du guichet au coffre. Le versement banque exige le numéro de bordereau. Un comptage avec écart exige un motif et ajuste le compte.
+- Plafond d'espèces du guichet : `FINANCE_GUICHET_CASH_LIMIT` vide signifie sans plafond. Au-delà, la synthèse signale de faire une remise.
+
+### Deprecated
+
+- `AgencyDailyReport`, `AgencyWeeklyReport`, `AgencyWeeklyDeposit`, `CashPeriodRemittance` et leurs API `/api/v1`. Le journal de trésorerie les remplace. Retrait au lot de nettoyage.
+
+## Frontend — [3.15.0] — 2026-12-01
+
+### Added
+
+- **Trésorerie et remises** (`/finance/treasury`, `/finance/remittances`). Soldes, compte banque, versement ou retrait banque, virement, comptage par coupure, réception des caisses clôturées, remise de période et déclaration d'une remise déjà reçue.
+
+## Backend — [2.28.0] — 2026-12-01
+
+### Added
+
+- **Versements du guichet** (lot 2, `V093`). `POST /api/v2/finance/deposits` enregistre le billetage, Flooz et Mixx by Yas (référence obligatoire), ventile du jour le plus ancien au plus récent (crédit, tontine, adhésions, contrôle terrain) et laisse le surplus visible. Le reçu porte un numéro `VRS-…` et un code `ELY-XXXX-XXXX`. `GET …/verify` répond « Ce reçu ne provient pas d'Elykia » si le code est inconnu ou hors agence. L'annulation suit le délai de la permission et refuse une journée de caisse close sans l'habilitation illimitée.
+
+## Frontend — [3.14.0] — 2026-12-01
+
+### Added
+
+- **Journées des commerciaux, fiche, guichet et versements** (`/finance/days`, `/finance/counter`, `/finance/deposits`). Le billetage affiche l'image de chaque coupure. Le reçu se télécharge en PDF. La vérification d'un code se fait sur Versements.
+
+## Backend — [2.27.0] — 2026-12-01
+
+### Added
+
+- **Journée de caisse par agence et registre « à verser »** (lot 1 de la refonte Finance, `V090`–`V092`). `finance_day` est unique par agence et par date ; une journée close refuse l'écriture, sauf régularisation (`ROLE_FINANCE_DAY_REGULARIZE`). Chaque encaissement terrain écrit une ligne `commercial_cash_entry` dans la transaction de la pièce (crédit, tontine, adhésion), avec clé d'idempotence. `GET /api/v2/finance/commercial-days` et `/summary` lisent la synthèse.
+- La clôture des ventes bloque si une journée de commercial est encore ouverte (`COMMERCIAL_DEPOSITS`). Le motif de levée reste possible.
+- Permissions `ROLE_FINANCE_*`. L'annulation d'un versement et la remise de période suivent ces permissions : 3 jours, 7 jours, ou sans limite.
+
+### Changed
+
+- Montants encore actifs de la caisse ventes et du rapport journalier : `numeric(19,2)` (`V090`). Les tables gelées ne sont pas modifiées.
+- Le cockpit, pour un jour déjà présent au registre, lit l'à verser et le versé sur ce registre.
+
+### Deprecated
+
+- `AccountingDay`, `DailyAccounting`, `DailyAccountancy`, `/api/v1/accounting-days`, `/api/v1/cash-desks`, et les compteurs « à verser » / « versé » du rapport journalier. `@Deprecated(forRemoval = true)`, retirés au lot de nettoyage.
+
+## Frontend — [3.13.1] — 2026-12-01
+
+### Changed
+
+- Guide : la clôture du jour signale aussi les journées des commerciaux qui ne sont pas encore versées.
+
 ## Backend — [2.26.0] — 2026-11-30
 
 ### Added

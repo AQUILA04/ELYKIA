@@ -1,14 +1,16 @@
 # Contexte actif
 
-Arrêt au **2026-11-30** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
+Arrêt au **2026-12-02** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
 
 ## Versions en tête
 
-- Frontend **3.13.0** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.26.0** (`1.63.0` sur `main`) — Mobile **3.4.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2) — Espace client **0.19.1** (2026-11-29).
+- Frontend **3.19.2** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.34.1** (`1.63.0` sur `main`) — Mobile **3.5.1** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2) — Espace client **0.19.1** (2026-11-29).
 
 ## Travail en cours
 
-Branche `migration/sale-redesign-maquettes`. Lots 1 à 9 : stock continu, caisse, point de vente, registre `/sales`, file `/sales/inbox` (onglet **Échecs**), portefeuille, clôture `/sales/day-close` (`V086`), historique `sale_sync_failure` (`V087`), vente mobile **Refusée** (SQLite v44). Aucune table n'est supprimée : le stock mensuel et `sale_sync_dispute` restent jusqu'à la migration des données en production. Prochaine migration libre : `V088`.
+Branche `migration/finance-redesign-maquettes` : **lots 1 à 8 livrés**, revue de la PR 316 intégrée (Backend `2.34.1`, Frontend `3.19.2`, Mobile `3.5.1`, `V090`–`V101`). Un encaissement daté d'une période close reste inscrit, sur la première journée ouverte, avec sa date réelle. Un écart reporté se solde par un versement. L'avoir ne passe pas sous zéro et ne se restitue qu'en fin de contrat. La clôture du mois exige les journées avec activité et le solde bancaire de fin de mois. Le gestionnaire accorde les pertes, rouvre une journée ou un mois, et règle les types de dépense. Le lot 9 (nettoyage du code déprécié) reste à faire. Le skill `.cursor/skills/elykia-operations-rigor/SKILL.md` s'applique à toutes les opérations d'entreprise : un lot n'est pas fini sans la table des cas qui faussent l'argent, le stock, la dette, le droit ou la synchro. Le plan séparé de clôture d'exercice (`.cursor/plans/year_end_closure.plan.md`) reste en place : bilan, à-nouveaux, archive dix ans sur Google Drive. L'écran n'a pas été ouvert : `node_modules` est absent de ce worktree.
+
+Précédent : Branche `migration/sale-redesign-maquettes`. Lots 1 à 9 : stock continu, caisse, point de vente, registre `/sales`, file `/sales/inbox` (onglet **Échecs**), portefeuille, clôture `/sales/day-close` (`V086`), historique `sale_sync_failure` (`V087`), vente mobile **Refusée** (SQLite v44). Aucune table n'est supprimée : le stock mensuel et `sale_sync_dispute` restent jusqu'à la migration des données en production. Prochaine migration libre : `V088`.
 Revue du 2026-11-30 contre le plan (PR 312) corrigée : remise magasin des ventes caisse (`/sales/deliveries`), remise caisse par ligne (`ROLE_CASH_SALE_DISCOUNT`, `V088`), Flooz / Mixx by Yas, échange seulement, contrat `POST /api/v2/sales/distributions` (mobile 3.4.0), mise ≥ reste ÷ 30, plafond par commercial et commande `READY` (`V089`), retours en attente réservés, instantané mobile lu dans le stock continu, fusion de crédits retirée, `V052` reporté de `main`. Paramètres `SALE_*` / `CASH_SALE_*` / `ORDER_STOCK_RESERVATION` dans `application.yml`. Les écrans de `features/credit` et `features/orders` sont reconstruits dans `features/sale` (`/sales/new`, `/orders`, `/closing`, `/recoveries`, `/sold-articles`, `/transfers`, `/former-portfolio`, `/bulk-cancel`, mise sur la fiche) ; les anciennes routes redirigent (`features/sale/legacy-redirects.routes.ts`) ; client d'API vente déplacé dans `features/sale/api/`, sélecteur d'articles dans `shared/components/`. Reste : réalignement des maquettes et écrans mobiles (lot 8), itération de suppression du code déprécié après production (dont `features/credit`, `features/orders` et leurs relais).
 
 ## Focus récent (changelog et PR)

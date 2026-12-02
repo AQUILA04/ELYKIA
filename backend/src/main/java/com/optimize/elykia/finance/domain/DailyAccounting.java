@@ -8,6 +8,10 @@ import lombok.Setter;
 import java.time.LocalDate;
 import java.util.Set;
 
+/**
+ * @deprecated bascule automatique de la journée comptable. Remplacée par {@code FinanceDay}.
+ */
+@Deprecated(since = "2.27.0", forRemoval = true)
 @Entity
 @Getter
 @Setter

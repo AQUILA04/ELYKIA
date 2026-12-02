@@ -67,6 +67,10 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class CustomerPortalServiceTest {
 
+    /** Date du test : fixe, au milieu de la session annuelle, quelle que soit la date du système. */
+    private static final java.time.LocalDate TODAY = com.optimize.elykia.shared.time.FixedClocks.MID_SESSION_DAY;
+    private static final java.time.Clock CLOCK = com.optimize.elykia.shared.time.FixedClocks.at(TODAY);
+
     @Mock private CustomerContextService contextService;
     @Mock private CreditRepository creditRepository;
     @Mock private SaleSearchQueryRepository saleSearchQueryRepository;
@@ -104,7 +108,7 @@ class CustomerPortalServiceTest {
 
     @Test
     void getCurrentTontineSession_returnsUnavailableWhenNoSession() {
-        int year = LocalDate.now().getYear();
+        int year = TODAY.getYear();
         when(tontineSessionRepository.findByYearAndKind(year, TontineSessionKind.ANNUAL)).thenReturn(Optional.empty());
 
         CustomerTontineSessionDto dto = service().getCurrentTontineSession();
@@ -118,7 +122,7 @@ class CustomerPortalServiceTest {
 
     @Test
     void getCurrentTontineSession_closedSessionNotJoinable() {
-        int year = LocalDate.now().getYear();
+        int year = TODAY.getYear();
         TontineSession session = activeSession(year);
         session.setStatus(TontineSessionStatus.CLOSED);
         when(tontineSessionRepository.findByYearAndKind(year, TontineSessionKind.ANNUAL)).thenReturn(Optional.of(session));
@@ -133,7 +137,7 @@ class CustomerPortalServiceTest {
 
     @Test
     void getCurrentTontineSession_alreadyMemberNotJoinable() {
-        int year = LocalDate.now().getYear();
+        int year = TODAY.getYear();
         TontineSession session = activeSession(year);
         TontineMember member = new TontineMember();
         member.setId(42L);
@@ -150,7 +154,7 @@ class CustomerPortalServiceTest {
 
     @Test
     void joinTontineSession_withoutPayment_registersWithCustomerSpaceSource() {
-        int year = LocalDate.now().getYear();
+        int year = TODAY.getYear();
         stubJoinableSession(year);
         when(tontineService.registerMember(any(TontineMemberDto.class), eq(TontineMemberRegistrationSource.CUSTOMER_SPACE)))
                 .thenReturn(memberResp(99L));
@@ -175,7 +179,7 @@ class CustomerPortalServiceTest {
 
     @Test
     void joinTontineSession_withPayment_createsInitieSubmissionAndNotification() {
-        int year = LocalDate.now().getYear();
+        int year = TODAY.getYear();
         stubJoinableSession(year);
         when(tontineService.registerMember(any(TontineMemberDto.class), eq(TontineMemberRegistrationSource.CUSTOMER_SPACE)))
                 .thenReturn(memberResp(77L));
@@ -208,7 +212,7 @@ class CustomerPortalServiceTest {
 
     @Test
     void joinTontineSession_noOpenSession_throws() {
-        int year = LocalDate.now().getYear();
+        int year = TODAY.getYear();
         when(tontineSessionRepository.findByYearAndKind(year, TontineSessionKind.ANNUAL)).thenReturn(Optional.empty());
 
         CustomerTontineJoinRequest request = new CustomerTontineJoinRequest();
@@ -221,7 +225,7 @@ class CustomerPortalServiceTest {
 
     @Test
     void joinTontineSession_alreadyMember_throws() {
-        int year = LocalDate.now().getYear();
+        int year = TODAY.getYear();
         TontineSession session = activeSession(year);
         TontineMember member = new TontineMember();
         member.setId(3L);
@@ -340,7 +344,8 @@ class CustomerPortalServiceTest {
                 articlePhotoService,
                 mock(CustomerAutomaticPaymentService.class),
                 mock(AdhesionService.class),
-                mock(CustomerAdhesionRequestService.class));
+                mock(CustomerAdhesionRequestService.class),
+                CLOCK);
     }
 
     private void stubJoinableSession(int year) {

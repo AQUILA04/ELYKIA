@@ -19,6 +19,7 @@ import java.util.Collections;
 @RestController
 @RequestMapping("api/cash-period-remittances")
 @RequiredArgsConstructor
+@Deprecated(since = "2.29.0", forRemoval = true)
 public class CashPeriodRemittanceController {
 
     private final CashPeriodRemittanceService remittanceService;

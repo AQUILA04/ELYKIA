@@ -30,6 +30,7 @@ import {
 import { LoggerService } from '../../core/services/logger.service';
 import { UnitPriceVisibilityService } from '../../core/services/unit-price-visibility.service';
 import { CashDepositService } from '../../core/services/cash-deposit.service';
+import { DatabaseService } from '../../core/services/database.service';
 import { HealthCheckService } from '../../core/services/health-check.service';
 import { FeatureFlagService, FeatureFlags } from '../../core/services/feature-flag.service';
 import { LocalDataCleanupPresenterService } from '../../features/local-data-cleanup/local-data-cleanup-presenter.service';
@@ -97,6 +98,7 @@ export class DashboardPage implements OnInit, AfterViewInit, OnDestroy {
     private log: LoggerService,
     private cdr: ChangeDetectorRef,
     private cashDepositService: CashDepositService,
+    private databaseService: DatabaseService,
     private healthCheckService: HealthCheckService,
     public featureFlagService: FeatureFlagService,
     private localDataCleanupPresenter: LocalDataCleanupPresenterService,
@@ -314,38 +316,18 @@ export class DashboardPage implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  private fetchDeposits(startDate: string, endDate: string, commercialUsername: string) {
+  private async fetchDeposits(_startDate: string, _endDate: string, commercialUsername: string) {
     this.isLoadingDeposits = true;
     this.cdr.markForCheck();
-
-    this.healthCheckService.pingBackend().subscribe(isUp => {
-      this.isBackendUp = isUp;
-      if (isUp) {
-        this.cashDepositService.getDeposits(startDate, endDate, commercialUsername).subscribe({
-          next: (res) => {
-            this.deposits = res.content || [];
-            this.isLoadingDeposits = false;
-            this.cdr.markForCheck();
-          },
-          error: (err) => {
-            this.log.log('[DashboardPage] Error fetching deposits ' + err.message);
-            console.error(err);
-            this.deposits = [];
-            this.isLoadingDeposits = false;
-            this.cdr.markForCheck();
-          }
-        });
-      } else {
-        this.log.log('[DashboardPage] Backend is down, not fetching deposits.');
-        this.deposits = [];
-        this.isLoadingDeposits = false;
-        this.cdr.markForCheck();
-      }
-    });
+    this.deposits = await this.databaseService.listFinanceDeposits(commercialUsername);
+    this.isBackendUp = true;
+    this.isLoadingDeposits = false;
+    this.cdr.markForCheck();
   }
 
   // Navigation
   performSync = () => this.router.navigate(['/sync/automatic']);
+  openMyCash = () => this.router.navigate(['/my-cash']);
   showMenu = () => this.router.navigate(['/tabs/more']);
   navigateToDistribution = () => this.router.navigate(['/distributions/new']);
   navigateToRecovery = () => this.router.navigate(['/recovery']);

@@ -33,6 +33,18 @@ public class ExpenseType extends Auditable<String> {
     
     private String description;
 
+    @jakarta.persistence.Column(length = 40, nullable = false)
+    private String category = "FONCTIONNEMENT";
+
+    @jakarta.persistence.Column(name = "monthly_budget", precision = 19, scale = 2)
+    private java.math.BigDecimal monthlyBudget;
+
+    @jakarta.persistence.Column(name = "attachment_required_above", precision = 19, scale = 2)
+    private java.math.BigDecimal attachmentRequiredAbove;
+
+    @jakarta.persistence.Column(name = "counts_as_agency_charge", nullable = false)
+    private boolean countsAsAgencyCharge = true;
+
     @Override
     public final boolean equals(Object o) {
         if (this == o) return true;

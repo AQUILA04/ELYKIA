@@ -442,6 +442,13 @@ Ce montant correspond très exactement aux espèces physiques que le caissier va
 2. Votre imprimante Bluetooth sort un ticket récapitulatif détaillé avec les totaux par catégorie, le montant net à verser et deux lignes de signature en bas : une pour vous, une pour le caissier.
 3. Donnez les espèces et le ticket au caissier : votre journée de tournée est officiellement et parfaitement clôturée !
 
+### D. Signer la journée sur le téléphone
+1. Sur le tableau de bord, touchez **Ma journée**.
+2. L'écran reprend le crédit et la tontine encaissés aujourd'hui sur ce téléphone, votre avoir, les versements déjà reçus au guichet (référence et code de vérification) et les écarts, avec la date limite quand il y en a une.
+3. Ces versements et ces écarts se mettent à jour quand vous synchronisez. Vous pouvez les relire ensuite sans réseau.
+4. Indiquez une note si besoin, puis touchez **Signer la journée**. Le guichet voit ce récapitulatif sur votre fiche.
+5. Sans réseau, la signature reste sur le téléphone et part à la prochaine synchronisation.
+
 ---
 
 ## 9. Sécurité et conseils pratiques pour le terrain

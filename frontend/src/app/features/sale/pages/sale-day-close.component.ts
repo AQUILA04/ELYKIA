@@ -15,7 +15,7 @@ import { SALE_PAGE_STYLES } from '../sale-page.styles';
       <ely-page-header
         surtitle="VENTES"
         title="Clôture du jour"
-        subtitle="Une journée close fige les ventes de cette date. Une saisie tardive demande une autorisation."
+        subtitle="La clôture fige les ventes de cette date et arrête les caisses de l'agence qui ne l'ont pas été."
         icon="event_available"
       />
 

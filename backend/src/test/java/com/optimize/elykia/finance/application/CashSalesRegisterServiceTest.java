@@ -42,7 +42,7 @@ class CashSalesRegisterServiceTest {
         entryRepository = mock(CashSalesRegisterEntryRepository.class);
         userService = mock(UserService.class);
         service = new CashSalesRegisterService(sessionRepository, entryRepository,
-                mock(CashRegisterPaymentRepository.class), userService);
+                mock(CashRegisterPaymentRepository.class), userService, mock(FinanceRemittanceService.class));
         AgencyContext.setCurrentAgencyId(4L);
         when(sessionRepository.save(any())).thenAnswer(inv -> {
             CashSalesRegisterSession s = inv.getArgument(0);

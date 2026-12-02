@@ -106,7 +106,7 @@ export class DatabaseService {
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 44; // v43 + motif de refus de synchronisation sur la vente
+    const targetVersion = 45; // v44 + copie locale des versements, écarts et fin de journée
     const dbVersion = currentVersion.version ?? 2;
     const isWeb = Capacitor.getPlatform() === 'web';
 
@@ -758,6 +758,41 @@ export class DatabaseService {
             ON local_data_cleanup_history(commercialUsername, actionDate);
         CREATE INDEX IF NOT EXISTS idx_cleanup_history_batch
             ON local_data_cleanup_history(batchId);
+
+        CREATE TABLE IF NOT EXISTS finance_deposit_copy (
+            id INTEGER PRIMARY KEY,
+            commercialUsername TEXT NOT NULL,
+            businessDate TEXT,
+            amount REAL NOT NULL DEFAULT 0,
+            receiptNumber TEXT,
+            authenticityCode TEXT,
+            status TEXT
+        );
+        CREATE TABLE IF NOT EXISTS finance_gap_copy (
+            id INTEGER PRIMARY KEY,
+            commercialUsername TEXT NOT NULL,
+            businessDate TEXT,
+            remaining REAL NOT NULL DEFAULT 0,
+            status TEXT,
+            deferUntil TEXT,
+            note TEXT
+        );
+        CREATE TABLE IF NOT EXISTS finance_credit_copy (
+            commercialUsername TEXT PRIMARY KEY,
+            balance REAL NOT NULL DEFAULT 0
+        );
+        CREATE TABLE IF NOT EXISTS finance_day_sheet_local (
+            businessDate TEXT NOT NULL,
+            commercialUsername TEXT NOT NULL,
+            creditAmount REAL NOT NULL DEFAULT 0,
+            tontineAmount REAL NOT NULL DEFAULT 0,
+            adhesionAmount REAL NOT NULL DEFAULT 0,
+            fieldControlAmount REAL NOT NULL DEFAULT 0,
+            note TEXT,
+            signedAt TEXT,
+            synced INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (commercialUsername, businessDate)
+        );
 
         -- Historique des consentements explicites avant synchronisation
         CREATE TABLE IF NOT EXISTS sync_consent_history (
@@ -3381,5 +3416,138 @@ export class DatabaseService {
     const sql = `SELECT COALESCE(SUM(quantityRemaining), 0) as total FROM commercial_stock_items WHERE commercialUsername = ?`;
     const result = await this.db.query(sql, [commercialUsername]);
     return result.values && result.values.length > 0 ? result.values[0].total : 0;
+  }
+
+  async replaceFinanceMirror(
+    commercialUsername: string,
+    creditBalance: number,
+    deposits: { id: number; businessDate: string; amount: number; receiptNumber: string; authenticityCode: string; status: string }[],
+    gaps: { id: number; businessDate: string; remaining: number; status: string; deferUntil: string | null; note: string | null }[]
+  ): Promise<void> {
+    if (!this.db) {
+      return;
+    }
+    // Une seule transaction : si une ligne échoue, l'ancienne copie reste intacte.
+    const sqlSet: { statement: string; values: any[] }[] = [
+      { statement: 'DELETE FROM finance_deposit_copy WHERE commercialUsername = ?', values: [commercialUsername] },
+      { statement: 'DELETE FROM finance_gap_copy WHERE commercialUsername = ?', values: [commercialUsername] },
+      {
+        statement: 'INSERT OR REPLACE INTO finance_credit_copy (commercialUsername, balance) VALUES (?, ?)',
+        values: [commercialUsername, creditBalance ?? 0],
+      },
+    ];
+    for (const deposit of deposits) {
+      sqlSet.push({
+        statement: `INSERT OR REPLACE INTO finance_deposit_copy
+          (id, commercialUsername, businessDate, amount, receiptNumber, authenticityCode, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        values: [deposit.id, commercialUsername, deposit.businessDate, deposit.amount, deposit.receiptNumber, deposit.authenticityCode, deposit.status],
+      });
+    }
+    for (const gap of gaps) {
+      sqlSet.push({
+        statement: `INSERT OR REPLACE INTO finance_gap_copy
+          (id, commercialUsername, businessDate, remaining, status, deferUntil, note)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        values: [gap.id, commercialUsername, gap.businessDate, gap.remaining, gap.status, gap.deferUntil, gap.note],
+      });
+    }
+    await this.db.executeSet(sqlSet);
+  }
+
+  async listFinanceDeposits(commercialUsername: string): Promise<any[]> {
+    if (!this.db) {
+      return [];
+    }
+    const result = await this.db.query(
+      'SELECT * FROM finance_deposit_copy WHERE commercialUsername = ? ORDER BY businessDate DESC',
+      [commercialUsername]
+    );
+    return result.values ?? [];
+  }
+
+  async listFinanceGaps(commercialUsername: string): Promise<any[]> {
+    if (!this.db) {
+      return [];
+    }
+    const result = await this.db.query(
+      'SELECT * FROM finance_gap_copy WHERE commercialUsername = ? ORDER BY businessDate DESC',
+      [commercialUsername]
+    );
+    return result.values ?? [];
+  }
+
+  async financeCreditBalance(commercialUsername: string): Promise<number> {
+    if (!this.db) {
+      return 0;
+    }
+    const result = await this.db.query(
+      'SELECT balance FROM finance_credit_copy WHERE commercialUsername = ?',
+      [commercialUsername]
+    );
+    return result.values && result.values.length > 0 ? Number(result.values[0].balance) : 0;
+  }
+
+  async localDue(commercialUsername: string, day: string): Promise<{ credit: number; tontine: number }> {
+    if (!this.db) {
+      return { credit: 0, tontine: 0 };
+    }
+    const credit = await this.db.query(
+      // Même règle que le registre du serveur : l'encaissé plus le reliquat généré, moins le reliquat utilisé.
+      `SELECT COALESCE(SUM(amount + COALESCE(reliquatGeneratedAmount, 0) - COALESCE(reliquatUsedAmount, 0)), 0) AS total
+       FROM recoveries
+       WHERE commercialId = ? AND substr(paymentDate, 1, 10) = ?`,
+      [commercialUsername, day]
+    );
+    const tontine = await this.db.query(
+      `SELECT COALESCE(SUM(amount), 0) AS total FROM tontine_collections
+       WHERE commercialUsername = ? AND substr(collectionDate, 1, 10) = ?`,
+      [commercialUsername, day]
+    );
+    return {
+      credit: credit.values && credit.values.length > 0 ? Number(credit.values[0].total) : 0,
+      tontine: tontine.values && tontine.values.length > 0 ? Number(tontine.values[0].total) : 0,
+    };
+  }
+
+  async saveLocalDaySheet(row: {
+    commercialUsername: string;
+    businessDate: string;
+    creditAmount: number;
+    tontineAmount: number;
+    note: string;
+    synced: number;
+  }): Promise<void> {
+    if (!this.db) {
+      return;
+    }
+    await this.db.run(
+      `INSERT OR REPLACE INTO finance_day_sheet_local
+        (businessDate, commercialUsername, creditAmount, tontineAmount, adhesionAmount, fieldControlAmount, note, signedAt, synced)
+       VALUES (?, ?, ?, ?, 0, 0, ?, ?, ?)`,
+      [row.businessDate, row.commercialUsername, row.creditAmount, row.tontineAmount, row.note, new Date().toISOString(), row.synced]
+    );
+  }
+
+  async listUnsyncedDaySheets(commercialUsername: string): Promise<any[]> {
+    if (!this.db) {
+      return [];
+    }
+    const result = await this.db.query(
+      'SELECT * FROM finance_day_sheet_local WHERE commercialUsername = ? AND synced = 0',
+      [commercialUsername]
+    );
+    return result.values ?? [];
+  }
+
+  /** @param state 1 = reçue par le serveur, 2 = refusée par le serveur (journée close) : elle ne repart plus. */
+  async markDaySheetSynced(commercialUsername: string, businessDate: string, state: 1 | 2 = 1): Promise<void> {
+    if (!this.db) {
+      return;
+    }
+    await this.db.run(
+      'UPDATE finance_day_sheet_local SET synced = ? WHERE commercialUsername = ? AND businessDate = ?',
+      [state, commercialUsername, businessDate]
+    );
   }
 }

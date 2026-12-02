@@ -120,6 +120,7 @@ public class CustomerPortalService {
     private final CustomerAutomaticPaymentService customerAutomaticPaymentService;
     private final AdhesionService adhesionService;
     private final CustomerAdhesionRequestService customerAdhesionRequestService;
+    private final java.time.Clock clock;
 
     public static final double TONTINE_MIN_DAILY_STAKE = 100.0;
 
@@ -219,7 +220,7 @@ public class CustomerPortalService {
 
     public List<CustomerTontineSessionDto> listJoinableTontineSessions() {
         Client client = requireActiveClient();
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
         return tontineSessionRepository.findByStatus(TontineSessionStatus.ACTIVE).stream()
                 .filter(session -> session.getEndDate() == null || !today.isAfter(session.getEndDate()))
                 .sorted(java.util.Comparator
@@ -231,7 +232,7 @@ public class CustomerPortalService {
     }
 
     private Optional<TontineSession> findAnnualSessionReadOnly() {
-        return tontineSessionRepository.findByYearAndKind(LocalDate.now().getYear(), TontineSessionKind.ANNUAL);
+        return tontineSessionRepository.findByYearAndKind(LocalDate.now(clock).getYear(), TontineSessionKind.ANNUAL);
     }
 
     private TontineSession resolveJoinSession(Long sessionId) {
@@ -254,7 +255,7 @@ public class CustomerPortalService {
                 .findByTontineSession_IdAndClient_IdAndState(
                         session.getId(), client.getId(), com.optimize.common.entities.enums.State.ENABLED);
         boolean alreadyMember = memberOpt.isPresent();
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
         boolean joinable = session.getStatus() == TontineSessionStatus.ACTIVE
                 && session.getEndDate() != null
                 && !today.isAfter(session.getEndDate())
@@ -450,7 +451,7 @@ public class CustomerPortalService {
                 submission.getId(),
                 submission.getMobileMoneyReference(),
                 submission.getMobileMoneyAmount(),
-                submission.getCreatedDate() != null ? submission.getCreatedDate() : LocalDateTime.now(),
+                submission.getCreatedDate() != null ? submission.getCreatedDate() : LocalDateTime.now(clock),
                 Boolean.FALSE,
                 0.0,
                 "INITIE");
@@ -474,7 +475,7 @@ public class CustomerPortalService {
         submission.setMobileMoneyAmount(mobileMoneyAmount);
         submission.setMobileMoneyReference(mobileMoneyReference);
         submission.setNotes(notes);
-        submission.setOperationDate(LocalDate.now());
+        submission.setOperationDate(LocalDate.now(clock));
         submission.setStatus(CustomerSubmissionStatus.INITIE);
         submission.setCreatedBy(client.getFullName());
         if (proof != null) {
@@ -567,7 +568,7 @@ public class CustomerPortalService {
                 .id(String.valueOf(submission.getId()))
                 .installmentNumber(submission.getInstallmentNumber())
                 .amount(submission.getMobileMoneyAmount())
-                .paymentDate(LocalDate.now().toString())
+                .paymentDate(LocalDate.now(clock).toString())
                 .status("INITIE")
                 .mobileMoneyPhone(submission.getMobileMoneyPhone())
                 .mobileMoneyAmount(submission.getMobileMoneyAmount())
@@ -800,7 +801,7 @@ public class CustomerPortalService {
                         sub.getExpectedAmount() != null ? sub.getExpectedAmount() : sub.getMobileMoneyAmount(),
                         sub.getCreatedDate() != null
                                 ? sub.getCreatedDate().toLocalDate().toString()
-                                : LocalDate.now().toString());
+                                : LocalDate.now(clock).toString());
             }
             int paidCount = creditTimelineRepository.findByCredit_id(credit.getId()).size();
             int nextInstallment = paidCount + 1;
@@ -812,7 +813,7 @@ public class CustomerPortalService {
                     String.valueOf(credit.getId()),
                     nextInstallment,
                     amount,
-                    LocalDate.now().plusDays(1).toString());
+                    LocalDate.now(clock).plusDays(1).toString());
         }
         return null;
     }

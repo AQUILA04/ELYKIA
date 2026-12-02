@@ -1,13 +1,14 @@
 package com.optimize.elykia.finance.application;
 
 import com.optimize.common.securities.models.User;
+import com.optimize.common.securities.models.UserPermission;
 import com.optimize.common.securities.security.services.UserService;
 import com.optimize.elykia.finance.domain.CashDeposit;
 import com.optimize.elykia.finance.domain.DailyCommercialReport;
 import com.optimize.elykia.shared.domain.OperationType;
 import com.optimize.elykia.finance.infrastructure.persistence.CashDepositRepository;
 import com.optimize.elykia.finance.infrastructure.persistence.DailyCommercialReportRepository;
-import com.optimize.elykia.shared.security.UserProfilConstant;
+import com.optimize.elykia.shared.security.UserPermissionConstant;
 import com.optimize.elykia.finance.application.CashDepositCatchupAllocator.CatchupCap;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,8 +18,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -125,7 +128,7 @@ class CashDepositServiceTest {
         report.setTotalSurplusAmountDeposited(0.0);
         when(cashDepositRepository.findById(52L)).thenReturn(Optional.of(original));
         when(userService.getCurrentUser()).thenReturn(currentUser);
-        when(currentUser.is(UserProfilConstant.GESTIONNAIRE)).thenReturn(true);
+        grant(UserPermissionConstant.FINANCE_DEPOSIT_CANCEL_EXTENDED);
         when(currentUser.getUsername()).thenReturn("gestionnaire.a");
         when(cashDepositRepository.existsByReference("CANCEL-DEP-001")).thenReturn(false);
         when(dailyReportRepository.findByDateAndCommercialUsername(date, "commercial.a")).thenReturn(Optional.of(report));
@@ -223,8 +226,7 @@ class CashDepositServiceTest {
         report.setTotalCreditAmountDeposited(400.0);
         when(cashDepositRepository.findById(60L)).thenReturn(Optional.of(original));
         when(userService.getCurrentUser()).thenReturn(currentUser);
-        when(currentUser.is(UserProfilConstant.GESTIONNAIRE)).thenReturn(false);
-        when(currentUser.is(UserProfilConstant.ADMIN)).thenReturn(true);
+        grant(UserPermissionConstant.FINANCE_DEPOSIT_CANCEL_UNLIMITED);
         when(currentUser.getUsername()).thenReturn("admin.a");
         when(cashDepositRepository.existsByReference("CANCEL-DEP-001")).thenReturn(false);
         when(dailyReportRepository.findByDateAndCommercialUsername(date, "commercial.a")).thenReturn(Optional.of(report));
@@ -249,13 +251,11 @@ class CashDepositServiceTest {
         original.setId(70L);
         when(cashDepositRepository.findById(70L)).thenReturn(Optional.of(original));
         when(userService.getCurrentUser()).thenReturn(currentUser);
-        when(currentUser.is(UserProfilConstant.GESTIONNAIRE)).thenReturn(true);
-        when(currentUser.is(UserProfilConstant.ADMIN)).thenReturn(false);
-        when(currentUser.is(UserProfilConstant.SU)).thenReturn(false);
+        grant(UserPermissionConstant.FINANCE_DEPOSIT_CANCEL_EXTENDED);
 
         RuntimeException exception = assertThrows(RuntimeException.class, () -> service.cancelDeposit(70L));
 
-        assertTrue(exception.getMessage().contains("3 jours"));
+        assertTrue(exception.getMessage().contains("7 jours"));
         verify(cashDepositRepository, never()).save(any());
     }
 
@@ -270,8 +270,7 @@ class CashDepositServiceTest {
         report.setTotalCreditAmountDeposited(400.0);
         when(cashDepositRepository.findById(71L)).thenReturn(Optional.of(original));
         when(userService.getCurrentUser()).thenReturn(currentUser);
-        when(currentUser.is(UserProfilConstant.GESTIONNAIRE)).thenReturn(false);
-        when(currentUser.is(UserProfilConstant.ADMIN)).thenReturn(true);
+        grant(UserPermissionConstant.FINANCE_DEPOSIT_CANCEL_UNLIMITED);
         when(currentUser.getUsername()).thenReturn("admin.a");
         when(cashDepositRepository.existsByReference("CANCEL-DEP-001")).thenReturn(false);
         when(dailyReportRepository.findByDateAndCommercialUsername(date, "commercial.a")).thenReturn(Optional.of(report));
@@ -299,9 +298,7 @@ class CashDepositServiceTest {
         report.setTotalCreditAmountDeposited(250.0);
         when(cashDepositRepository.findById(73L)).thenReturn(Optional.of(original));
         when(userService.getCurrentUser()).thenReturn(currentUser);
-        when(currentUser.is(UserProfilConstant.GESTIONNAIRE)).thenReturn(false);
-        when(currentUser.is(UserProfilConstant.ADMIN)).thenReturn(false);
-        when(currentUser.is(UserProfilConstant.SU)).thenReturn(true);
+        grant(UserPermissionConstant.FINANCE_DEPOSIT_CANCEL_UNLIMITED);
         when(currentUser.getUsername()).thenReturn("root");
         when(cashDepositRepository.existsByReference("CANCEL-DEP-001")).thenReturn(false);
         when(dailyReportRepository.findByDateAndCommercialUsername(date, "commercial.a")).thenReturn(Optional.of(report));
@@ -423,13 +420,13 @@ class CashDepositServiceTest {
         CashDeposit original = deposit(LocalDate.now(), "commercial.a", 1_000.0, 1_000.0, 0.0, 0.0, 0.0);
         when(cashDepositRepository.findById(9L)).thenReturn(Optional.of(original));
         when(userService.getCurrentUser()).thenReturn(currentUser);
-        when(currentUser.is(UserProfilConstant.GESTIONNAIRE)).thenReturn(false);
+        grant();
 
         // When
         RuntimeException exception = assertThrows(RuntimeException.class, () -> service.cancelDeposit(9L));
 
         // Then
-        assertTrue(exception.getMessage().contains("gestionnaire"));
+        assertTrue(exception.getMessage().contains("autorisé"));
         verify(dailyReportRepository, never()).findByDateAndCommercialUsername(any(), any());
         verify(reportPersistence, never()).save(any());
         verify(cashDepositRepository, never()).save(any());
@@ -541,6 +538,16 @@ class CashDepositServiceTest {
                 .filter(line -> line.getCommercialUsername().equals("COM009")).findFirst().orElseThrow();
         assertEquals(500.0, com009.getCatchupEnteredAmount());
         assertEquals(0.0, com009.getCatchupReceivedAmount());
+    }
+
+    private void grant(String... names) {
+        Set<UserPermission> owned = new HashSet<>();
+        for (String name : names) {
+            UserPermission permission = new UserPermission();
+            permission.setName(name);
+            owned.add(permission);
+        }
+        when(currentUser.getPermissions()).thenReturn(owned);
     }
 
     private CashDepositService service() {

@@ -37,15 +37,18 @@ public class CashSalesRegisterService implements CashSalesRegisterPort {
     private final CashSalesRegisterEntryRepository entryRepository;
     private final CashRegisterPaymentRepository paymentRepository;
     private final UserService userService;
+    private final FinanceRemittanceService remittances;
 
     public CashSalesRegisterService(CashSalesRegisterSessionRepository sessionRepository,
                                     CashSalesRegisterEntryRepository entryRepository,
                                     CashRegisterPaymentRepository paymentRepository,
-                                    UserService userService) {
+                                    UserService userService,
+                                    FinanceRemittanceService remittances) {
         this.sessionRepository = sessionRepository;
         this.entryRepository = entryRepository;
         this.paymentRepository = paymentRepository;
         this.userService = userService;
+        this.remittances = remittances;
     }
 
     public CashSalesRegisterSession openSession(double openingFloat) {
@@ -88,7 +91,9 @@ public class CashSalesRegisterService implements CashSalesRegisterPort {
         session.setStatus(CashSalesRegisterStatus.CLOSED);
         session.setClosedAt(LocalDateTime.now(ZoneOffset.UTC));
         session.setClosedBy(cashier);
-        return sessionRepository.save(session);
+        CashSalesRegisterSession saved = sessionRepository.save(session);
+        remittances.openFromClosedSession(saved);
+        return saved;
     }
 
     @Transactional(readOnly = true)

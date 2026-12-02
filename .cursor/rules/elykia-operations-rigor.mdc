@@ -1,0 +1,10 @@
+---
+description: Toute opération d'entreprise (argent, stock, dette, droit, pièce, synchro) suit le skill elykia-operations-rigor
+alwaysApply: true
+---
+
+# Opérations d'entreprise : aucun trou
+
+Avant de modifier une vente, un crédit, un recouvrement, une tontine, une adhésion, une caisse, une trésorerie, une dépense, un écart, un avoir, un stock, une commande, une livraison, un inventaire, une clôture, une permission, un reçu ou une synchronisation, lire et appliquer `.cursor/skills/elykia-operations-rigor/SKILL.md`. Si le module est nommé dans `.cursor/skills/elykia-operations-rigor/domains.md`, lire aussi ce fichier.
+
+Un lot n'est pas livré tant que la table des cas qui faussent l'opération n'est pas verte. Un chemin nominal vert, un guide régénéré ou un changelog à jour ne tiennent pas lieu de cette table.

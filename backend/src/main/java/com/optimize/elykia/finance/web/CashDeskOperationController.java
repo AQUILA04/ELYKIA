@@ -16,6 +16,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * @deprecated plus d'ouverture de caisse. Le registre est {@code /api/v2/finance/commercial-days}.
+ */
+@Deprecated(since = "2.27.0", forRemoval = true)
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("api/v1/cash-desks")

@@ -22,6 +22,10 @@ import java.util.Optional;
  * pour éviter l'accumulation d'entités Credit dans le contexte Hibernate
  * (auto-flush catastrophique sur les requêtes natives de somme).
  */
+/**
+ * @deprecated étapes de la bascule automatique. Remplacées par {@code FinanceDay}.
+ */
+@Deprecated(since = "2.27.0", forRemoval = true)
 @Service
 @RequiredArgsConstructor
 @Slf4j

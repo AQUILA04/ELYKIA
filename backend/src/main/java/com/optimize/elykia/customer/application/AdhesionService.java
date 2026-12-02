@@ -358,7 +358,8 @@ public class AdhesionService implements AdhesionCreditPort {
             return;
         }
         eventPublisher.publishEvent(new AdhesionCashEvent(
-                this, client.getCollector(), amount, type, label, description));
+                this, client.getCollector(), amount, type, label, description,
+                java.util.UUID.randomUUID().toString()));
     }
 
     private OperationType cashType(AdhesionType type) {

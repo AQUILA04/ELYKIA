@@ -1,0 +1,19 @@
+package com.optimize.elykia.bootstrap.config;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import java.time.Clock;
+
+/**
+ * Horloge de l'application. Le code métier lit la date par cette horloge (`LocalDate.now(clock)`) et non par
+ * l'horloge du système : un test lui donne une date fixe et passe à n'importe quel moment de l'année.
+ */
+@Configuration
+public class TimeConfig {
+
+    @Bean
+    public Clock clock() {
+        return Clock.systemDefaultZone();
+    }
+}

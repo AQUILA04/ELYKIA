@@ -7,6 +7,10 @@ import lombok.Setter;
 
 import java.time.LocalDate;
 
+/**
+ * @deprecated « caisse » ouverte par le mobile. Remplacée par {@code CommercialCashDay}.
+ */
+@Deprecated(since = "2.27.0", forRemoval = true)
 @Entity
 @Getter
 @Setter

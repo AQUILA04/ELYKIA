@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Finance — Écarts et dettes de caisse</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/finance.css">
+</head>
+<body data-page="ecarts" data-crumb="Écarts et dettes de caisse" data-profile="GES">
+<div id="page" class="page" data-tab-scope>
+
+  <section class="card page-header">
+    <div class="row"><span class="surtitle">Contrôle · agence Lomé Centre</span></div>
+    <div class="row">
+      <h1><span class="ms" aria-hidden="true">rule</span>Écarts et dettes de caisse</h1>
+      <div class="actions"><button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">picture_as_pdf</span>État des écarts</button></div>
+    </div>
+    <p>Un écart naît à la clôture du soir quand le versé ne couvre pas le « à verser » d’une journée, au franc près. L’avoir du commercial est imputé automatiquement ; le reste reçoit une décision : reporter (30 jours au plus), constituer une dette, ou accorder (administrateur).</p>
+    <div class="segmented" role="tablist" data-tabs>
+      <button class="seg" type="button" data-tab="decider">Écarts à décider <span class="n">5</span></button>
+      <button class="seg" type="button" data-tab="dettes">Dettes de caisse <span class="n">23</span></button>
+      <button class="seg" type="button" data-tab="avoirs">Avoirs <span class="n">5</span></button>
+    </div>
+  </section>
+
+  <section class="kpis">
+    <div class="card kpi tone-warn"><span class="kpi-label">À décider</span><span class="kpi-value">429 500</span><span class="kpi-sub">5 écarts · dont 2 reports dépassés (414 500)</span></div>
+    <div class="card kpi tone-caution"><span class="kpi-label">Reportés en cours</span><span class="kpi-value">22 000</span><span class="kpi-sub">COM009 · versement promis le 02/12</span></div>
+    <div class="card kpi tone-navy"><span class="kpi-label">Dettes de caisse</span><span class="kpi-value">812 000</span><span class="kpi-sub">restant dû · 9 commerciaux</span></div>
+    <div class="card kpi tone-ok"><span class="kpi-label">Avoirs disponibles</span><span class="kpi-value">62 000</span><span class="kpi-sub">4 commerciaux</span></div>
+  </section>
+
+  <section data-pane="decider" class="split">
+    <div class="card main">
+      <div class="table-wrap" data-paged="5"><table class="data-table">
+        <thead><tr><th>Commercial</th><th>Journée</th><th class="right">À verser</th><th class="right">Versé</th><th class="right">Avoir imputé</th><th class="right">Reste à décider</th><th>Situation</th></tr></thead>
+        <tbody>
+          <tr class="sel"><td>COM005 · Sena Afeli</td><td class="mono">28/11</td><td class="right mono">512 000</td><td class="right mono">194 000</td><td class="right mono">0</td><td class="right mono diff-neg">−318 000</td><td><span class="pill p-danger">Report dépassé (30/11)</span></td></tr>
+          <tr><td>COM012 · Kafui Amegan</td><td class="mono">30/11</td><td class="right mono">184 500</td><td class="right mono">88 000</td><td class="right mono">0</td><td class="right mono diff-neg">−96 500</td><td><span class="pill p-danger">Report dépassé (01/12)</span></td></tr>
+          <tr><td>COM003 · Koffi Ablodé</td><td class="mono">01/12</td><td class="right mono">534 500</td><td class="right mono">530 000</td><td class="right mono">0</td><td class="right mono diff-neg">−4 500</td><td><span class="pill p-sur">Nouveau</span></td></tr>
+          <tr><td>COM017 · Dela Fiagbe</td><td class="mono">30/11</td><td class="right mono">226 000</td><td class="right mono">211 000</td><td class="right mono diff-pos">12 000</td><td class="right mono diff-neg">−3 000</td><td><span class="pill p-sur">Nouveau · avoir imputé</span></td></tr>
+          <tr><td>COM019 · Afua Nyaku</td><td class="mono">30/11</td><td class="right mono">96 000</td><td class="right mono">88 500</td><td class="right mono">0</td><td class="right mono diff-neg">−7 500</td><td><span class="pill p-info">Perte demandée</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <aside class="card pad side" style="display:flex;flex-direction:column;gap:10px">
+      <div class="sec-head"><h2>COM005 · 28/11</h2><span class="pill p-danger">−318 000</span></div>
+      <dl class="kv">
+        <div><dt>Reporté le</dt><dd>28/11 par A. Mensah</dd></div>
+        <div><dt>Motif du report</dt><dd>malade, verse lundi</dd></div>
+        <div><dt>Date limite</dt><dd style="color:#b71c1c">30/11</dd></div>
+        <div><dt>Versé depuis</dt><dd>0</dd></div>
+      </dl>
+      <span class="lbl">Décision</span>
+      <label class="check"><input type="radio" name="dec"> Reporter encore (jusqu’au 28/12 au plus : 30 jours)</label>
+      <div class="note info"><span class="ms s20" aria-hidden="true">savings</span><span>Avoir du commercial : 0 F. S’il en avait un, il aurait déjà été imputé automatiquement.</span></div>
+      <label class="check"><input type="radio" name="dec" checked> Constituer une dette de caisse de 318 000 F</label>
+      <label class="check" data-only="GES ADM"><input type="radio" name="dec"> Accorder (perte, gestionnaire)</label>
+      <div class="field"><label for="mot">Motif</label><textarea id="mot" class="input">Report dépassé, commercial joint par téléphone : remboursement en 4 fois.</textarea></div>
+      <button class="btn btn-primary" type="button">Enregistrer la décision</button>
+      <span class="muted" style="font-size:12px">La dette reprend le détail du registre (crédit 262 000, tontine 56 000) ; elle se règle au guichet, par un avoir, ou passe en perte (gestionnaire).</span>
+    </aside>
+  </section>
+
+  <section data-pane="dettes" class="card">
+    <div class="table-wrap" data-paged="23"><table class="data-table">
+      <thead><tr><th>Dette</th><th>Commercial</th><th>Origine</th><th class="right">Montant</th><th class="right">Réglé</th><th class="right">Reste</th><th>Âge</th><th>État</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">DC-2811-004</td><td>COM003 · Koffi Ablodé</td><td>Écart du 28/11</td><td class="right mono">12 500</td><td class="right mono">0</td><td class="right mono">12 500</td><td class="mono">3 j</td><td><span class="pill p-sur">Ouverte</span></td></tr>
+        <tr><td class="mono">DC-1011-002</td><td>COM008 · Edem Tsogbe</td><td>Écarts du 08 au 10/11</td><td class="right mono">146 000</td><td class="right mono">60 000</td><td class="right mono">86 000</td><td class="mono">21 j</td><td><span class="pill p-info">Partiellement réglée</span></td></tr>
+        <tr><td class="mono">DC-0910-007</td><td>COM011 · Mawuli Ahiaku</td><td>Clôture de septembre</td><td class="right mono">402 000</td><td class="right mono">40 000</td><td class="right mono">362 000</td><td class="mono">62 j</td><td><span class="pill p-warn">Plus de 60 j</span></td></tr>
+      </tbody>
+    </table></div>
+    <div class="pad"><div class="note info"><span class="ms s20" aria-hidden="true">info</span><span>Les dettes de marchandise (stock, inventaire) restent dans le module Ventes. Ici, seulement les dettes nées d’un écart de caisse. La ligne « Ventes au comptant » disparaît du calcul : la caisse ne passe plus par un commercial.</span></div></div>
+  </section>
+
+  <section data-pane="avoirs" class="card">
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Commercial</th><th>Origine</th><th class="right">Créé</th><th class="right">Imputé</th><th class="right">Disponible</th><th>Dernière imputation</th><th></th></tr></thead>
+      <tbody>
+        <tr><td>COM014 · Yawa Klutse</td><td>Surplus du versement VER-0112-0030</td><td class="right mono">12 000</td><td class="right mono">0</td><td class="right mono">12 000</td><td class="muted">—</td><td></td></tr>
+        <tr><td>COM017 · Dela Fiagbe</td><td>Surplus du 27/11</td><td class="right mono">12 000</td><td class="right mono">12 000</td><td class="right mono">0</td><td>Écart du 30/11 · automatique</td><td></td></tr>
+        <tr><td>COM006 · Akossiwa Djossou</td><td>Surplus du 18/11</td><td class="right mono">60 000</td><td class="right mono">10 000</td><td class="right mono">50 000</td><td>Écart du 21/11 · automatique</td><td><button class="btn btn-sm btn-ghost" type="button" title="Seulement en fin de contrat du commercial">Restituer</button></td></tr>
+      </tbody>
+    </table></div>
+    <div class="pad"><div class="note sur"><span class="ms s20" aria-hidden="true">sync_alt</span><span>L’avoir est conservé et imputé automatiquement sur le prochain manquant, puis sur les dettes de caisse. En fin d’exercice, il est imputé sur les dettes ouvertes et le reste est conservé pour l’année suivante ; il n’est restitué en espèces qu’en fin de contrat du commercial. Un seul mécanisme remplace la réallocation de surplus et l’imputation « surplus de caisse » des dettes.</span></div></div>
+  </section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

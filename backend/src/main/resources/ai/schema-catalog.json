@@ -978,7 +978,7 @@
         },
         {
           "name": "total_stock_request_amount",
-          "type": "double",
+          "type": "numeric",
           "description": "Montant demandes stock crédit",
           "synonyms": [
             "stock sorti"
@@ -986,7 +986,7 @@
         },
         {
           "name": "total_tontine_stock_request_amount",
-          "type": "double",
+          "type": "numeric",
           "description": "Montant demandes stock tontine"
         },
         {
@@ -995,7 +995,7 @@
         },
         {
           "name": "credit_sales_amount",
-          "type": "double",
+          "type": "numeric",
           "synonyms": [
             "CA crédit",
             "ventes crédit"
@@ -1003,12 +1003,12 @@
         },
         {
           "name": "credit_sales_margin",
-          "type": "double",
+          "type": "numeric",
           "description": "Marge ventes crédit"
         },
         {
           "name": "stock_request_margin",
-          "type": "double",
+          "type": "numeric",
           "description": "Marge sur sorties stock"
         },
         {
@@ -1017,7 +1017,7 @@
         },
         {
           "name": "collections_amount",
-          "type": "double",
+          "type": "numeric",
           "synonyms": [
             "recouvrement jour"
           ]
@@ -1028,7 +1028,7 @@
         },
         {
           "name": "orders_amount",
-          "type": "double"
+          "type": "numeric"
         },
         {
           "name": "tontine_collections_count",
@@ -1036,7 +1036,7 @@
         },
         {
           "name": "tontine_collections_amount",
-          "type": "double"
+          "type": "numeric"
         },
         {
           "name": "tontine_deliveries_count",
@@ -1044,11 +1044,11 @@
         },
         {
           "name": "tontine_deliveries_amount",
-          "type": "double"
+          "type": "numeric"
         },
         {
           "name": "total_amount_to_deposit",
-          "type": "double",
+          "type": "numeric",
           "synonyms": [
             "recettes",
             "à verser"
@@ -1056,7 +1056,7 @@
         },
         {
           "name": "total_amount_deposited",
-          "type": "double",
+          "type": "numeric",
           "synonyms": [
             "versé",
             "versement caisse"
@@ -1064,24 +1064,24 @@
         },
         {
           "name": "total_credit_amount_deposited",
-          "type": "double"
+          "type": "numeric"
         },
         {
           "name": "total_tontine_amount_deposited",
-          "type": "double"
+          "type": "numeric"
         },
         {
           "name": "total_new_balance_amount_deposited",
-          "type": "double"
+          "type": "numeric"
         },
         {
           "name": "total_surplus_amount_deposited",
-          "type": "double",
+          "type": "numeric",
           "description": "Surplus de versement non affecté à une catégorie"
         },
         {
           "name": "surplus_coverage_credit",
-          "type": "double",
+          "type": "numeric",
           "description": "Manque crédit de ce jour couvert par un surplus",
           "synonyms": [
             "couvert par surplus crédit"
@@ -1089,7 +1089,7 @@
         },
         {
           "name": "surplus_coverage_tontine",
-          "type": "double",
+          "type": "numeric",
           "description": "Manque tontine de ce jour couvert par un surplus",
           "synonyms": [
             "couvert par surplus tontine"
@@ -1097,16 +1097,16 @@
         },
         {
           "name": "surplus_coverage_new_balance",
-          "type": "double",
+          "type": "numeric",
           "description": "Manque solde nouveaux comptes de ce jour couvert par un surplus"
         },
         {
           "name": "total_advances_amount",
-          "type": "double"
+          "type": "numeric"
         },
         {
           "name": "recovery_manager_collections_amount",
-          "type": "double"
+          "type": "numeric"
         },
         {
           "name": "agency_id",
@@ -3306,7 +3306,7 @@
         { "name": "session_id", "type": "bigint", "description": "Session de caisse" },
         { "name": "sale_id", "type": "bigint", "description": "Vente (credit.id)" },
         { "name": "mode", "type": "varchar", "description": "CASH, FLOOZ ou MIXX_BY_YAS (MOBILE_MONEY : ancienne saisie)" },
-        { "name": "amount", "type": "double", "description": "Montant" },
+        { "name": "amount", "type": "numeric", "description": "Montant" },
         { "name": "external_reference", "type": "varchar", "description": "Référence de la transaction Flooz ou Mixx by Yas" },
         { "name": "created_at", "type": "timestamp", "description": "Date d'enregistrement" }
       ],
@@ -3449,22 +3449,22 @@
         },
         {
           "name": "opening_float",
-          "type": "double",
+          "type": "numeric",
           "description": "Fond de caisse d'ouverture"
         },
         {
           "name": "total_receipts",
-          "type": "double",
+          "type": "numeric",
           "description": "Cumul des ventes comptant encaissées"
         },
         {
           "name": "total_reversals",
-          "type": "double",
+          "type": "numeric",
           "description": "Cumul des annulations"
         },
         {
           "name": "total_discounts",
-          "type": "double",
+          "type": "numeric",
           "description": "Remises caisse accordées pendant la session (brut - net), indicateur hors tiroir"
         },
         {
@@ -3477,16 +3477,16 @@
         },
         {
           "name": "expected_closing",
-          "type": "double",
+          "type": "numeric",
           "description": "opening_float + total_receipts - total_reversals"
         },
         {
           "name": "counted_closing",
-          "type": "double"
+          "type": "numeric"
         },
         {
           "name": "discrepancy",
-          "type": "double",
+          "type": "numeric",
           "description": "counted_closing - expected_closing"
         },
         {
@@ -3538,11 +3538,11 @@
         },
         {
           "name": "amount",
-          "type": "double"
+          "type": "numeric"
         },
         {
           "name": "signed_amount",
-          "type": "double",
+          "type": "numeric",
           "description": "+amount pour RECEIPT, -amount pour REVERSAL"
         },
         {
@@ -4927,6 +4927,359 @@
           "description": "Écart de prix d'achat toléré à la réception, en % (V078)"
         }
       ]
+    },
+    {
+      "name": "finance_day",
+      "description": "Journée de caisse d'une agence. Une date close refuse les écritures, sauf régularisation.",
+      "synonyms": ["journée de caisse", "journée finance"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "business_date", "type": "date", "description": "Date" },
+        { "name": "status", "type": "varchar", "description": "OPEN ou CLOSED" },
+        { "name": "closed_by", "type": "varchar", "description": "Personne qui clôture" },
+        { "name": "waiver_note", "type": "varchar", "description": "Motif si un contrôle bloquait" }
+      ]
+    },
+    {
+      "name": "finance_day_regularization",
+      "description": "Saisie autorisée sur une journée de caisse déjà close",
+      "synonyms": ["régularisation de caisse"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "business_date", "type": "date", "description": "Journée close" },
+        { "name": "reason", "type": "varchar", "description": "Motif" },
+        { "name": "recorded_by", "type": "varchar", "description": "Auteur" },
+        { "name": "recorded_at", "type": "timestamp", "description": "Horodatage" }
+      ]
+    },
+    {
+      "name": "finance_month_closure",
+      "description": "Clôture mensuelle d'une agence. Un mois clos refuse les écritures de ce mois.",
+      "synonyms": ["clôture du mois", "mois de caisse"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "month_start", "type": "date", "description": "Premier jour du mois" },
+        { "name": "status", "type": "varchar", "description": "OPEN ou CLOSED" },
+        { "name": "statement_balance", "type": "numeric", "description": "Solde saisi du relevé bancaire" },
+        { "name": "bank_balance", "type": "numeric", "description": "Solde banque calculé au moment de la clôture" },
+        { "name": "gap_amount", "type": "numeric", "description": "Écart entre le relevé et le solde calculé" },
+        { "name": "gap_note", "type": "varchar", "description": "Motif de l'écart de relevé" },
+        { "name": "closed_by", "type": "varchar", "description": "Personne qui clôture" },
+        { "name": "closed_at", "type": "timestamp", "description": "Horodatage de clôture" },
+        { "name": "reopen_reason", "type": "varchar", "description": "Motif de réouverture" }
+      ]
+    },
+    {
+      "name": "finance_day_sheet",
+      "description": "Récapitulatif signé par le commercial en fin de journée",
+      "synonyms": ["fin de journée", "journée signée"],
+      "rowLevelFilter": "commercial_username",
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "commercial_username", "type": "varchar", "description": "Commercial" },
+        { "name": "business_date", "type": "date", "description": "Journée" },
+        { "name": "credit_amount", "type": "numeric", "description": "Crédit encaissé déclaré" },
+        { "name": "tontine_amount", "type": "numeric", "description": "Tontine encaissée déclarée" },
+        { "name": "adhesion_amount", "type": "numeric", "description": "Adhésions déclarées" },
+        { "name": "field_control_amount", "type": "numeric", "description": "Contrôle terrain déclaré" },
+        { "name": "note", "type": "varchar", "description": "Note" },
+        { "name": "signed_at", "type": "timestamp", "description": "Horodatage de signature" }
+      ]
+    },
+    {
+      "name": "commercial_cash_entry",
+      "description": "Ligne du registre à verser d'un commercial : un encaissement terrain, montant signé",
+      "synonyms": ["à verser", "registre de caisse", "encaissement terrain"],
+      "rowLevelFilter": "commercial_username",
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "commercial_username", "type": "varchar", "description": "Commercial" },
+        { "name": "business_date", "type": "date", "description": "Date métier" },
+        { "name": "category", "type": "varchar", "description": "CREDIT, TONTINE, ADHESION ou FIELD_CONTROL" },
+        { "name": "amount", "type": "numeric", "description": "Montant signé" },
+        { "name": "source_type", "type": "varchar", "description": "Type de la pièce source" },
+        { "name": "source_id", "type": "varchar", "description": "Identifiant de la pièce source" },
+        { "name": "idempotency_key", "type": "varchar", "description": "Clé d'idempotence" },
+        { "name": "original_business_date", "type": "date", "description": "Date réelle de l'encaissement quand il a été inscrit sur une journée ultérieure (journée close)" }
+      ]
+    },
+    {
+      "name": "commercial_cash_day",
+      "description": "Journée d'un commercial : à verser, versé, écart, état OPEN, DEPOSITED, GAP_PENDING ou SETTLED",
+      "synonyms": ["journée du commercial", "caisse commercial"],
+      "rowLevelFilter": "commercial_username",
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "commercial_username", "type": "varchar", "description": "Commercial" },
+        { "name": "business_date", "type": "date", "description": "Date" },
+        { "name": "state", "type": "varchar", "description": "OPEN, DEPOSITED, GAP_PENDING ou SETTLED" },
+        { "name": "amount_due", "type": "numeric", "description": "À verser" },
+        { "name": "amount_deposited", "type": "numeric", "description": "Versé" },
+        { "name": "gap_amount", "type": "numeric", "description": "Écart" }
+      ]
+    },
+    {
+      "name": "finance_deposit",
+      "description": "Versement reçu au guichet : montant, surplus, reçu, code d'authenticité, statut RECEIVED ou CANCELLED",
+      "synonyms": ["versement", "reçu de versement", "guichet"],
+      "rowLevelFilter": "commercial_username",
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "commercial_username", "type": "varchar", "description": "Commercial" },
+        { "name": "receipt_number", "type": "varchar", "description": "Numéro de reçu" },
+        { "name": "authenticity_code", "type": "varchar", "description": "Code ELY-XXXX-XXXX" },
+        { "name": "amount", "type": "numeric", "description": "Montant compté" },
+        { "name": "surplus_amount", "type": "numeric", "description": "Surplus non ventilé" },
+        { "name": "status", "type": "varchar", "description": "RECEIVED ou CANCELLED" },
+        { "name": "business_date", "type": "date", "description": "Date de réception" },
+        { "name": "received_by", "type": "varchar", "description": "Personne qui reçoit" }
+      ]
+    },
+    {
+      "name": "finance_deposit_allocation",
+      "description": "Ventilation d'un versement sur un jour et une catégorie",
+      "synonyms": ["ventilation de versement"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "deposit_id", "type": "bigint", "description": "Versement" },
+        { "name": "commercial_username", "type": "varchar", "description": "Commercial" },
+        { "name": "business_date", "type": "date", "description": "Jour ventilé" },
+        { "name": "category", "type": "varchar", "description": "CREDIT, TONTINE, ADHESION ou FIELD_CONTROL" },
+        { "name": "amount", "type": "numeric", "description": "Montant affecté" }
+      ]
+    },
+    {
+      "name": "finance_deposit_payment",
+      "description": "Paiement d'un versement : espèces, Flooz ou Mixx by Yas",
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "deposit_id", "type": "bigint", "description": "Versement" },
+        { "name": "mode", "type": "varchar", "description": "CASH, FLOOZ ou MIXX_BY_YAS" },
+        { "name": "amount", "type": "numeric", "description": "Montant" },
+        { "name": "reference", "type": "varchar", "description": "Référence Mobile Money" }
+      ]
+    },
+    {
+      "name": "finance_deposit_bill",
+      "description": "Ligne de billetage d'un versement : coupure, billet ou pièce, quantité",
+      "synonyms": ["billetage"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "deposit_id", "type": "bigint", "description": "Versement" },
+        { "name": "face_value", "type": "integer", "description": "Valeur de la coupure" },
+        { "name": "kind", "type": "varchar", "description": "BILL ou COIN" },
+        { "name": "quantity", "type": "integer", "description": "Nombre" },
+        { "name": "amount", "type": "numeric", "description": "Sous-total" }
+      ]
+    },
+    {
+      "name": "treasury_account",
+      "description": "Compte de trésorerie d'une agence : guichet, coffre, banque, Flooz ou Mixx by Yas",
+      "synonyms": ["guichet", "coffre", "compte banque"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "kind", "type": "varchar", "description": "GUICHET, COFFRE, BANQUE, FLOOZ ou MIXX_BY_YAS" },
+        { "name": "label", "type": "varchar", "description": "Libellé" },
+        { "name": "external_reference", "type": "varchar", "description": "IBAN ou numéro marchand" },
+        { "name": "cash_limit", "type": "numeric", "description": "Plafond d'espèces, vide si aucun" },
+        { "name": "active", "type": "boolean", "description": "Compte utilisable" }
+      ]
+    },
+    {
+      "name": "treasury_movement",
+      "description": "Mouvement de trésorerie. Le solde d'un compte est la somme des entrées moins les sorties.",
+      "synonyms": ["mouvement de caisse", "journal de trésorerie"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "business_date", "type": "date", "description": "Date du mouvement" },
+        { "name": "from_account_id", "type": "bigint", "description": "Compte de départ, vide si entrée extérieure" },
+        { "name": "to_account_id", "type": "bigint", "description": "Compte d'arrivée, vide si sortie" },
+        { "name": "amount", "type": "numeric", "description": "Montant" },
+        { "name": "nature", "type": "varchar", "description": "Nature : versement, remise, banque, ajustement" },
+        { "name": "source_type", "type": "varchar", "description": "Type de pièce à l'origine" },
+        { "name": "source_id", "type": "varchar", "description": "Identifiant de la pièce" },
+        { "name": "reference", "type": "varchar", "description": "Bordereau ou référence" },
+        { "name": "note", "type": "varchar", "description": "Motif" },
+        { "name": "recorded_by", "type": "varchar", "description": "Auteur" },
+        { "name": "recorded_at", "type": "timestamp", "description": "Horodatage" },
+        { "name": "slip_file_name", "type": "varchar", "description": "Nom du fichier du bordereau" },
+        { "name": "slip_content_type", "type": "varchar", "description": "Type du fichier : JPEG, PNG ou PDF" },
+        { "name": "slip_object_key", "type": "varchar", "description": "Emplacement du scan du bordereau" }
+      ]
+    },
+    {
+      "name": "cash_count",
+      "description": "Comptage d'un compte espèces. L'écart est le compté moins le solde calculé.",
+      "synonyms": ["comptage", "billetage de caisse"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "account_id", "type": "bigint", "description": "Compte compté" },
+        { "name": "business_date", "type": "date", "description": "Date" },
+        { "name": "calculated_amount", "type": "numeric", "description": "Solde calculé" },
+        { "name": "counted_amount", "type": "numeric", "description": "Montant compté" },
+        { "name": "gap_amount", "type": "numeric", "description": "Écart" },
+        { "name": "note", "type": "varchar", "description": "Motif de l'écart" },
+        { "name": "counted_by", "type": "varchar", "description": "Auteur" },
+        { "name": "counted_at", "type": "timestamp", "description": "Horodatage" }
+      ]
+    },
+    {
+      "name": "cash_count_line",
+      "description": "Ligne de comptage : coupure, billet ou pièce, quantité",
+      "synonyms": ["ligne de billetage"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "cash_count_id", "type": "bigint", "description": "Comptage" },
+        { "name": "face_value", "type": "integer", "description": "Valeur de la coupure" },
+        { "name": "kind", "type": "varchar", "description": "BILL ou COIN" },
+        { "name": "quantity", "type": "integer", "description": "Nombre" },
+        { "name": "amount", "type": "numeric", "description": "Sous-total" }
+      ]
+    },
+    {
+      "name": "finance_session_remittance",
+      "description": "Remise d'une session de caisse vers le guichet, Flooz ou Mixx, après clôture",
+      "synonyms": ["remise de caisse", "remise de session"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "session_id", "type": "bigint", "description": "Session de caisse" },
+        { "name": "cashier_username", "type": "varchar", "description": "Caissier" },
+        { "name": "business_date", "type": "date", "description": "Date de la session" },
+        { "name": "expected_cash", "type": "numeric", "description": "Espèces attendues" },
+        { "name": "expected_flooz", "type": "numeric", "description": "Flooz attendu" },
+        { "name": "expected_mixx", "type": "numeric", "description": "Mixx attendu" },
+        { "name": "recounted_cash", "type": "numeric", "description": "Espèces recomptées" },
+        { "name": "recounted_flooz", "type": "numeric", "description": "Flooz recompté" },
+        { "name": "recounted_mixx", "type": "numeric", "description": "Mixx recompté" },
+        { "name": "gap_amount", "type": "numeric", "description": "Écart" },
+        { "name": "status", "type": "varchar", "description": "PENDING ou RECEIVED" }
+      ]
+    },
+    {
+      "name": "finance_manager_remittance",
+      "description": "Remise du guichet vers le coffre sur une période. Les périodes d'une agence ne se chevauchent pas.",
+      "synonyms": ["remise au gestionnaire", "remise au coffre"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "period_start", "type": "date", "description": "Début de période" },
+        { "name": "period_end", "type": "date", "description": "Fin de période" },
+        { "name": "calculated_amount", "type": "numeric", "description": "Montant dû" },
+        { "name": "counted_amount", "type": "numeric", "description": "Montant compté" },
+        { "name": "recounted_amount", "type": "numeric", "description": "Montant reçu" },
+        { "name": "status", "type": "varchar", "description": "PENDING ou RECEIVED" },
+        { "name": "declared_by_manager", "type": "boolean", "description": "Déclarée directement reçue" },
+        { "name": "submitted_by", "type": "varchar", "description": "Personne qui remet" },
+        { "name": "received_by", "type": "varchar", "description": "Personne qui réceptionne" },
+        { "name": "movement_id", "type": "bigint", "description": "Mouvement guichet vers coffre" }
+      ]
+    },
+    {
+      "name": "treasury_account_closure",
+      "description": "Arrêté d'une caisse pour une date. closed_by_agency_closure indique un arrêt au solde calculé lors de la clôture d'agence.",
+      "synonyms": ["arrêté de caisse", "clôture de caisse"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "account_id", "type": "bigint", "description": "Compte arrêté" },
+        { "name": "business_date", "type": "date", "description": "Date" },
+        { "name": "calculated_amount", "type": "numeric", "description": "Solde calculé" },
+        { "name": "counted_amount", "type": "numeric", "description": "Montant compté ou relevé" },
+        { "name": "gap_amount", "type": "numeric", "description": "Écart" },
+        { "name": "note", "type": "varchar", "description": "Motif ou mention d'arrêt d'office" },
+        { "name": "closed_by", "type": "varchar", "description": "Auteur" },
+        { "name": "closed_at", "type": "timestamp", "description": "Horodatage" },
+        { "name": "closed_by_agency_closure", "type": "boolean", "description": "Arrêtée par la clôture d'agence" }
+      ]
+    },
+    {
+      "name": "cash_gap",
+      "description": "Écart d'une journée de commercial encore à décider, reporté, mis en dette ou accordé.",
+      "synonyms": ["écart de caisse", "manquant"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "commercial_username", "type": "varchar", "description": "Commercial" },
+        { "name": "business_date", "type": "date", "description": "Date de la journée" },
+        { "name": "amount", "type": "numeric", "description": "Écart" },
+        { "name": "covered_amount", "type": "numeric", "description": "Part couverte par l'avoir" },
+        { "name": "status", "type": "varchar", "description": "OPEN, DEFERRED ou DECIDED" },
+        { "name": "decision", "type": "varchar", "description": "DEFER, APPLY_CREDIT, DEBT ou WRITE_OFF" },
+        { "name": "defer_until", "type": "date", "description": "Date limite du report" },
+        { "name": "debt_reference", "type": "varchar", "description": "Référence de la dette de caisse" }
+      ]
+    },
+    {
+      "name": "commercial_credit_balance",
+      "description": "Avoir d'un commercial dans une agence. Il couvre les manquants suivants.",
+      "synonyms": ["avoir", "surplus du commercial"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "commercial_username", "type": "varchar", "description": "Commercial" },
+        { "name": "balance", "type": "numeric", "description": "Solde de l'avoir" }
+      ]
+    },
+    {
+      "name": "credit_balance_movement",
+      "description": "Mouvement d'avoir : surplus de versement, imputation, restitution ou annulation.",
+      "synonyms": ["mouvement d'avoir"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "balance_id", "type": "bigint", "description": "Avoir" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "commercial_username", "type": "varchar", "description": "Commercial" },
+        { "name": "business_date", "type": "date", "description": "Date" },
+        { "name": "amount", "type": "numeric", "description": "Montant signé" },
+        { "name": "nature", "type": "varchar", "description": "DEPOSIT_SURPLUS, GAP_IMPUTATION, REFUND ou REVERSAL" },
+        { "name": "source_type", "type": "varchar", "description": "Origine" },
+        { "name": "source_id", "type": "varchar", "description": "Identifiant d'origine" }
+      ]
+    },
+    {
+      "name": "expense",
+      "description": "Dépense payée par une caisse de l'agence. Celles du guichet qui comptent dans les charges réduisent le montant à remettre.",
+      "synonyms": ["dépense", "sortie de caisse"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "expense_type_id", "type": "bigint", "description": "Type de dépense" },
+        { "name": "amount", "type": "numeric", "description": "Montant" },
+        { "name": "expense_date", "type": "date", "description": "Date" },
+        { "name": "beneficiary", "type": "varchar", "description": "Bénéficiaire" },
+        { "name": "description", "type": "varchar", "description": "Motif" },
+        { "name": "status", "type": "varchar", "description": "PAID ou CANCELLED" },
+        { "name": "paid_from_kind", "type": "varchar", "description": "Caisse d'origine : GUICHET, COFFRE ou BANQUE" },
+        { "name": "receipt_reference", "type": "varchar", "description": "Référence du reçu" },
+        { "name": "receipt_file_name", "type": "varchar", "description": "Nom du fichier du reçu" },
+        { "name": "receipt_content_type", "type": "varchar", "description": "Type du fichier : JPEG, PNG ou PDF" },
+        { "name": "receipt_object_key", "type": "varchar", "description": "Emplacement du fichier du reçu" },
+        { "name": "remittance_id", "type": "bigint", "description": "Remise reçue qui a déjà déduit cette dépense" }
+      ]
+    },
+    {
+      "name": "expense_type",
+      "description": "Type de dépense : catégorie, budget mensuel indicatif, seuil de reçu, et si le type compte dans les charges de l'agence.",
+      "synonyms": ["type de dépense", "poste de dépense"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "name", "type": "varchar", "description": "Libellé" },
+        { "name": "code", "type": "varchar", "description": "Code" },
+        { "name": "category", "type": "varchar", "description": "Catégorie, FONCTIONNEMENT par défaut" },
+        { "name": "monthly_budget", "type": "numeric", "description": "Budget mensuel indicatif" },
+        { "name": "attachment_required_above", "type": "numeric", "description": "Seuil au-delà duquel la référence du reçu est obligatoire" },
+        { "name": "counts_as_agency_charge", "type": "boolean", "description": "Vrai si la dépense du guichet réduit le montant à remettre" }
+      ]
     }
   ],
   "views": [
@@ -4949,11 +5302,13 @@
     "Stock magasin multi-agences = warehouse_stock_position (agency_id, article_id, on_hand_quantity = En stock, reserved_quantity = Réservé, available_quantity = Disponible, shortage_quantity = Manquant réservé) ; journal immuable = warehouse_stock_ledger_entry ; réservations = warehouse_stock_reservation ; transferts inter-agences = warehouse_stock_transfer. Les colonnes globales articles.stock_quantity et articles.reserved_quantity sont synchronisées pour rétrocompatibilité mais dépréciées (@Deprecated 2.16.0).",
     "Traçabilité de bout en bout des lots (article_stock_lot) : chaque lot est rattaché à agency_id et possède un lot_code (et parent_lot_id lors d'un transfert inter-agences). Lors d'une livraison magasin à un commercial, commercial_stock_layer.origin_warehouse_lot_id conserve l'ID du lot magasin d'origine pour suivre quelles quantités du lot ont été livrées à quels commerciaux, vendues aux clients ou retournées.",
     "Versements caisse = cash_deposit lié à daily_commercial_report via daily_report_id",
+    "Trésorerie d'agence = treasury_account et treasury_movement. Le solde d'un compte est la somme des mouvements entrants moins les sortants. Un versement reçu (finance_deposit) entre au guichet, sur Flooz ou sur Mixx. Une remise reçue (finance_manager_remittance) fait passer le guichet vers le coffre.",
     "Pour filtrer stock commercial d'un user PROMOTER : utiliser collector ou commercial_username selon la table",
     "Qui utilisait un compte commercial à une date : commercial_account_assignment joint à promoter. user_id identifie le compte ; le username COM des ventes reste collector ou commercial_username.",
     "Toujours filtrer visibility = 'ENABLED' si la colonne existe",
     "Toute requête SQL générée qui doit afficher le nom d'un article doit le formater sous l'alias commercialName en concaténant ses attributs (ex: CONCAT(a.type, ': ', a.marque, ' ', a.model, ' ', a.name) AS commercialName).",
     "Stock commercial continu (tables commercial_stock_*) : équation de conservation sur une période [D1,D2] = ouverture + entrées + transferts entrants + annulations − ventes/livraisons − retours − transferts sortants − dettes ± ajustements = clôture. Les mouvements se rattachent aux périodes par accounting_date (et non occurred_at). Le coût d'achat (unit_purchase_cost) est immuable ; seul le prix de vente effectif peut être réaligné. Les tables commercial_monthly_stock*, tontine_stock* et l'ancien commercial_stock_movement restent des archives.",
+    "Le registre à verser d'un commercial est commercial_cash_entry (montant signé, une ligne par encaissement). commercial_cash_day en est la synthèse par jour. finance_day est la journée de caisse de l'agence. Les compteurs total_amount_to_deposit du rapport journalier ne sont plus la source de l'argent.",
     "Identifiant standardisé du commercial : toutes les tables exposent commercial_username (les anciennes colonnes collector, commercial et commercial_id sont dépréciées et synchronisées par triggers). Portefeuille commercial : table client_commercial_assignment (status ACTIVE = lecture/écriture, INACTIVE = consultation seule uniquement sur ses propres opérations) et tontine_member_commercial_assignment (relais de carnet tontine sans écraser les collectes passées)."
   ]
 }

@@ -199,9 +199,9 @@ La caisse ne passe par aucun commercial : une vente au comptoir ne compte ni dan
 ## 10. Clôture du jour
 
 1. Ouvrez **Ventes & Recouvrement > Clôture du jour**.
-2. Choisissez la date. La liste indique les sessions de caisse encore ouvertes, les annulations et échanges en attente, et les ventes payées dont le magasin n'a pas encore remis les articles.
+2. Choisissez la date. La liste indique les sessions de caisse encore ouvertes, les journées des commerciaux qui ne sont pas encore versées, les remises de caisse encore à réceptionner, les annulations et échanges en attente, et les ventes payées dont le magasin n'a pas encore remis les articles. Les caisses encore ouvertes sont signalées : la clôture les arrête au solde calculé.
 3. Le bilan reprend le **chiffre d'affaires marchandises** de la date (caisse, crédit et tontine), les remises caisse, les espèces, Flooz et Mixx by Yas encaissés en caisse.
-4. Cliquez sur **Clôturer la journée** avant l'heure limite (21 h par défaut). La clôture est faite par le Gestionnaire, l'Administrateur, ou la Secrétaire qui en a la permission. Si un point bloque, indiquez le motif avant de clôturer.
+4. Cliquez sur **Clôturer la journée** avant l'heure limite (21 h par défaut). La clôture est faite par le Gestionnaire, l'Administrateur, ou la Secrétaire qui en a la permission. Elle fige les ventes de la date et arrête les caisses de l'agence qui ne l'ont pas été. Si un point bloque, indiquez le motif avant de clôturer.
 5. **Télécharger le PDF** reprend les contrôles et les encaissements.
 6. Une journée close refuse une nouvelle vente de cette date.
 
@@ -227,3 +227,70 @@ Les anciens écrans « Crédit » et « Commandes » sont remplacés. Les ancien
 2. La page résume les règles en vigueur : distribution par commande uniquement, réservation des commandes, modes de paiement et paiement mixte, plafond de remise caisse, échange d'un article défectueux, heure limite de clôture. Pour les modifier, cliquez sur **Modifier les paramètres**.
 3. **Plafond d'encours par commercial** : saisissez l'identifiant du commercial et le plafond, puis **Enregistrer le plafond**. Au-delà, ses nouvelles ventes à crédit sont refusées. Sans plafond, il n'y a pas de limite. Le stock du commercial n'a pas de seuil : c'est vous qui autorisez ses demandes de stock.
 4. Le plafond d'un client dépend de son adhésion : montant fixe pour l'adhésion personnelle, solde de l'adhésion multiplié par le coefficient pour l'adhésion business ou événement.
+
+## 13. Recevoir un versement
+
+1. Ouvrez **Finance & Caisse > Journées des commerciaux**. Choisissez la date. Chaque ligne indique le commercial, l'à verser, le versé et l'écart.
+2. Cliquez sur **Voir**. Le détail reprend les encaissements. Si le commercial a signé sa journée sur le téléphone, la fiche affiche **Fin de journée signée** avec le crédit, la tontine, les adhésions, le contrôle terrain et la note. **Recevoir un versement** ouvre le guichet.
+3. Au guichet, choisissez le commercial. Le tableau rappelle les jours encore ouverts, du plus ancien au plus récent, avec le crédit, la tontine, les adhésions et le contrôle terrain.
+4. Comptez les billets et les pièces : chaque coupure a son image, sa valeur et le nombre. Ajoutez Flooz ou Mixx by Yas seulement avec la référence de la transaction.
+5. Cliquez sur **Calculer la ventilation**. L'argent est affecté d'abord au jour le plus ancien, crédit puis tontine puis adhésions. Vous pouvez corriger une ligne avant d'enregistrer. Ce qui dépasse l'attendu devient un avoir du commercial.
+6. Cliquez sur **Enregistrer le versement**. Le reçu indique le numéro, le commercial, la ventilation et le total. **Télécharger le PDF** reprend le même contenu.
+7. Dans **Versements**, saisissez le code du reçu puis **Vérifier**. S'il est inconnu, le message indique que ce reçu ne provient pas d'Elykia.
+8. Pour annuler, cliquez sur **Annuler** et indiquez le motif. Le délai dépend de votre habilitation. Une journée de caisse déjà close ne s'annule que si votre habilitation le permet. Un versement déjà compris dans une remise reçue ne s'annule plus.
+
+## 14. Trésorerie et remises
+
+1. Ouvrez **Finance & Caisse > Trésorerie**. Chaque carte indique un compte de l'agence et son solde : guichet, coffre, Flooz, Mixx by Yas, et les comptes banque.
+2. Si un plafond d'espèces est défini et que le guichet le dépasse, un message invite à faire une remise.
+3. Pour ajouter une banque, indiquez le nom et la référence, puis cliquez sur **Ajouter le compte**.
+4. Pour envoyer des espèces à la banque, choisissez **Versement banque**, le coffre, le compte banque, le montant, le numéro du bordereau et le scan (photo JPEG, PNG ou PDF, 5 Mo au plus), puis **Enregistrer**. Le versement est conservé même si l'archivage du scan prend un moment : **Voir le bordereau** l'ouvre quand même. Un retrait banque ramène l'argent de la banque vers le coffre : la référence est obligatoire. Un virement relie deux autres comptes, avec une référence.
+5. Le passage du guichet au coffre se fait par une remise, pas par un virement.
+6. Pour compter le guichet ou le coffre, choisissez le compte, saisissez le nombre de chaque coupure et, si le total diffère du solde, le motif. Cliquez sur **Valider le comptage**.
+7. Le journal reprend chaque mouvement : date, nature, comptes, montant et référence.
+8. Ouvrez **Finance & Caisse > Remises**. Une caisse clôturée apparaît dans **Caisses à réceptionner**, avec les espèces, Flooz et Mixx by Yas attendus. Saisissez les montants recomptés. S'ils diffèrent, indiquez le motif, puis **Réceptionner**.
+9. Pour la remise au gestionnaire, cliquez sur **Cette semaine** ou **Ce mois**, ou saisissez les dates. **Calculer** affiche le montant à remettre : les versements en espèces de la période et les caisses déjà réceptionnées, moins les dépenses du guichet qui comptent dans les charges de l'agence. Chaque dépense déduite est listée. **Voir le reçu** ouvre la photo ou le PDF joint. Saisissez le montant compté. S'il diffère, indiquez le motif, puis **Remettre**. La remise reste en attente.
+10. Sur la ligne en attente, une autre personne saisit le montant recompté et, s'il diffère, le motif, puis **Réceptionner**. Les espèces passent au coffre.
+11. Si la remise a déjà été faite sans saisie préalable, ouvrez **Déclarer une remise reçue**. Indiquez la secrétaire, la période et le montant, puis **Déclarer et réceptionner**.
+
+## 15. Arrêté de caisse
+
+1. Ouvrez **Finance & Caisse > Arrêté de caisse**. Choisissez la date.
+2. L'écran indique si la journée est ouverte ou close, le total des caisses déjà arrêtées, et les points du soir : remises de caisse encore à réceptionner, caisses encore ouvertes, espèces encore au guichet.
+3. Pour le guichet ou le coffre, saisissez le nombre de chaque coupure. Pour Flooz et Mixx by Yas, saisissez le montant du relevé. Si le total diffère du solde calculé, indiquez le motif, puis **Arrêter cette caisse**.
+4. Cliquez sur **Clôturer l'agence**. C'est la même clôture que **Ventes & Recouvrement > Clôture du jour** : les ventes de la date sont figées, et chaque caisse encore ouverte est arrêtée au solde calculé, avec la mention « Arrêtée par la clôture d'agence, non comptée. » Si un point bloque, indiquez le motif : la journée se ferme quand même.
+5. Cliquez sur **Télécharger l'arrêté**. Le document reprend chaque caisse (solde calculé, montant compté, note) et, pour chaque commercial, le montant à verser, le montant versé et l'écart.
+
+## 16. Écarts et avoirs
+
+1. Ouvrez **Finance & Caisse > Écarts et avoirs**. Chaque ligne indique le commercial, la date, le reste à décider et le motif déjà saisi.
+2. Un avoir du commercial couvre d'abord le manquant le plus ancien. S'il le couvre en entier, la ligne passe à **Décidé**.
+3. Pour laisser le versement à plus tard, indiquez la date limite (au plus 30 jours) et le motif, puis **Reporter**. Passé cette date, la ligne revient avec la mention **Report dépassé**.
+4. **Imputer l'avoir** utilise l'avoir encore disponible. **Mettre en dette** ouvre une dette de caisse : le motif est obligatoire. **Accorder** solde le manquant : le motif est obligatoire.
+5. La liste **Avoirs** montre le solde de chaque commercial. Pour rendre des espèces, indiquez le commercial, le montant, le motif **Fin du contrat du commercial**, une précision, puis **Restituer en espèces**. Le montant sort du guichet. En fin d'année, l'avoir n'est pas rendu : il est imputé sur les dettes du commercial et le reste est conservé pour l'année suivante.
+
+## 17. Dépenses
+
+1. Ouvrez **Finance & Caisse > Dépenses**. La dépense est saisie une fois qu'elle a été payée.
+2. Choisissez le type, le montant, la date, le bénéficiaire et le motif. La caisse par défaut est le **Guichet**. Le **Coffre** et la **Banque** se règlent par le gestionnaire.
+3. Dans **Réglage du type**, indiquez le budget du mois, le montant à partir duquel la référence du reçu est demandée, et si ce type compte dans les charges de l'agence. Cliquez sur **Enregistrer le type**.
+4. Si le montant dépasse le seuil du type, indiquez la **référence du reçu** et joignez la photo ou le PDF (5 Mo au plus), puis **Enregistrer la dépense**. La dépense est conservée même si l'archivage du fichier prend un moment. **Voir le reçu** rouvre ce fichier, y compris après une annulation.
+5. Si le total du mois dépasse le budget du type, un message l'indique. La dépense reste enregistrée.
+6. Pour annuler une dépense encore payée, indiquez le motif et cliquez sur **Annuler**. Le délai est le même que pour un versement. Une dépense déjà comprise dans une remise reçue ne s'annule plus.
+7. Les dépenses du guichet qui comptent dans les charges de l'agence sont déduites quand vous cliquez sur **Calculer** dans **Remises**.
+
+## 18. Vue d'ensemble
+
+1. Ouvrez **Finance & Caisse > Vue d'ensemble**.
+2. Le haut de l'écran indique le montant à verser aujourd'hui, le montant déjà versé, les commerciaux encore ouverts, les écarts sans décision et les remises en attente.
+3. La liste **Caisses** indique le solde de chaque caisse.
+4. La liste **À traiter** commence par le point le plus urgent. Cliquez sur la ligne pour ouvrir l'écran concerné. Si le mois précédent n'est pas clos après le 5, une ligne le signale. Rien n'est bloqué avant la clôture.
+
+## 19. Clôture du mois
+
+1. Ouvrez **Finance & Caisse > Clôture du mois** et choisissez le mois.
+2. L'écran liste les points à régler : journées arrêtées, écarts décidés, remises reçues, dépenses du guichet rattachées à une remise reçue. Les avoirs restent disponibles le mois suivant. Le rapport mensuel des commerciaux reste dans **Pilotage**.
+3. Indiquez le **solde du relevé bancaire**. S'il diffère du solde banque calculé, indiquez le motif.
+4. Cliquez sur **Clôturer le mois**. Une fois le mois clos, aucune saisie de ce mois n'est acceptée.
+5. **Télécharger le PDF** et **Télécharger Excel** reprennent le statut, le solde banque, le solde du relevé et la liste des points.
+6. Pour rouvrir le mois, indiquez le motif puis cliquez sur **Rouvrir**.

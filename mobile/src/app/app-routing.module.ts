@@ -38,6 +38,11 @@ const routes: Routes = [
     canActivate: [AuthGuard]
   },
   {
+    path: 'my-cash',
+    loadComponent: () => import('./features/finance/my-cash.page').then(m => m.MyCashPage),
+    canActivate: [AuthGuard]
+  },
+  {
     path: 'distributions/new',
     loadChildren: () => import('./features/distributions/pages/new-distribution/new-distribution.module').then(m => m.NewDistributionPageModule),
     canActivate: [AuthGuard]

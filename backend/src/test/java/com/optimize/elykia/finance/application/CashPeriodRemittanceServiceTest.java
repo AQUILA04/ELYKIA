@@ -13,8 +13,9 @@ import com.optimize.elykia.finance.infrastructure.persistence.CashDepositReposit
 import com.optimize.elykia.finance.infrastructure.persistence.CashPeriodRemittanceExpenseRepository;
 import com.optimize.elykia.finance.infrastructure.persistence.CashPeriodRemittanceRepository;
 import com.optimize.elykia.finance.infrastructure.persistence.ExpenseRepository;
-import com.optimize.elykia.shared.security.UserProfilConstant;
+import com.optimize.elykia.shared.security.UserPermissionConstant;
 import com.optimize.common.securities.models.User;
+import com.optimize.common.securities.models.UserPermission;
 import com.optimize.common.securities.security.services.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -63,7 +64,7 @@ class CashPeriodRemittanceServiceTest {
     @Test
     void submitBySecretary_createsPendingRemittance() {
         when(userService.getCurrentUser()).thenReturn(secretary);
-        when(secretary.is(UserProfilConstant.SECRETARY)).thenReturn(true);
+        when(secretary.getPermissions()).thenReturn(Set.of(named(UserPermissionConstant.FINANCE_REMITTANCE_SUBMIT)));
         when(repository.existsByYearAndMonthAndStatus(2026, 3, RemittanceStatus.PENDING)).thenReturn(false);
 
         CashDeposit deposit = buildDeposit(1000.0, 700.0, 200.0, 100.0);
@@ -86,7 +87,7 @@ class CashPeriodRemittanceServiceTest {
     @Test
     void submitBySecretary_withExpenses_calculatesNet() {
         when(userService.getCurrentUser()).thenReturn(secretary);
-        when(secretary.is(UserProfilConstant.SECRETARY)).thenReturn(true);
+        when(secretary.getPermissions()).thenReturn(Set.of(named(UserPermissionConstant.FINANCE_REMITTANCE_SUBMIT)));
         when(repository.existsByYearAndMonthAndStatus(2026, 4, RemittanceStatus.PENDING)).thenReturn(false);
 
         CashDeposit deposit = buildDeposit(5000.0, 3000.0, 1000.0, 1000.0);
@@ -120,7 +121,7 @@ class CashPeriodRemittanceServiceTest {
     @Test
     void submitBySecretary_rejectsNetNegative() {
         when(userService.getCurrentUser()).thenReturn(secretary);
-        when(secretary.is(UserProfilConstant.SECRETARY)).thenReturn(true);
+        when(secretary.getPermissions()).thenReturn(Set.of(named(UserPermissionConstant.FINANCE_REMITTANCE_SUBMIT)));
         when(repository.existsByYearAndMonthAndStatus(2026, 5, RemittanceStatus.PENDING)).thenReturn(false);
 
         CashDeposit deposit = buildDeposit(100.0, 50.0, 30.0, 20.0);
@@ -139,7 +140,7 @@ class CashPeriodRemittanceServiceTest {
     @Test
     void submitBySecretary_rejectsWhenPendingExists() {
         when(userService.getCurrentUser()).thenReturn(secretary);
-        when(secretary.is(UserProfilConstant.SECRETARY)).thenReturn(true);
+        when(secretary.getPermissions()).thenReturn(Set.of(named(UserPermissionConstant.FINANCE_REMITTANCE_SUBMIT)));
         when(repository.existsByYearAndMonthAndStatus(2026, 3, RemittanceStatus.PENDING)).thenReturn(true);
 
         assertThrows(RuntimeException.class, () -> service.submitBySecretary(2026, 3));
@@ -148,7 +149,7 @@ class CashPeriodRemittanceServiceTest {
     @Test
     void submitBySecretary_allowsSecondRemittanceAfterFirstReceived() {
         when(userService.getCurrentUser()).thenReturn(secretary);
-        when(secretary.is(UserProfilConstant.SECRETARY)).thenReturn(true);
+        when(secretary.getPermissions()).thenReturn(Set.of(named(UserPermissionConstant.FINANCE_REMITTANCE_SUBMIT)));
         when(repository.existsByYearAndMonthAndStatus(2026, 8, RemittanceStatus.PENDING)).thenReturn(false);
 
         CashDeposit newDeposit = buildDeposit(50000.0, 50000.0, 0.0, 0.0);
@@ -175,8 +176,7 @@ class CashPeriodRemittanceServiceTest {
                 .thenReturn(Optional.empty());
         when(repository.sumReceivedTotalByYearAndMonth(2026, 8)).thenReturn(2500.0);
         when(userService.getCurrentUser()).thenReturn(secretary);
-        when(secretary.is(UserProfilConstant.SECRETARY)).thenReturn(true);
-        when(secretary.is(UserProfilConstant.GESTIONNAIRE)).thenReturn(false);
+        when(secretary.getPermissions()).thenReturn(Set.of(named(UserPermissionConstant.FINANCE_REMITTANCE_SUBMIT)));
         when(remittanceExpenseRepository.findAllLinkedExpenseIds()).thenReturn(Collections.emptySet());
         when(expenseRepository.findByExpenseDateBetween(any(), any())).thenReturn(Collections.emptyList());
 
@@ -227,7 +227,7 @@ class CashPeriodRemittanceServiceTest {
     void acknowledgeByManager_marksReceived() {
         User manager = mock(User.class);
         when(userService.getCurrentUser()).thenReturn(manager);
-        when(manager.is(UserProfilConstant.GESTIONNAIRE)).thenReturn(true);
+        when(manager.getPermissions()).thenReturn(Set.of(named(UserPermissionConstant.FINANCE_REMITTANCE_RECEIVE)));
         when(manager.getUsername()).thenReturn("manager1");
 
         CashPeriodRemittance remittance = new CashPeriodRemittance();
@@ -273,8 +273,7 @@ class CashPeriodRemittanceServiceTest {
                 .thenReturn(Optional.empty());
         when(repository.sumReceivedTotalByYearAndMonth(2026, 8)).thenReturn(0.0);
         when(userService.getCurrentUser()).thenReturn(secretary);
-        when(secretary.is(UserProfilConstant.SECRETARY)).thenReturn(true);
-        when(secretary.is(UserProfilConstant.GESTIONNAIRE)).thenReturn(false);
+        when(secretary.getPermissions()).thenReturn(Set.of(named(UserPermissionConstant.FINANCE_REMITTANCE_SUBMIT)));
         when(remittanceExpenseRepository.findAllLinkedExpenseIds()).thenReturn(Collections.emptySet());
         when(expenseRepository.findByExpenseDateBetween(any(), any())).thenReturn(Collections.emptyList());
 
@@ -289,7 +288,7 @@ class CashPeriodRemittanceServiceTest {
     @Test
     void submitBySecretary_withDateRange_linksOnlyDepositsInRange() {
         when(userService.getCurrentUser()).thenReturn(secretary);
-        when(secretary.is(UserProfilConstant.SECRETARY)).thenReturn(true);
+        when(secretary.getPermissions()).thenReturn(Set.of(named(UserPermissionConstant.FINANCE_REMITTANCE_SUBMIT)));
         when(repository.existsByYearAndMonthAndStatus(2026, 8, RemittanceStatus.PENDING)).thenReturn(false);
 
         LocalDate start = LocalDate.of(2026, 8, 1);
@@ -319,8 +318,7 @@ class CashPeriodRemittanceServiceTest {
                 .thenReturn(Optional.empty());
         when(repository.sumReceivedTotalByYearAndMonth(2026, 8)).thenReturn(0.0);
         when(userService.getCurrentUser()).thenReturn(secretary);
-        when(secretary.is(UserProfilConstant.SECRETARY)).thenReturn(true);
-        when(secretary.is(UserProfilConstant.GESTIONNAIRE)).thenReturn(false);
+        when(secretary.getPermissions()).thenReturn(Set.of(named(UserPermissionConstant.FINANCE_REMITTANCE_SUBMIT)));
         when(remittanceExpenseRepository.findAllLinkedExpenseIds()).thenReturn(Collections.emptySet());
 
         Expense appro = buildExpense(31L, 400, "Approvisionnement");
@@ -354,9 +352,7 @@ class CashPeriodRemittanceServiceTest {
                 .thenReturn(Optional.empty());
         when(repository.sumReceivedTotalByYearAndMonth(2026, 8)).thenReturn(3000.0);
         when(userService.getCurrentUser()).thenReturn(secretary);
-        when(secretary.is(UserProfilConstant.SECRETARY)).thenReturn(true);
-        when(secretary.is(UserProfilConstant.GESTIONNAIRE)).thenReturn(false);
-
+        when(secretary.getPermissions()).thenReturn(Set.of(named(UserPermissionConstant.FINANCE_REMITTANCE_SUBMIT)));
         var summary = service.getSummary(2026, 8, start, end);
 
         assertNull(summary.getStatus());
@@ -367,7 +363,7 @@ class CashPeriodRemittanceServiceTest {
     @Test
     void submitBySecretary_rejectsApprovisionnementExpense() {
         when(userService.getCurrentUser()).thenReturn(secretary);
-        when(secretary.is(UserProfilConstant.SECRETARY)).thenReturn(true);
+        when(secretary.getPermissions()).thenReturn(Set.of(named(UserPermissionConstant.FINANCE_REMITTANCE_SUBMIT)));
         when(repository.existsByYearAndMonthAndStatus(2026, 8, RemittanceStatus.PENDING)).thenReturn(false);
 
         CashDeposit deposit = buildDeposit(5000.0, 5000.0, 0.0, 0.0);
@@ -381,6 +377,12 @@ class CashPeriodRemittanceServiceTest {
                 () -> service.submitBySecretary(2026, 8, List.of(40L)));
         assertTrue(ex.getMessage().contains("Approvisionnement"));
         verify(repository, never()).save(any());
+    }
+
+    private static UserPermission named(String name) {
+        UserPermission permission = new UserPermission();
+        permission.setName(name);
+        return permission;
     }
 
     private CashDeposit buildDeposit(double total, double credit, double tontine, double newBalance) {

@@ -181,6 +181,9 @@ export class MigrationService {
       case 44:
         await this.migrateToV44(db);
         break;
+      case 45:
+        await this.migrateToV45(db);
+        break;
       default:
         console.log(`No migration needed for version ${version}`);
     }
@@ -1082,6 +1085,53 @@ export class MigrationService {
 
   private async migrateToV44(db: SQLiteDBConnection): Promise<void> {
     await this.migrateAddColumnIfMissing(db, 'v44', 'distributions', 'syncRefusal', 'TEXT');
+  }
+
+  private async migrateToV45(db: SQLiteDBConnection): Promise<void> {
+    await this.log.log('Running migration to v45: copie locale finance...');
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS finance_deposit_copy (
+        id INTEGER PRIMARY KEY,
+        commercialUsername TEXT NOT NULL,
+        businessDate TEXT,
+        amount REAL NOT NULL DEFAULT 0,
+        receiptNumber TEXT,
+        authenticityCode TEXT,
+        status TEXT
+      );
+    `);
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS finance_gap_copy (
+        id INTEGER PRIMARY KEY,
+        commercialUsername TEXT NOT NULL,
+        businessDate TEXT,
+        remaining REAL NOT NULL DEFAULT 0,
+        status TEXT,
+        deferUntil TEXT,
+        note TEXT
+      );
+    `);
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS finance_credit_copy (
+        commercialUsername TEXT PRIMARY KEY,
+        balance REAL NOT NULL DEFAULT 0
+      );
+    `);
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS finance_day_sheet_local (
+        businessDate TEXT NOT NULL,
+        commercialUsername TEXT NOT NULL,
+        creditAmount REAL NOT NULL DEFAULT 0,
+        tontineAmount REAL NOT NULL DEFAULT 0,
+        adhesionAmount REAL NOT NULL DEFAULT 0,
+        fieldControlAmount REAL NOT NULL DEFAULT 0,
+        note TEXT,
+        signedAt TEXT,
+        synced INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (commercialUsername, businessDate)
+      );
+    `);
+    await this.log.log('Migration to v45 successful.');
   }
 
   private async migrateToV39(db: SQLiteDBConnection): Promise<void> {

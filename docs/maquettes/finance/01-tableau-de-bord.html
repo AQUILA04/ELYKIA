@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Finance — Vue d’ensemble</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/finance.css">
+</head>
+<body data-page="dashboard" data-profile="GES">
+<div id="page" class="page">
+
+  <!-- ely-page-header -->
+  <section class="card page-header">
+    <div class="row">
+      <span class="surtitle" data-only="GES">Finance &amp; Caisse · toutes les agences</span>
+      <span class="surtitle" data-only="SEC">Finance &amp; Caisse · guichet Lomé Centre</span>
+      <span class="surtitle" data-only="CAI">Finance &amp; Caisse · mes remises de caisse</span>
+      <span class="surtitle" data-only="ADM">Finance &amp; Caisse · contrôle de l’entreprise</span>
+      <span class="surtitle">Actualisation : 19:42</span>
+    </div>
+    <div class="row">
+      <h1><span class="ms" aria-hidden="true">dashboard</span>
+        <span data-only="GES">Argent de l’entreprise</span><span data-only="SEC">Mon guichet du jour</span><span data-only="CAI">Mes remises de caisse</span><span data-only="ADM">Clôtures et écarts</span>
+      </h1>
+      <div class="actions">
+        <button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">download</span>Exporter</button>
+        <a class="btn btn-primary" href="10-ecarts.html" data-only="GES"><span class="ms s18" aria-hidden="true">rule</span>Décider les écarts</a>
+        <a class="btn btn-primary" href="04-guichet.html" data-only="SEC"><span class="ms s18" aria-hidden="true">payments</span>Recevoir un versement</a>
+        <a class="btn btn-primary" href="08-remises.html" data-only="CAI"><span class="ms s18" aria-hidden="true">move_down</span>Remettre ma session</a>
+        <a class="btn btn-primary" href="12-cloture-mois.html" data-only="ADM"><span class="ms s18" aria-hidden="true">calendar_month</span>Clôtures du mois</a>
+      </div>
+    </div>
+    <p data-only="GES">Versements, écarts, trésorerie, dépenses et clôtures · mardi 01/12/2026</p>
+    <p data-only="SEC">À verser des commerciaux, versements reçus, guichet et dépenses · mardi 01/12/2026</p>
+    <p data-only="CAI">Mes sessions du point de vente clôturées (Z) et leur remise au secrétaire · mardi 01/12/2026</p>
+    <p data-only="ADM">Arrêtés du jour, clôtures du mois et pertes accordées, par agence · novembre 2026</p>
+  </section>
+
+  <section class="card toolbar">
+    <div class="segmented" role="group" aria-label="Période">
+      <button class="seg on" type="button">Aujourd’hui</button><button class="seg" type="button">Semaine</button><button class="seg" type="button">Mois</button><button class="seg" type="button">12 mois</button>
+    </div>
+    <span class="muted" style="font-size:12px">Les montants sont ceux du registre « à verser » et du journal de trésorerie : ils se recalculent, ils ne se saisissent pas.</span>
+  </section>
+
+  <!-- ely-kpi-card × 4 -->
+  <section class="kpis" aria-label="Indicateurs clés" data-only="GES">
+    <div class="card kpi tone-navy"><span class="kpi-label">À verser aujourd’hui</span><span class="kpi-value">3 184 500 F</span><span class="kpi-sub">12 commerciaux · crédit 2,31 M, tontine 0,69 M</span></div>
+    <div class="card kpi tone-ok"><span class="kpi-label">Taux de versement</span><span class="kpi-value">86,9 %</span><span class="kpi-sub">2 768 000 F versés · 8 journées versées</span></div>
+    <div class="card kpi tone-warn"><span class="kpi-label">Écarts à décider</span><span class="kpi-value">5</span><span class="kpi-sub">429 500 F · le plus ancien : 3 j</span></div>
+    <div class="card kpi tone-caution"><span class="kpi-label">Dépenses du mois</span><span class="kpi-value">74 %</span><span class="kpi-sub">1,11 M F sur un budget indicatif de 1,50 M F</span></div>
+  </section>
+  <section class="kpis" aria-label="Indicateurs clés" data-only="SEC">
+    <div class="card kpi tone-navy"><span class="kpi-label">Versements reçus</span><span class="kpi-value">2 768 000 F</span><span class="kpi-sub">14 versements · 2 par Flooz, 1 par Mixx by Yas</span></div>
+    <div class="card kpi tone-warn"><span class="kpi-label">Commerciaux à recevoir</span><span class="kpi-value">4</span><span class="kpi-sub">416 500 F encore attendus avant 21 h</span></div>
+    <div class="card kpi tone-caution"><span class="kpi-label">Espèces au guichet</span><span class="kpi-value">1 086 000 F</span><span class="kpi-sub">plafond fixé pour l’agence : 1 000 000 F · remettre au gestionnaire</span></div>
+    <div class="card kpi tone-info"><span class="kpi-label">Dépenses de la période</span><span class="kpi-value">38 500 F</span><span class="kpi-sub">2 dépenses · déduites de la remise au gestionnaire</span></div>
+  </section>
+  <section class="kpis" aria-label="Indicateurs clés" data-only="CAI">
+    <div class="card kpi tone-navy"><span class="kpi-label">Session du jour</span><span class="kpi-value">1 284 500 F</span><span class="kpi-sub">Z non encore fait · 37 tickets</span></div>
+    <div class="card kpi tone-ok"><span class="kpi-label">Remises reçues ce mois</span><span class="kpi-value">27</span><span class="kpi-sub">31,4 M F · recomptées sans écart</span></div>
+    <div class="card kpi tone-warn"><span class="kpi-label">Remise en attente</span><span class="kpi-value">1</span><span class="kpi-sub">Z du 30/11 · pas encore recompté par le secrétaire</span></div>
+    <div class="card kpi tone-caution"><span class="kpi-label">Écart de recomptage</span><span class="kpi-value">−2 000 F</span><span class="kpi-sub">session du 27/11 · motif saisi</span></div>
+  </section>
+  <section class="kpis" aria-label="Indicateurs clés" data-only="ADM">
+    <div class="card kpi tone-navy"><span class="kpi-label">Arrêtés d’hier</span><span class="kpi-value">3 / 4</span><span class="kpi-sub">Kara non arrêtée</span></div>
+    <div class="card kpi tone-warn"><span class="kpi-label">Mois de novembre</span><span class="kpi-value">0 / 4</span><span class="kpi-sub">clôtures à faire avant le 05/12</span></div>
+    <div class="card kpi tone-caution"><span class="kpi-label">Dettes de caisse en cours</span><span class="kpi-value">1,84 M F</span><span class="kpi-sub">23 commerciaux · 9 dettes de plus de 60 j</span></div>
+    <div class="card kpi tone-info"><span class="kpi-label">Pertes accordées</span><span class="kpi-value">18 500 F</span><span class="kpi-sub">3 écarts en novembre</span></div>
+  </section>
+
+  <!-- ely-attention-list -->
+  <section class="card pad" style="display:flex;flex-direction:column;gap:12px">
+    <div class="sec-head"><h2>Points d’attention</h2><span class="muted" style="font-size:12px">Du plus urgent au moins urgent</span></div>
+    <div class="attention" data-only="GES">
+      <a class="alert-item a-late" href="11-arrete-jour.html"><span class="bar"></span><span><strong>Kara : caisse du 30/11 non arrêtée</strong><span class="d">Comptage du coffre manquant · bloque la clôture du mois</span></span></a>
+      <a class="alert-item a-late" href="10-ecarts.html"><span class="bar"></span><span><strong>2 reports dépassés</strong><span class="d">COM005 (318 000 F) et COM012 (96 500 F) · reporter (30 j au plus) ou mettre en dette</span></span></a>
+      <a class="alert-item a-sur" href="08-remises.html"><span class="bar"></span><span><strong>Remise du guichet à réceptionner</strong><span class="d">Lomé Centre · 1 086 000 F comptés par A. Dossou</span></span></a>
+      <a class="alert-item a-sur" href="09-depenses.html"><span class="bar"></span><span><strong>1 dépense sans reçu</strong><span class="d">DEP-3011-0008 · 14 500 F · comprise dans la remise à réceptionner</span></span></a>
+      <a class="alert-item a-sur" href="05-versements.html#annulations"><span class="bar"></span><span><strong>2 demandes d’annulation de versement</strong><span class="d">saisies par le guichet hier</span></span></a>
+      <a class="alert-item a-info" href="06-tresorerie.html"><span class="bar"></span><span><strong>Dépôt en banque de la semaine</strong><span class="d">Coffre Lomé Centre : 3,92 M F</span></span></a>
+    </div>
+    <div class="attention" data-only="SEC">
+      <a class="alert-item a-late" href="02-journees.html"><span class="bar"></span><span><strong>4 commerciaux n’ont pas versé</strong><span class="d">COM005, COM008, COM011, COM012 · clôture des ventes à 21 h</span></span></a>
+      <a class="alert-item a-sur" href="08-remises.html"><span class="bar"></span><span><strong>Guichet au-dessus du plafond</strong><span class="d">1 086 000 F · créer la remise au gestionnaire</span></span></a>
+      <a class="alert-item a-sur" href="08-remises.html#sessions"><span class="bar"></span><span><strong>Z SC-3011-01 d’E. Lawson à recompter</strong><span class="d">1 154 500 F attendus · espèces, Flooz, Mixx by Yas</span></span></a>
+      <a class="alert-item a-info" href="09-depenses.html"><span class="bar"></span><span><strong>Joindre le reçu de DEP-3011-0008</strong><span class="d">fournitures 14 500 F · reçu exigé au-delà de 2 000 F</span></span></a>
+    </div>
+    <div class="attention" data-only="CAI">
+      <a class="alert-item a-sur" href="08-remises.html#sessions"><span class="bar"></span><span><strong>Remise du 30/11 non recomptée</strong><span class="d">en attente du secrétaire depuis 22 h</span></span></a>
+      <a class="alert-item a-info" href="#"><span class="bar"></span><span><strong>Clôturer la session du jour dans Ventes</strong><span class="d">le Z crée la remise au secrétaire automatiquement</span></span></a>
+    </div>
+    <div class="attention" data-only="ADM">
+      <a class="alert-item a-late" href="11-arrete-jour.html"><span class="bar"></span><span><strong>Kara : caisse du 30/11 non arrêtée</strong><span class="d">Le gestionnaire est relancé</span></span></a>
+      <a class="alert-item a-sur" href="10-ecarts.html"><span class="bar"></span><span><strong>1 demande de perte à accorder</strong><span class="d">COM019 · 7 500 F · billet faux saisi par la police</span></span></a>
+      <a class="alert-item a-info" href="12-cloture-mois.html"><span class="bar"></span><span><strong>Clôtures de novembre</strong><span class="d">4 agences · échéance 03/12</span></span></a>
+    </div>
+  </section>
+
+  <section class="card pad" style="display:flex;flex-direction:column;gap:12px" data-only="GES SEC ADM">
+    <div class="sec-head"><h2>Trésorerie de l’agence Lomé Centre</h2><a href="06-tresorerie.html" style="font-size:13px;font-weight:600">Caisse, coffre et banque</a></div>
+    <div class="accounts">
+      <div class="account alert"><span class="head"><span class="ms" aria-hidden="true">payments</span>Guichet</span><span class="bal">1 086 000</span><small>Compté à 19:30 · écart 0 · au-dessus du plafond</small></div>
+      <div class="account"><span class="head"><span class="ms" aria-hidden="true">lock</span>Coffre</span><span class="bal">3 918 500</span><small>Dernier comptage hier 21:48 · écart 0</small></div>
+      <div class="account"><span class="head"><span class="ms" aria-hidden="true">account_balance</span>Banque · Ecobank</span><span class="bal">18 304 000</span><small>Dernier dépôt 27/11 · relevé au 30/11</small></div>
+      <div class="account"><span class="head"><span class="ms" aria-hidden="true">smartphone</span>Flooz</span><span class="bal">612 000</span><small>Versements et caisse ventes</small></div>
+      <div class="account"><span class="head"><span class="ms" aria-hidden="true">smartphone</span>Mixx by Yas</span><span class="bal">398 500</span><small>Versements et caisse ventes</small></div>
+    </div>
+  </section>
+
+  <section class="split">
+    <div class="card pad main" style="display:flex;flex-direction:column;gap:12px" data-only="GES SEC">
+      <div class="sec-head"><h2>À verser et versé, 7 derniers jours</h2>
+        <div class="legend"><span><i style="background:#0a2472"></i>Versé</span><span><i style="background:#b9c9ef"></i>À verser</span></div></div>
+      <div class="bars" aria-label="Histogramme fictif">
+        <div class="b"><span class="alt" style="height:62%"></span><span style="height:60%"></span>mer.</div>
+        <div class="b"><span class="alt" style="height:70%"></span><span style="height:70%"></span>jeu.</div>
+        <div class="b"><span class="alt" style="height:66%"></span><span style="height:63%"></span>ven.</div>
+        <div class="b"><span class="alt" style="height:80%"></span><span style="height:78%"></span>sam.</div>
+        <div class="b"><span class="alt" style="height:30%"></span><span style="height:30%"></span>dim.</div>
+        <div class="b"><span class="alt" style="height:74%"></span><span style="height:69%"></span>lun.</div>
+        <div class="b"><span class="alt" style="height:68%"></span><span style="height:59%"></span>mar.</div>
+      </div>
+      <p class="muted" style="font-size:12px;margin:0">Les ventes de la caisse (point de vente) ne sont pas dans le « à verser » : elles arrivent au guichet du secrétaire par la remise du Z.</p>
+    </div>
+
+    <div class="card pad main" style="display:flex;flex-direction:column;gap:12px" data-only="CAI">
+      <div class="sec-head"><h2>Mes remises de session</h2><a href="08-remises.html#sessions" style="font-size:13px;font-weight:600">Toutes les remises</a></div>
+      <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Session</th><th class="right">Espèces</th><th class="right">Flooz</th><th class="right">Mixx</th><th>Recompté par</th><th>État</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">SC-3011-01</td><td class="right mono">846 000</td><td class="right mono">212 000</td><td class="right mono">96 500</td><td class="muted">—</td><td><span class="pill p-sur">À recompter</span></td></tr>
+          <tr><td class="mono">SC-2811-01</td><td class="right mono">1 046 000</td><td class="right mono">298 500</td><td class="right mono">100 000</td><td>A. Dossou</td><td><span class="pill p-ok">Reçue</span></td></tr>
+          <tr><td class="mono">SC-2711-01</td><td class="right mono">702 500</td><td class="right mono">184 000</td><td class="right mono">42 000</td><td>A. Dossou</td><td><span class="pill p-warn">Écart −2 000</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="card pad main" style="display:flex;flex-direction:column;gap:12px" data-only="ADM">
+      <div class="sec-head"><h2>Arrêtés et clôtures par agence</h2><a href="11-arrete-jour.html" style="font-size:13px;font-weight:600">Arrêtés</a></div>
+      <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Agence</th><th>Arrêté d’hier</th><th>Novembre</th><th class="right">Écarts ouverts</th><th class="right">Dettes de caisse</th></tr></thead>
+        <tbody>
+          <tr><td>Lomé Centre</td><td><span class="pill p-ok">Arrêtée 21:52</span></td><td><span class="pill p-sur">À clôturer</span></td><td class="right mono">4</td><td class="right mono">812 000</td></tr>
+          <tr><td>Kara</td><td><span class="pill p-warn">Non arrêtée</span></td><td><span class="pill p-sur">À clôturer</span></td><td class="right mono">2</td><td class="right mono">406 500</td></tr>
+          <tr><td>Tsévié</td><td><span class="pill p-ok">Arrêtée 21:31</span></td><td><span class="pill p-sur">À clôturer</span></td><td class="right mono">0</td><td class="right mono">318 000</td></tr>
+          <tr><td>Kpalimé</td><td><span class="pill p-ok">Arrêtée 21:15</span></td><td><span class="pill p-sur">À clôturer</span></td><td class="right mono">0</td><td class="right mono">305 500</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <aside class="card pad side" style="display:flex;flex-direction:column;gap:12px" data-only="GES ADM">
+      <div class="sec-head"><h2>Écarts du mois</h2><a href="10-ecarts.html" style="font-size:13px;font-weight:600">Détail</a></div>
+      <dl class="kv">
+        <div><dt>Manquants constatés</dt><dd style="color:#b54800">1 248 500</dd></div>
+        <div><dt>dont à décider ou reportés</dt><dd>451 500</dd></div>
+        <div><dt>dont mis en dette</dt><dd>667 000</dd></div>
+        <div><dt>dont couverts par un avoir</dt><dd>122 000</dd></div>
+        <div><dt>dont accordés (perte)</dt><dd>8 000</dd></div>
+        <div><dt>Avoirs créés (surplus)</dt><dd style="color:#2e7d32">184 000</dd></div>
+      </dl>
+    </aside>
+
+    <aside class="card pad side" style="display:flex;flex-direction:column;gap:12px" data-only="SEC CAI">
+      <div class="sec-head"><h2>Accès rapides</h2></div>
+      <a class="btn btn-ghost" href="04-guichet.html" style="justify-content:space-between" data-only="SEC">Recevoir un versement<span class="ms s18" aria-hidden="true">chevron_right</span></a>
+      <a class="btn btn-ghost" href="02-journees.html" style="justify-content:space-between" data-only="SEC">Journées des commerciaux<span class="ms s18" aria-hidden="true">chevron_right</span></a>
+      <a class="btn btn-ghost" href="09-depenses.html" style="justify-content:space-between" data-only="SEC">Enregistrer une dépense<span class="ms s18" aria-hidden="true">chevron_right</span></a>
+      <a class="btn btn-ghost" href="11-arrete-jour.html" style="justify-content:space-between" data-only="SEC">Arrêter la caisse du jour<span class="ms s18" aria-hidden="true">chevron_right</span></a>
+      <a class="btn btn-ghost" href="08-remises.html#sessions" style="justify-content:space-between" data-only="CAI">Mes remises de session<span class="ms s18" aria-hidden="true">chevron_right</span></a>
+    </aside>
+  </section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

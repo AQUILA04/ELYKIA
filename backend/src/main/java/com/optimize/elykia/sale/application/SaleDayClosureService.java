@@ -3,6 +3,9 @@ package com.optimize.elykia.sale.application;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.securities.security.agency.AgencyContext;
 import com.optimize.common.securities.security.services.UserService;
+import com.optimize.elykia.finance.api.AgencyDayCheck;
+import com.optimize.elykia.finance.api.AgencyDayClosePort;
+import com.optimize.elykia.finance.api.CommercialCashDayPort;
 import com.optimize.elykia.finance.domain.CashSalesRegisterStatus;
 import com.optimize.elykia.finance.infrastructure.persistence.CashSalesRegisterSessionRepository;
 import com.optimize.elykia.sale.domain.SaleDayClosure;
@@ -51,6 +54,8 @@ public class SaleDayClosureService {
     private final CreditRepository credits;
     private final EntityManager entityManager;
     private final UserService users;
+    private final CommercialCashDayPort commercialDays;
+    private final AgencyDayClosePort agencyDays;
     private SaleSettings settings;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -67,7 +72,9 @@ public class SaleDayClosureService {
             SaleCustomerReturnRepository returns,
             CreditRepository credits,
             EntityManager entityManager,
-            UserService users) {
+            UserService users,
+            CommercialCashDayPort commercialDays,
+            AgencyDayClosePort agencyDays) {
         this.closures = closures;
         this.regularizations = regularizations;
         this.sessions = sessions;
@@ -77,6 +84,8 @@ public class SaleDayClosureService {
         this.credits = credits;
         this.entityManager = entityManager;
         this.users = users;
+        this.commercialDays = commercialDays;
+        this.agencyDays = agencyDays;
     }
 
     @Transactional(readOnly = true)
@@ -114,7 +123,11 @@ public class SaleDayClosureService {
         row.setClosedBy(currentUsername());
         row.setClosedAt(LocalDateTime.now());
         row.setWaiverNote(waiverNote == null || waiverNote.isBlank() ? null : waiverNote.trim());
-        return toView(closures.save(row), agencyId, businessDate);
+        closures.save(row);
+        if (agencyDays != null) {
+            agencyDays.closeWithSale(agencyId, businessDate, row.getWaiverNote(), row.getClosedBy());
+        }
+        return toView(row, agencyId, businessDate);
     }
 
     @Transactional
@@ -133,7 +146,11 @@ public class SaleDayClosureService {
         row.setReopenedBy(currentUsername());
         row.setReopenedAt(LocalDateTime.now());
         row.setReopenReason(reason.trim());
-        return toView(closures.save(row), agencyId, businessDate);
+        closures.save(row);
+        if (agencyDays != null) {
+            agencyDays.reopenFromSale(agencyId, businessDate, row.getReopenReason(), row.getReopenedBy());
+        }
+        return toView(row, agencyId, businessDate);
     }
 
     @Transactional(readOnly = true)
@@ -191,16 +208,28 @@ public class SaleDayClosureService {
         long pendingCancellations = cancellations.countByStatusAndAgencyId(SaleRequestStatus.PENDING, agencyId);
         long pendingReturns = returns.countByStatusAndAgencyId(SaleRequestStatus.PENDING, agencyId);
         long awaiting = credits.countAwaitingWarehouseDelivery(agencyId);
-        List<SaleDayCheckView> checks = List.of(
-                new SaleDayCheckView("CASH_SESSIONS", "Sessions de caisse ouvertes", true, openSessions == 0,
-                        openSessions == 0 ? "Toutes les sessions sont closes." : openSessions + " session(s) encore ouverte(s)."),
-                new SaleDayCheckView("CANCELLATIONS", "Annulations en attente", true, pendingCancellations == 0,
-                        pendingCancellations + " demande(s)."),
-                new SaleDayCheckView("RETURNS", "Échanges en attente", true, pendingReturns == 0,
-                        pendingReturns + " demande(s)."),
-                new SaleDayCheckView("DELIVERY", "Ventes payées non remises", false, awaiting == 0,
-                        awaiting + " vente(s) en attente de remise magasin.")
-        );
+        long unsettledDays = commercialDays.unsettled(agencyId, businessDate);
+        List<SaleDayCheckView> checks = new ArrayList<>();
+        checks.add(new SaleDayCheckView("CASH_SESSIONS", "Sessions de caisse ouvertes", true, openSessions == 0,
+                openSessions == 0 ? "Toutes les sessions sont closes." : openSessions + " session(s) encore ouverte(s)."));
+        checks.add(new SaleDayCheckView("CANCELLATIONS", "Annulations en attente", true, pendingCancellations == 0,
+                pendingCancellations + " demande(s)."));
+        checks.add(new SaleDayCheckView("RETURNS", "Échanges en attente", true, pendingReturns == 0,
+                pendingReturns + " demande(s)."));
+        checks.add(new SaleDayCheckView("DELIVERY", "Ventes payées non remises", false, awaiting == 0,
+                awaiting + " vente(s) en attente de remise magasin."));
+        checks.add(new SaleDayCheckView("COMMERCIAL_DEPOSITS", "Journées des commerciaux versées", true, unsettledDays == 0,
+                unsettledDays == 0
+                        ? "Toutes les journées sont versées ou leur écart est décidé."
+                        : unsettledDays + " journée(s) encore ouverte(s)."));
+        if (agencyDays != null) {
+            java.util.List<AgencyDayCheck> financeChecks = agencyDays.checks(agencyId, businessDate);
+            if (financeChecks != null) {
+                for (AgencyDayCheck check : financeChecks) {
+                    checks.add(new SaleDayCheckView(check.code(), check.label(), check.blocking(), check.ok(), check.detail()));
+                }
+            }
+        }
         double cash = 0;
         double flooz = 0;
         double mixx = 0;

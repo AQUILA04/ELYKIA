@@ -11,6 +11,7 @@ import java.util.Objects;
 @Entity
 @Getter
 @Setter
+@Deprecated(since = "2.29.0", forRemoval = true)
 public class AgencyWeeklyDeposit extends BaseEntity<String> {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
