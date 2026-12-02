@@ -20,6 +20,8 @@ export interface TontineDeliveryView extends TontineDelivery {
 
 export interface TontineDeliveryRepositoryFilters extends RepositoryViewFilters {
     status?: string;
+    /** Plusieurs statuts à la fois (commandes en attente de remise : PENDING + VALIDATED). */
+    statuses?: string[];
 }
 
 @Injectable({
@@ -230,6 +232,11 @@ export class TontineDeliveryRepositoryExtensions {
         if (filters?.status) {
             whereConditions.push('td.status = ?');
             params.push(filters.status);
+        }
+
+        if (filters?.statuses?.length) {
+            whereConditions.push(`td.status IN (${filters.statuses.map(() => '?').join(', ')})`);
+            params.push(...filters.statuses);
         }
 
         if (filters?.searchQuery) {

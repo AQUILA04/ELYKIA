@@ -9,6 +9,25 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Mobile — 2026-12-02 (commande tontine hors ligne et rapport journalier)
+
+### Fixed
+
+- **Mobile 2.54.0 → coupure réseau, plus de retour automatique au tableau de bord →** `NetworkErrorHandlerInterceptor` redirigeait vers `/server-unavailable` (route inexistante, donc tableau de bord) quand une requête échouait et que le serveur ne répondait pas au ping : l'écran en cours était quitté en pleine saisie (par exemple à l'enregistrement de la part société). Désormais, une **écriture** (POST, PUT, PATCH) remonte l'erreur à l'appelant, qui enregistre sur le téléphone. Une **lecture** (GET) remonte aussi l'erreur et la page courante reste en place ; une seule fenêtre **Serveur injoignable** s'ouvre (30 s minimum entre deux), avec **Rester ici** ou **Retour** (page précédente). Pas de fenêtre sur l'écran de connexion ni quand l'appareil sait déjà qu'il est hors ligne.
+- **Mobile 2.54.0 → écritures online-first →** le ping du serveur n'est plus réutilisé au-delà de 15 s avant une écriture (`ConnectivityService.WRITE_PING_MAX_AGE_MS`) : un wifi sans internet n'est plus pris pour un serveur joignable pendant 2 minutes. Un 408 ou un 429 n'est plus un refus métier, la saisie n'est pas perdue.
+- **Mobile 2.54.0 → rapport journalier →** une commande tontine pas encore remise n'est plus comptée comme une livraison. Onglet **Commandes** (PENDING ou VALIDATED, au jour de la commande, sans encaissement) et onglet **Livraisons** (DELIVERED, au jour de la remise, comme le rapport serveur). Le PDF reprend les deux sections. Le total à verser est inchangé.
+
+### Added
+
+- **Mobile 2.54.0 → Modifier la commande hors ligne →** une commande tontine se modifie sans réseau. Une commande pas encore synchronisée est modifiée directement dans SQLite. Une commande déjà synchronisée garde la modification dans `tontine_deliveries.needsItemsSync` (migration v43) et la synchro envoie `PUT /deliveries/{id}/items` avant une éventuelle remise. La remise en ligne envoie d'abord les articles en attente. Une réponse du serveur n'écrase plus une commande modifiée hors ligne (`saveTontineDeliveries`). Le message **Commande mise à jour** précise quand l'envoi attend la synchronisation. Un refus du serveur (plafond) reste affiché et la commande reste inchangée.
+- **Mobile 2.54.0 → journal de l'application, parcours tontine →** traces `[TONTINE]` dans `Documents/elykia/app_logs.txt` (aucun nom ni téléphone : identifiants, statuts, montants, durées) : ouverture de la page commande, solde et plafond calculés, étape part société (ouverte, fermée sans saisie, validée), validation du panier, enregistrement (début, mode en ligne ou hors ligne, résultat, échec avec type et statut HTTP), remise, modification des articles, synchro de chaque commande. `[NAV]` : chaque navigation de l'application, avec la mention **REDIRIGÉ** quand l'adresse change. `[HTTP]` : échecs réseau, avec le résultat du ping et la décision (erreur remontée ou redirection). `[OnlineFirstWrite]` : mode hybride, serveur joignable, refus du serveur. Utilitaire `tontine-flow-log.ts`, jamais bloquant.
+- **Mobile 2.54.0 → KPI tontine du jour →** `dailyOrdersCount` et `dailyOrdersAmount` (commandes en attente de remise). `dailyDeliveries*` ne compte plus que les remises effectives, à la date de remise.
+
+### Notes
+
+- Hors périmètre, à décider : le serveur rechiffre les lignes au prix du jour de la synchro (`quoteTontine`), quel que soit le `unitPrice` envoyé par le téléphone.
+- `RapportJournalierPage` « should create » échoue déjà sur `main` (spec sans fournisseur `Store`), comme 48 autres specs de composants.
+
 ## Frontend — 2026-12-01 (part société dans la commande tontine web)
 
 ### Fixed

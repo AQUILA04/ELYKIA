@@ -1,12 +1,14 @@
 # Contexte actif
 
-Arrêt au **2026-12-01** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
+Arrêt au **2026-12-02** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
 
 ## Versions en tête
 
-- Frontend **2.71.2** — Backend **1.69.3** — Mobile **2.53.0** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.71.2** — Backend **1.69.3** — Mobile **2.54.0** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
 
 ## Focus récent (changelog et PR)
+
+- **Commande tontine hors ligne et rapport journalier** (2026-12-02, branche `fix/tontine-order-offline`, Mobile 2.54.0, non fusionné). Création hors ligne déjà possible (`OnlineFirstWriteCoordinator`, repli SQLite) ; causes des blocages terrain : intercepteur réseau qui naviguait vers `/server-unavailable` (route absente, redirection tableau de bord) sur toute requête échouée (supprimé : POST/PUT/PATCH remontent l'erreur ; GET remonte l'erreur et ouvre une fenêtre « Serveur injoignable » unique, boutons Rester ici / Retour), ping mis en cache 120 s, 408/429 pris pour un refus métier, modification impossible hors ligne. Correctifs : écritures non redirigées, ping de 15 s max avant écriture, `TontineWriteService.replaceDeliveryItemsWithMode` (local si non synchronisée, sinon `needsItemsSync`, migration SQLite v43, `TontineDeliverySyncService` envoie `PUT /items` avant `PATCH /deliver`). Rapport journalier : `tontine-report-filters.util.ts`, commandes (PENDING/VALIDATED, `requestDate`) séparées des livraisons (DELIVERED, `deliveryDate`), KPI `dailyOrders*`. Journal : traces `[TONTINE]` (`tontine-flow-log.ts`), `[NAV]` (`AppComponent`, toutes navigations, REDIRIGÉ si l'URL change), `[HTTP]` (intercepteur). Reste ouvert : le serveur rechiffre les prix à la synchro (`quoteTontine`) et le mobile n'applique pas le total renvoyé, sujet prix mis de côté.
 
 - **Part société dans la commande tontine web** (2026-12-01, branche `fix/tontine-web-order-society-share`, Frontend 2.71.2). La fenêtre de commande aligne le parcours mobile : saisie différée (mode `deferPersist` de `AdjustSocietyShareModalComponent`), étape obligatoire avant les articles, plafond local via `orderBalancesAfterSocietyShare`, `CreateDeliveryDto.societyShareAdjustment` sur commande et livraison directe. La fiche membre n'enregistre plus la part à part avant d'ouvrir les articles.
 

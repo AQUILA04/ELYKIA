@@ -105,7 +105,7 @@ export class DatabaseService {
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 42; // mode de réajustement par session, part société du système
+    const targetVersion = 43; // commande tontine modifiée hors ligne (needsItemsSync)
     const dbVersion = currentVersion.version ?? 2;
     const isWeb = Capacitor.getPlatform() === 'web';
 
@@ -639,6 +639,7 @@ export class DatabaseService {
             syncHash TEXT,
             operationConsentCode TEXT,
             needsDeliverSync BOOLEAN DEFAULT 0,
+            needsItemsSync BOOLEAN DEFAULT 0,
             authenticityCode TEXT,
             plannedDeliveryDate TEXT,
             declaredSocietyShare REAL,
@@ -2588,14 +2589,15 @@ export class DatabaseService {
   }
 
   /**
-   * Une remise faite hors ligne (needsDeliverSync = 1) n'est pas encore sur le serveur : le serveur
-   * renvoie encore la commande en attente. On garde la ligne locale tant que la remise n'est pas envoyée.
+   * Une remise (needsDeliverSync = 1) ou une modification d'articles (needsItemsSync = 1) faite hors ligne
+   * n'est pas encore sur le serveur : il renvoie l'ancienne commande. On garde la ligne locale tant que
+   * l'envoi n'est pas fait, sauf si le serveur la dit déjà livrée.
    */
   private async withoutPendingLocalDeliver(deliveries: any[]): Promise<any[]> {
     const ids = deliveries.map(d => String(d.id));
     const placeholders = ids.map(() => '?').join(',');
     const result = await this.db!.query(
-      `SELECT id FROM tontine_deliveries WHERE needsDeliverSync = 1 AND id IN (${placeholders})`,
+      `SELECT id FROM tontine_deliveries WHERE (needsDeliverSync = 1 OR needsItemsSync = 1) AND id IN (${placeholders})`,
       ids
     );
     const pending = new Set((result.values || []).map((row: any) => String(row.id)));

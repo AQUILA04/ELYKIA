@@ -132,6 +132,8 @@ export interface TontineDelivery {
     operationConsentCode?: string;
     /** True when create was already synced as PENDING and local mark-as-delivered still needs PATCH /deliver. */
     needsDeliverSync?: boolean;
+    /** Articles ou date prévue modifiés hors ligne sur une commande déjà synchronisée : PUT /items à envoyer. */
+    needsItemsSync?: boolean;
     /** Non persisté : la saisie a été ajoutée par le serveur à une commande déjà enregistrée. */
     mergedIntoExisting?: boolean;
     /** Part société réelle saisie pendant la commande : envoyée avec elle, appliquée avant le plafond. */

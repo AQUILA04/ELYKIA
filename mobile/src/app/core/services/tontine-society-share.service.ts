@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { tontineLog } from '../utils/tontine-flow-log';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { environment } from 'src/environments/environment';
@@ -83,6 +84,7 @@ export class TontineSocietyShareService {
   ): Promise<TontineSocietyShareSaveResult> {
     const declared = Math.round(declaredSocietyShare);
     const reference = newSocietyShareReference();
+    tontineLog(this.log, 'part société (fiche membre) : enregistrement', { memberId: member.id, declared, reference });
     const result = await this.coordinator.executeWrite<TontineSocietyShareSaveResult>({
       entityLabel: `tontine-society-share:${member.id}`,
       saveOnline: async () => {
@@ -120,6 +122,12 @@ export class TontineSocietyShareService {
           availableContribution: available
         };
       }
+    });
+    tontineLog(this.log, 'part société (fiche membre) : enregistrée', {
+      memberId: member.id,
+      mode: result.mode,
+      offline: result.data.offline,
+      available: result.data.availableContribution
     });
     return result.data;
   }

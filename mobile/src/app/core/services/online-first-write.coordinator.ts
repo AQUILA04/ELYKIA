@@ -31,9 +31,16 @@ export class OnlineFirstWriteCoordinator {
   async executeWrite<T>(options: OnlineFirstWriteOptions<T>): Promise<OnlineFirstWriteResult<T>> {
     const hybridEnabled = await this.hybridSyncPreferenceService.isHybridSyncEnabled();
     const shouldTryOnline = hybridEnabled && !options.forceOffline;
+    void this.log.log(
+      `[OnlineFirstWrite] ${options.entityLabel} : mode hybride=${hybridEnabled}, hors ligne forcé=${options.forceOffline === true}`
+    );
 
     if (shouldTryOnline) {
-      const reachable = await this.connectivityService.checkBackendReachable();
+      const reachable = await this.connectivityService.checkBackendReachable(
+        false,
+        ConnectivityService.WRITE_PING_MAX_AGE_MS
+      );
+      void this.log.log(`[OnlineFirstWrite] ${options.entityLabel} : serveur joignable=${reachable}`);
       if (reachable) {
         const startedAt = Date.now();
         try {
@@ -44,6 +51,9 @@ export class OnlineFirstWriteCoordinator {
           return { data, mode: 'online' };
         } catch (error) {
           if (this.isBusinessError(error)) {
+            void this.log.log(
+              `[OnlineFirstWrite] ${options.entityLabel} refusé par le serveur (pas de repli hors ligne) : ${this.extractErrorMessage(error)}`
+            );
             throw new OnlineWriteError(
               WriteErrorKind.BUSINESS,
               this.extractErrorMessage(error),
@@ -69,7 +79,8 @@ export class OnlineFirstWriteCoordinator {
     if (error instanceof HttpErrorResponse) {
       // 0 = réseau ; 401 = jeton expiré : ce n'est pas un refus métier, la saisie
       // doit être enregistrée en local pour être envoyée après ré-authentification.
-      if (error.status === 0 || error.status === 401) {
+      // 408 / 429 : délai dépassé ou serveur saturé, la saisie ne doit pas être perdue.
+      if (error.status === 0 || error.status === 401 || error.status === 408 || error.status === 429) {
         return false;
       }
       return error.status >= 400 && error.status < 500;

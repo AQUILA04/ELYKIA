@@ -1,4 +1,5 @@
 import { TestBed, fakeAsync, flushMicrotasks } from '@angular/core/testing';
+import { LoggerService } from '../logger.service';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { TontineDeliverySyncService } from './tontine-delivery-sync.service';
 import { TontineDeliveryRepository } from '../../repositories/tontine-delivery.repository';
@@ -42,6 +43,7 @@ describe('TontineDeliverySyncService', () => {
       'saveIdMapping',
       'markAsSynced',
       'markDeliverSynced',
+      'markItemsSynced',
       'getItems',
       'findUnsynced',
       'purgeSyncedOrphans',
@@ -67,6 +69,7 @@ describe('TontineDeliverySyncService', () => {
     repository.saveIdMapping.and.resolveTo();
     repository.markAsSynced.and.resolveTo();
     repository.markDeliverSynced.and.resolveTo();
+    repository.markItemsSynced.and.resolveTo();
     repository.getItems.and.resolveTo([]);
     repository.findUnsynced.and.resolveTo([]);
     repository.purgeSyncedOrphans.and.resolveTo(0);
@@ -78,7 +81,8 @@ describe('TontineDeliverySyncService', () => {
         TontineDeliverySyncService,
         { provide: TontineDeliveryRepository, useValue: repository },
         { provide: AuthService, useValue: { currentUser: { username: 'COM002', accessToken: 't' } } },
-        { provide: SyncErrorService, useValue: { logSyncError: jasmine.createSpy('logSyncError') } }
+        { provide: SyncErrorService, useValue: { logSyncError: jasmine.createSpy('logSyncError') } },
+        { provide: LoggerService, useValue: { log: jasmine.createSpy('log'), trace: jasmine.createSpy('trace'), error: jasmine.createSpy('error') } }
       ]
     });
 
@@ -283,6 +287,53 @@ describe('TontineDeliverySyncService', () => {
     flushMicrotasks();
 
     expect(repository.getServerId).not.toHaveBeenCalledWith('9009', 'tontine-delivery');
+    expect(repository.markDeliverSynced).toHaveBeenCalledWith('9009');
+  }));
+
+  it('sends the items edited offline with PUT /items, then clears the flag', fakeAsync(() => {
+    repository.getItems.and.resolveTo([
+      { id: 'i1', tontineDeliveryId: '9009', articleId: '11', quantity: 3, unitPrice: 5000, totalPrice: 15000 }
+    ] as any);
+    const delivery = baseDelivery({
+      id: '9009', status: 'PENDING', isSync: true, isLocal: false,
+      needsItemsSync: true, plannedDeliveryDate: '2026-12-20'
+    });
+
+    service.syncSingle(delivery).then(() => undefined);
+    flushMicrotasks();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/api/v1/tontines/deliveries/9009/items`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body.items[0].articleId).toBe(11);
+    expect(req.request.body.items[0].quantity).toBe(3);
+    expect(req.request.body.plannedDeliveryDate).toBe('2026-12-20');
+    req.flush({ data: { id: 9009, status: 'PENDING', totalAmount: 15000 } });
+    flushMicrotasks();
+
+    expect(repository.markItemsSynced).toHaveBeenCalledWith('9009');
+    expect(repository.markDeliverSynced).not.toHaveBeenCalled();
+  }));
+
+  it('sends offline-edited items before the offline delivery of the same order', fakeAsync(() => {
+    const delivery = baseDelivery({
+      id: '9009', status: 'DELIVERED', isSync: true, isLocal: false,
+      needsItemsSync: true, needsDeliverSync: true
+    });
+
+    service.syncSingle(delivery).then(() => undefined);
+    flushMicrotasks();
+
+    const items = httpMock.expectOne(`${environment.apiUrl}/api/v1/tontines/deliveries/9009/items`);
+    expect(items.request.method).toBe('PUT');
+    items.flush({ data: { id: 9009, status: 'PENDING' } });
+    flushMicrotasks();
+
+    const deliver = httpMock.expectOne(`${environment.apiUrl}/api/v1/tontines/deliveries/9009/deliver`);
+    expect(deliver.request.method).toBe('PATCH');
+    deliver.flush({ data: { id: 9009, status: 'DELIVERED', deliveryStatus: 'DELIVERED' } });
+    flushMicrotasks();
+
+    expect(repository.markItemsSynced).toHaveBeenCalledWith('9009');
     expect(repository.markDeliverSynced).toHaveBeenCalledWith('9009');
   }));
 
