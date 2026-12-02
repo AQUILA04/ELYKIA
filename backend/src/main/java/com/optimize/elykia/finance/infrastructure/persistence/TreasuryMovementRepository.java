@@ -20,4 +20,34 @@ public interface TreasuryMovementRepository extends JpaRepository<TreasuryMoveme
 
     @Query("select coalesce(sum(m.amount), 0) from TreasuryMovement m where m.fromAccountId = :accountId")
     BigDecimal sumOutgoing(@Param("accountId") Long accountId);
+
+    @Query("""
+            select coalesce(sum(m.amount), 0) from TreasuryMovement m
+            where m.toAccountId = :accountId and m.businessDate < :date
+            """)
+    BigDecimal sumIncomingBefore(@Param("accountId") Long accountId, @Param("date") java.time.LocalDate date);
+
+    @Query("""
+            select coalesce(sum(m.amount), 0) from TreasuryMovement m
+            where m.fromAccountId = :accountId and m.businessDate < :date
+            """)
+    BigDecimal sumOutgoingBefore(@Param("accountId") Long accountId, @Param("date") java.time.LocalDate date);
+
+    @Query("""
+            select coalesce(sum(m.amount), 0) from TreasuryMovement m
+            where m.toAccountId = :accountId and m.businessDate between :start and :end
+            """)
+    BigDecimal sumIncomingBetween(
+            @Param("accountId") Long accountId,
+            @Param("start") java.time.LocalDate start,
+            @Param("end") java.time.LocalDate end);
+
+    @Query("""
+            select coalesce(sum(m.amount), 0) from TreasuryMovement m
+            where m.fromAccountId = :accountId and m.businessDate between :start and :end
+            """)
+    BigDecimal sumOutgoingBetween(
+            @Param("accountId") Long accountId,
+            @Param("start") java.time.LocalDate start,
+            @Param("end") java.time.LocalDate end);
 }

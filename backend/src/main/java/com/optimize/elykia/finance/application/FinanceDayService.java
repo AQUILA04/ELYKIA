@@ -5,8 +5,10 @@ import com.optimize.common.securities.security.services.UserService;
 import com.optimize.elykia.finance.domain.FinanceDay;
 import com.optimize.elykia.finance.domain.FinanceDayRegularization;
 import com.optimize.elykia.finance.domain.FinanceDayStatus;
+import com.optimize.elykia.finance.domain.FinanceMonthStatus;
 import com.optimize.elykia.finance.infrastructure.persistence.FinanceDayRegularizationRepository;
 import com.optimize.elykia.finance.infrastructure.persistence.FinanceDayRepository;
+import com.optimize.elykia.finance.infrastructure.persistence.FinanceMonthClosureRepository;
 import com.optimize.elykia.shared.security.UserPermissionConstant;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -21,14 +23,17 @@ public class FinanceDayService {
 
     private final FinanceDayRepository days;
     private final FinanceDayRegularizationRepository regularizations;
+    private final FinanceMonthClosureRepository months;
     private final UserService users;
 
     public FinanceDayService(
             FinanceDayRepository days,
             FinanceDayRegularizationRepository regularizations,
+            FinanceMonthClosureRepository months,
             UserService users) {
         this.days = days;
         this.regularizations = regularizations;
+        this.months = months;
         this.users = users;
     }
 
@@ -40,6 +45,10 @@ public class FinanceDayService {
     public void ensureWritable(Long agencyId, LocalDate businessDate) {
         if (agencyId == null || businessDate == null) {
             throw new CustomValidationException("Agence et date sont obligatoires.");
+        }
+        if (months.existsByAgencyIdAndMonthStartAndStatus(
+                agencyId, businessDate.withDayOfMonth(1), FinanceMonthStatus.CLOSED)) {
+            throw new CustomValidationException("Ce mois de caisse est clos.");
         }
         FinanceDay day = days.findByAgencyIdAndBusinessDate(agencyId, businessDate).orElse(null);
         if (day == null || day.getStatus() != FinanceDayStatus.CLOSED) {

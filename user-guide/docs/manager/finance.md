@@ -278,3 +278,19 @@ Les anciens écrans « Crédit » et « Commandes » sont remplacés. Les ancien
 5. Si le total du mois dépasse le budget du type, un message l'indique. La dépense reste enregistrée.
 6. Pour annuler une dépense encore payée, indiquez le motif et cliquez sur **Annuler**. Le délai est le même que pour un versement. Une dépense déjà comprise dans une remise reçue ne s'annule plus.
 7. Les dépenses du guichet qui comptent dans les charges de l'agence sont déduites quand vous cliquez sur **Calculer** dans **Remises**.
+
+## 18. Vue d'ensemble
+
+1. Ouvrez **Finance & Caisse > Vue d'ensemble**.
+2. Le haut de l'écran indique le montant à verser aujourd'hui, le montant déjà versé, les commerciaux encore ouverts, les écarts sans décision et les remises en attente.
+3. La liste **Caisses** indique le solde de chaque caisse.
+4. La liste **À traiter** commence par le point le plus urgent. Cliquez sur la ligne pour ouvrir l'écran concerné. Si le mois précédent n'est pas clos après le 5, une ligne le signale. Rien n'est bloqué avant la clôture.
+
+## 19. Clôture du mois
+
+1. Ouvrez **Finance & Caisse > Clôture du mois** et choisissez le mois.
+2. L'écran liste les points à régler : journées arrêtées, écarts décidés, remises reçues, dépenses du guichet rattachées à une remise reçue. Les avoirs restent disponibles le mois suivant. Le rapport mensuel des commerciaux reste dans **Pilotage**.
+3. Indiquez le **solde du relevé bancaire**. S'il diffère du solde banque calculé, indiquez le motif.
+4. Cliquez sur **Clôturer le mois**. Une fois le mois clos, aucune saisie de ce mois n'est acceptée.
+5. **Télécharger le PDF** et **Télécharger Excel** reprennent le statut, le solde banque, le solde du relevé et la liste des points.
+6. Pour rouvrir le mois, indiquez le motif puis cliquez sur **Rouvrir**.

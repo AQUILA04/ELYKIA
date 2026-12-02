@@ -4955,6 +4955,24 @@
       ]
     },
     {
+      "name": "finance_month_closure",
+      "description": "Clôture mensuelle d'une agence. Un mois clos refuse les écritures de ce mois.",
+      "synonyms": ["clôture du mois", "mois de caisse"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "month_start", "type": "date", "description": "Premier jour du mois" },
+        { "name": "status", "type": "varchar", "description": "OPEN ou CLOSED" },
+        { "name": "statement_balance", "type": "numeric", "description": "Solde saisi du relevé bancaire" },
+        { "name": "bank_balance", "type": "numeric", "description": "Solde banque calculé au moment de la clôture" },
+        { "name": "gap_amount", "type": "numeric", "description": "Écart entre le relevé et le solde calculé" },
+        { "name": "gap_note", "type": "varchar", "description": "Motif de l'écart de relevé" },
+        { "name": "closed_by", "type": "varchar", "description": "Personne qui clôture" },
+        { "name": "closed_at", "type": "timestamp", "description": "Horodatage de clôture" },
+        { "name": "reopen_reason", "type": "varchar", "description": "Motif de réouverture" }
+      ]
+    },
+    {
       "name": "commercial_cash_entry",
       "description": "Ligne du registre à verser d'un commercial : un encaissement terrain, montant signé",
       "synonyms": ["à verser", "registre de caisse", "encaissement terrain"],

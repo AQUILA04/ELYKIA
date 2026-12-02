@@ -5,7 +5,13 @@ const view = { permissions: { only: ['ROLE_FINANCE_VIEW'], redirectTo: '/home' }
 const receive = { permissions: { only: ['ROLE_FINANCE_DEPOSIT_RECEIVE'], redirectTo: '/home' } };
 
 export const FINANCE_ROUTES: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'days' },
+  {
+    path: '',
+    pathMatch: 'full',
+    canActivate: [NgxPermissionsGuard],
+    data: view,
+    loadComponent: () => import('./pages/finance-overview.component').then((m) => m.FinanceOverviewComponent),
+  },
   {
     path: 'days',
     canActivate: [NgxPermissionsGuard],
@@ -65,5 +71,11 @@ export const FINANCE_ROUTES: Routes = [
     canActivate: [NgxPermissionsGuard],
     data: view,
     loadComponent: () => import('./pages/finance-expenses.component').then((m) => m.FinanceExpensesComponent),
+  },
+  {
+    path: 'month-close',
+    canActivate: [NgxPermissionsGuard],
+    data: view,
+    loadComponent: () => import('./pages/finance-month-close.component').then((m) => m.FinanceMonthCloseComponent),
   },
 ];

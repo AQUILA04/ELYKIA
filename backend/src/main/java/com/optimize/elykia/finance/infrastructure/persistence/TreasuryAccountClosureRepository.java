@@ -12,6 +12,8 @@ public interface TreasuryAccountClosureRepository extends JpaRepository<Treasury
 
     Optional<TreasuryAccountClosure> findByAccountIdAndBusinessDate(Long accountId, LocalDate businessDate);
 
+    Optional<TreasuryAccountClosure> findFirstByAccountIdOrderByBusinessDateDesc(Long accountId);
+
     List<TreasuryAccountClosure> findByAccountIdInAndBusinessDate(Collection<Long> accountIds, LocalDate businessDate);
 
     void deleteByAccountIdInAndBusinessDateAndClosedByAgencyClosureTrue(

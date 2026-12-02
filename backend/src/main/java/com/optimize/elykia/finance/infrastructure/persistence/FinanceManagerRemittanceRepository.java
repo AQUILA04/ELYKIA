@@ -19,6 +19,8 @@ public interface FinanceManagerRemittanceRepository extends JpaRepository<Financ
     boolean existsByAgencyIdAndStatusAndPeriodStartLessThanEqualAndPeriodEndGreaterThanEqual(
             Long agencyId, RemittanceStatus status, LocalDate date, LocalDate sameDate);
 
+    long countByAgencyIdAndStatus(Long agencyId, RemittanceStatus status);
+
     @Query("""
             select count(r) from FinanceManagerRemittance r
             where r.agencyId = :agencyId
@@ -27,6 +29,19 @@ public interface FinanceManagerRemittanceRepository extends JpaRepository<Financ
             """)
     long countOverlapping(
             @Param("agencyId") Long agencyId,
+            @Param("start") LocalDate start,
+            @Param("end") LocalDate end);
+
+    @Query("""
+            select count(r) from FinanceManagerRemittance r
+            where r.agencyId = :agencyId
+              and r.status = :status
+              and r.periodStart <= :end
+              and r.periodEnd >= :start
+            """)
+    long countOverlappingStatus(
+            @Param("agencyId") Long agencyId,
+            @Param("status") RemittanceStatus status,
             @Param("start") LocalDate start,
             @Param("end") LocalDate end);
 }

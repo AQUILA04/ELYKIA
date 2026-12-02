@@ -9,6 +9,19 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [2.33.0] — 2026-12-02
+
+### Added
+
+- **Clôture du mois** (`V099`). Le gestionnaire clôture un mois d'agence : journées arrêtées, écarts décidés, remises reçues, dépenses du guichet rattachées, solde du relevé bancaire. Un écart avec le relevé demande un motif. Un mois clos refuse toute saisie de ce mois. La réouverture demande un motif. Le rapport sort en PDF et en Excel.
+- **Vue d'ensemble** (`GET /api/v2/finance/dashboard`). Montants du jour, écarts, remises en attente, soldes de caisse et liste des points à traiter. Un mois précédent non clos après le 5 est signalé, sans blocage avant la clôture. Le rapport mensuel des commerciaux n'est pas figé par cette clôture.
+
+## Frontend — [3.19.0] — 2026-12-02
+
+### Added
+
+- **Vue d'ensemble** (`/finance`) et **Clôture du mois** (`/finance/month-close`). Le menu Finance & Caisse ouvre ces écrans. Les anciennes adresses de journée, dépenses, dépôts et opérations, ainsi que les pages d'argent du rapport quotidien, ouvrent les écrans neufs. Le cockpit **Pilotage** reste en place.
+
 ## Backend — [2.32.2] — 2026-12-02
 
 ### Changed

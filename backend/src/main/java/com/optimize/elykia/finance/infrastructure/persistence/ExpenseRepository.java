@@ -56,4 +56,16 @@ public interface ExpenseRepository extends GenericRepository<Expense, Long> {
     BigDecimal sumPaidForType(
             @Param("agencyId") Long agencyId, @Param("typeId") Long typeId,
             @Param("start") LocalDate start, @Param("end") LocalDate end);
+
+    @Query("""
+            select count(e) from Expense e
+            where e.agencyId = :agencyId
+              and e.status = com.optimize.elykia.finance.domain.ExpensePaymentStatus.PAID
+              and e.expenseDate between :start and :end
+              and e.receiptObjectKey is null
+              and e.expenseType.attachmentRequiredAbove is not null
+              and e.amount > e.expenseType.attachmentRequiredAbove
+            """)
+    long countMissingReceipt(
+            @Param("agencyId") Long agencyId, @Param("start") LocalDate start, @Param("end") LocalDate end);
 }

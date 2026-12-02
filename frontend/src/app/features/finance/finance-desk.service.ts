@@ -266,6 +266,30 @@ export class FinanceDeskService {
   cancelExpense(id: number, reason: string): Observable<PaidExpense> {
     return this.http.post<PaidExpense>(`${this.api}/expenses/${id}/cancellations`, { reason });
   }
+
+  dashboard(): Observable<FinanceDashboard> {
+    return this.http.get<FinanceDashboard>(`${this.api}/dashboard`);
+  }
+
+  monthClosure(month: string): Observable<MonthClosure> {
+    return this.http.get<MonthClosure>(`${this.api}/month-closures/${month}`);
+  }
+
+  closeMonth(month: string, statementBalance: number, note: string): Observable<MonthClosure> {
+    return this.http.post<MonthClosure>(`${this.api}/month-closures/${month}/close`, { statementBalance, note });
+  }
+
+  reopenMonth(month: string, reason: string): Observable<MonthClosure> {
+    return this.http.post<MonthClosure>(`${this.api}/month-closures/${month}/reopen`, { reason });
+  }
+
+  monthPdfUrl(month: string): string {
+    return `${this.api}/month-closures/${month}/sheet.pdf`;
+  }
+
+  monthExcelUrl(month: string): string {
+    return `${this.api}/month-closures/${month}/sheet.xlsx`;
+  }
 }
 
 export function fcfa(value: number | null | undefined): string {
@@ -531,6 +555,49 @@ export interface ExpenseTypeSettings {
   monthlyBudget: number | null;
   attachmentRequiredAbove: number | null;
   countsAsAgencyCharge: boolean;
+}
+
+export interface FinanceAttention {
+  label: string;
+  route: string;
+}
+
+export interface TreasuryBalance {
+  kind: string;
+  label: string;
+  balance: number;
+  countGap: number | null;
+}
+
+export interface FinanceDashboard {
+  dueToday: number;
+  depositedToday: number;
+  unsettledCommercials: number;
+  openGaps: number;
+  openGapAmount: number;
+  pendingSessions: number;
+  pendingRemittances: number;
+  yesterdayClosed: boolean;
+  previousMonthClosed: boolean;
+  accounts: TreasuryBalance[];
+  attentions: FinanceAttention[];
+}
+
+export interface MonthCheck {
+  code: string;
+  label: string;
+  blocking: boolean;
+  passed: boolean;
+}
+
+export interface MonthClosure {
+  month: string;
+  status: string;
+  bankBalance: number;
+  statementBalance: number | null;
+  gapAmount: number | null;
+  gapNote: string | null;
+  checks: MonthCheck[];
 }
 
 function formData(payload: object, file: File | null): FormData {

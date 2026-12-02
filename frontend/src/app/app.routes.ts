@@ -267,8 +267,8 @@ export const APP_ROUTES: Routes = [
       {
         path: 'accounting-day',
         loadChildren: () =>
-          import('@features/accounting-day/accounting-day.module').then(
-            (m) => m.AccountingDayModule,
+          import('@features/finance/legacy-redirects.routes').then(
+            (m) => m.ACCOUNTING_DAY_REDIRECT_ROUTES,
           ),
       },
       {
@@ -289,12 +289,12 @@ export const APP_ROUTES: Routes = [
       {
         path: 'operation',
         loadChildren: () =>
-          import('@features/operation/operation.module').then((m) => m.OperationModule),
+          import('@features/finance/legacy-redirects.routes').then((m) => m.OPERATION_REDIRECT_ROUTES),
       },
       {
         path: 'deposit',
         loadChildren: () =>
-          import('@features/deposit/deposit.module').then((m) => m.DepositModule),
+          import('@features/finance/legacy-redirects.routes').then((m) => m.DEPOSIT_REDIRECT_ROUTES),
       },
       {
         path: 'out',
@@ -313,7 +313,7 @@ export const APP_ROUTES: Routes = [
       {
         path: 'expense',
         loadChildren: () =>
-          import('@features/expense/expense.module').then((m) => m.ExpenseModule),
+          import('@features/finance/legacy-redirects.routes').then((m) => m.EXPENSE_REDIRECT_ROUTES),
       },
 
       // Administration — Entreprise & Charte graphique
