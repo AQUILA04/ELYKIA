@@ -29,6 +29,8 @@ public interface CashGapRepository extends JpaRepository<CashGap, Long> {
 
     long countByAgencyIdAndStatusAndBusinessDateBefore(Long agencyId, CashGapStatus status, LocalDate date);
 
+    List<CashGap> findByAgencyIdAndCommercialUsernameOrderByBusinessDateDesc(Long agencyId, String commercialUsername);
+
     @Query("""
             select coalesce(sum(g.amount - g.coveredAmount), 0) from CashGap g
             where g.agencyId = :agencyId and g.status = :status

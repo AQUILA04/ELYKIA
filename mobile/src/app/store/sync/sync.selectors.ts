@@ -349,9 +349,9 @@ export const selectSyncSteps = createSelector(
     const steps = [
       {
         id: 'cash-check',
-        name: 'Vérification caisse',
+        name: 'Préparation',
         status: progress.currentPhase === 'cash-check' ? 'active' :
-                ['clients', 'distributions', 'recoveries', 'updates', 'completed'].includes(progress.currentPhase) ? 'completed' : 'pending'
+                progress.currentPhase && progress.currentPhase !== 'cash-check' ? 'completed' : 'pending'
       },
       {
         id: 'clients',

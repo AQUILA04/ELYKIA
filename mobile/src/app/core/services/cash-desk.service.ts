@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable, throwError, firstValueFrom } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { map, catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { AuthService } from './auth.service';
@@ -18,48 +18,28 @@ export class CashDeskService {
   ) { }
 
   /**
-   * Vérifie et ouvre la caisse si nécessaire.
-   * Cette méthode est utilisée comme pré-requis pour la synchronisation.
+   * La synchronisation n'ouvre plus de caisse. Conservé pour les appels existants.
+   * @deprecated
    */
   async checkAndOpenCashDesk(): Promise<void> {
-    try {
-      const isOpened = await firstValueFrom(this.checkCashDeskStatus());
-      if (!isOpened) {
-        await firstValueFrom(this.openCashDesk());
-      }
-    } catch (error) {
-      console.error('Erreur lors de la vérification de caisse:', error);
-      throw new Error('Impossible de vérifier ou d\'ouvrir la caisse');
-    }
+    return;
   }
 
   /**
-   * Vérifie si la caisse est ouverte
+   * La caisse du téléphone n'est plus une caisse à ouvrir.
    */
   checkCashDeskStatus(): Observable<boolean> {
-    const headers = this.getAuthHeaders();
-    return this.http.get<ApiResponse<boolean>>(`${this.baseUrl}/api/v1/cash-desks/is-opened`, { headers })
-      .pipe(
-        map(response => response.data),
-        catchError(this.handleError)
-      );
+    return new Observable((subscriber) => {
+      subscriber.next(true);
+      subscriber.complete();
+    });
   }
 
   /**
    * Ouvre la caisse
    */
   openCashDesk(): Observable<CashDeskStatusResponse> {
-    const headers = this.getAuthHeaders();
-    return this.http.get<ApiResponse<CashDeskStatusResponse>>(`${this.baseUrl}/api/v1/cash-desks/open`, { headers })
-      .pipe(
-        map(response => {
-          if (!response.data.isOpened) {
-            throw new Error(response.message || 'Impossible d\'ouvrir la caisse');
-          }
-          return response.data;
-        }),
-        catchError(this.handleError)
-      );
+    return of({ isOpened: true } as CashDeskStatusResponse);
   }
 
   private getAuthHeaders(): HttpHeaders {

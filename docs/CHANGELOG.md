@@ -9,6 +9,28 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Mobile — [3.5.0] — 2026-12-02
+
+### Added
+
+- **Ma journée**. Le téléphone calcule le crédit et la tontine du jour, montre l'avoir, les versements reçus et les écarts copiés à la synchronisation, et envoie une fin de journée signée. Sans réseau, la signature reste sur le téléphone. SQLite v45.
+
+### Changed
+
+- **Synchronisation.** Elle ne vérifie plus ni n'ouvre une caisse.
+
+## Frontend — [3.19.1] — 2026-12-02
+
+### Added
+
+- **Fiche journée**. Quand le commercial a signé sa journée, la fiche affiche **Fin de journée signée**.
+
+## Backend — [2.34.0] — 2026-12-02
+
+### Added
+
+- **Journée du commercial** (`V100`). Le téléphone reçoit ses versements, ses écarts et son avoir, et dépose le récapitulatif signé. Un mois clos refuse cette signature. La fiche web affiche le récapitulatif.
+
 ## Backend — [2.33.0] — 2026-12-02
 
 ### Added

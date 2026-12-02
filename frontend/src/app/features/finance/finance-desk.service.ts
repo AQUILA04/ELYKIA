@@ -26,6 +26,18 @@ export interface CommercialDayDetail {
   entries: { category: string; amount: number; sourceType: string; sourceId: string; businessDate: string }[];
 }
 
+export interface DaySheet {
+  signed: boolean;
+  commercialUsername: string;
+  businessDate: string;
+  credit: number;
+  tontine: number;
+  adhesion: number;
+  fieldControl: number;
+  note: string | null;
+  signedAt: string | null;
+}
+
 export interface OpenCommercial {
   commercialUsername: string;
   amountDue: number;
@@ -112,6 +124,11 @@ export class FinanceDeskService {
 
   day(username: string, date: string): Observable<CommercialDayDetail> {
     return this.http.get<CommercialDayDetail>(`${this.days}/${encodeURIComponent(username)}/${date}`);
+  }
+
+  daySheet(username: string, date: string): Observable<DaySheet> {
+    const params = new HttpParams().set('username', username).set('date', date);
+    return this.http.get<DaySheet>(`${this.api}/day-sheets`, { params });
   }
 
   openCommercials(): Observable<OpenCommercial[]> {

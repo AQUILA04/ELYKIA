@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ElyDataTableComponent, ElyEmptyStateComponent, ElyPageHeaderComponent } from '@shared/ui';
-import { CATEGORY_LABEL, CommercialDayDetail, FinanceDeskService, fcfa } from '../finance-desk.service';
+import { CATEGORY_LABEL, CommercialDayDetail, DaySheet, FinanceDeskService, fcfa } from '../finance-desk.service';
 import { FINANCE_PAGE_STYLES } from '../finance-page.styles';
 
 @Component({
@@ -23,6 +23,15 @@ import { FINANCE_PAGE_STYLES } from '../finance-page.styles';
         <section class="finance-card">
           <p>À verser {{ fcfa(row.day.amountDue) }} · Versé {{ fcfa(row.day.amountDeposited) }} · Écart {{ fcfa(row.day.gapAmount) }}</p>
         </section>
+        @if (sheet()?.signed) {
+          <section class="finance-card">
+            <h2>Fin de journée signée</h2>
+            <p>Crédit {{ fcfa(sheet()!.credit) }} · Tontine {{ fcfa(sheet()!.tontine) }} · Adhésions {{ fcfa(sheet()!.adhesion) }} · Contrôle terrain {{ fcfa(sheet()!.fieldControl) }}</p>
+            @if (sheet()!.note) {
+              <p>{{ sheet()!.note }}</p>
+            }
+          </section>
+        }
         <ely-data-table title="Registre">
           @if (row.entries.length === 0) {
             <ely-empty-state title="Aucune ligne" icon="inbox" />
@@ -51,6 +60,7 @@ export class FinanceDayComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   readonly fcfa = fcfa;
   readonly detail = signal<CommercialDayDetail | null>(null);
+  readonly sheet = signal<DaySheet | null>(null);
   readonly username = signal('');
   readonly title = signal('Journée');
 
@@ -60,6 +70,7 @@ export class FinanceDayComponent implements OnInit {
     this.username.set(username);
     this.title.set(`${username} · ${date}`);
     this.api.day(username, date).subscribe((detail) => this.detail.set(detail));
+    this.api.daySheet(username, date).subscribe((sheet) => this.sheet.set(sheet));
   }
 
   category(code: string): string {

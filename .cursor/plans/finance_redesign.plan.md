@@ -1,7 +1,7 @@
 ---
 name: Refonte du module Finance & Caisse
 overview: Refonte métier du module Finance & Caisse d'ELYKIA (journée de chaque commercial et « à verser », versements, caisse des versements, coffre, banque et Mobile Money, dépenses, mouvements de trésorerie, écarts et dettes de caisse, surplus, remises au gestionnaire, arrêté de caisse du jour et clôture du mois, rapport journalier), dans la continuité des refontes Stock (PR 310) et Ventes (PR 312). Livrable 1 = ce plan et les maquettes web de docs/maquettes/finance/, à valider avant toute implémentation.
-status: Lots 1 à 7 livrés (registre V090–V092, guichet V093, trésorerie V094, remises V095, origine d'arrêté V096, écarts et avoirs V097, dépenses V098, clôture du mois V099). Lots 8 et 9 restent à faire. Le rapport mensuel des commerciaux n'est pas figé par la clôture. Réponses métier du 2026-12-01 intégrées (§13).
+status: Lots 1 à 8 livrés (registre V090–V092, guichet V093, trésorerie V094, remises V095, origine d'arrêté V096, écarts et avoirs V097, dépenses V098, clôture du mois V099, journée mobile V100). Le lot 9 reste à faire. Le rapport mensuel des commerciaux n'est pas figé par la clôture. Réponses métier du 2026-12-01 intégrées (§13).
 branch: migration/finance-redesign-maquettes
 maquettes: docs/maquettes/finance/
 ---
@@ -535,7 +535,7 @@ Chaque DDL met à jour `backend/src/main/resources/ai/schema-catalog.json`. La r
 | **5. Écarts, avoirs et dettes de caisse** | Livré : file des écarts, avoir unique, dette depuis l'écart décidé, ventes au comptant retirées du calcul (`V097`) | 2, 4 | Haute |
 | **6. Dépenses** | Dépense enregistrée payée, photo du reçu au-delà du seuil, scan du bordereau, déduction à la remise, budgets indicatifs, réglage « compte dans les charges » (`V098`) — livré | 3 | Haute |
 | **7. Clôture du mois, tableau de bord, navigation** | Livré : clôture mensuelle, rapprochement bancaire, rapport PDF et Excel, vue d'ensemble, anciennes routes redirigées (`V099`). Le rapport mensuel des commerciaux reste dans Pilotage | 4, 5, 6 | Moyenne |
-| **8. Mobile** | Journée locale, versements et écarts copiés, fin de journée signée, plus d'ouverture de caisse | 2, 5 | Après les écrans web |
+| **8. Mobile** | Livré : journée locale (crédit et tontine), versements et écarts copiés, fin de journée signée, plus d'ouverture de caisse (`V100`, SQLite v45) | 2, 5 | Après les écrans web |
 | **9. Nettoyage** | Suppression en bloc de tout ce qui porte `@Deprecated(forRemoval = true)` : `AccountingDay`, `DailyAccounting`, `DailyAccountancy`, `/cash-desks`, TFJ, opérations et dépôts d'agence, remise de période mensuelle, réallocation de surplus, écritures « à verser » des écouteurs, permissions remplacées, écrans hérités | Production stable | Après production |
 
 Chaque lot : changelog par composant, guide utilisateur + index RAG, `schema-catalog.json`, memory-bank, tests (unitaires + intégration Testcontainers sur versement, annulation, arrêté, écarts).

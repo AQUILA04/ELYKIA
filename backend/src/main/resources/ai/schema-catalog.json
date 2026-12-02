@@ -4973,6 +4973,24 @@
       ]
     },
     {
+      "name": "finance_day_sheet",
+      "description": "Récapitulatif signé par le commercial en fin de journée",
+      "synonyms": ["fin de journée", "journée signée"],
+      "rowLevelFilter": "commercial_username",
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "commercial_username", "type": "varchar", "description": "Commercial" },
+        { "name": "business_date", "type": "date", "description": "Journée" },
+        { "name": "credit_amount", "type": "numeric", "description": "Crédit encaissé déclaré" },
+        { "name": "tontine_amount", "type": "numeric", "description": "Tontine encaissée déclarée" },
+        { "name": "adhesion_amount", "type": "numeric", "description": "Adhésions déclarées" },
+        { "name": "field_control_amount", "type": "numeric", "description": "Contrôle terrain déclaré" },
+        { "name": "note", "type": "varchar", "description": "Note" },
+        { "name": "signed_at", "type": "timestamp", "description": "Horodatage de signature" }
+      ]
+    },
+    {
       "name": "commercial_cash_entry",
       "description": "Ligne du registre à verser d'un commercial : un encaissement terrain, montant signé",
       "synonyms": ["à verser", "registre de caisse", "encaissement terrain"],

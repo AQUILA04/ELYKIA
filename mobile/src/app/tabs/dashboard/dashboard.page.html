@@ -114,42 +114,38 @@
     </div>
   </div>
 
+  <div class="deposits-section">
+    <ion-button fill="clear" (click)="openMyCash()">Ma journée</ion-button>
+  </div>
   @if (featureFlagService.isFeatureEnabled(featureFlags.VersementHistory)) {
   <div class="deposits-section">
-    <h2 class="section-title">Historique des versements</h2>
+    <h2 class="section-title">Versements reçus</h2>
 
     @if (isLoadingDeposits) {
       <div class="loading-state">
         <ion-spinner name="crescent"></ion-spinner>
       </div>
+    } @else if (deposits.length === 0) {
+      <div class="elyk-empty">
+        <ion-icon name="document-text-outline"></ion-icon>
+        <p>Les versements reçus au guichet apparaissent ici après une synchronisation.</p>
+      </div>
     } @else {
-      @if (!isBackendUp) {
-        <div class="elyk-empty offline-state">
-          <ion-icon name="cloud-offline-outline"></ion-icon>
-          <p>Vous n'êtes pas connecté au serveur. L'historique n'est pas disponible hors ligne.</p>
-        </div>
-      } @else if (deposits.length === 0) {
-        <div class="elyk-empty">
-          <ion-icon name="document-text-outline"></ion-icon>
-          <p>Aucun versement enregistré pour cette période.</p>
-        </div>
-      } @else {
-        <ion-list class="deposits-list">
-          @for (dep of deposits; track dep.id) {
-            <ion-item class="deposit-item elyk-card" lines="none">
-              <ion-icon name="wallet-outline" slot="start"></ion-icon>
-              <ion-label>
-                <h3>{{ dep.amount | number:'1.0-0' }} FCFA</h3>
-                <p>Réf: {{ dep.reference }}</p>
-              </ion-label>
-              <div slot="end" class="deposit-meta">
-                <span class="deposit-date">{{ dep.date | date:'dd/MM' }}</span>
-                <span class="deposit-time">{{ dep.createdAt | date:'HH:mm' }}</span>
-              </div>
-            </ion-item>
-          }
-        </ion-list>
-      }
+      <ion-list class="deposits-list">
+        @for (dep of deposits; track dep.id) {
+          <ion-item class="deposit-item elyk-card" lines="none">
+            <ion-icon name="wallet-outline" slot="start"></ion-icon>
+            <ion-label>
+              <h3>{{ dep.amount | number:'1.0-0' }} FCFA</h3>
+              <p>Réf: {{ dep.receiptNumber }}</p>
+              <p>{{ dep.authenticityCode }}</p>
+            </ion-label>
+            <div slot="end" class="deposit-meta">
+              <span class="deposit-date">{{ dep.businessDate }}</span>
+            </div>
+          </ion-item>
+        }
+      </ion-list>
     }
   </div>
   }

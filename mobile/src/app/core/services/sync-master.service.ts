@@ -24,8 +24,8 @@ import { TontineDeliverySyncService } from './sync/tontine-delivery-sync.service
 import { ReliquatSyncService } from './sync/reliquat-sync.service';
 import { ReliquatService } from './reliquat.service';
 import { firstValueFrom } from 'rxjs';
-import { CashDeskService } from './cash-desk.service';
 import { ClientService } from './client.service';
+import { FinanceMirrorService } from './finance-mirror.service';
 import { SyncConsentPresenterService } from '../../features/sync-consent/sync-consent-presenter.service';
 
 import {
@@ -54,7 +54,7 @@ export class SyncMasterService {
     private readonly syncErrorService: SyncErrorService,
     private readonly syncArchiveService: SyncArchiveService,
     private readonly crashlyticsReporterService: CrashlyticsReporterService,
-    private readonly cashDeskService: CashDeskService,
+    private readonly financeMirror: FinanceMirrorService,
     // Domain Services
     private readonly localitySyncService: LocalitySyncService,
     private readonly clientSyncService: ClientSyncService,
@@ -119,11 +119,7 @@ export class SyncMasterService {
       // Removed invalid 'starting' phase
       this.store.dispatch(updateSyncProgress({ progress: { totalItems, processedItems, percentage: 0 } }));
 
-      // 2. Check and Open Cash Desk (Pre-requisite)
-      this.store.dispatch(updateSyncProgress({ progress: { currentPhase: 'cash-check' } }));
-      await this.cashDeskService.checkAndOpenCashDesk();
-
-      // 3. Sync Localities
+      // 2. Les versements et les écarts sont copiés en fin de synchronisation.
       this.store.dispatch(updateSyncProgress({ progress: { currentPhase: 'localities' } }));
       const locResult = await this.localitySyncService.syncAll();
       batchResult.localitiesSync = { success: locResult.success, errors: locResult.errors };
@@ -240,6 +236,11 @@ export class SyncMasterService {
 
       if (commercialUsername) {
         await this.clientService.reconcileCreditInProgress(commercialUsername);
+        try {
+          await this.financeMirror.pull();
+        } catch (error) {
+          console.error('[SyncMaster] Copie des versements impossible', error);
+        }
       }
 
       this.store.dispatch(updateSyncProgress({ progress: { currentPhase: 'completed', percentage: 100 } }));

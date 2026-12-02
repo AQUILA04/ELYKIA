@@ -59,6 +59,7 @@ import { ReliquatSyncUnit, ReliquatSyncRequest, ReliquatSyncResponse } from '../
 import { ClientRepository } from '../repositories/client.repository';
 import { isExistingAccountMessage, presentExistingAccountNotice } from './sync/existing-account-message';
 import { RmPendingQueuesService } from './rm/rm-pending-queues.service';
+import { FinanceMirrorService } from './finance-mirror.service';
 
 /**
  * @deprecated Ce service (synchronization.service) est appelé à disparaître sous peu.
@@ -86,7 +87,8 @@ export class SynchronizationService {
     private store: Store,
     private reliquatRepository: ReliquatRepository,
     private clientRepository: ClientRepository,
-    private rmPendingQueues: RmPendingQueuesService
+    private rmPendingQueues: RmPendingQueuesService,
+    private financeMirror: FinanceMirrorService
   ) { }
 
   // ==================== MÉTHODES PRINCIPALES ====================
@@ -137,11 +139,6 @@ export class SynchronizationService {
     this.store.dispatch(updateSyncProgress({ progress: { totalItems, processedItems, percentage: 0 } }));
 
     try {
-      // 0. Vérifier et ouvrir la caisse
-      this.store.dispatch(updateSyncProgress({ progress: { currentPhase: 'cash-check' } }));
-      await this.checkAndOpenCashDesk();
-
-      // 1. Synchroniser les localités
       this.store.dispatch(updateSyncProgress({ progress: { currentPhase: 'localities' } }));
       const localitySyncResult = await this.localitySyncService.syncLocalities();
       result.localitiesSync = localitySyncResult;
@@ -201,6 +198,12 @@ export class SynchronizationService {
       this.store.dispatch(updateSyncProgress({ progress: { currentPhase: 'updates' } }));
       //await this.fetchServerUpdates();
 
+      try {
+        await this.financeMirror.pull();
+      } catch (error) {
+        console.error('[Synchronization] Copie des versements impossible', error);
+      }
+
       this.store.dispatch(updateSyncProgress({ progress: { currentPhase: 'completed' } }));
 
       const duration = Date.now() - startTime;
@@ -228,16 +231,7 @@ export class SynchronizationService {
    * Vérifier le statut de la caisse et l'ouvrir si nécessaire
    */
   private async checkAndOpenCashDesk(): Promise<void> {
-    try {
-      const isOpened = await this.checkCashDeskStatus();
-
-      if (!isOpened) {
-        await this.openCashDesk();
-      }
-    } catch (error) {
-      console.error('Erreur lors de la vérification de caisse:', error);
-      throw new Error('Impossible de vérifier ou d\'ouvrir la caisse');
-    }
+    return;
   }
 
   /**

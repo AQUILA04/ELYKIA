@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 public interface FinanceDepositRepository extends JpaRepository<FinanceDeposit, Long> {
@@ -19,4 +20,7 @@ public interface FinanceDepositRepository extends JpaRepository<FinanceDeposit, 
     Page<FinanceDeposit> findByAgencyIdAndBusinessDate(Long agencyId, LocalDate businessDate, Pageable pageable);
 
     Page<FinanceDeposit> findByAgencyId(Long agencyId, Pageable pageable);
+
+    List<FinanceDeposit> findTop40ByAgencyIdAndCommercialUsernameOrderByBusinessDateDescIdDesc(
+            Long agencyId, String commercialUsername);
 }

@@ -231,7 +231,7 @@ Les anciens écrans « Crédit » et « Commandes » sont remplacés. Les ancien
 ## 13. Recevoir un versement
 
 1. Ouvrez **Finance & Caisse > Journées des commerciaux**. Choisissez la date. Chaque ligne indique le commercial, l'à verser, le versé et l'écart.
-2. Cliquez sur **Voir** pour le détail des encaissements de la journée, ou sur **Recevoir un versement** pour ouvrir le guichet.
+2. Cliquez sur **Voir**. Le détail reprend les encaissements. Si le commercial a signé sa journée sur le téléphone, la fiche affiche **Fin de journée signée** avec le crédit, la tontine, les adhésions, le contrôle terrain et la note. **Recevoir un versement** ouvre le guichet.
 3. Au guichet, choisissez le commercial. Le tableau rappelle les jours encore ouverts, du plus ancien au plus récent, avec le crédit, la tontine, les adhésions et le contrôle terrain.
 4. Comptez les billets et les pièces : chaque coupure a son image, sa valeur et le nombre. Ajoutez Flooz ou Mixx by Yas seulement avec la référence de la transaction.
 5. Cliquez sur **Calculer la ventilation**. L'argent est affecté d'abord au jour le plus ancien, crédit puis tontine puis adhésions. Vous pouvez corriger une ligne avant d'enregistrer. Ce qui dépasse l'attendu devient un avoir du commercial.
