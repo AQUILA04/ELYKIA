@@ -9,6 +9,12 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Mobile — 2026-12-03 (solde disponible hors ligne)
+
+### Fixed
+
+- **Mobile 2.54.1 → étape obligatoire de part société, hors ligne →** le formulaire affichait Total cotisé 20 000, part du système 600 et Total disponible 19 400, alors que la fiche membre indiquait 56 900. Cause : le formulaire (commande, livraison directe, et fiche membre) partait des seules collectes présentes dans SQLite, partielles hors ligne. Le **total cotisé**, base sur laquelle la part réelle saisie est retranchée et plafond de cette saisie, était donc sous-évalué, et le **disponible réel après saisie** aussi. `calculateMemberStatus` complète maintenant le total cotisé régulier avec l'instantané du membre (net + part société − collectes de livraison, qui sont comptées dans le net serveur). Le disponible reste le net : total cotisé régulier moins la part société, calculée ou saisie. Nouveau `status.regularContribution` et `regularContributionWithSnapshot` (fiche membre). Bénéficie aussi au plafond de commande et à `applyLocally`.
+
 ## Mobile — 2026-12-02 (commande tontine hors ligne et rapport journalier)
 
 ### Fixed

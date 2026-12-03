@@ -52,7 +52,7 @@ import {
 import { FeedbackService } from 'src/app/core/services/feedback.service';
 import { TontineOrderCeilingService } from 'src/app/core/services/tontine-order-ceiling.service';
 import { TontineSocietyShareService } from 'src/app/core/services/tontine-society-share.service';
-import { regularContributionOf } from 'src/app/core/utils/tontine-society-share-prompt.util';
+import { regularContributionWithSnapshot } from 'src/app/core/utils/tontine-society-share-prompt.util';
 import {
     TontineOrderCeiling,
     tontineCeilingExcess
@@ -361,7 +361,7 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         if (String(this.sessionStatus || '').toUpperCase() === 'ENDED' || this.societyShareMode === 'DISABLED') {
             return false;
         }
-        return regularContributionOf(this.vm.collections) > 0;
+        return !!this.vm.member && regularContributionWithSnapshot(this.vm.member, this.vm.collections) > 0;
     }
 
     societyShareStatusLabel(): string | null {
@@ -394,7 +394,7 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         this.flow('fiche membre : part société, ouverture du formulaire', { memberId: member.id });
         const input = await openSocietyShareForm(this.modalCtrl, {
             clientName: client?.fullName || [client?.firstname, client?.lastname].filter(Boolean).join(' ') || undefined,
-            regularContribution: regularContributionOf(this.vm.collections),
+            regularContribution: regularContributionWithSnapshot(member, this.vm.collections),
             systemSocietyShare: member.societyShareComputed ?? member.societyShare ?? 0,
             currentSocietyShare: member.societyShare ?? 0,
             currentAvailable: member.availableContribution ?? 0

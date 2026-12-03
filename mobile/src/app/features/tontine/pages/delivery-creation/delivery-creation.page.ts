@@ -381,6 +381,9 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
                         this.vm.session,
                         collections
                     );
+                    // Total cotisé complet (instantané serveur si l'historique local est partiel) : base du formulaire
+                    // de part société et plafond de la saisie. Distinct du disponible (net après part société).
+                    this.regularContribution = status.regularContribution ?? this.regularContribution;
                     this.vm.societyShare = status.societyShare;
                     this.vm.availableBudget = status.availableBudget;
                     this.systemSocietyShare = this.vm.member.societyShareComputed
