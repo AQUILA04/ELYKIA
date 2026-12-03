@@ -68,6 +68,32 @@ export function applySocietyShareOverride(
   status.availableBudget = Math.max(0, regular - effective);
 }
 
+/**
+ * L'historique local des collectes peut être partiel (hors ligne, synchro incomplète) : le calcul local
+ * sous-estime alors le total cotisé. Le membre garde le dernier instantané serveur : disponible net
+ * (`availableContribution`) et part société (`societyShare`). Leur somme donne le total cotisé hors collectes
+ * de livraison ; si elle dépasse le total local, c'est elle la base. Le disponible reste le NET après part société
+ * (jamais confondu avec le total cotisé) et une part saisie est retranchée de cette base complète.
+ */
+export function reconcileWithMemberSnapshot(
+  status: TontineMemberAllocationStatus,
+  member: TontineMember
+): void {
+  const net = member.availableContribution;
+  const share = member.societyShare;
+  if (typeof net !== 'number' || typeof share !== 'number' || !isFinite(net) || !isFinite(share)) {
+    return;
+  }
+  const snapshotGross = net + share;
+  if (snapshotGross <= (status.totalCollected || 0) + 0.5) {
+    return;
+  }
+  status.totalCollected = snapshotGross;
+  status.societyShare = share;
+  status.availableBudget = net;
+  status.computedSocietyShare = member.societyShareComputed ?? share;
+}
+
 /** Hausse de la part société saisie par rapport au calcul (0 sans réajustement ou en cas de baisse). */
 export function societyShareIncreaseOf(status: TontineMemberAllocationStatus): number {
   const computed = status.computedSocietyShare ?? status.societyShare;
@@ -108,6 +134,7 @@ export class TontineCalculationService {
       : version === 'V2'
       ? this.calculateV2(member, regular, history, isOfflineEstimate, isExact)
       : this.calculateV1(member, session, regular, history, useRegistrationDate, isOfflineEstimate, isExact);
+    reconcileWithMemberSnapshot(status, member);
     applySocietyShareOverride(status, member.societyShareOverride);
     const topUpAmount = topUps.reduce((sum, collection) => sum + (collection.amount || 0), 0);
     if (topUpAmount > 0) {

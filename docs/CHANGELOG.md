@@ -9,6 +9,12 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Mobile — 2026-12-03 (solde disponible hors ligne)
+
+### Fixed
+
+- **Mobile → solde disponible de la commande ou livraison tontine, hors ligne →** l'étape de saisie de la part société affichait 20 000 FCFA alors que la fiche membre montrait 56 900 FCFA. La page recalculait le net uniquement depuis les collectes présentes dans SQLite, partielles hors ligne, sans tenir compte du dernier instantané du membre. `calculateMemberStatus` rapproche maintenant le calcul local de l'instantané serveur (`availableContribution` net + `societyShare`) : le **disponible reste le net après part société**, distinct du total cotisé, et une part saisie est retranchée du total complet. Bénéficie aussi au plafond de commande et à `applyLocally`.
+
 ## Mobile — 2026-12-02 (commande tontine hors ligne et rapport journalier)
 
 ### Fixed

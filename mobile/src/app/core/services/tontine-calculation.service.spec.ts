@@ -204,4 +204,35 @@ describe('TontineCalculationService', () => {
     expect(status.totalCollected).toBe(6000);
     expect(status.availableBudget).toBe(5000);
   });
+
+  describe('historique local partiel (instantané serveur du membre)', () => {
+    // Serveur : cotisé 70 000 dont 13 100 de part société, soit 56 900 net disponible.
+    const snapshot = (): TontineMember => ({ ...member(), availableContribution: 56900, societyShare: 13100 });
+    const partial = (): TontineCollection[] => [collection('1', `${year}-03-05`, 20000)];
+
+    it('garde le net disponible du serveur quand les collectes locales sont incomplètes', async () => {
+      parameterService.getSocietyShareVersion.and.resolveTo('V3');
+      const status = await service.calculateMemberStatus(snapshot(), session(), partial());
+      expect(status.availableBudget).toBe(56900);
+      expect(status.societyShare).toBe(13100);
+      expect(status.totalCollected).toBe(70000);
+    });
+
+    it('retranche la part saisie du total complet, pas du total local', async () => {
+      parameterService.getSocietyShareVersion.and.resolveTo('V3');
+      const status = await service.calculateMemberStatus(
+        { ...snapshot(), societyShareOverride: 10000 }, session(), partial());
+      expect(status.societyShare).toBe(10000);
+      expect(status.availableBudget).toBe(60000);
+      expect(status.computedSocietyShare).toBe(13100);
+    });
+
+    it('ne change rien quand le calcul local est complet', async () => {
+      parameterService.getSocietyShareVersion.and.resolveTo('V3');
+      const status = await service.calculateMemberStatus(
+        { ...member(), availableContribution: 100, societyShare: 50 }, session(), partial());
+      expect(status.availableBudget).toBe(19000);
+      expect(status.societyShare).toBe(1000);
+    });
+  });
 });
