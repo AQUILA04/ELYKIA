@@ -14,6 +14,8 @@ export class TontineAllocationValidationError extends Error {
 export interface TontineMemberAllocationStatus {
   version: SocietyShareVersion;
   totalCollected: number;
+  /** Total cotisé hors collectes de livraison (base de la part société), complété par l'instantané serveur si besoin. */
+  regularContribution?: number;
   societyShare: number;
   /** Part calculée par l'application avant un éventuel réajustement saisi. */
   computedSocietyShare?: number;
@@ -70,28 +72,29 @@ export function applySocietyShareOverride(
 
 /**
  * L'historique local des collectes peut être partiel (hors ligne, synchro incomplète) : le calcul local
- * sous-estime alors le total cotisé. Le membre garde le dernier instantané serveur : disponible net
- * (`availableContribution`) et part société (`societyShare`). Leur somme donne le total cotisé hors collectes
- * de livraison ; si elle dépasse le total local, c'est elle la base. Le disponible reste le NET après part société
- * (jamais confondu avec le total cotisé) et une part saisie est retranchée de cette base complète.
+ * sous-estime alors le total cotisé, et donc la base sur laquelle la part société saisie est retranchée.
+ * Le membre garde le dernier instantané serveur : disponible NET (`availableContribution`, collectes de livraison
+ * comprises) et part société (`societyShare`). Net + part - collectes de livraison = total cotisé régulier ;
+ * s'il dépasse le total local, c'est lui la base. Le total cotisé et le disponible restent deux valeurs distinctes :
+ * le disponible est toujours le total régulier moins la part société (calculée ou saisie).
  */
 export function reconcileWithMemberSnapshot(
   status: TontineMemberAllocationStatus,
-  member: TontineMember
+  member: TontineMember,
+  topUpAmount = 0
 ): void {
   const net = member.availableContribution;
   const share = member.societyShare;
-  if (typeof net !== 'number' || typeof share !== 'number' || !isFinite(net) || !isFinite(share)) {
-    return;
+  if (typeof net === 'number' && typeof share === 'number' && isFinite(net) && isFinite(share)) {
+    const snapshotRegular = net + share - Math.max(0, topUpAmount);
+    if (snapshotRegular > (status.totalCollected || 0) + 0.5) {
+      status.totalCollected = snapshotRegular;
+      status.societyShare = share;
+      status.availableBudget = Math.max(0, snapshotRegular - share);
+      status.computedSocietyShare = member.societyShareComputed ?? share;
+    }
   }
-  const snapshotGross = net + share;
-  if (snapshotGross <= (status.totalCollected || 0) + 0.5) {
-    return;
-  }
-  status.totalCollected = snapshotGross;
-  status.societyShare = share;
-  status.availableBudget = net;
-  status.computedSocietyShare = member.societyShareComputed ?? share;
+  status.regularContribution = status.totalCollected;
 }
 
 /** Hausse de la part société saisie par rapport au calcul (0 sans réajustement ou en cas de baisse). */
@@ -134,9 +137,9 @@ export class TontineCalculationService {
       : version === 'V2'
       ? this.calculateV2(member, regular, history, isOfflineEstimate, isExact)
       : this.calculateV1(member, session, regular, history, useRegistrationDate, isOfflineEstimate, isExact);
-    reconcileWithMemberSnapshot(status, member);
-    applySocietyShareOverride(status, member.societyShareOverride);
     const topUpAmount = topUps.reduce((sum, collection) => sum + (collection.amount || 0), 0);
+    reconcileWithMemberSnapshot(status, member, topUpAmount);
+    applySocietyShareOverride(status, member.societyShareOverride);
     if (topUpAmount > 0) {
       status.totalCollected += topUpAmount;
       status.availableBudget += topUpAmount;

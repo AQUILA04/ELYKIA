@@ -216,6 +216,19 @@ describe('TontineCalculationService', () => {
       expect(status.availableBudget).toBe(56900);
       expect(status.societyShare).toBe(13100);
       expect(status.totalCollected).toBe(70000);
+      expect(status.regularContribution).toBe(70000);
+    });
+
+    it('ne compte pas les collectes de livraison dans le total cotisé régulier', async () => {
+      parameterService.getSocietyShareVersion.and.resolveTo('V3');
+      // Net serveur 56 900 = 70 000 - 13 100 de part + 0, ici 5 000 de livraison incluses dans le net.
+      const withTopUp = { ...snapshot(), availableContribution: 61900 };
+      const status = await service.calculateMemberStatus(withTopUp, session(), [
+        ...partial(),
+        collection('9', `${year}-04-01`, 5000, { isDeliveryCollection: true })
+      ]);
+      expect(status.regularContribution).toBe(70000);
+      expect(status.availableBudget).toBe(61900);
     });
 
     it('retranche la part saisie du total complet, pas du total local', async () => {
