@@ -208,8 +208,8 @@ Abréviations : **COM** commercial, **CR** chef de recouvrement (`RECOVERY_MANAG
 
 | Cas | Qui demande | Qui valide | Effet |
 |---|---|---|---|
-| Erreur de saisie, **avant** ou **après** versement au guichet (permis dans les deux cas) | COM (ses collectes) ; CR et SEC peuvent en transmettre une pour le compte d'un commercial | **ADM seul** (`ROLE_TONTINE_COLLECTION_CANCEL`) | Collecte `DELETED`, membre rejoué, ligne négative au registre « à verser » |
-| Collecte **déjà versée** | idem | ADM | Même chose + **écart de versement** décidé par Finance (le versé reste, l'à-verser baisse : surplus → avoir du commercial) ; le motif et la référence du versement sont affichés à l'administrateur |
+| Erreur de saisie, **avant** ou **après** versement au guichet (permis dans les deux cas) | COM seul, depuis son téléphone (ses collectes) ; CR, SEC et GES voient la demande | **ADM seul** (`ROLE_TONTINE_COLLECTION_CANCEL`) | Collecte `DELETED`, membre rejoué, ligne négative au registre « à verser » |
+| Collecte **déjà versée** | COM | ADM | Même chose + **écart de versement** décidé par Finance (le versé reste, l'à-verser baisse : surplus → avoir du commercial) ; le motif et la référence du versement sont affichés à l'administrateur |
 | Collecte dont l'annulation **découvre une commande validée** | — | — | **Refusée** tant que la commande n'est pas ramenée au solde ; message : « commande de X F, solde après annulation Y F » |
 | Annulation en masse (outil existant, §5.9) | ADM | ADM | Régularisation de fin de session, tracée |
 
@@ -265,7 +265,7 @@ Archive des collectes puis remise à zéro (par commercial ou globale), annulati
 | Rouvrir une session (motif) | | | | | | ✓ |
 | Inscrire un membre, modifier sa mise | ✓ | ✓ | ✓ | ✓ | | ✓ |
 | Enregistrer une collecte, un rattrapage | ✓ (ses membres) | ✓ | ✓ (perm.) | ✓ | | ✓ |
-| Demander l'annulation d'une collecte | ✓ | ✓ (pour un commercial) | ✓ (pour un commercial) | | | |
+| Demander l'annulation d'une collecte (depuis le téléphone) | ✓ | | | | | |
 | Voir les demandes d'annulation | | ✓ | ✓ | ✓ | | ✓ |
 | Approuver ou refuser l'annulation d'une collecte | | | | | | ✓ |
 | Contrôler un carnet, réajuster la part société | | ✓ | | ✓ (perm.) | | ✓ |

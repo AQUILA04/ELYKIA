@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tontine — Contrôle de carnet</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/tontine.css">
+</head>
+<body data-page="carnets" data-crumb="Contrôle de carnet" data-profile="GES">
+<div id="page" class="page">
+<section class="card page-header">
+  <div class="row"><span class="surtitle">Cotisations · Tontine 2026 · Lomé Centre · novembre 2026</span></div>
+  <div class="row">
+    <h1><span class="ms" aria-hidden="true">fact_check</span>Contrôle de carnet</h1>
+    <div class="actions"><button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">picture_as_pdf</span>PDF de vérification</button></div>
+  </div>
+  <p>Le chef de recouvrement compare le carnet papier du client à ce qui est enregistré. Un écart crée ou retire une <b>collecte de contrôle</b> qui pointe vers ses pièces ; elle n’est pas un second encaissement de l’argent : le registre Finance l’affiche « contrôle terrain » et ne la compte qu’une fois.</p>
+</section>
+<section class="kpis" aria-label="Indicateurs clés">
+  <div class="card kpi tone-navy"><span class="kpi-label">Carnets contrôlés</span><span class="kpi-value">71 %</span><span class="kpi-sub">598 membres sur 842</span></div>
+  <div class="card kpi tone-warn"><span class="kpi-label">Sans contrôle en novembre</span><span class="kpi-value">244</span><span class="kpi-sub">dont 41 chez COM012</span></div>
+  <div class="card kpi tone-caution"><span class="kpi-label">Écarts constatés</span><span class="kpi-value">38</span><span class="kpi-sub">+ 61 500 F · − 14 000 F</span></div>
+  <div class="card kpi tone-ok"><span class="kpi-label">Régularisés</span><span class="kpi-value">33</span><span class="kpi-sub">5 écarts restent à décider</span></div>
+</section>
+<section class="card">
+  <div class="toolbar"><h2>Par commercial</h2>
+    <select class="input" aria-label="Mois"><option>Novembre 2026</option><option>Octobre 2026</option></select>
+  </div>
+  <div class="table-wrap"><table class="data-table">
+    <thead><tr><th>Commercial</th><th class="right">Membres</th><th class="right">Contrôlés</th><th class="right">Taux</th><th class="right">Écarts +</th><th class="right">Écarts −</th><th>État</th><th></th></tr></thead>
+    <tbody>
+      <tr><td>COM003 · Koffi Ablodé</td><td class="right mono">122</td><td class="right mono">112</td><td class="right mono">91,8 %</td><td class="right mono diff-pos">12 000</td><td class="right mono diff-neg">2 000</td><td><span class="pill p-ok">À jour</span></td><td data-only="CR GES"><a href="#">Contrôler</a></td></tr>
+      <tr><td>COM005 · Sena Afeli</td><td class="right mono">96</td><td class="right mono">71</td><td class="right mono">74,0 %</td><td class="right mono diff-pos">8 500</td><td class="right mono diff-neg">3 000</td><td><span class="pill p-sur">En cours</span></td><td data-only="CR GES"><a href="#">Contrôler</a></td></tr>
+      <tr><td>COM011 · Mawuli Ahiaku</td><td class="right mono">88</td><td class="right mono">24</td><td class="right mono">27,3 %</td><td class="right mono diff-pos">0</td><td class="right mono diff-neg">0</td><td><span class="pill p-warn">En retard</span></td><td data-only="CR GES"><a href="#">Contrôler</a></td></tr>
+      <tr><td>COM012 · Sylvain Atsou</td><td class="right mono">41</td><td class="right mono">0</td><td class="right mono">0 %</td><td class="right mono">—</td><td class="right mono">—</td><td><span class="pill p-danger">Aucun contrôle</span></td><td data-only="CR GES"><a href="#">Contrôler</a></td></tr>
+    </tbody>
+  </table></div>
+</section>
+<section class="card pad" style="display:flex;flex-direction:column;gap:12px">
+  <div class="sec-head"><h2>Écarts à décider</h2><span class="muted" style="font-size:12px">Un écart se règle par une collecte de contrôle liée au carnet</span></div>
+  <div class="table-wrap"><table class="data-table">
+    <thead><tr><th>Membre</th><th>Commercial</th><th class="right">Carnet</th><th class="right">Système</th><th class="right">Écart</th><th>Pièces liées</th><th></th></tr></thead>
+    <tbody>
+      <tr><td>TON-26-0001 · Adjoa Lawson</td><td>COM003</td><td class="right mono">315 000</td><td class="right mono">312 000</td><td class="right mono diff-pos">+3 000</td><td class="mono"><a href="06-collectes.html">COL-2711-0688</a></td><td><span class="pill p-ok">Régularisé</span></td></tr>
+      <tr><td>TON-26-0023 · Komi Sewonou</td><td>COM005</td><td class="right mono">295 500</td><td class="right mono">298 500</td><td class="right mono diff-neg">−3 000</td><td class="muted">à créer</td><td data-only="CR GES"><button class="btn btn-sm btn-ghost" type="button">Réduire l’excédent</button></td></tr>
+    </tbody>
+  </table></div>
+  <div class="note warn"><span class="ms s20" aria-hidden="true">lock</span><span>Un contrôle sur une journée déjà versée se régularise par une pièce datée du jour ; il ne réécrit pas le passé.</span></div>
+</section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

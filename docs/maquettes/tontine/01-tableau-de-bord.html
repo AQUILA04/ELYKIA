@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tontine — Vue d’ensemble</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/tontine.css">
+</head>
+<body data-page="dashboard" data-crumb="" data-profile="GES">
+<div id="page" class="page">
+<section class="card page-header">
+  <div class="row"><span class="surtitle"><span data-only="GES">Tontine · agence Lomé Centre</span><span data-only="CR">Tontine · collecte de mes commerciaux</span><span data-only="SEC">Tontine · adhésions, collectes et commandes</span><span data-only="MAG">Tontine · préparation des remises</span><span data-only="ADM">Tontine · toutes les agences</span></span><span class="pill p-ok">Tontine 2026 · ouverte</span></div>
+  <div class="row">
+    <h1><span class="ms" aria-hidden="true">dashboard</span><span data-only="GES">Engagement envers les clients</span><span data-only="CR">Suivi de la collecte</span><span data-only="SEC">Mon travail du jour</span><span data-only="MAG">Marchandise à remettre</span><span data-only="ADM">Décisions et clôtures</span></h1>
+    <div class="actions"><button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">download</span>Exporter</button><a class="btn btn-primary" href="09-part-societe.html" data-only="GES CR"><span class="ms s18" aria-hidden="true">percent</span>Valider la part société</a><a class="btn btn-primary" href="07-saisie-collecte.html" data-only="SEC"><span class="ms s18" aria-hidden="true">add_card</span>Saisir une collecte</a><a class="btn btn-primary" href="11-remises.html" data-only="MAG"><span class="ms s18" aria-hidden="true">local_shipping</span>Remises du jour</a><a class="btn btn-primary" href="13-a-traiter.html#annulations" data-only="ADM"><span class="ms s18" aria-hidden="true">inbox</span>Décider les annulations</a></div>
+  </div>
+  <p>Vendredi 04/12/2026 · actualisation 18:20. Les montants sont recalculés à partir des collectes : ils ne se saisissent pas.</p>
+</section>
+<section class="session-band" aria-label="Session en cours">
+  <span><span class="ms s18" aria-hidden="true">event_repeat</span> Session annuelle 2026 · agence Lomé Centre</span>
+  <span>Fin de collecte : <span class="mono">31/12/2026</span> · clôture <b>automatique</b> à 01 h (dans 27 jours)</span>
+  <span>842 membres · 171 240 500 F collectés</span>
+  <a href="14-cloture-session.html" style="margin-left:auto;font-weight:700">Préparation de la clôture</a>
+</section>
+<section class="kpis" aria-label="Indicateurs clés" data-only="GES">
+  <div class="card kpi tone-navy"><span class="kpi-label">Épargne détenue pour les clients</span><span class="kpi-value">158 804 500 F</span><span class="kpi-sub">842 membres · argent des clients, pas de l’entreprise</span></div>
+  <div class="card kpi tone-info"><span class="kpi-label">Part société acquise</span><span class="kpi-value">12 436 000 F</span><span class="kpi-sub">règle V3 · 3 membres à valider</span></div>
+  <div class="card kpi tone-caution"><span class="kpi-label">Couverture en marchandise</span><span class="kpi-value">88 %</span><span class="kpi-sub">commandes validées 33,8 M F ÷ épargne Tabaski 38,4 M F</span></div>
+  <div class="card kpi tone-ok"><span class="kpi-label">Taux de collecte</span><span class="kpi-value">93,1 %</span><span class="kpi-sub">perçu ÷ attendu (mise × jours écoulés)</span></div>
+</section>
+<section class="kpis" aria-label="Indicateurs clés" data-only="CR">
+  <div class="card kpi tone-navy"><span class="kpi-label">Collectes de la semaine</span><span class="kpi-value">4 962 000 F</span><span class="kpi-sub">1 284 collectes · dont 36 rattrapages</span></div>
+  <div class="card kpi tone-ok"><span class="kpi-label">Taux de collecte</span><span class="kpi-value">93,1 %</span><span class="kpi-sub">8 commerciaux · le plus bas : COM012 à 81 %</span></div>
+  <div class="card kpi tone-warn"><span class="kpi-label">Membres dormants</span><span class="kpi-value">27</span><span class="kpi-sub">sans cotisation depuis 15 jours ou plus</span></div>
+  <div class="card kpi tone-caution"><span class="kpi-label">Carnets contrôlés</span><span class="kpi-value">71 %</span><span class="kpi-sub">dernier mois contrôlé ÷ membres</span></div>
+</section>
+<section class="kpis" aria-label="Indicateurs clés" data-only="SEC">
+  <div class="card kpi tone-navy"><span class="kpi-label">Collectes saisies aujourd’hui</span><span class="kpi-value">18</span><span class="kpi-sub">372 500 F · saisies à la place des commerciaux</span></div>
+  <div class="card kpi tone-info"><span class="kpi-label">Adhésions du mois</span><span class="kpi-value">23</span><span class="kpi-sub">4 à compléter (pièce d’identité)</span></div>
+  <div class="card kpi tone-warn"><span class="kpi-label">Commandes à saisir</span><span class="kpi-value">31</span><span class="kpi-sub">membres de la session Tabaski sans commande</span></div>
+  <div class="card kpi tone-caution"><span class="kpi-label">Demandes d’annulation</span><span class="kpi-value">3</span><span class="kpi-sub">en attente de l’administrateur · lecture seule</span></div>
+</section>
+<section class="kpis" aria-label="Indicateurs clés" data-only="MAG">
+  <div class="card kpi tone-navy"><span class="kpi-label">Commandes à préparer</span><span class="kpi-value">46</span><span class="kpi-sub">validées · 38 prêtes à remettre au commercial</span></div>
+  <div class="card kpi tone-warn"><span class="kpi-label">Prêtes non remises</span><span class="kpi-value">38</span><span class="kpi-sub">la plus ancienne : 6 jours</span></div>
+  <div class="card kpi tone-ok"><span class="kpi-label">Remises faites ce mois</span><span class="kpi-value">87</span><span class="kpi-sub">membres servis · 29,1 M F de marchandise</span></div>
+  <div class="card kpi tone-caution"><span class="kpi-label">Couverture du stock</span><span class="kpi-value">94 %</span><span class="kpi-sub">stock tontine disponible ÷ commandes à servir</span></div>
+</section>
+<section class="kpis" aria-label="Indicateurs clés" data-only="ADM">
+  <div class="card kpi tone-warn"><span class="kpi-label">Annulations à décider</span><span class="kpi-value">3</span><span class="kpi-sub">2 collectes déjà versées · la plus ancienne : 2 j</span></div>
+  <div class="card kpi tone-navy"><span class="kpi-label">Sessions ouvertes</span><span class="kpi-value">5</span><span class="kpi-sub">4 annuelles 2026 (une par agence) · 1 extraordinaire</span></div>
+  <div class="card kpi tone-info"><span class="kpi-label">Clôtures automatiques à venir</span><span class="kpi-value">4</span><span class="kpi-sub">toutes le 31/12/2026 à 01 h</span></div>
+  <div class="card kpi tone-ok"><span class="kpi-label">Synchronisations rejetées</span><span class="kpi-value">9</span><span class="kpi-sub">sur 7 jours · 7 déjà renvoyées avec succès</span></div>
+</section>
+<section class="card pad" style="display:flex;flex-direction:column;gap:12px">
+  <div class="sec-head"><h2>Points d’attention</h2><span class="muted" style="font-size:12px">Du plus urgent au moins urgent</span></div>
+  <div class="attention" data-only="GES">
+<a class="alert-item a-late" href="09-part-societe.html"><span class="bar"></span><span><strong>3 membres dont la part société n’est pas validée</strong><span class="d">réajustements du chef de recouvrement · à valider avant le 31/12</span></span></a>
+    <a class="alert-item a-late" href="13-a-traiter.html#annulations"><span class="bar"></span><span><strong>3 demandes d’annulation de collecte en attente</strong><span class="d">décision de l’administrateur · la plus ancienne : 2 jours · 2 collectes déjà versées</span></span></a>
+    <a class="alert-item a-sur" href="10-commandes.html"><span class="bar"></span><span><strong>12 commandes Tabaski à valider</strong><span class="d">la plus ancienne attend depuis 2 jours</span></span></a>
+    <a class="alert-item a-sur" href="08-carnets.html"><span class="bar"></span><span><strong>244 membres sans contrôle de carnet en novembre</strong><span class="d">COM012 et COM011 : aucun carnet contrôlé</span></span></a>
+    <a class="alert-item a-sur" href="03-membres.html?etat=dormant"><span class="bar"></span><span><strong>27 membres dormants</strong><span class="d">sans cotisation depuis 15 jours ou plus</span></span></a>
+    <a class="alert-item a-info" href="14-cloture-session.html"><span class="bar"></span><span><strong>Clôture automatique de la session 2026 le 31/12 à 01 h</strong><span class="d">3 vérifications à régler avant la date : collectes non synchronisées, carnets, part société</span></span></a>
+  </div>
+  <div class="attention" data-only="CR">
+<a class="alert-item a-late" href="08-carnets.html"><span class="bar"></span><span><strong>COM012 : aucun carnet contrôlé en novembre</strong><span class="d">41 membres · taux de collecte 81 %</span></span></a>
+    <a class="alert-item a-sur" href="09-part-societe.html"><span class="bar"></span><span><strong>3 réajustements de part société à valider par le gestionnaire</strong><span class="d">saisis par vous le 02/12</span></span></a>
+    <a class="alert-item a-sur" href="03-membres.html?etat=dormant"><span class="bar"></span><span><strong>27 membres dormants</strong><span class="d">à relancer par leur commercial</span></span></a>
+    <a class="alert-item a-info" href="13-a-traiter.html#rejets"><span class="bar"></span><span><strong>2 synchronisations rejetées non renvoyées</strong><span class="d">COM008 : collecte sur membre relayé · COM011 : montant nul</span></span></a>
+    <a class="alert-item a-info" href="13-a-traiter.html#annulations"><span class="bar"></span><span><strong>3 demandes d’annulation en cours</strong><span class="d">vous les voyez en lecture seule ; l’administrateur décide</span></span></a>
+  </div>
+  <div class="attention" data-only="SEC">
+<a class="alert-item a-sur" href="10-commandes.html"><span class="bar"></span><span><strong>31 membres Tabaski sans commande</strong><span class="d">saisir leur commande avant le 20/12</span></span></a>
+    <a class="alert-item a-sur" href="05-adhesion.html"><span class="bar"></span><span><strong>4 adhésions à compléter</strong><span class="d">pièce d’identité manquante</span></span></a>
+    <a class="alert-item a-info" href="13-a-traiter.html#annulations"><span class="bar"></span><span><strong>3 demandes d’annulation de collecte</strong><span class="d">vous les voyez ; l’administrateur décide</span></span></a>
+  </div>
+  <div class="attention" data-only="MAG">
+<a class="alert-item a-late" href="11-remises.html"><span class="bar"></span><span><strong>38 commandes prêtes non remises</strong><span class="d">la plus ancienne : 6 jours · prévenir les commerciaux</span></span></a>
+    <a class="alert-item a-sur" href="12-stock-tontine.html"><span class="bar"></span><span><strong>2 articles en rupture pour des commandes validées</strong><span class="d">Riz parfumé 25 kg (−14) · Huile 5 L (−6)</span></span></a>
+    <a class="alert-item a-info" href="12-stock-tontine.html"><span class="bar"></span><span><strong>Retour de stock de COM006 à réceptionner</strong><span class="d">6 articles</span></span></a>
+  </div>
+  <div class="attention" data-only="ADM">
+<a class="alert-item a-late" href="13-a-traiter.html#annulations"><span class="bar"></span><span><strong>3 demandes d’annulation de collecte à décider</strong><span class="d">COM006 · COM003 · COM014 · 48 000 F au total</span></span></a>
+    <a class="alert-item a-sur" href="14-cloture-session.html"><span class="bar"></span><span><strong>Kara : 2 membres sans part société validée</strong><span class="d">la clôture automatique du 31/12 les laissera « à régler » dans la fiche</span></span></a>
+    <a class="alert-item a-info" href="13-a-traiter.html#rejets"><span class="bar"></span><span><strong>9 synchronisations rejetées sur 7 jours</strong><span class="d">historique seulement : le commercial corrige et renvoie</span></span></a>
+  </div>
+</section>
+<section class="split">
+  <div class="card pad main" style="display:flex;flex-direction:column;gap:12px" data-only="GES CR SEC">
+    <div class="sec-head"><h2>Collectes, 7 derniers jours</h2><div class="legend"><span><i style="background:#0a2472"></i>Cotisations du jour</span><span><i style="background:#b9c9ef"></i>Rattrapages</span></div></div>
+    <div class="bars" aria-label="Histogramme fictif">
+      <div class="b"><span class="alt" style="height:12%"></span><span style="height:64%"></span>sam.</div>
+      <div class="b"><span class="alt" style="height:5%"></span><span style="height:24%"></span>dim.</div>
+      <div class="b"><span class="alt" style="height:9%"></span><span style="height:70%"></span>lun.</div>
+      <div class="b"><span class="alt" style="height:14%"></span><span style="height:72%"></span>mar.</div>
+      <div class="b"><span class="alt" style="height:8%"></span><span style="height:68%"></span>mer.</div>
+      <div class="b"><span class="alt" style="height:10%"></span><span style="height:76%"></span>jeu.</div>
+      <div class="b"><span class="alt" style="height:6%"></span><span style="height:58%"></span>ven.</div>
+    </div>
+    <p class="muted" style="font-size:12px;margin:0">Le jour affiché est le <b>jour d’encaissement</b> ; les rattrapages sont des cotisations d’un jour passé encaissées ce jour-là.</p>
+  </div>
+  <div class="card pad main" style="display:flex;flex-direction:column;gap:12px" data-only="MAG ADM">
+    <div class="sec-head"><h2 data-only="MAG">Pipeline des commandes Tabaski</h2><h2 data-only="ADM">Sessions par agence</h2><a href="11-remises.html" style="font-size:13px;font-weight:600" data-only="MAG">Remises</a><a href="02-sessions.html" style="font-size:13px;font-weight:600" data-only="ADM">Sessions</a></div>
+    <div class="table-wrap" data-only="MAG"><table class="data-table">
+      <thead><tr><th>État</th><th class="right">Membres</th><th class="right">Valeur</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill p-idle">À commander</span></td><td class="right mono">31</td><td class="right mono muted">—</td></tr>
+        <tr><td><span class="pill p-sur">En attente de validation</span></td><td class="right mono">12</td><td class="right mono">2 184 000</td></tr>
+        <tr><td><span class="pill p-info">Validée</span></td><td class="right mono">46</td><td class="right mono">8 920 500</td></tr>
+        <tr><td><span class="pill p-navy">Prête</span></td><td class="right mono">38</td><td class="right mono">7 481 000</td></tr>
+        <tr><td><span class="pill p-ok">Remise</span></td><td class="right mono">87</td><td class="right mono">29 118 500</td></tr>
+      </tbody>
+    </table></div>
+    <div class="table-wrap" data-only="ADM"><table class="data-table">
+      <thead><tr><th>Agence</th><th class="right">Membres</th><th class="right">Épargne détenue</th><th>Clôture auto</th><th>Préparation</th></tr></thead>
+      <tbody>
+        <tr><td>Lomé Centre</td><td class="right mono">842</td><td class="right mono">158 804 500</td><td class="mono">31/12 01 h</td><td><span class="pill p-sur">3 points à régler</span></td></tr>
+        <tr><td>Kara</td><td class="right mono">516</td><td class="right mono">91 330 000</td><td class="mono">31/12 01 h</td><td><span class="pill p-warn">Part société à valider</span></td></tr>
+        <tr><td>Tsévié</td><td class="right mono">388</td><td class="right mono">64 912 000</td><td class="mono">31/12 01 h</td><td><span class="pill p-ok">En ordre</span></td></tr>
+        <tr><td>Kpalimé</td><td class="right mono">301</td><td class="right mono">52 076 500</td><td class="mono">31/12 01 h</td><td><span class="pill p-ok">En ordre</span></td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <aside class="card pad side" style="display:flex;flex-direction:column;gap:12px" data-only="GES ADM">
+    <div class="sec-head"><h2>Engagement envers les clients</h2></div>
+    <dl class="kv">
+      <div><dt>Collecté depuis janvier</dt><dd>171 240 500</dd></div>
+      <div><dt>− part société acquise</dt><dd>12 436 000</dd></div>
+      <div><dt><b>Épargne détenue</b></dt><dd><b>158 804 500</b></dd></div>
+      <div><dt>Commandes validées à servir</dt><dd>16 401 500</dd></div>
+      <div><dt>Reliquats ajoutés aux comptes</dt><dd>1 126 000</dd></div>
+    </dl>
+    <p class="muted" style="font-size:12px;margin:0">L’épargne détenue est la somme des soldes disponibles des membres : c’est un <b>passif</b>, jusqu’à la remise de la marchandise.</p>
+  </aside>
+  <aside class="card pad side" style="display:flex;flex-direction:column;gap:12px" data-only="MAG CR SEC">
+    <div class="sec-head"><h2>Accès rapides</h2></div>
+    <a class="btn btn-ghost" href="11-remises.html" style="justify-content:space-between" data-only="MAG">Remises à planifier<span class="ms s18" aria-hidden="true">chevron_right</span></a>
+    <a class="btn btn-ghost" href="12-stock-tontine.html" style="justify-content:space-between" data-only="MAG">Stock tontine par commercial<span class="ms s18" aria-hidden="true">chevron_right</span></a>
+    <a class="btn btn-ghost" href="08-carnets.html" style="justify-content:space-between" data-only="CR">Contrôler un carnet<span class="ms s18" aria-hidden="true">chevron_right</span></a>
+    <a class="btn btn-ghost" href="06-collectes.html" style="justify-content:space-between" data-only="CR SEC">Registre des collectes<span class="ms s18" aria-hidden="true">chevron_right</span></a>
+    <a class="btn btn-ghost" href="05-adhesion.html" style="justify-content:space-between" data-only="SEC">Nouvelle adhésion<span class="ms s18" aria-hidden="true">chevron_right</span></a>
+  </aside>
+</section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

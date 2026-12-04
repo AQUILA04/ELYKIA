@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Refonte de la tontine</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/tontine.css">
+<style>
+  .wrap{max-width:1100px;margin:0 auto;padding:32px 16px 60px;display:flex;flex-direction:column;gap:20px}
+  .tile{display:flex;flex-direction:column;gap:6px;padding:16px 18px;text-decoration:none;color:var(--ely-text)}
+  .tile:hover{border-color:var(--ely-primary)}
+  .tile .ms{color:var(--ely-primary)}
+  .tile b{font-size:15px}
+  .tile small{color:var(--ely-text-muted);font-size:13px}
+  .prof{padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+  .prof b{color:var(--ely-primary)}
+  .prof small{color:var(--ely-text-muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="card page-header">
+    <span class="surtitle">Maquettes web · proposition à valider · chiffres fictifs</span>
+    <h1><span class="ms" aria-hidden="true">savings</span>Refonte du module Tontine</h1>
+    <p>Écrans web du module dans la navigation en trois colonnes. Le bandeau jaune « simuler le profil » n’existe que dans les maquettes ; en production, ce que voit chacun dépend de ses permissions <code>ROLE_*</code>, jamais du nom de son profil. Proposition détaillée dans <code>.cursor/plans/tontine_redesign.plan.md</code>.</p>
+    <div class="flow" aria-label="Vie d’une session">
+      <span class="node">Adhésion</span><span class="ms" aria-hidden="true">arrow_forward</span><span class="node">Collectes quotidiennes</span><span class="ms" aria-hidden="true">arrow_forward</span><span class="node">Clôture automatique de la collecte</span><span class="ms" aria-hidden="true">arrow_forward</span><span class="node">Commande et validation</span><span class="ms" aria-hidden="true">arrow_forward</span><span class="node">Remise de la marchandise</span><span class="ms" aria-hidden="true">arrow_forward</span><span class="node">Session soldée</span>
+    </div>
+    <p>L’argent collecté appartient aux clients tant qu’il n’est pas converti en marchandise : le module le montre comme un <b>engagement</b>. Chaque collecte alimente le registre « à verser » du module Finance ; la marchandise sort du stock du commercial. Le reliquat d’une remise est ajouté au compte du client.</p>
+  </section>
+
+  <h2>Profils simulés</h2>
+  <div class="legend-prof">
+    <div class="card prof"><b>GES · Gestionnaire</b><small>Crée les sessions, valide commandes et part société, prolonge la date de fin ; voit les demandes d’annulation de collecte sans les décider.</small></div>
+    <div class="card prof"><b>CR · Chef de recouvrement</b><small>Contrôle les carnets, réajuste la part société, suit la collecte de ses commerciaux ; voit les demandes d’annulation.</small></div>
+    <div class="card prof"><b>SEC · Secrétaire</b><small>Inscrit les membres, saisit collectes et commandes ; voit les demandes d’annulation.</small></div>
+    <div class="card prof"><b>MAG · Magasinier</b><small>Prépare les commandes validées et remet la marchandise aux commerciaux ; réceptionne les retours.</small></div>
+    <div class="card prof"><b>ADM · Administrateur</b><small>Seul à décider l’annulation d’une collecte, à rouvrir une session et à exécuter les outils d’administration.</small></div>
+  </div>
+  <p class="muted" style="margin:0;font-size:13px">Gestionnaire et administrateur sont <b>GLOBAL</b> (sélecteur d’agence) ; chef de recouvrement, secrétaire et magasinier sont <b>TERRAIN</b> : agence imposée par le compte. Le commercial n’a pas d’écran web : il demande l’annulation d’une collecte, corrige ses synchronisations rejetées et remet la marchandise depuis le mobile (plan, §10).</p>
+
+  <h2>Pilotage, sessions et membres</h2>
+  <div class="grid3">
+    <a class="card tile" href="01-tableau-de-bord.html"><span class="ms">dashboard</span><b>01 · Vue d’ensemble</b><small>Par profil : épargne détenue (engagement), part société, couverture en marchandise, points d’attention</small></a>
+    <a class="card tile" href="02-sessions.html"><span class="ms">event_repeat</span><b>02 · Sessions</b><small>Une session annuelle par agence, extraordinaires, états, clôture automatique, création</small></a>
+    <a class="card tile" href="03-membres.html"><span class="ms">groups</span><b>03 · Membres</b><small>Liste paginée, états, dormants, totaux de la sélection</small></a>
+    <a class="card tile" href="04-fiche-membre.html"><span class="ms">person</span><b>04 · Fiche membre</b><small>Cotisations (jour de cotisation et d’encaissement), mises, part société, commande, carnet</small></a>
+    <a class="card tile" href="05-adhesion.html"><span class="ms">person_add</span><b>05 · Nouvelle adhésion</b><small>Client, session, mise, commercial, contrôles en direct</small></a>
+  </div>
+  <h2>Cotisations</h2>
+  <div class="grid3">
+    <a class="card tile" href="06-collectes.html"><span class="ms">savings</span><b>06 · Collectes</b><small>Registre, rattrapages, demandes d’annulation vues par la gestion et décidées par l’administrateur</small></a>
+    <a class="card tile" href="07-saisie-collecte.html"><span class="ms">add_card</span><b>07 · Saisir une collecte</b><small>Rattrapage, consentement, effet sur le solde et sur le « à verser »</small></a>
+    <a class="card tile" href="08-carnets.html"><span class="ms">fact_check</span><b>08 · Contrôle de carnet</b><small>Par commercial et par mois, écarts, collectes de contrôle liées</small></a>
+    <a class="card tile" href="09-part-societe.html"><span class="ms">percent</span><b>09 · Part société</b><small>Règle V3 seule, réajustements, validation, historique</small></a>
+  </div>
+  <h2>Commandes et remises</h2>
+  <div class="grid3">
+    <a class="card tile" href="10-commandes.html"><span class="ms">shopping_bag</span><b>10 · Commandes</b><small>Pipeline de la commande à la remise, plafond, validation par lot</small></a>
+    <a class="card tile" href="11-remises.html"><span class="ms">local_shipping</span><b>11 · Remises</b><small>Reliquat ajouté au compte du client, reçu, solde sans livraison</small></a>
+    <a class="card tile" href="12-stock-tontine.html"><span class="ms">inventory_2</span><b>12 · Stock tontine</b><small>Stock du commercial, couverture, demandes de sortie, ruptures, retours</small></a>
+  </div>
+  <h2>À traiter, contrôle et réglages</h2>
+  <div class="grid3">
+    <a class="card tile" href="13-a-traiter.html"><span class="ms">inbox</span><b>13 · Demandes et rejets</b><small>Annulations demandées, réajustements, journal des synchronisations rejetées (historique)</small></a>
+    <a class="card tile" href="14-cloture-session.html"><span class="ms">event_available</span><b>14 · Clôture de session</b><small>Clôture automatique à la date de fin, préparation en lecture seule, prolongation, réouverture</small></a>
+    <a class="card tile" href="15-parametres.html"><span class="ms">settings</span><b>15 · Paramètres</b><small>Paramètres de la session, seuils, validation des commandes</small></a>
+    <a class="card tile" href="16-outils.html"><span class="ms">build</span><b>16 · Outils d’administration</b><small>Remise à zéro, annulation en masse, recalcul, historique des exécutions</small></a>
+  </div>
+</div>
+</body>
+</html>

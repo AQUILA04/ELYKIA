@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tontine — Commandes</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/tontine.css">
+</head>
+<body data-page="commandes" data-crumb="Commandes" data-profile="GES">
+<div id="page" class="page">
+<section class="card page-header">
+  <div class="row"><span class="surtitle">Commandes & remises · Tabaski 2026 · Lomé Centre</span></div>
+  <div class="row">
+    <h1><span class="ms" aria-hidden="true">shopping_bag</span>Commandes</h1>
+    <div class="actions"><button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">table_view</span>Excel</button><button class="btn btn-primary" type="button" data-only="GES ADM"><span class="ms s18" aria-hidden="true">done_all</span>Valider la sélection (12)</button></div>
+  </div>
+  <p>Après la clôture de la collecte, chaque membre commande sa marchandise dans la limite de son <b>plafond</b> : le plus grand du solde prévisionnel et du solde net cotisé. Un membre = une commande. La validation réserve le stock au magasin et crée la demande de sortie vers le commercial.</p>
+</section>
+<section class="kpis" aria-label="Indicateurs clés">
+  <div class="card kpi tone-navy"><span class="kpi-label">Membres de la session</span><span class="kpi-value">214</span><span class="kpi-sub">épargne détenue 38,4 M F</span></div>
+  <div class="card kpi tone-warn"><span class="kpi-label">À valider</span><span class="kpi-value">12</span><span class="kpi-sub">2 184 000 F · la plus ancienne : 2 jours</span></div>
+  <div class="card kpi tone-info"><span class="kpi-label">Validées à préparer</span><span class="kpi-value">46</span><span class="kpi-sub">8 920 500 F · stock réservé</span></div>
+  <div class="card kpi tone-ok"><span class="kpi-label">Taux de membres servis</span><span class="kpi-value">40,7 %</span><span class="kpi-sub">87 remises faites sur 214</span></div>
+</section>
+<section class="card pad" style="display:flex;flex-direction:column;gap:12px">
+  <div class="sec-head"><h2>Pipeline</h2><span class="muted" style="font-size:12px">Chaque membre est dans un seul état</span></div>
+  <div class="pipeline" style="grid-template-columns:repeat(5,minmax(220px,1fr))">
+    <div class="col"><div class="col-head"><span>À commander</span><span>31</span></div>
+      <div class="order-card"><b>TON-T-0014 · Afi Kokou</b><span>Plafond 185 000 F</span><span class="muted">COM003 · aucune commande</span></div>
+      <div class="order-card"><b>TON-T-0031 · Dela Amouzou</b><span>Plafond 92 500 F</span><span class="muted">COM005 · aucune commande</span></div></div>
+    <div class="col"><div class="col-head"><span>En attente</span><span>12</span></div>
+      <div class="order-card"><b>TON-T-0007 · Yawa Ketou</b><span>Commande 176 500 / plafond 180 000</span><span class="muted">saisie par A. Dossou · 2 j</span></div>
+      <div class="order-card"><b>TON-T-0022 · Kafui Hounkpati</b><span>Commande 64 000 / plafond 64 000</span><span class="muted">saisie par COM006 · 1 j</span></div></div>
+    <div class="col"><div class="col-head"><span>Validée</span><span>46</span></div>
+      <div class="order-card"><b>TON-T-0003 · Mensah Adzo</b><span>Riz 25 kg ×2 · huile 5 L ×1</span><span class="muted">stock réservé · sortie demandée</span></div>
+      <div class="order-card"><b>TON-T-0018 · Edem Gnassingbé</b><span>Sucre 50 kg ×1 · lait ×6</span><span class="muted">stock réservé · sortie demandée</span></div></div>
+    <div class="col"><div class="col-head"><span>Prête</span><span>38</span></div>
+      <div class="order-card"><b>TON-T-0009 · Kossiwa Ata</b><span>remise au commercial COM014</span><span class="muted">en attente de remise au client · 6 j</span></div></div>
+    <div class="col"><div class="col-head"><span>Remise</span><span>87</span></div>
+      <div class="order-card"><b>TON-T-0001 · Ama Dzifa</b><span>livrée le 28/11 · reçu ELY-TQ4M-7H2K</span><span class="muted">reliquat 1 500 F → compte client</span></div></div>
+  </div>
+</section>
+<section class="card">
+  <div class="toolbar"><h2>Commandes en attente de validation</h2>
+    <select class="input" aria-label="Session"><option>Tabaski 2026 · Lomé Centre</option></select>
+    <select class="input" aria-label="Commercial"><option>Tous les commerciaux</option></select>
+  </div>
+  <div class="table-wrap" data-paged="12"><table class="data-table">
+    <thead><tr><th><input type="checkbox" aria-label="Tout sélectionner"></th><th>Membre</th><th>Commercial</th><th>Saisie par</th><th class="right">Plafond</th><th class="right">Commande</th><th class="right">Reliquat</th><th>Âge</th><th></th></tr></thead>
+    <tbody>
+      <tr><td><input type="checkbox" checked aria-label="Sélection"></td><td>TON-T-0007 · Yawa Ketou</td><td>COM003</td><td>A. Dossou (SEC)</td><td class="right mono">180 000</td><td class="right mono">176 500</td><td class="right mono">3 500</td><td><span class="pill p-sur">2 j</span></td><td><a href="#">Détail</a></td></tr>
+      <tr><td><input type="checkbox" checked aria-label="Sélection"></td><td>TON-T-0022 · Kafui Hounkpati</td><td>COM006</td><td>COM006 (téléphone)</td><td class="right mono">64 000</td><td class="right mono">64 000</td><td class="right mono">0</td><td><span class="pill p-ok">1 j</span></td><td><a href="#">Détail</a></td></tr>
+      <tr><td><input type="checkbox" checked aria-label="Sélection"></td><td>TON-T-0040 · Sena Adoté</td><td>COM014</td><td>A. Dossou (SEC)</td><td class="right mono">112 000</td><td class="right mono">108 000</td><td class="right mono">4 000</td><td><span class="pill p-ok">1 j</span></td><td><a href="#">Détail</a></td></tr>
+    </tbody>
+  </table></div>
+  <div class="pad"><div class="note info"><span class="ms s20" aria-hidden="true">info</span><span>Celui qui saisit une commande ne la valide pas, sauf si le paramètre de validation automatique est activé (désactivé par défaut). Une seconde commande d’un même membre est fusionnée si le plafond la couvre, sinon refusée.</span></div></div>
+</section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

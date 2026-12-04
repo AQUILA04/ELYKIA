@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tontine — Paramètres</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/tontine.css">
+</head>
+<body data-page="parametres" data-crumb="Paramètres" data-profile="GES">
+<div id="page" class="page">
+<section class="card page-header">
+  <div class="row"><span class="surtitle">Réglages · Tontine</span></div>
+  <div class="row">
+    <h1><span class="ms" aria-hidden="true">settings</span>Paramètres de la tontine</h1>
+    <div class="actions"><button class="btn btn-ghost" type="button">Annuler</button><button class="btn btn-primary" type="button"><span class="ms s18" aria-hidden="true">save</span>Enregistrer</button></div>
+  </div>
+  <p>Chaque modification est tracée (qui, quand, ancienne et nouvelle valeur). Les paramètres de la session ne changent pas le passé : ils s’appliquent à la session et à ses prochaines opérations.</p>
+</section>
+<section class="split">
+  <div class="card pad main" style="display:flex;flex-direction:column;gap:14px">
+    <div class="sec-head"><h2>Session annuelle 2026 · Lomé Centre</h2><select class="input" aria-label="Session"><option>Tontine 2026 · Lomé Centre</option><option>Tontine 2026 · Kara</option><option>Tabaski 2026 · Lomé Centre</option></select></div>
+    <div class="grid2">
+      <div class="field"><label for="p-deb">Début de collecte</label><input id="p-deb" class="input mono" value="01/01/2026"></div>
+      <div class="field"><label for="p-fin">Fin de collecte</label><input id="p-fin" class="input mono" value="31/12/2026"></div>
+      <div class="field"><label for="p-h">Heure de la clôture automatique</label><input id="p-h" class="input mono" value="01:00"></div>
+      <div class="field"><label for="p-reg">Règle de clôture</label><select id="p-reg" class="input"><option>Automatique à la date de fin</option></select></div>
+    </div>
+    <div class="note info"><span class="ms s20" aria-hidden="true">info</span><span>La clôture est automatique : un gestionnaire ou l’administrateur peut seulement <b>prolonger</b> la date de fin, avec un motif tracé.</span></div>
+  </div>
+  <aside class="card pad side" style="display:flex;flex-direction:column;gap:10px">
+    <h2>Règle de part société</h2>
+    <span class="pill p-navy" style="align-self:flex-start">V3 · fixe</span>
+    <p class="muted" style="font-size:13px;margin:0">Une mise par mois entamé, puis une mise par bloc de 31 jours. Une seule règle pour toutes les sessions ; elle ne se choisit pas par session.</p>
+  </aside>
+</section>
+<section class="card pad" style="display:flex;flex-direction:column;gap:14px">
+  <h2>Collecte et commandes</h2>
+  <div class="grid2">
+    <div class="field"><label for="p-rat">Ancienneté maximale d’un rattrapage (jours)</label><input id="p-rat" class="input mono" value="7"></div>
+    <div class="field"><label for="p-dor">Membre dormant après (jours sans cotisation)</label><input id="p-dor" class="input mono" value="15"></div>
+    <div class="field"><label for="p-pl">Plafond d’une collecte (nombre de mises)</label><input id="p-pl" class="input mono" value="5"></div>
+    <div class="field"><label for="p-av">Contrôle de carnet avant la clôture</label><select id="p-av" class="input"><option>Avertissement seulement</option><option>Bloquant</option></select></div>
+  </div>
+  <div class="check ok"><span class="ms" aria-hidden="true">toggle_off</span><span><b>Validation automatique des commandes</b> · désactivée (la saisie et la validation restent séparées)</span></div>
+  <div class="check ok"><span class="ms" aria-hidden="true">toggle_on</span><span><b>Demande d’annulation de collecte par le commercial</b> · activée · décision de l’administrateur seul</span></div>
+  <div class="check ok"><span class="ms" aria-hidden="true">toggle_on</span><span><b>Journal des synchronisations rejetées</b> · activé · historique en lecture seule, sans état à traiter</span></div>
+</section>
+<section class="card pad" style="display:flex;flex-direction:column;gap:12px">
+  <h2>Dernières modifications</h2>
+  <div class="tl"><span class="ms" aria-hidden="true">edit</span><span><b>Ancienneté maximale d’un rattrapage : 10 → 7 jours</b><small>A. Mensah · 27/11/2026 10:12</small></span></div>
+  <div class="tl"><span class="ms" aria-hidden="true">edit</span><span><b>Dormant après : 30 → 15 jours</b><small>K. Agbeko · 12/11/2026 16:40</small></span></div>
+</section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>
