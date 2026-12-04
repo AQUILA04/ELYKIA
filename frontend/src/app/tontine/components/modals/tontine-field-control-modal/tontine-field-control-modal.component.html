@@ -48,20 +48,31 @@
             Système : <strong>{{ row.systemAmount | number }} FCFA</strong>
           </div>
           <div class="month-input" *ngIf="row.selected">
-            <label [attr.for]="'notebook-' + block.commercialUsername + '-' + row.year + '-' + row.calendarMonth">Carnet</label>
-            <div class="input-wrap">
+            <button
+              type="button"
+              class="btn absent-btn"
+              [class.active]="row.absentFromNotebook"
+              [attr.aria-pressed]="row.absentFromNotebook === true"
+              (click)="toggleAbsentFromNotebook(row)"
+              [disabled]="isSubmitting">
+              Pas dans le carnet
+            </button>
+            <p class="absent-note" *ngIf="row.absentFromNotebook">Carnet : 0 F. Ce mois sera aligné à l'acceptation.</p>
+            <label *ngIf="!row.absentFromNotebook" [attr.for]="'notebook-' + block.commercialUsername + '-' + row.year + '-' + row.calendarMonth">Carnet</label>
+            <div class="input-wrap" *ngIf="!row.absentFromNotebook">
               <input
                 [id]="'notebook-' + block.commercialUsername + '-' + row.year + '-' + row.calendarMonth"
                 type="number"
                 min="0"
-                [(ngModel)]="row.notebookAmount"
+                [ngModel]="row.notebookAmount"
+                (ngModelChange)="onNotebookChange(row, $event)"
                 [disabled]="isSubmitting"
                 placeholder="0"
               />
               <span class="input-suffix">FCFA</span>
             </div>
           </div>
-          <div class="month-extra" *ngIf="row.selected && canEditAttribution(row)">
+          <div class="month-extra" *ngIf="row.selected && !row.absentFromNotebook && canEditAttribution(row)">
             <div class="month-input">
               <label [attr.for]="'commercial-' + row.year + '-' + row.calendarMonth + '-' + block.commercialUsername">Collecté par</label>
               <select
@@ -88,7 +99,7 @@
               </div>
             </div>
           </div>
-          <div class="month-extra" *ngIf="row.selected && canEditStake(row)">
+          <div class="month-extra" *ngIf="row.selected && !row.absentFromNotebook && canEditStake(row)">
             <div class="month-input">
               <label [attr.for]="'mise-' + row.year + '-' + row.calendarMonth + '-' + block.commercialUsername">Mise du mois (système : {{ row.applicableDailyAmount }} FCFA)</label>
               <div class="input-wrap">
