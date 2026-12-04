@@ -4,7 +4,9 @@ Arrêt au **2026-12-04** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.71.2** — Backend **1.69.3** — Mobile **2.54.2** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.71.3** — Backend **1.69.3** — Mobile **2.54.3** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Pas dans le carnet** (2026-12-04, Mobile 2.54.3, Frontend 2.71.3). Un mois coché peut être marqué absent du carnet : montant 0, formulaire enregistrable sans jours ni saisie. L'acceptation retire les cotisations de ce mois.
 
 - **Contrôle carnet tontine, mois laissé à 0** (2026-12-04, Mobile 2.54.2). Le formulaire envoie à 0 F chaque mois déjà cotisé non coché. L'acceptation existante retire alors ces cotisations. Un mois encore vide et non coché n'est pas envoyé.
 
