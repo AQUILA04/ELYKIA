@@ -9,6 +9,12 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Mobile — 2026-12-04 (contrôle carnet : mois système laissé à 0)
+
+### Fixed
+
+- **Mobile 2.54.2 → contrôle carnet tontine →** un mois déjà cotisé que le contrôle ne coche pas est envoyé avec un carnet à 0 F. À l'acceptation de l'écart, les cotisations de ce mois sont retirées. Un mois encore à zéro et non coché n'est pas envoyé.
+
 ## Mobile — 2026-12-03 (solde disponible hors ligne)
 
 ### Fixed

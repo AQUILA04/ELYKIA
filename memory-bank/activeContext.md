@@ -1,10 +1,12 @@
 # Contexte actif
 
-Arrêt au **2026-12-02** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
+Arrêt au **2026-12-04** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
 
 ## Versions en tête
 
-- Frontend **2.71.2** — Backend **1.69.3** — Mobile **2.54.0** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.71.2** — Backend **1.69.3** — Mobile **2.54.2** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Contrôle carnet tontine, mois laissé à 0** (2026-12-04, Mobile 2.54.2). Le formulaire envoie à 0 F chaque mois déjà cotisé non coché. L'acceptation existante retire alors ces cotisations. Un mois encore vide et non coché n'est pas envoyé.
 
 ## Focus récent (changelog et PR)
 
