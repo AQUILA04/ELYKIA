@@ -36,17 +36,16 @@
     ['Commandes & remises', [
       ['commandes', 'Commandes', 'shopping_bag', '10-commandes.html', 'GES CR SEC ADM', '12', true],
       ['remises', 'Remises', 'local_shipping', '11-remises.html', 'GES SEC MAG ADM'],
-      ['stock', 'Stock tontine', 'inventory_2', '12-stock-tontine.html', 'GES MAG ADM']
     ]],
     ['À traiter', [
-      ['atraiter', 'Demandes et rejets', 'inbox', '13-a-traiter.html', 'GES CR SEC ADM', '4', true]
+      ['atraiter', 'Demandes et rejets', 'inbox', '12-a-traiter.html', 'GES CR SEC ADM', '4', true]
     ]],
     ['Contrôle', [
-      ['cloture', 'Clôture de session', 'event_available', '14-cloture-session.html', 'GES CR ADM']
+      ['cloture', 'Clôture de session', 'event_available', '13-cloture-session.html', 'GES CR ADM']
     ]],
     ['Réglages', [
-      ['parametres', 'Paramètres', 'settings', '15-parametres.html', 'GES ADM'],
-      ['outils', 'Outils d’administration', 'build', '16-outils.html', 'ADM']
+      ['parametres', 'Paramètres', 'settings', '14-parametres.html', 'GES ADM'],
+      ['outils', 'Outils d’administration', 'build', '15-outils.html', 'ADM']
     ]]
   ];
 

@@ -38,11 +38,10 @@ Le bandeau jaune « Maquette — simuler le profil » bascule entre Gestionnaire
 | `09-part-societe.html` | Part société (V3) | `ely-data-table`, `ely-paginator` |
 | `10-commandes.html` | Commandes (pipeline) | pipeline, `ely-data-table`, `ely-paginator` |
 | `11-remises.html` | Remises, reliquat, solde sans livraison | `ely-segmented`, `ely-data-table`, `ely-paginator` |
-| `12-stock-tontine.html` | Stock tontine du commercial | `ely-segmented`, `ely-data-table` |
-| `13-a-traiter.html` | Demandes d'annulation, réajustements, rejets de synchronisation | `ely-segmented`, `ely-data-table`, `ely-paginator` |
-| `14-cloture-session.html` | Clôture automatique, préparation, prolongation | liste de vérification, `ely-data-table` |
-| `15-parametres.html` | Paramètres de la tontine | formulaires |
-| `16-outils.html` | Outils d'administration | `ely-panel`, `ely-data-table`, `ely-paginator` |
+| `12-a-traiter.html` | Demandes d'annulation, réajustements, rejets de synchronisation | `ely-segmented`, `ely-data-table`, `ely-paginator` |
+| `13-cloture-session.html` | Clôture automatique, préparation, prolongation | liste de vérification, `ely-data-table` |
+| `14-parametres.html` | Paramètres de la tontine | formulaires |
+| `15-outils.html` | Outils d'administration | `ely-panel`, `ely-data-table`, `ely-paginator` |
 
 ## Charte
 

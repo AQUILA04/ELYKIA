@@ -327,7 +327,6 @@ Maquettes dans `docs/maquettes/tontine/` (après validation), sur le modèle de 
 | | Part société | `/tontine/part-societe` | CR, GES |
 | Commandes & remises | Commandes | `/tontine/commandes` | SEC, GES |
 | | Remises | `/tontine/remises` | MAG, GES, SEC |
-| | Stock tontine | `/tontine/stock` | MAG, GES |
 | À traiter | Demandes et rejets | `/tontine/a-traiter` | GES, CR, SEC (lecture) ; ADM (décision) |
 | Contrôle | Clôture de session | `/tontine/cloture` | GES, CR, ADM |
 | Réglages | Paramètres | `/tontine/parametres` | GES, ADM |
@@ -351,11 +350,10 @@ Les routes actuelles (`/tontine`, `/tontine/collectes`, `/tontine/livraisons`, `
 | `09-part-societe.html` | Part société | Politique en vigueur, membres à valider, réajustements, historique, effet sur le solde et le plafond |
 | `10-commandes.html` | Commandes | Pipeline `À commander → En attente → Validée → Prête → Remise`, plafond, validation par lot, demande de stock liée |
 | `11-remises.html` | Remises | Calendrier des remises, bon de remise, reçu avec code d'authenticité, reliquat, solde sans livraison, doublons rejetés |
-| `12-stock-tontine.html` | Stock tontine | Par commercial : stock sorti, commandes à servir, couverture, demandes et retours de stock (circuit unifié) |
-| `13-a-traiter.html` | Demandes et rejets | Onglets : demandes d'annulation de collecte (ADM décide, GES / SEC / CR voient), réajustements de part société en attente, journal des synchronisations rejetées (historique 400 / 500, lecture seule) |
-| `14-cloture-session.html` | Clôture de session | Clôture automatique à la date de fin : préparation en lecture seule (§5.7), prolongation motivée, fiche de clôture PDF, réouverture motivée (ADM) |
-| `15-parametres.html` | Paramètres de la tontine | Paramètres de la session (date de fin de collecte, règle de clôture automatique), validation automatique des commandes, plafond de collecte, ancienneté maximale d'un rattrapage, dormant (N jours) ; la part société V3 est fixe |
-| `16-outils.html` | Outils d'administration | Archive et remise à zéro, annulation en masse d'un commercial, recalcul de la part société, double validation, historique des exécutions |
+| `12-a-traiter.html` | Demandes et rejets | Onglets : demandes d'annulation de collecte (ADM décide, GES / SEC / CR voient), réajustements de part société en attente, journal des synchronisations rejetées (historique 400 / 500, lecture seule) |
+| `13-cloture-session.html` | Clôture de session | Clôture automatique à la date de fin : préparation en lecture seule (§5.7), prolongation motivée, fiche de clôture PDF, réouverture motivée (ADM) |
+| `14-parametres.html` | Paramètres de la tontine | Paramètres de la session (date de fin de collecte, règle de clôture automatique), validation automatique des commandes, plafond de collecte, ancienneté maximale d'un rattrapage, dormant (N jours) ; la part société V3 est fixe |
+| `15-outils.html` | Outils d'administration | Archive et remise à zéro, annulation en masse d'un commercial, recalcul de la part société, double validation, historique des exécutions |
 
 ### 8.3 Mobile : pas de maquette dans ce livrable
 
@@ -496,7 +494,7 @@ Chaque lot : changelog par composant, guide utilisateur + index RAG, `schema-cat
 | 5 | **Annulation d'une collecte** : qui demande, qui approuve, fenêtre de temps (3 j / 7 j comme les versements) ? Autorisée après versement au guichet ? | Risque d'argent disparu | **Décidé :** le commercial demande, **seul l'administrateur valide**, GES et SEC voient la demande ; permis après versement. |
 | 6 | **Plafond de commande** : « le plus grand du solde prévisionnel et du solde net cotisé » est-il toujours voulu ? Un plafond par membre / commercial en plus ? | Règle clé du risque de crédit tontine | Conserver |
 | 7 | **Qui remet la marchandise au client** : le commercial sur le terrain, le magasinier sur place, ou les deux ? Un reçu signé est-il obligatoire ? | Détermine le droit `ROLE_TONTINE_DELIVER` et le contrôle de la remise | **Décidé le 2026-12-04 : le commercial livre le client** ; le magasinier ne remet la marchandise qu'au commercial (sortie de stock). Reçu avec code d'authenticité, signature du client (proposition conservée) |
-| 8 | **Stock** : la marchandise des commandes validées est-elle **réservée au magasin dès la validation** ou à la date de remise planifiée ? Le stock tontine du commercial reste-t-il séparé du stock crédit (activité) ? | Couverture et réservations | **Décidé le 2026-12-04 : réservation à la date de remise** (pas à la validation). Activités `CREDIT` et `TONTINE` séparées (proposition conservée) |
+| 8 | **Stock** : la marchandise des commandes validées est-elle **réservée au magasin dès la validation** ou à la date de remise planifiée ? Le stock tontine du commercial reste-t-il séparé du stock crédit (activité) ? | Couverture et réservations | **Décidé le 2026-12-04 : stocks fusionnés dans le stock commercial (plus d'écran « Stock tontine » : le module Stock le porte) ; stocks fusionnés dans le stock commercial (plus d'écran Stock tontine, le module Stock le porte) ; réservation à la date de remise** (pas à la validation). Activités `CREDIT` et `TONTINE` séparées (proposition conservée) |
 | 9 | **Prix** : les articles tontine ont-ils un prix distinct du crédit (grille, conditionnements) ? Comment se calcule la marge d'une vente tontine (prix − coût de couche, part société en plus) ? | Indicateur de marge et rapport v2 | Marge = prix de remise − coût de couche ; part société séparée |
 | 10 | **Seuils** : ancienneté maximale d'un rattrapage (jours), « dormant » (jours sans cotisation), plafond d'une collecte, contrôle de carnet bloquant ou seulement averti avant clôture | Paramètres et listes de contrôle | 7 jours, 15 jours, 5 × la mise, avertissement |
 | 11 | **Agences** : une session annuelle **par agence** et par année, ou une session globale ? Le job de clôture et les rapports sont-ils par agence ? | Aujourd'hui l'unicité est par année | **Décidé :** une session annuelle **par agence**. |
