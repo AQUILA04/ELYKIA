@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tontine — Saisir une collecte</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/tontine.css">
+</head>
+<body data-page="saisie" data-crumb="Saisir une collecte" data-profile="GES">
+<div id="page" class="page">
+<section class="card page-header">
+  <div class="row"><span class="surtitle">Cotisations · Tontine 2026 · Lomé Centre</span></div>
+  <div class="row">
+    <h1><span class="ms" aria-hidden="true">add_card</span>Saisir une collecte</h1>
+    <div class="actions"><a class="btn btn-ghost" href="06-collectes.html">Annuler</a><button class="btn btn-primary" type="button"><span class="ms s18" aria-hidden="true">check</span>Enregistrer la collecte</button></div>
+  </div>
+  <p>Saisie à la place d’un commercial (au bureau). La collecte est enregistrée une seule fois : sa référence est générée sur le poste, un second envoi ne la double pas.</p>
+</section>
+<section class="split">
+  <div class="card pad main" style="display:flex;flex-direction:column;gap:14px">
+    <h2>Collecte</h2>
+    <div class="grid2">
+      <div class="field"><label for="c-mem">Membre</label><input id="c-mem" class="input" value="TON-26-0001 · Adjoa Lawson · COM003"></div>
+      <div class="field"><label for="c-mt">Montant (F)</label><input id="c-mt" class="input mono" value="4 000"></div>
+      <div class="field"><label for="c-enc">Jour d’encaissement</label><input id="c-enc" class="input mono" value="04/12/2026" readonly></div>
+      <div class="field"><label for="c-cot">Jour de cotisation soldé</label><select id="c-cot" class="input"><option>Aujourd’hui · 04/12/2026</option><option selected>Rattrapage · du 01/12 au 04/12/2026</option></select></div>
+    </div>
+    <div class="note sur"><span class="ms s20" aria-hidden="true">history</span><span><b>Rattrapage :</b> 4 mises pour 4 jours passés (au plus 7 jours en arrière). La cotisation d’aujourd’hui reste à encaisser.</span></div>
+    <div class="field"><label for="c-code">Code de consentement du membre</label><input id="c-code" class="input mono" value="• • • • • •" aria-label="Code de consentement"></div>
+    <div class="note info"><span class="ms s20" aria-hidden="true">info</span><span>Contrôles : session ouverte dans ses dates · membre non livré · montant jusqu’à 5 mises par collecte · jour de cotisation après le début de participation.</span></div>
+  </div>
+  <aside class="card pad side" style="display:flex;flex-direction:column;gap:10px">
+    <h2>Effet de la collecte</h2>
+    <span class="lbl">Membre</span>
+    <dl class="kv">
+      <div><dt>Cotisé</dt><dd>312 000 → 316 000</dd></div>
+      <div><dt>Part société</dt><dd>12 000 → 12 000</dd></div>
+      <div><dt>Disponible</dt><dd>300 000 → 304 000</dd></div>
+      <div><dt>Retard</dt><dd>26 j → 22 j</dd></div>
+    </dl>
+    <span class="lbl">Finance</span>
+    <dl class="kv">
+      <div><dt>« À verser » de COM003 · 04/12</dt><dd>+ 4 000</dd></div>
+      <div><dt>Catégorie du registre</dt><dd>TONTINE</dd></div>
+    </dl>
+    <p class="muted" style="font-size:12px;margin:0">L’écriture du registre se fait dans la même opération : si elle échoue, la collecte n’est pas enregistrée.</p>
+  </aside>
+</section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tontine — Nouvelle adhésion</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/tontine.css">
+</head>
+<body data-page="adhesion" data-crumb="Nouvelle adhésion" data-profile="GES">
+<div id="page" class="page">
+<section class="card page-header">
+  <div class="row"><span class="surtitle">Sessions & membres · Tontine 2026 · Lomé Centre</span></div>
+  <div class="row">
+    <h1><span class="ms" aria-hidden="true">person_add</span>Nouvelle adhésion</h1>
+    <div class="actions"><a class="btn btn-ghost" href="03-membres.html">Annuler</a><button class="btn btn-primary" type="button"><span class="ms s18" aria-hidden="true">check</span>Inscrire le membre</button></div>
+  </div>
+  <p>Un client s’inscrit dans une session avec une mise et un commercial. Un client n’a qu’un seul membre par session ; il peut être membre de deux sessions différentes.</p>
+</section>
+<section class="split">
+  <div class="card pad main" style="display:flex;flex-direction:column;gap:14px">
+    <h2>Client et mise</h2>
+    <div class="grid2">
+      <div class="field"><label for="a-cli">Client</label><input id="a-cli" class="input" value="Ayélé Fiawoo · CLI-004218"></div>
+      <div class="field"><label for="a-ses">Session</label><select id="a-ses" class="input"><option>Tontine 2026 · Lomé Centre (ouverte)</option><option>Tabaski 2026 · Lomé Centre (collecte close)</option></select></div>
+      <div class="field"><label for="a-freq">Fréquence</label><select id="a-freq" class="input"><option>Quotidienne</option><option>Hebdomadaire</option></select></div>
+      <div class="field"><label for="a-mise">Mise (F)</label><input id="a-mise" class="input mono" value="1 000"></div>
+      <div class="field"><label for="a-com">Commercial initiateur</label><select id="a-com" class="input"><option>COM014 · Yawa Klutse</option><option>COM003 · Koffi Ablodé</option></select></div>
+      <div class="field"><label for="a-deb">Début de participation</label><input id="a-deb" class="input mono" value="04/12/2026"></div>
+    </div>
+    <div class="note info"><span class="ms s20" aria-hidden="true">info</span><span>Début tardif : la mise de l’année n’est pas rattrapée automatiquement. Le chef de recouvrement peut enregistrer un rattrapage ensuite, dans la limite de 7 jours en arrière.</span></div>
+  </div>
+  <aside class="card pad side" style="display:flex;flex-direction:column;gap:10px">
+    <h2>Contrôles en direct</h2>
+    <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Adhésion client valide</div>
+    <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Aucun membre pour ce client dans la session 2026</div>
+    <div class="check ok"><span class="ms" aria-hidden="true">info</span>Déjà membre de Tontine 2025 (soldée) : autorisé, sessions distinctes</div>
+    <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Session ouverte, dans ses dates</div>
+    <div class="check ko"><span class="ms" aria-hidden="true">error</span>Pièce d’identité à joindre (adhésion à compléter)</div>
+    <h2 style="margin-top:8px">Effet</h2>
+    <dl class="kv">
+      <div><dt>Part société prévue (V3)</dt><dd>1 000 le 1<sup>er</sup> mois</dd></div>
+      <div><dt>Solde prévisionnel à la fin</dt><dd>27 000</dd></div>
+    </dl>
+  </aside>
+</section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

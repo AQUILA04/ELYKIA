@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tontine — Part société</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/tontine.css">
+</head>
+<body data-page="part" data-crumb="Part société" data-profile="GES">
+<div id="page" class="page">
+<section class="card page-header">
+  <div class="row"><span class="surtitle">Cotisations · Tontine 2026 · Lomé Centre</span></div>
+  <div class="row">
+    <h1><span class="ms" aria-hidden="true">percent</span>Part société</h1>
+    <div class="actions"><button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">history</span>Historique</button><button class="btn btn-primary" type="button" data-only="GES ADM"><span class="ms s18" aria-hidden="true">done_all</span>Valider les 3 réajustements</button></div>
+  </div>
+  <p>La part société est la partie des cotisations qui revient à l’entreprise. <b>Une seule règle (V3)</b> : une mise par mois entamé, puis une mise par bloc de 31 jours. Le chef de recouvrement peut la réajuster (prime sur le commercial) ; le gestionnaire valide.</p>
+</section>
+<section class="kpis" aria-label="Indicateurs clés">
+  <div class="card kpi tone-navy"><span class="kpi-label">Part société acquise</span><span class="kpi-value">12 436 000 F</span><span class="kpi-sub">7,3 % des collectes · règle V3</span></div>
+  <div class="card kpi tone-info"><span class="kpi-label">Membres avec part calculée</span><span class="kpi-value">839</span><span class="kpi-sub">recalculée à chaque collecte ou annulation</span></div>
+  <div class="card kpi tone-warn"><span class="kpi-label">Réajustements à valider</span><span class="kpi-value">3</span><span class="kpi-sub">saisis par le chef de recouvrement</span></div>
+  <div class="card kpi tone-ok"><span class="kpi-label">Retours au calcul automatique</span><span class="kpi-value">2</span><span class="kpi-sub">ce mois · permission dédiée</span></div>
+</section>
+<section class="card pad" style="display:flex;flex-direction:column;gap:12px">
+  <div class="sec-head"><h2>Règle en vigueur</h2><span class="pill p-navy">V3 · seule règle</span></div>
+  <div class="grid2">
+    <div class="note info"><span class="ms s20" aria-hidden="true">calculate</span><span><b>Une mise par mois entamé</b>, puis <b>une mise par bloc de 31 jours</b> de cotisation. Exemple : membre inscrit le 12/01 avec une mise de 1 000 F : 12 mois entamés au 04/12, soit 12 000 F de part société.</span></div>
+    <div class="note sur"><span class="ms s20" aria-hidden="true">priority_high</span><span><b>Réajustement :</b> la décision du chef de recouvrement prime sur le commercial (règle du 27/11/2026). Pour revenir au calcul automatique, il faut la permission dédiée.</span></div>
+  </div>
+  <p class="muted" style="font-size:12px;margin:0">À définir avec la comptabilité : le moment où la part société devient un produit de l’entreprise (à la collecte, à la clôture de session ou à la remise) ; ce choix ne change pas le calcul affiché ici.</p>
+</section>
+<section class="card">
+  <div class="toolbar"><h2>Réajustements en attente</h2><span class="muted" style="font-size:12px;margin-left:auto">Saisis par K. Amegah le 02/12</span></div>
+  <div class="table-wrap"><table class="data-table">
+    <thead><tr><th>Membre</th><th>Commercial</th><th class="right">Part calculée</th><th class="right">Part réajustée</th><th class="right">Écart</th><th>Motif</th><th>État</th><th></th></tr></thead>
+    <tbody>
+      <tr><td>TON-26-0011 · Yaovi Agbodjan</td><td>COM012</td><td class="right mono">10 000</td><td class="right mono">9 000</td><td class="right mono diff-neg">−1 000</td><td>Mise réduite en cours d’année, non historisée</td><td><span class="pill p-sur">À valider</span></td><td data-only="GES ADM"><div class="actions"><button class="btn btn-sm btn-ghost" type="button">Refuser</button><button class="btn btn-sm btn-primary" type="button">Valider</button></div></td></tr>
+      <tr><td>TON-26-0031 · Essivi Ayivi</td><td>COM011</td><td class="right mono">3 000</td><td class="right mono">3 000</td><td class="right mono">0</td><td>Confirmation du calcul après contrôle de carnet</td><td><span class="pill p-sur">À valider</span></td><td data-only="GES ADM"><div class="actions"><button class="btn btn-sm btn-ghost" type="button">Refuser</button><button class="btn btn-sm btn-primary" type="button">Valider</button></div></td></tr>
+      <tr><td>TON-26-0058 · Mawussi Amétépé</td><td>COM012</td><td class="right mono">14 000</td><td class="right mono">13 000</td><td class="right mono diff-neg">−1 000</td><td>Une mise comptée deux fois dans un mois</td><td><span class="pill p-sur">À valider</span></td><td data-only="GES ADM"><div class="actions"><button class="btn btn-sm btn-ghost" type="button">Refuser</button><button class="btn btn-sm btn-primary" type="button">Valider</button></div></td></tr>
+    </tbody>
+  </table></div>
+</section>
+<section class="card">
+  <div class="toolbar"><h2>Historique des décisions</h2></div>
+  <div class="table-wrap" data-paged="61"><table class="data-table">
+    <thead><tr><th>Date</th><th>Membre</th><th>Décision</th><th class="right">Avant</th><th class="right">Après</th><th>Par</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">01/12 10:12</td><td>TON-26-0102 · Abla Kpogo</td><td><span class="pill p-ok">Validé</span></td><td class="right mono">11 600</td><td class="right mono">10 600</td><td>A. Mensah</td></tr>
+      <tr><td class="mono">30/11 15:40</td><td>TON-26-0310 · Komlan Akakpo</td><td><span class="pill p-info">Retour au calcul automatique</span></td><td class="right mono">7 000</td><td class="right mono">8 000</td><td>A. Mensah</td></tr>
+      <tr><td class="mono">27/11 09:05</td><td>TON-26-0007 · Abla Tété</td><td><span class="pill p-danger">Refusé</span></td><td class="right mono">55 600</td><td class="right mono">55 600</td><td>A. Mensah</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

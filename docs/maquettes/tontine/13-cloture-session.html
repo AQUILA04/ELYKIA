@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tontine — Clôture de session</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/tontine.css">
+</head>
+<body data-page="cloture" data-crumb="Clôture de session" data-profile="GES">
+<div id="page" class="page">
+<section class="card page-header">
+  <div class="row"><span class="surtitle">Contrôle · Tontine 2026 · Lomé Centre</span><span class="pill p-ok">Ouverte</span><span class="pill p-navy">Clôture automatique le 31/12/2026 à 01 h · dans 27 jours</span></div>
+  <div class="row">
+    <h1><span class="ms" aria-hidden="true">event_available</span>Clôture de session</h1>
+    <div class="actions"><button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">picture_as_pdf</span>Aperçu de la fiche de clôture</button><button class="btn btn-ghost" type="button" data-only="GES ADM"><span class="ms s18" aria-hidden="true">event_upcoming</span>Prolonger la collecte</button></div>
+  </div>
+  <p>La collecte se <b>clôture automatiquement</b> à la date de fin de la session, à 01 h, agence par agence. Cet écran prépare la clôture : il montre, en lecture seule, ce qui ne sera pas en ordre à la date. Rien ne bloque la clôture ; ce qui reste ouvert est consigné dans la fiche de clôture.</p>
+</section>
+<div class="flow" aria-label="Déroulement">
+  <span class="node">Session ouverte : collecte</span><span class="ms" aria-hidden="true">arrow_forward</span>
+  <span class="node">31/12 à 01 h : collecte close, automatique</span><span class="ms" aria-hidden="true">arrow_forward</span>
+  <span class="node">Membres : à commander, commande, remise</span><span class="ms" aria-hidden="true">arrow_forward</span>
+  <span class="node">Session soldée</span>
+</div>
+<section class="split">
+  <div class="card pad main">
+    <h2>Préparation de la clôture</h2>
+    <span class="lbl" style="margin-top:8px">Collectes</span>
+    <div class="check ko"><span class="ms" aria-hidden="true">error</span><span>Collectes non synchronisées : 2 téléphones (COM008, COM011) · 14 collectes · le commercial doit synchroniser</span></div>
+    <div class="check ok"><span class="ms" aria-hidden="true">info</span><span>Synchronisations rejetées non renvoyées : 2 (information · <a href="12-a-traiter.html#rejets">journal</a>)</span></div>
+    <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Journées des collectes versées : 100 % (lecture du registre Finance)</div>
+    <div class="check ko"><span class="ms" aria-hidden="true">error</span><span>Demandes d’annulation en attente : 3 · l’administrateur décide · <a href="12-a-traiter.html#annulations">voir</a></span></div>
+    <span class="lbl" style="margin-top:8px">Membres</span>
+    <div class="check ko"><span class="ms" aria-hidden="true">error</span><span>Carnets non contrôlés en novembre : 244 membres (avertissement) · <a href="08-carnets.html">carnets</a></span></div>
+    <div class="check ko"><span class="ms" aria-hidden="true">error</span><span>Part société à valider : 3 membres · <a href="09-part-societe.html">part société</a></span></div>
+    <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Soldes recalculés : somme des collectes = somme des soldes + part société (écart 0)</div>
+    <div class="note sur" style="margin-top:12px"><span class="ms s20" aria-hidden="true">info</span><span>À la date de fin, la clôture se fait seule. Un point non réglé n’est pas supprimé : il est inscrit « à régler » dans la fiche de clôture et reste traitable. Pour garder la collecte ouverte, un gestionnaire ou l’administrateur <b>prolonge la date de fin</b> avec un motif.</span></div>
+  </div>
+  <aside class="card pad side" style="display:flex;flex-direction:column;gap:10px">
+    <h2>Effet de la clôture</h2>
+    <dl class="kv">
+      <div><dt>Membres « en cotisation » → « à commander »</dt><dd>842</dd></div>
+      <div><dt>Épargne détenue figée</dt><dd>158 804 500</dd></div>
+      <div><dt>Part société acquise</dt><dd>12 436 000</dd></div>
+      <div><dt>Plafonds de commande calculés</dt><dd>842</dd></div>
+    </dl>
+    <p class="muted" style="font-size:12px;margin:0">La fiche de clôture (PDF, style rapport) liste les membres, l’épargne totale, la part société, les soldes et l’engagement par commercial.</p>
+    <span class="lbl" data-only="ADM">Réouverture exceptionnelle</span>
+    <div class="field" data-only="ADM"><input class="input" placeholder="Motif obligatoire" aria-label="Motif de réouverture"></div>
+    <button class="btn btn-ghost" type="button" data-only="ADM"><span class="ms s18" aria-hidden="true">lock_open</span>Rouvrir la session</button>
+    <p class="muted" style="font-size:12px;margin:0" data-only="ADM">Impossible si une remise a déjà eu lieu, sauf décision motivée de l’administrateur.</p>
+  </aside>
+</section>
+<section class="card">
+  <div class="toolbar"><h2>Sessions annuelles 2026 et clôtures automatiques</h2></div>
+  <div class="table-wrap"><table class="data-table">
+    <thead><tr><th>Agence</th><th>Fin de collecte</th><th class="right">Membres</th><th class="right">Points à régler</th><th>Clôture</th><th></th></tr></thead>
+    <tbody>
+      <tr><td>Lomé Centre</td><td class="mono">31/12/2026 · 01 h</td><td class="right mono">842</td><td class="right mono">5</td><td><span class="pill p-sur">Automatique</span></td><td></td></tr>
+      <tr><td>Kara</td><td class="mono">31/12/2026 · 01 h</td><td class="right mono">516</td><td class="right mono">2</td><td><span class="pill p-sur">Automatique</span></td><td></td></tr>
+      <tr><td>Tsévié</td><td class="mono">31/12/2026 · 01 h</td><td class="right mono">388</td><td class="right mono">0</td><td><span class="pill p-sur">Automatique</span></td><td></td></tr>
+      <tr><td>Kpalimé</td><td class="mono">31/12/2026 · 01 h</td><td class="right mono">301</td><td class="right mono">0</td><td><span class="pill p-sur">Automatique</span></td><td></td></tr>
+      <tr><td>Tabaski 2026 · Lomé Centre</td><td class="mono">15/11/2026 · 01 h</td><td class="right mono">214</td><td class="right mono">0</td><td><span class="pill p-idle">Clôturée automatiquement</span></td><td><a href="#">Fiche de clôture PDF</a></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

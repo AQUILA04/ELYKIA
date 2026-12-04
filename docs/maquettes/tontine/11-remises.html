@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tontine — Remises</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/tontine.css">
+</head>
+<body data-page="remises" data-crumb="Remises" data-profile="GES">
+<div id="page" class="page">
+<section class="card page-header">
+  <div class="row"><span class="surtitle">Commandes & remises · Tabaski 2026 · Lomé Centre</span></div>
+  <div class="row">
+    <h1><span class="ms" aria-hidden="true">local_shipping</span>Remises</h1>
+    <div class="actions"><button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">calendar_month</span>Planifier</button><button class="btn btn-primary" type="button" data-only="MAG GES"><span class="ms s18" aria-hidden="true">inventory</span>Remettre aux commerciaux</button></div>
+  </div>
+  <p>La remise consomme le <b>stock du commercial</b> (activité tontine) au coût de la couche d’achat, crée la vente tontine (soldée), ajoute le <b>reliquat au compte du client</b> et passe le membre à « livré » : tout dans une seule opération. Si une étape échoue, rien n’est enregistré.</p>
+</section>
+<section class="kpis" aria-label="Indicateurs clés">
+  <div class="card kpi tone-navy"><span class="kpi-label">Prêtes à remettre</span><span class="kpi-value">38</span><span class="kpi-sub">7 481 000 F · la plus ancienne : 6 jours</span></div>
+  <div class="card kpi tone-ok"><span class="kpi-label">Remises ce mois</span><span class="kpi-value">87</span><span class="kpi-sub">29 118 500 F de marchandise</span></div>
+  <div class="card kpi tone-info"><span class="kpi-label">Reliquats ajoutés aux comptes</span><span class="kpi-value">1 126 000 F</span><span class="kpi-sub">61 membres concernés</span></div>
+  <div class="card kpi tone-caution"><span class="kpi-label">Soldés sans livraison</span><span class="kpi-value">3</span><span class="kpi-sub">412 000 F ajoutés aux comptes clients</span></div>
+</section>
+<section class="card" data-tab-scope>
+  <div class="toolbar"><div class="segmented" role="tablist" data-tabs>
+    <button class="seg" type="button" data-tab="plan">À remettre <span class="n">38</span></button>
+    <button class="seg" type="button" data-tab="faites">Remises faites <span class="n">87</span></button>
+    <button class="seg" type="button" data-tab="sans">Soldés sans livraison <span class="n">3</span></button>
+  </div></div>
+  <section data-pane="plan">
+    <div class="table-wrap" data-paged="38" data-pane><table class="data-table">
+      <thead><tr><th>Membre</th><th>Commercial</th><th>Marchandise</th><th class="right">Valeur</th><th>Prête depuis</th><th>Remise prévue</th><th></th></tr></thead>
+      <tbody>
+        <tr><td>TON-T-0009 · Kossiwa Ata</td><td>COM014 · Yawa Klutse</td><td>Riz 25 kg ×2, huile 5 L ×1</td><td class="right mono">64 500</td><td><span class="pill p-warn">6 j</span></td><td class="mono">05/12</td><td data-only="MAG GES"><a href="#">Bon de remise</a></td></tr>
+        <tr><td>TON-T-0016 · Edoh Fiadjoe</td><td>COM003 · Koffi Ablodé</td><td>Sucre 50 kg ×1, lait ×6</td><td class="right mono">71 000</td><td><span class="pill p-sur">3 j</span></td><td class="mono">05/12</td><td data-only="MAG GES"><a href="#">Bon de remise</a></td></tr>
+        <tr><td>TON-T-0027 · Abalo Tchalim</td><td>COM006 · Akossiwa Djossou</td><td>Haricot 50 kg ×1</td><td class="right mono">42 000</td><td><span class="pill p-ok">1 j</span></td><td class="mono muted">à planifier</td><td data-only="MAG GES"><a href="#">Bon de remise</a></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+  <section data-pane="faites">
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Date</th><th>Membre</th><th>Remise par</th><th class="right">Marchandise</th><th class="right">Reliquat</th><th>Reçu</th><th>État</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">28/11</td><td>TON-T-0001 · Ama Dzifa</td><td>COM003</td><td class="right mono">103 500</td><td class="right mono">1 500</td><td class="mono">ELY-TQ4M-7H2K</td><td><span class="pill p-ok">Livrée</span></td></tr>
+        <tr><td class="mono">28/11</td><td>TON-T-0005 · Komi Dzakpata</td><td>MAG sur place</td><td class="right mono">88 000</td><td class="right mono">0</td><td class="mono">ELY-8N2P-C5WD</td><td><span class="pill p-ok">Livrée</span></td></tr>
+        <tr><td class="mono">27/11</td><td>TON-T-0012 · Esso Ahouangan</td><td>COM005</td><td class="right mono">54 000</td><td class="right mono">6 000</td><td class="mono">ELY-4K9X-L3VB</td><td><span class="pill p-ok">Livrée</span></td></tr>
+      </tbody>
+    </table></div>
+    <div class="pad"><div class="note info"><span class="ms s20" aria-hidden="true">info</span><span>Une remise rejouée ou envoyée deux fois du téléphone est refusée (409) et consignée dans le journal des synchronisations rejetées ; la première reste la seule.</span></div></div>
+  </section>
+  <section data-pane="sans">
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Membre</th><th>Décidé par</th><th class="right">Solde ajouté au compte client</th><th>Motif</th><th>Date</th></tr></thead>
+      <tbody>
+        <tr><td>TON-T-0066 · Kodjo Mawuena</td><td>A. Mensah</td><td class="right mono">184 000</td><td>Ne souhaite pas de marchandise</td><td class="mono">30/11</td></tr>
+        <tr><td>TON-T-0101 · Abra Tevi</td><td>A. Mensah</td><td class="right mono">96 000</td><td>Déménagement</td><td class="mono">29/11</td></tr>
+        <tr><td>TON-T-0143 · Mawule Sodji</td><td>A. Mensah</td><td class="right mono">132 000</td><td>Décès du membre, héritier : compte client</td><td class="mono">27/11</td></tr>
+      </tbody>
+    </table></div>
+    <div class="pad"><div class="note ok"><span class="ms s20" aria-hidden="true">account_balance_wallet</span><span>Le solde est <b>ajouté au compte du client</b> par un mouvement avec sa pièce, comme le reliquat d’une remise. Il se consomme sur un achat.</span></div></div>
+  </section>
+</section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>
