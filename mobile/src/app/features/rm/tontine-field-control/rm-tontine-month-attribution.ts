@@ -85,6 +85,27 @@ export function isExtraCarnetAttribution(row: AttributionMonthRow): boolean {
   return row.duplicatedFromSystemMonth === true;
 }
 
+export interface ControlSubmitRow extends AttributionMonthRow {
+  selected?: boolean;
+  notebookAmount?: number | null;
+}
+
+/**
+ * Mois déjà cotisé laissé décoché : le carnet vaut 0.
+ * Il est ajouté à l'envoi pour que l'acceptation retire les cotisations système.
+ * Un mois coché (même à 0 F) part déjà avec la sélection. Un mois vide et une ligne additionnelle ne sont pas concernés.
+ */
+export function isSystemMonthKeptAtZero(row: ControlSubmitRow): boolean {
+  if (row.selected || row.duplicatedFromSystemMonth) {
+    return false;
+  }
+  if (amountOf(row) <= 0) {
+    return false;
+  }
+  const notebook = Number(row.notebookAmount);
+  return row.notebookAmount == null || !Number.isFinite(notebook) || notebook <= 0;
+}
+
 /** Nombre de lignes de contrôle pour un mois calendaire (tous blocs). */
 export function countCalendarMonthRows(
   year: number,

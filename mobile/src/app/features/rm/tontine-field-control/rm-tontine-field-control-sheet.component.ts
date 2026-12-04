@@ -15,6 +15,7 @@ import {
   commercialsUsedOnMonth,
   isExtraCarnetAttribution,
   isMonthCollectedElsewhere,
+  isSystemMonthKeptAtZero,
   omitClaimedEmptyMonthRows
 } from './rm-tontine-month-attribution';
 import { resolveMonthMise } from './rm-tontine-month-mise';
@@ -147,12 +148,22 @@ export class RmTontineFieldControlSheetComponent implements OnInit, AfterViewIni
     return this.allRows.filter(r => r.selected);
   }
 
+  /** Mois déjà cotisés laissés à 0 : envoyés avec un carnet à 0. */
+  get systemMonthsKeptAtZero(): MonthRow[] {
+    return this.allRows.filter(r => isSystemMonthKeptAtZero(r));
+  }
+
+  /** Mois cochés, plus les mois système laissés à 0. */
+  get controlledRows(): MonthRow[] {
+    return this.selectedRows.concat(this.systemMonthsKeptAtZero);
+  }
+
   get notebookTotal(): number {
-    return this.selectedRows.reduce((sum, r) => sum + (Number(r.notebookAmount) || 0), 0);
+    return this.controlledRows.reduce((sum, r) => sum + (Number(r.notebookAmount) || 0), 0);
   }
 
   get systemTotal(): number {
-    return this.selectedRows.reduce((sum, r) => sum + (r.systemAmount || 0), 0);
+    return this.controlledRows.reduce((sum, r) => sum + (r.systemAmount || 0), 0);
   }
 
   get difference(): number {
@@ -175,12 +186,16 @@ export class RmTontineFieldControlSheetComponent implements OnInit, AfterViewIni
     return block.rows.filter(r => r.selected);
   }
 
+  blockControlledRows(block: CollectorBlock): MonthRow[] {
+    return block.rows.filter(r => r.selected || isSystemMonthKeptAtZero(r));
+  }
+
   blockSystemTotal(block: CollectorBlock): number {
-    return this.blockSelectedRows(block).reduce((sum, r) => sum + (r.systemAmount || 0), 0);
+    return this.blockControlledRows(block).reduce((sum, r) => sum + (r.systemAmount || 0), 0);
   }
 
   blockNotebookTotal(block: CollectorBlock): number {
-    return this.blockSelectedRows(block).reduce((sum, r) => sum + (Number(r.notebookAmount) || 0), 0);
+    return this.blockControlledRows(block).reduce((sum, r) => sum + (Number(r.notebookAmount) || 0), 0);
   }
 
   blockDifference(block: CollectorBlock): number {
@@ -188,7 +203,7 @@ export class RmTontineFieldControlSheetComponent implements OnInit, AfterViewIni
   }
 
   blockStatus(block: CollectorBlock): 'CONFORME' | 'ECART' | null {
-    if (!this.blockSelectedRows(block).length) {
+    if (!this.blockControlledRows(block).length) {
       return null;
     }
     return Math.abs(this.blockDifference(block)) < 0.0001 ? 'CONFORME' : 'ECART';
@@ -336,13 +351,13 @@ export class RmTontineFieldControlSheetComponent implements OnInit, AfterViewIni
       const result = await this.fieldControlWrite.create({
         tontineMemberId: this.member.id,
         clientName: this.member.clientName,
-        months: this.selectedRows.map(r => ({
+        months: this.controlledRows.map(r => ({
           year: r.year,
           month: r.month,
           commercialUsername: r.commercialUsername,
-          notebookAmount: Number(r.notebookAmount),
+          notebookAmount: isSystemMonthKeptAtZero(r) ? 0 : Number(r.notebookAmount),
           systemAmount: r.systemAmount,
-          declaredDailyAmount: this.stakeToSend(r)
+          declaredDailyAmount: isSystemMonthKeptAtZero(r) ? undefined : this.stakeToSend(r)
         })),
         note: this.note
       });
