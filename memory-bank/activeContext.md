@@ -65,9 +65,10 @@ Arrêt au **2026-12-04** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 0. **Total encaissé du rapport journalier** (2026-11-19). Frontend 2.51.0 / Backend 1.54.0 : le total encaissé se ventile en opérations de la période et rattrapages (cotisations de jours passés remises dans la période), par commercial et dans la Synthèse caisse. Constat COM005 du 18/11 : synthèse 376 950 = 362 650 (toutes caisses) + 14 300 de rattrapages COM005 ; le bloc COM005 n'affichait que 113 800.
 1. **OTP espace client** (2026-11-18). Backend 1.53.5 : `NOTIFICATION_HUB_ENABLED` est `true` par défaut. Le message « envoi SMS OTP n'est pas activé » venait de ce défaut `false`. Prod : OAuth2, secret Keycloak `elykia` obligatoire au démarrage, `environment` vide → SMS réel. Checklist : `backend/docs/NOTIFICATION_HUB_LOCAL.md`. Effet de bord corrigé le 2026-11-19 : le workflow E2E (profil `prod`, sans secret) échouait au démarrage ; il passe `NOTIFICATION_HUB_ENABLED=false`.
 2. **Annulation de ventes + reçu de commande** (2026-11-18). Frontend 2.50.5 / Backend 1.53.4 / Mobile 2.40.5 : filtres historique ; design system documents ; authenticité discrète (`receipt-order-lines`).
-3. **Part validée par le chef de recouvrement** (2026-12-05). Mobile 2.54.4 : `calculateMemberStatus` reprend la part du serveur quand elle est verrouillée (sans cotisation hors ligne en attente ni saisie en cours), pour que le solde de la commande égale celui de la fiche.
-4. **Part société obligatoire hors ligne** (2026-12-03). Mobile : le total cotisé (base de la saisie réelle de la part) est complété par l'instantané du membre (net + part − collectes de livraison) quand l'historique local est partiel ; le disponible reste le net après part société.
-5. **Ruban / bandeau environnement** (2026-11-18). Frontend 2.50.4 / Mobile 2.40.4 : indicateur hors prod.
+3. **Consentement du jour à la modification de commande** (2026-12-05). Mobile 2.54.5 : `order-edit` et la réduction avant remise demandent le consentement à l'enregistrement (plus de refus d'écriture sur `tontine_deliveries`).
+4. **Part validée par le chef de recouvrement** (2026-12-05). Mobile 2.54.4 : `calculateMemberStatus` reprend la part du serveur quand elle est verrouillée (sans cotisation hors ligne en attente ni saisie en cours), pour que le solde de la commande égale celui de la fiche.
+5. **Part société obligatoire hors ligne** (2026-12-03). Mobile : le total cotisé (base de la saisie réelle de la part) est complété par l'instantané du membre (net + part − collectes de livraison) quand l'historique local est partiel ; le disponible reste le net après part société.
+6. **Ruban / bandeau environnement** (2026-11-18). Frontend 2.50.4 / Mobile 2.40.4 : indicateur hors prod.
 
 ## Fuseau
 
