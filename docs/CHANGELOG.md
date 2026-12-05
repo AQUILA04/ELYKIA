@@ -9,6 +9,12 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Mobile — 2026-12-05 (part société validée : solde de la commande aligné sur la fiche)
+
+### Fixed
+
+- **Mobile 2.54.4 → commande tontine, part société validée par le chef de recouvrement →** le solde disponible de la commande (et le plafond) pouvait dépasser celui de la fiche membre : le téléphone refaisait son propre calcul de la part société (2 000 FCFA) au lieu de reprendre la part validée par le chef de recouvrement. Le solde de la commande affichait 90 200 FCFA contre 55 000 FCFA sur la fiche. Désormais, tant que la part est verrouillée par le chef de recouvrement, qu'aucune cotisation hors ligne n'attend d'être envoyée et qu'aucune part n'est saisie dans la commande, `calculateMemberStatus` reprend la part du serveur : le disponible reste le total cotisé hors livraison moins cette part. Une part saisie dans la commande continue de remplacer la part validée. `applyValidatedServerShare`.
+
 ## Frontend — 2026-12-04 (contrôle carnet : pas dans le carnet)
 
 ### Added

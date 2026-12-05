@@ -97,6 +97,33 @@ export function reconcileWithMemberSnapshot(
   status.regularContribution = status.totalCollected;
 }
 
+/**
+ * Part société validée ou corrigée par le chef de recouvrement (`societyShareLocked`) : c'est la valeur du serveur
+ * qui fait foi. Le téléphone ne sait pas refaire ce calcul fidèlement (historique des mises, version, mois de
+ * cotisation) et afficherait une part différente, donc un autre disponible que la fiche. Tant qu'aucune
+ * cotisation hors ligne n'attend d'être envoyée et qu'aucune part n'est saisie en cours, la part du serveur est
+ * reprise telle quelle et le disponible reste le net : total cotisé hors livraison moins cette part.
+ */
+export function applyValidatedServerShare(
+  status: TontineMemberAllocationStatus,
+  member: TontineMember
+): void {
+  const share = member.societyShare;
+  if (
+    member.societyShareLocked !== true
+    || member.societyShareOverride != null
+    || status.isOfflineEstimate
+    || typeof share !== 'number'
+    || !isFinite(share)
+  ) {
+    return;
+  }
+  const effective = Math.max(0, Math.min(share, status.totalCollected || 0));
+  status.computedSocietyShare = member.societyShareComputed ?? effective;
+  status.societyShare = effective;
+  status.availableBudget = Math.max(0, (status.totalCollected || 0) - effective);
+}
+
 /** Hausse de la part société saisie par rapport au calcul (0 sans réajustement ou en cas de baisse). */
 export function societyShareIncreaseOf(status: TontineMemberAllocationStatus): number {
   const computed = status.computedSocietyShare ?? status.societyShare;
@@ -139,6 +166,7 @@ export class TontineCalculationService {
       : this.calculateV1(member, session, regular, history, useRegistrationDate, isOfflineEstimate, isExact);
     const topUpAmount = topUps.reduce((sum, collection) => sum + (collection.amount || 0), 0);
     reconcileWithMemberSnapshot(status, member, topUpAmount);
+    applyValidatedServerShare(status, member);
     applySocietyShareOverride(status, member.societyShareOverride);
     if (topUpAmount > 0) {
       status.totalCollected += topUpAmount;
