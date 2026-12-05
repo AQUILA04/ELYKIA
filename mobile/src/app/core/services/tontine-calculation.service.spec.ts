@@ -248,4 +248,46 @@ describe('TontineCalculationService', () => {
       expect(status.societyShare).toBe(1000);
     });
   });
+
+  describe('part société validée par le chef de recouvrement', () => {
+    // 92 200 cotisés, part validée 37 200, net 55 000 : le calcul local donnerait une autre part.
+    const history = (): TontineCollection[] => [
+      ...Array.from({ length: 14 }, (_, i) =>
+        collection(String(i + 1), `${year}-${String((i % 9) + 2).padStart(2, '0')}-15`, 6200)),
+      collection('99', `${year}-11-15`, 5400)
+    ];
+    const validated = (): TontineMember => ({
+      ...member(), availableContribution: 55000, societyShare: 37200, societyShareLocked: true, societyShareStatus: 'CONFIRMED'
+    });
+
+    it('reprend la part et le net du serveur quand tout est synchronisé', async () => {
+      parameterService.getSocietyShareVersion.and.resolveTo('V2');
+      const status = await service.calculateMemberStatus(validated(), session(), history());
+      expect(status.regularContribution).toBe(92200);
+      expect(status.societyShare).toBe(37200);
+      expect(status.availableBudget).toBe(55000);
+    });
+
+    it('garde le calcul local si la part n\'est pas verrouillée', async () => {
+      parameterService.getSocietyShareVersion.and.resolveTo('V2');
+      const status = await service.calculateMemberStatus(
+        { ...validated(), societyShareLocked: false }, session(), history());
+      expect(status.societyShare).not.toBe(37200);
+    });
+
+    it('garde le calcul local quand une cotisation hors ligne attend d\'être envoyée', async () => {
+      parameterService.getSocietyShareVersion.and.resolveTo('V2');
+      const pending = [...history(), collection('L1', `${year}-11-20`, 1000, { isLocal: true, isSync: false })];
+      const status = await service.calculateMemberStatus(validated(), session(), pending);
+      expect(status.societyShare).not.toBe(37200);
+    });
+
+    it('une part saisie dans la commande remplace la part validée', async () => {
+      parameterService.getSocietyShareVersion.and.resolveTo('V2');
+      const status = await service.calculateMemberStatus(
+        { ...validated(), societyShareOverride: 30000 }, session(), history());
+      expect(status.societyShare).toBe(30000);
+      expect(status.availableBudget).toBe(62200);
+    });
+  });
 });
