@@ -9,6 +9,12 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Mobile — 2026-12-05 (consentement du jour à la modification d'une commande)
+
+### Fixed
+
+- **Mobile 2.54.5 → Modifier la commande, consentement du jour →** modifier une commande tontine (écran **Modifier la commande**, et réduction du panier avant la remise) échouait avec « Consentement journalier requis pour écrire dans la table tontine_deliveries » quand c'était la première opération de la journée. Le consentement est maintenant demandé à l'enregistrement, comme pour le recouvrement et la distribution, puis la modification s'enregistre. Si l'utilisateur refuse, la commande reste inchangée et un message l'indique.
+
 ## Mobile — 2026-12-05 (part société validée : solde de la commande aligné sur la fiche)
 
 ### Fixed

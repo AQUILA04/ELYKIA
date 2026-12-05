@@ -11,6 +11,8 @@ import { TontineCollectionRepository } from 'src/app/core/repositories/tontine-c
 import { ClientRepository } from 'src/app/core/repositories/client.repository';
 import { TontineDeliveryRepository } from 'src/app/core/repositories/tontine-delivery.repository';
 import { TontineWriteService } from 'src/app/core/services/tontine-write.service';
+import { DailyConsentGuardService } from 'src/app/features/daily-consent/daily-consent-guard.service';
+import { DailyConsentCancelledError } from 'src/app/core/daily-consent/daily-consent.errors';
 import { FeedbackService } from 'src/app/core/services/feedback.service';
 import { TontineOrderCeilingService } from 'src/app/core/services/tontine-order-ceiling.service';
 import { TontineDelivery, TontineDeliveryItem, TontineMember } from 'src/app/models/tontine.model';
@@ -93,6 +95,7 @@ export class OrderEditPage implements OnInit {
     private readonly feedback: FeedbackService,
     private readonly ceilingService: TontineOrderCeilingService,
     private readonly outcome: TontineOrderEditOutcomeService,
+    private readonly dailyConsentGuard: DailyConsentGuardService,
     @Optional() private readonly logger?: LoggerService
   ) {}
 
@@ -201,6 +204,21 @@ export class OrderEditPage implements OnInit {
     if (this.ceiling && this.ceilingExcess > 0) {
       await this.feedback.error(tontineCeilingExceededMessage(this.total, this.ceiling.ceiling), { title: 'Plafond dépassé' });
       return;
+    }
+    // Comme le recouvrement et la distribution : le consentement du jour se demande à la première opération
+    // de la journée, au moment d'enregistrer, et l'écriture n'est plus refusée.
+    try {
+      await this.dailyConsentGuard.requireDailyConsent();
+    } catch (error: unknown) {
+      if (error instanceof DailyConsentCancelledError) {
+        this.flow('modification de la commande : consentement du jour non donné');
+        await this.feedback.warning(
+          'Le consentement du jour est nécessaire pour enregistrer. La commande reste inchangée.',
+          { title: 'Commande non modifiée' }
+        );
+        return;
+      }
+      throw error;
     }
     this.saving = true;
     this.flow('modification de la commande : enregistrement', {

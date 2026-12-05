@@ -2,6 +2,7 @@ import { of } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { OrderEditPage } from './order-edit.page';
 import { TontineOrderEditOutcomeService } from './tontine-order-edit-outcome.service';
+import { DailyConsentCancelledError } from 'src/app/core/daily-consent/daily-consent.errors';
 
 describe('OrderEditPage', () => {
   const member = { id: 'm2', clientId: 'c1', deliveryStatus: 'PENDING', availableContribution: 25500 };
@@ -10,7 +11,7 @@ describe('OrderEditPage', () => {
     items: [{ id: 'i1', tontineDeliveryId: '5', articleId: 'a1', articleName: 'Riz', quantity: 4, unitPrice: 3200, totalPrice: 12800 }]
   };
 
-  function create(options: { ceiling?: number; replace?: () => Promise<{ total: number; savedOffline: boolean }>; deliveries?: any[]; members?: any[] } = {}) {
+  function create(options: { ceiling?: number; replace?: () => Promise<{ total: number; savedOffline: boolean }>; deliveries?: any[]; members?: any[]; consent?: () => Promise<void> } = {}) {
     const loading = {
       present: jasmine.createSpy('present').and.resolveTo(),
       dismiss: jasmine.createSpy('dismiss').and.resolveTo(true)
@@ -28,6 +29,7 @@ describe('OrderEditPage', () => {
         .and.callFake(options.replace ?? (() => Promise.resolve({ total: 16000, savedOffline: false })))
     };
     const outcome = new TontineOrderEditOutcomeService();
+    const consentGuard = { requireDailyConsent: jasmine.createSpy('requireDailyConsent').and.callFake(options.consent ?? (() => Promise.resolve())) };
     const page = new OrderEditPage(
       { snapshot: { paramMap: { get: () => 'm2' } } } as any,
       navCtrl as any,
@@ -44,9 +46,10 @@ describe('OrderEditPage', () => {
       writeService as any,
       feedback as any,
       { forMember: () => Promise.resolve({ ceiling: options.ceiling ?? 1_000_000, projected: 0, available: 0 }) } as any,
-      outcome
+      outcome,
+      consentGuard as any
     );
-    return { page, loading, navCtrl, feedback, writeService, outcome };
+    return { page, loading, navCtrl, feedback, writeService, outcome, consentGuard };
   }
 
   it('loads the pending order with its ceiling and keeps Save disabled until something changes', async () => {
@@ -165,5 +168,26 @@ describe('OrderEditPage', () => {
 
     expect(page.unavailableReason).toContain('déjà livrée');
     expect(page.canSave).toBeFalse();
+  });
+
+  it('asks the daily consent when saving, then saves the order', async () => {
+    const { page, writeService, consentGuard } = create();
+    await page.ngOnInit();
+    page.change(page.lines[0], 1);
+    await page.save();
+
+    expect(consentGuard.requireDailyConsent).toHaveBeenCalledTimes(1);
+    expect(writeService.replaceDeliveryItemsWithMode).toHaveBeenCalled();
+  });
+
+  it('leaves the order unchanged without writing when the daily consent is declined', async () => {
+    const { page, writeService, feedback } = create({ consent: () => Promise.reject(new DailyConsentCancelledError()) });
+    await page.ngOnInit();
+    page.change(page.lines[0], 1);
+    await page.save();
+
+    expect(writeService.replaceDeliveryItemsWithMode).not.toHaveBeenCalled();
+    expect(feedback.warning).toHaveBeenCalled();
+    expect(page.saving).toBeFalse();
   });
 });
