@@ -14,6 +14,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Fixed
 
 - **Mobile 2.54.4 → commande tontine, part société validée par le chef de recouvrement →** le solde disponible de la commande (et le plafond) pouvait dépasser celui de la fiche membre : le téléphone refaisait son propre calcul de la part société (2 000 FCFA) au lieu de reprendre la part validée par le chef de recouvrement. Le solde de la commande affichait 90 200 FCFA contre 55 000 FCFA sur la fiche. Désormais, tant que la part est verrouillée par le chef de recouvrement, qu'aucune cotisation hors ligne n'attend d'être envoyée et qu'aucune part n'est saisie dans la commande, `calculateMemberStatus` reprend la part du serveur : le disponible reste le total cotisé hors livraison moins cette part. Une part saisie dans la commande continue de remplacer la part validée. `applyValidatedServerShare`.
+- **Mobile 2.54.4 → Modifier la commande, consentement du jour →** modifier une commande tontine (écran **Modifier la commande**, et réduction du panier avant la remise) échouait avec « Consentement journalier requis pour écrire dans la table tontine_deliveries » quand c'était la première opération de la journée. Le consentement est maintenant demandé à l'enregistrement, comme pour le recouvrement et la distribution, puis la modification s'enregistre. Si l'utilisateur refuse, la commande reste inchangée et un message l'indique.
 
 ## Frontend — 2026-12-04 (contrôle carnet : pas dans le carnet)
 

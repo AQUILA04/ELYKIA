@@ -18,6 +18,7 @@ import { TontineService } from 'src/app/core/services/tontine.service';
 import { HybridSyncUiService } from 'src/app/core/services/hybrid-sync-ui.service';
 import { OnlineWriteError, WriteErrorKind } from 'src/app/core/services/online-first-write.types';
 import { DailyConsentGuardService } from 'src/app/features/daily-consent/daily-consent-guard.service';
+import { DailyConsentCancelledError } from 'src/app/core/daily-consent/daily-consent.errors';
 
 import { TontineMember, TontineCollection, TontineDelivery, TontineDeliveryItem, TontineSocietyShareAdjustmentMode, societyShareModeOf } from 'src/app/models/tontine.model';
 import { openSocietyShareForm } from 'src/app/shared/components/tontine-society-share-modal/tontine-society-share-modal.component';
@@ -621,6 +622,18 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             return false;
         }
         const lines: DeliveryItemWithArticle[] = items.map(({ stockAvailable, ...item }) => item);
+        try {
+            await this.dailyConsentGuard.requireDailyConsent();
+        } catch (error: unknown) {
+            if (error instanceof DailyConsentCancelledError) {
+                await this.feedback.warning(
+                    'Le consentement du jour est nécessaire pour enregistrer. La commande reste inchangée et rien n\'a été livré.',
+                    { title: 'Commande non modifiée' }
+                );
+                return false;
+            }
+            throw error;
+        }
         const loading = await this.loadingCtrl.create({ message: 'Enregistrement de la commande…', backdropDismiss: false });
         await loading.present();
         try {
