@@ -57,7 +57,11 @@ public interface TontineMemberRepository extends GenericRepository<TontineMember
                 JOIN FETCH tm.tontineSession s
                 WHERE s.year = :year
                   AND tm.state = :state
-                  AND tm.deliveryStatus = com.optimize.elykia.core.enumaration.TontineMemberDeliveryStatus.SESSION_INPROGRESS
+                  AND tm.deliveryStatus IN (
+                      com.optimize.elykia.core.enumaration.TontineMemberDeliveryStatus.SESSION_INPROGRESS,
+                      com.optimize.elykia.core.enumaration.TontineMemberDeliveryStatus.PENDING,
+                      com.optimize.elykia.core.enumaration.TontineMemberDeliveryStatus.VALIDATED
+                  )
                   AND c.tontineCollector IN :collectors
                 ORDER BY c.quarter ASC, c.lastname ASC, c.firstname ASC
                 """)
