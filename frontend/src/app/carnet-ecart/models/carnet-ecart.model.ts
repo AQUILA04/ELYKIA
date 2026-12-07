@@ -1,6 +1,6 @@
 export type CarnetEcartDomain = 'CREDIT' | 'TONTINE';
 export type CarnetEcartDirection = 'NOTEBOOK_ABOVE_SYSTEM' | 'SYSTEM_ABOVE_NOTEBOOK' | 'MIXED';
-export type CarnetEcartStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED';
+export type CarnetEcartStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'REVERTED';
 export type CarnetEcartQueue = 'PENDING' | 'INVERSE' | 'ACCEPTED' | 'REJECTED';
 
 export interface CarnetEcartMonth {
@@ -18,6 +18,7 @@ export interface CarnetEcartItem {
   key: string;
   domain: CarnetEcartDomain;
   controlId: number;
+  decisionId?: number | null;
   commercialUsername: string | null;
   clientName: string | null;
   subjectReference: string | null;

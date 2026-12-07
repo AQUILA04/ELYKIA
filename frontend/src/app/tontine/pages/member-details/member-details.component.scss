@@ -1211,6 +1211,10 @@
   font-family: 'DM Mono', monospace;
   font-size: 15px;
 }
+.member-details-page .info-row .value.value-due {
+  color: var(--orange);
+  font-family: 'DM Mono', monospace;
+}
 
 /* ── TABLES ───────────────────────────────────────────────────── */
 .member-details-page .table-card {
@@ -1483,5 +1487,62 @@
   .text-new-amount {
     color: var(--green);
     font-weight: 700;
+  }
+}
+
+// Collectes faites à la livraison : mises en évidence (exemptées de la part société)
+.member-details-page .collections-table tr.row-delivery td {
+  background: #fff8e6;
+}
+
+.member-details-page .collections-table tr.row-delivery td:first-child {
+  box-shadow: inset 3px 0 0 #c75000;
+}
+
+.member-details-page .delivery-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #fff1e0;
+  color: #c75000;
+  white-space: nowrap;
+}
+
+.member-details-page .collections-by-month-row.is-delivery {
+  background: #fff8e6;
+  border-color: #f0d9a8;
+}
+
+.society-share-history {
+  overflow-x: auto;
+}
+
+.society-share-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+
+  th,
+  td {
+    padding: 8px 10px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  th {
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    opacity: 0.75;
+  }
+
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
   }
 }

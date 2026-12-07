@@ -19,7 +19,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
     
     
       
@@ -27,10 +27,10 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
       
       
 
@@ -718,6 +718,34 @@
     
   
     Finances & Tontines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manager/tontine_doublons/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Doublons tontine
   
 
     
@@ -1859,7 +1887,7 @@
 <li>Si l’argent d’un mois annulé a déjà été versé, ce jour peut afficher un surplus.</li>
 </ul>
 <p>Le manquant, s’il y en a un, est visible dans <strong>Dettes</strong>. Un versement du même jour, sur la vente ou sur la tontine selon le dossier, le règle.</p>
-<p>Le récapitulatif indique les lignes traitées. Pour une vente, une ligne où le système dépasse le carnet n’est pas modifiée : vous pouvez la rejeter.</p>
+<p>Le récapitulatif indique les lignes traitées.</p>
 <h2 id="rejeter-une-disparite">Rejeter une disparité</h2>
 <ol>
 <li>Cliquez sur <strong>Rejeter</strong>, ou cochez plusieurs lignes puis <strong>Rejeter la sélection</strong>.</li>
@@ -1871,7 +1899,11 @@
 <p>Ouvrez <strong>Écart inverse</strong>.</p>
 <ul>
 <li><strong>Tontine</strong> : <strong>Accepter</strong> annule les mois en trop pour coller au carnet et les retire de la caisse de ces jours. Si le carnet ne dépasse pas le système, aucun manquant n’est ouvert. Si l’argent de ce mois a déjà été versé, le jour concerné peut afficher un surplus.</li>
-<li><strong>Vente</strong> : l’acceptation ne modifie pas la mise. Vous pouvez <strong>Rejeter</strong> le constat avec un motif, ou le laisser dans la file.</li>
+<li><strong>Vente</strong> : <strong>Accepter</strong> recale le payé sur le montant du carnet.</li>
+<li>Si l’écart égale le dernier recouvrement, ce seul recouvrement est annulé.</li>
+<li>Sinon, les recouvrements les plus récents sont annulés jusqu’à couvrir l’écart. Si leur somme dépasse l’écart, le trop-annulé est réenregistré sur le jour du recouvrement concerné.</li>
+<li>Aucun manquant de caisse n’est ouvert. L’annulation retire l’encaissement du jour d’origine ; le montant réenregistré y revient pour coller au carnet.</li>
+<li>Vous pouvez aussi <strong>Rejeter</strong> le constat avec un motif.</li>
 </ul>
 
 
@@ -1922,10 +1954,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.expand", "navigation.sections"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copi\u00e9 dans le presse-papier", "clipboard.copy": "Copier dans le presse-papier", "search.result.more.one": "1 de plus sur cette page", "search.result.more.other": "# de plus sur cette page", "search.result.none": "Aucun document trouv\u00e9", "search.result.one": "1 document trouv\u00e9", "search.result.other": "# documents trouv\u00e9s", "search.result.placeholder": "Taper pour d\u00e9marrer la recherche", "search.result.term.missing": "Non trouv\u00e9", "select.version": "S\u00e9lectionner la version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.expand", "navigation.sections"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copi\u00e9 dans le presse-papier", "clipboard.copy": "Copier dans le presse-papier", "search.result.more.one": "1 de plus sur cette page", "search.result.more.other": "# de plus sur cette page", "search.result.none": "Aucun document trouv\u00e9", "search.result.one": "1 document trouv\u00e9", "search.result.other": "# documents trouv\u00e9s", "search.result.placeholder": "Taper pour d\u00e9marrer la recherche", "search.result.term.missing": "Non trouv\u00e9", "select.version": "S\u00e9lectionner la version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
       
     
   </body>

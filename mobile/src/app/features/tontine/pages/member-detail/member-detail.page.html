@@ -27,14 +27,15 @@
 
   <div *ngIf="!vm.loading && vm.member" class="content-wrapper">
     <div class="member-header-card elyk-card">
-      <div class="elyk-avatar member-avatar-lg">
-        <span>{{ getClientDisplayName().substring(0, 2).toUpperCase() }}</span>
-      </div>
+      <app-client-avatar class="member-avatar-lg" [size]="88" [initialsCount]="2"
+        [name]="getClientDisplayName()" [clientId]="vm.client?.id"
+        [profilPhoto]="vm.client?.profilPhoto" [profilPhotoThumbUrl]="vm.client?.profilPhotoThumbUrl"
+        [profilPhotoUrl]="vm.client?.profilPhotoUrl"></app-client-avatar>
       <span
         class="elyk-badge status-badge"
-        [ngClass]="'status-' + getStatusColor(vm.member.deliveryStatus)"
+        [ngClass]="'status-' + memberStatusColor()"
         data-testid="e2e-tontine-member-delivery-status">
-        {{ getStatusLabel(vm.member.deliveryStatus) }}
+        {{ memberStatusLabel() }}
       </span>
       <h1 class="member-name">{{ getClientDisplayName() }}</h1>
       <div class="member-meta">
@@ -60,13 +61,24 @@
           <span class="detail-value elyk-amount">{{ formatCurrency(vm.member.amount) }}</span>
         </div>
         <div class="detail-row">
-          <span class="detail-label">Total cotisé</span>
-          <span class="detail-value elyk-amount elyk-amount--green">{{ formatCurrency(vm.totalCollected) }}</span>
+          <span class="detail-label">Solde disponible</span>
+          <span class="detail-value elyk-amount elyk-amount--green" data-testid="e2e-tontine-available-balance">{{ formatCurrency(vm.member.availableContribution) }}</span>
         </div>
-        <div class="detail-row">
-          <span class="detail-label">Contribution attendue</span>
-          <span class="detail-value elyk-amount">{{ formatCurrency(vm.member.totalContribution) }}</span>
+        <div class="detail-row" *ngIf="societyShareStatusLabel() as shareLabel">
+          <span class="detail-label">Part société</span>
+          <span class="detail-value" data-testid="e2e-tontine-society-share-status">{{ shareLabel }}</span>
         </div>
+        <ion-button
+          *ngIf="canAdjustSocietyShare()"
+          expand="block"
+          fill="outline"
+          size="small"
+          class="elyk-btn-outline ion-margin-top"
+          (click)="adjustSocietyShare()"
+          data-testid="e2e-tontine-adjust-society-share">
+          <ion-icon slot="start" name="calculator-outline"></ion-icon>
+          Réajuster la part société
+        </ion-button>
         <div *ngIf="vm.member.notes" class="notes-section">
           <div class="notes-header">
             <ion-icon name="document-text-outline"></ion-icon>
@@ -115,6 +127,10 @@
             data-testid="e2e-tontine-delivery-status">
             {{ getStatusLabel(vm.delivery.status) }}
           </span>
+          <button type="button" class="card-edit-btn" *ngIf="canEditPendingOrder()" (click)="openOrderEdit()"
+                  aria-label="Modifier la commande" data-testid="e2e-tontine-edit-order-icon">
+            <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+          </button>
         </ion-card-title>
       </ion-card-header>
       <ion-card-content>
@@ -122,7 +138,11 @@
           <span class="detail-label">Demandée le</span>
           <span class="detail-value">{{ formatDate(vm.delivery.requestDate) }}</span>
         </div>
-        <div class="detail-row" *ngIf="vm.delivery.deliveryDate">
+        <div class="detail-row" *ngIf="vm.delivery.plannedDeliveryDate" data-testid="e2e-tontine-planned-date-value">
+          <span class="detail-label">Livraison prévue le</span>
+          <span class="detail-value">{{ formatDate(vm.delivery.plannedDeliveryDate) }}</span>
+        </div>
+        <div class="detail-row" *ngIf="vm.delivery.deliveryDate && isDeliveredOrder()" data-testid="e2e-tontine-delivered-date">
           <span class="detail-label">Livrée le</span>
           <span class="detail-value">{{ formatDate(vm.delivery.deliveryDate) }}</span>
         </div>
@@ -131,24 +151,51 @@
           <div class="item-row" *ngFor="let item of vm.deliveryItems">
             <div class="item-info">
               <span class="item-name">{{ item.articleName }}</span>
-              <span class="item-qty" *ngIf="!revisingOrder">×{{ item.quantity }}</span>
+              <span class="item-qty">×{{ item.salePackMode && item.salePackMode !== 'UNIT' ? item.packCount : item.quantity }}</span>
             </div>
-            <div class="qty-stepper" *ngIf="revisingOrder">
-              <button type="button" class="stepper-btn" (click)="changeItemQuantity(item, -1)" aria-label="Diminuer la quantité">−</button>
-              <span>{{ item.salePackMode && item.salePackMode !== 'UNIT' ? item.packCount : item.quantity }}</span>
-              <button type="button" class="stepper-btn" (click)="changeItemQuantity(item, 1)" aria-label="Augmenter la quantité">+</button>
-            </div>
-            <span class="item-price elyk-amount" *appIfUnitPrice>{{ formatCurrency(item.totalPrice) }}</span>
+            <span class="item-price elyk-amount" *appIfUnitPrice="'CASH'">{{ formatCurrency(item.totalPrice) }}</span>
           </div>
           <div class="total-row">
             <span>Total</span>
-            <span class="elyk-amount">{{ formatCurrency(revisingOrder ? revisedTotal() : vm.delivery.totalAmount) }}</span>
+            <span class="elyk-amount">{{ formatCurrency(vm.delivery.totalAmount) }}</span>
           </div>
-          <div class="revision-actions" *ngIf="revisingOrder">
-            <ion-button fill="outline" class="elyk-btn-outline" (click)="cancelOrderRevision()">Annuler</ion-button>
-            <ion-button class="elyk-btn-navy" (click)="saveRevisedOrder()">Enregistrer la commande</ion-button>
+          <div class="order-ceiling" *ngIf="orderCeiling && !isDeliveredOrder()" data-testid="e2e-tontine-order-ceiling">
+            <div class="detail-row">
+              <span class="detail-label">Plafond de la commande</span>
+              <span class="detail-value elyk-amount">{{ formatCurrency(orderCeiling.ceiling) }}</span>
+            </div>
+            <p class="ceiling-excess" *ngIf="ceilingExcess() > 0" data-testid="e2e-tontine-ceiling-excess">
+              Dépassement de {{ formatCurrency(ceilingExcess()) }} : modifiez la commande pour la ramener sous le plafond.
+            </p>
+          </div>
+          <div class="order-balance" *ngIf="orderBalance() as balance" data-testid="e2e-tontine-order-balance">
+            <div class="detail-row">
+              <span class="detail-label">{{ orderBalanceLabels().net }}</span>
+              <span class="detail-value elyk-amount">{{ formatCurrency(balance.netContribution) }}</span>
+            </div>
+            <div class="detail-row balance-due" *ngIf="balance.amountDue > 0">
+              <span class="detail-label">{{ orderBalanceLabels().due }}</span>
+              <span class="detail-value elyk-amount">{{ formatCurrency(balance.amountDue) }}</span>
+            </div>
+            <div class="detail-row balance-refund" *ngIf="balance.amountDue <= 0">
+              <span class="detail-label">{{ orderBalanceLabels().refundable }}</span>
+              <span class="detail-value elyk-amount">{{ formatCurrency(balance.refundableBalance) }}</span>
+            </div>
           </div>
         </div>
+        <p class="items-missing" *ngIf="vm.deliveryItems.length === 0">
+          Les articles de cette commande ne sont pas encore sur ce téléphone. Lancez une synchronisation pour les afficher.
+        </p>
+        <ion-button
+          *ngIf="canEditPendingOrder()"
+          expand="block"
+          fill="outline"
+          class="elyk-btn-outline ion-margin-top"
+          (click)="openOrderEdit()"
+          data-testid="e2e-tontine-edit-order">
+          <ion-icon slot="start" name="create-outline"></ion-icon>
+          Modifier la commande
+        </ion-button>
         <ion-button
           expand="block"
           fill="outline"
@@ -165,7 +212,7 @@
           (click)="markAsDelivered()"
           data-testid="e2e-tontine-mark-delivered">
           <ion-icon slot="start" name="checkmark-done-outline"></ion-icon>
-          {{ canMarkAsDelivered() ? 'Marquer comme livré' : 'Marquer comme livré (après clôture)' }}
+          {{ canMarkAsDelivered() ? 'Livrer' : 'Livrer (après clôture)' }}
         </ion-button>
       </ion-card-content>
     </ion-card>
@@ -178,7 +225,8 @@
             Historique des cotisations
             <span class="count-badge">{{ vm.collections.length }}</span>
           </span>
-          <ion-button size="small" fill="outline" class="elyk-btn-outline" (click)="recordCollection()"
+          <ion-button *ngIf="canRecordNormalCollection()" size="small" fill="outline" class="elyk-btn-outline"
+            (click)="recordCollection()"
             data-testid="e2e-member-record-collection">
             <ion-icon slot="start" name="add-circle-outline"></ion-icon>
             Cotiser
@@ -189,7 +237,8 @@
         <div *ngIf="vm.collections.length === 0" class="elyk-empty empty-compact">
           <ion-icon name="calendar-clear-outline"></ion-icon>
           <p>Aucune cotisation enregistrée</p>
-          <ion-button size="small" fill="outline" class="elyk-btn-outline" (click)="recordCollection()">
+          <ion-button *ngIf="canRecordNormalCollection()" size="small" fill="outline" class="elyk-btn-outline"
+            (click)="recordCollection()">
             <ion-icon slot="start" name="add-circle-outline"></ion-icon>
             Enregistrer une cotisation
           </ion-button>

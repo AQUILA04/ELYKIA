@@ -24,11 +24,21 @@ Schémas d’intégration (partiellement périmés sur les versions Angular) : `
 Couches sous `com.optimize.elykia.core` : `controller`, `service`, `repository`, `entity`, `dto`, `mapper` (MapStruct), `config`, `scheduler`. ~126 entités JPA. Domaines de services : `sale`, `stock`, `store`, `tontine`, `debt`, `expense`, `accounting`, `report`, `bi`, `order`, `client`, `customer`, `commercial`, `carnet`, `inventory`, `ai`, `notification`, `paygate`, `ocr`.
 
 - Sécurité JWT (librairie `common-security-service`), permissions `ROLE_*`, profils nommés. Pas de session serveur pour l’UI.
-- Flyway : `backend/src/main/resources/db/migration/V0xx__*.sql`, `out-of-order: false`, `baseline-on-migrate`, baseline 0. Dernière migration au 2026-11-15 : `V040__commercial_account_assignment.sql`.
+  - Les autorités Spring sont **les permissions seules** (`UserDetailsImpl.build`) : `hasRole('GESTIONNAIRE')` ou `hasRole('MANAGER')` ne passent jamais. Pour un profil, lire `UserDetailsImpl.getProfil()` (exemple : `RecoveryReportAccess`) ; SUPER_ADMIN porte `ROLE_ADMIN`.
+  - JPQL : un paramètre facultatif passé à une fonction (`LOWER(:x)`) doit être typé, `CAST(:x AS String)`, sinon Postgres reçoit `bytea` quand il est nul.
+- Flyway : `backend/src/main/resources/db/migration/V0xx__*.sql`, `out-of-order: false`, `baseline-on-migrate`, baseline 0. Dernière migration au 2026-11-21 : `V045__tontine_delivery_planned_date.sql`. Les tests backend tournent en `create-drop` : une migration n'y est pas exécutée, la valider à part sur un Postgres 15.
 - Fichiers : MinIO (photos clients, articles, rapports, APK, recrutement). Clés uniquement par variables d’environnement.
 - Elykia IA (`ai/`) : `AiOrchestratorService` + `IntentClassifier`. Schéma SQL = snapshot `backend/src/main/resources/ai/schema-catalog.json`, pas le Postgres live. Aide = index RAG `user-guide-index.json`. Fournisseur LLM par `elykia.ai.provider` ; défaut sans modèle cloud (stub).
 - OTP espace client : client HTTP local `notificationhub/` (contournement historique). Nouvelle intégration : starter `sb-notification-hub-starter`, pas d’extension de ce client. Voir la règle `notification-hub-starter-first`.
 - Préfixes HTTP **mélangés** : `/api/...` et `/api/v1/...` selon les contrôleurs. Traefik expose le backend sous le préfixe public `/api` et en retire un segment.
+
+### Paramètres applicatifs (table `parameter`)
+
+- Déclaration : `app.security.parameter.init-data[n]` (`key`, `value`, `description`) dans `backend/src/main/resources/application.yml`, et dans `backend/src/test/resources/application.yml` pour les tests. Pas de migration Flyway.
+- Amorçage : `ParameterInitializer` (`backend-lib/common-securities`) insère au démarrage **seulement les clés absentes**. Changer `value` dans le yml ne modifie pas une base déjà en service : la valeur se règle dans **Configuration > Paramètres généraux** (`frontend/src/app/parameters`).
+- Lecture : backend `ParameterService.isEnabled(clé)` (booléen, `false` si la clé manque), `getValue(clé)`, `lockAndIsEnabled` pour une activation sous verrou. Web et mobile : `GET /api/parameters/enabled/{clé}` (mobile : cache, relu à l'accueil et au plus toutes les 6 h ; ex. `UnitPriceVisibilityService`).
+- Exemples : `RESTRICT_*_UNIT_PRICE_VISIBILITY` (`UnitPriceVisibility`), `DUAL_CREDIT_AUTHORIZATION`, `ENABLED_FIFO_STOCK_VALUATION`, `TONTINE_AUTO_VERIFY_ON_FIELD_CONTROL`, `TONTINE_ORDER_AUTO_VALIDATION` (`TontineDeliveryService.AUTO_VALIDATION_PARAMETER`). Valeur numérique : `RECOVERY_MONTHLY_RATE_TARGET`, `RECOVERY_COVERAGE_TARGET` (lus par `RecoveryBoardService.readTarget` via `getValue`, vide = pas d'objectif).
+- Un nouveau paramètre : constante de clé côté code, entrée `init-data` (index suivant) dans les deux yml, test du comportement activé et désactivé, page **Paramètres généraux** du guide gestionnaire.
 
 ## Frontend admin
 
@@ -36,9 +46,13 @@ Modules métier sous `frontend/src/app/` (crédit, stock, tontine, caisse, comma
 
 État : services Angular + RxJS, pas de store global. Gardes : `AuthGuard`, `NgxPermissionsGuard`, `FeatureFlagGuard`, `AiChatGuard`. Confirmations : `AlertService` uniquement (pas de `confirm()` / SweetAlert direct).
 
+Pages v2 (`report-v2`, `stock-v2`) : les classes d'entrée `a1` à `a4` laissent un `transform` qui crée un contexte d'empilement par carte. Tout panneau flottant (`ng-select`, visite guidée) se rattache à `<body>` (`appendTo="body"`), sinon la carte suivante le recouvre.
+
 ## Mobile
 
 Deux coques : `tabs/` (commercial) et `rm-tabs/` (chef de recouvrement, `RmProfilGuard`). Features : sync, stock, clients, commandes, tontine, recovery, écarts / contrôles carnet, ancien portefeuille, consentement de synchro et consentement journalier.
+
+Erreurs et succès : `FeedbackService` (fenêtres communes, design system) et `toUserErrorMessage` ; ne pas afficher `error.message` d'une `HttpErrorResponse`. Reçus : `ReceiptOutputService` (PDF à l'ouverture, repli PDF à l'impression).
 
 Règles : écritures métier sur SQLite ; l’API sert au chargement initial et à la synchro explicite ; toute lecture est filtrée par l’utilisateur (`commercialUsername` ou colonne équivalente). NgRx (store, effects, entity). Capacitor : caméra, géoloc, SQLite, imprimante ceinture, Crashlytics, Remote Config.
 
@@ -57,7 +71,7 @@ Le catalogue narratif (incomplet face au schéma réel) est `docs/data-models-ba
 - DDL queryable : mettre à jour `schema-catalog.json` (et `sql-examples.json` si un exemple casse).
 - Correctif VPS (Contabo) : le même diff dans Git avant de considérer le travail livré. Le CD écrase `/opt/elykia`.
 - Fuseau : GMT (UTC+0, Lomé). Citer les timestamps en GMT, sans conversion vers l’heure Maurice.
-- PDF : thème navy décrit par le skill `elykia-pdf-style`.
+- Documents / PDF : design system clair navy (`#0a2472`) dans le skill `elykia-document-design` (référence `assets/recu-commande.html`). Pipeline backend iText + pagination `n/N` : skill `elykia-pdf-style` (s’appuie sur le design system ; pas de flex/grid côté iText).
 - Reçu ou facture (ticket ou PDF) : code d’authenticité `ELY-XXXX-XXXX`, persisté, vérifiable. Règle `receipt-authenticity`. Référence : reçu de commande tontine.
 - UI admin liste : skill `frontend-ui-style`. UI mobile stock : skill `elykia-stock-components-build`.
 - Plans `.cursor/plans/` inclus dans les commits.

@@ -1,4 +1,6 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, Optional } from '@angular/core';
+import { LoggerService } from 'src/app/core/services/logger.service';
+import { tontineLog, tontineLogError } from 'src/app/core/utils/tontine-flow-log';
 import { ActivatedRoute } from '@angular/router';
 import { NavController, AlertController, ActionSheetController, ToastController, LoadingController, ModalController } from '@ionic/angular';
 import { Subject, firstValueFrom } from 'rxjs';
@@ -16,8 +18,10 @@ import { TontineService } from 'src/app/core/services/tontine.service';
 import { HybridSyncUiService } from 'src/app/core/services/hybrid-sync-ui.service';
 import { OnlineWriteError, WriteErrorKind } from 'src/app/core/services/online-first-write.types';
 import { DailyConsentGuardService } from 'src/app/features/daily-consent/daily-consent-guard.service';
+import { DailyConsentCancelledError } from 'src/app/core/daily-consent/daily-consent.errors';
 
-import { TontineMember, TontineCollection, TontineDelivery, TontineDeliveryItem } from 'src/app/models/tontine.model';
+import { TontineMember, TontineCollection, TontineDelivery, TontineDeliveryItem, TontineSocietyShareAdjustmentMode, societyShareModeOf } from 'src/app/models/tontine.model';
+import { openSocietyShareForm } from 'src/app/shared/components/tontine-society-share-modal/tontine-society-share-modal.component';
 import { Client } from 'src/app/models/client.model';
 import { selectAuthUser } from 'src/app/store/auth/auth.selectors';
 import { loadTontineSession } from 'src/app/store/tontine/tontine.actions';
@@ -25,13 +29,37 @@ import { selectTontineSession } from 'src/app/store/tontine/tontine.selectors';
 import {
     canMarkTontineDeliveryAsDelivered,
     canPhysicallyDeliverTontine,
+    canRecordNormalTontineCollection,
     getTontineDeliveryStatusLabel,
+    isTontineDeliveryOrder,
+    normalizeTontineStatus,
     pickMemberTontineDelivery,
     tontineDeliveryCreationMenuLabel
 } from 'src/app/core/utils/tontine-delivery-status.util';
 import { TontineOrderReceiptModalComponent } from 'src/app/shared/components/tontine-order-receipt-modal/tontine-order-receipt-modal.component';
 import { PrintableTontineOrder } from 'src/app/core/services/printing.service';
 import { generateTontineAuthenticityCode } from 'src/app/core/utils/tontine-delivery-reference.util';
+import {
+    TontineDeliverRecapItem,
+    TontineDeliverRecapModalComponent,
+    TontineDeliverRecapResult
+} from 'src/app/shared/components/tontine-deliver-recap-modal/tontine-deliver-recap-modal.component';
+import { TontineDeliveryReceiptModalComponent } from 'src/app/shared/components/tontine-delivery-receipt-modal/tontine-delivery-receipt-modal.component';
+import {
+    TontineOrderBalance,
+    computeTontineOrderBalance,
+    tontineOrderBalanceLabels
+} from 'src/app/core/utils/tontine-order-balance.util';
+import { FeedbackService } from 'src/app/core/services/feedback.service';
+import { TontineOrderCeilingService } from 'src/app/core/services/tontine-order-ceiling.service';
+import { TontineSocietyShareService } from 'src/app/core/services/tontine-society-share.service';
+import { regularContributionWithSnapshot } from 'src/app/core/utils/tontine-society-share-prompt.util';
+import {
+    TontineOrderCeiling,
+    tontineCeilingExcess
+} from 'src/app/core/utils/tontine-order-ceiling.util';
+import { isNetworkError } from 'src/app/core/utils/user-error-message.util';
+import { TontineOrderEditOutcomeService } from '../order-edit/tontine-order-edit-outcome.service';
 
 interface DeliveryItemWithArticle extends TontineDeliveryItem {
     articleName?: string;
@@ -62,6 +90,8 @@ export class MemberDetailPage implements OnInit, OnDestroy {
     /** Vrai seulement si la lecture des livraisons a échoué : on ne propose pas une nouvelle commande à l'aveugle. */
     private deliveryLookupFailed = false;
     sessionStatus: string | null = null;
+    /** Réajustement de la part société pour la session (Aucun : boutons cachés). */
+    societyShareMode: TontineSocietyShareAdjustmentMode = 'DISABLED';
 
     vm: MemberDetailViewModel = {
         member: null,
@@ -91,8 +121,26 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         private tontineWriteService: TontineWriteService,
         private hybridSyncUiService: HybridSyncUiService,
         private dailyConsentGuard: DailyConsentGuardService,
-        private modalCtrl: ModalController
+        private modalCtrl: ModalController,
+        private feedback: FeedbackService,
+        private ceilingService: TontineOrderCeilingService,
+        private orderEditOutcome: TontineOrderEditOutcomeService,
+        @Optional() private societyShareService?: TontineSocietyShareService,
+        @Optional() private logger?: LoggerService
     ) { }
+
+    /** Trace du parcours dans le journal de l'application (`grep TONTINE`). */
+    private flow(step: string, details?: Record<string, unknown>): void {
+        tontineLog(this.logger, step, details);
+    }
+
+    private flowError(step: string, error: unknown, details?: Record<string, unknown>): void {
+        tontineLogError(this.logger, step, error, details);
+    }
+
+
+    /** Plafond de la commande du membre affiché (null tant qu'il n'est pas calculé). */
+    orderCeiling: TontineOrderCeiling | null = null;
 
     async ngOnInit() {
         this.memberId = this.route.snapshot.paramMap.get('id');
@@ -135,6 +183,7 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             .subscribe(session => {
                 if (session?.status) {
                     this.sessionStatus = session.status;
+                    this.societyShareMode = societyShareModeOf(session);
                 }
             });
 
@@ -152,6 +201,13 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         }
         await this.ensureSessionStatus();
         await this.loadMemberData();
+        if (this.orderEditOutcome.consumeReceiptRequest(this.memberId)) {
+            await this.printOrderReceipt();
+        }
+        if (this.reopenDeliverRecapOnReturn) {
+            this.reopenDeliverRecapOnReturn = false;
+            await this.markAsDelivered();
+        }
     }
 
     ngOnDestroy() {
@@ -178,11 +234,17 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         }
 
         try {
+            // Solde et historique viennent du serveur quand il répond : l'historique local peut être partiel.
+            await this.tontineService.refreshMemberFromServerIfOnline(memberId);
             const members = await this.memberRepo.findAll();
             if (token !== this.memberLoadToken) {
                 return;
             }
             this.vm.member = members.find(m => String(m.id) === String(memberId)) || null;
+            if (this.vm.member && this.societyShareService) {
+                // Part société saisie hors ligne : appliquée au calcul local (plafond) jusqu'à son envoi.
+                this.vm.member = await this.societyShareService.withPendingOverride(this.vm.member);
+            }
 
             if (!this.vm.member) {
                 await this.showError('Membre non trouvé');
@@ -197,6 +259,7 @@ export class MemberDetailPage implements OnInit, OnDestroy {
                 return;
             }
             await this.reloadActiveDelivery();
+            await this.refreshOrderCeiling(token);
         } catch (error) {
             if (token !== this.memberLoadToken) {
                 return;
@@ -214,15 +277,17 @@ export class MemberDetailPage implements OnInit, OnDestroy {
     }
 
     /**
-     * Relit la session locale (SQLite). Hors ligne, c'est la même source que le tableau de bord.
-     * On ne va pas chercher le serveur ici : la synchro reste le moment où le statut de session est rafraîchi.
+     * Mode hybride : relit la session sur le serveur quand il répond, puis lit la session locale (SQLite).
+     * Hors ligne, c'est la session locale qui sert de référence.
      */
     private async ensureSessionStatus(): Promise<void> {
+        await this.tontineService.refreshSessionFromServerIfOnline();
         this.store.dispatch(loadTontineSession());
         try {
             const session = await firstValueFrom(this.tontineService.getSession());
             if (session?.status) {
                 this.sessionStatus = session.status;
+                this.societyShareMode = societyShareModeOf(session);
                 return;
             }
         } catch (error) {
@@ -232,6 +297,7 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             const current = await firstValueFrom(this.store.select(selectTontineSession).pipe(take(1)));
             if (current?.status) {
                 this.sessionStatus = current.status;
+                this.societyShareMode = societyShareModeOf(current);
             }
         } catch {
             // Le store n'est pas encore prêt : le menu reste masqué tant qu'aucun statut n'est connu.
@@ -284,6 +350,113 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         }
     }
 
+    /** Bouton « Réajuster la part société » : membre non livré, session non terminée, avec des collectes. */
+    canAdjustSocietyShare(): boolean {
+        const member = this.vm.member;
+        if (!member || !this.societyShareService) {
+            return false;
+        }
+        if (String(member.deliveryStatus || '').toUpperCase() === 'DELIVERED') {
+            return false;
+        }
+        if (String(this.sessionStatus || '').toUpperCase() === 'ENDED' || this.societyShareMode === 'DISABLED') {
+            return false;
+        }
+        return !!this.vm.member && regularContributionWithSnapshot(this.vm.member, this.vm.collections) > 0;
+    }
+
+    societyShareStatusLabel(): string | null {
+        const member = this.vm.member;
+        if (!member) {
+            return null;
+        }
+        if (member.societyShareStatus === 'ADJUSTED') {
+            return member.societyShareLocked ? 'Corrigée par le chef de recouvrement' : 'Réajustée';
+        }
+        if (member.societyShareStatus === 'CONFIRMED') {
+            return member.societyShareLocked ? 'Validée par le chef de recouvrement' : 'Validée';
+        }
+        return null;
+    }
+
+    async adjustSocietyShare(): Promise<void> {
+        if (!this.canAdjustSocietyShare() || !this.vm.member || !this.societyShareService) {
+            return;
+        }
+        if (this.vm.member.societyShareLocked) {
+            await this.feedback.warning(
+                'Le chef de recouvrement a déjà validé la part société de ce membre : elle ne peut plus être modifiée ici.',
+                { title: 'Part société validée' }
+            );
+            return;
+        }
+        const member = this.vm.member;
+        const client = this.vm.client;
+        this.flow('fiche membre : part société, ouverture du formulaire', { memberId: member.id });
+        const input = await openSocietyShareForm(this.modalCtrl, {
+            clientName: client?.fullName || [client?.firstname, client?.lastname].filter(Boolean).join(' ') || undefined,
+            regularContribution: regularContributionWithSnapshot(member, this.vm.collections),
+            systemSocietyShare: member.societyShareComputed ?? member.societyShare ?? 0,
+            currentSocietyShare: member.societyShare ?? 0,
+            currentAvailable: member.availableContribution ?? 0
+        });
+        if (!input) {
+            this.flow('fiche membre : part société, formulaire fermé sans saisie', { memberId: member.id });
+            return;
+        }
+        this.flow('fiche membre : part société, saisie validée', { memberId: member.id, amount: input.amount });
+        const loading = await this.loadingCtrl.create({ message: 'Enregistrement...' });
+        await loading.present();
+        try {
+            let session = null;
+            try {
+                session = await firstValueFrom(this.store.select(selectTontineSession).pipe(take(1)));
+            } catch {
+                session = null;
+            }
+            const result = await this.societyShareService.adjust(this.vm.member, session, input.amount, input.comment);
+            this.flow('fiche membre : part société enregistrée', { memberId: member.id, offline: result.offline });
+            await loading.dismiss();
+            await this.feedback.success(result.message, { title: 'Part société' });
+            await this.loadMemberData();
+        } catch (error) {
+            this.flowError('fiche membre : part société ÉCHEC', error, { memberId: member.id });
+            await loading.dismiss();
+            await this.feedback.error(error, { title: 'Part société non enregistrée' });
+        }
+    }
+
+    /** Plafond : le plus grand du solde prévisionnel et du solde net cotisé (même règle que le serveur). */
+    private async refreshOrderCeiling(token: number): Promise<void> {
+        if (!this.vm.member) {
+            this.orderCeiling = null;
+            return;
+        }
+        let session = null;
+        try {
+            session = await firstValueFrom(this.store.select(selectTontineSession).pipe(take(1)));
+        } catch {
+            session = null;
+        }
+        const ceiling = await this.ceilingService.forMember(this.vm.member, session, this.vm.collections);
+        if (token === this.memberLoadToken) {
+            this.orderCeiling = ceiling;
+        }
+    }
+
+    /** Dépassement du plafond par la commande enregistrée (ex. plafond recalculé après une baisse de mise). */
+    ceilingExcess(): number {
+        if (!this.orderCeiling || !this.vm.delivery) {
+            return 0;
+        }
+        return tontineCeilingExcess(this.vm.delivery.totalAmount ?? 0, this.orderCeiling.ceiling);
+    }
+
+    /** Commande remise au membre : « Livrée le » et le plafond en dépendent. */
+    isDeliveredOrder(): boolean {
+        return normalizeTontineStatus(this.vm.delivery?.status) === 'DELIVERED';
+    }
+
     getClientDisplayName(): string {
         if (!this.vm.client) return 'Client inconnu';
         return this.vm.client.fullName ||
@@ -309,8 +482,14 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         return getTontineDeliveryStatusLabel(status);
     }
 
-    /** Commande en attente de remise physique (indépendamment de la session). */
+    /**
+     * Commande en attente de remise physique (indépendamment de la session).
+     * Un membre déjà livré n'a plus rien à remettre, même si une ligne locale est restée en PENDING.
+     */
     hasPendingDeliveryToMark(): boolean {
+        if (normalizeTontineStatus(this.vm.member?.deliveryStatus) === 'DELIVERED') {
+            return false;
+        }
         return !!this.vm.delivery && canMarkTontineDeliveryAsDelivered(this.vm.delivery.status);
     }
 
@@ -324,6 +503,11 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         return tontineDeliveryCreationMenuLabel(this.sessionStatus);
     }
 
+    /** Cotisation habituelle (Cotiser) : seulement pendant la session ouverte. */
+    canRecordNormalCollection(): boolean {
+        return canRecordNormalTontineCollection(this.sessionStatus);
+    }
+
     canOpenDeliveryCreation(): boolean {
         return !this.deliveryLookupFailed
             && !this.vm.delivery
@@ -335,10 +519,18 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             return;
         }
 
+        // Mode hybride : la session est relue avant de décider si la remise est possible.
+        await this.ensureSessionStatus();
+        this.flow('remise : ouverture du récapitulatif', {
+            deliveryId: this.vm.delivery.id,
+            sessionStatus: this.sessionStatus,
+            deliveryStatus: this.vm.delivery.status
+        });
+
         if (!canPhysicallyDeliverTontine(this.sessionStatus)) {
             const blocked = await this.alertCtrl.create({
                 header: 'Action indisponible',
-                message: 'Vous pourrez marquer la commande comme livrée une fois la session de tontine clôturée.',
+                message: 'Vous pourrez livrer la commande une fois la session de tontine clôturée.',
                 cssClass: 'elyk-alert',
                 buttons: ['OK']
             });
@@ -346,128 +538,213 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             return;
         }
 
-        const available = this.vm.member.availableContribution ?? 0;
-        const total = this.vm.delivery.totalAmount ?? 0;
-        if (total > available + 0.001) {
-            const gap = total - available;
-            const short = await this.alertCtrl.create({
-                header: 'Solde insuffisant',
-                message: `Le solde réel ne couvre pas la commande. Il manque ${gap.toLocaleString('fr-FR')} FCFA. Complétez le solde ou réduisez les articles.`,
-                cssClass: 'elyk-alert',
-                buttons: [
-                    { text: 'Annuler', role: 'cancel' },
-                    {
-                        text: 'Compléter le solde',
-                        handler: () => {
-                            this.navCtrl.navigateForward(['/tontine/collection-recording'], {
-                                queryParams: {
-                                    memberId: this.memberId,
-                                    amount: gap,
-                                    returnToDelivery: true
-                                }
-                            });
-                        }
-                    },
-                    {
-                        text: 'Modifier la commande',
-                        handler: () => {
-                            this.revisingOrder = true;
-                        }
-                    }
-                ]
-            });
-            await short.present();
+        // « Livrer » présente d'abord le récapitulatif : soldes, complément, réduction, puis confirmation.
+        const modal = await this.modalCtrl.create({
+            component: TontineDeliverRecapModalComponent,
+            componentProps: {
+                clientName: this.getClientDisplayName(),
+                reference: this.vm.delivery.reference,
+                items: await this.buildDeliverRecapItems(),
+                netContribution: this.vm.member.availableContribution ?? 0,
+                ceiling: this.orderCeiling?.ceiling ?? null,
+                commercialUsername: this.commercialUsername ?? '',
+                sessionId: await this.currentSessionId(),
+                tontineDeliveryId: this.vm.delivery.id
+            }
+        });
+        await modal.present();
+        const { data } = await modal.onDidDismiss<TontineDeliverRecapResult>();
+        this.flow('remise : récapitulatif fermé', { action: data?.action ?? 'cancel', reduced: data && data.action !== 'cancel' && data.reduced === true });
+        if (!data || data.action === 'cancel') {
             return;
         }
-
-        const alert = await this.alertCtrl.create({
-            header: 'Marquer comme livré',
-            message: 'Confirmez-vous que les articles de cette commande ont été remis au membre ?',
-            cssClass: 'elyk-alert',
-            buttons: [
-                { text: 'Annuler', role: 'cancel' },
-                {
-                    text: 'Livrer',
-                    handler: () => {
-                        void this.performMarkAsDelivered(false);
-                    }
-                }
-            ]
-        });
-        await alert.present();
-    }
-
-    revisingOrder = false;
-
-    changeItemQuantity(item: DeliveryItemWithArticle, delta: number): void {
-        const usesPack = !!item.salePackMode && item.salePackMode !== 'UNIT' && (item.packCount || 0) > 0;
-        const stepBase = usesPack ? (item.packCount || 1) : item.quantity;
-        const next = stepBase + delta;
-        if (next < 1) {
-            if (this.vm.deliveryItems.length <= 1) {
+        if (data.action === 'topup') {
+            // La commande modifiée au récapitulatif est enregistrée avant d'aller compléter le solde :
+            // le montant à compléter correspond à cette commande-là.
+            if (data.reduced && !(await this.saveReducedOrderBeforeDelivery(data.items))) {
                 return;
             }
-            this.vm.deliveryItems = this.vm.deliveryItems.filter(current => current !== item);
+            this.reopenDeliverRecapOnReturn = true;
+            await this.navCtrl.navigateForward(['/tontine/collection-recording'], {
+                queryParams: {
+                    memberId: this.memberId,
+                    amount: data.amount,
+                    returnToDelivery: true
+                }
+            });
             return;
         }
-        if (usesPack) {
-            const perPack = (item.packCount || 1) > 0 ? (item.totalPrice || 0) / (item.packCount || 1) : (item.unitPrice || 0);
-            item.packCount = next;
-            item.quantity = next * (item.unitsPerPack || 1);
-            item.totalPrice = perPack * next;
+        if (data.reduced && !(await this.saveReducedOrderBeforeDelivery(data.items))) {
             return;
         }
-        const perUnit = item.quantity > 0 ? (item.totalPrice || 0) / item.quantity : (item.unitPrice || 0);
-        item.quantity = next;
-        item.totalPrice = perUnit * next;
+        await this.performMarkAsDelivered(false);
     }
 
-    revisedTotal(): number {
-        return this.vm.deliveryItems.reduce((sum, item) => sum + (item.totalPrice || 0), 0);
+    private async currentSessionId(): Promise<string | null> {
+        try {
+            const session = await firstValueFrom(this.store.select(selectTontineSession).pipe(take(1)));
+            return session?.id ?? null;
+        } catch {
+            return null;
+        }
     }
 
-    cancelOrderRevision(): void {
-        this.revisingOrder = false;
-        void this.loadMemberData();
+    /** Retour de « Compléter le solde » : rouvrir le récapitulatif avec le solde à jour. */
+    private reopenDeliverRecapOnReturn = false;
+
+    /** Articles de la commande avec le stock tontine disponible chez le commercial. */
+    private async buildDeliverRecapItems(): Promise<TontineDeliverRecapItem[]> {
+        const items: DeliveryItemWithArticle[] = this.vm.deliveryItems.length
+            ? this.vm.deliveryItems
+            : (this.vm.delivery ? await this.deliveryRepo.getItems(this.vm.delivery.id) : []);
+        let sessionId: string | null = null;
+        try {
+            const session = await firstValueFrom(this.store.select(selectTontineSession).pipe(take(1)));
+            sessionId = session?.id ?? null;
+        } catch {
+            sessionId = null;
+        }
+        const recapItems: TontineDeliverRecapItem[] = [];
+        for (const item of items) {
+            let stockAvailable: number | null = null;
+            if (sessionId && this.commercialUsername) {
+                const stock = await this.stockRepo.getByArticle(this.commercialUsername, sessionId, item.articleId);
+                stockAvailable = stock?.availableQuantity ?? 0;
+            }
+            recapItems.push({ ...item, stockAvailable });
+        }
+        return recapItems;
     }
 
-    async saveRevisedOrder(): Promise<void> {
+    /** La commande réduite dans le récapitulatif est enregistrée avant la remise. */
+    private async saveReducedOrderBeforeDelivery(items: TontineDeliverRecapItem[]): Promise<boolean> {
+        if (!this.vm.delivery) {
+            return false;
+        }
+        const lines: DeliveryItemWithArticle[] = items.map(({ stockAvailable, ...item }) => item);
+        try {
+            await this.dailyConsentGuard.requireDailyConsent();
+        } catch (error: unknown) {
+            if (error instanceof DailyConsentCancelledError) {
+                await this.feedback.warning(
+                    'Le consentement du jour est nécessaire pour enregistrer. La commande reste inchangée et rien n\'a été livré.',
+                    { title: 'Commande non modifiée' }
+                );
+                return false;
+            }
+            throw error;
+        }
+        const loading = await this.loadingCtrl.create({ message: 'Enregistrement de la commande…', backdropDismiss: false });
+        await loading.present();
+        try {
+            const total = await this.tontineWriteService.replaceDeliveryItems(this.vm.delivery, lines);
+            this.vm.delivery = { ...this.vm.delivery, totalAmount: total, items: lines };
+            this.vm.deliveryItems = [...lines];
+        } catch (error: unknown) {
+            await loading.dismiss();
+            await this.feedback.error(error, {
+                title: isNetworkError(error) ? 'Pas de connexion' : 'Commande non modifiée',
+                fallback: 'La commande n\'a pas pu être modifiée avant la livraison. Rien n\'a été livré.'
+            });
+            return false;
+        }
+        await loading.dismiss();
+        return true;
+    }
+
+    /** Bon de remise : total cotisé (net), total utilisé, total restant. */
+    private async presentHandoverReceipt(items: DeliveryItemWithArticle[], netContribution: number): Promise<void> {
         if (!this.vm.delivery) {
             return;
         }
-        const available = this.vm.member?.availableContribution ?? 0;
-        if (this.revisedTotal() > available + 0.001) {
-            const toast = await this.toastCtrl.create({
-                message: 'Le total dépasse encore le solde réel. Diminuez encore les articles.',
-                duration: 2500,
-                color: 'warning'
-            });
-            await toast.present();
+        const total = this.vm.delivery.totalAmount ?? 0;
+        let year = new Date().getFullYear();
+        try {
+            const session = await firstValueFrom(this.store.select(selectTontineSession).pipe(take(1)));
+            year = session?.year ?? year;
+        } catch {
+            // Session absente du store : l'année courante suffit pour le bon.
+        }
+        const modal = await this.modalCtrl.create({
+            component: TontineDeliveryReceiptModalComponent,
+            componentProps: {
+                data: {
+                    delivery: {
+                        id: this.vm.delivery.id,
+                        requestDate: this.vm.delivery.requestDate,
+                        deliveryDate: new Date().toISOString(),
+                        totalAmount: total
+                    },
+                    items: items.map(item => ({
+                        articleName: item.salePackMode && item.salePackMode !== 'UNIT' && item.packLabel
+                            ? `${item.articleName || 'Article'} — ${item.packLabel}`
+                            : (item.articleName || 'Article'),
+                        quantity: item.salePackMode && item.salePackMode !== 'UNIT'
+                            ? (item.packCount || item.quantity)
+                            : item.quantity,
+                        unitPrice: item.unitPrice,
+                        totalPrice: item.totalPrice
+                    })),
+                    client: { fullName: this.getClientDisplayName(), phone: this.vm.client?.phone },
+                    session: { year },
+                    commercial: { name: this.commercialUsername || this.vm.delivery.commercialUsername || 'Commercial' },
+                    totalBudget: netContribution,
+                    remainingBudget: Math.max(0, netContribution - total)
+                }
+            }
+        });
+        await modal.present();
+        await modal.onDidDismiss();
+    }
+
+    /** Solde net cotisé, reste à payer ou reliquat de la commande affichée. */
+    orderBalance(): TontineOrderBalance | null {
+        if (!this.vm.delivery || !this.vm.member) {
+            return null;
+        }
+        return computeTontineOrderBalance(this.vm.member.availableContribution, this.vm.delivery.totalAmount);
+    }
+
+    orderBalanceLabels() {
+        return tontineOrderBalanceLabels(normalizeTontineStatus(this.vm.delivery?.status) === 'DELIVERED');
+    }
+
+    /** Commande encore modifiable tant qu'elle n'est pas livrée ; la modification se fait sur sa propre page. */
+    canEditPendingOrder(): boolean {
+        return this.hasPendingDeliveryToMark() && this.vm.deliveryItems.length > 0;
+    }
+
+    /** La fiche reste en lecture seule : la modification ouvre la page « Modifier la commande ». */
+    openOrderEdit(): void {
+        if (!this.canEditPendingOrder() || !this.memberId) {
             return;
         }
-        const loading = await this.loadingCtrl.create({ message: 'Enregistrement…' });
-        await loading.present();
-        try {
-            const total = await this.tontineWriteService.replaceDeliveryItems(this.vm.delivery, this.vm.deliveryItems);
-            this.vm.delivery.totalAmount = total;
-            this.revisingOrder = false;
-            const toast = await this.toastCtrl.create({
-                message: 'Commande mise à jour',
-                duration: 2000,
-                color: 'success'
-            });
-            await toast.present();
-            await this.printOrderReceipt();
-        } catch (error: any) {
-            const toast = await this.toastCtrl.create({
-                message: error?.message || 'La commande n\'a pas pu être modifiée',
-                duration: 3000,
-                color: 'danger'
-            });
-            await toast.present();
-        } finally {
-            await loading.dismiss();
+        this.flow('fiche membre : ouverture de Modifier la commande', { memberId: this.memberId });
+        void this.navCtrl.navigateForward(['/tontine/order-edit', this.memberId]);
+    }
+
+    /**
+     * Badge de l'en-tête. À la clôture, le serveur passe tous les membres en PENDING :
+     * sans commande enregistrée, le membre est seulement « À livrer ».
+     */
+    memberStatusLabel(): string {
+        if (this.vm.delivery) {
+            return this.getStatusLabel(this.vm.delivery.status);
         }
+        if (isTontineDeliveryOrder(this.vm.member?.deliveryStatus)) {
+            return 'À livrer';
+        }
+        return this.getStatusLabel(this.vm.member?.deliveryStatus);
+    }
+
+    memberStatusColor(): string {
+        if (this.vm.delivery) {
+            return this.getStatusColor(this.vm.delivery.status);
+        }
+        if (isTontineDeliveryOrder(this.vm.member?.deliveryStatus)) {
+            return 'medium';
+        }
+        return this.getStatusColor(this.vm.member?.deliveryStatus);
     }
 
     private async performMarkAsDelivered(forceOffline = false): Promise<void> {
@@ -479,14 +756,19 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             return;
         }
 
-        const loading = await this.loadingCtrl.create({ message: 'Mise à jour...' });
+        const loading = await this.loadingCtrl.create({ message: 'Livraison en cours…', backdropDismiss: false });
+        const startedAt = Date.now();
+        this.flow('remise : début', { deliveryId: this.vm.delivery.id, forceOffline, sessionStatus: this.sessionStatus });
+        const netContribution = this.vm.member.availableContribution ?? 0;
+        let items: DeliveryItemWithArticle[] = [];
+        let delivered = false;
 
         try {
             await this.dailyConsentGuard.requireDailyConsent();
             await loading.present();
 
             const session = await firstValueFrom(this.store.select(selectTontineSession).pipe(take(1)));
-            const items = this.vm.delivery.items?.length
+            items = this.vm.delivery.items?.length
                 ? this.vm.delivery.items
                 : await this.deliveryRepo.getItems(this.vm.delivery.id);
 
@@ -508,14 +790,11 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             }
 
             if (missingArticles.length > 0) {
+                this.flow('remise refusée : stock tontine insuffisant', { missing: missingArticles.length });
                 await loading.dismiss();
-                const alert = await this.alertCtrl.create({
-                    header: 'Stock tontine insuffisant',
-                    message: `Stock tontine insuffisant pour l'article ${missingArticles.join(', ')} — faites une demande de stock tontine avant la remise.`,
-                    cssClass: 'elyk-alert',
-                    buttons: ['OK']
-                });
-                await alert.present();
+                await this.feedback.warning(
+                    `Stock tontine insuffisant pour : ${missingArticles.join(', ')}. Réduisez la commande ou faites d'abord une demande de stock tontine.`,
+                    { title: 'Stock tontine insuffisant' });
                 return;
             }
 
@@ -524,29 +803,49 @@ export class MemberDetailPage implements OnInit, OnDestroy {
                 member: this.vm.member,
                 stockUpdates
             }, forceOffline);
-
+            delivered = true;
+            this.flow('remise : enregistrée', { deliveryId: this.vm.delivery.id, ms: Date.now() - startedAt });
             await loading.dismiss();
-            const toast = await this.toastCtrl.create({
-                message: 'Commande marquée comme livrée.',
-                duration: 2000,
-                color: 'success'
-            });
-            await toast.present();
-            await this.loadMemberData();
         } catch (error) {
+            this.flowError('remise : ÉCHEC', error, {
+                deliveryId: this.vm.delivery?.id,
+                kind: error instanceof OnlineWriteError ? error.kind : 'inattendue',
+                status: error instanceof OnlineWriteError ? error.status : undefined,
+                ms: Date.now() - startedAt
+            });
             if (await this.loadingCtrl.getTop()) {
                 await loading.dismiss();
             }
-            if (error instanceof OnlineWriteError && error.kind === WriteErrorKind.BUSINESS && !forceOffline) {
-                const saveOffline = await this.hybridSyncUiService.promptOfflineFallback(error.message);
-                if (saveOffline) {
-                    await this.performMarkAsDelivered(true);
-                    return;
-                }
+            if (error instanceof OnlineWriteError && error.isServerConflict) {
+                // Un autre téléphone sur le même compte a déjà remis cette commande.
+                await this.feedback.error(error, { title: 'Déjà livré sur un autre appareil' });
+                await this.loadMemberData();
+                return;
             }
+            // Un refus du serveur (4xx) n'est pas enregistré hors ligne : la synchronisation serait refusée
+            // de la même façon et la remise resterait bloquée sur la tablette.
             console.error('Error marking delivery as delivered:', error);
-            this.showError(error instanceof Error ? error.message : 'Erreur lors de la mise à jour');
+            await this.feedback.error(error, {
+                title: error instanceof OnlineWriteError && error.kind === WriteErrorKind.BUSINESS
+                    ? 'Livraison refusée'
+                    : 'Livraison non enregistrée',
+                fallback: 'La livraison n\'a pas pu être enregistrée. Rien n\'a été livré.'
+            });
+            return;
         }
+        if (!delivered) {
+            return;
+        }
+        // La remise est enregistrée : un incident d'affichage ou d'impression du bon ne doit pas la contredire.
+        try {
+            await this.presentHandoverReceipt(items, netContribution);
+        } catch (error) {
+            console.error('Bon de remise indisponible', error);
+            await this.feedback.success('La commande est livrée. Le bon de remise n\'a pas pu s\'afficher.', {
+                title: 'Commande livrée'
+            });
+        }
+        await this.loadMemberData();
     }
 
     getStatusColor(status?: string): string {
@@ -587,10 +886,12 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             authenticityCode: code,
             requestDate: this.vm.delivery.requestDate,
             status: this.vm.delivery.status,
-            totalAmount: this.revisingOrder ? this.revisedTotal() : this.vm.delivery.totalAmount,
+            totalAmount: this.vm.delivery.totalAmount,
             clientName,
             clientPhone: this.vm.client?.phone,
             commercialName: this.commercialUsername || this.vm.delivery.commercialUsername,
+            netContribution: this.vm.member?.availableContribution ?? null,
+            plannedDeliveryDate: this.vm.delivery.plannedDeliveryDate ?? null,
             items: this.vm.deliveryItems.map(item => ({
                 articleName: item.salePackMode && item.salePackMode !== 'UNIT' && item.packLabel
                     ? `${item.articleName || 'Article'} — ${item.packLabel}`
@@ -634,13 +935,13 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         const actionSheet = await this.actionSheetCtrl.create({
             header: 'Actions',
             buttons: [
-                {
+                ...(this.canRecordNormalCollection() ? [{
                     text: 'Enregistrer une cotisation',
                     icon: 'cash-outline',
                     handler: () => {
                         this.recordCollection();
                     }
-                },
+                }] : []),
                 {
                     text: 'Voir le client',
                     icon: 'person-outline',
@@ -652,13 +953,15 @@ export class MemberDetailPage implements OnInit, OnDestroy {
                     text: deliveryLabel,
                     icon: 'cube-outline',
                     handler: () => {
-                        this.createDelivery();
+                        // Naviguer une fois la feuille fermée : la page de création porte une fenêtre inline (panier),
+                        // et si elle apparaît pendant la fermeture, Ionic laisse l'écran masqué aux lecteurs d'écran.
+                        void actionSheet.onDidDismiss().then(() => this.createDelivery());
                     }
                 }] : []),
                 ...(this.hasPendingDeliveryToMark() ? [{
                     text: this.canMarkAsDelivered()
-                        ? 'Marquer comme livré'
-                        : 'Marquer comme livré (après clôture)',
+                        ? 'Livrer'
+                        : 'Livrer (après clôture)',
                     icon: 'checkmark-done-outline',
                     cssClass: this.canMarkAsDelivered() ? undefined : 'elyk-action-disabled',
                     handler: () => {
@@ -666,9 +969,23 @@ export class MemberDetailPage implements OnInit, OnDestroy {
                         return this.canMarkAsDelivered();
                     }
                 }] : []),
-                {
-                    text: 'Modifier',
+                ...(this.canEditPendingOrder() ? [{
+                    text: 'Modifier la commande',
                     icon: 'create-outline',
+                    handler: () => {
+                        this.openOrderEdit();
+                    }
+                }] : []),
+                ...(this.canAdjustSocietyShare() ? [{
+                    text: 'Réajuster la part société',
+                    icon: 'calculator-outline',
+                    handler: () => {
+                        void actionSheet.onDidDismiss().then(() => this.adjustSocietyShare());
+                    }
+                }] : []),
+                {
+                    text: 'Modifier la membre',
+                    icon: 'person-circle-outline',
                     handler: () => {
                         this.editMember();
                     }
@@ -818,13 +1135,7 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         this.navCtrl.back();
     }
 
-    private async showError(message: string) {
-        const alert = await this.alertCtrl.create({
-            header: 'Erreur',
-            message,
-            buttons: ['OK'],
-            cssClass: 'elyk-alert'
-        });
-        await alert.present();
+    private async showError(message: unknown) {
+        await this.feedback.error(message);
     }
 }

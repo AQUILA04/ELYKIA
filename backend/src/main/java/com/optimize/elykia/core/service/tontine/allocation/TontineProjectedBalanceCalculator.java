@@ -31,10 +31,33 @@ public class TontineProjectedBalanceCalculator {
         return project(member, LocalDate.now());
     }
 
+    /**
+     * Plafond du panier : le solde prévisionnel, jamais en dessous du solde déjà disponible.
+     * Quand le membre a cotisé plus que l'estimation (avances, compléments), le solde disponible
+     * devient le plafond : on ne bloque pas une commande que le solde réel couvre.
+     */
     public double project(TontineMember member, LocalDate asOf) {
         if (member == null || member.getTontineSession() == null) {
             return 0.0;
         }
+        double available = member.getAvailableContribution() != null ? member.getAvailableContribution() : 0.0;
+        return Math.max(estimate(member, asOf) - societyShareIncrease(member), available);
+    }
+
+    /**
+     * L'estimation suppose une mise de part société par mois. Quand la part a été réajustée à la hausse,
+     * l'excédent saisi est retiré de l'estimation ; une baisse ne relève pas le plafond.
+     */
+    static double societyShareIncrease(TontineMember member) {
+        if (member.getSocietyShareOverride() == null) {
+            return 0.0;
+        }
+        double effective = member.getSocietyShare() != null ? member.getSocietyShare() : 0.0;
+        double computed = member.getSocietyShareComputed() != null ? member.getSocietyShareComputed() : effective;
+        return Math.max(0.0, effective - computed);
+    }
+
+    private double estimate(TontineMember member, LocalDate asOf) {
         TontineSession session = member.getTontineSession();
         if (session.getStartDate() == null || session.getEndDate() == null) {
             return 0.0;

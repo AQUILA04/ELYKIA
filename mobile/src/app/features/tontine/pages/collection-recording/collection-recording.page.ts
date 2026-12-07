@@ -1,14 +1,15 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { NavController, AlertController, LoadingController, ModalController } from '@ionic/angular';
+import { NavController, AlertController, LoadingController, ModalController, ToastController } from '@ionic/angular';
 import { Store } from '@ngrx/store';
-import { Subject, BehaviorSubject } from 'rxjs';
+import { Subject, BehaviorSubject, firstValueFrom } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
 import { TontineMemberRepository } from 'src/app/core/repositories/tontine-member.repository';
 import { TontineCollectionRepository } from 'src/app/core/repositories/tontine-collection.repository';
 import { TontineWriteService } from 'src/app/core/services/tontine-write.service';
+import { TontineService } from 'src/app/core/services/tontine.service';
 import { HybridSyncUiService } from 'src/app/core/services/hybrid-sync-ui.service';
 import { OnlineWriteError, WriteErrorKind } from 'src/app/core/services/online-first-write.types';
 import { ClientRepository } from 'src/app/core/repositories/client.repository';
@@ -23,6 +24,11 @@ import { TontineReceiptModalComponent } from 'src/app/shared/components/tontine-
 import { DailyConsentGuardService } from 'src/app/features/daily-consent/daily-consent-guard.service';
 import { DailyConsentStateService } from 'src/app/core/daily-consent/daily-consent-state.service';
 import { AmountConfirmationService } from 'src/app/features/amount-confirmation/amount-confirmation.service';
+import {
+    canRecordDeliveryTontineCollection,
+    canRecordNormalTontineCollection,
+    normalizeTontineStatus
+} from 'src/app/core/utils/tontine-delivery-status.util';
 
 interface MemberWithClient extends TontineMember {
     client?: Client | null;
@@ -49,6 +55,8 @@ export class CollectionRecordingPage implements OnInit, OnDestroy {
     private session: TontineSession | null = null;
     private commercialUsername: string | null = null;
     loading = false;
+    /** Complément à la livraison : montant minimal = reste à payer (jamais moins). */
+    requiredAmount: number | null = null;
 
     constructor(
         private fb: FormBuilder,
@@ -57,11 +65,13 @@ export class CollectionRecordingPage implements OnInit, OnDestroy {
         private alertCtrl: AlertController,
         private loadingCtrl: LoadingController,
         private modalCtrl: ModalController,
+        private toastCtrl: ToastController,
         private store: Store,
         private memberRepo: TontineMemberRepository,
         private collectionRepo: TontineCollectionRepository,
         private clientRepo: ClientRepository,
         private tontineWriteService: TontineWriteService,
+        private tontineService: TontineService,
         private hybridSyncUiService: HybridSyncUiService,
         private dailyConsentGuard: DailyConsentGuardService,
         private dailyConsentState: DailyConsentStateService,
@@ -70,7 +80,36 @@ export class CollectionRecordingPage implements OnInit, OnDestroy {
         this.initializeForm();
     }
 
+    /**
+     * Mode hybride : relit la session sur le serveur quand il répond, puis la lit en local.
+     * Hors ligne, la session locale reste la référence.
+     * À l'entrée sur la page (`notifyStore`), la session est aussi posée dans le store.
+     * Rien n'est modifié si le statut n'a pas changé sur le serveur.
+     */
+    private async refreshSessionForGate(notifyStore = false): Promise<void> {
+        const before = await firstValueFrom(this.tontineService.getSession());
+        const refreshed = await this.tontineService.refreshSessionFromServerIfOnline();
+        if (!refreshed) {
+            return;
+        }
+        const fresh = await firstValueFrom(this.tontineService.getSession());
+        if (!fresh) {
+            return;
+        }
+        if (before && normalizeTontineStatus(before.status) === normalizeTontineStatus(fresh.status)) {
+            return;
+        }
+        this.session = fresh;
+        if (notifyStore) {
+            this.store.dispatch(TontineActions.loadTontineSessionSuccess({ session: fresh }));
+        }
+    }
+
     async ngOnInit() {
+        // Session locale d'abord ; en mode hybride, relecture serveur en arrière-plan (sans bloquer l'écran).
+        this.store.dispatch(TontineActions.loadTontineSession());
+        void this.refreshSessionForGate(true);
+
         // Get current session
         this.store.select(selectTontineSession)
             .pipe(takeUntil(this.destroy$))
@@ -78,9 +117,13 @@ export class CollectionRecordingPage implements OnInit, OnDestroy {
                 if (session) {
                     this.session = session;
 
-                    // Check session status
-                    if (session.status === 'CLOSED') {
-                        await this.showSessionClosedAlert();
+                    const returnToDelivery = this.isDeliveryCollectionFlow();
+                    const collectionAllowed = returnToDelivery
+                        ? canRecordDeliveryTontineCollection(session.status)
+                        : canRecordNormalTontineCollection(session.status);
+
+                    if (!collectionAllowed) {
+                        await this.showSessionBlockedAlert(returnToDelivery);
                         return;
                     }
 
@@ -97,7 +140,13 @@ export class CollectionRecordingPage implements OnInit, OnDestroy {
 
                             // If amount is passed (from delivery creation), override the default amount
                             if (preFilledAmount) {
-                                this.collectionForm.patchValue({ amount: parseFloat(preFilledAmount) });
+                                const due = parseFloat(preFilledAmount);
+                                this.collectionForm.patchValue({ amount: due });
+                                if (returnToDelivery && due > 0) {
+                                    this.requiredAmount = due;
+                                    this.collectionForm.get('amount')?.setValidators([Validators.required, Validators.min(due)]);
+                                    this.collectionForm.get('amount')?.updateValueAndValidity();
+                                }
                             }
                         }
                     }
@@ -197,6 +246,9 @@ export class CollectionRecordingPage implements OnInit, OnDestroy {
 
         if (this.collectionForm.invalid) {
             this.collectionForm.markAllAsTouched();
+            if (this.requiredAmount !== null) {
+                await this.showAlert('Montant insuffisant', `Le montant doit couvrir au moins le reste à payer : ${this.formatCurrency(this.requiredAmount)}.`);
+            }
             return;
         }
 
@@ -218,7 +270,17 @@ export class CollectionRecordingPage implements OnInit, OnDestroy {
 
             await loading.present();
 
-            const returnToDelivery = this.route.snapshot.queryParamMap.get('returnToDelivery') === 'true';
+            await this.refreshSessionForGate();
+            const returnToDelivery = this.isDeliveryCollectionFlow();
+            if (this.session) {
+                const collectionAllowed = returnToDelivery
+                    ? canRecordDeliveryTontineCollection(this.session.status)
+                    : canRecordNormalTontineCollection(this.session.status);
+                if (!collectionAllowed) {
+                    await this.showSessionBlockedAlert(returnToDelivery);
+                    return;
+                }
+            }
 
             newCollection = {
                 id: this.generateUuid(),
@@ -284,8 +346,20 @@ export class CollectionRecordingPage implements OnInit, OnDestroy {
                 await loading.dismiss();
             }
 
-            const memberCollections = await this.collectionRepo.getByMemberId(this.selectedMember!.id);
-            const totalToDate = memberCollections.reduce((sum, c) => sum + (c.amount || 0), 0);
+            if (savedCollection.isDeliveryCollection) {
+                // Complément à la livraison : pas de reçu, retour au récapitulatif de la livraison en cours.
+                const toast = await this.toastCtrl.create({
+                    message: 'Complément enregistré. Solde mis à jour.',
+                    duration: 2500,
+                    position: 'bottom'
+                });
+                await toast.present();
+                this.navCtrl.back();
+                return;
+            }
+
+            const refreshedMember = await this.memberRepo.findById(this.selectedMember!.id);
+            const availableBalance = refreshedMember?.availableContribution ?? 0;
 
             const receiptData: PrintableTontineCollection = {
                 collection: {
@@ -307,7 +381,7 @@ export class CollectionRecordingPage implements OnInit, OnDestroy {
                 commercial: {
                     name: this.commercialUsername || 'Commercial'
                 },
-                totalToDate: totalToDate,
+                totalToDate: availableBalance,
                 isOfflineEstimate: savedCollection.isLocal && !savedCollection.isSync
             };
 
@@ -347,10 +421,23 @@ export class CollectionRecordingPage implements OnInit, OnDestroy {
         this.navCtrl.back();
     }
 
-    private async showSessionClosedAlert() {
+    private isDeliveryCollectionFlow(): boolean {
+        return this.route.snapshot.queryParamMap.get('returnToDelivery') === 'true';
+    }
+
+    private async showSessionBlockedAlert(deliveryCollection: boolean) {
+        const ended = String(this.session?.status || '').trim().toUpperCase() === 'ENDED';
+        let header = 'Session clôturée';
+        let message = 'Cette session de tontine est clôturée. Les cotisations habituelles ne sont plus possibles. Un complément reste possible seulement lors de la remise des articles.';
+        if (deliveryCollection || ended) {
+            header = 'Campagne terminée';
+            message = deliveryCollection
+                ? 'La campagne de tontine est terminée. Aucun complément de solde n\'est possible.'
+                : 'La campagne de tontine est terminée. Aucune nouvelle cotisation n\'est possible.';
+        }
         const alert = await this.alertCtrl.create({
-            header: 'Session Clôturée',
-            message: 'Cette session de tontine est clôturée ou terminée. Aucune nouvelle collecte n\'est possible.',
+            header,
+            message,
             buttons: [{
                 text: 'OK',
                 handler: () => {

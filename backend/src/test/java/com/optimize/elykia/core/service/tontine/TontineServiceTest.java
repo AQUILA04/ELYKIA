@@ -21,6 +21,7 @@ import com.optimize.elykia.core.repository.TontineSessionRepository;
 import com.optimize.elykia.core.service.report.DailyTontineReportReconciler;
 import com.optimize.elykia.core.service.tontine.allocation.TontineAllocationPolicy;
 import com.optimize.elykia.core.service.tontine.allocation.TontineAllocationPolicyResolver;
+import com.optimize.elykia.core.service.tontine.allocation.TontineProjectedBalanceCalculator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -85,6 +86,8 @@ class TontineServiceTest {
     private DailyTontineReportReconciler dailyTontineReportReconciler;
     @Mock
     private TontineMemberAmountHistoryArchiveRepository tontineMemberAmountHistoryArchiveRepository;
+    @Mock
+    private TontineProjectedBalanceCalculator projectedBalanceCalculator;
 
     private TontineService service;
 
@@ -101,6 +104,7 @@ class TontineServiceTest {
         service.setAllocationPolicyResolver(allocationPolicyResolver);
         service.setDailyTontineReportReconciler(dailyTontineReportReconciler);
         service.setTontineMemberAmountHistoryArchiveRepository(tontineMemberAmountHistoryArchiveRepository);
+        service.setProjectedBalanceCalculator(projectedBalanceCalculator);
     }
 
     @Test
@@ -315,6 +319,149 @@ class TontineServiceTest {
         ArgumentCaptor<TontineCollection> saved = ArgumentCaptor.forClass(TontineCollection.class);
         verify(tontineCollectionRepository).save(saved.capture());
         assertEquals("COM003", saved.getValue().getCommercialUsername());
+    }
+
+    @Test
+    void recordCollection_rejectsNormalCollectionWhenSessionClosed() {
+        int year = LocalDate.now().getYear();
+        TontineSession closedSession = session(10L, year, TontineSessionStatus.CLOSED);
+        when(tontineSessionRepository.findByYear(year)).thenReturn(Optional.of(closedSession));
+
+        TontineCollectionDto dto = new TontineCollectionDto();
+        dto.setMemberId(50L);
+        dto.setAmount(500.0);
+        dto.setIsDeliveryCollection(Boolean.FALSE);
+
+        CustomValidationException ex = assertThrows(CustomValidationException.class,
+                () -> service.recordCollection(dto));
+        assertTrue(ex.getMessage().contains("clôturer"));
+        verify(tontineCollectionRepository, never()).save(any());
+    }
+
+    @Test
+    void recordCollection_allowsCatchupWhenSessionClosed() {
+        LocalDate catchupDate = LocalDate.now().minusDays(1);
+        int year = catchupDate.getYear();
+        TontineSession closedSession = session(10L, year, TontineSessionStatus.CLOSED);
+        closedSession.setStartDate(catchupDate.minusMonths(1));
+        closedSession.setEndDate(catchupDate.plusMonths(1));
+        Client client = new Client();
+        client.setTontineCollector("COM015");
+        client.setFirstname("Client");
+        client.setLastname("A1");
+        TontineMember member = member(TontineMemberDeliveryStatus.PENDING);
+        member.setId(50L);
+        member.setClient(client);
+        member.setTontineSession(closedSession);
+        member.setAmount(1000.0);
+
+        when(tontineSessionRepository.findByYear(LocalDate.now().getYear())).thenReturn(Optional.of(closedSession));
+        when(tontineMemberRepository.findById(50L)).thenReturn(Optional.of(member));
+        when(allocationPolicyResolver.resolve()).thenReturn(allocationPolicy);
+        when(tontineCollectionRepository.findByTontineMember_IdAndStateOrderByCollectionDateAscIdAsc(
+                50L, State.ENABLED)).thenReturn(List.of());
+        when(tontineCollectionRepository.save(any(TontineCollection.class))).thenAnswer(inv -> {
+            TontineCollection saved = inv.getArgument(0);
+            saved.setId(130L);
+            saved.setCreatedDate(LocalDateTime.now());
+            return saved;
+        });
+
+        TontineCollectionDto dto = new TontineCollectionDto();
+        dto.setMemberId(50L);
+        dto.setAmount(500.0);
+        dto.setCollectionDate(catchupDate);
+        dto.setIsDeliveryCollection(Boolean.FALSE);
+
+        service.recordCollection(dto);
+
+        ArgumentCaptor<TontineCollection> saved = ArgumentCaptor.forClass(TontineCollection.class);
+        verify(tontineCollectionRepository).save(saved.capture());
+        assertEquals(catchupDate, saved.getValue().getAccountingDate());
+        assertEquals(catchupDate.atStartOfDay(), saved.getValue().getCollectionDate());
+        assertEquals("Rattrapage", saved.getValue().getNotes());
+        assertEquals(Boolean.FALSE, saved.getValue().getBalanceTopUp());
+    }
+
+    @Test
+    void recordCollection_rejectsCatchupWhenSessionEnded() {
+        LocalDate catchupDate = LocalDate.now().minusDays(1);
+        TontineSession endedSession = session(10L, LocalDate.now().getYear(), TontineSessionStatus.ENDED);
+        endedSession.setStartDate(catchupDate.minusMonths(1));
+        endedSession.setEndDate(catchupDate.plusMonths(1));
+        when(tontineSessionRepository.findByYear(LocalDate.now().getYear())).thenReturn(Optional.of(endedSession));
+
+        TontineCollectionDto dto = new TontineCollectionDto();
+        dto.setMemberId(50L);
+        dto.setAmount(500.0);
+        dto.setCollectionDate(catchupDate);
+
+        CustomValidationException ex = assertThrows(CustomValidationException.class,
+                () -> service.recordCollection(dto));
+        assertTrue(ex.getMessage().contains("clôturer"));
+        verify(tontineCollectionRepository, never()).save(any());
+    }
+
+    @Test
+    void recordCollection_allowsDeliveryTopUpWhenSessionClosed() {
+        int year = LocalDate.now().getYear();
+        TontineSession closedSession = session(10L, year, TontineSessionStatus.CLOSED);
+        closedSession.setStartDate(LocalDate.of(year, 2, 1));
+        closedSession.setEndDate(LocalDate.of(year, 11, 30));
+        Client client = new Client();
+        client.setTontineCollector("COM015");
+        client.setFirstname("Client");
+        client.setLastname("A1");
+        TontineMember member = member(TontineMemberDeliveryStatus.PENDING);
+        member.setId(50L);
+        member.setClient(client);
+        member.setTontineSession(closedSession);
+        member.setAmount(1000.0);
+        member.setAvailableContribution(1_000.0);
+
+        when(tontineSessionRepository.findByYear(year)).thenReturn(Optional.of(closedSession));
+        when(tontineMemberRepository.findById(50L)).thenReturn(Optional.of(member));
+        when(allocationPolicyResolver.resolve()).thenReturn(allocationPolicy);
+        when(tontineCollectionRepository.findByTontineMember_IdAndStateOrderByCollectionDateAscIdAsc(
+                50L, State.ENABLED)).thenReturn(List.of());
+        when(tontineCollectionRepository.save(any(TontineCollection.class))).thenAnswer(inv -> {
+            TontineCollection c = inv.getArgument(0);
+            c.setId(120L);
+            c.setCreatedDate(LocalDateTime.now());
+            return c;
+        });
+
+        TontineCollectionDto dto = new TontineCollectionDto();
+        dto.setMemberId(50L);
+        // Au-delà du prévisionnel éventuel : le complément à la livraison n'est pas plafonné.
+        dto.setAmount(1_000_000.0);
+        dto.setIsDeliveryCollection(Boolean.TRUE);
+
+        service.recordCollection(dto);
+
+        ArgumentCaptor<TontineCollection> saved = ArgumentCaptor.forClass(TontineCollection.class);
+        verify(tontineCollectionRepository).save(saved.capture());
+        assertEquals(Boolean.TRUE, saved.getValue().getIsDeliveryCollection());
+        assertEquals(Boolean.TRUE, saved.getValue().getBalanceTopUp());
+        assertEquals(1_000_000.0, saved.getValue().getAmount());
+        verify(projectedBalanceCalculator, never()).project(any());
+    }
+
+    @Test
+    void recordCollection_rejectsDeliveryTopUpWhenSessionEnded() {
+        int year = LocalDate.now().getYear();
+        TontineSession endedSession = session(10L, year, TontineSessionStatus.ENDED);
+        when(tontineSessionRepository.findByYear(year)).thenReturn(Optional.of(endedSession));
+
+        TontineCollectionDto dto = new TontineCollectionDto();
+        dto.setMemberId(50L);
+        dto.setAmount(5_000.0);
+        dto.setIsDeliveryCollection(Boolean.TRUE);
+
+        CustomValidationException ex = assertThrows(CustomValidationException.class,
+                () -> service.recordCollection(dto));
+        assertTrue(ex.getMessage().contains("clôturer"));
+        verify(tontineCollectionRepository, never()).save(any());
     }
 
     @Test
@@ -721,7 +868,7 @@ class TontineServiceTest {
         when(tontineMemberRepository.findMembersDto(
                 eq(year), eq(null), eq(null), eq(null),
                 eq(com.optimize.elykia.core.enumaration.TontineMemberRegistrationSource.CUSTOMER_SPACE),
-                any()))
+                eq(false), any()))
                 .thenReturn(new PageImpl<>(List.of()));
 
         service.getMembers(user, null, null, null, null, "CUSTOMER_SPACE", PageRequest.of(0, 20));
@@ -729,7 +876,67 @@ class TontineServiceTest {
         verify(tontineMemberRepository).findMembersDto(
                 eq(year), eq(null), eq(null), eq(null),
                 eq(com.optimize.elykia.core.enumaration.TontineMemberRegistrationSource.CUSTOMER_SPACE),
-                any());
+                eq(false), any());
+    }
+
+    @Test
+    void getMembers_excludeDelivered_isPassedToRepository() {
+        int year = LocalDate.now().getYear();
+        User user = mock(User.class);
+        when(user.is(any())).thenReturn(false);
+        when(tontineMemberRepository.findMembersDto(eq(year), eq(null), eq(null), eq(null), eq(null), eq(true), any()))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        service.getMembers(user, null, null, null, null, null, true, PageRequest.of(0, 20));
+
+        verify(tontineMemberRepository).findMembersDto(eq(year), eq(null), eq(null), eq(null), eq(null), eq(true), any());
+    }
+
+    @Test
+    void getMembers_deliveredStatus_sortsLatestDeliveryFirstAndIgnoresExclusion() {
+        int year = LocalDate.now().getYear();
+        User user = mock(User.class);
+        when(user.is(any())).thenReturn(false);
+        org.mockito.ArgumentCaptor<org.springframework.data.domain.Pageable> captor =
+                org.mockito.ArgumentCaptor.forClass(org.springframework.data.domain.Pageable.class);
+        when(tontineMemberRepository.findMembersDto(eq(year), eq(null),
+                eq(TontineMemberDeliveryStatus.DELIVERED), eq(null), eq(null), eq(false), any()))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        service.getMembers(user, null, "DELIVERED", null, null, null, true, PageRequest.of(0, 20));
+
+        verify(tontineMemberRepository).findMembersDto(eq(year), eq(null),
+                eq(TontineMemberDeliveryStatus.DELIVERED), eq(null), eq(null), eq(false), captor.capture());
+        org.springframework.data.domain.Sort.Order order = captor.getValue().getSort().getOrderFor("delivery.deliveryDate");
+        assertNotNull(order);
+        assertEquals(org.springframework.data.domain.Sort.Direction.DESC, order.getDirection());
+    }
+
+    @Test
+    void getMembers_dropsTheDeliveryBuiltForMembersWithoutOrder() {
+        int year = LocalDate.now().getYear();
+        User user = mock(User.class);
+        when(user.is(any())).thenReturn(false);
+        com.optimize.elykia.core.dto.TontineDeliveryRespDto phantom = new com.optimize.elykia.core.dto.TontineDeliveryRespDto(
+                null, null, null, null, null, null, null, null, null, null, null, null);
+        com.optimize.elykia.core.dto.TontineDeliveryRespDto real = new com.optimize.elykia.core.dto.TontineDeliveryRespDto(
+                7L, null, null, null, 21000.0, null, "COM005", "LIV-1", null, null, null, null);
+        when(tontineMemberRepository.findMembersDto(eq(year), eq(null), eq(null), eq(null), eq(null), eq(false), any()))
+                .thenReturn(new PageImpl<>(List.of(memberRespWithDelivery(1L, phantom), memberRespWithDelivery(2L, real))));
+
+        List<TontineMemberRespDto> content =
+                service.getMembers(user, null, null, null, null, null, PageRequest.of(0, 20)).getContent();
+
+        org.junit.jupiter.api.Assertions.assertNull(content.get(0).delivery());
+        assertNotNull(content.get(1).delivery());
+        assertEquals(7L, content.get(1).delivery().id());
+    }
+
+    private TontineMemberRespDto memberRespWithDelivery(
+            Long id, com.optimize.elykia.core.dto.TontineDeliveryRespDto delivery) {
+        return new TontineMemberRespDto(id, null, null, null,
+                TontineMemberDeliveryStatus.PENDING, null, delivery, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     @Test

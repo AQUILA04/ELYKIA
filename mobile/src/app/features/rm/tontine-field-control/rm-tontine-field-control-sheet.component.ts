@@ -1,4 +1,5 @@
-import { AfterViewInit, Component, ElementRef, Input, NgZone, OnDestroy, OnInit } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, Input, NgZone, OnDestroy, OnInit, Optional } from '@angular/core';
+import { RmSocietyShareWriteService } from '../../../core/services/rm/rm-society-share-write.service';
 import { ModalController, ToastController } from '@ionic/angular';
 import { LoggerService } from '../../../core/services/logger.service';
 import { RmCommercialRef, RmPackTontineCollector, RmPackTontineFieldControlToday, RmPackTontineMember } from '../../../core/services/rm/rm.models';
@@ -10,9 +11,11 @@ import { fitNotebookDays, maxDaysAfterSelection, MISE_DAY_STEP } from '../../../
 import {
   canAddExtraCarnetRow,
   canEditMonthAttribution,
+  canEditMonthStake,
   commercialsUsedOnMonth,
   isExtraCarnetAttribution,
   isMonthCollectedElsewhere,
+  isSystemMonthKeptAtZero,
   omitClaimedEmptyMonthRows
 } from './rm-tontine-month-attribution';
 import { resolveMonthMise } from './rm-tontine-month-mise';
@@ -28,6 +31,8 @@ interface MonthRow {
   applicableMise: number;
   dailyMise: number;
   selected: boolean;
+  /** Mois coché et explicitement absent du carnet : montant envoyé à 0. */
+  absentFromNotebook?: boolean;
   notebookAmount: number | null;
   selectedUpTo: number | null;
   maxDays: number;
@@ -69,6 +74,10 @@ export class RmTontineFieldControlSheetComponent implements OnInit, AfterViewIni
   private readonly debug: TontineControlDebug;
 
   blocks: CollectorBlock[] = [];
+  /** Part société saisie par le chef de recouvrement (validation ou correction). */
+  societyShareAmount: number | null = null;
+  societyShareComment = '';
+  societyShareBusy = false;
   promoterOptions: RmCommercialRef[] = [];
   /** Pack ancien sans collectors : formulaire unique non découpé. */
   legacyMode = false;
@@ -82,7 +91,8 @@ export class RmTontineFieldControlSheetComponent implements OnInit, AfterViewIni
     private readonly toastCtrl: ToastController,
     private readonly host: ElementRef<HTMLElement>,
     log: LoggerService,
-    zone: NgZone
+    zone: NgZone,
+    @Optional() private readonly societyShareWrite?: RmSocietyShareWriteService
   ) {
     this.debug = new TontineControlDebug(log, zone);
   }
@@ -140,12 +150,22 @@ export class RmTontineFieldControlSheetComponent implements OnInit, AfterViewIni
     return this.allRows.filter(r => r.selected);
   }
 
+  /** Mois déjà cotisés laissés à 0 : envoyés avec un carnet à 0. */
+  get systemMonthsKeptAtZero(): MonthRow[] {
+    return this.allRows.filter(r => isSystemMonthKeptAtZero(r));
+  }
+
+  /** Mois cochés, plus les mois système laissés à 0. */
+  get controlledRows(): MonthRow[] {
+    return this.selectedRows.concat(this.systemMonthsKeptAtZero);
+  }
+
   get notebookTotal(): number {
-    return this.selectedRows.reduce((sum, r) => sum + (Number(r.notebookAmount) || 0), 0);
+    return this.controlledRows.reduce((sum, r) => sum + (Number(r.notebookAmount) || 0), 0);
   }
 
   get systemTotal(): number {
-    return this.selectedRows.reduce((sum, r) => sum + (r.systemAmount || 0), 0);
+    return this.controlledRows.reduce((sum, r) => sum + (r.systemAmount || 0), 0);
   }
 
   get difference(): number {
@@ -168,12 +188,16 @@ export class RmTontineFieldControlSheetComponent implements OnInit, AfterViewIni
     return block.rows.filter(r => r.selected);
   }
 
+  blockControlledRows(block: CollectorBlock): MonthRow[] {
+    return block.rows.filter(r => r.selected || isSystemMonthKeptAtZero(r));
+  }
+
   blockSystemTotal(block: CollectorBlock): number {
-    return this.blockSelectedRows(block).reduce((sum, r) => sum + (r.systemAmount || 0), 0);
+    return this.blockControlledRows(block).reduce((sum, r) => sum + (r.systemAmount || 0), 0);
   }
 
   blockNotebookTotal(block: CollectorBlock): number {
-    return this.blockSelectedRows(block).reduce((sum, r) => sum + (Number(r.notebookAmount) || 0), 0);
+    return this.blockControlledRows(block).reduce((sum, r) => sum + (Number(r.notebookAmount) || 0), 0);
   }
 
   blockDifference(block: CollectorBlock): number {
@@ -181,7 +205,7 @@ export class RmTontineFieldControlSheetComponent implements OnInit, AfterViewIni
   }
 
   blockStatus(block: CollectorBlock): 'CONFORME' | 'ECART' | null {
-    if (!this.blockSelectedRows(block).length) {
+    if (!this.blockControlledRows(block).length) {
       return null;
     }
     return Math.abs(this.blockDifference(block)) < 0.0001 ? 'CONFORME' : 'ECART';
@@ -189,6 +213,15 @@ export class RmTontineFieldControlSheetComponent implements OnInit, AfterViewIni
 
   canEditAttribution(row: MonthRow): boolean {
     return canEditMonthAttribution(row, this.allRows);
+  }
+
+  canEditStake(row: MonthRow): boolean {
+    return canEditMonthStake(row);
+  }
+
+  /** Mise du carnet différente de celle du système sur ce mois. */
+  stakeCorrected(row: MonthRow): boolean {
+    return Math.abs(row.dailyMise - row.applicableMise) >= 0.0001;
   }
 
   isExtraCarnet(row: MonthRow): boolean {
@@ -295,9 +328,30 @@ export class RmTontineFieldControlSheetComponent implements OnInit, AfterViewIni
   }
 
   onDaysSelected(row: MonthRow, days: number | null): void {
+    if (days != null && days > 0) {
+      row.absentFromNotebook = false;
+    }
     row.selectedUpTo = days;
     row.notebookAmount = days === null ? null : days * row.dailyMise;
     row.maxDays = maxDaysAfterSelection(days, row.maxDays);
+  }
+
+  toggleAbsentFromNotebook(row: MonthRow, event: Event): void {
+    event.stopPropagation();
+    if (this.submitting || row.duplicatedFromSystemMonth) {
+      return;
+    }
+    if (!row.selected && this.monthCollectedElsewhere(row)) {
+      return;
+    }
+    row.selected = true;
+    row.absentFromNotebook = !row.absentFromNotebook;
+    if (row.absentFromNotebook) {
+      row.notebookAmount = 0;
+      row.selectedUpTo = 0;
+      return;
+    }
+    this.resetRowAmount(row);
   }
 
   onDaysExtended(row: MonthRow, maxDays: number): void {
@@ -320,13 +374,13 @@ export class RmTontineFieldControlSheetComponent implements OnInit, AfterViewIni
       const result = await this.fieldControlWrite.create({
         tontineMemberId: this.member.id,
         clientName: this.member.clientName,
-        months: this.selectedRows.map(r => ({
+        months: this.controlledRows.map(r => ({
           year: r.year,
           month: r.month,
           commercialUsername: r.commercialUsername,
-          notebookAmount: Number(r.notebookAmount),
+          notebookAmount: r.absentFromNotebook || isSystemMonthKeptAtZero(r) ? 0 : Number(r.notebookAmount),
           systemAmount: r.systemAmount,
-          declaredDailyAmount: this.stakeToSend(r)
+          declaredDailyAmount: r.absentFromNotebook || isSystemMonthKeptAtZero(r) ? undefined : this.stakeToSend(r)
         })),
         note: this.note
       });
@@ -387,6 +441,15 @@ export class RmTontineFieldControlSheetComponent implements OnInit, AfterViewIni
         continue;
       }
       row.selected = true;
+      if (line.notebookAmount === 0) {
+        row.absentFromNotebook = true;
+        row.notebookAmount = 0;
+        row.selectedUpTo = 0;
+        continue;
+      }
+      if (line.declaredDailyAmount != null && line.declaredDailyAmount > 0 && !row.duplicatedFromSystemMonth) {
+        row.dailyMise = line.declaredDailyAmount;
+      }
       this.applyNotebook(row, line.notebookAmount);
     }
   }
@@ -430,10 +493,13 @@ export class RmTontineFieldControlSheetComponent implements OnInit, AfterViewIni
   }
 
   private rowReady(row: MonthRow): boolean {
+    if (row.absentFromNotebook) {
+      return !!row.commercialUsername;
+    }
     if (!row.commercialUsername || row.notebookAmount === null || Number(row.notebookAmount) < 0) {
       return false;
     }
-    if (this.canEditAttribution(row) && !(row.dailyMise > 0)) {
+    if ((this.canEditAttribution(row) || this.canEditStake(row)) && !(row.dailyMise > 0)) {
       return false;
     }
     if (row.duplicatedFromSystemMonth && !(row.dailyMise > 0) && !row.useManual) {
@@ -446,7 +512,7 @@ export class RmTontineFieldControlSheetComponent implements OnInit, AfterViewIni
   }
 
   private stakeToSend(row: MonthRow): number | undefined {
-    if (!this.canEditAttribution(row) || row.duplicatedFromSystemMonth) {
+    if (!(this.canEditAttribution(row) || this.canEditStake(row)) || row.duplicatedFromSystemMonth) {
       return undefined;
     }
     if (Math.abs(row.dailyMise - row.applicableMise) < 0.0001) {
@@ -480,6 +546,7 @@ export class RmTontineFieldControlSheetComponent implements OnInit, AfterViewIni
   }
 
   private resetRowAmount(row: MonthRow): void {
+    row.absentFromNotebook = false;
     row.notebookAmount = null;
     row.selectedUpTo = null;
     row.maxDays = MISE_DAY_STEP;
@@ -524,6 +591,78 @@ export class RmTontineFieldControlSheetComponent implements OnInit, AfterViewIni
       maxDays: MISE_DAY_STEP,
       useManual: dailyMise <= 0
     };
+  }
+
+  /** Part société de l'année : membre non livré (un membre livré est en lecture seule). */
+  get canReviewSocietyShare(): boolean {
+    return !!this.societyShareWrite
+      && !!this.member
+      && this.member.societyShareAdjustmentMode !== 'DISABLED'
+      && String(this.member.deliveryStatus || '').toUpperCase() !== 'DELIVERED';
+  }
+
+  /** Total cotisé hors livraison (pack récent) ; sinon le total cotisé. */
+  get societyShareRegularTotal(): number {
+    return this.member?.regularContribution ?? this.member?.totalContribution ?? 0;
+  }
+
+  /** Disponible réel si la part saisie est retenue (null tant que rien n'est saisi ou sans solde dans le pack). */
+  get societyShareAvailableAfter(): number | null {
+    const raw = this.societyShareAmount;
+    if (raw === null || raw === undefined || String(raw) === '' || this.member?.availableContribution == null) {
+      return null;
+    }
+    const amount = Number(raw);
+    if (!Number.isFinite(amount) || amount < 0) {
+      return null;
+    }
+    const declared = Math.min(Math.round(amount), this.societyShareRegularTotal);
+    return Math.max(0, (this.member.availableContribution ?? 0) + (this.member.societyShare ?? 0) - declared);
+  }
+
+  societyShareStatusText(): string {
+    const status = this.member?.societyShareStatus;
+    if (status === 'ADJUSTED') {
+      return this.member?.societyShareLocked ? 'Corrigée par le chef de recouvrement' : 'Réajustée par le commercial';
+    }
+    if (status === 'CONFIRMED') {
+      return this.member?.societyShareLocked ? 'Validée par le chef de recouvrement' : 'Confirmée par le commercial';
+    }
+    return 'Calcul automatique, non validée';
+  }
+
+  /** Egal à la part en place : validée sans mise à jour. Différent : corrigée sur le membre tout de suite. */
+  async submitSocietyShare(): Promise<void> {
+    if (!this.canReviewSocietyShare || this.societyShareBusy || !this.societyShareWrite) {
+      return;
+    }
+    const amount = Number(this.societyShareAmount);
+    if (this.societyShareAmount === null || this.societyShareAmount === undefined
+        || String(this.societyShareAmount) === '' || !Number.isFinite(amount) || amount < 0) {
+      await this.toast('Saisissez la part société de l\'année.', 'warning');
+      return;
+    }
+    this.societyShareBusy = true;
+    try {
+      const outcome = await this.societyShareWrite.submit(this.member, amount, this.societyShareComment);
+      this.member = {
+        ...this.member,
+        societyShare: outcome.result.memberSocietyShare ?? this.member.societyShare,
+        societyShareStatus: outcome.result.memberSocietyShareStatus ?? this.member.societyShareStatus,
+        availableContribution: outcome.result.memberAvailableContribution ?? this.societyShareAvailableAfter
+          ?? this.member.availableContribution,
+        societyShareLocked: true
+      };
+      const label = outcome.result.outcome === 'VALIDATED' ? 'Part société conforme : validée.' : 'Part société corrigée.';
+      await this.toast(outcome.offline ? `${label} Envoi à la reconnexion.` : (outcome.result.message || label), 'success');
+      this.societyShareAmount = null;
+      this.societyShareComment = '';
+    } catch (error) {
+      const message = error instanceof OnlineWriteError ? error.message : 'Part société non enregistrée.';
+      await this.toast(message, 'danger');
+    } finally {
+      this.societyShareBusy = false;
+    }
   }
 
   private async toast(message: string, color: 'success' | 'danger' | 'warning'): Promise<void> {

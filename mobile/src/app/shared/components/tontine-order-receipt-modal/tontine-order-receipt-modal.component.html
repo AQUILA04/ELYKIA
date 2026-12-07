@@ -13,70 +13,77 @@
 </ion-header>
 
 <ion-content class="elyk-content">
-  <div class="receipt-preview elyk-card" *ngIf="data">
-    <div class="header">
-      <div class="logo-mark">T</div>
-      <h2>REÇU DE COMMANDE</h2>
-      <p>AMENOUVEVE-YAVEH</p>
-    </div>
+  <div class="receipt-sheet" *ngIf="data" #receiptContent>
+    <div class="brand-bar" aria-hidden="true"></div>
 
-    <div class="authenticity" *ngIf="data.authenticityCode">
-      <span class="label">Code d'authenticité</span>
-      <span class="code">{{ data.authenticityCode }}</span>
-    </div>
-
-    <div class="separator"></div>
-
-    <div class="receipt-number">
-      <span class="label">Référence</span>
-      <span class="value">{{ data.reference || 'N/A' }}</span>
-    </div>
-
-    <div class="section">
-      <div class="row">
-        <span class="label">Date</span>
-        <span class="value">{{ data.requestDate | date:'dd/MM/yyyy HH:mm' }}</span>
-      </div>
-      <div class="row">
-        <span class="label">Statut</span>
-        <span class="value">{{ statusLabel }}</span>
-      </div>
-      <div class="row">
-        <span class="label">Membre</span>
-        <span class="value">{{ data.clientName || 'Client' }}</span>
-      </div>
-      <div class="row" *ngIf="data.clientPhone">
-        <span class="label">Téléphone</span>
-        <span class="value">{{ data.clientPhone }}</span>
-      </div>
-      <div class="row">
-        <span class="label">Commercial</span>
-        <span class="value">{{ data.commercialName || 'N/A' }}</span>
-      </div>
-    </div>
-
-    <div class="section">
-      <div class="section-title">
-        <ion-icon name="cube-outline"></ion-icon>
-        <span>Articles</span>
-      </div>
-      <p class="empty-articles" *ngIf="!data.items || data.items.length === 0">Aucun article</p>
-      <div class="article-item" *ngFor="let item of data.items">
-        <div class="article-name">{{ item.articleName }}</div>
-        <div class="article-prices" *appIfUnitPrice>
-          <span>{{ item.quantity }} x {{ item.unitPrice | number:'1.0-0' }}</span>
-          <span class="total-price elyk-amount">{{ item.totalPrice | number:'1.0-0' }} FCFA</span>
-        </div>
-        <div class="article-prices" *appIfNoUnitPrice>
-          <span>Qté {{ item.quantity }}</span>
+    <header class="receipt-head">
+      <div class="brand">
+        <div class="logo-mark">E</div>
+        <div>
+          <h1>AMENOUVEVE-YAVEH</h1>
+          <p>Gestion Elykia</p>
         </div>
       </div>
-    </div>
+      <div class="doc-title">
+        <small>Document</small>
+        <h2>Reçu de commande</h2>
+        <span class="no">N° {{ data.reference || '—' }}</span>
+      </div>
+    </header>
 
-    <div class="total-highlight">
-      <div class="total-label">Montant total</div>
-      <div class="total-value elyk-amount">{{ data.totalAmount | number:'1.0-0' }} FCFA</div>
-    </div>
+    <section class="info-cards">
+      <div class="info-card">
+        <div class="lbl">Membre</div>
+        <strong>{{ data.clientName || 'Client' }}</strong>
+        <span *ngIf="data.clientPhone">{{ data.clientPhone }}</span>
+      </div>
+      <div class="info-card">
+        <div class="lbl">Commercial</div>
+        <strong>{{ data.commercialName || 'N/A' }}</strong>
+      </div>
+      <div class="info-card">
+        <div class="lbl">Dates</div>
+        <strong>{{ data.requestDate | date:'dd/MM/yyyy' }}</strong>
+        <span>{{ data.requestDate | date:'HH:mm' }} · {{ statusLabel }}</span>
+        <span *ngIf="data.plannedDeliveryDate" data-testid="e2e-tontine-order-receipt-planned-date">
+          Livraison prévue le {{ data.plannedDeliveryDate | date:'dd/MM/yyyy' }}
+        </span>
+      </div>
+    </section>
+
+    <app-receipt-order-lines
+      [items]="data.items"
+      [totalAmount]="data.totalAmount"
+      [totalLabel]="labels.total"
+      saleType="RECEIPT">
+    </app-receipt-order-lines>
+
+    <section class="balance-block" *ngIf="balance" data-testid="e2e-tontine-order-receipt-balance">
+      <div class="balance-row">
+        <span>{{ labels.net }}</span>
+        <b class="elyk-amount">{{ balance.netContribution | number:'1.0-0' }} FCFA</b>
+      </div>
+      <div class="balance-row">
+        <span>{{ labels.total }}</span>
+        <b class="elyk-amount">{{ balance.orderTotal | number:'1.0-0' }} FCFA</b>
+      </div>
+      <div class="balance-row balance-row--due" *ngIf="balance.amountDue > 0">
+        <span>{{ labels.due }}</span>
+        <b class="elyk-amount">{{ balance.amountDue | number:'1.0-0' }} FCFA</b>
+      </div>
+      <div class="balance-row balance-row--refund" *ngIf="balance.amountDue <= 0">
+        <span>{{ labels.refundable }}</span>
+        <b class="elyk-amount">{{ balance.refundableBalance | number:'1.0-0' }} FCFA</b>
+      </div>
+    </section>
+
+    <footer class="receipt-foot">
+      <span class="thanks">Merci pour votre confiance !</span>
+      <div class="auth-corner" *ngIf="data.authenticityCode" title="Permet de vérifier que le document vient d'Elykia">
+        <span class="code">{{ data.authenticityCode }}</span>
+        vérif. reçu Elykia
+      </div>
+    </footer>
   </div>
 </ion-content>
 
@@ -90,7 +97,7 @@
           </ion-button>
         </ion-col>
         <ion-col size="6">
-          <ion-button expand="block" class="elyk-btn-navy" (click)="print()">
+          <ion-button expand="block" class="elyk-btn-navy" [disabled]="printing" (click)="print()">
             <ion-icon slot="start" name="print-outline"></ion-icon>
             Imprimer
           </ion-button>

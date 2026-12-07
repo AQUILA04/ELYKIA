@@ -12,6 +12,7 @@ import { ArticleRepository } from '../../core/repositories/article.repository';
 import { CommercialStockRepository } from '../../core/repositories/commercial-stock.repository';
 import { TontineCollectionRepositoryExtensions } from '../../core/repositories/tontine-collection.repository.extensions';
 import { TontineDeliveryRepositoryExtensions } from '../../core/repositories/tontine-delivery.repository.extensions';
+import { deliveredFilters, openOrderFilters } from '../../core/utils/tontine-report-filters.util';
 // import { AccountActivityRepositoryExtensions } from '../../core/repositories/account-activity.repository.extensions'; // Removed as it doesn't exist
 
 @Injectable()
@@ -265,15 +266,21 @@ export class KpiEffects {
           dailyMembersCount: this.tontineRepoExt.countByCommercial(commercialUsername, { dateFilter }),
           dailyCollectionsCount: this.tontineCollectionRepoExt.countByCommercial(commercialUsername, { dateFilter }),
           dailyCollectionsAmount: this.tontineCollectionRepoExt.getTotalCollectionAmountByCommercial(commercialUsername, { dateFilter }),
-          dailyDeliveriesCount: this.tontineDeliveryRepoExt.countByCommercial(commercialUsername, { dateFilter }),
-          dailyDeliveriesAmount: this.tontineDeliveryRepoExt.getTotalAmountByCommercial(commercialUsername, { dateFilter })
+          // Remises effectives : statut DELIVERED, comptées au jour de la remise (comme le rapport serveur).
+          dailyDeliveriesCount: this.tontineDeliveryRepoExt.countByCommercial(commercialUsername, deliveredFilters(dateFilter)),
+          dailyDeliveriesAmount: this.tontineDeliveryRepoExt.getTotalAmountByCommercial(commercialUsername, deliveredFilters(dateFilter)),
+          // Commandes en attente de remise, comptées au jour de la commande.
+          dailyOrdersCount: this.tontineDeliveryRepoExt.countByCommercial(commercialUsername, openOrderFilters(dateFilter)),
+          dailyOrdersAmount: this.tontineDeliveryRepoExt.getTotalAmountByCommercial(commercialUsername, openOrderFilters(dateFilter))
         }).pipe(
           map(stats => KpiActions.loadTontineSummaryKpiSuccess({
             dailyMembersCount: stats.dailyMembersCount,
             dailyCollectionsCount: stats.dailyCollectionsCount,
             dailyCollectionsAmount: stats.dailyCollectionsAmount,
             dailyDeliveriesCount: stats.dailyDeliveriesCount,
-            dailyDeliveriesAmount: stats.dailyDeliveriesAmount
+            dailyDeliveriesAmount: stats.dailyDeliveriesAmount,
+            dailyOrdersCount: stats.dailyOrdersCount,
+            dailyOrdersAmount: stats.dailyOrdersAmount
           })),
           catchError(error => of(KpiActions.loadTontineSummaryKpiFailure({ error: error.message })))
         )

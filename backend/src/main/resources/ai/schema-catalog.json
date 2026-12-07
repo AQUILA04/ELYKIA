@@ -513,6 +513,11 @@
         {
           "name": "status",
           "type": "varchar"
+        },
+        {
+          "name": "society_share_adjustment_mode",
+          "type": "varchar",
+          "description": "Réajustement de la part société : MANDATORY (obligatoire), OPTIONAL (facultatif) ou DISABLED (aucun)"
         }
       ]
     },
@@ -549,6 +554,99 @@
             "inscrit depuis l'espace client",
             "source d'inscription"
           ]
+        },
+        {
+          "name": "society_share",
+          "type": "double",
+          "description": "Part société retenue (calculée ou réajustée)"
+        },
+        {
+          "name": "available_contribution",
+          "type": "double",
+          "description": "Solde disponible du membre (cotisations moins la part société, compléments inclus)"
+        },
+        {
+          "name": "society_share_override",
+          "type": "double",
+          "description": "Part société saisie (réajustement) ; vide = calcul automatique"
+        },
+        {
+          "name": "society_share_computed",
+          "type": "double",
+          "description": "Dernière part société calculée par l'application"
+        },
+        {
+          "name": "society_share_status",
+          "type": "varchar",
+          "description": "AUTO (calcul), CONFIRMED (saisie conforme, validée) ou ADJUSTED (saisie différente, corrigée)"
+        },
+        {
+          "name": "society_share_locked",
+          "type": "boolean",
+          "description": "Part validée ou corrigée par le chef de recouvrement"
+        }
+      ]
+    },
+    {
+      "name": "tontine_society_share_adjustment",
+      "description": "Historique des saisies de part société d'un membre tontine : part calculée par l'application, part avant la saisie, montant saisi et part retenue.",
+      "synonyms": [
+        "réajustement part société",
+        "correction part société",
+        "validation part société"
+      ],
+      "rowLevelFilter": "commercial_username",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint"
+        },
+        {
+          "name": "tontine_member_id",
+          "type": "bigint"
+        },
+        {
+          "name": "commercial_username",
+          "type": "varchar"
+        },
+        {
+          "name": "source",
+          "type": "varchar",
+          "description": "WEB_MEMBER, MOBILE_MEMBER, DELIVERY_CREATION, RM_CONTROL ou ADMIN_RESET"
+        },
+        {
+          "name": "outcome",
+          "type": "varchar",
+          "description": "ADJUSTED (corrigée), VALIDATED (conforme), REJECTED (refusée : déjà validée par le chef de recouvrement) ou RESET"
+        },
+        {
+          "name": "computed_society_share",
+          "type": "double"
+        },
+        {
+          "name": "previous_society_share",
+          "type": "double"
+        },
+        {
+          "name": "declared_society_share",
+          "type": "double"
+        },
+        {
+          "name": "new_society_share",
+          "type": "double"
+        },
+        {
+          "name": "delta",
+          "type": "double",
+          "description": "Nouvelle part moins l'ancienne"
+        },
+        {
+          "name": "adjusted_by",
+          "type": "varchar"
+        },
+        {
+          "name": "adjusted_at",
+          "type": "date"
         }
       ]
     },
@@ -1144,6 +1242,126 @@
       ]
     },
     {
+      "name": "tontine_delivery_conflict",
+      "description": "Journal des doublons tontine : seconde commande ou livraison saisie pour un membre qui en avait déjà une (souvent un autre téléphone sur le même compte commercial). Fusionnée dans la commande existante ou refusée.",
+      "synonyms": [
+        "doublon livraison tontine",
+        "double livraison",
+        "seconde commande tontine",
+        "triche livraison"
+      ],
+      "rowLevelFilter": "commercial_username",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint"
+        },
+        {
+          "name": "tontine_member_id",
+          "type": "bigint",
+          "description": "Membre tontine concerné"
+        },
+        {
+          "name": "tontine_session_id",
+          "type": "bigint"
+        },
+        {
+          "name": "client_name",
+          "type": "varchar"
+        },
+        {
+          "name": "commercial_username",
+          "type": "varchar",
+          "description": "Commercial du client"
+        },
+        {
+          "name": "existing_delivery_id",
+          "type": "bigint",
+          "description": "Commande ou livraison déjà enregistrée"
+        },
+        {
+          "name": "existing_reference",
+          "type": "varchar"
+        },
+        {
+          "name": "existing_amount",
+          "type": "double precision",
+          "description": "Montant FCFA déjà enregistré"
+        },
+        {
+          "name": "incoming_reference",
+          "type": "varchar",
+          "description": "Référence de la seconde saisie"
+        },
+        {
+          "name": "incoming_authenticity_code",
+          "type": "varchar",
+          "description": "Code d'authenticité du reçu imprimé pour la seconde saisie"
+        },
+        {
+          "name": "incoming_amount",
+          "type": "double precision",
+          "description": "Montant FCFA de la seconde saisie"
+        },
+        {
+          "name": "incoming_items",
+          "type": "text",
+          "description": "Articles de la seconde saisie, une ligne par article"
+        },
+        {
+          "name": "available_balance",
+          "type": "double precision",
+          "description": "Solde disponible du membre au moment du contrôle"
+        },
+        {
+          "name": "operation",
+          "type": "varchar",
+          "description": "ORDER (commande), DIRECT_DELIVERY (livraison directe), DELIVER (remise d'une commande)"
+        },
+        {
+          "name": "outcome",
+          "type": "varchar",
+          "description": "MERGED (ajoutée à la commande existante) ou REJECTED (refusée)"
+        },
+        {
+          "name": "reason",
+          "type": "varchar",
+          "description": "ORDER_MERGED, BALANCE_EXCEEDED, ALREADY_DELIVERED, ORDER_ALREADY_PENDING"
+        },
+        {
+          "name": "device_id",
+          "type": "varchar",
+          "description": "Appareil émetteur quand il est connu"
+        },
+        {
+          "name": "attempts",
+          "type": "integer",
+          "description": "Nombre de fois où la synchronisation a renvoyé la même saisie"
+        },
+        {
+          "name": "first_seen_at",
+          "type": "timestamp"
+        },
+        {
+          "name": "last_seen_at",
+          "type": "timestamp",
+          "description": "Dernière réception (GMT)"
+        }
+      ],
+      "relations": [
+        {
+          "column": "tontine_member_id",
+          "refTable": "tontine_member",
+          "refColumn": "id"
+        },
+        {
+          "column": "existing_delivery_id",
+          "refTable": "tontine_delivery",
+          "refColumn": "id"
+        }
+      ]
+    },
+    {
       "name": "stock_return",
       "description": "Retour de stock du commercial vers le magasin",
       "synonyms": [
@@ -1444,7 +1662,7 @@
         { "name": "notebook_amount", "type": "double", "synonyms": ["montant carnet"] },
         { "name": "difference_amount", "type": "double", "synonyms": ["écart"] },
         { "name": "direction", "type": "varchar" },
-        { "name": "status", "type": "varchar", "description": "ACCEPTED ou REJECTED" },
+        { "name": "status", "type": "varchar", "description": "ACCEPTED, REJECTED ou REVERTED" },
         { "name": "rejection_note", "type": "varchar" },
         { "name": "decided_by", "type": "varchar" },
         { "name": "decided_at", "type": "timestamp" },
@@ -1454,6 +1672,32 @@
       ],
       "relations": [
         { "column": "debt_document_id", "refTable": "debt_document", "refColumn": "id" }
+      ]
+    },
+    {
+      "name": "carnet_ecart_credit_alignment",
+      "description": "Journal des recouvrements annulés ou réenregistrés pour coller une vente au carnet (système supérieur au carnet)",
+      "synonyms": ["alignement carnet crédit", "annulation écart vente", "retour arrière carnet"],
+      "rowLevelFilter": "commercial_username",
+      "columns": [
+        { "name": "id", "type": "bigint" },
+        { "name": "decision_id", "type": "bigint" },
+        { "name": "credit_id", "type": "bigint" },
+        { "name": "timeline_id", "type": "bigint" },
+        { "name": "action", "type": "varchar", "description": "CANCELLED ou RECORDED" },
+        { "name": "amount", "type": "double" },
+        { "name": "reference", "type": "varchar" },
+        { "name": "operation_date", "type": "date" },
+        { "name": "commercial_username", "type": "varchar", "synonyms": ["commercial"] },
+        { "name": "reliquat_generated_amount", "type": "double" },
+        { "name": "reliquat_used_amount", "type": "double" },
+        { "name": "reverted_at", "type": "timestamp" },
+        { "name": "reverted_by", "type": "varchar" }
+      ],
+      "relations": [
+        { "column": "decision_id", "refTable": "carnet_ecart_decision", "refColumn": "id" },
+        { "column": "credit_id", "refTable": "credit", "refColumn": "id" },
+        { "column": "timeline_id", "refTable": "credit_timeline", "refColumn": "id" }
       ]
     },
     {

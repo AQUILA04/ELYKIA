@@ -192,8 +192,10 @@ public class DailyReportEventListener {
         @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
         @Transactional(propagation = Propagation.REQUIRES_NEW)
         public void handleCreditCollection(CreditCollectionEvent event) {
-                log.info("Processing CreditCollectionEvent for collector: {}", event.getCollector());
-                DailyCommercialReport report = getOrCreateReport(event.getCollector());
+                LocalDate reportDate = event.getOperationDate() != null ? event.getOperationDate() : LocalDate.now();
+                log.info("Processing CreditCollectionEvent for collector: {} on date: {}",
+                                event.getCollector(), reportDate);
+                DailyCommercialReport report = getOrCreateReport(event.getCollector(), reportDate);
                 report.setCollectionsCount(report.getCollectionsCount() + 1);
                 report.setCollectionsAmount(report.getCollectionsAmount() + event.getAmount());
 
@@ -229,7 +231,8 @@ public class DailyReportEventListener {
                                 "Recouvrement",
                                 description,
                                 generated,
-                                used);
+                                used,
+                                reportDate);
         }
 
         @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)

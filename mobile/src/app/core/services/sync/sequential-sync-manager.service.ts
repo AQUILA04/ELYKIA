@@ -8,7 +8,7 @@ import { environment } from 'src/environments/environment';
 import { DatabaseService } from '../database.service';
 import { LoggerService } from '../logger.service';
 import { mapApiCollectionToLocal, mapApiMemberToLocal, shouldSkipPulledCollection } from '../tontine-allocation.mapper';
-import { resolvePulledTontineDeliveryStatus } from '../../utils/tontine-delivery-status.util';
+import { hasPersistableTontineDeliveryId, resolvePulledTontineDeliveryStatus } from '../../utils/tontine-delivery-status.util';
 import {
   ISequentialSyncManager,
   SyncOptions,
@@ -133,6 +133,9 @@ export class SequentialSyncManager implements ISequentialSyncManager {
       errors: []
     };
 
+    // IDs des membres reçus du serveur, pour purger ensuite les membres obsolètes
+    const receivedMemberIds = new Set<string>();
+
     // Récupérer les totaux non synchronisés pour ajustement
     return from(this.dbService.getUnsyncedCollectionsTotals()).pipe(
       switchMap(unsyncedTotals => {
@@ -187,6 +190,8 @@ export class SequentialSyncManager implements ISequentialSyncManager {
                     return EMPTY;
                   }
 
+                  members.forEach((m: any) => receivedMemberIds.add(String(m.id)));
+
                   // Mapper les membres avec ajustement des totaux
                   const mappedMembers = members.map((m: any) => {
                     const memberIdStr = String(m.id);
@@ -197,11 +202,12 @@ export class SequentialSyncManager implements ISequentialSyncManager {
                   // Mapper les deliveries
                   const deliveries: any[] = [];
                   members.forEach((m: any) => {
-                    if (m.delivery) {
+                    if (hasPersistableTontineDeliveryId(m.delivery?.id)) {
                       deliveries.push({
                         id: m.delivery.id,
                         reference: m.delivery.reference ?? null,
                         authenticityCode: m.delivery.authenticityCode ?? null,
+                        plannedDeliveryDate: m.delivery.plannedDeliveryDate ?? null,
                         tontineMemberId: m.id,
                         commercialUsername: options.commercialUsername,
                         requestDate: m.delivery.requestDate,
@@ -270,7 +276,23 @@ export class SequentialSyncManager implements ISequentialSyncManager {
               expand(pageInfo => 
                 pageInfo.hasMore ? fetchPage(pageInfo.currentPage + 1) : EMPTY
               ),
-              reduce(() => result, result)
+              reduce(() => result, result),
+              // Purge des membres obsolètes : seulement si la liste serveur est complète.
+              switchMap(async () => {
+                if (result.errors.length === 0 && result.totalItems > 0 && receivedMemberIds.size === result.totalItems) {
+                  try {
+                    const purged = await this.dbService.purgeStaleSyncedTontineMembers(
+                      sessionId, options.commercialUsername, Array.from(receivedMemberIds)
+                    );
+                    if (purged > 0) {
+                      await this.log.log(`SequentialSyncManager: ${purged} membre(s) obsolète(s) supprimé(s) (absents du serveur)`);
+                    }
+                  } catch (purgeError: any) {
+                    await this.log.log(`SequentialSyncManager: Purge des membres obsolètes ignorée: ${purgeError?.message ?? purgeError}`);
+                  }
+                }
+                return result;
+              })
             );
           })
         );

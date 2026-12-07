@@ -1,12 +1,12 @@
 # Contexte technique
 
-Versions lues le 2026-11-15. En cas d’écart, les fichiers sources gagnent.
+Versions lues le 2026-11-18. En cas d’écart, les fichiers sources gagnent.
 
 | Composant | Version | Fichier | Stack constatée |
 |-----------|---------|---------|-----------------|
-| Backend | 1.53.0 | `backend/pom.xml` (`optimize-elykia-core`) | Java 17, Spring Boot **3.3.0**, Spring AI 1.0.0, JPA, Flyway, MapStruct 1.6.0.Beta1, Lombok, springdoc, Testcontainers 1.21.4, JaCoCo (seuil lignes global 0,46) |
-| Frontend | 2.50.1 | `frontend/package.json` | Angular **18.2**, Material, ng-select, ngx-permissions, Playwright 1.60, Karma/Jasmine. `npm install --legacy-peer-deps` |
-| Mobile | 2.39.1 | `mobile/package.json` (+ `environment.ts` et `environment.prod.ts`) | Angular **20**, Ionic **8**, Capacitor **7.4**, SQLite, NgRx 20 |
+| Backend | 1.53.5 | `backend/pom.xml` (`optimize-elykia-core`) | Java 17, Spring Boot **3.3.0**, Spring AI 1.0.0, JPA, Flyway, MapStruct 1.6.0.Beta1, Lombok, springdoc, Testcontainers 1.21.4, JaCoCo (seuil lignes global 0,46) |
+| Frontend | 2.50.5 | `frontend/package.json` | Angular **18.2**, Material, ng-select, ngx-permissions, Playwright 1.60, Karma/Jasmine. `npm install --legacy-peer-deps` |
+| Mobile | 2.40.5 | `mobile/package.json` (+ `environment.ts` et `environment.prod.ts`) | Angular **20**, Ionic **8**, Capacitor **7.4**, SQLite, NgRx 20 |
 | Espace client | 0.17.3 | `customer-space/package.json` | Angular **20.3**, Ionic **8**, Capacitor **8.4** |
 
 `docs/project-overview.md` et `docs/architecture-frontend.md` indiquent encore Angular 14 : c’est périmé.
@@ -61,6 +61,8 @@ Workflows `.github/workflows/` :
 | `publish-customer-space-play.yml` | Publication Play de l’espace client |
 | `deploy-website.yml`, `deploy-landing-page.yml` | Site et landing |
 | `gitleaks.yml` | Scan des secrets |
+
+Builds Android (CI mobile et espace client, APK release) : `.github/actions/setup-gradle-resilient` (cache Gradle, miroir Google de Maven Central) puis `.github/scripts/gradle-with-retry.sh`. Un nouveau build Gradle en CI doit passer par les deux (Maven Central répond souvent 429).
 
 Images GHCR. Le CD résout la dernière image réellement publiée par composant (un commit qui ne touche que `deploy/` ne reconstruit pas les images). Détail : en-tête de `cd.yml`, `README-DEPLOY.md`, `deploy/EXPLOITATION.md`.
 

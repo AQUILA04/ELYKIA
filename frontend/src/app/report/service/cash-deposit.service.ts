@@ -3,7 +3,9 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from 'src/environments/environment';
+import { CatchupCashAdjustment, normalizeCatchupCashAdjustment } from '../models/cash-synthesis';
 import { SurplusReallocation, SurplusReallocationOptions } from '../models/surplus-reallocation.model';
+import { CashDepositTotals } from '../models/deposit-display';
 
 @Injectable({
     providedIn: 'root'
@@ -14,12 +16,12 @@ export class CashDepositService {
 
     constructor(private http: HttpClient) { }
 
-    getCatchupCashAdjustment(startDate: string, endDate: string): Observable<number> {
+    getCatchupCashAdjustment(startDate: string, endDate: string): Observable<CatchupCashAdjustment> {
         const params = new HttpParams()
             .set('startDate', startDate)
             .set('endDate', endDate);
-        return this.http.get<{ amount: number }>(`${this.apiUrl}/catchup-cash-adjustment`, { params }).pipe(
-            map(body => Number(body?.amount) || 0)
+        return this.http.get<Partial<CatchupCashAdjustment>>(`${this.apiUrl}/catchup-cash-adjustment`, { params }).pipe(
+            map(body => normalizeCatchupCashAdjustment(body))
         );
     }
 
@@ -78,7 +80,8 @@ export class CashDepositService {
         return this.http.get<SurplusReallocation[]>(`${this.apiUrl}/surplus-reallocations`, { params });
     }
 
-    getDeposits(startDate: string, endDate: string, commercialUsername?: string, page: number = 0, size: number = 20): Observable<any> {
+    getDeposits(startDate: string, endDate: string, commercialUsername?: string, page: number = 0, size: number = 20,
+        surplusOnly = false): Observable<any> {
         let params = new HttpParams()
             .set('startDate', startDate)
             .set('endDate', endDate)
@@ -89,8 +92,20 @@ export class CashDepositService {
         if (commercialUsername) {
             params = params.set('commercialUsername', commercialUsername);
         }
+        if (surplusOnly) {
+            params = params.set('surplusOnly', 'true');
+        }
 
         return this.http.get<any>(this.apiUrl, { params });
+    }
+
+    /** Totaux des versements d'une période, par compte (une requête). */
+    getTotals(startDate: string, endDate: string, commercialUsername?: string | null): Observable<CashDepositTotals> {
+        let params = new HttpParams().set('startDate', startDate).set('endDate', endDate);
+        if (commercialUsername) {
+            params = params.set('commercialUsername', commercialUsername);
+        }
+        return this.http.get<CashDepositTotals>(`${this.apiUrl}/totals`, { params });
     }
 
     getOperations(date: string, commercialUsername?: string): Observable<any> {

@@ -77,7 +77,8 @@ class CreditCollectionJournalAfterCommitTest {
                 eq("Recouvrement"),
                 any(),
                 eq(0d),
-                eq(500d));
+                eq(500d),
+                any(LocalDate.class));
     }
 
     @Test

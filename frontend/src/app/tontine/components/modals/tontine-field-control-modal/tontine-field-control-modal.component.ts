@@ -22,6 +22,8 @@ export interface TontineFieldControlMonthRow {
   applicableDailyAmount: number;
   declaredDailyAmount: number | null;
   selected: boolean;
+  /** Mois coché et explicitement absent du carnet : montant envoyé à 0. */
+  absentFromNotebook?: boolean;
   notebookAmount: number | null;
 }
 
@@ -114,11 +116,7 @@ export class TontineFieldControlModalComponent implements OnInit {
     if (selected.length === 0) {
       return false;
     }
-    return selected.every(r =>
-      !!r.commercialUsername
-      && r.notebookAmount !== null
-      && r.notebookAmount >= 0
-      && (!this.canEditAttribution(r) || (r.declaredDailyAmount != null && r.declaredDailyAmount > 0)));
+    return selected.every(r => this.rowReady(r));
   }
 
   blockSelected(block: TontineFieldControlCollectorBlock): TontineFieldControlMonthRow[] {
@@ -136,6 +134,11 @@ export class TontineFieldControlModalComponent implements OnInit {
     return row.systemAmount <= 0 && !this.monthCollectedElsewhere(row);
   }
 
+  /** Mois déjà cotisé : le commercial reste figé, la mise peut être corrigée d'après le carnet. */
+  canEditStake(row: TontineFieldControlMonthRow): boolean {
+    return row.systemAmount > 0;
+  }
+
   promotersFor(row: TontineFieldControlMonthRow): TontineFieldControlPromoter[] {
     const options = [...this.promoters];
     if (row.commercialUsername && !options.some(option =>
@@ -151,6 +154,7 @@ export class TontineFieldControlModalComponent implements OnInit {
     }
     row.selected = !row.selected;
     if (!row.selected) {
+      row.absentFromNotebook = false;
       row.notebookAmount = null;
       row.commercialUsername = this.blockOf(row)?.commercialUsername || row.commercialUsername;
       row.declaredDailyAmount = row.applicableDailyAmount;
@@ -160,6 +164,23 @@ export class TontineFieldControlModalComponent implements OnInit {
       row.notebookAmount = row.systemAmount;
     }
     this.releaseEmptyMonth(row);
+  }
+
+  toggleAbsentFromNotebook(row: TontineFieldControlMonthRow): void {
+    if (this.isSubmitting || (!row.selected && this.monthCollectedElsewhere(row))) {
+      return;
+    }
+    row.selected = true;
+    row.absentFromNotebook = !row.absentFromNotebook;
+    row.notebookAmount = row.absentFromNotebook ? 0 : null;
+    this.releaseEmptyMonth(row);
+  }
+
+  onNotebookChange(row: TontineFieldControlMonthRow, value: number | null): void {
+    row.notebookAmount = value;
+    if (value != null && Number(value) > 0) {
+      row.absentFromNotebook = false;
+    }
   }
 
   onCommercialChange(row: TontineFieldControlMonthRow, username: string): void {
@@ -186,8 +207,8 @@ export class TontineFieldControlModalComponent implements OnInit {
         year: r.year,
         month: r.calendarMonth,
         commercialUsername: r.commercialUsername,
-        notebookAmount: r.notebookAmount as number,
-        declaredDailyAmount: this.stakeToSend(r)
+        notebookAmount: r.absentFromNotebook ? 0 : (r.notebookAmount as number),
+        declaredDailyAmount: r.absentFromNotebook ? undefined : this.stakeToSend(r)
       })),
       note: this.note?.trim() || undefined
     }).subscribe({
@@ -204,8 +225,21 @@ export class TontineFieldControlModalComponent implements OnInit {
     });
   }
 
+  private rowReady(row: TontineFieldControlMonthRow): boolean {
+    if (!row.commercialUsername) {
+      return false;
+    }
+    if (row.absentFromNotebook) {
+      return true;
+    }
+    return row.notebookAmount !== null
+      && row.notebookAmount >= 0
+      && (!(this.canEditAttribution(row) || this.canEditStake(row))
+        || (row.declaredDailyAmount != null && row.declaredDailyAmount > 0));
+  }
+
   private stakeToSend(row: TontineFieldControlMonthRow): number | undefined {
-    if (!this.canEditAttribution(row) || row.declaredDailyAmount == null) {
+    if (!(this.canEditAttribution(row) || this.canEditStake(row)) || row.declaredDailyAmount == null) {
       return undefined;
     }
     if (Math.abs(row.declaredDailyAmount - row.applicableDailyAmount) < 0.0001) {

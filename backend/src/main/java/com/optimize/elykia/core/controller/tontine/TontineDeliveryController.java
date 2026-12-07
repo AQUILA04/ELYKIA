@@ -8,9 +8,13 @@ import com.optimize.elykia.core.dto.ValidateTontineDeliveriesDto;
 import com.optimize.elykia.core.dto.UpdateDeliveryItemsDto;
 import com.optimize.elykia.core.dto.ElasticSearchWrapper;
 import com.optimize.elykia.core.dto.TontineDeliveryDto;
+import com.optimize.elykia.core.enumaration.TontineDeliveryConflictOutcome;
 import com.optimize.elykia.core.service.tontine.TontineDeliveryService;
 import com.optimize.elykia.core.service.tontine.TontineDeliveryWebService;
 import com.optimize.elykia.core.service.tontine.TontineOrderReceiptPdfService;
+import com.optimize.elykia.core.service.tontine.TontineStockReservationService;
+import com.optimize.elykia.core.service.tontine.TontinePlannedDeliveriesPdfService;
+import com.optimize.elykia.core.service.tontine.conflict.TontineDeliveryConflictService;
 import com.optimize.elykia.core.util.UserPermissionConstant;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -43,6 +47,9 @@ public class TontineDeliveryController {
     private final TontineDeliveryService deliveryService;
     private final TontineDeliveryWebService deliveryWebService;
     private final TontineOrderReceiptPdfService orderReceiptPdfService;
+    private final TontineStockReservationService stockReservationService;
+    private final TontinePlannedDeliveriesPdfService plannedDeliveriesPdfService;
+    private final TontineDeliveryConflictService conflictService;
 
     @PostMapping
     //@PreAuthorize("hasAnyRole('ROLE_EDIT_TONTINE', 'ROLE_ADMIN', 'ROLE_GESTIONNAIRE')")
@@ -82,9 +89,11 @@ public class TontineDeliveryController {
     public ResponseEntity<Response> countPending(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateTo,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate plannedFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate plannedTo,
             @RequestParam(required = false) String commercial,
             @RequestParam(required = false) String search) {
-        long count = deliveryWebService.countPending(startOf(dateFrom), endOf(dateTo), commercial, search);
+        long count = deliveryWebService.countPending(startOf(dateFrom), endOf(dateTo), plannedFrom, plannedTo, commercial, search);
         return new ResponseEntity<>(ResponseUtil.successResponse(new BulkCountResult((int) count)), HttpStatus.OK);
     }
 
@@ -102,9 +111,11 @@ public class TontineDeliveryController {
     public ResponseEntity<Response> validatePending(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateTo,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate plannedFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate plannedTo,
             @RequestParam(required = false) String commercial,
             @RequestParam(required = false) String search) {
-        List<Long> ids = deliveryWebService.findPending(startOf(dateFrom), endOf(dateTo), commercial, search)
+        List<Long> ids = deliveryWebService.findPending(startOf(dateFrom), endOf(dateTo), plannedFrom, plannedTo, commercial, search)
                 .stream()
                 .map(delivery -> delivery.getId())
                 .toList();
@@ -141,7 +152,8 @@ public class TontineDeliveryController {
     public ResponseEntity<Response> replaceItems(
             @PathVariable Long deliveryId,
             @RequestBody @Valid UpdateDeliveryItemsDto dto) {
-        TontineDeliveryDto delivery = deliveryService.replaceItems(deliveryId, dto.getItems());
+        TontineDeliveryDto delivery = deliveryService.replaceItems(
+                deliveryId, dto.getItems(), dto.isUpdatePlannedDate(), dto.getPlannedDeliveryDate());
         return new ResponseEntity<>(
                 ResponseUtil.successResponse(delivery, "Commande mise à jour"),
                 HttpStatus.OK);
@@ -166,6 +178,26 @@ public class TontineDeliveryController {
                 HttpStatus.OK);
     }
 
+    @GetMapping("/reservations")
+    @Operation(summary = "Réservations indicatives du stock tontine d'un commercial : quantités déjà commandées par article")
+    public ResponseEntity<Response> getStockReservations(@RequestParam(required = false) String commercial) {
+        return new ResponseEntity<>(
+                ResponseUtil.successResponse(stockReservationService.reservationsFor(commercial)),
+                HttpStatus.OK);
+    }
+
+    @GetMapping("/planned/pdf")
+    @Operation(summary = "PDF des membres à livrer à une date prévue (commandes non encore remises)")
+    public ResponseEntity<byte[]> downloadPlannedDeliveries(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) String commercial) {
+        byte[] pdf = plannedDeliveriesPdfService.generate(date, commercial);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=membres-a-livrer-" + date + ".pdf")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdf);
+    }
+
     @GetMapping("/{id}/receipt")
     @Operation(summary = "Télécharger le reçu PDF d'une commande tontine")
     public ResponseEntity<byte[]> downloadReceipt(@PathVariable Long id) {
@@ -181,6 +213,8 @@ public class TontineDeliveryController {
     public ResponseEntity<Response> getDeliveries(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateTo,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate plannedFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate plannedTo,
             @RequestParam(required = false) String commercial,
             @RequestParam(required = false) String search,
             Pageable pageable) {
@@ -189,7 +223,7 @@ public class TontineDeliveryController {
 
         return new ResponseEntity<>(
                 ResponseUtil.successResponse(
-                        deliveryWebService.getDeliveriesForWeb(startDateTime, endDateTime, commercial, search, pageable)),
+                        deliveryWebService.getDeliveriesForWeb(startDateTime, endDateTime, plannedFrom, plannedTo, commercial, search, pageable)),
                 HttpStatus.OK);
     }
 
@@ -199,6 +233,8 @@ public class TontineDeliveryController {
     public ResponseEntity<Response> getDeliveryKpiSummary(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateTo,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate plannedFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate plannedTo,
             @RequestParam(required = false) String commercial,
             @RequestParam(required = false) String search) {
         LocalDateTime startDateTime = dateFrom != null ? dateFrom.atStartOfDay() : null;
@@ -206,7 +242,7 @@ public class TontineDeliveryController {
 
         return new ResponseEntity<>(
                 ResponseUtil.successResponse(
-                        deliveryWebService.getKpiSummary(startDateTime, endDateTime, commercial, search)),
+                        deliveryWebService.getKpiSummary(startDateTime, endDateTime, plannedFrom, plannedTo, commercial, search)),
                 HttpStatus.OK);
     }
 
@@ -216,6 +252,8 @@ public class TontineDeliveryController {
             @RequestBody ElasticSearchWrapper wrapper,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateTo,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate plannedFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate plannedTo,
             @RequestParam(required = false) String commercial,
             Pageable pageable) {
         LocalDateTime startDateTime = dateFrom != null ? dateFrom.atStartOfDay() : null;
@@ -223,7 +261,21 @@ public class TontineDeliveryController {
 
         return new ResponseEntity<>(
                 ResponseUtil.successResponse(deliveryWebService.elasticsearch(
-                        wrapper.getKeyword(), startDateTime, endDateTime, commercial, pageable)),
+                        wrapper.getKeyword(), startDateTime, endDateTime, plannedFrom, plannedTo, commercial, pageable)),
+                HttpStatus.OK);
+    }
+
+    @GetMapping("/conflicts")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.ADMIN + "', '" + UserPermissionConstant.DEL_TONTINE + "')")
+    @Operation(summary = "Journal des doublons : secondes commandes ou livraisons saisies pour un même membre (fusionnées ou refusées)")
+    public ResponseEntity<Response> getConflicts(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateTo,
+            @RequestParam(required = false) String commercial,
+            @RequestParam(required = false) TontineDeliveryConflictOutcome outcome,
+            Pageable pageable) {
+        return new ResponseEntity<>(
+                ResponseUtil.successResponse(conflictService.search(dateFrom, dateTo, commercial, outcome, pageable)),
                 HttpStatus.OK);
     }
 

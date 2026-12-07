@@ -1,5 +1,5 @@
 <div class="modal-header">
-  <h2 mat-dialog-title data-testid="e2e-tontine-delivery-modal">Préparer la Livraison - {{ member.client.firstname }} {{ member.client.lastname }}</h2>
+  <h2 mat-dialog-title data-testid="e2e-tontine-delivery-modal">{{ title }} - {{ member.client.firstname }} {{ member.client.lastname }}</h2>
   <button mat-icon-button (click)="onCancel()" class="close-button">
     <mat-icon>close</mat-icon>
   </button>
@@ -22,8 +22,65 @@
     </div>
   </div>
 
+  <div class="society-share-adjust" *ngIf="canAdjustSocietyShare" data-testid="e2e-tontine-delivery-society-share">
+    <p class="society-share-note" *ngIf="societyShareInput" data-testid="e2e-tontine-delivery-society-share-note">
+      Part société saisie : {{ formatCurrency(societyShareInput.amount) }} (envoyée avec la commande).
+    </p>
+    <button type="button" class="source-pill" (click)="adjustSocietyShare()"
+            data-testid="e2e-tontine-delivery-adjust-society-share">
+      Réajuster la part société
+    </button>
+  </div>
+
+  <div *ngIf="societyShareStepRequired" class="error-message" data-testid="e2e-tontine-delivery-society-share-required">
+    <mat-icon>error</mat-icon>
+    <span>Réajustez d'abord la part société de ce membre : c'est obligatoire pour cette session.</span>
+  </div>
+
+  <p class="stock-hint" *ngIf="prefilling" data-testid="e2e-tontine-delivery-prefill">Chargement des articles de la commande…</p>
+
+  <!-- Filtre rapide : catalogue général ou stock tontine du commercial -->
+  <div class="source-toggle" role="group" aria-label="Source des articles">
+    <button type="button" class="source-pill" [class.active]="articleSource === 'CATALOGUE'"
+            (click)="setArticleSource('CATALOGUE')" data-testid="e2e-tontine-source-catalogue">
+      Catalogue général
+    </button>
+    <button type="button" class="source-pill" [class.active]="articleSource === 'STOCK'"
+            (click)="setArticleSource('STOCK')" data-testid="e2e-tontine-source-stock">
+      Stock tontine {{ stockCommercial ? 'de ' + stockCommercial : '' }}
+    </button>
+  </div>
+
+  <div class="stock-section" *ngIf="articleSource === 'STOCK'" data-testid="e2e-tontine-stock-articles">
+    <p class="stock-hint">Une commande prise dans le stock ne le débite pas : seule la remise le fait. « Réservé » additionne les commandes en cours de ce commercial, à titre indicatif.</p>
+    <p class="stock-hint" *ngIf="canOfferDirectDelivery">Livraison directe : seuls les articles de ce stock peuvent être remis, dans la limite du disponible.</p>
+    <p class="stock-hint" *ngIf="stockLoading">Chargement du stock…</p>
+    <p class="error-message" *ngIf="stockError"><mat-icon>error</mat-icon><span>{{ stockError }}</span></p>
+    <p class="stock-hint" *ngIf="!stockLoading && !stockError && stockRows.length === 0">Aucun article disponible dans ce stock tontine.</p>
+    <table class="articles-table" *ngIf="!stockLoading && stockRows.length > 0">
+      <thead>
+        <tr>
+          <th>Article</th>
+          <th class="num">Disponible</th>
+          <th class="num">Réservé</th>
+          <th class="num">Libre</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let row of stockRows">
+          <td>{{ row.articleName }}</td>
+          <td class="num">{{ row.available }}</td>
+          <td class="num">{{ row.reserved }}</td>
+          <td class="num" [class.stock-free-none]="row.free === 0">{{ row.free }}</td>
+          <td><button type="button" class="source-pill" (click)="addFromStock(row)">Ajouter</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
   <!-- Recherche d'articles -->
-  <div class="search-section">
+  <div class="search-section" *ngIf="articleSource === 'CATALOGUE'">
     <mat-form-field appearance="outline" class="full-width">
       <mat-label>Rechercher un article</mat-label>
       <input 
@@ -69,9 +126,9 @@
       <thead>
         <tr>
           <th>Article</th>
-          <th *appIfUnitPrice>Prix unitaire</th>
+          <th *appIfUnitPrice="'CASH'">Prix unitaire</th>
           <th>Quantité</th>
-          <th *appIfUnitPrice>Total</th>
+          <th *appIfUnitPrice="'CASH'">Total</th>
           <th>Actions</th>
         </tr>
       </thead>
@@ -83,7 +140,7 @@
               <span class="name">{{ formatArticleLabel(selected.article) }}</span>
             </div>
           </td>
-          <td *appIfUnitPrice>{{ formatCurrency(offerOf(selected)?.salePrice || selected.article.sellingPrice) }}</td>
+          <td *appIfUnitPrice="'CASH'">{{ formatCurrency(offerOf(selected)?.salePrice || selected.article.sellingPrice) }}</td>
           <td>
             <select [value]="selected.offerKey" (change)="onOfferChange(selected, $any($event.target).value)" aria-label="Offre">
               <option *ngFor="let offer of selected.offers" [value]="offerKey(offer)">
@@ -100,7 +157,7 @@
               </button>
             </div>
           </td>
-          <td class="total-cell" *appIfUnitPrice>{{ formatCurrency(selected.totalPrice) }}</td>
+          <td class="total-cell" *appIfUnitPrice="'CASH'">{{ formatCurrency(selected.totalPrice) }}</td>
           <td>
             <button mat-icon-button color="warn" (click)="removeArticle(selected)">
               <mat-icon>delete</mat-icon>
@@ -117,20 +174,39 @@
     </table>
   </div>
 
+  <div class="planned-date" *ngIf="mode !== 'REDUCE'">
+    <label for="planned-delivery-date">Date de livraison prévue (facultatif)</label>
+    <input id="planned-delivery-date" type="date" lang="fr-FR" [(ngModel)]="plannedDeliveryDate" [min]="today"
+           data-testid="e2e-tontine-planned-date">
+  </div>
+
   <!-- Message d'erreur -->
   <div *ngIf="remainingBalance < 0" class="error-message">
     <mat-icon>error</mat-icon>
     <span>Le montant dépasse le solde prévisionnel. Retirez ou diminuez des articles.</span>
   </div>
-  <div *ngIf="data.replaceDeliveryId && remainingBalance >= 0 && totalAmount > availableBalance" class="error-message">
+  <div *ngIf="mode === 'REDUCE' && remainingBalance >= 0 && totalAmount > availableBalance" class="error-message">
     <mat-icon>error</mat-icon>
     <span>Le solde réel ne couvre pas la commande. Réduisez les articles jusqu'au solde disponible.</span>
+  </div>
+  <div *ngIf="canOfferDirectDelivery && selectedArticles.length > 0 && directDeliveryBlockReason" class="direct-hint"
+       data-testid="e2e-tontine-direct-delivery-hint">
+    <mat-icon>info</mat-icon>
+    <span>Livraison directe indisponible : {{ directDeliveryBlockReason }}</span>
+  </div>
+  <div *ngIf="error" class="error-message" data-testid="e2e-tontine-delivery-error">
+    <mat-icon>error</mat-icon>
+    <span>{{ error }}</span>
   </div>
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
   <button mat-button (click)="onCancel()">Annuler</button>
+  <button *ngIf="canOfferDirectDelivery" mat-stroked-button color="primary" (click)="onDirectDeliver()"
+          [disabled]="!canDirectDeliver" data-testid="e2e-tontine-delivery-direct-submit">
+    Livraison directe
+  </button>
   <button mat-raised-button color="primary" (click)="onValidate()" [disabled]="!isValid" data-testid="e2e-tontine-delivery-submit">
-    Valider la Livraison
+    {{ isCreate ? 'Enregistrer la commande' : (mode === 'EDIT' ? 'Enregistrer les modifications' : 'Réduire la commande') }}
   </button>
 </mat-dialog-actions>

@@ -197,6 +197,92 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
         assertEquals(DELIVERY_REFERENCE, deliveryMovement.getTontineDeliveryReference());
     }
 
+    @Test
+    void pendingOrderReservesItsArticlesInTheCommercialTontineStock() {
+        // Given: an open session and a member whose order is recorded but not delivered.
+        ensureSocietyShareVersionV2();
+        when(userService.getCurrentUser()).thenReturn(currentUser);
+        when(currentUser.getUsername()).thenReturn(COLLECTOR);
+        when(currentUser.is("GESTIONNAIRE")).thenReturn(false);
+        when(currentUser.is("ADMIN")).thenReturn(false);
+        Client client = persistClient("client.tontine.reservation");
+        // Session unique par année : celle de l'autre test existe déjà, on ouvre l'année précédente.
+        TontineSession session = persistActiveSession(LocalDate.now().getYear() - 1);
+        TontineMember member = persistMember(session, client);
+        Articles article = persistArticle("TONTINE-RESERVATION-ARTICLE", 10, 50.0, 100.0);
+        persistTontineStock(article, 5, 100.0);
+
+        // When: the order is created (no stock movement for an order).
+        tontineDeliveryService.createDelivery(delivery(member.getId(), article.getId(), "LIV-RESERVATION-1", 100.0));
+        entityManager.clear();
+
+        // Then: the grouped query reserves one unit of this article for the commercial, on PostgreSQL.
+        List<Object[]> reserved = deliveryRepository.reservedQuantitiesByArticle(COLLECTOR, java.util.EnumSet.of(
+                TontineMemberDeliveryStatus.PENDING, TontineMemberDeliveryStatus.VALIDATED));
+        assertEquals(1, reserved.size());
+        assertEquals(article.getId(), ((Number) reserved.get(0)[0]).longValue());
+        assertEquals(1L, ((Number) reserved.get(0)[1]).longValue());
+        assertEquals(1L, ((Number) reserved.get(0)[2]).longValue());
+        assertTrue(deliveryRepository.reservedQuantitiesByArticle("OTHER-COMMERCIAL", java.util.EnumSet.of(
+                TontineMemberDeliveryStatus.PENDING, TontineMemberDeliveryStatus.VALIDATED)).isEmpty());
+    }
+
+    @Test
+    void orderCeilingIsEnforcedOnCreationAndOnModification() {
+        // Given: a member of a past session whose stake projects a 3 000 FCFA ceiling (10 months x 30 days x 10).
+        ensureSocietyShareVersionV2();
+        when(userService.getCurrentUser()).thenReturn(currentUser);
+        when(currentUser.getUsername()).thenReturn(COLLECTOR);
+        when(currentUser.is("GESTIONNAIRE")).thenReturn(false);
+        when(currentUser.is("ADMIN")).thenReturn(false);
+        Client client = persistClient("client.tontine.ceiling");
+        TontineSession session = persistActiveSession(LocalDate.now().getYear() - 2);
+        TontineMember member = persistMember(session, client, 10.0);
+        Articles article = persistArticle("TONTINE-CEILING-ARTICLE", 10, 1_000.0, 2_000.0);
+
+        // When / Then: an order above the ceiling is refused with the ceiling and the excess in French format.
+        CreateDeliveryDto tooLarge = delivery(member.getId(), article.getId(), "LIV-CEILING-0", 2_000.0);
+        tooLarge.getItems().get(0).setQuantity(2);
+        com.optimize.common.entities.exception.CustomValidationException refusedCreation = org.junit.jupiter.api.Assertions.assertThrows(
+                com.optimize.common.entities.exception.CustomValidationException.class,
+                () -> tontineDeliveryService.createDelivery(tooLarge));
+        assertTrue(refusedCreation.getMessage().contains("4 000 FCFA"), refusedCreation.getMessage());
+        assertTrue(refusedCreation.getMessage().contains("plafond de ce membre (3 000 FCFA) de 1 000 FCFA"),
+                refusedCreation.getMessage());
+        entityManager.clear();
+        assertTrue(deliveryRepository.findByTontineMemberId(member.getId()).isEmpty());
+
+        // Given: an order within the ceiling is recorded.
+        var created = tontineDeliveryService.createDelivery(
+                delivery(member.getId(), article.getId(), "LIV-CEILING-1", 2_000.0));
+        entityManager.clear();
+
+        // When / Then: raising it above the ceiling through PUT /items is refused and nothing changes.
+        DeliveryItemDto doubled = new DeliveryItemDto();
+        doubled.setArticleId(article.getId());
+        doubled.setQuantity(2);
+        doubled.setUnitPrice(2_000.0);
+        com.optimize.common.entities.exception.CustomValidationException refusedEdit = org.junit.jupiter.api.Assertions.assertThrows(
+                com.optimize.common.entities.exception.CustomValidationException.class,
+                () -> tontineDeliveryService.replaceItems(created.getId(), List.of(doubled)));
+        assertTrue(refusedEdit.getMessage().contains("dépasse le plafond de ce membre (3 000 FCFA) de 1 000 FCFA"),
+                refusedEdit.getMessage());
+        entityManager.clear();
+        TontineDelivery unchanged = deliveryRepository.findByTontineMemberId(member.getId()).orElseThrow();
+        assertEquals(2_000.0, unchanged.getTotalAmount());
+        assertEquals(1, unchanged.getItems().size());
+        assertEquals(1, unchanged.getItems().iterator().next().getQuantity());
+
+        // When / Then: an edit that stays at the ceiling is accepted and replaces the lines.
+        DeliveryItemDto single = new DeliveryItemDto();
+        single.setArticleId(article.getId());
+        single.setQuantity(1);
+        single.setUnitPrice(2_000.0);
+        var edited = tontineDeliveryService.replaceItems(created.getId(), List.of(single));
+        assertEquals(2_000.0, edited.getTotalAmount());
+        assertEquals(1, edited.getItems().size());
+    }
+
     private void ensureSocietyShareVersionV2() {
         // Profil test : auto-initialize désactivé — forcer V2 sans event de migration.
         parameterRepository.findByKey(TontineParameterConstant.SOCIETY_SHARE_VERSION)
@@ -252,22 +338,30 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
     }
 
     private TontineSession persistActiveSession() {
+        return persistActiveSession(LocalDate.now().getYear());
+    }
+
+    private TontineSession persistActiveSession(int year) {
         TontineSession session = new TontineSession();
-        session.setYear(LocalDate.now().getYear());
-        session.setStartDate(LocalDate.of(LocalDate.now().getYear(), 1, 1));
-        session.setEndDate(LocalDate.of(LocalDate.now().getYear(), 12, 31));
+        session.setYear(year);
+        session.setStartDate(LocalDate.of(year, 1, 1));
+        session.setEndDate(LocalDate.of(year, 12, 31));
         session.setStatus(TontineSessionStatus.ACTIVE);
         session.setTotalRevenue(0.0);
         return sessionRepository.saveAndFlush(session);
     }
 
     private TontineMember persistMember(TontineSession session, Client client) {
+        return persistMember(session, client, DAILY_STAKE);
+    }
+
+    private TontineMember persistMember(TontineSession session, Client client, double dailyStake) {
         TontineMember member = new TontineMember();
         member.setTontineSession(session);
         member.setClient(client);
         member.setRegistrationDate(LocalDateTime.of(session.getStartDate(), java.time.LocalTime.NOON));
         member.setFrequency(TontineMemberFrequency.DAILY);
-        member.setAmount(DAILY_STAKE);
+        member.setAmount(dailyStake);
         member.setTotalContribution(0.0);
         member.setSocietyShare(0.0);
         member.setAvailableContribution(0.0);
@@ -278,7 +372,7 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
 
         TontineMemberAmountHistory amountHistory = new TontineMemberAmountHistory();
         amountHistory.setTontineMember(member);
-        amountHistory.setAmount(DAILY_STAKE);
+        amountHistory.setAmount(dailyStake);
         amountHistory.setStartDate(session.getStartDate());
         member.getAmountHistory().add(amountHistory);
 

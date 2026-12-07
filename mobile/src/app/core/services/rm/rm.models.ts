@@ -82,6 +82,20 @@ export interface RmPackTontineMember {
   carnetVerified?: boolean;
   carnetVerifiedAt?: string;
   carnetVerifiedBy?: string;
+  /** Part société en place (calculée ou réajustée). Absente des anciens packs. */
+  societyShare?: number;
+  /** AUTO, CONFIRMED (validée) ou ADJUSTED (corrigée). */
+  societyShareStatus?: 'AUTO' | 'CONFIRMED' | 'ADJUSTED';
+  /** Déjà validée ou corrigée par un chef de recouvrement. */
+  societyShareLocked?: boolean;
+  /** Part calculée par le système (packs récents). */
+  societyShareComputed?: number;
+  /** Solde disponible en place (packs récents). */
+  availableContribution?: number;
+  /** Total cotisé hors collectes de livraison (packs récents). */
+  regularContribution?: number;
+  /** MANDATORY, OPTIONAL ou DISABLED : absent des anciens packs (réajustement alors proposé). */
+  societyShareAdjustmentMode?: 'MANDATORY' | 'OPTIONAL' | 'DISABLED';
   /** Totaux mensuels agrégés (rétrocompat packs déjà téléchargés). */
   months: RmPackTontineMonth[];
   /** Répartition système par commercial collecteur (packs récents). */
@@ -150,6 +164,7 @@ export interface RmPackTontineFieldControlToday {
     notebookAmount: number;
     systemAmount: number;
     differenceAmount: number;
+    declaredDailyAmount?: number | null;
   }[];
   collectors?: {
     commercialUsername: string;

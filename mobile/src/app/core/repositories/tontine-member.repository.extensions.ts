@@ -8,7 +8,25 @@ import { DateFilter, buildDateFilterClause } from '../models/date-filter.model';
 export interface TontineMemberRepositoryFilters extends RepositoryViewFilters {
     deliveryStatus?: string;
     status?: string;
+    /** Écarte les membres déjà livrés (vues « Tous », « Actifs », « À faire »). */
+    excludeDelivered?: boolean;
 }
+
+/** Membre livré : statut du membre, ou une livraison locale/serveur DELIVERED (livraison hors ligne non synchronisée). */
+const MEMBER_DELIVERED_SQL = `(
+    UPPER(TRIM(COALESCE(tm.deliveryStatus, ''))) = 'DELIVERED'
+    OR EXISTS (
+        SELECT 1 FROM tontine_deliveries dd
+        WHERE dd.tontineMemberId = tm.id AND UPPER(TRIM(COALESCE(dd.status, ''))) = 'DELIVERED'
+    )
+)`;
+
+/** Date de la dernière livraison effectuée du membre (la plus récente d'abord dans la vue « Livrés »). */
+const LAST_DELIVERY_DATE_SQL = `(
+    SELECT MAX(COALESCE(NULLIF(dl.deliveryDate, ''), NULLIF(dl.requestDate, '')))
+    FROM tontine_deliveries dl
+    WHERE dl.tontineMemberId = tm.id AND UPPER(TRIM(COALESCE(dl.status, ''))) = 'DELIVERED'
+)`;
 
 /**
  * Extended pagination methods for TontineMemberRepository
@@ -43,9 +61,6 @@ export class TontineMemberRepositoryExtensions {
             throw new Error('commercialUsername is required for security - cannot query tontine members without commercial filter');
         }
 
-        const offset = page * size;
-        const today = new Date().toISOString().split('T')[0];
-
         // Build WHERE clause with MANDATORY commercial filter
         const commercialCondition = buildCommercialFilterCondition('tontineMember', 'tm');
         let whereConditions = ['tm.tontineSessionId = ?', commercialCondition];
@@ -56,57 +71,11 @@ export class TontineMemberRepositoryExtensions {
 
         const whereClause = whereConditions.join(' AND ');
 
-        // Count total items with JOIN (needed for quarter filter)
-        const countSql = `
-            SELECT COUNT(*) as total
-            FROM tontine_members tm
-            JOIN clients c ON tm.clientId = c.id
-            WHERE ${whereClause}
-        `;
-        const countResult = await this.tontineMemberRepository['getDatabaseService']().query(countSql, params);
-        const totalElements = countResult.values?.[0]?.total || 0;
-        const totalPages = Math.ceil(totalElements / size);
-
-        // Get paginated data with client details
-        const dataSql = `
-            SELECT
-                tm.*,
-                c.fullName as clientName,
-                c.phone as clientPhone,
-                c.quarter as clientQuarter,
-                CASE
-                    WHEN tc.id IS NOT NULL THEN 1
-                    ELSE 0
-                END as hasPaidToday
-            FROM tontine_members tm
-            LEFT JOIN clients c ON tm.clientId = c.id
-            LEFT JOIN tontine_collections tc ON tm.id = tc.tontineMemberId AND substr(tc.collectionDate, 1, 10) = ?
-            WHERE ${whereClause}
-            ORDER BY c.fullName ASC
-            LIMIT ${size} OFFSET ${offset}
-        `;
-
-        const dataResult = await this.tontineMemberRepository['getDatabaseService']().query(dataSql, [today, ...params]);
-        const rows = (dataResult.values || []) as any[];
-
-        // Map rows to TontineMemberView
-        const content: TontineMemberView[] = rows.map((row: any) => {
-            return {
-                ...row,
-                hasPaidToday: !!row.hasPaidToday,
-                isLocal: !!row.isLocal,
-                isSync: !!row.isSync,
-                locked: !!row.locked,
-            };
+        return this.queryMemberViewsPage({
+            sessionJoin: '',
+            whereClause, params, page, size,
+            deliveredFirst: this.isDeliveredView(filters)
         });
-
-        return {
-            content,
-            totalElements,
-            totalPages,
-            page,
-            size
-        };
     }
 
     /**
@@ -132,9 +101,6 @@ export class TontineMemberRepositoryExtensions {
             throw new Error('commercialUsername is required for security - cannot query tontine member views without commercial filter');
         }
 
-        const offset = page * size;
-        const today = new Date().toISOString().split('T')[0];
-
         // Build WHERE clause with MANDATORY commercial filter
         const commercialCondition = buildCommercialFilterCondition('tontineMember', 'tm');
         let whereConditions = [commercialCondition, 'ts.year = ?'];
@@ -145,59 +111,11 @@ export class TontineMemberRepositoryExtensions {
 
         const whereClause = whereConditions.join(' AND ');
 
-        // Count total items with JOIN
-        const countSql = `
-            SELECT COUNT(*) as total
-            FROM tontine_members tm
-            JOIN tontine_sessions ts ON tm.tontineSessionId = ts.id
-            JOIN clients c ON tm.clientId = c.id
-            WHERE ${whereClause}
-        `;
-        const countResult = await this.tontineMemberRepository['getDatabaseService']().query(countSql, params);
-        const totalElements = countResult.values?.[0]?.total || 0;
-        const totalPages = Math.ceil(totalElements / size);
-
-        // Get paginated data with client details
-        const dataSql = `
-            SELECT
-                tm.*,
-                c.fullName as clientName,
-                c.phone as clientPhone,
-                c.quarter as clientQuarter,
-                CASE
-                    WHEN tc.id IS NOT NULL THEN 1
-                    ELSE 0
-                END as hasPaidToday
-            FROM tontine_members tm
-            JOIN tontine_sessions ts ON tm.tontineSessionId = ts.id
-            LEFT JOIN clients c ON tm.clientId = c.id
-            LEFT JOIN tontine_collections tc ON tm.id = tc.tontineMemberId AND substr(tc.collectionDate, 1, 10) = ?
-            WHERE ${whereClause}
-            ORDER BY c.fullName ASC
-            LIMIT ${size} OFFSET ${offset}
-        `;
-
-        const dataResult = await this.tontineMemberRepository['getDatabaseService']().query(dataSql, [today, ...params]);
-        const rows = (dataResult.values || []) as any[];
-
-        // Map rows to TontineMemberView
-        const content: TontineMemberView[] = rows.map((row: any) => {
-            return {
-                ...row,
-                hasPaidToday: !!row.hasPaidToday,
-                isLocal: !!row.isLocal,
-                isSync: !!row.isSync,
-                locked: !!row.locked,
-            };
+        return this.queryMemberViewsPage({
+            sessionJoin: 'JOIN tontine_sessions ts ON tm.tontineSessionId = ts.id',
+            whereClause, params, page, size,
+            deliveredFirst: this.isDeliveredView(filters)
         });
-
-        return {
-            content,
-            totalElements,
-            totalPages,
-            page,
-            size
-        };
     }
 
     /**
@@ -420,10 +338,95 @@ export class TontineMemberRepositoryExtensions {
         };
     }
 
+    /**
+     * Page de vues membre (nom/téléphone/quartier du client, cotisation du jour, présence d'une commande).
+     * `sessionJoin` ajoute la jointure sur la session quand le filtre porte sur l'année.
+     */
+    private async queryMemberViewsPage(opts: {
+        sessionJoin: string;
+        whereClause: string;
+        params: any[];
+        page: number;
+        size: number;
+        deliveredFirst?: boolean;
+    }): Promise<Page<TontineMemberView>> {
+        const { sessionJoin, whereClause, params, page, size } = opts;
+        // « Livrés » : dernier livré en tête ; les autres vues restent triées par nom.
+        const orderBy = opts.deliveredFirst
+            ? `${LAST_DELIVERY_DATE_SQL} DESC, c.fullName ASC`
+            : 'c.fullName ASC';
+        const offset = page * size;
+        const today = new Date().toISOString().split('T')[0];
+        const db = this.tontineMemberRepository['getDatabaseService']();
+
+        const countSql = `
+            SELECT COUNT(*) as total
+            FROM tontine_members tm
+            ${sessionJoin}
+            JOIN clients c ON tm.clientId = c.id
+            WHERE ${whereClause}
+        `;
+        const countResult = await db.query(countSql, params);
+        const totalElements = countResult.values?.[0]?.total || 0;
+        const totalPages = Math.ceil(totalElements / size);
+
+        const dataSql = `
+            SELECT
+                tm.*,
+                c.fullName as clientName,
+                c.phone as clientPhone,
+                c.quarter as clientQuarter,
+                c.profilPhoto as clientProfilPhoto,
+                c.profilPhotoThumbUrl as clientProfilPhotoThumbUrl,
+                c.profilPhotoUrl as clientProfilPhotoUrl,
+                CASE
+                    WHEN tc.id IS NOT NULL THEN 1
+                    ELSE 0
+                END as hasPaidToday,
+                EXISTS (
+                    SELECT 1 FROM tontine_deliveries td
+                    WHERE td.tontineMemberId = tm.id
+                      AND td.id IS NOT NULL
+                      AND TRIM(td.id) NOT IN ('', 'null', 'undefined')
+                      AND UPPER(COALESCE(td.status, '')) NOT IN ('CANCELLED', 'CANCELED')
+                ) as hasOrder
+            FROM tontine_members tm
+            ${sessionJoin}
+            LEFT JOIN clients c ON tm.clientId = c.id
+            LEFT JOIN tontine_collections tc ON tm.id = tc.tontineMemberId AND substr(tc.collectionDate, 1, 10) = ?
+            WHERE ${whereClause}
+            ORDER BY ${orderBy}
+            LIMIT ${size} OFFSET ${offset}
+        `;
+        const dataResult = await db.query(dataSql, [today, ...params]);
+        const rows = (dataResult.values || []) as any[];
+
+        const content: TontineMemberView[] = rows.map((row: any) => ({
+            ...row,
+            hasPaidToday: !!row.hasPaidToday,
+            hasOrder: !!row.hasOrder,
+            isLocal: !!row.isLocal,
+            isSync: !!row.isSync,
+            locked: !!row.locked,
+        }));
+
+        return { content, totalElements, totalPages, page, size };
+    }
+
+    private isDeliveredView(filters?: TontineMemberRepositoryFilters): boolean {
+        return String(filters?.deliveryStatus || '').toUpperCase() === 'DELIVERED';
+    }
+
     private applyFilters(whereConditions: string[], params: any[], filters?: any) {
-        if (filters?.deliveryStatus) {
+        if (String(filters?.deliveryStatus || '').toUpperCase() === 'DELIVERED') {
+            whereConditions.push(MEMBER_DELIVERED_SQL);
+        } else if (filters?.deliveryStatus) {
             whereConditions.push('tm.deliveryStatus = ?');
             params.push(filters.deliveryStatus);
+        }
+
+        if (filters?.excludeDelivered) {
+            whereConditions.push(`NOT ${MEMBER_DELIVERED_SQL}`);
         }
 
         // Status Filter Logic

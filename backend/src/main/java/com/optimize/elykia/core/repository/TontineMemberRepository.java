@@ -115,7 +115,10 @@ public interface TontineMemberRepository extends GenericRepository<TontineMember
 
         @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
         @Query("UPDATE TontineMember tm SET tm.totalContribution = 0, tm.societyShare = 0, " +
-                "tm.availableContribution = 0, tm.validatedMonths = 0, tm.currentMonthDays = 0 " +
+                "tm.availableContribution = 0, tm.validatedMonths = 0, tm.currentMonthDays = 0, " +
+                "tm.societyShareOverride = NULL, tm.societyShareComputed = 0, " +
+                "tm.societyShareStatus = com.optimize.elykia.core.enumaration.TontineSocietyShareStatus.AUTO, " +
+                "tm.societyShareLocked = false " +
                 "WHERE tm.tontineSession.id = :sessionId AND tm.state = com.optimize.common.entities.enums.State.ENABLED")
         int resetContributionsBySessionId(@Param("sessionId") Long sessionId);
 
@@ -129,6 +132,10 @@ public interface TontineMemberRepository extends GenericRepository<TontineMember
                 WHERE tm.id = :id
                 """)
         java.util.Optional<TontineMember> findByIdWithClient(@Param("id") Long id);
+
+        @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+        @Query("SELECT tm FROM TontineMember tm WHERE tm.id = :id")
+        java.util.Optional<TontineMember> findByIdForUpdate(@Param("id") Long id);
 
         Page<TontineMember> findByDeliveryStatus(TontineMemberDeliveryStatus status, Pageable pageable);
 
@@ -222,7 +229,7 @@ public interface TontineMemberRepository extends GenericRepository<TontineMember
             new com.optimize.elykia.core.dto.TontineDeliveryRespDto(
                 d.id, null, d.deliveryDate, d.requestDate, d.totalAmount, 
                 d.remainingBalance, d.commercialUsername, d.reference, null,
-                d.operationConsentCode, d.syncConsentCode, d.authenticityCode
+                d.operationConsentCode, d.syncConsentCode, d.authenticityCode, d.plannedDeliveryDate
             ),
             tm.frequency,
             tm.amount,
@@ -240,7 +247,11 @@ public interface TontineMemberRepository extends GenericRepository<TontineMember
             tm.registrationSource,
             CASE WHEN tm.registrationSource = com.optimize.elykia.core.enumaration.TontineMemberRegistrationSource.CUSTOMER_SPACE THEN true ELSE false END,
             false,
-            null
+            null,
+            tm.societyShareOverride,
+            tm.societyShareStatus,
+            tm.societyShareLocked,
+            tm.societyShareComputed
         )
         FROM TontineMember tm
         LEFT JOIN tm.tontineSession s
@@ -251,6 +262,8 @@ public interface TontineMemberRepository extends GenericRepository<TontineMember
         AND (:deliveryStatus IS NULL OR tm.deliveryStatus = :deliveryStatus)
         AND (:carnetVerified IS NULL OR tm.carnetVerified = :carnetVerified)
         AND (:registrationSource IS NULL OR tm.registrationSource = :registrationSource)
+        AND (:excludeDelivered = false OR tm.deliveryStatus IS NULL
+             OR tm.deliveryStatus <> com.optimize.elykia.core.enumaration.TontineMemberDeliveryStatus.DELIVERED)
         """)
         Page<TontineMemberRespDto> findMembersDto(
                 @Param("year") Integer year,
@@ -258,6 +271,7 @@ public interface TontineMemberRepository extends GenericRepository<TontineMember
                 @Param("deliveryStatus") TontineMemberDeliveryStatus deliveryStatus,
                 @Param("carnetVerified") Boolean carnetVerified,
                 @Param("registrationSource") TontineMemberRegistrationSource registrationSource,
+                @Param("excludeDelivered") boolean excludeDelivered,
                 Pageable pageable);
 
 
@@ -280,7 +294,7 @@ public interface TontineMemberRepository extends GenericRepository<TontineMember
             new com.optimize.elykia.core.dto.TontineDeliveryRespDto(
                 d.id, null, d.deliveryDate, d.requestDate, d.totalAmount, 
                 d.remainingBalance, d.commercialUsername, d.reference, null,
-                d.operationConsentCode, d.syncConsentCode, d.authenticityCode
+                d.operationConsentCode, d.syncConsentCode, d.authenticityCode, d.plannedDeliveryDate
             ),
             tm.frequency,
             tm.amount,
@@ -298,7 +312,11 @@ public interface TontineMemberRepository extends GenericRepository<TontineMember
             tm.registrationSource,
             CASE WHEN tm.registrationSource = com.optimize.elykia.core.enumaration.TontineMemberRegistrationSource.CUSTOMER_SPACE THEN true ELSE false END,
             false,
-            null
+            null,
+            tm.societyShareOverride,
+            tm.societyShareStatus,
+            tm.societyShareLocked,
+            tm.societyShareComputed
         )
         FROM TontineMember tm
         LEFT JOIN tm.tontineSession s
@@ -316,6 +334,8 @@ public interface TontineMemberRepository extends GenericRepository<TontineMember
         AND (:deliveryStatus IS NULL OR tm.deliveryStatus = :deliveryStatus)
         AND (:carnetVerified IS NULL OR tm.carnetVerified = :carnetVerified)
         AND (:registrationSource IS NULL OR tm.registrationSource = :registrationSource)
+        AND (:excludeDelivered = false OR tm.deliveryStatus IS NULL
+             OR tm.deliveryStatus <> com.optimize.elykia.core.enumaration.TontineMemberDeliveryStatus.DELIVERED)
         """)
         Page<TontineMemberRespDto> findMembersDtoWithSearch(
                 @Param("year") Integer year,
@@ -324,6 +344,7 @@ public interface TontineMemberRepository extends GenericRepository<TontineMember
                 @Param("deliveryStatus") TontineMemberDeliveryStatus deliveryStatus,
                 @Param("carnetVerified") Boolean carnetVerified,
                 @Param("registrationSource") TontineMemberRegistrationSource registrationSource,
+                @Param("excludeDelivered") boolean excludeDelivered,
                 Pageable pageable);
 
         @Query("""
@@ -472,7 +493,7 @@ public interface TontineMemberRepository extends GenericRepository<TontineMember
                 WHERE tm.state = com.optimize.common.entities.enums.State.ENABLED
                   AND s.year = :year
                   AND tm.deliveryStatus = com.optimize.elykia.core.enumaration.TontineMemberDeliveryStatus.SESSION_INPROGRESS
-                  AND (:commercial IS NULL OR LOWER(c.tontineCollector) = LOWER(:commercial))
+                  AND (CAST(:commercial AS String) IS NULL OR LOWER(c.tontineCollector) = LOWER(CAST(:commercial AS String)))
                 """)
         long countInProgressForSession(
                 @Param("year") int year,
@@ -487,7 +508,7 @@ public interface TontineMemberRepository extends GenericRepository<TontineMember
                   AND LOWER(tm.carnetVerifiedBy) = LOWER(:observer)
                   AND tm.carnetVerifiedAt >= :startAt
                   AND tm.carnetVerifiedAt < :endAt
-                  AND (:commercial IS NULL OR LOWER(c.tontineCollector) = LOWER(:commercial))
+                  AND (CAST(:commercial AS String) IS NULL OR LOWER(c.tontineCollector) = LOWER(CAST(:commercial AS String)))
                 """)
         long countCarnetVerifiedByObserver(
                 @Param("observer") String observer,

@@ -71,9 +71,39 @@ export function canEditMonthAttribution(
   return amountOf(row) <= 0 && !isMonthCollectedElsewhere(row, allRows);
 }
 
+/**
+ * Mois déjà cotisé (système > 0) : le commercial reste figé mais le chef peut corriger
+ * la mise lorsque le carnet physique en indique une autre. La correction est appliquée
+ * côté serveur sans toucher aux montants collectés.
+ */
+export function canEditMonthStake(row: AttributionMonthRow): boolean {
+  return !row.duplicatedFromSystemMonth && amountOf(row) > 0;
+}
+
 /** Ligne carnet additionnelle (autre commercial, mise figée, système 0). */
 export function isExtraCarnetAttribution(row: AttributionMonthRow): boolean {
   return row.duplicatedFromSystemMonth === true;
+}
+
+export interface ControlSubmitRow extends AttributionMonthRow {
+  selected?: boolean;
+  notebookAmount?: number | null;
+}
+
+/**
+ * Mois déjà cotisé laissé décoché : le carnet vaut 0.
+ * Il est ajouté à l'envoi pour que l'acceptation retire les cotisations système.
+ * Un mois coché (même à 0 F) part déjà avec la sélection. Un mois vide et une ligne additionnelle ne sont pas concernés.
+ */
+export function isSystemMonthKeptAtZero(row: ControlSubmitRow): boolean {
+  if (row.selected || row.duplicatedFromSystemMonth) {
+    return false;
+  }
+  if (amountOf(row) <= 0) {
+    return false;
+  }
+  const notebook = Number(row.notebookAmount);
+  return row.notebookAmount == null || !Number.isFinite(notebook) || notebook <= 0;
 }
 
 /** Nombre de lignes de contrôle pour un mois calendaire (tous blocs). */

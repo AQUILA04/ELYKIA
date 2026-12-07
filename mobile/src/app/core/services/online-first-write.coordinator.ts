@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ConnectivityService } from './connectivity.service';
 import { HybridSyncPreferenceService } from './hybrid-sync-preference.service';
 import { LoggerService } from './logger.service';
+import { toUserErrorMessage } from '../utils/user-error-message.util';
 import {
   OnlineFirstWriteResult,
   OnlineWriteError,
@@ -30,9 +31,16 @@ export class OnlineFirstWriteCoordinator {
   async executeWrite<T>(options: OnlineFirstWriteOptions<T>): Promise<OnlineFirstWriteResult<T>> {
     const hybridEnabled = await this.hybridSyncPreferenceService.isHybridSyncEnabled();
     const shouldTryOnline = hybridEnabled && !options.forceOffline;
+    void this.log.log(
+      `[OnlineFirstWrite] ${options.entityLabel} : mode hybride=${hybridEnabled}, hors ligne forcé=${options.forceOffline === true}`
+    );
 
     if (shouldTryOnline) {
-      const reachable = await this.connectivityService.checkBackendReachable();
+      const reachable = await this.connectivityService.checkBackendReachable(
+        false,
+        ConnectivityService.WRITE_PING_MAX_AGE_MS
+      );
+      void this.log.log(`[OnlineFirstWrite] ${options.entityLabel} : serveur joignable=${reachable}`);
       if (reachable) {
         const startedAt = Date.now();
         try {
@@ -43,9 +51,13 @@ export class OnlineFirstWriteCoordinator {
           return { data, mode: 'online' };
         } catch (error) {
           if (this.isBusinessError(error)) {
+            void this.log.log(
+              `[OnlineFirstWrite] ${options.entityLabel} refusé par le serveur (pas de repli hors ligne) : ${this.extractErrorMessage(error)}`
+            );
             throw new OnlineWriteError(
               WriteErrorKind.BUSINESS,
-              this.extractErrorMessage(error)
+              this.extractErrorMessage(error),
+              error instanceof HttpErrorResponse ? error.status : (error as OnlineWriteError).status
             );
           }
           void this.log.log(
@@ -65,7 +77,10 @@ export class OnlineFirstWriteCoordinator {
       return error.kind === WriteErrorKind.BUSINESS;
     }
     if (error instanceof HttpErrorResponse) {
-      if (error.status === 0) {
+      // 0 = réseau ; 401 = jeton expiré : ce n'est pas un refus métier, la saisie
+      // doit être enregistrée en local pour être envoyée après ré-authentification.
+      // 408 / 429 : délai dépassé ou serveur saturé, la saisie ne doit pas être perdue.
+      if (error.status === 0 || error.status === 401 || error.status === 408 || error.status === 429) {
         return false;
       }
       return error.status >= 400 && error.status < 500;
@@ -77,19 +92,7 @@ export class OnlineFirstWriteCoordinator {
     if (error instanceof OnlineWriteError) {
       return error.message;
     }
-    if (error instanceof HttpErrorResponse) {
-      const body = error.error;
-      if (typeof body === 'string' && body.trim()) {
-        return body;
-      }
-      if (body?.message) {
-        return String(body.message);
-      }
-      return error.message || `Erreur HTTP ${error.status}`;
-    }
-    if (error instanceof Error) {
-      return error.message;
-    }
-    return 'Une erreur est survenue lors de l\'enregistrement.';
+    // Message du backend (`Response.message`), jamais le texte technique d'Angular.
+    return toUserErrorMessage(error, 'Une erreur est survenue lors de l\'enregistrement.');
   }
 }

@@ -45,12 +45,7 @@ ion-header.ion-no-border {
 }
 
 .member-avatar-lg {
-  width: 88px;
-  height: 88px;
-  min-width: 88px;
-  font-size: 28px;
   margin-bottom: 12px;
-  border-radius: 22px;
 }
 
 .status-badge {
@@ -166,6 +161,13 @@ ion-card-title {
   color: var(--elyk-navy);
 }
 
+.items-missing {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--elyk-muted);
+}
+
 .items-title {
   margin: 8px 0;
   font-size: 12px;
@@ -178,8 +180,40 @@ ion-card-title {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   padding: 8px 0;
   border-bottom: 1px solid var(--elyk-border);
+}
+
+.item-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.qty-stepper {
+  flex: 0 0 auto;
+}
+
+/* Le montant reste sur une ligne (« 2 450 FCFA ») : c'est le nom de l'article qui passe à la ligne. */
+.item-price {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.order-ceiling .detail-row .detail-value {
+  white-space: nowrap;
+}
+
+.ceiling-excess {
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fdecea;
+  color: #b3261e;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .item-name {
@@ -209,11 +243,6 @@ ion-card-title {
   font-size: 20px;
 }
 
-.revision-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
-}
 
 .total-row {
   display: flex;
@@ -294,4 +323,34 @@ ion-card-title {
 
 .collection-amount {
   font-size: 14px;
+}
+
+.order-balance {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--ion-color-light-shade, #dde3ec);
+
+  .balance-due .detail-value {
+    color: #c75000;
+    font-weight: 700;
+  }
+
+  .balance-refund .detail-value {
+    color: #1d8a3c;
+    font-weight: 700;
+  }
+}
+
+.card-edit-btn {
+  margin-left: 8px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--elyk-border);
+  background: var(--elyk-navy-pale);
+  color: var(--elyk-navy);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
 }

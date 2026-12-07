@@ -101,8 +101,12 @@ export interface KpiState {
     dailyMembersCount: number;
     dailyCollectionsCount: number;
     dailyCollectionsAmount: number;
+    /** Remises effectives du jour (statut DELIVERED, date de remise). */
     dailyDeliveriesCount: number;
     dailyDeliveriesAmount: number;
+    /** Commandes du jour pas encore remises (PENDING ou VALIDATED, date de commande). */
+    dailyOrdersCount: number;
+    dailyOrdersAmount: number;
 
     loading: boolean;
     error: string | null;
@@ -186,6 +190,8 @@ export const initialState: KpiState = {
     dailyCollectionsAmount: 0,
     dailyDeliveriesCount: 0,
     dailyDeliveriesAmount: 0,
+    dailyOrdersCount: 0,
+    dailyOrdersAmount: 0,
 
     loading: false,
     error: null
@@ -467,7 +473,7 @@ export const kpiReducer = createReducer(
       error: null
     }
   })),
-  on(KpiActions.loadTontineSummaryKpiSuccess, (state, { dailyMembersCount, dailyCollectionsCount, dailyCollectionsAmount, dailyDeliveriesCount, dailyDeliveriesAmount }) => ({
+  on(KpiActions.loadTontineSummaryKpiSuccess, (state, { dailyMembersCount, dailyCollectionsCount, dailyCollectionsAmount, dailyDeliveriesCount, dailyDeliveriesAmount, dailyOrdersCount, dailyOrdersAmount }) => ({
     ...state,
     tontineKpi: {
       ...state.tontineKpi,
@@ -476,6 +482,8 @@ export const kpiReducer = createReducer(
       dailyCollectionsAmount,
       dailyDeliveriesCount,
       dailyDeliveriesAmount,
+      dailyOrdersCount,
+      dailyOrdersAmount,
       loading: false,
       error: null
     }

@@ -42,7 +42,7 @@ import { DatabaseService } from './database.service';
 import { Page } from '../repositories/repository.interface';
 import { LoggerService } from './logger.service';
 import { mapApiCollectionToLocal, mapApiMemberToLocal, shouldSkipPulledCollection } from './tontine-allocation.mapper';
-import { resolvePulledTontineDeliveryStatus } from '../utils/tontine-delivery-status.util';
+import { hasPersistableTontineDeliveryId, resolvePulledTontineDeliveryStatus } from '../utils/tontine-delivery-status.util';
 
 @Injectable({
   providedIn: 'root'
@@ -228,7 +228,7 @@ export class OnlineListRefreshService {
       const searchParam = filters?.searchQuery ? `&search=${encodeURIComponent(filters.searchQuery)}` : '';
       const statusParam = filters?.deliveryStatus
         ? `&deliveryStatus=${encodeURIComponent(filters.deliveryStatus)}`
-        : '';
+        : filters?.excludeDelivered ? '&excludeDelivered=true' : '';
       const url =
         `${environment.apiUrl}/api/v1/tontines/members?page=${page}&size=${size}` +
         `&commercial=${encodeURIComponent(commercialUsername)}${searchParam}${statusParam}`;
@@ -248,13 +248,14 @@ export class OnlineListRefreshService {
 
       const deliveries: any[] = [];
       members.forEach((m: any) => {
-        if (!m.delivery) {
+        if (!hasPersistableTontineDeliveryId(m.delivery?.id)) {
           return;
         }
         deliveries.push({
           id: String(m.delivery.id),
           reference: m.delivery.reference ?? null,
           authenticityCode: m.delivery.authenticityCode ?? null,
+          plannedDeliveryDate: m.delivery.plannedDeliveryDate ?? null,
           tontineMemberId: String(m.id),
           commercialUsername,
           requestDate: m.delivery.requestDate,
@@ -359,6 +360,7 @@ export class OnlineListRefreshService {
         id: String(d.id),
         reference: d.reference ?? null,
         authenticityCode: d.authenticityCode ?? null,
+        plannedDeliveryDate: d.plannedDeliveryDate ?? null,
         tontineMemberId: String(d.tontineMemberId || d.tontineMember?.id || d.memberId),
         commercialUsername: d.commercialUsername || d.commercial || commercialUsername,
         requestDate: d.requestDate,
@@ -378,7 +380,8 @@ export class OnlineListRefreshService {
             totalPrice: i.totalPrice
           };
         })
-      })).filter((d: any) => !!d.tontineMemberId && d.tontineMemberId !== 'undefined');
+      })).filter((d: any) => hasPersistableTontineDeliveryId(d.id)
+        && !!d.tontineMemberId && d.tontineMemberId !== 'undefined');
 
       if (mappedDeliveries.length > 0) {
         await this.databaseService.saveTontineDeliveries(mappedDeliveries);
@@ -496,6 +499,37 @@ export class OnlineListRefreshService {
     }
   }
 
+  /** Retient le stock magasin renvoyé par le serveur, avec l'heure de lecture. */
+  private async storeWarehouseStocks(serverArticles: any[]): Promise<void> {
+    const stocks = serverArticles
+      .filter((a) => a && a.id !== undefined && a.id !== null && typeof a.stockQuantity === 'number')
+      .map((a) => ({ id: String(a.id), quantity: a.stockQuantity as number }));
+    try {
+      await this.articleRepository.saveWarehouseStocks(stocks, new Date().toISOString());
+    } catch (error) {
+      void this.log.log(`[OnlineListRefresh] stock magasin non enregistré: ${String(error)}`);
+    }
+  }
+
+  /**
+   * Relit le stock magasin de tout le catalogue sur le serveur (hybride actif et serveur joignable).
+   * @returns true si les valeurs viennent d'être rafraîchies.
+   */
+  async refreshWarehouseStocks(): Promise<boolean> {
+    if (!await this.shouldRefreshFromServer()) {
+      return false;
+    }
+    try {
+      const url = `${environment.apiUrl}/api/v1/articles/enabled/all`;
+      const response = await firstValueFrom(this.http.get<ApiResponse<any[]>>(url));
+      await this.storeWarehouseStocks(Array.isArray(response.data) ? response.data : []);
+      return true;
+    } catch (error) {
+      void this.log.log(`[OnlineListRefresh] stock magasin non rafraîchi: ${String(error)}`);
+      return false;
+    }
+  }
+
   /**
    * Hybrid SWR for Catalogue: upsert enabled articles from server, reconcile
    * local ENABLED set so deleted/disabled server articles leave the Catalogue
@@ -558,6 +592,7 @@ export class OnlineListRefreshService {
       if (mapped.length > 0) {
         await this.articleRepository.saveAll(mapped);
       }
+      await this.storeWarehouseStocks(serverArticles);
 
       if (!searchQuery && page === 0) {
         await this.articleRepository.markMissingEnabledAsDisabled(mapped.map((a) => a.id));

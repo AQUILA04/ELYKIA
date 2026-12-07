@@ -59,6 +59,7 @@ import { SessionSettingsModalComponent } from './components/modals/session-setti
 import { DeliveryArticleSelectionModalComponent } from './components/modals/delivery-article-selection-modal/delivery-article-selection-modal.component';
 import { TontineFieldControlModalComponent } from './components/modals/tontine-field-control-modal/tontine-field-control-modal.component';
 import { EditAdhesionDateModalComponent } from './components/modals/edit-adhesion-date-modal/edit-adhesion-date-modal.component';
+import { AdjustSocietyShareModalComponent } from './components/modals/adjust-society-share-modal/adjust-society-share-modal.component';
 
 // Collectes
 import { TontineCollecteComponent } from './collecte/tontine-collecte.component';
@@ -66,10 +67,12 @@ import { TontineCollecteKpiComponent } from './collecte/components/tontine-colle
 import { TontineCollecteFilterComponent } from './collecte/components/tontine-collecte-filter/tontine-collecte-filter.component';
 import { TontineCollecteTableComponent } from './collecte/components/tontine-collecte-table/tontine-collecte-table.component';
 import { TontineDeliveryListComponent } from './pages/delivery-list/tontine-delivery-list.component';
+import { TontineDeliveryConflictsComponent } from './pages/delivery-conflicts/tontine-delivery-conflicts.component';
 import { TontineCollectionResetComponent } from './pages/tontine-collection-reset/tontine-collection-reset.component';
 import { TontineAllocationMigrationBannerComponent } from './components/tontine-allocation-migration-banner/tontine-allocation-migration-banner.component';
 import { TontineDeliveryStockRequestModalComponent } from './components/modals/tontine-delivery-stock-request-modal/tontine-delivery-stock-request-modal.component';
 import { TontineReceiptVerifyDialogComponent } from './components/modals/tontine-receipt-verify-dialog/tontine-receipt-verify-dialog.component';
+import { TontineDeliverPreviewDialogComponent } from './components/modals/tontine-deliver-preview-dialog/tontine-deliver-preview-dialog.component';
 
 // Services
 import { TontineService } from './services/tontine.service';
@@ -99,8 +102,10 @@ import { TontineSessionService } from './services/tontine-session.service';
     DeliveryArticleSelectionModalComponent,
     TontineDeliveryStockRequestModalComponent,
     TontineReceiptVerifyDialogComponent,
+    TontineDeliverPreviewDialogComponent,
     TontineFieldControlModalComponent,
     EditAdhesionDateModalComponent,
+    AdjustSocietyShareModalComponent,
 
     // Collectes
     TontineCollecteComponent,
@@ -110,6 +115,7 @@ import { TontineSessionService } from './services/tontine-session.service';
 
     // Livraisons
     TontineDeliveryListComponent,
+    TontineDeliveryConflictsComponent,
 
     // Réinitialisation collectes
     TontineCollectionResetComponent,

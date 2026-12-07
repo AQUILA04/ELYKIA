@@ -215,3 +215,96 @@ mat-dialog-actions {
   padding: 16px 24px;
   border-top: 1px solid #e0e0e0;
 }
+
+.source-toggle {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.source-pill {
+  background: #f8fafc;
+  border: 1px solid #dde3ec;
+  color: #6b7a99;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &.active {
+    background: #003366;
+    border-color: #003366;
+    color: #fff;
+  }
+}
+
+.stock-section {
+  margin-bottom: 12px;
+
+  .num {
+    text-align: right;
+  }
+}
+
+.society-share-adjust {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.society-share-note {
+  margin: 0;
+  font-size: 13px;
+  color: #0a2472;
+  font-weight: 600;
+}
+
+.stock-hint {
+  margin: 4px 0 8px;
+  font-size: 12px;
+  color: #6b7a99;
+}
+
+.stock-free-none {
+  color: #c75000;
+  font-weight: 700;
+}
+.planned-date {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+
+  label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #003366;
+  }
+
+  input {
+    padding: 6px 10px;
+    border: 1px solid #dde3ec;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+}
+
+.direct-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fff7e6;
+  color: #8a5300;
+  font-size: 13px;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}

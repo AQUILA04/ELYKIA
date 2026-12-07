@@ -15,7 +15,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
     
     
       
@@ -23,10 +23,10 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
       
       
 
@@ -714,6 +714,34 @@
     
   
     Finances & Tontines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manager/tontine_doublons/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Doublons tontine
   
 
     
@@ -1726,9 +1754,9 @@
 <td>Onglet mobile <strong>Clients</strong>.</td>
 </tr>
 <tr>
-<td>Suivre les opérations réalisées</td>
-<td>Contrôler les montants collectés, les opérations et les montants à remettre par commercial.</td>
-<td>Segment web <strong>Rapport Journalier &gt; Recouvrement</strong>.</td>
+<td>Piloter le recouvrement</td>
+<td>Suivre le taux du mois et l’objectif, les points d’attention, les retards prioritaires, les montants collectés et à remettre par commercial.</td>
+<td>Écran web <strong>Rapport Journalier &gt; Recouvrement terrain</strong>.</td>
 </tr>
 <tr>
 <td>Synchroniser le terrain</td>
@@ -1745,7 +1773,7 @@
 <p>\newpage</p>
 <hr />
 <h1 id="chef-de-recouvrement-application-web">Chef de recouvrement — application web</h1>
-<p>L’application web permet au Chef de recouvrement de préparer et contrôler les dossiers avant, pendant ou après une tournée. Les actions particulières de ce profil apparaissent principalement dans <strong>Ventes &gt; Retards</strong>, la fiche crédit, la fiche membre tontine et le segment <strong>Recouvrement</strong> du Rapport Journalier.</p>
+<p>L’application web permet au Chef de recouvrement de préparer et contrôler les dossiers avant, pendant ou après une tournée. Les actions particulières de ce profil apparaissent principalement dans <strong>Ventes &gt; Retards</strong>, la fiche crédit, la fiche membre tontine et l’écran <strong>Recouvrement terrain</strong> du Rapport Journalier.</p>
 <h2 id="traiter-les-credits-en-retard">Traiter les crédits en retard</h2>
 <p>Ouvrez <strong>Ventes &gt; Retards</strong>. La liste peut être filtrée par commercial, période, localité et type de retard. Chaque ligne présente une référence, le client, son téléphone, sa localité, le commercial concerné, le montant restant, la date prévue et la gravité du retard.</p>
 <!-- CAPTURE À INSÉRER : Liste web des crédits en retard avec badges Délai / Échéance, action Terrain et bouton de clôture. -->
@@ -1806,7 +1834,7 @@
 </tbody>
 </table>
 <p>Après enregistrement, la fiche crédit peut afficher la section <strong>Contrôle terrain</strong> avec les montants système et carnet, l’écart, le statut et l’auteur du contrôle.</p>
-<p>Le commercial traite ensuite la disparité dans <strong>Écarts de carnet</strong>. S’il accepte une tontine, le dossier est recalé sur le carnet : les mois manquants sont enregistrés avec leur manquant de caisse, et les mois en trop sont annulés. S’il rejette le constat, un motif est enregistré et aucun mouvement n’est passé. Pour une vente, lorsque le système dépasse le carnet, l’acceptation ne modifie pas la mise : le commercial rejette le constat.</p>
+<p>Le commercial traite ensuite la disparité dans <strong>Écarts de carnet</strong>. S’il accepte une tontine, le dossier est recalé sur le carnet : les mois manquants sont enregistrés avec leur manquant de caisse, et les mois en trop sont annulés. S’il accepte une vente où le système dépasse le carnet, les derniers recouvrements sont annulés (et un montant réenregistré si besoin) pour coller au carnet. S’il rejette le constat, un motif est enregistré et aucun mouvement n’est passé.</p>
 <h2 id="verifier-un-carnet-de-vente-a-credit">Vérifier un carnet de vente à crédit</h2>
 <p>La vérification du carnet est une action distincte du contrôle terrain. Elle atteste que le carnet physique a été inspecté, sans modifier les montants ni le résultat du contrôle.</p>
 <ol>
@@ -1828,10 +1856,92 @@
 <p>La fiche conserve ensuite le total système, le total carnet, l’écart, le statut <strong>Conforme</strong> ou <strong>Disparité</strong>, le détail par commercial, la date et l’auteur. Le commercial choisi retrouve ses mois en disparité dans <strong>Écarts de carnet</strong> pour les accepter ou les rejeter. Le bouton <strong>Vérifier</strong> reste disponible après la clôture de la session.</p>
 <p>La liste des membres et la fiche affichent le badge <strong>Déjà contrôlé</strong> lorsqu’un contrôle de carnet terrain a déjà été enregistré.</p>
 <p>La vérification administrative du carnet est une action distincte du contrôle terrain. Le badge <strong>Carnet vérifié</strong> peut être appliqué ou retiré seulement si vous disposez des habilitations nécessaires ; il atteste la vérification physique du carnet sans modifier les montants des collectes ni l’état du contrôle terrain. Si l’agence a activé la vérification automatique, l’enregistrement du contrôle marque aussi le carnet comme vérifié. Si ce réglage est désactivé, seul le contrôle est enregistré.</p>
-<h2 id="suivre-le-rapport-de-recouvrement">Suivre le rapport de recouvrement</h2>
-<p>Ouvrez <strong>Rapport Journalier</strong>, appliquez la période et, lorsque l’interface le demande, choisissez le commercial. Le segment <strong>Recouvrement</strong> est disponible au Chef de recouvrement ou au gestionnaire. Un gestionnaire peut également filtrer le rapport par identifiant de Chef de recouvrement.</p>
-<!-- CAPTURE À INSÉRER : Segment web Recouvrement du Rapport Journalier avec les KPI et le tableau À remettre par commercial. -->
+<h2 id="piloter-le-recouvrement-terrain">Piloter le recouvrement terrain</h2>
+<p>Ouvrez <strong>Rapport Journalier</strong> : un Chef de recouvrement arrive directement sur l’écran <strong>Recouvrement terrain</strong> (adresse <code>/report/daily/recovery</code>) ; un gestionnaire y accède par le bouton <strong>Recouvrement terrain</strong> du cockpit, sur la même période. L’écran est réservé au Chef de recouvrement et au gestionnaire.</p>
+<ul>
+<li><strong>Période</strong> : <strong>Aujourd’hui</strong>, <strong>Semaine</strong>, <strong>Mois</strong>, ou <strong>Dates</strong> puis <strong>Appliquer</strong>. <strong>Commercial</strong> : vide pour toute l’équipe, ou un commercial. Les filtres restent dans l’adresse de la page.</li>
+<li>Le Chef de recouvrement ne voit que ses propres chiffres. Le gestionnaire arrive sur <strong>Tous les chefs</strong> et peut choisir un <strong>Chef de recouvrement</strong> dans la liste (voir plus bas).</li>
+<li>À la première ouverture, une <strong>visite guidée</strong> présente l’écran ; le bouton <strong>Visite guidée</strong> la relance.</li>
+<li><strong>Ancienne présentation</strong> ouvre l’onglet <strong>Recouvrement</strong> de la présentation en onglets, sur la même période.</li>
+</ul>
+<!-- CAPTURE À INSÉRER : Recouvrement terrain — points d'attention, bande des cinq chiffres, tendance et retards prioritaires. -->
 
+<h3 id="les-points-dattention">Les points d’attention</h3>
+<p>En haut de l’écran, chaque point d’attention est un bouton. Les plus urgents (en orange) passent avant les autres (en ocre).</p>
+<table>
+<thead>
+<tr>
+<th>Point d’attention</th>
+<th>Ce qu’il signale</th>
+<th>Que faire</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Écarts de carnet en attente</strong></td>
+<td>Vos contrôles en écart que le commercial n’a pas encore acceptés ou rejetés, avec le montant et les commerciaux concernés.</td>
+<td>Relancer le commercial. Le gestionnaire ouvre <strong>Écarts de carnet</strong> d’un clic.</td>
+</tr>
+<tr>
+<td><strong>Gros retards jamais contrôlés</strong></td>
+<td>Parmi les retards prioritaires, ceux dont le carnet n’a jamais été contrôlé.</td>
+<td>Les mettre dans la prochaine tournée. Le clic descend au tableau des retards.</td>
+</tr>
+<tr>
+<td><strong>Sans contrôle depuis plus de 30 jours</strong></td>
+<td>Retards prioritaires dont le dernier contrôle est ancien.</td>
+<td>Refaire un contrôle terrain.</td>
+</tr>
+<tr>
+<td><strong>Taux du mois sous le repère</strong></td>
+<td>Le taux du mois est sous l’objectif ramené aux jours déjà écoulés du mois.</td>
+<td>Concentrer les visites sur les plus gros dus.</td>
+</tr>
+<tr>
+<td><strong>Couverture des carnets sous le repère</strong></td>
+<td>La part des dossiers en cours contrôlés ce mois est sous l’objectif ramené aux jours écoulés.</td>
+<td>Augmenter les contrôles de carnet.</td>
+</tr>
+</tbody>
+</table>
+<p>Le repère suit le mois : avec un objectif de 30 % au 15 d’un mois de 30 jours, le repère est de 15 %. Sans objectif réglé, ces deux alertes n’apparaissent pas.</p>
+<h3 id="les-cinq-chiffres">Les cinq chiffres</h3>
+<table>
+<thead>
+<tr>
+<th>Chiffre</th>
+<th>Lecture</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Taux du mois</strong></td>
+<td>Montant recouvré dans le mois de fin de période, rapporté au dû de <strong>tous les retards délai</strong> de l’application (net du reliquat client). Le trait sur la barre marque l’objectif du mois ; la ligne <strong>Objectif</strong> donne aussi le repère à ce jour.</td>
+</tr>
+<tr>
+<td><strong>Recouvré · période</strong></td>
+<td>Montant recouvré et nombre d’opérations sur la période choisie.</td>
+</tr>
+<tr>
+<td><strong>Mois vs mois précédent</strong></td>
+<td>Recouvré du 1er au jour affiché, comparé aux mêmes jours du mois précédent. Le taux du mois précédent n’est pas affiché : le dû des retards change chaque jour.</td>
+</tr>
+<tr>
+<td><strong>À remettre</strong></td>
+<td>Argent recouvré pour le compte des commerciaux, avec le nombre de commerciaux concernés.</td>
+</tr>
+<tr>
+<td><strong>Retards délai</strong></td>
+<td>Nombre de crédits dont la date de fin est dépassée et montant encore dû.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="tendance-et-retards-prioritaires">Tendance et retards prioritaires</h3>
+<ul>
+<li><strong>Recouvré par jour · 30 derniers jours</strong> : une barre par jour jusqu’à la fin de la période. Survolez une barre, ou placez-y le focus au clavier, pour lire le montant et le nombre d’opérations. Un trait vertical marque le début du mois.</li>
+<li><strong>Retards prioritaires</strong> : les 10 plus gros montants dus en retard de délai (à montant égal, le plus ancien retard d’abord), avec le quartier, le commercial, le nombre de jours de retard et le <strong>Dernier contrôle</strong> (date, <strong>Conforme</strong> ou <strong>Écart</strong>, ou <strong>Jamais</strong>). <strong>Voir</strong> ouvre le crédit. Ce portefeuille est commun à tous les chefs ; le filtre <strong>Commercial</strong> le réduit.</li>
+</ul>
+<h3 id="le-detail-de-vos-chiffres">Le détail de vos chiffres</h3>
 <table>
 <thead>
 <tr>
@@ -1841,36 +1951,66 @@
 </thead>
 <tbody>
 <tr>
+<td>Couverture des carnets du mois</td>
+<td>Dossiers crédit et membres tontine en cours contrôlés depuis le 1er du mois, avec le trait de l’objectif, puis la part d’ensemble.</td>
+</tr>
+<tr>
 <td>Activité terrain</td>
-<td>Contrôles carnet crédit et contrôles carnet tontine faits sur la période, chacun rapporté au total encore en cours. Le détail indique les contrôles conformes et les écarts. Les clôtures crédit (totales et partielles) et les carnets vérifiés sur la période sont affichés à côté.</td>
-</tr>
-<tr>
-<td>Taux du mois</td>
-<td>Pourcentage de recouvrement du chef sur le mois de fin de période : encaissé terrain / dû live de <strong>tous les retards délai</strong> de l’application.</td>
-</tr>
-<tr>
-<td>KPI</td>
-<td>Total collecté, nombre d’opérations et nombre de commerciaux concernés.</td>
+<td>Contrôles carnet crédit et tontine faits sur la période, chacun rapporté au total encore en cours, avec les conformes et les écarts. Clôtures crédit (totales et partielles) et carnets vérifiés sur la période.</td>
 </tr>
 <tr>
 <td>À remettre par commercial</td>
-<td>Nombre d’opérations et montant à remettre pour chaque commercial.</td>
+<td>Une carte par commercial : montant à remettre et nombre d’opérations. Si votre compte a accès au rapport financier, la carte ouvre la fiche du commercial.</td>
 </tr>
 <tr>
 <td>Détail des opérations</td>
-<td>Date, référence crédit, client, commercial, montant et type <strong>Partiel</strong> ou <strong>Total</strong>.</td>
+<td>Date, référence crédit, client, commercial (et chef de recouvrement pour le gestionnaire), montant et type <strong>Partiel</strong> ou <strong>Total</strong>. Boutons <strong>Précédent</strong> / <strong>Suivant</strong> au-delà de 20 opérations.</td>
 </tr>
 <tr>
-<td>Export PDF</td>
+<td>Exporter en PDF</td>
 <td>Génère le rapport correspondant à la période et aux filtres appliqués.</td>
 </tr>
 </tbody>
 </table>
+<h3 id="vue-du-gestionnaire-tous-les-chefs">Vue du gestionnaire : tous les chefs</h3>
+<p>Sans chef choisi, la liste <strong>Chef de recouvrement</strong> affiche <strong>Tous les chefs</strong>. Les points d’attention et les chiffres portent alors sur toute l’équipe, et le tableau <strong>Chefs de recouvrement côte à côte</strong> donne une ligne par chef :</p>
+<table>
+<thead>
+<tr>
+<th>Colonne</th>
+<th>Lecture</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Recouvré</strong>, <strong>Opérations</strong></td>
+<td>Sur la période choisie.</td>
+</tr>
+<tr>
+<td><strong>Taux du mois</strong>, <strong>vs mois préc.</strong></td>
+<td>Taux du mois du chef et évolution du recouvré par rapport aux mêmes jours du mois précédent. Un taux sous le repère du jour s’affiche en orange.</td>
+</tr>
+<tr>
+<td><strong>Couverture crédit</strong>, <strong>Couverture tontine</strong></td>
+<td>Dossiers en cours contrôlés par le chef depuis le 1er du mois.</td>
+</tr>
+<tr>
+<td><strong>Écarts</strong>, <strong>Carnets vérifiés</strong></td>
+<td>Contrôles en écart et vérifications de carnet du chef sur la période.</td>
+</tr>
+<tr>
+<td><strong>Tournée du jour</strong></td>
+<td><strong>Ouverte</strong> ou <strong>Clôturée</strong> avec les quartiers prévus, <strong>En préparation</strong>, ou <strong>Aucune</strong>.</td>
+</tr>
+</tbody>
+</table>
+<p>La ligne <strong>Équipe</strong> totalise les chefs ; sa couverture compte une seule fois un dossier contrôlé par deux chefs. Un point d’attention signale aussi un chef <strong>sans opération depuis 5 jours</strong> ou plus. Le nom d’un chef ouvre sa vue ; choisissez <strong>Tous les chefs</strong> dans la liste pour revenir. L’activité terrain, le détail des opérations et l’export PDF ne s’affichent que pour un chef choisi.</p>
 <p>Utilisez l’export uniquement après contrôle de la période et des filtres. Un montant de recouvrement terrain n’est pas automatiquement une remise au gestionnaire : la remise suit son propre circuit de trésorerie.</p>
 <p>\newpage</p>
 <hr />
 <h1 id="chef-de-recouvrement-application-mobile">Chef de recouvrement — application mobile</h1>
 <p>L’application mobile fournit un espace terrain dédié au Chef de recouvrement. Après la connexion, le profil accède au <strong>Plan du jour</strong>, puis au shell composé de quatre onglets : <strong>Retards</strong>, <strong>Terrain</strong>, <strong>Clients</strong> et <strong>Plus</strong>. L’identité de l’utilisateur et l’état <strong>En ligne / Hors ligne</strong> sont affichés dans le parcours afin d’indiquer si les opérations seront envoyées immédiatement ou placées en attente de synchronisation.</p>
+<p>Sur un téléphone relié à l’environnement de test, un <strong>bandeau rouge</strong> en haut de l’écran affiche <strong>TEST</strong> (également visible sur l’écran de connexion). Vérifiez-le avant toute opération pour rester sur le bon environnement.</p>
 <p>Si la session n’est plus reconnue pendant le travail en ligne, l’application revient d’elle-même à l’écran de connexion et affiche <strong>Session expirée</strong>. Saisissez à nouveau l’identifiant et le mot de passe pour reprendre le plan du jour.</p>
 <h2 id="preparer-le-plan-du-jour">Préparer le plan du jour</h2>
 <p>Le plan du jour détermine le périmètre du pack hors ligne. Il se déroule en trois étapes.</p>
@@ -1907,7 +2047,8 @@
 <p>L’onglet <strong>Retards</strong> affiche les KPI <strong>Retards</strong>, <strong>Dû</strong> et <strong>Clôturé</strong> (périmètre du <strong>plan du jour</strong>), puis un bandeau distinct <strong>Taux du mois</strong> : le taux de recouvrement du chef sur <strong>tous les retards délai</strong> de l’application (pas seulement le pack). Ce bandeau nécessite le réseau ; hors ligne, la dernière valeur mise en cache peut s’afficher, sinon un message indique que le taux est disponible en ligne uniquement. Un sélecteur de mois simple permet de consulter le mois courant ou un mois passé.</p>
 <p>En haut à droite, l’icône carte ouvre à nouveau l’écran du plan du jour pour changer les commerciaux ou les localités.</p>
 <p>Les dossiers sont regroupés par localité. Des filtres par commercial sélectionné dans le plan permettent de concentrer la tournée.</p>
-<p>Chaque carte affiche le client, la référence, le commercial, le téléphone lorsque disponible, le montant restant et les jours de retard. La pastille <strong>Sync</strong> indique que les opérations de ce dossier sont déjà transmises. La pastille <strong>Local</strong> indique qu’une opération de ce dossier est encore sur le téléphone. Si l’envoi a échoué, une icône d’avertissement apparaît à côté de la pastille : touchez-la pour ouvrir le détail de l’erreur. Le badge <strong>Vérifié</strong> indique qu’un carnet a déjà été certifié. Les boutons <strong>Vérifier</strong>, <strong>Contrôle</strong> et <strong>Clôturer</strong> ouvrent les actions correspondantes. <strong>Vérifier</strong> certifie le carnet physique ; <strong>Contrôle</strong> compare les montants système et carnet.</p>
+<p>Chaque carte affiche le client, la référence, le commercial, le téléphone lorsque disponible, le montant restant et les jours de retard. La pastille <strong>Sync</strong> indique que les opérations de ce dossier sont déjà transmises. La pastille <strong>Local</strong> indique qu’une opération de ce dossier est encore sur le téléphone. Si l’envoi a échoué, une icône d’avertissement apparaît à côté de la pastille : touchez-la pour ouvrir le détail de l’erreur. </p>
+<p>Le badge <strong>Vérifié</strong> indique qu’un carnet a déjà été certifié. Les boutons <strong>Vérifier</strong>, <strong>Contrôle</strong> et <strong>Clôturer</strong> ouvrent les actions correspondantes. <strong>Vérifier</strong> certifie le carnet physique ; <strong>Contrôle</strong> compare les montants système et carnet.</p>
 <h3 id="controle-credit">Contrôle crédit</h3>
 <p>Le formulaire rappelle la <strong>mise journalière</strong>, le <strong>montant total</strong> du crédit et le montant déjà payé.</p>
 <ol>
@@ -1979,8 +2120,16 @@
 <p>La clôture d’un crédit en retard se fait sur l’onglet <strong>Retards</strong>.</p>
 <p>Le contrôle d’un crédit affiche la mise journalière et le montant total, puis l’avance lue sur le carnet à côté de l’avance déjà enregistrée. Touchez le dernier jour coché : les pastilles du 1 jusqu’à ce jour passent au vert, la somme des mises s’affiche, et le total carnet ajoute l’avance. Les pastilles s’arrêtent à 31.</p>
 <h3 id="controle-dun-carnet-tontine">Contrôle d’un carnet tontine</h3>
-<p>Le contrôle tontine reste disponible après la clôture de la session. Il ouvre un formulaire par commercial lorsque plusieurs agents ont collecté pour le membre. Dans chaque bloc (le commercial actuel est signalé), cochez les mois à contrôler. Chaque mois n’apparaît que dans le bloc du commercial qui l’a encaissé, ou, s’il est encore à zéro, dans les blocs où vous pouvez encore l’attribuer. Pour chaque mois coché, la mise du mois est affichée avec des pastilles de 1 à 31. Ce montant est celui en vigueur pour ce mois : un mois ancien conserve l’ancienne mise lorsqu’elle a changé. Pour un mois encore à zéro, <strong>Collecté par</strong> permet de choisir le commercial qui a rempli le carnet, et <strong>Mise du mois</strong> permet de saisir la mise lue sur le carnet. Chaque mois vide que vous cochez propose ces choix de son côté. Si vous laissez la mise identique, rien de plus n’est enregistré. Si vous la changez, le total des jours cochés se recalcule, et cette mise sera retenue pour ce mois à l’acceptation. Un mois déjà cotisé garde le commercial qui l’a encaissé : la mise s’affiche sans nouveau choix de commercial. Hors ligne, après la mise à jour de l’application, utilisez <strong>Actualiser le pack</strong> pour retrouver ces montants et la liste des commerciaux. Touchez le dernier jour coché : le montant du mois se calcule automatiquement. <strong>Étendre le mois</strong> apparaît lorsque le jour 31 est coché, puis à chaque fois que le dernier jour affiché est coché. Chaque appui ajoute 31 jours. <strong>Réduire le mois</strong> retire le dernier bloc ajouté. Si vous cochez un jour inférieur à 31, la liste revient d’elle-même à 31 jours. La comparaison <strong>Système / Carnet / Écart</strong> s’affiche pour le commercial et pour l’ensemble de la sélection. Une note peut être ajoutée. Vous pouvez contrôler un seul commercial lors d’une visite : les autres restent non contrôlés. Le badge <strong>Vérifié</strong> indique la vérification de carnet. Le badge <strong>Déjà contrôlé</strong> indique qu’un contrôle terrain a déjà été enregistré, même un autre jour. Le badge <strong>CONFORME</strong> ou <strong>ECART</strong> correspond au résultat de ce contrôle. Ces informations sont complémentaires.</p>
+<p>Le contrôle tontine reste disponible après la clôture de la session. Il ouvre un formulaire par commercial lorsque plusieurs agents ont collecté pour le membre. Dans chaque bloc (le commercial actuel est signalé), cochez les mois à contrôler. Chaque mois n’apparaît que dans le bloc du commercial qui l’a encaissé, ou, s’il est encore à zéro, dans les blocs où vous pouvez encore l’attribuer. Pour chaque mois coché, la mise du mois est affichée avec des pastilles de 1 à 31. Ce montant est celui en vigueur pour ce mois : un mois ancien conserve l’ancienne mise lorsqu’elle a changé. Pour un mois encore à zéro, <strong>Collecté par</strong> permet de choisir le commercial qui a rempli le carnet, et <strong>Mise du mois</strong> permet de saisir la mise lue sur le carnet. Chaque mois vide que vous cochez propose ces choix de son côté. Si vous laissez la mise identique, rien de plus n’est enregistré. Si vous la changez, le total des jours cochés se recalcule, et cette mise sera retenue pour ce mois à l’acceptation. Un mois déjà cotisé garde le commercial qui l’a encaissé, sans nouveau choix de commercial, mais <strong>Mise du mois</strong> reste modifiable : si le carnet indique une autre mise que celle du système (affichée en repère), saisissez-la et le message « Mise corrigée » le confirme. Les montants déjà collectés ne changent pas, seuls les jours et la part société du mois sont recalculés. Sans écart de montant, la correction est appliquée dès l’enregistrement du contrôle ; avec un écart, elle l’est à l’acceptation de l’écart. Si le carnet physique montre aussi des jours pour un autre commercial sur ce même mois, touchez <strong>+</strong> sur la ligne déjà cotisée : une <strong>ligne carnet additionnelle</strong> s’ajoute juste en dessous. Choisissez un commercial différent, puis indiquez les jours (ou le montant) lus sur le carnet. La mise reste celle du mois d’origine. Vous pouvez ajouter jusqu’à deux lignes carnet de cette façon, et retirer une ligne additionnelle avec la corbeille avant d’enregistrer. Hors ligne, après la mise à jour de l’application, utilisez <strong>Actualiser le pack</strong> pour retrouver ces montants et la liste des commerciaux. Touchez le dernier jour coché : le montant du mois se calcule automatiquement. <strong>Étendre le mois</strong> apparaît lorsque le jour 31 est coché, puis à chaque fois que le dernier jour affiché est coché. Chaque appui ajoute 31 jours. <strong>Réduire le mois</strong> retire le dernier bloc ajouté. Si vous cochez un jour inférieur à 31, la liste revient d’elle-même à 31 jours. La comparaison <strong>Système / Carnet / Écart</strong> s’affiche pour le commercial et pour l’ensemble de la sélection. Une note peut être ajoutée. </p>
+<p>Sur un mois coché, <strong>Pas dans le carnet</strong> enregistre 0 F sans choisir de jours : le bouton d'enregistrement s'active. Un mois déjà cotisé que vous ne cochez pas est enregistré à 0 F. Lorsque l’écart de ce commercial est accepté, les cotisations de ce mois sont retirées pour suivre le carnet. Un mois encore à zéro que vous ne cochez pas n’est pas enregistré. Le badge <strong>Vérifié</strong> indique la vérification de carnet. Le badge <strong>Déjà contrôlé</strong> indique qu’un contrôle terrain a déjà été enregistré, même un autre jour. Le badge <strong>CONFORME</strong> ou <strong>ECART</strong> correspond au résultat de ce contrôle. Ces informations sont complémentaires.</p>
 <p>Lorsque l’agence a activé la vérification automatique, le badge <strong>Vérifié</strong> s’affiche dès l’enregistrement du contrôle, en ligne comme hors ligne. Le téléphone reprend ce réglage dans le pack du jour. S’il est désactivé, seul le contrôle est enregistré et le badge <strong>Vérifié</strong> ne change pas. Après un changement de ce réglage, utilisez <strong>Actualiser le pack</strong> pour que le téléphone hors ligne suive le nouveau choix. À la synchronisation, le carnet reprend l’état confirmé par l’agence.</p>
+<h3 id="valider-ou-corriger-la-part-societe-dun-membre-tontine">Valider ou corriger la part société d’un membre tontine</h3>
+<p>En haut du formulaire de contrôle tontine, le bloc <strong>Part société</strong> affiche le total cotisé (hors livraison), la part société du système, la part en place, le total disponible et l’état de la part (<strong>Calcul automatique, non validée</strong>, <strong>Confirmée par le commercial</strong>, <strong>Réajustée par le commercial</strong>, <strong>Validée</strong> ou <strong>Corrigée par le chef de recouvrement</strong>). Saisissez la part société de toute l’année : le <strong>total disponible réel après saisie</strong> s’affiche aussitôt. Ajoutez une note d’observation si besoin, puis touchez <strong>Valider / corriger la part société</strong>. Le bloc est absent quand le réajustement est désactivé pour la session (actualisez le pack pour voir les montants si certains manquent) :</p>
+<ul>
+<li>montant <strong>égal</strong> à la part en place : la part est validée, sans autre mise à jour ;</li>
+<li>montant <strong>différent</strong> : la part du membre est corrigée et son solde disponible recalculé immédiatement, sans validation supplémentaire.</li>
+</ul>
+<p>Votre saisie prime sur celle du commercial : après vous, il ne peut plus modifier cette part. Le bloc n’apparaît pas pour un membre déjà livré. Hors ligne, la saisie est gardée dans la file <strong>Parts société</strong> et envoyée à la reconnexion ; actualisez le pack pour voir la part en place si elle affiche <strong>Retéléchargez le pack</strong>.</p>
 <p>Lorsqu’un écart est affiché, son montant apparaît à côté du badge, avec la mention <strong>Déjà contrôlé</strong>. Si cet écart n’a pas encore été accepté, le formulaire reprend les montants déjà saisis et le bouton <strong>Modifier le contrôle</strong> met à jour ce contrôle. Si le dernier contrôle est <strong>CONFORME</strong>, ou si l’écart a été accepté ou refusé, un nouveau contrôle peut être enregistré avec <strong>Capturer le contrôle</strong>. Ce choix entre modification et nouveau contrôle est le même pour un crédit et pour un membre tontine.</p>
 <!-- CAPTURE À INSÉRER : Mobile Chef de recouvrement — onglet Terrain, liste Crédits avec badge Retard et bouton Contrôle. -->
 
@@ -2090,10 +2239,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.expand", "navigation.sections"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copi\u00e9 dans le presse-papier", "clipboard.copy": "Copier dans le presse-papier", "search.result.more.one": "1 de plus sur cette page", "search.result.more.other": "# de plus sur cette page", "search.result.none": "Aucun document trouv\u00e9", "search.result.one": "1 document trouv\u00e9", "search.result.other": "# documents trouv\u00e9s", "search.result.placeholder": "Taper pour d\u00e9marrer la recherche", "search.result.term.missing": "Non trouv\u00e9", "select.version": "S\u00e9lectionner la version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.expand", "navigation.sections"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copi\u00e9 dans le presse-papier", "clipboard.copy": "Copier dans le presse-papier", "search.result.more.one": "1 de plus sur cette page", "search.result.more.other": "# de plus sur cette page", "search.result.none": "Aucun document trouv\u00e9", "search.result.one": "1 document trouv\u00e9", "search.result.other": "# documents trouv\u00e9s", "search.result.placeholder": "Taper pour d\u00e9marrer la recherche", "search.result.term.missing": "Non trouv\u00e9", "select.version": "S\u00e9lectionner la version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
       
     
   </body>

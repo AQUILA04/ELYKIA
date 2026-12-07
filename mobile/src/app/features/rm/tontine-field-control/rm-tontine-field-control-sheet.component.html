@@ -13,13 +13,55 @@
   <p class="already-controlled" *ngIf="modifying" data-testid="e2e-rm-tontine-already-controlled">
     Ce client a déjà été contrôlé. L'écart n'est pas encore accepté : enregistrer modifie ce contrôle.
   </p>
+  <section class="summary society-share" *ngIf="canReviewSocietyShare" data-testid="e2e-rm-society-share">
+    <div class="row">
+      <span>Total cotisé (hors livraison)</span>
+      <strong>{{ formatAmount(societyShareRegularTotal) }} FCFA</strong>
+    </div>
+    <div class="row" *ngIf="member.societyShareComputed != null">
+      <span>Part société du système</span>
+      <strong data-testid="e2e-rm-society-share-system">{{ formatAmount(member.societyShareComputed) }} FCFA</strong>
+    </div>
+    <div class="row">
+      <span>Part société en place</span>
+      <strong>{{ member.societyShare != null ? formatAmount(member.societyShare) + ' FCFA' : 'Retéléchargez le pack' }}</strong>
+    </div>
+    <div class="row" *ngIf="member.availableContribution != null">
+      <span>Total disponible</span>
+      <strong>{{ formatAmount(member.availableContribution) }} FCFA</strong>
+    </div>
+    <div class="row">
+      <span>État</span>
+      <strong [class.ok]="member.societyShareLocked">{{ societyShareStatusText() }}</strong>
+    </div>
+    <p class="hint">
+      Saisissez la part société de toute l'année. Égale à la part en place, elle est validée ;
+      sinon elle remplace la part du membre et son solde disponible est refait tout de suite.
+    </p>
+    <ion-item lines="none" class="society-share-input">
+      <ion-input type="number" inputmode="numeric" min="0" label="Part société de l'année (FCFA)"
+        labelPlacement="stacked" [(ngModel)]="societyShareAmount" data-testid="e2e-rm-society-share-input"></ion-input>
+    </ion-item>
+    <ion-item lines="none" class="society-share-input">
+      <ion-input label="Note d'observation (facultative)" labelPlacement="stacked" [(ngModel)]="societyShareComment"></ion-input>
+    </ion-item>
+    <div class="row available-after" *ngIf="societyShareAvailableAfter !== null" data-testid="e2e-rm-society-share-available-after">
+      <span>Total disponible réel après saisie</span>
+      <strong>{{ formatAmount(societyShareAvailableAfter) }} FCFA</strong>
+    </div>
+    <ion-button expand="block" size="small" (click)="submitSocietyShare()" [disabled]="societyShareBusy"
+      data-testid="e2e-rm-society-share-submit">
+      {{ societyShareBusy ? 'Enregistrement…' : 'Valider / corriger la part société' }}
+    </ion-button>
+  </section>
+
   <section class="summary" *ngIf="selectedRows.length">
     <div class="row">
-      <span>Système (sélection)</span>
+      <span>Système</span>
       <strong>{{ formatAmount(systemTotal) }} FCFA</strong>
     </div>
     <div class="row">
-      <span>Carnet (sélection)</span>
+      <span>Carnet</span>
       <strong>{{ formatAmount(notebookTotal) }} FCFA</strong>
     </div>
     <div class="row">
@@ -32,7 +74,7 @@
   </section>
 
   <p class="hint" *ngIf="!legacyMode">
-    Cochez les mois, puis touchez le dernier jour coché. Pour un mois encore à zéro, choisissez le commercial et corrigez la mise si le carnet en indique une autre. Sur un mois déjà cotisé, le bouton + ajoute une ligne carnet pour un autre commercial (mise inchangée, jusqu'à deux ajouts).
+    Cochez les mois, puis touchez le dernier jour coché. Pour un mois encore à zéro, choisissez le commercial et corrigez la mise si le carnet en indique une autre. Sur un mois déjà cotisé, corrigez la mise si le carnet en indique une autre ; le bouton + ajoute une ligne carnet pour un autre commercial (mise inchangée, jusqu'à deux ajouts). Un mois déjà cotisé que vous ne cochez pas est envoyé à 0 : à l'acceptation de l'écart, ses cotisations sont retirées.
   </p>
   <p class="hint legacy" *ngIf="legacyMode">
     Ce pack ne découpe pas encore les montants par commercial. Retéléchargez le pack du jour pour contrôler COM par COM.
@@ -48,7 +90,7 @@
       <span class="current-badge" *ngIf="block.currentCollector">Actuel</span>
     </div>
 
-    <div class="collector-summary" *ngIf="blockSelectedRows(block).length">
+    <div class="collector-summary" *ngIf="blockControlledRows(block).length">
       <span>Écart {{ block.commercialUsername }}</span>
       <strong
         [class.ok]="blockStatus(block) === 'CONFORME'"
@@ -97,6 +139,18 @@
           </button>
         </div>
         <div class="month-input" *ngIf="row.selected" (click)="$event.stopPropagation()">
+          <button
+            *ngIf="!isExtraCarnet(row)"
+            type="button"
+            class="absent-btn"
+            [class.active]="row.absentFromNotebook"
+            [attr.aria-pressed]="row.absentFromNotebook === true"
+            (click)="toggleAbsentFromNotebook(row, $event)"
+            [disabled]="submitting"
+            data-testid="e2e-rm-tontine-absent-notebook">
+            Pas dans le carnet
+          </button>
+          <p class="absent-note" *ngIf="row.absentFromNotebook">Carnet : 0 F. Ce mois sera aligné à l'acceptation.</p>
           <div class="attribution" *ngIf="canEditAttribution(row)">
             <label [attr.for]="'commercial-' + row.uid">Collecté par</label>
             <ion-select
@@ -121,6 +175,22 @@
               class="amount-input">
             </ion-input>
           </div>
+          <div class="attribution" *ngIf="canEditStake(row)">
+            <label [attr.for]="'mise-' + row.uid">Mise du mois (système : {{ formatAmount(row.applicableMise) }} FCFA)</label>
+            <ion-input
+              [id]="'mise-' + row.uid"
+              type="number"
+              inputmode="decimal"
+              [ngModel]="row.dailyMise"
+              (ngModelChange)="onMiseChange(row, $event)"
+              [disabled]="submitting"
+              class="amount-input"
+              data-testid="e2e-rm-tontine-stake-correction">
+            </ion-input>
+            <p class="mise-readonly" *ngIf="stakeCorrected(row)">
+              Mise corrigée : {{ formatAmount(row.applicableMise) }} → {{ formatAmount(row.dailyMise) }} FCFA.
+            </p>
+          </div>
           <div class="attribution" *ngIf="isExtraCarnet(row)">
             <label [attr.for]="'commercial-extra-' + row.uid">Collecté par</label>
             <ion-select
@@ -138,8 +208,8 @@
             </ion-select>
             <p class="mise-readonly">Mise : {{ formatAmount(row.dailyMise) }} FCFA</p>
           </div>
-          <ng-container *ngIf="!row.useManual">
-            <p class="mise-readonly" *ngIf="!canEditAttribution(row) && !isExtraCarnet(row)">
+          <ng-container *ngIf="!row.useManual && !row.absentFromNotebook">
+            <p class="mise-readonly" *ngIf="!canEditAttribution(row) && !canEditStake(row) && !isExtraCarnet(row)">
               Mise : {{ formatAmount(row.dailyMise) }} FCFA
             </p>
             <app-mise-day-pills
@@ -151,7 +221,7 @@
               (maxDaysChange)="onDaysExtended(row, $event)">
             </app-mise-day-pills>
           </ng-container>
-          <ng-container *ngIf="row.useManual">
+          <ng-container *ngIf="row.useManual && !row.absentFromNotebook">
             <label>Montant carnet</label>
             <ion-input
               type="number"

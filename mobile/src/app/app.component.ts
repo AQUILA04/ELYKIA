@@ -1,9 +1,11 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { AlertController, Platform, NavController } from '@ionic/angular';
 import { Store } from '@ngrx/store';
 import {  selectAuthUser } from './store/auth/auth.selectors';
 import { DataInitializationService } from './core/services/data-initialization.service';
-import { filter, take } from 'rxjs/operators';
+import { AuthService } from './core/services/auth.service';
+import { filter, take, takeUntil } from 'rxjs/operators';
+import { Subject } from 'rxjs';
 import { Storage } from '@ionic/storage-angular';
 import { ActivityService } from './core/services/activity.service';
 import * as AuthActions from './store/auth/auth.actions';
@@ -12,13 +14,18 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import { MemoryAlertService } from './core/services/memory-alert.service';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { SynchronizationService } from "./core/services/synchronization.service";
-import { Router } from "@angular/router";
+import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router } from "@angular/router";
+import { LoggerService } from "./core/services/logger.service";
 import { App } from "@capacitor/app";
 import { Capacitor } from '@capacitor/core';
 import {FirebaseCrashlytics} from "@capacitor-firebase/crashlytics";
 import { FeatureFlagService, FeatureFlags } from './core/services/feature-flag.service';
 import { DeviceIdentityService } from './core/services/device-identity.service';
 import { AutoSyncSchedulerService } from './core/services/auto-sync-scheduler.service';
+import { RmPendingSyncCoordinator } from './core/services/rm/rm-pending-sync.coordinator';
+import { RmQueueSnapshotService } from './core/services/rm/rm-queue-snapshot.service';
+import { environment } from '../environments/environment';
+import { resolveEnvironmentLabel } from './core/utils/environment-label.util';
 
 @Component({
   selector: 'app-root',
@@ -26,8 +33,15 @@ import { AutoSyncSchedulerService } from './core/services/auto-sync-scheduler.se
   styleUrls: ['app.component.scss'],
   standalone: false,
 })
-export class AppComponent implements OnInit {
+export class AppComponent implements OnInit, OnDestroy {
   private dataInitialized = false;
+  private readonly destroy$ = new Subject<void>();
+
+  readonly envLabel: string | null = resolveEnvironmentLabel({
+    envName: (environment as { envName?: string }).envName,
+    apiUrl: environment.apiUrl
+  });
+  envBannerProminent = true;
 
   constructor(
     private readonly platform: Platform,
@@ -43,7 +57,11 @@ export class AppComponent implements OnInit {
     private readonly router: Router,
     private readonly featureFlagService: FeatureFlagService,
     private readonly deviceIdentityService: DeviceIdentityService,
-    private readonly autoSyncSchedulerService: AutoSyncSchedulerService
+    private readonly autoSyncSchedulerService: AutoSyncSchedulerService,
+    private readonly rmPendingSync: RmPendingSyncCoordinator,
+    private readonly rmQueueSnapshot: RmQueueSnapshotService,
+    private readonly authService: AuthService,
+    private readonly logger: LoggerService
   ) { this.initializeApp().then(r => console.log(r) ); }
 
   async ngOnInit() {
@@ -55,15 +73,47 @@ export class AppComponent implements OnInit {
       this.memoryAlertService.startMemoryMonitoring();
     });
 
+    // Trace de chaque navigation : une redirection inattendue (retour au tableau de bord) y est visible.
+    this.router.events.pipe(takeUntil(this.destroy$)).subscribe((event) => {
+      if (event instanceof NavigationStart) {
+        void this.logger.log(`[NAV] début ${event.url} (${event.navigationTrigger ?? 'imperative'})`);
+      } else if (event instanceof NavigationEnd) {
+        const redirected = event.urlAfterRedirects && event.urlAfterRedirects !== event.url;
+        void this.logger.log(`[NAV] fin ${event.url}${redirected ? ` => REDIRIGÉ vers ${event.urlAfterRedirects}` : ''}`);
+      } else if (event instanceof NavigationCancel) {
+        void this.logger.log(`[NAV] annulée ${event.url} : ${event.reason}`);
+      } else if (event instanceof NavigationError) {
+        void this.logger.log(`[NAV] erreur ${event.url} : ${String(event.error)}`);
+      }
+    });
+
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      takeUntil(this.destroy$)
+    ).subscribe((event) => {
+      const url = event.urlAfterRedirects || event.url;
+      this.envBannerProminent = url.includes('/login') || url === '/' || url.startsWith('/login');
+    });
+    this.envBannerProminent =
+      this.router.url.includes('/login') || this.router.url === '/' || this.router.url.startsWith('/login');
+
     this.store.select(selectAuthUser).pipe(
       filter(user => !!user),
       take(1)
     ).subscribe(async user => {
       this.initState.setUser(user);
     });
+    this.authService.sessionExpiredKeptData$.pipe(takeUntil(this.destroy$)).subscribe(() => {
+      void this.showSessionExpiredKeepingDataAlert();
+    });
     this.activityService.startWatching().subscribe(() => {
       this.handleLogoutRequest();
     });
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   private setupBackButtonHandler() {
@@ -105,12 +155,32 @@ export class AppComponent implements OnInit {
     await alert.present();
   }
 
+  /** 401 avec des saisies en attente : rien n'est effacé, on invite à se reconnecter pour les envoyer. */
+  private async showSessionExpiredKeepingDataAlert() {
+    const alert = await this.alertController.create({
+      header: 'Session expirée',
+      message: 'Votre session a expiré, mais vos saisies sont conservées sur le téléphone. '
+        + 'Reconnectez-vous (avec du réseau) pour les envoyer au serveur.',
+      backdropDismiss: false,
+      buttons: [
+        { text: 'Plus tard', role: 'cancel' },
+        {
+          text: 'Se reconnecter',
+          handler: () => {
+            this.store.dispatch(AuthActions.logout());
+          }
+        }
+      ]
+    });
+    await alert.present();
+  }
+
   private async handleLogoutRequest() {
     const hasUnsyncedData = await this.synchronizationService.hasUnsyncedData();
     if (hasUnsyncedData) {
       const alert = await this.alertController.create({
         header: 'Données non synchronisées',
-        message: 'Vous avez des modifications non synchronisées. Si vous vous déconnectez maintenant, elles seront perdues. Voulez-vous vraiment continuer ?',
+        message: 'Vous avez des modifications non synchronisées. Elles restent sur le téléphone mais ne seront pas envoyées tant que vous n\'êtes pas reconnecté avec du réseau. Voulez-vous vraiment vous déconnecter ?',
         buttons: [
           {
             text: 'Annuler',
@@ -147,10 +217,14 @@ export class AppComponent implements OnInit {
     }
 
     await this.autoSyncSchedulerService.init();
+    this.rmPendingSync.init();
+    this.rmQueueSnapshot.init();
   }
 
   /** Aligné sur --ion-color-primary (barre de statut + en-têtes dashboard). */
   private static readonly STATUS_BAR_COLOR = '#1976D2';
+  /** Hors prod : rouge pour renforcer le bandeau environnement. */
+  private static readonly STATUS_BAR_NON_PROD_COLOR = '#DC2626';
 
   private async configureStatusBar(): Promise<void> {
     if (!Capacitor.isNativePlatform()) {
@@ -161,7 +235,10 @@ export class AppComponent implements OnInit {
 
     if (Capacitor.getPlatform() === 'android') {
       // Style.Dark = icônes claires pour fond sombre/coloré (cf. @capacitor/status-bar Style enum).
-      await StatusBar.setBackgroundColor({ color: AppComponent.STATUS_BAR_COLOR });
+      const color = this.envLabel
+        ? AppComponent.STATUS_BAR_NON_PROD_COLOR
+        : AppComponent.STATUS_BAR_COLOR;
+      await StatusBar.setBackgroundColor({ color });
       await StatusBar.setStyle({ style: Style.Dark });
     } else {
       await StatusBar.setStyle({ style: Style.Default });

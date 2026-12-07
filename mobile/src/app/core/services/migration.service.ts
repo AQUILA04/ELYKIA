@@ -163,6 +163,21 @@ export class MigrationService {
       case 38:
         await this.migrateToV38(db);
         break;
+      case 39:
+        await this.migrateToV39(db);
+        break;
+      case 40:
+        await this.migrateToV40(db);
+        break;
+      case 41:
+        await this.migrateToV41(db);
+        break;
+      case 42:
+        await this.migrateToV42(db);
+        break;
+      case 43:
+        await this.migrateToV43(db);
+        break;
       default:
         console.log(`No migration needed for version ${version}`);
     }
@@ -1005,6 +1020,50 @@ export class MigrationService {
       );
     `);
     await this.log.log('Migration to v36 successful.');
+  }
+
+  /** Stock du magasin (catalogue) et heure de sa dernière lecture : distinct de `stockQuantity` (stock commercial). */
+  private async migrateToV40(db: SQLiteDBConnection): Promise<void> {
+    await this.migrateAddColumnIfMissing(db, 'v40', 'articles', 'warehouseStock', 'INTEGER');
+    await this.addColumnIfNotExists(db, 'articles', 'warehouseStockAt', 'TEXT');
+  }
+
+  /**
+   * Part société réajustée : état serveur sur le membre, part saisie avec une commande,
+   * et saisies de la fiche membre faites hors ligne (envoyées à la synchronisation).
+   */
+  private async migrateToV41(db: SQLiteDBConnection): Promise<void> {
+    await this.migrateAddColumnIfMissing(db, 'v41', 'tontine_members', 'societyShareOverride', 'REAL');
+    await this.addColumnIfNotExists(db, 'tontine_members', 'societyShareStatus', 'TEXT');
+    await this.addColumnIfNotExists(db, 'tontine_members', 'societyShareLocked', 'INTEGER DEFAULT 0');
+    await this.addColumnIfNotExists(db, 'tontine_deliveries', 'declaredSocietyShare', 'REAL');
+    await this.addColumnIfNotExists(db, 'tontine_deliveries', 'societyShareReference', 'TEXT');
+    await this.addColumnIfNotExists(db, 'tontine_deliveries', 'societyShareComment', 'TEXT');
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS tontine_society_share_pending (
+        tontineMemberId TEXT PRIMARY KEY NOT NULL,
+        declaredSocietyShare REAL NOT NULL,
+        reference TEXT NOT NULL,
+        comment TEXT,
+        createdAt TEXT NOT NULL,
+        lastError TEXT
+      );
+    `);
+  }
+
+  /** Mode de réajustement de la part société par session et part calculée par le système. */
+  private async migrateToV42(db: SQLiteDBConnection): Promise<void> {
+    await this.migrateAddColumnIfMissing(db, 'v42', 'tontine_sessions', 'societyShareAdjustmentMode', 'TEXT');
+    await this.addColumnIfNotExists(db, 'tontine_members', 'societyShareComputed', 'REAL');
+  }
+
+  /** Commande tontine déjà synchronisée puis modifiée hors ligne : le PUT /items attend la synchro. */
+  private async migrateToV43(db: SQLiteDBConnection): Promise<void> {
+    await this.migrateAddColumnIfMissing(db, 'v43', 'tontine_deliveries', 'needsItemsSync', 'BOOLEAN DEFAULT 0');
+  }
+
+  private async migrateToV39(db: SQLiteDBConnection): Promise<void> {
+    await this.migrateAddColumnIfMissing(db, 'v39', 'tontine_deliveries', 'plannedDeliveryDate', 'TEXT');
   }
 
   private async migrateToV38(db: SQLiteDBConnection): Promise<void> {

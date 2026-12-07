@@ -42,6 +42,33 @@ app:
   folder: /tmp/elykia-test/operations/
   credit:
     dividend: 6
+  security:
+    parameter:
+      init-enabled: true
+      init-data[0]:
+        key: RESTRICT_UNIT_PRICE_VISIBILITY
+        value: true
+        description: "Activé : le prix unitaire et le montant de ligne sont réservés au gestionnaire et aux profils admin. Désactivé : tous les profils voient les prix unitaires."
+      init-data[1]:
+        key: RESTRICT_CUSTOMER_SPACE_UNIT_PRICE_VISIBILITY
+        value: true
+        description: "Espace client. Activé : le client ne voit ni le prix unitaire ni le montant de ligne. Désactivé : il les voit. Le total reste affiché."
+      init-data[2]:
+        key: RESTRICT_CASH_SALE_UNIT_PRICE_VISIBILITY
+        value: true
+        description: "Ventes comptant. Activé : le prix unitaire et le montant de ligne sont réservés au gestionnaire et aux profils admin. Désactivé : tous les profils les voient. Le total reste affiché."
+      init-data[3]:
+        key: TONTINE_ORDER_AUTO_VALIDATION
+        value: false
+        description: "Commandes tontine. Activé : toute commande créée passe directement au statut Validée."
+      init-data[4]:
+        key: RECOVERY_MONTHLY_RATE_TARGET
+        value: "10"
+        description: "Recouvrement terrain. Taux du mois visé par chef de recouvrement, en % (recouvré du mois / dû des retards délai). Repère du board et alerte au prorata du mois. Vide : pas d’objectif."
+      init-data[5]:
+        key: RECOVERY_COVERAGE_TARGET
+        value: "30"
+        description: "Recouvrement terrain. Part du portefeuille en cours (crédit et tontine) que chaque chef de recouvrement contrôle dans le mois, en %. Repère du board et alerte au prorata du mois. Vide : pas d’objectif."
 
 minio:
   endpoint: http://localhost:9000
@@ -59,7 +86,14 @@ security:
     prod:
       active: 0
       society: Elykia Test
-
   config:
     auto-initialize:
       enabled: false
+
+# Les tests ne joignent pas le hub. Le défaut produit est enabled=true.
+optimize:
+  notification:
+    hub:
+      enabled: false
+      oauth2:
+        enabled: false

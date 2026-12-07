@@ -11,12 +11,25 @@ import {
   PaginatedResponse,
 } from '../types/tontine.types';
 import { TontineDeliveryListItem } from '../models/tontine-delivery-list.model';
+import { TontineDeliveryConflict, TontineDeliveryConflictOutcome } from '../models/tontine-delivery-conflict.model';
+
+/** Bornes de la date de livraison prévue (AAAA-MM-JJ), toutes deux facultatives. */
+export interface PlannedDateRange {
+  from?: string | null;
+  to?: string | null;
+}
 
 export interface TontineReceiptLine {
   designation: string;
   quantity: string;
   unitPrice?: string;
   lineAmount?: string;
+}
+
+export interface TontineArticleReservation {
+  articleId: number;
+  reservedQuantity: number;
+  orderCount: number;
 }
 
 export interface TontineReceiptVerification {
@@ -76,15 +89,58 @@ export class TontineDeliveryService {
       .pipe(catchError(this.handleError));
   }
 
-  updateItems(deliveryId: number, items: CreateDeliveryDto['items']): Observable<ApiResponse<TontineDelivery>> {
+  /**
+   * Livraison directe (session clôturée) : la commande est créée, validée et remise en une seule fois,
+   * avec débit du stock tontine du commercial. Le serveur refuse si le membre a déjà une commande.
+   */
+  distributeDelivery(deliveryData: CreateDeliveryDto): Observable<ApiResponse<TontineDelivery>> {
     const headers = this.getHeaders();
-    return this.http.put<ApiResponse<TontineDelivery>>(`${this.apiUrl}/${deliveryId}/items`, { items }, { headers })
+    return this.http.post<ApiResponse<TontineDelivery>>(`${this.apiUrl}/distribute`, deliveryData, { headers })
+      .pipe(catchError(this.handleError));
+  }
+
+  /**
+   * Remplace les articles d'une commande pas encore livrée. Avec `plannedDeliveryDate` (même `null`),
+   * la date prévue est aussi remplacée ; sans, elle est conservée.
+   */
+  updateItems(
+    deliveryId: number,
+    items: CreateDeliveryDto['items'],
+    plannedDeliveryDate?: string | null
+  ): Observable<ApiResponse<TontineDelivery>> {
+    const headers = this.getHeaders();
+    const body = plannedDeliveryDate === undefined
+      ? { items }
+      : { items, updatePlannedDate: true, plannedDeliveryDate: plannedDeliveryDate || null };
+    return this.http.put<ApiResponse<TontineDelivery>>(`${this.apiUrl}/${deliveryId}/items`, body, { headers })
       .pipe(catchError(this.handleError));
   }
 
   downloadReceipt(deliveryId: number): Observable<Blob> {
     return this.http.get(`${this.apiUrl}/${deliveryId}/receipt`, {
       headers: this.getHeaders(),
+      responseType: 'blob'
+    });
+  }
+
+  /** Réservations indicatives du stock tontine d'un commercial : quantités déjà commandées par article. */
+  getStockReservations(commercial: string): Observable<ApiResponse<TontineArticleReservation[]>> {
+    const params = new HttpParams().set('commercial', commercial);
+    return this.http.get<ApiResponse<TontineArticleReservation[]>>(`${this.apiUrl}/reservations`, {
+      headers: this.getHeaders(),
+      params
+    }).pipe(catchError(this.handleError));
+  }
+
+  /** PDF des membres à livrer à une date prévue (commandes non encore remises). */
+  downloadPlannedDeliveriesPdf(date: string, commercial?: string | null): Observable<Blob> {
+    let params = new HttpParams().set('date', date);
+    if (commercial) {
+      params = params.set('commercial', commercial);
+    }
+    return this.http.get(`${this.apiUrl}/planned/pdf`, {
+      headers: this.getHeaders(),
+      params,
       responseType: 'blob'
     });
   }
@@ -109,12 +165,11 @@ export class TontineDeliveryService {
     search?: string,
     page: number = 0,
     size: number = 10,
-    sort: string = 'deliveryDate,desc'
+    sort: string = 'deliveryDate,desc',
+    planned?: PlannedDateRange
   ): Observable<ApiResponse<PaginatedResponse<TontineDeliveryListItem>>> {
     const headers = this.getHeaders();
-    let params = new HttpParams()
-      .set('dateFrom', dateFrom)
-      .set('dateTo', dateTo)
+    let params = this.periodParams(dateFrom, dateTo, planned)
       .set('page', page.toString())
       .set('size', size.toString())
       .set('sort', sort);
@@ -130,16 +185,40 @@ export class TontineDeliveryService {
       .pipe(catchError(this.handleError));
   }
 
+  /** Journal des doublons : secondes commandes ou livraisons saisies pour un même membre. */
+  getConflicts(
+    dateFrom: string,
+    dateTo: string,
+    commercial?: string | null,
+    outcome?: TontineDeliveryConflictOutcome | null,
+    page: number = 0,
+    size: number = 10
+  ): Observable<ApiResponse<PaginatedResponse<TontineDeliveryConflict>>> {
+    const headers = this.getHeaders();
+    let params = new HttpParams()
+      .set('dateFrom', dateFrom)
+      .set('dateTo', dateTo)
+      .set('page', page.toString())
+      .set('size', size.toString());
+    if (commercial) {
+      params = params.set('commercial', commercial);
+    }
+    if (outcome) {
+      params = params.set('outcome', outcome);
+    }
+    return this.http.get<ApiResponse<PaginatedResponse<TontineDeliveryConflict>>>(`${this.apiUrl}/conflicts`, { headers, params })
+      .pipe(catchError(this.handleError));
+  }
+
   getDeliveryKpis(
     dateFrom: string,
     dateTo: string,
     commercial?: string | null,
-    search?: string
+    search?: string,
+    planned?: PlannedDateRange
   ): Observable<ApiResponse<any>> {
     const headers = this.getHeaders();
-    let params = new HttpParams()
-      .set('dateFrom', dateFrom)
-      .set('dateTo', dateTo);
+    let params = this.periodParams(dateFrom, dateTo, planned);
 
     if (commercial) {
       params = params.set('commercial', commercial);
@@ -159,12 +238,11 @@ export class TontineDeliveryService {
     commercial?: string | null,
     page: number = 0,
     size: number = 10,
-    sort: string = 'deliveryDate,desc'
+    sort: string = 'deliveryDate,desc',
+    planned?: PlannedDateRange
   ): Observable<ApiResponse<PaginatedResponse<TontineDeliveryListItem>>> {
     const headers = this.getHeaders();
-    let params = new HttpParams()
-      .set('dateFrom', dateFrom)
-      .set('dateTo', dateTo)
+    let params = this.periodParams(dateFrom, dateTo, planned)
       .set('page', page.toString())
       .set('size', size.toString())
       .set('sort', sort);
@@ -184,11 +262,12 @@ export class TontineDeliveryService {
     dateFrom: string,
     dateTo: string,
     commercial?: string | null,
-    search?: string
+    search?: string,
+    planned?: PlannedDateRange
   ): Observable<ApiResponse<{ count: number }>> {
     return this.http.get<ApiResponse<{ count: number }>>(
       `${this.apiUrl}/pending-count`,
-      { headers: this.getHeaders(), params: this.filterParams(dateFrom, dateTo, commercial, search) }
+      { headers: this.getHeaders(), params: this.filterParams(dateFrom, dateTo, commercial, search, planned) }
     ).pipe(catchError(this.handleError));
   }
 
@@ -204,12 +283,13 @@ export class TontineDeliveryService {
     dateFrom: string,
     dateTo: string,
     commercial?: string | null,
-    search?: string
+    search?: string,
+    planned?: PlannedDateRange
   ): Observable<ApiResponse<{ count: number }>> {
     return this.http.post<ApiResponse<{ count: number }>>(
       `${this.apiUrl}/validate-pending`,
       {},
-      { headers: this.getHeaders(), params: this.filterParams(dateFrom, dateTo, commercial, search) }
+      { headers: this.getHeaders(), params: this.filterParams(dateFrom, dateTo, commercial, search, planned) }
     ).pipe(catchError(this.handleError));
   }
 
@@ -217,14 +297,36 @@ export class TontineDeliveryService {
     dateFrom: string,
     dateTo: string,
     commercial?: string | null,
-    search?: string
+    search?: string,
+    planned?: PlannedDateRange
   ): HttpParams {
-    let params = new HttpParams().set('dateFrom', dateFrom).set('dateTo', dateTo);
+    let params = this.periodParams(dateFrom, dateTo, planned);
     if (commercial) {
       params = params.set('commercial', commercial);
     }
     if (search) {
       params = params.set('search', search);
+    }
+    return params;
+  }
+
+  /**
+   * Période de livraison + bornes de date prévue. Un filtre de date prévue remplace la période
+   * (le composant envoie alors des dates vides) : on n'envoie jamais de borne vide.
+   */
+  private periodParams(dateFrom: string, dateTo: string, planned?: PlannedDateRange): HttpParams {
+    let params = new HttpParams();
+    if (dateFrom) {
+      params = params.set('dateFrom', dateFrom);
+    }
+    if (dateTo) {
+      params = params.set('dateTo', dateTo);
+    }
+    if (planned?.from) {
+      params = params.set('plannedFrom', planned.from);
+    }
+    if (planned?.to) {
+      params = params.set('plannedTo', planned.to);
     }
     return params;
   }

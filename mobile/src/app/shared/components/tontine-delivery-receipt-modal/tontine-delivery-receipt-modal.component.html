@@ -13,7 +13,7 @@
 </ion-header>
 
 <ion-content class="elyk-content">
-  <div id="receipt-content" class="receipt-preview elyk-card">
+  <div id="receipt-content" class="receipt-preview elyk-card" #receiptContent>
     <div class="header">
       <div class="logo-mark">L</div>
       <h2>REÇU DE LIVRAISON</h2>
@@ -76,7 +76,7 @@
             <span class="article-name">{{ item.articleName }}</span>
             <span class="article-qty">×{{ item.quantity }}</span>
           </div>
-          <div class="article-prices" *appIfUnitPrice>
+          <div class="article-prices" *appIfUnitPrice="'RECEIPT'">
             <span class="unit-price">{{ item.unitPrice | number }} FCFA</span>
             <span class="total-price elyk-amount">{{ item.totalPrice | number }} FCFA</span>
           </div>
@@ -86,15 +86,15 @@
 
     <div class="budget-section">
       <div class="budget-row">
-        <span class="label">Total épargné</span>
+        <span class="label">Total cotisé (net)</span>
         <span class="value elyk-amount elyk-amount--green">{{ data.totalBudget | number }} FCFA</span>
       </div>
       <div class="budget-row">
-        <span class="label">Total livraison</span>
+        <span class="label">Total utilisé</span>
         <span class="value elyk-amount">{{ data.delivery.totalAmount | number }} FCFA</span>
       </div>
       <div class="budget-row remaining">
-        <span class="label">Restant</span>
+        <span class="label">Total restant</span>
         <span class="value elyk-amount">{{ data.remainingBudget | number }} FCFA</span>
       </div>
     </div>
@@ -131,7 +131,7 @@
           <ion-button expand="block" fill="outline" class="elyk-btn-outline" (click)="dismiss()">Fermer</ion-button>
         </ion-col>
         <ion-col size="6">
-          <ion-button expand="block" class="elyk-btn-navy" (click)="print()">
+          <ion-button expand="block" class="elyk-btn-navy" [disabled]="printing" (click)="print()">
             <ion-icon slot="start" name="print-outline"></ion-icon>
             Imprimer
           </ion-button>

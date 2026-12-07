@@ -243,6 +243,7 @@ test.describe.serial('Golden path — prérequis métier', () => {
 
     await page.getByTestId('e2e-sidebar-stock-commercial').click();
     await page.getByTestId('e2e-sidebar-stock-my-stock').click();
+    await page.getByTestId('e2e-stock-team-classic-link').click();
 
     await expect(page.getByTestId('e2e-my-stock-dashboard')).toBeVisible();
     await selectNgSelectOption(page, 'e2e-my-stock-agent-select', TEST_COMMERCIAL_USERNAME);
@@ -341,6 +342,10 @@ test.describe.serial('Golden path — prérequis métier', () => {
     await loginAsGestionnaire(page);
 
     await page.getByTestId('e2e-sidebar-daily-report').click();
+
+    // Le menu ouvre le nouveau cockpit ; ces étapes vérifient l'ancienne présentation.
+
+    await page.getByTestId('e2e-report-cockpit-classic-link').click();
     await expect(page.getByTestId('e2e-daily-report')).toBeVisible();
 
     await page.getByTestId('e2e-daily-report-filter-today').click();
@@ -370,6 +375,7 @@ test.describe.serial('Golden path — prérequis métier', () => {
 
     await page.getByTestId('e2e-sidebar-stock-commercial').click();
     await page.getByTestId('e2e-sidebar-stock-my-stock').click();
+    await page.getByTestId('e2e-stock-team-classic-link').click();
     await selectNgSelectOption(page, 'e2e-my-stock-agent-select', TEST_COMMERCIAL_USERNAME);
 
     const stockPanel = page
@@ -429,6 +435,7 @@ test.describe.serial('Golden path — prérequis métier', () => {
     await loginAsGestionnaire(page);
     await page.getByTestId('e2e-sidebar-stock-commercial').click();
     await page.getByTestId('e2e-sidebar-stock-my-stock').click();
+    await page.getByTestId('e2e-stock-team-classic-link').click();
     await selectNgSelectOption(page, 'e2e-my-stock-agent-select', TEST_COMMERCIAL_USERNAME);
 
     const stockItem = await getMonthlyStockItem(TEST_COMMERCIAL_USERNAME, testArticle.id);
@@ -476,6 +483,8 @@ test.describe.serial('Golden path — prérequis métier', () => {
   test('étape 16 — totaux rapport journalier après vente comptant (commercial agence)', async ({ page }) => {
     await loginAsGestionnaire(page);
     await page.getByTestId('e2e-sidebar-daily-report').click();
+    // Le menu ouvre le nouveau cockpit ; ces étapes vérifient l'ancienne présentation.
+    await page.getByTestId('e2e-report-cockpit-classic-link').click();
     await page.getByTestId('e2e-daily-report-filter-today').click();
     await selectNgSelectOption(page, 'e2e-daily-report-agent-select', TEST_AGENCY_COMMERCIAL_USERNAME);
     await page.locator('mat-spinner').waitFor({ state: 'hidden', timeout: 30_000 }).catch(() => {});
@@ -554,6 +563,7 @@ test.describe.serial('Golden path — prérequis métier', () => {
     await page.getByTestId('e2e-sidebar-stock-commercial').click();
     await page.getByTestId('e2e-sidebar-stock-request').click();
     await page.getByTestId('e2e-stock-channel-tontine').click();
+    await expect(page).toHaveURL(/\/stock\/request\?.*channel=tontine/);
     await page.getByTestId('e2e-stock-request-new-btn').click();
 
     await expect(page.getByTestId('e2e-stock-request-form')).toBeVisible();
@@ -602,6 +612,8 @@ test.describe.serial('Golden path — prérequis métier', () => {
     await loginAsGestionnaire(page);
     await page.getByTestId('e2e-sidebar-stock-commercial').click();
     await page.getByTestId('e2e-sidebar-stock-my-stock').click();
+    // La vue équipe n'a pas de sélecteur de commercial : on passe par l'ancienne présentation.
+    await page.getByTestId('e2e-stock-team-classic-link').click();
     await page.getByTestId('e2e-stock-channel-tontine').click();
     await selectNgSelectOption(page, 'e2e-tontine-my-stock-agent-select', TEST_COMMERCIAL_USERNAME);
 
@@ -647,7 +659,10 @@ test.describe.serial('Golden path — prérequis métier', () => {
 
     await expect(page.getByTestId('e2e-tontine-mark-delivered-btn')).toBeVisible({ timeout: 15_000 });
     await page.getByTestId('e2e-tontine-mark-delivered-btn').click();
-    await confirmSwal(page);
+    // « Livrer » ouvre l'aperçu : soldes, puis Confirmer la livraison.
+    await expect(page.getByTestId('e2e-tontine-deliver-preview')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId('e2e-tontine-deliver-preview-balance')).toContainText('Solde net cotisé');
+    await page.getByTestId('e2e-tontine-deliver-preview-confirm').click();
 
     await expectTontineMemberDeliveryStatus(clientLastName, 'DELIVERED');
   });
@@ -664,6 +679,10 @@ test.describe.serial('Golden path — prérequis métier', () => {
     });
 
     await page.getByTestId('e2e-sidebar-daily-report').click();
+
+    // Le menu ouvre le nouveau cockpit ; ces étapes vérifient l'ancienne présentation.
+
+    await page.getByTestId('e2e-report-cockpit-classic-link').click();
     await page.getByTestId('e2e-daily-report-filter-today').click();
     await selectNgSelectOption(page, 'e2e-daily-report-agent-select', TEST_COMMERCIAL_USERNAME);
     await page.locator('mat-spinner').waitFor({ state: 'hidden', timeout: 30_000 }).catch(() => {});

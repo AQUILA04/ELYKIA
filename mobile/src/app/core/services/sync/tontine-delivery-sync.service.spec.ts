@@ -1,4 +1,5 @@
 import { TestBed, fakeAsync, flushMicrotasks } from '@angular/core/testing';
+import { LoggerService } from '../logger.service';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { TontineDeliverySyncService } from './tontine-delivery-sync.service';
 import { TontineDeliveryRepository } from '../../repositories/tontine-delivery.repository';
@@ -42,10 +43,20 @@ describe('TontineDeliverySyncService', () => {
       'saveIdMapping',
       'markAsSynced',
       'markDeliverSynced',
+      'markItemsSynced',
       'getItems',
       'findUnsynced',
-      'purgeSyncedOrphans'
+      'purgeSyncedOrphans',
+      'purgePhantomDeliveries',
+      'saveAll',
+      'replaceItems',
+      'deleteLocalTwin',
+      'setStatus'
     ]);
+    repository.setStatus.and.resolveTo();
+    repository.saveAll.and.resolveTo();
+    repository.replaceItems.and.resolveTo();
+    repository.deleteLocalTwin.and.resolveTo();
     repository.getServerId.and.callFake(async (localId: string, entityType: string) => {
       if (entityType === 'tontine-member') {
         return '42';
@@ -58,9 +69,11 @@ describe('TontineDeliverySyncService', () => {
     repository.saveIdMapping.and.resolveTo();
     repository.markAsSynced.and.resolveTo();
     repository.markDeliverSynced.and.resolveTo();
+    repository.markItemsSynced.and.resolveTo();
     repository.getItems.and.resolveTo([]);
     repository.findUnsynced.and.resolveTo([]);
     repository.purgeSyncedOrphans.and.resolveTo(0);
+    repository.purgePhantomDeliveries.and.resolveTo(0);
 
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
@@ -68,7 +81,8 @@ describe('TontineDeliverySyncService', () => {
         TontineDeliverySyncService,
         { provide: TontineDeliveryRepository, useValue: repository },
         { provide: AuthService, useValue: { currentUser: { username: 'COM002', accessToken: 't' } } },
-        { provide: SyncErrorService, useValue: { logSyncError: jasmine.createSpy('logSyncError') } }
+        { provide: SyncErrorService, useValue: { logSyncError: jasmine.createSpy('logSyncError') } },
+        { provide: LoggerService, useValue: { log: jasmine.createSpy('log'), trace: jasmine.createSpy('trace'), error: jasmine.createSpy('error') } }
       ]
     });
 
@@ -107,6 +121,87 @@ describe('TontineDeliverySyncService', () => {
     expect(repository.saveIdMapping).toHaveBeenCalledWith('local-d1', '9001', 'tontine-delivery');
     expect(repository.markAsSynced).toHaveBeenCalledWith('local-d1', '9001');
     expect(repository.markDeliverSynced).not.toHaveBeenCalled();
+  }));
+
+  it('replaces the local order by the server order when the server merged it into an existing one', fakeAsync(() => {
+    const delivery = baseDelivery({ status: 'PENDING', reference: 'LIV-B' });
+
+    service.syncSingle(delivery).then(() => undefined);
+    flushMicrotasks();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/api/v1/tontines/deliveries`);
+    req.flush({
+      data: {
+        id: 7001,
+        tontineMemberId: 42,
+        reference: 'LIV-A',
+        deliveryStatus: 'PENDING',
+        totalAmount: 35000,
+        requestDate: '2026-11-02T09:00:00',
+        mergedIntoExisting: true,
+        items: [
+          { articleId: 5, quantity: 1, unitPrice: 30000, totalPrice: 30000, articleName: 'Huile' },
+          { articleId: 11, quantity: 1, unitPrice: 5000, totalPrice: 5000, articleName: 'Riz' }
+        ]
+      }
+    });
+    flushMicrotasks();
+
+    expect(repository.saveIdMapping).toHaveBeenCalledWith('local-d1', '7001', 'tontine-delivery');
+    expect(repository.saveAll).toHaveBeenCalledWith([jasmine.objectContaining({
+      id: '7001',
+      reference: 'LIV-A',
+      totalAmount: 35000,
+      status: 'PENDING',
+      isSync: true,
+      isLocal: false
+    })]);
+    const [deliveryId, items, total] = repository.replaceItems.calls.mostRecent().args;
+    expect(deliveryId).toBe('7001');
+    expect(items.length).toBe(2);
+    expect(items[0].tontineDeliveryId).toBe('7001');
+    expect(total).toBe(35000);
+    expect(repository.deleteLocalTwin).toHaveBeenCalledWith('local-d1');
+    // La ligne locale n'est pas renommée : une ligne 7001 peut déjà exister sur ce téléphone.
+    expect(repository.markAsSynced).not.toHaveBeenCalled();
+  }));
+
+  it('takes the VALIDATED status when the server validates orders automatically', fakeAsync(() => {
+    const delivery = baseDelivery({ status: 'PENDING' });
+
+    service.syncSingle(delivery).then(() => undefined);
+    flushMicrotasks();
+    httpMock.expectOne(`${environment.apiUrl}/api/v1/tontines/deliveries`).flush({
+      data: { id: 9003, tontineMemberId: 42, status: 'VALIDATED', deliveryStatus: 'VALIDATED', totalAmount: 5000 }
+    });
+    flushMicrotasks();
+
+    expect(repository.markAsSynced).toHaveBeenCalledWith('local-d1', '9003');
+    expect(repository.setStatus).toHaveBeenCalledWith('9003', 'VALIDATED');
+  }));
+
+  it('keeps the order pending when the server leaves it pending', fakeAsync(() => {
+    const delivery = baseDelivery({ status: 'PENDING' });
+
+    service.syncSingle(delivery).then(() => undefined);
+    flushMicrotasks();
+    httpMock.expectOne(`${environment.apiUrl}/api/v1/tontines/deliveries`).flush({
+      data: { id: 9004, tontineMemberId: 42, status: 'PENDING', deliveryStatus: 'PENDING', totalAmount: 5000 }
+    });
+    flushMicrotasks();
+
+    expect(repository.setStatus).not.toHaveBeenCalled();
+  }));
+
+  it('sends the planned delivery date with the order', fakeAsync(() => {
+    const delivery = baseDelivery({ status: 'PENDING', plannedDeliveryDate: '2026-12-15' });
+
+    service.syncSingle(delivery).then(() => undefined);
+    flushMicrotasks();
+    const req = httpMock.expectOne(`${environment.apiUrl}/api/v1/tontines/deliveries`);
+    expect(req.request.body.plannedDeliveryDate).toBe('2026-12-15');
+    req.flush({ data: { id: 9005, tontineMemberId: 42, status: 'PENDING', deliveryStatus: 'PENDING', totalAmount: 5000 } });
+    flushMicrotasks();
   }));
 
   it('posts DELIVERED direct creation to POST /deliveries/distribute', fakeAsync(() => {
@@ -192,6 +287,53 @@ describe('TontineDeliverySyncService', () => {
     flushMicrotasks();
 
     expect(repository.getServerId).not.toHaveBeenCalledWith('9009', 'tontine-delivery');
+    expect(repository.markDeliverSynced).toHaveBeenCalledWith('9009');
+  }));
+
+  it('sends the items edited offline with PUT /items, then clears the flag', fakeAsync(() => {
+    repository.getItems.and.resolveTo([
+      { id: 'i1', tontineDeliveryId: '9009', articleId: '11', quantity: 3, unitPrice: 5000, totalPrice: 15000 }
+    ] as any);
+    const delivery = baseDelivery({
+      id: '9009', status: 'PENDING', isSync: true, isLocal: false,
+      needsItemsSync: true, plannedDeliveryDate: '2026-12-20'
+    });
+
+    service.syncSingle(delivery).then(() => undefined);
+    flushMicrotasks();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/api/v1/tontines/deliveries/9009/items`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body.items[0].articleId).toBe(11);
+    expect(req.request.body.items[0].quantity).toBe(3);
+    expect(req.request.body.plannedDeliveryDate).toBe('2026-12-20');
+    req.flush({ data: { id: 9009, status: 'PENDING', totalAmount: 15000 } });
+    flushMicrotasks();
+
+    expect(repository.markItemsSynced).toHaveBeenCalledWith('9009');
+    expect(repository.markDeliverSynced).not.toHaveBeenCalled();
+  }));
+
+  it('sends offline-edited items before the offline delivery of the same order', fakeAsync(() => {
+    const delivery = baseDelivery({
+      id: '9009', status: 'DELIVERED', isSync: true, isLocal: false,
+      needsItemsSync: true, needsDeliverSync: true
+    });
+
+    service.syncSingle(delivery).then(() => undefined);
+    flushMicrotasks();
+
+    const items = httpMock.expectOne(`${environment.apiUrl}/api/v1/tontines/deliveries/9009/items`);
+    expect(items.request.method).toBe('PUT');
+    items.flush({ data: { id: 9009, status: 'PENDING' } });
+    flushMicrotasks();
+
+    const deliver = httpMock.expectOne(`${environment.apiUrl}/api/v1/tontines/deliveries/9009/deliver`);
+    expect(deliver.request.method).toBe('PATCH');
+    deliver.flush({ data: { id: 9009, status: 'DELIVERED', deliveryStatus: 'DELIVERED' } });
+    flushMicrotasks();
+
+    expect(repository.markItemsSynced).toHaveBeenCalledWith('9009');
     expect(repository.markDeliverSynced).toHaveBeenCalledWith('9009');
   }));
 

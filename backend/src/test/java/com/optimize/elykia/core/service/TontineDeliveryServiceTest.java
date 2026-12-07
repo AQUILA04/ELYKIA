@@ -24,6 +24,12 @@ import com.optimize.elykia.core.service.sale.CreditService;
 import com.optimize.elykia.core.service.tontine.TontineDeliveryReferenceService;
 import com.optimize.elykia.core.service.tontine.TontineDeliveryService;
 import com.optimize.elykia.core.service.tontine.allocation.TontineProjectedBalanceCalculator;
+import com.optimize.elykia.core.service.tontine.conflict.TontineDeliveryConflictService;
+import com.optimize.elykia.core.service.tontine.conflict.TontineDeliveryDuplicateException;
+import com.optimize.elykia.core.enumaration.TontineDeliveryConflictOperation;
+import com.optimize.elykia.core.enumaration.TontineDeliveryConflictOutcome;
+import com.optimize.elykia.core.enumaration.TontineDeliveryConflictReason;
+import com.optimize.elykia.core.entity.tontine.TontineDeliveryItem;
 import com.optimize.elykia.core.service.util.ClientAccountService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -72,6 +78,10 @@ class TontineDeliveryServiceTest {
     private ApplicationEventPublisher eventPublisher;
     @Mock
     private TontineProjectedBalanceCalculator projectedBalanceCalculator;
+    @Mock
+    private TontineDeliveryConflictService conflictService;
+    @Mock
+    private com.optimize.common.securities.service.ParameterService parameterService;
 
     @InjectMocks
     private TontineDeliveryService tontineDeliveryService;
@@ -144,6 +154,10 @@ class TontineDeliveryServiceTest {
         assertEquals(50000.0, result.getRemainingBalance());
         assertEquals(createDeliveryDto.getRequestDate(), result.getRequestDate());
         assertEquals("ELY-A1B2-C3D4", result.getAuthenticityCode());
+        // Solde net 100 000, commande 50 000 : reliquat 50 000, rien à payer.
+        assertEquals(100000.0, result.getNetContribution());
+        assertEquals(0.0, result.getAmountDue());
+        assertEquals(50000.0, result.getRefundableBalance());
 
         // Stock commercial is applied only via tontine credit — must not run on order create.
         verify(creditService, never()).createTontineCredit(any());
@@ -153,14 +167,312 @@ class TontineDeliveryServiceTest {
     }
 
     @Test
-    void createDelivery_rejectsDuplicateDeliveryForMember() {
+    void createDelivery_validatesTheOrderDirectlyWhenAutoValidationIsEnabled() {
+        givenRegularUser();
+        when(parameterService.isEnabled(TontineDeliveryService.AUTO_VALIDATION_PARAMETER)).thenReturn(true);
         when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
-        when(deliveryRepository.existsByTontineMemberId(1L)).thenReturn(true);
+        when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
+        when(deliveryReferenceService.resolveReference(any(), any())).thenReturn("TNT-AUTO");
+        when(deliveryRepository.save(any(TontineDelivery.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        assertThrows(CustomValidationException.class,
+        TontineDeliveryDto result = tontineDeliveryService.createDelivery(createDeliveryDto);
+
+        assertEquals(TontineMemberDeliveryStatus.VALIDATED, result.getDeliveryStatus());
+        assertEquals(TontineMemberDeliveryStatus.VALIDATED, mockMember.getDeliveryStatus());
+        verifyNoInteractions(creditService);
+    }
+
+    @Test
+    void createDelivery_keepsTheOrderPendingWhenAutoValidationIsDisabled() {
+        givenRegularUser();
+        when(parameterService.isEnabled(TontineDeliveryService.AUTO_VALIDATION_PARAMETER)).thenReturn(false);
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
+        when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
+        when(deliveryReferenceService.resolveReference(any(), any())).thenReturn("TNT-PEND");
+        when(deliveryRepository.save(any(TontineDelivery.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        TontineDeliveryDto result = tontineDeliveryService.createDelivery(createDeliveryDto);
+
+        assertEquals(TontineMemberDeliveryStatus.PENDING, result.getDeliveryStatus());
+    }
+
+    @Test
+    void createDelivery_keepsAMergedOrderValidatedWhenAutoValidationIsEnabled() {
+        TontineDelivery current = existingDelivery(20L, "LIV-A", 30_000.0);
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.VALIDATED);
+        when(projectedBalanceCalculator.project(any())).thenReturn(100_000d);
+        givenRegularUser();
+        when(parameterService.isEnabled(TontineDeliveryService.AUTO_VALIDATION_PARAMETER)).thenReturn(true);
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
+        when(deliveryRepository.findByTontineMemberId(1L)).thenReturn(Optional.of(current));
+        when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
+        when(deliveryRepository.save(any(TontineDelivery.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        createDeliveryDto.setReference("LIV-B");
+
+        tontineDeliveryService.createDelivery(createDeliveryDto);
+
+        assertEquals(TontineMemberDeliveryStatus.VALIDATED, mockMember.getDeliveryStatus());
+    }
+
+    @Test
+    void createDelivery_keepsThePlannedDeliveryDate() {
+        givenRegularUser();
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
+        when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
+        when(deliveryReferenceService.resolveReference(any(), any())).thenReturn("TNT-PLAN");
+        when(deliveryRepository.save(any(TontineDelivery.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        createDeliveryDto.setPlannedDeliveryDate(java.time.LocalDate.of(2026, 12, 15));
+
+        TontineDeliveryDto result = tontineDeliveryService.createDelivery(createDeliveryDto);
+
+        assertEquals(java.time.LocalDate.of(2026, 12, 15), result.getPlannedDeliveryDate());
+    }
+
+    @Test
+    void createDelivery_mergedOrderTakesThePlannedDateWhenTheFirstHadNone() {
+        TontineDelivery current = existingDelivery(20L, "LIV-A", 30_000.0);
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
+        when(projectedBalanceCalculator.project(any())).thenReturn(1_000_000d);
+        givenRegularUser();
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
+        when(deliveryRepository.findByTontineMemberId(1L)).thenReturn(Optional.of(current));
+        when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
+        when(deliveryRepository.save(any(TontineDelivery.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        createDeliveryDto.setReference("LIV-B");
+        createDeliveryDto.setPlannedDeliveryDate(java.time.LocalDate.of(2026, 12, 20));
+
+        tontineDeliveryService.createDelivery(createDeliveryDto);
+        assertEquals(java.time.LocalDate.of(2026, 12, 20), current.getPlannedDeliveryDate());
+
+        createDeliveryDto.setReference("LIV-C");
+        createDeliveryDto.setPlannedDeliveryDate(java.time.LocalDate.of(2026, 12, 31));
+        tontineDeliveryService.createDelivery(createDeliveryDto);
+        // Une date déjà prévue n'est pas écrasée par une seconde saisie.
+        assertEquals(java.time.LocalDate.of(2026, 12, 20), current.getPlannedDeliveryDate());
+    }
+
+    @Test
+    void createDelivery_rejectsSecondOrderWhenMemberAlreadyDelivered() {
+        TontineDelivery delivered = existingDelivery(20L, "LIV-A", 30_000.0);
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.DELIVERED);
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
+        when(deliveryRepository.findByTontineMemberId(1L)).thenReturn(Optional.of(delivered));
+        when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
+        createDeliveryDto.setReference("LIV-B");
+
+        TontineDeliveryDuplicateException ex = assertThrows(TontineDeliveryDuplicateException.class,
                 () -> tontineDeliveryService.createDelivery(createDeliveryDto));
+
+        assertEquals(TontineDeliveryConflictReason.ALREADY_DELIVERED, ex.getReason());
+        assertTrue(ex.getMessage().contains("LIV-A"));
+        verify(conflictService).record(eq(mockMember), eq(delivered),
+                argThat(in -> in.operation() == TontineDeliveryConflictOperation.ORDER && "LIV-B".equals(in.reference())),
+                eq(TontineDeliveryConflictOutcome.REJECTED), eq(TontineDeliveryConflictReason.ALREADY_DELIVERED));
         verify(deliveryRepository, never()).save(any());
-        verifyNoInteractions(articlesRepository, deliveryReferenceService, userService);
+        verifyNoInteractions(deliveryReferenceService);
+    }
+
+    @Test
+    void createDelivery_mergesSecondOrderWhenBalanceCoversBoth() {
+        // Deux téléphones sur le même compte : la seconde commande s'ajoute à la première.
+        TontineDelivery current = existingDelivery(20L, "LIV-A", 30_000.0);
+        current.addItem(item("Huile", 1, 30_000.0));
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.VALIDATED);
+        mockMember.setAvailableContribution(60_000.0);
+        when(projectedBalanceCalculator.project(any())).thenReturn(100_000d);
+        givenRegularUser();
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
+        when(deliveryRepository.findByTontineMemberId(1L)).thenReturn(Optional.of(current));
+        when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
+        when(deliveryRepository.save(any(TontineDelivery.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        createDeliveryDto.setReference("LIV-B");
+
+        TontineDeliveryDto result = tontineDeliveryService.createDelivery(createDeliveryDto);
+
+        assertEquals(20L, result.getId());
+        assertEquals("LIV-A", result.getReference());
+        assertEquals(80_000.0, result.getTotalAmount());
+        assertEquals(0.0, result.getRemainingBalance());
+        assertEquals(2, result.getItems().size());
+        assertTrue(result.getMergedIntoExisting());
+        // Le contenu a changé : la commande validée repasse en attente.
+        assertEquals(TontineMemberDeliveryStatus.PENDING, mockMember.getDeliveryStatus());
+        verify(conflictService).record(eq(mockMember), eq(current), any(),
+                eq(TontineDeliveryConflictOutcome.MERGED), eq(TontineDeliveryConflictReason.ORDER_MERGED));
+        verifyNoInteractions(deliveryReferenceService, creditService);
+    }
+
+    @Test
+    void createDelivery_rejectsSecondOrderWhenCombinedTotalExceedsProjectedBalance() {
+        TontineDelivery current = existingDelivery(20L, "LIV-A", 60_000.0);
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
+        when(projectedBalanceCalculator.project(any())).thenReturn(100_000d);
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
+        when(deliveryRepository.findByTontineMemberId(1L)).thenReturn(Optional.of(current));
+        when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
+        createDeliveryDto.setReference("LIV-B");
+
+        TontineDeliveryDuplicateException ex = assertThrows(TontineDeliveryDuplicateException.class,
+                () -> tontineDeliveryService.createDelivery(createDeliveryDto));
+
+        assertEquals(TontineDeliveryConflictReason.BALANCE_EXCEEDED, ex.getReason());
+        // Le message donne le total, le plafond et le dépassement au format français.
+        assertTrue(ex.getMessage().contains("le total (110 000 FCFA) dépasse le plafond (100 000 FCFA) de 10 000 FCFA"),
+                ex.getMessage());
+        assertEquals(60_000.0, current.getTotalAmount());
+        verify(deliveryRepository, never()).save(any());
+        verify(conflictService).record(eq(mockMember), eq(current), argThat(in -> in.amount() == 50_000.0),
+                eq(TontineDeliveryConflictOutcome.REJECTED), eq(TontineDeliveryConflictReason.BALANCE_EXCEEDED));
+    }
+
+    @Test
+    void ceilingExceededMessage_givesCeilingAmountAndExcessInFrenchFormat() {
+        String message = TontineDeliveryService.ceilingExceededMessage(62_300d, 25_500d);
+
+        assertEquals("La commande (62 300 FCFA) dépasse le plafond de ce membre (25 500 FCFA) de 36 800 FCFA. "
+                + "Le plafond est le plus grand du solde prévisionnel et du solde net cotisé. Réduisez la commande.", message);
+    }
+
+    @Test
+    void createDelivery_replayOfTheSameOrderReturnsItWithoutChange() {
+        TontineDelivery current = existingDelivery(20L, "LIV-A", 50_000.0);
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
+        when(deliveryRepository.findByTontineMemberId(1L)).thenReturn(Optional.of(current));
+        createDeliveryDto.setReference("LIV-A");
+
+        TontineDeliveryDto result = tontineDeliveryService.createDelivery(createDeliveryDto);
+
+        assertEquals(20L, result.getId());
+        assertFalse(result.getMergedIntoExisting());
+        verify(deliveryRepository, never()).save(any());
+        verify(conflictService, never()).record(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void createDelivery_replayOfAnAlreadyMergedOrderAddsNothing() {
+        TontineDelivery current = existingDelivery(20L, "LIV-A", 80_000.0);
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
+        when(deliveryRepository.findByTontineMemberId(1L)).thenReturn(Optional.of(current));
+        when(conflictService.wasAlreadyMerged(1L, "LIV-B")).thenReturn(true);
+        createDeliveryDto.setReference("LIV-B");
+
+        TontineDeliveryDto result = tontineDeliveryService.createDelivery(createDeliveryDto);
+
+        assertEquals(80_000.0, result.getTotalAmount());
+        assertTrue(result.getMergedIntoExisting());
+        verify(deliveryRepository, never()).save(any());
+        verify(conflictService, never()).record(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void distributeTontineDelivery_rejectsWhenAnOrderIsAlreadyPending() {
+        mockSession.setStatus(TontineSessionStatus.CLOSED);
+        TontineDelivery current = existingDelivery(20L, "LIV-A", 50_000.0);
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.VALIDATED);
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
+        when(deliveryRepository.findByTontineMemberId(1L)).thenReturn(Optional.of(current));
+        when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
+        createDeliveryDto.setReference("LIV-B");
+
+        TontineDeliveryDuplicateException ex = assertThrows(TontineDeliveryDuplicateException.class,
+                () -> tontineDeliveryService.distributeTontineDelivery(createDeliveryDto));
+
+        assertEquals(TontineDeliveryConflictReason.ORDER_ALREADY_PENDING, ex.getReason());
+        verify(conflictService).record(eq(mockMember), eq(current),
+                argThat(in -> in.operation() == TontineDeliveryConflictOperation.DIRECT_DELIVERY),
+                eq(TontineDeliveryConflictOutcome.REJECTED), eq(TontineDeliveryConflictReason.ORDER_ALREADY_PENDING));
+        verifyNoInteractions(creditService);
+        verify(deliveryRepository, never()).save(any());
+    }
+
+    @Test
+    void distributeTontineDelivery_rejectsASecondDirectDeliveryOfADeliveredMember() {
+        mockSession.setStatus(TontineSessionStatus.CLOSED);
+        TontineDelivery delivered = existingDelivery(20L, "LIV-A", 50_000.0);
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.DELIVERED);
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
+        when(deliveryRepository.findByTontineMemberId(1L)).thenReturn(Optional.of(delivered));
+        when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
+        createDeliveryDto.setReference("LIV-B");
+
+        TontineDeliveryDuplicateException ex = assertThrows(TontineDeliveryDuplicateException.class,
+                () -> tontineDeliveryService.distributeTontineDelivery(createDeliveryDto));
+
+        assertEquals(TontineDeliveryConflictReason.ALREADY_DELIVERED, ex.getReason());
+        verifyNoInteractions(creditService, accountService, clientAccountService);
+    }
+
+    @Test
+    void distributeTontineDelivery_replayOfTheSameDeliveryReturnsIt() {
+        mockSession.setStatus(TontineSessionStatus.CLOSED);
+        TontineDelivery delivered = existingDelivery(20L, "LIV-A", 50_000.0);
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.DELIVERED);
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
+        when(deliveryRepository.findByTontineMemberId(1L)).thenReturn(Optional.of(delivered));
+        createDeliveryDto.setReference("LIV-A");
+
+        TontineDeliveryDto result = tontineDeliveryService.distributeTontineDelivery(createDeliveryDto);
+
+        assertEquals(20L, result.getId());
+        verifyNoInteractions(creditService, conflictService);
+    }
+
+    @Test
+    void deliverDelivery_rejectsASecondDeliveryWithoutCreditOrAccountDeposit() {
+        // Faille corrigée : deux remises synchronisées créaient deux crédits et deux reliquats.
+        mockSession.setStatus(TontineSessionStatus.CLOSED);
+        TontineDelivery delivered = existingDelivery(10L, "LIV-A", 30_000.0);
+        delivered.addItem(item("Riz", 1, 30_000.0));
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.DELIVERED);
+        when(deliveryRepository.findById(10L)).thenReturn(Optional.of(delivered));
+
+        TontineDeliveryDuplicateException ex = assertThrows(TontineDeliveryDuplicateException.class,
+                () -> tontineDeliveryService.deliverDelivery(10L));
+
+        assertEquals(TontineDeliveryConflictReason.ALREADY_DELIVERED, ex.getReason());
+        verify(conflictService).record(eq(mockMember), eq(delivered),
+                argThat(in -> in.operation() == TontineDeliveryConflictOperation.DELIVER && "1 × Riz".equals(in.items())),
+                eq(TontineDeliveryConflictOutcome.REJECTED), eq(TontineDeliveryConflictReason.ALREADY_DELIVERED));
+        verifyNoInteractions(creditService, accountService, clientAccountService);
+        verify(deliveryRepository, never()).save(any());
+        verify(memberRepository, never()).save(any());
+    }
+
+    @Test
+    void validateDelivery_rejectsADeliveredOrder() {
+        TontineDelivery delivered = existingDelivery(10L, "LIV-A", 30_000.0);
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.DELIVERED);
+        when(deliveryRepository.findById(10L)).thenReturn(Optional.of(delivered));
+
+        assertThrows(CustomValidationException.class, () -> tontineDeliveryService.validateDelivery(10L));
+        assertEquals(TontineMemberDeliveryStatus.DELIVERED, mockMember.getDeliveryStatus());
+        verify(memberRepository, never()).save(any());
+    }
+
+    private TontineDelivery existingDelivery(Long id, String reference, double total) {
+        TontineDelivery delivery = new TontineDelivery();
+        delivery.setId(id);
+        delivery.setReference(reference);
+        delivery.setTontineMember(mockMember);
+        delivery.setTotalAmount(total);
+        delivery.setRemainingBalance(0.0);
+        delivery.setRequestDate(LocalDateTime.of(2026, 11, 2, 9, 0));
+        delivery.setDeliveryDate(LocalDateTime.of(2026, 11, 20, 10, 30));
+        delivery.setItems(new ArrayList<>());
+        mockMember.setDelivery(delivery);
+        return delivery;
+    }
+
+    private TontineDeliveryItem item(String name, int quantity, double total) {
+        TontineDeliveryItem item = new TontineDeliveryItem();
+        item.setArticles(mockArticle);
+        item.setArticleName(name);
+        item.setQuantity(quantity);
+        item.setUnitPrice(total / quantity);
+        item.setTotalPrice(total);
+        return item;
     }
 
     @Test
@@ -179,6 +491,9 @@ class TontineDeliveryServiceTest {
 
         assertEquals(25_000.0, result.getTotalAmount());
         assertEquals(30_000d, result.getProjectedBalance());
+        // Solde net 20 000, commande 25 000 : 5 000 restent à payer.
+        assertEquals(5_000.0, result.getAmountDue());
+        assertEquals(0.0, result.getRefundableBalance());
         assertEquals(0.0, result.getRemainingBalance());
         assertEquals(TontineMemberDeliveryStatus.PENDING, result.getDeliveryStatus());
     }
@@ -198,13 +513,28 @@ class TontineDeliveryServiceTest {
     }
 
     @Test
-    void createDelivery_rejectsWhenSessionIsClosed() {
+    void createDelivery_acceptsWhenSessionIsClosed() {
         mockSession.setStatus(TontineSessionStatus.CLOSED);
+        givenRegularUser();
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
+        when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
+        when(deliveryReferenceService.resolveReference(any(), any())).thenReturn("TNT-003");
+        when(deliveryRepository.save(any(TontineDelivery.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        TontineDeliveryDto result = tontineDeliveryService.createDelivery(createDeliveryDto);
+
+        assertEquals(TontineMemberDeliveryStatus.PENDING, result.getDeliveryStatus());
+        verify(deliveryRepository, times(1)).save(any(TontineDelivery.class));
+    }
+
+    @Test
+    void createDelivery_rejectsWhenSessionIsEnded() {
+        mockSession.setStatus(TontineSessionStatus.ENDED);
         when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
 
         CustomValidationException ex = assertThrows(CustomValidationException.class,
                 () -> tontineDeliveryService.createDelivery(createDeliveryDto));
-        assertTrue(ex.getMessage().contains("session est ouverte"));
+        assertTrue(ex.getMessage().contains("ouverte ou clôturée"));
         verify(deliveryRepository, never()).save(any());
         verifyNoInteractions(articlesRepository, deliveryReferenceService, userService);
     }
@@ -351,7 +681,7 @@ class TontineDeliveryServiceTest {
     }
 
     @Test
-    void replaceItems_onClosedSession_requiresTheRealBalance() {
+    void replaceItems_onClosedSession_allowsAboveRealBalanceWithinProjected() {
         mockSession.setStatus(TontineSessionStatus.CLOSED);
         mockMember.setAvailableContribution(20_000.0);
         when(projectedBalanceCalculator.project(any())).thenReturn(30_000d);
@@ -364,21 +694,50 @@ class TontineDeliveryServiceTest {
         mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
         when(deliveryRepository.findById(10L)).thenReturn(Optional.of(delivery));
         when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
-
-        DeliveryItemDto tooMuch = new DeliveryItemDto();
-        tooMuch.setArticleId(1L);
-        tooMuch.setQuantity(1);
-        tooMuch.setUnitPrice(25_000.0);
-        assertThrows(CustomValidationException.class,
-                () -> tontineDeliveryService.replaceItems(10L, List.of(tooMuch)));
-
-        DeliveryItemDto fits = new DeliveryItemDto();
-        fits.setArticleId(1L);
-        fits.setQuantity(1);
-        fits.setUnitPrice(15_000.0);
         when(deliveryRepository.save(any(TontineDelivery.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        TontineDeliveryDto updated = tontineDeliveryService.replaceItems(10L, List.of(fits));
-        assertEquals(15_000.0, updated.getTotalAmount());
+        DeliveryItemDto aboveAvailable = new DeliveryItemDto();
+        aboveAvailable.setArticleId(1L);
+        aboveAvailable.setQuantity(1);
+        aboveAvailable.setUnitPrice(25_000.0);
+        TontineDeliveryDto updated = tontineDeliveryService.replaceItems(10L, List.of(aboveAvailable));
+        assertEquals(25_000.0, updated.getTotalAmount());
+
+        DeliveryItemDto aboveProjected = new DeliveryItemDto();
+        aboveProjected.setArticleId(1L);
+        aboveProjected.setQuantity(1);
+        aboveProjected.setUnitPrice(35_000.0);
+        assertThrows(CustomValidationException.class,
+                () -> tontineDeliveryService.replaceItems(10L, List.of(aboveProjected)));
+    }
+
+    @Test
+    void replaceItems_updatesPlannedDateOnlyWhenAsked() {
+        mockSession.setStatus(TontineSessionStatus.CLOSED);
+        mockMember.setAvailableContribution(20_000.0);
+        when(projectedBalanceCalculator.project(any())).thenReturn(30_000d);
+        TontineDelivery delivery = new TontineDelivery();
+        delivery.setId(11L);
+        delivery.setTontineMember(mockMember);
+        delivery.setItems(new ArrayList<>());
+        delivery.setPlannedDeliveryDate(java.time.LocalDate.of(2026, 12, 1));
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
+        when(deliveryRepository.findById(11L)).thenReturn(Optional.of(delivery));
+        when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
+        when(deliveryRepository.save(any(TontineDelivery.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        DeliveryItemDto item = new DeliveryItemDto();
+        item.setArticleId(1L);
+        item.setQuantity(1);
+        item.setUnitPrice(10_000.0);
+
+        // Appel sans date (ancien mobile) : la date existante reste.
+        tontineDeliveryService.replaceItems(11L, List.of(item));
+        assertEquals(java.time.LocalDate.of(2026, 12, 1), delivery.getPlannedDeliveryDate());
+
+        tontineDeliveryService.replaceItems(11L, List.of(item), true, java.time.LocalDate.of(2026, 12, 15));
+        assertEquals(java.time.LocalDate.of(2026, 12, 15), delivery.getPlannedDeliveryDate());
+
+        tontineDeliveryService.replaceItems(11L, List.of(item), true, null);
+        org.junit.jupiter.api.Assertions.assertNull(delivery.getPlannedDeliveryDate());
     }
 }

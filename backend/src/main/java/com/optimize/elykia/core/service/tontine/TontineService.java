@@ -177,6 +177,14 @@ public class TontineService extends GenericService<TontineMember, Long> {
 
         session.setStartDate(dto.getStartDate());
         session.setEndDate(dto.getEndDate());
+        if (dto.getSocietyShareAdjustmentMode() != null
+                && dto.getSocietyShareAdjustmentMode() != session.getSocietyShareAdjustmentMode()) {
+            if (session.getStatus() == TontineSessionStatus.ENDED) {
+                throw new CustomValidationException(
+                        "La session est terminée : le réajustement de la part société ne peut plus être modifié.");
+            }
+            session.setSocietyShareAdjustmentMode(dto.getSocietyShareAdjustmentMode());
+        }
 
         return tontineSessionRepository.save(session);
     }
@@ -380,6 +388,35 @@ public class TontineService extends GenericService<TontineMember, Long> {
         update(member);
     }
 
+    /**
+     * Corrige la mise d'un mois déjà cotisé, lue sur le carnet par le chef de recouvrement.
+     * Les montants collectés ne bougent pas : seule l'allocation (jours, part société) est
+     * recalculée. Aucune collecte ni dette n'est créée. Sans cotisation sur le mois,
+     * se comporte comme {@link #applyFieldControlMonthStake}.
+     */
+    public void correctFieldControlMonthStake(Long memberId, LocalDate monthDate, Double dailyStake) {
+        if (dailyStake == null || dailyStake <= 0) {
+            return;
+        }
+        TontineMember member = getById(memberId);
+        LocalDate monthStart = monthDate.withDayOfMonth(1);
+        LocalDate monthEnd = monthDate.withDayOfMonth(monthDate.lengthOfMonth());
+        if (sameAmount(getApplicableAmountForDate(member, monthDate, monthDate), dailyStake)) {
+            return;
+        }
+        long existing = tontineCollectionRepository.countByTontineMember_IdAndCollectionDateBetweenAndState(
+                memberId, monthStart.atStartOfDay(), monthEnd.atTime(23, 59, 59), State.ENABLED);
+        if (existing == 0) {
+            applyCatchupDailyStakeIfNeeded(member, monthDate, dailyStake);
+            update(member);
+            return;
+        }
+        rewriteMonthStake(member, monthStart, monthEnd, dailyStake);
+        recalculateMemberFromCollections(member);
+        updateSessionRevenue(member.getTontineSession());
+        update(member);
+    }
+
     private TontineMemberRespDto updateAdhesionDate(Long id, LocalDate registrationDate, boolean allowClosed) {
         assertTontineWritesAllowed();
         if (registrationDate == null) {
@@ -575,9 +612,17 @@ public class TontineService extends GenericService<TontineMember, Long> {
     public TontineCollectionRespDto recordCollection(TontineCollectionDto dto) {
         assertTontineWritesAllowed();
         TontineSession currentSession = getActiveSession();
-        boolean deliveryTopUp = Boolean.TRUE.equals(dto.getIsDeliveryCollection())
-                && TontineSessionStatus.CLOSED.equals(currentSession.getStatus());
-        if (!TontineSessionStatus.ACTIVE.equals(currentSession.getStatus()) && !deliveryTopUp) {
+        LocalDate today = LocalDate.now();
+        LocalDate requestedDate = dto.getCollectionDate();
+        // Date du jour (ou absente) = collecte live. Seule une date strictement passée est un rattrapage.
+        boolean catchup = requestedDate != null && requestedDate.isBefore(today);
+        boolean sessionClosed = TontineSessionStatus.CLOSED.equals(currentSession.getStatus());
+        boolean deliveryTopUp = Boolean.TRUE.equals(dto.getIsDeliveryCollection()) && sessionClosed;
+        // Après clôture, la cotisation du jour est fermée. Le rattrapage d'un jour déjà passé reste ouvert.
+        boolean catchupOnClosedSession = catchup && sessionClosed;
+        if (!TontineSessionStatus.ACTIVE.equals(currentSession.getStatus())
+                && !deliveryTopUp
+                && !catchupOnClosedSession) {
             throw new CustomValidationException(
                     "La session de cette année est déjà clôturer, Vous ne pouvez plus enregistrer de collecte !");
         }
@@ -598,11 +643,9 @@ public class TontineService extends GenericService<TontineMember, Long> {
                 userService.getCurrentUser(),
                 client != null ? client.getTontineCollector() : null);
 
-        LocalDate allocationDate = LocalDate.now();
+        LocalDate allocationDate = today;
         LocalDateTime collectionDateTime = LocalDateTime.now();
-        LocalDate requestedDate = dto.getCollectionDate();
-        // Date du jour (ou absente) = collecte live. Seule une date strictement passée est un rattrapage.
-        if (requestedDate != null && requestedDate.isBefore(allocationDate)) {
+        if (catchup) {
             validateCatchupCollectionDate(member, currentSession, requestedDate);
             allocationDate = requestedDate;
             collectionDateTime = requestedDate.atStartOfDay();
@@ -610,7 +653,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
             if (dto.getCatchupDailyStake() != null) {
                 applyCatchupDailyStakeIfNeeded(member, allocationDate, dto.getCatchupDailyStake());
             }
-        } else if (requestedDate != null && requestedDate.isAfter(allocationDate)) {
+        } else if (requestedDate != null && requestedDate.isAfter(today)) {
             throw new CustomValidationException(
                     "La date de rattrapage doit être strictement antérieure à la date du jour.");
         }
@@ -626,6 +669,9 @@ public class TontineService extends GenericService<TontineMember, Long> {
                 Objects.nonNull(dto.getIsDeliveryCollection()) ? dto.getIsDeliveryCollection() : Boolean.FALSE);
         collection.setBalanceTopUp(deliveryTopUp);
         collection.setCollectionDate(collectionDateTime);
+        collection.setOperationDate(com.optimize.elykia.core.util.OperationDates.resolve(dto.getOperationDate()));
+        // Opération normale : jour même. Rattrapage : jour passé rattrapé.
+        collection.setAccountingDate(allocationDate);
         collection.setCommercialUsername(commercialUsername);
 
         if (StringUtils.hasText(dto.getReference())) {
@@ -634,7 +680,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
 
         if (StringUtils.hasText(dto.getNotes())) {
             collection.setNotes(dto.getNotes());
-        } else if (requestedDate != null && requestedDate.isBefore(LocalDate.now())) {
+        } else if (catchup) {
             collection.setNotes("Rattrapage");
         }
 
@@ -738,6 +784,8 @@ public class TontineService extends GenericService<TontineMember, Long> {
         collection.setAmount(amount);
         collection.setIsDeliveryCollection(Boolean.FALSE);
         collection.setCollectionDate(collectionDateTime);
+        collection.setOperationDate(LocalDateTime.now());
+        collection.setAccountingDate(allocationDate);
         collection.setCommercialUsername(commercialUsername.trim());
         collection.setReference(reference);
         collection.setNotes(catchup ? "Rattrapage contrôle carnet" : "Contrôle carnet");
@@ -763,6 +811,10 @@ public class TontineService extends GenericService<TontineMember, Long> {
      * Les cotisations les plus récentes sont annulées en premier. Si la dernière dépasse
      * le reste à annuler, elle est recréée au montant encore conforme au carnet.
      *
+     * <p>Seules les cotisations enregistrées jusqu'à {@code snapshotAt} (instant où le contrôle a
+     * figé le montant système) peuvent être annulées : celles enregistrées après ne font pas
+     * partie du contrôle et restent intactes. {@code snapshotAt} null = aucune borne.
+     *
      * @return le montant réellement retiré
      */
     @Transactional
@@ -771,7 +823,8 @@ public class TontineService extends GenericService<TontineMember, Long> {
             String commercialUsername,
             int year,
             int month,
-            double excess) {
+            double excess,
+            LocalDateTime snapshotAt) {
         if (!CarnetEcartRules.isPositive(excess)) {
             return 0d;
         }
@@ -783,6 +836,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
                 .findByTontineMember_IdAndStateOrderByCollectionDateAscIdAsc(memberId, State.ENABLED)
                 .stream()
                 .filter(collection -> matchesCommercialMonth(collection, commercial, year, month))
+                .filter(collection -> recordedBy(collection, snapshotAt))
                 .sorted(Comparator.comparing(TontineCollection::getCollectionDate).reversed()
                         .thenComparing(TontineCollection::getId, Comparator.nullsLast(Comparator.reverseOrder())))
                 .toList();
@@ -824,6 +878,14 @@ public class TontineService extends GenericService<TontineMember, Long> {
             }
         }
         return removed;
+    }
+
+    /** Vrai si la cotisation existait déjà à l'instant du snapshot du contrôle (ou si aucune borne). */
+    static boolean recordedBy(TontineCollection collection, LocalDateTime snapshotAt) {
+        if (snapshotAt == null || collection.getCreatedDate() == null) {
+            return true;
+        }
+        return !collection.getCreatedDate().isAfter(snapshotAt);
     }
 
     private static boolean matchesCommercialMonth(
@@ -918,6 +980,11 @@ public class TontineService extends GenericService<TontineMember, Long> {
                     "Impossible de modifier la mise pour ce mois : des collectes existent déjà sur la période.");
         }
 
+        rewriteMonthStake(member, monthStart, monthEnd, catchupDailyStake);
+    }
+
+    private void rewriteMonthStake(
+            TontineMember member, LocalDate monthStart, LocalDate monthEnd, Double catchupDailyStake) {
         List<TontineMemberAmountHistory> history = member.getAmountHistory();
         if (history == null) {
             history = new ArrayList<>();
@@ -1139,7 +1206,34 @@ public class TontineService extends GenericService<TontineMember, Long> {
         return TontineAllocationMigrationStatusDto.idle();
     }
 
-    @Transactional
+    public org.springframework.data.domain.Page<TontineAllocationMigrationStatusDto> listAllocationMigrationRuns(
+            int page, int size) {
+        requireAllocationMigrationService();
+        return allocationMigrationService.listRuns(page, size).map(TontineAllocationMigrationStatusDto::from);
+    }
+
+    public TontineAllocationMigrationStatusDto getAllocationMigrationRun(Long runId) {
+        requireAllocationMigrationService();
+        return TontineAllocationMigrationStatusDto.from(allocationMigrationService.getRun(runId));
+    }
+
+    public org.springframework.data.domain.Page<com.optimize.elykia.core.entity.report.TontineAllocationMigrationFailure>
+    listAllocationMigrationFailures(Long runId, int page, int size) {
+        requireAllocationMigrationService();
+        return allocationMigrationService.listFailures(runId, page, size);
+    }
+
+    public TontineAllocationMigrationStatusDto retryAllocationMigrationRun(Long runId) {
+        requireAllocationMigrationService();
+        return TontineAllocationMigrationStatusDto.from(allocationMigrationService.retryRun(runId));
+    }
+
+    private void requireAllocationMigrationService() {
+        if (allocationMigrationService == null) {
+            throw new CustomValidationException("Service de migration allocation indisponible.");
+        }
+    }
+
     public TontineAllocationMigrationRun triggerAllocationRecalculation(String triggeredBy) {
         if (allocationMigrationService == null) {
             throw new CustomValidationException("Service de migration allocation indisponible.");
@@ -1176,6 +1270,18 @@ public class TontineService extends GenericService<TontineMember, Long> {
         }
     }
 
+    /**
+     * Rejoue le membre après une saisie de part société : la part saisie (ou son retrait) est appliquée
+     * par la politique d'allocation, puis le chiffre d'affaires de la session est recalculé.
+     */
+    public void recalculateMemberAfterSocietyShareChange(TontineMember member) {
+        recalculateMemberFromCollections(member);
+        getRepository().save(member);
+        if (member.getTontineSession() != null) {
+            updateSessionRevenue(member.getTontineSession());
+        }
+    }
+
     public void refreshSessionRevenue(Long sessionId) {
         TontineSession session = tontineSessionRepository.findById(sessionId)
                 .orElseThrow(() -> new CustomValidationException("Session tontine introuvable."));
@@ -1191,6 +1297,18 @@ public class TontineService extends GenericService<TontineMember, Long> {
 
     public Page<TontineMemberRespDto> getMembers(User currentUser, String search, String deliveryStatus, String commercial,
                                                  Boolean carnetVerified, String registrationSource, Pageable pageable) {
+        return getMembers(currentUser, search, deliveryStatus, commercial, carnetVerified, registrationSource,
+                false, pageable);
+    }
+
+    /**
+     * @param excludeDelivered quand vrai, les membres déjà livrés sont écartés côté base (liste mobile « Tous »).
+     *                         Si le filtre de statut demande explicitement DELIVERED, les livrés les plus récents
+     *                         sont renvoyés en premier.
+     */
+    public Page<TontineMemberRespDto> getMembers(User currentUser, String search, String deliveryStatus, String commercial,
+                                                 Boolean carnetVerified, String registrationSource,
+                                                 boolean excludeDelivered, Pageable pageable) {
         int currentYear = LocalDate.now().getYear();
 
 
@@ -1219,15 +1337,26 @@ public class TontineService extends GenericService<TontineMember, Long> {
             }
         }
 
+        boolean excludeFilter = excludeDelivered && statusFilter != TontineMemberDeliveryStatus.DELIVERED;
+        if (statusFilter == TontineMemberDeliveryStatus.DELIVERED && pageable != null && pageable.getSort().isUnsorted()) {
+            pageable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
+                    org.springframework.data.domain.Sort.by(
+                            org.springframework.data.domain.Sort.Order.desc("delivery.deliveryDate").nullsLast(),
+                            org.springframework.data.domain.Sort.Order.desc("id")));
+        }
+
         // Clean up search string
         String searchFilter = StringUtils.hasText(search) ? search : null;
         Page<TontineMemberRespDto> memberRespDtos= null;
         if (Objects.isNull(searchFilter)) {
             memberRespDtos= getRepository().findMembersDto(currentYear, commercialFilter, statusFilter, carnetVerified,
-                    registrationSourceFilter, pageable);
+                    registrationSourceFilter, excludeFilter, pageable);
         } else {
             memberRespDtos = getRepository().findMembersDtoWithSearch(currentYear, commercialFilter, searchFilter,
-                    statusFilter, carnetVerified, registrationSourceFilter, pageable);
+                    statusFilter, carnetVerified, registrationSourceFilter, excludeFilter, pageable);
+        }
+        if (memberRespDtos != null) {
+            memberRespDtos = memberRespDtos.map(TontineMemberRespDto::withoutPhantomDelivery);
         }
         return enrichFieldControlled(memberRespDtos);
     }
@@ -1241,17 +1370,10 @@ public class TontineService extends GenericService<TontineMember, Long> {
             throw new CustomValidationException(
                     "Le complément de solde n'est possible que pour une remise de la session clôturée.");
         }
-        if (projectedBalanceCalculator == null) {
-            throw new CustomValidationException("Le solde prévisionnel n'est pas disponible.");
+        if (amount == null || amount <= 0.0d) {
+            throw new CustomValidationException("Le montant du complément de solde doit être positif.");
         }
-        double projected = projectedBalanceCalculator.project(member);
-        double available = member.getAvailableContribution() != null ? member.getAvailableContribution() : 0.0;
-        double payment = amount != null ? amount : 0.0;
-        if (TontineProjectedBalanceCalculator.exceeds(available + payment, projected)) {
-            throw new CustomValidationException(String.format(
-                    "Le complément (%.2f) ferait dépasser le solde prévisionnel (%.2f).",
-                    payment, projected));
-        }
+        // Pas de plafond au solde prévisionnel : le client peut compléter librement au moment de la remise.
     }
 
     public TontineMemberRespDto getMemberResponse(Long id) {

@@ -20,7 +20,7 @@ function expectHealthyPdf(status: number, body: Buffer, contentType: string, lab
 
 async function openRemainingClientsDialog(page: Page): Promise<void> {
   await loginAsGestionnaire(page);
-  await page.goto('/report/daily');
+  await page.goto('/report/daily/classic');
   await expect(page.getByTestId('e2e-daily-report')).toBeVisible();
   await page.getByTestId('e2e-daily-report-tab-overview').click();
   await selectNgSelectOption(page, 'e2e-daily-report-agent-select', TEST_COMMERCIAL_USERNAME);
@@ -128,7 +128,7 @@ test.describe('Exports PDF août @p1 @web @august-2026 @regression', () => {
     }
 
     await loginAsGestionnaire(page);
-    await page.goto('/stock/my-stock');
+    await page.goto('/stock/my-stock/classic');
     await expect(page.getByTestId('e2e-my-stock-dashboard')).toBeVisible();
 
     const stocksWait = waitForStockList(page, false);

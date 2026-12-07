@@ -295,6 +295,34 @@ h2 {
   color: #dc2626;
 }
 
+.absent-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 8px 0;
+  padding: 8px 14px;
+  border: 1px solid #9eb6d4;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--rm-navy);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.absent-btn.active {
+  background: #003366;
+  border-color: #003366;
+  color: #fff;
+}
+
+.absent-note {
+  margin: 0 0 8px;
+  color: var(--rm-navy);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .month-input {
   margin-top: 10px;
 }
@@ -345,3 +373,12 @@ ion-checkbox,
   margin-top: 2px;
   pointer-events: none;
 }
+
+/* Disponible réel recalculé pendant la saisie de la part société. */
+.row.available-after {
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #e8f5ec;
+}
+.row.available-after strong { color: var(--rm-green); }

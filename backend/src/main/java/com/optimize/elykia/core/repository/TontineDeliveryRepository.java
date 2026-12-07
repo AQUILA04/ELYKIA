@@ -38,6 +38,38 @@ public interface TontineDeliveryRepository extends JpaRepository<TontineDelivery
 
     boolean existsByTontineMemberId(Long memberId);
 
+    /**
+     * Quantités commandées par article (articleId, quantité, nombre de commandes) pour les commandes
+     * d'un commercial dont le membre n'est pas encore livré, hors sessions terminées.
+     */
+    @Query("""
+            SELECT item.articles.id, SUM(item.quantity), COUNT(DISTINCT d.id)
+            FROM TontineDeliveryItem item
+            JOIN item.delivery d
+            JOIN d.tontineMember tm
+            JOIN tm.tontineSession s
+            WHERE d.commercialUsername = :commercial
+              AND tm.deliveryStatus IN :statuses
+              AND s.status <> com.optimize.elykia.core.enumaration.TontineSessionStatus.ENDED
+            GROUP BY item.articles.id
+            """)
+    List<Object[]> reservedQuantitiesByArticle(@Param("commercial") String commercial,
+                                               @Param("statuses") Collection<com.optimize.elykia.core.enumaration.TontineMemberDeliveryStatus> statuses);
+    /** Commandes prévues à une date et pas encore remises (PDF des membres à livrer). */
+    @Query("""
+            SELECT DISTINCT d FROM TontineDelivery d
+            JOIN FETCH d.tontineMember tm
+            JOIN FETCH tm.client c
+            LEFT JOIN FETCH d.items item
+            LEFT JOIN FETCH item.articles
+            WHERE d.plannedDeliveryDate = :date
+              AND tm.deliveryStatus IN :statuses
+              AND (:commercial IS NULL OR d.commercialUsername = :commercial)
+            """)
+    List<TontineDelivery> findPlannedForDate(@Param("date") java.time.LocalDate date,
+                                             @Param("statuses") Collection<com.optimize.elykia.core.enumaration.TontineMemberDeliveryStatus> statuses,
+                                             @Param("commercial") String commercial);
+
     boolean existsByReference(String reference);
 
     boolean existsByAuthenticityCode(String authenticityCode);
@@ -54,16 +86,32 @@ public interface TontineDeliveryRepository extends JpaRepository<TontineDelivery
 
     default Page<TontineDelivery> findWithFilters(String commercial, LocalDateTime dateFrom, LocalDateTime dateTo,
             String search, Pageable pageable) {
-        return findAll(getFilterCriteria(commercial, dateFrom, dateTo, search), pageable);
+        return findWithFilters(commercial, dateFrom, dateTo, null, null, search, pageable);
+    }
+
+    default Page<TontineDelivery> findWithFilters(String commercial, LocalDateTime dateFrom, LocalDateTime dateTo,
+            java.time.LocalDate plannedFrom, java.time.LocalDate plannedTo, String search, Pageable pageable) {
+        return findAll(getFilterCriteria(commercial, dateFrom, dateTo, plannedFrom, plannedTo, search), pageable);
     }
 
     default Page<TontineDelivery> elasticsearch(String keyword, String commercial, LocalDateTime dateFrom,
             LocalDateTime dateTo, Pageable pageable) {
-        return findAll(getFilterCriteria(commercial, dateFrom, dateTo, keyword), pageable);
+        return elasticsearch(keyword, commercial, dateFrom, dateTo, null, null, pageable);
+    }
+
+    default Page<TontineDelivery> elasticsearch(String keyword, String commercial, LocalDateTime dateFrom,
+            LocalDateTime dateTo, java.time.LocalDate plannedFrom, java.time.LocalDate plannedTo, Pageable pageable) {
+        return findAll(getFilterCriteria(commercial, dateFrom, dateTo, plannedFrom, plannedTo, keyword), pageable);
     }
 
     default Specification<TontineDelivery> getFilterCriteria(String commercial, LocalDateTime dateFrom,
             LocalDateTime dateTo, String search) {
+        return getFilterCriteria(commercial, dateFrom, dateTo, null, null, search);
+    }
+
+    /** Filtres de la liste ; {@code plannedFrom} / {@code plannedTo} bornent la date de livraison prévue (inclus). */
+    default Specification<TontineDelivery> getFilterCriteria(String commercial, LocalDateTime dateFrom,
+            LocalDateTime dateTo, java.time.LocalDate plannedFrom, java.time.LocalDate plannedTo, String search) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
 
@@ -79,6 +127,12 @@ public interface TontineDeliveryRepository extends JpaRepository<TontineDelivery
             }
             if (dateTo != null) {
                 predicates.add(cb.lessThanOrEqualTo(root.get("deliveryDate"), dateTo));
+            }
+            if (plannedFrom != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.<java.time.LocalDate>get("plannedDeliveryDate"), plannedFrom));
+            }
+            if (plannedTo != null) {
+                predicates.add(cb.lessThanOrEqualTo(root.<java.time.LocalDate>get("plannedDeliveryDate"), plannedTo));
             }
 
             if (StringUtils.hasText(search)) {

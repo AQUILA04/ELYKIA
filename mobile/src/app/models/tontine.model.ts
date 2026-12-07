@@ -6,9 +6,19 @@ export interface TontineSession {
     status: 'ACTIVE' | 'CLOSED' | 'ENDED' | 'PENDING';
     memberCount: number;
     totalCollected: number;
+    /** Réajustement de la part société : obligatoire, facultatif ou aucun (DISABLED par défaut). */
+    societyShareAdjustmentMode?: TontineSocietyShareAdjustmentMode | null;
     isSync: boolean;
     syncDate?: string;
     syncHash?: string;
+}
+
+export type TontineSocietyShareAdjustmentMode = 'MANDATORY' | 'OPTIONAL' | 'DISABLED';
+
+/** Mode de réajustement d'une session (Aucun si absent : ancienne session ou session pas encore relue). */
+export function societyShareModeOf(session: { societyShareAdjustmentMode?: string | null } | null | undefined): TontineSocietyShareAdjustmentMode {
+    const mode = String(session?.societyShareAdjustmentMode || '').toUpperCase();
+    return mode === 'MANDATORY' || mode === 'OPTIONAL' ? mode : 'DISABLED';
 }
 
 export interface TontineMember {
@@ -33,12 +43,26 @@ export interface TontineMember {
     availableContribution?: number;
     validatedMonths?: number;
     currentMonthDays?: number;
+    /** Part société saisie (réajustement) ; null = calcul automatique. */
+    societyShareOverride?: number | null;
+    /** AUTO | CONFIRMED (saisie conforme) | ADJUSTED (saisie différente). */
+    societyShareStatus?: 'AUTO' | 'CONFIRMED' | 'ADJUSTED' | null;
+    /** Validée ou corrigée par le chef de recouvrement : la saisie du commercial est refusée. */
+    societyShareLocked?: boolean;
+    /** Part calculée par le système (serveur), avant toute saisie. */
+    societyShareComputed?: number | null;
 }
 
 export interface TontineMemberView extends TontineMember {
     clientPhone: string;
     clientQuarter?: string;
+    /** Photos de profil du client (chemins locaux ou marqueurs MinIO). */
+    clientProfilPhoto?: string | null;
+    clientProfilPhotoThumbUrl?: string | null;
+    clientProfilPhotoUrl?: string | null;
     hasPaidToday?: boolean;
+    /** Une commande ou une remise est enregistrée sur ce téléphone pour le membre. */
+    hasOrder?: boolean;
 }
 
 export interface TontineCollection {
@@ -91,6 +115,8 @@ export interface TontineDelivery {
     id: string;
     reference?: string;
     authenticityCode?: string;
+    /** Date de livraison prévue (AAAA-MM-JJ), choisie à la commande ; facultative. */
+    plannedDeliveryDate?: string | null;
     tontineMemberId: string;
     commercialUsername: string;
     requestDate: string;
@@ -106,6 +132,14 @@ export interface TontineDelivery {
     operationConsentCode?: string;
     /** True when create was already synced as PENDING and local mark-as-delivered still needs PATCH /deliver. */
     needsDeliverSync?: boolean;
+    /** Articles ou date prévue modifiés hors ligne sur une commande déjà synchronisée : PUT /items à envoyer. */
+    needsItemsSync?: boolean;
+    /** Non persisté : la saisie a été ajoutée par le serveur à une commande déjà enregistrée. */
+    mergedIntoExisting?: boolean;
+    /** Part société réelle saisie pendant la commande : envoyée avec elle, appliquée avant le plafond. */
+    declaredSocietyShare?: number | null;
+    societyShareReference?: string | null;
+    societyShareComment?: string | null;
 }
 
 export interface TontineDeliveryView extends TontineDelivery {

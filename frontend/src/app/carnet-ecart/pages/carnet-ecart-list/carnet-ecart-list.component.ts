@@ -9,6 +9,7 @@ import {
 } from '../../models/carnet-ecart.model';
 import { UserService } from '../../../user/service/user.service';
 import { UserProfile } from '../../../shared/models/user-profile.enum';
+import { AlertService } from '../../../shared/service/alert.service';
 
 @Component({
   selector: 'app-carnet-ecart-list',
@@ -46,7 +47,8 @@ export class CarnetEcartListComponent implements OnInit, OnDestroy {
 
   constructor(
     private carnetEcartService: CarnetEcartService,
-    private userService: UserService
+    private userService: UserService,
+    private alertService: AlertService
   ) {}
 
   ngOnInit(): void {
@@ -115,11 +117,24 @@ export class CarnetEcartListComponent implements OnInit, OnDestroy {
     }
   }
 
+  get canRevertAlignment(): boolean {
+    return this.userService.hasProfile(UserProfile.ADMIN)
+      || this.userService.hasProfile(UserProfile.SUPER_ADMIN);
+  }
+
   canAccept(item: CarnetEcartItem): boolean {
     if (item.domain === 'TONTINE') {
       return (item.acceptableAmount || 0) > 0 || (item.pendingInverseAmount || 0) > 0;
     }
-    return (item.acceptableAmount || 0) > 0;
+    return (item.acceptableAmount || 0) > 0 || (item.pendingInverseAmount || 0) > 0;
+  }
+
+  canRevert(item: CarnetEcartItem): boolean {
+    return this.canRevertAlignment
+      && item.domain === 'CREDIT'
+      && item.status === 'ACCEPTED'
+      && item.direction === 'SYSTEM_ABOVE_NOTEBOOK'
+      && !!item.decisionId;
   }
 
   askAccept(keys: string[]): void {
@@ -150,6 +165,38 @@ export class CarnetEcartListComponent implements OnInit, OnDestroy {
   confirmAccept(): void {
     this.showAccept = false;
     this.run(this.carnetEcartService.accept(this.pendingKeys));
+  }
+
+  askRevert(item: CarnetEcartItem): void {
+    if (!this.canRevert(item) || !item.decisionId) {
+      return;
+    }
+    void this.alertService.showConfirmation(
+      'Revenir en arrière',
+      'Les recouvrements annulés seront rétablis et le montant réenregistré sera retiré. Continuer ?',
+      'Oui',
+      'Annuler'
+    ).then((confirmed) => {
+      if (!confirmed || !item.decisionId) {
+        return;
+      }
+      this.acting = true;
+      this.errorMessage = '';
+      this.resultMessage = '';
+      this.carnetEcartService.revert(item.decisionId).subscribe({
+        next: (outcome) => {
+          this.acting = false;
+          this.resultMessage = outcome?.message || 'Alignement annulé.';
+          this.load();
+        },
+        error: (err: { error?: { message?: string } }) => {
+          this.acting = false;
+          this.errorMessage = err?.error?.message || 'Le retour en arrière n’a pas abouti.';
+        }
+      });
+    }).catch(() => {
+      // Dialog fermé sans choix explicite.
+    });
   }
 
   askReject(keys: string[]): void {
@@ -230,7 +277,7 @@ export class CarnetEcartListComponent implements OnInit, OnDestroy {
     const errors = result?.errors?.length || 0;
     const parts = [`${ok} traité(s)`];
     if (ignored) {
-      parts.push(`${ignored} ignoré(s) : le carnet n’est pas supérieur au système`);
+      parts.push(`${ignored} ignoré(s)`);
     }
     if (errors) {
       const first = result.errors[0]?.message;

@@ -1,4 +1,6 @@
 import { Injectable } from '@angular/core';
+import { LoggerService } from '../logger.service';
+import { tontineLog, tontineLogError } from '../../utils/tontine-flow-log';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { TontineDeliveryRepository } from '../../repositories/tontine-delivery.repository';
@@ -20,7 +22,8 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
         protected override http: HttpClient,
         protected override repository: TontineDeliveryRepository,
         protected override authService: AuthService,
-        protected override syncErrorService: SyncErrorService
+        protected override syncErrorService: SyncErrorService,
+        private readonly logger: LoggerService
     ) {
         super(http, repository, authService, syncErrorService, 'tontine-delivery');
     }
@@ -37,7 +40,9 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
 
     override async syncBatch(limit: number = 50, dateFilter?: DateFilter): Promise<{ success: number; errors: number; failedIds: string[] }> {
         await this.repository.purgeSyncedOrphans();
+        await this.repository.purgePhantomDeliveries();
         const unsyncedDeliveries = await this.fetchUnsynced(limit, dateFilter);
+        tontineLog(this.logger, 'synchro commandes : début', { aEnvoyer: unsyncedDeliveries.length });
 
         let success = 0;
         let errors = 0;
@@ -64,10 +69,17 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
             } catch (error) {
                 errors++;
                 failedIds.push(delivery.id);
+                tontineLogError(this.logger, 'synchro commande : échec', error, {
+                    deliveryId: delivery.id,
+                    status: delivery.status,
+                    needsDeliverSync: delivery.needsDeliverSync === true,
+                    needsItemsSync: delivery.needsItemsSync === true
+                });
                 await this.handleError(delivery.id, 'CREATE', error, delivery, `Livraison Tontine ${delivery.id}`);
             }
         }
 
+        tontineLog(this.logger, 'synchro commandes : fin', { success, errors });
         return { success, errors, failedIds };
     }
 
@@ -125,13 +137,16 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
      */
     async postReplaceItems(
         serverDeliveryId: string,
-        items: TontineDeliveryItem[]
+        items: TontineDeliveryItem[],
+        options?: { plannedDeliveryDate: string | null }
     ): Promise<TontineDeliverySyncResponse> {
         const headers = this.getAuthHeaders();
         const response = await firstValueFrom(
             this.http.put<ApiResponse<TontineDeliverySyncResponse>>(
                 `${this.baseUrl}/api/v1/tontines/deliveries/${serverDeliveryId}/items`,
                 {
+                    // Date envoyée seulement si elle a changé : un ancien envoi ne l'efface jamais.
+                    ...(options ? { updatePlannedDate: true, plannedDeliveryDate: options.plannedDeliveryDate } : {}),
                     items: items.map(item => ({
                         articleId: Number.parseInt(item.articleId, 10),
                         quantity: item.quantity,
@@ -167,6 +182,28 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
     }
 
     private async syncSingleTontineDelivery(delivery: TontineDelivery): Promise<TontineDeliverySyncResponse> {
+        tontineLog(this.logger, 'synchro commande', {
+            deliveryId: delivery.id,
+            status: delivery.status,
+            isLocal: delivery.isLocal === true,
+            needsDeliverSync: delivery.needsDeliverSync === true,
+            needsItemsSync: delivery.needsItemsSync === true
+        });
+        if (delivery.needsItemsSync) {
+            // Articles ou date prévue modifiés hors ligne : ils partent avant une éventuelle remise.
+            const serverId = await this.resolveServerDeliveryId(delivery);
+            if (!serverId) {
+                throw new Error(`Impossible de trouver l'ID serveur pour la commande tontine ${delivery.id}`);
+            }
+            const items = await this.repository.getItems(delivery.id);
+            const replaced = await this.postReplaceItems(serverId, items, {
+                plannedDeliveryDate: delivery.plannedDeliveryDate ?? null
+            });
+            await this.repository.markItemsSynced(delivery.id);
+            if (!delivery.needsDeliverSync) {
+                return replaced;
+            }
+        }
         if (delivery.needsDeliverSync) {
             const serverId = await this.resolveServerDeliveryId(delivery);
             if (!serverId) {
@@ -179,8 +216,18 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
 
         const items = delivery.items || await this.repository.getItems(delivery.id);
         const syncedDelivery = await this.postCreateDelivery(delivery, items);
-        await this.repository.saveIdMapping(delivery.id, syncedDelivery.id.toString(), 'tontine-delivery');
-        await this.repository.markAsSynced(delivery.id, syncedDelivery.id.toString());
+        if (syncedDelivery.mergedIntoExisting) {
+            await this.applyMergedOrder(delivery, syncedDelivery);
+            return syncedDelivery;
+        }
+        const serverId = syncedDelivery.id.toString();
+        await this.repository.saveIdMapping(delivery.id, serverId, 'tontine-delivery');
+        await this.repository.markAsSynced(delivery.id, serverId);
+        // Validation automatique côté serveur : la commande saisie hors ligne arrive « Validée ».
+        if (delivery.status === 'PENDING'
+            && String(syncedDelivery.deliveryStatus || syncedDelivery.status || '').toUpperCase() === 'VALIDATED') {
+            await this.repository.setStatus(serverId, 'VALIDATED');
+        }
         return syncedDelivery;
     }
 
@@ -189,6 +236,47 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
             return delivery.id;
         }
         return this.repository.getServerId(delivery.id, 'tontine-delivery');
+    }
+
+    /**
+     * Le serveur a ajouté cette commande à celle déjà saisie sur un autre téléphone (même compte).
+     * La ligne locale est remplacée par la commande serveur complète : même ID, total et articles du serveur.
+     */
+    async applyMergedOrder(local: TontineDelivery, response: TontineDeliverySyncResponse): Promise<TontineDelivery> {
+        const serverId = String(response.id);
+        const status = String(response.deliveryStatus || response.status || '').toUpperCase() === 'VALIDATED'
+            ? 'VALIDATED'
+            : 'PENDING';
+        const items: TontineDeliveryItem[] = (response.items || []).map((item, index) => ({
+            id: `tdi-${serverId}-${item.articleId}-${index}`,
+            tontineDeliveryId: serverId,
+            articleId: String(item.articleId),
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            totalPrice: item.totalPrice,
+            articleName: item.articleName
+        }));
+        const merged: TontineDelivery = {
+            ...local,
+            id: serverId,
+            reference: response.reference || local.reference,
+            authenticityCode: response.authenticityCode || local.authenticityCode,
+            requestDate: response.requestDate || local.requestDate,
+            totalAmount: response.totalAmount,
+            status,
+            isLocal: false,
+            isSync: true,
+            needsDeliverSync: false,
+            syncDate: new Date().toISOString(),
+            items
+        };
+        await this.repository.saveIdMapping(local.id, serverId, 'tontine-delivery');
+        await this.repository.saveAll([{ ...merged, items: [] }]);
+        await this.repository.replaceItems(serverId, items, merged.totalAmount);
+        if (local.id !== serverId) {
+            await this.repository.deleteLocalTwin(local.id);
+        }
+        return { ...merged, mergedIntoExisting: true };
     }
 
     private normalizeSyncResponse(data: any): TontineDeliverySyncResponse {
@@ -201,7 +289,10 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
             status: data.status || data.deliveryStatus,
             requestDate: data.requestDate,
             deliveryDate: data.deliveryDate,
-            deliveryStatus: data.deliveryStatus || data.status
+            deliveryStatus: data.deliveryStatus || data.status,
+            mergedIntoExisting: data.mergedIntoExisting === true,
+            items: Array.isArray(data.items) ? data.items : undefined,
+            societyShareAdjustment: data.societyShareAdjustment ?? null
         };
     }
 
@@ -224,6 +315,7 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
             reference: delivery.reference ?? null,
             authenticityCode: delivery.authenticityCode ?? null,
             requestDate: delivery.requestDate,
+            plannedDeliveryDate: delivery.plannedDeliveryDate ?? null,
             items: deliveryItems.map(item => ({
                 articleId: Number.parseInt(item.articleId, 10),
                 quantity: item.quantity,
@@ -233,7 +325,15 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
                 unitsPerPack: item.unitsPerPack
             })),
             operationConsentCode: delivery.operationConsentCode ?? null,
-            syncConsentCode: this.syncConsentCode ?? null
+            syncConsentCode: this.syncConsentCode ?? null,
+            societyShareAdjustment: delivery.declaredSocietyShare != null && delivery.societyShareReference
+                ? {
+                    reference: delivery.societyShareReference,
+                    declaredSocietyShare: delivery.declaredSocietyShare,
+                    comment: delivery.societyShareComment ?? null,
+                    source: 'DELIVERY_CREATION'
+                }
+                : null
         };
     }
 }

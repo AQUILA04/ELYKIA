@@ -14,12 +14,14 @@ import com.optimize.elykia.core.entity.tontine.TontineDelivery;
 import com.optimize.elykia.core.entity.tontine.TontineDeliveryItem;
 import com.optimize.elykia.core.entity.tontine.TontineMember;
 import com.optimize.elykia.core.entity.tontine.TontineSession;
+import com.optimize.elykia.core.enumaration.OperationType;
 import com.optimize.elykia.core.enumaration.SalePackMode;
 import com.optimize.elykia.core.enumaration.TontineMemberDeliveryStatus;
 import com.optimize.elykia.core.repository.TontineDeliveryRepository;
 import com.optimize.elykia.core.service.report.PdfDocumentIdentity;
 import com.optimize.elykia.core.service.report.PdfHtmlRenderer;
 import com.optimize.elykia.core.service.report.UnitPriceVisibility;
+import com.optimize.elykia.core.service.tontine.conflict.TontineDeliveryConflictService;
 import com.optimize.elykia.core.util.UserProfilConstant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -42,9 +44,11 @@ public class TontineOrderReceiptPdfService {
     static final String DOCUMENT_TITLE = "Reçu de commande tontine";
     static final String UNKNOWN_MESSAGE = "Ce reçu ne provient pas d'Elykia.";
     private static final DateTimeFormatter ORDER_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final DateTimeFormatter PLANNED_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final String EMPTY = "—";
 
     private final TontineDeliveryRepository deliveryRepository;
+    private final TontineDeliveryConflictService conflictService;
     private final UserService userService;
     private final UserRepository userRepository;
     private final TemplateEngine templateEngine;
@@ -57,7 +61,8 @@ public class TontineOrderReceiptPdfService {
         assertCanRead(delivery);
 
         Context context = new Context();
-        UnitPriceVisibility.apply(context);
+        // Commandes et livraisons tontine : même règle que les ventes comptant.
+        UnitPriceVisibility.apply(context, OperationType.CASH);
         PdfDocumentIdentity.applyTo(context, DOCUMENT_TITLE);
         context.setVariable("doc", toDto(delivery));
         String html = templateEngine.process("tontine-order-receipt", context);
@@ -70,9 +75,23 @@ public class TontineOrderReceiptPdfService {
             return unknown();
         }
         String code = rawCode.trim().toUpperCase(Locale.ROOT).replace(" ", "");
-        return deliveryRepository.findByAuthenticityCode(code)
+        var direct = deliveryRepository.findByAuthenticityCode(code);
+        if (direct.isPresent()) {
+            return direct.filter(this::canRead)
+                    .map(this::toVerification)
+                    .orElseGet(TontineOrderReceiptPdfService::unknown);
+        }
+        // Reçu imprimé par un second téléphone dont la commande a été ajoutée à une commande existante.
+        return conflictService.mergedDeliveryIdForReceiptCode(code)
+                .flatMap(deliveryRepository::findById)
                 .filter(this::canRead)
-                .map(this::toVerification)
+                .map(delivery -> {
+                    TontineOrderReceiptVerificationDto verification = toVerification(delivery);
+                    verification.setMessage(String.format(
+                            "Ce reçu est authentique. La commande a été ajoutée à la commande %s, déjà enregistrée pour ce client : le détail ci-dessous est celui de la commande complète.",
+                            delivery.getReference()));
+                    return verification;
+                })
                 .orElseGet(TontineOrderReceiptPdfService::unknown);
     }
 
@@ -83,7 +102,7 @@ public class TontineOrderReceiptPdfService {
         List<TontineDeliveryItem> items = delivery.getItems() == null
                 ? List.of()
                 : delivery.getItems().stream()
-                .sorted(Comparator.comparing(this::designation, String.CASE_INSENSITIVE_ORDER))
+                .sorted(Comparator.comparing(TontineOrderReceiptPdfService::designation, String.CASE_INSENSITIVE_ORDER))
                 .toList();
 
         List<TontineOrderReceiptPdfDto.Line> lines = new ArrayList<>();
@@ -99,10 +118,13 @@ public class TontineOrderReceiptPdfService {
         }
 
         TontineSession session = member != null ? member.getTontineSession() : null;
+        TontineOrderBalance balance = TontineOrderBalance.of(delivery);
         return TontineOrderReceiptPdfDto.builder()
                 .reference(text(delivery.getReference()))
                 .authenticityCode(text(delivery.getAuthenticityCode()))
                 .orderDate(delivery.getRequestDate() == null ? EMPTY : ORDER_DATE.format(delivery.getRequestDate()))
+                .plannedDeliveryDate(delivery.getPlannedDeliveryDate() == null ? null
+                        : PLANNED_DATE.format(delivery.getPlannedDeliveryDate()))
                 .statusLabel(statusLabel(member != null ? member.getDeliveryStatus() : null))
                 .sessionYear(session != null && session.getYear() != null ? String.valueOf(session.getYear()) : EMPTY)
                 .clientLastname(text(client != null ? client.getLastname() : null))
@@ -112,6 +134,11 @@ public class TontineOrderReceiptPdfService {
                 .clientAddress(text(client != null ? client.getAddress() : null))
                 .commercialLabel(commercialLabel(delivery.getCommercialUsername()))
                 .totalAmount(formatMoney(money, delivery.getTotalAmount() == null ? 0d : delivery.getTotalAmount()))
+                .delivered(balance.delivered())
+                .netContribution(formatMoney(money, balance.netContribution()))
+                .amountDue(formatMoney(money, balance.amountDue()))
+                .hasAmountDue(balance.amountDue() > 0)
+                .refundableBalance(formatMoney(money, balance.refundableBalance()))
                 .lines(lines)
                 .build();
     }
@@ -179,11 +206,12 @@ public class TontineOrderReceiptPdfService {
                 .orElse(trimmed);
     }
 
-    private String designation(TontineDeliveryItem item) {
+    /** Libellé d'une ligne : nom commercial de l'article, suivi du conditionnement pour un pack. */
+    static String designation(TontineDeliveryItem item) {
         Articles article = item.getArticles();
         String name = article != null && StringUtils.hasText(article.getCommercialName())
                 ? article.getCommercialName().trim()
-                : text(item.getArticleName());
+                : (StringUtils.hasText(item.getArticleName()) ? item.getArticleName().trim() : EMPTY);
         SaleLinePricing line = item.getSaleLine();
         if (line != null && line.getSalePackMode() != null
                 && line.getSalePackMode() != SalePackMode.UNIT
@@ -193,7 +221,8 @@ public class TontineOrderReceiptPdfService {
         return name;
     }
 
-    private int displayQuantity(TontineDeliveryItem item) {
+    /** Quantité affichée : nombre de packs pour une ligne en pack, sinon unités. */
+    static int displayQuantity(TontineDeliveryItem item) {
         SaleLinePricing line = item.getSaleLine();
         if (isPack(line) && line.getPackCount() != null) {
             return line.getPackCount();
@@ -209,7 +238,7 @@ public class TontineOrderReceiptPdfService {
         return item.getUnitPrice() == null ? 0d : item.getUnitPrice();
     }
 
-    private boolean isPack(SaleLinePricing line) {
+    private static boolean isPack(SaleLinePricing line) {
         return line != null && line.getSalePackMode() != null && line.getSalePackMode() != SalePackMode.UNIT;
     }
 

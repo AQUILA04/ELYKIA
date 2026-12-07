@@ -213,6 +213,9 @@ jobs:
           echo "Skipping Crashlytics Gradle wiring (no google-services.json)"
         fi
 
+    - name: Setup Gradle (cache + miroir Maven Central)
+      uses: ./.github/actions/setup-gradle-resilient
+
     - name: Grant execute permission for gradlew
       run: chmod +x android/gradlew
 
@@ -225,7 +228,8 @@ jobs:
         fi
         echo "org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m" >> gradle.properties
         echo "org.gradle.daemon=false" >> gradle.properties
-        ./gradlew assembleDebug --stacktrace
+        # Maven Central peut répondre 429 : 3 tentatives, --refresh-dependencies dès la 2e.
+        bash "$GITHUB_WORKSPACE/.github/scripts/gradle-with-retry.sh" assembleDebug --stacktrace
 
     - name: Extract App Version and Rename APK
       run: |

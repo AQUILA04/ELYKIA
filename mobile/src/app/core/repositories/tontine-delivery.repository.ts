@@ -20,7 +20,8 @@ export class TontineDeliveryRepository extends BaseRepository<TontineDelivery, s
             ...row,
             isLocal: row.isLocal === 1 || row.isLocal === true,
             isSync: row.isSync === 1 || row.isSync === true,
-            needsDeliverSync: row.needsDeliverSync === 1 || row.needsDeliverSync === true
+            needsDeliverSync: row.needsDeliverSync === 1 || row.needsDeliverSync === true,
+            needsItemsSync: row.needsItemsSync === 1 || row.needsItemsSync === true
         };
     }
 
@@ -59,6 +60,7 @@ export class TontineDeliveryRepository extends BaseRepository<TontineDelivery, s
               AND (
                 (isSync = 0 AND isLocal = 1)
                 OR needsDeliverSync = 1
+                OR needsItemsSync = 1
               )${dateClause}
             LIMIT ? OFFSET ?
         `;
@@ -71,7 +73,7 @@ export class TontineDeliveryRepository extends BaseRepository<TontineDelivery, s
         if (!this.databaseService['db'] || localId === serverId) {
             if (this.databaseService['db'] && localId === serverId) {
                 await this.databaseService.execute(
-                    `UPDATE tontine_deliveries SET isSync = 1, isLocal = 0, needsDeliverSync = 0, syncDate = datetime('now', 'localtime') WHERE id = ?`,
+                    `UPDATE tontine_deliveries SET isSync = 1, isLocal = 0, needsDeliverSync = 0, needsItemsSync = 0, syncDate = datetime('now', 'localtime') WHERE id = ?`,
                     [localId]
                 );
             }
@@ -128,10 +130,104 @@ export class TontineDeliveryRepository extends BaseRepository<TontineDelivery, s
         return orphanIds.length;
     }
 
+    /**
+     * Supprime les livraisons sans identifiant enregistrées à partir de `delivery: { id: null }`
+     * (réponse `/tontines/members` pour un membre sans commande). Après clôture, tous les membres
+     * passent en PENDING et ces lignes s'affichaient comme des commandes vides.
+     */
+    async purgePhantomDeliveries(): Promise<number> {
+        if (!this.databaseService['db']) {
+            return 0;
+        }
+        const isPhantomId = (column: string) => `(${column} IS NULL OR TRIM(${column}) IN ('', 'null', 'undefined'))`;
+        const result = await this.databaseService.query(
+            `SELECT COUNT(*) AS total FROM tontine_deliveries WHERE ${isPhantomId('id')}`
+        );
+        const total = Number(result.values?.[0]?.total || 0);
+        if (total === 0) {
+            return 0;
+        }
+        await this.databaseService.execute(
+            `DELETE FROM tontine_delivery_items WHERE ${isPhantomId('tontineDeliveryId')}`
+        );
+        await this.databaseService.execute(
+            `DELETE FROM tontine_deliveries WHERE ${isPhantomId('id')}`
+        );
+        console.log(`[TontineDeliveryRepository] Purged ${total} phantom delivery(ies) without id.`);
+        return total;
+    }
+
+    /**
+     * Supprime la ligne locale (UUID) et ses articles une fois sa jumelle serveur enregistrée.
+     * Sans cela, la ligne locale restait en PENDING à côté de la ligne livrée.
+     */
+    async deleteLocalTwin(localId: string): Promise<void> {
+        if (!this.databaseService['db']) throw new Error('Database not initialized.');
+        await this.databaseService.execute(
+            `DELETE FROM tontine_delivery_items WHERE tontineDeliveryId = ?`,
+            [localId]
+        );
+        await this.databaseService.execute(
+            `DELETE FROM tontine_deliveries WHERE id = ?`,
+            [localId]
+        );
+    }
+
+    /** Statut renvoyé par le serveur (par ex. VALIDATED quand la validation automatique est activée). */
+    async setStatus(deliveryId: string, status: TontineDeliveryStatus): Promise<void> {
+        if (!this.databaseService['db']) throw new Error('Database not initialized.');
+        await this.databaseService.execute(
+            `UPDATE tontine_deliveries SET status = ? WHERE id = ?`,
+            [status, deliveryId]
+        );
+    }
+
+    /**
+     * Réservation indicative du stock tontine : quantités des commandes non livrées du commercial,
+     * article par article (rien n'est bloqué ni sorti du stock).
+     */
+    async reservedQuantitiesByArticle(commercialUsername: string): Promise<Map<string, number>> {
+        if (!this.databaseService['db']) throw new Error('Database not initialized.');
+        const result = await this.databaseService.query(
+            `SELECT i.articleId AS articleId, SUM(i.quantity) AS quantity
+             FROM tontine_delivery_items i
+             INNER JOIN tontine_deliveries d ON d.id = i.tontineDeliveryId
+             WHERE d.commercialUsername = ?
+               AND UPPER(TRIM(d.status)) IN ('PENDING', 'VALIDATED')
+             GROUP BY i.articleId`,
+            [commercialUsername]
+        );
+        const reserved = new Map<string, number>();
+        for (const row of result.values || []) {
+            if (row.articleId != null) {
+                reserved.set(String(row.articleId), Number(row.quantity) || 0);
+            }
+        }
+        return reserved;
+    }
+
     async markDeliverSynced(deliveryId: string): Promise<void> {
         if (!this.databaseService['db']) throw new Error('Database not initialized.');
         await this.databaseService.execute(
             `UPDATE tontine_deliveries SET needsDeliverSync = 0, isSync = 1, syncDate = datetime('now', 'localtime') WHERE id = ?`,
+            [deliveryId]
+        );
+    }
+
+    /** Les nouveaux articles de la commande sont partis au serveur (PUT /items). */
+    async markItemsSynced(deliveryId: string): Promise<void> {
+        if (!this.databaseService['db']) throw new Error('Database not initialized.');
+        await this.databaseService.execute(
+            `UPDATE tontine_deliveries SET needsItemsSync = 0, isSync = 1, syncDate = datetime('now', 'localtime') WHERE id = ?`,
+            [deliveryId]
+        );
+    }
+
+    /** Articles modifiés hors ligne sur une commande déjà synchronisée : à envoyer à la prochaine synchro. */
+    async markItemsPending(deliveryId: string): Promise<void> {
+        if (!this.databaseService['db']) throw new Error('Database not initialized.');
+        await this.databaseService.execute(
+            `UPDATE tontine_deliveries SET needsItemsSync = 1 WHERE id = ?`,
             [deliveryId]
         );
     }
@@ -175,8 +271,9 @@ export class TontineDeliveryRepository extends BaseRepository<TontineDelivery, s
 
         const queryDelivery = `
       INSERT OR REPLACE INTO tontine_deliveries(
-          id, reference, tontineMemberId, commercialUsername, requestDate, deliveryDate, totalAmount, status, isLocal, isSync, syncDate, syncHash, operationConsentCode, needsDeliverSync, authenticityCode
-        ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          id, reference, tontineMemberId, commercialUsername, requestDate, deliveryDate, totalAmount, status, isLocal, isSync, syncDate, syncHash, operationConsentCode, needsDeliverSync, authenticityCode, plannedDeliveryDate,
+          declaredSocietyShare, societyShareReference, societyShareComment, needsItemsSync
+        ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           `;
 
         const queryItems = `
@@ -196,11 +293,21 @@ export class TontineDeliveryRepository extends BaseRepository<TontineDelivery, s
                     delivery.isLocal ? 1 : 0, delivery.isSync ? 1 : 0, delivery.syncDate || new Date().toISOString(), delivery.syncHash,
                     delivery.operationConsentCode || null,
                     delivery.needsDeliverSync ? 1 : 0,
-                    delivery.authenticityCode || null
+                    delivery.authenticityCode || null,
+                    delivery.plannedDeliveryDate || null,
+                    delivery.declaredSocietyShare ?? null,
+                    delivery.societyShareReference || null,
+                    delivery.societyShareComment || null,
+                    delivery.needsItemsSync ? 1 : 0
                 ]
             });
 
             if (delivery.items && delivery.items.length) {
+                // La liste fournie remplace les articles de la commande (pas d'anciennes lignes résiduelles).
+                set.push({
+                    statement: 'DELETE FROM tontine_delivery_items WHERE tontineDeliveryId = ?',
+                    values: [delivery.id]
+                });
                 for (const item of delivery.items) {
                     set.push({
                         statement: queryItems,
@@ -251,7 +358,12 @@ export class TontineDeliveryRepository extends BaseRepository<TontineDelivery, s
         );
     }
 
-    async replaceItems(deliveryId: string, items: TontineDeliveryItem[], totalAmount: number): Promise<void> {
+    async replaceItems(
+        deliveryId: string,
+        items: TontineDeliveryItem[],
+        totalAmount: number,
+        planned?: { plannedDeliveryDate: string | null }
+    ): Promise<void> {
         if (!this.databaseService['db']) throw new Error('Database not initialized.');
         await this.databaseService.execute('DELETE FROM tontine_delivery_items WHERE tontineDeliveryId = ?', [deliveryId]);
         for (const item of items) {
@@ -277,6 +389,12 @@ export class TontineDeliveryRepository extends BaseRepository<TontineDelivery, s
             'UPDATE tontine_deliveries SET totalAmount = ? WHERE id = ?',
             [totalAmount, deliveryId]
         );
+        if (planned) {
+            await this.databaseService.execute(
+                'UPDATE tontine_deliveries SET plannedDeliveryDate = ? WHERE id = ?',
+                [planned.plannedDeliveryDate, deliveryId]
+            );
+        }
     }
 
     async getItems(deliveryId: string): Promise<any[]> {

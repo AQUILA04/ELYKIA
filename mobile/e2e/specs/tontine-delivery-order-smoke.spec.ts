@@ -91,7 +91,10 @@ async function chooseDeliveryMode(page: Page, mode: 'DIRECT' | 'ORDER'): Promise
   await page.getByRole('button', { name: label, exact: true }).click();
 
   const confirmHeader = mode === 'DIRECT' ? /Confirmer la livraison/i : /Confirmer la commande/i;
-  const alert = page.locator('ion-alert').filter({ hasText: confirmHeader });
+  // Livraison directe : alerte Ionic ; commande : fenêtre de confirmation avec la date prévue (facultative).
+  const alert = mode === 'DIRECT'
+    ? page.locator('ion-alert').filter({ hasText: confirmHeader })
+    : page.getByTestId('e2e-tontine-order-confirm');
   await expect(alert).toBeVisible({ timeout: 10_000 });
   await page.getByRole('button', { name: 'Confirmer', exact: true }).click();
   await expect(alert).toBeHidden({ timeout: 15_000 });
@@ -130,8 +133,16 @@ async function goToTontineDashboard(page: Page): Promise<void> {
   await expect(page.getByTestId('e2e-tontine-dashboard-title')).toBeVisible({ timeout: 15_000 });
 }
 
-async function openMemberByName(page: Page, name: RegExp): Promise<void> {
+async function openMemberByName(
+  page: Page,
+  name: RegExp,
+  opts: { delivered?: boolean } = {}
+): Promise<void> {
   await goToTontineDashboard(page);
+  if (opts.delivered) {
+    // Les membres déjà livrés ne figurent plus dans « À faire » / « Tous » : ils sont sous « Livrés ».
+    await page.locator('ion-chip.elyk-chip').filter({ hasText: /^\s*Livrés\s*$/ }).click();
+  }
   const card = page.locator('.member-card').filter({ hasText: name }).first();
   await expect(card).toBeVisible({ timeout: 60_000 });
   await card.click();
@@ -234,7 +245,7 @@ test.describe('Tontine delivery order vs direct @smoke', () => {
     await expect(receipt).toBeHidden({ timeout: 15_000 });
     await expect(page).toHaveURL(/\/tontine\/dashboard|\/tabs\/dashboard/, { timeout: 30_000 });
 
-    await openMemberByName(page, /BOBO DIOUF/i);
+    await openMemberByName(page, /BOBO DIOUF/i, { delivered: true });
     await expect(page.getByTestId('e2e-tontine-member-delivery-status')).toContainText(/Livr/i, {
       timeout: 20_000,
     });
@@ -275,15 +286,75 @@ test.describe('Tontine delivery order vs direct @smoke', () => {
       timeout: 20_000,
     });
     await expect(page.getByTestId('e2e-tontine-mark-delivered')).toBeVisible({ timeout: 15_000 });
+    // Commande non livrée : pas de « Livrée le » (le serveur y garde la date de demande).
+    await expect(page.getByTestId('e2e-tontine-delivered-date')).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Marquer comme livré' }).click();
-    const markAlert = page.locator('ion-alert').filter({ hasText: /Marquer comme livré/i });
-    await expect(markAlert).toBeVisible({ timeout: 10_000 });
-    await page.getByRole('button', { name: 'Livrer', exact: true }).click();
-    await expect(markAlert).toBeHidden({ timeout: 15_000 });
+    // La fiche reste en lecture seule : plafond affiché, pas de boutons + / −.
+    await expect(page.getByTestId('e2e-tontine-order-ceiling')).toContainText(/Plafond de la commande/i);
+    await expect(page.locator('app-member-detail .qty-stepper')).toHaveCount(0);
+
+    // Modification sur sa propre page : ajout d'un article, refus serveur lu dans le JSON du backend.
+    await page.getByTestId('e2e-tontine-edit-order').click();
+    const editPage = page.getByTestId('e2e-tontine-order-edit');
+    await expect(editPage).toBeVisible({ timeout: 15_000 });
+    await expect(editPage.getByTestId('e2e-tontine-order-ceiling')).toContainText(/Plafond de la commande/i);
+    const linesBefore = await editPage.locator('.edit-line').count();
+    await editPage.getByTestId('e2e-tontine-order-add-article').click();
+    const picker = page.getByTestId('e2e-tontine-article-picker');
+    await expect(picker).toBeVisible({ timeout: 10_000 });
+    await picker.locator('button.picker-row:not([disabled])').first().click();
+    await expect(picker).toBeHidden({ timeout: 10_000 });
+    await expect.poll(async () => {
+      const lines = await editPage.locator('.edit-line').count();
+      const qty = await editPage.locator('.qty-stepper span').allInnerTexts();
+      return lines > linesBefore || qty.some(value => Number(value) > 1);
+    }, { timeout: 10_000 }).toBeTruthy();
+
+    const refusal = 'La commande (62 300 FCFA) dépasse le plafond de ce membre (25 500 FCFA) de 36 800 FCFA.';
+    await page.route(/\/api\/v1\/tontines\/deliveries\/\d+\/items$/, route => route.fulfill({
+      status: 400,
+      contentType: 'application/json',
+      body: JSON.stringify({ status: 'BAD_REQUEST', statusCode: 400, message: refusal, service: 'MOCK-SERVICE', data: null })
+    }));
+    const save = page.getByTestId('e2e-tontine-save-order');
+    if (await save.isEnabled()) {
+      await save.click();
+      const feedback = page.getByTestId('e2e-feedback-modal');
+      await expect(feedback).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByTestId('e2e-feedback-message')).toHaveText(refusal);
+      await expect(feedback).not.toContainText(/Http failure/i);
+      // Aucun chargement ne reste affiché derrière la fenêtre d'erreur.
+      await expect(page.locator('ion-loading')).toHaveCount(0, { timeout: 5_000 });
+      await page.getByTestId('e2e-feedback-ok').click();
+      await expect(feedback).toBeHidden({ timeout: 10_000 });
+    } else {
+      // Le plafond local bloque déjà l'enregistrement : le dépassement est affiché.
+      await expect(page.getByTestId('e2e-tontine-ceiling-excess')).toBeVisible();
+    }
+    await page.unroute(/\/api\/v1\/tontines\/deliveries\/\d+\/items$/);
+    // Annuler avec des changements : confirmation, puis retour à la fiche sans rien enregistrer.
+    await page.getByTestId('e2e-tontine-order-edit-cancel').click();
+    await expect(page.getByTestId('e2e-feedback-modal')).toBeVisible({ timeout: 10_000 });
+    await page.getByTestId('e2e-feedback-confirm').click();
+    await expect(editPage).toBeHidden({ timeout: 15_000 });
+    await expect(page.getByTestId('e2e-tontine-mark-delivered')).toBeVisible({ timeout: 15_000 });
+
+    await page.getByTestId('e2e-tontine-mark-delivered').click();
+    // « Livrer » ouvre le récapitulatif : soldes, puis Confirmer la livraison.
+    const recap = page.getByTestId('e2e-tontine-deliver-recap');
+    await expect(recap).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId('e2e-tontine-deliver-recap-balance')).toContainText(/Solde net cotisé/i);
+    const confirm = page.getByTestId('e2e-tontine-deliver-confirm');
+    await expect(confirm).toBeEnabled({ timeout: 10_000 });
+    await confirm.click();
+    await expect(recap).toBeHidden({ timeout: 15_000 });
     await completeMockDailyConsentIfNeeded(page, false);
 
     await expect.poll(() => deliverPatches.length, { timeout: 45_000 }).toBeGreaterThan(0);
+    // Après la remise : bon de remise avec total cotisé, utilisé et restant.
+    const handover = page.locator('ion-modal').filter({ hasText: /Total utilisé/i });
+    await expect(handover).toBeVisible({ timeout: 20_000 });
+    await handover.getByRole('button', { name: /Fermer/i }).first().click();
     await expect(page.getByTestId('e2e-tontine-member-delivery-status')).toContainText(/Livr/i, {
       timeout: 20_000,
     });

@@ -3,7 +3,10 @@ package com.optimize.elykia.core.service.carnet;
 import com.optimize.common.entities.enums.State;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.security.services.UserService;
+import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.elykia.core.dto.carnet.CarnetEcartBulkResultDto;
+import com.optimize.elykia.core.dto.carnet.CarnetEcartOutcomeDto;
+import com.optimize.elykia.core.entity.carnet.CarnetEcartCreditAlignment;
 import com.optimize.elykia.core.entity.carnet.CarnetEcartDecision;
 import com.optimize.elykia.core.entity.debt.DebtDocument;
 import com.optimize.elykia.core.entity.sale.Credit;
@@ -11,10 +14,14 @@ import com.optimize.elykia.core.entity.sale.CreditFieldControl;
 import com.optimize.elykia.core.entity.tontine.TontineMember;
 import com.optimize.elykia.core.entity.tontine.TontineMemberFieldControl;
 import com.optimize.elykia.core.entity.tontine.TontineMemberFieldControlLine;
+import com.optimize.elykia.core.enumaration.CarnetEcartAlignmentAction;
 import com.optimize.elykia.core.enumaration.CarnetEcartDirection;
+import com.optimize.elykia.core.enumaration.CarnetEcartDomain;
 import com.optimize.elykia.core.enumaration.CarnetEcartStatus;
 import com.optimize.elykia.core.enumaration.FieldControlStatus;
 import com.optimize.elykia.core.service.tontine.TontineService.FieldControlTontinePosting;
+import com.optimize.elykia.core.entity.sale.CreditTimeline;
+import com.optimize.elykia.core.repository.CarnetEcartCreditAlignmentRepository;
 import com.optimize.elykia.core.repository.CarnetEcartDecisionRepository;
 import com.optimize.elykia.core.repository.CreditFieldControlRepository;
 import com.optimize.elykia.core.repository.TontineMemberFieldControlRepository;
@@ -33,16 +40,19 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -51,6 +61,7 @@ import static org.mockito.Mockito.when;
 class CarnetEcartDecisionServiceTest {
 
     @Mock private CarnetEcartDecisionRepository decisionRepository;
+    @Mock private CarnetEcartCreditAlignmentRepository alignmentRepository;
     @Mock private CreditFieldControlRepository creditFieldControlRepository;
     @Mock private TontineMemberFieldControlRepository tontineFieldControlRepository;
     @Mock private CreditTimelineService creditTimelineService;
@@ -65,6 +76,7 @@ class CarnetEcartDecisionServiceTest {
     void setUp() {
         service = new CarnetEcartDecisionService(
                 decisionRepository,
+                alignmentRepository,
                 creditFieldControlRepository,
                 tontineFieldControlRepository,
                 creditTimelineService,
@@ -73,33 +85,140 @@ class CarnetEcartDecisionServiceTest {
                 userService,
                 transactionManager);
         User user = org.mockito.Mockito.mock(User.class);
-        when(user.getUsername()).thenReturn("com");
-        when(user.is(UserProfilConstant.PROMOTER)).thenReturn(true);
-        when(user.is(UserProfilConstant.ADMIN)).thenReturn(false);
-        when(user.is(UserProfilConstant.GESTIONNAIRE)).thenReturn(false);
-        when(user.is(UserProfilConstant.SU)).thenReturn(false);
-        when(userService.getCurrentUser()).thenReturn(user);
-        when(transactionManager.getTransaction(any(TransactionDefinition.class)))
+        lenient().when(user.getUsername()).thenReturn("com");
+        lenient().when(user.is(UserProfilConstant.PROMOTER)).thenReturn(true);
+        lenient().when(user.is(UserProfilConstant.ADMIN)).thenReturn(false);
+        lenient().when(user.is(UserProfilConstant.GESTIONNAIRE)).thenReturn(false);
+        lenient().when(user.is(UserProfilConstant.SU)).thenReturn(false);
+        lenient().when(userService.getCurrentUser()).thenReturn(user);
+        lenient().when(transactionManager.getTransaction(any(TransactionDefinition.class)))
                 .thenReturn(new SimpleTransactionStatus());
     }
 
     @Test
-    void accept_inverseCreditIsIgnoredWithoutMiseOrShortage() {
+    void accept_inverseCreditCancelsTheLastRecoveryWhenItMatchesTheGap() {
         stubCreditControl(-500d);
+        CreditTimeline last = new CreditTimeline();
+        last.setId(40L);
+        last.setAmount(500d);
+        last.setReference("REC-LAST");
+        last.setCollector("com");
+        last.setAccountingDate(LocalDate.of(2026, 11, 20));
+        when(creditTimelineService.listActiveRecoveriesNewestFirst(3L)).thenReturn(List.of(last));
+        when(decisionRepository.save(any())).thenAnswer(invocation -> {
+            CarnetEcartDecision decision = invocation.getArgument(0);
+            decision.setId(200L);
+            return decision;
+        });
+        when(alignmentRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         CarnetEcartBulkResultDto result = service.accept(List.of("CREDIT|7"));
 
-        assertEquals(1, result.getIgnored().size());
-        assertTrue(result.getSucceeded().isEmpty());
-        verify(creditTimelineService, never()).postFieldControlRecovery(any(), any(Double.class), any());
+        assertEquals(1, result.getSucceeded().size());
+        assertTrue(result.getIgnored().isEmpty());
+        verify(creditTimelineService).cancelRecovery(40L);
+        verify(creditTimelineService, never()).recordAlignmentRecovery(anyLong(), anyDouble(), any(), any());
         verify(debtService, never()).createFieldControlShortage(any(), any(), any(Double.class), any(), any(), any());
-        verify(decisionRepository, never()).save(any());
+        ArgumentCaptor<CarnetEcartDecision> captor = ArgumentCaptor.forClass(CarnetEcartDecision.class);
+        verify(decisionRepository, org.mockito.Mockito.atLeastOnce()).save(captor.capture());
+        assertEquals(CarnetEcartDirection.SYSTEM_ABOVE_NOTEBOOK, captor.getValue().getDirection());
+        assertEquals(CarnetEcartStatus.ACCEPTED, captor.getValue().getStatus());
+    }
+
+    @Test
+    void accept_inverseCreditCancelsSeveralRecoveriesAndRerecordsTheOverflow() {
+        stubCreditControl(-700d);
+        CreditTimeline newest = new CreditTimeline();
+        newest.setId(41L);
+        newest.setAmount(500d);
+        newest.setReference("REC-A");
+        newest.setCollector("com");
+        newest.setAccountingDate(LocalDate.of(2026, 11, 22));
+        CreditTimeline older = new CreditTimeline();
+        older.setId(40L);
+        older.setAmount(400d);
+        older.setReference("REC-B");
+        older.setCollector("com");
+        older.setAccountingDate(LocalDate.of(2026, 11, 18));
+        when(creditTimelineService.listActiveRecoveriesNewestFirst(3L)).thenReturn(List.of(newest, older));
+        CreditTimeline recorded = new CreditTimeline();
+        recorded.setId(99L);
+        recorded.setAmount(200d);
+        recorded.setReference("FC-ALIGN-7");
+        when(creditTimelineService.recordAlignmentRecovery(
+                eq(3L), eq(200d), eq("FC-ALIGN-7"), eq(LocalDate.of(2026, 11, 18))))
+                .thenReturn(recorded);
+        when(decisionRepository.save(any())).thenAnswer(invocation -> {
+            CarnetEcartDecision decision = invocation.getArgument(0);
+            decision.setId(201L);
+            return decision;
+        });
+        when(alignmentRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        CarnetEcartBulkResultDto result = service.accept(List.of("CREDIT|7"));
+
+        assertEquals(1, result.getSucceeded().size());
+        verify(creditTimelineService).cancelRecovery(41L);
+        verify(creditTimelineService).cancelRecovery(40L);
+        verify(creditTimelineService).recordAlignmentRecovery(
+                eq(3L), eq(200d), eq("FC-ALIGN-7"), eq(LocalDate.of(2026, 11, 18)));
+        verify(debtService, never()).createFieldControlShortage(any(), any(), any(Double.class), any(), any(), any());
+    }
+
+    @Test
+    void revert_restoresCancelledRecoveriesAndCancelsRecordedOverflow() {
+        User admin = org.mockito.Mockito.mock(User.class);
+        when(admin.getUsername()).thenReturn("admin");
+        when(admin.is(UserProfilConstant.ADMIN)).thenReturn(true);
+        when(userService.getCurrentUser()).thenReturn(admin);
+
+        CarnetEcartDecision decision = new CarnetEcartDecision();
+        decision.setId(201L);
+        decision.setStatus(CarnetEcartStatus.ACCEPTED);
+        decision.setDirection(CarnetEcartDirection.SYSTEM_ABOVE_NOTEBOOK);
+        decision.setDomain(CarnetEcartDomain.CREDIT);
+        decision.setCreditFieldControlId(7L);
+        decision.setDifferenceAmount(-700d);
+        decision.setDecidedAt(LocalDateTime.of(2026, 11, 28, 10, 0));
+        when(decisionRepository.findById(201L)).thenReturn(Optional.of(decision));
+
+        CarnetEcartCreditAlignment cancelled = new CarnetEcartCreditAlignment();
+        cancelled.setId(1L);
+        cancelled.setDecisionId(201L);
+        cancelled.setCreditId(3L);
+        cancelled.setTimelineId(40L);
+        cancelled.setAction(CarnetEcartAlignmentAction.CANCELLED);
+        CarnetEcartCreditAlignment recorded = new CarnetEcartCreditAlignment();
+        recorded.setId(2L);
+        recorded.setDecisionId(201L);
+        recorded.setCreditId(3L);
+        recorded.setTimelineId(99L);
+        recorded.setAction(CarnetEcartAlignmentAction.RECORDED);
+        when(alignmentRepository.findByDecisionIdAndRevertedAtIsNullOrderByIdAsc(201L))
+                .thenReturn(List.of(cancelled, recorded));
+        when(creditTimelineService.listActiveRecoveriesNewestFirst(3L)).thenReturn(List.of());
+        when(decisionRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(alignmentRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        CarnetEcartOutcomeDto outcome = service.revert(201L);
+
+        assertEquals(CarnetEcartStatus.REVERTED, decision.getStatus());
+        assertTrue(outcome.getMessage().contains("rétablis"));
+        verify(creditTimelineService).cancelRecovery(99L);
+        verify(creditTimelineService).restoreRecovery(40L);
+    }
+
+    @Test
+    void revert_rejectsNonAdmin() {
+        assertThrows(CustomValidationException.class, () -> service.revert(201L));
+        verify(creditTimelineService, never()).restoreRecovery(anyLong());
+        verify(decisionRepository, never()).findById(anyLong());
     }
 
     @Test
     void accept_tontineRealignsExcessMonthAndShortsOnlyTheNet() {
         stubTontineControl();
-        when(tontineService.reduceFieldControlExcess(9L, "com", 2026, 8, 31_000d)).thenReturn(31_000d);
+        when(tontineService.reduceFieldControlExcess(eq(9L), eq("com"), eq(2026), eq(8), eq(31_000d), any())).thenReturn(31_000d);
         when(tontineService.recordFieldControlCollection(
                 eq(9L), eq(186_000d), any(LocalDate.class), eq("com"), eq("FC-TONTINE-1")))
                 .thenReturn(new FieldControlTontinePosting(
@@ -122,7 +241,7 @@ class CarnetEcartDecisionServiceTest {
         assertEquals(1, result.getSucceeded().size());
         assertEquals(186_000d, result.getSucceeded().get(0).getAmount());
         assertTrue(result.getIgnored().isEmpty());
-        verify(tontineService).reduceFieldControlExcess(9L, "com", 2026, 8, 31_000d);
+        verify(tontineService).reduceFieldControlExcess(eq(9L), eq("com"), eq(2026), eq(8), eq(31_000d), any());
         verify(debtService).createFieldControlShortage(
                 eq("com"), any(LocalDate.class), eq(186_000d), eq("TONTINE"), eq(100L), anyString());
         verify(tontineService).publishFieldControlCollection(any());
@@ -173,7 +292,7 @@ class CarnetEcartDecisionServiceTest {
         assertEquals(1, result.getSucceeded().size());
         assertTrue(result.getSucceeded().get(0).getMessage().contains("01/02/2026"));
         verify(tontineService).alignAdhesionForFieldControl(9L, LocalDate.of(2026, 2, 1));
-        verify(tontineService).applyFieldControlMonthStake(9L, LocalDate.of(2026, 2, 1), 300d);
+        verify(tontineService).correctFieldControlMonthStake(9L, LocalDate.of(2026, 2, 1), 300d);
     }
 
     @Test
@@ -183,7 +302,7 @@ class CarnetEcartDecisionServiceTest {
         when(tontineFieldControlRepository.findFirstByTontineMember_idAndStateOrderByObservedAtDesc(9L, State.ENABLED))
                 .thenReturn(Optional.of(control));
         when(decisionRepository.findByTontineLineId(anyLong())).thenReturn(Optional.empty());
-        when(tontineService.reduceFieldControlExcess(9L, "com", 2026, 8, 31_000d)).thenReturn(31_000d);
+        when(tontineService.reduceFieldControlExcess(eq(9L), eq("com"), eq(2026), eq(8), eq(31_000d), any())).thenReturn(31_000d);
         when(decisionRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         CarnetEcartBulkResultDto result = service.accept(List.of("TONTINE|4|com"));
@@ -192,6 +311,25 @@ class CarnetEcartDecisionServiceTest {
         assertEquals(0d, result.getSucceeded().get(0).getAmount());
         verify(tontineService, never()).recordFieldControlCollection(anyLong(), anyDouble(), any(), any(), any());
         verify(debtService, never()).createFieldControlShortage(any(), any(), anyDouble(), any(), any(), any());
+    }
+
+    @Test
+    void accept_tontineInverseAppliesDeclaredStakeOnAnAlreadyCollectedMonth() {
+        TontineMemberFieldControlLine line = line(2L, 2026, 8, 31_000d, 0d);
+        line.setDeclaredDailyAmount(1_000d);
+        TontineMemberFieldControl control = controlWith(line);
+        when(tontineFieldControlRepository.findById(4L)).thenReturn(Optional.of(control));
+        when(tontineFieldControlRepository.findFirstByTontineMember_idAndStateOrderByObservedAtDesc(9L, State.ENABLED))
+                .thenReturn(Optional.of(control));
+        when(decisionRepository.findByTontineLineId(anyLong())).thenReturn(Optional.empty());
+        when(tontineService.reduceFieldControlExcess(eq(9L), eq("com"), eq(2026), eq(8), eq(31_000d), any())).thenReturn(31_000d);
+        when(decisionRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        CarnetEcartBulkResultDto result = service.accept(List.of("TONTINE|4|com"));
+
+        assertEquals(1, result.getSucceeded().size());
+        verify(tontineService).correctFieldControlMonthStake(9L, LocalDate.of(2026, 8, 1), 1_000d);
+        verify(tontineService, never()).alignAdhesionForFieldControl(anyLong(), any());
     }
 
     @Test
@@ -259,5 +397,24 @@ class CarnetEcartDecisionServiceTest {
         when(creditFieldControlRepository.findFirstByCredit_idAndStateOrderByObservedAtDesc(3L, State.ENABLED))
                 .thenReturn(Optional.of(control));
         when(decisionRepository.findByCreditFieldControlId(7L)).thenReturn(Optional.empty());
+    }
+
+    @Test
+    void accept_tontineExcessIsBoundedToTheInstantTheControlFrozeItsSnapshot() {
+        java.time.LocalDateTime frozenAt = java.time.LocalDateTime.of(2026, 8, 20, 10, 0);
+        TontineMemberFieldControl control = controlWith(line(2L, 2026, 8, 31_000d, 0d));
+        control.setCreatedDate(frozenAt.minusDays(1));
+        control.setLastModifiedDate(frozenAt);
+        when(tontineFieldControlRepository.findById(4L)).thenReturn(Optional.of(control));
+        when(tontineFieldControlRepository.findFirstByTontineMember_idAndStateOrderByObservedAtDesc(9L, State.ENABLED))
+                .thenReturn(Optional.of(control));
+        when(decisionRepository.findByTontineLineId(anyLong())).thenReturn(Optional.empty());
+        when(tontineService.reduceFieldControlExcess(eq(9L), eq("com"), eq(2026), eq(8), eq(31_000d), eq(frozenAt))).thenReturn(31_000d);
+        when(decisionRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        CarnetEcartBulkResultDto result = service.accept(List.of("TONTINE|4|com"));
+
+        assertEquals(1, result.getSucceeded().size());
+        verify(tontineService).reduceFieldControlExcess(eq(9L), eq("com"), eq(2026), eq(8), eq(31_000d), eq(frozenAt));
     }
 }

@@ -31,6 +31,16 @@ import { RecoveryManagerReportTabComponent } from './components/recovery-manager
 import { CashPeriodRemittanceTabComponent } from './components/cash-period-remittance-tab/cash-period-remittance-tab.component';
 import { RemainingAtClientsDialogComponent } from './components/remaining-at-clients-dialog/remaining-at-clients-dialog.component';
 import { SurplusReallocationDialogComponent } from './components/surplus-reallocation-dialog/surplus-reallocation-dialog.component';
+import { ReportCockpitComponent } from './pages/report-cockpit/report-cockpit.component';
+import { CommercialSheetComponent } from './pages/commercial-sheet/commercial-sheet.component';
+import { ReportFilterBarComponent } from './components/report-filter-bar/report-filter-bar.component';
+import { TeamPortfolioComponent } from './components/team-portfolio/team-portfolio.component';
+import { CommercialYearlyComponent } from './components/commercial-yearly/commercial-yearly.component';
+import { ReportUiModule } from '../shared/report-ui/report-ui.module';
+import { ReportDepositsComponent } from './pages/report-deposits/report-deposits.component';
+import { ReportJournalComponent } from './pages/report-journal/report-journal.component';
+import { ReportRemittanceComponent } from './pages/report-remittance/report-remittance.component';
+import { ReportRecoveryComponent } from './pages/report-recovery/report-recovery.component';
 
 @NgModule({
   declarations: [
@@ -42,6 +52,15 @@ import { SurplusReallocationDialogComponent } from './components/surplus-realloc
     CashPeriodRemittanceTabComponent,
     RemainingAtClientsDialogComponent,
     SurplusReallocationDialogComponent,
+    ReportCockpitComponent,
+    CommercialSheetComponent,
+    ReportFilterBarComponent,
+    TeamPortfolioComponent,
+    CommercialYearlyComponent,
+    ReportDepositsComponent,
+    ReportJournalComponent,
+    ReportRemittanceComponent,
+    ReportRecoveryComponent,
   ],
   imports: [
     CommonModule,
@@ -49,6 +68,7 @@ import { SurplusReallocationDialogComponent } from './components/surplus-realloc
     ReactiveFormsModule,
     ReportRoutingModule,
     SharedComponentsModule,
+    ReportUiModule,
     BilletageModule,
     NgSelectModule,
     NgxPermissionsModule,

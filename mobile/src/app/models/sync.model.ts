@@ -231,6 +231,8 @@ export interface DefaultDailyStakeRequest {
     reliquatUsedAmount?: number;
     operationConsentCode?: string | null;
     confirmedAmount?: number | null;
+    /** Moment réel de la mise sur le terrain (heure locale, sans fuseau). */
+    operationDate?: string | null;
   }>;
 }
 
@@ -254,6 +256,8 @@ export interface SpecialDailyStakeRequest {
     reliquatUsedAmount?: number;
     operationConsentCode?: string | null;
     confirmedAmount?: number | null;
+    /** Moment réel de la mise sur le terrain (heure locale, sans fuseau). */
+    operationDate?: string | null;
   }>;
 }
 
@@ -394,6 +398,8 @@ export interface TontineCollectionSyncRequest {
   confirmedAmount?: number | null;
   syncConsentCode?: string | null;
   collectionDate?: string;
+  /** Moment réel de la collecte (heure locale, sans fuseau). Absent pour un rattrapage. */
+  operationDate?: string;
   advanceToNextMonth?: boolean;
   catchupDailyStake?: number;
 }
@@ -403,9 +409,18 @@ export interface TontineDeliverySyncRequest {
   reference?: string | null;
   authenticityCode?: string | null;
   requestDate: any;
+  /** Date de livraison prévue (AAAA-MM-JJ), facultative. */
+  plannedDeliveryDate?: string | null;
   items: TontineDeliveryItemSyncRequest[];
   operationConsentCode?: string | null;
   syncConsentCode?: string | null;
+  /** Part société réelle saisie avec la commande. */
+  societyShareAdjustment?: {
+    reference: string;
+    declaredSocietyShare: number;
+    comment?: string | null;
+    source: 'DELIVERY_CREATION';
+  } | null;
 }
 
 export interface TontineDeliveryItemSyncRequest {
@@ -452,4 +467,17 @@ export interface TontineDeliverySyncResponse {
   deliveryStatus?: string;
   requestDate: string;
   deliveryDate?: string;
+  /** Vrai quand le serveur a ajouté cette commande à celle déjà saisie sur un autre téléphone. */
+  mergedIntoExisting?: boolean;
+  /** Articles de la commande serveur complète (renvoyés lors d'une fusion). */
+  items?: Array<{ articleId: number | string; quantity: number; unitPrice: number; totalPrice: number; articleName?: string }>;
+  /** Résultat de la part société saisie avec la commande (validée, corrigée ou refusée). */
+  societyShareAdjustment?: {
+    outcome: 'ADJUSTED' | 'VALIDATED' | 'REJECTED' | 'RESET';
+    message?: string;
+    memberSocietyShare?: number;
+    memberAvailableContribution?: number;
+    memberSocietyShareStatus?: 'AUTO' | 'CONFIRMED' | 'ADJUSTED';
+    memberSocietyShareLocked?: boolean;
+  } | null;
 }
