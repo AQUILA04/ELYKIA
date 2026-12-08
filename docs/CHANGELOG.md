@@ -43,6 +43,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
   - Compte client : le reliquat de remise et le solde sans livraison passent par `ClientAccountService.deposit` (pièce `ClientAccountMovement` puis crédit du solde sous verrou par `AccountService.creditBalance`) ; la tontine n'écrit plus `accountBalance` elle-même (K19).
   - Prix tontine : la grille `tontine_article_price` (prix de l'agence, sinon prix commun) remplace le prix du crédit à la commande ; le coût reste celui de la couche FIFO et la marge est recalculée.
   - Montants exacts : les entités tontine (membre, collecte, commande, ligne, session, historique de mise, réajustement de part société) portent des `BigDecimal` en `numeric(19,2)`, comme la base depuis V102. La politique V3, le calculateur de plafond et le total des commandes calculent en `BigDecimal` ; les politiques V1 et V2 (dépréciées) convertissent aux bords. Les DTO, exports et PDF gardent leurs `Double` (conversion à la lecture, `null` conservé) ; les requêtes JPQL qui construisent ces DTO font un `CAST(... AS Double)`.
+  - Demande de stock depuis les commandes : la création en masse, la sélection explicite et la validation de la demande (qui valide les commandes liées) acceptent `ORDER_AWAITING` en plus de `PENDING` ; depuis V103 une commande en attente est `ORDER_AWAITING` et n'était plus jamais retenue.
 
 ## Mobile — [3.5.1] — 2026-12-02
 

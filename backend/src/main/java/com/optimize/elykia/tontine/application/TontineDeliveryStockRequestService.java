@@ -116,8 +116,10 @@ public class TontineDeliveryStockRequestService {
         }
         List<TontineDelivery> eligible = new ArrayList<>();
         for (TontineDelivery delivery : found.values()) {
+            // Commande en attente de validation : ORDER_AWAITING depuis V103 (PENDING pour les données non migrées).
             if (delivery.getTontineMember() == null
-                    || delivery.getTontineMember().getDeliveryStatus() != TontineMemberDeliveryStatus.PENDING) {
+                    || delivery.getTontineMember().getDeliveryStatus() == null
+                    || !delivery.getTontineMember().getDeliveryStatus().isAwaitingValidation()) {
                 continue;
             }
             if (!StringUtils.hasText(delivery.getCommercialUsername())) {
@@ -254,7 +256,7 @@ public class TontineDeliveryStockRequestService {
 
     private void validateEligible(TontineDelivery delivery) {
         TontineMemberDeliveryStatus status = delivery.getTontineMember().getDeliveryStatus();
-        if (status != TontineMemberDeliveryStatus.PENDING && status != TontineMemberDeliveryStatus.VALIDATED) {
+        if (status == null || !(status.isAwaitingValidation() || status == TontineMemberDeliveryStatus.VALIDATED)) {
             throw new CustomValidationException(
                     "Seules les livraisons en attente ou validées peuvent générer une demande de stock ("
                             + label(delivery) + ").");
