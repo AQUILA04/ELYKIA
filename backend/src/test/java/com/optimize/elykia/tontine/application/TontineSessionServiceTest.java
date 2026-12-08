@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.common.entities.enums.State;
 import com.optimize.common.entities.exception.ResourceNotFoundException;
 import com.optimize.common.securities.models.User;
@@ -69,8 +71,8 @@ class TontineSessionServiceTest {
         assertEquals(2, stats.getDeliveredCount());
         assertEquals(2, stats.getPendingCount());
         assertEquals(50.0, stats.getDeliveryRate());
-        assertEquals(25_000.0, stats.getTotalRevenue());
-        assertEquals(10_000.0, stats.getTotalDeliveryCollections());
+        assertEquals(25_000.0, TontineMoney.toDouble(stats.getTotalRevenue()));
+        assertEquals(10_000.0, TontineMoney.toDouble(stats.getTotalDeliveryCollections()));
         verify(memberRepository, never()).countBySessionForCommercial(any(), any(), any());
     }
 
@@ -91,7 +93,7 @@ class TontineSessionServiceTest {
         assertEquals(0.0, stats.getTotalCollected());
         assertEquals(0.0, stats.getAverageContribution());
         assertEquals(0.0, stats.getDeliveryRate());
-        assertEquals(0.0, stats.getTotalDeliveryCollections());
+        assertEquals(0.0, TontineMoney.toDouble(stats.getTotalDeliveryCollections()));
     }
 
     @Test
@@ -121,8 +123,8 @@ class TontineSessionServiceTest {
         assertEquals(1, stats.getDeliveredCount());
         assertEquals(1, stats.getPendingCount());
         assertEquals(50.0, stats.getDeliveryRate());
-        assertEquals(8_000.0, stats.getTotalRevenue());
-        assertEquals(5_000.0, stats.getTotalDeliveryCollections());
+        assertEquals(8_000.0, TontineMoney.toDouble(stats.getTotalRevenue()));
+        assertEquals(5_000.0, TontineMoney.toDouble(stats.getTotalDeliveryCollections()));
         verify(memberRepository, never()).countByTontineSessionIdAndState(any(), any());
     }
 
@@ -153,7 +155,7 @@ class TontineSessionServiceTest {
 
         assertEquals(1, stats.getTotalMembers());
         assertEquals(10_000.0, stats.getTotalCollected());
-        assertEquals(2_000.0, stats.getTotalRevenue());
+        assertEquals(2_000.0, TontineMoney.toDouble(stats.getTotalRevenue()));
         verify(memberRepository, never()).countBySessionForCommercial(
                 eq(15L), eq(State.ENABLED), eq("other.commercial"));
     }
@@ -194,7 +196,7 @@ class TontineSessionServiceTest {
         TontineSession session = new TontineSession();
         session.setId(id);
         session.setYear(year);
-        session.setTotalRevenue(totalRevenue);
+        session.setTotalRevenue(TontineMoney.of(totalRevenue));
         return session;
     }
 
@@ -203,7 +205,7 @@ class TontineSessionServiceTest {
         client.setCollector(collector);
         TontineMember member = new TontineMember();
         member.setClient(client);
-        member.setTotalContribution(contribution);
+        member.setTotalContribution(TontineMoney.of(contribution));
         member.setDeliveryStatus(status);
         return member;
     }

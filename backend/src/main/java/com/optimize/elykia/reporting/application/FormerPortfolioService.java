@@ -1,5 +1,7 @@
 package com.optimize.elykia.reporting.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.elykia.reporting.domain.FormerPortfolioAccess;
 import com.optimize.elykia.shared.security.CollectorAudienceSecurity;
 import com.optimize.common.entities.enums.State;
@@ -272,7 +274,7 @@ public class FormerPortfolioService {
                 client == null ? null : client.getQuarter(),
                 total,
                 collections,
-                member.getAmount(),
+                TontineMoney.toNullableDouble(member.getAmount()),
                 stakePeriods(member));
     }
 
@@ -284,7 +286,7 @@ public class FormerPortfolioService {
                 .filter(entry -> entry.getState() == null || entry.getState() == State.ENABLED)
                 .filter(entry -> entry.getAmount() != null && entry.getStartDate() != null)
                 .map(entry -> new FormerTontineStakePeriodDto(
-                        entry.getAmount(), entry.getStartDate(), entry.getEndDate()))
+                        TontineMoney.toNullableDouble(entry.getAmount()), entry.getStartDate(), entry.getEndDate()))
                 .toList();
     }
 

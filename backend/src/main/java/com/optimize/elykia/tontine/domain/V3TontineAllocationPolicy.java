@@ -33,9 +33,9 @@ public class V3TontineAllocationPolicy implements TontineAllocationPolicy {
     }
 
     @Override
-    public double processCollectionAllocation(
+    public BigDecimal processCollectionAllocation(
             TontineMember member,
-            double amountCollected,
+            BigDecimal amountCollected,
             LocalDate allocationDate,
             boolean advanceToNextMonth,
             LocalDate contributionMonth) {
@@ -55,8 +55,8 @@ public class V3TontineAllocationPolicy implements TontineAllocationPolicy {
     }
 
     @Override
-    public double calculateTargetSocietyShare(TontineMember member, LocalDate upToDateInclusive) {
-        return TontineMoney.of(member.getSocietyShare()).doubleValue();
+    public BigDecimal calculateTargetSocietyShare(TontineMember member, LocalDate upToDateInclusive) {
+        return TontineMoney.of(member.getSocietyShare());
     }
 
     /** Nombre exact de mises dues pour un cumul brut donné dans un mois. */
@@ -137,7 +137,7 @@ public class V3TontineAllocationPolicy implements TontineAllocationPolicy {
                 }
             }
 
-            collection.setSocietyShareAmount(TontineMoney.toDouble(societyShareAmount));
+            collection.setSocietyShareAmount(societyShareAmount);
             collection.setContributionMonth(resolved.atDay(1));
             totalContribution = TontineMoney.add(totalContribution, amount);
         }
@@ -164,9 +164,9 @@ public class V3TontineAllocationPolicy implements TontineAllocationPolicy {
 
         private void applyToMember(TontineMember member) {
             BigDecimal available = TontineMoney.maxZero(TontineMoney.subtract(totalContribution, totalSocietyShare));
-            member.setTotalContribution(TontineMoney.toDouble(totalContribution));
-            member.setSocietyShare(TontineMoney.toDouble(totalSocietyShare));
-            member.setAvailableContribution(TontineMoney.toDouble(available));
+            member.setTotalContribution(totalContribution);
+            member.setSocietyShare(totalSocietyShare);
+            member.setAvailableContribution(available);
             member.setValidatedMonths(0);
             member.setCurrentMonthDays(0);
         }

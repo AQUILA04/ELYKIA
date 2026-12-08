@@ -15,19 +15,19 @@ public final class TontineSocietyShareOverride {
             return;
         }
         BigDecimal computed = TontineMoney.of(member.getSocietyShare());
-        member.setSocietyShareComputed(TontineMoney.toDouble(computed));
-        Double overrideRaw = member.getSocietyShareOverride();
+        member.setSocietyShareComputed(computed);
+        BigDecimal overrideRaw = member.getSocietyShareOverride();
         if (overrideRaw == null) {
             return;
         }
         BigDecimal regularTotal = TontineMoney.of(member.getTotalContribution());
         if (!TontineMoney.isPositive(regularTotal)) {
-            member.setSocietyShare(0.0);
-            member.setAvailableContribution(0.0);
+            member.setSocietyShare(TontineMoney.ZERO);
+            member.setAvailableContribution(TontineMoney.ZERO);
             return;
         }
         BigDecimal effective = TontineMoney.maxZero(TontineMoney.min(TontineMoney.of(overrideRaw), regularTotal));
-        member.setSocietyShare(TontineMoney.toDouble(effective));
-        member.setAvailableContribution(TontineMoney.toDouble(TontineMoney.maxZero(TontineMoney.subtract(regularTotal, effective))));
+        member.setSocietyShare(effective);
+        member.setAvailableContribution(TontineMoney.maxZero(TontineMoney.subtract(regularTotal, effective)));
     }
 }

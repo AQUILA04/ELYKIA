@@ -45,8 +45,8 @@ class V2TontineAllocationPolicyTest {
 
         policy.recalculateMemberFromCollections(member, collections);
 
-        assertEquals(2000.0, member.getSocietyShare(), 0.01);
-        assertEquals(10000.0, member.getTotalContribution(), 0.01);
+        assertEquals(2000.0, TontineMoney.toDouble(member.getSocietyShare()), 0.01);
+        assertEquals(10000.0, TontineMoney.toDouble(member.getTotalContribution()), 0.01);
         assertEquals(0, member.getValidatedMonths());
         assertEquals(4, member.getCurrentMonthDays());
     }
@@ -60,7 +60,7 @@ class V2TontineAllocationPolicyTest {
 
         policy.recalculateMemberFromCollections(member, collections);
 
-        assertEquals(2000.0, member.getSocietyShare(), 0.01);
+        assertEquals(2000.0, TontineMoney.toDouble(member.getSocietyShare()), 0.01);
     }
 
     @Test
@@ -85,7 +85,7 @@ class V2TontineAllocationPolicyTest {
 
         policy.recalculateMemberFromCollections(member, collections);
 
-        assertEquals(2000.0, member.getSocietyShare(), 0.01);
+        assertEquals(2000.0, TontineMoney.toDouble(member.getSocietyShare()), 0.01);
         assertEquals(YearMonth.of(year, 4).atDay(1), second.getContributionMonth());
     }
 
@@ -93,7 +93,7 @@ class V2TontineAllocationPolicyTest {
         TontineCollection collection = new TontineCollection();
         collection.setId((long) (date.getDayOfMonth() + date.getMonthValue() * 100L));
         collection.setTontineMember(member);
-        collection.setAmount(amount);
+        collection.setAmount(TontineMoney.of(amount));
         collection.setCollectionDate(date.atStartOfDay());
         collection.setState(State.ENABLED);
         collection.setAdvanceToNextMonth(false);
@@ -112,13 +112,13 @@ class V2TontineAllocationPolicyTest {
         TontineMember member = new TontineMember();
         member.setId(1L);
         member.setTontineSession(session);
-        member.setAmount(dailyAmount);
+        member.setAmount(TontineMoney.of(dailyAmount));
         member.setAmountHistory(new ArrayList<>());
         member.setRegistrationDate(LocalDateTime.of(sessionStart, java.time.LocalTime.NOON));
 
         TontineMemberAmountHistory history = new TontineMemberAmountHistory();
         history.setTontineMember(member);
-        history.setAmount(dailyAmount);
+        history.setAmount(TontineMoney.of(dailyAmount));
         history.setStartDate(sessionStart);
         member.getAmountHistory().add(history);
         return member;

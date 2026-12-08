@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.elykia.tontine.web.dto.BulkTontineAssignCollectorDto;
 import com.optimize.elykia.tontine.web.dto.TontineAllocationMigrationStatusDto;
 import com.optimize.elykia.tontine.web.dto.TontineCatchupPreviewDto;
@@ -257,7 +259,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
         session.setStartDate(dto.getStartDate());
         session.setEndDate(dto.getEndDate());
         session.setStatus(TontineSessionStatus.ACTIVE);
-        session.setTotalRevenue(0.0);
+        session.setTotalRevenue(TontineMoney.ZERO);
         session.setAutoCloseEnabled(Boolean.TRUE);
         session.setClosureRule("END_DATE");
         return tontineSessionRepository.save(session);
@@ -430,7 +432,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
         newMember.setFrequency(dto.getFrequency());
         newMember.setRegistrationDate(LocalDateTime.now());
         newMember.setRegistrationSource(source);
-        newMember.setAmount(dto.getAmount());
+        newMember.setAmount(TontineMoney.of(dto.getAmount()));
         newMember.setOperationConsentCode(dto.getOperationConsentCode());
         newMember.setSyncConsentCode(dto.getSyncConsentCode());
         String notes = normalizeNotes(dto.getNotes());
@@ -439,7 +441,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
         // Initialize history with the first amount
         TontineMemberAmountHistory history = new TontineMemberAmountHistory();
         history.setTontineMember(newMember);
-        history.setAmount(dto.getAmount());
+        history.setAmount(TontineMoney.of(dto.getAmount()));
         history.setStartDate(getEffectiveMemberStartDate(newMember)); 
         history.setNotes(notes);
         
@@ -484,7 +486,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
             handleAmountChange(member, dto.getAmount(), scope, notes);
 
             // "amount" must always represent the stake applicable today.
-            member.setAmount(getApplicableAmountForDate(member, LocalDate.now(), LocalDate.now()));
+            member.setAmount(TontineMoney.of(getApplicableAmountForDate(member, LocalDate.now(), LocalDate.now())));
 
             // Only GLOBAL should reallocate past collections.
             // FUTURE_ONLY and CURRENT_AND_FUTURE must keep historical allocations unchanged.
@@ -700,7 +702,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
                 history.clear();
                 TontineMemberAmountHistory globalEntry = new TontineMemberAmountHistory();
                 globalEntry.setTontineMember(member);
-                globalEntry.setAmount(newAmount);
+                globalEntry.setAmount(TontineMoney.of(newAmount));
                 globalEntry.setStartDate(getEffectiveMemberStartDate(member));
                 globalEntry.setNotes(notes);
                 history.add(globalEntry);
@@ -713,7 +715,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
                 
                 TontineMemberAmountHistory currentEntry = new TontineMemberAmountHistory();
                 currentEntry.setTontineMember(member);
-                currentEntry.setAmount(newAmount);
+                currentEntry.setAmount(TontineMoney.of(newAmount));
                 currentEntry.setStartDate(firstDayOfCurrentMonth);
                 currentEntry.setNotes(notes);
                 history.add(currentEntry);
@@ -726,7 +728,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
 
                 TontineMemberAmountHistory futureEntry = new TontineMemberAmountHistory();
                 futureEntry.setTontineMember(member);
-                futureEntry.setAmount(newAmount);
+                futureEntry.setAmount(TontineMoney.of(newAmount));
                 futureEntry.setStartDate(firstDayOfNextMonth);
                 futureEntry.setNotes(notes);
                 history.add(futureEntry);
@@ -762,7 +764,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
      */
     private void assertWithinCollectionCeiling(TontineMember member, Double amount, LocalDate cotisationDate,
                                                LocalDate receivedOn, boolean deliveryTopUp) {
-        if (deliveryTopUp || tontineSettings == null || member.getAmount() == null || member.getAmount() <= 0) {
+        if (deliveryTopUp || tontineSettings == null || !TontineMoney.isPositive(member.getAmount())) {
             return;
         }
         int maxFactor = tontineSettings.collectionMaxFactor();
@@ -881,7 +883,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
 
         TontineCollection collection = new TontineCollection();
         collection.setTontineMember(member);
-        collection.setAmount(dto.getAmount());
+        collection.setAmount(TontineMoney.of(dto.getAmount()));
         collection.setIsDeliveryCollection(
                 Objects.nonNull(dto.getIsDeliveryCollection()) ? dto.getIsDeliveryCollection() : Boolean.FALSE);
         collection.setBalanceTopUp(deliveryTopUp);
@@ -907,7 +909,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
         }
 
         collection.setOperationConsentCode(dto.getOperationConsentCode());
-        collection.setConfirmedAmount(dto.getConfirmedAmount());
+        collection.setConfirmedAmount(TontineMoney.of(dto.getConfirmedAmount()));
         collection.setSyncConsentCode(dto.getSyncConsentCode());
         collection.setAdvanceToNextMonth(
                 dto.getAdvanceToNextMonth() != null ? dto.getAdvanceToNextMonth() : Boolean.FALSE);
@@ -948,7 +950,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
                     : captureDate;
             eventPublisher.publishEvent(new com.optimize.elykia.tontine.event.TontineCollectionEvent(
                     this,
-                    savedCollection.getAmount(),
+                    TontineMoney.toNullableDouble(savedCollection.getAmount()),
                     savedCollection.getCommercialUsername(),
                     member.getClient().getFullName(),
                     cotisationDay,
@@ -1016,7 +1018,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
 
         TontineCollection collection = new TontineCollection();
         collection.setTontineMember(member);
-        collection.setAmount(amount);
+        collection.setAmount(TontineMoney.of(amount));
         collection.setIsDeliveryCollection(Boolean.FALSE);
         collection.setCollectionDate(collectionDateTime);
         collection.setOperationDate(LocalDateTime.now());
@@ -1078,7 +1080,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
         List<CarnetEcartRules.MonthCollection> slices = newestFirst.stream()
                 .map(collection -> new CarnetEcartRules.MonthCollection(
                         collection.getId(),
-                        collection.getAmount() != null ? collection.getAmount() : 0d))
+                        TontineMoney.toNullableDouble(collection.getAmount())))
                 .toList();
         List<CarnetEcartRules.ReductionStep> steps = CarnetEcartRules.planMonthReduction(slices, excess);
         Map<Long, TontineCollection> byId = new HashMap<>();
@@ -1091,7 +1093,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
             if (collection == null || collection.getCollectionDate() == null) {
                 throw new CustomValidationException("Cotisation introuvable pour annuler l'excédent du carnet.");
             }
-            double amount = collection.getAmount() != null ? collection.getAmount() : 0d;
+            double amount = TontineMoney.toDouble(collection.getAmount());
             LocalDate day = collection.getCollectionDate().toLocalDate();
             cancelCollection(collection.getId());
             double keep = step.keepAmount();
@@ -1165,7 +1167,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
                 collection.getCommercialUsername(),
                 clientName,
                 operationDate,
-                collection.getAmount() != null ? collection.getAmount() : 0d,
+                TontineMoney.toNullableDouble(collection.getAmount()),
                 alreadyExisted);
     }
 
@@ -1185,12 +1187,12 @@ public class TontineService extends GenericService<TontineMember, Long> {
                 monthEnd.atTime(23, 59, 59),
                 State.ENABLED);
 
-        Double applicable = getApplicableAmountForDate(member, collectionDate, collectionDate);
+        java.math.BigDecimal applicable = getApplicableAmountForDate(member, collectionDate, collectionDate);
         return new TontineCatchupPreviewDto(
                 collectionDate,
                 monthStart,
                 monthEnd,
-                applicable != null ? applicable : member.getAmount(),
+                TontineMoney.toDouble(applicable != null ? applicable : member.getAmount()),
                 existingCollectionsCount > 0,
                 existingCollectionsCount);
     }
@@ -1205,7 +1207,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
         LocalDateTime monthStartDateTime = monthStart.atStartOfDay();
         LocalDateTime monthEndDateTime = monthEnd.atTime(23, 59, 59);
 
-        Double currentApplicable = getApplicableAmountForDate(member, allocationDate, allocationDate);
+        java.math.BigDecimal currentApplicable = getApplicableAmountForDate(member, allocationDate, allocationDate);
         if (sameAmount(currentApplicable, catchupDailyStake)) {
             return;
         }
@@ -1248,14 +1250,14 @@ public class TontineService extends GenericService<TontineMember, Long> {
         // Add month-specific stake.
         TontineMemberAmountHistory monthEntry = new TontineMemberAmountHistory();
         monthEntry.setTontineMember(member);
-        monthEntry.setAmount(catchupDailyStake);
+        monthEntry.setAmount(TontineMoney.of(catchupDailyStake));
         monthEntry.setStartDate(monthStart);
         monthEntry.setEndDate(monthEnd);
         history.add(monthEntry);
 
         // Re-open historical rate from next month if needed.
         LocalDate nextMonthStart = monthEnd.plusDays(1);
-        Double nextAmount = getApplicableAmountForDate(member, nextMonthStart, nextMonthStart);
+        java.math.BigDecimal nextAmount = getApplicableAmountForDate(member, nextMonthStart, nextMonthStart);
         if (!sameAmount(nextAmount, catchupDailyStake)) {
             TontineMemberAmountHistory nextEntry = new TontineMemberAmountHistory();
             nextEntry.setTontineMember(member);
@@ -1268,14 +1270,14 @@ public class TontineService extends GenericService<TontineMember, Long> {
         history.sort(Comparator.comparing(TontineMemberAmountHistory::getStartDate));
     }
 
-    private boolean sameAmount(Double left, Double right) {
+    private boolean sameAmount(java.math.BigDecimal left, Double right) {
         if (left == null && right == null) {
             return true;
         }
         if (left == null || right == null) {
             return false;
         }
-        return Math.abs(left - right) < 0.0001;
+        return TontineMoney.equalsExact(left, TontineMoney.of(right));
     }
 
     public TontineCollectionRespDto cancelCollection(Long collectionId) {
@@ -1353,7 +1355,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
             String clientName = member.getClient() != null ? member.getClient().getFullName() : "N/A";
             eventPublisher.publishEvent(new TontineCollectionCancelledEvent(
                     this,
-                    collection.getAmount(),
+                    TontineMoney.toNullableDouble(collection.getAmount()),
                     reportCommercial,
                     clientName,
                     collection.getReference(),
@@ -1554,10 +1556,10 @@ public class TontineService extends GenericService<TontineMember, Long> {
     }
 
     double calculateTargetSocietyShare(TontineMember member, LocalDate upToDateInclusive) {
-        return currentPolicy().calculateTargetSocietyShare(member, upToDateInclusive);
+        return TontineMoney.toDouble(currentPolicy().calculateTargetSocietyShare(member, upToDateInclusive));
     }
 
-    private Double getApplicableAmountForDate(TontineMember member, LocalDate date, LocalDate referenceDate) {
+    private java.math.BigDecimal getApplicableAmountForDate(TontineMember member, LocalDate date, LocalDate referenceDate) {
         if (amountHistoryHelper != null) {
             return amountHistoryHelper.getApplicableAmountForDate(member, date, referenceDate);
         }
@@ -1676,7 +1678,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
     private void updateSessionRevenue(TontineSession session) {
         Double totalRevenue = getRepository().sumSocietyShareByTontineSessionId(session.getId(),
                 com.optimize.common.entities.enums.State.ENABLED);
-        session.setTotalRevenue(totalRevenue != null ? totalRevenue : 0.0);
+        session.setTotalRevenue(TontineMoney.of(totalRevenue));
         tontineSessionRepository.save(session);
     }
 
@@ -1869,7 +1871,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
             TontineMemberAmountHistoryArchive arch = new TontineMemberAmountHistoryArchive();
             arch.setTontineMember(member);
             arch.setBatchId(batchId);
-            arch.setAmount(h.getAmount());
+            arch.setAmount(TontineMoney.toNullableDouble(h.getAmount()));
             arch.setStartDate(h.getStartDate());
             arch.setEndDate(h.getEndDate());
             arch.setOriginalCreationDate(h.getCreationDate());
@@ -1902,7 +1904,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
     public TontineMember getById(Long id) {
         TontineMember member = super.getById(id);
         Double totalDeliveryCollections = tontineCollectionRepository.sumDeliveryCollectionsByMember(id, State.ENABLED);
-        member.setTotalDeliveryCollections(totalDeliveryCollections != null ? totalDeliveryCollections : 0.0);
+        member.setTotalDeliveryCollections(TontineMoney.of(totalDeliveryCollections));
         return member;
     }
 

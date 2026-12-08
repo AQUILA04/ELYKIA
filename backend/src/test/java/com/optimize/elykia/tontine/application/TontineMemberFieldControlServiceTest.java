@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.common.entities.enums.State;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.securities.models.User;
@@ -485,8 +487,8 @@ class TontineMemberFieldControlServiceTest {
         when(tontineMemberRepository.findById(10L)).thenReturn(Optional.of(member(10L, "COM003")));
         when(tontineCollectionRepository.findByTontineMember_IdAndStateOrderByCollectionDateAscIdAsc(10L, State.ENABLED))
                 .thenReturn(List.of());
-        when(amountHistoryHelper.getDailyAmountForMonth(any(), anyList(), eq(YearMonth.of(2026, 2)))).thenReturn(500.0);
-        when(amountHistoryHelper.getDailyAmountForMonth(any(), anyList(), eq(YearMonth.of(2026, 3)))).thenReturn(500.0);
+        when(amountHistoryHelper.getDailyAmountForMonth(any(), anyList(), eq(YearMonth.of(2026, 2)))).thenReturn(TontineMoney.of(500.0));
+        when(amountHistoryHelper.getDailyAmountForMonth(any(), anyList(), eq(YearMonth.of(2026, 3)))).thenReturn(TontineMoney.of(500.0));
         when(repository.save(any(TontineMemberFieldControl.class))).thenAnswer(invocation -> {
             TontineMemberFieldControl control = invocation.getArgument(0);
             control.setId(94L);
@@ -510,7 +512,7 @@ class TontineMemberFieldControlServiceTest {
         when(tontineMemberRepository.findById(10L)).thenReturn(Optional.of(member(10L, "COM003")));
         when(tontineCollectionRepository.findByTontineMember_IdAndStateOrderByCollectionDateAscIdAsc(10L, State.ENABLED))
                 .thenReturn(List.of(collection(15_000.0, LocalDateTime.of(2026, 3, 12, 9, 0), "COM003")));
-        when(amountHistoryHelper.getDailyAmountForMonth(any(), anyList(), eq(YearMonth.of(2026, 3)))).thenReturn(500.0);
+        when(amountHistoryHelper.getDailyAmountForMonth(any(), anyList(), eq(YearMonth.of(2026, 3)))).thenReturn(TontineMoney.of(500.0));
         when(repository.save(any(TontineMemberFieldControl.class))).thenAnswer(invocation -> {
             TontineMemberFieldControl control = invocation.getArgument(0);
             control.setId(95L);
@@ -534,7 +536,7 @@ class TontineMemberFieldControlServiceTest {
         when(tontineMemberRepository.findById(10L)).thenReturn(Optional.of(member(10L, "COM003")));
         when(tontineCollectionRepository.findByTontineMember_IdAndStateOrderByCollectionDateAscIdAsc(10L, State.ENABLED))
                 .thenReturn(List.of(collection(15_000.0, LocalDateTime.of(2026, 3, 12, 9, 0), "COM003")));
-        when(amountHistoryHelper.getDailyAmountForMonth(any(), anyList(), eq(YearMonth.of(2026, 3)))).thenReturn(500.0);
+        when(amountHistoryHelper.getDailyAmountForMonth(any(), anyList(), eq(YearMonth.of(2026, 3)))).thenReturn(TontineMoney.of(500.0));
         when(repository.save(any(TontineMemberFieldControl.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         service.create(10L, request);
@@ -642,7 +644,7 @@ class TontineMemberFieldControlServiceTest {
 
     private TontineCollection collection(double amount, LocalDateTime collectionDate, String commercial) {
         TontineCollection collection = new TontineCollection();
-        collection.setAmount(amount);
+        collection.setAmount(TontineMoney.of(amount));
         collection.setCollectionDate(collectionDate);
         collection.setCommercialUsername(commercial);
         return collection;

@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.elykia.tontine.domain.TontineCollection;
 import com.optimize.elykia.tontine.domain.TontineMember;
 import com.optimize.elykia.tontine.domain.TontineMemberAmountHistory;
@@ -94,11 +96,11 @@ public final class TontineCommercialCollectionRestoreJob {
         List<LineUpdate> lineUpdates = new ArrayList<>();
         for (MemberLines memberLines : linesByMember.values()) {
             policy.recalculateMemberFromCollections(memberLines.member, memberLines.lines);
-            double expected = 0;
+            java.math.BigDecimal expected = TontineMoney.ZERO;
             for (TontineCollection line : memberLines.lines) {
-                expected += line.getAmount() != null ? line.getAmount() : 0;
+                expected = TontineMoney.add(expected, line.getAmount());
             }
-            if (Math.abs(memberLines.member.getTotalContribution() - expected) > 0.05) {
+            if (!TontineMoney.equalsExact(memberLines.member.getTotalContribution(), expected)) {
                 throw new SQLException("Compteur incohérent pour le membre " + memberLines.member.getId());
             }
             memberUpdates.add(new MemberUpdate(memberLines.member));
@@ -304,9 +306,9 @@ public final class TontineCommercialCollectionRestoreJob {
             while (rows.next()) {
                 TontineMember member = new TontineMember();
                 member.setId(rows.getLong(1));
-                member.setAmount(rows.getObject(2) == null ? null : rows.getDouble(2));
+                member.setAmount(rows.getBigDecimal(2));
                 // Part société saisie : elle survit à la restauration (TontineSocietyShareOverride).
-                member.setSocietyShareOverride(rows.getObject(3) == null ? null : rows.getDouble(3));
+                member.setSocietyShareOverride(rows.getBigDecimal(3));
                 member.setAmountHistory(new ArrayList<>());
                 members.put(member.getId(), new MemberLines(member));
             }
@@ -322,7 +324,7 @@ public final class TontineCommercialCollectionRestoreJob {
             while (rows.next()) {
                 MemberLines memberLines = members.get(rows.getLong(1));
                 TontineMemberAmountHistory history = new TontineMemberAmountHistory();
-                history.setAmount(rows.getDouble(2));
+                history.setAmount(TontineMoney.of(rows.getDouble(2)));
                 history.setStartDate(rows.getDate(3).toLocalDate());
                 Date end = rows.getDate(4);
                 history.setEndDate(end == null ? null : end.toLocalDate());
@@ -345,7 +347,7 @@ public final class TontineCommercialCollectionRestoreJob {
                 }
                 TontineCollection line = new TontineCollection();
                 line.setId(rows.getLong(1));
-                line.setAmount(rows.getDouble(3));
+                line.setAmount(TontineMoney.of(rows.getDouble(3)));
                 line.setCollectionDate(rows.getTimestamp(4).toLocalDateTime());
                 line.setAdvanceToNextMonth(rows.getBoolean(5));
                 Date month = rows.getDate(6);
@@ -373,12 +375,12 @@ public final class TontineCommercialCollectionRestoreJob {
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             for (MemberUpdate update : updates) {
                 TontineMember member = update.member;
-                statement.setDouble(1, safe(member.getTotalContribution()));
-                statement.setDouble(2, safe(member.getSocietyShare()));
-                statement.setDouble(3, safe(member.getAvailableContribution()));
+                statement.setDouble(1, safe(TontineMoney.toDouble(member.getTotalContribution())));
+                statement.setDouble(2, safe(TontineMoney.toDouble(member.getSocietyShare())));
+                statement.setDouble(3, safe(TontineMoney.toDouble(member.getAvailableContribution())));
                 statement.setInt(4, member.getValidatedMonths() != null ? member.getValidatedMonths() : 0);
                 statement.setInt(5, member.getCurrentMonthDays() != null ? member.getCurrentMonthDays() : 0);
-                statement.setDouble(6, safe(member.getSocietyShareComputed()));
+                statement.setDouble(6, safe(TontineMoney.toDouble(member.getSocietyShareComputed())));
                 statement.setString(7, AUDIT_USER);
                 statement.setLong(8, member.getId());
                 statement.addBatch();
@@ -401,7 +403,7 @@ public final class TontineCommercialCollectionRestoreJob {
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             for (LineUpdate update : updates) {
                 TontineCollection line = update.line;
-                statement.setDouble(1, safe(line.getSocietyShareAmount()));
+                statement.setDouble(1, safe(TontineMoney.toDouble(line.getSocietyShareAmount())));
                 if (line.getContributionMonth() == null) {
                     statement.setNull(2, Types.DATE);
                 } else {

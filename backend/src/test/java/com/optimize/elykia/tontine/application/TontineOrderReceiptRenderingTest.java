@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.common.securities.repository.UserRepository;
 import com.optimize.elykia.client.entity.Client;
 import com.optimize.elykia.tontine.domain.TontineDelivery;
@@ -69,8 +71,8 @@ class TontineOrderReceiptRenderingTest {
     @Test
     void orderAboveTheBalanceShowsTheAmountToPay() {
         member.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
-        member.setAvailableContribution(40_000.0);
-        delivery.setTotalAmount(55_000.0);
+        member.setAvailableContribution(TontineMoney.of(40_000.0));
+        delivery.setTotalAmount(TontineMoney.of(55_000.0));
 
         String html = render();
 
@@ -84,8 +86,8 @@ class TontineOrderReceiptRenderingTest {
     @Test
     void orderBelowTheBalanceShowsTheBalanceToRefund() {
         member.setDeliveryStatus(TontineMemberDeliveryStatus.VALIDATED);
-        member.setAvailableContribution(60_000.0);
-        delivery.setTotalAmount(45_500.0);
+        member.setAvailableContribution(TontineMoney.of(60_000.0));
+        delivery.setTotalAmount(TontineMoney.of(45_500.0));
 
         String html = render();
 
@@ -97,8 +99,8 @@ class TontineOrderReceiptRenderingTest {
     @Test
     void deliveredOrderShowsContributedUsedAndRemainingTotals() {
         member.setDeliveryStatus(TontineMemberDeliveryStatus.DELIVERED);
-        delivery.setTotalAmount(50_000.0);
-        delivery.setRemainingBalance(0.0);
+        delivery.setTotalAmount(TontineMoney.of(50_000.0));
+        delivery.setRemainingBalance(TontineMoney.of(0.0));
 
         String html = render();
 
@@ -111,8 +113,8 @@ class TontineOrderReceiptRenderingTest {
     @Test
     void orderShowsThePlannedDeliveryDate() {
         member.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
-        member.setAvailableContribution(40_000.0);
-        delivery.setTotalAmount(30_000.0);
+        member.setAvailableContribution(TontineMoney.of(40_000.0));
+        delivery.setTotalAmount(TontineMoney.of(30_000.0));
         delivery.setPlannedDeliveryDate(java.time.LocalDate.of(2026, 12, 15));
 
         String html = render();
@@ -123,8 +125,8 @@ class TontineOrderReceiptRenderingTest {
     @Test
     void orderWithoutPlannedDateKeepsTheDefaultLabel() {
         member.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
-        member.setAvailableContribution(40_000.0);
-        delivery.setTotalAmount(30_000.0);
+        member.setAvailableContribution(TontineMoney.of(40_000.0));
+        delivery.setTotalAmount(TontineMoney.of(30_000.0));
 
         String html = render();
 
@@ -135,8 +137,8 @@ class TontineOrderReceiptRenderingTest {
     @Test
     void receiptStillRendersAsPdf() {
         member.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
-        member.setAvailableContribution(40_000.0);
-        delivery.setTotalAmount(55_000.0);
+        member.setAvailableContribution(TontineMoney.of(40_000.0));
+        delivery.setTotalAmount(TontineMoney.of(55_000.0));
 
         byte[] pdf = new PdfHtmlRenderer().htmlToPdf(render(), PdfDocumentIdentity.footerLabel("Reçu de commande tontine"));
 

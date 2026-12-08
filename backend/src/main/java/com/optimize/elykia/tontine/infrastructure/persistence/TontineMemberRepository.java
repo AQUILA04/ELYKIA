@@ -43,9 +43,9 @@ public interface TontineMemberRepository extends GenericRepository<TontineMember
                     c.firstname,
                     c.lastname,
                     c.quarter,
-                    tm.totalContribution,
-                    tm.societyShare,
-                    tm.availableContribution
+                    CAST(tm.totalContribution AS Double),
+                    CAST(tm.societyShare AS Double),
+                    CAST(tm.availableContribution AS Double)
                 )
                 FROM TontineMember tm
                 JOIN tm.client c
@@ -164,7 +164,7 @@ public interface TontineMemberRepository extends GenericRepository<TontineMember
                         @Param("deliveryStatus") TontineMemberDeliveryStatus deliveryStatus,
                         @Param("commercial") String commercial);
 
-        @Query("SELECT new com.optimize.elykia.tontine.web.dto.TopCommercialDto(tm.client.collector, COUNT(tm), SUM(tm.totalContribution)) "
+        @Query("SELECT new com.optimize.elykia.tontine.web.dto.TopCommercialDto(tm.client.collector, COUNT(tm), CAST(SUM(tm.totalContribution) AS Double)) "
                         +
                         "FROM TontineMember tm " +
                         "WHERE tm.tontineSession.id = :sessionId AND tm.state = :state AND tm.client.collector IS NOT NULL "
@@ -203,19 +203,19 @@ public interface TontineMemberRepository extends GenericRepository<TontineMember
                 null, null, null, null, c.code, c.profilPhotoUrl, 
                 c.cardPhotoUrl, c.tontineCollector, c.createdDate, c.profilPhotoThumbUrl, c.cardPhotoThumbUrl, c.registrationSource
             ),
-            tm.totalContribution,
+            CAST(tm.totalContribution AS Double),
             tm.deliveryStatus,
             tm.registrationDate,
             new com.optimize.elykia.tontine.web.dto.TontineDeliveryRespDto(
-                d.id, null, d.deliveryDate, d.requestDate, d.totalAmount, 
-                d.remainingBalance, d.commercialUsername, d.reference, null,
+                d.id, null, d.deliveryDate, d.requestDate, CAST(d.totalAmount AS Double), 
+                CAST(d.remainingBalance AS Double), d.commercialUsername, d.reference, null,
                 d.operationConsentCode, d.syncConsentCode, d.authenticityCode, d.plannedDeliveryDate
             ),
             tm.frequency,
-            tm.amount,
+            CAST(tm.amount AS Double),
             tm.notes,
-            tm.societyShare,
-            tm.availableContribution,
+            CAST(tm.societyShare AS Double),
+            CAST(tm.availableContribution AS Double),
             tm.validatedMonths,
             tm.currentMonthDays,
             tm.operationConsentCode,
@@ -228,10 +228,10 @@ public interface TontineMemberRepository extends GenericRepository<TontineMember
             CASE WHEN tm.registrationSource = com.optimize.elykia.tontine.domain.TontineMemberRegistrationSource.CUSTOMER_SPACE THEN true ELSE false END,
             false,
             null,
-            tm.societyShareOverride,
+            CAST(tm.societyShareOverride AS Double),
             tm.societyShareStatus,
             tm.societyShareLocked,
-            tm.societyShareComputed
+            CAST(tm.societyShareComputed AS Double)
         )
         FROM TontineMember tm
         LEFT JOIN tm.tontineSession s
@@ -269,19 +269,19 @@ public interface TontineMemberRepository extends GenericRepository<TontineMember
                 null, null, null, null, c.code, c.profilPhotoUrl, 
                 c.cardPhotoUrl, c.tontineCollector, c.createdDate, c.profilPhotoThumbUrl, c.cardPhotoThumbUrl, c.registrationSource
             ),
-            tm.totalContribution,
+            CAST(tm.totalContribution AS Double),
             tm.deliveryStatus,
             tm.registrationDate,
             new com.optimize.elykia.tontine.web.dto.TontineDeliveryRespDto(
-                d.id, null, d.deliveryDate, d.requestDate, d.totalAmount, 
-                d.remainingBalance, d.commercialUsername, d.reference, null,
+                d.id, null, d.deliveryDate, d.requestDate, CAST(d.totalAmount AS Double), 
+                CAST(d.remainingBalance AS Double), d.commercialUsername, d.reference, null,
                 d.operationConsentCode, d.syncConsentCode, d.authenticityCode, d.plannedDeliveryDate
             ),
             tm.frequency,
-            tm.amount,
+            CAST(tm.amount AS Double),
             tm.notes,
-            tm.societyShare,
-            tm.availableContribution,
+            CAST(tm.societyShare AS Double),
+            CAST(tm.availableContribution AS Double),
             tm.validatedMonths,
             tm.currentMonthDays,
             tm.operationConsentCode,
@@ -294,10 +294,10 @@ public interface TontineMemberRepository extends GenericRepository<TontineMember
             CASE WHEN tm.registrationSource = com.optimize.elykia.tontine.domain.TontineMemberRegistrationSource.CUSTOMER_SPACE THEN true ELSE false END,
             false,
             null,
-            tm.societyShareOverride,
+            CAST(tm.societyShareOverride AS Double),
             tm.societyShareStatus,
             tm.societyShareLocked,
-            tm.societyShareComputed
+            CAST(tm.societyShareComputed AS Double)
         )
         FROM TontineMember tm
         LEFT JOIN tm.tontineSession s

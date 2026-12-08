@@ -4,6 +4,7 @@ import com.optimize.common.entities.util.TontineParameterConstant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -27,16 +28,18 @@ public class V1TontineAllocationPolicy implements TontineAllocationPolicy {
     }
 
     @Override
-    public double processCollectionAllocation(
+    public BigDecimal processCollectionAllocation(
             TontineMember member,
-            double amountCollected,
+            BigDecimal amountCollectedExact,
             LocalDate allocationDate,
             boolean advanceToNextMonth,
             LocalDate contributionMonth) {
-        double currentSocietyShare = member.getSocietyShare() != null ? member.getSocietyShare() : 0.0;
-        double currentTotalContribution = member.getTotalContribution() != null ? member.getTotalContribution() : 0.0;
+        // Politique dépréciée : calcul historique en double conservé tel quel, conversion aux bords.
+        double amountCollected = TontineMoney.toDouble(amountCollectedExact);
+        double currentSocietyShare = TontineMoney.toDouble(member.getSocietyShare());
+        double currentTotalContribution = TontineMoney.toDouble(member.getTotalContribution());
 
-        double targetSocietyShare = calculateTargetSocietyShare(member, allocationDate);
+        double targetSocietyShare = TontineMoney.toDouble(calculateTargetSocietyShare(member, allocationDate));
         double societyShareDeficit = Math.max(0.0, targetSocietyShare - currentSocietyShare);
 
         double amountForSociety = 0.0;
@@ -44,23 +47,23 @@ public class V1TontineAllocationPolicy implements TontineAllocationPolicy {
             amountForSociety = Math.min(amountCollected, societyShareDeficit);
         }
 
-        member.setSocietyShare(currentSocietyShare + amountForSociety);
-        member.setTotalContribution(currentTotalContribution + amountCollected);
+        member.setSocietyShare(TontineMoney.of(currentSocietyShare + amountForSociety));
+        member.setTotalContribution(TontineMoney.of(currentTotalContribution + amountCollected));
         calculateMemberStatus(member);
-        return amountForSociety;
+        return TontineMoney.of(amountForSociety);
     }
 
     @Override
     public void recalculateMemberFromCollections(TontineMember member, List<TontineCollection> collections) {
-        member.setSocietyShare(0.0);
-        member.setTotalContribution(0.0);
+        member.setSocietyShare(TontineMoney.ZERO);
+        member.setTotalContribution(TontineMoney.ZERO);
         member.setValidatedMonths(0);
         member.setCurrentMonthDays(0);
-        member.setAvailableContribution(0.0);
+        member.setAvailableContribution(TontineMoney.ZERO);
 
         for (TontineCollection collection : TontineBalanceTopUp.regular(collections)) {
             LocalDate allocationDate = collection.getCollectionDate().toLocalDate();
-            double societyShareAmount = processCollectionAllocation(
+            BigDecimal societyShareAmount = processCollectionAllocation(
                     member,
                     collection.getAmount(),
                     allocationDate,
@@ -76,29 +79,29 @@ public class V1TontineAllocationPolicy implements TontineAllocationPolicy {
     }
 
     @Override
-    public double calculateTargetSocietyShare(TontineMember member, LocalDate upToDateInclusive) {
+    public BigDecimal calculateTargetSocietyShare(TontineMember member, LocalDate upToDateInclusive) {
         LocalDate startDate = amountHelper.getEffectiveMemberStartDate(member);
         double targetSocietyShare = 0.0;
         LocalDate iterDate = startDate;
         int monthsCounted = 0;
 
         while (!iterDate.isAfter(upToDateInclusive) && monthsCounted < MAX_MONTHS) {
-            Double applicableAmount = amountHelper.getApplicableAmountForDate(member, iterDate, upToDateInclusive);
-            targetSocietyShare += applicableAmount != null ? applicableAmount : 0.0;
+            BigDecimal applicableAmount = amountHelper.getApplicableAmountForDate(member, iterDate, upToDateInclusive);
+            targetSocietyShare += TontineMoney.toDouble(applicableAmount);
             monthsCounted++;
             iterDate = iterDate.plusMonths(1);
         }
-        return targetSocietyShare;
+        return TontineMoney.of(targetSocietyShare);
     }
 
     private void calculateMemberStatus(TontineMember member) {
-        if (member.getAmount() == null || member.getAmount() == 0) {
+        if (member.getAmount() == null || member.getAmount().signum() == 0) {
             return;
         }
 
-        double dailyAmount = member.getAmount();
-        double totalContrib = member.getTotalContribution() != null ? member.getTotalContribution() : 0.0;
-        double societyShare = member.getSocietyShare() != null ? member.getSocietyShare() : 0.0;
+        double dailyAmount = TontineMoney.toDouble(member.getAmount());
+        double totalContrib = TontineMoney.toDouble(member.getTotalContribution());
+        double societyShare = TontineMoney.toDouble(member.getSocietyShare());
 
         double availableContribution = Math.max(0.0, totalContrib - societyShare);
         int totalDaysAvailable = (int) (availableContribution / dailyAmount);
@@ -112,6 +115,6 @@ public class V1TontineAllocationPolicy implements TontineAllocationPolicy {
 
         member.setValidatedMonths(validatedMonths);
         member.setCurrentMonthDays(remainderDays);
-        member.setAvailableContribution(availableContribution);
+        member.setAvailableContribution(TontineMoney.of(availableContribution));
     }
 }

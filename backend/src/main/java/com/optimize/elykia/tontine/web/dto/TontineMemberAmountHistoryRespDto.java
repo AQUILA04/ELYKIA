@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.web.dto;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 
 import com.optimize.elykia.tontine.domain.TontineMemberAmountHistory;
 import org.springframework.data.domain.Page;
@@ -28,7 +30,7 @@ public record TontineMemberAmountHistoryRespDto(Long id,
             return null;
         }
 
-        return new TontineMemberAmountHistoryRespDto(history.getId(), TontineMemberRespDto.fromId(history.getTontineMember().getId()), history.getAmount(), history.getStartDate(), history.getCreationDate());
+        return new TontineMemberAmountHistoryRespDto(history.getId(), TontineMemberRespDto.fromId(history.getTontineMember().getId()), TontineMoney.toNullableDouble(history.getAmount()), history.getStartDate(), history.getCreationDate());
     }
 
     public static List<TontineMemberAmountHistoryRespDto> fromList(List<TontineMemberAmountHistory> memberAmountHistories) {

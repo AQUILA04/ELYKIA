@@ -42,14 +42,14 @@ public final class TontineBalanceTopUp {
                 continue;
             }
             extra = TontineMoney.add(extra, TontineMoney.of(collection.getAmount()));
-            collection.setSocietyShareAmount(0.0);
+            collection.setSocietyShareAmount(TontineMoney.ZERO);
         }
         if (!TontineMoney.isPositive(extra)) {
             return;
         }
         BigDecimal total = TontineMoney.of(member.getTotalContribution());
         BigDecimal available = TontineMoney.of(member.getAvailableContribution());
-        member.setTotalContribution(TontineMoney.toDouble(TontineMoney.add(total, extra)));
-        member.setAvailableContribution(TontineMoney.toDouble(TontineMoney.maxZero(TontineMoney.add(available, extra))));
+        member.setTotalContribution(TontineMoney.add(total, extra));
+        member.setAvailableContribution(TontineMoney.maxZero(TontineMoney.add(available, extra)));
     }
 }

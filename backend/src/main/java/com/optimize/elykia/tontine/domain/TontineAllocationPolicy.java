@@ -1,6 +1,7 @@
 package com.optimize.elykia.tontine.domain;
 
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -8,14 +9,14 @@ public interface TontineAllocationPolicy {
 
     String version();
 
-    double processCollectionAllocation(
+    BigDecimal processCollectionAllocation(
             TontineMember member,
-            double amountCollected,
+            BigDecimal amountCollected,
             LocalDate allocationDate,
             boolean advanceToNextMonth,
             LocalDate contributionMonth);
 
     void recalculateMemberFromCollections(TontineMember member, List<TontineCollection> collections);
 
-    double calculateTargetSocietyShare(TontineMember member, LocalDate upToDateInclusive);
+    BigDecimal calculateTargetSocietyShare(TontineMember member, LocalDate upToDateInclusive);
 }

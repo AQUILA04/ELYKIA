@@ -46,7 +46,7 @@ public interface TontineCollectionRepository extends GenericRepository<TontineCo
                 YEAR(tc.collectionDate),
                 MONTH(tc.collectionDate),
                 COUNT(tc.id),
-                COALESCE(SUM(tc.amount), 0)
+                COALESCE(CAST(SUM(tc.amount) AS Double), 0)
             )
             FROM TontineCollection tc
             JOIN tc.tontineMember tm
@@ -68,7 +68,7 @@ public interface TontineCollectionRepository extends GenericRepository<TontineCo
                 YEAR(tc.collectionDate),
                 MONTH(tc.collectionDate),
                 COUNT(tc.id),
-                COALESCE(SUM(tc.amount), 0)
+                COALESCE(CAST(SUM(tc.amount) AS Double), 0)
             )
             FROM TontineCollection tc
             JOIN tc.tontineMember tm
@@ -90,7 +90,7 @@ public interface TontineCollectionRepository extends GenericRepository<TontineCo
                 YEAR(tc.collectionDate),
                 MONTH(tc.collectionDate),
                 COUNT(tc.id),
-                COALESCE(SUM(tc.amount), 0)
+                COALESCE(CAST(SUM(tc.amount) AS Double), 0)
             )
             FROM TontineCollection tc
             JOIN tc.tontineMember tm
@@ -109,7 +109,7 @@ public interface TontineCollectionRepository extends GenericRepository<TontineCo
                 YEAR(tc.collectionDate),
                 MONTH(tc.collectionDate),
                 COUNT(tc.id),
-                COALESCE(SUM(tc.amount), 0)
+                COALESCE(CAST(SUM(tc.amount) AS Double), 0)
             )
             FROM TontineCollection tc
             JOIN tc.tontineMember tm
@@ -129,7 +129,7 @@ public interface TontineCollectionRepository extends GenericRepository<TontineCo
                 YEAR(tc.collectionDate),
                 MONTH(tc.collectionDate),
                 COUNT(tc.id),
-                COALESCE(SUM(tc.amount), 0)
+                COALESCE(CAST(SUM(tc.amount) AS Double), 0)
             )
             FROM TontineCollection tc
             JOIN tc.tontineMember tm
@@ -185,15 +185,15 @@ public interface TontineCollectionRepository extends GenericRepository<TontineCo
     @Query("SELECT new com.optimize.elykia.tontine.web.dto.TontineCollectionRespDto(" +
            "tc.id, " +
            "tm.id, " +
-           "tc.amount, " +
+           "CAST(tc.amount AS Double), " +
            "tc.collectionDate, " +
            "tc.commercialUsername, " +
            "tc.isDeliveryCollection, " +
            "tc.reference, " +
            "tc.operationConsentCode, " +
-           "tc.confirmedAmount, " +
+           "CAST(tc.confirmedAmount AS Double), " +
            "tc.syncConsentCode, " +
-           "tc.societyShareAmount, " +
+           "CAST(tc.societyShareAmount AS Double), " +
            "tc.advanceToNextMonth, " +
            "tc.contributionMonth) " +
            "FROM TontineCollection tc " +
@@ -210,7 +210,7 @@ public interface TontineCollectionRepository extends GenericRepository<TontineCo
 
     @Query("SELECT new com.optimize.elykia.tontine.web.dto.TontineCollectionWebDto(" +
             "tc.id, tc.reference, CONCAT(cl.firstname, ' ', cl.lastname), tc.commercialUsername, " +
-            "tc.amount, tc.collectionDate, tc.operationConsentCode, tc.confirmedAmount, tc.syncConsentCode) " +
+            "CAST(tc.amount AS Double), tc.collectionDate, tc.operationConsentCode, CAST(tc.confirmedAmount AS Double), tc.syncConsentCode) " +
             "FROM TontineCollection tc " +
             "LEFT JOIN tc.tontineMember tm " +
             "LEFT JOIN tm.client cl " +
@@ -224,7 +224,7 @@ public interface TontineCollectionRepository extends GenericRepository<TontineCo
 
     @Query("SELECT new com.optimize.elykia.tontine.web.dto.TontineCollectionWebDto(" +
             "tc.id, tc.reference, CONCAT(cl.firstname, ' ', cl.lastname), tc.commercialUsername, " +
-            "tc.amount, tc.collectionDate, tc.operationConsentCode, tc.confirmedAmount, tc.syncConsentCode) " +
+            "CAST(tc.amount AS Double), tc.collectionDate, tc.operationConsentCode, CAST(tc.confirmedAmount AS Double), tc.syncConsentCode) " +
             "FROM TontineCollection tc " +
             "LEFT JOIN tc.tontineMember tm " +
             "LEFT JOIN tm.client cl " +
@@ -399,7 +399,7 @@ public interface TontineCollectionRepository extends GenericRepository<TontineCo
             SELECT new com.optimize.elykia.tontine.web.dto.TontineMemberContributionByCommercialDto(
                 tc.commercialUsername,
                 COUNT(tc.id),
-                COALESCE(SUM(tc.amount), 0)
+                COALESCE(CAST(SUM(tc.amount) AS Double), 0)
             )
             FROM TontineCollection tc
             WHERE tc.tontineMember.id = :memberId

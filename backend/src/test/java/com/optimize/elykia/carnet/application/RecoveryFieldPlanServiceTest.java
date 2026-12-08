@@ -1,5 +1,7 @@
 package com.optimize.elykia.carnet.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import tools.jackson.databind.json.JsonMapper;
 import com.optimize.common.entities.exception.ApplicationException;
 import com.optimize.elykia.client.entity.Client;
@@ -355,7 +357,7 @@ class RecoveryFieldPlanServiceTest {
         session.setYear(2026);
         TontineMember member = new TontineMember();
         member.setId(5L);
-        member.setAmount(1000d);
+        member.setAmount(TontineMoney.of(1000d));
         member.setTontineSession(session);
         member.setClient(client);
         when(client.getFirstname()).thenReturn("Awa");
@@ -390,7 +392,7 @@ class RecoveryFieldPlanServiceTest {
 
     private static TontineMemberAmountHistory amountHistory(double amount, LocalDate start, LocalDate end) {
         TontineMemberAmountHistory entry = new TontineMemberAmountHistory();
-        entry.setAmount(amount);
+        entry.setAmount(TontineMoney.of(amount));
         entry.setStartDate(start);
         entry.setEndDate(end);
         return entry;

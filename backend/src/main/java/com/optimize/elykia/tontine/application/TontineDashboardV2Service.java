@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.common.entities.enums.State;
 import com.optimize.common.securities.security.agency.AgencyContext;
 import com.optimize.elykia.commercialstock.api.CommercialStockFacade;
@@ -155,7 +157,7 @@ public class TontineDashboardV2Service {
             }
 
             // Attendu cumulé (mise × jours écoulés depuis inscription jusqu'à aujourd'hui ou fin de session)
-            if (member.getAmount() != null && member.getAmount() > 0 && member.getRegistrationDate() != null) {
+            if (TontineMoney.isPositive(member.getAmount()) && member.getRegistrationDate() != null) {
                 LocalDate regDate = member.getRegistrationDate().toLocalDate();
                 LocalDate endCap = focusedSession != null && focusedSession.effectiveEndDate() != null
                         && focusedSession.effectiveEndDate().isBefore(today)

@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.elykia.tontine.domain.TontineOrderBalance;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.exception.ResourceNotFoundException;
@@ -188,10 +190,9 @@ public class TontineDeliveryService {
         }
 
         List<TontineDeliveryItem> newItems = new ArrayList<>();
-        double incomingTotal = buildItems(member, dto.getItems(), newItems);
-        double currentTotal = current.getTotalAmount() != null ? current.getTotalAmount() : 0.0;
-        double combined = currentTotal + incomingTotal;
-        double projected = projectedBalanceCalculator.project(member);
+        java.math.BigDecimal incomingTotal = buildItems(member, dto.getItems(), newItems);
+        java.math.BigDecimal combined = TontineMoney.add(current.getTotalAmount(), incomingTotal);
+        java.math.BigDecimal projected = projectedBalanceCalculator.projectExact(member);
         if (TontineProjectedBalanceCalculator.exceeds(combined, projected)) {
             throw rejectSecondRecord(member, current, incoming, TontineDeliveryConflictReason.BALANCE_EXCEEDED);
         }
@@ -203,7 +204,7 @@ public class TontineDeliveryService {
         }
         current.setTotalAmount(combined);
         current.setProjectedBalance(projected);
-        current.setRemainingBalance(Math.max(0.0, availableOf(member) - combined));
+        current.setRemainingBalance(TontineMoney.maxZero(TontineMoney.subtract(member.getAvailableContribution(), combined)));
         // Le contenu a changé : une commande validée repasse en attente de validation, sauf permission
         // ROLE_TONTINE_ORDER_VALIDATE ou validation automatique activée (paramètre TONTINE_ORDER_AUTO_VALIDATION).
         member.setDeliveryStatus(validatesOnCreation(userService.getCurrentUser())
@@ -235,7 +236,7 @@ public class TontineDeliveryService {
                                     TontineDeliveryConflictService.Incoming incoming,
                                     TontineDeliveryConflictReason reason) {
         String reference = current.getReference() != null ? current.getReference() : "sans référence";
-        String amount = formatAmount(current.getTotalAmount());
+        String amount = formatAmount(TontineMoney.toDouble(current.getTotalAmount()));
         return switch (reason) {
             case ALREADY_DELIVERED -> String.format(
                     "Ce membre a déjà été livré le %s (réf. %s, %s FCFA). Cette seconde saisie est refusée et signalée au gestionnaire.",
@@ -260,12 +261,12 @@ public class TontineDeliveryService {
         List<DeliveryItemDto> lines = dto.getItems() != null ? dto.getItems() : List.of();
         double amount;
         try {
-            amount = buildItems(member, lines, new ArrayList<>());
+            amount = buildItems(member, lines, new ArrayList<>()).doubleValue();
         } catch (RuntimeException e) {
             // Article inconnu ou prix introuvable : le journal garde le montant envoyé par le téléphone.
             amount = lines.stream()
                     .mapToDouble(line -> (line.getQuantity() != null ? line.getQuantity() : 0)
-                            * (line.getUnitPrice() != null ? line.getUnitPrice() : 0.0))
+                            * (TontineMoney.toDouble(line.getUnitPrice())))
                     .sum();
         }
         String items = lines.stream()
@@ -283,7 +284,7 @@ public class TontineDeliveryService {
                 .map(item -> item.getQuantity() + " × " + item.getArticleName())
                 .collect(Collectors.joining("\n"));
         return new TontineDeliveryConflictService.Incoming(TontineDeliveryConflictOperation.DELIVER,
-                delivery.getReference(), delivery.getTotalAmount(), items);
+                delivery.getReference(), TontineMoney.toNullableDouble(delivery.getTotalAmount()), items);
     }
 
     private static boolean isReplayOf(TontineDelivery current, String incomingReference) {
@@ -337,7 +338,7 @@ public class TontineDeliveryService {
     }
 
     private static double combinedOf(TontineDelivery current, TontineDeliveryConflictService.Incoming incoming) {
-        return (current.getTotalAmount() != null ? current.getTotalAmount() : 0.0)
+        return (TontineMoney.toDouble(current.getTotalAmount()))
                 + (incoming.amount() != null ? incoming.amount() : 0.0);
     }
 
@@ -352,10 +353,9 @@ public class TontineDeliveryService {
             throw new CustomValidationException("Ce membre a déjà été soldé sans livraison : aucune commande ne peut être créée.");
         }
         List<TontineDeliveryItem> items = new ArrayList<>();
-        double totalAmount = buildItems(member, dto.getItems(), items);
-        double projected = requireWithinProjectedBalance(member, totalAmount);
-        java.math.BigDecimal availableExact = com.optimize.elykia.tontine.domain.TontineMoney.of(availableOf(member));
-        java.math.BigDecimal totalExact = com.optimize.elykia.tontine.domain.TontineMoney.of(totalAmount);
+        java.math.BigDecimal totalExact = buildItems(member, dto.getItems(), items);
+        java.math.BigDecimal projected = requireWithinProjectedBalance(member, totalExact);
+        java.math.BigDecimal availableExact = TontineMoney.of(member.getAvailableContribution());
 
         LocalDateTime requestDate = dto.getRequestDate() != null ? dto.getRequestDate() : LocalDateTime.now(clock);
 
@@ -363,12 +363,10 @@ public class TontineDeliveryService {
         delivery.setTontineMember(member);
         // Placeholder until effective delivery (column is NOT NULL); overwritten on deliver/distribute.
         delivery.setDeliveryDate(requestDate);
-        delivery.setTotalAmount(com.optimize.elykia.tontine.domain.TontineMoney.toDouble(totalExact));
-        delivery.setRemainingBalance(com.optimize.elykia.tontine.domain.TontineMoney.toDouble(
-                com.optimize.elykia.tontine.domain.TontineMoney.maxZero(
-                        com.optimize.elykia.tontine.domain.TontineMoney.subtract(availableExact, totalExact))));
-        delivery.setProjectedBalance(projected);
-        delivery.setAvailableAtOrder(com.optimize.elykia.tontine.domain.TontineMoney.toDouble(availableExact));
+        delivery.setTotalAmount(totalExact);
+        delivery.setRemainingBalance(TontineMoney.maxZero(TontineMoney.subtract(availableExact, totalExact)));
+        delivery.setProjectedBalance(TontineMoney.of(projected));
+        delivery.setAvailableAtOrder(availableExact);
         delivery.setCommercialUsername(member.getClient().getCollector());
         delivery.setRequestDate(requestDate);
         delivery.setPlannedDeliveryDate(dto.getPlannedDeliveryDate());
@@ -542,7 +540,7 @@ public class TontineDeliveryService {
         requireSessionStatus(member, TontineSessionStatus.CLOSED,
                 "La remise n'est possible qu'une fois la session clôturée.");
 
-        java.math.BigDecimal available = com.optimize.elykia.tontine.domain.TontineMoney.of(availableOf(member));
+        java.math.BigDecimal available = TontineMoney.of(member.getAvailableContribution());
         java.math.BigDecimal total = com.optimize.elykia.tontine.domain.TontineMoney.of(delivery.getTotalAmount());
         if (TontineProjectedBalanceCalculator.exceeds(total, available)) {
             java.math.BigDecimal shortage = com.optimize.elykia.tontine.domain.TontineMoney.subtract(total, available);
@@ -554,7 +552,7 @@ public class TontineDeliveryService {
         }
         java.math.BigDecimal reliquat = com.optimize.elykia.tontine.domain.TontineMoney.maxZero(
                 com.optimize.elykia.tontine.domain.TontineMoney.subtract(available, total));
-        delivery.setRemainingBalance(com.optimize.elykia.tontine.domain.TontineMoney.toDouble(reliquat));
+        delivery.setRemainingBalance(reliquat);
 
         // 1. Consommation stock continu + création vente TONTINE dans la même transaction (K9, K10).
         tontineCreditCreationService.createTontineCredit(delivery);
@@ -592,7 +590,7 @@ public class TontineDeliveryService {
         if (eventPublisher != null) {
             eventPublisher.publishEvent(new com.optimize.elykia.tontine.event.TontineDeliveryEvent(
                     this,
-                    delivery.getTotalAmount(),
+                    TontineMoney.toNullableDouble(delivery.getTotalAmount()),
                     delivery.getCommercialUsername(),
                     member.getClient().getFullName()));
         }
@@ -628,7 +626,7 @@ public class TontineDeliveryService {
         }
 
         List<TontineDeliveryItem> items = new ArrayList<>();
-        double totalAmount = buildItems(member, itemDtos, items);
+        java.math.BigDecimal totalAmount = buildItems(member, itemDtos, items);
         // Édition autorisée jusqu'au prévisionnel tant que non livré ; le solde réel est
         // vérifié uniquement à la remise (deliver / Compléter le solde).
         requireWithinProjectedBalance(member, totalAmount);
@@ -636,15 +634,15 @@ public class TontineDeliveryService {
         new ArrayList<>(delivery.getItems()).forEach(delivery::removeItem);
         items.forEach(delivery::addItem);
         delivery.setTotalAmount(totalAmount);
-        delivery.setRemainingBalance(Math.max(0.0, availableOf(member) - totalAmount));
+        delivery.setRemainingBalance(TontineMoney.maxZero(TontineMoney.subtract(member.getAvailableContribution(), totalAmount)));
         if (updatePlannedDate) {
             delivery.setPlannedDeliveryDate(plannedDeliveryDate);
         }
         return mapToDto(deliveryRepository.save(delivery));
     }
 
-    private double buildItems(TontineMember member, List<DeliveryItemDto> itemDtos, List<TontineDeliveryItem> items) {
-        double totalAmount = 0;
+    private java.math.BigDecimal buildItems(TontineMember member, List<DeliveryItemDto> itemDtos, List<TontineDeliveryItem> items) {
+        java.math.BigDecimal totalAmount = TontineMoney.ZERO;
         for (DeliveryItemDto itemDto : itemDtos) {
             Articles article = articlesRepository.findById(itemDto.getArticleId())
                     .orElseThrow(() -> new ResourceNotFoundException(
@@ -655,7 +653,7 @@ public class TontineDeliveryService {
             item.setArticleName(article.getCommercialName());
             item.setArticleId(article.getId());
             item.setArticleCode(article.getType() + "-" + article.getMarque());
-            double itemTotal;
+            java.math.BigDecimal itemTotal;
             String commercial = member.getClient() != null ? member.getClient().getCollector() : null;
             if (cashSalePricingService != null && commercial != null) {
                 var quote = cashSalePricingService.quoteTontine(
@@ -671,31 +669,32 @@ public class TontineDeliveryService {
                     quote = priceGridService.apply(quote, article.getId(), agencyId);
                 }
                 item.setQuantity(quote.getUnitQuantity());
-                item.setUnitPrice(quote.getPackPrice());
-                item.setTotalPrice(quote.getLineAmount());
+                item.setUnitPrice(TontineMoney.of(quote.getPackPrice()));
+                item.setTotalPrice(TontineMoney.of(quote.getLineAmount()));
                 var pricing = item.getSaleLine() != null ? item.getSaleLine() : new com.optimize.elykia.sale.domain.SaleLinePricing();
                 quote.fill(pricing);
                 item.setSaleLine(pricing);
-                itemTotal = quote.getLineAmount();
+                itemTotal = TontineMoney.of(quote.getLineAmount());
             } else {
                 item.setQuantity(itemDto.getQuantity());
-                item.setUnitPrice(itemDto.getUnitPrice());
-                itemTotal = itemDto.getQuantity() * itemDto.getUnitPrice();
+                item.setUnitPrice(TontineMoney.of(itemDto.getUnitPrice()));
+                int quantity = itemDto.getQuantity() != null ? itemDto.getQuantity() : 0;
+                itemTotal = TontineMoney.multiply(TontineMoney.of(itemDto.getUnitPrice()), quantity);
                 item.setTotalPrice(itemTotal);
             }
-            totalAmount += itemTotal;
+            totalAmount = TontineMoney.add(totalAmount, itemTotal);
             items.add(item);
         }
         return totalAmount;
     }
 
-    private double requireWithinProjectedBalance(TontineMember member, double totalAmount) {
-        double projected = projectedBalanceCalculator.project(member);
+    private java.math.BigDecimal requireWithinProjectedBalance(TontineMember member, java.math.BigDecimal totalAmount) {
+        java.math.BigDecimal projected = projectedBalanceCalculator.projectExact(member);
         if (TontineProjectedBalanceCalculator.exceeds(totalAmount, projected)) {
             if (metricsPublisher != null && member.getClient() != null) {
                 metricsPublisher.tontineDeliveryAmountExceeded(member.getClient().getCollector());
             }
-            throw new CustomValidationException(ceilingExceededMessage(totalAmount, projected));
+            throw new CustomValidationException(ceilingExceededMessage(totalAmount.doubleValue(), projected.doubleValue()));
         }
         return projected;
     }
@@ -712,7 +711,7 @@ public class TontineDeliveryService {
     }
 
     private double availableOf(TontineMember member) {
-        return member.getAvailableContribution() != null ? member.getAvailableContribution() : 0.0;
+        return TontineMoney.toDouble(member.getAvailableContribution());
     }
 
     public TontineDeliveryDto getDeliveryByMemberId(Long tontineMemberId) {
@@ -737,8 +736,8 @@ public class TontineDeliveryService {
                                                                                                           // from
                                                                                                           // item.getArticles().getReference()
                         .quantity(item.getQuantity())
-                        .unitPrice(item.getUnitPrice())
-                        .totalPrice(item.getTotalPrice())
+                        .unitPrice(TontineMoney.toNullableDouble(item.getUnitPrice()))
+                        .totalPrice(TontineMoney.toNullableDouble(item.getTotalPrice()))
                         .build())
                 .collect(Collectors.toList());
 
@@ -755,10 +754,10 @@ public class TontineDeliveryService {
                 .requestDate(delivery.getRequestDate())
                 .plannedDeliveryDate(delivery.getPlannedDeliveryDate())
                 .deliveryDate(delivery.getDeliveryDate())
-                .totalAmount(delivery.getTotalAmount())
-                .remainingBalance(delivery.getRemainingBalance())
-                .projectedBalance(delivery.getProjectedBalance())
-                .availableAtOrder(delivery.getAvailableAtOrder())
+                .totalAmount(TontineMoney.toNullableDouble(delivery.getTotalAmount()))
+                .remainingBalance(TontineMoney.toNullableDouble(delivery.getRemainingBalance()))
+                .projectedBalance(TontineMoney.toNullableDouble(delivery.getProjectedBalance()))
+                .availableAtOrder(TontineMoney.toNullableDouble(delivery.getAvailableAtOrder()))
                 .commercialUsername(delivery.getCommercialUsername())
                 .deliveryStatus(delivery.getTontineMember().getDeliveryStatus())
                 .items(itemDtos)

@@ -68,18 +68,18 @@ class TontineBigDecimalParityTest {
         TontineMember member = new TontineMember();
         member.setId(10L);
         member.setTontineSession(session);
-        member.setAmount(1000.0);
+        member.setAmount(TontineMoney.of(1000.0));
         member.setRegistrationDate(LocalDateTime.of(2026, 2, 1, 8, 0));
 
         // Changement de mise en juin : 500 -> 1000
         TontineMemberAmountHistory h1 = new TontineMemberAmountHistory();
         h1.setTontineMember(member);
-        h1.setAmount(500.0);
+        h1.setAmount(TontineMoney.of(500.0));
         h1.setStartDate(LocalDate.of(2026, 2, 1));
         h1.setEndDate(LocalDate.of(2026, 5, 31));
         TontineMemberAmountHistory h2 = new TontineMemberAmountHistory();
         h2.setTontineMember(member);
-        h2.setAmount(1000.0);
+        h2.setAmount(TontineMoney.of(1000.0));
         h2.setStartDate(LocalDate.of(2026, 6, 1));
         member.setAmountHistory(List.of(h1, h2));
 
@@ -119,9 +119,9 @@ class TontineBigDecimalParityTest {
         TontineMember member = new TontineMember();
         member.setId(22L);
         member.setTontineSession(session);
-        member.setAmount(1000.0);
+        member.setAmount(TontineMoney.of(1000.0));
         member.setRegistrationDate(LocalDateTime.of(2026, 2, 1, 9, 0));
-        member.setSocietyShareOverride(4_500.0);
+        member.setSocietyShareOverride(TontineMoney.of(4_500.0));
         member.setSocietyShareLocked(true);
 
         List<TontineCollection> collections = List.of(
@@ -140,19 +140,19 @@ class TontineBigDecimalParityTest {
 
         // Plafond commande et reliquat exacts
         TontineOrderBalance beforeDelivery = TontineOrderBalance.of(
-                member.getAvailableContribution(), 140_250.0, false);
+                member.getAvailableContribution(), TontineMoney.of(140_250.0), false);
         assertEquals(0.0, beforeDelivery.amountDue(), 0.0);
         assertEquals(5_250.0, beforeDelivery.refundableBalance(), 0.0);
 
         double projected = projectedCalculator.project(member);
-        assertTrue(projected >= member.getAvailableContribution());
+        assertTrue(projected >= TontineMoney.toDouble(member.getAvailableContribution()));
     }
 
     private static TontineCollection col(Long id, TontineMember member, LocalDate date, double amount, boolean topUp) {
         TontineCollection c = new TontineCollection();
         c.setId(id);
         c.setTontineMember(member);
-        c.setAmount(amount);
+        c.setAmount(TontineMoney.of(amount));
         c.setCollectionDate(date.atStartOfDay());
         c.setCotisationDate(date);
         c.setReceivedOn(date);

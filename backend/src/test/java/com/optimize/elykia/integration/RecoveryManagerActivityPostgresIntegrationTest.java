@@ -1,5 +1,7 @@
 package com.optimize.elykia.integration;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.elykia.client.entity.Client;
 import com.optimize.elykia.client.enumeration.ClientType;
 import com.optimize.elykia.client.repository.ClientRepository;
@@ -111,7 +113,7 @@ class RecoveryManagerActivityPostgresIntegrationTest extends IntegrationTestSupp
         session.setStartDate(LocalDate.of(year, 1, 1));
         session.setEndDate(LocalDate.of(year, 12, 31));
         session.setStatus(TontineSessionStatus.ACTIVE);
-        session.setTotalRevenue(0.0);
+        session.setTotalRevenue(TontineMoney.of(0.0));
         return sessionRepository.saveAndFlush(session);
     }
 
@@ -133,10 +135,10 @@ class RecoveryManagerActivityPostgresIntegrationTest extends IntegrationTestSupp
         member.setClient(client);
         member.setRegistrationDate(LocalDateTime.of(session.getStartDate(), LocalTime.NOON));
         member.setFrequency(TontineMemberFrequency.DAILY);
-        member.setAmount(500.0);
-        member.setTotalContribution(0.0);
-        member.setSocietyShare(0.0);
-        member.setAvailableContribution(0.0);
+        member.setAmount(TontineMoney.of(500.0));
+        member.setTotalContribution(TontineMoney.of(0.0));
+        member.setSocietyShare(TontineMoney.of(0.0));
+        member.setAvailableContribution(TontineMoney.of(0.0));
         member.setValidatedMonths(0);
         member.setCurrentMonthDays(0);
         member.setDeliveryStatus(TontineMemberDeliveryStatus.SESSION_INPROGRESS);

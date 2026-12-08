@@ -1,5 +1,7 @@
 package com.optimize.elykia.reporting.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.elykia.reporting.domain.FormerPortfolioAccess;
 import com.optimize.elykia.shared.security.CollectorAudienceSecurity;
 import com.optimize.common.entities.enums.State;
@@ -127,14 +129,14 @@ class FormerPortfolioServiceTest {
         User former = promoter("com.a");
         when(userService.getCurrentUser()).thenReturn(former);
         TontineMember member = memberHeldBy("com.b");
-        member.setAmount(300.0);
+        member.setAmount(TontineMoney.of(300.0));
         TontineMemberAmountHistory current = new TontineMemberAmountHistory();
-        current.setAmount(500.0);
+        current.setAmount(TontineMoney.of(500.0));
         current.setStartDate(LocalDate.of(2026, 8, 1));
         current.setEndDate(LocalDate.of(2026, 8, 31));
         current.setState(State.ENABLED);
         TontineMemberAmountHistory removed = new TontineMemberAmountHistory();
-        removed.setAmount(900.0);
+        removed.setAmount(TontineMoney.of(900.0));
         removed.setStartDate(LocalDate.of(2026, 1, 1));
         removed.setState(State.DELETED);
         member.getAmountHistory().add(current);

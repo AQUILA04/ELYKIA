@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.web;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.common.entities.enums.State;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.exception.ResourceNotFoundException;
@@ -139,7 +141,7 @@ public class TontineV2MemberAndCollectionController {
         AdjustTontineSocietyShareDto dto = new AdjustTontineSocietyShareDto();
         dto.setDeclaredSocietyShare(body != null && body.declaredSocietyShare() != null
                 ? TontineMoney.toDouble(body.declaredSocietyShare())
-                : (member.getSocietyShare() != null ? member.getSocietyShare() : 0.0));
+                : (TontineMoney.toDouble(member.getSocietyShare())));
         dto.setComment(body != null && StringUtils.hasText(body.comment())
                 ? body.comment()
                 : "Validation de la part société V3");
@@ -156,7 +158,7 @@ public class TontineV2MemberAndCollectionController {
             TontineMember member = memberRepository.findById(memberId)
                     .orElseThrow(() -> new ResourceNotFoundException("Membre #" + memberId + " introuvable."));
             AdjustTontineSocietyShareDto dto = new AdjustTontineSocietyShareDto();
-            dto.setDeclaredSocietyShare(member.getSocietyShare() != null ? member.getSocietyShare() : 0.0);
+            dto.setDeclaredSocietyShare(TontineMoney.toNullableDouble(member.getSocietyShare()));
             dto.setComment(StringUtils.hasText(body.comment()) ? body.comment() : "Validation en masse part société V3");
             societyShareAdjustmentService.adjust(memberId, dto);
             validated++;

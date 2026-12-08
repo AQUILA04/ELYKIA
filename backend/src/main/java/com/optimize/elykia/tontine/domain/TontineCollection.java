@@ -1,5 +1,6 @@
 package com.optimize.elykia.tontine.domain;
 
+import java.math.BigDecimal;
 import com.optimize.common.entities.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -22,7 +23,7 @@ public class TontineCollection extends BaseEntity<String> {
     private TontineMember tontineMember;
 
     @Column(nullable = false)
-    private Double amount;
+    private BigDecimal amount;
 
     @Column(nullable = false)
     private LocalDateTime collectionDate;
@@ -46,14 +47,14 @@ public class TontineCollection extends BaseEntity<String> {
     @Column(name = "operation_consent_code")
     private String operationConsentCode;
 
-    @Column(columnDefinition = "double precision default 0")
-    private Double confirmedAmount;
+    @Column(precision = 19, scale = 2)
+    private BigDecimal confirmedAmount;
 
     @Column(name = "sync_consent_code")
     private String syncConsentCode;
 
-    @Column(name = "society_share_amount", columnDefinition = "double precision default 0")
-    private Double societyShareAmount = 0.0;
+    @Column(name = "society_share_amount", precision = 19, scale = 2)
+    private BigDecimal societyShareAmount = TontineMoney.ZERO;
 
     @Column(name = "advance_to_next_month", nullable = false)
     private Boolean advanceToNextMonth = Boolean.FALSE;

@@ -5,6 +5,7 @@ import com.optimize.common.entities.util.TontineParameterConstant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.*;
@@ -29,9 +30,9 @@ public class V2TontineAllocationPolicy implements TontineAllocationPolicy {
     }
 
     @Override
-    public double processCollectionAllocation(
+    public BigDecimal processCollectionAllocation(
             TontineMember member,
-            double amountCollected,
+            BigDecimal amountCollected,
             LocalDate allocationDate,
             boolean advanceToNextMonth,
             LocalDate contributionMonth) {
@@ -51,11 +52,11 @@ public class V2TontineAllocationPolicy implements TontineAllocationPolicy {
     }
 
     @Override
-    public double calculateTargetSocietyShare(TontineMember member, LocalDate upToDateInclusive) {
+    public BigDecimal calculateTargetSocietyShare(TontineMember member, LocalDate upToDateInclusive) {
         if (member.getAmount() == null) {
-            return 0.0;
+            return TontineMoney.ZERO;
         }
-        return member.getSocietyShare() != null ? member.getSocietyShare() : 0.0;
+        return TontineMoney.of(member.getSocietyShare());
     }
 
     private static final class V2MonthBucket {
@@ -90,7 +91,8 @@ public class V2TontineAllocationPolicy implements TontineAllocationPolicy {
                     ? YearMonth.from(collection.getContributionMonth())
                     : YearMonth.from(allocationDate);
             boolean advance = Boolean.TRUE.equals(collection.getAdvanceToNextMonth());
-            double amount = collection.getAmount() != null ? collection.getAmount() : 0.0;
+            // Politique dépréciée : calcul historique en double, conversion aux bords.
+            double amount = TontineMoney.toDouble(collection.getAmount());
 
             double societyShareAmount;
             LocalDate resolvedContributionMonth;
@@ -134,7 +136,7 @@ public class V2TontineAllocationPolicy implements TontineAllocationPolicy {
                 }
             }
 
-            collection.setSocietyShareAmount(societyShareAmount);
+            collection.setSocietyShareAmount(TontineMoney.of(societyShareAmount));
             collection.setContributionMonth(resolvedContributionMonth);
             totalContribution += amount;
         }
@@ -174,7 +176,7 @@ public class V2TontineAllocationPolicy implements TontineAllocationPolicy {
         }
 
         private V2MonthBucket getOrCreate(YearMonth month) {
-            return months.computeIfAbsent(month, m -> new V2MonthBucket(m, helper.getDailyAmountForMonth(member, m)));
+            return months.computeIfAbsent(month, m -> new V2MonthBucket(m, TontineMoney.toDouble(helper.getDailyAmountForMonth(member, m))));
         }
 
         private int daysInMonth(V2MonthBucket bucket) {
@@ -185,9 +187,9 @@ public class V2TontineAllocationPolicy implements TontineAllocationPolicy {
         }
 
         private void applyToMember(TontineMember member) {
-            member.setTotalContribution(totalContribution);
-            member.setSocietyShare(totalSocietyShare);
-            member.setAvailableContribution(Math.max(0.0, totalContribution - totalSocietyShare));
+            member.setTotalContribution(TontineMoney.of(totalContribution));
+            member.setSocietyShare(TontineMoney.of(totalSocietyShare));
+            member.setAvailableContribution(TontineMoney.of(Math.max(0.0, totalContribution - totalSocietyShare)));
 
             int validatedMonths = 0;
             YearMonth latestMonth = null;

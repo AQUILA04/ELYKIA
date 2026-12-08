@@ -1,5 +1,6 @@
 package com.optimize.elykia.tontine.domain;
 
+import java.math.BigDecimal;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import com.optimize.common.entities.entity.BaseEntity;
@@ -66,8 +67,8 @@ public class TontineSession extends BaseEntity<String> {
     @JsonIgnore
     private List<TontineMember> members = new ArrayList<>();
 
-    @Column(columnDefinition = "double precision default 0")
-    private Double totalRevenue = 0.0;
+    @Column(precision = 19, scale = 2)
+    private BigDecimal totalRevenue = TontineMoney.ZERO;
 
     /** Réajustement de la part société : obligatoire, facultatif ou désactivé pour cette session. */
     @Enumerated(EnumType.STRING)

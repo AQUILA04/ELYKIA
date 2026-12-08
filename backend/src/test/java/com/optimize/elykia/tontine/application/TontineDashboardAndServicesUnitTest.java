@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.common.entities.enums.State;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.securities.models.Parameter;
@@ -356,10 +358,10 @@ class TontineDashboardAndServicesUnitTest {
         m.setId(id);
         m.setTontineSession(session);
         m.setClient(client);
-        m.setAmount(mise);
-        m.setTotalContribution(gross);
-        m.setSocietyShare(share);
-        m.setAvailableContribution(available);
+        m.setAmount(TontineMoney.of(mise));
+        m.setTotalContribution(TontineMoney.of(gross));
+        m.setSocietyShare(TontineMoney.of(share));
+        m.setAvailableContribution(TontineMoney.of(available));
         m.setDeliveryStatus(status);
         m.setCarnetVerified(carnetVerified);
         m.setSocietyShareStatus(shareStatus);
@@ -370,8 +372,8 @@ class TontineDashboardAndServicesUnitTest {
 
     private TontineDelivery delivery(double totalAmount, double remainingBalance) {
         TontineDelivery d = new TontineDelivery();
-        d.setTotalAmount(totalAmount);
-        d.setRemainingBalance(remainingBalance);
+        d.setTotalAmount(TontineMoney.of(totalAmount));
+        d.setRemainingBalance(TontineMoney.of(remainingBalance));
         return d;
     }
 }

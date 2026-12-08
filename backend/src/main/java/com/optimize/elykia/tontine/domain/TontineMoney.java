@@ -84,6 +84,39 @@ public final class TontineMoney {
         return of(value).doubleValue();
     }
 
+    /** Montant d'un DTO encore en {@code Double} : {@code null} vaut 0. */
+    public static double toDouble(Double value) {
+        return value == null || value.isNaN() || value.isInfinite() ? 0.0 : value;
+    }
+
+    /** Conversion vers un DTO {@code Double} en gardant {@code null} (montant absent). */
+    public static Double toNullableDouble(BigDecimal value) {
+        return value == null ? null : of(value).doubleValue();
+    }
+
+    /** Conversion d'un DTO {@code Double} vers l'entité en gardant {@code null}. */
+    public static BigDecimal ofNullable(Double value) {
+        return value == null ? null : of(value);
+    }
+
+    /** Nombre entier de mises contenues dans un montant (division entière, arrondi vers le bas). */
+    public static int wholeUnits(BigDecimal amount, BigDecimal unit) {
+        if (!isPositive(unit) || amount == null) {
+            return 0;
+        }
+        return of(amount).divide(of(unit), 0, RoundingMode.FLOOR).intValue();
+    }
+
+    public static BigDecimal sum(java.util.Collection<BigDecimal> values) {
+        BigDecimal total = ZERO;
+        if (values != null) {
+            for (BigDecimal value : values) {
+                total = add(total, value);
+            }
+        }
+        return total;
+    }
+
     public static String formatFcfa(BigDecimal value) {
         NumberFormat format = NumberFormat.getNumberInstance(Locale.FRANCE);
         format.setMaximumFractionDigits(0);

@@ -81,9 +81,9 @@ public class TontineCollectionReceiptPdfService {
         context.setVariable("amount", TontineMoney.formatFcfa(TontineMoney.of(collection.getAmount())) + " FCFA");
         context.setVariable("societyShare", TontineMoney.formatFcfa(TontineMoney.of(collection.getSocietyShareAmount())) + " FCFA");
         context.setVariable("memberAvailable", TontineMoney.formatFcfa(
-                TontineMoney.of(member != null ? member.getAvailableContribution() : 0.0)) + " FCFA");
+                TontineMoney.of(member != null ? member.getAvailableContribution() : null)) + " FCFA");
         context.setVariable("memberTotal", TontineMoney.formatFcfa(
-                TontineMoney.of(member != null ? member.getTotalContribution() : 0.0)) + " FCFA");
+                TontineMoney.of(member != null ? member.getTotalContribution() : null)) + " FCFA");
         context.setVariable("notes", StringUtils.hasText(collection.getNotes()) ? collection.getNotes().trim() : "—");
 
         String html = templateEngine.process("tontine-collection-receipt", context);

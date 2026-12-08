@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.repository.UserRepository;
 import com.optimize.common.securities.security.services.UserService;
@@ -56,7 +58,7 @@ class TontineOrderReceiptVerifyTest {
         merged.setReference("LIV-A");
         merged.setAuthenticityCode("ELY-AAAA-1111");
         merged.setTontineMember(member);
-        merged.setTotalAmount(80_000.0);
+        merged.setTotalAmount(TontineMoney.of(80_000.0));
         merged.setRequestDate(LocalDateTime.of(2026, 11, 2, 9, 0));
         merged.setCommercialUsername("COM005");
         merged.setItems(new ArrayList<>());

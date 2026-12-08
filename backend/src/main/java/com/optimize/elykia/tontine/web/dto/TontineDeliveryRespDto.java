@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.web.dto;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.elykia.tontine.domain.TontineDelivery;
 
 import java.time.LocalDate;
@@ -44,8 +46,8 @@ public record TontineDeliveryRespDto(Long id,
                 TontineMemberRespDto.fromId(delivery.getTontineMember().getId()),
                 delivery.getDeliveryDate(),
                 delivery.getRequestDate(),
-                delivery.getTotalAmount(),
-                delivery.getRemainingBalance(),
+                TontineMoney.toNullableDouble(delivery.getTotalAmount()),
+                TontineMoney.toNullableDouble(delivery.getRemainingBalance()),
                 delivery.getCommercialUsername(),
                 delivery.getReference(),
                 TontineDeliveryItemRespDto.fromDeliveryItems(delivery.getItems()),

@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.elykia.tontine.web.dto.ComparisonMetricsDto;
 import com.optimize.elykia.tontine.web.dto.SessionComparisonDto;
 import com.optimize.elykia.tontine.web.dto.SessionStatsDto;
@@ -144,7 +146,7 @@ public class TontineSessionService {
                                         sessionId, State.ENABLED, TontineMemberDeliveryStatus.DELIVERED);
                         totalDeliveryCollectionsRaw = collectionRepository.sumDeliveryCollectionsBySession(
                                         sessionId, State.ENABLED);
-                        totalRevenue = session.getTotalRevenue() != null ? session.getTotalRevenue() : 0.0;
+                        totalRevenue = TontineMoney.toDouble(session.getTotalRevenue());
                         averageFromPortfolio = null;
                 }
 
@@ -234,7 +236,7 @@ public class TontineSessionService {
                 int totalMembers = members.size();
 
                 Double totalCollected = members.stream()
-                                .mapToDouble(m -> m.getTotalContribution() != null ? m.getTotalContribution() : 0.0)
+                                .mapToDouble(m -> TontineMoney.toDouble(m.getTotalContribution()))
                                 .sum();
 
                 long deliveredCount = members.stream()
@@ -316,9 +318,7 @@ public class TontineSessionService {
                                 .collect(Collectors.groupingBy(
                                                 m -> m.getClient().getCollector(),
                                                 Collectors.summingDouble(
-                                                                m -> m.getTotalContribution() != null
-                                                                                ? m.getTotalContribution()
-                                                                                : 0.0)));
+                                                                m -> TontineMoney.toDouble(m.getTotalContribution()))));
 
                 return collectionByCommercial.entrySet().stream()
                                 .max(Map.Entry.comparingByValue())
@@ -349,7 +349,7 @@ public class TontineSessionService {
                                 .status(session.getStatus().name())
                                 .memberCount((int) memberCount)
                                 .totalCollected(totalCollected)
-                                .totalRevenue(session.getTotalRevenue())
+                                .totalRevenue(TontineMoney.toNullableDouble(session.getTotalRevenue()))
                                 .societyShareAdjustmentMode(com.optimize.elykia.tontine.domain.TontineSocietyShareAdjustmentMode
                                                 .orDefault(session.getSocietyShareAdjustmentMode()).name())
                                 .build();

@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.common.entities.enums.State;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.securities.models.User;
@@ -277,13 +279,13 @@ class TontineOperationsRigorTest {
 
         TontineSession session = activeSession(1L, 10L);
         TontineMember member = member(60L, session, "COM003", 1000.0);
-        member.setAvailableContribution(36_000.0);
+        member.setAvailableContribution(TontineMoney.of(36_000.0));
         member.setDeliveryStatus(TontineMemberDeliveryStatus.VALIDATED);
 
         TontineCollection col = new TontineCollection();
         col.setId(300L);
         col.setTontineMember(member);
-        col.setAmount(4_000.0);
+        col.setAmount(TontineMoney.of(4_000.0));
         col.setCommercialUsername("COM003");
         col.setCotisationDate(TODAY);
         col.setReceivedOn(TODAY);
@@ -309,7 +311,7 @@ class TontineOperationsRigorTest {
 
         // K6 : approbation ADM refusée si une commande validée (35 000 F) ne serait plus couverte (36 000 - 4 000 = 32 000)
         TontineDelivery validatedOrder = new TontineDelivery();
-        validatedOrder.setTotalAmount(35_000.0);
+        validatedOrder.setTotalAmount(TontineMoney.of(35_000.0));
         when(cancelRequestRepository.findById(77L)).thenReturn(Optional.of(req));
         when(deliveryRepository.findByTontineMemberId(60L)).thenReturn(Optional.of(validatedOrder));
         User admUser = mockUser("admin", true);
@@ -380,9 +382,9 @@ class TontineOperationsRigorTest {
 
         TontineSession session = activeSession(100L, 10L);
         TontineMember m1 = member(101L, session, "COM003", 1000.0);
-        m1.setTotalContribution(31_000.0);
-        m1.setSocietyShare(1_000.0);
-        m1.setAvailableContribution(30_000.0);
+        m1.setTotalContribution(TontineMoney.of(31_000.0));
+        m1.setSocietyShare(TontineMoney.of(1_000.0));
+        m1.setAvailableContribution(TontineMoney.of(30_000.0));
         m1.setCarnetVerified(true);
 
         User adminUser = mockUser("admin", true);
@@ -469,11 +471,11 @@ class TontineOperationsRigorTest {
 
         TontineSession session = activeSession(1L, 10L);
         TontineMember m = member(70L, session, "COM003", 1000.0);
-        m.setAvailableContribution(25_000.0);
+        m.setAvailableContribution(TontineMoney.of(25_000.0));
         TontineCollection col = new TontineCollection();
         col.setId(88L);
         col.setTontineMember(m);
-        col.setAmount(2000.0);
+        col.setAmount(TontineMoney.of(2000.0));
         col.setReference("COL-088");
         col.setCommercialUsername("COM003");
         col.setCotisationDate(TODAY);
@@ -638,7 +640,7 @@ class TontineOperationsRigorTest {
         m.setId(id);
         m.setClient(c);
         m.setTontineSession(session);
-        m.setAmount(stake);
+        m.setAmount(TontineMoney.of(stake));
         m.setFrequency(TontineMemberFrequency.DAILY);
         m.setDeliveryStatus(TontineMemberDeliveryStatus.SESSION_INPROGRESS);
         m.setRegistrationDate(LocalDateTime.of(2026, 2, 1, 8, 0));

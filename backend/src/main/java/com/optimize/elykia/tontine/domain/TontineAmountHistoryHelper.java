@@ -5,6 +5,7 @@ import com.optimize.common.securities.service.ParameterService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Comparator;
@@ -16,11 +17,11 @@ public class TontineAmountHistoryHelper {
 
     private final ParameterService parameterService;
 
-    public Double getApplicableAmountForDate(TontineMember member, LocalDate date, LocalDate referenceDate) {
+    public BigDecimal getApplicableAmountForDate(TontineMember member, LocalDate date, LocalDate referenceDate) {
         return applicableAmount(member.getAmount(), member.getAmountHistory(), date, referenceDate);
     }
 
-    public double getDailyAmountForMonth(TontineMember member, YearMonth month) {
+    public BigDecimal getDailyAmountForMonth(TontineMember member, YearMonth month) {
         return getDailyAmountForMonth(member.getAmount(), member.getAmountHistory(), month);
     }
 
@@ -28,8 +29,8 @@ public class TontineAmountHistoryHelper {
      * Mise en vigueur au dernier jour du mois.
      * La liste est lue telle quelle : la collection de l'entité n'est pas remplacée.
      */
-    public double getDailyAmountForMonth(
-            Double currentAmount,
+    public BigDecimal getDailyAmountForMonth(
+            BigDecimal currentAmount,
             List<TontineMemberAmountHistory> history,
             YearMonth month) {
         return stakeForMonth(currentAmount, history, month, false);
@@ -39,17 +40,17 @@ public class TontineAmountHistoryHelper {
      * Mise du mois. En lecture historique, un mois sans tranche vaut 0
      * lorsqu'un historique existe. Sans aucune tranche, la mise courante couvre la période.
      */
-    public double stakeForMonth(
-            Double currentAmount,
+    public BigDecimal stakeForMonth(
+            BigDecimal currentAmount,
             List<TontineMemberAmountHistory> history,
             YearMonth month,
             boolean historyOnly) {
         LocalDate lastDay = month.atEndOfMonth();
         if (historyOnly && history != null && !history.isEmpty() && !covers(history, lastDay)) {
-            return 0.0;
+            return TontineMoney.ZERO;
         }
-        Double amount = applicableAmount(currentAmount, history, lastDay, lastDay);
-        return amount != null && amount > 0 ? amount : 0.0;
+        BigDecimal amount = applicableAmount(currentAmount, history, lastDay, lastDay);
+        return TontineMoney.isPositive(amount) ? TontineMoney.of(amount) : TontineMoney.ZERO;
     }
 
     private boolean covers(List<TontineMemberAmountHistory> history, LocalDate day) {
@@ -62,8 +63,8 @@ public class TontineAmountHistoryHelper {
                         && (entry.getEndDate() == null || !entry.getEndDate().isBefore(day)));
     }
 
-    private Double applicableAmount(
-            Double currentAmount,
+    private BigDecimal applicableAmount(
+            BigDecimal currentAmount,
             List<TontineMemberAmountHistory> history,
             LocalDate date,
             LocalDate referenceDate) {

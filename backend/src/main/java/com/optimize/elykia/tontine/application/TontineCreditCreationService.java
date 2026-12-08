@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.elykia.client.entity.Client;
 import com.optimize.elykia.sale.application.TontineSaleService;
 import com.optimize.elykia.sale.domain.Credit;
@@ -111,7 +113,7 @@ public class TontineCreditCreationService {
                     CreditArticles ca = new CreditArticles();
                     ca.setArticles(tontineDeliveryItem.getArticles());
                     ca.setQuantity(tontineDeliveryItem.getQuantity());
-                    ca.setUnitPrice(tontineDeliveryItem.getUnitPrice());
+                    ca.setUnitPrice(TontineMoney.toDouble(tontineDeliveryItem.getUnitPrice()));
                     if (tontineDeliveryItem.getSaleLine() != null) {
                         SaleLinePricing source = tontineDeliveryItem.getSaleLine();
                         SaleLinePricing copy = new SaleLinePricing();
@@ -136,7 +138,7 @@ public class TontineCreditCreationService {
         return Credit.newTontineSale(
                 client,
                 collector,
-                delivery.getTotalAmount(),
+                TontineMoney.toDouble(delivery.getTotalAmount()),
                 totalPurchase,
                 creditArticles,
                 accountingDate);

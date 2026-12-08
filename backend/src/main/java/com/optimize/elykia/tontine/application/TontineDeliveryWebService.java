@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.security.services.UserService;
 import com.optimize.elykia.tontine.web.dto.TontineDeliveryKpiDto;
@@ -202,8 +204,8 @@ public class TontineDeliveryWebService {
                 .deliveryDate(delivery.getDeliveryDate())
                 .requestDate(delivery.getRequestDate())
                 .plannedDeliveryDate(delivery.getPlannedDeliveryDate())
-                .totalAmount(delivery.getTotalAmount())
-                .remainingBalance(delivery.getRemainingBalance())
+                .totalAmount(TontineMoney.toNullableDouble(delivery.getTotalAmount()))
+                .remainingBalance(TontineMoney.toNullableDouble(delivery.getRemainingBalance()))
                 .commercialUsername(delivery.getCommercialUsername())
                 .deliveryStatus(delivery.getTontineMember().getDeliveryStatus())
                 .itemCount(delivery.getItems() != null ? delivery.getItems().size() : 0)

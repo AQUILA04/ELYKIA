@@ -1,5 +1,7 @@
 package com.optimize.elykia.integration;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.elykia.tontine.application.TontineDeliveryService;
 import com.optimize.elykia.tontine.application.TontineService;
 import com.optimize.common.entities.util.TontineParameterConstant;
@@ -147,7 +149,7 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
         assertEquals(DELIVERY_REFERENCE, persistedDelivery.getReference());
         assertEquals(COLLECTOR, persistedDelivery.getCommercialUsername());
         assertEquals(EXPECTED_AVAILABLE_CONTRIBUTION, persistedDelivery.getTotalAmount());
-        assertEquals(0.0, persistedDelivery.getRemainingBalance());
+        assertEquals(0.0, TontineMoney.toDouble(persistedDelivery.getRemainingBalance()));
         assertEquals(1, persistedDelivery.getItems().size());
         assertEquals(article.getId(), persistedDelivery.getItems().iterator().next().getArticles().getId());
         assertEquals(1, persistedDelivery.getItems().iterator().next().getQuantity());
@@ -270,7 +272,7 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
                 refusedEdit.getMessage());
         entityManager.clear();
         TontineDelivery unchanged = deliveryRepository.findByTontineMemberId(member.getId()).orElseThrow();
-        assertEquals(2_000.0, unchanged.getTotalAmount());
+        assertEquals(2_000.0, TontineMoney.toDouble(unchanged.getTotalAmount()));
         assertEquals(1, unchanged.getItems().size());
         assertEquals(1, unchanged.getItems().iterator().next().getQuantity());
 
@@ -280,7 +282,7 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
         single.setQuantity(1);
         single.setUnitPrice(2_000.0);
         var edited = tontineDeliveryService.replaceItems(created.getId(), List.of(single));
-        assertEquals(2_000.0, edited.getTotalAmount());
+        assertEquals(2_000.0, TontineMoney.toDouble(edited.getTotalAmount()));
         assertEquals(1, edited.getItems().size());
     }
 
@@ -351,7 +353,7 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
         session.setStartDate(LocalDate.of(year, 1, 1));
         session.setEndDate(LocalDate.of(year, 12, 31));
         session.setStatus(TontineSessionStatus.ACTIVE);
-        session.setTotalRevenue(0.0);
+        session.setTotalRevenue(TontineMoney.of(0.0));
         return sessionRepository.saveAndFlush(session);
     }
 
@@ -365,10 +367,10 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
         member.setClient(client);
         member.setRegistrationDate(LocalDateTime.of(session.getStartDate(), java.time.LocalTime.NOON));
         member.setFrequency(TontineMemberFrequency.DAILY);
-        member.setAmount(dailyStake);
-        member.setTotalContribution(0.0);
-        member.setSocietyShare(0.0);
-        member.setAvailableContribution(0.0);
+        member.setAmount(TontineMoney.of(dailyStake));
+        member.setTotalContribution(TontineMoney.of(0.0));
+        member.setSocietyShare(TontineMoney.of(0.0));
+        member.setAvailableContribution(TontineMoney.of(0.0));
         member.setValidatedMonths(0);
         member.setCurrentMonthDays(0);
         member.setDeliveryStatus(TontineMemberDeliveryStatus.SESSION_INPROGRESS);
@@ -376,7 +378,7 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
 
         TontineMemberAmountHistory amountHistory = new TontineMemberAmountHistory();
         amountHistory.setTontineMember(member);
-        amountHistory.setAmount(dailyStake);
+        amountHistory.setAmount(TontineMoney.of(dailyStake));
         amountHistory.setStartDate(session.getStartDate());
         member.getAmountHistory().add(amountHistory);
 

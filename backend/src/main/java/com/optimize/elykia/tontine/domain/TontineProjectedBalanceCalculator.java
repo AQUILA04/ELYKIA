@@ -98,12 +98,12 @@ public class TontineProjectedBalanceCalculator {
         BigDecimal total = TontineMoney.ZERO;
         int counted = 0;
         while (!cursor.isAfter(last) && counted < MAX_MONTHS) {
-            double stake = amountHelper.stakeForMonth(
+            BigDecimal stake = amountHelper.stakeForMonth(
                     member.getAmount(),
                     member.getAmountHistory(),
                     cursor,
                     historyOnly);
-            total = TontineMoney.add(total, TontineMoney.multiply(TontineMoney.of(stake), NET_DAYS_PER_MONTH));
+            total = TontineMoney.add(total, TontineMoney.multiply(stake, NET_DAYS_PER_MONTH));
             cursor = cursor.plusMonths(1);
             counted++;
         }

@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.common.entities.enums.State;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.securities.models.User;
@@ -66,10 +68,10 @@ class TontineSocietyShareAdjustmentServiceTest {
         client.setTontineCollector("com1");
         member.setClient(client);
         member.setDeliveryStatus(TontineMemberDeliveryStatus.SESSION_INPROGRESS);
-        member.setTotalContribution(10000.0);
-        member.setSocietyShare(1000.0);
-        member.setSocietyShareComputed(1000.0);
-        member.setAvailableContribution(9000.0);
+        member.setTotalContribution(TontineMoney.of(10000.0));
+        member.setSocietyShare(TontineMoney.of(1000.0));
+        member.setSocietyShareComputed(TontineMoney.of(1000.0));
+        member.setAvailableContribution(TontineMoney.of(9000.0));
 
         lenient().when(memberRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(member));
         lenient().when(userService.getCurrentUser()).thenReturn(user);
@@ -119,7 +121,7 @@ class TontineSocietyShareAdjustmentServiceTest {
         assertEquals(TontineSocietyShareAdjustmentOutcome.VALIDATED, result.getOutcome());
         assertEquals(TontineSocietyShareStatus.CONFIRMED, member.getSocietyShareStatus());
         assertNull(member.getSocietyShareOverride());
-        assertEquals(0.0, result.getDelta());
+        assertEquals(0.0, TontineMoney.toDouble(result.getDelta()));
         verify(tontineService, never()).recalculateMemberAfterSocietyShareChange(any());
     }
 
@@ -127,22 +129,22 @@ class TontineSocietyShareAdjustmentServiceTest {
     void differentAmountReplacesTheShareAndRecalculates() {
         doAnswer(inv -> {
             member.setSocietyShare(member.getSocietyShareOverride());
-            member.setAvailableContribution(10000.0 - member.getSocietyShareOverride());
+            member.setAvailableContribution(TontineMoney.subtract(TontineMoney.of(10000.0), member.getSocietyShareOverride()));
             return null;
         }).when(tontineService).recalculateMemberAfterSocietyShareChange(member);
 
         TontineSocietyShareAdjustmentDto result = service.adjust(7L, dto(3000.0));
 
         assertEquals(TontineSocietyShareAdjustmentOutcome.ADJUSTED, result.getOutcome());
-        assertEquals(3000.0, member.getSocietyShareOverride());
+        assertEquals(3000.0, TontineMoney.toDouble(member.getSocietyShareOverride()));
         assertEquals(TontineSocietyShareStatus.ADJUSTED, member.getSocietyShareStatus());
         assertFalse(Boolean.TRUE.equals(member.getSocietyShareLocked()));
-        assertEquals(1000.0, result.getComputedSocietyShare());
-        assertEquals(1000.0, result.getPreviousSocietyShare());
-        assertEquals(3000.0, result.getNewSocietyShare());
-        assertEquals(2000.0, result.getDelta());
-        assertEquals(9000.0, result.getPreviousAvailable());
-        assertEquals(7000.0, result.getNewAvailable());
+        assertEquals(1000.0, TontineMoney.toDouble(result.getComputedSocietyShare()));
+        assertEquals(1000.0, TontineMoney.toDouble(result.getPreviousSocietyShare()));
+        assertEquals(3000.0, TontineMoney.toDouble(result.getNewSocietyShare()));
+        assertEquals(2000.0, TontineMoney.toDouble(result.getDelta()));
+        assertEquals(9000.0, TontineMoney.toDouble(result.getPreviousAvailable()));
+        assertEquals(7000.0, TontineMoney.toDouble(result.getNewAvailable()));
     }
 
     @Test
@@ -171,7 +173,7 @@ class TontineSocietyShareAdjustmentServiceTest {
 
         assertEquals(TontineSocietyShareAdjustmentOutcome.REJECTED, result.getOutcome());
         assertNull(member.getSocietyShareOverride());
-        assertEquals(1000.0, member.getSocietyShare());
+        assertEquals(1000.0, TontineMoney.toDouble(member.getSocietyShare()));
     }
 
     @Test
@@ -223,7 +225,7 @@ class TontineSocietyShareAdjustmentServiceTest {
 
     private static TontineCollection collection(double amount) {
         TontineCollection collection = new TontineCollection();
-        collection.setAmount(amount);
+        collection.setAmount(TontineMoney.of(amount));
         return collection;
     }
 }
