@@ -51,6 +51,8 @@ import java.util.Set;
 public class TontineController {
 
     private final TontineService tontineService;
+    private final com.optimize.elykia.tontine.application.TontineSessionClosureService sessionClosureService;
+    private final com.optimize.elykia.tontine.application.TontineCollectionCancelRequestService collectionCancelRequestService;
     private final TontineMemberRelayService tontineMemberRelayService;
     private final FormerPortfolioTontinePort formerPortfolioService;
     private final TontineStockService tontineStockService;
@@ -107,8 +109,10 @@ public class TontineController {
             throw new CustomValidationException(
                     "La réouverture d'une session exige un motif tracé (utilisez POST /api/v2/tontine/sessions/{id}/reopen).");
         }
-        return new ResponseEntity<>(ResponseUtil.successResponse(tontineService.reopenCurrentSessionWithReason(reason)),
-                HttpStatus.OK);
+        // Même règle que la v2 : motif tracé, refus si des remises ont eu lieu (K14), journal de clôture.
+        Long sessionId = tontineService.getActiveSession().getId();
+        return new ResponseEntity<>(ResponseUtil.successResponse(
+                sessionClosureService.reopenSession(sessionId, reason, false)), HttpStatus.OK);
     }
 
     @GetMapping("/allocation-migration/status")
@@ -444,10 +448,24 @@ public class TontineController {
         return new ResponseEntity<>(ResponseUtil.successResponse(body), HttpStatus.OK);
     }
 
+    /**
+     * @deprecated Écran historique. L'annulation suit le circuit demande / décision (§5.4) : utiliser
+     * {@code POST /api/v2/tontine/collections/{id}/cancel-requests} puis la décision de l'administrateur.
+     * Réservé à l'administrateur ; l'annulation est tracée comme une demande approuvée par lui.
+     */
+    @Deprecated(since = "2.35.0", forRemoval = true)
     @DeleteMapping("/collections/{id}")
-    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.TONTINE_COLLECTION_CANCEL + "', '" + UserPermissionConstant.CANCEL_TONTINE_COLLECTION + "', '" + UserPermissionConstant.ADMIN + "')")
-    public ResponseEntity<Response> cancelCollection(@PathVariable Long id) {
-        return new ResponseEntity<>(ResponseUtil.successResponse(tontineService.cancelCollection(id)), HttpStatus.OK);
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.TONTINE_COLLECTION_CANCEL + "', '" + UserPermissionConstant.ADMIN + "')")
+    public ResponseEntity<Response> cancelCollection(
+            @PathVariable Long id,
+            @RequestParam(required = false) String reason) {
+        String motive = reason != null && !reason.isBlank()
+                ? reason.trim()
+                : "Annulation directe par l'administrateur (écran historique)";
+        var request = collectionCancelRequestService.requestCancellation(id, motive, null);
+        collectionCancelRequestService.decide(request.getId(), true, motive);
+        return new ResponseEntity<>(ResponseUtil.successResponse(
+                com.optimize.elykia.tontine.web.dto.TontineCollectionRespDto.fromId(id)), HttpStatus.OK);
     }
 
     @GetMapping("/stock/items/{tontineItemId}/sales-details")

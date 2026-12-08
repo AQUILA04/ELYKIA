@@ -202,7 +202,10 @@ public class TontineSessionService {
                 List<SessionSummaryDto> sessionSummaries = new ArrayList<>();
 
                 for (Integer year : years) {
-                        Optional<TontineSession> sessionOpt = sessionRepository.findByYearAndKind(year, TontineSessionKind.ANNUAL);
+                        Long agencyId = com.optimize.common.securities.security.agency.AgencyContext.getCurrentAgencyId();
+                        Optional<TontineSession> sessionOpt = agencyId != null
+                                        ? sessionRepository.findByAgencyIdAndYearAndKind(agencyId, year, TontineSessionKind.ANNUAL)
+                                        : sessionRepository.findByYearAndKind(year, TontineSessionKind.ANNUAL);
 
                         if (sessionOpt.isPresent()) {
                                 TontineSession session = sessionOpt.get();

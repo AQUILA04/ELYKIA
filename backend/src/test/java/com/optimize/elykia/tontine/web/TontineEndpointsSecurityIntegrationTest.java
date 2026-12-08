@@ -57,6 +57,7 @@ class TontineEndpointsSecurityIntegrationTest extends IntegrationTestSupport {
     @MockitoBean private TontineAdminToolApprovalService adminToolApprovalService;
     @MockitoBean private TontineMembershipRequestService membershipRequestService;
     @MockitoBean private TontineDeliveryService deliveryService;
+    @MockitoBean private com.optimize.elykia.tontine.api.TontineSelfServiceClientPort selfServiceClientPort;
 
     @BeforeEach
     void stubServices() {
@@ -157,8 +158,13 @@ class TontineEndpointsSecurityIntegrationTest extends IntegrationTestSupport {
                 .isEqualTo(HttpStatus.OK);
 
         // Client espace client : accès au libre-service statement, refusé sur le back-office
+        // Le client agit pour lui-même : l'identifiant vient de sa session, un autre client est refusé.
         authenticate("cli01", "CLIENT", "ROLE_CLIENT");
+        when(selfServiceClientPort.currentClientId()).thenReturn(1L);
+        assertThat(v2OrderController.clientStatement(null, null).getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(v2OrderController.clientStatement(1L, null).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThatThrownBy(() -> v2OrderController.clientStatement(2L, null))
+                .isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> v2MemberController.listSyncRejections(null, null, false, null, null, PageRequest.of(0, 10)))
                 .isInstanceOf(AccessDeniedException.class);
     }

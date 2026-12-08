@@ -217,19 +217,6 @@ class TontineServiceTest {
     }
 
     @Test
-    void reopenCurrentSessionWithReason_reactivatesClosedSession() {
-        int currentYear = LocalDate.now().getYear();
-        TontineSession session = session(10L, currentYear, TontineSessionStatus.CLOSED);
-        when(tontineSessionRepository.findByYearAndKind(currentYear, TontineSessionKind.ANNUAL)).thenReturn(Optional.of(session));
-        when(tontineSessionRepository.save(session)).thenReturn(session);
-
-        TontineSession result = service.reopenCurrentSessionWithReason("Correction exceptionnelle validée par ADM");
-
-        assertEquals(TontineSessionStatus.ACTIVE, result.getStatus());
-        verify(tontineSessionRepository).save(session);
-    }
-
-    @Test
     void recordCollection_usesClientTontineCollectorNotOperatorUsername() {
         int year = LocalDate.now().getYear();
         TontineSession activeSession = session(10L, year, TontineSessionStatus.ACTIVE);

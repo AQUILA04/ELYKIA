@@ -56,6 +56,7 @@ public class TontineV2OrderAndSelfServiceController {
     private final TontineSyncRejectionService syncRejectionService;
     private final TontineMembershipRequestService membershipRequestService;
     private final UserService userService;
+    private final org.springframework.beans.factory.ObjectProvider<com.optimize.elykia.tontine.api.TontineSelfServiceClientPort> selfServiceClientPort;
 
     @GetMapping("/orders")
     @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.TONTINE_ORDER_CREATE + "', '" + UserPermissionConstant.TONTINE_ORDER_VALIDATE + "', '" + UserPermissionConstant.STOREKEEPER + "', '" + UserPermissionConstant.ADMIN + "')")
@@ -196,9 +197,9 @@ public class TontineV2OrderAndSelfServiceController {
     @PreAuthorize("hasAnyAuthority('ROLE_CLIENT', '" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.ADMIN + "')")
     @Operation(summary = "Relevé complet tontine d'un client (collectes deux dates, part société, solde, plafond, commande)")
     public ResponseEntity<TontineMembershipRequestService.ClientTontineStatement> clientStatement(
-            @RequestParam Long clientId,
+            @RequestParam(required = false) Long clientId,
             @RequestParam(required = false) Long sessionId) {
-        return ResponseEntity.ok(membershipRequestService.getClientStatement(clientId, sessionId));
+        return ResponseEntity.ok(membershipRequestService.getClientStatement(resolveSelfServiceClientId(clientId), sessionId));
     }
 
     @PostMapping("/self-service/membership-requests")
@@ -207,7 +208,7 @@ public class TontineV2OrderAndSelfServiceController {
     public ResponseEntity<TontineMembershipRequest> submitMembershipRequest(
             @RequestBody @Valid SubmitMembershipRequest body) {
         return ResponseEntity.status(HttpStatus.CREATED).body(membershipRequestService.submit(
-                body.clientId(), body.sessionId(), body.frequency(), body.proposedAmount(), body.notes()));
+                resolveSelfServiceClientId(body.clientId()), body.sessionId(), body.frequency(), body.proposedAmount(), body.notes()));
     }
 
     @GetMapping("/membership-requests")
@@ -229,6 +230,34 @@ public class TontineV2OrderAndSelfServiceController {
             @RequestBody @Valid MembershipDecisionRequest body) {
         return ResponseEntity.ok(membershipRequestService.decide(
                 id, body.approve(), body.assignedCommercialUsername(), body.decisionNote()));
+    }
+
+    /**
+     * Un client final n'agit que pour lui-même : l'identifiant vient de sa session, jamais de la requête.
+     * Le personnel (consultation / édition tontine, administrateur) peut viser un client explicite.
+     */
+    private Long resolveSelfServiceClientId(Long requestedClientId) {
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        boolean staff = auth != null && auth.getAuthorities().stream()
+                .map(org.springframework.security.core.GrantedAuthority::getAuthority)
+                .anyMatch(a -> UserPermissionConstant.CONSULT_TONTINE.equals(a)
+                        || UserPermissionConstant.EDIT_TONTINE.equals(a)
+                        || UserPermissionConstant.ADMIN.equals(a));
+        if (staff) {
+            if (requestedClientId == null) {
+                throw new com.optimize.common.entities.exception.CustomValidationException("Indiquez le client.");
+            }
+            return requestedClientId;
+        }
+        com.optimize.elykia.tontine.api.TontineSelfServiceClientPort port = selfServiceClientPort.getIfAvailable();
+        if (port == null) {
+            throw new org.springframework.security.access.AccessDeniedException("Espace client indisponible.");
+        }
+        Long ownClientId = port.currentClientId();
+        if (requestedClientId != null && !requestedClientId.equals(ownClientId)) {
+            throw new org.springframework.security.access.AccessDeniedException("Accès non autorisé à ce client.");
+        }
+        return ownClientId;
     }
 
     private void recordOrderRejection(CreateDeliveryDto dto, int status, String code, String message) {
@@ -313,7 +342,7 @@ public class TontineV2OrderAndSelfServiceController {
 
     public record MarkReadyRequest(Long stockRequestId) {}
     public record SubmitMembershipRequest(
-            @NotNull Long clientId,
+            Long clientId,
             @NotNull Long sessionId,
             TontineMemberFrequency frequency,
             @NotNull BigDecimal proposedAmount,

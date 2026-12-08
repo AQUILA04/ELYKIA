@@ -17,7 +17,37 @@ import java.util.Optional;
 
 public interface TontineSessionRepository extends GenericRepository<TontineSession, Long> {
 
-    Optional<TontineSession> findByYearAndKind(Integer year, TontineSessionKind kind);
+    List<TontineSession> findAllByYearAndKind(Integer year, TontineSessionKind kind);
+
+    /**
+     * Session d'une année sans critère d'agence. Depuis V104 il peut y avoir une session annuelle par agence :
+     * au-delà d'une, l'appelant doit passer par {@link #findAnnualSession(Long, Integer)} avec l'agence.
+     */
+    default Optional<TontineSession> findByYearAndKind(Integer year, TontineSessionKind kind) {
+        List<TontineSession> sessions = findAllByYearAndKind(year, kind);
+        if (sessions.size() > 1) {
+            throw new com.optimize.common.entities.exception.CustomValidationException(
+                    "Plusieurs sessions " + year + " existent (une par agence) : l'agence de l'utilisateur est requise.");
+        }
+        return sessions.stream().findFirst();
+    }
+
+    /**
+     * Session annuelle d'une agence ; à défaut, la session historique sans agence. Sans agence connue,
+     * retombe sur {@link #findByYearAndKind(Integer, TontineSessionKind)}.
+     */
+    default Optional<TontineSession> findAnnualSession(Long agencyId, Integer year) {
+        if (agencyId == null) {
+            return findByYearAndKind(year, TontineSessionKind.ANNUAL);
+        }
+        Optional<TontineSession> own = findByAgencyIdAndYearAndKind(agencyId, year, TontineSessionKind.ANNUAL);
+        if (own.isPresent()) {
+            return own;
+        }
+        return findAllByYearAndKind(year, TontineSessionKind.ANNUAL).stream()
+                .filter(session -> session.getAgencyId() == null)
+                .findFirst();
+    }
 
     Optional<TontineSession> findByAgencyIdAndYearAndKind(Long agencyId, Integer year, TontineSessionKind kind);
 

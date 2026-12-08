@@ -215,7 +215,7 @@ public class CustomerPortalService {
      */
     public CustomerTontineSessionDto getCurrentTontineSession() {
         Client client = requireActiveClient();
-        return toCustomerSessionView(findAnnualSessionReadOnly().orElse(null), client);
+        return toCustomerSessionView(findAnnualSessionReadOnly(client).orElse(null), client);
     }
 
     public List<CustomerTontineSessionDto> listJoinableTontineSessions() {
@@ -231,13 +231,25 @@ public class CustomerPortalService {
                 .toList();
     }
 
-    private Optional<TontineSession> findAnnualSessionReadOnly() {
-        return tontineSessionRepository.findByYearAndKind(LocalDate.now(clock).getYear(), TontineSessionKind.ANNUAL);
+    /** Session annuelle de l'agence du client (une session annuelle par agence depuis V104). */
+    private Optional<TontineSession> findAnnualSessionReadOnly(Client client) {
+        int year = LocalDate.now(clock).getYear();
+        Long agencyId = client != null ? client.getAgencyId() : null;
+        if (agencyId != null) {
+            Optional<TontineSession> own = tontineSessionRepository.findByAgencyIdAndYearAndKind(agencyId, year, TontineSessionKind.ANNUAL);
+            if (own.isPresent()) {
+                return own;
+            }
+            return tontineSessionRepository.findAllByYearAndKind(year, TontineSessionKind.ANNUAL).stream()
+                    .filter(session -> session.getAgencyId() == null)
+                    .findFirst();
+        }
+        return tontineSessionRepository.findByYearAndKind(year, TontineSessionKind.ANNUAL);
     }
 
-    private TontineSession resolveJoinSession(Long sessionId) {
+    private TontineSession resolveJoinSession(Long sessionId, Client client) {
         if (sessionId == null) {
-            return findAnnualSessionReadOnly().orElse(null);
+            return findAnnualSessionReadOnly(client).orElse(null);
         }
         return tontineSessionRepository.findById(sessionId).orElse(null);
     }
@@ -292,7 +304,7 @@ public class CustomerPortalService {
     @Transactional
     public CustomerTontineJoinResponse joinTontineSession(CustomerTontineJoinRequest request) {
         Client client = requireActiveClient();
-        TontineSession session = resolveJoinSession(request.getSessionId());
+        TontineSession session = resolveJoinSession(request.getSessionId(), client);
         CustomerTontineSessionDto sessionView = toCustomerSessionView(session, client);
         if (sessionView.isAlreadyMember()) {
             throw new CustomValidationException(

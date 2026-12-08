@@ -191,6 +191,17 @@ class TontineOperationsRigorTest {
         assertThatThrownBy(() -> tontineService.recordCollection(tooHigh))
                 .isInstanceOf(CustomValidationException.class)
                 .hasMessageContaining("plafond");
+
+        // 3) Rattrapage permis de 7 jours (7 mises) : le plafond suit les jours couverts, jamais refusé par lui
+        TontineCollectionDto sevenDays = new TontineCollectionDto();
+        sevenDays.setMemberId(51L);
+        sevenDays.setAmount(7000.0);
+        sevenDays.setCotisationDate(TODAY.minusDays(6));
+        sevenDays.setReceivedOn(TODAY);
+        Throwable sevenDaysOutcome = org.assertj.core.api.Assertions.catchThrowable(
+                () -> tontineService.recordCollection(sevenDays));
+        assertThat(sevenDaysOutcome == null ? "" : String.valueOf(sevenDaysOutcome.getMessage()))
+                .doesNotContain("plafond");
     }
 
     @Test
@@ -220,6 +231,29 @@ class TontineOperationsRigorTest {
             c.setId(902L);
             return c;
         });
+
+        // Une date d'encaissement passée n'est admise que pour une pièce hors ligne du téléphone du commercial.
+        TontineCollectionDto webBackdated = new TontineCollectionDto();
+        webBackdated.setMemberId(52L);
+        webBackdated.setAmount(1000.0);
+        webBackdated.setReceivedOn(LocalDate.of(2026, 6, 4));
+        assertThatThrownBy(() -> tontineService.recordCollection(webBackdated))
+                .isInstanceOf(CustomValidationException.class)
+                .hasMessageContaining("hors ligne");
+
+        User promoter = mockUser("COM003", false);
+        lenient().when(promoter.is("PROMOTER")).thenReturn(true);
+        when(userService.getCurrentUser()).thenReturn(promoter);
+
+        // Jamais de date d'encaissement future, même depuis le téléphone.
+        TontineCollectionDto future = new TontineCollectionDto();
+        future.setMemberId(52L);
+        future.setAmount(1000.0);
+        future.setReference("OFFLINE-K3-FUTURE");
+        future.setReceivedOn(TODAY.plusDays(3));
+        assertThatThrownBy(() -> tontineService.recordCollection(future))
+                .isInstanceOf(CustomValidationException.class)
+                .hasMessageContaining("postérieure");
 
         TontineCollectionDto offlineBeforeEnd = new TontineCollectionDto();
         offlineBeforeEnd.setMemberId(52L);

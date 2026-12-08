@@ -57,6 +57,7 @@ public class TontineSessionClosureService {
     private PdfHtmlRenderer pdfHtmlRenderer;
     private ObjectMapper objectMapper;
     private Clock clock = Clock.systemDefaultZone();
+    private org.springframework.transaction.support.TransactionTemplate perSessionTransaction;
 
     @Autowired
     public TontineSessionClosureService(
@@ -96,6 +97,15 @@ public class TontineSessionClosureService {
     @Autowired(required = false)
     public void setObjectMapper(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
+    }
+
+    @Autowired(required = false)
+    public void setTransactionManager(org.springframework.transaction.PlatformTransactionManager transactionManager) {
+        if (transactionManager != null) {
+            this.perSessionTransaction = new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+            this.perSessionTransaction.setPropagationBehavior(
+                    org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        }
     }
 
     @Autowired(required = false)
@@ -278,7 +288,10 @@ public class TontineSessionClosureService {
     /**
      * Clôture automatique paramétrée, session par session et agence par agence (décision q. 4).
      */
-    @Transactional
+    /**
+     * Chaque session est clôturée dans sa propre transaction : l'échec d'une agence ne bloque ni n'annule
+     * la clôture des autres ; il est journalisé et la session sera reprise au passage suivant.
+     */
     public int closeExpiredSessions() {
         if (!settings.isAutoCloseEnabled()) {
             log.info("Clôture automatique tontine désactivée par paramètre TONTINE_AUTO_CLOSE_ENABLED.");
@@ -293,8 +306,19 @@ public class TontineSessionClosureService {
             }
             LocalDate effectiveEnd = session.effectiveEndDate();
             if (effectiveEnd != null && effectiveEnd.isBefore(today)) {
-                closeSession(session.getId(), true, "Clôture automatique après le " + effectiveEnd);
-                closedCount++;
+                Long sessionId = session.getId();
+                String reason = "Clôture automatique après le " + effectiveEnd;
+                try {
+                    if (perSessionTransaction != null) {
+                        perSessionTransaction.executeWithoutResult(status -> closeSession(sessionId, true, reason));
+                    } else {
+                        closeSession(sessionId, true, reason);
+                    }
+                    closedCount++;
+                } catch (RuntimeException e) {
+                    log.error("Clôture automatique de la session tontine {} (agence {}) en échec : {}",
+                            sessionId, session.getAgencyId(), e.getMessage(), e);
+                }
             }
         }
         return closedCount;
@@ -484,8 +508,13 @@ public class TontineSessionClosureService {
     }
 
     private String currentUsername() {
-        User user = userService != null ? userService.getCurrentUser() : null;
-        return user != null && StringUtils.hasText(user.getUsername()) ? user.getUsername() : "system";
+        try {
+            User user = userService != null ? userService.getCurrentUser() : null;
+            return user != null && StringUtils.hasText(user.getUsername()) ? user.getUsername() : "system";
+        } catch (RuntimeException noSecurityContext) {
+            // Job de nuit : pas d'utilisateur authentifié.
+            return "system";
+        }
     }
 
     public record ClosureCheckItem(

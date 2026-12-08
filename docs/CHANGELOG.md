@@ -30,6 +30,16 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
   - **Lot 10 (Espace client & clôture des ventes) :** API libre-service (`/api/v2/tontine/self-service/statement`, `/self-service/membership-requests`, `V108`) avec validation back-office et attribution du commercial initiateur, et 3 lignes d'avertissement tontine ajoutées à `SaleDayClosureService` via le port SPI `SaleDayClosureContributor` (zéro cycle Spring Modulith).
 - **Documentation & IA :** catalogue `schema-catalog.json` enrichi (+8 tables), guide utilisateur `user-guide/docs/commercial/tontine.md` et `manager/reporting_config.md` mis à jour, index RAG régénéré (413 chunks).
 
+
+### Fixed
+
+- **Revue de la refonte Tontine (PR 327).**
+  - Recherche de session annuelle sûre depuis l'unicité `(agence, année)` : plus d'erreur 500 quand plusieurs agences ont leur session de la même année (`TontineSessionRepository.findAllByYearAndKind`, lecture par agence dans la comparaison, le recalcul de part société, l'espace client et l'annulation en masse).
+  - Espace client : le relevé et la demande d'adhésion sont liés au client connecté (port `TontineSelfServiceClientPort`), un client ne peut plus viser un autre client par son identifiant.
+  - Anciens endpoints : `DELETE /api/v1/tontines/collections/{id}` réservé à l'administrateur et tracé comme une demande d'annulation approuvée ; `POST /sessions/current/reopen` passe par la réouverture motivée (refus après remise, journal de clôture).
+  - Collecte : date d'encaissement jamais future, date passée admise seulement pour une pièce hors ligne du téléphone du commercial ; le plafond d'une collecte suit les jours couverts par un rattrapage.
+  - Clôture automatique : une transaction par session, l'échec d'une agence n'annule plus la clôture des autres.
+
 ## Mobile — [3.5.1] — 2026-12-02
 
 ### Fixed

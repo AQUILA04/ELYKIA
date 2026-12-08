@@ -106,7 +106,7 @@ public class TontineAllocationMigrationService {
         try {
             requiresNew().executeWithoutResult(status -> {
                 TontineAllocationMigrationRun failed = new TontineAllocationMigrationRun();
-                failed.setSessionId(sessionRepository.findByYearAndKind(LocalDate.now().getYear(), TontineSessionKind.ANNUAL)
+                failed.setSessionId(findCurrentAnnualSession(LocalDate.now().getYear())
                         .map(TontineSession::getId).orElse(0L));
                 failed.setFromVersion(fromVersion);
                 failed.setToVersion(toVersion);
@@ -415,9 +415,17 @@ public class TontineAllocationMigrationService {
 
     private TontineSession resolveActiveSession() {
         int currentYear = LocalDate.now().getYear();
-        return sessionRepository.findByYearAndKind(currentYear, TontineSessionKind.ANNUAL)
+        return findCurrentAnnualSession(currentYear)
                 .orElseThrow(() -> new CustomValidationException(
                         "Aucune session de tontine active trouvée pour l'année en cours."));
+    }
+
+    /** Session annuelle de l'agence courante (une session annuelle par agence depuis V104). */
+    private java.util.Optional<TontineSession> findCurrentAnnualSession(int year) {
+        Long agencyId = com.optimize.common.securities.security.agency.AgencyContext.getCurrentAgencyId();
+        return agencyId != null
+                ? sessionRepository.findByAgencyIdAndYearAndKind(agencyId, year, TontineSessionKind.ANNUAL)
+                : sessionRepository.findByYearAndKind(year, TontineSessionKind.ANNUAL);
     }
 
     private static String normalizeVersion(String value) {
