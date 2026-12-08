@@ -38,7 +38,7 @@
       ['remises', 'Remises', 'local_shipping', '11-remises.html', 'GES SEC MAG ADM'],
     ]],
     ['À traiter', [
-      ['atraiter', 'Demandes et rejets', 'inbox', '12-a-traiter.html', 'GES CR SEC ADM', '4', true]
+      ['atraiter', 'Demandes et rejets', 'inbox', '12-a-traiter.html', 'GES CR SEC ADM', '6', true]
     ]],
     ['Contrôle', [
       ['cloture', 'Clôture de session', 'event_available', '13-cloture-session.html', 'GES CR ADM']

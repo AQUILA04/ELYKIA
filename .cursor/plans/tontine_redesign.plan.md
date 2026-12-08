@@ -363,13 +363,13 @@ Les routes actuelles (`/tontine`, `/tontine/collectes`, `/tontine/livraisons`, `
 | `03-membres.html` | Membres | Liste paginée, filtres (session, commercial, état du membre, dormants), totaux `/summary`, panneau latéral du membre |
 | `04-fiche-membre.html` | Fiche membre | Onglets : cotisations (chronologie avec jour de cotisation et jour d'encaissement), historique des mises, part société, commande, contrôle de carnet, relais ; actions selon l'état |
 | `05-adhesion.html` | Nouvelle adhésion | Client (avec ses autres adhésions), session, fréquence, mise, commercial initiateur, contrôles en direct |
-| `06-collectes.html` | Collectes | Registre paginé (état, rattrapage, annulée), filtres, totaux, panneau de détail, demande d'annulation avec motif |
-| `07-saisie-collecte.html` | Saisir une collecte | Membre, montant, jour de cotisation, aperçu de rattrapage, effet sur le solde et la part société, consentement |
+| `06-collectes.html` | Collectes | Registre paginé (état, rattrapage, annulée), filtres, totaux, panneau de détail (reçu de cotisation à imprimer ou partager), demande d'annulation avec motif |
+| `07-saisie-collecte.html` | Saisir une collecte | Membre, montant, jour de cotisation, aperçu de rattrapage, effet sur le solde et la part société, consentement ; aperçu du **reçu de cotisation** (code d'authenticité), imprimé ou partagé à la demande |
 | `08-carnets.html` | Contrôle de carnet | Contrôles par commercial et mois, écarts, pièces liées, décisions, PDF de vérification |
 | `09-part-societe.html` | Part société | Politique en vigueur, membres à valider, réajustements, historique, effet sur le solde et le plafond |
 | `10-commandes.html` | Commandes | Pipeline `À commander → En attente → Validée → Prête → Remise`, plafond, validation par lot, demande de stock liée |
 | `11-remises.html` | Remises | Calendrier des remises, bon de remise, reçu avec code d'authenticité, reliquat, solde sans livraison, doublons rejetés |
-| `12-a-traiter.html` | Demandes et rejets | Onglets : demandes d'annulation de collecte (ADM décide, GES / SEC / CR voient), réajustements de part société en attente, journal des synchronisations rejetées (historique 400 / 500, lecture seule) |
+| `12-a-traiter.html` | Demandes et rejets | Onglets : demandes d'annulation de collecte (ADM décide, GES / SEC / CR voient), **demandes d'adhésion de l'espace client** (SEC / CR / GES valident et attribuent le commercial), réajustements de part société en attente, journal des synchronisations rejetées (historique 400 / 500, lecture seule) |
 | `13-cloture-session.html` | Clôture de session | Clôture automatique à la date de fin : préparation en lecture seule (§5.7), prolongation motivée, fiche de clôture PDF, réouverture motivée (ADM) |
 | `14-parametres.html` | Paramètres de la tontine | Paramètres de la session (date de fin de collecte, règle de clôture automatique), validation automatique des commandes, plafond de collecte, ancienneté maximale d'un rattrapage, dormant (N jours) ; la part société V3 est fixe |
 | `15-outils.html` | Outils d'administration | Archive et remise à zéro, annulation en masse d'un commercial, recalcul de la part société, double validation, historique des exécutions |
@@ -547,4 +547,4 @@ Chaque lot : changelog par composant, guide utilisateur + index RAG, `schema-cat
 
 Autre décision du 2026-12-04 : **pas de litiges de synchronisation** (journal des rejets 400 / 500 en lecture seule, le commercial corrige et renvoie), valable aussi pour les remises (§5.8).
 
-**Reste à confirmer :** le calendrier du §11.1 (dates des lots, fin des remises 2026 au 28 février 2027, clôture 2027 au 31 décembre). Les maquettes `07-saisie-collecte` et `14-parametres` montrent déjà les seuils (rattrapage, dormant, plafond d'une collecte en nombre de mises) ; les demandes d'adhésion de l'espace client (onglet de « À traiter ») et le reçu de cotisation restent à ajouter aux maquettes.
+**Reste à confirmer :** le calendrier du §11.1 (dates des lots, fin des remises 2026 au 28 février 2027, clôture 2027 au 31 décembre). Les maquettes montrent ces décisions : seuils dans `07-saisie-collecte` et `14-parametres`, reçu de cotisation dans `06-collectes` et `07-saisie-collecte`, demandes d'adhésion de l'espace client dans `12-a-traiter`, remise au client par le commercial dans `11-remises`.

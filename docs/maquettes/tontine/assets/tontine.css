@@ -270,3 +270,12 @@ dl.kv dd{margin:0;font-family:'DM Mono',monospace;font-weight:500}
 
 /* Montants jamais coupés */
 .data-table td.mono,.data-table td.right{white-space:nowrap}
+
+/* Reçu de cotisation (aperçu) */
+.receipt{border:1px dashed var(--ely-border);border-radius:10px;padding:14px 16px;background:#fff;display:flex;flex-direction:column;gap:8px;max-width:360px;margin:0 auto}
+.receipt .r-head{display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--ely-primary)}
+.receipt .r-head span{font-size:12px;color:var(--ely-text-muted)}
+.receipt .r-code{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px;border-radius:8px;background:var(--ely-primary-soft);color:var(--ely-primary)}
+.receipt .r-code span{font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.receipt .r-code b{font-family:'DM Mono',monospace;font-size:18px}
+.receipt .r-foot{margin:0;font-size:11px;text-align:center;color:var(--ely-text-muted)}
