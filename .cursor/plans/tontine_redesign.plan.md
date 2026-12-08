@@ -1,8 +1,8 @@
 ---
 name: Refonte du module Tontine
 overview: Refonte métier du module Tontine d'ELYKIA (sessions annuelles et extraordinaires, adhésion des membres, collectes sur le terrain, part société, commandes et remises de marchandise, contrôle de carnet, clôture de session), dans la continuité des refontes Stock (PR 310), Ventes (PR 312) et Finance & Caisse (PR 316). Livrable 1 = ce plan, à valider avant les maquettes HTML de docs/maquettes/tontine/ (web uniquement ; alignement mobile reporté).
-status: Proposition à valider. Aucun code applicatif, aucune maquette tant que le plan n'est pas validé. Les questions métier du §13 sont ouvertes.
-branch: claude/tontine-redesign-maquettes-39825d
+status: Plan et maquettes web à valider. Toutes les questions métier du §13 ont une réponse du propriétaire (2026-12-04 et 2026-12-08) ; seul le calendrier 2027 (§11.1) est une proposition à confirmer.
+branch: migration/tontine-redesign-maquettes
 maquettes: docs/maquettes/tontine/
 ---
 
@@ -28,7 +28,7 @@ maquettes: docs/maquettes/tontine/
 10. [Mobile](#10-mobile)
 11. [Mise en œuvre par lots](#11-mise-en-œuvre-par-lots)
 12. [Cas qui faussent l'opération, reprise des données et risques](#12-cas-qui-faussent-lopération-reprise-des-données-et-risques)
-13. [Questions métier ouvertes](#13-questions-métier-ouvertes)
+13. [Questions métier (toutes tranchées)](#13-questions-métier-toutes-tranchées)
 
 ---
 
@@ -151,7 +151,7 @@ La cible tient en une phrase : **une session = un contrat annuel de cotisation, 
 2. **L'argent des clients est tracé au franc.** `numeric(19,2)` / `BigDecimal` partout dans le module ; chaque collecte écrit **une ligne du registre « à verser »** dans la même transaction (déjà le cas) avec le **jour d'encaissement** réel ; le **jour de cotisation** est une autre donnée, jamais confondue avec lui.
 3. **Un engagement visible.** L'épargne détenue, la part société acquise et le disponible commandable sont des indicateurs de premier rang (passif envers les clients), avec la couverture en marchandise.
 4. **Un seul stock, un seul moteur.** La remise consomme le **stock continu du commercial** (activité `TONTINE`) par `CommercialStockFacade`, coût de couche FIFO sur la ligne, réservation au magasin à la date de remise ; plus de `TontineStock`.
-5. **Une seule règle de part société.** Une politique (V3, sous réserve de la réponse q. 3), un seul calcul ; le téléphone reçoit le résultat du serveur et le vérifie, il ne l'invente pas.
+5. **Une seule règle de part société.** Une politique (V3, décision q. 3), un seul calcul ; le téléphone reçoit le résultat du serveur et le vérifie, il ne l'invente pas.
 6. **Contrôles avant, pas après.** Plafond de commande, couverture de la commande par le disponible, session ouverte, journée ouverte : vérifiés à la saisie et **rejoués au serveur** ; tout refus à la synchronisation est **journalisé** (code et message) et **corrigé par le commercial, qui renvoie** (pas de litige à arbitrer).
 7. **Séparation des rôles.** Celui qui collecte n'annule pas sa collecte ; celui qui saisit une commande ne la valide pas (sauf paramètre explicite) ; celui qui clôture la session ne la rouvre pas.
 8. **Droits par permission `ROLE_*`**, jamais par nom de profil ; chaque endpoint a son `@PreAuthorize` (test d'intégration par endpoint).
@@ -198,8 +198,9 @@ Abréviations : **COM** commercial, **CR** chef de recouvrement (`RECOVERY_MANAG
 - **Qui.** COM sur le terrain (mobile, hors ligne), CR et SEC sur le web (`ROLE_TONTINE_COLLECT`, nouveau).
 - **Étapes.** Choix du membre → montant (un multiple de la mise, ou libre avec avance au mois suivant) → code de consentement / confirmation du montant (existant) → collecte `reference` générée sur le poste → écriture locale → synchronisation. Le serveur enregistre (idempotent par référence) et écrit **la ligne du registre « à verser »** (catégorie `TONTINE`) dans la même transaction.
 - **Deux dates, deux sens.** **Jour d'encaissement** = jour réel où l'argent entre (aujourd'hui, ou la date de saisie hors ligne signée par le téléphone) : porte le registre Finance. **Jour de cotisation** = jour d'épargne que le montant solde (aujourd'hui, ou un jour passé pour un **rattrapage**) : porte le calcul du membre et la part société. Les deux colonnes `accounting_date` et `collection_date` actuelles sont renommées / documentées en ce sens (lot 5), `operation_date` devient la date de saisie, `contribution_month` reste dérivé.
-- **Rattrapage.** Jour de cotisation strictement antérieur au jour d'encaissement, dans la session et après le début de participation du membre, au plus N jours en arrière (paramètre, q. 10) ; aperçu avant validation (`catchup-preview`, existant) ; notification (existant). Le guichet Finance ventile l'argent au jour de cotisation concerné.
-- **Contrôles.** Session ouverte et dans ses dates ; journée de caisse : une collecte sur une période close reste inscrite (règle Finance, première journée ouverte, date réelle) ; plafond d'une collecte exceptionnelle (paramètre) ; membre pas `LIVRÉ`.
+- **Rattrapage.** Jour de cotisation strictement antérieur au jour d'encaissement, dans la session et après le début de participation du membre, au plus N jours en arrière (paramètre, **7 jours par défaut**, décision q. 10) ; aperçu avant validation (`catchup-preview`, existant) ; notification (existant). Le guichet Finance ventile l'argent au jour de cotisation concerné.
+- **Contrôles.** Session ouverte et dans ses dates ; journée de caisse : une collecte sur une période close reste inscrite (règle Finance, première journée ouverte, date réelle) ; **plafond d'une collecte configurable** (paramètre `TONTINE_COLLECTION_MAX_FACTOR`, 5 × la mise par défaut, décision q. 10 ; au-delà, saisie refusée avec le plafond affiché) ; membre pas `LIVRÉ`.
+- **Reçu de cotisation** (décision q. 13). Chaque collecte enregistrée produit un reçu portant le code d'authenticité `ELY-XXXX-XXXX` (règle `receipt-authenticity`) ; il est **imprimé ou partagé à la demande** du membre, pas systématiquement. Le **relevé de compte** du membre (collectes, part société, solde, commande) est consultable dans l'espace client (§5.10).
 - **Complément de solde à la remise** (`balanceTopUp`, session close) : conservé, strictement limité à ce qui manque pour couvrir la commande validée.
 
 ### 5.4 Annulation d'une collecte (décision du propriétaire, q. 5)
@@ -217,18 +218,19 @@ La demande est un objet à part (motif obligatoire, pièce jointe facultative, �
 
 ### 5.5 Commande, validation, préparation et remise
 
-- **Commande.** À partir de la **clôture de la collecte**, SEC / CR / COM saisissent la commande du membre (catalogue tontine, conditionnements, prix gros) dans la limite du **plafond** = le plus grand du solde prévisionnel et du solde net cotisé (règle actuelle, q. 6 pour la confirmer). Un membre = une commande ; une seconde commande est fusionnée si le plafond la couvre, sinon refusée (règle actuelle des doublons, conservée).
+- **Commande.** À partir de la **clôture de la collecte**, SEC / CR / COM saisissent la commande du membre (catalogue tontine, conditionnements, prix gros) dans la limite du **plafond** = le plus grand du solde prévisionnel et du solde net cotisé (règle actuelle, **conservée**, décision q. 6 ; pas de plafond supplémentaire par membre ni par commercial). Un membre = une commande ; une seconde commande est fusionnée si le plafond la couvre, sinon refusée (règle actuelle des doublons, conservée).
 - **Validation.** GES (ou `ROLE_TONTINE_ORDER_VALIDATE`) valide, à l'unité ou par lot. Le paramètre `TONTINE_ORDER_AUTO_VALIDATION` reste (désactivé par défaut). À la validation : la remise est planifiée ; la **réservation du stock** au magasin de l'agence (`WAREHOUSE`) se fait **à la date de remise** (décision du 2026-12-04), avec création des demandes de sortie vers le stock du commercial concerné (existant : « demande de stock depuis les commandes »).
 - **Préparation.** MAG prépare, remet au commercial (demande de sortie v2 « reçu par »), la commande passe à **prête**.
-- **Remise au client.** COM (ou MAG sur place) remet la marchandise ; le reçu PDF porte le code d'authenticité ; la remise : (1) consomme le stock **du commercial** par `CommercialStockFacade` (coût de couche), (2) crée le `Credit` `TONTINE` (`SETTLED`), (3) écrit le **reliquat** (§ ci-dessous), (4) passe le membre à `LIVRÉ` — le tout **dans une transaction** ; échec = pas de remise.
+- **Prix et marge** (décision q. 9). Les articles tontine ont **leur propre prix** (grille et conditionnements distincts du crédit). Marge d'une remise = prix de remise − coût de couche FIFO ; la part société est un produit **à part**, jamais ajoutée à la marge.
+- **Remise au client.** **COM seul** remet la marchandise au client (décision q. 7 ; le MAG ne remet qu'au commercial) ; le reçu PDF porte le code d'authenticité ; la remise : (1) consomme le stock **du commercial** par `CommercialStockFacade` (coût de couche), (2) crée le `Credit` `TONTINE` (`SETTLED`), (3) écrit le **reliquat** (§ ci-dessous), (4) passe le membre à `LIVRÉ` — le tout **dans une transaction** ; échec = pas de remise.
 - **Reliquat (solde non commandé).** Règle **décidée par le propriétaire (q. 1) : le reliquat est ajouté au compte du client**, utilisable pour un achat (comportement actuel conservé). Cible technique : **un mouvement `ClientAccountMovement` + une pièce**, `numeric`, jamais une écriture directe sur `accountBalance` (aujourd'hui `clientAccount.setAccountBalance`). Ni report sur la session suivante, ni restitution en espèces dans cette refonte.
-- **Membre qui ne commande pas / quitte** : « solde sans livraison » : le solde est **ajouté au compte du client** (même règle que le reliquat), décidé par GES, tracé, sans livraison ; la session peut alors se solder.
+- **Membre qui ne commande pas / quitte** (décision q. 2) : « solde sans livraison ». **GES décide**, avec un **motif obligatoire** ; la **part société due est retenue** selon la règle V3 ; le solde net est **ajouté au compte du client** (même règle que le reliquat) par un mouvement `ClientAccountMovement` adossé à une **pièce de trésorerie** ; le membre passe à `SOLDÉ SANS LIVRAISON` et la session peut alors se solder.
 - **Indicateurs.** Commandes à valider (âge), validées non préparées, prêtes non remises, délai commande → remise, taux de membres servis.
 
 ### 5.6 Contrôle de carnet et part société
 
 - **Contrôle de carnet (CR).** Existant : comparaison carnet / système par mois et par commercial ; les écarts créent ou retirent des collectes de contrôle (`recordFieldControlCollection`, `reduceFieldControlExcess`). Cible : chaque contrôle **pointe vers ses pièces** ; une collecte de contrôle **n'est pas un second encaissement** du même argent (le registre Finance l'affiche « contrôle terrain » et ne le compte qu'une fois) ; contrôle impossible sur une journée close sans régularisation.
-- **Part société.** Une politique unique (V3 si confirmée) ; réajustement par CR (prime sur le commercial, règle du 2026-11-27 conservée) ; `ROLE_RESET_TONTINE_SOCIETY_SHARE` pour revenir au calcul automatique ; **validation avant clôture** : une part non validée bloque la clôture de session (§5.7). La migration de recalcul (`TontineAllocationMigration*`) devient un outil d'administration daté et en lecture seule une fois les politiques V1 / V2 retirées.
+- **Part société.** Une politique unique (V3, décision q. 3 : prélevée sur la première collecte de chaque palier de 31 jours, acquise à l'entreprise à la collecte) ; réajustement par CR (prime sur le commercial, règle du 2026-11-27 conservée) ; `ROLE_RESET_TONTINE_SOCIETY_SHARE` pour revenir au calcul automatique ; **validation avant clôture** : une part non validée bloque la clôture de session (§5.7). La migration de recalcul (`TontineAllocationMigration*`) devient un outil d'administration daté et en lecture seule une fois les politiques V1 / V2 retirées.
 
 ### 5.7 Préparation de la clôture de session (lecture seule, la clôture est automatique)
 
@@ -237,7 +239,7 @@ La clôture se fait seule à la date de fin (§5.1). Cet écran liste, par sessi
 1. Toutes les collectes de la session sont **synchronisées** (aucun téléphone avec collectes en attente de la session, signalement par commercial).
 2. **Synchronisations rejetées** (journal §5.8) : combien de pièces rejetées restent à corriger et renvoyer par leur commercial (information).
 3. Toutes les **journées** des collectes sont versées ou en écart décidé (lecture du registre Finance par le port `finance.api`).
-4. **Carnets contrôlés** : membres sans contrôle du dernier mois listés (avertissement, pas blocage — q. 10).
+4. **Carnets contrôlés** : membres sans contrôle du dernier mois listés (avertissement, pas blocage — décision q. 10).
 5. **Part société validée** pour tous les membres (blocage).
 6. **Demandes d'annulation de collecte** en attente chez l'administrateur (§5.4).
 7. **Soldes** recalculés (hash de contrôle : somme des collectes = somme des soldes + part société), écart = blocage.
@@ -252,7 +254,23 @@ Le serveur se contente de **journaliser** chaque rejet : date, commercial, type 
 
 ### 5.9 Outils d'administration
 
-Archive des collectes puis remise à zéro (par commercial ou globale), annulation de toutes les collectes d'un commercial : conservés, **plus encadrés** : permission dédiée par outil, **double validation GES + ADM** pour une opération globale, aperçu obligatoire, PDF et archive CSV, motif. Q. 12 : confirmer qu'ils sont encore nécessaires après la clôture guidée.
+Archive des collectes puis remise à zéro (par commercial ou globale), annulation de toutes les collectes d'un commercial : conservés, **plus encadrés** : permission dédiée par outil, **double validation GES + ADM** pour une opération globale, aperçu obligatoire, PDF et archive CSV, motif. Maintenus (décision q. 12).
+
+### 5.10 Clôture des ventes du jour : contrôles tontine (décision q. 14)
+
+La tontine ajoute **trois lignes** à la liste de contrôle de la clôture des ventes du jour (plan Ventes §5.7), lues par le port `tontine.api` :
+
+1. **Collectes du jour non synchronisées** par commercial (téléphones avec collectes en attente).
+2. **Demandes d'annulation de collecte** en attente chez l'administrateur (§5.4).
+3. **Remises du jour** non synchronisées ou rejetées (journal §5.8).
+
+Ce sont des avertissements : ils ne bloquent pas la clôture des ventes, ils sont tracés dans sa fiche.
+
+### 5.11 Espace client (décision q. 15)
+
+- **Lecture.** Le client voit ses adhésions, son **relevé** (collectes avec jour de cotisation, part société, solde disponible, plafond de commande), sa commande et son état, ses remises et les reçus correspondants (code d'authenticité).
+- **Libre-service d'enregistrement.** Le client peut **demander lui-même son adhésion** à une session ouverte de son agence (fréquence, mise proposée). La demande arrive dans « À traiter » ; SEC, CR ou GES la valide, choisit le commercial initiateur et crée le membre (mêmes contrôles qu'au §5.2 : un seul membre par client et par session). Le client ne saisit ni collecte ni commande : l'argent passe toujours par un commercial.
+- **Périmètre.** Écrans livrés avec la refonte de l'espace client, après le lot 6 ; l'API (`/api/v2/tontine/self-service/*`) est préparée au lot 10.
 
 ---
 
@@ -272,7 +290,8 @@ Archive des collectes puis remise à zéro (par commercial ou globale), annulati
 | Saisir une commande | ✓ | ✓ | ✓ | ✓ | | ✓ |
 | Valider une commande | | | ✓ (perm.) | ✓ | | ✓ |
 | Préparer, remettre au commercial | | | | | ✓ | |
-| Remettre au client | ✓ | | | | ✓ | |
+| Remettre au client | ✓ | | | | | |
+| Valider une demande d'adhésion de l'espace client | | ✓ | ✓ | ✓ | | ✓ |
 | Solder un membre sans livraison | | | | ✓ | | ✓ |
 | Consulter le journal des synchronisations rejetées | | ✓ (lecture) | | ✓ | | ✓ |
 | Outils d'administration (reset, annulation en masse) | | | | demande | | ✓ |
@@ -372,7 +391,10 @@ Voir §10. Les écrans mobiles (collecte, adhésion, fiche membre, commande, rem
 | Collectes | `POST /collections`, `DELETE /collections/{id}`, `/api/v1/tontine-collections/web/list` | Deux dates explicites (`cotisationDate`, `receivedOn`), `POST /collections/{id}/cancel-requests` (COM) + `POST …/decision` (ADM seul) |
 | Synchronisations rejetées | seulement `tontine_delivery_conflict` | Table `tontine_sync_rejection` + `GET /sync-rejections` paginé (lecture seule) alimentée par le gestionnaire d'erreurs des endpoints de synchronisation (400 / 409 / 500) ; aucune décision |
 | Commandes / remises | `/api/v1/tontines/deliveries/*` | `/api/v2/tontine/orders` (états, validation par lot, `READY`), `/api/v2/tontine/handovers` (remise transactionnelle, reliquat), `@PreAuthorize` rétablis ; `deliver` ne dépend plus du nom de profil |
-| Solde sans livraison | — | `POST /members/{id}/settle-without-delivery` (motif, restitution ou report) |
+| Solde sans livraison | — | `POST /members/{id}/settle-without-delivery` (motif obligatoire, part société retenue, solde net au compte client, pièce de trésorerie) |
+| Reçu de cotisation | reçu PDF des livraisons seulement | `GET /collections/{id}/receipt` (PDF, code d'authenticité), à la demande |
+| Espace client | `tontines` en lecture | `GET /self-service/statement` (relevé), `POST /self-service/membership-requests` (demande d'adhésion), `POST /membership-requests/{id}/decision` (SEC / CR / GES) |
+| Clôture des ventes du jour | — | `tontine.api` : collectes non synchronisées, annulations en attente, remises non synchronisées ou rejetées (§5.10) |
 | Stock tontine | `StockTontine*Controller`, `TontineStock*` | Demandes et retours **uniquement** via `commercialstock` (activité `TONTINE`) ; contrôleurs hérités dépréciés |
 | Part société | `/members/{id}/society-share-adjustments`, migration admin | Une politique ; `POST /members/{id}/society-share/validate` ; validation de masse |
 | Tableau de bord | `/api/v1/tontine/dashboard` (3 indicateurs) | Indicateurs §7, par agence, avec engagement et couverture |
@@ -398,8 +420,9 @@ Dernière migration sur `migration-develop` : **`V101`** (Finance, PR 316) ; `V0
 | `V103__tontine_permissions_and_states.sql` | Permissions `ROLE_TONTINE_*` rattachées aux profils par défaut ; valeurs d'état `ORDER_AWAITING`, `SETTLED_NO_DELIVERY` ; migration des `PENDING` ; paramètres `TONTINE_*` |
 | `V104__tontine_session_closure.sql` | `tontine_session_closure` (session, contrôles, résultat, auteur, motif de réouverture), `agency_id` obligatoire et unicité `(agency_id, year)` pour l'annuelle |
 | `V105__tontine_collection_dates_and_cancel.sql` | Colonnes `cotisation_date`, `received_on` (reprise depuis `accounting_date` / `operation_date`), `tontine_collection_cancel_request` (collecte, demandeur, motif, décision, décideur) |
-| `V106__tontine_sync_disputes.sql` | `tontine_sync_dispute` (référence mobile, commercial, type de pièce, charge utile, motif, décision) |
-| `V107__tontine_settlement.sql` | `tontine_member_settlement` (membre, nature : restitution / report, montant, pièce de trésorerie, auteur), lien `ClientAccountMovement` |
+| `V106__tontine_sync_rejections.sql` | `tontine_sync_rejection` (référence mobile, commercial, type de pièce, code HTTP, message d'erreur, date du renvoi réussi) ; journal en lecture seule, sans décision |
+| `V107__tontine_settlement.sql` | `tontine_member_settlement` (membre, motif, part société retenue, solde net crédité, pièce de trésorerie, décideur GES), lien `ClientAccountMovement` ; paramètres `TONTINE_CATCHUP_MAX_DAYS` (7), `TONTINE_DORMANT_DAYS` (15), `TONTINE_COLLECTION_MAX_FACTOR` (5) |
+| `V108__tontine_self_service.sql` | `tontine_membership_request` (client, session, fréquence, mise proposée, état `DEMANDÉE → ACCEPTÉE / REFUSÉE`, décideur, commercial attribué) ; grille de prix tontine si elle n'existe pas encore distincte du crédit |
 
 Chaque DDL met à jour `backend/src/main/resources/ai/schema-catalog.json`.
 
@@ -410,7 +433,7 @@ Chaque DDL met à jour `backend/src/main/resources/ai/schema-catalog.json`.
 > Hors du livrable de maquettes actuel (web uniquement). À reprendre après la validation des écrans web. L'**API de synchronisation reste compatible** pendant les lots 1 à 7 : aucun contrat mobile n'est cassé avant le lot 9.
 
 - **Règles à ne plus recopier.** Le téléphone reçoit du serveur, à chaque synchronisation, un **instantané daté** par membre (solde, part société, plafond, état, session, politique) et **vérifie** ; il ne porte plus `tontine-calculation.service.ts`, `tontine-society-share.service.ts`, `tontine-order-ceiling.service.ts` comme sources de vérité. Calcul local conservé uniquement comme **aperçu hors ligne**, marqué « estimation ».
-- **Collecte.** Référence générée sur le poste (idempotence), deux dates (jour d'encaissement, jour de cotisation), état local `PENDING_SYNC`, état **« Refusée »** avec le motif reçu du serveur (litige ouvert) ; un refus **ne bloque pas** les autres pièces du lot.
+- **Collecte.** Référence générée sur le poste (idempotence), deux dates (jour d'encaissement, jour de cotisation), état local `PENDING_SYNC`, état **« Refusée »** avec le message reçu du serveur, que le commercial corrige puis renvoie (§5.8) ; un refus **ne bloque pas** les autres pièces du lot.
 - **Adhésion et commande.** Mêmes états ; commande refusée en doublon : comportement actuel (409, pas de repli hors ligne).
 - **Fin de journée.** La journée locale signée (Finance, SQLite v45) inclut les collectes ; une collecte annulée ou refusée après signature apparaît dans le récapitulatif du lendemain.
 - **Local-first conservé** : écriture SQLite d'abord, API à la synchronisation seulement (règle `mobile-local-first-architecture`), filtre `commercialUsername`.
@@ -423,8 +446,8 @@ Chaque DDL met à jour `backend/src/main/resources/ai/schema-catalog.json`.
 
 | Lot | Contenu | Dépend de | Priorité |
 |---|---|---|---|
-| **1. Droits, horloge et états** | `@PreAuthorize` sur chaque endpoint (sessions, collectes, livraisons, stock tontine) et test d'intégration par endpoint ; fin de l'outil `reopen` E2E ; permissions `ROLE_TONTINE_*` ; `Clock` injecté ; état de membre sans ambiguïté ; **`@Deprecated(forRemoval = true)`** sur les contrôles par nom de profil | — | **Avant janvier 2027** |
-| **2. Un seul stock tontine** | Remise sur `CommercialStockFacade` (coût de couche, transaction unique), demandes et retours par `commercialstock` uniquement, contrôle stock `TontineStock` ↔ stock continu, anciens contrôleurs dépréciés | Stock v2 et Ventes lot 1 (faits) | **Avant janvier 2027** |
+| **1. Droits, horloge et états** | `@PreAuthorize` sur chaque endpoint (sessions, collectes, livraisons, stock tontine) et test d'intégration par endpoint ; fin de l'outil `reopen` E2E ; permissions `ROLE_TONTINE_*` ; `Clock` injecté ; état de membre sans ambiguïté ; **`@Deprecated(forRemoval = true)`** sur les contrôles par nom de profil | — | **Janvier 2027** (§11.1) |
+| **2. Un seul stock tontine** | Remise sur `CommercialStockFacade` (coût de couche, transaction unique), demandes et retours par `commercialstock` uniquement, contrôle stock `TontineStock` ↔ stock continu, anciens contrôleurs dépréciés | Stock v2 et Ventes lot 1 (faits) ; fin des remises 2026 | **Mars 2027** (§11.1) |
 | **3. Montants exacts** | `V102`, `BigDecimal` dans les politiques, le calculateur de plafond, les DTO ; test de parité sur les données de production | 1 | Haute |
 | **4. Clôture de session et soldes** | Liste de contrôle, clôture manuelle de toute session, réouverture motivée, état `SETTLED_NO_DELIVERY`, règle du reliquat, session soldée sans blocage (`V103`, `V104`, `V107`) | 1, 3 | Haute |
 | **5. Collectes et rejets** | Deux dates, annulation par demande (COM) / décision (ADM), journal des synchronisations rejetées (`V105`, `V106`) | 1, 3 | Haute |
@@ -432,6 +455,25 @@ Chaque DDL met à jour `backend/src/main/resources/ai/schema-catalog.json`.
 | **7. Commandes et remises** | Pipeline `READY`, validation par lot, plan de remise, reçu et bon de remise, fiche de clôture PDF | 2, 4 | Moyenne |
 | **8. Nettoyage (itération de suppression)** | Suppression de tout ce qui est `@Deprecated(forRemoval = true)` : silo `TontineStock*`, `StockTontine*`, politiques V1 / V2 de part société, ancien contrat | Production stable | Après production |
 | **9. Alignement mobile** | Maquettes puis écrans mobiles (§10) | 4, 5 | Après les écrans web |
+| **10. Espace client et clôture des ventes** | Relevé et demande d'adhésion en libre-service (§5.11, `V108`), reçu de cotisation à la demande, trois contrôles tontine dans la clôture des ventes du jour (§5.10) | 5, 6 | Moyenne |
+
+### 11.1 Calendrier proposé (à confirmer — décision q. 4 : déploiement en 2027)
+
+Principe : **la session 2026 finit sur l'ancien code ; la session 2027 est la première gérée de bout en bout par le nouveau.** On ne change jamais le chemin de l'argent ou du stock pendant une période de remises.
+
+| Période | Session 2026 | Session 2027 | Lots déployés |
+|---|---|---|---|
+| Décembre 2026 | Clôture automatique actuelle à sa date de fin ; vérification manuelle (collectes synchronisées, part société, carnets) avec un script de contrôle en lecture seule | Création de la session 2027 sur le code actuel (unicité par année), ouverture au **1er janvier 2027** | — (gel du module, correctifs seulement) |
+| Janvier 2027 | Commandes et remises sur l'ancien chemin (`TontineStock` + miroir) | Collectes | **Lot 1** (droits, horloge, états) : ne change ni l'argent ni le stock |
+| Février 2027 | **Fin des remises 2026 le 28 février** ; membres restants passés en « solde sans livraison » par GES ; session soldée | Collectes | Lot 3 en recette : test de parité `BigDecimal` sur une copie de production incluant la session 2026 complète |
+| Mars – avril 2027 | Archivée | Collectes | **Lot 2** (un seul stock), **lot 3** (montants exacts), **lot 5** (deux dates, annulation sur demande, journal des rejets) |
+| Mai – juin 2027 | — | Collectes ; session 2027 rattachée à son agence par `V104` (unicité `(agence, année)`) | **Lot 4** (clôture automatique paramétrée, soldes), **lot 6** (listes, tableau de bord, navigation) |
+| Juillet – septembre 2027 | — | Collectes | **Lot 7** (commandes et remises), **lot 10** (espace client, clôture des ventes) |
+| Octobre – novembre 2027 | — | Préparation de clôture visible dès J-7 | **Lot 9** (mobile) : tous les téléphones à jour **avant le 15 novembre**, contrôle de version au login |
+| 1er décembre 2027 – 15 janvier 2028 | — | Gel : correctifs seulement ; **clôture automatique le 31 décembre 2027** (paramètre de session), remises de janvier à février 2028 sur le nouveau chemin | — |
+| Mars 2028 | — | Session 2027 soldée | **Lot 8** (suppression de l'ancien code), une fois les remises 2027 terminées sans incident |
+
+Si un lot glisse, il **saute la fenêtre de gel** et passe après les remises : on ne déploie pas le lot 2, 4 ou 7 entre le 1er décembre et la fin des remises.
 
 Chaque lot : changelog par composant, guide utilisateur + index RAG, `schema-catalog.json`, memory-bank, **table des cas du §12 avec un test par ligne** (unitaires + intégration Testcontainers sur collecte, annulation, remise, clôture).
 
@@ -460,7 +502,7 @@ Chaque lot : changelog par composant, guide utilisateur + index RAG, `schema-cat
 | K15 | Utilisateur sans permission appelle un endpoint | 403 (test par endpoint) ; aucun contrôle par nom de profil |
 | K16 | Utilisateur d'une autre agence | Ne voit ni ne modifie rien hors de son périmètre (filtre serveur) |
 | K17 | Contrôle de carnet qui crée une collecte de contrôle | Ne double pas l'argent déjà compté ; pointe vers sa pièce |
-| K18 | Membre jamais commandé | Session pouvant se solder par « solde sans livraison » (restitution ou report), tracée |
+| K18 | Membre jamais commandé | Session pouvant se solder par « solde sans livraison » (décision GES, part société retenue, solde net au compte client), tracée |
 | K19 | Reliquat de remise | Un mouvement de compte client avec pièce, `numeric`, jamais une écriture directe |
 | K20 | Changement de commercial (relais) en cours d'année | L'historique des collectes reste attribué au commercial de la ligne |
 | K21 | Rejeu de toutes les collectes en `BigDecimal` | Mêmes soldes que les `double` au franc près, ou rapport d'écart exploitable |
@@ -472,7 +514,7 @@ Chaque lot : changelog par composant, guide utilisateur + index RAG, `schema-cat
 | Risque | Parade |
 |---|---|
 | Conversion `double` → `numeric(19,2)` : arrondis déjà présents en base | Test de parité sur une copie de production ; rapport des écarts avant bascule ; arrondi au franc documenté |
-| Session 2026 en cours de clôture pendant la migration | Calendrier convenu avec le propriétaire (q. 4) : lot 1 et 2 avant la clôture ; clôture de 2026 avec la liste de contrôle seulement si les lots 3 à 5 sont en place, sinon avec l'ancien mécanisme et vérification manuelle |
+| Session 2026 en cours de clôture pendant la migration | Calendrier §11.1 : la session 2026 se clôture et se remet **entièrement sur l'ancien mécanisme**, avec vérification manuelle ; aucune bascule du chemin de remise (lot 2) pendant les remises 2026 |
 | Deux stocks tontine divergents déjà en production | Script de contrôle (lecture seule) par commercial et article avant bascule ; réalignement par inventaire plutôt que par script |
 | `PENDING` à double sens : migration de données | Règle : `PENDING` avec commande présente → `ORDER_AWAITING` ; sans commande → `À COMMANDER` ; rapport des cas ambigus |
 | Téléphones avec collectes hors ligne à la bascule | Synchronisation obligatoire avant mise à jour ; clôture de session qui les liste ; aucune ancienne version après le contrôle de version au login |
@@ -483,24 +525,26 @@ Chaque lot : changelog par composant, guide utilisateur + index RAG, `schema-cat
 
 ---
 
-## 13. Questions métier ouvertes
+## 13. Questions métier (toutes tranchées)
 
-| # | Question | Pourquoi elle compte | Ma proposition |
-|---|---|---|---|
-| 1 | **Reliquat** : à la remise, le solde non commandé va sur le compte du client. Que peut-il en faire : report sur la session suivante, achat, **remboursement en espèces** ? | Un argent client sans sortie définie est un passif | **Décidé le 2026-12-04 : ajouté au compte du client.** Réponse du propriétaire. |
-| 2 | **Membre qui ne veut plus de marchandise** (ou quitte) : remboursement ? quand, par qui, avec quelle retenue (part société due) ? | Détermine l'état « solde sans livraison » | Décision GES, motif, part société retenue selon la règle, pièce de trésorerie |
-| 3 | **Part société** : la règle V3 (une mise par mois entamé, puis par bloc de 31 jours) est-elle **la seule** pour 2027 ? Peut-on retirer V1 et V2 ? Quand est-elle un produit de l'entreprise (à la collecte, à la clôture, à la remise) ? | Une politique unique simplifie téléphone et serveur ; la date de reconnaissance sert à la clôture d'exercice | **Décidé :** V3 est la seule règle pour l'instant. Précision du 2026-12-04 : la part société est **prélevée sur la première collecte de chaque palier de 31 jours** (ex. : début en février, 100 F versés le 1er février = part société) ; les collectes suivantes du palier alimentent le **solde disponible**. Elle est donc acquise à l'entreprise **au moment de la collecte**. |
-| 4 | **Clôture de la collecte** : manuelle guidée (GES / ADM) ou automatique à la date de fin ? Et le calendrier pour la **session 2026** (à quelle date, quel lot sera prêt) ? | Le job de 01 h n'a pas de liste de contrôle | **Décidé :** clôture **automatique** selon les paramètres de la session. Reste : calendrier de la session 2026. |
-| 5 | **Annulation d'une collecte** : qui demande, qui approuve, fenêtre de temps (3 j / 7 j comme les versements) ? Autorisée après versement au guichet ? | Risque d'argent disparu | **Décidé :** le commercial demande, **seul l'administrateur valide**, GES et SEC voient la demande ; permis après versement. |
-| 6 | **Plafond de commande** : « le plus grand du solde prévisionnel et du solde net cotisé » est-il toujours voulu ? Un plafond par membre / commercial en plus ? | Règle clé du risque de crédit tontine | Conserver |
-| 7 | **Qui remet la marchandise au client** : le commercial sur le terrain, le magasinier sur place, ou les deux ? Un reçu signé est-il obligatoire ? | Détermine le droit `ROLE_TONTINE_DELIVER` et le contrôle de la remise | **Décidé le 2026-12-04 : le commercial livre le client** ; le magasinier ne remet la marchandise qu'au commercial (sortie de stock). Reçu avec code d'authenticité, signature du client (proposition conservée) |
-| 8 | **Stock** : la marchandise des commandes validées est-elle **réservée au magasin dès la validation** ou à la date de remise planifiée ? Le stock tontine du commercial reste-t-il séparé du stock crédit (activité) ? | Couverture et réservations | **Décidé le 2026-12-04 : stocks fusionnés dans le stock commercial (plus d'écran « Stock tontine » : le module Stock le porte) ; stocks fusionnés dans le stock commercial (plus d'écran Stock tontine, le module Stock le porte) ; réservation à la date de remise** (pas à la validation). Activités `CREDIT` et `TONTINE` séparées (proposition conservée) |
-| 9 | **Prix** : les articles tontine ont-ils un prix distinct du crédit (grille, conditionnements) ? Comment se calcule la marge d'une vente tontine (prix − coût de couche, part société en plus) ? | Indicateur de marge et rapport v2 | Marge = prix de remise − coût de couche ; part société séparée |
-| 10 | **Seuils** : ancienneté maximale d'un rattrapage (jours), « dormant » (jours sans cotisation), plafond d'une collecte, contrôle de carnet bloquant ou seulement averti avant clôture | Paramètres et listes de contrôle | 7 jours, 15 jours, 5 × la mise, avertissement |
-| 11 | **Agences** : une session annuelle **par agence** et par année, ou une session globale ? Le job de clôture et les rapports sont-ils par agence ? | Aujourd'hui l'unicité est par année | **Décidé :** une session annuelle **par agence**. |
-| 12 | **Outils d'administration** (remise à zéro des collectes, annulation en masse) : sont-ils encore nécessaires après la clôture guidée ? Double validation GES + ADM ? | Réduire la surface d'erreur | **Décidé le 2026-12-04 : maintenus** (double validation GES + ADM conservée) |
-| 13 | **Reçu de cotisation** remis au membre à chaque collecte (code `ELY-XXXX-XXXX`) ? Relevé de compte du membre dans l'espace client ? | Règle `receipt-authenticity` ; confiance du client | Relevé dans l'espace client, reçu papier à la demande |
-| 14 | **Clôture des ventes du jour** : la tontine ajoute-t-elle des contrôles (collectes non synchronisées, annulations en attente) à la liste du plan Ventes §5.7 ? | Cohérence des clôtures | Oui, trois lignes supplémentaires |
-| 15 | **Espace client** : quelles données tontine exposer (solde, historique, commande) dans la refonte ? | Hors du livrable, mais l'API le sert | Lecture seule, après le lot 6 |
+| # | Question | Décision | Date | Où dans le plan |
+|---|---|---|---|---|
+| 1 | **Reliquat** : que devient le solde non commandé à la remise ? | **Ajouté au compte du client**, utilisable pour un achat ; ni report sur la session suivante, ni restitution en espèces | 2026-12-04 | §5.5 |
+| 2 | **Membre qui ne veut plus de marchandise** (ou quitte) | **Proposition validée** : GES décide, motif obligatoire, part société due retenue (V3), solde net ajouté au compte du client avec une pièce de trésorerie ; état `SOLDÉ SANS LIVRAISON` | 2026-12-08 | §5.5, `V107` |
+| 3 | **Part société** : règle unique ? moment où elle est acquise ? | **V3 seule.** Prélevée sur la **première collecte de chaque palier de 31 jours** (ex. : début en février, 100 F versés le 1er février = part société) ; les collectes suivantes du palier alimentent le solde disponible. Acquise à l'entreprise **au moment de la collecte** | 2026-12-04 | §5.6 |
+| 4 | **Clôture de la collecte** et calendrier | Clôture **automatique** selon les paramètres de la session. Calendrier : la refonte se déploie **en 2027** ; la session 2026 finit sur l'ancien code, la session 2027 est la première gérée par le nouveau (proposition détaillée §11.1, **à confirmer**) | 2026-12-04 / 2026-12-08 | §5.1, §11.1 |
+| 5 | **Annulation d'une collecte** | Le commercial demande, **seul l'administrateur valide** ; GES, CR et SEC voient la demande ; permise après versement | 2026-12-04 | §5.4 |
+| 6 | **Plafond de commande** | **Règle actuelle conservée** : le plus grand du solde prévisionnel et du solde net cotisé ; pas de plafond supplémentaire par membre ni par commercial | 2026-12-08 | §5.5 |
+| 7 | **Qui remet la marchandise au client** | **Le commercial** ; le magasinier ne remet qu'au commercial (sortie de stock). Reçu avec code d'authenticité et signature du client | 2026-12-04 | §5.5, §6 |
+| 8 | **Stock** : réservation, séparation | Stocks fusionnés dans le stock commercial (plus d'écran « Stock tontine », le module Stock le porte) ; **réservation à la date de remise** ; activités `CREDIT` et `TONTINE` séparées | 2026-12-04 | §5.5 |
+| 9 | **Prix et marge** | **Proposition validée** : prix tontine distinct du crédit (grille, conditionnements) ; marge = prix de remise − coût de couche FIFO ; part société comptée à part | 2026-12-08 | §5.5 |
+| 10 | **Seuils** | **Proposition validée** : rattrapage 7 jours au plus, dormant après 15 jours sans cotisation, contrôle de carnet en avertissement avant clôture ; **plafond d'une collecte configurable** (5 × la mise par défaut) | 2026-12-08 | §5.3, §5.7, `V107` |
+| 11 | **Agences** | Une session annuelle **par agence** | 2026-12-04 | §5.1, `V104` |
+| 12 | **Outils d'administration** | **Maintenus**, avec double validation GES + ADM | 2026-12-04 | §5.9 |
+| 13 | **Reçu de cotisation et relevé** | **Oui** : reçu avec code `ELY-XXXX-XXXX` imprimé ou partagé à la demande ; relevé du membre dans l'espace client | 2026-12-08 | §5.3, §5.11 |
+| 14 | **Clôture des ventes du jour** | **Oui, trois lignes** : collectes non synchronisées, annulations en attente, remises non synchronisées ou rejetées (avertissements) | 2026-12-08 | §5.10 |
+| 15 | **Espace client** | **Lecture** (relevé, commande, remises, reçus) **et libre-service d'enregistrement** : le client demande son adhésion, SEC / CR / GES la valide et attribue le commercial ; le client ne saisit ni collecte ni commande | 2026-12-08 | §5.11, lot 10, `V108` |
 
-Questions 1, 3, 4, 5, 7, 8, 11 et 12 tranchées le 2026-12-04 (voir la colonne « Ma proposition »). Autres décisions du même jour : **pas de litiges de synchronisation** (journal des rejets 400 / 500 en lecture seule, le commercial corrige et renvoie), valable aussi pour les remises. Les autres questions restent ouvertes ; les maquettes montrent la proposition par défaut.
+Autre décision du 2026-12-04 : **pas de litiges de synchronisation** (journal des rejets 400 / 500 en lecture seule, le commercial corrige et renvoie), valable aussi pour les remises (§5.8).
+
+**Reste à confirmer :** le calendrier du §11.1 (dates des lots, fin des remises 2026 au 28 février 2027, clôture 2027 au 31 décembre). Les maquettes `07-saisie-collecte` et `14-parametres` montrent déjà les seuils (rattrapage, dormant, plafond d'une collecte en nombre de mises) ; les demandes d'adhésion de l'espace client (onglet de « À traiter ») et le reçu de cotisation restent à ajouter aux maquettes.
