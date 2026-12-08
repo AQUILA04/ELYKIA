@@ -144,7 +144,7 @@ class TontineDeliveryServiceTest {
         TontineDeliveryDto result = tontineDeliveryService.createDelivery(createDeliveryDto);
 
         assertNotNull(result);
-        assertEquals(TontineMemberDeliveryStatus.PENDING, result.getDeliveryStatus());
+        assertEquals(TontineMemberDeliveryStatus.ORDER_AWAITING, result.getDeliveryStatus());
         assertEquals(50000.0, result.getTotalAmount());
         assertEquals(50000.0, result.getRemainingBalance());
         assertEquals(createDeliveryDto.getRequestDate(), result.getRequestDate());
@@ -158,7 +158,7 @@ class TontineDeliveryServiceTest {
         verify(creditService, never()).createTontineCredit(any());
         verifyNoMoreInteractions(creditService);
         verify(deliveryRepository, times(1)).save(any(TontineDelivery.class));
-        assertEquals(TontineMemberDeliveryStatus.PENDING, mockMember.getDeliveryStatus());
+        assertEquals(TontineMemberDeliveryStatus.ORDER_AWAITING, mockMember.getDeliveryStatus());
     }
 
     @Test
@@ -188,7 +188,7 @@ class TontineDeliveryServiceTest {
 
         TontineDeliveryDto result = tontineDeliveryService.createDelivery(createDeliveryDto);
 
-        assertEquals(TontineMemberDeliveryStatus.PENDING, result.getDeliveryStatus());
+        assertEquals(TontineMemberDeliveryStatus.ORDER_AWAITING, result.getDeliveryStatus());
     }
 
     @Test
@@ -290,8 +290,8 @@ class TontineDeliveryServiceTest {
         assertEquals(0.0, result.getRemainingBalance());
         assertEquals(2, result.getItems().size());
         assertTrue(result.getMergedIntoExisting());
-        // Le contenu a changé : la commande validée repasse en attente.
-        assertEquals(TontineMemberDeliveryStatus.PENDING, mockMember.getDeliveryStatus());
+        // Le contenu a changé : la commande validée repasse en attente de validation.
+        assertEquals(TontineMemberDeliveryStatus.ORDER_AWAITING, mockMember.getDeliveryStatus());
         verify(conflictService).record(eq(mockMember), eq(current), any(),
                 eq(TontineDeliveryConflictOutcome.MERGED), eq(TontineDeliveryConflictReason.ORDER_MERGED));
         verifyNoInteractions(deliveryReferenceService, creditService);
@@ -490,7 +490,7 @@ class TontineDeliveryServiceTest {
         assertEquals(5_000.0, result.getAmountDue());
         assertEquals(0.0, result.getRefundableBalance());
         assertEquals(0.0, result.getRemainingBalance());
-        assertEquals(TontineMemberDeliveryStatus.PENDING, result.getDeliveryStatus());
+        assertEquals(TontineMemberDeliveryStatus.ORDER_AWAITING, result.getDeliveryStatus());
     }
 
     @Test
@@ -518,7 +518,7 @@ class TontineDeliveryServiceTest {
 
         TontineDeliveryDto result = tontineDeliveryService.createDelivery(createDeliveryDto);
 
-        assertEquals(TontineMemberDeliveryStatus.PENDING, result.getDeliveryStatus());
+        assertEquals(TontineMemberDeliveryStatus.ORDER_AWAITING, result.getDeliveryStatus());
         verify(deliveryRepository, times(1)).save(any(TontineDelivery.class));
     }
 

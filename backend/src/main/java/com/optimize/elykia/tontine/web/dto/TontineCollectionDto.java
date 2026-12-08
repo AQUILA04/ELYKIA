@@ -30,6 +30,12 @@ public class TontineCollectionDto {
      */
     private LocalDate collectionDate;
 
+    /** Jour de cotisation explicite (alias prioritaire de collectionDate — lot 5). */
+    private LocalDate cotisationDate;
+
+    /** Jour réel d'encaissement (date d'entrée en caisse Finance — lot 5). */
+    private LocalDate receivedOn;
+
     /**
      * V2 uniquement : indique que le surplus doit ouvrir le mois suivant une fois 31 jours atteints.
      */

@@ -157,11 +157,11 @@ export const APP_ROUTES: Routes = [
         },
       },
 
-      // Tontine
+      // Tontine (Lot 6 : 100% standalone, 15 écrans v2 + redirections legacy)
       {
         path: 'tontine',
         loadChildren: () =>
-          import('@features/tontine/tontine.module').then((m) => m.TontineModule),
+          import('@features/tontine/tontine.routes').then((m) => m.TONTINE_ROUTES),
         canActivate: [NgxPermissionsGuard],
         data: {
           permissions: {
@@ -169,6 +169,16 @@ export const APP_ROUTES: Routes = [
               'ROLE_TONTINE',
               'ROLE_EDIT_TONTINE',
               'ROLE_CONSULT_TONTINE',
+              'ROLE_TONTINE_COLLECT',
+              'ROLE_TONTINE_ORDER_CREATE',
+              'ROLE_TONTINE_ORDER_VALIDATE',
+              'ROLE_TONTINE_DELIVER',
+              'ROLE_TONTINE_SESSION_MANAGE',
+              'ROLE_TONTINE_SESSION_CLOSE',
+              'ROLE_TONTINE_SESSION_REOPEN',
+              'ROLE_TONTINE_COLLECTION_CANCEL',
+              'ROLE_TONTINE_SETTLE_MEMBER',
+              'ROLE_TONTINE_SETTINGS',
               'ROLE_ADMIN',
             ],
             redirectTo: '/home',

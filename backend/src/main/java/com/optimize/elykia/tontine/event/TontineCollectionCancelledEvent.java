@@ -12,10 +12,12 @@ public class TontineCollectionCancelledEvent extends ApplicationEvent {
     private final String clientName;
     private final String reference;
     private final Long collectionId;
-    /** Date métier (collectionDate) — compteurs d'activité tontine. */
+    /** Jour de cotisation (cotisationDate / collectionDate). */
     private final LocalDate operationDate;
     /** Date de saisie (date_reg). */
     private final LocalDate captureDate;
+    /** Jour réel d'encaissement (receivedOn) — contre-passation registre Finance. */
+    private final LocalDate receivedOn;
 
     public TontineCollectionCancelledEvent(Object source, Double amount, String collector, String clientName,
             String reference, LocalDate operationDate, LocalDate captureDate) {
@@ -24,13 +26,19 @@ public class TontineCollectionCancelledEvent extends ApplicationEvent {
 
     public TontineCollectionCancelledEvent(Object source, Double amount, String collector, String clientName,
             String reference, Long collectionId, LocalDate operationDate, LocalDate captureDate) {
+        this(source, amount, collector, clientName, reference, collectionId, operationDate, captureDate, captureDate);
+    }
+
+    public TontineCollectionCancelledEvent(Object source, Double amount, String collector, String clientName,
+            String reference, Long collectionId, LocalDate operationDate, LocalDate captureDate, LocalDate receivedOn) {
         super(source);
         this.amount = amount;
         this.collector = collector;
         this.clientName = clientName;
         this.reference = reference;
         this.collectionId = collectionId;
-        this.operationDate = operationDate != null ? operationDate : LocalDate.now();
+        this.operationDate = operationDate != null ? operationDate : captureDate;
         this.captureDate = captureDate != null ? captureDate : this.operationDate;
+        this.receivedOn = receivedOn != null ? receivedOn : this.captureDate;
     }
 }

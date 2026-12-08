@@ -2,29 +2,28 @@ package com.optimize.elykia.tontine.domain;
 
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.util.TontineParameterConstant;
-import com.optimize.elykia.tontine.domain.TontineCollection;
-import com.optimize.elykia.tontine.domain.TontineMember;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.util.Map;
 import java.util.List;
+import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * V3 : une mise société est prélevée dès qu'un mois de cotisation est entamé (même sans 31 jours),
- * puis une mise supplémentaire à chaque nouveau bloc de 31 jours collectés dans ce mois
- * (32e jour, 63e jour, 94e jour...). Les jours sont comptés bruts : montant collecté / mise du mois.
- * Aucun plafond de mois ou de mises.
+ * V3 (politique unique cible, décision q. 3) : une mise société est prélevée dès qu'un mois de cotisation
+ * est entamé (même sans 31 jours), puis une mise supplémentaire à chaque nouveau bloc de 31 jours collectés
+ * dans ce mois (32e jour, 63e jour, 94e jour...). Arithmétique exacte {@link BigDecimal} (lot 3).
  */
 @Component
 @RequiredArgsConstructor
 public class V3TontineAllocationPolicy implements TontineAllocationPolicy {
 
     static final int DAYS_PER_BLOCK = 31;
-    private static final double EPSILON = 0.0001;
+    private static final BigDecimal BLOCK_DAYS = BigDecimal.valueOf(DAYS_PER_BLOCK);
 
     private final TontineAmountHistoryHelper amountHelper;
 
@@ -57,28 +56,32 @@ public class V3TontineAllocationPolicy implements TontineAllocationPolicy {
 
     @Override
     public double calculateTargetSocietyShare(TontineMember member, LocalDate upToDateInclusive) {
-        return member.getSocietyShare() != null ? member.getSocietyShare() : 0.0;
+        return TontineMoney.of(member.getSocietyShare()).doubleValue();
     }
 
-    /** Nombre de mises dues pour un cumul brut donné dans un mois. */
-    static int societyBlocks(double grossAmount, double dailyAmount) {
-        if (dailyAmount <= 0 || grossAmount <= EPSILON) {
+    /** Nombre exact de mises dues pour un cumul brut donné dans un mois. */
+    static int societyBlocks(BigDecimal grossAmount, BigDecimal dailyAmount) {
+        if (!TontineMoney.isPositive(dailyAmount) || !TontineMoney.isPositive(grossAmount)) {
             return 0;
         }
-        return (int) Math.ceil(grossAmount / (DAYS_PER_BLOCK * dailyAmount) - EPSILON);
+        BigDecimal blockCost = TontineMoney.multiply(dailyAmount, DAYS_PER_BLOCK);
+        BigDecimal[] divRem = grossAmount.divideAndRemainder(blockCost);
+        int whole = divRem[0].intValueExact();
+        return divRem[1].signum() > 0 ? whole + 1 : whole;
+    }
+
+    /** Compatibilité tests historiques. */
+    static int societyBlocks(double grossAmount, double dailyAmount) {
+        return societyBlocks(TontineMoney.of(grossAmount), TontineMoney.of(dailyAmount));
     }
 
     private static final class Bucket {
-        private final double dailyAmount;
-        private double gross;
-        private double societyPaid;
+        private final BigDecimal dailyAmount;
+        private BigDecimal gross = TontineMoney.ZERO;
+        private BigDecimal societyPaid = TontineMoney.ZERO;
 
-        private Bucket(double dailyAmount) {
+        private Bucket(BigDecimal dailyAmount) {
             this.dailyAmount = dailyAmount;
-        }
-
-        private double grossDays() {
-            return dailyAmount > 0 ? gross / dailyAmount : 0.0;
         }
     }
 
@@ -86,8 +89,8 @@ public class V3TontineAllocationPolicy implements TontineAllocationPolicy {
         private final TontineMember member;
         private final TontineAmountHistoryHelper helper;
         private final Map<YearMonth, Bucket> months = new TreeMap<>();
-        private double totalContribution;
-        private double totalSocietyShare;
+        private BigDecimal totalContribution = TontineMoney.ZERO;
+        private BigDecimal totalSocietyShare = TontineMoney.ZERO;
 
         private State(TontineMember member, TontineAmountHistoryHelper helper) {
             this.member = member;
@@ -95,68 +98,75 @@ public class V3TontineAllocationPolicy implements TontineAllocationPolicy {
         }
 
         private void applyCollection(TontineCollection collection) {
-            LocalDate allocationDate = collection.getCollectionDate().toLocalDate();
+            LocalDate allocationDate = collection.getCotisationDate() != null
+                    ? collection.getCotisationDate()
+                    : collection.getCollectionDate().toLocalDate();
             YearMonth baseMonth = collection.getContributionMonth() != null
                     ? YearMonth.from(collection.getContributionMonth())
                     : YearMonth.from(allocationDate);
             boolean advance = Boolean.TRUE.equals(collection.getAdvanceToNextMonth());
-            double amount = collection.getAmount() != null ? collection.getAmount() : 0.0;
+            BigDecimal amount = TontineMoney.of(collection.getAmount());
 
-            double societyShareAmount;
+            BigDecimal societyShareAmount;
             YearMonth resolved = baseMonth;
 
             if (!advance) {
                 societyShareAmount = applyToMonth(baseMonth, amount);
             } else {
                 Bucket bucket = bucket(baseMonth);
-                double blockAmount = DAYS_PER_BLOCK * bucket.dailyAmount;
-                double needed = Math.max(0.0, blockAmount - bucket.gross);
-                if (bucket.gross >= blockAmount - EPSILON) {
+                BigDecimal blockAmount = TontineMoney.multiply(bucket.dailyAmount, DAYS_PER_BLOCK);
+                BigDecimal needed = TontineMoney.maxZero(TontineMoney.subtract(blockAmount, bucket.gross));
+                if (bucket.gross.compareTo(blockAmount) >= 0) {
                     resolved = baseMonth.plusMonths(1);
                     societyShareAmount = applyToMonth(resolved, amount);
-                } else if (amount <= needed + EPSILON) {
-                    int projectedDays = bucket.dailyAmount > 0
-                            ? (int) ((bucket.gross + amount) / bucket.dailyAmount + EPSILON) : 0;
+                } else if (amount.compareTo(needed) <= 0) {
+                    int projectedDays = TontineMoney.isPositive(bucket.dailyAmount)
+                            ? TontineMoney.add(bucket.gross, amount)
+                                    .divide(bucket.dailyAmount, 0, RoundingMode.FLOOR)
+                                    .intValue()
+                            : 0;
                     if (projectedDays < DAYS_PER_BLOCK) {
                         throw new CustomValidationException(
                                 "Impossible de passer au mois suivant : le mois courant n'atteint pas 31 jours de cotisation.");
                     }
                     societyShareAmount = applyToMonth(baseMonth, amount);
                 } else {
-                    double onCurrent = applyToMonth(baseMonth, needed);
+                    BigDecimal onCurrent = applyToMonth(baseMonth, needed);
                     resolved = baseMonth.plusMonths(1);
-                    societyShareAmount = onCurrent + applyToMonth(resolved, amount - needed);
+                    societyShareAmount = TontineMoney.add(onCurrent, applyToMonth(resolved, TontineMoney.subtract(amount, needed)));
                 }
             }
 
-            collection.setSocietyShareAmount(societyShareAmount);
+            collection.setSocietyShareAmount(TontineMoney.toDouble(societyShareAmount));
             collection.setContributionMonth(resolved.atDay(1));
-            totalContribution += amount;
+            totalContribution = TontineMoney.add(totalContribution, amount);
         }
 
-        /** Ajoute le montant au mois et prélève les mises devenues dues. Retourne la part société prélevée. */
-        private double applyToMonth(YearMonth month, double amount) {
-            if (amount <= 0) {
-                return 0.0;
+        private BigDecimal applyToMonth(YearMonth month, BigDecimal amount) {
+            if (!TontineMoney.isPositive(amount)) {
+                return TontineMoney.ZERO;
             }
             Bucket bucket = bucket(month);
-            bucket.gross += amount;
-            double target = societyBlocks(bucket.gross, bucket.dailyAmount) * bucket.dailyAmount;
-            double paid = Math.min(amount, Math.max(0.0, target - bucket.societyPaid));
-            bucket.societyPaid += paid;
-            totalSocietyShare += paid;
+            bucket.gross = TontineMoney.add(bucket.gross, amount);
+            int blocks = societyBlocks(bucket.gross, bucket.dailyAmount);
+            BigDecimal target = TontineMoney.multiply(bucket.dailyAmount, blocks);
+            BigDecimal deficit = TontineMoney.maxZero(TontineMoney.subtract(target, bucket.societyPaid));
+            BigDecimal paid = TontineMoney.min(amount, deficit);
+            bucket.societyPaid = TontineMoney.add(bucket.societyPaid, paid);
+            totalSocietyShare = TontineMoney.add(totalSocietyShare, paid);
             return paid;
         }
 
         private Bucket bucket(YearMonth month) {
-            return months.computeIfAbsent(month, m -> new Bucket(helper.getDailyAmountForMonth(member, m)));
+            return months.computeIfAbsent(month,
+                    m -> new Bucket(TontineMoney.of(helper.getDailyAmountForMonth(member, m))));
         }
 
         private void applyToMember(TontineMember member) {
-            member.setTotalContribution(totalContribution);
-            member.setSocietyShare(totalSocietyShare);
-            member.setAvailableContribution(Math.max(0.0, totalContribution - totalSocietyShare));
-            // Les notions de mois validés / jours du mois courant ne pilotent plus la part société en V3.
+            BigDecimal available = TontineMoney.maxZero(TontineMoney.subtract(totalContribution, totalSocietyShare));
+            member.setTotalContribution(TontineMoney.toDouble(totalContribution));
+            member.setSocietyShare(TontineMoney.toDouble(totalSocietyShare));
+            member.setAvailableContribution(TontineMoney.toDouble(available));
             member.setValidatedMonths(0);
             member.setCurrentMonthDays(0);
         }

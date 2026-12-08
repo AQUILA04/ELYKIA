@@ -96,6 +96,22 @@ app:
         key: FINANCE_MONTH_CLOSE_DAYS
         value: "5"
         description: "Finance. Délai, en jours après la fin du mois, pour clôturer le mois de l'agence."
+      init-data[12]:
+        key: TONTINE_CATCHUP_MAX_DAYS
+        value: "7"
+        description: "Tontine. Ancienneté maximale (en jours) d'un rattrapage de cotisation. 0 = illimité."
+      init-data[13]:
+        key: TONTINE_DORMANT_DAYS
+        value: "15"
+        description: "Tontine. Nombre de jours sans cotisation à partir duquel un membre actif est signalé dormant."
+      init-data[14]:
+        key: TONTINE_COLLECTION_MAX_FACTOR
+        value: "5"
+        description: "Tontine. Plafond d'une collecte exprimé en multiple de la mise journalière du membre (5 = 5× la mise). 0 = sans plafond."
+      init-data[15]:
+        key: TONTINE_AUTO_CLOSE_ENABLED
+        value: true
+        description: "Tontine. Active la clôture automatique des sessions à leur date de fin de collecte."
 
 minio:
   endpoint: http://localhost:9000

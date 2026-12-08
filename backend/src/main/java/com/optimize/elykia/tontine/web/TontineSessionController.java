@@ -45,7 +45,7 @@ public class TontineSessionController {
     private final TontineExportService exportService;
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ROLE_GESTIONNAIRE', 'ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_TONTINE_SESSION_MANAGE', 'ROLE_ADMIN')")
     @Operation(summary = "Créer une session complémentaire")
     public ResponseEntity<Response> create(@Valid @RequestBody CreateTontineSessionDto dto) {
         return new ResponseEntity<>(ResponseUtil.successResponse(tontineService.createExtraSession(dto)),
@@ -53,7 +53,7 @@ public class TontineSessionController {
     }
 
     @PutMapping("/{sessionId}")
-    @PreAuthorize("hasAnyRole('ROLE_GESTIONNAIRE', 'ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_TONTINE_SESSION_MANAGE', 'ROLE_ADMIN')")
     @Operation(summary = "Modifier les dates ou le nom d'une session ouverte")
     public ResponseEntity<Response> update(@PathVariable Long sessionId,
             @Valid @RequestBody TontineSessionUpdateDto dto) {

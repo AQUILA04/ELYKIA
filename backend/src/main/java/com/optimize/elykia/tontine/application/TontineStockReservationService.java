@@ -24,7 +24,11 @@ import java.util.List;
 public class TontineStockReservationService {
 
     private static final EnumSet<TontineMemberDeliveryStatus> RESERVING =
-            EnumSet.of(TontineMemberDeliveryStatus.PENDING, TontineMemberDeliveryStatus.VALIDATED);
+            EnumSet.of(
+                    TontineMemberDeliveryStatus.PENDING,
+                    TontineMemberDeliveryStatus.ORDER_AWAITING,
+                    TontineMemberDeliveryStatus.VALIDATED,
+                    TontineMemberDeliveryStatus.READY);
 
     private final TontineDeliveryRepository deliveryRepository;
     private final UserService userService;

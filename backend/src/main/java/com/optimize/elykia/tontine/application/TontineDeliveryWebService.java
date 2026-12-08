@@ -84,7 +84,8 @@ public class TontineDeliveryWebService {
 
     public long countPending(LocalDateTime dateFrom, LocalDateTime dateTo, LocalDate plannedFrom, LocalDate plannedTo,
             String commercial, String search) {
-        return countByStatus(TontineMemberDeliveryStatus.PENDING,
+        return countByStatuses(
+                java.util.List.of(TontineMemberDeliveryStatus.PENDING, TontineMemberDeliveryStatus.ORDER_AWAITING),
                 buildFilterSpec(commercial, dateFrom, dateTo, plannedFrom, plannedTo, search));
     }
 
@@ -96,9 +97,8 @@ public class TontineDeliveryWebService {
     public List<TontineDelivery> findPending(LocalDateTime dateFrom, LocalDateTime dateTo, LocalDate plannedFrom,
             LocalDate plannedTo, String commercial, String search) {
         Specification<TontineDelivery> spec = buildFilterSpec(commercial, dateFrom, dateTo, plannedFrom, plannedTo, search)
-                .and((root, query, cb) -> cb.equal(
-                        root.get("tontineMember").get("deliveryStatus"),
-                        TontineMemberDeliveryStatus.PENDING));
+                .and((root, query, cb) -> root.get("tontineMember").get("deliveryStatus").in(
+                        TontineMemberDeliveryStatus.PENDING, TontineMemberDeliveryStatus.ORDER_AWAITING));
         return deliveryRepository.findAll(spec);
     }
 
@@ -117,8 +117,10 @@ public class TontineDeliveryWebService {
         long totalCount = deliveryRepository.count(baseSpec);
         double totalAmount = sumField("totalAmount", baseSpec);
         double totalRemainingBalance = sumField("remainingBalance", baseSpec);
-        long pendingCount = countByStatus(TontineMemberDeliveryStatus.PENDING, baseSpec);
-        long validatedCount = countByStatus(TontineMemberDeliveryStatus.VALIDATED, baseSpec);
+        long pendingCount = countByStatuses(
+                java.util.List.of(TontineMemberDeliveryStatus.PENDING, TontineMemberDeliveryStatus.ORDER_AWAITING), baseSpec);
+        long validatedCount = countByStatuses(
+                java.util.List.of(TontineMemberDeliveryStatus.VALIDATED, TontineMemberDeliveryStatus.READY), baseSpec);
         long deliveredCount = countByStatus(TontineMemberDeliveryStatus.DELIVERED, baseSpec);
 
         return TontineDeliveryKpiDto.builder()
@@ -145,6 +147,13 @@ public class TontineDeliveryWebService {
     private long countByStatus(TontineMemberDeliveryStatus status, Specification<TontineDelivery> baseSpec) {
         Specification<TontineDelivery> spec = baseSpec.and((root, query, cb) ->
                 cb.equal(root.get("tontineMember").get("deliveryStatus"), status));
+        return deliveryRepository.count(spec);
+    }
+
+    private long countByStatuses(java.util.Collection<TontineMemberDeliveryStatus> statuses,
+            Specification<TontineDelivery> baseSpec) {
+        Specification<TontineDelivery> spec = baseSpec.and((root, query, cb) ->
+                root.get("tontineMember").get("deliveryStatus").in(statuses));
         return deliveryRepository.count(spec);
     }
 

@@ -73,4 +73,31 @@ public class TontineSession extends BaseEntity<String> {
     @Enumerated(EnumType.STRING)
     @Column(name = "society_share_adjustment_mode", length = 20)
     private TontineSocietyShareAdjustmentMode societyShareAdjustmentMode = TontineSocietyShareAdjustmentMode.DISABLED;
+
+    /** Clôture automatique à la date de fin de collecte (paramètre de la session, décision q. 4). */
+    @Column(name = "auto_close_enabled", nullable = false)
+    private Boolean autoCloseEnabled = Boolean.TRUE;
+
+    /** Règle de clôture automatique (END_DATE par défaut). */
+    @Column(name = "closure_rule", nullable = false, length = 30)
+    private String closureRule = "END_DATE";
+
+    @Column(name = "extended_until")
+    private LocalDate extendedUntil;
+
+    @Column(name = "extension_reason", length = 500)
+    private String extensionReason;
+
+    @Column(name = "extended_by", length = 100)
+    private String extendedBy;
+
+    @Column(name = "extended_at")
+    private java.time.LocalDateTime extendedAt;
+
+    public LocalDate effectiveEndDate() {
+        if (extendedUntil != null && (endDate == null || extendedUntil.isAfter(endDate))) {
+            return extendedUntil;
+        }
+        return endDate;
+    }
 }

@@ -16,6 +16,11 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 
+/**
+ * @deprecated Remplacé par les retours de stock unifiés ({@code /api/v2/commercial-stock-returns}, activité {@code TONTINE}).
+ * Conservé jusqu'au lot 8 avec permissions rétablies.
+ */
+@Deprecated(since = "2.35.0", forRemoval = true)
 @RestController
 @RequestMapping("/api/v1/stock-tontine-return")
 @RequiredArgsConstructor
@@ -25,39 +30,44 @@ public class StockTontineReturnController {
     private final StockExportService stockExportService;
 
     @PostMapping("/create")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAnyAuthority('ROLE_STOCK_MANAGEMENT', 'ROLE_EDIT_TONTINE', 'ROLE_ADMIN')")
     public ResponseEntity<StockTontineReturn> createReturn(@RequestBody StockTontineReturn stockReturn) {
         return ResponseEntity.ok(service.save(stockReturn));
     }
 
     @PutMapping("/{id}/validate")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER', 'ROLE_STOREKEEPER_MANAGER', 'ROLE_ADMIN')")
     public ResponseEntity<StockTontineReturn> validateReturn(@PathVariable Long id) {
         return ResponseEntity.ok(service.validate(id));
     }
 
     @PutMapping("/{id}/cancel")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAnyAuthority('ROLE_STOCK_MANAGEMENT', 'ROLE_STOREKEEPER', 'ROLE_STOREKEEPER_MANAGER', 'ROLE_ADMIN')")
     public ResponseEntity<Void> cancelReturn(@PathVariable Long id) {
         service.cancelReturn(id);
         return ResponseEntity.ok().build();
     }
 
     @GetMapping("/collector/{collector}")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAnyAuthority('ROLE_CONSULT_TONTINE', 'ROLE_STOCK_MANAGEMENT', 'ROLE_STOREKEEPER', 'ROLE_ADMIN')")
     public ResponseEntity<Page<StockTontineReturn>> getByCollector(@PathVariable String collector, Pageable pageable) {
-        // Note: Il faudra ajouter la méthode paginée dans le repository si elle n'existe pas
-        // Pour l'instant, j'utilise une méthode hypothétique ou je dois mettre à jour le service/repo
         return ResponseEntity.ok(service.getByCollector(collector, pageable));
     }
 
     @GetMapping("/{id}")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAnyAuthority('ROLE_CONSULT_TONTINE', 'ROLE_STOCK_MANAGEMENT', 'ROLE_STOREKEEPER', 'ROLE_ADMIN')")
     public ResponseEntity<StockTontineReturn> getById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getById(id));
     }
 
     @GetMapping("/{id}/items")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAnyAuthority('ROLE_CONSULT_TONTINE', 'ROLE_STOCK_MANAGEMENT', 'ROLE_STOREKEEPER', 'ROLE_ADMIN')")
     public ResponseEntity<List<StockTontineReturnItem>> getItems(@PathVariable Long id) {
         return ResponseEntity.ok(service.getItemsById(id));
     }
 
     @GetMapping
+    @org.springframework.security.access.prepost.PreAuthorize("hasAnyAuthority('ROLE_CONSULT_TONTINE', 'ROLE_STOCK_MANAGEMENT', 'ROLE_STOREKEEPER', 'ROLE_ADMIN')")
     public ResponseEntity<Page<com.optimize.elykia.tontine.web.dto.StockTontineReturnListDto>> getAll(
             @RequestParam(required = false) String collector,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
@@ -67,6 +77,7 @@ public class StockTontineReturnController {
     }
 
     @GetMapping("/kpis")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAnyAuthority('ROLE_CONSULT_TONTINE', 'ROLE_STOCK_MANAGEMENT', 'ROLE_STOREKEEPER', 'ROLE_ADMIN')")
     public ResponseEntity<com.optimize.elykia.sale.web.dto.StockReturnKpiDto> getKpis(
             @RequestParam(required = false) String collector,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
@@ -75,6 +86,7 @@ public class StockTontineReturnController {
     }
 
     @GetMapping("/export/pdf")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAnyAuthority('ROLE_CONSULT_TONTINE', 'ROLE_STOCK_MANAGEMENT', 'ROLE_STOREKEEPER', 'ROLE_ADMIN')")
     public ResponseEntity<byte[]> exportPdf(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,

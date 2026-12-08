@@ -148,9 +148,12 @@ public class TontineOrderReceiptPdfService {
             return EMPTY;
         }
         return switch (status) {
-            case PENDING -> "En attente";
+            case PENDING -> "À commander";
+            case ORDER_AWAITING -> "En attente";
             case VALIDATED -> "Validée";
+            case READY -> "Prête";
             case DELIVERED -> "Livrée";
+            case SETTLED_NO_DELIVERY -> "Soldé sans livraison";
             case SESSION_INPROGRESS -> "Session en cours";
         };
     }

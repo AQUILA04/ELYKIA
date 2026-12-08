@@ -280,3 +280,32 @@ Quand un membre change de commercial, il quitte votre liste de la session en cou
 3. Chaque ligne affiche le nom, le code, le téléphone, le quartier, l'année et le total des collectes enregistrées à votre nom.
 4. Cliquez sur **Voir**. Au-dessus de la liste, chaque mois de collecte affiche des pastilles numérotées. Une pastille correspond à un jour complet de mise, selon la mise en vigueur à la date de la collecte. Elles se rangent par lignes de 7 : 1 à 7, puis 8 à 14, et ainsi de suite. La liste en dessous reprend vos collectes (date, référence, montant) et leur total.
 5. Cet écran ne contient pas de bouton pour enregistrer une collecte. Les nouvelles collectes se saisissent depuis la liste des membres que vous suivez actuellement.
+
+---
+
+## 9. Refonte du module Tontine : pilotage, clôture automatique et nouveaux écrans
+
+Le module **Tontine** propose un espace unifié découpé en **15 écrans** accessibles depuis le menu du module (selon vos habilitations `ROLE_TONTINE_*`) :
+
+| Écran | Rôle métier |
+|---|---|
+| **Vue d'ensemble** (`/tontine`) | Indicateurs clés de pilotage : épargne détenue (passif clients), part société acquise (règle unique **V3**), couverture marchandise et stock commercial continu, taux de collecte, membres dormants, pipeline des commandes et points d'attention. |
+| **Sessions** (`/tontine/sessions`) | Une **session annuelle par agence et par année** plus les sessions extraordinaires (ex. Tabaski, Noël). |
+| **Membres & Fiche membre** (`/tontine/members`, `/tontine/members/:id`) | Liste paginée avec totaux, filtre **Dormants**, fiche complète avec onglets Cotisations (deux dates), Part société V3 et **Solde sans livraison**. |
+| **Nouvelle adhésion** (`/tontine/enroll`) | Inscription d'un client dans une session ouverte (unicité par client et par session). |
+| **Collectes & Saisir une collecte** (`/tontine/collections`, `/tontine/collections/new`) | Registre paginé distinguant le **jour d'encaissement** (qui alimente le registre « à verser » Finance) et le **jour de cotisation** (qui peut être passé lors d'un rattrapage dans la limite de `TONTINE_CATCHUP_MAX_DAYS` jours et du plafond `TONTINE_COLLECTION_MAX_FACTOR` mises). Reçu PDF à la demande avec code d'authenticité `ELY-XXXX-XXXX` vérifiable. |
+| **Contrôle de carnet** (`/tontine/carnets`) | Visa des carnets physiques en masse et export PDF de tournée. |
+| **Part société** (`/tontine/society-share`) | Politique unique **V3** (une mise par mois entamé, puis une mise par bloc de 31 jours) et validation unitaire ou par lot. |
+| **Commandes** (`/tontine/orders`) | Pipeline explicite **À commander → En attente de validation (`ORDER_AWAITING`) → Validée (`VALIDATED`) → Prête (`READY`) → Remise (`DELIVERED`)**. Validation par lot et marquage **Prête** par le magasinier. |
+| **Remises** (`/tontine/handovers`) | Remise au client par le commercial dans une **transaction unique** : consommation du stock commercial continu (activité `TONTINE`, coût FIFO), création de la vente tontine soldée et crédit automatique du reliquat sur le compte client. |
+| **Demandes et rejets** (`/tontine/inbox`) | Trois onglets : **Demandes d'annulation de collecte** (demandées par le commercial, visibles par gestionnaire / chef de recouvrement / secrétaire, décidées par l'**administrateur seul**, permises même après versement au guichet mais refusées si une commande validée n'est plus couverte), **Demandes d'adhésion** issues de l'espace client (à valider avec attribution du commercial initiateur) et **Synchronisations rejetées** (historique en lecture seule sans litige : le commercial corrige et renvoie). |
+| **Clôture de session** (`/tontine/closure`) | Préparation en lecture seule sur **7 points de contrôle**, **clôture automatique** à la date de fin de la session par agence, prolongation motivée, réouverture exceptionnelle motivée réservée à l'administrateur et **Fiche de clôture PDF**. |
+| **Paramètres** (`/tontine/settings`) | Réglage des paramètres métier (`TONTINE_CATCHUP_MAX_DAYS`, `TONTINE_DORMANT_DAYS`, `TONTINE_COLLECTION_MAX_FACTOR`, `TONTINE_AUTO_CLOSE_ENABLED`, `TONTINE_ORDER_AUTO_VALIDATION`) et **grille tarifaire tontine** distincte du crédit. |
+| **Outils d'administration** (`/tontine/admin-tools`) | Double validation obligatoire (**Gestionnaire + Administrateur**, deux utilisateurs distincts) avec aperçu chiffré et motif pour les opérations lourdes. |
+
+### Solder un membre sans livraison
+Lorsqu'un membre d'une session clôturée renonce à la marchandise (déménagement, motif motivé), un responsable habilité (`ROLE_TONTINE_SETTLE_MEMBER`) peut **Solder sans livraison** depuis la fiche membre :
+1. La part société **V3** acquise est retenue.
+2. Le solde disponible est crédité sur le **compte client** avec une référence de pièce de trésorerie (`SOL-TON-…`).
+3. Le membre passe à l'état **Soldé sans livraison** (`SETTLED_NO_DELIVERY`). Lorsque tous les membres d'une session sont livrés ou soldés sans livraison, la session passe automatiquement à l'état **Soldée** (`ENDED`).
+

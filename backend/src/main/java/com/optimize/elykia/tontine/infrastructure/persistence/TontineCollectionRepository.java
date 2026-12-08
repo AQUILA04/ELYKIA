@@ -454,4 +454,29 @@ public interface TontineCollectionRepository extends GenericRepository<TontineCo
             @Param("sessionId") Long sessionId,
             @Param("state") State state,
             @Param("commercial") String commercial);
+
+    Optional<TontineCollection> findByAuthenticityCode(String authenticityCode);
+
+    boolean existsByAuthenticityCode(String authenticityCode);
+
+    @Query("""
+            SELECT tc.tontineMember.id, MAX(COALESCE(tc.cotisationDate, CAST(tc.collectionDate AS date)))
+            FROM TontineCollection tc
+            WHERE tc.tontineMember.tontineSession.id = :sessionId
+              AND tc.state = :state
+            GROUP BY tc.tontineMember.id
+            """)
+    java.util.List<Object[]> findLastCotisationDateByMemberForSession(
+            @Param("sessionId") Long sessionId,
+            @Param("state") State state);
+
+    @Query("""
+            SELECT DISTINCT COALESCE(tc.receivedOn, CAST(tc.collectionDate AS date))
+            FROM TontineCollection tc
+            WHERE tc.tontineMember.tontineSession.id = :sessionId
+              AND tc.state = :state
+            """)
+    java.util.List<java.time.LocalDate> findDistinctReceivedDatesBySession(
+            @Param("sessionId") Long sessionId,
+            @Param("state") State state);
 }

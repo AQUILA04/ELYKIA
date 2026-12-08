@@ -245,4 +245,28 @@ public class UserPermissionConstant {
     public static final String FINANCE_MONTH_CLOSE = "ROLE_FINANCE_MONTH_CLOSE";
     /** Régler les paramètres Finance et les types de dépense. */
     public static final String FINANCE_SETTINGS = "ROLE_FINANCE_SETTINGS";
+
+    // Refonte Tontine (plan tontine_redesign §6)
+    /** Créer, modifier ou prolonger une session tontine. */
+    public static final String TONTINE_SESSION_MANAGE = "ROLE_TONTINE_SESSION_MANAGE";
+    /** Clôturer manuellement une session tontine. */
+    public static final String TONTINE_SESSION_CLOSE = "ROLE_TONTINE_SESSION_CLOSE";
+    /** Rouvrir une session tontine close (avec motif, réservé ADM). */
+    public static final String TONTINE_SESSION_REOPEN = "ROLE_TONTINE_SESSION_REOPEN";
+    /** Enregistrer une collecte ou un rattrapage de cotisation tontine. */
+    public static final String TONTINE_COLLECT = "ROLE_TONTINE_COLLECT";
+    /** Demander l'annulation d'une collecte tontine (commercial). */
+    public static final String TONTINE_COLLECTION_CANCEL_REQUEST = "ROLE_TONTINE_COLLECTION_CANCEL_REQUEST";
+    /** Approuver ou refuser l'annulation d'une collecte tontine (ADM seul). */
+    public static final String TONTINE_COLLECTION_CANCEL = "ROLE_TONTINE_COLLECTION_CANCEL";
+    /** Saisir ou modifier une commande tontine. */
+    public static final String TONTINE_ORDER_CREATE = "ROLE_TONTINE_ORDER_CREATE";
+    /** Valider une commande tontine (à l'unité ou par lot). */
+    public static final String TONTINE_ORDER_VALIDATE = "ROLE_TONTINE_ORDER_VALIDATE";
+    /** Remettre la marchandise tontine au client. */
+    public static final String TONTINE_DELIVER = "ROLE_TONTINE_DELIVER";
+    /** Solder un membre tontine sans livraison (motif obligatoire). */
+    public static final String TONTINE_SETTLE_MEMBER = "ROLE_TONTINE_SETTLE_MEMBER";
+    /** Régler les paramètres du module Tontine. */
+    public static final String TONTINE_SETTINGS = "ROLE_TONTINE_SETTINGS";
 }

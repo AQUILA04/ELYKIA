@@ -36,7 +36,7 @@ class ClientAccountServiceTest {
         verify(movementRepository).save(movementCaptor.capture());
         ClientAccountMovement movement = movementCaptor.getValue();
         assertSame(client, movement.getClient());
-        assertEquals(12_500.0, movement.getAmount());
+        assertEquals(new java.math.BigDecimal("12500.00"), movement.getAmount());
         assertEquals("TONTINE_DELIVERY", movement.getMovementType());
         assertSame(delivery, movement.getTontineDelivery());
         assertEquals(LocalDate.now(), movement.getCreationDate());

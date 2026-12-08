@@ -9,6 +9,11 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.*;
 
+/**
+ * @deprecated Remplacée par la politique unique {@link V3TontineAllocationPolicy} (décision q. 3).
+ * Conservée pour la relecture des sessions historiques jusqu'au lot 8.
+ */
+@Deprecated(since = "2.35.0", forRemoval = true)
 @Component
 @RequiredArgsConstructor
 public class V2TontineAllocationPolicy implements TontineAllocationPolicy {

@@ -69,13 +69,39 @@ public class TontineCollection extends BaseEntity<String> {
     @Column(name = "accounting_date")
     private java.time.LocalDate accountingDate;
 
+    /** Jour de cotisation (épargne soldée : aujourd'hui ou jour passé pour un rattrapage). */
+    @Column(name = "cotisation_date")
+    private java.time.LocalDate cotisationDate;
+
+    /** Jour réel d'encaissement (date d'entrée en caisse / registre Finance). */
+    @Column(name = "received_on")
+    private java.time.LocalDate receivedOn;
+
+    /** Code d'authenticité imprimé sur le reçu de cotisation (ELY-XXXX-XXXX). */
+    @Column(name = "authenticity_code", unique = true, length = 20)
+    private String authenticityCode;
+
     @PrePersist
     void fillOperationAndAccountingDates() {
-        if (operationDate == null) {
-            operationDate = LocalDateTime.now();
+        if (operationDate == null && collectionDate != null) {
+            operationDate = collectionDate;
+        }
+        if (cotisationDate == null) {
+            if (accountingDate != null) {
+                cotisationDate = accountingDate;
+            } else if (collectionDate != null) {
+                cotisationDate = collectionDate.toLocalDate();
+            }
+        }
+        if (receivedOn == null) {
+            if (operationDate != null) {
+                receivedOn = operationDate.toLocalDate();
+            } else if (cotisationDate != null) {
+                receivedOn = cotisationDate;
+            }
         }
         if (accountingDate == null) {
-            accountingDate = operationDate.toLocalDate();
+            accountingDate = cotisationDate != null ? cotisationDate : receivedOn;
         }
     }
 }

@@ -66,7 +66,16 @@ public class TontineDelivery extends BaseEntity<String> {
 
     @Column(name = "sync_consent_code")
     private String syncConsentCode;
-    
+
+    @Column(name = "ready_at")
+    private LocalDateTime readyAt;
+
+    @Column(name = "ready_by", length = 100)
+    private String readyBy;
+
+    @Column(name = "stock_request_id")
+    private Long stockRequestId;
+
     @OneToMany(mappedBy = "delivery", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
     private List<TontineDeliveryItem> items = new ArrayList<>();

@@ -64,31 +64,50 @@ public class TontineController {
     private final com.optimize.elykia.tontine.application.TontineSocietyShareAdjustmentService societyShareAdjustmentService;
 
     @GetMapping("/sessions/current")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.TONTINE_COLLECT + "', '" + UserPermissionConstant.ADMIN + "')")
     public ResponseEntity<Response> getCurrentSession() {
         return new ResponseEntity<>(ResponseUtil.successResponse(tontineService.getActiveSession()), HttpStatus.OK);
     }
 
     @GetMapping("/sessions/operational")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.TONTINE_COLLECT + "', '" + UserPermissionConstant.ADMIN + "')")
     public ResponseEntity<Response> listOperationalSessions() {
         return new ResponseEntity<>(ResponseUtil.successResponse(tontineService.listOperationalSessions()),
                 HttpStatus.OK);
     }
 
     @PutMapping("/sessions/current")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.TONTINE_SESSION_MANAGE + "', '" + UserPermissionConstant.ADMIN + "')")
     public ResponseEntity<Response> updateCurrentSession(@RequestBody @Valid TontineSessionUpdateDto dto) {
         return new ResponseEntity<>(ResponseUtil.successResponse(tontineService.updateCurrentSession(dto)),
                 HttpStatus.OK);
     }
 
+    /**
+     * @deprecated Utiliser {@code POST /api/v2/tontine/sessions/{id}/close}.
+     */
+    @Deprecated(since = "2.35.0", forRemoval = true)
     @PostMapping("/sessions/current/close")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.TONTINE_SESSION_CLOSE + "', '" + UserPermissionConstant.ADMIN + "')")
     public ResponseEntity<Response> closeCurrentSession() {
         return new ResponseEntity<>(ResponseUtil.successResponse(tontineService.closeCurrentSession()),
                 HttpStatus.OK);
     }
 
+    /**
+     * @deprecated Outil E2E retiré de la production : utiliser {@code POST /api/v2/tontine/sessions/{id}/reopen}
+     * avec motif obligatoire et permission {@code ROLE_TONTINE_SESSION_REOPEN}.
+     */
+    @Deprecated(since = "2.35.0", forRemoval = true)
     @PostMapping("/sessions/current/reopen")
-    public ResponseEntity<Response> reopenCurrentSession() {
-        return new ResponseEntity<>(ResponseUtil.successResponse(tontineService.reopenCurrentSessionForE2e()),
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.TONTINE_SESSION_REOPEN + "', '" + UserPermissionConstant.ADMIN + "')")
+    public ResponseEntity<Response> reopenCurrentSession(
+            @RequestParam(required = false) String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new CustomValidationException(
+                    "La réouverture d'une session exige un motif tracé (utilisez POST /api/v2/tontine/sessions/{id}/reopen).");
+        }
+        return new ResponseEntity<>(ResponseUtil.successResponse(tontineService.reopenCurrentSessionWithReason(reason)),
                 HttpStatus.OK);
     }
 
@@ -146,18 +165,21 @@ public class TontineController {
     }
 
     @PostMapping("/members")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.TONTINE_COLLECT + "', '" + UserPermissionConstant.ADMIN + "')")
     public ResponseEntity<Response> registerMember(@RequestBody @Valid TontineMemberDto dto) {
         return new ResponseEntity<>(ResponseUtil.successResponse(tontineService.registerMember(dto)),
                 HttpStatus.CREATED);
     }
 
     @PostMapping("/members/add-list")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.TONTINE_COLLECT + "', '" + UserPermissionConstant.ADMIN + "')")
     public ResponseEntity<Response> registerMembers(@RequestBody @Valid Set<TontineMemberDto> dto) {
         return new ResponseEntity<>(ResponseUtil.successResponse(tontineService.registerMembers(dto)),
                 HttpStatus.CREATED);
     }
 
     @GetMapping("/members")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.TONTINE_COLLECT + "', '" + UserPermissionConstant.ADMIN + "')")
     public ResponseEntity<Response> getMembersForCommercial(
             Pageable pageable,
             @RequestParam(required = false) String search,
@@ -174,6 +196,7 @@ public class TontineController {
     }
 
     @GetMapping("/members/history")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.ADMIN + "')")
     public ResponseEntity<Response> getMembersHistory(
             @RequestParam(required = false) String commercial) {
         return new ResponseEntity<>(ResponseUtil.successResponse(
@@ -181,6 +204,7 @@ public class TontineController {
     }
 
     @GetMapping("/members/history/page")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.ADMIN + "')")
     public ResponseEntity<Response> getMembersHistoryPage(
             Pageable pageable,
             @RequestParam(required = false) String commercial) {
@@ -203,6 +227,7 @@ public class TontineController {
     }
 
     @GetMapping("/members/{id}")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.TONTINE_COLLECT + "', '" + UserPermissionConstant.ADMIN + "')")
     public ResponseEntity<Response> getMemberById(@PathVariable Long id) {
         FormerPortfolioTontinePort.AccessLevel access = formerPortfolioService.decideTontineMember(id);
         if (access == FormerPortfolioTontinePort.AccessLevel.DENIED) {
@@ -215,6 +240,7 @@ public class TontineController {
     }
 
     @GetMapping("/members/{id}/contributions-by-commercial")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.ADMIN + "')")
     @Operation(summary = "Répartition des cotisations d'un membre par commercial collecteur")
     public ResponseEntity<Response> getMemberContributionsByCommercial(@PathVariable Long id) {
         formerPortfolioService.assertFullTontineMember(id);
@@ -238,6 +264,7 @@ public class TontineController {
     }
 
     @GetMapping("/members/{id}/amount-history")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.ADMIN + "')")
     public ResponseEntity<Response> getMemberAmountHistory(@PathVariable Long id) {
         formerPortfolioService.assertFullTontineMember(id);
         return new ResponseEntity<>(ResponseUtil.successResponse(
@@ -252,8 +279,7 @@ public class TontineController {
     }
 
     @PostMapping("/members/{id}/society-share-adjustments")
-    @PreAuthorize("hasAnyRole('" + UserPermissionConstant.EDIT_TONTINE + "', 'RECOVERY_MANAGER', '"
-            + UserPermissionConstant.ADMIN + "')")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.RECOVERY_MANAGER + "', '" + UserPermissionConstant.TONTINE_CARNET_VERIFY + "', '" + UserPermissionConstant.ADMIN + "')")
     @Operation(summary = "Saisir la part société réelle de l'année d'un membre (valide si égale, sinon corrige)")
     public ResponseEntity<Response> adjustMemberSocietyShare(
             @PathVariable Long id,
@@ -264,6 +290,7 @@ public class TontineController {
     }
 
     @GetMapping("/members/{id}/society-share-adjustments")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.ADMIN + "')")
     @Operation(summary = "Historique des saisies de part société d'un membre")
     public ResponseEntity<Response> getMemberSocietyShareAdjustments(@PathVariable Long id) {
         formerPortfolioService.assertFullTontineMember(id);
@@ -284,7 +311,7 @@ public class TontineController {
     }
 
     @PostMapping("/members/{id}/field-controls")
-    @PreAuthorize("hasAnyRole('RECOVERY_MANAGER', 'MANAGER', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.RECOVERY_MANAGER + "', '" + UserPermissionConstant.TONTINE_CARNET_VERIFY + "', '" + UserPermissionConstant.MANAGER + "', '" + UserPermissionConstant.ADMIN + "')")
     public ResponseEntity<Response> createMemberFieldControl(
             @PathVariable Long id,
             @RequestBody @Valid CreateTontineMemberFieldControlDto dto) {
@@ -294,6 +321,7 @@ public class TontineController {
     }
 
     @GetMapping("/members/{id}/field-controls/latest")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.TONTINE_CARNET_VERIFY + "', '" + UserPermissionConstant.ADMIN + "')")
     public ResponseEntity<Response> getLatestMemberFieldControl(@PathVariable Long id) {
         formerPortfolioService.assertFullTontineMember(id);
         return new ResponseEntity<>(
@@ -302,6 +330,7 @@ public class TontineController {
     }
 
     @GetMapping("/members/{id}/field-controls")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.TONTINE_CARNET_VERIFY + "', '" + UserPermissionConstant.ADMIN + "')")
     public ResponseEntity<Response> getMemberFieldControlHistory(@PathVariable Long id) {
         formerPortfolioService.assertFullTontineMember(id);
         return new ResponseEntity<>(
@@ -360,6 +389,7 @@ public class TontineController {
     }
 
     @PutMapping("/members/{id}")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.TONTINE_COLLECT + "', '" + UserPermissionConstant.ADMIN + "')")
     public ResponseEntity<Response> updateMember(@PathVariable Long id, @RequestBody @Valid TontineMemberDto dto) {
         return new ResponseEntity<>(ResponseUtil.successResponse(tontineService.updateMember(id, dto)), HttpStatus.OK);
     }
@@ -377,12 +407,14 @@ public class TontineController {
     }
 
     @PostMapping("/collections")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.TONTINE_COLLECT + "', '" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.ADMIN + "')")
     public ResponseEntity<Response> recordCollection(@RequestBody @Valid TontineCollectionDto dto) {
         return new ResponseEntity<>(ResponseUtil.successResponse(tontineService.recordCollection(dto)),
                 HttpStatus.CREATED);
     }
 
     @GetMapping("/members/{memberId}/catchup-preview")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.TONTINE_COLLECT + "', '" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.ADMIN + "')")
     public ResponseEntity<Response> getCatchupPreview(
             @PathVariable Long memberId,
             @RequestParam LocalDate collectionDate) {
@@ -392,12 +424,14 @@ public class TontineController {
     }
 
     @GetMapping("/collections")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.TONTINE_COLLECT + "', '" + UserPermissionConstant.ADMIN + "')")
     public ResponseEntity<Response> getCollection(Pageable pageable) {
         return new ResponseEntity<>(ResponseUtil.successResponse(tontineService.getCollections(pageable)),
                 HttpStatus.OK);
     }
 
     @GetMapping("/members/{memberId}/collections")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.TONTINE_COLLECT + "', '" + UserPermissionConstant.ADMIN + "')")
     public ResponseEntity<Response> getCollectionHistory(@PathVariable Long memberId, Pageable pageable) {
         FormerPortfolioTontinePort.AccessLevel access = formerPortfolioService.decideTontineMember(memberId);
         if (access == FormerPortfolioTontinePort.AccessLevel.DENIED) {
@@ -411,12 +445,13 @@ public class TontineController {
     }
 
     @DeleteMapping("/collections/{id}")
-    @PreAuthorize("hasAnyRole('" + UserPermissionConstant.CANCEL_TONTINE_COLLECTION + "', '" + UserPermissionConstant.ADMIN + "')")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.TONTINE_COLLECTION_CANCEL + "', '" + UserPermissionConstant.CANCEL_TONTINE_COLLECTION + "', '" + UserPermissionConstant.ADMIN + "')")
     public ResponseEntity<Response> cancelCollection(@PathVariable Long id) {
         return new ResponseEntity<>(ResponseUtil.successResponse(tontineService.cancelCollection(id)), HttpStatus.OK);
     }
 
     @GetMapping("/stock/items/{tontineItemId}/sales-details")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.STOREKEEPER + "', '" + UserPermissionConstant.ADMIN + "')")
     public ResponseEntity<Response> getTontineStockSalesDetails(@PathVariable Long tontineItemId) {
         return new ResponseEntity<>(
                 ResponseUtil.successResponse(creditArticlesService.getDetailsByTontineItemId(tontineItemId)),
@@ -424,6 +459,7 @@ public class TontineController {
     }
 
     @GetMapping("/stock/export/pdf")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.STOREKEEPER + "', '" + UserPermissionConstant.ADMIN + "')")
     public ResponseEntity<byte[]> exportStockPdf(
             @RequestParam String commercial,
             @RequestParam Integer year) {
@@ -440,22 +476,18 @@ public class TontineController {
     }
 
     @GetMapping("/stock")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.STOREKEEPER + "', '" + UserPermissionConstant.ADMIN + "')")
     public ResponseEntity<Response> getStock(
             @RequestParam(required = false) String commercial,
             @RequestParam(required = false) Boolean historic,
             Pageable pageable) {
-
-        // Si pageable est présent (size/page), on retourne une Page
-        // Sinon on garde le comportement liste pour compatibilité (si nécessaire, mais
-        // ici on va migrer vers Page)
-        // Spring Data Web Support injecte un Pageable par défaut si non fourni.
-
         return new ResponseEntity<>(
                 ResponseUtil.successResponse(tontineStockService.getAll(commercial, pageable, historic)),
                 HttpStatus.OK);
     }
 
     @GetMapping("/members/{memberId}/stewardship")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.ADMIN + "')")
     public ResponseEntity<java.util.List<TontineMemberCommercialAssignment>> getMemberStewardship(@PathVariable Long memberId) {
         return ResponseEntity.ok(tontineMemberRelayService.listStewardship(memberId));
     }

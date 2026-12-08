@@ -212,13 +212,18 @@ class TontineServiceTest {
     }
 
     @Test
-    void reopenCurrentSessionForE2e_reactivatesClosedSession() {
+    void reopenCurrentSessionForE2e_isDisabledInFavorOfMotivatedReopen() {
+        assertThrows(CustomValidationException.class, () -> service.reopenCurrentSessionForE2e());
+    }
+
+    @Test
+    void reopenCurrentSessionWithReason_reactivatesClosedSession() {
         int currentYear = LocalDate.now().getYear();
         TontineSession session = session(10L, currentYear, TontineSessionStatus.CLOSED);
         when(tontineSessionRepository.findByYearAndKind(currentYear, TontineSessionKind.ANNUAL)).thenReturn(Optional.of(session));
         when(tontineSessionRepository.save(session)).thenReturn(session);
 
-        TontineSession result = service.reopenCurrentSessionForE2e();
+        TontineSession result = service.reopenCurrentSessionWithReason("Correction exceptionnelle validée par ADM");
 
         assertEquals(TontineSessionStatus.ACTIVE, result.getStatus());
         verify(tontineSessionRepository).save(session);
