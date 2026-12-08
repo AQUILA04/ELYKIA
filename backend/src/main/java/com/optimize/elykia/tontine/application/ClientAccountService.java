@@ -1,6 +1,9 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.service.GenericService;
+import com.optimize.elykia.client.entity.Account;
+import com.optimize.elykia.client.service.AccountService;
 import com.optimize.elykia.client.entity.Client;
 import com.optimize.elykia.tontine.domain.ClientAccountMovement;
 import com.optimize.elykia.tontine.domain.TontineDelivery;
@@ -19,6 +22,7 @@ import java.time.LocalDate;
 public class ClientAccountService extends GenericService<ClientAccountMovement, Long> {
 
     private final Clock clock;
+    private AccountService accountService;
 
     @Autowired
     public ClientAccountService(ClientAccountMovementRepository repository, Clock clock) {
@@ -29,6 +33,39 @@ public class ClientAccountService extends GenericService<ClientAccountMovement, 
     /** Constructeur de commodité pour les tests unitaires sans contexte Spring. */
     public ClientAccountService(ClientAccountMovementRepository repository) {
         this(repository, Clock.systemDefaultZone());
+    }
+
+    @Autowired(required = false)
+    public void setAccountService(AccountService accountService) {
+        this.accountService = accountService;
+    }
+
+    /**
+     * Verse un montant sur le compte du client (reliquat de remise, solde sans livraison) : la pièce
+     * {@link ClientAccountMovement} et le crédit du solde sont écrits ensemble, jamais l'un sans l'autre (K19).
+     */
+    public ClientAccountMovement deposit(
+            Client client,
+            BigDecimal amount,
+            String movementType,
+            TontineDelivery tontineDelivery,
+            String reference,
+            String treasuryVoucherReference,
+            Long settlementId) {
+        if (!TontineMoney.isPositive(amount)) {
+            throw new CustomValidationException("Le montant à verser au compte client doit être positif.");
+        }
+        Account account = client != null ? client.getAccount() : null;
+        if (account == null || account.getId() == null) {
+            throw new CustomValidationException("Le client n'a pas de compte pour y verser " + TontineMoney.formatFcfa(amount) + " FCFA.");
+        }
+        if (accountService == null) {
+            throw new IllegalStateException("AccountService indisponible : crédit du compte client impossible.");
+        }
+        ClientAccountMovement movement = recordMovement(client, amount, movementType, tontineDelivery,
+                reference, treasuryVoucherReference, settlementId);
+        accountService.creditBalance(account.getId(), TontineMoney.of(amount));
+        return movement;
     }
 
     public ClientAccountMovement recordMovement(

@@ -553,7 +553,7 @@ class TontineDeliveryServiceTest {
         delivery.setId(10L);
         delivery.setTontineMember(mockMember);
         delivery.setItems(new ArrayList<>());
-        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.VALIDATED);
 
         when(deliveryRepository.findById(10L)).thenReturn(Optional.of(delivery));
 
@@ -564,13 +564,32 @@ class TontineDeliveryServiceTest {
     }
 
     @Test
+    void deliverDelivery_rejectsOrderNotYetValidated() {
+        mockSession.setStatus(TontineSessionStatus.CLOSED);
+        TontineDelivery delivery = new TontineDelivery();
+        delivery.setId(10L);
+        delivery.setTontineMember(mockMember);
+        delivery.setTotalAmount(10_000.0);
+        delivery.setItems(new ArrayList<>());
+        mockMember.setAvailableContribution(20_000.0);
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.ORDER_AWAITING);
+        when(deliveryRepository.findById(10L)).thenReturn(Optional.of(delivery));
+
+        CustomValidationException ex = assertThrows(CustomValidationException.class,
+                () -> tontineDeliveryService.deliverDelivery(10L));
+        assertTrue(ex.getMessage().contains("validée avant"));
+        verify(creditService, never()).createTontineCredit(any());
+        verifyNoInteractions(clientAccountService);
+    }
+
+    @Test
     void deliverDelivery_rejectsWhenSessionIsEnded() {
         mockSession.setStatus(TontineSessionStatus.ENDED);
         TontineDelivery delivery = new TontineDelivery();
         delivery.setId(10L);
         delivery.setTontineMember(mockMember);
         delivery.setItems(new ArrayList<>());
-        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.VALIDATED);
 
         when(deliveryRepository.findById(10L)).thenReturn(Optional.of(delivery));
 
@@ -580,7 +599,7 @@ class TontineDeliveryServiceTest {
     }
 
     @Test
-    void deliverDelivery_fromPendingOrder_setsDeliveredStatusAndDeliveryDate() {
+    void deliverDelivery_fromValidatedOrder_setsDeliveredStatusAndDeliveryDate() {
         // S2b — mark order delivered: DELIVERED + stock impact via createTontineCredit.
         mockSession.setStatus(TontineSessionStatus.CLOSED);
         LocalDateTime requestDate = LocalDateTime.of(2026, 3, 1, 10, 0);
@@ -593,7 +612,7 @@ class TontineDeliveryServiceTest {
         delivery.setRemainingBalance(0.0);
         delivery.setCommercialUsername("commercial1");
         delivery.setItems(new ArrayList<>());
-        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.VALIDATED);
         mockMember.setDelivery(delivery);
         mockSession.setMembers(Collections.singletonList(mockMember));
 
@@ -666,7 +685,7 @@ class TontineDeliveryServiceTest {
         delivery.setTotalAmount(30_000.0);
         delivery.setItems(new ArrayList<>());
         mockMember.setAvailableContribution(20_000.0);
-        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.VALIDATED);
         when(deliveryRepository.findById(10L)).thenReturn(Optional.of(delivery));
 
         CustomValidationException ex = assertThrows(CustomValidationException.class,

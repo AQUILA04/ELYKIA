@@ -5,8 +5,6 @@ import com.optimize.common.entities.exception.ResourceNotFoundException;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.security.agency.AgencyContext;
 import com.optimize.common.securities.security.services.UserService;
-import com.optimize.elykia.client.entity.Account;
-import com.optimize.elykia.client.service.AccountService;
 import com.optimize.elykia.client.service.ClientService;
 import com.optimize.elykia.tontine.domain.*;
 import com.optimize.elykia.tontine.infrastructure.persistence.TontineDeliveryRepository;
@@ -34,7 +32,6 @@ public class TontineMemberSettlementService {
     private final TontineMemberRepository memberRepository;
     private final TontineDeliveryRepository deliveryRepository;
     private final TontineMemberSettlementRepository settlementRepository;
-    private final AccountService accountService;
     private final ClientAccountService clientAccountService;
     private final ClientService clientService;
     private final UserService userService;
@@ -46,7 +43,6 @@ public class TontineMemberSettlementService {
             TontineMemberRepository memberRepository,
             TontineDeliveryRepository deliveryRepository,
             TontineMemberSettlementRepository settlementRepository,
-            AccountService accountService,
             ClientAccountService clientAccountService,
             ClientService clientService,
             UserService userService,
@@ -54,7 +50,6 @@ public class TontineMemberSettlementService {
         this.memberRepository = memberRepository;
         this.deliveryRepository = deliveryRepository;
         this.settlementRepository = settlementRepository;
-        this.accountService = accountService;
         this.clientAccountService = clientAccountService;
         this.clientService = clientService;
         this.userService = userService;
@@ -127,15 +122,7 @@ public class TontineMemberSettlementService {
         settlement = settlementRepository.save(settlement);
 
         if (TontineMoney.isPositive(netCredited)) {
-            Account account = member.getClient().getAccount();
-            if (account == null) {
-                throw new CustomValidationException("Le client n'a pas de compte pour créditer son solde net.");
-            }
-            BigDecimal updatedBalance = TontineMoney.add(TontineMoney.of(account.getAccountBalance()), netCredited);
-            account.setAccountBalance(TontineMoney.toDouble(updatedBalance));
-            accountService.update(account);
-
-            ClientAccountMovement movement = clientAccountService.recordMovement(
+            ClientAccountMovement movement = clientAccountService.deposit(
                     member.getClient(),
                     netCredited,
                     "TONTINE_SETTLEMENT_DEPOSIT",

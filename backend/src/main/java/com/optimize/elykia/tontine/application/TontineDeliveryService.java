@@ -6,8 +6,6 @@ import com.optimize.common.entities.exception.ResourceNotFoundException;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.security.services.UserService;
 import com.optimize.common.securities.service.ParameterService;
-import com.optimize.elykia.client.entity.Account;
-import com.optimize.elykia.client.service.AccountService;
 import com.optimize.elykia.client.service.ClientService;
 import com.optimize.elykia.tontine.web.dto.CreateDeliveryDto;
 import com.optimize.elykia.tontine.web.dto.DeliveryItemDto;
@@ -63,7 +61,6 @@ public class TontineDeliveryService {
     private final UserService userService;
     private final TontineCreditCreationService tontineCreditCreationService;
     private final ClientAccountService clientAccountService;
-    private final AccountService accountService;
     private final org.springframework.context.ApplicationEventPublisher eventPublisher;
     private final ClientService clientService;
     private final TontineDeliveryReferenceService deliveryReferenceService;
@@ -78,6 +75,9 @@ public class TontineDeliveryService {
 
     @Autowired(required = false)
     private CashSalePricingService cashSalePricingService;
+
+    @Autowired(required = false)
+    private TontinePriceGridService priceGridService;
 
     @Autowired(required = false)
     @org.springframework.context.annotation.Lazy
@@ -534,6 +534,10 @@ public class TontineDeliveryService {
         if (member.getDeliveryStatus() == TontineMemberDeliveryStatus.SETTLED_NO_DELIVERY) {
             throw new CustomValidationException("Ce membre a déjà été soldé sans livraison.");
         }
+        // Plan §5.5 : seule une commande validée (ou préparée) peut être remise au client.
+        if (member.getDeliveryStatus() == null || !member.getDeliveryStatus().isReadyOrValidated()) {
+            throw new CustomValidationException("La commande doit être validée avant d'être remise au client.");
+        }
 
         requireSessionStatus(member, TontineSessionStatus.CLOSED,
                 "La remise n'est possible qu'une fois la session clôturée.");
@@ -561,15 +565,7 @@ public class TontineDeliveryService {
 
         // 2. Reliquat ajouté au compte client avec pièce de mouvement exacte (décision q. 1, K19).
         if (com.optimize.elykia.tontine.domain.TontineMoney.isPositive(reliquat)) {
-            Account clientAccount = member.getClient().getAccount();
-            if (clientAccount == null) {
-                throw new CustomValidationException("Le client n'a pas de compte pour y verser le reliquat.");
-            }
-            java.math.BigDecimal updatedBalance = com.optimize.elykia.tontine.domain.TontineMoney.add(
-                    com.optimize.elykia.tontine.domain.TontineMoney.of(clientAccount.getAccountBalance()), reliquat);
-            clientAccount.setAccountBalance(com.optimize.elykia.tontine.domain.TontineMoney.toDouble(updatedBalance));
-            accountService.update(clientAccount);
-            clientAccountService.recordMovement(
+            clientAccountService.deposit(
                     member.getClient(),
                     reliquat,
                     "TONTINE_DELIVERY_DEPOSIT",
@@ -669,6 +665,11 @@ public class TontineDeliveryService {
                         itemDto.getPackCount(),
                         itemDto.getUnitsPerPack(),
                         itemDto.getQuantity());
+                if (priceGridService != null) {
+                    // Prix tontine distinct du crédit (q. 9) : la grille remplace le prix, le coût FIFO reste.
+                    Long agencyId = member.getTontineSession() != null ? member.getTontineSession().getAgencyId() : null;
+                    quote = priceGridService.apply(quote, article.getId(), agencyId);
+                }
                 item.setQuantity(quote.getUnitQuantity());
                 item.setUnitPrice(quote.getPackPrice());
                 item.setTotalPrice(quote.getLineAmount());

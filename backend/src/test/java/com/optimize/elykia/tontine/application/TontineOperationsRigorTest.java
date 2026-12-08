@@ -419,7 +419,7 @@ class TontineOperationsRigorTest {
         // Solde sans livraison (K18, K19) -> crédite compte client + trace + session passe ENDED
         TontineMemberSettlementService settlementService = new TontineMemberSettlementService(
                 memberRepository, deliveryRepository, settlementRepository,
-                accountService, clientAccountService, clientService, userService, closureService);
+                clientAccountService, clientService, userService, closureService);
         settlementService.setClock(FIXED_CLOCK);
 
         when(memberRepository.findByIdForUpdate(101L)).thenReturn(Optional.of(m1));
@@ -431,7 +431,7 @@ class TontineOperationsRigorTest {
         });
         ClientAccountMovement movement = new ClientAccountMovement();
         movement.setId(777L);
-        when(clientAccountService.recordMovement(
+        when(clientAccountService.deposit(
                 eq(m1.getClient()), eq(new BigDecimal("30000.00")), eq("TONTINE_SETTLEMENT_DEPOSIT"),
                 isNull(), anyString(), anyString(), eq(500L))).thenReturn(movement);
 
@@ -441,8 +441,8 @@ class TontineOperationsRigorTest {
         assertThat(settlement.getNetCredited()).isEqualByComparingTo("30000.00");
         assertThat(settlement.getTreasuryVoucherReference()).startsWith("VT-TONTINE-");
         assertThat(settlement.getClientAccountMovementId()).isEqualTo(777L);
-        assertThat(m1.getClient().getAccount().getAccountBalance()).isEqualTo(30_000.0);
-        verify(clientAccountService).recordMovement(
+        // K19 : le solde n'est plus écrit par la tontine ; la pièce et le crédit passent par deposit().
+        verify(clientAccountService).deposit(
                 eq(m1.getClient()), eq(new BigDecimal("30000.00")), eq("TONTINE_SETTLEMENT_DEPOSIT"),
                 isNull(), eq(settlement.getReference()), eq(settlement.getTreasuryVoucherReference()), eq(500L));
         // Tous les membres sont terminaux -> session auto-soldée ENDED (K18)
