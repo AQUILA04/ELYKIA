@@ -97,12 +97,18 @@ export function reconcileWithMemberSnapshot(
   status.regularContribution = status.totalCollected;
 }
 
+/** Booléen lu tel quel depuis SQLite (1 / 0) ou déjà converti (true / false). */
+function isFlagSet(value: unknown): boolean {
+  return value === true || value === 1 || value === '1';
+}
+
 /**
  * Part société validée ou corrigée par le chef de recouvrement (`societyShareLocked`) : c'est la valeur du serveur
  * qui fait foi. Le téléphone ne sait pas refaire ce calcul fidèlement (historique des mises, version, mois de
- * cotisation) et afficherait une part différente, donc un autre disponible que la fiche. Tant qu'aucune
- * cotisation hors ligne n'attend d'être envoyée et qu'aucune part n'est saisie en cours, la part du serveur est
- * reprise telle quelle et le disponible reste le net : total cotisé hors livraison moins cette part.
+ * cotisation) et afficherait une part différente, donc un autre disponible que la fiche. Tant qu'aucune part
+ * n'est saisie en cours, la part du serveur est reprise (minimum si une cotisation hors ligne attend d'être
+ * envoyée) et le disponible reste le net : total cotisé hors livraison moins cette part. Le verrou est lu tel
+ * que SQLite le rend (1), pas seulement `true`.
  */
 export function applyValidatedServerShare(
   status: TontineMemberAllocationStatus,
@@ -110,15 +116,17 @@ export function applyValidatedServerShare(
 ): void {
   const share = member.societyShare;
   if (
-    member.societyShareLocked !== true
+    !isFlagSet(member.societyShareLocked)
     || member.societyShareOverride != null
-    || status.isOfflineEstimate
     || typeof share !== 'number'
     || !isFinite(share)
   ) {
     return;
   }
-  const effective = Math.max(0, Math.min(share, status.totalCollected || 0));
+  // Cotisation hors ligne en attente : la part validée reste un minimum (le serveur peut l'augmenter
+  // sur un nouveau mois, jamais la ramener à la part que recalcule le téléphone).
+  const floor = status.isOfflineEstimate ? Math.max(share, status.societyShare || 0) : share;
+  const effective = Math.max(0, Math.min(floor, status.totalCollected || 0));
   status.computedSocietyShare = member.societyShareComputed ?? effective;
   status.societyShare = effective;
   status.availableBudget = Math.max(0, (status.totalCollected || 0) - effective);
@@ -128,6 +136,64 @@ export function applyValidatedServerShare(
 export function societyShareIncreaseOf(status: TontineMemberAllocationStatus): number {
   const computed = status.computedSocietyShare ?? status.societyShare;
   return Math.max(0, status.societyShare - computed);
+}
+
+const SERVER_TOTAL_TOLERANCE = 0.5;
+
+/**
+ * Vrai si les collectes du téléphone dépassent le total cotisé connu du serveur : le cache garde des
+ * collectes que le serveur a annulées (écart de carnet accepté, collecte annulée). Le recalcul local
+ * gonflerait alors le solde ; le solde du serveur fait foi.
+ */
+export function hasStaleCollectionHistory(
+  member: TontineMember,
+  collections: TontineCollection[]
+): boolean {
+  if (!member || isFlagSet(member.isLocal)) {
+    return false;
+  }
+  if (member.totalContribution === null || member.totalContribution === undefined) {
+    return false;
+  }
+  const localSum = collections.reduce((sum, collection) => sum + (collection.amount || 0), 0);
+  return localSum > member.totalContribution + SERVER_TOTAL_TOLERANCE;
+}
+
+/**
+ * Historique local périmé ({@link hasStaleCollectionHistory}) : remplace les montants recalculés par
+ * ceux du serveur (total, part société, solde disponible), en gardant une part société saisie
+ * (réajustement) appliquée sur le total du serveur. Sans effet sinon. Renvoie true si appliqué.
+ */
+export function reconcileWithServerBalance(
+  status: TontineMemberAllocationStatus,
+  member: TontineMember,
+  collections: TontineCollection[]
+): boolean {
+  if (!hasStaleCollectionHistory(member, collections)) {
+    return false;
+  }
+  const serverShare = Math.max(0, member.societyShare ?? 0);
+  const serverAvailable = Math.max(0, member.availableContribution ?? 0);
+  const override = member.societyShareOverride;
+  let societyShare = serverShare;
+  let available = serverAvailable;
+  if (override !== null && override !== undefined && Math.abs(override - serverShare) > SERVER_TOTAL_TOLERANCE) {
+    // Part saisie pas encore reportée sur le solde stocké : même règle que le serveur, sur son total.
+    const beforeShare = serverAvailable + serverShare;
+    societyShare = Math.max(0, Math.min(override, beforeShare));
+    available = Math.max(0, beforeShare - societyShare);
+  }
+  status.computedSocietyShare = member.societyShareComputed ?? serverShare;
+  const topUps = collections
+    .filter(collection => collection.isDeliveryCollection)
+    .reduce((sum, collection) => sum + (collection.amount || 0), 0);
+  status.totalCollected = member.totalContribution || 0;
+  status.regularContribution = Math.max(0, status.totalCollected - topUps);
+  status.societyShare = societyShare;
+  status.availableBudget = available;
+  status.validatedMonths = member.validatedMonths ?? status.validatedMonths;
+  status.currentMonthDays = member.currentMonthDays ?? status.currentMonthDays;
+  return true;
 }
 
 const DAYS_PER_MONTH = 31;

@@ -153,6 +153,41 @@ describe('TontineWriteService', () => {
     expect(collectionSyncService.postCreateCollection.calls.mostRecent().args[0].id).toBe('uuid-retry');
   });
 
+  it('adds an offline collection to the server balance when cancelled collections are still cached', async () => {
+    const memberRepo = TestBed.inject(TontineMemberRepository) as any;
+    const db = TestBed.inject(DatabaseService) as any;
+    const calculation = TestBed.inject(TontineCalculationService) as any;
+    memberRepo.findById.and.resolveTo({
+      id: '42', isLocal: false, isSync: true,
+      totalContribution: 60000, societyShare: 5000, availableContribution: 55000,
+      validatedMonths: 1, currentMonthDays: 10
+    });
+    db.getTontineSession.and.resolveTo({ id: 's1', startDate: '2026-02-01', endDate: '2026-11-30', status: 'ACTIVE' });
+    collectionRepository.getByMemberId.and.resolveTo([
+      { id: '10', amount: 60000, isLocal: false, isSync: true },
+      { id: '11', amount: 35200, isLocal: false, isSync: true },
+      { id: 'uuid-new', amount: 1000, isLocal: true, isSync: false }
+    ]);
+
+    await service.recordCollection({
+      id: 'uuid-new',
+      tontineMemberId: '42',
+      amount: 1000,
+      collectionDate: '2026-11-15',
+      isLocal: true,
+      isSync: false
+    } as any);
+
+    expect(calculation.calculateMemberStatus).not.toHaveBeenCalled();
+    expect(memberRepo.updateDerivedAllocation).toHaveBeenCalledWith('42', {
+      totalContribution: 61000,
+      societyShare: 5000,
+      availableContribution: 56000,
+      validatedMonths: 1,
+      currentMonthDays: 10
+    });
+  });
+
   it('creates an order without deducting stock and sets member PENDING', async () => {
     const deliveryRepo = TestBed.inject(TontineDeliveryRepository) as any;
     const stockRepo = TestBed.inject(TontineStockRepository) as any;

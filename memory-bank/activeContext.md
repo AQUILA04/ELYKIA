@@ -1,10 +1,12 @@
 # Contexte actif
 
-Arrêt au **2026-12-04** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
+Arrêt au **2026-12-08** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
 
 ## Versions en tête
 
-- Frontend **2.71.3** — Backend **1.69.3** — Mobile **2.54.3** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.71.3** — Backend **1.69.3** — Mobile **2.54.6** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Solde de commande tontine gonflé hors ligne, suite** (2026-12-08, Mobile 2.54.6, spec `.kiro/specs/tontine-delivery-offline-inflated-balance-fix`). Le correctif 2.54.4 (part validée par le chef de recouvrement) ne marchait pas sur le téléphone : les membres sont lus bruts depuis SQLite (`societyShareLocked = 1`) et le test exigeait `true`. Ajouts : verrou lu en 1 ou true, part validée gardée comme minimum avec une cotisation hors ligne en attente, purge des collectes annulées par le serveur à la synchro (`SequentialSyncManager.syncCollections`), garde `reconcileWithServerBalance` (total local > total serveur → solde serveur). Piège : `BaseRepository.findAll/findById` ne convertit pas les booléens SQLite.
 
 - **Pas dans le carnet** (2026-12-04, Mobile 2.54.3, Frontend 2.71.3). Un mois coché peut être marqué absent du carnet : montant 0, formulaire enregistrable sans jours ni saisie. L'acceptation retire les cotisations de ce mois.
 

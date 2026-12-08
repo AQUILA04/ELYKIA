@@ -1,5 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { TontineCalculationService } from './tontine-calculation.service';
+import {
+  TontineCalculationService,
+  hasStaleCollectionHistory,
+  reconcileWithServerBalance
+} from './tontine-calculation.service';
 import { ParameterService } from './parameter.service';
 import { TontineMemberAmountHistoryRepository } from '../repositories/tontine-member-amount-history.repository';
 import { TontineCollection, TontineMember, TontineSession } from 'src/app/models/tontine.model';
@@ -275,11 +279,21 @@ describe('TontineCalculationService', () => {
       expect(status.societyShare).not.toBe(37200);
     });
 
-    it('garde le calcul local quand une cotisation hors ligne attend d\'être envoyée', async () => {
+    it('garde la part validée comme minimum quand une cotisation hors ligne est en attente', async () => {
       parameterService.getSocietyShareVersion.and.resolveTo('V2');
       const pending = [...history(), collection('L1', `${year}-11-20`, 1000, { isLocal: true, isSync: false })];
       const status = await service.calculateMemberStatus(validated(), session(), pending);
-      expect(status.societyShare).not.toBe(37200);
+      expect(status.societyShare).toBeGreaterThanOrEqual(37200);
+      expect(status.availableBudget).toBeLessThanOrEqual(56000);
+      expect(status.isOfflineEstimate).toBeTrue();
+    });
+
+    it('lit le verrou tel que SQLite le rend (1), pas seulement true', async () => {
+      parameterService.getSocietyShareVersion.and.resolveTo('V2');
+      const fromSqlite = { ...validated(), societyShareLocked: 1 as unknown as boolean };
+      const status = await service.calculateMemberStatus(fromSqlite, session(), history());
+      expect(status.societyShare).toBe(37200);
+      expect(status.availableBudget).toBe(55000);
     });
 
     it('une part saisie dans la commande remplace la part validée', async () => {
@@ -288,6 +302,72 @@ describe('TontineCalculationService', () => {
         { ...validated(), societyShareOverride: 30000 }, session(), history());
       expect(status.societyShare).toBe(30000);
       expect(status.availableBudget).toBe(62200);
+    });
+  });
+
+  describe('historique local périmé (collectes annulées par le serveur)', () => {
+    // Le serveur a annulé 35 200 F de collectes (écart de carnet accepté) ; le téléphone les garde en cache.
+    function syncedMember(extras: Partial<TontineMember> = {}): TontineMember {
+      return {
+        ...member(),
+        totalContribution: 60000,
+        societyShare: 5000,
+        availableContribution: 55000,
+        societyShareLocked: true,
+        societyShareStatus: 'CONFIRMED',
+        ...extras
+      };
+    }
+
+    function staleCollections(): TontineCollection[] {
+      return [
+        collection('10', `${year}-03-10`, 60000),
+        collection('11', `${year}-04-10`, 35200)
+      ];
+    }
+
+    it('keeps the server balance when cancelled collections are still cached', async () => {
+      parameterService.getSocietyShareVersion.and.resolveTo('V1');
+      const m = syncedMember();
+      const collections = staleCollections();
+      const status = await service.calculateMemberStatus(m, session(), collections);
+      expect(status.availableBudget).toBeGreaterThan(55000);
+
+      expect(reconcileWithServerBalance(status, m, collections)).toBeTrue();
+
+      expect(status.availableBudget).toBe(55000);
+      expect(status.societyShare).toBe(5000);
+      expect(status.totalCollected).toBe(60000);
+    });
+
+    it('applies a typed society share on the server total, not on the cached collections', async () => {
+      parameterService.getSocietyShareVersion.and.resolveTo('V1');
+      const m = syncedMember({ societyShareLocked: false, societyShareStatus: 'AUTO', societyShareOverride: 8000 });
+      const collections = staleCollections();
+      const status = await service.calculateMemberStatus(m, session(), collections);
+
+      reconcileWithServerBalance(status, m, collections);
+
+      expect(status.availableBudget).toBe(52000);
+      expect(status.societyShare).toBe(8000);
+    });
+
+    it('changes nothing when the cache matches the server total', async () => {
+      parameterService.getSocietyShareVersion.and.resolveTo('V1');
+      const m = syncedMember({ totalContribution: 95200 });
+      const collections = staleCollections();
+      const status = await service.calculateMemberStatus(m, session(), collections);
+      const before = { ...status };
+
+      expect(reconcileWithServerBalance(status, m, collections)).toBeFalse();
+      expect(status.availableBudget).toBe(before.availableBudget);
+      expect(status.societyShare).toBe(before.societyShare);
+    });
+
+    it('ignores partial history and members created on the phone', () => {
+      expect(hasStaleCollectionHistory(syncedMember({ totalContribution: 200000 }), staleCollections())).toBeFalse();
+      expect(hasStaleCollectionHistory(syncedMember({ isLocal: true }), staleCollections())).toBeFalse();
+      expect(hasStaleCollectionHistory(syncedMember(), staleCollections())).toBeTrue();
     });
   });
 });

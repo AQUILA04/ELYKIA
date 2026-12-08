@@ -9,6 +9,17 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Mobile — 2026-12-08 (solde de commande tontine gonflé hors ligne, suite)
+
+### Fixed
+
+- **Mobile 2.54.6 → commande tontine, part société validée par le chef de recouvrement →** le correctif 2.54.4 ne s'appliquait pas sur le téléphone : le membre est lu tel quel depuis SQLite, où `societyShareLocked` vaut `1`, et `applyValidatedServerShare` n'acceptait que `true`. Le solde de la commande restait celui de la part recalculée par le téléphone (ex. 90 200 FCFA au lieu de 55 000 FCFA). Le verrou est désormais lu en `1` ou `true`.
+- **Mobile 2.54.6 → part validée et cotisation hors ligne en attente →** une cotisation pas encore envoyée faisait retomber le calcul sur la part recalculée par le téléphone. La part validée reste maintenant un minimum.
+- **Mobile 2.54.6 → collectes annulées par le serveur restées en cache →** après un écart de carnet accepté, le serveur annule les collectes en trop, mais la synchro ne faisait qu'ajouter ou mettre à jour : le solde recalculé hors ligne les comptait encore. Désormais :
+  - la synchro des collectes retire du téléphone les collectes synchronisées que le serveur ne renvoie plus (périmètre de `GET /tontines/collections` : commercial connecté, session de l'année), seulement si la liste reçue est complète. Une collecte pas encore envoyée n'est jamais touchée.
+  - tant que le cache n'est pas resynchronisé, un total de collectes locales supérieur au total cotisé connu du serveur fait retenir le solde du serveur (`reconcileWithServerBalance`) : page commande / livraison, plafond de commande, part société saisie hors ligne. Une part société saisie s'applique sur le total du serveur. Le journal `[TONTINE]` trace ce cas.
+  - une cotisation hors ligne sur un tel membre s'ajoute au solde du serveur au lieu de recalculer le solde depuis le cache.
+
 ## Mobile — 2026-12-05 (consentement du jour à la modification d'une commande)
 
 ### Fixed
