@@ -33,8 +33,13 @@ public interface StockTontineRequestRepository extends GenericRepository<StockTo
     Long findMaxId();
 
     @Query("SELECT new com.optimize.elykia.core.dto.StockRequestExportDTO(" +
-            "COALESCE(i.itemName, CONCAT(a.type, ': ', a.marque, ' ', a.model, ' ', a.name)), " +
-            "SUM(i.quantity), COALESCE(i.unitPrice, 0.0), SUM(i.quantity * COALESCE(i.unitPrice, 0.0)), " +
+            "CONCAT(COALESCE(i.itemName, CONCAT(a.type, ': ', a.marque, ' ', a.model, ' ', a.name)), " +
+            "CASE WHEN i.saleLine.salePackMode IS NULL " +
+            "OR i.saleLine.salePackMode = com.optimize.elykia.core.enumaration.SalePackMode.UNIT " +
+            "THEN '' ELSE CONCAT(' (', COALESCE(i.saleLine.packLabel, 'Colis'), ')') END), " +
+            "SUM(i.quantity), COALESCE(i.unitPrice, 0.0), " +
+            "SUM(CASE WHEN i.saleLine.lineAmount IS NOT NULL THEN i.saleLine.lineAmount " +
+            "ELSE (i.quantity * COALESCE(i.unitPrice, 0.0)) END), " +
             "a.type, a.marque, a.model, a.name) " +
             "FROM StockTontineRequest s JOIN s.items i LEFT JOIN i.article a " +
             "WHERE s.status IN :statuses " +
@@ -42,7 +47,8 @@ public interface StockTontineRequestRepository extends GenericRepository<StockTo
             "AND (:#{#startDate == null} = true OR s.deliveryDate >= :startDate) " +
             "AND (:#{#endDate == null} = true OR s.deliveryDate <= :endDate) " +
             "AND (:#{#requestIds == null || #requestIds.isEmpty()} = true OR s.id IN :requestIds) " +
-            "GROUP BY COALESCE(i.itemName, CONCAT(a.type, ': ', a.marque, ' ', a.model, ' ', a.name)), i.unitPrice, " +
+            "GROUP BY COALESCE(i.itemName, CONCAT(a.type, ': ', a.marque, ' ', a.model, ' ', a.name)), " +
+            "i.saleLine.salePackMode, i.saleLine.packLabel, i.unitPrice, " +
             "a.type, a.marque, a.model, a.name " +
             "ORDER BY COALESCE(i.itemName, CONCAT(a.type, ': ', a.marque, ' ', a.model, ' ', a.name))")
     List<com.optimize.elykia.core.dto.StockRequestExportDTO> findAggregatedStockRequests(

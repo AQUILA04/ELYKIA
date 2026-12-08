@@ -6,6 +6,7 @@ import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.security.services.UserService;
 import com.optimize.elykia.core.entity.sale.CreditArticles;
 import com.optimize.elykia.core.entity.stock.StockTontineRequest;
+import com.optimize.elykia.core.entity.stock.StockTontineRequestItem;
 import com.optimize.elykia.core.entity.stock.StockTontineReturn;
 import com.optimize.elykia.core.entity.tontine.TontineDelivery;
 import com.optimize.elykia.core.entity.tontine.TontineStock;
@@ -13,6 +14,7 @@ import com.optimize.elykia.core.enumaration.StockOperation;
 import com.optimize.elykia.core.enumaration.TontineStockMovementType;
 import com.optimize.elykia.core.repository.TontineStockRepository;
 import com.optimize.elykia.core.service.stock.TontineStockMovementService;
+import com.optimize.elykia.core.util.TontineStockRequestSlices;
 import com.optimize.elykia.core.util.UserProfilConstant;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -122,6 +124,14 @@ public class TontineStockService extends GenericService<TontineStock, Long> {
         return null;
     }
 
+    private static double effectiveSaleUnit(StockTontineRequestItem item) {
+        int quantity = item.getQuantity() == null ? 0 : item.getQuantity();
+        if (quantity <= 0) {
+            return item.getUnitPrice() == null ? 0d : item.getUnitPrice();
+        }
+        return TontineStockRequestSlices.saleAmount(item) / quantity;
+    }
+
     public void processStockDelivery(StockTontineRequest request) {
         int year = request.getDeliveryDate().getYear();
         request.getItems().forEach(item -> {
@@ -139,7 +149,7 @@ public class TontineStockService extends GenericService<TontineStock, Long> {
                 newStock.setAvailableQuantity(0);
                 newStock.setDistributedQuantity(0);
                 newStock.setQuantityReturned(0);
-                newStock.setUnitPrice(item.getUnitPrice());
+                newStock.setUnitPrice(effectiveSaleUnit(item));
                 newStock.setWeightedAverageUnitPrice(0.0);
                 return newStock;
             });
@@ -147,7 +157,7 @@ public class TontineStockService extends GenericService<TontineStock, Long> {
             int quantityBefore = stock.getAvailableQuantity();
 
             double currentTotalValue = stock.getAvailableQuantity() * stock.getWeightedAverageUnitPrice();
-            double newIncomingValue = item.getQuantity() * item.getUnitPrice();
+            double newIncomingValue = TontineStockRequestSlices.saleAmount(item);
             int newTotalQuantity = stock.getAvailableQuantity() + item.getQuantity();
 
             if (newTotalQuantity > 0) {
@@ -155,7 +165,7 @@ public class TontineStockService extends GenericService<TontineStock, Long> {
             }
 
             stock.addQuantity(item.getQuantity());
-            stock.setUnitPrice(item.getUnitPrice());
+            stock.setUnitPrice(effectiveSaleUnit(item));
 
             TontineStock saved = create(stock);
 

@@ -4,7 +4,9 @@ Arrêt au **2026-12-08** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.71.3** — Backend **1.69.3** — Mobile **2.54.6** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.71.4** — Backend **1.69.5** — Mobile **2.54.6** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Demande de stock tontine au conditionnement des commandes** (2026-12-08, Backend 1.69.5, Frontend 2.71.4, `V053`). Une demande issue de commandes garde une ligne par article, conditionnement et prix. Le montant reprend les commandes. Un colis incomplet reste en demande validée. Les lignes déjà en base sont migrées en unité (montant = quantité × prix unitaire déjà enregistré). Branche `fix/tontine-stock-request-pack-price`.
 
 - **Solde de commande tontine gonflé hors ligne, suite** (2026-12-08, Mobile 2.54.6, spec `.kiro/specs/tontine-delivery-offline-inflated-balance-fix`). Le correctif 2.54.4 (part validée par le chef de recouvrement) ne marchait pas sur le téléphone : les membres sont lus bruts depuis SQLite (`societyShareLocked = 1`) et le test exigeait `true`. Ajouts : verrou lu en 1 ou true, part validée gardée comme minimum avec une cotisation hors ligne en attente, purge des collectes annulées par le serveur à la synchro (`SequentialSyncManager.syncCollections`), garde `reconcileWithServerBalance` (total local > total serveur → solde serveur). Piège : `BaseRepository.findAll/findById` ne convertit pas les booléens SQLite.
 

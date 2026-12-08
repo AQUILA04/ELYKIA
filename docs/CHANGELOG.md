@@ -9,6 +9,13 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend & Frontend — 2026-12-08 (demande de stock tontine au conditionnement de la commande)
+
+### Fixed
+
+- **Backend 1.69.5 → demande de stock depuis des commandes tontine →** une demande peut contenir plusieurs lignes du même article, une par conditionnement (unité, gros, demi-gros, offre) et par prix. Les quantités d'un même conditionnement et d'un même prix s'additionnent, et chaque ligne de commande reste rattachée (`stock_tontine_request_item_source`, Flyway `V053`). Le montant de la demande reprend les montants des commandes. À la remise, un colis ne part que s'il est entier ; le reliquat reste sur une demande validée. Une demande saisie à la main reste au prix unitaire. Les lignes déjà en base passent en unité : libellé « Unité », prix du conditionnement = prix unitaire, montant = quantité × prix unitaire, montant d'achat = quantité × prix d'achat. Elles ne sont pas reconstituées en gros ou en demi-gros.
+- **Frontend 2.71.4 → demande de stock tontine →** la fenêtre de préparation et le détail de la demande affichent, pour chaque ligne, le conditionnement, la quantité et le montant des commandes.
+
 ## Mobile — 2026-12-08 (solde de commande tontine gonflé hors ligne, suite)
 
 ### Fixed
