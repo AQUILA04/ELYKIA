@@ -7,7 +7,7 @@ import { ApiResponse } from '../../models/api-response.model';
 import { TontineCollection, TontineMember, TontineSession } from '../../models/tontine.model';
 import { DatabaseService } from './database.service';
 import { OnlineFirstWriteCoordinator } from './online-first-write.coordinator';
-import { TontineCalculationService } from './tontine-calculation.service';
+import { TontineCalculationService, reconcileWithServerBalance } from './tontine-calculation.service';
 import { TontineMemberRepository } from '../repositories/tontine-member.repository';
 import { TontineCollectionRepository } from '../repositories/tontine-collection.repository';
 import { LoggerService } from './logger.service';
@@ -203,6 +203,8 @@ export class TontineSocietyShareService {
     }
     const collections: TontineCollection[] = await this.collectionRepo.getByMemberId(member.id);
     const status = await this.calculation.calculateMemberStatus(member, session, collections);
+    // Collectes annulées par le serveur encore en cache : la part saisie s'applique au total du serveur.
+    reconcileWithServerBalance(status, member, collections);
     await this.memberRepo.updateDerivedAllocation(member.id, {
       totalContribution: status.totalCollected,
       societyShare: status.societyShare,

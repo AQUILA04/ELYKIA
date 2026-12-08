@@ -5,7 +5,7 @@ import { Component, OnInit, OnDestroy, Optional, ViewChild } from '@angular/core
 import { TontineSocietyShareService, newSocietyShareReference } from 'src/app/core/services/tontine-society-share.service';
 import { SocietyShareInput, regularContributionOf } from 'src/app/core/utils/tontine-society-share-prompt.util';
 import { openSocietyShareForm } from 'src/app/shared/components/tontine-society-share-modal/tontine-society-share-modal.component';
-import { societyShareIncreaseOf } from 'src/app/core/services/tontine-calculation.service';
+import { reconcileWithServerBalance, societyShareIncreaseOf } from 'src/app/core/services/tontine-calculation.service';
 import { FeedbackService } from 'src/app/core/services/feedback.service';
 import { tontineCeilingExceededMessage } from 'src/app/core/utils/tontine-order-ceiling.util';
 import { ActivatedRoute } from '@angular/router';
@@ -384,6 +384,17 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
                     // Total cotisé complet (instantané serveur si l'historique local est partiel) : base du formulaire
                     // de part société et plafond de la saisie. Distinct du disponible (net après part société).
                     this.regularContribution = status.regularContribution ?? this.regularContribution;
+                    if (reconcileWithServerBalance(status, this.vm.member, collections)) {
+                        // Collectes annulées par le serveur encore en cache : le solde du serveur fait foi.
+                        this.flow('solde du membre : historique local périmé, solde du serveur retenu', {
+                            memberId: this.memberId,
+                            localTotal: this.vm.totalBudget,
+                            serverTotal: this.vm.member.totalContribution,
+                            available: status.availableBudget
+                        });
+                        this.vm.totalBudget = status.totalCollected;
+                        this.regularContribution = status.regularContribution ?? this.regularContribution;
+                    }
                     this.vm.societyShare = status.societyShare;
                     this.vm.availableBudget = status.availableBudget;
                     this.systemSocietyShare = this.vm.member.societyShareComputed
@@ -405,6 +416,11 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
                         projected: this.vm.projectedBudget,
                         societyShare: this.vm.societyShare,
                         offlineEstimate: this.vm.isOfflineEstimate,
+                        societyShareLocked: this.vm.member.societyShareLocked ?? null,
+                        serverTotal: this.vm.member.totalContribution ?? null,
+                        serverSocietyShare: this.vm.member.societyShare ?? null,
+                        serverAvailable: this.vm.member.availableContribution ?? null,
+                        localTotal: collections.reduce((sum, c) => sum + (c.amount || 0), 0),
                         pendingSocietyShare: this.hasPendingSocietyShare,
                         societyShareInput: this.societyShareInput?.amount ?? null
                     });

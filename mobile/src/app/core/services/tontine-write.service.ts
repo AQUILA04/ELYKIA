@@ -7,7 +7,7 @@ import { TontineMemberSyncService } from './sync/tontine-member-sync.service';
 import { TontineCollectionSyncService } from './sync/tontine-collection-sync.service';
 import { TontineDeliverySyncService } from './sync/tontine-delivery-sync.service';
 import { OnlineFirstWriteCoordinator } from './online-first-write.coordinator';
-import { TontineCalculationService } from './tontine-calculation.service';
+import { TontineCalculationService, hasStaleCollectionHistory } from './tontine-calculation.service';
 import { TontineService } from './tontine.service';
 import { DatabaseService } from './database.service';
 import { TontineCollection, TontineDelivery, TontineDeliveryItem, TontineMember } from '../../models/tontine.model';
@@ -237,6 +237,19 @@ export class TontineWriteService {
     if (localSum + 0.5 < (member.totalContribution || 0)) {
       await this.memberRepository.updateDerivedAllocation(memberId, {
         totalContribution: member.totalContribution || 0,
+        societyShare: member.societyShare ?? 0,
+        availableContribution: (member.availableContribution ?? 0) + addedAmount,
+        validatedMonths: member.validatedMonths ?? 0,
+        currentMonthDays: member.currentMonthDays ?? 0
+      });
+      return;
+    }
+    // Le cache garde des collectes annulées par le serveur (écart de carnet accepté) : le recalcul
+    // gonflerait le solde. Le solde du serveur fait foi, seule la nouvelle cotisation s'y ajoute.
+    const totalWithAdded = (member.totalContribution || 0) + addedAmount;
+    if (hasStaleCollectionHistory({ ...member, totalContribution: totalWithAdded }, collections)) {
+      await this.memberRepository.updateDerivedAllocation(memberId, {
+        totalContribution: totalWithAdded,
         societyShare: member.societyShare ?? 0,
         availableContribution: (member.availableContribution ?? 0) + addedAmount,
         validatedMonths: member.validatedMonths ?? 0,

@@ -2511,6 +2511,42 @@ export class DatabaseService {
     await this.db.executeSet(set);
   }
 
+  /**
+   * Collectes déjà synchronisées du commercial pour la session de l'année donnée : périmètre exact
+   * de `GET /tontines/collections` (année de session, collecteur, collectes actives).
+   */
+  async getSyncedTontineCollectionIds(commercialUsername: string, sessionYear: number): Promise<string[]> {
+    if (!this.db) throw new Error('Database not initialized.');
+    if (!commercialUsername) return [];
+    const result = await this.db.query(
+      `SELECT tc.id
+         FROM tontine_collections tc
+         JOIN tontine_members tm ON CAST(tm.id AS TEXT) = CAST(tc.tontineMemberId AS TEXT)
+         JOIN tontine_sessions s ON CAST(s.id AS TEXT) = CAST(tm.tontineSessionId AS TEXT)
+        WHERE tc.isSync = 1 AND tc.isLocal = 0 AND tc.commercialUsername = ? AND CAST(s.year AS INTEGER) = ?`,
+      [commercialUsername, sessionYear]
+    );
+    return (result.values || []).map((row: any) => String(row.id));
+  }
+
+  /**
+   * Supprime des collectes synchronisées que le serveur ne renvoie plus (annulées, par ex. écart de
+   * carnet accepté). Ne touche jamais une collecte locale non envoyée.
+   */
+  async deleteSyncedTontineCollections(ids: string[]): Promise<number> {
+    if (!this.db) throw new Error('Database not initialized.');
+    let deleted = 0;
+    for (const id of ids) {
+      const result = await this.db.run(
+        'DELETE FROM tontine_collections WHERE id = ? AND isSync = 1 AND isLocal = 0',
+        [id],
+        false
+      );
+      deleted += result.changes?.changes ?? 0;
+    }
+    return deleted;
+  }
+
   async getUnsyncedLocalCollectionIds(): Promise<string[]> {
     if (!this.db) throw new Error('Database not initialized.');
     const result = await this.db.query(

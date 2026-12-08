@@ -34,7 +34,9 @@ describe('SequentialSyncManager', () => {
       'saveTontineCollections',
       'saveTontineStocks',
       'getUnsyncedCollectionsTotals',
-      'getUnsyncedLocalCollectionIds'
+      'getUnsyncedLocalCollectionIds',
+      'getSyncedTontineCollectionIds',
+      'deleteSyncedTontineCollections'
     ]);
 
     const logServiceSpy = jasmine.createSpyObj('LoggerService', ['log']);
@@ -59,6 +61,8 @@ describe('SequentialSyncManager', () => {
     dbService = TestBed.inject(DatabaseService) as jasmine.SpyObj<DatabaseService>;
     dbService.getUnsyncedCollectionsTotals.and.returnValue(Promise.resolve([]));
     dbService.getUnsyncedLocalCollectionIds.and.returnValue(Promise.resolve([]));
+    dbService.getSyncedTontineCollectionIds.and.returnValue(Promise.resolve([]));
+    dbService.deleteSyncedTontineCollections.and.callFake(ids => Promise.resolve(ids.length));
     logService = TestBed.inject(LoggerService) as jasmine.SpyObj<LoggerService>;
   });
 
@@ -465,6 +469,41 @@ describe('SequentialSyncManager', () => {
       expect(result.processedPages).toBe(2);
       expect(result.savedItems).toBe(2);
       expect(dbService.saveTontineCollections).toHaveBeenCalledTimes(2);
+    }));
+
+    it('removes cached collections the server cancelled once the whole list is received', fakeAsync(() => {
+      dbService.getSyncedTontineCollectionIds.and.returnValue(Promise.resolve(['1', '2', '35']));
+      dbService.saveTontineCollections.and.returnValue(Promise.resolve());
+
+      service.syncCollections(defaultOptions).subscribe({ error: fail });
+      flushMicrotasks();
+      httpMock.expectOne(`${apiUrl}/tontines/collections?page=0&size=100`).flush({
+        data: {
+          content: [{ id: 1, tontineMemberId: 'm1', amount: 60000 }, { id: 2, tontineMemberId: 'm1', amount: 1000 }],
+          page: { number: 0, totalPages: 1, totalElements: 2 }
+        }
+      });
+      flushMicrotasks();
+
+      expect(dbService.getSyncedTontineCollectionIds).toHaveBeenCalledWith('testuser', new Date().getFullYear());
+      expect(dbService.deleteSyncedTontineCollections).toHaveBeenCalledWith(['35']);
+    }));
+
+    it('keeps cached collections when the server list is incomplete', fakeAsync(() => {
+      dbService.getSyncedTontineCollectionIds.and.returnValue(Promise.resolve(['1', '35']));
+      dbService.saveTontineCollections.and.returnValue(Promise.resolve());
+
+      service.syncCollections(defaultOptions).subscribe({ error: fail });
+      flushMicrotasks();
+      httpMock.expectOne(`${apiUrl}/tontines/collections?page=0&size=100`).flush({
+        data: {
+          content: [{ id: 1, tontineMemberId: 'm1', amount: 60000 }],
+          page: { number: 0, totalPages: 1, totalElements: 3 }
+        }
+      });
+      flushMicrotasks();
+
+      expect(dbService.deleteSyncedTontineCollections).not.toHaveBeenCalled();
     }));
 
     it('should prevent concurrent collection synchronizations', fakeAsync(() => {
