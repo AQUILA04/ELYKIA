@@ -257,7 +257,7 @@ mat-dialog-actions {
 .society-share-note {
   margin: 0;
   font-size: 13px;
-  color: #0a2472;
+  color: var(--ely-color-primary);
   font-weight: 600;
 }
 
@@ -298,8 +298,8 @@ mat-dialog-actions {
   margin-top: 8px;
   padding: 8px 12px;
   border-radius: 8px;
-  background: #fff7e6;
-  color: #8a5300;
+  background: var(--ely-color-accent-subtle);
+  color: var(--ely-text);
   font-size: 13px;
 
   mat-icon {
