@@ -136,12 +136,16 @@ async function goToTontineDashboard(page: Page): Promise<void> {
 async function openMemberByName(
   page: Page,
   name: RegExp,
-  opts: { delivered?: boolean } = {}
+  opts: { delivered?: boolean; ordered?: boolean } = {}
 ): Promise<void> {
   await goToTontineDashboard(page);
   if (opts.delivered) {
     // Les membres déjà livrés ne figurent plus dans « À faire » / « Tous » : ils sont sous « Livrés ».
     await page.locator('ion-chip.elyk-chip').filter({ hasText: /^\s*Livrés\s*$/ }).click();
+  }
+  if (opts.ordered) {
+    // Session clôturée : une commande en attente sort de « À faire » et passe sous « Commandés ».
+    await page.locator('ion-chip.elyk-chip').filter({ hasText: /^\s*Commandés\s*$/ }).click();
   }
   const card = page.locator('.member-card').filter({ hasText: name }).first();
   await expect(card).toBeVisible({ timeout: 60_000 });
@@ -266,7 +270,7 @@ test.describe('Tontine delivery order vs direct @smoke', () => {
       (url, method) => method === 'PATCH' && /\/api\/v1\/tontines\/deliveries\/\d+\/deliver/.test(url)
     );
 
-    await openMemberByName(page, /VITOR NOUHNA/i);
+    await openMemberByName(page, /VITOR NOUHNA/i, { ordered: true });
     await openDeliveryCreation(page);
     // ORDER requires ACTIVE → catalogue; force status before picking articles.
     await forceDeliveryCreationSessionStatus(page, 'ACTIVE');
