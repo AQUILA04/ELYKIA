@@ -2,6 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="fr">
 <head>
     <meta charset="UTF-8"/>
+    <title>Fiche de clôture de session tontine</title>
     <th:block th:replace="~{pdf/fragments :: styles}"></th:block>
     <style>
         .kpi-table { width: 100%; border-collapse: collapse; margin: 12px 0; }
@@ -17,7 +18,7 @@
 <div th:replace="~{pdf/fragments :: header}"></div>
 
 <div class="pdf-meta">
-    <table style="width: 100%; border-collapse: collapse;">
+    <table role="presentation" style="width: 100%; border-collapse: collapse;">
         <tr>
             <td><strong>Session :</strong> <span th:text="${report.sessionName()}">Session</span> (<span th:text="${report.sessionCode()}">CODE</span>)</td>
             <td style="text-align: right;"><strong>État :</strong> <span th:text="${report.status()}">CLOSED</span></td>
@@ -29,7 +30,7 @@
     </table>
 </div>
 
-<table class="kpi-table">
+<table class="kpi-table" role="presentation">
     <tr>
         <td>
             <span class="kpi-label">Membres actifs</span>

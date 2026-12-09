@@ -2,22 +2,23 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="fr">
 <head>
     <meta charset="UTF-8"/>
+    <title>Reçu de collecte tontine</title>
     <th:block th:replace="~{pdf/fragments :: styles}"></th:block>
     <style>
         .receipt-box { border: 1px solid #0a2472; padding: 12px; margin: 12px 0; background: #f8fafd; }
         .auth-code { font-family: monospace; font-size: 13px; font-weight: bold; color: #0a2472; letter-spacing: 1px; }
         .summary-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
         .summary-table td { padding: 6px 8px; border-bottom: 1px solid #dde3ec; font-size: 11px; }
-        .summary-table td.label { color: #52627a; width: 42%; font-weight: bold; }
+        .summary-table th.label { color: #52627a; width: 42%; font-weight: bold; text-align: left; padding: 6px 8px; border-bottom: 1px solid #dde3ec; font-size: 11px; }
         .summary-table td.value { color: #12213c; text-align: right; font-weight: bold; }
-        .highlight-row td { background: #e8eef6; font-size: 12px; color: #0a2472; }
+        .highlight-row td, .highlight-row th { background: #e8eef6; font-size: 12px; color: #0a2472; }
     </style>
 </head>
 <body>
 <div th:replace="~{pdf/fragments :: header}"></div>
 
 <div class="receipt-box">
-    <table style="width: 100%; border-collapse: collapse;">
+    <table role="presentation" style="width: 100%; border-collapse: collapse;">
         <tr>
             <td><strong>Référence :</strong> <span th:text="${reference}">COL-1</span></td>
             <td style="text-align: right;"><strong>Code d'authenticité :</strong> <span class="auth-code" th:text="${authenticityCode}">ELY-0000-0000</span></td>
@@ -27,47 +28,47 @@
 
 <table class="summary-table">
     <tr>
-        <td class="label">Session</td>
+        <th scope="row" class="label">Session</th>
         <td class="value" th:text="${sessionName}">Session annuelle</td>
     </tr>
     <tr>
-        <td class="label">Membre</td>
+        <th scope="row" class="label">Membre</th>
         <td class="value" th:text="${clientName}">Client</td>
     </tr>
     <tr>
-        <td class="label">Téléphone</td>
+        <th scope="row" class="label">Téléphone</th>
         <td class="value" th:text="${clientPhone}">—</td>
     </tr>
     <tr>
-        <td class="label">Commercial collecteur</td>
+        <th scope="row" class="label">Commercial collecteur</th>
         <td class="value" th:text="${commercial}">COM</td>
     </tr>
     <tr>
-        <td class="label">Jour de cotisation</td>
+        <th scope="row" class="label">Jour de cotisation</th>
         <td class="value" th:text="${cotisationDate}">01/01/2027</td>
     </tr>
     <tr>
-        <td class="label">Jour d'encaissement</td>
+        <th scope="row" class="label">Jour d'encaissement</th>
         <td class="value" th:text="${receivedOn}">01/01/2027</td>
     </tr>
     <tr class="highlight-row">
-        <td class="label">Montant encaissé</td>
+        <th scope="row" class="label">Montant encaissé</th>
         <td class="value" th:text="${amount}">0 FCFA</td>
     </tr>
     <tr>
-        <td class="label">Part société prélevée sur cette collecte</td>
+        <th scope="row" class="label">Part société prélevée sur cette collecte</th>
         <td class="value" th:text="${societyShare}">0 FCFA</td>
     </tr>
     <tr>
-        <td class="label">Total cotisé cumulé du membre</td>
+        <th scope="row" class="label">Total cotisé cumulé du membre</th>
         <td class="value" th:text="${memberTotal}">0 FCFA</td>
     </tr>
     <tr>
-        <td class="label">Solde net disponible</td>
+        <th scope="row" class="label">Solde net disponible</th>
         <td class="value" th:text="${memberAvailable}">0 FCFA</td>
     </tr>
     <tr>
-        <td class="label">Observations</td>
+        <th scope="row" class="label">Observations</th>
         <td class="value" th:text="${notes}">—</td>
     </tr>
 </table>
