@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import type { TontineMemberRepository } from './tontine-member.repository';
+import { TontineMemberRepository } from './tontine-member.repository';
 import type { TontineMemberView } from '../../models/tontine.model';
 import type { Page, RepositoryViewFilters } from './repository.interface';
 import { buildCommercialFilterCondition } from '../constants/commercial-filter.config';
