@@ -57,7 +57,7 @@ describe('TontineMemberRepositoryExtensions — filtres livrés', () => {
     const sql = dataSql();
     expect(sql).toContain('NOT (');
     expect(sql).toContain("NOT IN ('CANCELLED', 'CANCELED')");
-    expect(sql).not.toContain("NOT EXISTS (\n                    SELECT 1 FROM tontine_deliveries td");
+    expect(sql).not.toMatch(/NOT\s+EXISTS\s*\(\s*SELECT 1 FROM tontine_deliveries/);
   });
 
   it('« À faire » écarte toute commande non annulée', async () => {
@@ -72,9 +72,9 @@ describe('TontineMemberRepositoryExtensions — filtres livrés', () => {
   });
 
   it('filtre un quartier nommé et le cas sans localité', async () => {
-    await ext.findBySessionAndCommercialPaginated('s1', 'COM1', 0, 20, { quarter: 'Agoè' });
+    await ext.findBySessionAndCommercialPaginated('s1', 'COM1', 0, 20, { quarter: ' Agoè ' });
     const named = query.calls.mostRecent().args;
-    expect(String(named[0])).toContain('c.quarter = ?');
+    expect(String(named[0])).toContain('TRIM(c.quarter) = ?');
     expect(named[1]).toContain('Agoè');
 
     await ext.findBySessionAndCommercialPaginated('s1', 'COM1', 0, 20, { quarter: TONTINE_QUARTER_OTHER });

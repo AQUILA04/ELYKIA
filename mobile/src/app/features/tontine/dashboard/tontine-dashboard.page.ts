@@ -50,6 +50,7 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
     private sessionId: string | null = null;
     private sessionStatus: string | null = null;
     private commercialUsername = '';
+    private quartersRequestId = 0;
 
     constructor(
         private store: Store,
@@ -159,6 +160,7 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
         // Refresh logic if needed, but Reactive streams likely handle it if state is preserved.
         // If we want to force refresh on enter:
         if (this.sessionId) {
+            void this.refreshQuarters();
             this.loadFirstPage(
                 this.sessionId,
                 this.searchTerm$.value,
@@ -175,7 +177,6 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
 
     loadFirstPage(sessionId: string, search: string, status: string, quarter: string) {
         const filters = buildDashboardMemberFilters(search, status, quarter, this.sessionStatus);
-        void this.refreshQuarters();
         this.store.dispatch(loadFirstPageTontineMembers({
             sessionId,
             filters
@@ -225,12 +226,31 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
         if (!this.sessionId || !this.commercialUsername) {
             return;
         }
+        const requestId = ++this.quartersRequestId;
         try {
             const result = await this.memberRepository.findDistinctQuarters(this.sessionId, this.commercialUsername);
+            if (requestId !== this.quartersRequestId) {
+                return; // réponse périmée
+            }
             this.quarters = result.quarters;
             this.hasUnsetQuarter = result.hasUnset;
+            this.resetUnknownQuarter();
         } catch (error) {
             console.error('Dashboard: localités indisponibles', error);
+        }
+    }
+
+    /** Une localité choisie qui n'existe plus (autre session, données changées) est abandonnée. */
+    private resetUnknownQuarter() {
+        const current = this.quarterFilter$.value;
+        if (!current) {
+            return;
+        }
+        const known = current === TONTINE_QUARTER_OTHER
+            ? this.hasUnsetQuarter
+            : this.quarters.includes(current);
+        if (!known) {
+            this.quarterFilter$.next('');
         }
     }
 

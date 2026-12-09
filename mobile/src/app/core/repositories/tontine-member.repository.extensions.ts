@@ -513,8 +513,8 @@ export class TontineMemberRepositoryExtensions {
         if (filters?.quarter === TONTINE_QUARTER_OTHER) {
             whereConditions.push(`(c.quarter IS NULL OR TRIM(c.quarter) = '')`);
         } else if (filters?.quarter) {
-            whereConditions.push('c.quarter = ?');
-            params.push(filters.quarter);
+            whereConditions.push('TRIM(c.quarter) = ?');
+            params.push(String(filters.quarter).trim());
         }
 
         if (filters?.dateFilter) {
