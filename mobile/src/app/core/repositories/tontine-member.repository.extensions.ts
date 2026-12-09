@@ -1,15 +1,24 @@
 import { Injectable } from '@angular/core';
 import { TontineMemberRepository } from './tontine-member.repository';
-import { TontineMember, TontineMemberView } from '../../models/tontine.model';
-import { Page, RepositoryViewFilters } from './repository.interface';
+import type { TontineMemberView } from '../../models/tontine.model';
+import type { Page, RepositoryViewFilters } from './repository.interface';
 import { buildCommercialFilterCondition } from '../constants/commercial-filter.config';
-import { DateFilter, buildDateFilterClause } from '../models/date-filter.model';
+import { buildDateFilterClause, type DateFilter } from '../models/date-filter.model';
+
+/** Quartier vide : membres sans localité renseignée. */
+export const TONTINE_QUARTER_OTHER = '__OTHER__';
 
 export interface TontineMemberRepositoryFilters extends RepositoryViewFilters {
     deliveryStatus?: string;
     status?: string;
     /** Écarte les membres déjà livrés (vues « Tous », « Actifs », « À faire »). */
     excludeDelivered?: boolean;
+    /**
+     * Présence d'une commande non annulée.
+     * OPEN = déjà commandé, NONE = pas encore de commande.
+     * À combiner avec excludeDelivered pour écarter les membres déjà livrés.
+     */
+    orderPresence?: 'OPEN' | 'NONE';
 }
 
 /** Membre livré : statut du membre, ou une livraison locale/serveur DELIVERED (livraison hors ligne non synchronisée). */
@@ -19,6 +28,15 @@ const MEMBER_DELIVERED_SQL = `(
         SELECT 1 FROM tontine_deliveries dd
         WHERE dd.tontineMemberId = tm.id AND UPPER(TRIM(COALESCE(dd.status, ''))) = 'DELIVERED'
     )
+)`;
+
+/** Commande enregistrée et non annulée (même critère que la colonne hasOrder). */
+const OPEN_ORDER_SQL = `EXISTS (
+    SELECT 1 FROM tontine_deliveries td
+    WHERE td.tontineMemberId = tm.id
+      AND td.id IS NOT NULL
+      AND TRIM(td.id) NOT IN ('', 'null', 'undefined')
+      AND UPPER(COALESCE(td.status, '')) NOT IN ('CANCELLED', 'CANCELED')
 )`;
 
 /** Date de la dernière livraison effectuée du membre (la plus récente d'abord dans la vue « Livrés »). */
@@ -383,13 +401,7 @@ export class TontineMemberRepositoryExtensions {
                     WHEN tc.id IS NOT NULL THEN 1
                     ELSE 0
                 END as hasPaidToday,
-                EXISTS (
-                    SELECT 1 FROM tontine_deliveries td
-                    WHERE td.tontineMemberId = tm.id
-                      AND td.id IS NOT NULL
-                      AND TRIM(td.id) NOT IN ('', 'null', 'undefined')
-                      AND UPPER(COALESCE(td.status, '')) NOT IN ('CANCELLED', 'CANCELED')
-                ) as hasOrder
+                ${OPEN_ORDER_SQL} as hasOrder
             FROM tontine_members tm
             ${sessionJoin}
             LEFT JOIN clients c ON tm.clientId = c.id
@@ -413,6 +425,41 @@ export class TontineMemberRepositoryExtensions {
         return { content, totalElements, totalPages, page, size };
     }
 
+    /**
+     * Quartiers distincts des membres de la session pour ce commercial.
+     * `hasUnset` est vrai s'il existe au moins un membre sans localité.
+     */
+    async findDistinctQuarters(
+        sessionId: string,
+        commercialUsername: string
+    ): Promise<{ quarters: string[]; hasUnset: boolean }> {
+        if (!commercialUsername) {
+            throw new Error('commercialUsername is required for security - cannot list quarters without commercial filter');
+        }
+
+        const commercialCondition = buildCommercialFilterCondition('tontineMember', 'tm');
+        const sql = `
+            SELECT DISTINCT TRIM(COALESCE(c.quarter, '')) AS quarter
+            FROM tontine_members tm
+            JOIN clients c ON tm.clientId = c.id
+            WHERE tm.tontineSessionId = ? AND ${commercialCondition}
+            ORDER BY quarter ASC
+        `;
+        const result = await this.tontineMemberRepository['getDatabaseService']().query(sql, [sessionId, commercialUsername]);
+        const values = (result.values || []) as Array<{ quarter?: string | null }>;
+        const quarters: string[] = [];
+        let hasUnset = false;
+        for (const row of values) {
+            const quarter = String(row.quarter ?? '').trim();
+            if (!quarter) {
+                hasUnset = true;
+            } else {
+                quarters.push(quarter);
+            }
+        }
+        return { quarters, hasUnset };
+    }
+
     private isDeliveredView(filters?: TontineMemberRepositoryFilters): boolean {
         return String(filters?.deliveryStatus || '').toUpperCase() === 'DELIVERED';
     }
@@ -427,6 +474,12 @@ export class TontineMemberRepositoryExtensions {
 
         if (filters?.excludeDelivered) {
             whereConditions.push(`NOT ${MEMBER_DELIVERED_SQL}`);
+        }
+
+        if (filters?.orderPresence === 'OPEN') {
+            whereConditions.push(OPEN_ORDER_SQL);
+        } else if (filters?.orderPresence === 'NONE') {
+            whereConditions.push(`NOT ${OPEN_ORDER_SQL}`);
         }
 
         // Status Filter Logic
@@ -457,9 +510,11 @@ export class TontineMemberRepositoryExtensions {
             params.push(searchPattern, searchPattern);
         }
 
-        if (filters?.quarter) {
-            whereConditions.push('c.quarter = ?');
-            params.push(filters.quarter);
+        if (filters?.quarter === TONTINE_QUARTER_OTHER) {
+            whereConditions.push(`(c.quarter IS NULL OR TRIM(c.quarter) = '')`);
+        } else if (filters?.quarter) {
+            whereConditions.push('TRIM(c.quarter) = ?');
+            params.push(String(filters.quarter).trim());
         }
 
         if (filters?.dateFilter) {

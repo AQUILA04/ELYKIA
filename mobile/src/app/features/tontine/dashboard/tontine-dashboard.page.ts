@@ -10,6 +10,8 @@ import { selectAuthUser } from 'src/app/store/auth/auth.selectors';
 import * as KpiActions from 'src/app/store/kpi/kpi.actions';
 import * as KpiSelectors from 'src/app/store/kpi/kpi.selectors';
 import { TontineMemberView } from 'src/app/models/tontine.model';
+import { TontineMemberRepositoryExtensions, TONTINE_QUARTER_OTHER } from 'src/app/core/repositories/tontine-member.repository.extensions';
+import { buildDashboardMemberFilters, coerceDashboardStatus, isClosedTontineSession } from './tontine-dashboard-filters';
 
 @Component({
     selector: 'app-tontine-dashboard',
@@ -35,23 +37,40 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
 
     // Filters (Local State for API calls)
     searchTerm$ = new BehaviorSubject<string>('');
-    statusFilter$ = new BehaviorSubject<string>('todo'); // Default to 'todo' as it is the most useful view
+    /** Session ouverte : « todo » = pas encore cotisé aujourd'hui. Session clôturée : bascule vers « unordered ». */
+    statusFilter$ = new BehaviorSubject<string>('todo');
+    /** Chaîne vide = toutes les localités. */
+    quarterFilter$ = new BehaviorSubject<string>('');
+    readonly otherQuarter = TONTINE_QUARTER_OTHER;
+
+    quarters: string[] = [];
+    hasUnsetQuarter = false;
 
     private destroy$ = new Subject<void>();
     private sessionId: string | null = null;
+    private sessionStatus: string | null = null;
+    private commercialUsername = '';
+    private quartersRequestId = 0;
 
     constructor(
         private store: Store,
         private navCtrl: NavController,
         private actionSheetCtrl: ActionSheetController,
+        private memberRepository: TontineMemberRepositoryExtensions,
     ) {
         this.session$ = this.store.select(selectTontineSession);
         this.members$ = this.store.select(selectPaginatedTontineMembers);
         this.loading$ = this.store.select(selectTontineMemberPaginationLoading);
         this.hasMore$ = this.store.select(selectTontineMemberPaginationHasMore);
 
-        this.isGroupedView$ = this.statusFilter$.pipe(
-            map(status => status === 'todo')
+        this.isGroupedView$ = combineLatest([
+            this.statusFilter$,
+            this.quarterFilter$,
+            this.session$
+        ]).pipe(
+            map(([status, quarter, session]) =>
+                status === 'todo' && !quarter && !isClosedTontineSession(session?.status)
+            )
         );
 
         this.currentYear$ = this.session$.pipe(
@@ -101,13 +120,15 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
             takeUntil(this.destroy$),
             tap(([session, user]) => {
                 this.sessionId = session.id;
-                const commercialUsername = user.username;
+                this.sessionStatus = session.status ?? null;
+                this.commercialUsername = user.username;
 
                 if (this.sessionId) {
+                    void this.refreshQuarters();
                     // Load KPIs
                     this.store.dispatch(KpiActions.loadTontineKpi({
                         sessionId: this.sessionId,
-                        commercialUsername,
+                        commercialUsername: this.commercialUsername,
                         dateFilter: { startDate: new Date().toISOString(), endDate: new Date().toISOString() }
                     }));
                 }
@@ -118,11 +139,19 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
         combineLatest([
             this.session$.pipe(filter(s => !!s && !!s.id)),
             this.searchTerm$.pipe(debounceTime(300), distinctUntilChanged()),
-            this.statusFilter$.pipe(distinctUntilChanged())
+            this.statusFilter$.pipe(distinctUntilChanged()),
+            this.quarterFilter$.pipe(distinctUntilChanged())
         ]).pipe(
             takeUntil(this.destroy$),
-            tap(([session, search, status]) => {
-                this.loadFirstPage(session.id, search, status);
+            tap(([session, search, status, quarter]) => {
+                this.sessionId = session.id;
+                this.sessionStatus = session.status ?? null;
+                const effective = coerceDashboardStatus(session.status, status);
+                if (effective !== status) {
+                    this.statusFilter$.next(effective);
+                    return;
+                }
+                this.loadFirstPage(session.id, search, effective, quarter);
             })
         ).subscribe();
     }
@@ -131,9 +160,13 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
         // Refresh logic if needed, but Reactive streams likely handle it if state is preserved.
         // If we want to force refresh on enter:
         if (this.sessionId) {
-            const search = this.searchTerm$.value;
-            const status = this.statusFilter$.value;
-            this.loadFirstPage(this.sessionId, search, status);
+            void this.refreshQuarters();
+            this.loadFirstPage(
+                this.sessionId,
+                this.searchTerm$.value,
+                this.statusFilter$.value,
+                this.quarterFilter$.value
+            );
         }
     }
 
@@ -142,43 +175,24 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
         this.destroy$.complete();
     }
 
-    loadFirstPage(sessionId: string, search: string, status: string) {
-        console.log('Dashboard: Loading First Page', { sessionId, search, status });
-
+    loadFirstPage(sessionId: string, search: string, status: string, quarter: string) {
+        const filters = buildDashboardMemberFilters(search, status, quarter, this.sessionStatus);
         this.store.dispatch(loadFirstPageTontineMembers({
             sessionId,
-            filters: this.buildFilters(search, status)
+            filters
         }));
-    }
-
-    /**
-     * UI : 'all', 'active', 'todo' (pas encore cotisé aujourd'hui) excluent les membres déjà livrés ;
-     * 'delivered' n'affiche que les livrés, le dernier livré en tête (filtre appliqué aussi côté serveur).
-     */
-    private buildFilters(search: string, status: string): any {
-        const filters: any = {};
-        if (search) filters.searchQuery = search;
-
-        if (status === 'delivered') {
-            filters.deliveryStatus = 'DELIVERED';
-            return filters;
-        }
-        filters.excludeDelivered = true;
-        if (status === 'todo') {
-            filters.status = 'todo'; // Handled by Repository Extension
-        } else if (status === 'active') {
-            filters.status = 'ACTIVE';
-        }
-        return filters;
     }
 
     loadMoreMembers(event: any) {
         if (this.sessionId) {
-            const search = this.searchTerm$.value;
-            const status = this.statusFilter$.value;
             this.store.dispatch(loadNextPageTontineMembers({
                 sessionId: this.sessionId,
-                filters: this.buildFilters(search, status)
+                filters: buildDashboardMemberFilters(
+                    this.searchTerm$.value,
+                    this.statusFilter$.value,
+                    this.quarterFilter$.value,
+                    this.sessionStatus
+                )
             }));
         }
 
@@ -193,6 +207,51 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
 
     filterByStatus(status: string) {
         this.statusFilter$.next(status);
+    }
+
+    isSessionClosed(session: { status?: string } | null | undefined): boolean {
+        return isClosedTontineSession(session?.status);
+    }
+
+    filterByQuarter(event: CustomEvent<{ value?: string | null }>) {
+        const raw = event?.detail?.value;
+        const value = raw == null || raw === '__ALL__' ? '' : String(raw);
+        if (value === this.quarterFilter$.value) {
+            return;
+        }
+        this.quarterFilter$.next(value);
+    }
+
+    private async refreshQuarters() {
+        if (!this.sessionId || !this.commercialUsername) {
+            return;
+        }
+        const requestId = ++this.quartersRequestId;
+        try {
+            const result = await this.memberRepository.findDistinctQuarters(this.sessionId, this.commercialUsername);
+            if (requestId !== this.quartersRequestId) {
+                return; // réponse périmée
+            }
+            this.quarters = result.quarters;
+            this.hasUnsetQuarter = result.hasUnset;
+            this.resetUnknownQuarter();
+        } catch (error) {
+            console.error('Dashboard: localités indisponibles', error);
+        }
+    }
+
+    /** Une localité choisie qui n'existe plus (autre session, données changées) est abandonnée. */
+    private resetUnknownQuarter() {
+        const current = this.quarterFilter$.value;
+        if (!current) {
+            return;
+        }
+        const known = current === TONTINE_QUARTER_OTHER
+            ? this.hasUnsetQuarter
+            : this.quarters.includes(current);
+        if (!known) {
+            this.quarterFilter$.next('');
+        }
     }
 
     onSearch(event: any) {
