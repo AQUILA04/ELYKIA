@@ -586,7 +586,13 @@ export class OnlineListRefreshService {
           creditSalePrice: a.creditSalePrice ?? 0,
           sellingPrice: a.sellingPrice ?? a.creditSalePrice ?? 0,
           stockQuantity: stockById.get(String(a.id)) ?? 0,
-          state: a.state || a.status || 'ENABLED'
+          state: a.state || a.status || 'ENABLED',
+          packagingType: a.packagingType ?? null,
+          unitsPerPackage: a.unitsPerPackage ?? null,
+          unitsPerHalfPackage: a.unitsPerHalfPackage ?? null,
+          wholesaleSalePrice: a.wholesaleSalePrice ?? null,
+          halfWholesaleSalePrice: a.halfWholesaleSalePrice ?? null,
+          salePacks: Array.isArray(a.salePacks) ? a.salePacks : []
         }));
 
       if (mapped.length > 0) {

@@ -84,6 +84,13 @@ describe('DeliveryCreationPage article source and reservation', () => {
       expect(instance.selectedOfferValue('7', '7', 200)).toBe('PACK:18');
     });
 
+    it('hides a pack larger than the tontine stock on hand', () => {
+      const instance = cartPage();
+
+      expect(instance.offersFor('7', 200, 10).map(offer => offer.label)).toEqual(['Unité']);
+      expect(instance.offersFor('7', 200).map(offer => offer.label)).toEqual(['Unité', 'Gros']);
+    });
+
     it('caps the pack quantity to the stock available in packs', () => {
       const instance = cartPage();
       instance.onOfferChange('7', 's1', 'PACK:18', 200, 'Bella', 40, 's1');

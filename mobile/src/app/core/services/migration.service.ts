@@ -178,6 +178,9 @@ export class MigrationService {
       case 43:
         await this.migrateToV43(db);
         break;
+      case 44:
+        await this.migrateToV44(db);
+        break;
       default:
         console.log(`No migration needed for version ${version}`);
     }
@@ -1055,6 +1058,23 @@ export class MigrationService {
   private async migrateToV42(db: SQLiteDBConnection): Promise<void> {
     await this.migrateAddColumnIfMissing(db, 'v42', 'tontine_sessions', 'societyShareAdjustmentMode', 'TEXT');
     await this.addColumnIfNotExists(db, 'tontine_members', 'societyShareComputed', 'REAL');
+  }
+
+  /** Conditionnement catalogue (gros, demi-gros, offres libres) pour les commandes hors ligne. */
+  private async migrateToV44(db: SQLiteDBConnection): Promise<void> {
+    await this.migrateAddColumnIfMissing(db, 'v44', 'articles', 'packagingType', 'TEXT');
+    await this.addColumnIfNotExists(db, 'articles', 'unitsPerPackage', 'INTEGER');
+    await this.addColumnIfNotExists(db, 'articles', 'unitsPerHalfPackage', 'INTEGER');
+    await this.addColumnIfNotExists(db, 'articles', 'wholesaleSalePrice', 'REAL');
+    await this.addColumnIfNotExists(db, 'articles', 'halfWholesaleSalePrice', 'REAL');
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS article_sale_packs (
+        articleId TEXT NOT NULL,
+        quantity INTEGER NOT NULL,
+        salePrice REAL NOT NULL,
+        PRIMARY KEY (articleId, quantity)
+      );
+    `);
   }
 
   /** Commande tontine déjà synchronisée puis modifiée hors ligne : le PUT /items attend la synchro. */

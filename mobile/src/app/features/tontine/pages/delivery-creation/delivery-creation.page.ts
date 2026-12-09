@@ -1,4 +1,5 @@
 import { warehouseStockLabel } from 'src/app/core/utils/warehouse-stock.util';
+import { offersWithinUnits } from 'src/app/core/utils/article-sale-offers';
 import { LoggerService } from 'src/app/core/services/logger.service';
 import { tontineLog, tontineLogError } from 'src/app/core/utils/tontine-flow-log';
 import { Component, OnInit, OnDestroy, Optional, ViewChild } from '@angular/core';
@@ -664,9 +665,9 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
         }, Math.floor(stock.availableQuantity / units));
     }
 
-    offersFor(articleId: string, fallbackPrice: number) {
+    offersFor(articleId: string, fallbackPrice: number, availableUnits?: number) {
         this.ensureOffers(articleId, fallbackPrice);
-        return this.offersByArticle.get(articleId) || [];
+        return offersWithinUnits(this.offersByArticle.get(articleId) || [], availableUnits);
     }
 
     /** Valeur `mode:unitsPerPack` de l'offre active pour une ligne (défaut : première offre, l'unité). */

@@ -4,6 +4,12 @@ import { Article } from '../../models/article.model';
 import { DatabaseService } from '../services/database.service';
 import { capSQLiteSet } from '@capacitor-community/sqlite';
 import { Page } from './repository.interface';
+import {
+    ARTICLE_SYNC_HASH_KEYS,
+    indexPackaging,
+    mergePackaging,
+    salePackStatements
+} from '../utils/article-sale-offers';
 
 export interface ArticleCatalogueFilters {
   searchQuery?: string;
@@ -50,13 +56,13 @@ export class ArticleRepository extends BaseRepository<Article, string> {
             throw new Error('Database not initialized.');
         }
 
-        const keysToInclude = [
-            'id', 'name', 'commercialName', 'creditSalePrice', 'sellingPrice', 'stockQuantity', 'state'
-        ];
-
         const existingRows = await this.databaseService.query(
-            'SELECT id, syncHash, stockQuantity, state, sellingPrice FROM articles'
+            'SELECT id, syncHash, stockQuantity, state, sellingPrice, packagingType, unitsPerPackage, unitsPerHalfPackage, wholesaleSalePrice, halfWholesaleSalePrice FROM articles'
         );
+        const packRows = await this.databaseService.query(
+            'SELECT articleId, quantity, salePrice FROM article_sale_packs'
+        );
+        const packagingById = indexPackaging(existingRows.values || [], packRows.values || []);
         const existingArticleMap = new Map<string, {
             syncHash: string;
             stockQuantity: number;
@@ -76,6 +82,7 @@ export class ArticleRepository extends BaseRepository<Article, string> {
 
         const articlesToInsert: any[][] = [];
         const articlesToUpdate: any[][] = [];
+        const packWrites: capSQLiteSet[] = [];
         const processedIds = new Set<string>();
         const now = new Date().toISOString();
 
@@ -95,31 +102,35 @@ export class ArticleRepository extends BaseRepository<Article, string> {
             const resolvedState = this.resolveState(article, existing?.state);
             const resolvedStock = article.stockQuantity ?? (existing?.stockQuantity ?? 0);
             const sellingPrice = article.sellingPrice ?? existing?.sellingPrice ?? 0;
+            const packaging = mergePackaging(article, packagingById.get(articleIdStr));
             const articleForHash: Article = {
                 ...article,
                 id: articleIdStr,
                 state: resolvedState,
                 stockQuantity: resolvedStock,
-                sellingPrice
+                sellingPrice,
+                ...packaging.snapshot
             };
-            const newHash = this.generateHash(articleForHash, keysToInclude);
+            const newHash = this.generateHash(articleForHash, ARTICLE_SYNC_HASH_KEYS);
             const needsUpdate = isExisting && existing!.syncHash !== newHash;
 
-            if (needsUpdate) {
-                const updateParams = [
+            if (needsUpdate || !isExisting) {
+                const params = [
                     article.name, article.commercialName, article.marque, article.model,
                     article.type, article.creditSalePrice, sellingPrice, resolvedStock, resolvedState,
+                    packaging.snapshot.packagingType, packaging.snapshot.unitsPerPackage,
+                    packaging.snapshot.unitsPerHalfPackage, packaging.snapshot.wholesaleSalePrice,
+                    packaging.snapshot.halfWholesaleSalePrice,
                     1, now, newHash, articleIdStr
                 ];
-                articlesToUpdate.push(updateParams);
-                processedIds.add(articleIdStr);
-            } else if (!isExisting) {
-                const insertParams = [
-                    articleIdStr, article.name, article.commercialName, article.marque,
-                    article.model, article.type, article.creditSalePrice, sellingPrice,
-                    resolvedStock, resolvedState, 1, now, newHash
-                ];
-                articlesToInsert.push(insertParams);
+                if (needsUpdate) {
+                    articlesToUpdate.push(params);
+                } else {
+                    articlesToInsert.push(params);
+                }
+                if (packaging.replacePacks) {
+                    packWrites.push(...salePackStatements(articleIdStr, packaging.snapshot.salePacks));
+                }
                 processedIds.add(articleIdStr);
             }
         }
@@ -130,6 +141,8 @@ export class ArticleRepository extends BaseRepository<Article, string> {
                 const sql = `UPDATE articles SET
                     name = ?, commercialName = ?, marque = ?, model = ?,
                     type = ?, creditSalePrice = ?, sellingPrice = ?, stockQuantity = ?, state = ?,
+                    packagingType = ?, unitsPerPackage = ?, unitsPerHalfPackage = ?,
+                    wholesaleSalePrice = ?, halfWholesaleSalePrice = ?,
                     isSync = ?, lastUpdate = ?, syncHash = ?
                    WHERE id = ?`;
                 for (const params of articlesToUpdate) {
@@ -141,13 +154,19 @@ export class ArticleRepository extends BaseRepository<Article, string> {
             if (articlesToInsert.length > 0) {
                 const insertSet: capSQLiteSet[] = [];
                 const sql = `INSERT INTO articles (
-                    id, name, commercialName, marque, model, type,
-                    creditSalePrice, sellingPrice, stockQuantity, state, isSync, lastUpdate, syncHash
-                   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+                    name, commercialName, marque, model, type,
+                    creditSalePrice, sellingPrice, stockQuantity, state,
+                    packagingType, unitsPerPackage, unitsPerHalfPackage,
+                    wholesaleSalePrice, halfWholesaleSalePrice,
+                    isSync, lastUpdate, syncHash, id
+                   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
                 for (const params of articlesToInsert) {
                     insertSet.push({ statement: sql, values: params });
                 }
                 await this.databaseService.executeSet(insertSet);
+            }
+            if (packWrites.length > 0) {
+                await this.databaseService.executeSet(packWrites);
             }
         } catch (error) {
             console.error('Failed to save articles in repository.', error);
@@ -261,6 +280,17 @@ export class ArticleRepository extends BaseRepository<Article, string> {
      * @param ids Array of article IDs
      * @returns Array of found articles
      */
+    async findSalePacks(articleId: string): Promise<Array<{ quantity: number; salePrice: number }>> {
+        const result = await this.databaseService.query(
+            'SELECT quantity, salePrice FROM article_sale_packs WHERE articleId = ? ORDER BY quantity',
+            [String(articleId)]
+        );
+        return (result.values || []).map((row: any) => ({
+            quantity: Number(row.quantity),
+            salePrice: Number(row.salePrice)
+        }));
+    }
+
     async findByIds(ids: string[]): Promise<Article[]> {
         if (!ids || ids.length === 0) {
             return [];

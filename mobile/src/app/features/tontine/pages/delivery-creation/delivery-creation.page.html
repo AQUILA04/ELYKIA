@@ -175,9 +175,9 @@
               · <span [class.stock-free-none]="freeFor(stock) === 0">Libre : {{ freeFor(stock) }}</span>
             </ng-container>
           </div>
-          <div class="offer-picker" role="radiogroup" aria-label="Offre" *ngIf="offersFor(stock.articleId, stock.unitPrice).length > 1">
+          <div class="offer-picker" role="radiogroup" aria-label="Offre" *ngIf="offersFor(stock.articleId, stock.unitPrice, stock.availableQuantity).length > 1">
             <button type="button" class="offer-option" role="radio"
-              *ngFor="let offer of offersFor(stock.articleId, stock.unitPrice)"
+              *ngFor="let offer of offersFor(stock.articleId, stock.unitPrice, stock.availableQuantity)"
               [class.offer-option--active]="selectedOfferValue(stock.id, stock.articleId, stock.unitPrice) === offerValue(offer)"
               [attr.aria-checked]="selectedOfferValue(stock.id, stock.articleId, stock.unitPrice) === offerValue(offer)"
               (click)="onOfferChange(stock.articleId, stock.id, offerValue(offer), stock.unitPrice, stock.articleName || 'Article', stock.availableQuantity, stock.id)">

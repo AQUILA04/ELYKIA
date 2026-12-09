@@ -10,6 +10,7 @@ import { ApiResponse } from '../../models/api-response.model';
 import { HealthCheckService } from './health-check.service';
 import { ArticleRepository } from '../repositories/article.repository';
 import { Page } from '../repositories/repository.interface';
+import { saleOffersFromArticle, SaleOfferView } from '../utils/article-sale-offers';
 
 @Injectable({
   providedIn: 'root'
@@ -58,15 +59,41 @@ export class ArticleService {
     );
   }
 
-  getSaleOffers(articleId: string, channel: 'CASH' | 'TONTINE', commercial?: string): Observable<any[]> {
+  getSaleOffers(articleId: string, channel: 'CASH' | 'TONTINE', commercial?: string): Observable<SaleOfferView[]> {
     let url = `${environment.apiUrl}/api/v1/articles/${articleId}/sale-offers?channel=${channel}`;
     if (commercial) {
       url += `&commercial=${encodeURIComponent(commercial)}`;
     }
-    return this.http.get<ApiResponse<any[]>>(url).pipe(
-      map(response => response?.data || []),
-      catchError(() => of([]))
+    const remote = this.http.get<ApiResponse<any[]>>(url).pipe(
+      map(response => (response?.data || [])
+        .map(offer => ({
+          mode: String(offer.mode || 'UNIT'),
+          label: offer.label || 'Unité',
+          unitsPerPack: Number(offer.unitsPerPack) || 1,
+          salePrice: Number(offer.salePrice) || 0
+        }))
+        .filter(offer => offer.salePrice > 0)),
+      switchMap(offers => offers.length ? of(offers) : from(this.localSaleOffers(articleId))),
+      catchError(() => from(this.localSaleOffers(articleId)))
     );
+    return from(Network.getStatus()).pipe(
+      switchMap(status => status.connected ? remote : from(this.localSaleOffers(articleId))),
+      catchError(() => from(this.localSaleOffers(articleId)))
+    );
+  }
+
+  private async localSaleOffers(articleId: string): Promise<SaleOfferView[]> {
+    try {
+      const article = await this.articleRepository.findById(articleId);
+      if (!article) {
+        return [];
+      }
+      const salePacks = await this.articleRepository.findSalePacks(articleId);
+      return saleOffersFromArticle({ ...article, salePacks });
+    } catch (error) {
+      console.error('Offres locales indisponibles', error);
+      return [];
+    }
   }
 
   getArticles(): Observable<Article[]> {

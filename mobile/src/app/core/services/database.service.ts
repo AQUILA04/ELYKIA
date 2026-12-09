@@ -23,6 +23,7 @@ import { FinancialWriteGuardService } from '../daily-consent/financial-write-gua
 import { notifyRmDataRestored } from './rm/rm-data-restored';
 import { rmSqliteDdl, withRmBackupTables } from './rm/rm-sqlite.tables';
 import { hasPersistableTontineDeliveryId } from '../utils/tontine-delivery-status.util';
+import { ARTICLE_SYNC_HASH_KEYS, indexPackaging, mergePackaging, salePackStatements } from '../utils/article-sale-offers';
 
 interface DbRowWithHash {
   id: any;
@@ -105,7 +106,7 @@ export class DatabaseService {
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 43; // commande tontine modifiée hors ligne (needsItemsSync)
+    const targetVersion = 44; // conditionnement article pour les commandes tontine hors ligne
     const dbVersion = currentVersion.version ?? 2;
     const isWeb = Capacitor.getPlatform() === 'web';
 
@@ -224,6 +225,11 @@ export class DatabaseService {
             type TEXT,
             creditSalePrice REAL,
             sellingPrice REAL DEFAULT 0,
+            packagingType TEXT,
+            unitsPerPackage INTEGER,
+            unitsPerHalfPackage INTEGER,
+            wholesaleSalePrice REAL,
+            halfWholesaleSalePrice REAL,
             stockQuantity INTEGER,
             warehouseStock INTEGER,
             warehouseStockAt TEXT,
@@ -231,6 +237,13 @@ export class DatabaseService {
             isSync BOOLEAN DEFAULT 0,
             lastUpdate DATETIME,
             syncHash TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS article_sale_packs (
+            articleId TEXT NOT NULL,
+            quantity INTEGER NOT NULL,
+            salePrice REAL NOT NULL,
+            PRIMARY KEY (articleId, quantity)
         );
 
         -- Table des stocks commerciaux (NOUVEAU)
@@ -891,17 +904,18 @@ export class DatabaseService {
       throw new Error('Database not initialized.');
     }
 
-    const keysToInclude = [
-      'id', 'name', 'commercialName', 'creditSalePrice', 'sellingPrice', 'stockQuantity', 'state'
-    ];
-
-    const existingRows = await this.db.query('SELECT id, syncHash, state FROM articles');
+    const existingRows = await this.db.query(
+      'SELECT id, syncHash, state, packagingType, unitsPerPackage, unitsPerHalfPackage, wholesaleSalePrice, halfWholesaleSalePrice FROM articles'
+    );
+    const packRows = await this.db.query('SELECT articleId, quantity, salePrice FROM article_sale_packs');
+    const packagingById = indexPackaging(existingRows.values || [], packRows.values || []);
     const existingArticleMap = new Map<string, { syncHash: string; state: string | null }>(
       existingRows.values?.map(row => [String(row.id), { syncHash: row.syncHash, state: row.state ?? null }]) ?? []
     );
 
     const articlesToInsert: any[][] = [];
     const articlesToUpdate: any[][] = [];
+    const packWrites: capSQLiteSet[] = [];
 
     const processedIds = new Set<string>();
 
@@ -923,26 +937,35 @@ export class DatabaseService {
       const existing = existingArticleMap.get(articleIdStr);
       const resolvedState = article.state || article.status || existing?.state || 'ENABLED';
       const sellingPrice = article.sellingPrice ?? 0;
-      const articleForHash = { ...article, id: articleIdStr, state: resolvedState, sellingPrice };
-      const newHash = this.generateHash(articleForHash, keysToInclude);
+      const packaging = mergePackaging(article, packagingById.get(articleIdStr));
+      const articleForHash = {
+        ...article,
+        id: articleIdStr,
+        state: resolvedState,
+        sellingPrice,
+        ...packaging.snapshot
+      };
+      const newHash = this.generateHash(articleForHash, ARTICLE_SYNC_HASH_KEYS);
       const isExisting = !!existing;
       const needsUpdate = isExisting && existing!.syncHash !== newHash;
 
-      if (needsUpdate) {
-        const updateParams = [
+      if (needsUpdate || !isExisting) {
+        const params = [
           article.name, article.commercialName, article.marque, article.model,
           article.type, article.creditSalePrice, sellingPrice, article.stockQuantity, resolvedState,
+          packaging.snapshot.packagingType, packaging.snapshot.unitsPerPackage,
+          packaging.snapshot.unitsPerHalfPackage, packaging.snapshot.wholesaleSalePrice,
+          packaging.snapshot.halfWholesaleSalePrice,
           1, now, newHash, articleIdStr
         ];
-        articlesToUpdate.push(updateParams);
-        processedIds.add(articleIdStr);
-      } else if (!isExisting) {
-        const insertParams = [
-          articleIdStr, article.name, article.commercialName, article.marque,
-          article.model, article.type, article.creditSalePrice, sellingPrice,
-          article.stockQuantity, resolvedState, 1, now, newHash
-        ];
-        articlesToInsert.push(insertParams);
+        if (needsUpdate) {
+          articlesToUpdate.push(params);
+        } else {
+          articlesToInsert.push(params);
+        }
+        if (packaging.replacePacks) {
+          packWrites.push(...salePackStatements(articleIdStr, packaging.snapshot.salePacks));
+        }
         processedIds.add(articleIdStr);
       }
     }
@@ -953,6 +976,8 @@ export class DatabaseService {
         const sql = `UPDATE articles SET
                     name = ?, commercialName = ?, marque = ?, model = ?,
                     type = ?, creditSalePrice = ?, sellingPrice = ?, stockQuantity = ?, state = ?,
+                    packagingType = ?, unitsPerPackage = ?, unitsPerHalfPackage = ?,
+                    wholesaleSalePrice = ?, halfWholesaleSalePrice = ?,
                     isSync = ?, lastUpdate = ?, syncHash = ?
                    WHERE id = ?`;
         for (const params of articlesToUpdate) {
@@ -964,13 +989,19 @@ export class DatabaseService {
       if (articlesToInsert.length > 0) {
         const insertSet: capSQLiteSet[] = [];
         const sql = `INSERT INTO articles (
-                    id, name, commercialName, marque, model, type,
-                    creditSalePrice, sellingPrice, stockQuantity, state, isSync, lastUpdate, syncHash
-                   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+                    name, commercialName, marque, model, type,
+                    creditSalePrice, sellingPrice, stockQuantity, state,
+                    packagingType, unitsPerPackage, unitsPerHalfPackage,
+                    wholesaleSalePrice, halfWholesaleSalePrice,
+                    isSync, lastUpdate, syncHash, id
+                   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
         for (const params of articlesToInsert) {
           insertSet.push({ statement: sql, values: params });
         }
         await this.db.executeSet(insertSet);
+      }
+      if (packWrites.length > 0) {
+        await this.db.executeSet(packWrites);
       }
 
       const totalAffected = articlesToInsert.length + articlesToUpdate.length;

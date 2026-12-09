@@ -17,6 +17,13 @@ export interface Article {
   state?: string;
   /** Alias sometimes returned by API DTO alongside state */
   status?: string;
+  /** CARTON, ou NONE quand l'article n'a pas de colis. */
+  packagingType?: string | null;
+  unitsPerPackage?: number | null;
+  unitsPerHalfPackage?: number | null;
+  wholesaleSalePrice?: number | null;
+  halfWholesaleSalePrice?: number | null;
+  salePacks?: Array<{ quantity: number; salePrice: number }>;
   isSync?: boolean;
   lastUpdate?: string;
   syncHash?: string;
