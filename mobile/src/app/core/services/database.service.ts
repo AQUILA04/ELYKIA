@@ -931,10 +931,10 @@ export class DatabaseService {
         await this.db.executeSet(statements);
       }
       if (written > 0) {
-        this.log.log(`Successfully saved ${written} articles.`);
+        await this.log.log(`Successfully saved ${written} articles.`);
       }
     } catch (error: any) {
-      this.log.log(`Failed to save articles in transaction. ${error.message}`);
+      await this.log.log(`Failed to save articles in transaction. ${error.message}`);
       console.error('Failed to save articles in transaction.', error);
       throw error;
     }
