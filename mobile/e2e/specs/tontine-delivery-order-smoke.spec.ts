@@ -270,7 +270,7 @@ test.describe('Tontine delivery order vs direct @smoke', () => {
       (url, method) => method === 'PATCH' && /\/api\/v1\/tontines\/deliveries\/\d+\/deliver/.test(url)
     );
 
-    await openMemberByName(page, /VITOR NOUHNA/i, { ordered: true });
+    await openMemberByName(page, /VITOR NOUHNA/i);
     await openDeliveryCreation(page);
     // ORDER requires ACTIVE → catalogue; force status before picking articles.
     await forceDeliveryCreationSessionStatus(page, 'ACTIVE');
@@ -285,7 +285,7 @@ test.describe('Tontine delivery order vs direct @smoke', () => {
     await receipt.getByRole('button', { name: 'Fermer' }).first().click();
     await expect(receipt).toBeHidden({ timeout: 15_000 });
 
-    await openMemberByName(page, /VITOR NOUHNA/i);
+    await openMemberByName(page, /VITOR NOUHNA/i, { ordered: true });
     await expect(page.getByTestId('e2e-tontine-member-delivery-status')).toContainText(/Commande/i, {
       timeout: 20_000,
     });
