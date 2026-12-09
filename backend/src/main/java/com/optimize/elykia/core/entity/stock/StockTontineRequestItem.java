@@ -1,12 +1,17 @@
 package com.optimize.elykia.core.entity.stock;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.optimize.common.entities.entity.Auditable;
 import com.optimize.elykia.core.entity.article.Articles;
+import com.optimize.elykia.core.entity.sale.SaleLinePricing;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Getter
@@ -35,4 +40,21 @@ public class StockTontineRequestItem extends Auditable<String> {
     
     @Column(columnDefinition = "TEXT")
     private String itemName;
+
+    /**
+     * Conditionnement vendu sur les commandes regroupées dans cette ligne.
+     * Une demande peut avoir plusieurs lignes du même article (unité, gros, demi-gros, offre).
+     */
+    @Embedded
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private SaleLinePricing saleLine = new SaleLinePricing();
+
+    @OneToMany(mappedBy = "requestItem", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
+    private List<StockTontineRequestItemSource> sources = new ArrayList<>();
+
+    public void addSource(StockTontineRequestItemSource source) {
+        sources.add(source);
+        source.setRequestItem(this);
+    }
 }

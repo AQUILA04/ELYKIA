@@ -12,6 +12,7 @@ import com.optimize.elykia.core.enumaration.TontineDeliveryConflictOutcome;
 import com.optimize.elykia.core.service.tontine.TontineDeliveryService;
 import com.optimize.elykia.core.service.tontine.TontineDeliveryWebService;
 import com.optimize.elykia.core.service.tontine.TontineOrderReceiptPdfService;
+import com.optimize.elykia.core.service.tontine.TontineOrderStockRequestSync;
 import com.optimize.elykia.core.service.tontine.TontineStockReservationService;
 import com.optimize.elykia.core.service.tontine.TontinePlannedDeliveriesPdfService;
 import com.optimize.elykia.core.service.tontine.conflict.TontineDeliveryConflictService;
@@ -50,6 +51,7 @@ public class TontineDeliveryController {
     private final TontineStockReservationService stockReservationService;
     private final TontinePlannedDeliveriesPdfService plannedDeliveriesPdfService;
     private final TontineDeliveryConflictService conflictService;
+    private final TontineOrderStockRequestSync stockRequestSync;
 
     @PostMapping
     //@PreAuthorize("hasAnyRole('ROLE_EDIT_TONTINE', 'ROLE_ADMIN', 'ROLE_GESTIONNAIRE')")
@@ -147,15 +149,27 @@ public class TontineDeliveryController {
         );
     }
 
+    @GetMapping("/{deliveryId}/stock-request-impact")
+    @Operation(summary = "Demandes de stock touchées si les articles de cette commande changent")
+    public ResponseEntity<Response> stockRequestImpact(@PathVariable Long deliveryId) {
+        return new ResponseEntity<>(
+                ResponseUtil.successResponse(stockRequestSync.preview(deliveryId)),
+                HttpStatus.OK);
+    }
+
     @PutMapping("/{deliveryId}/items")
     @Operation(summary = "Modifier les articles d'une commande pas encore livrée")
     public ResponseEntity<Response> replaceItems(
             @PathVariable Long deliveryId,
             @RequestBody @Valid UpdateDeliveryItemsDto dto) {
+        String stockRequestNotice = stockRequestSync.preview(deliveryId).getMessage();
         TontineDeliveryDto delivery = deliveryService.replaceItems(
                 deliveryId, dto.getItems(), dto.isUpdatePlannedDate(), dto.getPlannedDeliveryDate());
+        String message = stockRequestNotice == null || stockRequestNotice.isBlank()
+                ? "Commande mise à jour"
+                : "Commande mise à jour. " + stockRequestNotice;
         return new ResponseEntity<>(
-                ResponseUtil.successResponse(delivery, "Commande mise à jour"),
+                ResponseUtil.successResponse(delivery, message),
                 HttpStatus.OK);
     }
 

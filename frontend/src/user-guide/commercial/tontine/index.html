@@ -19,7 +19,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -27,10 +27,10 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -2644,8 +2644,9 @@
 <p><strong>Modifier la commande</strong> :</p>
 </li>
 <li>Tant que la commande n'est pas livrée et que la session n'est pas terminée, <strong>Modifier la commande</strong> rouvre la fenêtre avec les articles déjà commandés (offre et quantité reprises).</li>
+<li>Ajoutez des articles du stock tontine ou du catalogue, changez les quantités ou la date prévue, puis <strong>Enregistrer les modifications</strong>. Le total ne peut pas dépasser le plafond (le plus grand du solde prévisionnel et du solde disponible).</li>
 <li>
-<p>Ajoutez des articles du stock tontine ou du catalogue, changez les quantités ou la date prévue, puis <strong>Enregistrer les modifications</strong>. Le total ne peut pas dépasser le plafond (le plus grand du solde prévisionnel et du solde disponible).</p>
+<p>Si la commande est déjà dans une demande de stock, un message l'annonce avant l'enregistrement. Quand la demande ne contient que cette commande, elle est annulée. Quand elle regroupe d'autres commandes, seule celle-ci en sort et les autres restent. Une demande déjà livrée ne change pas. Il faudra refaire une demande de stock pour la commande modifiée.</p>
 </li>
 <li>
 <p><strong>Valider la Livraison</strong> :</p>
@@ -2679,8 +2680,8 @@
 <ol>
 <li>Cochez les lignes <strong>En attente</strong> de la page, puis cliquez sur <strong>Valider la sélection</strong>. Le statut passe à <strong>Validée</strong>.</li>
 <li><strong>Tout valider</strong> valide toutes les livraisons <strong>En attente</strong> de la période, de la recherche et du commercial choisi. Une confirmation indique le nombre.</li>
-<li><strong>Faire une demande de stock</strong> regroupe les commandes cochées d'un même commercial en une seule demande de sortie tontine. Les quantités d'un même article s'additionnent. Le magasinier livre ensuite ce commercial en une seule opération.</li>
-<li><strong>Demande de stock (en attente)</strong> prépare la même demande pour toutes les livraisons <strong>En attente</strong> du filtre, qui ne sont pas déjà dans une demande de stock. La fenêtre rappelle les articles et les quantités, par commercial.</li>
+<li><strong>Faire une demande de stock</strong> regroupe les commandes cochées d'un même commercial en une seule demande de sortie tontine. Un article peut figurer sur plusieurs lignes : une par conditionnement choisi dans les commandes (unité, gros, demi-gros ou offre) et par prix. Les quantités d'un même conditionnement et d'un même prix s'additionnent. Le montant de chaque ligne reprend celui des commandes. Le magasinier livre ensuite ce commercial en une seule opération.</li>
+<li><strong>Demande de stock (en attente)</strong> prépare la même demande pour toutes les livraisons <strong>En attente</strong> du filtre, qui ne sont pas déjà dans une demande de stock. La fenêtre rappelle, par commercial, chaque article avec son conditionnement, sa quantité et son montant.</li>
 <li>Quand la demande de stock est validée, les commandes liées encore <strong>En attente</strong> passent à <strong>Validée</strong>. La remise au membre se fait toujours avec <strong>Livrer</strong>, sur la fiche du membre.</li>
 </ol>
 <hr />
@@ -2765,10 +2766,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.expand", "navigation.sections"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copi\u00e9 dans le presse-papier", "clipboard.copy": "Copier dans le presse-papier", "search.result.more.one": "1 de plus sur cette page", "search.result.more.other": "# de plus sur cette page", "search.result.none": "Aucun document trouv\u00e9", "search.result.one": "1 document trouv\u00e9", "search.result.other": "# documents trouv\u00e9s", "search.result.placeholder": "Taper pour d\u00e9marrer la recherche", "search.result.term.missing": "Non trouv\u00e9", "select.version": "S\u00e9lectionner la version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.expand", "navigation.sections"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copi\u00e9 dans le presse-papier", "clipboard.copy": "Copier dans le presse-papier", "search.result.more.one": "1 de plus sur cette page", "search.result.more.other": "# de plus sur cette page", "search.result.none": "Aucun document trouv\u00e9", "search.result.one": "1 document trouv\u00e9", "search.result.other": "# documents trouv\u00e9s", "search.result.placeholder": "Taper pour d\u00e9marrer la recherche", "search.result.term.missing": "Non trouv\u00e9", "select.version": "S\u00e9lectionner la version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

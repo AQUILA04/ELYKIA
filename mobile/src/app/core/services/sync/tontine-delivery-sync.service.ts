@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { LoggerService } from '../logger.service';
 import { tontineLog, tontineLogError } from '../../utils/tontine-flow-log';
 import { HttpClient } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 import { TontineDeliveryRepository } from '../../repositories/tontine-delivery.repository';
 import { AuthService } from '../auth.service';
 import { SyncErrorService } from '../sync-error.service';
@@ -165,6 +165,25 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
         }
 
         return this.normalizeSyncResponse(response.data);
+    }
+
+    /**
+     * Phrase qui annonce les demandes de stock annulées ou allégées par la modification de la commande.
+     * Vide quand aucune n'est touchée. Une information : hors ligne ou trop lent, on répond « rien à dire »
+     * et la modification reste possible (le serveur applique la même règle à la synchronisation).
+     */
+    async getStockRequestImpactMessage(serverDeliveryId: string): Promise<string> {
+        try {
+            const response = await firstValueFrom(
+                this.http.get<ApiResponse<{ message?: string }>>(
+                    `${this.baseUrl}/api/v1/tontines/deliveries/${serverDeliveryId}/stock-request-impact`,
+                    { headers: this.getAuthHeaders() }
+                ).pipe(timeout(4000))
+            );
+            return response?.data?.message ?? '';
+        } catch {
+            return '';
+        }
     }
 
     protected override async fetchUnsynced(limit: number, dateFilter?: DateFilter): Promise<TontineDelivery[]> {

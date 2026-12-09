@@ -287,9 +287,9 @@ Lorsqu'un commercial restitue des articles au dépôt central (invendus de tourn
 ### A. Délivrance
 1. Ouvrez **Stock Commercial > Demandes Sortie**.
 2. Cliquez sur **Tontine**.
-3. Repérez la demande au statut **Validée**.
-4. Cliquez sur **« Voir »** pour examiner les articles et les quantités. La référence s'affiche en haut. **« Télécharger »** enregistre la fiche de cette demande.
-5. Rassemblez les colis et vérifiez les références avec le commercial au guichet.
+3. Repérez la demande au statut **Validée**. Si une commande est modifiée avant la remise, la demande qui ne contenait que cette commande passe à **Annulée** ; une demande qui regroupe d'autres commandes perd seulement celle-ci.
+4. Cliquez sur **« Voir »** pour examiner les articles et les quantités. Un article peut occuper plusieurs lignes, une par conditionnement (unité, gros, demi-gros ou offre), avec le montant des commandes. Une demande plus ancienne s'affiche à l'unité, avec le montant déjà indiqué. La référence s'affiche en haut. **« Télécharger »** enregistre la fiche de cette demande.
+5. Rassemblez les colis entiers et vérifiez les références avec le commercial au guichet. S'il manque des unités pour finir un colis, ce colis reste sur une nouvelle demande au statut **Validée**.
 6. Si la dotation ne doit pas partir, cliquez sur **« Annuler »** puis confirmez. La demande passe au statut **Annulée** et le stock tontine ne change pas.
 7. Cliquez sur **« Livrer »**.
    * Le stock dépôt tontine est débité.

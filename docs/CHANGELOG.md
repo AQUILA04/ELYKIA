@@ -9,6 +9,24 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend, Frontend & Mobile — 2026-12-09 (demande de stock tontine : revue de la PR 328)
+
+### Fixed
+
+- **Backend 1.69.6 → modification d'une commande liée à une demande de stock →** `PUT /deliveries/{id}/items` ne plante plus sur la clé étrangère de `stock_tontine_request_item_source`. Une demande qui ne contient que cette commande est annulée. Une demande qui regroupe d'autres commandes perd seulement celle-ci (quantités, montants, totaux et lien recalculés ; demande antérieure à `V053` allégée en unités). Une demande déjà livrée ne change pas. Nouveau `GET /deliveries/{id}/stock-request-impact` pour annoncer l'effet avant l'enregistrement.
+- **Backend 1.69.6 → demande saisie à la main →** `saleLine` n'est plus lu depuis le JSON et une ligne sans commande d'origine repart du prix catalogue : le client ne peut plus imposer un conditionnement ni un montant.
+- **Backend 1.69.6 → stock tontine d'un article sur plusieurs conditionnements →** une seule ligne de stock et un seul mouvement par article et par demande, en unités. `unitPrice` et `weightedAverageUnitPrice` valent la moyenne pondérée du stock, quel que soit l'ordre des lignes.
+- **Backend 1.69.6 → remise partielle d'un colis →** le montant livré suit la somme des parts de commande prises dans l'ordre, la ligne et ses commandes concordent au centime. Prix unitaire d'un colis arrondi au centime (l'export ne coupe plus une même ligne en deux). Une ligne sans stock repart en copie vers la demande restante. Montant d'achat et marge posés à la création et sur le reliquat.
+- **Frontend 2.71.5 → détail d'une demande de stock tontine →** la colonne **Montant** et le total suivent le droit de voir le prix unitaire. La modification d'une commande liée à une demande demande confirmation et dit ce qui sera annulé ou retiré.
+- **Mobile 2.54.7 → modification d'une commande tontine →** si la commande est dans une demande de stock, un message l'annonce avant l'enregistrement (silencieux hors ligne : le serveur applique la même règle à la synchronisation).
+
+## Backend & Frontend — 2026-12-08 (demande de stock tontine au conditionnement de la commande)
+
+### Fixed
+
+- **Backend 1.69.5 → demande de stock depuis des commandes tontine →** une demande peut contenir plusieurs lignes du même article, une par conditionnement (unité, gros, demi-gros, offre) et par prix. Les quantités d'un même conditionnement et d'un même prix s'additionnent, et chaque ligne de commande reste rattachée (`stock_tontine_request_item_source`, Flyway `V053`). Le montant de la demande reprend les montants des commandes. À la remise, un colis ne part que s'il est entier ; le reliquat reste sur une demande validée. Une demande saisie à la main reste au prix unitaire. Les lignes déjà en base passent en unité : libellé « Unité », prix du conditionnement = prix unitaire, montant = quantité × prix unitaire, montant d'achat = quantité × prix d'achat. Elles ne sont pas reconstituées en gros ou en demi-gros.
+- **Frontend 2.71.4 → demande de stock tontine →** la fenêtre de préparation et le détail de la demande affichent, pour chaque ligne, le conditionnement, la quantité et le montant des commandes.
+
 ## Mobile — 2026-12-08 (solde de commande tontine gonflé hors ligne, suite)
 
 ### Fixed

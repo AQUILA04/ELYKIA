@@ -8,7 +8,8 @@
     <p class="intro">
       Une demande de sortie tontine sera créée pour
       <strong>{{ data.orderCount }}</strong> commande(s),
-      regroupée(s) par commercial. Le magasinier livrera chaque commercial en une seule opération.
+      regroupée(s) par commercial. Un même article reste sur plusieurs lignes
+      quand les commandes n'ont pas le même conditionnement. Le magasinier livrera chaque commercial en une seule opération.
     </p>
 
     <div class="group" *ngFor="let group of data.groups">
@@ -20,7 +21,8 @@
       <ul>
         <li *ngFor="let article of group.articles">
           <span>{{ article.name }}</span>
-          <strong>× {{ article.quantity }}</strong>
+          <span>{{ sliceLabel(article) }}</span>
+          <strong *ngIf="article.lineAmount != null">{{ article.lineAmount | number:'1.0-0' }} FCFA</strong>
         </li>
       </ul>
     </div>

@@ -716,7 +716,7 @@ export class DeliveryArticleSelectionModalComponent implements OnInit, OnDestroy
   }
 
   /** Commande (création), modification ou réduction de la commande existante. */
-  onValidate(): void {
+  async onValidate(): Promise<void> {
     if (!this.isValid) return;
     if (this.societyShareStepRequired) {
       this.error = 'Réajustez d\'abord la part société de ce membre : c\'est obligatoire pour cette session.';
@@ -730,11 +730,34 @@ export class DeliveryArticleSelectionModalComponent implements OnInit, OnDestroy
     }
     const deliveryId = this.editedDeliveryId;
     if (deliveryId == null) return;
+    if (!(await this.confirmStockRequestImpact(deliveryId))) return;
     // La modification remplace aussi la date prévue ; la réduction depuis « Livrer » la garde.
     const request = this.mode === 'EDIT'
       ? this.tontineDeliveryService.updateItems(deliveryId, items, this.plannedDeliveryDate || null)
       : this.tontineDeliveryService.updateItems(deliveryId, items);
     this.submit(request, 'EDIT');
+  }
+
+  /**
+   * Une commande déjà dans une demande de stock : la demande est annulée, ou la commande en sort quand
+   * la demande en regroupe d'autres. L'utilisateur le sait avant d'enregistrer.
+   */
+  private async confirmStockRequestImpact(deliveryId: number): Promise<boolean> {
+    let message = '';
+    try {
+      const impact = await firstValueFrom(this.tontineDeliveryService.getStockRequestImpact(deliveryId));
+      message = impact?.data?.message ?? '';
+    } catch {
+      // Le contrôle est une information : s'il échoue, l'enregistrement reste possible.
+      return true;
+    }
+    if (!message) return true;
+    return this.alertService.showConfirmation(
+      'Demande de stock liée',
+      `${message} Enregistrer la modification ?`,
+      'Enregistrer',
+      'Annuler'
+    );
   }
 
   /** Livraison directe : la commande est créée, validée et remise en une fois depuis le stock tontine. */
