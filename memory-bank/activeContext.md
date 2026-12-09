@@ -4,7 +4,11 @@ Arrêt au **2026-12-08** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.71.5** — Backend **1.69.6** — Mobile **2.54.8** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.71.6** — Backend **1.69.4** — Mobile **2.54.8** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Pack offline RM inclut tontine PENDING et VALIDATED** (2026-12-10, Backend 1.69.4, branche `fix/rm-pack-tontine-include-pending-validated`). `findActiveBySessionYearAndTontineCollectors` ne retournait que les membres `SESSION_INPROGRESS` : après clôture de session tous passent `PENDING` → le pack revenait avec 0 membres tontine. Correction : élargir le filtre `deliveryStatus IN (SESSION_INPROGRESS, PENDING, VALIDATED)`. `DELIVERED` exclu intentionnellement (membres déjà livrés n'ont plus besoin de contrôle terrain). Après déploiement, le chef de recouvrement doit retélécharger le pack.
+
+- **Affichage articles retour stock** (2026-12-10, Frontend 2.71.6, branche `fix/frontend-stock-return-article-display`). Le sélecteur d'articles à retourner affichait le username du commercial (ex: `COM006`) au lieu du nom de l'article. `stock-return-create.component.ts` : mapping corrigé pour utiliser `item.commercialName` (nom composé type:marque modèle) et `item.articleName` en fallback. `article-selector.component.html` : le bloc `Marque : · Modèle :` est masqué quand les deux champs sont vides (DTO `CommercialStockItemDto` ne contient pas marque/model).
 
 - **Commande tontine hors ligne, choix du conditionnement** (2026-12-09, Mobile 2.54.8, branche `fix/tontine-offline-pack-choice`). Le catalogue local garde le colis, le demi-gros et les offres libres (SQLite v44, `article_sale_packs`). Sans réseau, l'écran de commande les propose au prix de la fiche. En ligne, les offres du serveur restent prioritaires. Un colis plus grand que le stock tontine disponible n'est pas proposé.
 
