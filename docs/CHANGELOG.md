@@ -9,11 +9,11 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
-## Mobile — 2026-12-09 (tableau de bord tontine : filtres après clôture)
+## Frontend — [2.71.6] — 2026-12-10
 
-### Added
+### Fixed
 
-- **Mobile 2.54.9 → tableau de bord tontine, session clôturée →** les pastilles deviennent **Tous** (commande en attente ou pas encore de commande), **Commandés** (commande en attente de livraison), **Livrés** et **À faire** (pas encore de commande). **À faire** est choisi à l'ouverture. La liste **Localité**, sous les pastilles, limite chaque pastille au quartier choisi (session ouverte comprise). **Autre** regroupe les membres sans quartier.
+- **Retour stock —** le sélecteur d'articles à retourner affichait le username du commercial (ex: `COM006`) au lieu du nom de l'article. Le mapping dans `stock-return-create.component.ts` utilisait incorrectement `item.commercialName` pour le nom commercial. Correction : utiliser `item.commercialName` (nom composé type:marque modèle) et `item.articleName` en fallback. Le bloc `Marque : · Modèle :` dans `article-selector.component.html` est masqué quand les deux champs sont vides (DTO `CommercialStockItemDto` ne contient pas marque/model).
 
 ## Mobile — 2026-12-09 (commande tontine hors ligne : choix du conditionnement)
 
