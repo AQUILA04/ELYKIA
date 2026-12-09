@@ -1,4 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, Optional } from '@angular/core';
+import { LoggerService } from 'src/app/core/services/logger.service';
+import { tontineLog, tontineLogError } from 'src/app/core/utils/tontine-flow-log';
 import { ActivatedRoute } from '@angular/router';
 import { LoadingController, ModalController, NavController } from '@ionic/angular';
 import { Store } from '@ngrx/store';
@@ -9,6 +11,8 @@ import { TontineCollectionRepository } from 'src/app/core/repositories/tontine-c
 import { ClientRepository } from 'src/app/core/repositories/client.repository';
 import { TontineDeliveryRepository } from 'src/app/core/repositories/tontine-delivery.repository';
 import { TontineWriteService } from 'src/app/core/services/tontine-write.service';
+import { DailyConsentGuardService } from 'src/app/features/daily-consent/daily-consent-guard.service';
+import { DailyConsentCancelledError } from 'src/app/core/daily-consent/daily-consent.errors';
 import { FeedbackService } from 'src/app/core/services/feedback.service';
 import { TontineOrderCeilingService } from 'src/app/core/services/tontine-order-ceiling.service';
 import { TontineDelivery, TontineDeliveryItem, TontineMember } from 'src/app/models/tontine.model';
@@ -65,8 +69,6 @@ export class OrderEditPage implements OnInit {
   delivery: TontineDelivery | null = null;
   lines: EditLine[] = [];
   ceiling: TontineOrderCeiling | null = null;
-  /** Commande pas encore envoyée au serveur : modification impossible tant qu'elle n'est pas synchronisée. */
-  notSynced = false;
   /** Commande introuvable ou déjà livrée : rien à modifier. */
   unavailableReason: string | null = null;
 
@@ -92,8 +94,15 @@ export class OrderEditPage implements OnInit {
     private readonly tontineWriteService: TontineWriteService,
     private readonly feedback: FeedbackService,
     private readonly ceilingService: TontineOrderCeilingService,
-    private readonly outcome: TontineOrderEditOutcomeService
+    private readonly outcome: TontineOrderEditOutcomeService,
+    private readonly dailyConsentGuard: DailyConsentGuardService,
+    @Optional() private readonly logger?: LoggerService
   ) {}
+
+  private flow(step: string, details?: Record<string, unknown>): void {
+    tontineLog(this.logger, step, details);
+  }
+
 
   async ngOnInit(): Promise<void> {
     this.memberId = this.route.snapshot.paramMap.get('memberId');
@@ -129,7 +138,7 @@ export class OrderEditPage implements OnInit {
   }
 
   get canSave(): boolean {
-    return !!this.delivery && !this.unavailableReason && !this.notSynced && !this.saving
+    return !!this.delivery && !this.unavailableReason && !this.saving
       && this.lines.length > 0 && this.ceilingExcess <= 0 && this.changed;
   }
 
@@ -196,17 +205,53 @@ export class OrderEditPage implements OnInit {
       await this.feedback.error(tontineCeilingExceededMessage(this.total, this.ceiling.ceiling), { title: 'Plafond dépassé' });
       return;
     }
+    // Comme le recouvrement et la distribution : le consentement du jour se demande à la première opération
+    // de la journée, au moment d'enregistrer, et l'écriture n'est plus refusée.
+    try {
+      await this.dailyConsentGuard.requireDailyConsent();
+    } catch (error: unknown) {
+      if (error instanceof DailyConsentCancelledError) {
+        this.flow('modification de la commande : consentement du jour non donné');
+        await this.feedback.warning(
+          'Le consentement du jour est nécessaire pour enregistrer. La commande reste inchangée.',
+          { title: 'Commande non modifiée' }
+        );
+        return;
+      }
+      throw error;
+    }
+    // Une commande déjà dans une demande de stock : on prévient avant d'enregistrer.
+    const stockRequestNotice = await this.tontineWriteService.stockRequestImpactMessage(this.delivery);
+    if (stockRequestNotice) {
+      const proceed = await this.feedback.confirm(stockRequestNotice, {
+        title: 'Demande de stock liée',
+        confirmText: 'Enregistrer',
+        cancelText: 'Annuler'
+      });
+      if (!proceed) {
+        this.flow('modification de la commande : abandonnée à cause de la demande de stock liée');
+        return;
+      }
+    }
     this.saving = true;
+    this.flow('modification de la commande : enregistrement', {
+      memberId: this.memberId,
+      deliveryId: this.delivery.id,
+      lines: this.lines.length,
+      total: this.total,
+      datePrevueModifiee: this.dateChanged
+    });
     const loading = await this.loadingCtrl.create({ message: 'Enregistrement…', backdropDismiss: false });
     await loading.present();
-    let saved: number;
+    let saved: { total: number; savedOffline: boolean };
     try {
-      saved = await this.tontineWriteService.replaceDeliveryItems(
+      saved = await this.tontineWriteService.replaceDeliveryItemsWithMode(
         this.delivery,
         this.lines,
         this.dateChanged ? { plannedDeliveryDate: this.plannedDate } : undefined
       );
     } catch (error: unknown) {
+      tontineLogError(this.logger, 'modification de la commande : ÉCHEC', error, { deliveryId: this.delivery.id });
       await loading.dismiss();
       this.saving = false;
       await this.feedback.error(error, {
@@ -215,12 +260,20 @@ export class OrderEditPage implements OnInit {
       });
       return;
     }
+    this.flow('modification de la commande : enregistrée', {
+      deliveryId: this.delivery.id,
+      total: saved.total,
+      savedOffline: saved.savedOffline
+    });
     // Chargement fermé avant toute fenêtre : il ne doit jamais rester affiché.
     await loading.dismiss();
     this.saving = false;
     this.originalSignature = this.signature(this.lines);
     this.originalPlannedDate = this.plannedDate;
-    const role = await this.feedback.success(`Nouveau total : ${formatFcfa(saved)}.`, {
+    const offlineNote = saved.savedOffline
+      ? ' La modification est enregistrée sur la tablette : elle sera envoyée à la prochaine synchronisation.'
+      : '';
+    const role = await this.feedback.success(`Nouveau total : ${formatFcfa(saved.total)}.${offlineNote}`, {
       title: 'Commande mise à jour',
       actions: [
         { role: 'close', text: 'Fermer' },
@@ -274,6 +327,13 @@ export class OrderEditPage implements OnInit {
         this.unavailableReason = 'Cette commande est déjà livrée ou n\'existe plus : elle ne peut pas être modifiée.';
         return;
       }
+      this.flow('modification de la commande : ouverture', {
+        memberId: this.memberId,
+        deliveryId: this.delivery.id,
+        status: this.delivery.status,
+        isSync: this.delivery.isSync === true,
+        items: this.delivery.items?.length ?? 0
+      });
       this.lines = (this.delivery.items || []).map(item => ({ ...item }));
       if (this.lines.length === 0) {
         this.unavailableReason = 'Les articles de cette commande ne sont pas encore sur la tablette. Lancez une synchronisation.';
@@ -282,7 +342,6 @@ export class OrderEditPage implements OnInit {
       this.originalSignature = this.signature(this.lines);
       this.plannedDate = normalizePlannedDate(this.delivery.plannedDeliveryDate);
       this.originalPlannedDate = this.plannedDate;
-      this.notSynced = !(await this.hasServerId(this.delivery));
 
       const collections = await this.collectionRepo.getByMemberId(this.member.id);
       this.ceiling = await this.ceilingService.forMember(this.member, session, collections);
@@ -291,17 +350,6 @@ export class OrderEditPage implements OnInit {
       this.unavailableReason = 'La commande n\'a pas pu être chargée.';
     } finally {
       this.loading = false;
-    }
-  }
-
-  private async hasServerId(delivery: TontineDelivery): Promise<boolean> {
-    if (/^\d+$/.test(String(delivery.id))) {
-      return true;
-    }
-    try {
-      return !!(await this.deliveryRepo.getServerId(delivery.id, 'tontine-delivery'));
-    } catch {
-      return false;
     }
   }
 

@@ -12,6 +12,7 @@ import { OnlineFirstWriteCoordinator } from './online-first-write.coordinator';
 import { TontineCalculationService } from './tontine-calculation.service';
 import { TontineService } from './tontine.service';
 import { DatabaseService } from './database.service';
+import { LoggerService } from './logger.service';
 import { of } from 'rxjs';
 
 describe('TontineWriteService', () => {
@@ -63,7 +64,11 @@ describe('TontineWriteService', () => {
                         updateDeliveryStatusFields: vi.fn().mockResolvedValue(undefined),
                         getItems: vi.fn().mockResolvedValue([]),
                         getServerId: vi.fn().mockResolvedValue(null),
-                        deleteLocalTwin: vi.fn().mockResolvedValue(undefined)
+                        deleteLocalTwin: vi.fn().mockResolvedValue(undefined),
+                        findById: vi.fn().mockResolvedValue(null),
+                        replaceItems: vi.fn().mockResolvedValue(undefined),
+                        markItemsSynced: vi.fn().mockResolvedValue(undefined),
+                        markItemsPending: vi.fn().mockResolvedValue(undefined)
                     } },
                 { provide: TontineStockRepository, useValue: { updateQuantities: vi.fn().mockResolvedValue(undefined) } },
                 { provide: TontineMemberSyncService, useValue: {} },
@@ -71,8 +76,10 @@ describe('TontineWriteService', () => {
                 { provide: TontineDeliverySyncService, useValue: {
                         postCreateDelivery: vi.fn(),
                         postMarkDelivered: vi.fn(),
-                        applyMergedOrder: vi.fn()
+                        applyMergedOrder: vi.fn(),
+                        postReplaceItems: vi.fn()
                     } },
+                { provide: LoggerService, useValue: { log: vi.fn(), trace: vi.fn(), error: vi.fn() } },
                 { provide: OnlineFirstWriteCoordinator, useValue: coordinator },
                 { provide: TontineCalculationService, useValue: {
                         calculateMemberStatus: vi.fn().mockResolvedValue({
@@ -298,5 +305,136 @@ describe('TontineWriteService', () => {
         expect(saved.needsDeliverSync).toBe(true);
         expect(deliveryRepo.updateDeliveryStatusFields).toHaveBeenCalled();
         expect(stockRepo.updateQuantities).toHaveBeenCalledWith('s1', 1);
+    });
+
+    it('adds an offline collection to the server balance when cancelled collections are still cached', async () => {
+        const memberRepo = TestBed.inject(TontineMemberRepository) as any;
+        const db = TestBed.inject(DatabaseService) as any;
+        const calculation = TestBed.inject(TontineCalculationService) as any;
+        memberRepo.findById.mockResolvedValue({
+            id: '42', isLocal: false, isSync: true,
+            totalContribution: 60000, societyShare: 5000, availableContribution: 55000,
+            validatedMonths: 1, currentMonthDays: 10
+        });
+        db.getTontineSession.mockResolvedValue({ id: 's1', startDate: '2026-02-01', endDate: '2026-11-30', status: 'ACTIVE' });
+        collectionRepository.getByMemberId.mockResolvedValue([
+            { id: '10', amount: 60000, isLocal: false, isSync: true },
+            { id: '11', amount: 35200, isLocal: false, isSync: true },
+            { id: 'uuid-new', amount: 1000, isLocal: true, isSync: false }
+        ]);
+
+        await service.recordCollection({
+            id: 'uuid-new',
+            tontineMemberId: '42',
+            amount: 1000,
+            collectionDate: '2026-11-15',
+            isLocal: true,
+            isSync: false
+        } as any);
+
+        expect(calculation.calculateMemberStatus).not.toHaveBeenCalled();
+        expect(memberRepo.updateDerivedAllocation).toHaveBeenCalledWith('42', {
+            totalContribution: 61000,
+            societyShare: 5000,
+            availableContribution: 56000,
+            validatedMonths: 1,
+            currentMonthDays: 10
+        });
+    });
+
+    describe('order items edit', () => {
+        const lines = [
+            { id: 'i1', tontineDeliveryId: '55', articleId: '7', quantity: 2, unitPrice: 5000, totalPrice: 10000 },
+            { id: 'i2', tontineDeliveryId: '55', articleId: '8', quantity: 0, unitPrice: 1000, totalPrice: 0 }
+        ] as any[];
+
+        it('edits an order not yet on the server locally, without calling the server', async () => {
+            const deliveryRepo = TestBed.inject(TontineDeliveryRepository) as any;
+            const syncService = TestBed.inject(TontineDeliverySyncService) as any;
+
+            const result = await service.replaceDeliveryItemsWithMode({ id: 'local-uuid' } as any, lines);
+
+            expect(result).toEqual({ total: 10000, savedOffline: true });
+            expect(coordinator.executeWrite).not.toHaveBeenCalled();
+            expect(syncService.postReplaceItems).not.toHaveBeenCalled();
+            expect(deliveryRepo.replaceItems).toHaveBeenCalledWith(
+                'local-uuid', [expect.objectContaining({ id: 'i1' })], 10000, undefined);
+            expect(deliveryRepo.markItemsPending).not.toHaveBeenCalled();
+        });
+
+        it('queues the edit of a synced order when the server cannot be reached', async () => {
+            const deliveryRepo = TestBed.inject(TontineDeliveryRepository) as any;
+            const syncService = TestBed.inject(TontineDeliverySyncService) as any;
+
+            const result = await service.replaceDeliveryItemsWithMode(
+                { id: '55' } as any, lines, { plannedDeliveryDate: '2026-12-20' });
+
+            expect(result).toEqual({ total: 10000, savedOffline: true });
+            expect(syncService.postReplaceItems).not.toHaveBeenCalled();
+            expect(deliveryRepo.replaceItems).toHaveBeenCalledWith(
+                '55', expect.any(Array), 10000, { plannedDeliveryDate: '2026-12-20' });
+            expect(deliveryRepo.markItemsPending).toHaveBeenCalledWith('55');
+        });
+
+        it('sends the edit of a synced order and keeps the server total when online', async () => {
+            const deliveryRepo = TestBed.inject(TontineDeliveryRepository) as any;
+            const syncService = TestBed.inject(TontineDeliverySyncService) as any;
+            coordinator.executeWrite.mockImplementation(async (options) => ({
+                data: await options.saveOnline(),
+                mode: 'online' as const
+            }));
+            syncService.postReplaceItems.mockResolvedValue({ id: 55, totalAmount: 10500 });
+
+            const result = await service.replaceDeliveryItemsWithMode({ id: '55' } as any, lines);
+
+            expect(result).toEqual({ total: 10500, savedOffline: false });
+            expect(deliveryRepo.replaceItems).toHaveBeenCalledWith('55', expect.any(Array), 10500, undefined);
+            expect(deliveryRepo.markItemsSynced).toHaveBeenCalledWith('55');
+            expect(deliveryRepo.markItemsPending).not.toHaveBeenCalled();
+        });
+
+        it('refuses an order emptied of all its articles', async () => {
+            await expect(service.replaceDeliveryItemsWithMode({ id: '55' } as any, [{ ...lines[1] }]))
+                .rejects.toThrow('La commande doit contenir au moins un article.');
+        });
+
+        it('sends pending items before delivering online, so the order is not delivered with its old content', async () => {
+            const deliveryRepo = TestBed.inject(TontineDeliveryRepository) as any;
+            const syncService = TestBed.inject(TontineDeliverySyncService) as any;
+            coordinator.executeWrite.mockImplementation(async (options) => ({
+                data: await options.saveOnline(),
+                mode: 'online' as const
+            }));
+            deliveryRepo.findById.mockResolvedValue({ id: '55', needsItemsSync: 1, plannedDeliveryDate: '2026-12-20' });
+            deliveryRepo.getItems.mockResolvedValue([{ id: 'i1', articleId: '7', quantity: 2 }]);
+            const order: string[] = [];
+            syncService.postReplaceItems.mockImplementation(async () => { order.push('items'); return { id: 55 }; });
+            syncService.postMarkDelivered.mockImplementation(async () => { order.push('deliver'); return { id: 55 }; });
+
+            const saved = await service.markDeliveryAsDelivered({
+                delivery: { id: '55', tontineMemberId: 'm1', status: 'PENDING', isSync: true, isLocal: false, items: [] } as any,
+                member: { id: 'm1' } as any,
+                stockUpdates: []
+            });
+
+            expect(order).toEqual(['items', 'deliver']);
+            expect(syncService.postReplaceItems).toHaveBeenCalledWith('55', expect.any(Array), { plannedDeliveryDate: '2026-12-20' });
+            expect(saved.needsItemsSync).toBe(false);
+        });
+
+        it('keeps the pending items flag when the order is delivered offline', async () => {
+            const deliveryRepo = TestBed.inject(TontineDeliveryRepository) as any;
+            deliveryRepo.findById.mockResolvedValue({ id: '55', needsItemsSync: 1 });
+
+            const saved = await service.markDeliveryAsDelivered({
+                delivery: { id: '55', tontineMemberId: 'm1', status: 'PENDING', isSync: true, isLocal: false, items: [] } as any,
+                member: { id: 'm1' } as any,
+                stockUpdates: []
+            });
+
+            expect(saved.needsItemsSync).toBe(true);
+            expect(saved.needsDeliverSync).toBe(true);
+            expect(deliveryRepo.saveAll).toHaveBeenCalledWith([expect.objectContaining({ needsItemsSync: true })]);
+        });
     });
 });

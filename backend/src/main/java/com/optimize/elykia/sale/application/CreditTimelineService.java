@@ -348,6 +348,28 @@ public class CreditTimelineService extends GenericService<CreditTimeline, Long> 
         return recoveryApplicationService.cancelRecovery(timelineId);
     }
 
+    /**
+     * Recouvrements actifs du crédit, du plus récent au plus ancien (jour d'opération puis id).
+     */
+    public List<CreditTimeline> listActiveRecoveriesNewestFirst(Long creditId) {
+        return recoveryApplicationService.listActiveRecoveriesNewestFirst(creditId);
+    }
+
+    /**
+     * Réenregistre un montant après alignement carnet, sur la journée de caisse indiquée.
+     */
+    public CreditTimeline recordAlignmentRecovery(
+            Long creditId, double amount, String reference, LocalDate operationDate) {
+        return recoveryApplicationService.recordAlignmentRecovery(creditId, amount, reference, operationDate);
+    }
+
+    /**
+     * Restaure un recouvrement soft-deleted (retour arrière d'alignement carnet).
+     */
+    public CreditTimeline restoreRecovery(Long timelineId) {
+        return recoveryApplicationService.restoreRecovery(timelineId);
+    }
+
     public void reverseCollectionsForCancelledCashSale(Credit credit) {
         recoveryApplicationService.reverseCollectionsForCancelledCashSale(credit);
     }

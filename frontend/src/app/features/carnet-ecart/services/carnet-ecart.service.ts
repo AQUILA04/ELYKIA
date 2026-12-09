@@ -6,6 +6,7 @@ import {
   CarnetEcartBulkResult,
   CarnetEcartDomain,
   CarnetEcartItem,
+  CarnetEcartOutcome,
   CarnetEcartQueue
 } from '../models/carnet-ecart.model';
 
@@ -32,5 +33,9 @@ export class CarnetEcartService {
 
   reject(keys: string[], note: string): Observable<CarnetEcartBulkResult> {
     return this.http.post<CarnetEcartBulkResult>(`${this.apiUrl}/reject`, { keys, note });
+  }
+
+  revert(decisionId: number): Observable<CarnetEcartOutcome> {
+    return this.http.post<CarnetEcartOutcome>(`${this.apiUrl}/${decisionId}/revert`, {});
   }
 }

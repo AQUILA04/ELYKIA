@@ -45,6 +45,7 @@ describe('DistributionSyncService', () => {
             getServerId: vi.fn().mockName("DistributionRepository.getServerId"),
             saveIdMapping: vi.fn().mockName("DistributionRepository.saveIdMapping"),
             markAsSynced: vi.fn().mockName("DistributionRepository.markAsSynced"),
+            clearRefusal: vi.fn().mockName("DistributionRepository.clearRefusal").mockResolvedValue(undefined),
             updateSyncStatus: vi.fn().mockName("DistributionRepository.updateSyncStatus"),
             getItemsForDistribution: vi.fn().mockName("DistributionRepository.getItemsForDistribution")
         } as unknown as MockedObject<DistributionRepository>;

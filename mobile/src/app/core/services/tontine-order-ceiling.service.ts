@@ -1,6 +1,10 @@
 import { Injectable } from '@angular/core';
 import { TontineCollection, TontineMember, TontineSession } from '../../models/tontine.model';
-import { TontineCalculationService, societyShareIncreaseOf } from './tontine-calculation.service';
+import {
+  TontineCalculationService,
+  reconcileWithServerBalance,
+  societyShareIncreaseOf
+} from './tontine-calculation.service';
 import {
   TontineOrderCeiling,
   computeTontineOrderCeiling
@@ -26,11 +30,17 @@ export class TontineOrderCeilingService {
       if (collections.length > 0) {
         try {
           const status = await this.calculation.calculateMemberStatus(member, session, collections);
+          const stale = reconcileWithServerBalance(status, member, collections);
           increase = societyShareIncreaseOf(status);
-          // Part réajustée : le solde recalculé fait foi (il peut être plus bas que l'ancien solde).
-          available = member.societyShareOverride != null
-            ? (status.availableBudget ?? 0)
-            : Math.max(available, status.availableBudget ?? 0);
+          if (stale) {
+            // Collectes annulées par le serveur encore en cache : son solde fait foi, sans maximum.
+            available = status.availableBudget ?? 0;
+          } else {
+            // Part réajustée : le solde recalculé fait foi (il peut être plus bas que l'ancien solde).
+            available = member.societyShareOverride != null
+              ? (status.availableBudget ?? 0)
+              : Math.max(available, status.availableBudget ?? 0);
+          }
         } catch (error) {
           console.error('Solde net indisponible', error);
         }

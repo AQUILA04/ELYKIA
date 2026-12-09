@@ -362,6 +362,27 @@
   }
 }
 
+.tontine-field-control-modal .absent-btn {
+  min-height: 44px;
+  margin-bottom: 8px;
+  background: #fff;
+  color: var(--navy, #003366);
+  border: 1px solid #9eb6d4;
+
+  &.active {
+    background: var(--navy, #003366);
+    color: #fff;
+    border-color: var(--navy, #003366);
+  }
+}
+
+.tontine-field-control-modal .absent-note {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--navy, #003366);
+}
+
 .tontine-field-control-modal .btn-primary {
   background-color: var(--navy);
   color: #fff;

@@ -351,7 +351,7 @@ export const selectSyncSteps = createSelector(
         id: 'cash-check',
         name: 'Préparation',
         status: progress.currentPhase === 'cash-check' ? 'active' :
-                progress.currentPhase && progress.currentPhase !== 'cash-check' ? 'completed' : 'pending'
+                progress.currentPhase ? 'completed' : 'pending'
       },
       {
         id: 'clients',

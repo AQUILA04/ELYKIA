@@ -192,6 +192,12 @@ export interface TontineDeliveryItem {
   readonly quantity: number;
   readonly unitPrice: number;
   readonly totalPrice: number;
+  /** Conditionnement vendu : sert à reprendre la ligne quand on modifie la commande. */
+  readonly salePackMode?: 'UNIT' | 'WHOLESALE' | 'HALF_WHOLESALE' | 'CUSTOM' | null;
+  readonly packLabel?: string | null;
+  readonly packCount?: number | null;
+  readonly unitsPerPack?: number | null;
+  readonly packPrice?: number | null;
 }
 
 export interface Article {
@@ -255,6 +261,11 @@ export interface CreateDeliveryDto {
   readonly items: DeliveryItemDto[];
   /** Date de livraison prévue (AAAA-MM-JJ), facultative. */
   readonly plannedDeliveryDate?: string;
+  /**
+   * Part société réelle saisie pendant la commande (facultatif).
+   * Appliquée avant le contrôle du plafond, dans la même requête.
+   */
+  readonly societyShareAdjustment?: AdjustTontineSocietyShareRequest | null;
 }
 
 export interface DeliveryItemDto {

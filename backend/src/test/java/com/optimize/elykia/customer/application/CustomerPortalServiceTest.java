@@ -136,6 +136,20 @@ class CustomerPortalServiceTest {
     }
 
     @Test
+    void getCurrentTontineSession_sessionPastEndDateNotJoinable() {
+        int year = TODAY.getYear();
+        TontineSession session = activeSession(year);
+        session.setEndDate(TODAY.minusDays(1));
+        when(tontineSessionRepository.findByYearAndKind(year, TontineSessionKind.ANNUAL)).thenReturn(Optional.of(session));
+        when(tontineMemberRepository.findByTontineSession_IdAndClient_IdAndState(10L, 1L, State.ENABLED)).thenReturn(Optional.empty());
+
+        CustomerTontineSessionDto dto = service().getCurrentTontineSession();
+
+        assertTrue(dto.isAvailable());
+        assertFalse(dto.isJoinable());
+    }
+
+    @Test
     void getCurrentTontineSession_alreadyMemberNotJoinable() {
         int year = TODAY.getYear();
         TontineSession session = activeSession(year);
@@ -358,7 +372,8 @@ class CustomerPortalServiceTest {
         session.setId(10L);
         session.setYear(year);
         session.setStartDate(LocalDate.of(year, 2, 1));
-        session.setEndDate(LocalDate.of(year, 11, 30));
+        // Fin au 31 décembre : une fin au 30 novembre rendait la session non joignable dès le 1er décembre.
+        session.setEndDate(LocalDate.of(year, 12, 31));
         session.setStatus(TontineSessionStatus.ACTIVE);
         return session;
     }

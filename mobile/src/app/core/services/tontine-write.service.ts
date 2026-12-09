@@ -7,13 +7,15 @@ import { TontineMemberSyncService } from './sync/tontine-member-sync.service';
 import { TontineCollectionSyncService } from './sync/tontine-collection-sync.service';
 import { TontineDeliverySyncService } from './sync/tontine-delivery-sync.service';
 import { OnlineFirstWriteCoordinator } from './online-first-write.coordinator';
-import { TontineCalculationService } from './tontine-calculation.service';
+import { TontineCalculationService, hasStaleCollectionHistory } from './tontine-calculation.service';
 import { TontineService } from './tontine.service';
 import { DatabaseService } from './database.service';
 import { TontineCollection, TontineDelivery, TontineDeliveryItem, TontineMember } from '../../models/tontine.model';
 import { toContributionMonth } from './tontine-allocation.mapper';
 import { resolveMemberDeliveryStatus } from '../utils/tontine-delivery-status.util';
 import { firstValueFrom } from 'rxjs';
+import { LoggerService } from './logger.service';
+import { tontineLog, tontineLogError } from '../utils/tontine-flow-log';
 
 export interface CreateTontineDeliveryParams {
   delivery: TontineDelivery;
@@ -44,7 +46,8 @@ export class TontineWriteService {
     private readonly onlineFirstWriteCoordinator: OnlineFirstWriteCoordinator,
     private readonly calculationService: TontineCalculationService,
     private readonly tontineService: TontineService,
-    private readonly databaseService: DatabaseService
+    private readonly databaseService: DatabaseService,
+    private readonly logger: LoggerService
   ) {}
 
   async registerMember(member: TontineMember, forceOffline = false): Promise<TontineMember> {
@@ -78,26 +81,69 @@ export class TontineWriteService {
   }
 
   async createDelivery(params: CreateTontineDeliveryParams, forceOffline = false): Promise<TontineDelivery> {
-    const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
-      entityLabel: 'tontine-delivery',
-      forceOffline,
-      saveOffline: () => this.persistDelivery(params, false),
-      saveOnline: () => this.persistDelivery(params, true)
+    const kind = params.delivery.status === 'DELIVERED' ? 'livraison directe' : 'commande';
+    const startedAt = Date.now();
+    tontineLog(this.logger, `${kind} : enregistrement`, {
+      deliveryId: params.delivery.id,
+      memberId: params.delivery.tontineMemberId,
+      items: params.items.length,
+      total: params.delivery.totalAmount,
+      forceOffline
     });
-    return writeResult.data;
+    try {
+      const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
+        entityLabel: 'tontine-delivery',
+        forceOffline,
+        saveOffline: () => this.persistDelivery(params, false),
+        saveOnline: () => this.persistDelivery(params, true)
+      });
+      tontineLog(this.logger, `${kind} : enregistrée`, {
+        mode: writeResult.mode,
+        id: writeResult.data.id,
+        status: writeResult.data.status,
+        total: writeResult.data.totalAmount,
+        mergedIntoExisting: writeResult.data.mergedIntoExisting === true,
+        ms: Date.now() - startedAt
+      });
+      return writeResult.data;
+    } catch (error) {
+      tontineLogError(this.logger, `${kind} : échec`, error, { deliveryId: params.delivery.id, ms: Date.now() - startedAt });
+      throw error;
+    }
   }
 
   async markDeliveryAsDelivered(
     params: MarkTontineDeliveryDeliveredParams,
     forceOffline = false
   ): Promise<TontineDelivery> {
-    const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
-      entityLabel: 'tontine-delivery-deliver',
-      forceOffline,
-      saveOffline: () => this.persistMarkDelivered(params, false),
-      saveOnline: () => this.persistMarkDelivered(params, true)
+    const startedAt = Date.now();
+    tontineLog(this.logger, 'remise : enregistrement', {
+      deliveryId: params.delivery.id,
+      memberId: params.delivery.tontineMemberId,
+      items: params.delivery.items?.length ?? 0,
+      stockUpdates: params.stockUpdates.length,
+      alreadySynced: params.delivery.isSync === true || /^\d+$/.test(params.delivery.id),
+      forceOffline
     });
-    return writeResult.data;
+    try {
+      const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
+        entityLabel: 'tontine-delivery-deliver',
+        forceOffline,
+        saveOffline: () => this.persistMarkDelivered(params, false),
+        saveOnline: () => this.persistMarkDelivered(params, true)
+      });
+      tontineLog(this.logger, 'remise : enregistrée', {
+        mode: writeResult.mode,
+        id: writeResult.data.id,
+        needsDeliverSync: writeResult.data.needsDeliverSync === true,
+        needsItemsSync: writeResult.data.needsItemsSync === true,
+        ms: Date.now() - startedAt
+      });
+      return writeResult.data;
+    } catch (error) {
+      tontineLogError(this.logger, 'remise : échec', error, { deliveryId: params.delivery.id, ms: Date.now() - startedAt });
+      throw error;
+    }
   }
 
   private async persistMember(
@@ -198,6 +244,19 @@ export class TontineWriteService {
       });
       return;
     }
+    // Le cache garde des collectes annulées par le serveur (écart de carnet accepté) : le recalcul
+    // gonflerait le solde. Le solde du serveur fait foi, seule la nouvelle cotisation s'y ajoute.
+    const totalWithAdded = (member.totalContribution || 0) + addedAmount;
+    if (hasStaleCollectionHistory({ ...member, totalContribution: totalWithAdded }, collections)) {
+      await this.memberRepository.updateDerivedAllocation(memberId, {
+        totalContribution: totalWithAdded,
+        societyShare: member.societyShare ?? 0,
+        availableContribution: (member.availableContribution ?? 0) + addedAmount,
+        validatedMonths: member.validatedMonths ?? 0,
+        currentMonthDays: member.currentMonthDays ?? 0
+      });
+      return;
+    }
     try {
       const status = await this.calculationService.calculateMemberStatus(member, session, collections);
       await this.memberRepository.updateDerivedAllocation(memberId, {
@@ -231,7 +290,15 @@ export class TontineWriteService {
     };
 
     if (online) {
+      tontineLog(this.logger, 'commande : envoi au serveur', { deliveryId: delivery.id, direct: isDirectDelivery });
       const response = await this.deliverySyncService.postCreateDelivery(persistedDelivery, items);
+      tontineLog(this.logger, 'commande : réponse du serveur', {
+        deliveryId: delivery.id,
+        serverId: response.id,
+        status: response.deliveryStatus || response.status,
+        total: response.totalAmount,
+        mergedIntoExisting: response.mergedIntoExisting === true
+      });
       if (response.mergedIntoExisting) {
         // Commande déjà saisie sur un autre téléphone : le serveur y a ajouté ces articles.
         const merged = await this.deliverySyncService.applyMergedOrder(persistedDelivery, response);
@@ -265,6 +332,12 @@ export class TontineWriteService {
     }
 
     await this.deliveryRepository.saveAll([persistedDelivery]);
+    tontineLog(this.logger, 'commande : écrite dans la base du téléphone', {
+      deliveryId: persistedDelivery.id,
+      status: persistedDelivery.status,
+      isSync: persistedDelivery.isSync === true,
+      isLocal: persistedDelivery.isLocal === true
+    });
 
     if (isDirectDelivery) {
       for (const update of stockUpdates) {
@@ -288,8 +361,11 @@ export class TontineWriteService {
     const { delivery, member, stockUpdates } = params;
     const deliveryDate = params.deliveryDate || new Date().toISOString();
     const alreadySynced = delivery.isSync === true || /^\d+$/.test(delivery.id);
+    // Le drapeau peut manquer sur un objet venu du store : il est relu en base pour ne pas être effacé par saveAll.
+    const itemsPending = await this.hasPendingItems(delivery);
     let persisted: TontineDelivery = {
       ...delivery,
+      needsItemsSync: itemsPending,
       status: 'DELIVERED',
       deliveryDate,
       needsDeliverSync: !online && alreadySynced,
@@ -305,10 +381,13 @@ export class TontineWriteService {
         if (!serverId) {
           throw new Error(`Impossible de trouver l'ID serveur pour marquer la livraison ${delivery.id}`);
         }
+        // Articles modifiés hors ligne : ils partent avant la remise, sinon la commande serait livrée à l'ancien contenu.
+        const itemsFlushed = await this.flushPendingItems(delivery, serverId);
         const response = await this.deliverySyncService.postMarkDelivered(serverId);
         persisted = {
           ...persisted,
           id: serverId,
+          ...(itemsFlushed ? { needsItemsSync: false } : {}),
           deliveryDate: response.deliveryDate || deliveryDate,
           needsDeliverSync: false,
           isSync: true,
@@ -373,31 +452,111 @@ export class TontineWriteService {
   }
 
   /**
-   * Met à jour les articles d'une commande déjà synchronisée.
-   * Le serveur refuse si le total dépasse le prévisionnel ; le solde réel
-   * n'est contrôlé qu'à la remise.
+   * Met à jour les articles d'une commande (et, si demandé, sa date de livraison prévue).
+   * Le serveur refuse si le total dépasse le prévisionnel ; le solde réel n'est contrôlé qu'à la remise.
+   * Hors ligne, la modification est écrite dans SQLite et envoyée à la synchronisation.
    */
   async replaceDeliveryItems(
     delivery: TontineDelivery,
     items: TontineDeliveryItem[],
     options?: { plannedDeliveryDate: string | null }
   ): Promise<number> {
-    const serverId = /^\d+$/.test(delivery.id)
-      ? delivery.id
-      : await this.deliveryRepository.getServerId(delivery.id, 'tontine-delivery');
-    if (!serverId) {
-      throw new Error('Synchronisez la commande avant de la modifier.');
-    }
-    const kept = items.filter(item => item.quantity > 0);
+    return (await this.replaceDeliveryItemsWithMode(delivery, items, options)).total;
+  }
+
+  /** Comme {@link replaceDeliveryItems}, en indiquant si la modification attend encore sa synchronisation. */
+  async replaceDeliveryItemsWithMode(
+    delivery: TontineDelivery,
+    items: TontineDeliveryItem[],
+    options?: { plannedDeliveryDate: string | null },
+    forceOffline = false
+  ): Promise<{ total: number; savedOffline: boolean }> {
+    const kept = items
+      .filter(item => item.quantity > 0)
+      .map(item => ({ ...item, tontineDeliveryId: delivery.id }));
     if (kept.length === 0) {
       throw new Error('La commande doit contenir au moins un article.');
     }
-    const response = await this.deliverySyncService.postReplaceItems(serverId, kept, options);
-    const total = response.totalAmount ?? kept.reduce((sum, item) => sum + (item.totalPrice || 0), 0);
-    await this.deliveryRepository.replaceItems(delivery.id, kept.map(item => ({
-      ...item,
-      tontineDeliveryId: delivery.id
-    })), total, options ? { plannedDeliveryDate: options.plannedDeliveryDate } : undefined);
-    return total;
+    const localTotal = kept.reduce((sum, item) => sum + (item.totalPrice || 0), 0);
+    const planned = options ? { plannedDeliveryDate: options.plannedDeliveryDate } : undefined;
+    const serverId = await this.resolveServerDeliveryId(delivery);
+    tontineLog(this.logger, 'modification des articles', {
+      deliveryId: delivery.id,
+      serverId,
+      items: kept.length,
+      total: localTotal,
+      datePrevueModifiee: options !== undefined,
+      forceOffline
+    });
+
+    if (!serverId) {
+      // Commande saisie hors ligne et pas encore envoyée : la synchro enverra directement ces articles.
+      await this.deliveryRepository.replaceItems(delivery.id, kept, localTotal, planned);
+      tontineLog(this.logger, 'modification des articles : commande locale non synchronisée, modifiée en base', {
+        deliveryId: delivery.id
+      });
+      return { total: localTotal, savedOffline: true };
+    }
+
+    const result = await this.onlineFirstWriteCoordinator.executeWrite({
+      entityLabel: 'tontine-delivery-items',
+      forceOffline,
+      saveOnline: async () => {
+        const response = await this.deliverySyncService.postReplaceItems(serverId, kept, options);
+        const total = response.totalAmount ?? localTotal;
+        await this.deliveryRepository.replaceItems(delivery.id, kept, total, planned);
+        await this.deliveryRepository.markItemsSynced(delivery.id);
+        return total;
+      },
+      saveOffline: async () => {
+        await this.deliveryRepository.replaceItems(delivery.id, kept, localTotal, planned);
+        await this.deliveryRepository.markItemsPending(delivery.id);
+        return localTotal;
+      }
+    });
+    tontineLog(this.logger, 'modification des articles : enregistrée', {
+      deliveryId: delivery.id,
+      mode: result.mode,
+      total: result.data
+    });
+    return { total: result.data, savedOffline: result.mode === 'offline' };
+  }
+
+  /** Envoie les articles modifiés hors ligne, avant une remise en ligne. Renvoie true s'ils sont partis. */
+  private async flushPendingItems(delivery: TontineDelivery, serverId: string): Promise<boolean> {
+    if (!(await this.hasPendingItems(delivery))) {
+      return false;
+    }
+    const stored = await this.deliveryRepository.findById(delivery.id);
+    const items = await this.deliveryRepository.getItems(delivery.id);
+    await this.deliverySyncService.postReplaceItems(serverId, items, {
+      plannedDeliveryDate: delivery.plannedDeliveryDate ?? stored?.plannedDeliveryDate ?? null
+    });
+    await this.deliveryRepository.markItemsSynced(delivery.id);
+    return true;
+  }
+
+  private async hasPendingItems(delivery: TontineDelivery): Promise<boolean> {
+    if (delivery.needsItemsSync === true) {
+      return true;
+    }
+    const stored = await this.deliveryRepository.findById(delivery.id) as { needsItemsSync?: unknown } | null;
+    return stored?.needsItemsSync === true || stored?.needsItemsSync === 1;
+  }
+
+  /**
+   * Demandes de stock que la modification de cette commande annulerait ou allégerait, en une phrase.
+   * Vide si la commande n'est pas encore sur le serveur ou si rien n'est touché.
+   */
+  async stockRequestImpactMessage(delivery: TontineDelivery): Promise<string> {
+    const serverId = await this.resolveServerDeliveryId(delivery);
+    return serverId ? this.deliverySyncService.getStockRequestImpactMessage(serverId) : '';
+  }
+
+  private async resolveServerDeliveryId(delivery: TontineDelivery): Promise<string | null> {
+    if (/^\d+$/.test(delivery.id)) {
+      return delivery.id;
+    }
+    return this.deliveryRepository.getServerId(delivery.id, 'tontine-delivery');
   }
 }

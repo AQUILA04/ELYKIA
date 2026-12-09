@@ -1594,6 +1594,52 @@
       ]
     },
     {
+      "name": "stock_tontine_request_item",
+      "description": "Ligne d'une demande de sortie de stock tontine. Un même article peut avoir plusieurs lignes : une par conditionnement (unité, gros, demi-gros, offre) et par prix.",
+      "synonyms": [
+        "ligne demande stock tontine",
+        "colis demande tontine"
+      ],
+      "columns": [
+        { "name": "id", "type": "bigint" },
+        { "name": "stock_tontine_request_id", "type": "bigint" },
+        { "name": "article_id", "type": "bigint" },
+        { "name": "quantity", "type": "integer", "description": "Quantité en unités sortie du magasin" },
+        { "name": "sale_pack_mode", "type": "varchar", "description": "UNIT, WHOLESALE, HALF_WHOLESALE ou CUSTOM. Les lignes antérieures à V053 valent UNIT." },
+        { "name": "pack_label", "type": "varchar", "description": "Libellé du conditionnement (Unité, Gros, Demi-gros, Offre). Défaut Unité." },
+        { "name": "pack_count", "type": "integer", "description": "Nombre de colis. Pour une ligne à l'unité, égal à la quantité." },
+        { "name": "units_per_pack", "type": "integer" },
+        { "name": "pack_price", "type": "double", "description": "Prix du colis, ou prix unitaire si la ligne est à l'unité" },
+        { "name": "line_amount", "type": "double", "description": "Montant de vente repris des commandes. Pour une ligne à l'unité déjà en base : quantité × prix unitaire." },
+        { "name": "unit_price", "type": "double", "description": "Prix de vente unitaire. Sur un colis, prix effectif dérivé du montant." },
+        { "name": "purchase_price", "type": "double", "description": "Prix d'achat unitaire, figé à la remise" }
+      ],
+      "relations": [
+        { "column": "stock_tontine_request_id", "refTable": "stock_tontine_request", "refColumn": "id" },
+        { "column": "article_id", "refTable": "articles", "refColumn": "id" }
+      ]
+    },
+    {
+      "name": "stock_tontine_request_item_source",
+      "description": "Part d'une ligne de commande tontine dans une ligne de demande de stock. Conserve le conditionnement et le montant de chaque commande regroupée.",
+      "synonyms": [
+        "origine ligne demande stock tontine",
+        "commande dans demande de stock"
+      ],
+      "columns": [
+        { "name": "id", "type": "bigint" },
+        { "name": "request_item_id", "type": "bigint" },
+        { "name": "delivery_item_id", "type": "bigint", "description": "Ligne de la commande tontine" },
+        { "name": "quantity", "type": "integer", "description": "Unités apportées par cette commande" },
+        { "name": "pack_count", "type": "integer", "description": "Colis apportés par cette commande" },
+        { "name": "line_amount", "type": "double", "description": "Montant apporté par cette commande" }
+      ],
+      "relations": [
+        { "column": "request_item_id", "refTable": "stock_tontine_request_item", "refColumn": "id" },
+        { "column": "delivery_item_id", "refTable": "tontine_delivery_item", "refColumn": "id" }
+      ]
+    },
+    {
       "name": "tontine_delivery_conflict",
       "description": "Journal des doublons tontine : seconde commande ou livraison saisie pour un membre qui en avait déjà une (souvent un autre téléphone sur le même compte commercial). Fusionnée dans la commande existante ou refusée.",
       "synonyms": [
@@ -2203,6 +2249,32 @@
           "refTable": "debt_document",
           "refColumn": "id"
         }
+      ]
+    },
+    {
+      "name": "carnet_ecart_credit_alignment",
+      "description": "Journal des recouvrements annulés ou réenregistrés pour coller une vente au carnet (système supérieur au carnet)",
+      "synonyms": ["alignement carnet crédit", "annulation écart vente", "retour arrière carnet"],
+      "rowLevelFilter": "commercial_username",
+      "columns": [
+        { "name": "id", "type": "bigint" },
+        { "name": "decision_id", "type": "bigint" },
+        { "name": "credit_id", "type": "bigint" },
+        { "name": "timeline_id", "type": "bigint" },
+        { "name": "action", "type": "varchar", "description": "CANCELLED ou RECORDED" },
+        { "name": "amount", "type": "double" },
+        { "name": "reference", "type": "varchar" },
+        { "name": "operation_date", "type": "date" },
+        { "name": "commercial_username", "type": "varchar", "synonyms": ["commercial"] },
+        { "name": "reliquat_generated_amount", "type": "double" },
+        { "name": "reliquat_used_amount", "type": "double" },
+        { "name": "reverted_at", "type": "timestamp" },
+        { "name": "reverted_by", "type": "varchar" }
+      ],
+      "relations": [
+        { "column": "decision_id", "refTable": "carnet_ecart_decision", "refColumn": "id" },
+        { "column": "credit_id", "refTable": "credit", "refColumn": "id" },
+        { "column": "timeline_id", "refTable": "credit_timeline", "refColumn": "id" }
       ]
     },
     {

@@ -682,6 +682,24 @@ Quatre indicateurs résument sa position :
 - **Part Société (Payé / Dû)** : Montant de la cotisation société versée par rapport au montant théorique attendu. Le montant dû se calcule selon les mois validés et les jours entamés. Si le montant versé est insuffisant, l'indicateur apparaît en orange.
 - **Collectes à la livraison** : Montants additionnels encaissés au moment de la livraison.
 
+### Réajuster la part société
+Le bouton **Réajuster la part société** (en-tête de la fiche) corrige la part société quand les collectes mal enregistrées donnent un montant différent de celui attendu par l'entreprise. Il est visible pour les commerciaux, les gestionnaires, le chef de recouvrement et les administrateurs, tant que le membre n'est pas livré et qu'il a des cotisations.
+- La fenêtre affiche le **total cotisé** (hors collectes à la livraison), la **part société du système**, le **total disponible**, puis le **total disponible réel après saisie** dès que le montant est tapé.
+- Saisissez la **part société réelle de toute l'année** et, si besoin, une note d'observation.
+- Montant **égal** à la part en place : rien ne change, la part est marquée **Validée**.
+- Montant **différent** : il remplace le calcul de l'application. Le **Solde Disponible** et le plafond de la commande en attente sont recalculés tout de suite. Les collectes qui suivent ne modifient plus cette part.
+- La part ne peut pas dépasser le total cotisé hors collectes à la livraison. Ces collectes restent exclues de la part société.
+- Le chef de recouvrement est prioritaire : après sa validation ou sa correction, la saisie d'un commercial est refusée. Une commande en attente qui dépasse le nouveau plafond repasse **En attente** et doit être réduite avant la remise.
+- Un membre déjà livré est en lecture seule.
+- Le réajustement se règle par session, dans **Paramètres de la session** (tableau de bord tontine) : **Obligatoire**, **Facultatif** ou **Aucun**. Le réglage reste modifiable après la clôture, mais plus une fois la session terminée.
+  - **Obligatoire** : **Commande de tontine** ou **Livraison fin d'année** ouvre d'abord la fenêtre de part société si elle n'est ni validée ni corrigée ; sans saisie, la fenêtre de commande se ferme. La part est enregistrée avec la commande.
+  - **Facultatif** : le bouton est disponible sur la fiche et dans la fenêtre de commande, sans être imposé.
+  - **Aucun** : le bouton est caché et aucune saisie n'est acceptée ; les parts déjà saisies restent appliquées.
+- L'indicateur **Part Société** affiche **Validée** ou **Corrigée**, avec la mention du chef de recouvrement lorsque c'est lui qui a statué.
+- La section **Historique de la part société** liste chaque saisie : date, auteur, écran d'origine, résultat, part **calculée** par l'application, part **avant** la saisie, montant **saisi**, part **retenue**, solde après et commentaire.
+- Les administrateurs peuvent cliquer sur **Revenir au calcul automatique** dans la fenêtre de la fiche membre : la saisie est retirée et l'application reprend son calcul.
+- Les KPI de part société (par période et par commercial) intègrent l'écart des parts réajustées, à la date de la saisie.
+
 ### 3. Répartition des cotisations par commercial
 Si le membre a cotisé auprès de plusieurs commerciaux au cours de l'année (remplacement de tournée, déménagement de quartier), une grille affiche pour chaque commercial :
 - Son nom et ses initiales.
@@ -725,8 +743,8 @@ La note apparaît sur la ligne de la nouvelle période dans **Historique des mon
 
 ### 8. Enregistrer une cotisation
 Deux boutons vous permettent d'enregistrer des versements :
-- **Enregistrer une Collecte** : Pour un encaissement réalisé le jour même.
-- **Collecte de rattrapage** : Si une cotisation d'un jour antérieur n'avait pas pu être saisie à temps. Vous choisissez la date concernée, confirmez la mise applicable à ce moment-là, et visualisez immédiatement l'effet sur le solde et les mois validés avant de confirmer.
+- **Enregistrer une Collecte** : pour un encaissement réalisé le jour même, pendant que la session est ouverte.
+- **Collecte de rattrapage** : pour une cotisation d'un jour antérieur qui n'avait pas pu être saisie à temps. Ce bouton reste disponible après la clôture de la session. Vous choisissez une date déjà passée, comprise dans la session, confirmez la mise applicable à ce moment-là, et visualisez immédiatement l'effet sur le solde et les mois validés avant de confirmer.
 
 ### 9. Annulation d'une collecte
 En cas d'erreur de saisie, les utilisateurs habilités peuvent annuler une ligne de collecte directement dans l'historique. Les collectes les plus récentes sont en haut de la liste. Après confirmation, l'application recalcule automatiquement le total épargné, le solde disponible, la part société et les compteurs de jours.
@@ -747,13 +765,16 @@ Les membres choisissent leurs marchandises pendant la campagne ouverte. La remis
 
 ```mermaid
 flowchart LR
-    A[Session ouverte] -->|Préparer livraison| B[Choix des articles au catalogue]
-    B -->|Validation administrative| C[Livraison validée]
-    C -->|Session clôturée puis remise| D[Livraison terminée]
+    A[Session ouverte ou clôturée] -->|Commande| B[Choix des articles : stock tontine ou catalogue]
+    B -->|Validation administrative| C[Commande validée]
+    C -->|Session clôturée puis Livrer| D[Livraison terminée]
+    A -->|Session clôturée : Livraison directe| D
 ```
 
-1. **Préparer la Livraison** :
-   - Tant que la session est ouverte, le bouton **Préparer la Livraison** est disponible sur la fiche du membre.
+1. **Enregistrer une commande** :
+   - Un membre sans commande a le bouton **Commande de tontine** tant que la session est ouverte, puis **Livraison fin d'année** une fois la session clôturée. La commande reste possible après la clôture, jusqu'à la fin de la session.
+   - Après la clôture, les boutons **Valider la Livraison** et **Livrer** n'apparaissent que si le membre a réellement une commande.
+   - Quand le réajustement de la part société est **Obligatoire** pour la session et que la part n'est ni validée ni corrigée, la fenêtre de part société s'ouvre d'abord. Touchez **Enregistrer et continuer**. Si vous annulez, la fenêtre de commande se ferme. **Réajuster la part société** reste aussi disponible pendant le choix des articles (modes Obligatoire et Facultatif) : le **Solde disponible** et le **Solde prévisionnel** se mettent à jour tout de suite, et la part part avec la commande.
    - La fenêtre affiche le **Solde disponible** (déjà encaissé) et le **Solde prévisionnel** (estimation de fin d'année si chaque mois est cotisé en entier). Le panier peut aller jusqu'à ce prévisionnel, même si l'épargne déjà encaissée est plus basse. Il ne peut pas aller au-delà : le **Reste au plafond** passe en dessous de zéro et l'enregistrement est refusé.
    - Choisissez la source des articles : **Catalogue général** (pas besoin que le commercial ait déjà du stock tontine) ou **Stock tontine de** son commercial. Le stock affiche, pour chaque article, **Disponible**, **Réservé** (déjà commandé par d'autres membres pas encore livrés) et **Libre**, à titre indicatif. **Ajouter** met l'article dans la commande ; une commande ne sort rien du stock, seule la remise le décompte.
    - Pour chaque article, la liste **Offre** propose l'unité, le gros, le demi-gros lorsqu'il existe, et les offres libres de la fiche (par exemple 3 unités pour 250). Le montant retenu est le prix de l'offre, pas un prix unitaire recalculé.
@@ -763,18 +784,26 @@ flowchart LR
    - Une confirmation propose de **télécharger le reçu**. Le document reprend la référence, la membre, les articles, les quantités et le montant total. Un code discret en bas du reçu permet de le vérifier plus tard dans Elykia.
    - Sur la fiche, **Télécharger le reçu** ressort le même document. Après une réduction du panier, la même proposition s'affiche.
 
-2. **Valider la Livraison** :
+   - **Livraison directe** (session clôturée seulement) : la fenêtre s'ouvre sur le **Stock tontine** du commercial. **Livraison directe** enregistre, valide et remet la commande en une seule fois : le stock est décompté et le reliquat versé sur le compte du client. Le bouton n'est actif que si tous les articles viennent de ce stock, dans la limite de la quantité **Disponible**, et si le **Solde disponible** couvre le total ; sinon la raison s'affiche sous le panier et seule **Enregistrer la commande** reste possible.
+
+2. **Modifier la commande** :
+   - Tant que la commande n'est pas livrée et que la session n'est pas terminée, **Modifier la commande** rouvre la fenêtre avec les articles déjà commandés (offre et quantité reprises).
+   - Ajoutez des articles du stock tontine ou du catalogue, changez les quantités ou la date prévue, puis **Enregistrer les modifications**. Le total ne peut pas dépasser le plafond (le plus grand du solde prévisionnel et du solde disponible).
+   - Si la commande est déjà dans une demande de stock, un message l'annonce avant l'enregistrement. Quand la demande ne contient que cette commande, elle est annulée. Quand elle regroupe d'autres commandes, seule celle-ci en sort et les autres restent. Une demande déjà livrée ne change pas. Il faudra refaire une demande de stock pour la commande modifiée.
+
+3. **Valider la Livraison** :
    - Un responsable examine la sélection et clique sur **Valider la Livraison**. Le statut passe à **Validé**.
 
-3. **Livrer** :
-   - Une fois la session clôturée, au moment de la remise en mains propres, cliquez sur **Livrer**.
-   - La fenêtre **Livrer la commande** s'ouvre : articles, **Solde net cotisé**, **Montant de la commande**, puis **Reste à payer** ou **Reliquat à restituer**.
+4. **Livrer** :
+   - Une fois la session clôturée, au moment de la remise en mains propres, cliquez sur **Livrer**. Le bouton est proposé pour une commande en attente comme pour une commande validée, comme sur le mobile.
+   - La fenêtre **Livrer la commande** s'ouvre : articles, **Plafond de la commande** (le plus grand du solde prévisionnel et du solde net), **Solde net cotisé**, **Montant de la commande**, puis **Reste à payer** ou **Reliquat à restituer**. Une commande au-dessus du plafond ne peut pas être livrée : réduisez-la.
    - **Confirmer la livraison** n'est possible que si le solde couvre la commande. Sinon, cliquez sur **Réduire la commande** : retirez ou diminuez des articles jusqu'à ce que le total tienne dans le solde, enregistrez, puis cliquez de nouveau sur **Livrer**. Le complément de cotisation au moment de la remise se fait sur l'application mobile.
    - Après la confirmation, **Télécharger le reçu** donne le reçu de remise : **Total cotisé (net)**, **Total utilisé** et **Total restant**.
    - Cette action déduit définitivement les articles du **stock tontine** du commercial et clôture le dossier du membre. Le commercial doit donc avoir reçu les articles via une demande de stock tontine avant la remise.
+   - Tant que la commande n'est pas remise, la fiche indique **Pas encore livrée** à la place de la date de livraison.
    - La fiche conserve la preuve complète : date, commercial ayant servi le client et détail des articles livrés. La date de livraison prévue, si elle a été choisie, s'affiche aussi sous **Livraison prévue le**.
    - Après la clôture, une livraison directe suit le même plafond : le panier peut aller jusqu'au solde prévisionnel de l'année, et la remise attend que le solde disponible couvre ce panier.
-4. **Soldes de la commande** (bloc **Livraison de Fin d'Année** de la fiche et reçu PDF **Télécharger le reçu**) :
+5. **Soldes de la commande** (bloc **Livraison de Fin d'Année** de la fiche et reçu PDF **Télécharger le reçu**) :
    - Avant la remise : **Solde net cotisé** (cotisations moins la part société, compléments inclus), **Montant de la commande**, puis **Reste à payer** si la commande dépasse le solde, ou **Reliquat à restituer** si elle lui est inférieure.
    - Après la remise : **Total cotisé (net)**, **Total utilisé** et **Total restant** (0 si tout le solde a servi).
 
@@ -789,8 +818,8 @@ Dans le menu latéral gauche, cliquez sur **Tontines** puis sur **Livraison**. C
 
 1. Cochez les lignes **En attente** de la page, puis cliquez sur **Valider la sélection**. Le statut passe à **Validée**.
 2. **Tout valider** valide toutes les livraisons **En attente** de la période, de la recherche et du commercial choisi. Une confirmation indique le nombre.
-3. **Faire une demande de stock** regroupe les commandes cochées d'un même commercial en une seule demande de sortie tontine. Les quantités d'un même article s'additionnent. Le magasinier livre ensuite ce commercial en une seule opération.
-4. **Demande de stock (en attente)** prépare la même demande pour toutes les livraisons **En attente** du filtre, qui ne sont pas déjà dans une demande de stock. La fenêtre rappelle les articles et les quantités, par commercial.
+3. **Faire une demande de stock** regroupe les commandes cochées d'un même commercial en une seule demande de sortie tontine. Un article peut figurer sur plusieurs lignes : une par conditionnement choisi dans les commandes (unité, gros, demi-gros ou offre) et par prix. Les quantités d'un même conditionnement et d'un même prix s'additionnent. Le montant de chaque ligne reprend celui des commandes. Le magasinier livre ensuite ce commercial en une seule opération.
+4. **Demande de stock (en attente)** prépare la même demande pour toutes les livraisons **En attente** du filtre, qui ne sont pas déjà dans une demande de stock. La fenêtre rappelle, par commercial, chaque article avec son conditionnement, sa quantité et son montant.
 5. Quand la demande de stock est validée, les commandes liées encore **En attente** passent à **Validée**. La remise au membre se fait toujours avec **Livrer**, sur la fiche du membre.
 
 ---
@@ -856,7 +885,7 @@ Dès que vous vous connectez avec votre identifiant et votre mot de passe, vous 
 * **Votre nom** : votre nom et prénom s'affichent en haut à gauche.
 * **Le témoin de connexion** :
   * Une pastille **Verte (En ligne)** : votre téléphone est bien connecté au serveur central.
-  * Une pastille **Grise ou Orange (Hors ligne)** : vous travaillez sans Internet. Pas d'inquiétude, l'application continue de fonctionner normalement et enregistre tout sur votre téléphone !
+  * Une pastille **Grise ou Orange (Hors ligne)** : vous travaillez sans Internet. Pas d'inquiétude, l'application continue de fonctionner normalement et enregistre tout sur votre téléphone ! Si le réseau se coupe sans que le téléphone s'en aperçoive (wifi sans internet), une fenêtre **Serveur injoignable** peut s'ouvrir : touchez **Rester ici** pour continuer votre saisie (elle est gardée sur le téléphone), ou **Retour** pour revenir à l'écran précédent.
 * **Le bouton de synchronisation (en haut à droite)** : une petite icône avec des flèches en cercle. Un chiffre dans une bulle orange vous indique exactement le nombre d'opérations enregistrées sur votre téléphone qui attendent d'être envoyées au bureau.
 * **Les 4 pastilles de période** : d'un simple toucher du doigt, vous recalculez tous les chiffres de l'écran :
   * **Jour** : ce que vous avez fait aujourd'hui.
@@ -1049,6 +1078,11 @@ Le module **Tontine** permet aux clientes de mettre de l'argent de côté chaque
   * Sous les compteurs, touchez la pastille **À faire**.
   * Vos membres sont automatiquement classées par quartier, et seules celles **qui n'ont pas encore cotisé aujourd'hui** sont affichées. Vous avancez rue par rue sans jamais oublier personne !
 
+* **Les filtres rapides de la liste** :
+  * **Tous**, **Actifs** et **À faire** n'affichent plus les membres **déjà livrées** : votre liste ne contient que les membres à suivre.
+  * **Livrés** affiche uniquement les membres déjà livrées, la dernière livraison en haut de la liste.
+* **La photo de la cliente** : la photo de profil apparaît à la place de l'initiale, dans la liste comme sur la fiche de la membre. Touchez la photo pour l'agrandir ; si la cliente n'a pas de photo, l'initiale reste affichée.
+
 ### B. Inscrire une nouvelle membre à la tontine pas à pas
 1. **Ouvrez le formulaire** : dans l'écran Tontine, touchez le bouton rond jaune avec un plus (**+**) en bas à droite.
 2. **Choisissez la cliente** :
@@ -1078,6 +1112,14 @@ Dans la liste de tontine, touchez le nom d'une membre pour ouvrir son carnet :
   * **Voir le client** : pour voir la fiche générale de la cliente.
   * **Commande de tontine** : pendant la session ouverte, pour choisir les articles de la membre. Après la clôture, la même action s'appelle **Livraison Fin d'Année** : vous pouvez y enregistrer une **Commande** (catalogue) ou faire la remise en mains propres (**Livraison directe**, stock tontine).
   * **Modifier la commande** : si une commande est déjà enregistrée et pas encore livrée, pour ajuster les articles. Si la carte **Livraison** indique que les articles ne sont pas encore sur le téléphone, lancez d'abord une synchronisation : le bouton apparaît dès que les articles sont affichés.
+  * **Réajuster la part société** (aussi en bouton sous **Solde disponible**) : voir ci-dessous.
+* **Réajuster la part société** : quand le carnet ne tombe pas sur le montant attendu par l'agence, saisissez la **part société que la membre doit sur toute l'année**, et une note d'observation si besoin. Le formulaire affiche le **total cotisé** (hors livraison), la **part société du système**, le **total disponible**, puis le **total disponible réel après saisie** dès que vous tapez le montant :
+  * si votre montant est le même que celui de l'application, la part est simplement **validée** ;
+  * sinon, votre montant remplace le calcul et le **Solde disponible** est recalculé tout de suite. Les cotisations suivantes ne changent plus cette part.
+  * Hors connexion, la saisie reste sur la tablette et part à la prochaine synchronisation.
+  * Le bouton n'apparaît pas pour une membre déjà livrée (sa fiche est en lecture seule), pour une membre sans cotisation, ni quand le réajustement est désactivé pour la session.
+  * Une fois enregistrée, la fiche, la liste des membres et les reçus affichent le solde disponible après réajustement.
+  * Si le chef de recouvrement a déjà validé ou corrigé cette part, votre saisie est refusée : c'est sa valeur qui compte. La ligne **Part société** de la fiche indique alors **Validée par le chef de recouvrement** ou **Corrigée par le chef de recouvrement**.
 
 ### D. Enregistrer une cotisation de tontine pas à pas
 1. **Ouvrez la saisie** :
@@ -1107,6 +1149,8 @@ Pendant la campagne, la membre peut déjà choisir ses articles. La remise en ma
    * **Solde disponible** : ce qui est déjà encaissé pour la membre.
    * **Solde prévisionnel** : l'estimation de fin d'année si chaque mois de la session est cotisé en entier. C'est le plafond du panier, que la session soit encore ouverte ou déjà clôturée.
    * **Reste au plafond** : ce qu'il reste avant d'atteindre ce plafond.
+   * **Réajustement obligatoire** : quand l'agence l'a rendu obligatoire pour la session, le formulaire de part société s'ouvre tout seul à l'arrivée sur l'écran, avant les articles, pour une commande comme pour une livraison directe. Touchez **Enregistrer et continuer**. Si vous annulez, l'écran se ferme. L'étape est sautée si la part est déjà validée ou corrigée (par vous ou le chef de recouvrement).
+   * **Réajuster la part société** : si la part société de la membre est fausse, corrigez-la ici avant de choisir les articles. Saisissez la part de toute l'année : le solde disponible et le plafond se recalculent aussitôt, et la part est enregistrée avec la commande (dans le même envoi). Si elle est conforme, elle est simplement validée.
 3. **Choisissez les articles avec la cliente** :
    * En haut de la liste, choisissez **Mon stock tontine** (les articles reçus du magasin) ou **Catalogue général** (tous les articles de l'agence).
    * **Pendant la session ouverte** : l'écran s'ouvre sur le **Catalogue général**. Vous pouvez aussi passer sur **Mon stock tontine** pour commander ce que vous avez déjà en main : la commande ne sort rien de votre stock.
@@ -1130,23 +1174,31 @@ Pendant la campagne, la membre peut déjà choisir ses articles. La remise en ma
   * **Reste à payer** quand la commande dépasse ce solde : c'est le complément à encaisser avant la remise ;
   * **Reliquat à restituer** quand la commande est inférieure au solde : c'est ce qui reste à la membre après la remise.
 * La fiche de la membre affiche les mêmes montants sous le total de la commande. Pendant **Modifier la commande**, ils suivent le nouveau total.
-* Touchez **Imprimer** pour sortir le ticket sur l'imprimante de ceinture. Touchez **Fermer** pour revenir au tableau de bord.
+* À l'ouverture de l'aperçu, le reçu est enregistré en PDF sur la tablette (dossier `Documents/elykia/receipt`).
+* Touchez **Imprimer** pour sortir le ticket sur l'imprimante de ceinture. Si l'imprimante n'est pas disponible, le reçu est enregistré en PDF, un message indique où, et l'aperçu se ferme. Touchez **Fermer** pour revenir au tableau de bord.
 * Le code est reconnu dans Elykia une fois la commande transmise à l'agence.
 * Pendant la session ouverte, l'option **Livraison directe** apparaît grisée : la remise attend la clôture de la session.
 * Ensuite, préparez vos cartons au dépôt (demande de stock tontine) pour être prêt le jour de la remise.
-* Pour imprimer à nouveau, ouvrez la fiche de la membre et touchez **Imprimer le reçu**. Après **Enregistrer la commande**, le même aperçu s'affiche.
+* Pour imprimer à nouveau, ouvrez la fiche de la membre et touchez **Imprimer le reçu**. Après une modification, le message **Commande mise à jour** propose **Voir le reçu**.
 
 #### Remettre les articles (après la clôture de la session)
 
 * Le panier, en livraison directe comme pour une commande déjà posée, peut aller jusqu'au **solde prévisionnel** de l'année.
 * **Livraison directe** : si vous avez les articles dans votre stock tontine et que le solde disponible couvre le panier, validez en **Livraison directe**. Les articles sortent de votre stock, le dossier passe à **Livré** et vous imprimez le bon de remise. Le bon indique le **Total cotisé (net)**, le **Total utilisé** par la livraison et le **Total restant**.
-* **Modifier la commande** : tant que la commande n'est pas livrée, la fiche membre propose **Modifier la commande** (et le menu ⋮ aussi). Vous ajustez les quantités puis **Enregistrer la commande**. Le total peut rester au-dessus du solde déjà encaissé : le contrôle du solde réel se fait à la remise.
+* **Plafond de la commande** : la carte **Livraison** de la fiche affiche le plafond tant que la commande n'est pas livrée. C'est le plus grand du **solde prévisionnel** et du **solde net cotisé**. **Livrée le** n'apparaît qu'une fois la commande remise.
+* **Modifier la commande** : la fiche membre affiche la commande sans la modifier. Tant qu'elle n'est pas livrée, touchez le crayon de la carte **Livraison**, le bouton **Modifier la commande** ou le menu ⋮ : la page **Modifier la commande** s'ouvre. Vous ajustez les quantités avec **−** et **+**, ou touchez **Ajouter un article** : choisissez **Mon stock** (stock tontine) ou **Catalogue**, cherchez l'article, touchez-le. La fenêtre rappelle ce qu'il reste sous le plafond. Touchez ensuite **Enregistrer**. Si la commande est déjà dans une demande de stock, un message l'annonce d'abord : la demande est annulée quand elle ne contient que cette commande, ou la commande en sort quand la demande en regroupe d'autres. Le message **Commande mise à jour** propose **Voir le reçu**, puis vous revenez à la fiche.
+  * Au-dessus du plafond, le dépassement s'affiche en rouge et **Enregistrer** reste grisé : réduisez la commande.
+  * **Sans réseau**, la modification est enregistrée sur le téléphone et le message **Commande mise à jour** précise qu'elle sera envoyée à la prochaine synchronisation. Une commande pas encore synchronisée se modifie de la même façon : c'est la version modifiée qui est envoyée. Si vous remettez la commande avant la synchronisation, les nouveaux articles partent d'abord, puis la remise.
+  * Quand le réseau répond, la modification part tout de suite. Si le serveur la refuse (par exemple le plafond), un message en clair l'explique et la commande reste telle qu'elle était.  * **Annuler** (ou la flèche retour) demande confirmation si vous avez changé quelque chose ; rien n'est enregistré.
+  * Le total peut rester au-dessus du solde déjà encaissé : le contrôle du solde réel se fait à la remise.
 * **Livrer une commande déjà enregistrée** : sur la fiche membre, touchez **Livrer** (bouton sous la commande ou menu ⋮). Le **Récapitulatif avant remise** s'ouvre :
   * les articles, avec votre stock tontine pour chacun ;
-  * le **Solde net cotisé**, le **Montant de la commande**, puis le **Reste à payer** ou le **Reliquat à restituer**.
-* **Si le solde ne couvre pas la commande** : touchez **Compléter le solde** pour encaisser le montant manquant (sans plafond). Après l'enregistrement de la cotisation, le récapitulatif se rouvre avec le nouveau solde. Vous pouvez aussi **réduire la commande** directement dans le récapitulatif avec le bouton **−** de chaque article ; le bouton **+** ne remonte que jusqu'à la quantité commandée.
-* **Confirmer la livraison** s'active quand le solde couvre la commande et que votre stock tontine suffit pour chaque article. Si un article manque, réduisez-le ou faites d'abord une demande de stock tontine au magasin. Une commande réduite est enregistrée avec les nouvelles quantités au moment de la livraison.
-* Après la confirmation, le **bon de remise** s'affiche : **Total cotisé (net)**, **Total utilisé** et **Total restant**. Touchez **Imprimer** pour sortir le ticket. Le stock tontine n'est décompté qu'à ce moment-là.
+  * le **Plafond de la commande**, le **Solde net cotisé**, le **Montant de la commande**, puis le **Reste à payer** ou le **Reliquat à restituer**.
+* **Si le solde ne couvre pas la commande** : touchez **Compléter le solde** pour encaisser le montant manquant (sans plafond). Après l'enregistrement de la cotisation, le récapitulatif se rouvre avec le nouveau solde. Vous pouvez aussi **réduire la commande** directement dans le récapitulatif avec le bouton **−** de chaque article.
+* **Ajouter un article de mon stock** : à la livraison, seuls les articles de votre stock tontine peuvent être ajoutés. Le bouton **+** et l'ajout s'arrêtent quand votre stock ne couvre plus une unité de plus. Une commande modifiée dans le récapitulatif est enregistrée avant la remise, ou avant d'aller **Compléter le solde**.
+* **Confirmer la livraison** s'active quand le solde couvre la commande, que la commande reste sous le plafond et que votre stock tontine suffit pour chaque article. Si un article manque, réduisez-le ou faites d'abord une demande de stock tontine au magasin. Une commande réduite est enregistrée avec les nouvelles quantités au moment de la livraison.
+* Après la confirmation, le **bon de remise** s'affiche : **Total cotisé (net)**, **Total utilisé** et **Total restant**. Il est enregistré en PDF à l'ouverture. Touchez **Imprimer** pour sortir le ticket ; sans imprimante, le PDF reste sur la tablette et un message l'indique. Le stock tontine n'est décompté qu'à ce moment-là.
+* **Messages d'erreur** : une fenêtre **Opération impossible** (ou **Commande refusée**, **Livraison refusée**) donne la raison en clair, par exemple le plafond et le dépassement. Quand le serveur refuse une saisie, rien n'est enregistré, même hors ligne : corrigez puis recommencez.
 * Lorsque la campagne est terminée pour tout le monde, il n'y a plus de commande, plus de complément et plus de remise.
 
 #### Plusieurs téléphones sur le même compte
@@ -1246,7 +1298,7 @@ En fin de tournée, avant de remettre les espèces au caissier de l'agence, vous
   2. **Recouvrements** : nombre de clientes encaissées et total des mises perçues.
   3. **Nouveaux clients** : nombre de nouvelles personnes enrôlées dans la journée.
   4. **Avances encaissées** : acomptes en espèces perçus lors des ventes.
-  5. **Tontine** : cotisations d'épargne collectées aujourd'hui.
+  5. **Tontine** : cotisations d'épargne collectées aujourd'hui. Les onglets du bas séparent les **Commandes** (passées aujourd'hui et pas encore remises : rien n'est encaissé) des **Livraisons** (remises aujourd'hui, même si la commande date d'un autre jour). Une commande remise plus tard passe des **Commandes** aux **Livraisons** du jour de la remise.
   6. **Reliquats nets** : solde des monnaies laissées ou déduites.
 
 ### B. Le chiffre le plus important : « Montant total à verser »

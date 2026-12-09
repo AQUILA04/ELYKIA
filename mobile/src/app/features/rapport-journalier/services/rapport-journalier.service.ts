@@ -9,6 +9,7 @@ import { Account } from 'src/app/models/account.model';
 import { Commercial } from 'src/app/models/commercial.model';
 import { Store } from '@ngrx/store';
 import { selectAuthUser } from '../../../store/auth/auth.selectors';
+import { deliveriesOfDay, openOrdersOfDay } from '../../../core/utils/tontine-report-filters.util';
 
 export interface DailyReportData {
   date: string;
@@ -81,7 +82,20 @@ export interface DailyReportData {
       isSync: boolean;
     }>;
   };
+  /** Livraisons remises ce jour (statut DELIVERED, date de remise). */
   tontineDeliveries?: {
+    count: number;
+    totalAmount: number;
+    items: Array<{
+      time: string;
+      memberName: string;
+      details: string;
+      amount: number;
+      isSync: boolean;
+    }>;
+  };
+  /** Commandes passées ce jour et pas encore remises (PENDING ou VALIDATED). Aucun encaissement. */
+  tontineOrders?: {
     count: number;
     totalAmount: number;
     items: Array<{
@@ -257,7 +271,8 @@ export class RapportJournalierService {
     const tontineDetails$ = forkJoin({
       members: this.getTontineMembersData(targetDate),
       collections: this.getTontineCollectionsData(targetDate),
-      deliveries: this.getTontineDeliveriesData(targetDate)
+      deliveries: this.getTontineDeliveriesData(targetDate),
+      orders: this.getTontineOrdersData(targetDate)
     });
 
     return forkJoin({
@@ -278,6 +293,7 @@ export class RapportJournalierService {
           members: { count: number; items: any[] };
           collections: { count: number; totalAmount: number; items: any[] };
           deliveries: { count: number; totalAmount: number; items: any[] };
+          orders: { count: number; totalAmount: number; items: any[] };
         };
       }) => {
         const tontineTotalAmount = results.tontineDetails.collections.totalAmount;
@@ -306,7 +322,8 @@ export class RapportJournalierService {
           },
           tontineMembers: results.tontineDetails.members,
           tontineCollections: results.tontineDetails.collections,
-          tontineDeliveries: results.tontineDetails.deliveries
+          tontineDeliveries: results.tontineDetails.deliveries,
+          tontineOrders: results.tontineDetails.orders
         };
       })
     );
@@ -380,6 +397,23 @@ export class RapportJournalierService {
    * Charge les données des livraisons tontine du jour (lazy loading)
    */
   getTontineDeliveriesData(date?: Date): Observable<{ count: number; totalAmount: number; items: any[] }> {
+    return this.getTontineDeliveryRows(date, deliveriesOfDay, 'deliveryDate', 'Livraison');
+  }
+
+  /**
+   * Commandes du jour pas encore remises : ce n'est pas une livraison et rien n'est encaissé.
+   * Une commande remise plus tard apparaît alors dans les livraisons du jour de la remise.
+   */
+  getTontineOrdersData(date?: Date): Observable<{ count: number; totalAmount: number; items: any[] }> {
+    return this.getTontineDeliveryRows(date, openOrdersOfDay, 'requestDate', 'Commande');
+  }
+
+  private getTontineDeliveryRows(
+    date: Date | undefined,
+    select: (rows: any[], day: string) => any[],
+    timeField: 'requestDate' | 'deliveryDate',
+    label: string
+  ): Observable<{ count: number; totalAmount: number; items: any[] }> {
     if (!this.commercialUsername) {
       return of({ count: 0, totalAmount: 0, items: [] });
     }
@@ -389,17 +423,17 @@ export class RapportJournalierService {
 
     return from(this.databaseService.getTontineDeliveries('', currentCommercialId)).pipe(
       switchMap(deliveries => {
-        const todayDeliveries = deliveries.filter(d => d.requestDate && d.requestDate.startsWith(dateString));
-        if (todayDeliveries.length === 0) {
+        const dayRows = select(deliveries, dateString);
+        if (dayRows.length === 0) {
           return of({ count: 0, totalAmount: 0, items: [] });
         }
         return from(this.databaseService.getTontineMembers('', currentCommercialId)).pipe(
           map(members => {
             const memberMap = new Map(members.map(m => [m.id, m.name || m.clientName]));
-            const items = todayDeliveries.map(d => ({
-              time: d.requestDate ? new Date(d.requestDate).toLocaleTimeString('fr-FR') : '',
+            const items = dayRows.map(d => ({
+              time: d[timeField] ? new Date(d[timeField]).toLocaleTimeString('fr-FR') : '',
               memberName: memberMap.get(d.tontineMemberId) || 'Membre inconnu',
-              details: `Livraison #${d.id.substring(0, 8)}`,
+              details: `${label} #${String(d.id).substring(0, 8)}`,
               amount: d.totalAmount || 0,
               isSync: d.isSync || false
             }));
@@ -414,9 +448,9 @@ export class RapportJournalierService {
   /**
    * Charge uniquement le count des tontines pour l'affichage initial des badges
    */
-  getTontineCountsOnly(date?: Date): Observable<{ members: number; collections: number; deliveries: number }> {
+  getTontineCountsOnly(date?: Date): Observable<{ members: number; collections: number; deliveries: number; orders: number }> {
     if (!this.commercialUsername) {
-      return of({ members: 0, collections: 0, deliveries: 0 });
+      return of({ members: 0, collections: 0, deliveries: 0, orders: 0 });
     }
     const currentCommercialId = this.commercialUsername;
     const targetDate = date || new Date();
@@ -430,14 +464,15 @@ export class RapportJournalierService {
       map(collections => collections.filter(c => c.collectionDate && c.collectionDate.startsWith(dateString)).length)
     );
 
-    const deliveriesCount$ = from(this.databaseService.getTontineDeliveries('', currentCommercialId)).pipe(
-      map(deliveries => deliveries.filter(d => d.requestDate && d.requestDate.startsWith(dateString)).length)
-    );
+    const tontineDeliveries$ = from(this.databaseService.getTontineDeliveries('', currentCommercialId));
+    const deliveriesCount$ = tontineDeliveries$.pipe(map(rows => deliveriesOfDay(rows, dateString).length));
+    const ordersCount$ = tontineDeliveries$.pipe(map(rows => openOrdersOfDay(rows, dateString).length));
 
     return forkJoin({
       members: membersCount$,
       collections: collectionsCount$,
-      deliveries: deliveriesCount$
+      deliveries: deliveriesCount$,
+      orders: ordersCount$
     });
   }
 
@@ -452,15 +487,17 @@ export class RapportJournalierService {
       baseReport: this.getAllDailyReportData(targetDate),
       tontineMembers: this.getTontineMembersData(targetDate),
       tontineCollections: this.getTontineCollectionsData(targetDate),
-      tontineDeliveries: this.getTontineDeliveriesData(targetDate)
+      tontineDeliveries: this.getTontineDeliveriesData(targetDate),
+      tontineOrders: this.getTontineOrdersData(targetDate)
     }).pipe(
-      map(({ baseReport, tontineMembers, tontineCollections, tontineDeliveries }) => {
+      map(({ baseReport, tontineMembers, tontineCollections, tontineDeliveries, tontineOrders }) => {
         // Fusionner les données
         return {
           ...baseReport,
           tontineMembers,
           tontineCollections,
-          tontineDeliveries
+          tontineDeliveries,
+          tontineOrders
         };
       })
     );
@@ -598,6 +635,21 @@ export class RapportJournalierService {
         'Collectes Tontine',
         ['ID', 'Heure', 'Membre', 'Détails', 'Montant', 'Statut'],
         reportData.tontineCollections.items.map((item: any, index: number) => [
+          (index + 1).toString(),
+          item.time,
+          item.memberName,
+          item.details,
+          `${formatPrice(item.amount)} FCFA`,
+          item.isSync ? 'Sync' : 'Local'
+        ])
+      )
+      : '';
+
+    const tontineOrdersTable = reportData.tontineOrders && reportData.tontineOrders.items.length > 0
+      ? this.generateTableHTML(
+        'Commandes Tontine (non encore remises)',
+        ['ID', 'Heure', 'Membre', 'Détails', 'Montant', 'Statut'],
+        reportData.tontineOrders.items.map((item: any, index: number) => [
           (index + 1).toString(),
           item.time,
           item.memberName,
@@ -810,6 +862,10 @@ export class RapportJournalierService {
                 <span class="kpi-value">${reportData.tontineCollections?.count || 0} (${formatPrice(reportData.tontineCollections?.totalAmount || 0)} FCFA)</span>
               </div>
               <div class="kpi-item">
+                <span class="kpi-label">Commandes Tontine (à remettre):</span>
+                <span class="kpi-value">${reportData.tontineOrders?.count || 0} (${formatPrice(reportData.tontineOrders?.totalAmount || 0)} FCFA)</span>
+              </div>
+              <div class="kpi-item">
                 <span class="kpi-label">Livraisons Tontine:</span>
                 <span class="kpi-value">${reportData.tontineDeliveries?.count || 0} (${formatPrice(reportData.tontineDeliveries?.totalAmount || 0)} FCFA)</span>
               </div>
@@ -829,6 +885,7 @@ export class RapportJournalierService {
           ${clientsTable}
           ${tontineMembersTable}
           ${tontineCollectionsTable}
+          ${tontineOrdersTable}
           ${tontineDeliveriesTable}
 
           <!-- Pied de page -->

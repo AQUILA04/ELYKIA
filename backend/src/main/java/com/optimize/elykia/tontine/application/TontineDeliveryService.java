@@ -84,6 +84,11 @@ public class TontineDeliveryService {
     @Autowired(required = false)
     @org.springframework.context.annotation.Lazy
     private TontineSocietyShareAdjustmentService societyShareAdjustmentService;
+    /** Garde les demandes de stock d'accord avec la commande quand ses articles changent. */
+    @Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private TontineOrderStockRequestSync stockRequestSync;
+
     private BusinessMetricsPublisher metricsPublisher;
     private java.time.Clock clock = java.time.Clock.systemDefaultZone();
 
@@ -631,6 +636,10 @@ public class TontineDeliveryService {
         // vérifié uniquement à la remise (deliver / Compléter le solde).
         requireWithinProjectedBalance(member, totalAmount);
 
+        // Les demandes de stock qui citent les anciennes lignes sont annulées ou allégées avant leur suppression.
+        if (stockRequestSync != null) {
+            stockRequestSync.detach(delivery);
+        }
         new ArrayList<>(delivery.getItems()).forEach(delivery::removeItem);
         items.forEach(delivery::addItem);
         delivery.setTotalAmount(totalAmount);
@@ -738,6 +747,12 @@ public class TontineDeliveryService {
                         .quantity(item.getQuantity())
                         .unitPrice(TontineMoney.toNullableDouble(item.getUnitPrice()))
                         .totalPrice(TontineMoney.toNullableDouble(item.getTotalPrice()))
+                        .salePackMode(item.getSaleLine() != null && item.getSaleLine().getSalePackMode() != null
+                                ? item.getSaleLine().getSalePackMode().name() : null)
+                        .packLabel(item.getSaleLine() != null ? item.getSaleLine().getPackLabel() : null)
+                        .packCount(item.getSaleLine() != null ? item.getSaleLine().getPackCount() : null)
+                        .unitsPerPack(item.getSaleLine() != null ? item.getSaleLine().getUnitsPerPack() : null)
+                        .packPrice(item.getSaleLine() != null ? item.getSaleLine().getPackPrice() : null)
                         .build())
                 .collect(Collectors.toList());
 

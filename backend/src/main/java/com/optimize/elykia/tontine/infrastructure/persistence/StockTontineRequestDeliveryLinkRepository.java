@@ -22,6 +22,16 @@ public interface StockTontineRequestDeliveryLinkRepository
             """)
     List<StockTontineRequestDeliveryLink> findByStockRequestId(@Param("stockRequestId") Long stockRequestId);
 
+    /** Liens de la commande avec toutes les demandes, quel que soit leur statut. */
+    @Query("""
+            SELECT l FROM StockTontineRequestDeliveryLink l
+            JOIN FETCH l.stockTontineRequest sr
+            WHERE l.delivery.id = :deliveryId
+              AND l.state <> 'DELETED'
+            ORDER BY l.id
+            """)
+    List<StockTontineRequestDeliveryLink> findByDeliveryId(@Param("deliveryId") Long deliveryId);
+
     @Query("""
             SELECT l FROM StockTontineRequestDeliveryLink l
             JOIN FETCH l.delivery d

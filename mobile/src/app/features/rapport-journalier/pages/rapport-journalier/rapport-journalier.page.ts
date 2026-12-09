@@ -46,6 +46,7 @@ import * as ClientActions from '../../../../store/client/client.actions';
 import * as ClientSelectors from '../../../../store/client/client.selectors';
 import * as TontineActions from '../../../../store/tontine/tontine.actions';
 import * as TontineSelectors from '../../../../store/tontine/tontine.selectors';
+import { deliveredFilters } from '../../../../core/utils/tontine-report-filters.util';
 
 // Register French locale data
 registerLocaleData(localeFr, 'fr-FR', localeFrExtra);
@@ -114,10 +115,12 @@ export class RapportJournalierPage implements OnDestroy {
     tontine: { count: 0, totalAmount: 0 },
     tontineMembers: { count: 0, items: [] },
     tontineCollections: { count: 0, totalAmount: 0, items: [] },
-    tontineDeliveries: { count: 0, totalAmount: 0, items: [] }
+    tontineDeliveries: { count: 0, totalAmount: 0, items: [] },
+    tontineOrders: { count: 0, totalAmount: 0, items: [] }
   };
 
-  activeTab: 'distributions' | 'recouvrements' | 'clients' | 'tontine-membres' | 'tontine-collectes' | 'tontine-livraisons' = 'distributions';
+  activeTab: 'distributions' | 'recouvrements' | 'clients' | 'tontine-membres' | 'tontine-collectes' | 'tontine-commandes' | 'tontine-livraisons' = 'distributions';
+  loadingTontineOrders = false;
   private subscriptions: Subscription = new Subscription();
   private loadedTabs: Set<string> = new Set();
   private commercialUsername: string | null = null;
@@ -218,7 +221,7 @@ export class RapportJournalierPage implements OnDestroy {
     this.tontineDeliveries$ = this.store.select(TontineSelectors.selectPaginatedTontineDeliveries).pipe(
       map(items => items.map(d => ({
         id: d.id,
-        time: d.requestDate ? new Date(d.requestDate).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '',
+        time: (d.deliveryDate || d.requestDate) ? new Date(d.deliveryDate || d.requestDate).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '',
         memberName: (d as any).clientName || 'Membre inconnu',
         details: `Livraison`,
         amount: d.totalAmount,
@@ -432,6 +435,13 @@ export class RapportJournalierPage implements OnDestroy {
       if (this.reportData.tontineDeliveries) this.reportData.tontineDeliveries.count = kpi.dailyDeliveriesCount;
       else this.reportData.tontineDeliveries = { count: kpi.dailyDeliveriesCount, totalAmount: kpi.dailyDeliveriesAmount, items: [] };
 
+      // Commandes du jour pas encore remises : comptées à part, jamais dans les livraisons ni dans le total à verser.
+      this.reportData.tontineOrders = {
+        count: kpi.dailyOrdersCount,
+        totalAmount: kpi.dailyOrdersAmount,
+        items: this.reportData.tontineOrders?.items ?? []
+      };
+
       this.updateTotalToPay();
       this.cdr.markForCheck();
     }));
@@ -491,9 +501,13 @@ export class RapportJournalierPage implements OnDestroy {
         }));
         break;
       case 'tontine-livraisons':
+        // Remises effectives : statut DELIVERED, au jour de la remise (pas de la commande).
         this.store.dispatch(TontineActions.loadFirstPageTontineDeliveries({
-          filters: { dateFilter }
+          filters: deliveredFilters(dateFilter)
         }));
+        break;
+      case 'tontine-commandes':
+        this.loadTontineOrders();
         break;
     }
     this.loadedTabs.add(tab);
@@ -555,6 +569,24 @@ export class RapportJournalierPage implements OnDestroy {
         });
         break;
     }
+  }
+
+  /** Commandes du jour pas encore remises : liste courte lue dans SQLite, sans pagination. */
+  private loadTontineOrders(): void {
+    this.loadingTontineOrders = true;
+    this.subscriptions.add(
+      this.rapportJournalierService.getTontineOrdersData(this.selectedDate).subscribe({
+        next: orders => {
+          this.reportData.tontineOrders = orders;
+          this.loadingTontineOrders = false;
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          this.loadingTontineOrders = false;
+          this.cdr.markForCheck();
+        }
+      })
+    );
   }
 
   loadMoreData(event: any) {

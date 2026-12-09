@@ -57,11 +57,11 @@
 
   <section class="summary" *ngIf="selectedRows.length">
     <div class="row">
-      <span>Système (sélection)</span>
+      <span>Système</span>
       <strong>{{ formatAmount(systemTotal) }} FCFA</strong>
     </div>
     <div class="row">
-      <span>Carnet (sélection)</span>
+      <span>Carnet</span>
       <strong>{{ formatAmount(notebookTotal) }} FCFA</strong>
     </div>
     <div class="row">
@@ -74,7 +74,7 @@
   </section>
 
   <p class="hint" *ngIf="!legacyMode">
-    Cochez les mois, puis touchez le dernier jour coché. Pour un mois encore à zéro, choisissez le commercial et corrigez la mise si le carnet en indique une autre. Sur un mois déjà cotisé, corrigez la mise si le carnet en indique une autre ; le bouton + ajoute une ligne carnet pour un autre commercial (mise inchangée, jusqu'à deux ajouts).
+    Cochez les mois, puis touchez le dernier jour coché. Pour un mois encore à zéro, choisissez le commercial et corrigez la mise si le carnet en indique une autre. Sur un mois déjà cotisé, corrigez la mise si le carnet en indique une autre ; le bouton + ajoute une ligne carnet pour un autre commercial (mise inchangée, jusqu'à deux ajouts). Un mois déjà cotisé que vous ne cochez pas est envoyé à 0 : à l'acceptation de l'écart, ses cotisations sont retirées.
   </p>
   <p class="hint legacy" *ngIf="legacyMode">
     Ce pack ne découpe pas encore les montants par commercial. Retéléchargez le pack du jour pour contrôler COM par COM.
@@ -90,7 +90,7 @@
       <span class="current-badge" *ngIf="block.currentCollector">Actuel</span>
     </div>
 
-    <div class="collector-summary" *ngIf="blockSelectedRows(block).length">
+    <div class="collector-summary" *ngIf="blockControlledRows(block).length">
       <span>Écart {{ block.commercialUsername }}</span>
       <strong
         [class.ok]="blockStatus(block) === 'CONFORME'"
@@ -139,6 +139,18 @@
           </button>
         </div>
         <div class="month-input" *ngIf="row.selected" (click)="$event.stopPropagation()">
+          <button
+            *ngIf="!isExtraCarnet(row)"
+            type="button"
+            class="absent-btn"
+            [class.active]="row.absentFromNotebook"
+            [attr.aria-pressed]="row.absentFromNotebook === true"
+            (click)="toggleAbsentFromNotebook(row, $event)"
+            [disabled]="submitting"
+            data-testid="e2e-rm-tontine-absent-notebook">
+            Pas dans le carnet
+          </button>
+          <p class="absent-note" *ngIf="row.absentFromNotebook">Carnet : 0 F. Ce mois sera aligné à l'acceptation.</p>
           <div class="attribution" *ngIf="canEditAttribution(row)">
             <label [attr.for]="'commercial-' + row.uid">Collecté par</label>
             <ion-select
@@ -196,7 +208,7 @@
             </ion-select>
             <p class="mise-readonly">Mise : {{ formatAmount(row.dailyMise) }} FCFA</p>
           </div>
-          <ng-container *ngIf="!row.useManual">
+          <ng-container *ngIf="!row.useManual && !row.absentFromNotebook">
             <p class="mise-readonly" *ngIf="!canEditAttribution(row) && !canEditStake(row) && !isExtraCarnet(row)">
               Mise : {{ formatAmount(row.dailyMise) }} FCFA
             </p>
@@ -209,7 +221,7 @@
               (maxDaysChange)="onDaysExtended(row, $event)">
             </app-mise-day-pills>
           </ng-container>
-          <ng-container *ngIf="row.useManual">
+          <ng-container *ngIf="row.useManual && !row.absentFromNotebook">
             <label>Montant carnet</label>
             <ion-input
               type="number"

@@ -106,7 +106,7 @@ export class DatabaseService {
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 45; // v44 + copie locale des versements, écarts et fin de journée
+    const targetVersion = 46; // v44-v45 + v46 : commande tontine modifiée hors ligne (needsItemsSync)
     const dbVersion = currentVersion.version ?? 2;
     const isWeb = Capacitor.getPlatform() === 'web';
 
@@ -649,6 +649,7 @@ export class DatabaseService {
             syncHash TEXT,
             operationConsentCode TEXT,
             needsDeliverSync BOOLEAN DEFAULT 0,
+            needsItemsSync BOOLEAN DEFAULT 0,
             authenticityCode TEXT,
             plannedDeliveryDate TEXT,
             declaredSocietyShare REAL,
@@ -2603,6 +2604,42 @@ export class DatabaseService {
     await this.db.executeSet(set);
   }
 
+  /**
+   * Collectes déjà synchronisées du commercial pour la session de l'année donnée : périmètre exact
+   * de `GET /tontines/collections` (année de session, collecteur, collectes actives).
+   */
+  async getSyncedTontineCollectionIds(commercialUsername: string, sessionYear: number): Promise<string[]> {
+    if (!this.db) throw new Error('Database not initialized.');
+    if (!commercialUsername) return [];
+    const result = await this.db.query(
+      `SELECT tc.id
+         FROM tontine_collections tc
+         JOIN tontine_members tm ON CAST(tm.id AS TEXT) = CAST(tc.tontineMemberId AS TEXT)
+         JOIN tontine_sessions s ON CAST(s.id AS TEXT) = CAST(tm.tontineSessionId AS TEXT)
+        WHERE tc.isSync = 1 AND tc.isLocal = 0 AND tc.commercialUsername = ? AND CAST(s.year AS INTEGER) = ?`,
+      [commercialUsername, sessionYear]
+    );
+    return (result.values || []).map((row: any) => String(row.id));
+  }
+
+  /**
+   * Supprime des collectes synchronisées que le serveur ne renvoie plus (annulées, par ex. écart de
+   * carnet accepté). Ne touche jamais une collecte locale non envoyée.
+   */
+  async deleteSyncedTontineCollections(ids: string[]): Promise<number> {
+    if (!this.db) throw new Error('Database not initialized.');
+    let deleted = 0;
+    for (const id of ids) {
+      const result = await this.db.run(
+        'DELETE FROM tontine_collections WHERE id = ? AND isSync = 1 AND isLocal = 0',
+        [id],
+        false
+      );
+      deleted += result.changes?.changes ?? 0;
+    }
+    return deleted;
+  }
+
   async getUnsyncedLocalCollectionIds(): Promise<string[]> {
     if (!this.db) throw new Error('Database not initialized.');
     const result = await this.db.query(
@@ -2681,14 +2718,15 @@ export class DatabaseService {
   }
 
   /**
-   * Une remise faite hors ligne (needsDeliverSync = 1) n'est pas encore sur le serveur : le serveur
-   * renvoie encore la commande en attente. On garde la ligne locale tant que la remise n'est pas envoyée.
+   * Une remise (needsDeliverSync = 1) ou une modification d'articles (needsItemsSync = 1) faite hors ligne
+   * n'est pas encore sur le serveur : il renvoie l'ancienne commande. On garde la ligne locale tant que
+   * l'envoi n'est pas fait, sauf si le serveur la dit déjà livrée.
    */
   private async withoutPendingLocalDeliver(deliveries: any[]): Promise<any[]> {
     const ids = deliveries.map(d => String(d.id));
     const placeholders = ids.map(() => '?').join(',');
     const result = await this.db!.query(
-      `SELECT id FROM tontine_deliveries WHERE needsDeliverSync = 1 AND id IN (${placeholders})`,
+      `SELECT id FROM tontine_deliveries WHERE (needsDeliverSync = 1 OR needsItemsSync = 1) AND id IN (${placeholders})`,
       ids
     );
     const pending = new Set((result.values || []).map((row: any) => String(row.id)));

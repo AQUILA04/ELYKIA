@@ -433,6 +433,28 @@ public class Credit extends BaseEntity<String> implements CarnetVerifiable {
     }
 
     /**
+     * Réimpute un recouvrement précédemment annulé (retour arrière d'un alignement carnet) :
+     * symétrique de {@link #reverseRecovery(double)}, clôture le crédit s'il est soldé à la date {@code settledOn}.
+     */
+    @JsonIgnore
+    public void reapplyRecovery(double amount, LocalDate settledOn) {
+        double newPaid = getTotalAmountPaid() + amount;
+        this.totalAmountPaid = newPaid;
+        this.totalAmountRemaining = Math.max(0.0, getTotalAmount() - newPaid);
+
+        if (this.totalAmountRemaining <= RECOVERY_EPSILON) {
+            this.totalAmountRemaining = 0.0;
+            this.remainingDaysCount = 0;
+            if (CreditStatus.INPROGRESS.equals(this.status)) {
+                this.status = CreditStatus.SETTLED;
+                this.effectiveEndDate = settledOn;
+            }
+        } else if (this.dailyStake != null && this.dailyStake > 0) {
+            this.remainingDaysCount = (int) Math.ceil(this.totalAmountRemaining / this.dailyStake);
+        }
+    }
+
+    /**
      * Annule l'imputation d'un recouvrement sur l'agrégat {@link Credit}, rouvre le crédit
      * s'il avait été clôturé et recalcule {@code remainingDaysCount} de façon symétrique.
      *

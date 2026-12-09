@@ -6,6 +6,15 @@ export enum StockRequestStatus {
   REFUSED = 'REFUSED'
 }
 
+export interface StockRequestSaleLine {
+  salePackMode?: 'UNIT' | 'WHOLESALE' | 'HALF_WHOLESALE' | 'CUSTOM' | null;
+  packLabel?: string | null;
+  packCount?: number | null;
+  unitsPerPack?: number | null;
+  packPrice?: number | null;
+  lineAmount?: number | null;
+}
+
 export interface StockRequestItem {
   id?: number;
   article: any; // Article entity
@@ -13,6 +22,8 @@ export interface StockRequestItem {
   unitPrice?: number;
   purchasePrice?: number;
   itemName?: string;
+  /** Présent sur une demande tontine issue de commandes. Plusieurs lignes du même article sont possibles. */
+  saleLine?: StockRequestSaleLine | null;
 }
 
 export interface StockRequestListItem {

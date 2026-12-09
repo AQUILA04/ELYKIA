@@ -33,7 +33,9 @@ describe('SequentialSyncManager', () => {
             saveTontineCollections: vi.fn().mockName("DatabaseService.saveTontineCollections"),
             saveTontineStocks: vi.fn().mockName("DatabaseService.saveTontineStocks"),
             getUnsyncedCollectionsTotals: vi.fn().mockName("DatabaseService.getUnsyncedCollectionsTotals"),
-            getUnsyncedLocalCollectionIds: vi.fn().mockName("DatabaseService.getUnsyncedLocalCollectionIds")
+            getUnsyncedLocalCollectionIds: vi.fn().mockName("DatabaseService.getUnsyncedLocalCollectionIds"),
+            getSyncedTontineCollectionIds: vi.fn().mockName("DatabaseService.getSyncedTontineCollectionIds"),
+            deleteSyncedTontineCollections: vi.fn().mockName("DatabaseService.deleteSyncedTontineCollections")
         };
 
         const logServiceSpy = {
@@ -62,6 +64,8 @@ describe('SequentialSyncManager', () => {
         dbService = TestBed.inject(DatabaseService) as MockedObject<DatabaseService>;
         dbService.getUnsyncedCollectionsTotals.mockReturnValue(Promise.resolve([]));
         dbService.getUnsyncedLocalCollectionIds.mockReturnValue(Promise.resolve([]));
+        dbService.getSyncedTontineCollectionIds.mockReturnValue(Promise.resolve([]));
+        dbService.deleteSyncedTontineCollections.mockImplementation((ids: string[]) => Promise.resolve(ids.length));
         logService = TestBed.inject(LoggerService) as MockedObject<LoggerService>;
     });
 
@@ -400,6 +404,41 @@ describe('SequentialSyncManager', () => {
             expect(result.savedItems).toBe(1);
             expect(result.errors.length).toBe(0);
             expect(dbService.saveTontineCollections).toHaveBeenCalledTimes(1);
+        });
+
+        it('removes cached collections the server cancelled once the whole list is received', async () => {
+            dbService.getSyncedTontineCollectionIds.mockReturnValue(Promise.resolve(['1', '2', '35']));
+            dbService.saveTontineCollections.mockReturnValue(Promise.resolve());
+
+            service.syncCollections(defaultOptions).subscribe({ error: (err: unknown) => expect.fail(String(err)) });
+            await new Promise((r) => setTimeout(r, 0));
+            httpMock.expectOne(`${apiUrl}/tontines/collections?page=0&size=100`).flush({
+                data: {
+                    content: [{ id: 1, tontineMemberId: 'm1', amount: 60000 }, { id: 2, tontineMemberId: 'm1', amount: 1000 }],
+                    page: { number: 0, totalPages: 1, totalElements: 2 }
+                }
+            });
+            await new Promise((r) => setTimeout(r, 0));
+
+            expect(dbService.getSyncedTontineCollectionIds).toHaveBeenCalledWith('testuser', new Date().getFullYear());
+            expect(dbService.deleteSyncedTontineCollections).toHaveBeenCalledWith(['35']);
+        });
+
+        it('keeps cached collections when the server list is incomplete', async () => {
+            dbService.getSyncedTontineCollectionIds.mockReturnValue(Promise.resolve(['1', '35']));
+            dbService.saveTontineCollections.mockReturnValue(Promise.resolve());
+
+            service.syncCollections(defaultOptions).subscribe({ error: (err: unknown) => expect.fail(String(err)) });
+            await new Promise((r) => setTimeout(r, 0));
+            httpMock.expectOne(`${apiUrl}/tontines/collections?page=0&size=100`).flush({
+                data: {
+                    content: [{ id: 1, tontineMemberId: 'm1', amount: 60000 }],
+                    page: { number: 0, totalPages: 1, totalElements: 3 }
+                }
+            });
+            await new Promise((r) => setTimeout(r, 0));
+
+            expect(dbService.deleteSyncedTontineCollections).not.toHaveBeenCalled();
         });
 
         it('does not overwrite an unsynced local collection during pull', async () => {

@@ -1313,6 +1313,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#parametres-operationnels-de-la-tontine" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Paramètres opérationnels de la tontine
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#objectifs-du-recouvrement-terrain" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2791,6 +2802,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#parametres-operationnels-de-la-tontine" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Paramètres opérationnels de la tontine
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#objectifs-du-recouvrement-terrain" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3192,6 +3214,39 @@
 <li>Laissez <strong>false</strong> (valeur de départ) pour garder la validation par le gestionnaire : une commande saisie par un commercial reste <strong>En attente</strong>. Une commande que vous saisissez vous-même est toujours validée directement.</li>
 </ol>
 <p>Une commande enregistrée hors ligne prend son statut au moment de la synchronisation du téléphone.</p>
+<h3 id="parametres-operationnels-de-la-tontine">Paramètres opérationnels de la tontine</h3>
+<p>Quatre paramètres complémentaires gouvernent les contrôles de collecte, le suivi des membres dormants et la clôture automatique (également modifiables depuis <strong>Tontine → Paramètres</strong> avec la permission <code>ROLE_TONTINE_SETTINGS</code>) :</p>
+<table>
+<thead>
+<tr>
+<th>Paramètre</th>
+<th>Valeur par défaut</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>TONTINE_CATCHUP_MAX_DAYS</strong></td>
+<td>7</td>
+<td>Ancienneté maximale autorisée (en jours) entre le jour de cotisation et le jour d'encaissement lors d'un rattrapage.</td>
+</tr>
+<tr>
+<td><strong>TONTINE_DORMANT_DAYS</strong></td>
+<td>15</td>
+<td>Nombre de jours sans cotisation au-delà duquel un membre actif est signalé comme <strong>dormant</strong>.</td>
+</tr>
+<tr>
+<td><strong>TONTINE_COLLECTION_MAX_FACTOR</strong></td>
+<td>5</td>
+<td>Plafond d'une collecte unitaire exprimé en multiple de la mise du membre (ex. 5 × mise).</td>
+</tr>
+<tr>
+<td><strong>TONTINE_AUTO_CLOSE_ENABLED</strong></td>
+<td>true</td>
+<td>Active la clôture automatique nocturne de la collecte à la date de fin effective de chaque session (par agence).</td>
+</tr>
+</tbody>
+</table>
 <h3 id="objectifs-du-recouvrement-terrain">Objectifs du recouvrement terrain</h3>
 <p>Deux paramètres fixent les objectifs affichés sur l’écran <strong>Recouvrement terrain</strong>. Ce sont des pourcentages, valables pour chaque chef de recouvrement.</p>
 <table>

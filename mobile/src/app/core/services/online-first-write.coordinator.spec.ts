@@ -79,6 +79,26 @@ describe('OnlineFirstWriteCoordinator', () => {
     expect(coordinator.isBusinessError(new HttpErrorResponse({ status: 401 }))).toBe(false);
   });
 
+  it('does not treat a timeout (408) or a saturated server (429) as a business refusal', () => {
+    expect(coordinator.isBusinessError(new HttpErrorResponse({ status: 408 }))).toBe(false);
+    expect(coordinator.isBusinessError(new HttpErrorResponse({ status: 429 }))).toBe(false);
+    expect(coordinator.isBusinessError(new HttpErrorResponse({ status: 400 }))).toBe(true);
+  });
+
+  it('asks for a fresh ping before a write', async () => {
+    hybridSyncPreferenceService.isHybridSyncEnabled.mockResolvedValue(true);
+    connectivityService.checkBackendReachable.mockResolvedValue(true);
+
+    await coordinator.executeWrite({
+      entityLabel: 'client',
+      saveOnline: async () => ({ id: 'server-1' }),
+      saveOffline: async () => ({ id: 'local-1' })
+    });
+
+    expect(connectivityService.checkBackendReachable)
+      .toHaveBeenCalledWith(false, ConnectivityService.WRITE_PING_MAX_AGE_MS);
+  });
+
   it('throws business errors without offline fallback', async () => {
     hybridSyncPreferenceService.isHybridSyncEnabled.mockResolvedValue(true);
     connectivityService.checkBackendReachable.mockResolvedValue(true);

@@ -184,6 +184,9 @@ export class MigrationService {
       case 45:
         await this.migrateToV45(db);
         break;
+      case 46:
+        await this.migrateToV46(db);
+        break;
       default:
         console.log(`No migration needed for version ${version}`);
     }
@@ -1132,6 +1135,16 @@ export class MigrationService {
       );
     `);
     await this.log.log('Migration to v45 successful.');
+  }
+
+  /**
+   * v46 : commande tontine déjà synchronisée puis modifiée hors ligne (le PUT /items attend la synchro).
+   * Reprend aussi, de façon idempotente, les colonnes de la v43 de cette migration pour un appareil
+   * venant de main, dont la v43 portait seulement `needsItemsSync`.
+   */
+  private async migrateToV46(db: SQLiteDBConnection): Promise<void> {
+    await this.migrateToV43(db);
+    await this.migrateAddColumnIfMissing(db, 'v46', 'tontine_deliveries', 'needsItemsSync', 'BOOLEAN DEFAULT 0');
   }
 
   private async migrateToV39(db: SQLiteDBConnection): Promise<void> {

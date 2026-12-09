@@ -14,7 +14,8 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import { MemoryAlertService } from './core/services/memory-alert.service';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { SynchronizationService } from "./core/services/synchronization.service";
-import { NavigationEnd, Router } from "@angular/router";
+import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router } from "@angular/router";
+import { LoggerService } from "./core/services/logger.service";
 import { App } from "@capacitor/app";
 import { Capacitor } from '@capacitor/core';
 import {FirebaseCrashlytics} from "@capacitor-firebase/crashlytics";
@@ -60,7 +61,8 @@ export class AppComponent implements OnInit, OnDestroy {
     private readonly autoSyncSchedulerService: AutoSyncSchedulerService,
     private readonly rmPendingSync: RmPendingSyncCoordinator,
     private readonly rmQueueSnapshot: RmQueueSnapshotService,
-    private readonly authService: AuthService
+    private readonly authService: AuthService,
+    private readonly logger: LoggerService
   ) {
     registerAllIcons();
   }
@@ -76,6 +78,20 @@ export class AppComponent implements OnInit, OnDestroy {
 
       // Démarrer la surveillance mémoire automatique
       this.memoryAlertService.startMemoryMonitoring();
+    });
+
+    // Trace de chaque navigation : une redirection inattendue (retour au tableau de bord) y est visible.
+    this.router.events.pipe(takeUntil(this.destroy$)).subscribe((event) => {
+      if (event instanceof NavigationStart) {
+        void this.logger.log(`[NAV] début ${event.url} (${event.navigationTrigger ?? 'imperative'})`);
+      } else if (event instanceof NavigationEnd) {
+        const redirected = event.urlAfterRedirects && event.urlAfterRedirects !== event.url;
+        void this.logger.log(`[NAV] fin ${event.url}${redirected ? ` => REDIRIGÉ vers ${event.urlAfterRedirects}` : ''}`);
+      } else if (event instanceof NavigationCancel) {
+        void this.logger.log(`[NAV] annulée ${event.url} : ${event.reason}`);
+      } else if (event instanceof NavigationError) {
+        void this.logger.log(`[NAV] erreur ${event.url} : ${String(event.error)}`);
+      }
     });
 
     this.router.events.pipe(

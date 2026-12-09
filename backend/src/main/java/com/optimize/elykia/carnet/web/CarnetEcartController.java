@@ -3,6 +3,7 @@ package com.optimize.elykia.carnet.web;
 import com.optimize.elykia.carnet.web.dto.CarnetEcartBulkResultDto;
 import com.optimize.elykia.carnet.web.dto.CarnetEcartItemDto;
 import com.optimize.elykia.carnet.web.dto.CarnetEcartKeysRequest;
+import com.optimize.elykia.carnet.web.dto.CarnetEcartOutcomeDto;
 import com.optimize.elykia.shared.carnet.CarnetEcartDomain;
 import com.optimize.elykia.carnet.application.CarnetEcartDecisionService;
 import lombok.RequiredArgsConstructor;
@@ -10,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -45,5 +47,11 @@ public class CarnetEcartController {
         return ResponseEntity.ok(decisionService.reject(
                 request != null ? request.getKeys() : null,
                 request != null ? request.getNote() : null));
+    }
+
+    @PostMapping("/{decisionId}/revert")
+    @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN','ROOT')")
+    public ResponseEntity<CarnetEcartOutcomeDto> revert(@PathVariable Long decisionId) {
+        return ResponseEntity.ok(decisionService.revert(decisionId));
     }
 }
