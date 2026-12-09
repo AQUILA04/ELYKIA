@@ -202,13 +202,24 @@ Le module **Tontine** permet aux clientes de mettre de l'argent de côté chaque
   * **Total collecté** : le montant total en FCFA épargné par toutes vos membres.
   * **Session** : l'année en cours (par exemple 2026).
   * **En attente livraison** : le nombre de membres prêtes à recevoir leurs cadeaux.
-* **Le filtre « À faire » pour votre tournée tontine** :
+* **Le filtre « À faire » pendant la collecte** (session encore ouverte) :
   * Sous les compteurs, touchez la pastille **À faire**.
   * Vos membres sont automatiquement classées par quartier, et seules celles **qui n'ont pas encore cotisé aujourd'hui** sont affichées. Vous avancez rue par rue sans jamais oublier personne !
-
-* **Les filtres rapides de la liste** :
-  * **Tous**, **Actifs** et **À faire** n'affichent plus les membres **déjà livrées** : votre liste ne contient que les membres à suivre.
+  * **Tous**, **Actifs** et **À faire** affichent les membres qui ne sont pas encore livrées.
   * **Livrés** affiche uniquement les membres déjà livrées, la dernière livraison en haut de la liste.
+
+* **Quand la session est clôturée** (commandes et livraisons) :
+  * À l'ouverture, la pastille **À faire** est déjà choisie.
+  * **Tous** : les membres qui ont une commande en attente de livraison, et celles qui n'ont pas encore commandé.
+  * **Commandés** : les membres qui ont déjà commandé et qui attendent la livraison.
+  * **Livrés** : les membres déjà livrées, la dernière livraison en haut de la liste.
+  * **À faire** : les membres qui n'ont pas encore de commande.
+
+* **Localité** (sous les pastilles, session ouverte ou clôturée) :
+  1. Touchez **Localité**.
+  2. Choisissez un quartier, ou **Toutes les localités**.
+  3. La liste ne montre alors que les membres de ce quartier, dans la pastille déjà choisie (par exemple **Commandés** à Agoè).
+  4. **Autre** regroupe les membres dont le quartier n'est pas renseigné, lorsqu'il y en a.
 * **La photo de la cliente** : la photo de profil apparaît à la place de l'initiale, dans la liste comme sur la fiche de la membre. Touchez la photo pour l'agrandir ; si la cliente n'a pas de photo, l'initiale reste affichée.
 
 ### B. Inscrire une nouvelle membre à la tontine pas à pas
