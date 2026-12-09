@@ -44,11 +44,37 @@
       </article>
     </section>
 
-    <div class="elyk-chip-row sticky-filters">
-      <ion-chip class="elyk-chip" [class.on]="(statusFilter$ | async) === 'all'" (click)="filterByStatus('all')">Tous</ion-chip>
-      <ion-chip class="elyk-chip" [class.on]="(statusFilter$ | async) === 'active'" (click)="filterByStatus('active')">Actifs</ion-chip>
-      <ion-chip class="elyk-chip" [class.on]="(statusFilter$ | async) === 'delivered'" (click)="filterByStatus('delivered')">Livrés</ion-chip>
-      <ion-chip class="elyk-chip" [class.on]="(statusFilter$ | async) === 'todo'" (click)="filterByStatus('todo')">À faire</ion-chip>
+    <div class="sticky-filters">
+      <div class="elyk-chip-row">
+        <ng-container *ngIf="isSessionClosed(session$ | async); else openSessionFilters">
+          <ion-chip class="elyk-chip" [class.on]="(statusFilter$ | async) === 'all'" (click)="filterByStatus('all')">Tous</ion-chip>
+          <ion-chip class="elyk-chip" [class.on]="(statusFilter$ | async) === 'ordered'" (click)="filterByStatus('ordered')">Commandés</ion-chip>
+          <ion-chip class="elyk-chip" [class.on]="(statusFilter$ | async) === 'delivered'" (click)="filterByStatus('delivered')">Livrés</ion-chip>
+          <ion-chip class="elyk-chip" [class.on]="(statusFilter$ | async) === 'unordered'" (click)="filterByStatus('unordered')">À faire</ion-chip>
+        </ng-container>
+        <ng-template #openSessionFilters>
+          <ion-chip class="elyk-chip" [class.on]="(statusFilter$ | async) === 'all'" (click)="filterByStatus('all')">Tous</ion-chip>
+          <ion-chip class="elyk-chip" [class.on]="(statusFilter$ | async) === 'active'" (click)="filterByStatus('active')">Actifs</ion-chip>
+          <ion-chip class="elyk-chip" [class.on]="(statusFilter$ | async) === 'delivered'" (click)="filterByStatus('delivered')">Livrés</ion-chip>
+          <ion-chip class="elyk-chip" [class.on]="(statusFilter$ | async) === 'todo'" (click)="filterByStatus('todo')">À faire</ion-chip>
+        </ng-template>
+      </div>
+
+      <div class="locality-filter">
+        <span id="tontine-locality-label">Localité</span>
+        <ion-select
+          aria-labelledby="tontine-locality-label"
+          interface="action-sheet"
+          [interfaceOptions]="{ header: 'Localité' }"
+          placeholder="Toutes les localités"
+          cancelText="Annuler"
+          [value]="(quarterFilter$ | async) || '__ALL__'"
+          (ionChange)="filterByQuarter($event)">
+          <ion-select-option value="__ALL__">Toutes les localités</ion-select-option>
+          <ion-select-option *ngFor="let quarter of quarters" [value]="quarter">{{ quarter }}</ion-select-option>
+          <ion-select-option *ngIf="hasUnsetQuarter" [value]="otherQuarter">Autre</ion-select-option>
+        </ion-select>
+      </div>
     </div>
 
     <div class="members-list">

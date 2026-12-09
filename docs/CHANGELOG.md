@@ -9,6 +9,12 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Mobile — 2026-12-09 (tableau de bord tontine : filtres après clôture)
+
+### Added
+
+- **Mobile 2.54.9 → tableau de bord tontine, session clôturée →** les pastilles deviennent **Tous** (commande en attente ou pas encore de commande), **Commandés** (commande en attente de livraison), **Livrés** et **À faire** (pas encore de commande). **À faire** est choisi à l'ouverture. La liste **Localité**, sous les pastilles, limite chaque pastille au quartier choisi (session ouverte comprise). **Autre** regroupe les membres sans quartier.
+
 ## Mobile — 2026-12-09 (commande tontine hors ligne : choix du conditionnement)
 
 ### Fixed
