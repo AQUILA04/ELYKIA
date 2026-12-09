@@ -1,7 +1,11 @@
 package com.optimize.elykia.tontine.domain;
 
 import com.optimize.elykia.inventory.domain.Articles;
+import com.optimize.elykia.sale.domain.SaleLinePricing;
 import com.optimize.elykia.sale.domain.StockRequestItem;
+import com.optimize.elykia.tontine.domain.StockTontineRequestItem;
+import com.optimize.elykia.tontine.domain.StockTontineRequestItemSource;
+import com.optimize.elykia.inventory.domain.SalePackMode;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -39,6 +43,68 @@ class StockRequestDeliveryPricingTest {
 
         assertEquals(120.0, item.getUnitPrice());
         assertEquals(80.0, item.getPurchasePrice());
+    }
+
+    @Test
+    void applyAtDelivery_tontine_keepsOrderPackAmount() {
+        Articles article = article(80.0, 1_000.0, 1_200.0);
+        StockTontineRequestItem item = tontineItemWithPrices(10_000d / 12d, 80.0);
+        item.setQuantity(12);
+        SaleLinePricing pricing = new SaleLinePricing();
+        pricing.setSalePackMode(SalePackMode.WHOLESALE);
+        pricing.setPackLabel("Gros");
+        pricing.setPackCount(1);
+        pricing.setUnitsPerPack(12);
+        pricing.setPackPrice(10_000d);
+        pricing.setLineAmount(10_000d);
+        item.setSaleLine(pricing);
+
+        StockRequestDeliveryPricing.applyAtDelivery(item, article, true, 70.0);
+
+        assertEquals(10_000d, item.getSaleLine().getLineAmount());
+        assertEquals(10_000d / 12d, item.getUnitPrice());
+        assertEquals(70.0, item.getPurchasePrice());
+    }
+
+    @Test
+    void applyAtDelivery_tontine_unitDefaultFollowsCurrentSellingPrice() {
+        Articles article = article(80.0, 120.0, 150.0);
+        StockTontineRequestItem item = tontineItemWithPrices(100.0, 50.0);
+        item.setQuantity(4);
+        SaleLinePricing pricing = new SaleLinePricing();
+        pricing.setSalePackMode(SalePackMode.UNIT);
+        pricing.setPackLabel("Unité");
+        pricing.setPackCount(4);
+        pricing.setUnitsPerPack(1);
+        pricing.setPackPrice(100.0);
+        pricing.setLineAmount(400.0);
+        item.setSaleLine(pricing);
+
+        StockRequestDeliveryPricing.applyAtDelivery(item, article, false, 0.0);
+
+        assertEquals(120.0, item.getUnitPrice());
+        assertEquals(480.0, item.getSaleLine().getLineAmount());
+        assertEquals(320.0, item.getSaleLine().getLinePurchaseAmount());
+        assertEquals(SalePackMode.UNIT, item.getSaleLine().getSalePackMode());
+    }
+
+    @Test
+    void applyAtDelivery_tontine_unitLineFromOrderKeepsAmount() {
+        Articles article = article(80.0, 120.0, 150.0);
+        StockTontineRequestItem item = tontineItemWithPrices(100.0, 50.0);
+        item.setQuantity(4);
+        SaleLinePricing pricing = new SaleLinePricing();
+        pricing.setSalePackMode(SalePackMode.UNIT);
+        pricing.setPackLabel("Unité");
+        pricing.setLineAmount(400.0);
+        item.setSaleLine(pricing);
+        item.addSource(new StockTontineRequestItemSource());
+
+        StockRequestDeliveryPricing.applyAtDelivery(item, article, false, 0.0);
+
+        assertEquals(100.0, item.getUnitPrice());
+        assertEquals(400.0, item.getSaleLine().getLineAmount());
+        assertEquals(320.0, item.getSaleLine().getLinePurchaseAmount());
     }
 
     private static Articles article(double purchasePrice, double sellingPrice, double creditSalePrice) {

@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.elykia.client.entity.Client;
 import com.optimize.elykia.tontine.domain.TontineDelivery;
 import com.optimize.elykia.tontine.domain.TontineDeliveryConflict;
@@ -51,12 +53,12 @@ class TontineDeliveryConflictServiceTest {
         member.setId(1L);
         member.setClient(client);
         member.setTontineSession(session);
-        member.setAvailableContribution(40_000.0);
+        member.setAvailableContribution(TontineMoney.of(40_000.0));
 
         existing = new TontineDelivery();
         existing.setId(20L);
         existing.setReference("LIV-A");
-        existing.setTotalAmount(30_000.0);
+        existing.setTotalAmount(TontineMoney.of(30_000.0));
         existing.setDeliveryDate(LocalDateTime.of(2026, 11, 20, 10, 0));
     }
 

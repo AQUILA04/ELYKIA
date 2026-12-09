@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.common.entities.enums.State;
 import com.optimize.common.securities.security.services.UserService;
 import com.optimize.common.securities.service.ParameterService;
@@ -212,16 +214,8 @@ class TontineServiceTest {
     }
 
     @Test
-    void reopenCurrentSessionForE2e_reactivatesClosedSession() {
-        int currentYear = LocalDate.now().getYear();
-        TontineSession session = session(10L, currentYear, TontineSessionStatus.CLOSED);
-        when(tontineSessionRepository.findByYearAndKind(currentYear, TontineSessionKind.ANNUAL)).thenReturn(Optional.of(session));
-        when(tontineSessionRepository.save(session)).thenReturn(session);
-
-        TontineSession result = service.reopenCurrentSessionForE2e();
-
-        assertEquals(TontineSessionStatus.ACTIVE, result.getStatus());
-        verify(tontineSessionRepository).save(session);
+    void reopenCurrentSessionForE2e_isDisabledInFavorOfMotivatedReopen() {
+        assertThrows(CustomValidationException.class, () -> service.reopenCurrentSessionForE2e());
     }
 
     @Test
@@ -238,7 +232,7 @@ class TontineServiceTest {
         member.setId(50L);
         member.setClient(client);
         member.setTontineSession(activeSession);
-        member.setAmount(1000.0);
+        member.setAmount(TontineMoney.of(1000.0));
 
         when(tontineMemberRepository.findById(50L)).thenReturn(Optional.of(member));
         when(allocationPolicyResolver.resolve()).thenReturn(allocationPolicy);
@@ -305,7 +299,7 @@ class TontineServiceTest {
         member.setId(50L);
         member.setClient(client);
         member.setTontineSession(activeSession);
-        member.setAmount(1000.0);
+        member.setAmount(TontineMoney.of(1000.0));
 
         User promoter = promoterOnly("COM015");
         when(tontineMemberRepository.findById(50L)).thenReturn(Optional.of(member));
@@ -342,7 +336,7 @@ class TontineServiceTest {
         member.setId(50L);
         member.setClient(client);
         member.setTontineSession(activeSession);
-        member.setAmount(1000.0);
+        member.setAmount(TontineMoney.of(1000.0));
 
         User staff = staffUser("SEC001");
         when(tontineMemberRepository.findById(50L)).thenReturn(Optional.of(member));
@@ -401,8 +395,8 @@ class TontineServiceTest {
         member.setId(50L);
         member.setClient(client);
         member.setTontineSession(closedSession);
-        member.setAmount(1000.0);
-        member.setAvailableContribution(1_000.0);
+        member.setAmount(TontineMoney.of(1000.0));
+        member.setAvailableContribution(TontineMoney.of(1_000.0));
 
         when(tontineMemberRepository.findById(50L)).thenReturn(Optional.of(member));
         when(allocationPolicyResolver.resolve()).thenReturn(allocationPolicy);
@@ -427,7 +421,7 @@ class TontineServiceTest {
         verify(tontineCollectionRepository).save(saved.capture());
         assertEquals(Boolean.TRUE, saved.getValue().getIsDeliveryCollection());
         assertEquals(Boolean.TRUE, saved.getValue().getBalanceTopUp());
-        assertEquals(1_000_000.0, saved.getValue().getAmount());
+        assertEquals(1_000_000.0, TontineMoney.toDouble(saved.getValue().getAmount()));
         verify(projectedBalanceCalculator, never()).project(any());
     }
 
@@ -466,7 +460,7 @@ class TontineServiceTest {
 
         TontineCollection collection = new TontineCollection();
         collection.setId(77L);
-        collection.setAmount(3000.0);
+        collection.setAmount(TontineMoney.of(3000.0));
         collection.setCommercialUsername("COM_A");
         collection.setCollectionDate(collectionDay.atStartOfDay());
         collection.setCreatedDate(collectionDay.atTime(10, 0));
@@ -554,13 +548,13 @@ class TontineServiceTest {
 
         TontineMember member = member(TontineMemberDeliveryStatus.SESSION_INPROGRESS);
         member.setId(100L);
-        member.setAmount(1000.0);
+        member.setAmount(TontineMoney.of(1000.0));
         member.setTontineSession(session);
         member.setRegistrationDate(registrationDate.atTime(10, 0));
 
         TontineMemberAmountHistory initialHistory = new TontineMemberAmountHistory();
         initialHistory.setStartDate(sessionStart);
-        initialHistory.setAmount(1000.0);
+        initialHistory.setAmount(TontineMoney.of(1000.0));
         initialHistory.setTontineMember(member);
         initialHistory.setNotes("Riz 25kg");
         member.getAmountHistory().add(initialHistory);
@@ -583,7 +577,7 @@ class TontineServiceTest {
         assertEquals(1, member.getAmountHistory().size());
         TontineMemberAmountHistory newHistory = member.getAmountHistory().get(0);
         assertEquals(registrationDate, newHistory.getStartDate());
-        assertEquals(2000.0, newHistory.getAmount());
+        assertEquals(2000.0, TontineMoney.toDouble(newHistory.getAmount()));
         assertEquals("Huile 5l", newHistory.getNotes());
 
         @SuppressWarnings("unchecked")
@@ -591,7 +585,7 @@ class TontineServiceTest {
         verify(tontineMemberAmountHistoryArchiveRepository).saveAll(archiveCaptor.capture());
         assertEquals(1, archiveCaptor.getValue().size());
         TontineMemberAmountHistoryArchive arch = archiveCaptor.getValue().get(0);
-        assertEquals(1000.0, arch.getAmount());
+        assertEquals(1000.0, TontineMoney.toDouble(arch.getAmount()));
         assertEquals(sessionStart, arch.getStartDate());
         assertEquals(2000.0, arch.getNewAmount());
         assertEquals("Riz 25kg", arch.getNotes());
@@ -603,12 +597,12 @@ class TontineServiceTest {
         LocalDate previousStart = LocalDate.now().withDayOfMonth(1).minusMonths(1);
         TontineMember member = member(TontineMemberDeliveryStatus.SESSION_INPROGRESS);
         member.setId(100L);
-        member.setAmount(100.0);
+        member.setAmount(TontineMoney.of(100.0));
         member.setNotes("Sucrerie");
 
         TontineMemberAmountHistory previous = new TontineMemberAmountHistory();
         previous.setStartDate(previousStart);
-        previous.setAmount(100.0);
+        previous.setAmount(TontineMoney.of(100.0));
         previous.setTontineMember(member);
         previous.setNotes("Sucrerie");
         member.getAmountHistory().add(previous);
@@ -627,7 +621,7 @@ class TontineServiceTest {
         assertEquals(2, member.getAmountHistory().size());
         assertEquals("Sucrerie", previous.getNotes());
         TontineMemberAmountHistory current = member.getAmountHistory().get(1);
-        assertEquals(200.0, current.getAmount());
+        assertEquals(200.0, TontineMoney.toDouble(current.getAmount()));
         assertEquals(LocalDate.now().withDayOfMonth(1), current.getStartDate());
         assertEquals("Riz 50kg huile 5l", current.getNotes());
     }
@@ -636,7 +630,7 @@ class TontineServiceTest {
     void updateMember_withBlankNotes_keepsExistingMemberNotes() {
         TontineMember member = member(TontineMemberDeliveryStatus.SESSION_INPROGRESS);
         member.setId(100L);
-        member.setAmount(100.0);
+        member.setAmount(TontineMoney.of(100.0));
         member.setNotes("Sucrerie");
 
         when(tontineMemberRepository.findById(100L)).thenReturn(Optional.of(member));
@@ -662,13 +656,13 @@ class TontineServiceTest {
 
         TontineMember member = member(TontineMemberDeliveryStatus.SESSION_INPROGRESS);
         member.setId(100L);
-        member.setAmount(1000.0);
+        member.setAmount(TontineMoney.of(1000.0));
         member.setTontineSession(session);
         member.setRegistrationDate(registrationDate.atTime(10, 0));
 
         TontineMemberAmountHistory initialHistory = new TontineMemberAmountHistory();
         initialHistory.setStartDate(sessionStart);
-        initialHistory.setAmount(1000.0);
+        initialHistory.setAmount(TontineMoney.of(1000.0));
         initialHistory.setTontineMember(member);
         member.getAmountHistory().add(initialHistory);
 
@@ -689,7 +683,7 @@ class TontineServiceTest {
         assertEquals(1, member.getAmountHistory().size());
         TontineMemberAmountHistory newHistory = member.getAmountHistory().get(0);
         assertEquals(sessionStart, newHistory.getStartDate());
-        assertEquals(2000.0, newHistory.getAmount());
+        assertEquals(2000.0, TontineMoney.toDouble(newHistory.getAmount()));
     }
 
     @Test
@@ -727,7 +721,7 @@ class TontineServiceTest {
         assertEquals(1, created.getAmountHistory().size());
         TontineMemberAmountHistory history = created.getAmountHistory().get(0);
         assertEquals(LocalDate.now(), history.getStartDate());
-        assertEquals(1500.0, history.getAmount());
+        assertEquals(1500.0, TontineMoney.toDouble(history.getAmount()));
         assertEquals("Riz 25kg", created.getNotes());
         assertEquals("Riz 25kg", history.getNotes());
         assertEquals(com.optimize.elykia.tontine.domain.TontineMemberRegistrationSource.STAFF,
@@ -977,7 +971,7 @@ class TontineServiceTest {
 
         assertEquals(earlier.atStartOfDay(), member.getRegistrationDate());
         assertEquals(earlier, history.getStartDate());
-        assertEquals(500.0, history.getAmount());
+        assertEquals(500.0, TontineMoney.toDouble(history.getAmount()));
         assertEquals(earlier.atStartOfDay(), result.registrationDate());
     }
 
@@ -1033,12 +1027,12 @@ class TontineServiceTest {
     private TontineMember adhesionMember(TontineSession session, LocalDate registered) {
         TontineMember member = member(TontineMemberDeliveryStatus.SESSION_INPROGRESS);
         member.setId(100L);
-        member.setAmount(500.0);
+        member.setAmount(TontineMoney.of(500.0));
         member.setTontineSession(session);
         member.setRegistrationDate(registered.atTime(15, 30));
         TontineMemberAmountHistory history = new TontineMemberAmountHistory();
         history.setStartDate(registered);
-        history.setAmount(500.0);
+        history.setAmount(TontineMoney.of(500.0));
         history.setTontineMember(member);
         member.getAmountHistory().add(history);
         return member;
@@ -1048,10 +1042,10 @@ class TontineServiceTest {
     void replayMembers_keepsOtherCommercialLinesAndAppliesPolicyTotals() {
         TontineMember member = new TontineMember();
         member.setId(7L);
-        member.setTotalContribution(1_500.0);
+        member.setTotalContribution(TontineMoney.of(1_500.0));
         TontineCollection kept = new TontineCollection();
         kept.setId(2L);
-        kept.setAmount(800.0);
+        kept.setAmount(TontineMoney.of(800.0));
         kept.setCommercialUsername("bob");
         kept.setState(State.ENABLED);
         kept.setTontineMember(member);
@@ -1065,10 +1059,10 @@ class TontineServiceTest {
             List<TontineCollection> lines = invocation.getArgument(1);
             assertEquals(1, lines.size());
             assertEquals("bob", lines.get(0).getCommercialUsername());
-            assertEquals(800.0, lines.get(0).getAmount());
-            replayed.setTotalContribution(800.0);
-            replayed.setSocietyShare(50.0);
-            replayed.setAvailableContribution(750.0);
+            assertEquals(800.0, TontineMoney.toDouble(lines.get(0).getAmount()));
+            replayed.setTotalContribution(TontineMoney.of(800.0));
+            replayed.setSocietyShare(TontineMoney.of(50.0));
+            replayed.setAvailableContribution(TontineMoney.of(750.0));
             replayed.setValidatedMonths(0);
             replayed.setCurrentMonthDays(2);
             return null;
@@ -1076,9 +1070,9 @@ class TontineServiceTest {
 
         service.replayMembersFromEnabledCollections(List.of(7L));
 
-        assertEquals(800.0, member.getTotalContribution());
-        assertEquals(50.0, member.getSocietyShare());
-        assertEquals(750.0, member.getAvailableContribution());
+        assertEquals(800.0, TontineMoney.toDouble(member.getTotalContribution()));
+        assertEquals(50.0, TontineMoney.toDouble(member.getSocietyShare()));
+        assertEquals(750.0, TontineMoney.toDouble(member.getAvailableContribution()));
         verify(tontineCollectionRepository).saveAll(List.of(kept));
         verify(tontineMemberRepository).save(member);
     }

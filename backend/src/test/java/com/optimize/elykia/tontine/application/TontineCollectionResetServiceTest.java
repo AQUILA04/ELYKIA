@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.security.services.UserService;
@@ -122,7 +124,7 @@ class TontineCollectionResetServiceTest {
         assertEquals(200_000.0, result.collectionsAmount());
         assertEquals(4, result.membersResetCount());
         assertEquals(1, result.pdfFileCount());
-        assertEquals(0.0, session.getTotalRevenue());
+        assertEquals(0.0, TontineMoney.toDouble(session.getTotalRevenue()));
         verify(storageService).upload(eq("tontine/2026/100/collector-a-t3.pdf"), aryEq(new byte[]{1, 2, 3}));
         verify(fileRepository).save(any());
         verify(collectionRepository).deleteAllBySessionId(10L);
@@ -142,7 +144,7 @@ class TontineCollectionResetServiceTest {
         session.setId(id);
         session.setYear(year);
         session.setStatus(status);
-        session.setTotalRevenue(450_000.0);
+        session.setTotalRevenue(TontineMoney.of(450_000.0));
         return session;
     }
 
@@ -158,7 +160,7 @@ class TontineCollectionResetServiceTest {
         member.setClient(client);
         TontineCollection collection = new TontineCollection();
         collection.setTontineMember(member);
-        collection.setAmount(amount);
+        collection.setAmount(TontineMoney.of(amount));
         collection.setCollectionDate(collectionDate);
         collection.setCreatedDate(createdDate);
         collection.setCommercialUsername(commercial);

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tontine — Collectes</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/tontine.css">
+</head>
+<body data-page="collectes" data-crumb="Collectes" data-profile="GES">
+<div id="page" class="page">
+<section class="card page-header">
+  <div class="row"><span class="surtitle">Cotisations · Tontine 2026 · Lomé Centre</span></div>
+  <div class="row">
+    <h1><span class="ms" aria-hidden="true">savings</span>Collectes</h1>
+    <div class="actions"><button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">table_view</span>Excel</button><a class="btn btn-primary" href="07-saisie-collecte.html" data-only="GES CR SEC"><span class="ms s18" aria-hidden="true">add_card</span>Saisir une collecte</a></div>
+  </div>
+  <p>Chaque collecte alimente le registre « à verser » de Finance, le jour de son <b>encaissement</b>. Le <b>jour de cotisation</b> est le jour d’épargne qu’elle solde : il peut être passé pour un rattrapage. L’annulation d’une collecte est <b>demandée par le commercial depuis son téléphone</b> et <b>décidée seulement par l’administrateur</b> ; ici, le gestionnaire, le chef de recouvrement et la secrétaire voient la demande.</p>
+</section>
+<section class="kpis" aria-label="Indicateurs clés">
+  <div class="card kpi tone-navy"><span class="kpi-label">Collectes de décembre</span><span class="kpi-value">1 483 000 F</span><span class="kpi-sub">1 624 collectes · du 01 au 04/12</span></div>
+  <div class="card kpi tone-info"><span class="kpi-label">Rattrapages</span><span class="kpi-value">36</span><span class="kpi-sub">412 000 F · jour de cotisation passé</span></div>
+  <div class="card kpi tone-warn"><span class="kpi-label">Demandes d’annulation</span><span class="kpi-value">3</span><span class="kpi-sub">48 000 F · en attente de l’administrateur</span></div>
+  <div class="card kpi tone-ok"><span class="kpi-label">Annulées ce mois</span><span class="kpi-value">5</span><span class="kpi-sub">41 500 F · toutes motivées, toutes décidées</span></div>
+</section>
+<section class="card">
+  <div class="toolbar">
+    <input class="input search" type="search" placeholder="Référence, membre, commercial…" aria-label="Rechercher">
+    <select class="input" aria-label="Commercial"><option>Tous les commerciaux</option><option>COM003 · Koffi Ablodé</option><option>COM006 · Akossiwa Djossou</option></select>
+    <select class="input" aria-label="Nature"><option>Toutes les natures</option><option>Cotisation</option><option>Rattrapage</option><option>Contrôle de carnet</option><option>Complément de solde</option></select>
+    <select class="input" aria-label="État"><option>Tous les états</option><option>Valide</option><option>Demande d’annulation</option><option>Annulée</option></select>
+  </div>
+  <div class="table-wrap" data-paged="1624"><table class="data-table">
+    <thead><tr><th>Référence</th><th>Saisie</th><th>Jour d’encaissement</th><th>Jour de cotisation</th><th>Membre</th><th>Commercial</th><th class="right">Montant</th><th>État</th><th>Annulation</th></tr></thead>
+    <tbody>
+      <tr><td class="mono"><a class="ref" href="#" data-detail>COL-0412-0881</a></td><td class="mono">04/12 17:52</td><td class="mono">04/12</td><td class="mono">04/12</td><td>TON-26-0001 · Adjoa Lawson</td><td>COM003</td><td class="right mono">1 000</td><td><span class="pill p-ok">Valide</span></td><td></td></tr>
+      <tr><td class="mono"><a class="ref" href="#" data-detail>COL-0412-0879</a></td><td class="mono">04/12 17:40</td><td class="mono">04/12</td><td class="mono">04/12</td><td>TON-26-0007 · Abla Tété</td><td>COM006</td><td class="right mono">6 000</td><td><span class="pill p-ok">Valide</span></td><td><span class="pill p-sur">Demande d’annulation</span></td></tr>
+      <tr><td class="mono"><a class="ref" href="#" data-detail>COL-0412-0870</a></td><td class="mono">04/12 16:18</td><td class="mono">04/12</td><td class="mono">04/12</td><td>TON-26-0044 · Kokou Dogbé</td><td>COM003</td><td class="right mono">2 000</td><td><span class="pill p-ok">Valide · versée</span></td><td><span class="pill p-sur">Demande d’annulation</span></td></tr>
+      <tr><td class="mono"><a class="ref" href="#" data-detail>COL-0212-0745</a></td><td class="mono">02/12 18:03</td><td class="mono">02/12</td><td class="mono">29/11 → 02/12</td><td>TON-26-0001 · Adjoa Lawson</td><td>COM003</td><td class="right mono">4 000</td><td><span class="pill p-info">Rattrapage</span></td><td></td></tr>
+      <tr><td class="mono"><a class="ref" href="#" data-detail>COL-0212-0733</a></td><td class="mono">02/12 15:30</td><td class="mono">02/12</td><td class="mono">02/12</td><td>TON-26-0016 · Afiwa Kpodar</td><td>COM014</td><td class="right mono">1 500</td><td><span class="pill p-ok">Valide · versée</span></td><td><span class="pill p-sur">Demande d’annulation</span></td></tr>
+      <tr><td class="mono"><a class="ref" href="#" data-detail>COL-2811-0702</a></td><td class="mono">28/11 19:11</td><td class="mono">28/11</td><td class="mono">28/11</td><td>TON-26-0001 · Adjoa Lawson</td><td>COM003</td><td class="right mono">1 000</td><td><span class="pill p-danger">Annulée</span></td><td><span class="pill p-idle">Approuvée · K. Agbeko</span></td></tr>
+      </tbody>
+  </table></div>
+</section>
+<section class="split">
+  <div class="card pad main" style="display:flex;flex-direction:column;gap:12px">
+    <div class="sec-head"><h2>Détail · COL-0412-0870</h2><span class="pill p-sur">Demande d’annulation en attente</span></div>
+    <dl class="kv">
+      <div><dt>Membre</dt><dd>TON-26-0044 · Kokou Dogbé</dd></div>
+      <div><dt>Montant</dt><dd>2 000 F · 2 mises</dd></div>
+      <div><dt>Encaissée le</dt><dd>04/12/2026 16:18 · COM003 Koffi Ablodé</dd></div>
+      <div><dt>Versement</dt><dd>VER-0412-0031 · versée au guichet à 18:12 (permis)</dd></div>
+      <div><dt>Reçu de cotisation</dt><dd>ELY-7KQ2-M4XD · imprimé à la demande du membre</dd></div>
+      <div><dt>Demande</dt><dd>COM003 · depuis le téléphone · 04/12 18:30</dd></div>
+      <div><dt>Motif du commercial</dt><dd style="font-family:inherit">« Membre venu corriger : une seule mise payée, pas deux »</dd></div>
+    </dl>
+    <div class="note info"><span class="ms s20" aria-hidden="true">visibility</span><span data-only="GES CR SEC MAG">Vous voyez la demande ; vous ne la décidez pas. Seul l’administrateur approuve ou refuse.</span><span data-only="ADM">À vous de décider. Collecte déjà versée : l’approbation baisse l’« à verser » du commercial ; le surplus de 1 000 F devient un avoir, la Finance décide de l’écart de versement.</span></div>
+    <div class="actions"><button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">receipt_long</span>Reçu PDF</button><button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">share</span>Partager le reçu</button><span data-only="ADM" style="display:contents"><button class="btn btn-danger" type="button">Refuser</button><button class="btn btn-primary" type="button">Approuver l’annulation</button></span></div>
+  </div>
+  <aside class="card pad side" style="display:flex;flex-direction:column;gap:10px">
+    <h2>Règles d’annulation</h2>
+    <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Demandée par le commercial, motif obligatoire</div>
+    <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Décidée par l’administrateur seul</div>
+    <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Permise après le versement au guichet</div>
+    <div class="check ko"><span class="ms" aria-hidden="true">block</span>Refusée si une commande validée n’est plus couverte : « commande 36 000 F, solde après annulation 34 000 F »</div>
+    <div class="check ok"><span class="ms" aria-hidden="true">check_circle</span>Contre-passation au registre « à verser » à l’approbation</div>
+  </aside>
+</section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

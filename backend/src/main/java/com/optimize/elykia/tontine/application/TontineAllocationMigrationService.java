@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.common.entities.enums.State;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.util.TontineParameterConstant;
@@ -106,7 +108,7 @@ public class TontineAllocationMigrationService {
         try {
             requiresNew().executeWithoutResult(status -> {
                 TontineAllocationMigrationRun failed = new TontineAllocationMigrationRun();
-                failed.setSessionId(sessionRepository.findByYearAndKind(LocalDate.now().getYear(), TontineSessionKind.ANNUAL)
+                failed.setSessionId(findCurrentAnnualSession(LocalDate.now().getYear())
                         .map(TontineSession::getId).orElse(0L));
                 failed.setFromVersion(fromVersion);
                 failed.setToVersion(toVersion);
@@ -314,9 +316,9 @@ public class TontineAllocationMigrationService {
         snapshot.setRun(run);
         snapshot.setMemberId(member.getId());
         snapshot.setClientId(member.getClient().getId());
-        snapshot.setSocietyShare(nullSafe(member.getSocietyShare()));
-        snapshot.setTotalContribution(nullSafe(member.getTotalContribution()));
-        snapshot.setAvailableContribution(nullSafe(member.getAvailableContribution()));
+        snapshot.setSocietyShare(nullSafe(TontineMoney.toDouble(member.getSocietyShare())));
+        snapshot.setTotalContribution(nullSafe(TontineMoney.toDouble(member.getTotalContribution())));
+        snapshot.setAvailableContribution(nullSafe(TontineMoney.toDouble(member.getAvailableContribution())));
         snapshot.setValidatedMonths(member.getValidatedMonths() != null ? member.getValidatedMonths() : 0);
         snapshot.setCurrentMonthDays(member.getCurrentMonthDays() != null ? member.getCurrentMonthDays() : 0);
 
@@ -324,7 +326,7 @@ public class TontineAllocationMigrationService {
         for (TontineCollection collection : collections) {
             Map<String, Object> row = new HashMap<>();
             row.put("collectionId", collection.getId());
-            row.put("societyShareAmount", nullSafe(collection.getSocietyShareAmount()));
+            row.put("societyShareAmount", nullSafe(TontineMoney.toDouble(collection.getSocietyShareAmount())));
             collectionShares.add(row);
         }
         snapshot.setCollectionsSocietyShare(collectionShares);
@@ -394,7 +396,7 @@ public class TontineAllocationMigrationService {
         TontineAllocationMigrationRun run = runRepository.findById(runId).orElseThrow();
         TontineSession session = sessionRepository.findById(run.getSessionId()).orElseThrow();
         Double totalRevenue = memberRepository.sumSocietyShareByTontineSessionId(session.getId(), State.ENABLED);
-        session.setTotalRevenue(totalRevenue != null ? totalRevenue : 0.0);
+        session.setTotalRevenue(TontineMoney.of(totalRevenue));
         sessionRepository.save(session);
 
         run.setStatus(TontineAllocationMigrationRunStatus.COMPLETED);
@@ -415,9 +417,17 @@ public class TontineAllocationMigrationService {
 
     private TontineSession resolveActiveSession() {
         int currentYear = LocalDate.now().getYear();
-        return sessionRepository.findByYearAndKind(currentYear, TontineSessionKind.ANNUAL)
+        return findCurrentAnnualSession(currentYear)
                 .orElseThrow(() -> new CustomValidationException(
                         "Aucune session de tontine active trouvée pour l'année en cours."));
+    }
+
+    /** Session annuelle de l'agence courante (une session annuelle par agence depuis V104). */
+    private java.util.Optional<TontineSession> findCurrentAnnualSession(int year) {
+        Long agencyId = com.optimize.common.securities.security.agency.AgencyContext.getCurrentAgencyId();
+        return agencyId != null
+                ? sessionRepository.findByAgencyIdAndYearAndKind(agencyId, year, TontineSessionKind.ANNUAL)
+                : sessionRepository.findByYearAndKind(year, TontineSessionKind.ANNUAL);
     }
 
     private static String normalizeVersion(String value) {

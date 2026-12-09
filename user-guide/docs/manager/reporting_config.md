@@ -312,6 +312,17 @@ Le paramètre **TONTINE_ORDER_AUTO_VALIDATION** règle le statut d'une commande 
 
 Une commande enregistrée hors ligne prend son statut au moment de la synchronisation du téléphone.
 
+### Paramètres opérationnels de la tontine
+
+Quatre paramètres complémentaires gouvernent les contrôles de collecte, le suivi des membres dormants et la clôture automatique (également modifiables depuis **Tontine → Paramètres** avec la permission `ROLE_TONTINE_SETTINGS`) :
+
+| Paramètre | Valeur par défaut | Rôle |
+|-----------|-------------------|------|
+| **TONTINE_CATCHUP_MAX_DAYS** | 7 | Ancienneté maximale autorisée (en jours) entre le jour de cotisation et le jour d'encaissement lors d'un rattrapage. |
+| **TONTINE_DORMANT_DAYS** | 15 | Nombre de jours sans cotisation au-delà duquel un membre actif est signalé comme **dormant**. |
+| **TONTINE_COLLECTION_MAX_FACTOR** | 5 | Plafond d'une collecte unitaire exprimé en multiple de la mise du membre (ex. 5 × mise). |
+| **TONTINE_AUTO_CLOSE_ENABLED** | true | Active la clôture automatique nocturne de la collecte à la date de fin effective de chaque session (par agence). |
+
 ### Objectifs du recouvrement terrain
 
 Deux paramètres fixent les objectifs affichés sur l’écran **Recouvrement terrain**. Ce sont des pourcentages, valables pour chaque chef de recouvrement.

@@ -23,10 +23,10 @@ public interface CustomerTontineQueryRepository extends Repository<TontineMember
                 tm.id,
                 tm.tontineSession.year,
                 tm.deliveryStatus,
-                tm.amount,
-                tm.totalContribution,
-                tm.societyShare,
-                tm.availableContribution,
+                CAST(tm.amount AS Double),
+                CAST(tm.totalContribution AS Double),
+                CAST(tm.societyShare AS Double),
+                CAST(tm.availableContribution AS Double),
                 tm.validatedMonths,
                 tm.currentMonthDays,
                 tm.registrationDate,
@@ -48,10 +48,10 @@ public interface CustomerTontineQueryRepository extends Repository<TontineMember
             SELECT new com.optimize.elykia.customer.web.dto.CustomerTontinePaymentDto(
                 tc.id,
                 tc.reference,
-                tc.amount,
+                CAST(tc.amount AS Double),
                 tc.collectionDate,
                 tc.isDeliveryCollection,
-                tc.societyShareAmount,
+                CAST(tc.societyShareAmount AS Double),
                 CASE WHEN tc.state = com.optimize.common.entities.enums.State.ENABLED THEN 'VALIDE' ELSE 'INITIE' END
             )
             FROM TontineCollection tc

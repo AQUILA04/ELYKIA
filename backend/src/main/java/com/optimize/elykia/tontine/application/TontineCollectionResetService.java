@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.elykia.tontine.infrastructure.persistence.TontineCollectionRepository;
 import com.optimize.elykia.tontine.infrastructure.persistence.TontineCollectionResetFileRepository;
 import com.optimize.elykia.tontine.infrastructure.persistence.TontineCollectionResetRunRepository;
@@ -62,7 +64,7 @@ public class TontineCollectionResetService {
         run.setTriggeredBy(userService.getCurrentUser().getUsername());
         run.setCollectionsCount(collections.size());
         run.setCollectionsAmount(collections.stream()
-                .mapToDouble(c -> c.getAmount() != null ? c.getAmount() : 0.0)
+                .mapToDouble(c -> TontineMoney.toDouble(c.getAmount()))
                 .sum());
         run = runRepository.save(run);
 
@@ -93,7 +95,7 @@ public class TontineCollectionResetService {
         run.setTriggeredBy(userService.getCurrentUser().getUsername());
         run.setCollectionsCount(collections.size());
         run.setCollectionsAmount(collections.stream()
-                .mapToDouble(c -> c.getAmount() != null ? c.getAmount() : 0.0)
+                .mapToDouble(c -> TontineMoney.toDouble(c.getAmount()))
                 .sum());
         run = runRepository.save(run);
 
@@ -163,7 +165,7 @@ public class TontineCollectionResetService {
 
         int membersReset = memberRepository.resetContributionsBySessionId(session.getId());
 
-        session.setTotalRevenue(0.0);
+        session.setTotalRevenue(TontineMoney.ZERO);
         sessionRepository.save(session);
 
         run.setMembersResetCount(membersReset);

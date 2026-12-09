@@ -1,5 +1,7 @@
 package com.optimize.elykia.carnet.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.elykia.carnet.web.dto.FieldDayPlanDto;
 import com.optimize.elykia.carnet.web.dto.FieldDayPlanRequestDto;
 import com.optimize.elykia.carnet.web.dto.RmClientContactUpdateDto;
@@ -498,7 +500,7 @@ public class RecoveryFieldPlanService {
         List<TontineMemberAmountHistory> history =
                 amountHistoryRepository.findByTontineMember_IdOrderByStartDateAsc(id);
         List<RmPackTontineMonthDto> months = buildSessionMonths(
-                sessionYear, monthAmounts, member.getAmount(), history);
+                sessionYear, monthAmounts, TontineMoney.toNullableDouble(member.getAmount()), history);
         Map<String, LocalDateTime> firstCollectionDates = loadFirstCollectionDates(List.of(id));
         List<RmPackTontineCollectorDto> collectors = buildCollectorsForMember(
                 id,
@@ -506,7 +508,7 @@ public class RecoveryFieldPlanService {
                 client.getTontineCollector(),
                 tontineCollectionRepository.sumMonthlyByMemberIdAndCommercial(id, State.ENABLED),
                 firstCollectionDates,
-                member.getAmount(),
+                TontineMoney.toNullableDouble(member.getAmount()),
                 history);
         String firstname = client.getFirstname() != null ? client.getFirstname() : "";
         String lastname = client.getLastname() != null ? client.getLastname() : "";
@@ -522,19 +524,19 @@ public class RecoveryFieldPlanService {
                 .clientQuarter(client.getQuarter())
                 .tontineCollector(client.getTontineCollector())
                 .sessionYear(sessionYear)
-                .amount(member.getAmount())
-                .totalContribution(member.getTotalContribution())
+                .amount(TontineMoney.toNullableDouble(member.getAmount()))
+                .totalContribution(TontineMoney.toNullableDouble(member.getTotalContribution()))
                 .deliveryStatus(member.getDeliveryStatus() != null ? member.getDeliveryStatus().name() : null)
                 .carnetVerified(Boolean.TRUE.equals(member.getCarnetVerified()))
                 .carnetVerifiedAt(member.getCarnetVerifiedAt())
                 .carnetVerifiedBy(member.getCarnetVerifiedBy())
-                .societyShare(member.getSocietyShare())
+                .societyShare(TontineMoney.toNullableDouble(member.getSocietyShare()))
                 .societyShareStatus(member.getSocietyShareStatus() != null ? member.getSocietyShareStatus().name() : "AUTO")
                 .societyShareLocked(Boolean.TRUE.equals(member.getSocietyShareLocked()))
-                .societyShareComputed(member.getSocietyShareComputed() != null ? member.getSocietyShareComputed() : member.getSocietyShare())
-                .availableContribution(member.getAvailableContribution())
-                .regularContribution(Math.max(0.0, (member.getTotalContribution() != null ? member.getTotalContribution() : 0.0)
-                        - (member.getTotalDeliveryCollections() != null ? member.getTotalDeliveryCollections() : 0.0)))
+                .societyShareComputed(TontineMoney.toDouble(member.getSocietyShareComputed() != null ? member.getSocietyShareComputed() : member.getSocietyShare()))
+                .availableContribution(TontineMoney.toNullableDouble(member.getAvailableContribution()))
+                .regularContribution(Math.max(0.0, TontineMoney.toDouble(member.getTotalContribution())
+                        - TontineMoney.toDouble(member.getTotalDeliveryCollections())))
                 .societyShareAdjustmentMode(com.optimize.elykia.tontine.domain.TontineSocietyShareAdjustmentMode.orDefault(
                         member.getTontineSession() != null ? member.getTontineSession().getSocietyShareAdjustmentMode() : null).name())
                 .months(months)
@@ -623,14 +625,14 @@ public class RecoveryFieldPlanService {
             List<TontineMemberAmountHistory> history =
                     historyByMember.getOrDefault(member.getId(), List.of());
             List<RmPackTontineMonthDto> months = buildSessionMonths(
-                    sessionYear, monthAmounts, member.getAmount(), history);
+                    sessionYear, monthAmounts, TontineMoney.toNullableDouble(member.getAmount()), history);
             List<RmPackTontineCollectorDto> collectors = buildCollectorsForMember(
                     member.getId(),
                     sessionYear,
                     client.getTontineCollector(),
                     byCommercialAggs.getOrDefault(member.getId(), List.of()),
                     firstCollectionDates,
-                    member.getAmount(),
+                    TontineMoney.toNullableDouble(member.getAmount()),
                     history);
 
             result.add(RmPackTontineMemberDto.builder()
@@ -641,19 +643,19 @@ public class RecoveryFieldPlanService {
                     .clientQuarter(quarter)
                     .tontineCollector(client.getTontineCollector())
                     .sessionYear(member.getTontineSession() != null ? member.getTontineSession().getYear() : sessionYear)
-                    .amount(member.getAmount())
-                    .totalContribution(member.getTotalContribution())
+                    .amount(TontineMoney.toNullableDouble(member.getAmount()))
+                    .totalContribution(TontineMoney.toNullableDouble(member.getTotalContribution()))
                     .deliveryStatus(member.getDeliveryStatus() != null ? member.getDeliveryStatus().name() : null)
                     .carnetVerified(Boolean.TRUE.equals(member.getCarnetVerified()))
                     .carnetVerifiedAt(member.getCarnetVerifiedAt())
                     .carnetVerifiedBy(member.getCarnetVerifiedBy())
-                    .societyShare(member.getSocietyShare())
+                    .societyShare(TontineMoney.toNullableDouble(member.getSocietyShare()))
                     .societyShareStatus(member.getSocietyShareStatus() != null ? member.getSocietyShareStatus().name() : "AUTO")
                     .societyShareLocked(Boolean.TRUE.equals(member.getSocietyShareLocked()))
-                    .societyShareComputed(member.getSocietyShareComputed() != null ? member.getSocietyShareComputed() : member.getSocietyShare())
-                    .availableContribution(member.getAvailableContribution())
-                    .regularContribution(Math.max(0.0, (member.getTotalContribution() != null ? member.getTotalContribution() : 0.0)
-                            - (member.getTotalDeliveryCollections() != null ? member.getTotalDeliveryCollections() : 0.0)))
+                    .societyShareComputed(TontineMoney.toDouble(member.getSocietyShareComputed() != null ? member.getSocietyShareComputed() : member.getSocietyShare()))
+                    .availableContribution(TontineMoney.toNullableDouble(member.getAvailableContribution()))
+                    .regularContribution(Math.max(0.0, TontineMoney.toDouble(member.getTotalContribution())
+                            - TontineMoney.toDouble(member.getTotalDeliveryCollections())))
                     .societyShareAdjustmentMode(com.optimize.elykia.tontine.domain.TontineSocietyShareAdjustmentMode.orDefault(
                             member.getTontineSession() != null ? member.getTontineSession().getSocietyShareAdjustmentMode() : null).name())
                     .months(months)
@@ -671,8 +673,8 @@ public class RecoveryFieldPlanService {
         List<RmPackTontineMonthDto> months = new ArrayList<>();
         for (Integer calendarMonth : TONTINE_CALENDAR_MONTHS) {
             String key = sessionYear + "-" + calendarMonth;
-            double dailyAmount = amountHistoryHelper.getDailyAmountForMonth(
-                    currentAmount, history, YearMonth.of(sessionYear, calendarMonth));
+            double dailyAmount = TontineMoney.toDouble(amountHistoryHelper.getDailyAmountForMonth(
+                    TontineMoney.of(currentAmount), history, YearMonth.of(sessionYear, calendarMonth)));
             months.add(RmPackTontineMonthDto.builder()
                     .year(sessionYear)
                     .month(calendarMonth)

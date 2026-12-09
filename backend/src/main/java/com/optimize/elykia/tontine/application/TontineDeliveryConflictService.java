@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.elykia.tontine.web.dto.TontineDeliveryConflictDto;
 import com.optimize.elykia.tontine.domain.TontineDelivery;
 import com.optimize.elykia.tontine.domain.TontineDeliveryConflict;
@@ -87,11 +89,11 @@ public class TontineDeliveryConflictService {
         }
         conflict.setIncomingAmount(incoming.amount());
         conflict.setIncomingItems(incoming.items());
-        conflict.setAvailableBalance(member.getAvailableContribution());
+        conflict.setAvailableBalance(TontineMoney.toNullableDouble(member.getAvailableContribution()));
         if (existing != null) {
             conflict.setExistingDeliveryId(existing.getId());
             conflict.setExistingReference(existing.getReference());
-            conflict.setExistingAmount(existing.getTotalAmount());
+            conflict.setExistingAmount(TontineMoney.toNullableDouble(existing.getTotalAmount()));
             conflict.setExistingDeliveryDate(existing.getDeliveryDate());
         }
         String device = currentDeviceId();

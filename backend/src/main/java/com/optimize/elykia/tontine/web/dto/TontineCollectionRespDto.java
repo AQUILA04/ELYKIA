@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.web.dto;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.elykia.tontine.domain.TontineCollection;
 import org.springframework.data.domain.Page;
 
@@ -38,15 +40,15 @@ public record TontineCollectionRespDto(Long id, TontineMemberRespDto tontineMemb
         }
         return new TontineCollectionRespDto(tontineCollection.getId(),
                 TontineMemberRespDto.fromId(tontineCollection.getTontineMember().getId()),
-                tontineCollection.getAmount(),
+                TontineMoney.toNullableDouble(tontineCollection.getAmount()),
                 tontineCollection.getCollectionDate(),
                 tontineCollection.getCommercialUsername(),
                 tontineCollection.getIsDeliveryCollection(),
                 tontineCollection.getReference(),
                 tontineCollection.getOperationConsentCode(),
-                tontineCollection.getConfirmedAmount(),
+                TontineMoney.toNullableDouble(tontineCollection.getConfirmedAmount()),
                 tontineCollection.getSyncConsentCode(),
-                tontineCollection.getSocietyShareAmount(),
+                TontineMoney.toNullableDouble(tontineCollection.getSocietyShareAmount()),
                 tontineCollection.getAdvanceToNextMonth(),
                 tontineCollection.getContributionMonth());
     }

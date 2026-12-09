@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.security.services.UserService;
@@ -171,17 +173,17 @@ class TontinePlannedDeliveriesPdfServiceTest {
         TontineMember member = new TontineMember();
         member.setClient(client);
         member.setDeliveryStatus(status);
-        member.setAvailableContribution(available);
+        member.setAvailableContribution(TontineMoney.of(available));
         TontineDelivery delivery = new TontineDelivery();
         delivery.setTontineMember(member);
         delivery.setCommercialUsername(commercial);
         delivery.setReference("LIV-" + lastname);
         delivery.setPlannedDeliveryDate(DATE);
-        delivery.setTotalAmount(total);
+        delivery.setTotalAmount(TontineMoney.of(total));
         TontineDeliveryItem item = new TontineDeliveryItem();
         item.setArticleName("Riz 25 kg");
         item.setQuantity(2);
-        item.setTotalPrice(total);
+        item.setTotalPrice(TontineMoney.of(total));
         delivery.setItems(new ArrayList<>(List.of(item)));
         return delivery;
     }

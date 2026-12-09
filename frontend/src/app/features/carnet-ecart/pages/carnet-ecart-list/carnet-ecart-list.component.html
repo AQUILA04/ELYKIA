@@ -176,6 +176,9 @@
                     @if (item.status === 'PENDING') {
                       <button type="button" class="btn-detail btn-danger" [disabled]="acting" (click)="askReject([item.key])">Rejeter</button>
                     }
+                    @if (canRevert(item)) {
+                      <button type="button" class="btn-detail" [disabled]="acting" (click)="askRevert(item)" data-testid="e2e-carnet-ecart-revert">Revenir en arrière</button>
+                    }
                   </td>
                 </tr>
                 @if (item.months?.length) {
@@ -221,7 +224,7 @@
             Aucun manquant n’est ouvert.
           </p>
         }
-        @if (acceptPreviewAmount <= 0 && selectedTontineInverse === 0) {
+        @if (acceptPreviewAmount <= 0 && selectedTontineInverse === 0 && selectedCreditInverse === 0) {
           <p>
             Aucune mise ne sera créée : le carnet n’est pas supérieur au système.
           </p>
@@ -243,12 +246,14 @@
         }
         @if (selectedCreditInverse > 0) {
           <p>
-            Les ventes où le système dépasse le carnet ne sont pas modifiées. Vous pouvez les rejeter avec un motif.
+            Pour chaque vente où le système dépasse le carnet, les derniers recouvrements sont annulés
+            pour coller au montant du carnet. Si la somme annulée dépasse l’écart, le trop-annulé est
+            réenregistré sur le jour concerné. Aucun manquant de caisse n’est ouvert.
           </p>
         }
         <div class="dialog-actions">
           <button type="button" class="btn-clear" (click)="cancelDialog()">Annuler</button>
-          <button type="button" class="btn-primary" [disabled]="acting || (acceptPreviewAmount <= 0 && selectedTontineInverse === 0)" (click)="confirmAccept()" data-testid="e2e-carnet-ecart-accept-confirm">Confirmer</button>
+          <button type="button" class="btn-primary" [disabled]="acting || (acceptPreviewAmount <= 0 && selectedTontineInverse === 0 && selectedCreditInverse === 0)" (click)="confirmAccept()" data-testid="e2e-carnet-ecart-accept-confirm">Confirmer</button>
         </div>
       </div>
     </div>

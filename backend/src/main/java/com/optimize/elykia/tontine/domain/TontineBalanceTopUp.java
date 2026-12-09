@@ -1,12 +1,12 @@
 package com.optimize.elykia.tontine.domain;
 
-
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Collecte faite à la livraison (complément encaissé à la remise) : elle augmente le solde disponible en entier,
- * sans ouvrir un mois ni reprendre une part société. Exemptée que la session soit active ou clôturée.
+ * sans ouvrir un mois ni reprendre une part société. Arithmétique exacte {@link BigDecimal}.
  */
 public final class TontineBalanceTopUp {
 
@@ -36,21 +36,20 @@ public final class TontineBalanceTopUp {
         if (member == null || collections == null || collections.isEmpty()) {
             return;
         }
-        double extra = 0.0;
+        BigDecimal extra = TontineMoney.ZERO;
         for (TontineCollection collection : collections) {
             if (!isTopUp(collection)) {
                 continue;
             }
-            double amount = collection.getAmount() != null ? collection.getAmount() : 0.0;
-            extra += amount;
-            collection.setSocietyShareAmount(0.0);
+            extra = TontineMoney.add(extra, TontineMoney.of(collection.getAmount()));
+            collection.setSocietyShareAmount(TontineMoney.ZERO);
         }
-        if (extra <= 0.0) {
+        if (!TontineMoney.isPositive(extra)) {
             return;
         }
-        double total = member.getTotalContribution() != null ? member.getTotalContribution() : 0.0;
-        double available = member.getAvailableContribution() != null ? member.getAvailableContribution() : 0.0;
-        member.setTotalContribution(total + extra);
-        member.setAvailableContribution(Math.max(0.0, available + extra));
+        BigDecimal total = TontineMoney.of(member.getTotalContribution());
+        BigDecimal available = TontineMoney.of(member.getAvailableContribution());
+        member.setTotalContribution(TontineMoney.add(total, extra));
+        member.setAvailableContribution(TontineMoney.maxZero(TontineMoney.add(available, extra)));
     }
 }

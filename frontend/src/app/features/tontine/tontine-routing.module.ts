@@ -61,4 +61,5 @@ const routes: Routes = [
   imports: [RouterModule.forChild(routes)],
   exports: [RouterModule]
 })
+/** @deprecated Remplacé par `tontine.routes.ts` (Lot 6). À supprimer au Lot 8 après bascule en production. */
 export class TontineRoutingModule { }

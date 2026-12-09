@@ -55,6 +55,21 @@ describe('ConnectivityService', () => {
         expect(healthCheckService.pingBackend).toHaveBeenCalledTimes(2);
     });
 
+    it('pings again when the cached ping is older than the requested max age', async () => {
+        vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(true);
+        healthCheckService.pingBackend.mockReturnValue(of(true));
+        const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+
+        await service.checkBackendReachable();
+        now.mockReturnValue(1_000_000 + ConnectivityService.WRITE_PING_MAX_AGE_MS + 1);
+        await service.checkBackendReachable(false, ConnectivityService.WRITE_PING_MAX_AGE_MS);
+        expect(healthCheckService.pingBackend).toHaveBeenCalledTimes(2);
+
+        now.mockReturnValue(1_000_000 + ConnectivityService.WRITE_PING_MAX_AGE_MS + 5_000);
+        await service.checkBackendReachable(false, ConnectivityService.WRITE_PING_MAX_AGE_MS);
+        expect(healthCheckService.pingBackend).toHaveBeenCalledTimes(2);
+    });
+
     it('caches false result when ping fails', async () => {
         vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(true);
         healthCheckService.pingBackend.mockReturnValue(throwError(() => new Error('network')));

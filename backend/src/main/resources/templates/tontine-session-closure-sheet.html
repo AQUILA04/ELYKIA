@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Fiche de clôture de session tontine</title>
+    <th:block th:replace="~{pdf/fragments :: styles}"></th:block>
+    <style>
+        .kpi-table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+        .kpi-table td { border: 1px solid #dde3ec; padding: 8px 10px; background: #f8fafd; width: 25%; }
+        .kpi-label { font-size: 9px; text-transform: uppercase; color: #52627a; display: block; }
+        .kpi-val { font-size: 13px; font-weight: bold; color: #0a2472; }
+        .badge-ok { color: #166534; font-weight: bold; }
+        .badge-warn { color: #b45309; font-weight: bold; }
+        .badge-block { color: #b91c1c; font-weight: bold; }
+    </style>
+</head>
+<body>
+<div th:replace="~{pdf/fragments :: header}"></div>
+
+<div class="pdf-meta">
+    <table role="presentation" style="width: 100%; border-collapse: collapse;">
+        <tr>
+            <td><strong>Session :</strong> <span th:text="${report.sessionName()}">Session</span> (<span th:text="${report.sessionCode()}">CODE</span>)</td>
+            <td style="text-align: right;"><strong>État :</strong> <span th:text="${report.status()}">CLOSED</span></td>
+        </tr>
+        <tr>
+            <td><strong>Période :</strong> du <span th:text="${startDateLabel}">—</span> au <span th:text="${endDateLabel}">—</span></td>
+            <td style="text-align: right;"><strong>Édité le :</strong> <span th:text="${generatedAt}">—</span></td>
+        </tr>
+    </table>
+</div>
+
+<table class="kpi-table" role="presentation">
+    <tr>
+        <td>
+            <span class="kpi-label">Membres actifs</span>
+            <span class="kpi-val" th:text="${report.totalMembers()}">0</span>
+        </td>
+        <td>
+            <span class="kpi-label">Épargne totale</span>
+            <span class="kpi-val" th:text="${totalSavingsFormatted}">0 FCFA</span>
+        </td>
+        <td>
+            <span class="kpi-label">Part société acquise</span>
+            <span class="kpi-val" th:text="${totalSocietyShareFormatted}">0 FCFA</span>
+        </td>
+        <td>
+            <span class="kpi-label">Solde net clients</span>
+            <span class="kpi-val" th:text="${totalAvailableFormatted}">0 FCFA</span>
+        </td>
+    </tr>
+</table>
+
+<h3 style="color: #0a2472; font-size: 12px; margin-top: 14px;">Liste de contrôle de clôture</h3>
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>Contrôle</th>
+            <th>Statut</th>
+            <th>Détail</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr th:each="chk : ${report.checks()}">
+            <td th:text="${chk.label()}">Contrôle</td>
+            <td>
+                <span th:if="${chk.severity() == 'OK'}" class="badge-ok">OK</span>
+                <span th:if="${chk.severity() == 'WARNING'}" class="badge-warn">À régler</span>
+                <span th:if="${chk.severity() == 'BLOCKING'}" class="badge-block">Bloquant</span>
+            </td>
+            <td th:text="${chk.detail()}">Détail</td>
+        </tr>
+    </tbody>
+</table>
+
+<h3 style="color: #0a2472; font-size: 12px; margin-top: 14px;" th:if="${history != null and !history.isEmpty()}">Journal des événements de clôture</h3>
+<table class="data-table" th:if="${history != null and !history.isEmpty()}">
+    <thead>
+        <tr>
+            <th>Action</th>
+            <th>État résultat</th>
+            <th>Auteur</th>
+            <th>Motif</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr th:each="h : ${history}">
+            <td th:text="${h.actionType}">AUTO_CLOSE</td>
+            <td th:text="${h.resultStatus}">CLOSED</td>
+            <td th:text="${h.performedBy}">scheduler</td>
+            <td th:text="${h.reason}">—</td>
+        </tr>
+    </tbody>
+</table>
+</body>
+</html>

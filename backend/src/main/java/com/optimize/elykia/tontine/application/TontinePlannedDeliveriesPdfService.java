@@ -44,7 +44,11 @@ public class TontinePlannedDeliveriesPdfService {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private static final EnumSet<TontineMemberDeliveryStatus> NOT_DELIVERED =
-            EnumSet.of(TontineMemberDeliveryStatus.PENDING, TontineMemberDeliveryStatus.VALIDATED);
+            EnumSet.of(
+                    TontineMemberDeliveryStatus.PENDING,
+                    TontineMemberDeliveryStatus.ORDER_AWAITING,
+                    TontineMemberDeliveryStatus.VALIDATED,
+                    TontineMemberDeliveryStatus.READY);
 
     private final TontineDeliveryRepository deliveryRepository;
     private final UserService userService;

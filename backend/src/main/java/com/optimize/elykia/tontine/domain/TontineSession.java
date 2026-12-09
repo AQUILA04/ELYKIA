@@ -1,5 +1,6 @@
 package com.optimize.elykia.tontine.domain;
 
+import java.math.BigDecimal;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import com.optimize.common.entities.entity.BaseEntity;
@@ -66,11 +67,38 @@ public class TontineSession extends BaseEntity<String> {
     @JsonIgnore
     private List<TontineMember> members = new ArrayList<>();
 
-    @Column(columnDefinition = "double precision default 0")
-    private Double totalRevenue = 0.0;
+    @Column(precision = 19, scale = 2)
+    private BigDecimal totalRevenue = TontineMoney.ZERO;
 
     /** Réajustement de la part société : obligatoire, facultatif ou désactivé pour cette session. */
     @Enumerated(EnumType.STRING)
     @Column(name = "society_share_adjustment_mode", length = 20)
     private TontineSocietyShareAdjustmentMode societyShareAdjustmentMode = TontineSocietyShareAdjustmentMode.DISABLED;
+
+    /** Clôture automatique à la date de fin de collecte (paramètre de la session, décision q. 4). */
+    @Column(name = "auto_close_enabled", nullable = false)
+    private Boolean autoCloseEnabled = Boolean.TRUE;
+
+    /** Règle de clôture automatique (END_DATE par défaut). */
+    @Column(name = "closure_rule", nullable = false, length = 30)
+    private String closureRule = "END_DATE";
+
+    @Column(name = "extended_until")
+    private LocalDate extendedUntil;
+
+    @Column(name = "extension_reason", length = 500)
+    private String extensionReason;
+
+    @Column(name = "extended_by", length = 100)
+    private String extendedBy;
+
+    @Column(name = "extended_at")
+    private java.time.LocalDateTime extendedAt;
+
+    public LocalDate effectiveEndDate() {
+        if (extendedUntil != null && (endDate == null || extendedUntil.isAfter(endDate))) {
+            return extendedUntil;
+        }
+        return endDate;
+    }
 }

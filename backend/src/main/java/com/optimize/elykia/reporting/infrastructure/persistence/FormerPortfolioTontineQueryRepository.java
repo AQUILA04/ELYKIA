@@ -28,7 +28,7 @@ public interface FormerPortfolioTontineQueryRepository extends Repository<Tontin
                 c.phone,
                 c.quarter,
                 COALESCE((
-                    SELECT SUM(tc.amount) FROM TontineCollection tc
+                    SELECT CAST(SUM(tc.amount) AS Double) FROM TontineCollection tc
                     WHERE tc.tontineMember = tm
                       AND tc.state = com.optimize.common.entities.enums.State.ENABLED
                       AND LOWER(tc.commercialUsername) = LOWER(:commercial)
@@ -91,7 +91,7 @@ public interface FormerPortfolioTontineQueryRepository extends Repository<Tontin
 
     @Query("""
             SELECT new com.optimize.elykia.reporting.web.dto.FormerTontineCollectionDto(
-                tc.tontineMember.id, tc.id, tc.amount, tc.collectionDate, tc.reference)
+                tc.tontineMember.id, tc.id, CAST(tc.amount AS Double), tc.collectionDate, tc.reference)
             FROM TontineCollection tc
             WHERE tc.tontineMember.id = :memberId
               AND tc.state = com.optimize.common.entities.enums.State.ENABLED
@@ -104,7 +104,7 @@ public interface FormerPortfolioTontineQueryRepository extends Repository<Tontin
 
     @Query("""
             SELECT new com.optimize.elykia.reporting.web.dto.FormerTontineCollectionDto(
-                tc.tontineMember.id, tc.id, tc.amount, tc.collectionDate, tc.reference)
+                tc.tontineMember.id, tc.id, CAST(tc.amount AS Double), tc.collectionDate, tc.reference)
             FROM TontineCollection tc
             JOIN tc.tontineMember tm
             JOIN tm.client c

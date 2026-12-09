@@ -9,6 +9,48 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Docs & Infra — Fusion de `origin/main` — 2026-12-09
+
+### Changed
+
+- **Fusion complète de `main` dans `migration/tontine-redesign-maquettes` (garde Flyway : V053 de `main` présente).** Le code de `main` (demande de stock au conditionnement, tranches de vente, alignement carnet, correctifs mobile 2.54.x) est reporté dans l'arborescence DDD. `TontineStockRequestSlices` vit dans `tontine.domain`, `CarnetEcartCreditAlignmentRepository` dans `carnet.infrastructure.persistence`, `CarnetEcartDecisionService` lit l'horloge via `Clock`. Le rattrapage sur session clôturée de `main` n'est pas repris (la refonte le remplace). SQLite mobile : v46 rejoue v43 puis ajoute `needsItemsSync`. Les entrées suivantes issues de `main` gardent leurs numéros d'origine.
+
+## Frontend — [3.20.0] — 2026-12-08
+
+### Added
+
+- **Refonte complète du module Tontine (15 écrans standalone Angular 21, `--ely-*`, 0 hex).** Remplacement de l'ancien module NgModule par `tontine.routes.ts` et 15 écrans autonomes alignés sur les maquettes : **Vue d'ensemble** (`/tontine`), **Sessions** (`/tontine/sessions`), **Membres** (`/tontine/members`, `/tontine/members/:id`), **Nouvelle adhésion** (`/tontine/enroll`), **Collectes deux dates** (`/tontine/collections`, `/tontine/collections/new` avec reçu PDF à la demande et vérificateur de code `ELY-XXXX-XXXX`), **Contrôle de carnet** (`/tontine/carnets`), **Part société V3** (`/tontine/society-share`), **Commandes** (`/tontine/orders` avec pipeline `ORDER_AWAITING -> VALIDATED -> READY -> DELIVERED`), **Remises** (`/tontine/handovers`), **Demandes et rejets** (`/tontine/inbox` : annulations COM → ADM, adhésions espace client, journal des synchronisations rejetées en lecture seule), **Clôture de session** (`/tontine/closure` : 7 points de contrôle en lecture seule, prolongation motivée, réouverture ADM motivée, fiche PDF), **Paramètres & grille tarifaire tontine** (`/tontine/settings`) et **Outils d'administration** (`/tontine/admin-tools`, double validation GES + ADM).
+- **Navigation et rétrocompatibilité.** Registre `app-modules.registry.ts` enrichi avec les permissions fines `ROLE_TONTINE_*` et redirections transparentes depuis les anciennes URL (`/tontine/collectes`, `/tontine/livraisons`, `/tontine/doublons`, `/tontine/reset-collectes`, `/tontine/member/:id`, `/tontine/compare`, `/tontine/magasinier`). `TontineModule` et `TontineRoutingModule` marqués `@deprecated` jusqu'au Lot 8.
+
+## Backend — [2.35.0] — 2026-12-08
+
+### Added
+
+- **Refonte Tontine — Lots 1 à 7 & Lot 10 (migrations `V102`–`V108`).**
+  - **Lot 1 (Permissions, horloge & états) :** 11 permissions fines `ROLE_TONTINE_*` (`V103`) posées par `@PreAuthorize` sur l'ensemble des contrôleurs historiques et `/api/v2/tontine`, retrait de la réouverture E2E sans motif, `Clock` injectée sur les services et calculateurs, statuts explicites `TontineMemberDeliveryStatus` (`ORDER_AWAITING`, `READY`, `SETTLED_NO_DELIVERY`), dépréciation `@Deprecated(forRemoval = true)` des tests de nom de profil.
+  - **Lot 2 (Stock continu unique) :** passerelle `CommercialStockTontineGateway` branchée sur `CommercialStockFacade` (activité `TONTINE`, contrôle de disponibilité avant écriture, coût d'achat FIFO exact reporté sur `Credit`/`SaleLinePricing`, transaction unique de remise), dépréciation et sécurisation des contrôleurs `StockTontine*Controller`, script d'audit en lecture seule `deploy/scripts/audit-tontine-stock-consistency.sql`.
+  - **Lot 3 (Exactitude monétaire) :** migration `V102` convertissant les colonnes monétaires tontine en `numeric(19,2)` avec vérification exacte des sommes, moteur `BigDecimal` (`TontineMoney`, `V3TontineAllocationPolicy`, `TontineProjectedBalanceCalculator`, `TontineOrderBalance`, `TontineSocietyShareOverride`, `TontineBalanceTopUp`, `ClientAccountMovement`), dépréciation des politiques `V1`/`V2`, test de parité à 0 franc.
+  - **Lot 4 (Sessions par agence, clôture automatique & solde sans livraison) :** unicité annuelle `(agency_id, year)` (`V104`), clôture automatique paramétrable par agence (`TontineSessionScheduler` + `TontineSessionClosureService`), préparation en lecture seule sur 7 points, prolongation motivée, réouverture motivée réservée à `ROLE_TONTINE_SESSION_REOPEN`/`ROLE_ADMIN`, journal `tontine_session_closure`, **Fiche de clôture PDF** (`tontine-session-closure-sheet.html`), **Solde sans livraison** (`V107`, `TontineMemberSettlementService`, part société V3 retenue, solde net crédité au compte client avec pièce de trésorerie `SOL-TON-…`, passage automatique de la session en `ENDED` quand tous les membres sont terminaux).
+  - **Lot 5 (Collectes deux dates, annulation COM → ADM, reçu PDF & journal des rejets) :** colonnes `cotisation_date`, `received_on` et `authenticity_code` (`V105`), écriture au registre « à verser » Finance sur `receivedOn` (`CommercialCashLedgerRecorder`), plafond configurable (`TONTINE_COLLECTION_MAX_FACTOR=5`), ancienneté de rattrapage (`TONTINE_CATCHUP_MAX_DAYS=7`), tolérance des collectes hors-ligne datées avant la fin de session, **Reçu PDF de cotisation à la demande** (`tontine-collection-receipt.html`) et vérification du code `ELY-XXXX-XXXX`, workflow de demande d'annulation COM → ADM (`TontineCollectionCancelRequestService`, refus si une commande validée n'est plus couverte, permis après versement au guichet), journal en lecture seule `tontine_sync_rejection` (`V106`).
+  - **Lot 6 & 7 (API v2 paginée, pilotage §7, pipeline commandes & grille tarifaire) :** endpoints `/api/v2/tontine/**` (`PageResponse`, `SortWhitelist`), tableau de bord §7 (`TontineDashboardV2Service`, `TontineNavigationProvider`, `TontineModuleDashboardController`), validation unitaire et par lot des parts société et commandes, transition `VALIDATED -> READY`, grille tarifaire tontine distincte (`tontine_article_price`), double validation GES + ADM des outils d'administration (`TontineAdminToolApprovalService`).
+  - **Lot 10 (Espace client & clôture des ventes) :** API libre-service (`/api/v2/tontine/self-service/statement`, `/self-service/membership-requests`, `V108`) avec validation back-office et attribution du commercial initiateur, et 3 lignes d'avertissement tontine ajoutées à `SaleDayClosureService` via le port SPI `SaleDayClosureContributor` (zéro cycle Spring Modulith).
+- **Documentation & IA :** catalogue `schema-catalog.json` enrichi (+8 tables), guide utilisateur `user-guide/docs/commercial/tontine.md` et `manager/reporting_config.md` mis à jour, index RAG régénéré (413 chunks).
+
+
+### Fixed
+
+- **Revue de la refonte Tontine (PR 327).**
+  - Recherche de session annuelle sûre depuis l'unicité `(agence, année)` : plus d'erreur 500 quand plusieurs agences ont leur session de la même année (`TontineSessionRepository.findAllByYearAndKind`, lecture par agence dans la comparaison, le recalcul de part société, l'espace client et l'annulation en masse).
+  - Espace client : le relevé et la demande d'adhésion sont liés au client connecté (port `TontineSelfServiceClientPort`), un client ne peut plus viser un autre client par son identifiant.
+  - Anciens endpoints : `DELETE /api/v1/tontines/collections/{id}` réservé à l'administrateur et tracé comme une demande d'annulation approuvée ; `POST /sessions/current/reopen` passe par la réouverture motivée (refus après remise, journal de clôture).
+  - Collecte : date d'encaissement jamais future, date passée admise seulement pour une pièce hors ligne du téléphone du commercial ; le plafond d'une collecte suit les jours couverts par un rattrapage.
+  - Clôture automatique : une transaction par session, l'échec d'une agence n'annule plus la clôture des autres.
+  - Remise : seule une commande validée ou préparée (`VALIDATED`, `READY`) peut être remise au client.
+  - Compte client : le reliquat de remise et le solde sans livraison passent par `ClientAccountService.deposit` (pièce `ClientAccountMovement` puis crédit du solde sous verrou par `AccountService.creditBalance`) ; la tontine n'écrit plus `accountBalance` elle-même (K19).
+  - Prix tontine : la grille `tontine_article_price` (prix de l'agence, sinon prix commun) remplace le prix du crédit à la commande ; le coût reste celui de la couche FIFO et la marge est recalculée.
+  - Montants exacts : les entités tontine (membre, collecte, commande, ligne, session, historique de mise, réajustement de part société) portent des `BigDecimal` en `numeric(19,2)`, comme la base depuis V102. La politique V3, le calculateur de plafond et le total des commandes calculent en `BigDecimal` ; les politiques V1 et V2 (dépréciées) convertissent aux bords. Les DTO, exports et PDF gardent leurs `Double` (conversion à la lecture, `null` conservé) ; les requêtes JPQL qui construisent ces DTO font un `CAST(... AS Double)`.
+  - Demande de stock depuis les commandes : la création en masse, la sélection explicite et la validation de la demande (qui valide les commandes liées) acceptent `ORDER_AWAITING` en plus de `PENDING` ; depuis V103 une commande en attente est `ORDER_AWAITING` et n'était plus jamais retenue.
+
 ## Mobile — [3.5.1] — 2026-12-02
 
 ### Fixed
@@ -359,6 +401,134 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Flyway —** V046 à V051 sont identiques à `main` ; V052 à V061 sont réservées aux prochaines migrations de `main` ; les scripts propres à la migration sont renumérotés **V062 à V071**. Test de montée de version depuis le schéma de `main` et garde-fou CI sur la numérotation.
 - **Mobile SQLite —** les versions locales v40 à v42 de `main` entraient en collision avec celles de la migration (stock entrepôt) : nouvelle version **v43** qui ajoute les colonnes manquantes et rejoue v40 à v42 de façon idempotente.
+## Backend, Frontend & Mobile — 2026-12-09 (demande de stock tontine : revue de la PR 328)
+
+### Fixed
+
+- **Backend 1.69.6 → modification d'une commande liée à une demande de stock →** `PUT /deliveries/{id}/items` ne plante plus sur la clé étrangère de `stock_tontine_request_item_source`. Une demande qui ne contient que cette commande est annulée. Une demande qui regroupe d'autres commandes perd seulement celle-ci (quantités, montants, totaux et lien recalculés ; demande antérieure à `V053` allégée en unités). Une demande déjà livrée ne change pas. Nouveau `GET /deliveries/{id}/stock-request-impact` pour annoncer l'effet avant l'enregistrement.
+- **Backend 1.69.6 → demande saisie à la main →** `saleLine` n'est plus lu depuis le JSON et une ligne sans commande d'origine repart du prix catalogue : le client ne peut plus imposer un conditionnement ni un montant.
+- **Backend 1.69.6 → stock tontine d'un article sur plusieurs conditionnements →** une seule ligne de stock et un seul mouvement par article et par demande, en unités. `unitPrice` et `weightedAverageUnitPrice` valent la moyenne pondérée du stock, quel que soit l'ordre des lignes.
+- **Backend 1.69.6 → remise partielle d'un colis →** le montant livré suit la somme des parts de commande prises dans l'ordre, la ligne et ses commandes concordent au centime. Prix unitaire d'un colis arrondi au centime (l'export ne coupe plus une même ligne en deux). Une ligne sans stock repart en copie vers la demande restante. Montant d'achat et marge posés à la création et sur le reliquat.
+- **Frontend 2.71.5 → détail d'une demande de stock tontine →** la colonne **Montant** et le total suivent le droit de voir le prix unitaire. La modification d'une commande liée à une demande demande confirmation et dit ce qui sera annulé ou retiré.
+- **Mobile 2.54.7 → modification d'une commande tontine →** si la commande est dans une demande de stock, un message l'annonce avant l'enregistrement (silencieux hors ligne : le serveur applique la même règle à la synchronisation).
+
+## Backend & Frontend — 2026-12-08 (demande de stock tontine au conditionnement de la commande)
+
+### Fixed
+
+- **Backend 1.69.5 → demande de stock depuis des commandes tontine →** une demande peut contenir plusieurs lignes du même article, une par conditionnement (unité, gros, demi-gros, offre) et par prix. Les quantités d'un même conditionnement et d'un même prix s'additionnent, et chaque ligne de commande reste rattachée (`stock_tontine_request_item_source`, Flyway `V053`). Le montant de la demande reprend les montants des commandes. À la remise, un colis ne part que s'il est entier ; le reliquat reste sur une demande validée. Une demande saisie à la main reste au prix unitaire. Les lignes déjà en base passent en unité : libellé « Unité », prix du conditionnement = prix unitaire, montant = quantité × prix unitaire, montant d'achat = quantité × prix d'achat. Elles ne sont pas reconstituées en gros ou en demi-gros.
+- **Frontend 2.71.4 → demande de stock tontine →** la fenêtre de préparation et le détail de la demande affichent, pour chaque ligne, le conditionnement, la quantité et le montant des commandes.
+
+## Mobile — 2026-12-08 (solde de commande tontine gonflé hors ligne, suite)
+
+### Fixed
+
+- **Mobile 2.54.6 → commande tontine, part société validée par le chef de recouvrement →** le correctif 2.54.4 ne s'appliquait pas sur le téléphone : le membre est lu tel quel depuis SQLite, où `societyShareLocked` vaut `1`, et `applyValidatedServerShare` n'acceptait que `true`. Le solde de la commande restait celui de la part recalculée par le téléphone (ex. 90 200 FCFA au lieu de 55 000 FCFA). Le verrou est désormais lu en `1` ou `true`.
+- **Mobile 2.54.6 → part validée et cotisation hors ligne en attente →** une cotisation pas encore envoyée faisait retomber le calcul sur la part recalculée par le téléphone. La part validée reste maintenant un minimum.
+- **Mobile 2.54.6 → collectes annulées par le serveur restées en cache →** après un écart de carnet accepté, le serveur annule les collectes en trop, mais la synchro ne faisait qu'ajouter ou mettre à jour : le solde recalculé hors ligne les comptait encore. Désormais :
+  - la synchro des collectes retire du téléphone les collectes synchronisées que le serveur ne renvoie plus (périmètre de `GET /tontines/collections` : commercial connecté, session de l'année), seulement si la liste reçue est complète. Une collecte pas encore envoyée n'est jamais touchée.
+  - tant que le cache n'est pas resynchronisé, un total de collectes locales supérieur au total cotisé connu du serveur fait retenir le solde du serveur (`reconcileWithServerBalance`) : page commande / livraison, plafond de commande, part société saisie hors ligne. Une part société saisie s'applique sur le total du serveur. Le journal `[TONTINE]` trace ce cas.
+  - une cotisation hors ligne sur un tel membre s'ajoute au solde du serveur au lieu de recalculer le solde depuis le cache.
+
+## Mobile — 2026-12-05 (consentement du jour à la modification d'une commande)
+
+### Fixed
+
+- **Mobile 2.54.5 → Modifier la commande, consentement du jour →** modifier une commande tontine (écran **Modifier la commande**, et réduction du panier avant la remise) échouait avec « Consentement journalier requis pour écrire dans la table tontine_deliveries » quand c'était la première opération de la journée. Le consentement est maintenant demandé à l'enregistrement, comme pour le recouvrement et la distribution, puis la modification s'enregistre. Si l'utilisateur refuse, la commande reste inchangée et un message l'indique.
+
+## Mobile — 2026-12-05 (part société validée : solde de la commande aligné sur la fiche)
+
+### Fixed
+
+- **Mobile 2.54.4 → commande tontine, part société validée par le chef de recouvrement →** le solde disponible de la commande (et le plafond) pouvait dépasser celui de la fiche membre : le téléphone refaisait son propre calcul de la part société (2 000 FCFA) au lieu de reprendre la part validée par le chef de recouvrement. Le solde de la commande affichait 90 200 FCFA contre 55 000 FCFA sur la fiche. Désormais, tant que la part est verrouillée par le chef de recouvrement, qu'aucune cotisation hors ligne n'attend d'être envoyée et qu'aucune part n'est saisie dans la commande, `calculateMemberStatus` reprend la part du serveur : le disponible reste le total cotisé hors livraison moins cette part. Une part saisie dans la commande continue de remplacer la part validée. `applyValidatedServerShare`.
+
+## Frontend — 2026-12-04 (contrôle carnet : pas dans le carnet)
+
+### Added
+
+- **Frontend 2.71.3 → contrôle terrain tontine →** sur un mois coché, **Pas dans le carnet** enregistre 0 F. **Enregistrer** s'active sans montant saisi. À l'acceptation, les cotisations de ce mois sont retirées.
+
+## Mobile — 2026-12-04 (contrôle carnet : pas dans le carnet)
+
+### Added
+
+- **Mobile 2.54.3 → contrôle carnet tontine →** sur un mois coché, **Pas dans le carnet** enregistre 0 F sans choisir de jours. Le bouton d'enregistrement s'active. À l'acceptation, les cotisations de ce mois sont retirées.
+
+## Mobile — 2026-12-04 (contrôle carnet : mois système laissé à 0)
+
+### Fixed
+
+- **Mobile 2.54.2 → contrôle carnet tontine →** un mois déjà cotisé que le contrôle ne coche pas est envoyé avec un carnet à 0 F. À l'acceptation de l'écart, les cotisations de ce mois sont retirées. Un mois encore à zéro et non coché n'est pas envoyé.
+
+## Mobile — 2026-12-03 (solde disponible hors ligne)
+
+### Fixed
+
+- **Mobile 2.54.1 → étape obligatoire de part société, hors ligne →** le formulaire affichait Total cotisé 20 000, part du système 600 et Total disponible 19 400, alors que la fiche membre indiquait 56 900. Cause : le formulaire (commande, livraison directe, et fiche membre) partait des seules collectes présentes dans SQLite, partielles hors ligne. Le **total cotisé**, base sur laquelle la part réelle saisie est retranchée et plafond de cette saisie, était donc sous-évalué, et le **disponible réel après saisie** aussi. `calculateMemberStatus` complète maintenant le total cotisé régulier avec l'instantané du membre (net + part société − collectes de livraison, qui sont comptées dans le net serveur). Le disponible reste le net : total cotisé régulier moins la part société, calculée ou saisie. Nouveau `status.regularContribution` et `regularContributionWithSnapshot` (fiche membre). Bénéficie aussi au plafond de commande et à `applyLocally`.
+
+## Mobile — 2026-12-02 (commande tontine hors ligne et rapport journalier)
+
+### Fixed
+
+- **Mobile 2.54.0 → coupure réseau, plus de retour automatique au tableau de bord →** `NetworkErrorHandlerInterceptor` redirigeait vers `/server-unavailable` (route inexistante, donc tableau de bord) quand une requête échouait et que le serveur ne répondait pas au ping : l'écran en cours était quitté en pleine saisie (par exemple à l'enregistrement de la part société). Désormais, une **écriture** (POST, PUT, PATCH) remonte l'erreur à l'appelant, qui enregistre sur le téléphone. Une **lecture** (GET) remonte aussi l'erreur et la page courante reste en place ; une seule fenêtre **Serveur injoignable** s'ouvre (30 s minimum entre deux), avec **Rester ici** ou **Retour** (page précédente). Pas de fenêtre sur l'écran de connexion ni quand l'appareil sait déjà qu'il est hors ligne.
+- **Mobile 2.54.0 → écritures online-first →** le ping du serveur n'est plus réutilisé au-delà de 15 s avant une écriture (`ConnectivityService.WRITE_PING_MAX_AGE_MS`) : un wifi sans internet n'est plus pris pour un serveur joignable pendant 2 minutes. Un 408 ou un 429 n'est plus un refus métier, la saisie n'est pas perdue.
+- **Mobile 2.54.0 → rapport journalier →** une commande tontine pas encore remise n'est plus comptée comme une livraison. Onglet **Commandes** (PENDING ou VALIDATED, au jour de la commande, sans encaissement) et onglet **Livraisons** (DELIVERED, au jour de la remise, comme le rapport serveur). Le PDF reprend les deux sections. Le total à verser est inchangé.
+
+### Added
+
+- **Mobile 2.54.0 → Modifier la commande hors ligne →** une commande tontine se modifie sans réseau. Une commande pas encore synchronisée est modifiée directement dans SQLite. Une commande déjà synchronisée garde la modification dans `tontine_deliveries.needsItemsSync` (migration v43) et la synchro envoie `PUT /deliveries/{id}/items` avant une éventuelle remise. La remise en ligne envoie d'abord les articles en attente. Une réponse du serveur n'écrase plus une commande modifiée hors ligne (`saveTontineDeliveries`). Le message **Commande mise à jour** précise quand l'envoi attend la synchronisation. Un refus du serveur (plafond) reste affiché et la commande reste inchangée.
+- **Mobile 2.54.0 → journal de l'application, parcours tontine →** traces `[TONTINE]` dans `Documents/elykia/app_logs.txt` (aucun nom ni téléphone : identifiants, statuts, montants, durées) : ouverture de la page commande, solde et plafond calculés, étape part société (ouverte, fermée sans saisie, validée), validation du panier, enregistrement (début, mode en ligne ou hors ligne, résultat, échec avec type et statut HTTP), remise, modification des articles, synchro de chaque commande. `[NAV]` : chaque navigation de l'application, avec la mention **REDIRIGÉ** quand l'adresse change. `[HTTP]` : échecs réseau, avec le résultat du ping et la décision (erreur remontée ou redirection). `[OnlineFirstWrite]` : mode hybride, serveur joignable, refus du serveur. Utilitaire `tontine-flow-log.ts`, jamais bloquant.
+- **Mobile 2.54.0 → KPI tontine du jour →** `dailyOrdersCount` et `dailyOrdersAmount` (commandes en attente de remise). `dailyDeliveries*` ne compte plus que les remises effectives, à la date de remise.
+
+### Notes
+
+- Hors périmètre, à décider : le serveur rechiffre les lignes au prix du jour de la synchro (`quoteTontine`), quel que soit le `unitPrice` envoyé par le téléphone.
+- `RapportJournalierPage` « should create » échoue déjà sur `main` (spec sans fournisseur `Store`), comme 48 autres specs de composants.
+
+## Frontend — 2026-12-01 (part société dans la commande tontine web)
+
+### Fixed
+
+- **Frontend 2.71.2 → commande tontine web →** la saisie de la part société se fait dans la fenêtre de commande, comme sur le mobile : étape obligatoire avant les articles, bouton **Réajuster la part société** pendant le choix, solde et plafond recalculés tout de suite, part envoyée avec la commande ou la livraison directe (`societyShareAdjustment`). Plus de refus serveur seulement à l'enregistrement.
+
+## Backend & Frontend — 2026-12-01 (rattrapage tontine après clôture)
+
+### Added
+
+- **Backend 1.69.3 → collecte tontine →** une **Collecte de rattrapage** (date strictement antérieure à aujourd'hui, dans la période de la session) reste acceptée quand la session est `CLOSED`. La cotisation du jour reste refusée. Une session `ENDED` refuse aussi le rattrapage.
+- **Frontend 2.71.1 → fiche membre tontine →** le bouton **Collecte de rattrapage** reste affiché après la clôture de la session. **Enregistrer une Collecte** reste réservé à la session ouverte.
+
+## Backend & Frontend — 2026-12-01 (commande et livraison tontine web alignées sur le mobile)
+
+### Added
+
+- **Frontend 2.71.0 → fiche membre tontine →** un membre sans commande a un bouton **Commande de tontine** (session ouverte) ou **Livraison fin d'année** (session clôturée). La fenêtre propose le stock tontine du commercial ou le catalogue général ; après la clôture, le stock est la source par défaut.
+- **Frontend 2.71.0 → livraison directe →** session clôturée : bouton **Livraison directe** (`POST /deliveries/distribute`), possible si tous les articles viennent du stock tontine du commercial, dans la limite du disponible, et si le solde net cotisé couvre le total. Sinon la raison est affichée et il reste **Enregistrer la commande**.
+- **Frontend 2.71.0 → Modifier la commande →** une commande en attente ou validée se modifie (articles du stock ou du catalogue, quantités, conditionnement, date prévue) jusqu'au plafond, tant que la session n'est pas terminée. Les articles de la commande sont repris avec leur conditionnement.
+- **Backend 1.69.2 →** les lignes de commande tontine (`TontineDeliveryItemDto`) portent le conditionnement vendu (`salePackMode`, `packLabel`, `packCount`, `unitsPerPack`, `packPrice`).
+
+### Fixed
+
+- **Frontend 2.71.0 → fiche membre tontine →** après la clôture, **Valider la Livraison** s'affichait pour un membre sans commande (tous les membres passent en `PENDING`). Les boutons **Valider la Livraison** et **Livrer** ne s'affichent plus que pour une commande réellement enregistrée. **Livrer** est aussi proposé pour une commande en attente, comme sur le mobile.
+- **Backend (tests) →** `CustomerPortalServiceTest` : la session de test finissait au 30 novembre de l'année courante et n'était plus joignable à partir du 1er décembre (2 erreurs en CI). Fin au 31 décembre, plus un test explicite d'une session dont la date de fin est passée.
+## Backend & Frontend — 2026-11-29 (alignement carnet vente système > carnet)
+
+### Added
+
+- **Backend 1.69.0 → acceptation d’un écart vente inverse →** lorsque le système dépasse le carnet, **Accepter** annule le dernier recouvrement s’il égale l’écart, sinon annule les recouvrements les plus récents jusqu’à couvrir l’écart et réenregistre le trop-annulé sur le jour concerné (`CarnetEcartRules.planCreditInverse`, journal `carnet_ecart_credit_alignment` / Flyway `V052`). Aucun manquant de caisse.
+- **Backend 1.69.0 → retour arrière admin →** `POST /api/v1/carnet-ecarts/{decisionId}/revert` (ADMIN / SUPER_ADMIN / ROOT) restaure les recouvrements annulés, retire le montant réenregistré, marque la décision `REVERTED` ; l’écart réapparaît dans **Écart inverse**. Refus si un recouvrement plus récent a été saisi après l’alignement.
+- **Frontend 2.70.0 → Écarts de carnet →** **Accepter** disponible pour une vente en écart inverse ; dialogue d’alignement ; bouton **Revenir en arrière** sur les acceptés (admin).
+
+### Changed
+
+- **Backend 1.69.0 → caisse →** `CreditCollectionEvent` porte une `operationDate` optionnelle ; l’annulation d’un recouvrement utilise la journée comptable / d’opération du timeline.
+- **Guide utilisateur →** procédures commercial et chef de recouvrement mises à jour ; index RAG et guide HTML régénérés.
+
+### Fixed
+
+- **Backend 1.69.1 →** le journal de recouvrement crédite la journée avec `operationDate` (test `CreditCollectionJournalAfterCommitTest` aligné).
+- **Backend 1.69.1 →** retour arrière après ré-acceptation : ne lit que les lignes de journal non encore revenues ; `recordAlignmentRecovery` génère une nouvelle référence si `FC-ALIGN-*` est déjà soft-deleted.
+- **Frontend 2.70.1 →** confirmation **Revenir en arrière** : Promise gérée (`void` + `.catch`) pour le Quality Gate Sonar (Reliability / typescript:S9383).
 
 ## Backend, Frontend & Mobile — 2026-11-28 (réajustement de la part société par session)
 

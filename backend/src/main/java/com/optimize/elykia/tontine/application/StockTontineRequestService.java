@@ -28,6 +28,7 @@ import com.optimize.elykia.tontine.infrastructure.persistence.StockTontineReques
 import com.optimize.elykia.inventory.application.ArticlesService;
 import com.optimize.elykia.inventory.application.InventoryWarehouseGuard;
 import com.optimize.elykia.finance.application.AccountingDayService;
+import com.optimize.elykia.tontine.domain.TontineStockRequestSlices;
 import com.optimize.elykia.shared.security.UserPermissionConstant;
 import com.optimize.elykia.shared.security.UserProfilConstant;
 import com.optimize.elykia.tontine.domain.ArticleSortOrder;
@@ -240,17 +241,27 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
                 item.setArticle(article);
                 item.setItemName(article.getCommercialName() + " " + article.getName());
 
-                // On fige les prix (tontine = sellingPrice)
-                if (item.getUnitPrice() == null || item.getUnitPrice() == 0) {
+                // Une ligne sans commande d'origine est saisie à la main : le client ne choisit ni
+                // conditionnement ni montant, le prix repart du catalogue.
+                TontineStockRequestSlices.clearManualSale(item);
+                // Demande saisie à la main : prix unitaire catalogue.
+                // Demande issue des commandes : le montant du conditionnement est déjà posé.
+                if (!TontineStockRequestSlices.hasFrozenSale(item)
+                        && (item.getUnitPrice() == null || item.getUnitPrice() == 0)) {
                     item.setUnitPrice(article.getSellingPrice());
                 }
                 if (item.getPurchasePrice() == null || item.getPurchasePrice() == 0) {
                     item.setPurchasePrice(article.getPurchasePrice());
                 }
+                if (item.getSaleLine() == null || item.getSaleLine().getSalePackMode() == null) {
+                    TontineStockRequestSlices.refreshUnitValuation(item);
+                } else {
+                    TontineStockRequestSlices.refreshLineMargin(item);
+                }
 
                 item.setStockTontineRequest(request);
 
-                totalSale += (item.getUnitPrice() != null ? item.getUnitPrice() : 0.0) * item.getQuantity();
+                totalSale += TontineStockRequestSlices.saleAmount(item);
                 totalPurchase += (item.getPurchasePrice() != null ? item.getPurchasePrice() : 0.0) * item.getQuantity();
             }
 
@@ -319,40 +330,50 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
         List<PartialDeliveryResponseDTO.DeliveredItemDTO> deliveredItemDTOs = new ArrayList<>();
         List<PartialDeliveryResponseDTO.PendingItemDTO> pendingItemDTOs = new ArrayList<>();
 
-        // 1. Classification sur la position de l'agence (plus jamais sur les compteurs Articles)
+        // 1. Classification sur la position de l'agence (plus jamais sur les compteurs Articles).
+        // Les colis partent entiers. Le stock mobilisable d'un article est partagé entre ses lignes
+        // (gros, demi-gros, unité), les plus gros colis d'abord.
         Long unifiedRequestId = commercialStockRequestFacade != null
                 ? commercialStockRequestFacade.findUnifiedRequestIdForLegacy(
                         request.getId(), com.optimize.elykia.commercialstock.api.StockActivityType.TONTINE)
                 : null;
         java.util.Map<Long, Integer> caps = preparedCaps(unifiedRequestId);
-        for (StockTontineRequestItem item : new ArrayList<>(request.getItems())) {
+        Map<Long, Integer> remainingByArticle = new HashMap<>();
+        List<StockTontineRequestItem> orderedItems = new ArrayList<>(request.getItems());
+        orderedItems.sort(TontineStockRequestSlices.deliveryOrder());
+        for (StockTontineRequestItem item : orderedItems) {
             Articles article = articlesService.getById(item.getArticle().getId());
-            int mobilizable = capByPreparation(caps, article.getId(),
-                    mobilizableQuantity(request.getAgencyId(), article.getId(), unifiedRequestId), item.getQuantity());
-            if (mobilizable >= item.getQuantity()) {
-                deliverableItems.add(item);
-                deliveredItemDTOs.add(new PartialDeliveryResponseDTO.DeliveredItemDTO(item.getItemName(), item.getQuantity(), item.getUnitPrice()));
-            } else if (mobilizable > 0) {
-                int availableQty = mobilizable;
-                int missingQty = item.getQuantity() - availableQty;
-
-                item.setQuantity(availableQty);
-                deliverableItems.add(item);
-                deliveredItemDTOs.add(new PartialDeliveryResponseDTO.DeliveredItemDTO(item.getItemName(), availableQty, item.getUnitPrice()));
-
-                StockTontineRequestItem pendingItem = new StockTontineRequestItem();
-                pendingItem.setArticle(item.getArticle());
-                pendingItem.setItemName(item.getItemName());
-                pendingItem.setQuantity(missingQty);
-                pendingItem.setUnitPrice(item.getUnitPrice());
-                pendingItem.setPurchasePrice(item.getPurchasePrice());
-                pendingRequestItems.add(pendingItem);
-
-                pendingItemDTOs.add(new PartialDeliveryResponseDTO.PendingItemDTO(item.getItemName(), missingQty, (double)availableQty, item.getUnitPrice()));
-            } else {
+            int available = remainingByArticle.computeIfAbsent(article.getId(),
+                    articleId -> capByPreparation(caps, articleId,
+                            mobilizableQuantity(request.getAgencyId(), articleId, unifiedRequestId), Integer.MAX_VALUE));
+            int requested = item.getQuantity() == null ? 0 : item.getQuantity();
+            int deliverUnits = TontineStockRequestSlices.deliverableUnits(item, available);
+            remainingByArticle.put(article.getId(), available - deliverUnits);
+            if (deliverUnits <= 0) {
+                // Copie plutôt que déplacement : la ligne d'origine quitte la demande avec ses parts de commande.
+                StockTontineRequestItem moved = TontineStockRequestSlices.pendingItem(
+                        item, requested, TontineStockRequestSlices.saleAmount(item));
                 request.removeItem(item);
-                pendingRequestItems.add(item);
-                pendingItemDTOs.add(new PartialDeliveryResponseDTO.PendingItemDTO(item.getItemName(), item.getQuantity(), 0.0, item.getUnitPrice()));
+                pendingRequestItems.add(moved);
+                pendingItemDTOs.add(new PartialDeliveryResponseDTO.PendingItemDTO(
+                        item.getItemName(), requested, 0.0, item.getUnitPrice()));
+                continue;
+            }
+            if (deliverUnits < requested) {
+                TontineStockRequestSlices.AmountSplit split = TontineStockRequestSlices.split(item, deliverUnits);
+                StockTontineRequestItem pendingItem = TontineStockRequestSlices.pendingItem(
+                        item, requested - deliverUnits, split.pending());
+                TontineStockRequestSlices.shrinkToDelivered(item, deliverUnits, split.delivered());
+                deliverableItems.add(item);
+                deliveredItemDTOs.add(new PartialDeliveryResponseDTO.DeliveredItemDTO(
+                        item.getItemName(), deliverUnits, item.getUnitPrice()));
+                pendingRequestItems.add(pendingItem);
+                pendingItemDTOs.add(new PartialDeliveryResponseDTO.PendingItemDTO(
+                        item.getItemName(), requested - deliverUnits, (double) deliverUnits, pendingItem.getUnitPrice()));
+            } else {
+                deliverableItems.add(item);
+                deliveredItemDTOs.add(new PartialDeliveryResponseDTO.DeliveredItemDTO(
+                        item.getItemName(), requested, item.getUnitPrice()));
             }
         }
 
@@ -396,7 +417,11 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
                     fifoEnabled,
                     consumption.getAverageUnitCost());
             if (consumption.getSlices() != null && !consumption.getSlices().isEmpty()) {
-                slicesByArticle.put(article.getId(), consumption.getSlices());
+                slicesByArticle.merge(article.getId(), consumption.getSlices(), (current, incoming) -> {
+                    List<com.optimize.elykia.inventory.web.dto.FifoLotSlice> merged = new ArrayList<>(current);
+                    merged.addAll(incoming);
+                    return merged;
+                });
             }
         }
 
@@ -407,7 +432,7 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
         }
 
         // update totals
-        double totalSale = deliverableItems.stream().mapToDouble(i -> i.getQuantity() * (i.getUnitPrice() != null ? i.getUnitPrice() : 0.0)).sum();
+        double totalSale = deliverableItems.stream().mapToDouble(TontineStockRequestSlices::saleAmount).sum();
         double totalPurchase = deliverableItems.stream().mapToDouble(i -> i.getQuantity() * (i.getPurchasePrice() != null ? i.getPurchasePrice() : 0.0)).sum();
         request.setTotalSalePrice(totalSale);
         request.setTotalPurchasePrice(totalPurchase);
@@ -468,13 +493,14 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
             
             for (StockTontineRequestItem pi : pendingRequestItems) {
                 pendingRequest.addItem(pi);
-                pendTotalSale += pi.getQuantity() * (pi.getUnitPrice() != null ? pi.getUnitPrice() : 0.0);
+                pendTotalSale += TontineStockRequestSlices.saleAmount(pi);
                 pendTotalPurchase += pi.getQuantity() * (pi.getPurchasePrice() != null ? pi.getPurchasePrice() : 0.0);
             }
             pendingRequest.setTotalSalePrice(pendTotalSale);
             pendingRequest.setTotalPurchasePrice(pendTotalPurchase);
 
             StockTontineRequest savedPending = update(pendingRequest);
+            copyDeliveryLinks(request, savedPending);
             syncUnifiedRequest(savedPending != null ? savedPending : pendingRequest);
             response.setPendingRequestId(savedPending.getId());
             response.setPendingRequestReference(savedPending.getReference());
@@ -509,6 +535,19 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
         request.setStatus(StockRequestStatus.CANCELLED);
         StockTontineRequest saved = update(request);
         syncUnifiedRequest(saved != null ? saved : request);
+    }
+
+    /**
+     * Annulation décidée par le système quand la commande d'origine change : la modification de la
+     * commande a déjà été autorisée, aucun droit d'annulation n'est redemandé.
+     */
+    public void cancelBecauseOrderChanged(StockTontineRequest request) {
+        StockRequestStatus status = request.getStatus();
+        if (status != StockRequestStatus.CREATED && status != StockRequestStatus.VALIDATED) {
+            throw new CustomValidationException("Cette demande ne peut pas être annulée.");
+        }
+        request.setStatus(StockRequestStatus.CANCELLED);
+        update(request);
     }
 
     private static boolean hasPermission(User user, String permission) {
@@ -553,7 +592,13 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
     public List<StockTontineRequestItem> getItemsById(Long id) {
         StockTontineRequest request = getById(id);
         return request.getItems().stream()
-                .sorted(ArticleSortOrder.forStockTontineRequestItems())
+                .sorted(ArticleSortOrder.forStockTontineRequestItems()
+                        .thenComparing(item -> item.getSaleLine() != null && item.getSaleLine().getSalePackMode() != null
+                                ? item.getSaleLine().getSalePackMode()
+                                : com.optimize.elykia.inventory.domain.SalePackMode.UNIT)
+                        .thenComparing(item -> item.getSaleLine() != null && item.getSaleLine().getPackCount() != null
+                                ? item.getSaleLine().getPackCount()
+                                : item.getQuantity() == null ? 0 : item.getQuantity()))
                 .toList();
     }
 
@@ -564,6 +609,21 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
                 effectiveCollector, startDate, endDate, resolveVisibleStatuses(), pageable);
         attachLinkedDeliveries(page.getContent());
         return page;
+    }
+
+    private void copyDeliveryLinks(StockTontineRequest origin, StockTontineRequest pending) {
+        if (deliveryLinkRepository == null || origin.getId() == null || pending.getId() == null) {
+            return;
+        }
+        for (StockTontineRequestDeliveryLink link : deliveryLinkRepository.findByStockRequestId(origin.getId())) {
+            if (link.getDelivery() == null) {
+                continue;
+            }
+            StockTontineRequestDeliveryLink copy = new StockTontineRequestDeliveryLink();
+            copy.setStockTontineRequest(pending);
+            copy.setDelivery(link.getDelivery());
+            deliveryLinkRepository.save(copy);
+        }
     }
 
     private void attachLinkedDeliveries(List<StockTontineRequestListDto> rows) {

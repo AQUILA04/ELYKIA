@@ -9,16 +9,20 @@ import com.optimize.elykia.carnet.web.dto.CarnetEcartBulkResultDto;
 import com.optimize.elykia.carnet.web.dto.CarnetEcartItemDto;
 import com.optimize.elykia.carnet.web.dto.CarnetEcartMonthDto;
 import com.optimize.elykia.carnet.web.dto.CarnetEcartOutcomeDto;
+import com.optimize.elykia.carnet.domain.CarnetEcartCreditAlignment;
 import com.optimize.elykia.carnet.domain.CarnetEcartDecision;
 import com.optimize.elykia.sale.domain.DebtDocument;
 import com.optimize.elykia.sale.domain.Credit;
 import com.optimize.elykia.sale.domain.CreditFieldControl;
+import com.optimize.elykia.sale.domain.CreditTimeline;
 import com.optimize.elykia.tontine.domain.TontineMember;
 import com.optimize.elykia.tontine.domain.TontineMemberFieldControl;
 import com.optimize.elykia.tontine.domain.TontineMemberFieldControlLine;
+import com.optimize.elykia.sale.domain.CarnetEcartAlignmentAction;
 import com.optimize.elykia.shared.carnet.CarnetEcartDirection;
 import com.optimize.elykia.shared.carnet.CarnetEcartDomain;
 import com.optimize.elykia.shared.carnet.CarnetEcartStatus;
+import com.optimize.elykia.carnet.infrastructure.persistence.CarnetEcartCreditAlignmentRepository;
 import com.optimize.elykia.carnet.infrastructure.persistence.CarnetEcartDecisionRepository;
 import com.optimize.elykia.sale.infrastructure.persistence.CreditFieldControlRepository;
 import com.optimize.elykia.tontine.infrastructure.persistence.TontineMemberFieldControlRepository;
@@ -60,6 +64,7 @@ public class CarnetEcartDecisionService {
     private static final DateTimeFormatter FR_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.FRANCE);
 
     private final CarnetEcartDecisionRepository decisionRepository;
+    private final CarnetEcartCreditAlignmentRepository alignmentRepository;
     private final CreditFieldControlRepository creditFieldControlRepository;
     private final TontineMemberFieldControlRepository tontineFieldControlRepository;
     private final CreditRecoveryUseCase creditRecoveryUseCase;
@@ -67,6 +72,7 @@ public class CarnetEcartDecisionService {
     private final DebtService debtService;
     private final UserService userService;
     private final PlatformTransactionManager transactionManager;
+    private final java.time.Clock clock;
 
     @Transactional(readOnly = true)
     public List<CarnetEcartItemDto> list(String queue, CarnetEcartDomain domain, String commercial) {
@@ -177,10 +183,13 @@ public class CarnetEcartDecisionService {
         if (existing != null && existing.getStatus() == CarnetEcartStatus.ACCEPTED) {
             return success(creditKey(controlId), "Déjà accepté", existing.getDifferenceAmount());
         }
-        if (existing != null) {
+        if (existing != null && existing.getStatus() == CarnetEcartStatus.REJECTED) {
             throw new CustomValidationException("Cet écart a déjà été rejeté.");
         }
         double difference = safe(control.getDifferenceAmount());
+        if (CarnetEcartRules.isNegative(difference)) {
+            return acceptCreditInverse(control, commercial, existing);
+        }
         if (!CarnetEcartRules.isPositive(difference)) {
             return ignored(creditKey(controlId),
                     "IGNORÉ — le carnet n'est pas supérieur au système. Vous pouvez rejeter cet écart.");
@@ -188,7 +197,7 @@ public class CarnetEcartDecisionService {
         String reference = "FC-CREDIT-" + controlId;
         FieldControlCreditPosting posting = creditRecoveryUseCase.recordFieldControlRecovery(
                 new FieldControlRecoveryCommand(control.getCredit().getId(), difference, reference));
-        CarnetEcartDecision decision = baseDecision(
+        CarnetEcartDecision decision = existing != null ? existing : baseDecision(
                 CarnetEcartDomain.CREDIT,
                 commercial,
                 safe(control.getSystemTotalAmountPaid()),
@@ -197,14 +206,25 @@ public class CarnetEcartDecisionService {
                 CarnetEcartDirection.NOTEBOOK_ABOVE_SYSTEM,
                 CarnetEcartStatus.ACCEPTED,
                 null);
+        decision.setDomain(CarnetEcartDomain.CREDIT);
+        decision.setCommercialUsername(commercial.trim());
+        decision.setSystemAmount(safe(control.getSystemTotalAmountPaid()));
+        decision.setNotebookAmount(safe(control.getNotebookTotalAmount()));
+        decision.setDifferenceAmount(difference);
+        decision.setDirection(CarnetEcartDirection.NOTEBOOK_ABOVE_SYSTEM);
+        decision.setStatus(CarnetEcartStatus.ACCEPTED);
+        decision.setRejectionNote(null);
+        decision.setDecidedBy(currentUser().getUsername());
+        decision.setDecidedAt(LocalDateTime.now(clock));
         decision.setCreditFieldControlId(controlId);
         decision.setMiseReference(posting.reference());
-        decision.setOperationDate(LocalDate.now());
+        decision.setOperationDate(LocalDate.now(clock));
+        decision.setDebtDocumentId(null);
         decision = decisionRepository.save(decision);
         if (!posting.alreadyExisted()) {
             DebtDocument debt = debtService.createFieldControlShortage(
                     commercial,
-                    LocalDate.now(),
+                    LocalDate.now(clock),
                     posting.cash(),
                     "CREDIT",
                     decision.getId(),
@@ -216,6 +236,100 @@ public class CarnetEcartDecisionService {
         return success(creditKey(controlId), "Mise et manquant enregistrés", posting.cash());
     }
 
+    private CarnetEcartOutcomeDto acceptCreditInverse(
+            CreditFieldControl control, String commercial, CarnetEcartDecision existing) {
+        Long controlId = control.getId();
+        Credit credit = control.getCredit();
+        if (credit == null || credit.getId() == null) {
+            throw new CustomValidationException("La vente liée à ce contrôle est introuvable.");
+        }
+        double excess = Math.abs(safe(control.getDifferenceAmount()));
+        List<CreditTimeline> active = creditRecoveryUseCase.listActiveRecoveriesNewestFirst(credit.getId());
+        List<CarnetEcartRules.CreditRecoverySlice> slices = new ArrayList<>();
+        for (CreditTimeline timeline : active) {
+            slices.add(new CarnetEcartRules.CreditRecoverySlice(
+                    timeline.getId(),
+                    safe(timeline.getAmount()),
+                    CreditRecoveryUseCase.resolveTimelineOperationDate(timeline)));
+        }
+        CarnetEcartRules.CreditInversePlan plan = CarnetEcartRules.planCreditInverse(slices, excess);
+
+        CarnetEcartDecision decision = existing != null ? existing : baseDecision(
+                CarnetEcartDomain.CREDIT,
+                commercial,
+                safe(control.getSystemTotalAmountPaid()),
+                safe(control.getNotebookTotalAmount()),
+                safe(control.getDifferenceAmount()),
+                CarnetEcartDirection.SYSTEM_ABOVE_NOTEBOOK,
+                CarnetEcartStatus.ACCEPTED,
+                null);
+        decision.setDomain(CarnetEcartDomain.CREDIT);
+        decision.setCommercialUsername(commercial.trim());
+        decision.setSystemAmount(safe(control.getSystemTotalAmountPaid()));
+        decision.setNotebookAmount(safe(control.getNotebookTotalAmount()));
+        decision.setDifferenceAmount(safe(control.getDifferenceAmount()));
+        decision.setDirection(CarnetEcartDirection.SYSTEM_ABOVE_NOTEBOOK);
+        decision.setStatus(CarnetEcartStatus.ACCEPTED);
+        decision.setRejectionNote(null);
+        decision.setDecidedBy(currentUser().getUsername());
+        decision.setDecidedAt(LocalDateTime.now(clock));
+        decision.setCreditFieldControlId(controlId);
+        decision.setDebtDocumentId(null);
+        decision.setOperationDate(LocalDate.now(clock));
+        decision.setMiseReference(null);
+        decision = decisionRepository.save(decision);
+
+        Map<Long, CreditTimeline> byId = new HashMap<>();
+        for (CreditTimeline timeline : active) {
+            byId.put(timeline.getId(), timeline);
+        }
+        for (Long timelineId : plan.cancelIds()) {
+            CreditTimeline before = byId.get(timelineId);
+            creditRecoveryUseCase.cancelRecovery(timelineId);
+            saveAlignmentRow(
+                    decision.getId(),
+                    credit.getId(),
+                    timelineId,
+                    CarnetEcartAlignmentAction.CANCELLED,
+                    before != null ? safe(before.getAmount()) : 0d,
+                    before != null ? before.getReference() : null,
+                    before != null ? CreditRecoveryUseCase.resolveTimelineOperationDate(before) : LocalDate.now(clock),
+                    commercial,
+                    before != null ? safe(before.getReliquatGeneratedAmount()) : 0d,
+                    before != null ? safe(before.getReliquatUsedAmount()) : 0d);
+        }
+
+        if (plan.recordedAmount() > CarnetEcartRules.MONEY_EPSILON) {
+            String reference = "FC-ALIGN-" + controlId;
+            CreditTimeline recorded = creditRecoveryUseCase.recordAlignmentRecovery(
+                    credit.getId(), plan.recordedAmount(), reference, plan.recordedOn());
+            decision.setMiseReference(recorded.getReference());
+            decision.setOperationDate(plan.recordedOn() != null ? plan.recordedOn() : LocalDate.now(clock));
+            decisionRepository.save(decision);
+            saveAlignmentRow(
+                    decision.getId(),
+                    credit.getId(),
+                    recorded.getId(),
+                    CarnetEcartAlignmentAction.RECORDED,
+                    plan.recordedAmount(),
+                    recorded.getReference(),
+                    plan.recordedOn() != null ? plan.recordedOn() : LocalDate.now(clock),
+                    commercial,
+                    0d,
+                    0d);
+        }
+
+        String message;
+        if (plan.cancelIds().size() == 1 && plan.recordedAmount() <= CarnetEcartRules.MONEY_EPSILON) {
+            message = "Dernier recouvrement annulé pour coller au carnet";
+        } else if (plan.recordedAmount() > CarnetEcartRules.MONEY_EPSILON) {
+            message = "Recouvrements annulés et montant réenregistré pour coller au carnet";
+        } else {
+            message = "Recouvrements annulés pour coller au carnet";
+        }
+        return success(creditKey(controlId), message, excess);
+    }
+
     private CarnetEcartOutcomeDto rejectCredit(Long controlId, String note) {
         CreditFieldControl control = loadLatestCredit(controlId);
         String commercial = control.getCredit() != null ? control.getCredit().getCollector() : null;
@@ -225,14 +339,14 @@ public class CarnetEcartDecisionService {
         if (existing != null && existing.getStatus() == CarnetEcartStatus.REJECTED) {
             return success(creditKey(controlId), "Déjà rejeté", existing.getDifferenceAmount());
         }
-        if (existing != null) {
+        if (existing != null && existing.getStatus() == CarnetEcartStatus.ACCEPTED) {
             throw new CustomValidationException("Cet écart a déjà été accepté.");
         }
         double difference = safe(control.getDifferenceAmount());
         if (!CarnetEcartRules.isMaterial(difference)) {
             throw new CustomValidationException("Cet écart n'est pas à traiter.");
         }
-        CarnetEcartDecision decision = baseDecision(
+        CarnetEcartDecision decision = existing != null ? existing : baseDecision(
                 CarnetEcartDomain.CREDIT,
                 commercial,
                 safe(control.getSystemTotalAmountPaid()),
@@ -242,9 +356,125 @@ public class CarnetEcartDecisionService {
                         : CarnetEcartDirection.SYSTEM_ABOVE_NOTEBOOK,
                 CarnetEcartStatus.REJECTED,
                 note);
+        decision.setDomain(CarnetEcartDomain.CREDIT);
+        decision.setCommercialUsername(commercial.trim());
+        decision.setSystemAmount(safe(control.getSystemTotalAmountPaid()));
+        decision.setNotebookAmount(safe(control.getNotebookTotalAmount()));
+        decision.setDifferenceAmount(difference);
+        decision.setDirection(difference > 0 ? CarnetEcartDirection.NOTEBOOK_ABOVE_SYSTEM
+                : CarnetEcartDirection.SYSTEM_ABOVE_NOTEBOOK);
+        decision.setStatus(CarnetEcartStatus.REJECTED);
+        decision.setRejectionNote(note);
+        decision.setDecidedBy(currentUser().getUsername());
+        decision.setDecidedAt(LocalDateTime.now(clock));
         decision.setCreditFieldControlId(controlId);
+        decision.setMiseReference(null);
+        decision.setDebtDocumentId(null);
         decisionRepository.save(decision);
         return success(creditKey(controlId), "Écart rejeté", difference);
+    }
+
+    /**
+     * Annule un alignement vente (système &gt; carnet) accepté. Réservé à l'administrateur.
+     */
+    @Transactional
+    public CarnetEcartOutcomeDto revert(Long decisionId) {
+        User user = currentUser();
+        assertCanRevert(user);
+        CarnetEcartDecision decision = decisionRepository.findById(decisionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Décision introuvable."));
+        if (decision.getStatus() == CarnetEcartStatus.REVERTED) {
+            return success(creditKey(decision.getCreditFieldControlId()), "Déjà revenu en arrière",
+                    decision.getDifferenceAmount());
+        }
+        if (decision.getStatus() != CarnetEcartStatus.ACCEPTED
+                || decision.getDirection() != CarnetEcartDirection.SYSTEM_ABOVE_NOTEBOOK
+                || decision.getDomain() != CarnetEcartDomain.CREDIT) {
+            throw new CustomValidationException(
+                    "Seul un alignement vente accepté (système supérieur au carnet) peut être annulé.");
+        }
+        List<CarnetEcartCreditAlignment> rows =
+                alignmentRepository.findByDecisionIdAndRevertedAtIsNullOrderByIdAsc(decisionId);
+        if (rows.isEmpty()) {
+            throw new CustomValidationException("Aucun historique d'alignement actif pour cette décision.");
+        }
+        Long creditId = rows.get(0).getCreditId();
+        assertNoNewerRecovery(creditId, decision.getDecidedAt(), rows);
+
+        for (CarnetEcartCreditAlignment row : rows) {
+            if (row.getAction() == CarnetEcartAlignmentAction.RECORDED) {
+                creditRecoveryUseCase.cancelRecovery(row.getTimelineId());
+            }
+        }
+        for (int i = rows.size() - 1; i >= 0; i--) {
+            CarnetEcartCreditAlignment row = rows.get(i);
+            if (row.getAction() == CarnetEcartAlignmentAction.CANCELLED) {
+                creditRecoveryUseCase.restoreRecovery(row.getTimelineId());
+            }
+        }
+        LocalDateTime now = LocalDateTime.now(clock);
+        String username = user.getUsername();
+        for (CarnetEcartCreditAlignment row : rows) {
+            row.setRevertedAt(now);
+            row.setRevertedBy(username);
+            alignmentRepository.save(row);
+        }
+        decision.setStatus(CarnetEcartStatus.REVERTED);
+        decisionRepository.save(decision);
+        return success(creditKey(decision.getCreditFieldControlId()),
+                "Alignement annulé : les recouvrements ont été rétablis",
+                Math.abs(safe(decision.getDifferenceAmount())));
+    }
+
+    private void assertNoNewerRecovery(
+            Long creditId, LocalDateTime decidedAt, List<CarnetEcartCreditAlignment> rows) {
+        java.util.Set<Long> alignmentTimelineIds = new java.util.HashSet<>();
+        for (CarnetEcartCreditAlignment row : rows) {
+            alignmentTimelineIds.add(row.getTimelineId());
+        }
+        List<CreditTimeline> active = creditRecoveryUseCase.listActiveRecoveriesNewestFirst(creditId);
+        for (CreditTimeline timeline : active) {
+            if (alignmentTimelineIds.contains(timeline.getId())) {
+                continue;
+            }
+            LocalDateTime created = timeline.getCreatedDate();
+            if (created != null && decidedAt != null && created.isAfter(decidedAt)) {
+                throw new CustomValidationException(
+                        "Un recouvrement a été saisi après l'alignement. Annulez-le d'abord.");
+            }
+        }
+    }
+
+    private void saveAlignmentRow(
+            Long decisionId,
+            Long creditId,
+            Long timelineId,
+            CarnetEcartAlignmentAction action,
+            double amount,
+            String reference,
+            LocalDate operationDate,
+            String commercial,
+            double generated,
+            double used) {
+        CarnetEcartCreditAlignment row = new CarnetEcartCreditAlignment();
+        row.setDecisionId(decisionId);
+        row.setCreditId(creditId);
+        row.setTimelineId(timelineId);
+        row.setAction(action);
+        row.setAmount(amount);
+        row.setReference(reference);
+        row.setOperationDate(operationDate);
+        row.setCommercialUsername(commercial.trim());
+        row.setReliquatGeneratedAmount(generated);
+        row.setReliquatUsedAmount(used);
+        alignmentRepository.save(row);
+    }
+
+    private void assertCanRevert(User user) {
+        if (user.is(UserProfilConstant.ADMIN) || user.is(UserProfilConstant.SU)) {
+            return;
+        }
+        throw new CustomValidationException("Seul un administrateur peut revenir en arrière sur un alignement.");
     }
 
     private CarnetEcartOutcomeDto acceptTontine(Long controlId, String commercial) {
@@ -298,14 +528,14 @@ public class CarnetEcartDecisionService {
             decision.setTontineLineId(line.getId());
             decision.setMiseReference("ANNULE-" + line.getId());
             decision.setOperationDate(CarnetEcartRules.tontineOperationDate(
-                    line.getYear(), line.getMonth(), LocalDate.now()));
+                    line.getYear(), line.getMonth(), LocalDate.now(clock)));
             decisionRepository.save(decision);
         }
         double added = 0d;
         List<FieldControlTontinePosting> toPublish = new ArrayList<>();
         for (TontineMemberFieldControlLine line : positive) {
             LocalDate operationDate = CarnetEcartRules.tontineOperationDate(
-                    line.getYear(), line.getMonth(), LocalDate.now());
+                    line.getYear(), line.getMonth(), LocalDate.now(clock));
             String reference = "FC-TONTINE-" + line.getId();
             double difference = safe(line.getDifferenceAmount());
             FieldControlTontinePosting posting = tontineService.recordFieldControlCollection(
@@ -371,7 +601,7 @@ public class CarnetEcartDecisionService {
                 .sorted(Comparator.comparing(TontineMemberFieldControlLine::getYear)
                         .thenComparing(TontineMemberFieldControlLine::getMonth))
                 .toList();
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
         List<YearMonth> months = ordered.stream()
                 .map(line -> YearMonth.of(line.getYear(), line.getMonth()))
                 .toList();
@@ -465,7 +695,7 @@ public class CarnetEcartDecisionService {
             Credit credit = control.getCredit();
             String collector = credit != null ? credit.getCollector() : null;
             CarnetEcartDecision decision = decisions.get(control.getId());
-            CarnetEcartStatus status = decision != null ? decision.getStatus() : CarnetEcartStatus.PENDING;
+            CarnetEcartStatus status = effectiveStatus(decision);
             boolean positive = CarnetEcartRules.isPositive(difference);
             double acceptable = status == CarnetEcartStatus.PENDING && positive ? difference : 0d;
             double inverse = status == CarnetEcartStatus.PENDING && !positive ? Math.abs(difference) : 0d;
@@ -475,6 +705,7 @@ public class CarnetEcartDecisionService {
                     .key(creditKey(control.getId()))
                     .domain(CarnetEcartDomain.CREDIT)
                     .controlId(control.getId())
+                    .decisionId(decision != null && status != CarnetEcartStatus.PENDING ? decision.getId() : null)
                     .commercialUsername(collector)
                     .clientName(clientName)
                     .subjectReference(credit != null ? credit.getReference() : null)
@@ -494,6 +725,13 @@ public class CarnetEcartDecisionService {
                     .build());
         }
         return items;
+    }
+
+    private static CarnetEcartStatus effectiveStatus(CarnetEcartDecision decision) {
+        if (decision == null || decision.getStatus() == CarnetEcartStatus.REVERTED) {
+            return CarnetEcartStatus.PENDING;
+        }
+        return decision.getStatus();
     }
 
     private List<CarnetEcartItemDto> listTontines(String commercial) {
@@ -549,7 +787,7 @@ public class CarnetEcartDecisionService {
             system += safe(line.getSystemAmount());
             notebook += safe(line.getNotebookAmount());
             CarnetEcartDecision decision = decisions.get(line.getId());
-            CarnetEcartStatus lineStatus = decision != null ? decision.getStatus() : CarnetEcartStatus.PENDING;
+            CarnetEcartStatus lineStatus = effectiveStatus(decision);
             if (lineStatus == CarnetEcartStatus.PENDING && CarnetEcartRules.isPositive(difference)) {
                 acceptable += difference;
             } else if (lineStatus == CarnetEcartStatus.PENDING && CarnetEcartRules.isNegative(difference)) {
@@ -592,10 +830,19 @@ public class CarnetEcartDecisionService {
             status = CarnetEcartStatus.PENDING;
             direction = CarnetEcartDirection.NOTEBOOK_ABOVE_SYSTEM;
         }
+        Long decisionId = null;
+        for (TontineMemberFieldControlLine line : lines) {
+            CarnetEcartDecision decision = decisions.get(line.getId());
+            if (decision != null && effectiveStatus(decision) != CarnetEcartStatus.PENDING) {
+                decisionId = decision.getId();
+                break;
+            }
+        }
         return CarnetEcartItemDto.builder()
                 .key(tontineKey(control.getId(), commercial))
                 .domain(CarnetEcartDomain.TONTINE)
                 .controlId(control.getId())
+                .decisionId(decisionId)
                 .commercialUsername(StringUtils.hasText(commercial) ? commercial : null)
                 .clientName(clientName)
                 .subjectReference(control.getTontineMember() != null
@@ -638,7 +885,7 @@ public class CarnetEcartDecisionService {
                 : null;
         try {
             return CarnetEcartRules.fieldControlAdhesionMove(
-                    tontineService.participationStart(member), pending, LocalDate.now(), sessionStart);
+                    tontineService.participationStart(member), pending, LocalDate.now(clock), sessionStart);
         } catch (CustomValidationException ex) {
             return null;
         }
@@ -718,7 +965,7 @@ public class CarnetEcartDecisionService {
         decision.setStatus(status);
         decision.setRejectionNote(note);
         decision.setDecidedBy(currentUser().getUsername());
-        decision.setDecidedAt(LocalDateTime.now());
+        decision.setDecidedAt(LocalDateTime.now(clock));
         return decision;
     }
 

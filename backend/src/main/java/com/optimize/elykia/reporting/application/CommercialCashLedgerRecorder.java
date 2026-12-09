@@ -89,7 +89,8 @@ public class CommercialCashLedgerRecorder {
         String sourceId = event.getCollectionId() != null
                 ? String.valueOf(event.getCollectionId())
                 : firstText(event.getCollectionReference(), UUID.randomUUID().toString());
-        record(event.getCollector(), event.getOperationDate(), CommercialCashCategory.TONTINE, amount,
+        LocalDate ledgerDate = event.getReceivedOn() != null ? event.getReceivedOn() : event.getOperationDate();
+        record(event.getCollector(), ledgerDate, CommercialCashCategory.TONTINE, amount,
                 "TONTINE_COLLECTION", sourceId, "tontine-collection:" + sourceId);
     }
 
@@ -100,7 +101,8 @@ public class CommercialCashLedgerRecorder {
         String sourceId = event.getCollectionId() != null
                 ? String.valueOf(event.getCollectionId())
                 : firstText(event.getReference(), UUID.randomUUID().toString());
-        record(event.getCollector(), event.getOperationDate(), CommercialCashCategory.TONTINE, -amount,
+        LocalDate ledgerDate = event.getReceivedOn() != null ? event.getReceivedOn() : event.getOperationDate();
+        record(event.getCollector(), ledgerDate, CommercialCashCategory.TONTINE, -amount,
                 "TONTINE_COLLECTION_CANCEL", sourceId, "tontine-collection-cancel:" + sourceId);
     }
 

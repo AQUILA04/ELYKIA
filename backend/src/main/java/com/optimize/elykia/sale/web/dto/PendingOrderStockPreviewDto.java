@@ -23,6 +23,14 @@ public class PendingOrderStockPreviewDto {
     @Builder
     public static class ArticleLine {
         private String name;
+        /** Quantité en unités, pour la sortie magasin. */
         private int quantity;
+        /** UNIT, WHOLESALE, HALF_WHOLESALE ou CUSTOM. Plusieurs lignes possibles pour le même article. */
+        private String salePackMode;
+        private String packLabel;
+        private Integer packCount;
+        private Integer unitsPerPack;
+        private Double packPrice;
+        private Double lineAmount;
     }
 }

@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { tontineLog } from '../utils/tontine-flow-log';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { environment } from 'src/environments/environment';
@@ -6,7 +7,7 @@ import { ApiResponse } from '../../models/api-response.model';
 import { TontineCollection, TontineMember, TontineSession } from '../../models/tontine.model';
 import { DatabaseService } from './database.service';
 import { OnlineFirstWriteCoordinator } from './online-first-write.coordinator';
-import { TontineCalculationService } from './tontine-calculation.service';
+import { TontineCalculationService, reconcileWithServerBalance } from './tontine-calculation.service';
 import { TontineMemberRepository } from '../repositories/tontine-member.repository';
 import { TontineCollectionRepository } from '../repositories/tontine-collection.repository';
 import { LoggerService } from './logger.service';
@@ -83,6 +84,7 @@ export class TontineSocietyShareService {
   ): Promise<TontineSocietyShareSaveResult> {
     const declared = Math.round(declaredSocietyShare);
     const reference = newSocietyShareReference();
+    tontineLog(this.log, 'part société (fiche membre) : enregistrement', { memberId: member.id, declared, reference });
     const result = await this.coordinator.executeWrite<TontineSocietyShareSaveResult>({
       entityLabel: `tontine-society-share:${member.id}`,
       saveOnline: async () => {
@@ -120,6 +122,12 @@ export class TontineSocietyShareService {
           availableContribution: available
         };
       }
+    });
+    tontineLog(this.log, 'part société (fiche membre) : enregistrée', {
+      memberId: member.id,
+      mode: result.mode,
+      offline: result.data.offline,
+      available: result.data.availableContribution
     });
     return result.data;
   }
@@ -195,6 +203,8 @@ export class TontineSocietyShareService {
     }
     const collections: TontineCollection[] = await this.collectionRepo.getByMemberId(member.id);
     const status = await this.calculation.calculateMemberStatus(member, session, collections);
+    // Collectes annulées par le serveur encore en cache : la part saisie s'applique au total du serveur.
+    reconcileWithServerBalance(status, member, collections);
     await this.memberRepo.updateDerivedAllocation(member.id, {
       totalContribution: status.totalCollected,
       societyShare: status.societyShare,

@@ -27,9 +27,6 @@
     </section>
 
     <p class="edit-alert" *ngIf="unavailableReason" data-testid="e2e-tontine-order-edit-unavailable">{{ unavailableReason }}</p>
-    <p class="edit-alert" *ngIf="!unavailableReason && notSynced">
-      Cette commande n'est pas encore envoyée au serveur. Synchronisez la tablette, puis revenez la modifier.
-    </p>
 
     <ng-container *ngIf="!unavailableReason">
       <section class="edit-card">
@@ -57,7 +54,6 @@
         <app-planned-date-field
           label="Livraison prévue"
           hint="Facultatif"
-          [disabled]="notSynced"
           [value]="plannedDate"
           (valueChange)="onPlannedDateChange($event)">
         </app-planned-date-field>

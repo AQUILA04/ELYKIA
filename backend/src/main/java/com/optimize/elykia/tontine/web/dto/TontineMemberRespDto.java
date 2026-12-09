@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.web.dto;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.elykia.client.dto.ClientRespDto;
 import com.optimize.elykia.tontine.domain.TontineMember;
 import com.optimize.elykia.tontine.domain.TontineSession;
@@ -56,10 +58,10 @@ public record TontineMemberRespDto(Long id, TontineSession tontineSession, Clien
                 ? member.getRegistrationSource()
                 : TontineMemberRegistrationSource.STAFF;
         return new TontineMemberRespDto(member.getId(), member.getTontineSession(), ClientRespDto.fromClient(member.getClient()),
-                member.getTotalContribution(), member.getDeliveryStatus(), member.getRegistrationDate(), TontineDeliveryRespDto.fromTontineDelivery(member.getDelivery()), member.getFrequency(),
-                member.getAmount(), member.getNotes(), member.getSocietyShare(), member.getAvailableContribution(),
+                TontineMoney.toNullableDouble(member.getTotalContribution()), member.getDeliveryStatus(), member.getRegistrationDate(), TontineDeliveryRespDto.fromTontineDelivery(member.getDelivery()), member.getFrequency(),
+                TontineMoney.toNullableDouble(member.getAmount()), member.getNotes(), TontineMoney.toNullableDouble(member.getSocietyShare()), TontineMoney.toNullableDouble(member.getAvailableContribution()),
                 member.getValidatedMonths(), member.getCurrentMonthDays(), member.getOperationConsentCode(), member.getSyncConsentCode(),
-                member.getTotalDeliveryCollections(),
+                TontineMoney.toNullableDouble(member.getTotalDeliveryCollections()),
                 Boolean.TRUE.equals(member.getCarnetVerified()),
                 member.getCarnetVerifiedAt(),
                 member.getCarnetVerifiedBy(),
@@ -67,10 +69,10 @@ public record TontineMemberRespDto(Long id, TontineSession tontineSession, Clien
                 source == TontineMemberRegistrationSource.CUSTOMER_SPACE,
                 null,
                 null,
-                member.getSocietyShareOverride(),
+                TontineMoney.toNullableDouble(member.getSocietyShareOverride()),
                 member.getSocietyShareStatus() != null ? member.getSocietyShareStatus() : TontineSocietyShareStatus.AUTO,
                 Boolean.TRUE.equals(member.getSocietyShareLocked()),
-                member.getSocietyShareComputed());
+                TontineMoney.toNullableDouble(member.getSocietyShareComputed()));
     }
 
     public TontineMemberRespDto withFieldControlled(Boolean controlled) {

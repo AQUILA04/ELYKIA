@@ -304,7 +304,12 @@
             <tr>
               <th>Article</th>
               <th>Quantité</th>
-              <th *appIfUnitPrice>Prix vente unitaire</th>
+              <th *appIfUnitPrice>{{ showsSliceAmount() ? 'Prix' : 'Prix vente unitaire' }}</th>
+              <ng-container *appIfUnitPrice>
+                @if (showsSliceAmount()) {
+                  <th>Montant</th>
+                }
+              </ng-container>
               @if (isManager) {
                 <th>Prix achat unitaire</th>
               }
@@ -314,8 +319,13 @@
             @for (item of selectedRequest.items; track item) {
               <tr>
                 <td>{{ item.itemName }}</td>
-                <td>{{ item.quantity }}</td>
-                <td *appIfUnitPrice>{{ item.unitPrice | number:'1.0-0' }} FCFA</td>
+                <td>{{ quantityLabel(item) }}</td>
+                <td *appIfUnitPrice>{{ priceLabel(item) }}</td>
+                <ng-container *appIfUnitPrice>
+                  @if (showsSliceAmount()) {
+                    <td>{{ lineAmount(item) | number:'1.0-0' }} FCFA</td>
+                  }
+                </ng-container>
                 @if (isManager) {
                   <td>{{ item.purchasePrice | number:'1.0-0' }} FCFA</td>
                 }
@@ -325,7 +335,16 @@
           <tfoot>
             <tr>
               <td colspan="2" class="text-right"><strong>Total :</strong></td>
-              <td *appIfUnitPrice><strong>{{ (selectedRequest.totalCreditSalePrice ?? selectedRequest.totalSalePrice) | number:'1.0-0' }} FCFA</strong></td>
+              <td *appIfUnitPrice>
+                @if (!showsSliceAmount()) {
+                  <strong>{{ (selectedRequest.totalCreditSalePrice ?? selectedRequest.totalSalePrice) | number:'1.0-0' }} FCFA</strong>
+                }
+              </td>
+              <ng-container *appIfUnitPrice>
+                @if (showsSliceAmount()) {
+                  <td><strong>{{ (selectedRequest.totalCreditSalePrice ?? selectedRequest.totalSalePrice) | number:'1.0-0' }} FCFA</strong></td>
+                }
+              </ng-container>
               @if (isManager) {
                 <td><strong>{{ selectedRequest.totalPurchasePrice | number:'1.0-0' }} FCFA</strong></td>
               }

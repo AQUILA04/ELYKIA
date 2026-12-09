@@ -243,7 +243,10 @@ public class TontineCommercialCollectionVoidService {
             session = tontineService.getActiveSession();
         } else {
             int year = sessionYear != null ? sessionYear : LocalDate.now().getYear();
-            session = sessionRepository.findByYear(year)
+            Long agencyId = com.optimize.common.securities.security.agency.AgencyContext.getCurrentAgencyId();
+            session = (agencyId != null
+                    ? sessionRepository.findByAgencyIdAndYearAndKind(agencyId, year, com.optimize.elykia.tontine.domain.TontineSessionKind.ANNUAL)
+                    : sessionRepository.findByYear(year))
                     .orElseThrow(() -> new CustomValidationException(
                             "Aucune session tontine pour l'année " + year + "."));
         }

@@ -1,5 +1,6 @@
 package com.optimize.elykia.tontine.domain;
 
+import java.math.BigDecimal;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.optimize.common.entities.entity.BaseEntity;
 import jakarta.persistence.*;
@@ -25,7 +26,7 @@ public class TontineMemberAmountHistory extends BaseEntity<String> {
     private TontineMember tontineMember;
 
     @Column(nullable = false)
-    private Double amount;
+    private BigDecimal amount;
 
     @Column(nullable = false)
     private LocalDate startDate;

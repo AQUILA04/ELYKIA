@@ -45,15 +45,15 @@ class V3TontineAllocationPolicyTest {
     void firstDayOfMonthChargesOneSocietyShare() {
         TontineMember member = buildMember(LocalDate.of(year, 2, 1), 1000.0);
         policy.recalculateMemberFromCollections(member, List.of(collection(member, LocalDate.of(year, 3, 5), 1000.0)));
-        assertEquals(1000.0, member.getSocietyShare(), 0.01);
-        assertEquals(0.0, member.getAvailableContribution(), 0.01);
+        assertEquals(1000.0, TontineMoney.toDouble(member.getSocietyShare()), 0.01);
+        assertEquals(0.0, TontineMoney.toDouble(member.getAvailableContribution()), 0.01);
     }
 
     @Test
     void startedMonthKeepsItsShareEvenIfNot31Days() {
         TontineMember member = buildMember(LocalDate.of(year, 2, 1), 1000.0);
         policy.recalculateMemberFromCollections(member, List.of(collection(member, LocalDate.of(year, 3, 5), 10000.0)));
-        assertEquals(1000.0, member.getSocietyShare(), 0.01);
+        assertEquals(1000.0, TontineMoney.toDouble(member.getSocietyShare()), 0.01);
     }
 
     @Test
@@ -69,8 +69,8 @@ class V3TontineAllocationPolicyTest {
     void ninetyDaysInOneMonthChargesThreeShares() {
         TontineMember member = buildMember(LocalDate.of(year, 2, 1), 1000.0);
         policy.recalculateMemberFromCollections(member, List.of(collection(member, LocalDate.of(year, 9, 1), 90000.0)));
-        assertEquals(3000.0, member.getSocietyShare(), 0.01);
-        assertEquals(87000.0, member.getAvailableContribution(), 0.01);
+        assertEquals(3000.0, TontineMoney.toDouble(member.getSocietyShare()), 0.01);
+        assertEquals(87000.0, TontineMoney.toDouble(member.getAvailableContribution()), 0.01);
     }
 
     @Test
@@ -79,9 +79,9 @@ class V3TontineAllocationPolicyTest {
         TontineCollection first = collection(member, LocalDate.of(year, 3, 1), 31000.0);
         TontineCollection second = collection(member, LocalDate.of(year, 3, 20), 1000.0);
         policy.recalculateMemberFromCollections(member, List.of(first, second));
-        assertEquals(2000.0, member.getSocietyShare(), 0.01);
-        assertEquals(1000.0, first.getSocietyShareAmount(), 0.01);
-        assertEquals(1000.0, second.getSocietyShareAmount(), 0.01);
+        assertEquals(2000.0, TontineMoney.toDouble(member.getSocietyShare()), 0.01);
+        assertEquals(1000.0, TontineMoney.toDouble(first.getSocietyShareAmount()), 0.01);
+        assertEquals(1000.0, TontineMoney.toDouble(second.getSocietyShareAmount()), 0.01);
     }
 
     @Test
@@ -92,7 +92,7 @@ class V3TontineAllocationPolicyTest {
             collections.add(collection(member, LocalDate.of(year, m, 10), 1000.0));
         }
         policy.recalculateMemberFromCollections(member, collections);
-        assertEquals(12000.0, member.getSocietyShare(), 0.01);
+        assertEquals(12000.0, TontineMoney.toDouble(member.getSocietyShare()), 0.01);
     }
 
     @Test
@@ -102,7 +102,7 @@ class V3TontineAllocationPolicyTest {
         TontineCollection second = collection(member, LocalDate.of(year, 3, 20), 5000.0);
         second.setAdvanceToNextMonth(true);
         policy.recalculateMemberFromCollections(member, List.of(first, second));
-        assertEquals(2000.0, member.getSocietyShare(), 0.01);
+        assertEquals(2000.0, TontineMoney.toDouble(member.getSocietyShare()), 0.01);
         assertEquals(YearMonth.of(year, 4).atDay(1), second.getContributionMonth());
     }
 
@@ -110,7 +110,7 @@ class V3TontineAllocationPolicyTest {
         TontineCollection collection = new TontineCollection();
         collection.setId((long) (date.getDayOfMonth() + date.getMonthValue() * 100L));
         collection.setTontineMember(member);
-        collection.setAmount(amount);
+        collection.setAmount(TontineMoney.of(amount));
         collection.setCollectionDate(date.atStartOfDay());
         collection.setState(State.ENABLED);
         collection.setAdvanceToNextMonth(false);
@@ -129,13 +129,13 @@ class V3TontineAllocationPolicyTest {
         TontineMember member = new TontineMember();
         member.setId(1L);
         member.setTontineSession(session);
-        member.setAmount(dailyAmount);
+        member.setAmount(TontineMoney.of(dailyAmount));
         member.setAmountHistory(new ArrayList<>());
         member.setRegistrationDate(LocalDateTime.of(sessionStart, java.time.LocalTime.NOON));
 
         TontineMemberAmountHistory history = new TontineMemberAmountHistory();
         history.setTontineMember(member);
-        history.setAmount(dailyAmount);
+        history.setAmount(TontineMoney.of(dailyAmount));
         history.setStartDate(sessionStart);
         member.getAmountHistory().add(history);
         return member;
@@ -148,74 +148,74 @@ class V3TontineAllocationPolicyTest {
                         com.optimize.common.securities.service.ParameterService.class)));
         com.optimize.elykia.tontine.domain.TontineMember member =
                 new com.optimize.elykia.tontine.domain.TontineMember();
-        member.setAmount(100d);
+        member.setAmount(TontineMoney.of(100d));
 
         com.optimize.elykia.tontine.domain.TontineCollection regular =
                 new com.optimize.elykia.tontine.domain.TontineCollection();
-        regular.setAmount(100d);
+        regular.setAmount(TontineMoney.of(100d));
         regular.setCollectionDate(java.time.LocalDateTime.of(2026, 3, 2, 10, 0));
         com.optimize.elykia.tontine.domain.TontineCollection delivery =
                 new com.optimize.elykia.tontine.domain.TontineCollection();
-        delivery.setAmount(5_000d);
+        delivery.setAmount(TontineMoney.of(5_000d));
         delivery.setIsDeliveryCollection(true);
         delivery.setCollectionDate(java.time.LocalDateTime.of(2026, 3, 3, 10, 0));
 
         policy.recalculateMemberFromCollections(member, java.util.List.of(regular, delivery));
 
-        org.junit.jupiter.api.Assertions.assertEquals(100d, member.getSocietyShare());
-        org.junit.jupiter.api.Assertions.assertEquals(5_100d, member.getTotalContribution());
-        org.junit.jupiter.api.Assertions.assertEquals(5_000d, member.getAvailableContribution());
-        org.junit.jupiter.api.Assertions.assertEquals(0d, delivery.getSocietyShareAmount());
+        org.junit.jupiter.api.Assertions.assertEquals(100d, TontineMoney.toDouble(member.getSocietyShare()));
+        org.junit.jupiter.api.Assertions.assertEquals(5_100d, TontineMoney.toDouble(member.getTotalContribution()));
+        org.junit.jupiter.api.Assertions.assertEquals(5_000d, TontineMoney.toDouble(member.getAvailableContribution()));
+        org.junit.jupiter.api.Assertions.assertEquals(0d, TontineMoney.toDouble(delivery.getSocietyShareAmount()));
     }
 
     @Test
     void societyShareOverrideSurvivesNewCollectionsAndKeepsComputedValue() {
         TontineMember member = buildMember(LocalDate.of(year, 2, 1), 1000.0);
-        member.setSocietyShareOverride(3000.0);
+        member.setSocietyShareOverride(TontineMoney.of(3000.0));
         policy.recalculateMemberFromCollections(member, new ArrayList<>(List.of(
                 collection(member, LocalDate.of(year, 3, 5), 10000.0))));
-        assertEquals(1000.0, member.getSocietyShareComputed(), 0.01);
-        assertEquals(3000.0, member.getSocietyShare(), 0.01);
-        assertEquals(7000.0, member.getAvailableContribution(), 0.01);
+        assertEquals(1000.0, TontineMoney.toDouble(member.getSocietyShareComputed()), 0.01);
+        assertEquals(3000.0, TontineMoney.toDouble(member.getSocietyShare()), 0.01);
+        assertEquals(7000.0, TontineMoney.toDouble(member.getAvailableContribution()), 0.01);
 
         // Une collecte de plus ne change pas une part déjà saisie (montant dû sur toute l'année).
         policy.recalculateMemberFromCollections(member, new ArrayList<>(List.of(
                 collection(member, LocalDate.of(year, 3, 5), 10000.0),
                 collection(member, LocalDate.of(year, 4, 6), 5000.0))));
-        assertEquals(2000.0, member.getSocietyShareComputed(), 0.01);
-        assertEquals(3000.0, member.getSocietyShare(), 0.01);
-        assertEquals(12000.0, member.getAvailableContribution(), 0.01);
+        assertEquals(2000.0, TontineMoney.toDouble(member.getSocietyShareComputed()), 0.01);
+        assertEquals(3000.0, TontineMoney.toDouble(member.getSocietyShare()), 0.01);
+        assertEquals(12000.0, TontineMoney.toDouble(member.getAvailableContribution()), 0.01);
     }
 
     @Test
     void societyShareOverrideIsCappedAtRegularContributions() {
         TontineMember member = buildMember(LocalDate.of(year, 2, 1), 1000.0);
-        member.setSocietyShareOverride(50000.0);
+        member.setSocietyShareOverride(TontineMoney.of(50000.0));
         policy.recalculateMemberFromCollections(member, new ArrayList<>(List.of(
                 collection(member, LocalDate.of(year, 3, 5), 10000.0))));
-        assertEquals(10000.0, member.getSocietyShare(), 0.01);
-        assertEquals(0.0, member.getAvailableContribution(), 0.01);
+        assertEquals(10000.0, TontineMoney.toDouble(member.getSocietyShare()), 0.01);
+        assertEquals(0.0, TontineMoney.toDouble(member.getAvailableContribution()), 0.01);
     }
 
     @Test
     void societyShareOverrideWithoutCollectionsIsNotApplied() {
         TontineMember member = buildMember(LocalDate.of(year, 2, 1), 1000.0);
-        member.setSocietyShareOverride(3000.0);
+        member.setSocietyShareOverride(TontineMoney.of(3000.0));
         policy.recalculateMemberFromCollections(member, new ArrayList<>());
-        assertEquals(0.0, member.getSocietyShare(), 0.01);
-        assertEquals(0.0, member.getAvailableContribution(), 0.01);
+        assertEquals(0.0, TontineMoney.toDouble(member.getSocietyShare()), 0.01);
+        assertEquals(0.0, TontineMoney.toDouble(member.getAvailableContribution()), 0.01);
     }
 
     @Test
     void societyShareOverrideLeavesDeliveryTopUpOutOfTheShare() {
         TontineMember member = buildMember(LocalDate.of(year, 2, 1), 1000.0);
-        member.setSocietyShareOverride(2500.0);
+        member.setSocietyShareOverride(TontineMoney.of(2500.0));
         TontineCollection topUp = collection(member, LocalDate.of(year, 4, 2), 4000.0);
         topUp.setIsDeliveryCollection(true);
         policy.recalculateMemberFromCollections(member, new ArrayList<>(List.of(
                 collection(member, LocalDate.of(year, 3, 5), 10000.0), topUp)));
-        assertEquals(2500.0, member.getSocietyShare(), 0.01);
-        assertEquals(11500.0, member.getAvailableContribution(), 0.01);
-        assertEquals(14000.0, member.getTotalContribution(), 0.01);
+        assertEquals(2500.0, TontineMoney.toDouble(member.getSocietyShare()), 0.01);
+        assertEquals(11500.0, TontineMoney.toDouble(member.getAvailableContribution()), 0.01);
+        assertEquals(14000.0, TontineMoney.toDouble(member.getTotalContribution()), 0.01);
     }
 }

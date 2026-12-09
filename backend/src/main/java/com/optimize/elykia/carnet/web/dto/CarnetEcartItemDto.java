@@ -16,6 +16,8 @@ public class CarnetEcartItemDto {
     String key;
     CarnetEcartDomain domain;
     Long controlId;
+    /** Identifiant de la décision (acceptée / rejetée / revenue) ; null si encore en attente. */
+    Long decisionId;
     String commercialUsername;
     String clientName;
     String subjectReference;

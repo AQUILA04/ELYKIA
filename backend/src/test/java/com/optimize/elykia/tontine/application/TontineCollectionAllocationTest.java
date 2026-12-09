@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.common.securities.service.ParameterService;
 import com.optimize.elykia.tontine.domain.TontineMember;
 import com.optimize.elykia.tontine.domain.TontineMemberAmountHistory;
@@ -41,10 +43,10 @@ class TontineCollectionAllocationTest {
     @Test
     void calculateTargetSocietyShare_usesAllocationCutoff_notToday() {
         TontineMember member = buildMember(LocalDate.of(year, 1, 1), 1000.0);
-        member.setSocietyShare(1000.0);
+        member.setSocietyShare(TontineMoney.of(1000.0));
 
-        double targetThroughFebruary = policy.calculateTargetSocietyShare(member, LocalDate.of(year, 2, 28));
-        double targetThroughJune = policy.calculateTargetSocietyShare(member, LocalDate.of(year, 6, 30));
+        double targetThroughFebruary = TontineMoney.toDouble(policy.calculateTargetSocietyShare(member, LocalDate.of(year, 2, 28)));
+        double targetThroughJune = TontineMoney.toDouble(policy.calculateTargetSocietyShare(member, LocalDate.of(year, 6, 30)));
 
         assertEquals(2000.0, targetThroughFebruary, 0.01);
         assertEquals(6000.0, targetThroughJune, 0.01);
@@ -55,16 +57,16 @@ class TontineCollectionAllocationTest {
         TontineMember member = buildMember(LocalDate.of(year, 1, 1), 1000.0);
 
         var collection = new com.optimize.elykia.tontine.domain.TontineCollection();
-        collection.setAmount(31000.0);
+        collection.setAmount(TontineMoney.of(31000.0));
         collection.setCollectionDate(LocalDate.of(year, 2, 28).atStartOfDay());
         collection.setState(com.optimize.common.entities.enums.State.ENABLED);
         collection.setTontineMember(member);
 
         policy.recalculateMemberFromCollections(member, java.util.List.of(collection));
 
-        assertEquals(2000.0, member.getSocietyShare(), 0.01);
-        assertEquals(31000.0, member.getTotalContribution(), 0.01);
-        assertEquals(2000.0, collection.getSocietyShareAmount(), 0.01);
+        assertEquals(2000.0, TontineMoney.toDouble(member.getSocietyShare()), 0.01);
+        assertEquals(31000.0, TontineMoney.toDouble(member.getTotalContribution()), 0.01);
+        assertEquals(2000.0, TontineMoney.toDouble(collection.getSocietyShareAmount()), 0.01);
     }
 
     private TontineMember buildMember(LocalDate sessionStart, double dailyAmount) {
@@ -77,9 +79,9 @@ class TontineCollectionAllocationTest {
 
         TontineMember member = new TontineMember();
         member.setTontineSession(session);
-        member.setAmount(dailyAmount);
-        member.setSocietyShare(0.0);
-        member.setTotalContribution(0.0);
+        member.setAmount(TontineMoney.of(dailyAmount));
+        member.setSocietyShare(TontineMoney.of(0.0));
+        member.setTotalContribution(TontineMoney.of(0.0));
         member.setAmountHistory(new ArrayList<>());
         member.setRegistrationDate(LocalDateTime.of(sessionStart, java.time.LocalTime.NOON));
         return member;

@@ -120,12 +120,12 @@ Le bouton **Réajuster la part société** (en-tête de la fiche) corrige la par
 - Le chef de recouvrement est prioritaire : après sa validation ou sa correction, la saisie d'un commercial est refusée. Une commande en attente qui dépasse le nouveau plafond repasse **En attente** et doit être réduite avant la remise.
 - Un membre déjà livré est en lecture seule.
 - Le réajustement se règle par session, dans **Paramètres de la session** (tableau de bord tontine) : **Obligatoire**, **Facultatif** ou **Aucun**. Le réglage reste modifiable après la clôture, mais plus une fois la session terminée.
-  - **Obligatoire** : **Préparer la livraison** ouvre d'abord la fenêtre de part société si elle n'est ni validée ni corrigée ; la commande n'est possible qu'après l'enregistrement. Le serveur refuse aussi une commande ou une livraison directe faite sans cette étape.
-  - **Facultatif** : le bouton est disponible, sans être imposé.
+  - **Obligatoire** : **Commande de tontine** ou **Livraison fin d'année** ouvre d'abord la fenêtre de part société si elle n'est ni validée ni corrigée ; sans saisie, la fenêtre de commande se ferme. La part est enregistrée avec la commande.
+  - **Facultatif** : le bouton est disponible sur la fiche et dans la fenêtre de commande, sans être imposé.
   - **Aucun** : le bouton est caché et aucune saisie n'est acceptée ; les parts déjà saisies restent appliquées.
 - L'indicateur **Part Société** affiche **Validée** ou **Corrigée**, avec la mention du chef de recouvrement lorsque c'est lui qui a statué.
 - La section **Historique de la part société** liste chaque saisie : date, auteur, écran d'origine, résultat, part **calculée** par l'application, part **avant** la saisie, montant **saisi**, part **retenue**, solde après et commentaire.
-- Les administrateurs (permission `ROLE_RESET_TONTINE_SOCIETY_SHARE`) peuvent cliquer sur **Revenir au calcul automatique** dans la même fenêtre : la saisie est retirée et l'application reprend son calcul.
+- Les administrateurs peuvent cliquer sur **Revenir au calcul automatique** dans la fenêtre de la fiche membre : la saisie est retirée et l'application reprend son calcul.
 - Les KPI de part société (par période et par commercial) intègrent l'écart des parts réajustées, à la date de la saisie.
 
 ### 3. Répartition des cotisations par commercial
@@ -171,8 +171,8 @@ La note apparaît sur la ligne de la nouvelle période dans **Historique des mon
 
 ### 8. Enregistrer une cotisation
 Deux boutons vous permettent d'enregistrer des versements :
-- **Enregistrer une Collecte** : Pour un encaissement réalisé le jour même.
-- **Collecte de rattrapage** : Si une cotisation d'un jour antérieur n'avait pas pu être saisie à temps. Vous choisissez la date concernée, confirmez la mise applicable à ce moment-là, et visualisez immédiatement l'effet sur le solde et les mois validés avant de confirmer.
+- **Enregistrer une Collecte** : pour un encaissement réalisé le jour même, pendant que la session est ouverte.
+- **Collecte de rattrapage** : pour une cotisation d'un jour antérieur qui n'avait pas pu être saisie à temps. Ce bouton reste disponible après la clôture de la session. Vous choisissez une date déjà passée, comprise dans la session, confirmez la mise applicable à ce moment-là, et visualisez immédiatement l'effet sur le solde et les mois validés avant de confirmer.
 
 ### 9. Annulation d'une collecte
 En cas d'erreur de saisie, les utilisateurs habilités peuvent annuler une ligne de collecte directement dans l'historique. Les collectes les plus récentes sont en haut de la liste. Après confirmation, l'application recalcule automatiquement le total épargné, le solde disponible, la part société et les compteurs de jours.
@@ -193,13 +193,16 @@ Les membres choisissent leurs marchandises pendant la campagne ouverte. La remis
 
 ```mermaid
 flowchart LR
-    A[Session ouverte] -->|Préparer livraison| B[Choix des articles au catalogue]
-    B -->|Validation administrative| C[Livraison validée]
-    C -->|Session clôturée puis remise| D[Livraison terminée]
+    A[Session ouverte ou clôturée] -->|Commande| B[Choix des articles : stock tontine ou catalogue]
+    B -->|Validation administrative| C[Commande validée]
+    C -->|Session clôturée puis Livrer| D[Livraison terminée]
+    A -->|Session clôturée : Livraison directe| D
 ```
 
-1. **Préparer la Livraison** :
-   - Tant que la session est ouverte, le bouton **Préparer la Livraison** est disponible sur la fiche du membre.
+1. **Enregistrer une commande** :
+   - Un membre sans commande a le bouton **Commande de tontine** tant que la session est ouverte, puis **Livraison fin d'année** une fois la session clôturée. La commande reste possible après la clôture, jusqu'à la fin de la session.
+   - Après la clôture, les boutons **Valider la Livraison** et **Livrer** n'apparaissent que si le membre a réellement une commande.
+   - Quand le réajustement de la part société est **Obligatoire** pour la session et que la part n'est ni validée ni corrigée, la fenêtre de part société s'ouvre d'abord. Touchez **Enregistrer et continuer**. Si vous annulez, la fenêtre de commande se ferme. **Réajuster la part société** reste aussi disponible pendant le choix des articles (modes Obligatoire et Facultatif) : le **Solde disponible** et le **Solde prévisionnel** se mettent à jour tout de suite, et la part part avec la commande.
    - La fenêtre affiche le **Solde disponible** (déjà encaissé) et le **Solde prévisionnel** (estimation de fin d'année si chaque mois est cotisé en entier). Le panier peut aller jusqu'à ce prévisionnel, même si l'épargne déjà encaissée est plus basse. Il ne peut pas aller au-delà : le **Reste au plafond** passe en dessous de zéro et l'enregistrement est refusé.
    - Choisissez la source des articles : **Catalogue général** (pas besoin que le commercial ait déjà du stock tontine) ou **Stock tontine de** son commercial. Le stock affiche, pour chaque article, **Disponible**, **Réservé** (déjà commandé par d'autres membres pas encore livrés) et **Libre**, à titre indicatif. **Ajouter** met l'article dans la commande ; une commande ne sort rien du stock, seule la remise le décompte.
    - Pour chaque article, la liste **Offre** propose l'unité, le gros, le demi-gros lorsqu'il existe, et les offres libres de la fiche (par exemple 3 unités pour 250). Le montant retenu est le prix de l'offre, pas un prix unitaire recalculé.
@@ -209,11 +212,18 @@ flowchart LR
    - Une confirmation propose de **télécharger le reçu**. Le document reprend la référence, la membre, les articles, les quantités et le montant total. Un code discret en bas du reçu permet de le vérifier plus tard dans Elykia.
    - Sur la fiche, **Télécharger le reçu** ressort le même document. Après une réduction du panier, la même proposition s'affiche.
 
-2. **Valider la Livraison** :
+   - **Livraison directe** (session clôturée seulement) : la fenêtre s'ouvre sur le **Stock tontine** du commercial. **Livraison directe** enregistre, valide et remet la commande en une seule fois : le stock est décompté et le reliquat versé sur le compte du client. Le bouton n'est actif que si tous les articles viennent de ce stock, dans la limite de la quantité **Disponible**, et si le **Solde disponible** couvre le total ; sinon la raison s'affiche sous le panier et seule **Enregistrer la commande** reste possible.
+
+2. **Modifier la commande** :
+   - Tant que la commande n'est pas livrée et que la session n'est pas terminée, **Modifier la commande** rouvre la fenêtre avec les articles déjà commandés (offre et quantité reprises).
+   - Ajoutez des articles du stock tontine ou du catalogue, changez les quantités ou la date prévue, puis **Enregistrer les modifications**. Le total ne peut pas dépasser le plafond (le plus grand du solde prévisionnel et du solde disponible).
+   - Si la commande est déjà dans une demande de stock, un message l'annonce avant l'enregistrement. Quand la demande ne contient que cette commande, elle est annulée. Quand elle regroupe d'autres commandes, seule celle-ci en sort et les autres restent. Une demande déjà livrée ne change pas. Il faudra refaire une demande de stock pour la commande modifiée.
+
+3. **Valider la Livraison** :
    - Un responsable examine la sélection et clique sur **Valider la Livraison**. Le statut passe à **Validé**.
 
-3. **Livrer** :
-   - Une fois la session clôturée, au moment de la remise en mains propres, cliquez sur **Livrer**.
+4. **Livrer** :
+   - Une fois la session clôturée, au moment de la remise en mains propres, cliquez sur **Livrer**. Le bouton est proposé pour une commande en attente comme pour une commande validée, comme sur le mobile.
    - La fenêtre **Livrer la commande** s'ouvre : articles, **Plafond de la commande** (le plus grand du solde prévisionnel et du solde net), **Solde net cotisé**, **Montant de la commande**, puis **Reste à payer** ou **Reliquat à restituer**. Une commande au-dessus du plafond ne peut pas être livrée : réduisez-la.
    - **Confirmer la livraison** n'est possible que si le solde couvre la commande. Sinon, cliquez sur **Réduire la commande** : retirez ou diminuez des articles jusqu'à ce que le total tienne dans le solde, enregistrez, puis cliquez de nouveau sur **Livrer**. Le complément de cotisation au moment de la remise se fait sur l'application mobile.
    - Après la confirmation, **Télécharger le reçu** donne le reçu de remise : **Total cotisé (net)**, **Total utilisé** et **Total restant**.
@@ -221,7 +231,7 @@ flowchart LR
    - Tant que la commande n'est pas remise, la fiche indique **Pas encore livrée** à la place de la date de livraison.
    - La fiche conserve la preuve complète : date, commercial ayant servi le client et détail des articles livrés. La date de livraison prévue, si elle a été choisie, s'affiche aussi sous **Livraison prévue le**.
    - Après la clôture, une livraison directe suit le même plafond : le panier peut aller jusqu'au solde prévisionnel de l'année, et la remise attend que le solde disponible couvre ce panier.
-4. **Soldes de la commande** (bloc **Livraison de Fin d'Année** de la fiche et reçu PDF **Télécharger le reçu**) :
+5. **Soldes de la commande** (bloc **Livraison de Fin d'Année** de la fiche et reçu PDF **Télécharger le reçu**) :
    - Avant la remise : **Solde net cotisé** (cotisations moins la part société, compléments inclus), **Montant de la commande**, puis **Reste à payer** si la commande dépasse le solde, ou **Reliquat à restituer** si elle lui est inférieure.
    - Après la remise : **Total cotisé (net)**, **Total utilisé** et **Total restant** (0 si tout le solde a servi).
 
@@ -236,8 +246,8 @@ Dans le menu latéral gauche, cliquez sur **Tontines** puis sur **Livraison**. C
 
 1. Cochez les lignes **En attente** de la page, puis cliquez sur **Valider la sélection**. Le statut passe à **Validée**.
 2. **Tout valider** valide toutes les livraisons **En attente** de la période, de la recherche et du commercial choisi. Une confirmation indique le nombre.
-3. **Faire une demande de stock** regroupe les commandes cochées d'un même commercial en une seule demande de sortie tontine. Les quantités d'un même article s'additionnent. Le magasinier livre ensuite ce commercial en une seule opération.
-4. **Demande de stock (en attente)** prépare la même demande pour toutes les livraisons **En attente** du filtre, qui ne sont pas déjà dans une demande de stock. La fenêtre rappelle les articles et les quantités, par commercial.
+3. **Faire une demande de stock** regroupe les commandes cochées d'un même commercial en une seule demande de sortie tontine. Un article peut figurer sur plusieurs lignes : une par conditionnement choisi dans les commandes (unité, gros, demi-gros ou offre) et par prix. Les quantités d'un même conditionnement et d'un même prix s'additionnent. Le montant de chaque ligne reprend celui des commandes. Le magasinier livre ensuite ce commercial en une seule opération.
+4. **Demande de stock (en attente)** prépare la même demande pour toutes les livraisons **En attente** du filtre, qui ne sont pas déjà dans une demande de stock. La fenêtre rappelle, par commercial, chaque article avec son conditionnement, sa quantité et son montant.
 5. Quand la demande de stock est validée, les commandes liées encore **En attente** passent à **Validée**. La remise au membre se fait toujours avec **Livrer**, sur la fiche du membre.
 
 ---
@@ -280,3 +290,32 @@ Quand un membre change de commercial, il quitte votre liste de la session en cou
 3. Chaque ligne affiche le nom, le code, le téléphone, le quartier, l'année et le total des collectes enregistrées à votre nom.
 4. Cliquez sur **Voir**. Au-dessus de la liste, chaque mois de collecte affiche des pastilles numérotées. Une pastille correspond à un jour complet de mise, selon la mise en vigueur à la date de la collecte. Elles se rangent par lignes de 7 : 1 à 7, puis 8 à 14, et ainsi de suite. La liste en dessous reprend vos collectes (date, référence, montant) et leur total.
 5. Cet écran ne contient pas de bouton pour enregistrer une collecte. Les nouvelles collectes se saisissent depuis la liste des membres que vous suivez actuellement.
+
+---
+
+## 9. Refonte du module Tontine : pilotage, clôture automatique et nouveaux écrans
+
+Le module **Tontine** propose un espace unifié découpé en **15 écrans** accessibles depuis le menu du module (selon vos habilitations `ROLE_TONTINE_*`) :
+
+| Écran | Rôle métier |
+|---|---|
+| **Vue d'ensemble** (`/tontine`) | Indicateurs clés de pilotage : épargne détenue (passif clients), part société acquise (règle unique **V3**), couverture marchandise et stock commercial continu, taux de collecte, membres dormants, pipeline des commandes et points d'attention. |
+| **Sessions** (`/tontine/sessions`) | Une **session annuelle par agence et par année** plus les sessions extraordinaires (ex. Tabaski, Noël). |
+| **Membres & Fiche membre** (`/tontine/members`, `/tontine/members/:id`) | Liste paginée avec totaux, filtre **Dormants**, fiche complète avec onglets Cotisations (deux dates), Part société V3 et **Solde sans livraison**. |
+| **Nouvelle adhésion** (`/tontine/enroll`) | Inscription d'un client dans une session ouverte (unicité par client et par session). |
+| **Collectes & Saisir une collecte** (`/tontine/collections`, `/tontine/collections/new`) | Registre paginé distinguant le **jour d'encaissement** (qui alimente le registre « à verser » Finance) et le **jour de cotisation** (qui peut être passé lors d'un rattrapage dans la limite de `TONTINE_CATCHUP_MAX_DAYS` jours et du plafond `TONTINE_COLLECTION_MAX_FACTOR` mises). Reçu PDF à la demande avec code d'authenticité `ELY-XXXX-XXXX` vérifiable. |
+| **Contrôle de carnet** (`/tontine/carnets`) | Visa des carnets physiques en masse et export PDF de tournée. |
+| **Part société** (`/tontine/society-share`) | Politique unique **V3** (une mise par mois entamé, puis une mise par bloc de 31 jours) et validation unitaire ou par lot. |
+| **Commandes** (`/tontine/orders`) | Pipeline explicite **À commander → En attente de validation (`ORDER_AWAITING`) → Validée (`VALIDATED`) → Prête (`READY`) → Remise (`DELIVERED`)**. Validation par lot et marquage **Prête** par le magasinier. |
+| **Remises** (`/tontine/handovers`) | Remise au client par le commercial dans une **transaction unique** : consommation du stock commercial continu (activité `TONTINE`, coût FIFO), création de la vente tontine soldée et crédit automatique du reliquat sur le compte client. |
+| **Demandes et rejets** (`/tontine/inbox`) | Trois onglets : **Demandes d'annulation de collecte** (demandées par le commercial, visibles par gestionnaire / chef de recouvrement / secrétaire, décidées par l'**administrateur seul**, permises même après versement au guichet mais refusées si une commande validée n'est plus couverte), **Demandes d'adhésion** issues de l'espace client (à valider avec attribution du commercial initiateur) et **Synchronisations rejetées** (historique en lecture seule sans litige : le commercial corrige et renvoie). |
+| **Clôture de session** (`/tontine/closure`) | Préparation en lecture seule sur **7 points de contrôle**, **clôture automatique** à la date de fin de la session par agence, prolongation motivée, réouverture exceptionnelle motivée réservée à l'administrateur et **Fiche de clôture PDF**. |
+| **Paramètres** (`/tontine/settings`) | Réglage des paramètres métier (`TONTINE_CATCHUP_MAX_DAYS`, `TONTINE_DORMANT_DAYS`, `TONTINE_COLLECTION_MAX_FACTOR`, `TONTINE_AUTO_CLOSE_ENABLED`, `TONTINE_ORDER_AUTO_VALIDATION`) et **grille tarifaire tontine** distincte du crédit. |
+| **Outils d'administration** (`/tontine/admin-tools`) | Double validation obligatoire (**Gestionnaire + Administrateur**, deux utilisateurs distincts) avec aperçu chiffré et motif pour les opérations lourdes. |
+
+### Solder un membre sans livraison
+Lorsqu'un membre d'une session clôturée renonce à la marchandise (déménagement, motif motivé), un responsable habilité (`ROLE_TONTINE_SETTLE_MEMBER`) peut **Solder sans livraison** depuis la fiche membre :
+1. La part société **V3** acquise est retenue.
+2. Le solde disponible est crédité sur le **compte client** avec une référence de pièce de trésorerie (`SOL-TON-…`).
+3. Le membre passe à l'état **Soldé sans livraison** (`SETTLED_NO_DELIVERY`). Lorsque tous les membres d'une session sont livrés ou soldés sans livraison, la session passe automatiquement à l'état **Soldée** (`ENDED`).
+

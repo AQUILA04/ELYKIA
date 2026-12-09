@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.security.services.UserService;
 import com.optimize.elykia.client.entity.Client;
@@ -63,8 +65,8 @@ class TontineDeliveryWebServiceTest {
         assertEquals("Client", dto.getClientLastname());
         assertEquals("690000000", dto.getClientPhone());
         assertEquals("LIV-2026-0001", dto.getReference());
-        assertEquals(125_000.0, dto.getTotalAmount());
-        assertEquals(25_000.0, dto.getRemainingBalance());
+        assertEquals(125_000.0, TontineMoney.toDouble(dto.getTotalAmount()));
+        assertEquals(25_000.0, TontineMoney.toDouble(dto.getRemainingBalance()));
         assertEquals("collector.a", dto.getCommercialUsername());
         assertEquals(TontineMemberDeliveryStatus.VALIDATED, dto.getDeliveryStatus());
         assertEquals(0, dto.getItemCount());
@@ -115,8 +117,8 @@ class TontineDeliveryWebServiceTest {
         delivery.setReference("LIV-2026-0001");
         delivery.setDeliveryDate(DATE_TO);
         delivery.setRequestDate(DATE_FROM);
-        delivery.setTotalAmount(125_000.0);
-        delivery.setRemainingBalance(25_000.0);
+        delivery.setTotalAmount(TontineMoney.of(125_000.0));
+        delivery.setRemainingBalance(TontineMoney.of(25_000.0));
         delivery.setCommercialUsername("collector.a");
         return delivery;
     }

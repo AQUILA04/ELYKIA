@@ -1,5 +1,14 @@
 package com.optimize.elykia.integration;
 
+import com.optimize.elykia.commercialstock.api.CommercialStockFacade;
+import com.optimize.elykia.commercialstock.api.CommercialStockReferenceType;
+import com.optimize.elykia.commercialstock.api.StockActivityType;
+import com.optimize.elykia.commercialstock.api.StockInCommand;
+
+import com.optimize.elykia.tontine.application.TontineSettings;
+
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.elykia.tontine.application.TontineDeliveryService;
 import com.optimize.elykia.tontine.application.TontineService;
 import com.optimize.common.entities.util.TontineParameterConstant;
@@ -22,13 +31,10 @@ import com.optimize.elykia.tontine.domain.TontineDelivery;
 import com.optimize.elykia.tontine.domain.TontineMember;
 import com.optimize.elykia.tontine.domain.TontineMemberAmountHistory;
 import com.optimize.elykia.tontine.domain.TontineSession;
-import com.optimize.elykia.tontine.domain.TontineStock;
-import com.optimize.elykia.tontine.domain.TontineStockMovement;
 import com.optimize.elykia.sale.domain.CreditStatus;
 import com.optimize.elykia.tontine.domain.TontineMemberDeliveryStatus;
 import com.optimize.elykia.tontine.domain.TontineMemberFrequency;
 import com.optimize.elykia.tontine.domain.TontineSessionStatus;
-import com.optimize.elykia.tontine.domain.TontineStockMovementType;
 import com.optimize.elykia.inventory.infrastructure.persistence.ArticlesRepository;
 import com.optimize.elykia.sale.infrastructure.persistence.CreditArticlesRepository;
 import com.optimize.elykia.sale.infrastructure.persistence.CreditRepository;
@@ -37,8 +43,6 @@ import com.optimize.elykia.tontine.infrastructure.persistence.TontineCollectionR
 import com.optimize.elykia.tontine.infrastructure.persistence.TontineDeliveryRepository;
 import com.optimize.elykia.tontine.infrastructure.persistence.TontineMemberRepository;
 import com.optimize.elykia.tontine.infrastructure.persistence.TontineSessionRepository;
-import com.optimize.elykia.tontine.infrastructure.persistence.TontineStockMovementRepository;
-import com.optimize.elykia.tontine.infrastructure.persistence.TontineStockRepository;
 import com.optimize.elykia.finance.application.AccountingDayService;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
@@ -68,6 +72,10 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
     private static final double COLLECTION_AMOUNT = 31_000.0;
     private static final double EXPECTED_SOCIETY_SHARE = 1_000.0;
     private static final double EXPECTED_AVAILABLE_CONTRIBUTION = 30_000.0;
+    /** Mêmes états que TontineStockReservationService : toute commande non remise réserve son stock. */
+    private static final java.util.EnumSet<TontineMemberDeliveryStatus> RESERVING_STATUSES = java.util.EnumSet.of(
+            TontineMemberDeliveryStatus.PENDING, TontineMemberDeliveryStatus.ORDER_AWAITING,
+            TontineMemberDeliveryStatus.VALIDATED, TontineMemberDeliveryStatus.READY);
 
     @Autowired private TontineService tontineService;
     @Autowired private TontineDeliveryService tontineDeliveryService;
@@ -77,14 +85,13 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
     @Autowired private TontineMemberRepository memberRepository;
     @Autowired private TontineCollectionRepository collectionRepository;
     @Autowired private TontineDeliveryRepository deliveryRepository;
-    @Autowired private TontineStockRepository tontineStockRepository;
-    @Autowired private TontineStockMovementRepository tontineStockMovementRepository;
     @Autowired private CreditRepository creditRepository;
     @Autowired private CreditArticlesRepository creditArticlesRepository;
     @Autowired private CreditTimelineRepository creditTimelineRepository;
     @Autowired private AccountingDayService accountingDayService;
     @Autowired private EntityManager entityManager;
     @Autowired private ParameterRepository parameterRepository;
+    @Autowired private CommercialStockFacade commercialStockFacade;
 
     @MockitoBean private UserService userService;
     @MockitoBean private User currentUser;
@@ -102,14 +109,23 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
         TontineSession session = persistActiveSession();
         TontineMember member = persistMember(session, client);
         Articles article = persistArticle("TONTINE-CHAIN-ARTICLE", 10, 15_000.0, 30_000.0);
-        TontineStock tontineStock = persistTontineStock(article, 1, 30_000.0);
+        // Lot 2 : la remise consomme le stock continu du commercial (activité TONTINE), plus TontineStock.
+        stockInCommercialTontine(article, 1, 30_000.0, 15_000.0);
         accountingDayService.ensureAccountingReadyForOperations();
         TontineCollectionDto contribution = contribution(member.getId(), COLLECTION_REFERENCE, COLLECTION_AMOUNT);
         CreateDeliveryDto delivery = delivery(member.getId(), article.getId(), DELIVERY_REFERENCE, 30_000.0);
 
+        // Plafond d'une collecte configurable (décision q. 10, 5 × la mise par défaut) : ce scénario encaisse
+        // 31 jours d'un coup, on relève le plafond pour lui seul.
+        String previousFactor = setParameter(TontineSettings.COLLECTION_MAX_FACTOR, "31");
+
         // When: the same mobile contribution is replayed, then after session close its available contribution is delivered.
-        tontineService.recordCollection(contribution);
-        tontineService.recordCollection(contribution);
+        try {
+            tontineService.recordCollection(contribution);
+            tontineService.recordCollection(contribution);
+        } finally {
+            setParameter(TontineSettings.COLLECTION_MAX_FACTOR, previousFactor);
+        }
         // Reload before close: the in-memory session still has totalRevenue=0 and would overwrite aggregates.
         TontineSession sessionToClose = sessionRepository.findById(session.getId()).orElseThrow();
         sessionToClose.setStatus(TontineSessionStatus.CLOSED);
@@ -125,33 +141,33 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
         TontineCollection persistedCollection = collectionRepository.findByReference(COLLECTION_REFERENCE).orElseThrow();
         assertEquals(member.getId(), persistedCollection.getTontineMember().getId());
         assertEquals(COLLECTOR, persistedCollection.getCommercialUsername());
-        assertEquals(COLLECTION_AMOUNT, persistedCollection.getAmount());
-        assertEquals(EXPECTED_SOCIETY_SHARE, persistedCollection.getSocietyShareAmount());
+        assertEquals(COLLECTION_AMOUNT, TontineMoney.toDouble(persistedCollection.getAmount()));
+        assertEquals(EXPECTED_SOCIETY_SHARE, TontineMoney.toDouble(persistedCollection.getSocietyShareAmount()));
         assertEquals(LocalDate.now().withDayOfMonth(1), persistedCollection.getContributionMonth());
         assertFalse(persistedCollection.getIsDeliveryCollection());
 
         TontineMember persistedMember = memberRepository.findByIdWithClient(member.getId()).orElseThrow();
-        assertEquals(COLLECTION_AMOUNT, persistedMember.getTotalContribution());
-        assertEquals(EXPECTED_SOCIETY_SHARE, persistedMember.getSocietyShare());
-        assertEquals(EXPECTED_AVAILABLE_CONTRIBUTION, persistedMember.getAvailableContribution());
+        assertEquals(COLLECTION_AMOUNT, TontineMoney.toDouble(persistedMember.getTotalContribution()));
+        assertEquals(EXPECTED_SOCIETY_SHARE, TontineMoney.toDouble(persistedMember.getSocietyShare()));
+        assertEquals(EXPECTED_AVAILABLE_CONTRIBUTION, TontineMoney.toDouble(persistedMember.getAvailableContribution()));
         assertEquals(0, persistedMember.getValidatedMonths());
         assertEquals(30, persistedMember.getCurrentMonthDays());
         assertEquals(TontineMemberDeliveryStatus.DELIVERED, persistedMember.getDeliveryStatus());
 
         TontineSession persistedSession = sessionRepository.findById(session.getId()).orElseThrow();
-        assertEquals(EXPECTED_SOCIETY_SHARE, persistedSession.getTotalRevenue());
+        assertEquals(EXPECTED_SOCIETY_SHARE, TontineMoney.toDouble(persistedSession.getTotalRevenue()));
         assertEquals(TontineSessionStatus.ENDED, persistedSession.getStatus());
 
         // Then: the delivery consumes exactly the allocated available contribution and preserves its business reference.
         TontineDelivery persistedDelivery = deliveryRepository.findByTontineMemberId(member.getId()).orElseThrow();
         assertEquals(DELIVERY_REFERENCE, persistedDelivery.getReference());
         assertEquals(COLLECTOR, persistedDelivery.getCommercialUsername());
-        assertEquals(EXPECTED_AVAILABLE_CONTRIBUTION, persistedDelivery.getTotalAmount());
-        assertEquals(0.0, persistedDelivery.getRemainingBalance());
+        assertEquals(EXPECTED_AVAILABLE_CONTRIBUTION, TontineMoney.toDouble(persistedDelivery.getTotalAmount()));
+        assertEquals(0.0, TontineMoney.toDouble(persistedDelivery.getRemainingBalance()));
         assertEquals(1, persistedDelivery.getItems().size());
         assertEquals(article.getId(), persistedDelivery.getItems().iterator().next().getArticles().getId());
         assertEquals(1, persistedDelivery.getItems().iterator().next().getQuantity());
-        assertEquals(EXPECTED_AVAILABLE_CONTRIBUTION, persistedDelivery.getItems().iterator().next().getUnitPrice());
+        assertEquals(EXPECTED_AVAILABLE_CONTRIBUTION, TontineMoney.toDouble(persistedDelivery.getItems().iterator().next().getUnitPrice()));
 
         // Then: the delivery creates a settled tontine credit and exactly one accounting timeline as its payment evidence.
         Credit tontineCredit = creditRepository.findAll().stream()
@@ -173,29 +189,10 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
         assertEquals(COLLECTOR, creditTimeline.getCollector());
         assertNotNull(creditTimeline.getDailyAccountancy());
 
-        // Then: only tontine stock is decremented; its ledger is linked to the delivery and the resulting credit.
+        // Then: the commercial's continuous TONTINE stock is consumed (warehouse untouched) at its FIFO layer cost.
         assertEquals(10, articlesRepository.findById(article.getId()).orElseThrow().getStockQuantity());
-        TontineStock persistedStock = tontineStockRepository.findById(tontineStock.getId()).orElseThrow();
-        assertEquals(1, persistedStock.getTotalQuantity());
-        assertEquals(0, persistedStock.getAvailableQuantity());
-        assertEquals(1, persistedStock.getDistributedQuantity());
-        assertEquals(0, persistedStock.getQuantityReturned());
-        assertEquals(30_000.0, persistedStock.getWeightedAverageUnitPrice());
-
-        TontineStockMovement deliveryMovement = tontineStockMovementRepository.findAll().stream()
-                .filter(movement -> movement.getMovementType() == TontineStockMovementType.TONTINE_DELIVERY)
-                .filter(movement -> tontineCredit.getId().equals(movement.getCreditId()))
-                .findFirst()
-                .orElseThrow();
-        assertEquals(persistedStock.getId(), deliveryMovement.getTontineStockId());
-        assertEquals(article.getId(), deliveryMovement.getArticleId());
-        assertEquals(COLLECTOR, deliveryMovement.getCollector());
-        assertEquals(1, deliveryMovement.getQuantityBefore());
-        assertEquals(1, deliveryMovement.getQuantityMoved());
-        assertEquals(0, deliveryMovement.getQuantityAfter());
-        assertEquals(tontineCredit.getReference(), deliveryMovement.getCreditReference());
-        assertEquals(persistedDelivery.getId(), deliveryMovement.getTontineDeliveryId());
-        assertEquals(DELIVERY_REFERENCE, deliveryMovement.getTontineDeliveryReference());
+        assertEquals(0, commercialStockFacade.availableQuantity(COLLECTOR, article.getId(), StockActivityType.TONTINE));
+        assertEquals(15_000.0, creditRepository.findById(tontineCredit.getId()).orElseThrow().getTotalPurchase());
     }
 
     @Test
@@ -211,21 +208,22 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
         TontineSession session = persistActiveSession(LocalDate.now().getYear() - 1);
         TontineMember member = persistMember(session, client);
         Articles article = persistArticle("TONTINE-RESERVATION-ARTICLE", 10, 50.0, 100.0);
-        persistTontineStock(article, 5, 100.0);
+        stockInCommercialTontine(article, 5, 100.0, 50.0);
 
         // When: the order is created (no stock movement for an order).
         tontineDeliveryService.createDelivery(delivery(member.getId(), article.getId(), "LIV-RESERVATION-1", 100.0));
         entityManager.clear();
 
         // Then: the grouped query reserves one unit of this article for the commercial, on PostgreSQL.
-        List<Object[]> reserved = deliveryRepository.reservedQuantitiesByArticle(COLLECTOR, java.util.EnumSet.of(
-                TontineMemberDeliveryStatus.PENDING, TontineMemberDeliveryStatus.VALIDATED));
+        // Commande d'un commercial sans droit de validation : elle attend la validation (ORDER_AWAITING) et réserve déjà.
+        assertEquals(TontineMemberDeliveryStatus.ORDER_AWAITING,
+                memberRepository.findByIdWithClient(member.getId()).orElseThrow().getDeliveryStatus());
+        List<Object[]> reserved = deliveryRepository.reservedQuantitiesByArticle(COLLECTOR, RESERVING_STATUSES);
         assertEquals(1, reserved.size());
         assertEquals(article.getId(), ((Number) reserved.get(0)[0]).longValue());
         assertEquals(1L, ((Number) reserved.get(0)[1]).longValue());
         assertEquals(1L, ((Number) reserved.get(0)[2]).longValue());
-        assertTrue(deliveryRepository.reservedQuantitiesByArticle("OTHER-COMMERCIAL", java.util.EnumSet.of(
-                TontineMemberDeliveryStatus.PENDING, TontineMemberDeliveryStatus.VALIDATED)).isEmpty());
+        assertTrue(deliveryRepository.reservedQuantitiesByArticle("OTHER-COMMERCIAL", RESERVING_STATUSES).isEmpty());
     }
 
     @Test
@@ -270,7 +268,7 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
                 refusedEdit.getMessage());
         entityManager.clear();
         TontineDelivery unchanged = deliveryRepository.findByTontineMemberId(member.getId()).orElseThrow();
-        assertEquals(2_000.0, unchanged.getTotalAmount());
+        assertEquals(2_000.0, TontineMoney.toDouble(unchanged.getTotalAmount()));
         assertEquals(1, unchanged.getItems().size());
         assertEquals(1, unchanged.getItems().iterator().next().getQuantity());
 
@@ -280,7 +278,7 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
         single.setQuantity(1);
         single.setUnitPrice(2_000.0);
         var edited = tontineDeliveryService.replaceItems(created.getId(), List.of(single));
-        assertEquals(2_000.0, edited.getTotalAmount());
+        assertEquals(2_000.0, TontineMoney.toDouble(edited.getTotalAmount()));
         assertEquals(1, edited.getItems().size());
     }
 
@@ -297,6 +295,27 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
                     parameter.setDescription("Forced V2 for contribution/delivery IT");
                     parameterRepository.saveAndFlush(parameter);
                 });
+    }
+
+    /** Écrit un paramètre et rend l'ancienne valeur ({@code null} s'il n'existait pas ; {@code null} le supprime). */
+    private String setParameter(String key, String value) {
+        Parameter existing = parameterRepository.findByKey(key).orElse(null);
+        String previous = existing != null ? existing.getValue() : null;
+        if (value == null) {
+            if (existing != null) {
+                parameterRepository.delete(existing);
+                parameterRepository.flush();
+            }
+            return previous;
+        }
+        Parameter parameter = existing != null ? existing : new Parameter();
+        parameter.setKey(key);
+        parameter.setValue(value);
+        if (existing == null) {
+            parameter.setDescription("Integration test override");
+        }
+        parameterRepository.saveAndFlush(parameter);
+        return previous;
     }
 
     private TontineCollectionDto contribution(Long memberId, String reference, double amount) {
@@ -351,7 +370,7 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
         session.setStartDate(LocalDate.of(year, 1, 1));
         session.setEndDate(LocalDate.of(year, 12, 31));
         session.setStatus(TontineSessionStatus.ACTIVE);
-        session.setTotalRevenue(0.0);
+        session.setTotalRevenue(TontineMoney.of(0.0));
         return sessionRepository.saveAndFlush(session);
     }
 
@@ -365,10 +384,10 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
         member.setClient(client);
         member.setRegistrationDate(LocalDateTime.of(session.getStartDate(), java.time.LocalTime.NOON));
         member.setFrequency(TontineMemberFrequency.DAILY);
-        member.setAmount(dailyStake);
-        member.setTotalContribution(0.0);
-        member.setSocietyShare(0.0);
-        member.setAvailableContribution(0.0);
+        member.setAmount(TontineMoney.of(dailyStake));
+        member.setTotalContribution(TontineMoney.of(0.0));
+        member.setSocietyShare(TontineMoney.of(0.0));
+        member.setAvailableContribution(TontineMoney.of(0.0));
         member.setValidatedMonths(0);
         member.setCurrentMonthDays(0);
         member.setDeliveryStatus(TontineMemberDeliveryStatus.SESSION_INPROGRESS);
@@ -376,7 +395,7 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
 
         TontineMemberAmountHistory amountHistory = new TontineMemberAmountHistory();
         amountHistory.setTontineMember(member);
-        amountHistory.setAmount(dailyStake);
+        amountHistory.setAmount(TontineMoney.of(dailyStake));
         amountHistory.setStartDate(session.getStartDate());
         member.getAmountHistory().add(amountHistory);
 
@@ -396,18 +415,19 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
         return articlesRepository.saveAndFlush(article);
     }
 
-    private TontineStock persistTontineStock(Articles article, int quantity, double unitPrice) {
-        TontineStock stock = new TontineStock();
-        stock.setCommercial(COLLECTOR);
-        stock.setArticleId(article.getId());
-        stock.setArticleName(article.getCommercialName());
-        stock.setYear(LocalDate.now().getYear());
-        stock.setTotalQuantity(quantity);
-        stock.setAvailableQuantity(quantity);
-        stock.setDistributedQuantity(0);
-        stock.setQuantityReturned(0);
-        stock.setUnitPrice(unitPrice);
-        stock.setWeightedAverageUnitPrice(unitPrice);
-        return tontineStockRepository.saveAndFlush(stock);
+    private void stockInCommercialTontine(Articles article, int quantity, double saleUnitPrice, double purchaseUnitPrice) {
+        commercialStockFacade.stockIn(new StockInCommand(
+                COLLECTOR,
+                article.getId(),
+                StockActivityType.TONTINE,
+                quantity,
+                purchaseUnitPrice,
+                saleUnitPrice,
+                CommercialStockReferenceType.STOCK_REQUEST,
+                null,
+                "SEED-TONTINE-CHAIN",
+                null,
+                LocalDate.now(),
+                "test"));
     }
 }

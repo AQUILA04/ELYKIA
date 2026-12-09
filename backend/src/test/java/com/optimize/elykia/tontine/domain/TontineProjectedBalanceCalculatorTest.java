@@ -107,7 +107,7 @@ class TontineProjectedBalanceCalculatorTest {
     void availableBalanceAboveTheEstimateBecomesTheCeiling() {
         TontineMember member = member(100d, TontineSessionStatus.ACTIVE, LocalDate.of(2026, 2, 1));
         member.getAmountHistory().add(history(100d, LocalDate.of(2026, 2, 1), null));
-        member.setAvailableContribution(32_000d);
+        member.setAvailableContribution(TontineMoney.of(32_000d));
 
         assertEquals(32_000d, calculator.project(member, LocalDate.of(2026, 6, 15)));
     }
@@ -116,7 +116,7 @@ class TontineProjectedBalanceCalculatorTest {
     void availableBalanceBelowTheEstimateKeepsTheEstimate() {
         TontineMember member = member(100d, TontineSessionStatus.ACTIVE, LocalDate.of(2026, 2, 1));
         member.getAmountHistory().add(history(100d, LocalDate.of(2026, 2, 1), null));
-        member.setAvailableContribution(10_000d);
+        member.setAvailableContribution(TontineMoney.of(10_000d));
 
         assertEquals(30_000d, calculator.project(member, LocalDate.of(2026, 6, 15)));
     }
@@ -136,7 +136,7 @@ class TontineProjectedBalanceCalculatorTest {
         session.setStatus(status);
 
         TontineMember member = new TontineMember();
-        member.setAmount(amount);
+        member.setAmount(TontineMoney.of(amount));
         member.setTontineSession(session);
         member.setRegistrationDate(adhesion.atStartOfDay());
         return member;
@@ -144,7 +144,7 @@ class TontineProjectedBalanceCalculatorTest {
 
     private static TontineMemberAmountHistory history(double amount, LocalDate start, LocalDate end) {
         TontineMemberAmountHistory entry = new TontineMemberAmountHistory();
-        entry.setAmount(amount);
+        entry.setAmount(TontineMoney.of(amount));
         entry.setStartDate(start);
         entry.setEndDate(end);
         return entry;

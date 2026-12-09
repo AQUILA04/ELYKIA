@@ -16,18 +16,18 @@ class TontineBalanceTopUpTest {
         V2TontineAllocationPolicy policy = new V2TontineAllocationPolicy(
                 new TontineAmountHistoryHelper(mock(ParameterService.class)));
         TontineMember member = new TontineMember();
-        member.setAmount(100d);
+        member.setAmount(TontineMoney.of(100d));
 
         TontineCollection topUp = new TontineCollection();
-        topUp.setAmount(10_000d);
+        topUp.setAmount(TontineMoney.of(10_000d));
         topUp.setBalanceTopUp(true);
         topUp.setCollectionDate(LocalDateTime.of(2026, 12, 2, 10, 0));
 
         policy.recalculateMemberFromCollections(member, List.of(topUp));
 
-        assertEquals(10_000d, member.getTotalContribution());
-        assertEquals(10_000d, member.getAvailableContribution());
-        assertEquals(0d, member.getSocietyShare());
-        assertEquals(0d, topUp.getSocietyShareAmount());
+        assertEquals(10_000d, TontineMoney.toDouble(member.getTotalContribution()));
+        assertEquals(10_000d, TontineMoney.toDouble(member.getAvailableContribution()));
+        assertEquals(0d, TontineMoney.toDouble(member.getSocietyShare()));
+        assertEquals(0d, TontineMoney.toDouble(topUp.getSocietyShareAmount()));
     }
 }

@@ -1,5 +1,6 @@
 package com.optimize.elykia.tontine.domain;
 
+import java.math.BigDecimal;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import com.optimize.common.entities.entity.BaseEntity;
@@ -36,8 +37,8 @@ public class TontineMember extends BaseEntity<String> implements CarnetVerifiabl
     @JoinColumn(name = "client_id", nullable = false)
     private Client client;
 
-    @Column(columnDefinition = "double precision default 0")
-    private Double totalContribution = 0.0;
+    @Column(precision = 19, scale = 2)
+    private BigDecimal totalContribution = TontineMoney.ZERO;
 
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "varchar(50)", nullable = false)
@@ -57,27 +58,27 @@ public class TontineMember extends BaseEntity<String> implements CarnetVerifiabl
     @Enumerated(EnumType.STRING)
     private TontineMemberFrequency frequency;
 
-    private Double amount;
+    private BigDecimal amount;
 
     @Column(columnDefinition = "TEXT")
     private String notes;
 
-    @Column(columnDefinition = "double precision default 0")
-    private Double societyShare = 0.0;
+    @Column(precision = 19, scale = 2)
+    private BigDecimal societyShare = TontineMoney.ZERO;
 
-    @Column(columnDefinition = "double precision default 0")
-    private Double availableContribution = 0.0;
+    @Column(precision = 19, scale = 2)
+    private BigDecimal availableContribution = TontineMoney.ZERO;
 
     /**
      * Part société saisie (réajustement). Non nulle : elle remplace le calcul automatique,
      * quelles que soient les collectes qui suivent (voir {@code TontineSocietyShareOverride}).
      */
     @Column(name = "society_share_override")
-    private Double societyShareOverride;
+    private BigDecimal societyShareOverride;
 
     /** Dernière part société calculée par l'application, gardée même quand elle est remplacée. */
-    @Column(name = "society_share_computed", columnDefinition = "double precision default 0")
-    private Double societyShareComputed = 0.0;
+    @Column(name = "society_share_computed", precision = 19, scale = 2)
+    private BigDecimal societyShareComputed = TontineMoney.ZERO;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "society_share_status", length = 20)
@@ -100,7 +101,7 @@ public class TontineMember extends BaseEntity<String> implements CarnetVerifiabl
     private Integer currentMonthDays = 0;
 
     @Transient
-    private Double totalDeliveryCollections = 0.0;
+    private BigDecimal totalDeliveryCollections = TontineMoney.ZERO;
 
     @Column(name = "operation_consent_code")
     private String operationConsentCode;

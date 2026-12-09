@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.elykia.tontine.domain.TontineOrderBalance;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.exception.ResourceNotFoundException;
@@ -113,7 +115,7 @@ public class TontineOrderReceiptPdfService {
                     .designation(designation(item))
                     .quantity(String.valueOf(displayQuantity(item)))
                     .unitPrice(formatMoney(money, displayUnitPrice(item)))
-                    .lineAmount(formatMoney(money, item.getTotalPrice() == null ? 0d : item.getTotalPrice()))
+                    .lineAmount(formatMoney(money, TontineMoney.toDouble(item.getTotalPrice())))
                     .build());
         }
 
@@ -133,7 +135,7 @@ public class TontineOrderReceiptPdfService {
                 .clientQuarter(text(client != null ? client.getQuarter() : null))
                 .clientAddress(text(client != null ? client.getAddress() : null))
                 .commercialLabel(commercialLabel(delivery.getCommercialUsername()))
-                .totalAmount(formatMoney(money, delivery.getTotalAmount() == null ? 0d : delivery.getTotalAmount()))
+                .totalAmount(formatMoney(money, TontineMoney.toDouble(delivery.getTotalAmount())))
                 .delivered(balance.delivered())
                 .netContribution(formatMoney(money, balance.netContribution()))
                 .amountDue(formatMoney(money, balance.amountDue()))
@@ -148,9 +150,12 @@ public class TontineOrderReceiptPdfService {
             return EMPTY;
         }
         return switch (status) {
-            case PENDING -> "En attente";
+            case PENDING -> "À commander";
+            case ORDER_AWAITING -> "En attente";
             case VALIDATED -> "Validée";
+            case READY -> "Prête";
             case DELIVERED -> "Livrée";
+            case SETTLED_NO_DELIVERY -> "Soldé sans livraison";
             case SESSION_INPROGRESS -> "Session en cours";
         };
     }
@@ -235,7 +240,7 @@ public class TontineOrderReceiptPdfService {
         if (isPack(line) && line.getPackPrice() != null) {
             return line.getPackPrice();
         }
-        return item.getUnitPrice() == null ? 0d : item.getUnitPrice();
+        return TontineMoney.toDouble(item.getUnitPrice());
     }
 
     private static boolean isPack(SaleLinePricing line) {

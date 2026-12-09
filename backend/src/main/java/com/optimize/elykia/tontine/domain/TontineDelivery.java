@@ -1,5 +1,6 @@
 package com.optimize.elykia.tontine.domain;
 
+import java.math.BigDecimal;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import com.optimize.common.entities.entity.BaseEntity;
@@ -39,17 +40,17 @@ public class TontineDelivery extends BaseEntity<String> {
     @Column(name = "planned_delivery_date")
     private LocalDate plannedDeliveryDate;
     
-    @Column(name = "total_amount", nullable = false, columnDefinition = "double precision default 0")
-    private Double totalAmount;
+    @Column(name = "total_amount", nullable = false, precision = 19, scale = 2)
+    private BigDecimal totalAmount;
     
-    @Column(name = "remaining_balance", nullable = false, columnDefinition = "double precision default 0")
-    private Double remainingBalance;
+    @Column(name = "remaining_balance", nullable = false, precision = 19, scale = 2)
+    private BigDecimal remainingBalance;
 
     @Column(name = "projected_balance")
-    private Double projectedBalance;
+    private BigDecimal projectedBalance;
 
     @Column(name = "available_at_order")
-    private Double availableAtOrder;
+    private BigDecimal availableAtOrder;
     
     @Column(name = "commercial_username", nullable = false)
     private String commercialUsername;
@@ -66,7 +67,16 @@ public class TontineDelivery extends BaseEntity<String> {
 
     @Column(name = "sync_consent_code")
     private String syncConsentCode;
-    
+
+    @Column(name = "ready_at")
+    private LocalDateTime readyAt;
+
+    @Column(name = "ready_by", length = 100)
+    private String readyBy;
+
+    @Column(name = "stock_request_id")
+    private Long stockRequestId;
+
     @OneToMany(mappedBy = "delivery", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
     private List<TontineDeliveryItem> items = new ArrayList<>();

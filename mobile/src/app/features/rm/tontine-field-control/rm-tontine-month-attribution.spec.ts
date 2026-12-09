@@ -6,6 +6,7 @@ import {
   countCalendarMonthRows,
   isExtraCarnetAttribution,
   isMonthCollectedElsewhere,
+  isSystemMonthKeptAtZero,
   MAX_EXTRA_CARNET_ROWS,
   MAX_MONTH_CONTROL_ROWS,
   omitClaimedEmptyMonthRows
@@ -192,6 +193,27 @@ describe('omitClaimedEmptyMonthRows', () => {
     omitClaimedEmptyMonthRows([block]);
     expect(block.rows.length).toBe(2);
     expect(block.rows[1].duplicatedFromSystemMonth).toBe(true);
+  });
+});
+
+describe('isSystemMonthKeptAtZero', () => {
+  it('marks an unchecked month that already has a system amount', () => {
+    expect(isSystemMonthKeptAtZero({ ...row(9, 6000, 'COM003'), selected: false, notebookAmount: null })).toBe(true);
+  });
+
+  it('does not mark a checked month, an empty month, or an extra carnet line', () => {
+    expect(isSystemMonthKeptAtZero({ ...row(2, 0, 'COM003'), selected: true, notebookAmount: 3100 })).toBe(false);
+    expect(isSystemMonthKeptAtZero({ ...row(4, 0, 'COM003'), selected: false, notebookAmount: null })).toBe(false);
+    expect(isSystemMonthKeptAtZero({
+      ...row(9, 6000, 'COM003'),
+      selected: false,
+      duplicatedFromSystemMonth: true,
+      notebookAmount: null
+    })).toBe(false);
+  });
+
+  it('does not mark a checked month whose carnet amount was filled', () => {
+    expect(isSystemMonthKeptAtZero({ ...row(9, 6000, 'COM003'), selected: true, notebookAmount: 3000 })).toBe(false);
   });
 });
 

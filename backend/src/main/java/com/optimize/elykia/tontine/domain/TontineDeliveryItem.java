@@ -1,5 +1,6 @@
 package com.optimize.elykia.tontine.domain;
 
+import java.math.BigDecimal;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.optimize.elykia.inventory.domain.Articles;
 import com.optimize.elykia.sale.domain.SaleLinePricing;
@@ -43,11 +44,11 @@ public class TontineDeliveryItem {
     @Column(name = "quantity", nullable = false)
     private Integer quantity;
     
-    @Column(name = "unit_price", nullable = false, columnDefinition = "double precision default 0")
-    private Double unitPrice;
+    @Column(name = "unit_price", nullable = false, precision = 19, scale = 2)
+    private BigDecimal unitPrice;
     
-    @Column(name = "total_price", nullable = false, columnDefinition = "double precision default 0")
-    private Double totalPrice;
+    @Column(name = "total_price", nullable = false, precision = 19, scale = 2)
+    private BigDecimal totalPrice;
 
     @Embedded
     private SaleLinePricing saleLine = new SaleLinePricing();

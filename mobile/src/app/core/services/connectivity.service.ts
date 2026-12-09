@@ -12,9 +12,15 @@ export class ConnectivityService {
   /** TTL ping backend (spec: 120s). */
   static readonly CACHE_TTL_MS = 120_000;
   static readonly PING_TIMEOUT_MS = 4_000;
+  /**
+   * Âge maximal d'un ping réutilisé avant une écriture financière : un réseau perdu depuis moins de
+   * 2 minutes (wifi sans internet) ne doit pas faire croire à un serveur joignable.
+   */
+  static readonly WRITE_PING_MAX_AGE_MS = 15_000;
 
   private cachedReachable: boolean | null = null;
   private cacheExpiresAt = 0;
+  private cacheCheckedAt = 0;
   private inflightCheck: Promise<boolean> | null = null;
 
   constructor(
@@ -31,6 +37,7 @@ export class ConnectivityService {
   invalidateCache(): void {
     this.cachedReachable = null;
     this.cacheExpiresAt = 0;
+    this.cacheCheckedAt = 0;
     this.inflightCheck = null;
   }
 
@@ -48,13 +55,18 @@ export class ConnectivityService {
     });
   }
 
-  async checkBackendReachable(forceRefresh = false): Promise<boolean> {
+  /**
+   * @param maxAgeMs si renseigné, un ping plus ancien que cette durée n'est pas réutilisé
+   *                 (le TTL du cache reste la borne haute).
+   */
+  async checkBackendReachable(forceRefresh = false, maxAgeMs?: number): Promise<boolean> {
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       this.setCache(false);
       return false;
     }
 
-    if (!forceRefresh && this.cachedReachable !== null && Date.now() < this.cacheExpiresAt) {
+    const tooOld = maxAgeMs !== undefined && Date.now() - this.cacheCheckedAt > maxAgeMs;
+    if (!forceRefresh && !tooOld && this.cachedReachable !== null && Date.now() < this.cacheExpiresAt) {
       return this.cachedReachable;
     }
 
@@ -89,6 +101,7 @@ export class ConnectivityService {
 
   private setCache(reachable: boolean): void {
     this.cachedReachable = reachable;
-    this.cacheExpiresAt = Date.now() + ConnectivityService.CACHE_TTL_MS;
+    this.cacheCheckedAt = Date.now();
+    this.cacheExpiresAt = this.cacheCheckedAt + ConnectivityService.CACHE_TTL_MS;
   }
 }

@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.web.dto;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.elykia.tontine.domain.TontineMemberAmountHistory;
 
 import java.time.LocalDate;
@@ -22,7 +24,7 @@ public record TontineMemberAmountHistoryItemDto(
         }
         return new TontineMemberAmountHistoryItemDto(
                 history.getId(),
-                history.getAmount(),
+                TontineMoney.toNullableDouble(history.getAmount()),
                 history.getStartDate(),
                 history.getEndDate(),
                 history.getCreationDate(),

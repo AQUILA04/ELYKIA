@@ -1,5 +1,7 @@
 package com.optimize.elykia.customer.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.elykia.notification.api.AppNotificationFacade;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.exception.ResourceNotFoundException;
@@ -215,7 +217,7 @@ public class CustomerPortalService {
      */
     public CustomerTontineSessionDto getCurrentTontineSession() {
         Client client = requireActiveClient();
-        return toCustomerSessionView(findAnnualSessionReadOnly().orElse(null), client);
+        return toCustomerSessionView(findAnnualSessionReadOnly(client).orElse(null), client);
     }
 
     public List<CustomerTontineSessionDto> listJoinableTontineSessions() {
@@ -231,13 +233,25 @@ public class CustomerPortalService {
                 .toList();
     }
 
-    private Optional<TontineSession> findAnnualSessionReadOnly() {
-        return tontineSessionRepository.findByYearAndKind(LocalDate.now(clock).getYear(), TontineSessionKind.ANNUAL);
+    /** Session annuelle de l'agence du client (une session annuelle par agence depuis V104). */
+    private Optional<TontineSession> findAnnualSessionReadOnly(Client client) {
+        int year = LocalDate.now(clock).getYear();
+        Long agencyId = client != null ? client.getAgencyId() : null;
+        if (agencyId != null) {
+            Optional<TontineSession> own = tontineSessionRepository.findByAgencyIdAndYearAndKind(agencyId, year, TontineSessionKind.ANNUAL);
+            if (own.isPresent()) {
+                return own;
+            }
+            return tontineSessionRepository.findAllByYearAndKind(year, TontineSessionKind.ANNUAL).stream()
+                    .filter(session -> session.getAgencyId() == null)
+                    .findFirst();
+        }
+        return tontineSessionRepository.findByYearAndKind(year, TontineSessionKind.ANNUAL);
     }
 
-    private TontineSession resolveJoinSession(Long sessionId) {
+    private TontineSession resolveJoinSession(Long sessionId, Client client) {
         if (sessionId == null) {
-            return findAnnualSessionReadOnly().orElse(null);
+            return findAnnualSessionReadOnly(client).orElse(null);
         }
         return tontineSessionRepository.findById(sessionId).orElse(null);
     }
@@ -292,7 +306,7 @@ public class CustomerPortalService {
     @Transactional
     public CustomerTontineJoinResponse joinTontineSession(CustomerTontineJoinRequest request) {
         Client client = requireActiveClient();
-        TontineSession session = resolveJoinSession(request.getSessionId());
+        TontineSession session = resolveJoinSession(request.getSessionId(), client);
         CustomerTontineSessionDto sessionView = toCustomerSessionView(session, client);
         if (sessionView.isAlreadyMember()) {
             throw new CustomValidationException(
@@ -359,10 +373,10 @@ public class CustomerPortalService {
                 .sessionStatus(member.getTontineSession() != null && member.getTontineSession().getStatus() != null
                         ? member.getTontineSession().getStatus().name()
                         : null)
-                .dailyStake(nullSafe(member.getAmount()))
-                .totalContribution(nullSafe(member.getTotalContribution()))
-                .societyShare(nullSafe(member.getSocietyShare()))
-                .availableContribution(nullSafe(member.getAvailableContribution()))
+                .dailyStake(nullSafe(TontineMoney.toDouble(member.getAmount())))
+                .totalContribution(nullSafe(TontineMoney.toDouble(member.getTotalContribution())))
+                .societyShare(nullSafe(TontineMoney.toDouble(member.getSocietyShare())))
+                .availableContribution(nullSafe(TontineMoney.toDouble(member.getAvailableContribution())))
                 .validatedMonths(member.getValidatedMonths() != null ? member.getValidatedMonths() : 0)
                 .currentMonthDays(member.getCurrentMonthDays() != null ? member.getCurrentMonthDays() : 0)
                 .registrationDate(member.getRegistrationDate() != null ? member.getRegistrationDate().toString() : null)
@@ -701,10 +715,13 @@ public class CustomerPortalService {
         while (!cursor.isAfter(end)) {
             List<TontineCollection> monthCollections = grouped.getOrDefault(cursor, List.of());
             int count = monthCollections.size();
-            double amount = monthCollections.stream().mapToDouble(c -> c.getAmount() != null ? c.getAmount() : 0).sum();
+            java.math.BigDecimal amountExact = monthCollections.stream()
+                    .map(c -> TontineMoney.of(c.getAmount()))
+                    .reduce(TontineMoney.ZERO, TontineMoney::add);
+            double amount = amountExact.doubleValue();
             int equivalentDays = 0;
-            if (member.getAmount() != null && member.getAmount() > 0) {
-                equivalentDays = (int) Math.floor(amount / member.getAmount());
+            if (TontineMoney.isPositive(member.getAmount())) {
+                equivalentDays = amountExact.divide(member.getAmount(), 0, java.math.RoundingMode.FLOOR).intValue();
             }
             String monthLabel = cursor.getMonth().getDisplayName(TextStyle.FULL_STANDALONE, Locale.FRENCH);
             monthLabel = monthLabel.substring(0, 1).toUpperCase(Locale.FRENCH) + monthLabel.substring(1);

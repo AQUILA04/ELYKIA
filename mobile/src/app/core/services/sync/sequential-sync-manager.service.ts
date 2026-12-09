@@ -341,6 +341,10 @@ export class SequentialSyncManager implements ISequentialSyncManager {
       errors: []
     };
 
+    // Collectes synchronisées avant le téléchargement : celles que le serveur ne renvoie plus seront retirées.
+    const syncedBefore = this.snapshotSyncedCollectionIds(options.commercialUsername);
+    const receivedCollectionIds = new Set<string>();
+
     return this.getHeaders().pipe(
       switchMap(headers => {
         // Fonction récursive pour traiter les pages séquentiellement
@@ -388,6 +392,11 @@ export class SequentialSyncManager implements ISequentialSyncManager {
 
               if (collections.length === 0) {
                 return EMPTY;
+              }
+              for (const c of collections) {
+                if (c?.id != null) {
+                  receivedCollectionIds.add(String(c.id));
+                }
               }
 
               const unsyncedSet = new Set(unsyncedIds || []);
@@ -437,7 +446,12 @@ export class SequentialSyncManager implements ISequentialSyncManager {
           expand(pageInfo =>
             pageInfo.hasMore ? fetchPage(pageInfo.currentPage + 1) : EMPTY
           ),
-          reduce(() => result, result)
+          reduce(() => result, result),
+          // Collectes annulées côté serveur (écart de carnet accepté...) : seulement si la liste est complète.
+          switchMap(async () => {
+            await this.purgeCancelledCollections(result, receivedCollectionIds, await syncedBefore);
+            return result;
+          })
         );
       }),
       tap(() => {
@@ -452,6 +466,41 @@ export class SequentialSyncManager implements ISequentialSyncManager {
         return throwError(() => error);
       })
     );
+  }
+
+  private async snapshotSyncedCollectionIds(commercialUsername: string): Promise<string[]> {
+    try {
+      return await this.dbService.getSyncedTontineCollectionIds(commercialUsername, new Date().getFullYear());
+    } catch (error: any) {
+      await this.log.log(`SequentialSyncManager: Liste des collectes synchronisées indisponible: ${error?.message ?? error}`);
+      return [];
+    }
+  }
+
+  /**
+   * Retire du téléphone les collectes synchronisées que le serveur ne renvoie plus : sans cela,
+   * le solde recalculé hors ligne les compte encore (solde de commande tontine gonflé).
+   */
+  private async purgeCancelledCollections(
+    result: CollectionsSyncResult,
+    receivedIds: Set<string>,
+    syncedBefore: string[]
+  ): Promise<void> {
+    if (result.errors.length > 0 || result.totalItems <= 0 || receivedIds.size !== result.totalItems) {
+      return;
+    }
+    const cancelled = syncedBefore.filter(id => !receivedIds.has(id));
+    if (cancelled.length === 0) {
+      return;
+    }
+    try {
+      const deleted = await this.dbService.deleteSyncedTontineCollections(cancelled);
+      if (deleted > 0) {
+        await this.log.log(`SequentialSyncManager: ${deleted} collecte(s) annulée(s) côté serveur retirée(s) du téléphone`);
+      }
+    } catch (error: any) {
+      await this.log.log(`SequentialSyncManager: Purge des collectes annulées ignorée: ${error?.message ?? error}`);
+    }
   }
 
   /**

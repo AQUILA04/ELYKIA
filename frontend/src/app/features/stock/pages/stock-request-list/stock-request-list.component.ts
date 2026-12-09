@@ -7,7 +7,7 @@ import { AuthService } from '@features/auth/service/auth.service';
 import { UserService } from '@features/user/service/user.service';
 import { FeatureFlagService, FeatureFlags } from '@shared/service/feature-flag.service';
 import { UserProfile } from '@shared/models/user-profile.enum';
-import { StockRequest, StockRequestListItem } from '../../models/stock-request.model';
+import { StockRequest, StockRequestItem, StockRequestListItem } from '../../models/stock-request.model';
 import { StockListFilter, StockRequestKpis, StockRequestService } from '../../services/stock-request.service';
 import { StockTontineRequestService } from '@features/stock-tontine/services/stock-tontine-request.service';
 import { StockChannel } from '../../models/stock-channel';
@@ -522,6 +522,46 @@ export class StockRequestListComponent implements OnInit, OnDestroy {
       case 'REFUSED': return 'status-cancelled';
       default: return 'status-cancelled';
     }
+  }
+
+  showsSliceAmount(): boolean {
+    return !!this.selectedRequest?.items?.some(item =>
+      item.saleLine?.salePackMode && item.saleLine.lineAmount != null && item.saleLine.lineAmount > 0);
+  }
+
+  quantityLabel(item: StockRequestItem): string {
+    if (this.isPackSlice(item)) {
+      const label = item.saleLine?.packLabel || 'colis';
+      return `${item.saleLine?.packCount} ${label} (${item.quantity} unités)`;
+    }
+    return String(item.quantity ?? 0);
+  }
+
+  priceLabel(item: StockRequestItem): string {
+    if (this.isPackSlice(item) && item.saleLine?.packPrice != null) {
+      const label = item.saleLine.packLabel || 'colis';
+      return `${this.formatMoney(item.saleLine.packPrice)} / ${label}`;
+    }
+    if (item.unitPrice == null) {
+      return '—';
+    }
+    return `${this.formatMoney(item.unitPrice)} FCFA`;
+  }
+
+  lineAmount(item: StockRequestItem): number {
+    if (item.saleLine?.lineAmount != null && item.saleLine.lineAmount > 0) {
+      return item.saleLine.lineAmount;
+    }
+    return (item.unitPrice || 0) * (item.quantity || 0);
+  }
+
+  private isPackSlice(item: StockRequestItem): boolean {
+    const mode = item.saleLine?.salePackMode;
+    return !!mode && mode !== 'UNIT' && !!item.saleLine?.packCount;
+  }
+
+  private formatMoney(value: number): string {
+    return `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(value)} FCFA`;
   }
 
   getStatusLabel(status: string | undefined): string {

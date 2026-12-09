@@ -1,4 +1,6 @@
 import { Component, OnInit, OnDestroy, Optional } from '@angular/core';
+import { LoggerService } from 'src/app/core/services/logger.service';
+import { tontineLog, tontineLogError } from 'src/app/core/utils/tontine-flow-log';
 import { ActivatedRoute } from '@angular/router';
 import { NavController, AlertController, ActionSheetController, ToastController, LoadingController, ModalController } from '@ionic/angular';
 import { Subject, firstValueFrom } from 'rxjs';
@@ -16,6 +18,7 @@ import { TontineService } from 'src/app/core/services/tontine.service';
 import { HybridSyncUiService } from 'src/app/core/services/hybrid-sync-ui.service';
 import { OnlineWriteError, WriteErrorKind } from 'src/app/core/services/online-first-write.types';
 import { DailyConsentGuardService } from 'src/app/features/daily-consent/daily-consent-guard.service';
+import { DailyConsentCancelledError } from 'src/app/core/daily-consent/daily-consent.errors';
 
 import { TontineMember, TontineCollection, TontineDelivery, TontineDeliveryItem, TontineSocietyShareAdjustmentMode, societyShareModeOf } from 'src/app/models/tontine.model';
 import { openSocietyShareForm } from 'src/app/shared/components/tontine-society-share-modal/tontine-society-share-modal.component';
@@ -50,7 +53,7 @@ import {
 import { FeedbackService } from 'src/app/core/services/feedback.service';
 import { TontineOrderCeilingService } from 'src/app/core/services/tontine-order-ceiling.service';
 import { TontineSocietyShareService } from 'src/app/core/services/tontine-society-share.service';
-import { regularContributionOf } from 'src/app/core/utils/tontine-society-share-prompt.util';
+import { regularContributionWithSnapshot } from 'src/app/core/utils/tontine-society-share-prompt.util';
 import {
     TontineOrderCeiling,
     tontineCeilingExcess
@@ -122,8 +125,19 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         private feedback: FeedbackService,
         private ceilingService: TontineOrderCeilingService,
         private orderEditOutcome: TontineOrderEditOutcomeService,
-        @Optional() private societyShareService?: TontineSocietyShareService
+        @Optional() private societyShareService?: TontineSocietyShareService,
+        @Optional() private logger?: LoggerService
     ) { }
+
+    /** Trace du parcours dans le journal de l'application (`grep TONTINE`). */
+    private flow(step: string, details?: Record<string, unknown>): void {
+        tontineLog(this.logger, step, details);
+    }
+
+    private flowError(step: string, error: unknown, details?: Record<string, unknown>): void {
+        tontineLogError(this.logger, step, error, details);
+    }
+
 
     /** Plafond de la commande du membre affiché (null tant qu'il n'est pas calculé). */
     orderCeiling: TontineOrderCeiling | null = null;
@@ -348,7 +362,7 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         if (String(this.sessionStatus || '').toUpperCase() === 'ENDED' || this.societyShareMode === 'DISABLED') {
             return false;
         }
-        return regularContributionOf(this.vm.collections) > 0;
+        return !!this.vm.member && regularContributionWithSnapshot(this.vm.member, this.vm.collections) > 0;
     }
 
     societyShareStatusLabel(): string | null {
@@ -378,16 +392,19 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         }
         const member = this.vm.member;
         const client = this.vm.client;
+        this.flow('fiche membre : part société, ouverture du formulaire', { memberId: member.id });
         const input = await openSocietyShareForm(this.modalCtrl, {
             clientName: client?.fullName || [client?.firstname, client?.lastname].filter(Boolean).join(' ') || undefined,
-            regularContribution: regularContributionOf(this.vm.collections),
+            regularContribution: regularContributionWithSnapshot(member, this.vm.collections),
             systemSocietyShare: member.societyShareComputed ?? member.societyShare ?? 0,
             currentSocietyShare: member.societyShare ?? 0,
             currentAvailable: member.availableContribution ?? 0
         });
         if (!input) {
+            this.flow('fiche membre : part société, formulaire fermé sans saisie', { memberId: member.id });
             return;
         }
+        this.flow('fiche membre : part société, saisie validée', { memberId: member.id, amount: input.amount });
         const loading = await this.loadingCtrl.create({ message: 'Enregistrement...' });
         await loading.present();
         try {
@@ -398,10 +415,12 @@ export class MemberDetailPage implements OnInit, OnDestroy {
                 session = null;
             }
             const result = await this.societyShareService.adjust(this.vm.member, session, input.amount, input.comment);
+            this.flow('fiche membre : part société enregistrée', { memberId: member.id, offline: result.offline });
             await loading.dismiss();
             await this.feedback.success(result.message, { title: 'Part société' });
             await this.loadMemberData();
         } catch (error) {
+            this.flowError('fiche membre : part société ÉCHEC', error, { memberId: member.id });
             await loading.dismiss();
             await this.feedback.error(error, { title: 'Part société non enregistrée' });
         }
@@ -502,6 +521,11 @@ export class MemberDetailPage implements OnInit, OnDestroy {
 
         // Mode hybride : la session est relue avant de décider si la remise est possible.
         await this.ensureSessionStatus();
+        this.flow('remise : ouverture du récapitulatif', {
+            deliveryId: this.vm.delivery.id,
+            sessionStatus: this.sessionStatus,
+            deliveryStatus: this.vm.delivery.status
+        });
 
         if (!canPhysicallyDeliverTontine(this.sessionStatus)) {
             const blocked = await this.alertCtrl.create({
@@ -530,6 +554,7 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         });
         await modal.present();
         const { data } = await modal.onDidDismiss<TontineDeliverRecapResult>();
+        this.flow('remise : récapitulatif fermé', { action: data?.action ?? 'cancel', reduced: data && data.action !== 'cancel' && data.reduced === true });
         if (!data || data.action === 'cancel') {
             return;
         }
@@ -597,6 +622,18 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             return false;
         }
         const lines: DeliveryItemWithArticle[] = items.map(({ stockAvailable, ...item }) => item);
+        try {
+            await this.dailyConsentGuard.requireDailyConsent();
+        } catch (error: unknown) {
+            if (error instanceof DailyConsentCancelledError) {
+                await this.feedback.warning(
+                    'Le consentement du jour est nécessaire pour enregistrer. La commande reste inchangée et rien n\'a été livré.',
+                    { title: 'Commande non modifiée' }
+                );
+                return false;
+            }
+            throw error;
+        }
         const loading = await this.loadingCtrl.create({ message: 'Enregistrement de la commande…', backdropDismiss: false });
         await loading.present();
         try {
@@ -682,6 +719,7 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         if (!this.canEditPendingOrder() || !this.memberId) {
             return;
         }
+        this.flow('fiche membre : ouverture de Modifier la commande', { memberId: this.memberId });
         void this.navCtrl.navigateForward(['/tontine/order-edit', this.memberId]);
     }
 
@@ -719,6 +757,8 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         }
 
         const loading = await this.loadingCtrl.create({ message: 'Livraison en cours…', backdropDismiss: false });
+        const startedAt = Date.now();
+        this.flow('remise : début', { deliveryId: this.vm.delivery.id, forceOffline, sessionStatus: this.sessionStatus });
         const netContribution = this.vm.member.availableContribution ?? 0;
         let items: DeliveryItemWithArticle[] = [];
         let delivered = false;
@@ -750,6 +790,7 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             }
 
             if (missingArticles.length > 0) {
+                this.flow('remise refusée : stock tontine insuffisant', { missing: missingArticles.length });
                 await loading.dismiss();
                 await this.feedback.warning(
                     `Stock tontine insuffisant pour : ${missingArticles.join(', ')}. Réduisez la commande ou faites d'abord une demande de stock tontine.`,
@@ -763,8 +804,15 @@ export class MemberDetailPage implements OnInit, OnDestroy {
                 stockUpdates
             }, forceOffline);
             delivered = true;
+            this.flow('remise : enregistrée', { deliveryId: this.vm.delivery.id, ms: Date.now() - startedAt });
             await loading.dismiss();
         } catch (error) {
+            this.flowError('remise : ÉCHEC', error, {
+                deliveryId: this.vm.delivery?.id,
+                kind: error instanceof OnlineWriteError ? error.kind : 'inattendue',
+                status: error instanceof OnlineWriteError ? error.status : undefined,
+                ms: Date.now() - startedAt
+            });
             if (await this.loadingCtrl.getTop()) {
                 await loading.dismiss();
             }

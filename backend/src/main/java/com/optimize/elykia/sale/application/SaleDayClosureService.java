@@ -57,10 +57,16 @@ public class SaleDayClosureService {
     private final CommercialCashDayPort commercialDays;
     private final AgencyDayClosePort agencyDays;
     private SaleSettings settings;
+    private java.util.List<com.optimize.elykia.sale.api.SaleDayClosureContributor> contributors = java.util.List.of();
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setSettings(SaleSettings settings) {
         this.settings = settings;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setContributors(java.util.List<com.optimize.elykia.sale.api.SaleDayClosureContributor> contributors) {
+        this.contributors = contributors != null ? contributors : java.util.List.of();
     }
 
     public SaleDayClosureService(
@@ -227,6 +233,14 @@ public class SaleDayClosureService {
             if (financeChecks != null) {
                 for (AgencyDayCheck check : financeChecks) {
                     checks.add(new SaleDayCheckView(check.code(), check.label(), check.blocking(), check.ok(), check.detail()));
+                }
+            }
+        }
+        if (contributors != null) {
+            for (var contributor : contributors) {
+                java.util.List<SaleDayCheckView> extra = contributor.additionalChecks(agencyId, businessDate);
+                if (extra != null) {
+                    checks.addAll(extra);
                 }
             }
         }

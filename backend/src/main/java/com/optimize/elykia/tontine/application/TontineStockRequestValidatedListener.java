@@ -29,12 +29,13 @@ public class TontineStockRequestValidatedListener {
                 .map(StockTontineRequestDeliveryLink::getDelivery)
                 .filter(delivery -> delivery != null
                         && delivery.getTontineMember() != null
-                        && delivery.getTontineMember().getDeliveryStatus() == TontineMemberDeliveryStatus.PENDING)
+                        && delivery.getTontineMember().getDeliveryStatus() != null
+                        && delivery.getTontineMember().getDeliveryStatus().isAwaitingValidation())
                 .map(TontineDelivery::getId)
                 .distinct()
                 .toList();
         if (pendingIds.isEmpty()) {
-            log.debug("Aucune livraison PENDING liée à la demande tontine {}", event.getStockTontineRequestId());
+            log.debug("Aucune commande en attente de validation liée à la demande tontine {}", event.getStockTontineRequestId());
             return;
         }
         deliveryService.validateStillPending(pendingIds);

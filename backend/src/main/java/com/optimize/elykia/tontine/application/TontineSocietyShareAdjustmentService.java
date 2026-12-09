@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.common.entities.enums.State;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.exception.ResourceNotFoundException;
@@ -124,8 +126,8 @@ public class TontineSocietyShareAdjustmentService {
                 .orElseThrow(() -> new ResourceNotFoundException("Membre de tontine non trouvé"));
         requireEditable(member);
         User user = userService.getCurrentUser();
-        double previous = nz(member.getSocietyShare());
-        double previousAvailable = nz(member.getAvailableContribution());
+        double previous = nz(TontineMoney.toDouble(member.getSocietyShare()));
+        double previousAvailable = nz(TontineMoney.toDouble(member.getAvailableContribution()));
 
         member.setSocietyShareOverride(null);
         member.setSocietyShareStatus(TontineSocietyShareStatus.AUTO);
@@ -139,7 +141,7 @@ public class TontineSocietyShareAdjustmentService {
                 TontineSocietyShareAdjustmentOutcome.RESET, true, regularTotal(member), previous, null,
                 previousAvailable, comment, user);
         return response(saved, member, "Part société rendue au calcul automatique : "
-                + TontineDeliveryService.formatAmount(member.getSocietyShare()) + " FCFA.");
+                + TontineDeliveryService.formatAmount(TontineMoney.toDouble(member.getSocietyShare())) + " FCFA.");
     }
 
     @Transactional(readOnly = true)
@@ -189,8 +191,8 @@ public class TontineSocietyShareAdjustmentService {
         TontineSocietyShareAdjustmentSource source = dto.getSource() != null
                 ? dto.getSource()
                 : (supervisor ? TontineSocietyShareAdjustmentSource.RM_CONTROL : TontineSocietyShareAdjustmentSource.WEB_MEMBER);
-        double previous = nz(member.getSocietyShare());
-        double previousAvailable = nz(member.getAvailableContribution());
+        double previous = nz(TontineMoney.toDouble(member.getSocietyShare()));
+        double previousAvailable = nz(TontineMoney.toDouble(member.getAvailableContribution()));
 
         if (!supervisor && Boolean.TRUE.equals(member.getSocietyShareLocked())) {
             String message = "Le chef de recouvrement a déjà validé la part société de ce membre : "
@@ -221,7 +223,7 @@ public class TontineSocietyShareAdjustmentService {
             memberRepository.save(member);
         } else {
             outcome = TontineSocietyShareAdjustmentOutcome.ADJUSTED;
-            member.setSocietyShareOverride(declared);
+            member.setSocietyShareOverride(TontineMoney.of(declared));
             member.setSocietyShareStatus(TontineSocietyShareStatus.ADJUSTED);
             tontineService.recalculateMemberAfterSocietyShareChange(member);
             refreshPendingDelivery(member);
@@ -241,11 +243,11 @@ public class TontineSocietyShareAdjustmentService {
             return;
         }
         TontineDelivery delivery = pending.get();
-        double total = nz(delivery.getTotalAmount());
-        double available = nz(member.getAvailableContribution());
+        double total = nz(TontineMoney.toDouble(delivery.getTotalAmount()));
+        double available = nz(TontineMoney.toDouble(member.getAvailableContribution()));
         double projected = projectedBalanceCalculator.project(member);
-        delivery.setRemainingBalance(Math.max(0.0, available - total));
-        delivery.setProjectedBalance(projected);
+        delivery.setRemainingBalance(TontineMoney.of(Math.max(0.0, available - total)));
+        delivery.setProjectedBalance(TontineMoney.of(projected));
         if (TontineProjectedBalanceCalculator.exceeds(total, projected)
                 && member.getDeliveryStatus() == TontineMemberDeliveryStatus.VALIDATED) {
             // La commande dépasse le nouveau plafond : elle repasse en attente pour être réduite.
@@ -286,7 +288,7 @@ public class TontineSocietyShareAdjustmentService {
                 .findByTontineMember_IdAndStateOrderByCollectionDateAscIdAsc(member.getId(), State.ENABLED);
         double total = 0.0;
         for (TontineCollection collection : TontineBalanceTopUp.regular(enabled)) {
-            total += nz(collection.getAmount());
+            total += nz(TontineMoney.toDouble(collection.getAmount()));
         }
         return total;
     }
@@ -305,7 +307,7 @@ public class TontineSocietyShareAdjustmentService {
                                                  User user) {
         boolean changed = outcome == TontineSocietyShareAdjustmentOutcome.ADJUSTED
                 || outcome == TontineSocietyShareAdjustmentOutcome.RESET;
-        double current = nz(member.getSocietyShare());
+        double current = nz(TontineMoney.toDouble(member.getSocietyShare()));
         TontineSocietyShareAdjustment a = new TontineSocietyShareAdjustment();
         a.setTontineMemberId(member.getId());
         a.setTontineSessionId(member.getTontineSession() != null ? member.getTontineSession().getId() : null);
@@ -316,14 +318,14 @@ public class TontineSocietyShareAdjustmentService {
         a.setSource(source);
         a.setOutcome(outcome);
         a.setSupervisor(supervisor);
-        a.setRegularContribution(regular);
-        a.setComputedSocietyShare(member.getSocietyShareComputed() != null ? member.getSocietyShareComputed() : previous);
-        a.setPreviousSocietyShare(previous);
-        a.setDeclaredSocietyShare(declared);
-        a.setNewSocietyShare(changed ? current : previous);
-        a.setDelta(changed ? current - previous : 0.0);
-        a.setPreviousAvailable(previousAvailable);
-        a.setNewAvailable(nz(member.getAvailableContribution()));
+        a.setRegularContribution(TontineMoney.of(regular));
+        a.setComputedSocietyShare(member.getSocietyShareComputed() != null ? member.getSocietyShareComputed() : TontineMoney.of(previous));
+        a.setPreviousSocietyShare(TontineMoney.of(previous));
+        a.setDeclaredSocietyShare(TontineMoney.of(declared));
+        a.setNewSocietyShare(TontineMoney.of(changed ? current : previous));
+        a.setDelta(changed ? TontineMoney.subtract(TontineMoney.of(current), TontineMoney.of(previous)) : TontineMoney.ZERO);
+        a.setPreviousAvailable(TontineMoney.of(previousAvailable));
+        a.setNewAvailable(TontineMoney.of(member.getAvailableContribution()));
         a.setComment(StringUtils.hasText(comment) ? comment.trim() : null);
         a.setAdjustedBy(user != null ? user.getUsername() : null);
         a.setAdjustedAt(LocalDateTime.now());
@@ -336,15 +338,15 @@ public class TontineSocietyShareAdjustmentService {
         TontineSocietyShareAdjustmentDto dto = TontineSocietyShareAdjustmentDto.from(saved);
         dto.setMemberSocietyShareStatus(member.getSocietyShareStatus());
         dto.setMemberSocietyShareLocked(Boolean.TRUE.equals(member.getSocietyShareLocked()));
-        dto.setMemberSocietyShare(nz(member.getSocietyShare()));
-        dto.setMemberAvailableContribution(nz(member.getAvailableContribution()));
+        dto.setMemberSocietyShare(nz(TontineMoney.toDouble(member.getSocietyShare())));
+        dto.setMemberAvailableContribution(nz(TontineMoney.toDouble(member.getAvailableContribution())));
         dto.setMemberProjectedBalance(projectedBalanceCalculator.project(member));
         dto.setMessage(message);
         return dto;
     }
 
     private static String messageOf(TontineSocietyShareAdjustment a, TontineMember member) {
-        String available = TontineDeliveryService.formatAmount(member.getAvailableContribution());
+        String available = TontineDeliveryService.formatAmount(TontineMoney.toDouble(member.getAvailableContribution()));
         return switch (a.getOutcome()) {
             case VALIDATED -> "Part société conforme : elle est validée. Solde disponible : " + available + " FCFA.";
             case ADJUSTED -> "Part société corrigée. Nouveau solde disponible : " + available + " FCFA.";

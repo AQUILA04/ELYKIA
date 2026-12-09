@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tontine — Demandes et rejets</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/tontine.css">
+</head>
+<body data-page="atraiter" data-crumb="Demandes et rejets" data-profile="GES">
+<div id="page" class="page">
+<section class="card page-header">
+  <div class="row"><span class="surtitle">À traiter · Tontine · Lomé Centre</span></div>
+  <div class="row">
+    <h1><span class="ms" aria-hidden="true">inbox</span>Demandes et rejets</h1>
+    <div class="actions"></div>
+  </div>
+  <p>Les demandes d’annulation de collecte viennent des commerciaux : <b>seul l’administrateur les décide</b>, le gestionnaire, le chef de recouvrement et la secrétaire les voient. Il n’y a <b>pas de litige de synchronisation</b> : quand le serveur rejette une pièce, le commercial corrige selon l’erreur et renvoie ; le journal garde l’historique. Les <b>demandes d’adhésion</b> arrivent de l’espace client : la secrétaire, le chef de recouvrement ou le gestionnaire les valident et attribuent le commercial.</p>
+</section>
+<section class="kpis" aria-label="Indicateurs clés">
+  <div class="card kpi tone-warn"><span class="kpi-label">Annulations demandées</span><span class="kpi-value">3</span><span class="kpi-sub">48 000 F · la plus ancienne : 2 jours</span></div>
+  <div class="card kpi tone-caution"><span class="kpi-label">Réajustements de part société</span><span class="kpi-value">1</span><span class="kpi-sub">en attente du gestionnaire</span></div>
+  <div class="card kpi tone-info"><span class="kpi-label">Rejets sur 7 jours</span><span class="kpi-value">9</span><span class="kpi-sub">7 déjà renvoyés avec succès</span></div>
+  <div class="card kpi tone-navy"><span class="kpi-label">Demandes d’adhésion</span><span class="kpi-value">2</span><span class="kpi-sub">depuis l’espace client · la plus ancienne : 1 jour</span></div>
+  <div class="card kpi tone-ok"><span class="kpi-label">Annulations décidées ce mois</span><span class="kpi-value">5</span><span class="kpi-sub">toutes motivées</span></div>
+</section>
+<section class="card" data-tab-scope>
+  <div class="toolbar"><div class="segmented" role="tablist" data-tabs>
+    <button class="seg" type="button" data-tab="annulations">Demandes d’annulation <span class="n">3</span></button>
+    <button class="seg" type="button" data-tab="adhesions">Demandes d’adhésion <span class="n">2</span></button>
+    <button class="seg" type="button" data-tab="part">Réajustements <span class="n">1</span></button>
+    <button class="seg" type="button" data-tab="rejets">Synchronisations rejetées <span class="n">9</span></button>
+  </div></div>
+  <section data-pane="annulations">
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Collecte</th><th>Membre</th><th>Demandée par</th><th class="right">Montant</th><th>Versement</th><th>Motif</th><th>Âge</th><th data-only="ADM">Décision</th></tr></thead>
+      <tbody>
+        <tr><td class="mono"><a class="ref" href="06-collectes.html">COL-0412-0879</a></td><td>TON-26-0007 · Abla Tété</td><td>COM006 · 04/12 18:02</td><td class="right mono">6 000</td><td><span class="pill p-idle">Non versée</span></td><td>Saisie sur le mauvais membre</td><td><span class="pill p-ok">0 j</span></td><td data-only="ADM"><div class="actions"><button class="btn btn-sm btn-ghost" type="button">Refuser</button><button class="btn btn-sm btn-primary" type="button">Approuver</button></div></td></tr>
+        <tr><td class="mono"><a class="ref" href="06-collectes.html">COL-0412-0870</a></td><td>TON-26-0044 · Kokou Dogbé</td><td>COM003 · 04/12 18:30</td><td class="right mono">2 000</td><td><span class="pill p-navy">Versée · VER-0412-0031</span></td><td>Une seule mise payée, pas deux</td><td><span class="pill p-ok">0 j</span></td><td data-only="ADM"><div class="actions"><button class="btn btn-sm btn-ghost" type="button">Refuser</button><button class="btn btn-sm btn-primary" type="button">Approuver</button></div></td></tr>
+        <tr><td class="mono"><a class="ref" href="06-collectes.html">COL-0212-0733</a></td><td>TON-26-0016 · Afiwa Kpodar</td><td>COM014 · 02/12 19:10</td><td class="right mono">1 500</td><td><span class="pill p-navy">Versée · VER-0212-0024</span></td><td>Membre venu reprendre son argent</td><td><span class="pill p-sur">2 j</span></td><td data-only="ADM"><div class="actions"><button class="btn btn-sm btn-ghost" type="button">Refuser</button><button class="btn btn-sm btn-primary" type="button">Approuver</button></div></td></tr>
+      </tbody>
+    </table></div>
+    <div class="pad"><div class="note info"><span class="ms s20" aria-hidden="true">visibility</span><span data-only="GES CR SEC MAG">Lecture seule : vous voyez la demande, son motif et l’état du versement. La décision revient à l’administrateur ; le commercial est notifié.</span><span data-only="ADM">Une collecte déjà versée est annulable : l’« à verser » baisse, la Finance décide de l’écart de versement. Une annulation qui laisserait une commande validée sans solde est refusée automatiquement.</span></div></div>
+  </section>
+  <section data-pane="adhesions">
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Demande</th><th>Client</th><th>Session demandée</th><th class="right">Mise proposée</th><th>Autres adhésions</th><th>Commercial attribué</th><th data-only="GES CR SEC ADM">Décision</th></tr></thead>
+      <tbody>
+        <tr><td class="mono" style="white-space:nowrap">ADH-0712-0004<span class="sub">07/12 20:14</span></td><td style="white-space:nowrap">Edem Kossi<span class="sub">CLI-01842 · Bè-Kpota</span></td><td>Tontine 2027<span class="sub">Lomé Centre</span></td><td class="right mono" style="white-space:nowrap">500<span class="sub">journalière</span></td><td><span class="pill p-idle">Aucune</span></td><td><select class="input" aria-label="Commercial attribué à ADH-0712-0004"><option>COM003 · Koffi Ablodé</option><option>COM006 · Akossiwa Djossou</option></select></td><td data-only="GES CR SEC ADM"><div class="actions"><button class="btn btn-sm btn-ghost" type="button">Refuser</button><button class="btn btn-sm btn-primary" type="button">Valider l’adhésion</button></div></td></tr>
+        <tr><td class="mono" style="white-space:nowrap">ADH-0812-0001<span class="sub">08/12 07:41</span></td><td style="white-space:nowrap">Afi Amouzou<span class="sub">CLI-00977 · Adidogomé</span></td><td>Tontine 2027<span class="sub">Lomé Centre</span></td><td class="right mono" style="white-space:nowrap">1 000<span class="sub">journalière</span></td><td><span class="pill p-sur">Membre 2026 · TON-26-0031</span></td><td><select class="input" aria-label="Commercial attribué à ADH-0812-0001"><option>COM011 · Yawa Sossou</option><option>COM003 · Koffi Ablodé</option></select></td><td data-only="GES CR SEC ADM"><div class="actions"><button class="btn btn-sm btn-ghost" type="button">Refuser</button><button class="btn btn-sm btn-primary" type="button">Valider l’adhésion</button></div></td></tr>
+      </tbody>
+    </table></div>
+    <div class="pad" style="display:flex;flex-direction:column;gap:10px">
+      <div class="note info"><span class="ms s20" aria-hidden="true">person_add</span><span><b>Libre-service d’enregistrement.</b> Le client demande son adhésion depuis l’espace client (session ouverte de son agence, fréquence, mise proposée). La validation crée le membre avec les contrôles de l’adhésion : un seul membre par client et par session, client valide. Le commercial attribué devient l’initiateur et reçoit le membre sur son téléphone à la prochaine synchronisation.</span></div>
+      <div class="note sur"><span class="ms s20" aria-hidden="true">block</span><span>Le client ne saisit ni collecte ni commande : l’argent passe toujours par un commercial. Un refus demande un motif, que le client voit dans son espace.</span></div>
+    </div>
+  </section>
+  <section data-pane="part">
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Membre</th><th>Commercial</th><th class="right">Calculée</th><th class="right">Réajustée</th><th>Saisi par</th><th></th></tr></thead>
+      <tbody><tr><td>TON-26-0011 · Yaovi Agbodjan</td><td>COM012</td><td class="right mono">10 000</td><td class="right mono">9 000</td><td>K. Amegah · 02/12</td><td><a href="09-part-societe.html">Ouvrir</a></td></tr></tbody>
+    </table></div>
+  </section>
+  <section data-pane="rejets">
+    <div class="pad"><div class="note info"><span class="ms s20" aria-hidden="true">history</span><span><b>Historique seulement.</b> Chaque pièce rejetée (erreur 400 ou 500) est journalisée avec son message. Le commercial corrige sur son téléphone et renvoie sa synchronisation ; la ligne passe alors à « renvoyée ». Personne n’a de décision à prendre ici.</span></div></div>
+    <div class="table-wrap" data-paged="9" data-pane><table class="data-table">
+      <thead><tr><th>Date</th><th>Commercial</th><th>Pièce</th><th>Référence mobile</th><th>Code</th><th>Message d’erreur</th><th>Suite</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">04/12 18:41</td><td>COM008</td><td>Collecte</td><td class="mono">m-8e21-44</td><td><span class="pill p-warn">400</span></td><td>Membre relayé à un autre commercial</td><td><span class="pill p-sur">Non renvoyée</span></td></tr>
+        <tr><td class="mono">04/12 17:12</td><td>COM011</td><td>Collecte</td><td class="mono">m-1f90-12</td><td><span class="pill p-warn">400</span></td><td>Montant nul ou négatif</td><td><span class="pill p-sur">Non renvoyée</span></td></tr>
+        <tr><td class="mono">03/12 19:05</td><td>COM003</td><td>Remise</td><td class="mono">m-77c3-08</td><td><span class="pill p-warn">409</span></td><td>Remise déjà enregistrée pour ce membre</td><td><span class="pill p-ok">Sans objet</span></td></tr>
+        <tr><td class="mono">03/12 11:20</td><td>COM014</td><td>Adhésion</td><td class="mono">m-52a1-03</td><td><span class="pill p-danger">500</span></td><td>Erreur interne du serveur</td><td><span class="pill p-ok">Renvoyée · 03/12 11:31</span></td></tr>
+        <tr><td class="mono">02/12 18:55</td><td>COM006</td><td>Collecte</td><td class="mono">m-90de-31</td><td><span class="pill p-warn">400</span></td><td>Session close : collecte refusée</td><td><span class="pill p-ok">Renvoyée · 03/12 08:12</span></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

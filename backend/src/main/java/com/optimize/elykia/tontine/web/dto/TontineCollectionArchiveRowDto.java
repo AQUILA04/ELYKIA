@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.web.dto;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.elykia.tontine.domain.TontineCollection;
 
 import java.time.LocalDateTime;
@@ -24,7 +26,7 @@ public record TontineCollectionArchiveRowDto(
                 client.getCode(),
                 quarter,
                 collector,
-                collection.getAmount(),
+                TontineMoney.toNullableDouble(collection.getAmount()),
                 collection.getCollectionDate(),
                 collection.getCommercialUsername(),
                 collection.getIsDeliveryCollection(),

@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.security.services.UserService;
@@ -105,8 +107,8 @@ class TontineDeliveryServiceTest {
         mockMember.setId(1L);
         mockMember.setClient(mockClient);
         mockMember.setTontineSession(mockSession);
-        mockMember.setTotalContribution(100000.0);
-        mockMember.setAvailableContribution(100000.0);
+        mockMember.setTotalContribution(TontineMoney.of(100000.0));
+        mockMember.setAvailableContribution(TontineMoney.of(100000.0));
         mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.SESSION_INPROGRESS);
 
         mockUser = mock(User.class);
@@ -124,6 +126,7 @@ class TontineDeliveryServiceTest {
         createDeliveryDto.setRequestDate(LocalDateTime.now());
         createDeliveryDto.setItems(Collections.singletonList(itemDto));
         lenient().when(projectedBalanceCalculator.project(any())).thenReturn(1_000_000d);
+        lenient().when(projectedBalanceCalculator.projectExact(any())).thenReturn(TontineMoney.of(1_000_000d));
     }
 
     private void givenRegularUser() {
@@ -144,9 +147,9 @@ class TontineDeliveryServiceTest {
         TontineDeliveryDto result = tontineDeliveryService.createDelivery(createDeliveryDto);
 
         assertNotNull(result);
-        assertEquals(TontineMemberDeliveryStatus.PENDING, result.getDeliveryStatus());
-        assertEquals(50000.0, result.getTotalAmount());
-        assertEquals(50000.0, result.getRemainingBalance());
+        assertEquals(TontineMemberDeliveryStatus.ORDER_AWAITING, result.getDeliveryStatus());
+        assertEquals(50000.0, TontineMoney.toDouble(result.getTotalAmount()));
+        assertEquals(50000.0, TontineMoney.toDouble(result.getRemainingBalance()));
         assertEquals(createDeliveryDto.getRequestDate(), result.getRequestDate());
         assertEquals("ELY-A1B2-C3D4", result.getAuthenticityCode());
         // Solde net 100 000, commande 50 000 : reliquat 50 000, rien à payer.
@@ -158,7 +161,7 @@ class TontineDeliveryServiceTest {
         verify(creditService, never()).createTontineCredit(any());
         verifyNoMoreInteractions(creditService);
         verify(deliveryRepository, times(1)).save(any(TontineDelivery.class));
-        assertEquals(TontineMemberDeliveryStatus.PENDING, mockMember.getDeliveryStatus());
+        assertEquals(TontineMemberDeliveryStatus.ORDER_AWAITING, mockMember.getDeliveryStatus());
     }
 
     @Test
@@ -188,14 +191,15 @@ class TontineDeliveryServiceTest {
 
         TontineDeliveryDto result = tontineDeliveryService.createDelivery(createDeliveryDto);
 
-        assertEquals(TontineMemberDeliveryStatus.PENDING, result.getDeliveryStatus());
+        assertEquals(TontineMemberDeliveryStatus.ORDER_AWAITING, result.getDeliveryStatus());
     }
 
     @Test
     void createDelivery_keepsAMergedOrderValidatedWhenAutoValidationIsEnabled() {
         TontineDelivery current = existingDelivery(20L, "LIV-A", 30_000.0);
         mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.VALIDATED);
-        when(projectedBalanceCalculator.project(any())).thenReturn(100_000d);
+        lenient().when(projectedBalanceCalculator.project(any())).thenReturn(100_000d);
+        lenient().when(projectedBalanceCalculator.projectExact(any())).thenReturn(TontineMoney.of(100_000d));
         givenRegularUser();
         when(parameterService.isEnabled(TontineDeliveryService.AUTO_VALIDATION_PARAMETER)).thenReturn(true);
         when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
@@ -227,7 +231,8 @@ class TontineDeliveryServiceTest {
     void createDelivery_mergedOrderTakesThePlannedDateWhenTheFirstHadNone() {
         TontineDelivery current = existingDelivery(20L, "LIV-A", 30_000.0);
         mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
-        when(projectedBalanceCalculator.project(any())).thenReturn(1_000_000d);
+        lenient().when(projectedBalanceCalculator.project(any())).thenReturn(1_000_000d);
+        lenient().when(projectedBalanceCalculator.projectExact(any())).thenReturn(TontineMoney.of(1_000_000d));
         givenRegularUser();
         when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
         when(deliveryRepository.findByTontineMemberId(1L)).thenReturn(Optional.of(current));
@@ -273,8 +278,9 @@ class TontineDeliveryServiceTest {
         TontineDelivery current = existingDelivery(20L, "LIV-A", 30_000.0);
         current.addItem(item("Huile", 1, 30_000.0));
         mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.VALIDATED);
-        mockMember.setAvailableContribution(60_000.0);
-        when(projectedBalanceCalculator.project(any())).thenReturn(100_000d);
+        mockMember.setAvailableContribution(TontineMoney.of(60_000.0));
+        lenient().when(projectedBalanceCalculator.project(any())).thenReturn(100_000d);
+        lenient().when(projectedBalanceCalculator.projectExact(any())).thenReturn(TontineMoney.of(100_000d));
         givenRegularUser();
         when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
         when(deliveryRepository.findByTontineMemberId(1L)).thenReturn(Optional.of(current));
@@ -286,12 +292,12 @@ class TontineDeliveryServiceTest {
 
         assertEquals(20L, result.getId());
         assertEquals("LIV-A", result.getReference());
-        assertEquals(80_000.0, result.getTotalAmount());
-        assertEquals(0.0, result.getRemainingBalance());
+        assertEquals(80_000.0, TontineMoney.toDouble(result.getTotalAmount()));
+        assertEquals(0.0, TontineMoney.toDouble(result.getRemainingBalance()));
         assertEquals(2, result.getItems().size());
         assertTrue(result.getMergedIntoExisting());
-        // Le contenu a changé : la commande validée repasse en attente.
-        assertEquals(TontineMemberDeliveryStatus.PENDING, mockMember.getDeliveryStatus());
+        // Le contenu a changé : la commande validée repasse en attente de validation.
+        assertEquals(TontineMemberDeliveryStatus.ORDER_AWAITING, mockMember.getDeliveryStatus());
         verify(conflictService).record(eq(mockMember), eq(current), any(),
                 eq(TontineDeliveryConflictOutcome.MERGED), eq(TontineDeliveryConflictReason.ORDER_MERGED));
         verifyNoInteractions(deliveryReferenceService, creditService);
@@ -301,7 +307,8 @@ class TontineDeliveryServiceTest {
     void createDelivery_rejectsSecondOrderWhenCombinedTotalExceedsProjectedBalance() {
         TontineDelivery current = existingDelivery(20L, "LIV-A", 60_000.0);
         mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
-        when(projectedBalanceCalculator.project(any())).thenReturn(100_000d);
+        lenient().when(projectedBalanceCalculator.project(any())).thenReturn(100_000d);
+        lenient().when(projectedBalanceCalculator.projectExact(any())).thenReturn(TontineMoney.of(100_000d));
         when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
         when(deliveryRepository.findByTontineMemberId(1L)).thenReturn(Optional.of(current));
         when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
@@ -314,7 +321,7 @@ class TontineDeliveryServiceTest {
         // Le message donne le total, le plafond et le dépassement au format français.
         assertTrue(ex.getMessage().contains("le total (110 000 FCFA) dépasse le plafond (100 000 FCFA) de 10 000 FCFA"),
                 ex.getMessage());
-        assertEquals(60_000.0, current.getTotalAmount());
+        assertEquals(60_000.0, TontineMoney.toDouble(current.getTotalAmount()));
         verify(deliveryRepository, never()).save(any());
         verify(conflictService).record(eq(mockMember), eq(current), argThat(in -> in.amount() == 50_000.0),
                 eq(TontineDeliveryConflictOutcome.REJECTED), eq(TontineDeliveryConflictReason.BALANCE_EXCEEDED));
@@ -355,7 +362,7 @@ class TontineDeliveryServiceTest {
 
         TontineDeliveryDto result = tontineDeliveryService.createDelivery(createDeliveryDto);
 
-        assertEquals(80_000.0, result.getTotalAmount());
+        assertEquals(80_000.0, TontineMoney.toDouble(result.getTotalAmount()));
         assertTrue(result.getMergedIntoExisting());
         verify(deliveryRepository, never()).save(any());
         verify(conflictService, never()).record(any(), any(), any(), any(), any());
@@ -451,8 +458,8 @@ class TontineDeliveryServiceTest {
         delivery.setId(id);
         delivery.setReference(reference);
         delivery.setTontineMember(mockMember);
-        delivery.setTotalAmount(total);
-        delivery.setRemainingBalance(0.0);
+        delivery.setTotalAmount(TontineMoney.of(total));
+        delivery.setRemainingBalance(TontineMoney.of(0.0));
         delivery.setRequestDate(LocalDateTime.of(2026, 11, 2, 9, 0));
         delivery.setDeliveryDate(LocalDateTime.of(2026, 11, 20, 10, 30));
         delivery.setItems(new ArrayList<>());
@@ -465,15 +472,16 @@ class TontineDeliveryServiceTest {
         item.setArticles(mockArticle);
         item.setArticleName(name);
         item.setQuantity(quantity);
-        item.setUnitPrice(total / quantity);
-        item.setTotalPrice(total);
+        item.setUnitPrice(TontineMoney.of(total / quantity));
+        item.setTotalPrice(TontineMoney.of(total));
         return item;
     }
 
     @Test
     void createDelivery_acceptsAmountAboveAvailableWithinProjectedBalance() {
-        mockMember.setAvailableContribution(20_000.0);
-        when(projectedBalanceCalculator.project(any())).thenReturn(30_000d);
+        mockMember.setAvailableContribution(TontineMoney.of(20_000.0));
+        lenient().when(projectedBalanceCalculator.project(any())).thenReturn(30_000d);
+        lenient().when(projectedBalanceCalculator.projectExact(any())).thenReturn(TontineMoney.of(30_000d));
         createDeliveryDto.getItems().get(0).setQuantity(1);
         createDeliveryDto.getItems().get(0).setUnitPrice(25_000.0);
         givenRegularUser();
@@ -484,19 +492,20 @@ class TontineDeliveryServiceTest {
 
         TontineDeliveryDto result = tontineDeliveryService.createDelivery(createDeliveryDto);
 
-        assertEquals(25_000.0, result.getTotalAmount());
-        assertEquals(30_000d, result.getProjectedBalance());
+        assertEquals(25_000.0, TontineMoney.toDouble(result.getTotalAmount()));
+        assertEquals(30_000d, TontineMoney.toDouble(result.getProjectedBalance()));
         // Solde net 20 000, commande 25 000 : 5 000 restent à payer.
         assertEquals(5_000.0, result.getAmountDue());
         assertEquals(0.0, result.getRefundableBalance());
-        assertEquals(0.0, result.getRemainingBalance());
-        assertEquals(TontineMemberDeliveryStatus.PENDING, result.getDeliveryStatus());
+        assertEquals(0.0, TontineMoney.toDouble(result.getRemainingBalance()));
+        assertEquals(TontineMemberDeliveryStatus.ORDER_AWAITING, result.getDeliveryStatus());
     }
 
     @Test
     void createDelivery_rejectsAmountGreaterThanProjectedBalance() {
-        mockMember.setAvailableContribution(20_000.0);
-        when(projectedBalanceCalculator.project(any())).thenReturn(30_000d);
+        mockMember.setAvailableContribution(TontineMoney.of(20_000.0));
+        lenient().when(projectedBalanceCalculator.project(any())).thenReturn(30_000d);
+        lenient().when(projectedBalanceCalculator.projectExact(any())).thenReturn(TontineMoney.of(30_000d));
         when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
         when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
 
@@ -518,7 +527,7 @@ class TontineDeliveryServiceTest {
 
         TontineDeliveryDto result = tontineDeliveryService.createDelivery(createDeliveryDto);
 
-        assertEquals(TontineMemberDeliveryStatus.PENDING, result.getDeliveryStatus());
+        assertEquals(TontineMemberDeliveryStatus.ORDER_AWAITING, result.getDeliveryStatus());
         verify(deliveryRepository, times(1)).save(any(TontineDelivery.class));
     }
 
@@ -553,7 +562,7 @@ class TontineDeliveryServiceTest {
         delivery.setId(10L);
         delivery.setTontineMember(mockMember);
         delivery.setItems(new ArrayList<>());
-        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.VALIDATED);
 
         when(deliveryRepository.findById(10L)).thenReturn(Optional.of(delivery));
 
@@ -564,13 +573,32 @@ class TontineDeliveryServiceTest {
     }
 
     @Test
+    void deliverDelivery_rejectsOrderNotYetValidated() {
+        mockSession.setStatus(TontineSessionStatus.CLOSED);
+        TontineDelivery delivery = new TontineDelivery();
+        delivery.setId(10L);
+        delivery.setTontineMember(mockMember);
+        delivery.setTotalAmount(TontineMoney.of(10_000.0));
+        delivery.setItems(new ArrayList<>());
+        mockMember.setAvailableContribution(TontineMoney.of(20_000.0));
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.ORDER_AWAITING);
+        when(deliveryRepository.findById(10L)).thenReturn(Optional.of(delivery));
+
+        CustomValidationException ex = assertThrows(CustomValidationException.class,
+                () -> tontineDeliveryService.deliverDelivery(10L));
+        assertTrue(ex.getMessage().contains("validée avant"));
+        verify(creditService, never()).createTontineCredit(any());
+        verifyNoInteractions(clientAccountService);
+    }
+
+    @Test
     void deliverDelivery_rejectsWhenSessionIsEnded() {
         mockSession.setStatus(TontineSessionStatus.ENDED);
         TontineDelivery delivery = new TontineDelivery();
         delivery.setId(10L);
         delivery.setTontineMember(mockMember);
         delivery.setItems(new ArrayList<>());
-        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.VALIDATED);
 
         when(deliveryRepository.findById(10L)).thenReturn(Optional.of(delivery));
 
@@ -580,7 +608,7 @@ class TontineDeliveryServiceTest {
     }
 
     @Test
-    void deliverDelivery_fromPendingOrder_setsDeliveredStatusAndDeliveryDate() {
+    void deliverDelivery_fromValidatedOrder_setsDeliveredStatusAndDeliveryDate() {
         // S2b — mark order delivered: DELIVERED + stock impact via createTontineCredit.
         mockSession.setStatus(TontineSessionStatus.CLOSED);
         LocalDateTime requestDate = LocalDateTime.of(2026, 3, 1, 10, 0);
@@ -589,11 +617,11 @@ class TontineDeliveryServiceTest {
         delivery.setTontineMember(mockMember);
         delivery.setRequestDate(requestDate);
         delivery.setDeliveryDate(requestDate);
-        delivery.setTotalAmount(50_000.0);
-        delivery.setRemainingBalance(0.0);
+        delivery.setTotalAmount(TontineMoney.of(50_000.0));
+        delivery.setRemainingBalance(TontineMoney.of(0.0));
         delivery.setCommercialUsername("commercial1");
         delivery.setItems(new ArrayList<>());
-        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.VALIDATED);
         mockMember.setDelivery(delivery);
         mockSession.setMembers(Collections.singletonList(mockMember));
 
@@ -638,8 +666,8 @@ class TontineDeliveryServiceTest {
             d.setTontineMember(mockMember);
             d.setRequestDate(createDeliveryDto.getRequestDate());
             d.setDeliveryDate(createDeliveryDto.getRequestDate());
-            d.setTotalAmount(50_000.0);
-            d.setRemainingBalance(0.0);
+            d.setTotalAmount(TontineMoney.of(50_000.0));
+            d.setRemainingBalance(TontineMoney.of(0.0));
             d.setCommercialUsername("c");
             d.setItems(new ArrayList<>());
             mockMember.setDelivery(d);
@@ -663,10 +691,10 @@ class TontineDeliveryServiceTest {
         TontineDelivery delivery = new TontineDelivery();
         delivery.setId(10L);
         delivery.setTontineMember(mockMember);
-        delivery.setTotalAmount(30_000.0);
+        delivery.setTotalAmount(TontineMoney.of(30_000.0));
         delivery.setItems(new ArrayList<>());
-        mockMember.setAvailableContribution(20_000.0);
-        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
+        mockMember.setAvailableContribution(TontineMoney.of(20_000.0));
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.VALIDATED);
         when(deliveryRepository.findById(10L)).thenReturn(Optional.of(delivery));
 
         CustomValidationException ex = assertThrows(CustomValidationException.class,
@@ -678,12 +706,13 @@ class TontineDeliveryServiceTest {
     @Test
     void replaceItems_onClosedSession_allowsAboveRealBalanceWithinProjected() {
         mockSession.setStatus(TontineSessionStatus.CLOSED);
-        mockMember.setAvailableContribution(20_000.0);
-        when(projectedBalanceCalculator.project(any())).thenReturn(30_000d);
+        mockMember.setAvailableContribution(TontineMoney.of(20_000.0));
+        lenient().when(projectedBalanceCalculator.project(any())).thenReturn(30_000d);
+        lenient().when(projectedBalanceCalculator.projectExact(any())).thenReturn(TontineMoney.of(30_000d));
         TontineDelivery delivery = new TontineDelivery();
         delivery.setId(10L);
         delivery.setTontineMember(mockMember);
-        delivery.setTotalAmount(30_000.0);
+        delivery.setTotalAmount(TontineMoney.of(30_000.0));
         delivery.setItems(new ArrayList<>());
         mockMember.setDelivery(delivery);
         mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
@@ -696,7 +725,7 @@ class TontineDeliveryServiceTest {
         aboveAvailable.setQuantity(1);
         aboveAvailable.setUnitPrice(25_000.0);
         TontineDeliveryDto updated = tontineDeliveryService.replaceItems(10L, List.of(aboveAvailable));
-        assertEquals(25_000.0, updated.getTotalAmount());
+        assertEquals(25_000.0, TontineMoney.toDouble(updated.getTotalAmount()));
 
         DeliveryItemDto aboveProjected = new DeliveryItemDto();
         aboveProjected.setArticleId(1L);
@@ -709,8 +738,9 @@ class TontineDeliveryServiceTest {
     @Test
     void replaceItems_updatesPlannedDateOnlyWhenAsked() {
         mockSession.setStatus(TontineSessionStatus.CLOSED);
-        mockMember.setAvailableContribution(20_000.0);
-        when(projectedBalanceCalculator.project(any())).thenReturn(30_000d);
+        mockMember.setAvailableContribution(TontineMoney.of(20_000.0));
+        lenient().when(projectedBalanceCalculator.project(any())).thenReturn(30_000d);
+        lenient().when(projectedBalanceCalculator.projectExact(any())).thenReturn(TontineMoney.of(30_000d));
         TontineDelivery delivery = new TontineDelivery();
         delivery.setId(11L);
         delivery.setTontineMember(mockMember);

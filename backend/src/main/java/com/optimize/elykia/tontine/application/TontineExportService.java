@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.elykia.shared.pdf.UnitPriceVisibility;
 
 import com.itextpdf.html2pdf.HtmlConverter;
@@ -253,8 +255,8 @@ public class TontineExportService {
                 .map(c -> TontineMemberDetailsExportPdfDto.TontineCollectionExportRowDto.builder()
                         .collectionDate(c.getCollectionDate() != null
                                 ? c.getCollectionDate().format(DATE_TIME_FORMATTER) : "—")
-                        .amount(nullSafe(c.getAmount()))
-                        .societyShareAmount(nullSafe(c.getSocietyShareAmount()))
+                        .amount(nullSafe(TontineMoney.toDouble(c.getAmount())))
+                        .societyShareAmount(nullSafe(TontineMoney.toDouble(c.getSocietyShareAmount())))
                         .commercialUsername(c.getCommercialUsername() != null ? c.getCommercialUsername() : "—")
                         .reference(c.getReference())
                         .build())
@@ -280,10 +282,10 @@ public class TontineExportService {
                 .registrationDate(member.getRegistrationDate() != null
                         ? member.getRegistrationDate().format(DATE_TIME_FORMATTER) : "—")
                 .generationDate(LocalDateTime.now().format(DATE_TIME_FORMATTER))
-                .dailyStake(nullSafe(member.getAmount()))
-                .totalContribution(nullSafe(member.getTotalContribution()))
-                .societyShare(nullSafe(member.getSocietyShare()))
-                .availableContribution(nullSafe(member.getAvailableContribution()))
+                .dailyStake(nullSafe(TontineMoney.toDouble(member.getAmount())))
+                .totalContribution(nullSafe(TontineMoney.toDouble(member.getTotalContribution())))
+                .societyShare(nullSafe(TontineMoney.toDouble(member.getSocietyShare())))
+                .availableContribution(nullSafe(TontineMoney.toDouble(member.getAvailableContribution())))
                 .validatedMonths(member.getValidatedMonths() != null ? member.getValidatedMonths() : 0)
                 .currentMonthDays(member.getCurrentMonthDays() != null ? member.getCurrentMonthDays() : 0)
                 .collections(collectionRows)
@@ -394,7 +396,7 @@ public class TontineExportService {
             row.createCell(0).setCellValue(member.getId());
             row.createCell(1).setCellValue(member.getClient() != null ? member.getClient().getFullName() : "N/A");
             row.createCell(2).setCellValue(member.getClient() != null ? member.getClient().getCollector() : "N/A");
-            row.createCell(3).setCellValue(member.getAvailableContribution() != null ? member.getAvailableContribution() : 0.0);
+            row.createCell(3).setCellValue(TontineMoney.toDouble(member.getAvailableContribution()));
             row.createCell(4).setCellValue(member.getDeliveryStatus().name());
             row.createCell(5).setCellValue(member.getRegistrationDate() != null ? 
                 member.getRegistrationDate().format(formatter) : "N/A");
@@ -430,7 +432,7 @@ public class TontineExportService {
             Row row = sheet.createRow(rowNum++);
             row.createCell(0).setCellValue(member.getId());
             row.createCell(1).setCellValue(member.getClient() != null ? member.getClient().getFullName() : "N/A");
-            row.createCell(2).setCellValue(member.getAvailableContribution() != null ? member.getAvailableContribution() : 0.0);
+            row.createCell(2).setCellValue(TontineMoney.toDouble(member.getAvailableContribution()));
         }
 
         // Auto-size columns
@@ -469,8 +471,8 @@ public class TontineExportService {
                     row.createCell(1).setCellValue(member.getClient() != null ? member.getClient().getFullName() : "N/A");
                     row.createCell(2).setCellValue(delivery.getDeliveryDate() != null ? 
                         delivery.getDeliveryDate().format(formatter) : "N/A");
-                    row.createCell(3).setCellValue(delivery.getTotalAmount() != null ? delivery.getTotalAmount() : 0.0);
-                    row.createCell(4).setCellValue(delivery.getRemainingBalance() != null ? delivery.getRemainingBalance() : 0.0);
+                    row.createCell(3).setCellValue(TontineMoney.toDouble(delivery.getTotalAmount()));
+                    row.createCell(4).setCellValue(TontineMoney.toDouble(delivery.getRemainingBalance()));
                     row.createCell(5).setCellValue(delivery.getCommercialUsername() != null ? delivery.getCommercialUsername() : "N/A");
                 } catch (Exception e) {
                     log.warn("Could not fetch delivery for member {}", member.getId());

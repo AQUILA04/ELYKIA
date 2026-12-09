@@ -12,6 +12,7 @@ import com.optimize.elykia.tontine.domain.TontineDeliveryConflictOutcome;
 import com.optimize.elykia.tontine.application.TontineDeliveryService;
 import com.optimize.elykia.tontine.application.TontineDeliveryWebService;
 import com.optimize.elykia.tontine.application.TontineOrderReceiptPdfService;
+import com.optimize.elykia.tontine.application.TontineOrderStockRequestSync;
 import com.optimize.elykia.tontine.application.TontineStockReservationService;
 import com.optimize.elykia.tontine.application.TontinePlannedDeliveriesPdfService;
 import com.optimize.elykia.tontine.application.TontineDeliveryConflictService;
@@ -50,10 +51,11 @@ public class TontineDeliveryController {
     private final TontineStockReservationService stockReservationService;
     private final TontinePlannedDeliveriesPdfService plannedDeliveriesPdfService;
     private final TontineDeliveryConflictService conflictService;
+    private final TontineOrderStockRequestSync stockRequestSync;
 
     @PostMapping
-    //@PreAuthorize("hasAnyRole('ROLE_EDIT_TONTINE', 'ROLE_ADMIN', 'ROLE_GESTIONNAIRE')")
-    @Operation(summary = "Créer une commande de livraison tontine (statut PENDING / VALIDATED selon le profil)")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.TONTINE_ORDER_CREATE + "', '" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.ADMIN + "')")
+    @Operation(summary = "Créer une commande de livraison tontine (statut ORDER_AWAITING / VALIDATED selon la permission)")
     public ResponseEntity<Response> createDelivery(@RequestBody @Valid CreateDeliveryDto dto) {
         TontineDeliveryDto delivery = deliveryService.createDelivery(dto);
         return new ResponseEntity<>(
@@ -63,7 +65,7 @@ public class TontineDeliveryController {
     }
 
     @PostMapping("/distribute")
-    //@PreAuthorize("hasAnyRole('ROLE_EDIT_TONTINE', 'ROLE_ADMIN', 'ROLE_GESTIONNAIRE')")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.TONTINE_DELIVER + "', '" + UserPermissionConstant.ADMIN + "')")
     @Operation(summary = "Livraison directe tontine (création + validation + remise immédiate)")
     public ResponseEntity<Response> distributeDelivery(@RequestBody @Valid CreateDeliveryDto dto) {
         TontineDeliveryDto delivery = deliveryService.distributeTontineDelivery(dto);
@@ -74,7 +76,7 @@ public class TontineDeliveryController {
     }
 
     @GetMapping("/member/{tontineMemberId}")
-    //@PreAuthorize("hasAnyRole('ROLE_TONTINE', 'ROLE_EDIT_TONTINE', 'ROLE_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.ADMIN + "')")
     @Operation(summary = "Consulter la livraison d'un membre")
     public ResponseEntity<Response> getDeliveryByMemberId(@PathVariable Long tontineMemberId) {
         TontineDeliveryDto delivery = deliveryService.getDeliveryByMemberId(tontineMemberId);
@@ -85,6 +87,7 @@ public class TontineDeliveryController {
     }
 
     @GetMapping("/pending-count")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.TONTINE_ORDER_VALIDATE + "', '" + UserPermissionConstant.ADMIN + "')")
     @Operation(summary = "Compter les livraisons en attente du filtre courant")
     public ResponseEntity<Response> countPending(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
@@ -98,6 +101,7 @@ public class TontineDeliveryController {
     }
 
     @PostMapping("/validate-selection")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.TONTINE_ORDER_VALIDATE + "', '" + UserPermissionConstant.ADMIN + "')")
     @Operation(summary = "Valider les livraisons en attente sélectionnées")
     public ResponseEntity<Response> validateSelection(@RequestBody @Valid ValidateTontineDeliveriesDto dto) {
         int validated = deliveryService.validateSelected(dto.getDeliveryIds());
@@ -107,6 +111,7 @@ public class TontineDeliveryController {
     }
 
     @PostMapping("/validate-pending")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.TONTINE_ORDER_VALIDATE + "', '" + UserPermissionConstant.ADMIN + "')")
     @Operation(summary = "Valider toutes les livraisons en attente du filtre courant")
     public ResponseEntity<Response> validatePending(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
@@ -126,7 +131,7 @@ public class TontineDeliveryController {
     }
 
     @PatchMapping("/{deliveryId}/validate")
-    //@PreAuthorize("hasAnyRole('ROLE_GESTIONNAIRE', 'ROLE_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.TONTINE_ORDER_VALIDATE + "', '" + UserPermissionConstant.ADMIN + "')")
     @Operation(summary = "Valider une livraison en attente")
     public ResponseEntity<Response> validateDelivery(@PathVariable Long deliveryId) {
         TontineDeliveryDto delivery = deliveryService.validateDelivery(deliveryId);
@@ -137,7 +142,7 @@ public class TontineDeliveryController {
     }
 
     @GetMapping("/validated")
-    //@PreAuthorize("hasAnyRole('ROLE_MAGASINIER', 'ROLE_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.STOREKEEPER + "', '" + UserPermissionConstant.STOREKEEPER_MANAGER + "', '" + UserPermissionConstant.ADMIN + "')")
     @Operation(summary = "Lister les livraisons validées, prêtes à être servies")
     public ResponseEntity<Response> getValidatedDeliveries(Pageable pageable) {
         Page<TontineDeliveryDto> deliveries = deliveryService.getValidatedDeliveries(pageable);
@@ -147,21 +152,34 @@ public class TontineDeliveryController {
         );
     }
 
+    @GetMapping("/{deliveryId}/stock-request-impact")
+    @Operation(summary = "Demandes de stock touchées si les articles de cette commande changent")
+    public ResponseEntity<Response> stockRequestImpact(@PathVariable Long deliveryId) {
+        return new ResponseEntity<>(
+                ResponseUtil.successResponse(stockRequestSync.preview(deliveryId)),
+                HttpStatus.OK);
+    }
+
     @PutMapping("/{deliveryId}/items")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.TONTINE_ORDER_CREATE + "', '" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.ADMIN + "')")
     @Operation(summary = "Modifier les articles d'une commande pas encore livrée")
     public ResponseEntity<Response> replaceItems(
             @PathVariable Long deliveryId,
             @RequestBody @Valid UpdateDeliveryItemsDto dto) {
+        String stockRequestNotice = stockRequestSync.preview(deliveryId).getMessage();
         TontineDeliveryDto delivery = deliveryService.replaceItems(
                 deliveryId, dto.getItems(), dto.isUpdatePlannedDate(), dto.getPlannedDeliveryDate());
+        String message = stockRequestNotice == null || stockRequestNotice.isBlank()
+                ? "Commande mise à jour"
+                : "Commande mise à jour. " + stockRequestNotice;
         return new ResponseEntity<>(
-                ResponseUtil.successResponse(delivery, "Commande mise à jour"),
+                ResponseUtil.successResponse(delivery, message),
                 HttpStatus.OK);
     }
 
     @PatchMapping("/{deliveryId}/deliver")
-    //@PreAuthorize("hasAnyRole('ROLE_MAGASINIER', 'ROLE_ADMIN')")
-    @Operation(summary = "Marquer une livraison comme servie (livrée)")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.TONTINE_DELIVER + "', '" + UserPermissionConstant.ADMIN + "')")
+    @Operation(summary = "Marquer une livraison comme servie (remise au client par le commercial)")
     public ResponseEntity<Response> deliverDelivery(@PathVariable Long deliveryId) {
         TontineDeliveryDto delivery = deliveryService.deliverDelivery(deliveryId);
         return new ResponseEntity<>(
@@ -171,6 +189,7 @@ public class TontineDeliveryController {
     }
 
     @GetMapping("/verify")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.ADMIN + "')")
     @Operation(summary = "Vérifier qu'un reçu de commande tontine provient d'Elykia")
     public ResponseEntity<Response> verifyReceipt(@RequestParam String code) {
         return new ResponseEntity<>(
@@ -179,6 +198,7 @@ public class TontineDeliveryController {
     }
 
     @GetMapping("/reservations")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.STOREKEEPER + "', '" + UserPermissionConstant.ADMIN + "')")
     @Operation(summary = "Réservations indicatives du stock tontine d'un commercial : quantités déjà commandées par article")
     public ResponseEntity<Response> getStockReservations(@RequestParam(required = false) String commercial) {
         return new ResponseEntity<>(
@@ -187,6 +207,7 @@ public class TontineDeliveryController {
     }
 
     @GetMapping("/planned/pdf")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.STOREKEEPER + "', '" + UserPermissionConstant.ADMIN + "')")
     @Operation(summary = "PDF des membres à livrer à une date prévue (commandes non encore remises)")
     public ResponseEntity<byte[]> downloadPlannedDeliveries(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
@@ -199,6 +220,7 @@ public class TontineDeliveryController {
     }
 
     @GetMapping("/{id}/receipt")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.TONTINE_DELIVER + "', '" + UserPermissionConstant.ADMIN + "')")
     @Operation(summary = "Télécharger le reçu PDF d'une commande tontine")
     public ResponseEntity<byte[]> downloadReceipt(@PathVariable Long id) {
         byte[] pdf = orderReceiptPdfService.generate(id);
@@ -209,6 +231,7 @@ public class TontineDeliveryController {
     }
 
     @GetMapping("/list")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.STOREKEEPER + "', '" + UserPermissionConstant.ADMIN + "')")
     @Operation(summary = "Lister les livraisons avec filtres commercial, période et recherche")
     public ResponseEntity<Response> getDeliveries(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
@@ -247,6 +270,7 @@ public class TontineDeliveryController {
     }
 
     @PostMapping("/elasticsearch")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.STOREKEEPER + "', '" + UserPermissionConstant.ADMIN + "')")
     @Operation(summary = "Recherche élastique sur les livraisons et les informations client associées")
     public ResponseEntity<Response> elasticSearch(
             @RequestBody ElasticSearchWrapper wrapper,

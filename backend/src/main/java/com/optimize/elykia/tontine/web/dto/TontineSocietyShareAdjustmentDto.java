@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.web.dto;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.elykia.tontine.domain.TontineSocietyShareAdjustment;
 import com.optimize.elykia.tontine.domain.TontineSocietyShareAdjustmentOutcome;
 import com.optimize.elykia.tontine.domain.TontineSocietyShareAdjustmentSource;
@@ -51,14 +53,14 @@ public class TontineSocietyShareAdjustmentDto {
                 .source(a.getSource())
                 .outcome(a.getOutcome())
                 .supervisor(Boolean.TRUE.equals(a.getSupervisor()))
-                .regularContribution(a.getRegularContribution())
-                .computedSocietyShare(a.getComputedSocietyShare())
-                .previousSocietyShare(a.getPreviousSocietyShare())
-                .declaredSocietyShare(a.getDeclaredSocietyShare())
-                .newSocietyShare(a.getNewSocietyShare())
-                .delta(a.getDelta())
-                .previousAvailable(a.getPreviousAvailable())
-                .newAvailable(a.getNewAvailable())
+                .regularContribution(TontineMoney.toNullableDouble(a.getRegularContribution()))
+                .computedSocietyShare(TontineMoney.toNullableDouble(a.getComputedSocietyShare()))
+                .previousSocietyShare(TontineMoney.toNullableDouble(a.getPreviousSocietyShare()))
+                .declaredSocietyShare(TontineMoney.toNullableDouble(a.getDeclaredSocietyShare()))
+                .newSocietyShare(TontineMoney.toNullableDouble(a.getNewSocietyShare()))
+                .delta(TontineMoney.toNullableDouble(a.getDelta()))
+                .previousAvailable(TontineMoney.toNullableDouble(a.getPreviousAvailable()))
+                .newAvailable(TontineMoney.toNullableDouble(a.getNewAvailable()))
                 .comment(a.getComment())
                 .adjustedBy(a.getAdjustedBy())
                 .adjustedAt(a.getAdjustedAt())

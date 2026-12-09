@@ -1,5 +1,6 @@
 package com.optimize.elykia.tontine.domain;
 
+import java.math.BigDecimal;
 import com.optimize.common.entities.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -22,7 +23,7 @@ public class TontineCollection extends BaseEntity<String> {
     private TontineMember tontineMember;
 
     @Column(nullable = false)
-    private Double amount;
+    private BigDecimal amount;
 
     @Column(nullable = false)
     private LocalDateTime collectionDate;
@@ -46,14 +47,14 @@ public class TontineCollection extends BaseEntity<String> {
     @Column(name = "operation_consent_code")
     private String operationConsentCode;
 
-    @Column(columnDefinition = "double precision default 0")
-    private Double confirmedAmount;
+    @Column(precision = 19, scale = 2)
+    private BigDecimal confirmedAmount;
 
     @Column(name = "sync_consent_code")
     private String syncConsentCode;
 
-    @Column(name = "society_share_amount", columnDefinition = "double precision default 0")
-    private Double societyShareAmount = 0.0;
+    @Column(name = "society_share_amount", precision = 19, scale = 2)
+    private BigDecimal societyShareAmount = TontineMoney.ZERO;
 
     @Column(name = "advance_to_next_month", nullable = false)
     private Boolean advanceToNextMonth = Boolean.FALSE;
@@ -69,13 +70,39 @@ public class TontineCollection extends BaseEntity<String> {
     @Column(name = "accounting_date")
     private java.time.LocalDate accountingDate;
 
+    /** Jour de cotisation (épargne soldée : aujourd'hui ou jour passé pour un rattrapage). */
+    @Column(name = "cotisation_date")
+    private java.time.LocalDate cotisationDate;
+
+    /** Jour réel d'encaissement (date d'entrée en caisse / registre Finance). */
+    @Column(name = "received_on")
+    private java.time.LocalDate receivedOn;
+
+    /** Code d'authenticité imprimé sur le reçu de cotisation (ELY-XXXX-XXXX). */
+    @Column(name = "authenticity_code", unique = true, length = 20)
+    private String authenticityCode;
+
     @PrePersist
     void fillOperationAndAccountingDates() {
-        if (operationDate == null) {
-            operationDate = LocalDateTime.now();
+        if (operationDate == null && collectionDate != null) {
+            operationDate = collectionDate;
+        }
+        if (cotisationDate == null) {
+            if (accountingDate != null) {
+                cotisationDate = accountingDate;
+            } else if (collectionDate != null) {
+                cotisationDate = collectionDate.toLocalDate();
+            }
+        }
+        if (receivedOn == null) {
+            if (operationDate != null) {
+                receivedOn = operationDate.toLocalDate();
+            } else if (cotisationDate != null) {
+                receivedOn = cotisationDate;
+            }
         }
         if (accountingDate == null) {
-            accountingDate = operationDate.toLocalDate();
+            accountingDate = cotisationDate != null ? cotisationDate : receivedOn;
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.optimize.elykia.tontine.domain;
 
+import java.math.BigDecimal;
 import com.optimize.common.entities.entity.BaseEntity;
 import com.optimize.elykia.tontine.domain.TontineSocietyShareAdjustmentOutcome;
 import com.optimize.elykia.tontine.domain.TontineSocietyShareAdjustmentSource;
@@ -57,29 +58,29 @@ public class TontineSocietyShareAdjustment extends BaseEntity<String> {
     private Boolean supervisor = Boolean.FALSE;
 
     @Column(name = "regular_contribution")
-    private Double regularContribution;
+    private BigDecimal regularContribution;
 
     @Column(name = "computed_society_share")
-    private Double computedSocietyShare;
+    private BigDecimal computedSocietyShare;
 
     @Column(name = "previous_society_share")
-    private Double previousSocietyShare;
+    private BigDecimal previousSocietyShare;
 
     @Column(name = "declared_society_share")
-    private Double declaredSocietyShare;
+    private BigDecimal declaredSocietyShare;
 
     @Column(name = "new_society_share")
-    private Double newSocietyShare;
+    private BigDecimal newSocietyShare;
 
     /** Nouvelle part moins l'ancienne : ajoutée aux KPI de part société. */
     @Column(name = "delta")
-    private Double delta;
+    private BigDecimal delta;
 
     @Column(name = "previous_available")
-    private Double previousAvailable;
+    private BigDecimal previousAvailable;
 
     @Column(name = "new_available")
-    private Double newAvailable;
+    private BigDecimal newAvailable;
 
     @Column(name = "comment", columnDefinition = "TEXT")
     private String comment;

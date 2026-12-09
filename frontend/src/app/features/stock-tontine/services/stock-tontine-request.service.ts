@@ -17,7 +17,16 @@ export interface TontineDeliveryStockPreview {
   groups: {
     collector: string;
     orderIds: number[];
-    articles: { name: string; quantity: number }[];
+    articles: {
+      name: string;
+      quantity: number;
+      salePackMode?: string | null;
+      packLabel?: string | null;
+      packCount?: number | null;
+      unitsPerPack?: number | null;
+      packPrice?: number | null;
+      lineAmount?: number | null;
+    }[];
   }[];
 }
 import { Observable } from 'rxjs';

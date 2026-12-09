@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.common.entities.enums.State;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.exception.ResourceNotFoundException;
@@ -368,7 +370,7 @@ public class TontineMemberFieldControlService {
                         && (commercialUsername == null
                         || commercialUsername.equalsIgnoreCase(
                                 c.getCommercialUsername() != null ? c.getCommercialUsername() : "")))
-                .mapToDouble(c -> c.getAmount() != null ? c.getAmount() : 0d)
+                .mapToDouble(c -> TontineMoney.toDouble(c.getAmount()))
                 .sum();
     }
 
@@ -567,10 +569,10 @@ public class TontineMemberFieldControlService {
         if (requested <= 0d || amountHistoryHelper == null) {
             return null;
         }
-        double applicable = amountHistoryHelper.getDailyAmountForMonth(
+        double applicable = TontineMoney.toDouble(amountHistoryHelper.getDailyAmountForMonth(
                 member.getAmount(),
                 member.getAmountHistory(),
-                YearMonth.of(monthDto.getYear(), monthDto.getMonth()));
+                YearMonth.of(monthDto.getYear(), monthDto.getMonth())));
         if (Math.abs(applicable - requested) < EPSILON) {
             return null;
         }

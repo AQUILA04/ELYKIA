@@ -18,7 +18,7 @@ public interface TontineMemberAmountHistoryRepository extends GenericRepository<
     @Query("SELECT new com.optimize.elykia.tontine.web.dto.TontineMemberAmountHistoryRespDto(" +
            "h.id, " +
            "tm.id, " +
-           "h.amount, " +
+           "CAST(h.amount AS Double), " +
            "h.startDate, " +
            "h.creationDate) " +
            "FROM TontineMemberAmountHistory h " +
@@ -34,7 +34,7 @@ public interface TontineMemberAmountHistoryRepository extends GenericRepository<
     @Query("SELECT new com.optimize.elykia.tontine.web.dto.TontineMemberAmountHistoryRespDto(" +
            "h.id, " +
            "tm.id, " +
-           "h.amount, " +
+           "CAST(h.amount AS Double), " +
            "h.startDate, " +
            "h.creationDate) " +
            "FROM TontineMemberAmountHistory h " +

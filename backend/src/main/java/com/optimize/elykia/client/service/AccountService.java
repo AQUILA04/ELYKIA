@@ -15,6 +15,7 @@ import com.optimize.elykia.client.mapper.AccountMapper;
 import com.optimize.elykia.client.repository.AccountRepository;
 import com.optimize.elykia.client.repository.ClientRepository;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -24,6 +25,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -220,5 +223,27 @@ public class AccountService extends GenericService<Account, Long> {
     @Override
     public AccountRepository getRepository() {
         return (AccountRepository) super.getRepository();
+    }
+
+    /**
+     * Crédite le solde d'un compte sous verrou (pas de mise à jour perdue entre deux crédits simultanés).
+     * Seul point d'écriture d'un crédit venant d'un autre module : l'appelant enregistre la pièce
+     * ({@code ClientAccountMovement}) dans la même transaction (plan tontine K19).
+     *
+     * @return le nouveau solde, arrondi au centime
+     */
+    @Transactional
+    public BigDecimal creditBalance(Long accountId, BigDecimal amount) {
+        if (amount == null || amount.signum() <= 0) {
+            throw new CustomValidationException("Le montant à créditer doit être positif.");
+        }
+        Account account = getRepository().findById(accountId)
+                .orElseThrow(() -> new ResourceNotFoundException("Compte non trouvé avec l'id: " + accountId));
+        entityManager.refresh(account, LockModeType.PESSIMISTIC_WRITE);
+        BigDecimal updated = BigDecimal.valueOf(account.getAccountBalance())
+                .add(amount)
+                .setScale(2, RoundingMode.HALF_UP);
+        account.setAccountBalance(updated.doubleValue());
+        return updated;
     }
 }

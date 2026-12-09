@@ -1,17 +1,9 @@
 package com.optimize.elykia.tontine.domain;
 
-import com.optimize.elykia.tontine.domain.TontineMember;
+import java.math.BigDecimal;
 
 /**
- * Part société saisie à la main (réajustement). Appelé par chaque politique d'allocation juste après
- * le calcul sur les collectes régulières, avant les compléments de livraison.
- * <ul>
- *     <li>la valeur calculée est toujours rangée dans {@code societyShareComputed} ;</li>
- *     <li>si une part a été saisie, elle remplace le calcul, même après de nouvelles collectes :
- *     le métier saisit ce que la personne doit sur toute l'année ;</li>
- *     <li>sans collecte régulière, il n'y a pas de réajustement : la part et le solde restent à 0 ;</li>
- *     <li>la part retenue ne dépasse jamais le total des collectes régulières.</li>
- * </ul>
+ * Part société saisie à la main (réajustement). Arithmétique exacte {@link BigDecimal}.
  */
 public final class TontineSocietyShareOverride {
 
@@ -22,20 +14,20 @@ public final class TontineSocietyShareOverride {
         if (member == null) {
             return;
         }
-        double computed = member.getSocietyShare() != null ? member.getSocietyShare() : 0.0;
+        BigDecimal computed = TontineMoney.of(member.getSocietyShare());
         member.setSocietyShareComputed(computed);
-        Double override = member.getSocietyShareOverride();
-        if (override == null) {
+        BigDecimal overrideRaw = member.getSocietyShareOverride();
+        if (overrideRaw == null) {
             return;
         }
-        double regularTotal = member.getTotalContribution() != null ? member.getTotalContribution() : 0.0;
-        if (regularTotal <= 0.0) {
-            member.setSocietyShare(0.0);
-            member.setAvailableContribution(0.0);
+        BigDecimal regularTotal = TontineMoney.of(member.getTotalContribution());
+        if (!TontineMoney.isPositive(regularTotal)) {
+            member.setSocietyShare(TontineMoney.ZERO);
+            member.setAvailableContribution(TontineMoney.ZERO);
             return;
         }
-        double effective = Math.max(0.0, Math.min(override, regularTotal));
+        BigDecimal effective = TontineMoney.maxZero(TontineMoney.min(TontineMoney.of(overrideRaw), regularTotal));
         member.setSocietyShare(effective);
-        member.setAvailableContribution(Math.max(0.0, regularTotal - effective));
+        member.setAvailableContribution(TontineMoney.maxZero(TontineMoney.subtract(regularTotal, effective)));
     }
 }

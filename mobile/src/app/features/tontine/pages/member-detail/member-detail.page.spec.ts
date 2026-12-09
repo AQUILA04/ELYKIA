@@ -86,7 +86,7 @@ describe('MemberDetailPage delivery menu', () => {
       stockRepo as any,
       writeService as any,
       {} as any,
-      {} as any,
+      { requireDailyConsent: vi.fn().mockResolvedValue(undefined) } as any,
       modalCtrl as any,
       feedback as any,
       ceilingService as any,

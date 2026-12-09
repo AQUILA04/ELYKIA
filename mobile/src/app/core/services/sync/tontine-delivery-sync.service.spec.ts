@@ -44,6 +44,7 @@ describe('TontineDeliverySyncService', () => {
             saveIdMapping: vi.fn().mockName("TontineDeliveryRepository.saveIdMapping"),
             markAsSynced: vi.fn().mockName("TontineDeliveryRepository.markAsSynced"),
             markDeliverSynced: vi.fn().mockName("TontineDeliveryRepository.markDeliverSynced"),
+            markItemsSynced: vi.fn().mockName("TontineDeliveryRepository.markItemsSynced"),
             getItems: vi.fn().mockName("TontineDeliveryRepository.getItems"),
             findUnsynced: vi.fn().mockName("TontineDeliveryRepository.findUnsynced"),
             purgeSyncedOrphans: vi.fn().mockName("TontineDeliveryRepository.purgeSyncedOrphans"),
@@ -69,6 +70,7 @@ describe('TontineDeliverySyncService', () => {
         repository.saveIdMapping.mockResolvedValue(undefined);
         repository.markAsSynced.mockResolvedValue(undefined);
         repository.markDeliverSynced.mockResolvedValue(undefined);
+        repository.markItemsSynced.mockResolvedValue(undefined);
         repository.getItems.mockResolvedValue([]);
         repository.findUnsynced.mockResolvedValue([]);
         repository.purgeSyncedOrphans.mockResolvedValue(0);
@@ -254,6 +256,53 @@ describe('TontineDeliverySyncService', () => {
 
         expect(repository.markDeliverSynced).toHaveBeenCalledWith('local-synced');
         expect(repository.markAsSynced).not.toHaveBeenCalled();
+    });
+
+    it('sends the items edited offline with PUT /items, then clears the flag', async () => {
+        repository.getItems.mockResolvedValue([
+            { id: 'i1', tontineDeliveryId: '9009', articleId: '11', quantity: 3, unitPrice: 5000, totalPrice: 15000 }
+        ] as any);
+        const delivery = baseDelivery({
+            id: '9009', status: 'PENDING', isSync: true, isLocal: false,
+            needsItemsSync: true, plannedDeliveryDate: '2026-12-20'
+        });
+
+        service.syncSingle(delivery).then(() => undefined);
+        await new Promise((r) => setTimeout(r, 0));
+
+        const req = httpMock.expectOne(`${environment.apiUrl}/api/v1/tontines/deliveries/9009/items`);
+        expect(req.request.method).toBe('PUT');
+        expect(req.request.body.items[0].articleId).toBe(11);
+        expect(req.request.body.items[0].quantity).toBe(3);
+        expect(req.request.body.plannedDeliveryDate).toBe('2026-12-20');
+        req.flush({ data: { id: 9009, status: 'PENDING', totalAmount: 15000 } });
+        await new Promise((r) => setTimeout(r, 0));
+
+        expect(repository.markItemsSynced).toHaveBeenCalledWith('9009');
+        expect(repository.markDeliverSynced).not.toHaveBeenCalled();
+    });
+
+    it('sends offline-edited items before the offline delivery of the same order', async () => {
+        const delivery = baseDelivery({
+            id: '9009', status: 'DELIVERED', isSync: true, isLocal: false,
+            needsItemsSync: true, needsDeliverSync: true
+        });
+
+        service.syncSingle(delivery).then(() => undefined);
+        await new Promise((r) => setTimeout(r, 0));
+
+        const items = httpMock.expectOne(`${environment.apiUrl}/api/v1/tontines/deliveries/9009/items`);
+        expect(items.request.method).toBe('PUT');
+        items.flush({ data: { id: 9009, status: 'PENDING' } });
+        await new Promise((r) => setTimeout(r, 0));
+
+        const deliver = httpMock.expectOne(`${environment.apiUrl}/api/v1/tontines/deliveries/9009/deliver`);
+        expect(deliver.request.method).toBe('PATCH');
+        deliver.flush({ data: { id: 9009, status: 'DELIVERED', deliveryStatus: 'DELIVERED' } });
+        await new Promise((r) => setTimeout(r, 0));
+
+        expect(repository.markItemsSynced).toHaveBeenCalledWith('9009');
+        expect(repository.markDeliverSynced).toHaveBeenCalledWith('9009');
     });
 
     it('posts VALIDATED orders to POST /deliveries like PENDING', async () => {

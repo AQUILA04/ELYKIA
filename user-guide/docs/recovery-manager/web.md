@@ -30,7 +30,7 @@ Sur une ligne de retard, choisissez **Terrain**. Le formulaire rappelle la réf�
 
 Après enregistrement, la fiche crédit peut afficher la section **Contrôle terrain** avec les montants système et carnet, l’écart, le statut et l’auteur du contrôle.
 
-Le commercial traite ensuite la disparité dans **Écarts de carnet**. S’il accepte une tontine, le dossier est recalé sur le carnet : les mois manquants sont enregistrés avec leur manquant de caisse, et les mois en trop sont annulés. S’il rejette le constat, un motif est enregistré et aucun mouvement n’est passé. Pour une vente, lorsque le système dépasse le carnet, l’acceptation ne modifie pas la mise : le commercial rejette le constat.
+Le commercial traite ensuite la disparité dans **Écarts de carnet**. S’il accepte une tontine, le dossier est recalé sur le carnet : les mois manquants sont enregistrés avec leur manquant de caisse, et les mois en trop sont annulés. S’il accepte une vente où le système dépasse le carnet, les derniers recouvrements sont annulés (et un montant réenregistré si besoin) pour coller au carnet. S’il rejette le constat, un motif est enregistré et aucun mouvement n’est passé.
 
 ## Vérifier un carnet de vente à crédit
 
@@ -52,7 +52,7 @@ Avant de choisir **Confirmer l’opération**, contrôlez le résumé financier.
 
 ## Contrôler la tontine depuis le web
 
-La fiche membre tontine donne accès au bouton **Contrôle terrain** pour le Chef de recouvrement, y compris après la clôture de la session. Lorsque plusieurs commerciaux ont collecté pour le même membre, le formulaire présente **un bloc par commercial**. Dans chaque bloc, sélectionnez les mois concernés et saisissez le montant marqué dans le carnet de ce commercial. L’écart s’affiche pour chaque commercial, puis au total. Un commercial laissé sans mois sélectionné reste **non contrôlé** pour cette visite.
+La fiche membre tontine donne accès au bouton **Contrôle terrain** pour le Chef de recouvrement, y compris après la clôture de la session. Lorsque plusieurs commerciaux ont collecté pour le même membre, le formulaire présente **un bloc par commercial**. Dans chaque bloc, sélectionnez les mois concernés et saisissez le montant marqué dans le carnet de ce commercial. Sur un mois coché, **Pas dans le carnet** enregistre 0 F sans saisie : **Enregistrer** devient disponible, et l'acceptation retire les cotisations de ce mois. L’écart s’affiche pour chaque commercial, puis au total. Un commercial laissé sans mois sélectionné reste **non contrôlé** pour cette visite.
 
 Pour un mois encore à zéro dans le système, choisissez **Collecté par** parmi tous les commerciaux, puis indiquez la **Mise du mois** lue sur le carnet. Si cette mise est la même que celle déjà en vigueur, rien de plus n’est enregistré. Si elle diffère, elle sera retenue pour ce mois au moment de l’acceptation. Un mois qui a déjà des cotisations reste rattaché au commercial qui les a encaissées. Un même mois vide ne peut être attribué qu’à un seul commercial.
 

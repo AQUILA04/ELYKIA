@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.tontine.domain.TontineMoney;
+
 import com.optimize.common.entities.enums.State;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.elykia.client.entity.Client;
@@ -129,13 +131,13 @@ class TontineAllocationMigrationServiceTest {
         when(member.getId()).thenReturn(44L);
         when(member.getClient()).thenReturn(client);
         when(client.getId()).thenReturn(73L);
-        when(member.getSocietyShare()).thenReturn(1_200.0);
-        when(member.getTotalContribution()).thenReturn(8_000.0);
-        when(member.getAvailableContribution()).thenReturn(6_800.0);
+        when(member.getSocietyShare()).thenReturn(TontineMoney.of(1_200.0));
+        when(member.getTotalContribution()).thenReturn(TontineMoney.of(8_000.0));
+        when(member.getAvailableContribution()).thenReturn(TontineMoney.of(6_800.0));
         when(member.getValidatedMonths()).thenReturn(5);
         when(member.getCurrentMonthDays()).thenReturn(12);
         when(collection.getId()).thenReturn(333L);
-        when(collection.getSocietyShareAmount()).thenReturn(400.0);
+        when(collection.getSocietyShareAmount()).thenReturn(TontineMoney.of(400.0));
         List<TontineCollection> collections = List.of(collection);
         when(collectionRepository.findByTontineMember_IdAndStateOrderByCollectionDateAscIdAsc(44L, State.ENABLED))
                 .thenReturn(collections);
@@ -152,9 +154,9 @@ class TontineAllocationMigrationServiceTest {
         assertSame(activeRun, snapshot.getRun());
         assertEquals(44L, snapshot.getMemberId());
         assertEquals(73L, snapshot.getClientId());
-        assertEquals(1_200.0, snapshot.getSocietyShare());
-        assertEquals(8_000.0, snapshot.getTotalContribution());
-        assertEquals(6_800.0, snapshot.getAvailableContribution());
+        assertEquals(1_200.0, TontineMoney.toDouble(snapshot.getSocietyShare()));
+        assertEquals(8_000.0, TontineMoney.toDouble(snapshot.getTotalContribution()));
+        assertEquals(6_800.0, TontineMoney.toDouble(snapshot.getAvailableContribution()));
         assertEquals(5, snapshot.getValidatedMonths());
         assertEquals(12, snapshot.getCurrentMonthDays());
         assertEquals(1, snapshot.getCollectionsSocietyShare().size());

@@ -71,11 +71,11 @@ class TontineOrderBalanceTest {
                                             double available, double remaining) {
         TontineMember member = new TontineMember();
         member.setDeliveryStatus(status);
-        member.setAvailableContribution(available);
+        member.setAvailableContribution(TontineMoney.of(available));
         TontineDelivery delivery = new TontineDelivery();
         delivery.setTontineMember(member);
-        delivery.setTotalAmount(total);
-        delivery.setRemainingBalance(remaining);
+        delivery.setTotalAmount(TontineMoney.of(total));
+        delivery.setRemainingBalance(TontineMoney.of(remaining));
         return delivery;
     }
 }

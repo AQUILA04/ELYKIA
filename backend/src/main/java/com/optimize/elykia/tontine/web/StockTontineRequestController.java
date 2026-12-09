@@ -24,6 +24,11 @@ import java.time.LocalTime;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
+/**
+ * @deprecated Remplacé par les demandes de stock unifiées ({@code /api/v2/commercial-stock-requests}, activité {@code TONTINE}).
+ * Conservé jusqu'au lot 8 avec permissions rétablies.
+ */
+@Deprecated(since = "2.35.0", forRemoval = true)
 @RestController
 @RequestMapping("/api/v1/stock-tontine-request")
 @RequiredArgsConstructor
@@ -34,6 +39,7 @@ public class StockTontineRequestController {
     private final TontineDeliveryStockRequestService deliveryStockRequestService;
 
     @PostMapping("/create")
+    @PreAuthorize("hasAnyAuthority('ROLE_STOCK_MANAGEMENT', 'ROLE_EDIT_TONTINE', 'ROLE_ADMIN')")
     public ResponseEntity<StockTontineRequest> createRequest(@RequestBody StockTontineRequest request) {
         return ResponseEntity.ok(service.save(request));
     }
@@ -79,43 +85,51 @@ public class StockTontineRequestController {
     }
 
     @PutMapping("/{id}/validate")
+    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER', 'ROLE_STOREKEEPER_MANAGER', 'ROLE_TONTINE_ORDER_VALIDATE', 'ROLE_ADMIN')")
     public ResponseEntity<StockTontineRequest> validateRequest(@PathVariable Long id) {
         return ResponseEntity.ok(service.validate(id));
     }
 
     @PutMapping("/{id}/deliver")
+    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER', 'ROLE_STOREKEEPER_MANAGER', 'ROLE_ADMIN')")
     public ResponseEntity<PartialDeliveryResponseDTO> deliverRequest(@PathVariable Long id) {
         return ResponseEntity.ok(service.deliver(id));
     }
 
     @PutMapping("/{id}/cancel")
+    @PreAuthorize("hasAnyAuthority('ROLE_STOCK_MANAGEMENT', 'ROLE_STOREKEEPER', 'ROLE_STOREKEEPER_MANAGER', 'ROLE_CANCEL_VALIDATED_STOCK_REQUEST', 'ROLE_ADMIN')")
     public ResponseEntity<Void> cancelRequest(@PathVariable Long id) {
         service.cancelRequest(id);
         return ResponseEntity.ok().build();
     }
 
     @PutMapping("/{id}/refuse")
+    @PreAuthorize("hasAnyAuthority('ROLE_STOREKEEPER', 'ROLE_STOREKEEPER_MANAGER', 'ROLE_TONTINE_ORDER_VALIDATE', 'ROLE_ADMIN')")
     public ResponseEntity<Void> refuseRequest(@PathVariable Long id) {
         service.refuseRequest(id);
         return ResponseEntity.ok().build();
     }
 
     @GetMapping("/collector/{collector}")
+    @PreAuthorize("hasAnyAuthority('ROLE_CONSULT_TONTINE', 'ROLE_STOCK_MANAGEMENT', 'ROLE_STOREKEEPER', 'ROLE_ADMIN')")
     public ResponseEntity<Page<com.optimize.elykia.tontine.web.dto.StockTontineRequestListDto>> getByCollector(@PathVariable String collector, Pageable pageable) {
         return ResponseEntity.ok(service.getAll(collector, pageable));
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyAuthority('ROLE_CONSULT_TONTINE', 'ROLE_STOCK_MANAGEMENT', 'ROLE_STOREKEEPER', 'ROLE_ADMIN')")
     public ResponseEntity<StockTontineRequest> getById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getById(id));
     }
 
     @GetMapping("/{id}/items")
+    @PreAuthorize("hasAnyAuthority('ROLE_CONSULT_TONTINE', 'ROLE_STOCK_MANAGEMENT', 'ROLE_STOREKEEPER', 'ROLE_ADMIN')")
     public ResponseEntity<List<StockTontineRequestItem>> getItems(@PathVariable Long id) {
         return ResponseEntity.ok(service.getItemsById(id));
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyAuthority('ROLE_CONSULT_TONTINE', 'ROLE_STOCK_MANAGEMENT', 'ROLE_STOREKEEPER', 'ROLE_ADMIN')")
     public ResponseEntity<Page<com.optimize.elykia.tontine.web.dto.StockTontineRequestListDto>> getAll(
             @RequestParam(required = false) String collector,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
@@ -125,6 +139,7 @@ public class StockTontineRequestController {
     }
 
     @GetMapping("/kpis")
+    @PreAuthorize("hasAnyAuthority('ROLE_CONSULT_TONTINE', 'ROLE_STOCK_MANAGEMENT', 'ROLE_STOREKEEPER', 'ROLE_ADMIN')")
     public ResponseEntity<com.optimize.elykia.sale.web.dto.StockRequestKpiDto> getKpis(
             @RequestParam(required = false) String collector,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
@@ -133,6 +148,7 @@ public class StockTontineRequestController {
     }
 
     @GetMapping("/export/pdf")
+    @PreAuthorize("hasAnyAuthority('ROLE_CONSULT_TONTINE', 'ROLE_STOCK_MANAGEMENT', 'ROLE_STOREKEEPER', 'ROLE_ADMIN')")
     public ResponseEntity<byte[]> exportPdf(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,

@@ -41,8 +41,8 @@ public interface CarnetTontineQueryRepository extends Repository<TontineMember, 
                 c.quarter,
                 c.tontineCollector,
                 s.year,
-                tm.amount,
-                tm.totalContribution,
+                CAST(tm.amount AS Double),
+                CAST(tm.totalContribution AS Double),
                 tm.carnetVerified
             )
             FROM TontineMember tm

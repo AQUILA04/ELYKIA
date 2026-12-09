@@ -7,13 +7,13 @@ import com.optimize.elykia.sale.web.dto.PendingOrderStockPreviewDto;
 import com.optimize.elykia.inventory.domain.Articles;
 import com.optimize.elykia.tontine.domain.StockTontineRequest;
 import com.optimize.elykia.tontine.domain.StockTontineRequestDeliveryLink;
-import com.optimize.elykia.tontine.domain.StockTontineRequestItem;
 import com.optimize.elykia.tontine.domain.TontineDelivery;
-import com.optimize.elykia.tontine.domain.TontineDeliveryItem;
 import com.optimize.elykia.sale.domain.StockRequestStatus;
 import com.optimize.elykia.tontine.domain.TontineMemberDeliveryStatus;
 import com.optimize.elykia.tontine.infrastructure.persistence.StockTontineRequestDeliveryLinkRepository;
 import com.optimize.elykia.tontine.infrastructure.persistence.TontineDeliveryRepository;
+import com.optimize.elykia.tontine.domain.TontineStockRequestSlices;
+import com.optimize.elykia.tontine.domain.TontineStockRequestSlices.Draft;
 import com.optimize.elykia.shared.security.UserPermissionConstant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -116,8 +116,10 @@ public class TontineDeliveryStockRequestService {
         }
         List<TontineDelivery> eligible = new ArrayList<>();
         for (TontineDelivery delivery : found.values()) {
+            // Commande en attente de validation : ORDER_AWAITING depuis V103 (PENDING pour les données non migrées).
             if (delivery.getTontineMember() == null
-                    || delivery.getTontineMember().getDeliveryStatus() != TontineMemberDeliveryStatus.PENDING) {
+                    || delivery.getTontineMember().getDeliveryStatus() == null
+                    || !delivery.getTontineMember().getDeliveryStatus().isAwaitingValidation()) {
                 continue;
             }
             if (!StringUtils.hasText(delivery.getCommercialUsername())) {
@@ -165,22 +167,8 @@ public class TontineDeliveryStockRequestService {
     }
 
     private StockTontineRequest createForCommercial(String commercial, List<TontineDelivery> deliveries) {
-        Map<Long, AggregatedItem> aggregated = new LinkedHashMap<>();
-        for (TontineDelivery delivery : deliveries) {
-            for (TontineDeliveryItem item : delivery.getItems()) {
-                Articles article = item.getArticles();
-                if (article == null || article.getId() == null) {
-                    continue;
-                }
-                int quantity = item.getQuantity() == null ? 0 : item.getQuantity();
-                if (quantity <= 0) {
-                    continue;
-                }
-                AggregatedItem agg = aggregated.computeIfAbsent(article.getId(), id -> new AggregatedItem(article));
-                agg.quantity += quantity;
-            }
-        }
-        if (aggregated.isEmpty()) {
+        List<Draft> slices = TontineStockRequestSlices.aggregate(deliveries);
+        if (slices.isEmpty()) {
             throw new CustomValidationException(
                     "Aucune ligne d'article à inclure dans la demande de stock pour " + commercial + ".");
         }
@@ -192,11 +180,8 @@ public class TontineDeliveryStockRequestService {
         StockTontineRequest request = new StockTontineRequest();
         request.setCollector(commercial);
         request.setNote(note.length() > 255 ? note.substring(0, 252) + "..." : note);
-        for (AggregatedItem agg : aggregated.values()) {
-            StockTontineRequestItem item = new StockTontineRequestItem();
-            item.setArticle(agg.article);
-            item.setQuantity(agg.quantity);
-            request.addItem(item);
+        for (Draft slice : slices) {
+            request.addItem(TontineStockRequestSlices.toItem(slice));
         }
 
         StockTontineRequest saved = stockTontineRequestService.save(request);
@@ -219,26 +204,22 @@ public class TontineDeliveryStockRequestService {
 
         List<PendingOrderStockPreviewDto.Group> groups = new ArrayList<>();
         for (Map.Entry<String, List<TontineDelivery>> entry : byCommercial.entrySet()) {
-            Map<String, Integer> quantities = new LinkedHashMap<>();
             List<Long> deliveryIds = new ArrayList<>();
             for (TontineDelivery delivery : entry.getValue()) {
                 deliveryIds.add(delivery.getId());
-                if (delivery.getItems() == null) {
-                    continue;
-                }
-                for (TontineDeliveryItem item : delivery.getItems()) {
-                    int quantity = item.getQuantity() == null ? 0 : item.getQuantity();
-                    if (quantity <= 0) {
-                        continue;
-                    }
-                    quantities.merge(articleLabel(item), quantity, Integer::sum);
-                }
             }
             deliveryIds.sort(Comparator.naturalOrder());
-            List<PendingOrderStockPreviewDto.ArticleLine> articles = quantities.entrySet().stream()
-                    .map(article -> PendingOrderStockPreviewDto.ArticleLine.builder()
-                            .name(article.getKey())
-                            .quantity(article.getValue())
+            List<PendingOrderStockPreviewDto.ArticleLine> articles = TontineStockRequestSlices.aggregate(entry.getValue())
+                    .stream()
+                    .map(slice -> PendingOrderStockPreviewDto.ArticleLine.builder()
+                            .name(articleName(slice.article()))
+                            .quantity(slice.quantity())
+                            .salePackMode(slice.mode().name())
+                            .packLabel(slice.label())
+                            .packCount(slice.packCount())
+                            .unitsPerPack(slice.unitsPerPack())
+                            .packPrice(slice.packPrice())
+                            .lineAmount(slice.lineAmount())
                             .build())
                     .toList();
             groups.add(PendingOrderStockPreviewDto.Group.builder()
@@ -254,7 +235,7 @@ public class TontineDeliveryStockRequestService {
 
     private void validateEligible(TontineDelivery delivery) {
         TontineMemberDeliveryStatus status = delivery.getTontineMember().getDeliveryStatus();
-        if (status != TontineMemberDeliveryStatus.PENDING && status != TontineMemberDeliveryStatus.VALIDATED) {
+        if (status == null || !(status.isAwaitingValidation() || status == TontineMemberDeliveryStatus.VALIDATED)) {
             throw new CustomValidationException(
                     "Seules les livraisons en attente ou validées peuvent générer une demande de stock ("
                             + label(delivery) + ").");
@@ -284,26 +265,13 @@ public class TontineDeliveryStockRequestService {
                 : "LIV-" + delivery.getId();
     }
 
-    private String articleLabel(TontineDeliveryItem item) {
-        Articles article = item.getArticles();
+    private String articleName(Articles article) {
         if (article != null && StringUtils.hasText(article.getCommercialName())) {
             return article.getCommercialName().trim();
         }
         if (article != null && StringUtils.hasText(article.getName())) {
             return article.getName().trim();
         }
-        if (StringUtils.hasText(item.getArticleName())) {
-            return item.getArticleName().trim();
-        }
         return "Article";
-    }
-
-    private static final class AggregatedItem {
-        private final Articles article;
-        private int quantity;
-
-        private AggregatedItem(Articles article) {
-            this.article = article;
-        }
     }
 }

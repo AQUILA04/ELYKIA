@@ -13,6 +13,14 @@ export interface StockTontineRequestItem {
   unitPrice?: number;
   purchasePrice?: number;
   itemName?: string;
+  saleLine?: {
+    salePackMode?: 'UNIT' | 'WHOLESALE' | 'HALF_WHOLESALE' | 'CUSTOM' | null;
+    packLabel?: string | null;
+    packCount?: number | null;
+    unitsPerPack?: number | null;
+    packPrice?: number | null;
+    lineAmount?: number | null;
+  } | null;
 }
 
 export interface StockTontineRequestListItem {

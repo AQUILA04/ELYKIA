@@ -432,6 +432,154 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
         credit.setRemainingDaysCount(0);
     }
 
+    /**
+     * Recouvrements actifs du crédit, du plus récent au plus ancien (jour d'opération puis id).
+     */
+    @Transactional(readOnly = true)
+    public List<CreditTimeline> listActiveRecoveriesNewestFirst(Long creditId) {
+        List<CreditTimeline> timelines = new ArrayList<>(
+                timelineRepository.findByCreditIdAndState(creditId, State.ENABLED));
+        timelines.sort((left, right) -> {
+            LocalDate leftDate = CreditRecoveryUseCase.resolveTimelineOperationDate(left);
+            LocalDate rightDate = CreditRecoveryUseCase.resolveTimelineOperationDate(right);
+            int byDate = rightDate.compareTo(leftDate);
+            if (byDate != 0) {
+                return byDate;
+            }
+            long leftId = left.getId() != null ? left.getId() : 0L;
+            long rightId = right.getId() != null ? right.getId() : 0L;
+            return Long.compare(rightId, leftId);
+        });
+        return timelines;
+    }
+
+    /**
+     * Réenregistre un montant après alignement carnet, sur la journée de caisse indiquée.
+     */
+    @Override
+    public CreditTimeline recordAlignmentRecovery(
+            Long creditId, double amount, String reference, LocalDate operationDate) {
+        if (amount <= CarnetEcartRules.MONEY_EPSILON) {
+            throw new CustomValidationException("Le montant à réenregistrer est nul.");
+        }
+        ensureAccountingReadyOrFail("alignmentRecovery");
+        String resolvedReference = reference;
+        if (StringUtils.hasText(resolvedReference)) {
+            Optional<CreditTimeline> existing = timelineRepository.findByReference(resolvedReference);
+            if (existing.isPresent()) {
+                CreditTimeline previous = existing.get();
+                if (State.ENABLED.equals(previous.getState())) {
+                    return previous;
+                }
+                // Référence déjà utilisée par un alignement annulé : nouvelle référence unique.
+                resolvedReference = resolvedReference + "-" + System.currentTimeMillis();
+            }
+        }
+        Credit credit = creditService.getById(creditId);
+        LocalDate day = java.util.Objects.requireNonNull(operationDate, "operationDate");
+        DailyAccountancy dailyAccountancy = dailyAccountancyService.getByCollectorOrCreateNew(credit.getCollector());
+        RecoveryPayment payment = new RecoveryPayment(
+                amount, 0.0, 0.0, resolvedReference, credit.getCommercialUsername(),
+                null, null, null, RecoverySource.FIELD_CONTROL_ECART);
+        CreditTimeline timeline = credit.applyRecovery(payment, dailyAccountancy);
+        timeline.setNormalStake(Boolean.FALSE);
+        timeline.setOperationDate(day.atStartOfDay());
+        timeline.setAccountingDate(day);
+        if (timeline.getCollector() == null) {
+            timeline.setCollector(credit.getCollector());
+        }
+
+        creditService.update(credit);
+        timeline = timelineRepository.save(timeline);
+        if (CreditStatus.SETTLED.equals(credit.getStatus()) || credit.getTotalAmountRemaining() == 0.0) {
+            creditService.syncClientCreditFlagsAfterClose(credit);
+        }
+        if (creditPaymentEventService != null) {
+            creditPaymentEventService.recordPayment(credit, timeline.getAmount(), "CASH");
+        }
+        if (creditEnrichmentService != null) {
+            creditEnrichmentService.enrichCredit(credit);
+            creditService.update(credit);
+        }
+        if (metricsPublisher != null) {
+            metricsPublisher.collectionRecorded(credit.getCollector(), timeline.getAmount());
+            if (CreditStatus.SETTLED.equals(credit.getStatus())) {
+                metricsPublisher.creditSettled(credit.getCollector());
+            }
+        }
+        if (eventPublisher != null) {
+            String ref = credit.getReference() + " | Client : "
+                    + (credit.getClient() != null ? credit.getClient().getFullName() : "N/A");
+            eventPublisher.publishEvent(new CreditCollectionEvent(
+                    this,
+                    amount,
+                    timeline.getCollector(),
+                    ref,
+                    timeline.getReference(),
+                    0d,
+                    0d,
+                    day));
+        }
+        return timeline;
+    }
+
+    /**
+     * Restaure un recouvrement soft-deleted (retour arrière d'alignement carnet).
+     */
+    @Override
+    public CreditTimeline restoreRecovery(Long timelineId) {
+        CreditTimeline timeline = timelineRepository.findByIdWithCreditAndClient(timelineId)
+                .orElseThrow(() -> new ResourceNotFoundException("Recouvrement introuvable."));
+        if (!State.DELETED.equals(timeline.getState())) {
+            throw new CustomValidationException("Ce recouvrement n'est pas annulé.");
+        }
+        Credit credit = timeline.getCredit();
+        if (credit == null) {
+            throw new CustomValidationException("Crédit associé au recouvrement introuvable.");
+        }
+        double amount = timeline.getAmount() != null ? timeline.getAmount() : 0.0;
+        double generated = timeline.getReliquatGeneratedAmount() != null ? timeline.getReliquatGeneratedAmount() : 0.0;
+        double used = timeline.getReliquatUsedAmount() != null ? timeline.getReliquatUsedAmount() : 0.0;
+
+        timeline.setState(State.ENABLED);
+        timelineRepository.save(timeline);
+
+        credit.reapplyRecovery(amount, CreditRecoveryUseCase.resolveTimelineOperationDate(timeline));
+        creditService.update(credit);
+
+        if (CreditStatus.SETTLED.equals(credit.getStatus())
+                && credit.getClientId() != null
+                && ClientType.CLIENT.equals(credit.getClientType())) {
+            CreditPurpose purpose = credit.getCreditPurpose() != null
+                    ? credit.getCreditPurpose()
+                    : CreditPurpose.PERSONAL;
+            if (CreditPurpose.BUSINESS.equals(purpose)) {
+                clientService.updateBusinessCreditInProgress(credit.getClientId(), Boolean.FALSE);
+            } else {
+                clientService.updateCreditStatus(credit.getClientId(), Boolean.FALSE);
+            }
+        }
+
+        applyClientReliquatMovements(credit, generated, used, timeline.getReference());
+
+        if (eventPublisher != null) {
+            String ref = credit.getReference() + " | Client : "
+                    + (credit.getClient() != null ? credit.getClient().getFullName() : "N/A");
+            eventPublisher.publishEvent(new CreditCollectionEvent(
+                    this,
+                    amount,
+                    timeline.getCollector(),
+                    ref,
+                    timeline.getReference(),
+                    generated,
+                    used,
+                    CreditRecoveryUseCase.resolveTimelineOperationDate(timeline)));
+        }
+        log.info("Recouvrement restauré timelineId={} reference={} creditId={} amount={}",
+                timelineId, timeline.getReference(), credit.getId(), amount);
+        return timeline;
+    }
+
     private CreditTimeline executeDomainRecovery(Credit credit, RecoveryPayment payment) {
         try {
             String commercial = credit.getCommercialUsername();

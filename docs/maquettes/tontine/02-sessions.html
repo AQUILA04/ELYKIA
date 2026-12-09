@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tontine — Sessions</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/tontine.css">
+</head>
+<body data-page="sessions" data-crumb="Sessions" data-profile="GES">
+<div id="page" class="page">
+<section class="card page-header">
+  <div class="row"><span class="surtitle">Sessions & membres · une session annuelle par agence et par année</span></div>
+  <div class="row">
+    <h1><span class="ms" aria-hidden="true">event_repeat</span>Sessions</h1>
+    <div class="actions"><button class="btn btn-ghost" type="button"><span class="ms s16" aria-hidden="true">compare_arrows</span>Comparer deux sessions</button><button class="btn btn-primary" type="button" data-only="GES ADM"><span class="ms s18" aria-hidden="true">add</span>Session extraordinaire</button></div>
+  </div>
+  <p>Une session est un contrat de cotisation : elle s’ouvre, collecte, se <b>clôture automatiquement</b> à sa date de fin de collecte, puis chaque membre commande sa marchandise jusqu’à ce que la session soit soldée. L’unicité est par agence et par année.</p>
+</section>
+<section class="kpis" aria-label="Indicateurs clés">
+  <div class="card kpi tone-navy"><span class="kpi-label">Sessions ouvertes</span><span class="kpi-value">5</span><span class="kpi-sub">4 annuelles 2026 · 1 extraordinaire</span></div>
+  <div class="card kpi tone-info"><span class="kpi-label">Remises en cours</span><span class="kpi-value">1</span><span class="kpi-sub">Tabaski 2026 · 127 membres restent à servir</span></div>
+  <div class="card kpi tone-ok"><span class="kpi-label">Membres en cotisation</span><span class="kpi-value">2 047</span><span class="kpi-sub">toutes agences · session annuelle 2026</span></div>
+  <div class="card kpi tone-caution"><span class="kpi-label">Épargne détenue</span><span class="kpi-value">367,1 M F</span><span class="kpi-sub">argent des clients, toutes sessions non soldées</span></div>
+</section>
+<section class="card">
+  <div class="toolbar">
+    <div class="segmented" role="group" aria-label="Type"><button class="seg on" type="button">Toutes</button><button class="seg" type="button">Annuelles</button><button class="seg" type="button">Extraordinaires</button></div>
+    <select class="input" aria-label="Agence" data-only="GES ADM"><option>Toutes les agences</option><option>Lomé Centre</option><option>Kara</option><option>Tsévié</option><option>Kpalimé</option></select>
+    <select class="input" aria-label="État"><option>Tous les états</option><option>Ouverte</option><option>Collecte close</option><option>Soldée</option></select>
+  </div>
+  <div class="table-wrap" data-paged="14"><table class="data-table">
+    <thead><tr><th>Session</th><th>Agence</th><th>Type</th><th>État</th><th>Fin de collecte</th><th class="right">Membres</th><th class="right">Collecté</th><th class="right">Part société</th><th class="right">Épargne détenue</th><th></th></tr></thead>
+    <tbody>
+      <tr><td><a class="ref" href="13-cloture-session.html">Tontine 2026</a></td><td>Lomé Centre</td><td><span class="pill p-navy">Annuelle</span></td><td><span class="pill p-ok">Ouverte</span></td><td class="mono">31/12/2026 · auto</td><td class="right mono">842</td><td class="right mono">171 240 500</td><td class="right mono">12 436 000</td><td class="right mono">158 804 500</td><td><a href="03-membres.html">Membres</a></td></tr>
+      <tr><td><a class="ref" href="13-cloture-session.html">Tontine 2026</a></td><td>Kara</td><td><span class="pill p-navy">Annuelle</span></td><td><span class="pill p-ok">Ouverte</span></td><td class="mono">31/12/2026 · auto</td><td class="right mono">516</td><td class="right mono">98 410 000</td><td class="right mono">7 080 000</td><td class="right mono">91 330 000</td><td><a href="03-membres.html">Membres</a></td></tr>
+      <tr><td><a class="ref" href="13-cloture-session.html">Tontine 2026</a></td><td>Tsévié</td><td><span class="pill p-navy">Annuelle</span></td><td><span class="pill p-ok">Ouverte</span></td><td class="mono">31/12/2026 · auto</td><td class="right mono">388</td><td class="right mono">69 880 000</td><td class="right mono">4 968 000</td><td class="right mono">64 912 000</td><td><a href="03-membres.html">Membres</a></td></tr>
+      <tr><td><a class="ref" href="13-cloture-session.html">Tontine 2026</a></td><td>Kpalimé</td><td><span class="pill p-navy">Annuelle</span></td><td><span class="pill p-ok">Ouverte</span></td><td class="mono">31/12/2026 · auto</td><td class="right mono">301</td><td class="right mono">56 118 500</td><td class="right mono">4 042 000</td><td class="right mono">52 076 500</td><td><a href="03-membres.html">Membres</a></td></tr>
+      <tr><td><a class="ref" href="11-remises.html">Tabaski 2026</a></td><td>Lomé Centre</td><td><span class="pill p-info">Extraordinaire</span></td><td><span class="pill p-sur">Collecte close</span></td><td class="mono">15/11/2026 · clôturée</td><td class="right mono">214</td><td class="right mono">41 206 000</td><td class="right mono">2 786 000</td><td class="right mono">38 420 000</td><td><a href="10-commandes.html">Commandes</a></td></tr>
+      <tr><td><a class="ref" href="13-cloture-session.html">Tontine 2025</a></td><td>Lomé Centre</td><td><span class="pill p-navy">Annuelle</span></td><td><span class="pill p-idle">Soldée</span></td><td class="mono">31/12/2025</td><td class="right mono">781</td><td class="right mono">149 880 000</td><td class="right mono">11 204 000</td><td class="right mono">0</td><td><a href="13-cloture-session.html">Fiche de clôture</a></td></tr>
+      <tr><td><a class="ref" href="13-cloture-session.html">Tontine 2025</a></td><td>Kara</td><td><span class="pill p-navy">Annuelle</span></td><td><span class="pill p-idle">Soldée</span></td><td class="mono">31/12/2025</td><td class="right mono">470</td><td class="right mono">84 906 000</td><td class="right mono">6 330 500</td><td class="right mono">0</td><td><a href="13-cloture-session.html">Fiche de clôture</a></td></tr>
+    </tbody>
+  </table></div>
+</section>
+<section class="split">
+  <div class="card pad main" style="display:flex;flex-direction:column;gap:12px">
+    <div class="sec-head"><h2>Créer une session extraordinaire</h2><span class="muted" style="font-size:12px" data-only="GES ADM">Gestionnaire ou administrateur</span></div>
+    <div class="grid2">
+      <div class="field"><label for="s-nom">Nom</label><input id="s-nom" class="input" value="Tontine Noël 2026"></div>
+      <div class="field"><label for="s-ag">Agence</label><select id="s-ag" class="input"><option>Lomé Centre</option><option>Kara</option></select></div>
+      <div class="field"><label for="s-deb">Début de collecte</label><input id="s-deb" class="input mono" value="05/12/2026"></div>
+      <div class="field"><label for="s-fin">Fin de collecte (clôture automatique à 01 h)</label><input id="s-fin" class="input mono" value="20/12/2026"></div>
+    </div>
+    <div class="note info"><span class="ms s20" aria-hidden="true">info</span><span>La part société suit la règle V3, la seule en vigueur : une mise par mois entamé, puis une par bloc de 31 jours. Elle ne se choisit plus session par session.</span></div>
+    <div class="actions"><button class="btn btn-ghost" type="button">Annuler</button><button class="btn btn-primary" type="button">Créer la session</button></div>
+  </div>
+  <aside class="card pad side" style="display:flex;flex-direction:column;gap:10px">
+    <h2>États d’une session</h2>
+    <div class="tl"><span class="ms" aria-hidden="true">play_circle</span><span><b>Ouverte</b><small>les membres cotisent</small></span></div>
+    <div class="tl"><span class="ms" aria-hidden="true">schedule</span><span><b>Collecte close</b><small>à la date de fin, automatiquement · les membres commandent</small></span></div>
+    <div class="tl"><span class="ms" aria-hidden="true">task_alt</span><span><b>Soldée</b><small>chaque membre est livré, soldé sans livraison ou reporté</small></span></div>
+  </aside>
+</section>
+
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

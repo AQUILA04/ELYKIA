@@ -169,4 +169,5 @@ import { TontineSessionService } from './services/tontine-session.service';
     TontineSessionService
   ]
 })
+/** @deprecated Remplacé par `tontine.routes.ts` et les écrans standalone `pages/v2/` (Lot 6). À supprimer au Lot 8 après bascule en production. */
 export class TontineModule { }

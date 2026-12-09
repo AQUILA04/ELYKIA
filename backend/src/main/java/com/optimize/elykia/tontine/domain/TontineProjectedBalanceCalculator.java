@@ -1,17 +1,19 @@
 package com.optimize.elykia.tontine.domain;
 
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 
 /**
  * Solde net de fin de session si chaque mois est cotisé en entier :
  * 31 jours dont 1 jour de part société, donc 30 fois la mise du mois.
+ * Arithmétique exacte {@link BigDecimal} et horloge injectée ({@link Clock}).
  */
 @Component
-@RequiredArgsConstructor
 public class TontineProjectedBalanceCalculator {
 
     public static final int NET_DAYS_PER_MONTH = 30;
@@ -19,64 +21,89 @@ public class TontineProjectedBalanceCalculator {
     public static final double MONEY_TOLERANCE = 0.001;
 
     private final TontineAmountHistoryHelper amountHelper;
+    private final Clock clock;
+
+    @Autowired
+    public TontineProjectedBalanceCalculator(TontineAmountHistoryHelper amountHelper, Clock clock) {
+        this.amountHelper = amountHelper;
+        this.clock = clock != null ? clock : Clock.systemDefaultZone();
+    }
+
+    /** Constructeur de commodité pour les tests unitaires sans contexte Spring. */
+    public TontineProjectedBalanceCalculator(TontineAmountHistoryHelper amountHelper) {
+        this(amountHelper, Clock.systemDefaultZone());
+    }
 
     public static boolean exceeds(double amount, double ceiling) {
-        return amount > ceiling + MONEY_TOLERANCE;
+        return TontineMoney.exceeds(TontineMoney.of(amount), TontineMoney.of(ceiling));
+    }
+
+    public static boolean exceeds(BigDecimal amount, BigDecimal ceiling) {
+        return TontineMoney.exceeds(amount, ceiling);
     }
 
     public double project(TontineMember member) {
-        return project(member, LocalDate.now());
+        return projectExact(member, LocalDate.now(clock)).doubleValue();
     }
 
-    /**
-     * Plafond du panier : le solde prévisionnel, jamais en dessous du solde déjà disponible.
-     * Quand le membre a cotisé plus que l'estimation (avances, compléments), le solde disponible
-     * devient le plafond : on ne bloque pas une commande que le solde réel couvre.
-     */
     public double project(TontineMember member, LocalDate asOf) {
-        if (member == null || member.getTontineSession() == null) {
-            return 0.0;
-        }
-        double available = member.getAvailableContribution() != null ? member.getAvailableContribution() : 0.0;
-        return Math.max(estimate(member, asOf) - societyShareIncrease(member), available);
+        return projectExact(member, asOf).doubleValue();
+    }
+
+    public BigDecimal projectExact(TontineMember member) {
+        return projectExact(member, LocalDate.now(clock));
     }
 
     /**
-     * L'estimation suppose une mise de part société par mois. Quand la part a été réajustée à la hausse,
-     * l'excédent saisi est retiré de l'estimation ; une baisse ne relève pas le plafond.
+     * Plafond du panier : le plus grand du solde prévisionnel et du solde net disponible (décision q. 6).
      */
-    static double societyShareIncrease(TontineMember member) {
-        if (member.getSocietyShareOverride() == null) {
-            return 0.0;
+    public BigDecimal projectExact(TontineMember member, LocalDate asOf) {
+        if (member == null || member.getTontineSession() == null) {
+            return TontineMoney.ZERO;
         }
-        double effective = member.getSocietyShare() != null ? member.getSocietyShare() : 0.0;
-        double computed = member.getSocietyShareComputed() != null ? member.getSocietyShareComputed() : effective;
-        return Math.max(0.0, effective - computed);
+        BigDecimal available = TontineMoney.of(member.getAvailableContribution());
+        BigDecimal estimated = TontineMoney.subtract(estimateExact(member, asOf), societyShareIncreaseExact(member));
+        return TontineMoney.max(estimated, available);
     }
 
-    private double estimate(TontineMember member, LocalDate asOf) {
+    static double societyShareIncrease(TontineMember member) {
+        return societyShareIncreaseExact(member).doubleValue();
+    }
+
+    static BigDecimal societyShareIncreaseExact(TontineMember member) {
+        if (member.getSocietyShareOverride() == null) {
+            return TontineMoney.ZERO;
+        }
+        BigDecimal effective = TontineMoney.of(member.getSocietyShare());
+        BigDecimal computed = member.getSocietyShareComputed() != null
+                ? TontineMoney.of(member.getSocietyShareComputed())
+                : effective;
+        return TontineMoney.maxZero(TontineMoney.subtract(effective, computed));
+    }
+
+    private BigDecimal estimateExact(TontineMember member, LocalDate asOf) {
         TontineSession session = member.getTontineSession();
-        if (session.getStartDate() == null || session.getEndDate() == null) {
-            return 0.0;
+        LocalDate end = session.effectiveEndDate();
+        if (session.getStartDate() == null || end == null) {
+            return TontineMoney.ZERO;
         }
         LocalDate start = amountHelper.getEffectiveMemberStartDate(member);
-        LocalDate end = session.getEndDate();
         if (start == null || start.isAfter(end)) {
-            return 0.0;
+            return TontineMoney.ZERO;
         }
 
         boolean historyOnly = isHistoryOnly(session, asOf, end);
         YearMonth cursor = YearMonth.from(start);
         YearMonth last = YearMonth.from(end);
-        double total = 0.0;
+        BigDecimal total = TontineMoney.ZERO;
         int counted = 0;
         while (!cursor.isAfter(last) && counted < MAX_MONTHS) {
-            double stake = amountHelper.stakeForMonth(
+            BigDecimal stake = amountHelper.stakeForMonth(
                     member.getAmount(),
                     member.getAmountHistory(),
                     cursor,
                     historyOnly);
-            total += NET_DAYS_PER_MONTH * stake;
+            total = TontineMoney.add(total, TontineMoney.multiply(stake, NET_DAYS_PER_MONTH));
             cursor = cursor.plusMonths(1);
             counted++;
         }
