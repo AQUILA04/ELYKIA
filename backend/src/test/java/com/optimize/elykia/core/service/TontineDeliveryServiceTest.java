@@ -104,6 +104,8 @@ class TontineDeliveryServiceTest {
         Account mockAccount = new Account();
         mockAccount.setId(1L);
         mockAccount.setAccountBalance(0.0);
+        mockClient.setCollector("COM016");
+        mockClient.setTontineCollector("COM018");
         mockClient.setAccount(mockAccount);
 
         mockMember = new TontineMember();
@@ -164,6 +166,38 @@ class TontineDeliveryServiceTest {
         verifyNoMoreInteractions(creditService);
         verify(deliveryRepository, times(1)).save(any(TontineDelivery.class));
         assertEquals(TontineMemberDeliveryStatus.PENDING, mockMember.getDeliveryStatus());
+    }
+
+    @Test
+    void createDelivery_recordsTheTontineCommercialNotTheCreditCollector() {
+        givenRegularUser();
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
+        when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
+        when(deliveryReferenceService.resolveReference(any(), any())).thenReturn("TNT-001");
+        when(deliveryReferenceService.resolveAuthenticityCode(org.mockito.ArgumentMatchers.nullable(String.class)))
+                .thenReturn("ELY-A1B2-C3D4");
+        when(deliveryRepository.save(any(TontineDelivery.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        tontineDeliveryService.createDelivery(createDeliveryDto);
+
+        ArgumentCaptor<TontineDelivery> saved = ArgumentCaptor.forClass(TontineDelivery.class);
+        verify(deliveryRepository).save(saved.capture());
+        assertEquals("COM018", saved.getValue().getCommercialUsername());
+    }
+
+    @Test
+    void createDelivery_rejectsWhenTheClientHasNoTontineCommercial() {
+        mockMember.getClient().setTontineCollector(null);
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
+        when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
+
+        CustomValidationException error = assertThrows(CustomValidationException.class,
+                () -> tontineDeliveryService.createDelivery(createDeliveryDto));
+
+        assertEquals(
+                "Le client n'a pas de commercial tontine associé : impossible d'enregistrer la commande.",
+                error.getMessage());
+        verify(deliveryRepository, never()).save(any());
     }
 
     @Test

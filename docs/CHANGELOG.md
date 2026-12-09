@@ -9,6 +9,12 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — 2026-12-09 (commercial de la commande tontine)
+
+### Fixed
+
+- **Backend 1.69.7 → commande tontine →** le commercial écrit sur la commande est le commercial tontine du client. Une commande n'est plus rangée sous le commercial crédit quand les deux diffèrent. La liste Livraisons tontine, filtrée sur ce commercial, retrouve le membre sous le commercial affiché sur sa fiche. Le prix de la ligne est lu sur le stock tontine de ce même commercial. Les commandes déjà enregistrées ne changent pas toutes seules : le script `backend/src/main/resources/db/business/fix_com018_deliveries_stamped_com016.sql` réécrit en COM018 les commandes encore sous COM016 pour les clients dont le commercial tontine est COM018 et le commercial crédit est COM016. À appliquer à la main sur la base de production.
+
 ## Frontend — [2.71.6] — 2026-12-10
 
 ### Fixed
