@@ -71,7 +71,7 @@ public class TontineDeliveryConflictService {
             conflict.setTontineMemberId(member.getId());
             conflict.setTontineSessionId(member.getTontineSession() != null ? member.getTontineSession().getId() : null);
             conflict.setClientName(member.getClient() != null ? member.getClient().getFullName() : null);
-            conflict.setCommercialUsername(member.getClient() != null ? member.getClient().getCollector() : null);
+            conflict.setCommercialUsername(member.getClient() != null ? member.getClient().getTontineCollector() : null);
             conflict.setOperation(incoming.operation());
             conflict.setOutcome(outcome);
             conflict.setReason(reason);

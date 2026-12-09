@@ -46,7 +46,8 @@ class TontineDeliveryConflictServiceTest {
         session.setId(3L);
         Client client = new Client();
         client.setId(9L);
-        client.setCollector("COM005");
+        client.setCollector("COM016");
+        client.setTontineCollector("COM005");
         member = new TontineMember();
         member.setId(1L);
         member.setClient(client);

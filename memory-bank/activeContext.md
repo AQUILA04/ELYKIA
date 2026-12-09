@@ -4,7 +4,9 @@ Arrêt au **2026-12-09** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.71.6** — Backend **1.69.4** — Mobile **2.54.8** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.71.6** — Backend **1.69.7** — Mobile **2.54.8** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Commercial de la commande tontine** (2026-12-09, Backend 1.69.7). `persistNewDelivery` enregistre `client.tontineCollector`. La liste des livraisons filtre sur ce nom. Le prix de ligne (`quoteTontine`) et le journal des doublons suivent le même commercial. Les commandes déjà sous COM016 pour un client tontine COM018 (commercial crédit COM016) se corrigent avec `db/business/fix_com018_deliveries_stamped_com016.sql`, à la main en production.
 
 - **Pack offline RM inclut tontine PENDING et VALIDATED** (2026-12-10, Backend 1.69.4, branche `fix/rm-pack-tontine-include-pending-validated`). `findActiveBySessionYearAndTontineCollectors` ne retournait que les membres `SESSION_INPROGRESS` : après clôture de session tous passent `PENDING` → le pack revenait avec 0 membres tontine. Correction : élargir le filtre `deliveryStatus IN (SESSION_INPROGRESS, PENDING, VALIDATED)`. `DELIVERED` exclu intentionnellement (membres déjà livrés n'ont plus besoin de contrôle terrain). Après déploiement, le chef de recouvrement doit retélécharger le pack.
 

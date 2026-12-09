@@ -333,7 +333,8 @@ public class TontineDeliveryService {
         delivery.setRemainingBalance(Math.max(0.0, available - totalAmount));
         delivery.setProjectedBalance(projected);
         delivery.setAvailableAtOrder(available);
-        delivery.setCommercialUsername(member.getClient().getCollector());
+        String commercial = tontineCommercialOf(member);
+        delivery.setCommercialUsername(commercial);
         delivery.setRequestDate(requestDate);
         delivery.setPlannedDeliveryDate(dto.getPlannedDeliveryDate());
         delivery.setReference(deliveryReferenceService.resolveReference(dto.getReference(), requestDate));
@@ -348,7 +349,7 @@ public class TontineDeliveryService {
             member.setDeliveryStatus(TontineMemberDeliveryStatus.VALIDATED);
             TontineDelivery savedDelivery = deliveryRepository.save(delivery);
             if (metricsPublisher != null) {
-                metricsPublisher.tontineDeliveryCreated(member.getClient().getCollector());
+                metricsPublisher.tontineDeliveryCreated(commercial);
             }
             log.info("Delivery for member {} created and auto-validated.", member.getId());
             return mapToDto(savedDelivery);
@@ -599,7 +600,7 @@ public class TontineDeliveryService {
             item.setArticleId(article.getId());
             item.setArticleCode(article.getType() + "-" + article.getMarque());
             double itemTotal;
-            String commercial = member.getClient() != null ? member.getClient().getCollector() : null;
+            String commercial = member.getClient() != null ? member.getClient().getTontineCollector() : null;
             if (cashSalePricingService != null && commercial != null) {
                 var quote = cashSalePricingService.quoteTontine(
                         article,
@@ -625,8 +626,9 @@ public class TontineDeliveryService {
     private double requireWithinProjectedBalance(TontineMember member, double totalAmount) {
         double projected = projectedBalanceCalculator.project(member);
         if (TontineProjectedBalanceCalculator.exceeds(totalAmount, projected)) {
-            if (metricsPublisher != null && member.getClient() != null) {
-                metricsPublisher.tontineDeliveryAmountExceeded(member.getClient().getCollector());
+            if (metricsPublisher != null && member.getClient() != null
+                    && StringUtils.hasText(member.getClient().getTontineCollector())) {
+                metricsPublisher.tontineDeliveryAmountExceeded(member.getClient().getTontineCollector());
             }
             throw new CustomValidationException(ceilingExceededMessage(totalAmount, projected));
         }
@@ -642,6 +644,19 @@ public class TontineDeliveryService {
                 "La commande (%s FCFA) dépasse le plafond de ce membre (%s FCFA) de %s FCFA. "
                         + "Le plafond est le plus grand du solde prévisionnel et du solde net cotisé. Réduisez la commande.",
                 formatAmount(totalAmount), formatAmount(ceiling), formatAmount(totalAmount - ceiling));
+    }
+
+    /**
+     * Commercial de la commande : celui de la tontine du client, pas le commercial crédit.
+     * La liste des livraisons filtre sur ce nom.
+     */
+    private String tontineCommercialOf(TontineMember member) {
+        var client = member.getClient();
+        if (client == null || !StringUtils.hasText(client.getTontineCollector())) {
+            throw new CustomValidationException(
+                    "Le client n'a pas de commercial tontine associé : impossible d'enregistrer la commande.");
+        }
+        return client.getTontineCollector();
     }
 
     private double availableOf(TontineMember member) {
