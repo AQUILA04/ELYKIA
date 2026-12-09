@@ -9,6 +9,12 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Frontend — [2.71.6] — 2026-12-10
+
+### Fixed
+
+- **Retour stock —** le sélecteur d'articles à retourner affichait le username du commercial (ex: `COM006`) au lieu du nom de l'article. Le mapping dans `stock-return-create.component.ts` utilisait incorrectement `item.commercialName` pour le nom commercial. Correction : utiliser `item.commercialName` (nom composé type:marque modèle) et `item.articleName` en fallback. Le bloc `Marque : · Modèle :` dans `article-selector.component.html` est masqué quand les deux champs sont vides (DTO `CommercialStockItemDto` ne contient pas marque/model).
+
 ## Mobile — 2026-12-09 (commande tontine hors ligne : choix du conditionnement)
 
 ### Fixed
