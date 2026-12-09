@@ -220,6 +220,19 @@ export class OrderEditPage implements OnInit {
       }
       throw error;
     }
+    // Une commande déjà dans une demande de stock : on prévient avant d'enregistrer.
+    const stockRequestNotice = await this.tontineWriteService.stockRequestImpactMessage(this.delivery);
+    if (stockRequestNotice) {
+      const proceed = await this.feedback.confirm(stockRequestNotice, {
+        title: 'Demande de stock liée',
+        confirmText: 'Enregistrer',
+        cancelText: 'Annuler'
+      });
+      if (!proceed) {
+        this.flow('modification de la commande : abandonnée à cause de la demande de stock liée');
+        return;
+      }
+    }
     this.saving = true;
     this.flow('modification de la commande : enregistrement', {
       memberId: this.memberId,

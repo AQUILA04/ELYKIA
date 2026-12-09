@@ -206,6 +206,7 @@ flowchart LR
 2. **Modifier la commande** :
    - Tant que la commande n'est pas livrée et que la session n'est pas terminée, **Modifier la commande** rouvre la fenêtre avec les articles déjà commandés (offre et quantité reprises).
    - Ajoutez des articles du stock tontine ou du catalogue, changez les quantités ou la date prévue, puis **Enregistrer les modifications**. Le total ne peut pas dépasser le plafond (le plus grand du solde prévisionnel et du solde disponible).
+   - Si la commande est déjà dans une demande de stock, un message l'annonce avant l'enregistrement. Quand la demande ne contient que cette commande, elle est annulée. Quand elle regroupe d'autres commandes, seule celle-ci en sort et les autres restent. Une demande déjà livrée ne change pas. Il faudra refaire une demande de stock pour la commande modifiée.
 
 3. **Valider la Livraison** :
    - Un responsable examine la sélection et clique sur **Valider la Livraison**. Le statut passe à **Validé**.

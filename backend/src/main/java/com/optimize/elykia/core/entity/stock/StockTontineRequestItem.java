@@ -1,6 +1,7 @@
 package com.optimize.elykia.core.entity.stock;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.optimize.common.entities.entity.Auditable;
 import com.optimize.elykia.core.entity.article.Articles;
 import com.optimize.elykia.core.entity.sale.SaleLinePricing;
@@ -45,6 +46,7 @@ public class StockTontineRequestItem extends Auditable<String> {
      * Une demande peut avoir plusieurs lignes du même article (unité, gros, demi-gros, offre).
      */
     @Embedded
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private SaleLinePricing saleLine = new SaleLinePricing();
 
     @OneToMany(mappedBy = "requestItem", cascade = CascadeType.ALL, orphanRemoval = true)

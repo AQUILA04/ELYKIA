@@ -46,6 +46,12 @@ export interface TontineReceiptVerification {
   lines?: TontineReceiptLine[];
 }
 
+export interface StockRequestOrderImpact {
+  requests: { requestId: number; reference: string; status: string; action: 'CANCEL' | 'REMOVE_ORDER' | 'UNCHANGED' }[];
+  /** Phrase prête à afficher, vide quand aucune demande de stock n'est touchée. */
+  message: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -113,6 +119,13 @@ export class TontineDeliveryService {
       ? { items }
       : { items, updatePlannedDate: true, plannedDeliveryDate: plannedDeliveryDate || null };
     return this.http.put<ApiResponse<TontineDelivery>>(`${this.apiUrl}/${deliveryId}/items`, body, { headers })
+      .pipe(catchError(this.handleError));
+  }
+
+  /** Demandes de stock annulées ou allégées si les articles de cette commande changent. */
+  getStockRequestImpact(deliveryId: number): Observable<ApiResponse<StockRequestOrderImpact>> {
+    return this.http.get<ApiResponse<StockRequestOrderImpact>>(
+      `${this.apiUrl}/${deliveryId}/stock-request-impact`, { headers: this.getHeaders() })
       .pipe(catchError(this.handleError));
   }
 

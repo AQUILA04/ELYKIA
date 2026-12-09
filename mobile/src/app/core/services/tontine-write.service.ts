@@ -544,6 +544,15 @@ export class TontineWriteService {
     return stored?.needsItemsSync === true || stored?.needsItemsSync === 1;
   }
 
+  /**
+   * Demandes de stock que la modification de cette commande annulerait ou allégerait, en une phrase.
+   * Vide si la commande n'est pas encore sur le serveur ou si rien n'est touché.
+   */
+  async stockRequestImpactMessage(delivery: TontineDelivery): Promise<string> {
+    const serverId = await this.resolveServerDeliveryId(delivery);
+    return serverId ? this.deliverySyncService.getStockRequestImpactMessage(serverId) : '';
+  }
+
   private async resolveServerDeliveryId(delivery: TontineDelivery): Promise<string | null> {
     if (/^\d+$/.test(delivery.id)) {
       return delivery.id;

@@ -86,7 +86,7 @@ public final class TontineStockRequestSlices {
         if (draft.mode() == SalePackMode.UNIT) {
             item.setUnitPrice(draft.packPrice());
         } else if (draft.quantity() > 0) {
-            item.setUnitPrice(draft.lineAmount() / draft.quantity());
+            item.setUnitPrice(effectiveUnitPrice(draft.lineAmount(), draft.quantity()));
         }
         for (SourceDraft source : draft.sources()) {
             item.addSource(toSource(source));
@@ -209,29 +209,157 @@ public final class TontineStockRequestSlices {
     }
 
     public static void shrinkToDelivered(StockTontineRequestItem item, int deliveredUnits, double deliveredAmount) {
-        int requested = item.getQuantity() == null ? 0 : item.getQuantity();
         SaleLinePricing line = item.getSaleLine();
         boolean pack = isPack(line);
         int deliveredPacks = pack ? deliveredUnits / line.getUnitsPerPack() : 0;
+        List<SourceDraft> sources = readSources(item);
         item.setQuantity(deliveredUnits);
         if (hasFrozenSale(item)) {
             line.setLineAmount(deliveredAmount);
             if (pack) {
                 line.setPackCount(deliveredPacks);
             }
-            if (line.getSalePackMode() == SalePackMode.UNIT) {
-                // le prix unitaire de la commande ne change pas
-            } else if (deliveredUnits > 0) {
-                item.setUnitPrice(deliveredAmount / deliveredUnits);
+            if (line.getSalePackMode() != SalePackMode.UNIT && deliveredUnits > 0) {
+                item.setUnitPrice(effectiveUnitPrice(deliveredAmount, deliveredUnits));
             }
+            refreshLineMargin(item);
         }
-        replaceSources(item, allocateSources(readSources(item), pack,
+        replaceSources(item, allocateSources(sources, pack,
                 pack ? line.getUnitsPerPack() : 1,
                 pack ? deliveredPacks : deliveredUnits,
                 deliveredAmount).delivered());
-        if (requested < 0) {
-            item.setQuantity(deliveredUnits);
+    }
+
+    /**
+     * Part livrée et part restante d'une ligne dont seules {@code deliverUnits} unités partent.
+     * Quand la ligne cite ses commandes, le montant livré est la somme des parts de commande
+     * prises dans l'ordre : la ligne et ses commandes restent d'accord au centime.
+     */
+    public static AmountSplit split(StockTontineRequestItem item, int deliverUnits) {
+        int requested = item.getQuantity() == null ? 0 : item.getQuantity();
+        double original = saleAmount(item);
+        SaleLinePricing line = item.getSaleLine();
+        boolean pack = isPack(line);
+        int deliveredPacks = pack ? deliverUnits / line.getUnitsPerPack() : 0;
+        List<SourceDraft> sources = readSources(item);
+        if (!sources.isEmpty() && deliverUnits > 0 && deliverUnits < requested) {
+            int count = pack ? deliveredPacks : deliverUnits;
+            double delivered = 0d;
+            int left = count;
+            for (SourceDraft source : sources) {
+                int sourceCount = pack
+                        ? (source.packCount() == null ? 0 : source.packCount())
+                        : source.quantity();
+                int take = Math.min(Math.max(sourceCount, 0), left);
+                if (take > 0) {
+                    delivered += take == sourceCount ? source.lineAmount() : round(source.lineAmount() * take / sourceCount);
+                    left -= take;
+                }
+            }
+            delivered = Math.min(round(delivered), original);
+            double pending = round(original - delivered);
+            return new AmountSplit(original - pending, pending);
         }
+        double packPrice = 0d;
+        if (pack) {
+            packPrice = line.getPackPrice() != null ? line.getPackPrice() : original / line.getPackCount();
+        }
+        return splitAmount(original, deliverUnits, requested, pack, packPrice, deliveredPacks);
+    }
+
+    /** Prix unitaire effectif d'une ligne, arrondi au centime pour que deux lignes égales se regroupent. */
+    public static double effectiveUnitPrice(double amount, int quantity) {
+        return quantity <= 0 ? 0d : round(amount / quantity);
+    }
+
+    /** Recalcule montant d'achat et marge d'une ligne dont le montant de vente est repris des commandes. */
+    public static void refreshLineMargin(StockTontineRequestItem item) {
+        SaleLinePricing line = item == null ? null : item.getSaleLine();
+        if (line == null || line.getLineAmount() == null || item.getQuantity() == null) {
+            return;
+        }
+        double purchase = (item.getPurchasePrice() == null ? 0d : item.getPurchasePrice()) * item.getQuantity();
+        line.setLinePurchaseAmount(purchase);
+        line.setLineMargin(line.getLineAmount() - purchase);
+    }
+
+    /**
+     * Une demande saisie à la main ne porte aucune ligne de commande : le client ne peut pas
+     * imposer un conditionnement ni un montant, la ligne repart du prix catalogue.
+     */
+    public static void clearManualSale(StockTontineRequestItem item) {
+        if (item != null && (item.getSources() == null || item.getSources().isEmpty())) {
+            item.setSaleLine(new SaleLinePricing());
+        }
+    }
+
+    /** Une part de ligne de commande rattachée à la commande {@code deliveryId} ? */
+    public static boolean hasContributionOf(StockTontineRequestItem item, Long deliveryId) {
+        return item != null && item.getSources() != null && item.getSources().stream()
+                .anyMatch(source -> deliveryIdOf(source) != null && deliveryIdOf(source).equals(deliveryId));
+    }
+
+    /**
+     * Retire d'une ligne ce que la commande {@code deliveryId} y apportait.
+     * Retourne {@code true} quand la ligne est vide et doit quitter la demande.
+     */
+    public static boolean removeDeliveryContribution(StockTontineRequestItem item, Long deliveryId) {
+        List<StockTontineRequestItemSource> mine = item.getSources().stream()
+                .filter(source -> deliveryId.equals(deliveryIdOf(source)))
+                .toList();
+        if (mine.isEmpty()) {
+            return false;
+        }
+        int units = 0;
+        int packs = 0;
+        double amount = 0d;
+        for (StockTontineRequestItemSource source : mine) {
+            units += source.getQuantity() == null ? 0 : source.getQuantity();
+            packs += source.getPackCount() == null ? 0 : source.getPackCount();
+            amount += source.getLineAmount() == null ? 0d : source.getLineAmount();
+            item.getSources().remove(source);
+        }
+        shrinkBy(item, units, packs, amount);
+        return item.getQuantity() == null || item.getQuantity() <= 0;
+    }
+
+    /**
+     * Demande antérieure à V053 : aucune ligne de commande n'est citée.
+     * On retire des unités, au prix unitaire de la ligne.
+     * Retourne {@code true} quand la ligne est vide.
+     */
+    public static boolean removeUnits(StockTontineRequestItem item, int units) {
+        int current = item.getQuantity() == null ? 0 : item.getQuantity();
+        int removed = Math.min(Math.max(units, 0), current);
+        double unit = item.getUnitPrice() == null ? 0d : item.getUnitPrice();
+        shrinkBy(item, removed, 0, round(unit * removed));
+        return item.getQuantity() <= 0;
+    }
+
+    private static void shrinkBy(StockTontineRequestItem item, int units, int packs, double amount) {
+        int quantity = Math.max((item.getQuantity() == null ? 0 : item.getQuantity()) - units, 0);
+        item.setQuantity(quantity);
+        SaleLinePricing line = item.getSaleLine();
+        if (line == null || line.getSalePackMode() == null) {
+            return;
+        }
+        double lineAmount = line.getLineAmount() == null ? 0d : line.getLineAmount();
+        line.setLineAmount(quantity == 0 ? 0d : Math.max(round(lineAmount - amount), 0d));
+        if (line.getSalePackMode() != SalePackMode.UNIT) {
+            line.setPackCount(Math.max((line.getPackCount() == null ? 0 : line.getPackCount()) - packs, 0));
+            if (quantity > 0) {
+                item.setUnitPrice(effectiveUnitPrice(line.getLineAmount(), quantity));
+            }
+        } else if (line.getPackCount() != null) {
+            line.setPackCount(quantity);
+        }
+        refreshLineMargin(item);
+    }
+
+    private static Long deliveryIdOf(StockTontineRequestItemSource source) {
+        return source.getDeliveryItem() == null || source.getDeliveryItem().getDelivery() == null
+                ? null
+                : source.getDeliveryItem().getDelivery().getId();
     }
 
     public static StockTontineRequestItem pendingItem(
@@ -254,10 +382,11 @@ public final class TontineStockRequestSlices {
         if (originLine != null && originLine.getSalePackMode() == SalePackMode.UNIT) {
             pending.setUnitPrice(origin.getUnitPrice());
         } else if (pendingUnits > 0 && pendingAmount > 0) {
-            pending.setUnitPrice(pendingAmount / pendingUnits);
+            pending.setUnitPrice(effectiveUnitPrice(pendingAmount, pendingUnits));
         } else {
             pending.setUnitPrice(origin.getUnitPrice());
         }
+        refreshLineMargin(pending);
         int pendingCount = pack ? pendingUnits / originLine.getUnitsPerPack() : pendingUnits;
         List<SourceDraft> pendingSources = allocateSources(
                 readSources(origin),

@@ -149,6 +149,9 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
                 item.setArticle(article);
                 item.setItemName(article.getCommercialName() + " " + article.getName());
 
+                // Une ligne sans commande d'origine est saisie à la main : le client ne choisit ni
+                // conditionnement ni montant, le prix repart du catalogue.
+                TontineStockRequestSlices.clearManualSale(item);
                 // Demande saisie à la main : prix unitaire catalogue.
                 // Demande issue des commandes : le montant du conditionnement est déjà posé.
                 if (!TontineStockRequestSlices.hasFrozenSale(item)
@@ -160,6 +163,8 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
                 }
                 if (item.getSaleLine() == null || item.getSaleLine().getSalePackMode() == null) {
                     TontineStockRequestSlices.refreshUnitValuation(item);
+                } else {
+                    TontineStockRequestSlices.refreshLineMargin(item);
                 }
 
                 item.setStockTontineRequest(request);
@@ -242,24 +247,17 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
             int deliverUnits = TontineStockRequestSlices.deliverableUnits(item, available);
             remainingByArticle.put(article.getId(), available - deliverUnits);
             if (deliverUnits <= 0) {
+                // Copie plutôt que déplacement : la ligne d'origine quitte la demande avec ses parts de commande.
+                StockTontineRequestItem moved = TontineStockRequestSlices.pendingItem(
+                        item, requested, TontineStockRequestSlices.saleAmount(item));
                 request.removeItem(item);
-                pendingRequestItems.add(item);
+                pendingRequestItems.add(moved);
                 pendingItemDTOs.add(new PartialDeliveryResponseDTO.PendingItemDTO(
                         item.getItemName(), requested, 0.0, item.getUnitPrice()));
                 continue;
             }
             if (deliverUnits < requested) {
-                double originalAmount = TontineStockRequestSlices.saleAmount(item);
-                boolean pack = TontineStockRequestSlices.isPack(item.getSaleLine());
-                int deliveredPacks = pack ? deliverUnits / item.getSaleLine().getUnitsPerPack() : 0;
-                double packPrice = 0d;
-                if (pack) {
-                    packPrice = item.getSaleLine().getPackPrice() != null
-                            ? item.getSaleLine().getPackPrice()
-                            : originalAmount / item.getSaleLine().getPackCount();
-                }
-                TontineStockRequestSlices.AmountSplit split = TontineStockRequestSlices.splitAmount(
-                        originalAmount, deliverUnits, requested, pack, packPrice, deliveredPacks);
+                TontineStockRequestSlices.AmountSplit split = TontineStockRequestSlices.split(item, deliverUnits);
                 StockTontineRequestItem pendingItem = TontineStockRequestSlices.pendingItem(
                         item, requested - deliverUnits, split.pending());
                 TontineStockRequestSlices.shrinkToDelivered(item, deliverUnits, split.delivered());
@@ -429,6 +427,19 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
             }
         }
 
+        request.setStatus(StockRequestStatus.CANCELLED);
+        update(request);
+    }
+
+    /**
+     * Annulation décidée par le système quand la commande d'origine change : la modification de la
+     * commande a déjà été autorisée, aucun droit d'annulation n'est redemandé.
+     */
+    public void cancelBecauseOrderChanged(StockTontineRequest request) {
+        StockRequestStatus status = request.getStatus();
+        if (status != StockRequestStatus.CREATED && status != StockRequestStatus.VALIDATED) {
+            throw new CustomValidationException("Cette demande ne peut pas être annulée.");
+        }
         request.setStatus(StockRequestStatus.CANCELLED);
         update(request);
     }

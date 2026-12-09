@@ -25,7 +25,10 @@ import org.springframework.util.StringUtils;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 @Service
@@ -124,55 +127,64 @@ public class TontineStockService extends GenericService<TontineStock, Long> {
         return null;
     }
 
-    private static double effectiveSaleUnit(StockTontineRequestItem item) {
-        int quantity = item.getQuantity() == null ? 0 : item.getQuantity();
-        if (quantity <= 0) {
-            return item.getUnitPrice() == null ? 0d : item.getUnitPrice();
-        }
-        return TontineStockRequestSlices.saleAmount(item) / quantity;
-    }
-
+    /**
+     * Entrée en stock tontine d'une demande livrée. Un article peut occuper plusieurs lignes
+     * (unité, gros, demi-gros, offre) : le stock reste suivi par article, en unités, avec une seule
+     * ligne de stock et un seul mouvement par article. Le prix unitaire est la moyenne pondérée
+     * du stock, quel que soit l'ordre des lignes.
+     */
     public void processStockDelivery(StockTontineRequest request) {
         int year = request.getDeliveryDate().getYear();
-        request.getItems().forEach(item -> {
+        Map<Long, List<StockTontineRequestItem>> byArticle = new LinkedHashMap<>();
+        request.getItems().stream()
+                .filter(item -> item.getArticle() != null && item.getQuantity() != null && item.getQuantity() > 0)
+                .sorted(Comparator.comparing((StockTontineRequestItem item) -> item.getArticle().getId())
+                        .thenComparing(item -> item.getSaleLine() != null && item.getSaleLine().getSalePackMode() != null
+                                ? item.getSaleLine().getSalePackMode().ordinal() : 0)
+                        .thenComparing(item -> item.getQuantity()))
+                .forEach(item -> byArticle.computeIfAbsent(item.getArticle().getId(), id -> new ArrayList<>()).add(item));
+
+        byArticle.values().forEach(lines -> {
+            StockTontineRequestItem first = lines.get(0);
+            int incomingQuantity = lines.stream().mapToInt(StockTontineRequestItem::getQuantity).sum();
+            double incomingValue = lines.stream().mapToDouble(TontineStockRequestSlices::saleAmount).sum();
+
             TontineStock stock = getRepository().findByArticleIdAndCommercialAndYear(
-                    item.getArticle().getId(),
+                    first.getArticle().getId(),
                     request.getCollector(),
                     year
             ).orElseGet(() -> {
                 TontineStock newStock = new TontineStock();
                 newStock.setCommercial(request.getCollector());
-                newStock.setArticleId(item.getArticle().getId());
-                newStock.setArticleName(item.getArticle().getCommercialName());
+                newStock.setArticleId(first.getArticle().getId());
+                newStock.setArticleName(first.getArticle().getCommercialName());
                 newStock.setYear(year);
                 newStock.setTotalQuantity(0);
                 newStock.setAvailableQuantity(0);
                 newStock.setDistributedQuantity(0);
                 newStock.setQuantityReturned(0);
-                newStock.setUnitPrice(effectiveSaleUnit(item));
+                newStock.setUnitPrice(0.0);
                 newStock.setWeightedAverageUnitPrice(0.0);
                 return newStock;
             });
 
             int quantityBefore = stock.getAvailableQuantity();
-
-            double currentTotalValue = stock.getAvailableQuantity() * stock.getWeightedAverageUnitPrice();
-            double newIncomingValue = TontineStockRequestSlices.saleAmount(item);
-            int newTotalQuantity = stock.getAvailableQuantity() + item.getQuantity();
-
-            if (newTotalQuantity > 0) {
-                stock.setWeightedAverageUnitPrice((currentTotalValue + newIncomingValue) / newTotalQuantity);
-            }
-
-            stock.addQuantity(item.getQuantity());
-            stock.setUnitPrice(effectiveSaleUnit(item));
+            double currentUnit = stock.getWeightedAverageUnitPrice() == null ? 0.0 : stock.getWeightedAverageUnitPrice();
+            double currentTotalValue = stock.getAvailableQuantity() * currentUnit;
+            int newTotalQuantity = stock.getAvailableQuantity() + incomingQuantity;
+            double weighted = newTotalQuantity > 0
+                    ? (currentTotalValue + incomingValue) / newTotalQuantity
+                    : incomingValue / incomingQuantity;
+            stock.setWeightedAverageUnitPrice(weighted);
+            stock.addQuantity(incomingQuantity);
+            stock.setUnitPrice(weighted);
 
             TontineStock saved = create(stock);
 
             recordMovement(
                     saved,
                     quantityBefore,
-                    item.getQuantity(),
+                    incomingQuantity,
                     saved.getAvailableQuantity(),
                     TontineStockMovementType.STOCK_IN,
                     null,

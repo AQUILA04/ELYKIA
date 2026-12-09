@@ -268,7 +268,9 @@
             <th>Article</th>
             <th>Quantité</th>
             <th *appIfUnitPrice>{{ showsSliceAmount() ? 'Prix' : 'Prix vente unitaire' }}</th>
-            <th *ngIf="showsSliceAmount()">Montant</th>
+            <ng-container *appIfUnitPrice>
+              <th *ngIf="showsSliceAmount()">Montant</th>
+            </ng-container>
             <th *ngIf="isManager">Prix achat unitaire</th>
           </tr>
         </thead>
@@ -277,7 +279,9 @@
             <td>{{ item.itemName }}</td>
             <td>{{ quantityLabel(item) }}</td>
             <td *appIfUnitPrice>{{ priceLabel(item) }}</td>
-            <td *ngIf="showsSliceAmount()">{{ lineAmount(item) | number:'1.0-0' }} FCFA</td>
+            <ng-container *appIfUnitPrice>
+              <td *ngIf="showsSliceAmount()">{{ lineAmount(item) | number:'1.0-0' }} FCFA</td>
+            </ng-container>
             <td *ngIf="isManager">{{ item.purchasePrice | number:'1.0-0' }} FCFA</td>
           </tr>
         </tbody>
@@ -287,7 +291,9 @@
             <td *appIfUnitPrice>
               <strong *ngIf="!showsSliceAmount()">{{ (selectedRequest.totalCreditSalePrice ?? selectedRequest.totalSalePrice) | number:'1.0-0' }} FCFA</strong>
             </td>
-            <td *ngIf="showsSliceAmount()"><strong>{{ (selectedRequest.totalCreditSalePrice ?? selectedRequest.totalSalePrice) | number:'1.0-0' }} FCFA</strong></td>
+            <ng-container *appIfUnitPrice>
+              <td *ngIf="showsSliceAmount()"><strong>{{ (selectedRequest.totalCreditSalePrice ?? selectedRequest.totalSalePrice) | number:'1.0-0' }} FCFA</strong></td>
+            </ng-container>
             <td *ngIf="isManager"><strong>{{ selectedRequest.totalPurchasePrice | number:'1.0-0' }} FCFA</strong></td>
           </tr>
         </tfoot>
