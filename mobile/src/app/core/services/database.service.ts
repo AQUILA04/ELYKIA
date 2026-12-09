@@ -23,6 +23,7 @@ import { FinancialWriteGuardService } from '../daily-consent/financial-write-gua
 import { notifyRmDataRestored } from './rm/rm-data-restored';
 import { rmSqliteDdl, withRmBackupTables } from './rm/rm-sqlite.tables';
 import { hasPersistableTontineDeliveryId } from '../utils/tontine-delivery-status.util';
+import { ARTICLE_PACKAGING_COLUMNS, buildArticleWriteSet, ExistingArticleRow, indexPackaging } from '../utils/article-sale-offers';
 
 interface DbRowWithHash {
   id: any;
@@ -105,7 +106,7 @@ export class DatabaseService {
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 43; // commande tontine modifiée hors ligne (needsItemsSync)
+    const targetVersion = 44; // conditionnement article pour les commandes tontine hors ligne
     const dbVersion = currentVersion.version ?? 2;
     const isWeb = Capacitor.getPlatform() === 'web';
 
@@ -224,6 +225,11 @@ export class DatabaseService {
             type TEXT,
             creditSalePrice REAL,
             sellingPrice REAL DEFAULT 0,
+            packagingType TEXT,
+            unitsPerPackage INTEGER,
+            unitsPerHalfPackage INTEGER,
+            wholesaleSalePrice REAL,
+            halfWholesaleSalePrice REAL,
             stockQuantity INTEGER,
             warehouseStock INTEGER,
             warehouseStockAt TEXT,
@@ -231,6 +237,13 @@ export class DatabaseService {
             isSync BOOLEAN DEFAULT 0,
             lastUpdate DATETIME,
             syncHash TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS article_sale_packs (
+            articleId TEXT NOT NULL,
+            quantity INTEGER NOT NULL,
+            salePrice REAL NOT NULL,
+            PRIMARY KEY (articleId, quantity)
         );
 
         -- Table des stocks commerciaux (NOUVEAU)
@@ -891,94 +904,37 @@ export class DatabaseService {
       throw new Error('Database not initialized.');
     }
 
-    const keysToInclude = [
-      'id', 'name', 'commercialName', 'creditSalePrice', 'sellingPrice', 'stockQuantity', 'state'
-    ];
-
-    const existingRows = await this.db.query('SELECT id, syncHash, state FROM articles');
-    const existingArticleMap = new Map<string, { syncHash: string; state: string | null }>(
-      existingRows.values?.map(row => [String(row.id), { syncHash: row.syncHash, state: row.state ?? null }]) ?? []
+    const existingRows = await this.db.query(
+      `SELECT id, syncHash, state, ${ARTICLE_PACKAGING_COLUMNS} FROM articles`
+    );
+    const packRows = await this.db.query('SELECT articleId, quantity, salePrice FROM article_sale_packs');
+    const rows: any[] = existingRows.values || [];
+    const existingById = new Map<string, ExistingArticleRow>(
+      rows.map(row => [String(row.id), { syncHash: row.syncHash, state: row.state ?? null }])
     );
 
-    const articlesToInsert: any[][] = [];
-    const articlesToUpdate: any[][] = [];
-
-    const processedIds = new Set<string>();
-
-    const now = new Date().toISOString();
-
-    for (const article of articles) {
-      if (!article || article.id === undefined || article.id === null) {
-        this.log.log(`Skipping article with no ID: ${JSON.stringify(article)}`);
-        continue;
-      }
-
-      const articleIdStr = String(article.id);
-
-      if (processedIds.has(articleIdStr)) {
-        this.log.log(`ID déjà traité: ${articleIdStr}`);
-        continue;
-      }
-
-      const existing = existingArticleMap.get(articleIdStr);
-      const resolvedState = article.state || article.status || existing?.state || 'ENABLED';
-      const sellingPrice = article.sellingPrice ?? 0;
-      const articleForHash = { ...article, id: articleIdStr, state: resolvedState, sellingPrice };
-      const newHash = this.generateHash(articleForHash, keysToInclude);
-      const isExisting = !!existing;
-      const needsUpdate = isExisting && existing!.syncHash !== newHash;
-
-      if (needsUpdate) {
-        const updateParams = [
-          article.name, article.commercialName, article.marque, article.model,
-          article.type, article.creditSalePrice, sellingPrice, article.stockQuantity, resolvedState,
-          1, now, newHash, articleIdStr
-        ];
-        articlesToUpdate.push(updateParams);
-        processedIds.add(articleIdStr);
-      } else if (!isExisting) {
-        const insertParams = [
-          articleIdStr, article.name, article.commercialName, article.marque,
-          article.model, article.type, article.creditSalePrice, sellingPrice,
-          article.stockQuantity, resolvedState, 1, now, newHash
-        ];
-        articlesToInsert.push(insertParams);
-        processedIds.add(articleIdStr);
-      }
-    }
+    const { statements, written } = buildArticleWriteSet(
+      articles,
+      existingById,
+      indexPackaging(rows, packRows.values || []),
+      (article, existing) => ({
+        state: article.state || article.status || existing?.state || 'ENABLED',
+        stockQuantity: article.stockQuantity,
+        sellingPrice: article.sellingPrice ?? 0
+      }),
+      (data, keys) => this.generateHash(data, keys),
+      new Date().toISOString()
+    );
 
     try {
-      if (articlesToUpdate.length > 0) {
-        const updateSet: capSQLiteSet[] = [];
-        const sql = `UPDATE articles SET
-                    name = ?, commercialName = ?, marque = ?, model = ?,
-                    type = ?, creditSalePrice = ?, sellingPrice = ?, stockQuantity = ?, state = ?,
-                    isSync = ?, lastUpdate = ?, syncHash = ?
-                   WHERE id = ?`;
-        for (const params of articlesToUpdate) {
-          updateSet.push({ statement: sql, values: params });
-        }
-        await this.db.executeSet(updateSet);
+      if (statements.length > 0) {
+        await this.db.executeSet(statements);
       }
-
-      if (articlesToInsert.length > 0) {
-        const insertSet: capSQLiteSet[] = [];
-        const sql = `INSERT INTO articles (
-                    id, name, commercialName, marque, model, type,
-                    creditSalePrice, sellingPrice, stockQuantity, state, isSync, lastUpdate, syncHash
-                   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-        for (const params of articlesToInsert) {
-          insertSet.push({ statement: sql, values: params });
-        }
-        await this.db.executeSet(insertSet);
-      }
-
-      const totalAffected = articlesToInsert.length + articlesToUpdate.length;
-      if (totalAffected > 0) {
-        this.log.log(`Successfully saved ${totalAffected} articles.`);
+      if (written > 0) {
+        await this.log.log(`Successfully saved ${written} articles.`);
       }
     } catch (error: any) {
-      this.log.log(`Failed to save articles in transaction. ${error.message}`);
+      await this.log.log(`Failed to save articles in transaction. ${error.message}`);
       console.error('Failed to save articles in transaction.', error);
       throw error;
     }

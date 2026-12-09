@@ -4,7 +4,9 @@ Arrêt au **2026-12-08** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.71.5** — Backend **1.69.6** — Mobile **2.54.7** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.71.5** — Backend **1.69.6** — Mobile **2.54.8** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Commande tontine hors ligne, choix du conditionnement** (2026-12-09, Mobile 2.54.8, branche `fix/tontine-offline-pack-choice`). Le catalogue local garde le colis, le demi-gros et les offres libres (SQLite v44, `article_sale_packs`). Sans réseau, l'écran de commande les propose au prix de la fiche. En ligne, les offres du serveur restent prioritaires. Un colis plus grand que le stock tontine disponible n'est pas proposé.
 
 - **Demande de stock tontine au conditionnement des commandes** (2026-12-08, Backend 1.69.5, Frontend 2.71.4, `V053`). Une demande issue de commandes garde une ligne par article, conditionnement et prix. Le montant reprend les commandes. Un colis incomplet reste en demande validée. Les lignes déjà en base sont migrées en unité (montant = quantité × prix unitaire déjà enregistré). Branche `fix/tontine-stock-request-pack-price`.
 
