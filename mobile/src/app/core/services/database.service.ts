@@ -23,7 +23,7 @@ import { FinancialWriteGuardService } from '../daily-consent/financial-write-gua
 import { notifyRmDataRestored } from './rm/rm-data-restored';
 import { rmSqliteDdl, withRmBackupTables } from './rm/rm-sqlite.tables';
 import { hasPersistableTontineDeliveryId } from '../utils/tontine-delivery-status.util';
-import { ARTICLE_SYNC_HASH_KEYS, indexPackaging, mergePackaging, salePackStatements } from '../utils/article-sale-offers';
+import { ARTICLE_PACKAGING_COLUMNS, buildArticleWriteSet, ExistingArticleRow, indexPackaging } from '../utils/article-sale-offers';
 
 interface DbRowWithHash {
   id: any;
@@ -905,108 +905,33 @@ export class DatabaseService {
     }
 
     const existingRows = await this.db.query(
-      'SELECT id, syncHash, state, packagingType, unitsPerPackage, unitsPerHalfPackage, wholesaleSalePrice, halfWholesaleSalePrice FROM articles'
+      `SELECT id, syncHash, state, ${ARTICLE_PACKAGING_COLUMNS} FROM articles`
     );
     const packRows = await this.db.query('SELECT articleId, quantity, salePrice FROM article_sale_packs');
-    const packagingById = indexPackaging(existingRows.values || [], packRows.values || []);
-    const existingArticleMap = new Map<string, { syncHash: string; state: string | null }>(
-      existingRows.values?.map(row => [String(row.id), { syncHash: row.syncHash, state: row.state ?? null }]) ?? []
+    const rows: any[] = existingRows.values || [];
+    const existingById = new Map<string, ExistingArticleRow>(
+      rows.map(row => [String(row.id), { syncHash: row.syncHash, state: row.state ?? null }])
     );
 
-    const articlesToInsert: any[][] = [];
-    const articlesToUpdate: any[][] = [];
-    const packWrites: capSQLiteSet[] = [];
-
-    const processedIds = new Set<string>();
-
-    const now = new Date().toISOString();
-
-    for (const article of articles) {
-      if (!article || article.id === undefined || article.id === null) {
-        this.log.log(`Skipping article with no ID: ${JSON.stringify(article)}`);
-        continue;
-      }
-
-      const articleIdStr = String(article.id);
-
-      if (processedIds.has(articleIdStr)) {
-        this.log.log(`ID déjà traité: ${articleIdStr}`);
-        continue;
-      }
-
-      const existing = existingArticleMap.get(articleIdStr);
-      const resolvedState = article.state || article.status || existing?.state || 'ENABLED';
-      const sellingPrice = article.sellingPrice ?? 0;
-      const packaging = mergePackaging(article, packagingById.get(articleIdStr));
-      const articleForHash = {
-        ...article,
-        id: articleIdStr,
-        state: resolvedState,
-        sellingPrice,
-        ...packaging.snapshot
-      };
-      const newHash = this.generateHash(articleForHash, ARTICLE_SYNC_HASH_KEYS);
-      const isExisting = !!existing;
-      const needsUpdate = isExisting && existing!.syncHash !== newHash;
-
-      if (needsUpdate || !isExisting) {
-        const params = [
-          article.name, article.commercialName, article.marque, article.model,
-          article.type, article.creditSalePrice, sellingPrice, article.stockQuantity, resolvedState,
-          packaging.snapshot.packagingType, packaging.snapshot.unitsPerPackage,
-          packaging.snapshot.unitsPerHalfPackage, packaging.snapshot.wholesaleSalePrice,
-          packaging.snapshot.halfWholesaleSalePrice,
-          1, now, newHash, articleIdStr
-        ];
-        if (needsUpdate) {
-          articlesToUpdate.push(params);
-        } else {
-          articlesToInsert.push(params);
-        }
-        if (packaging.replacePacks) {
-          packWrites.push(...salePackStatements(articleIdStr, packaging.snapshot.salePacks));
-        }
-        processedIds.add(articleIdStr);
-      }
-    }
+    const { statements, written } = buildArticleWriteSet(
+      articles,
+      existingById,
+      indexPackaging(rows, packRows.values || []),
+      (article, existing) => ({
+        state: article.state || article.status || existing?.state || 'ENABLED',
+        stockQuantity: article.stockQuantity,
+        sellingPrice: article.sellingPrice ?? 0
+      }),
+      (data, keys) => this.generateHash(data, keys),
+      new Date().toISOString()
+    );
 
     try {
-      if (articlesToUpdate.length > 0) {
-        const updateSet: capSQLiteSet[] = [];
-        const sql = `UPDATE articles SET
-                    name = ?, commercialName = ?, marque = ?, model = ?,
-                    type = ?, creditSalePrice = ?, sellingPrice = ?, stockQuantity = ?, state = ?,
-                    packagingType = ?, unitsPerPackage = ?, unitsPerHalfPackage = ?,
-                    wholesaleSalePrice = ?, halfWholesaleSalePrice = ?,
-                    isSync = ?, lastUpdate = ?, syncHash = ?
-                   WHERE id = ?`;
-        for (const params of articlesToUpdate) {
-          updateSet.push({ statement: sql, values: params });
-        }
-        await this.db.executeSet(updateSet);
+      if (statements.length > 0) {
+        await this.db.executeSet(statements);
       }
-
-      if (articlesToInsert.length > 0) {
-        const insertSet: capSQLiteSet[] = [];
-        const sql = `INSERT INTO articles (
-                    name, commercialName, marque, model, type,
-                    creditSalePrice, sellingPrice, stockQuantity, state,
-                    packagingType, unitsPerPackage, unitsPerHalfPackage,
-                    wholesaleSalePrice, halfWholesaleSalePrice,
-                    isSync, lastUpdate, syncHash, id
-                   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-        for (const params of articlesToInsert) {
-          insertSet.push({ statement: sql, values: params });
-        }
-        await this.db.executeSet(insertSet);
-      }
-      if (packWrites.length > 0) {
-        await this.db.executeSet(packWrites);
-      }
-
-      const totalAffected = articlesToInsert.length + articlesToUpdate.length;
-      if (totalAffected > 0) {
-        this.log.log(`Successfully saved ${totalAffected} articles.`);
+      if (written > 0) {
+        this.log.log(`Successfully saved ${written} articles.`);
       }
     } catch (error: any) {
       this.log.log(`Failed to save articles in transaction. ${error.message}`);

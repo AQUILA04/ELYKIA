@@ -651,7 +651,7 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
 
     increaseQuantity(stock: TontineStock) {
         this.ensureOffers(String(stock.articleId), stock.unitPrice);
-        const offer = this.selectedOffer(String(stock.articleId), stock.id, stock.unitPrice);
+        const offer = this.selectedOffer(String(stock.articleId), stock.id, stock.unitPrice, stock.availableQuantity);
         const units = offer.unitsPerPack || 1;
         this.bumpCartQuantity(stock.id, {
             price: offer.salePrice || stock.unitPrice,
@@ -671,8 +671,8 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
     }
 
     /** Valeur `mode:unitsPerPack` de l'offre active pour une ligne (défaut : première offre, l'unité). */
-    selectedOfferValue(cartKey: string, articleId: string, fallbackPrice: number): string {
-        const offer = this.selectedOffer(articleId, cartKey, fallbackPrice);
+    selectedOfferValue(cartKey: string, articleId: string, fallbackPrice: number, availableUnits?: number): string {
+        const offer = this.selectedOffer(articleId, cartKey, fallbackPrice, availableUnits);
         return `${offer.mode}:${offer.unitsPerPack}`;
     }
 
@@ -716,8 +716,9 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
         this.updateBudgetCalculations();
     }
 
-    private selectedOffer(articleId: string, cartKey: string, fallbackPrice: number) {
-        const offers = this.offersByArticle.get(articleId);
+    /** Une offre choisie qui ne tient plus dans le stock disponible laisse place à la première qui y tient. */
+    private selectedOffer(articleId: string, cartKey: string, fallbackPrice: number, availableUnits?: number) {
+        const offers = offersWithinUnits(this.offersByArticle.get(articleId) || [], availableUnits);
         const chosen = this.offerSelection.get(cartKey);
         const match = chosen ? offers?.find(item => this.offerValue(item) === chosen) : undefined;
         return match || offers?.[0] || { mode: 'UNIT', label: 'Unité', unitsPerPack: 1, salePrice: fallbackPrice };

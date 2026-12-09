@@ -13,7 +13,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ### Fixed
 
-- **Mobile 2.54.8 → commande tontine hors ligne →** le choix unité, gros, demi-gros et offre libre reste disponible sans réseau, à partir du catalogue déjà synchronisé. Dans le stock tontine, un colis plus grand que la quantité disponible n'est pas proposé. Le prix hors ligne est celui de la fiche article.
+- **Mobile 2.54.8 → commande tontine hors ligne →** le choix unité, gros, demi-gros et offre libre reste disponible sans réseau, à partir du catalogue déjà synchronisé. Dans le stock tontine, un colis plus grand que la quantité disponible n'est pas proposé. Le prix hors ligne est celui de la fiche article, arrondi comme le serveur ; si le serveur avait appliqué un prix de lot, ce dernier prix est repris tant que la fiche n'a pas changé. L'enregistrement du catalogue (articles et offres libres) se fait désormais en une seule transaction.
 
 ## Backend, Frontend & Mobile — 2026-12-09 (demande de stock tontine : revue de la PR 328)
 

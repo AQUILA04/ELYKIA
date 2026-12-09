@@ -5,10 +5,10 @@ import { DatabaseService } from '../services/database.service';
 import { capSQLiteSet } from '@capacitor-community/sqlite';
 import { Page } from './repository.interface';
 import {
-    ARTICLE_SYNC_HASH_KEYS,
-    indexPackaging,
-    mergePackaging,
-    salePackStatements
+    ARTICLE_PACKAGING_COLUMNS,
+    buildArticleWriteSet,
+    ExistingArticleRow,
+    indexPackaging
 } from '../utils/article-sale-offers';
 
 export interface ArticleCatalogueFilters {
@@ -57,116 +57,38 @@ export class ArticleRepository extends BaseRepository<Article, string> {
         }
 
         const existingRows = await this.databaseService.query(
-            'SELECT id, syncHash, stockQuantity, state, sellingPrice, packagingType, unitsPerPackage, unitsPerHalfPackage, wholesaleSalePrice, halfWholesaleSalePrice FROM articles'
+            `SELECT id, syncHash, stockQuantity, state, sellingPrice, ${ARTICLE_PACKAGING_COLUMNS} FROM articles`
         );
         const packRows = await this.databaseService.query(
             'SELECT articleId, quantity, salePrice FROM article_sale_packs'
         );
-        const packagingById = indexPackaging(existingRows.values || [], packRows.values || []);
-        const existingArticleMap = new Map<string, {
-            syncHash: string;
-            stockQuantity: number;
-            state: string | null;
-            sellingPrice: number;
-        }>(
-            existingRows.values?.map((row: any) => [
-                String(row.id),
-                {
-                    syncHash: row.syncHash,
-                    stockQuantity: row.stockQuantity ?? 0,
-                    state: row.state ?? null,
-                    sellingPrice: row.sellingPrice ?? 0
-                }
-            ]) ?? []
+        const rows: any[] = existingRows.values || [];
+        const existingById = new Map<string, ExistingArticleRow>(rows.map(row => [
+            String(row.id),
+            {
+                syncHash: row.syncHash,
+                stockQuantity: row.stockQuantity ?? 0,
+                state: row.state ?? null,
+                sellingPrice: row.sellingPrice ?? 0
+            }
+        ]));
+
+        const { statements } = buildArticleWriteSet(
+            entities,
+            existingById,
+            indexPackaging(rows, packRows.values || []),
+            (article, existing) => ({
+                state: this.resolveState(article, existing?.state),
+                stockQuantity: article.stockQuantity ?? (existing?.stockQuantity ?? 0),
+                sellingPrice: article.sellingPrice ?? existing?.sellingPrice ?? 0
+            }),
+            (data, keys) => this.generateHash(data, keys),
+            new Date().toISOString()
         );
 
-        const articlesToInsert: any[][] = [];
-        const articlesToUpdate: any[][] = [];
-        const packWrites: capSQLiteSet[] = [];
-        const processedIds = new Set<string>();
-        const now = new Date().toISOString();
-
-        for (const article of entities) {
-            if (!article || article.id === undefined || article.id === null) {
-                continue;
-            }
-
-            const articleIdStr = String(article.id);
-
-            if (processedIds.has(articleIdStr)) {
-                continue;
-            }
-
-            const existing = existingArticleMap.get(articleIdStr);
-            const isExisting = !!existing;
-            const resolvedState = this.resolveState(article, existing?.state);
-            const resolvedStock = article.stockQuantity ?? (existing?.stockQuantity ?? 0);
-            const sellingPrice = article.sellingPrice ?? existing?.sellingPrice ?? 0;
-            const packaging = mergePackaging(article, packagingById.get(articleIdStr));
-            const articleForHash: Article = {
-                ...article,
-                id: articleIdStr,
-                state: resolvedState,
-                stockQuantity: resolvedStock,
-                sellingPrice,
-                ...packaging.snapshot
-            };
-            const newHash = this.generateHash(articleForHash, ARTICLE_SYNC_HASH_KEYS);
-            const needsUpdate = isExisting && existing!.syncHash !== newHash;
-
-            if (needsUpdate || !isExisting) {
-                const params = [
-                    article.name, article.commercialName, article.marque, article.model,
-                    article.type, article.creditSalePrice, sellingPrice, resolvedStock, resolvedState,
-                    packaging.snapshot.packagingType, packaging.snapshot.unitsPerPackage,
-                    packaging.snapshot.unitsPerHalfPackage, packaging.snapshot.wholesaleSalePrice,
-                    packaging.snapshot.halfWholesaleSalePrice,
-                    1, now, newHash, articleIdStr
-                ];
-                if (needsUpdate) {
-                    articlesToUpdate.push(params);
-                } else {
-                    articlesToInsert.push(params);
-                }
-                if (packaging.replacePacks) {
-                    packWrites.push(...salePackStatements(articleIdStr, packaging.snapshot.salePacks));
-                }
-                processedIds.add(articleIdStr);
-            }
-        }
-
         try {
-            if (articlesToUpdate.length > 0) {
-                const updateSet: capSQLiteSet[] = [];
-                const sql = `UPDATE articles SET
-                    name = ?, commercialName = ?, marque = ?, model = ?,
-                    type = ?, creditSalePrice = ?, sellingPrice = ?, stockQuantity = ?, state = ?,
-                    packagingType = ?, unitsPerPackage = ?, unitsPerHalfPackage = ?,
-                    wholesaleSalePrice = ?, halfWholesaleSalePrice = ?,
-                    isSync = ?, lastUpdate = ?, syncHash = ?
-                   WHERE id = ?`;
-                for (const params of articlesToUpdate) {
-                    updateSet.push({ statement: sql, values: params });
-                }
-                await this.databaseService.executeSet(updateSet);
-            }
-
-            if (articlesToInsert.length > 0) {
-                const insertSet: capSQLiteSet[] = [];
-                const sql = `INSERT INTO articles (
-                    name, commercialName, marque, model, type,
-                    creditSalePrice, sellingPrice, stockQuantity, state,
-                    packagingType, unitsPerPackage, unitsPerHalfPackage,
-                    wholesaleSalePrice, halfWholesaleSalePrice,
-                    isSync, lastUpdate, syncHash, id
-                   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-                for (const params of articlesToInsert) {
-                    insertSet.push({ statement: sql, values: params });
-                }
-                await this.databaseService.executeSet(insertSet);
-            }
-            if (packWrites.length > 0) {
-                await this.databaseService.executeSet(packWrites);
+            if (statements.length > 0) {
+                await this.databaseService.executeSet(statements);
             }
         } catch (error) {
             console.error('Failed to save articles in repository.', error);
@@ -275,11 +197,7 @@ export class ArticleRepository extends BaseRepository<Article, string> {
         };
     }
 
-    /**
-     * Find multiple articles by their IDs
-     * @param ids Array of article IDs
-     * @returns Array of found articles
-     */
+    /** Offres libres (packs) du catalogue local pour un article. */
     async findSalePacks(articleId: string): Promise<Array<{ quantity: number; salePrice: number }>> {
         const result = await this.databaseService.query(
             'SELECT quantity, salePrice FROM article_sale_packs WHERE articleId = ? ORDER BY quantity',
@@ -291,6 +209,11 @@ export class ArticleRepository extends BaseRepository<Article, string> {
         }));
     }
 
+    /**
+     * Find multiple articles by their IDs
+     * @param ids Array of article IDs
+     * @returns Array of found articles
+     */
     async findByIds(ids: string[]): Promise<Article[]> {
         if (!ids || ids.length === 0) {
             return [];

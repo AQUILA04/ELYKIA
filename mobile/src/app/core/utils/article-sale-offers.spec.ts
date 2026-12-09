@@ -1,5 +1,8 @@
 import {
+    buildArticleWriteSet,
     halfUnits,
+    offersSignature,
+    overlayServerPrices,
     mergePackaging,
     offersWithinUnits,
     saleOffersFromArticle
@@ -67,5 +70,57 @@ describe('article sale offers', () => {
         expect(merged.replacePacks).toBeTrue();
         expect(merged.snapshot.wholesaleSalePrice).toBe(9000);
         expect(merged.snapshot.salePacks).toEqual([{ quantity: 4, salePrice: 3000 }]);
+    });
+
+    it('rounds catalogue prices to 2 decimals like the server', () => {
+        const offers = saleOffersFromArticle({ sellingPrice: 10.005 });
+        expect(offers[0].salePrice).toBe(10.01);
+    });
+
+    it('reuses the last server price while the catalogue has not changed', () => {
+        const catalog = saleOffersFromArticle(carton);
+        const lot = catalog.map(o => o.mode === 'WHOLESALE' ? { ...o, salePrice: 9500 } : o);
+        const cached = { signature: offersSignature(catalog), offers: lot };
+
+        expect(overlayServerPrices(catalog, cached).find(o => o.mode === 'WHOLESALE')?.salePrice).toBe(9500);
+        expect(overlayServerPrices(catalog, cached).find(o => o.mode === 'UNIT')?.salePrice).toBe(1000);
+    });
+
+    it('ignores the cached server price once the catalogue price changed', () => {
+        const before = saleOffersFromArticle(carton);
+        const cached = { signature: offersSignature(before), offers: before.map(o => ({ ...o, salePrice: 1 })) };
+        const after = saleOffersFromArticle({ ...carton, wholesaleSalePrice: 11000 });
+
+        expect(overlayServerPrices(after, cached)).toEqual(after);
+        expect(overlayServerPrices(after, null)).toEqual(after);
+    });
+
+    describe('buildArticleWriteSet', () => {
+        const hash = (data: any, keys: string[]) => JSON.stringify(keys.map(k => data[k]));
+        const resolve = (a: any) => ({ state: 'ENABLED', stockQuantity: a.stockQuantity, sellingPrice: a.sellingPrice ?? 0 });
+
+        it('writes free offers before the article so a failed batch is retried', () => {
+            const { statements, written } = buildArticleWriteSet(
+                [{ id: 1, name: 'A', sellingPrice: 100, salePacks: [{ quantity: 3, salePrice: 250 }] }],
+                new Map(), new Map(), resolve, hash, 'now');
+
+            expect(written).toBe(1);
+            expect(statements[0].statement).toContain('DELETE FROM article_sale_packs');
+            expect(statements[1].statement).toContain('INSERT INTO article_sale_packs');
+            expect(statements[2].statement).toContain('INSERT INTO articles');
+        });
+
+        it('skips an unchanged article and updates a changed one', () => {
+            const article = { id: 1, name: 'A', sellingPrice: 100 };
+            const first = buildArticleWriteSet([article], new Map(), new Map(), resolve, hash, 'now');
+            const stored = (first.statements[0].values as any[])[16];
+            const same = buildArticleWriteSet([article], new Map([['1', { syncHash: stored, state: 'ENABLED' }]]),
+                new Map(), resolve, hash, 'now');
+            const changed = buildArticleWriteSet([{ ...article, sellingPrice: 120 }],
+                new Map([['1', { syncHash: stored, state: 'ENABLED' }]]), new Map(), resolve, hash, 'now');
+
+            expect(same.written).toBe(0);
+            expect(changed.statements[0].statement).toContain('UPDATE articles');
+        });
     });
 });

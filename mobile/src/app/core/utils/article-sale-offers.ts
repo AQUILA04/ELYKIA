@@ -1,3 +1,5 @@
+import type { capSQLiteSet } from '@capacitor-community/sqlite';
+
 /**
  * Offres de vente d'un article (unité, gros, demi-gros, offre libre),
  * à partir des prix catalogue. Même règle que le serveur hors prix de lot.
@@ -120,6 +122,117 @@ export function offersWithinUnits(offers: SaleOfferView[], availableUnits?: numb
     return offers.filter(offer => offer.unitsPerPack <= availableUnits);
 }
 
+/** Empreinte des offres du catalogue : change dès qu'un prix ou un colis change. */
+export function offersSignature(offers: SaleOfferView[]): string {
+    return offers.map(o => `${o.mode}:${o.unitsPerPack}:${o.salePrice}`).join('|');
+}
+
+export interface CachedServerOffers {
+    signature: string;
+    offers: SaleOfferView[];
+}
+
+/**
+ * Le serveur peut vendre au prix du lot (FIFO), que le catalogue ne connaît pas.
+ * Hors ligne, on reprend le dernier prix serveur tant que le catalogue n'a pas bougé depuis.
+ */
+export function overlayServerPrices(catalog: SaleOfferView[], cached?: CachedServerOffers | null): SaleOfferView[] {
+    if (!cached || cached.signature !== offersSignature(catalog)) {
+        return catalog;
+    }
+    return catalog.map(offer => {
+        const server = cached.offers.find(o => o.mode === offer.mode && o.unitsPerPack === offer.unitsPerPack);
+        return server ? { ...offer, salePrice: server.salePrice } : offer;
+    });
+}
+
+export const ARTICLE_PACKAGING_COLUMNS =
+    'packagingType, unitsPerPackage, unitsPerHalfPackage, wholesaleSalePrice, halfWholesaleSalePrice';
+
+const UPDATE_ARTICLE_SQL = `UPDATE articles SET
+    name = ?, commercialName = ?, marque = ?, model = ?,
+    type = ?, creditSalePrice = ?, sellingPrice = ?, stockQuantity = ?, state = ?,
+    ${ARTICLE_PACKAGING_COLUMNS.split(', ').map(c => `${c} = ?`).join(', ')},
+    isSync = ?, lastUpdate = ?, syncHash = ?
+   WHERE id = ?`;
+
+const INSERT_ARTICLE_SQL = `INSERT INTO articles (
+    name, commercialName, marque, model, type,
+    creditSalePrice, sellingPrice, stockQuantity, state,
+    ${ARTICLE_PACKAGING_COLUMNS},
+    isSync, lastUpdate, syncHash, id
+   ) VALUES (${new Array(18).fill('?').join(', ')})`;
+
+export interface ExistingArticleRow {
+    syncHash: string;
+    state: string | null;
+    stockQuantity?: number;
+    sellingPrice?: number;
+}
+
+export interface ResolvedArticleFields {
+    state: string;
+    stockQuantity: number | undefined;
+    sellingPrice: number;
+}
+
+/**
+ * Prépare en un seul lot d'écritures (donc une seule transaction) les articles à créer ou à
+ * mettre à jour et leurs offres libres. Les offres sont écrites d'abord : si le lot échoue,
+ * le hash de l'article n'a pas bougé et la synchro suivante recommence.
+ */
+export function buildArticleWriteSet(
+    articles: any[],
+    existingById: Map<string, ExistingArticleRow>,
+    packagingById: Map<string, ArticlePackagingSnapshot>,
+    resolve: (article: any, existing?: ExistingArticleRow) => ResolvedArticleFields,
+    hash: (data: any, keys: string[]) => string,
+    now: string
+): { statements: capSQLiteSet[]; written: number } {
+    const packWrites: capSQLiteSet[] = [];
+    const articleWrites: capSQLiteSet[] = [];
+    const processed = new Set<string>();
+    for (const article of articles) {
+        if (article?.id == null) {
+            continue;
+        }
+        const id = String(article.id);
+        if (processed.has(id)) {
+            continue;
+        }
+        const existing = existingById.get(id);
+        const resolved = resolve(article, existing);
+        const packaging = mergePackaging(article, packagingById.get(id));
+        const snapshot = packaging.snapshot;
+        const newHash = hash({
+            ...article,
+            id,
+            state: resolved.state,
+            stockQuantity: resolved.stockQuantity,
+            sellingPrice: resolved.sellingPrice,
+            ...snapshot
+        }, [...ARTICLE_SYNC_HASH_KEYS]);
+        if (existing && existing.syncHash === newHash) {
+            continue;
+        }
+        processed.add(id);
+        articleWrites.push({
+            statement: existing ? UPDATE_ARTICLE_SQL : INSERT_ARTICLE_SQL,
+            values: [
+                article.name, article.commercialName, article.marque, article.model,
+                article.type, article.creditSalePrice, resolved.sellingPrice, resolved.stockQuantity, resolved.state,
+                snapshot.packagingType, snapshot.unitsPerPackage, snapshot.unitsPerHalfPackage,
+                snapshot.wholesaleSalePrice, snapshot.halfWholesaleSalePrice,
+                1, now, newHash, id
+            ]
+        });
+        if (packaging.replacePacks) {
+            packWrites.push(...salePackStatements(id, snapshot.salePacks));
+        }
+    }
+    return { statements: [...packWrites, ...articleWrites], written: articleWrites.length };
+}
+
 export function indexPackaging(articleRows: any[], packRows: any[]): Map<string, ArticlePackagingSnapshot> {
     const packsByArticle = new Map<string, ArticleSalePackPrice[]>();
     for (const row of packRows || []) {
@@ -208,9 +321,14 @@ function hasPackaging(article: { packagingType?: string | null; unitsPerPackage?
     return units != null && units >= 2;
 }
 
+/** Même arrondi que le serveur : 2 décimales, demi vers le haut. */
+export function roundMoney(value: number): number {
+    return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
 function positive(value: unknown): number | null {
     const number = finiteNumber(value);
-    return number != null && number > 0 ? number : null;
+    return number != null && number > 0 ? roundMoney(number) : null;
 }
 
 function finiteNumber(value: unknown): number | null {
