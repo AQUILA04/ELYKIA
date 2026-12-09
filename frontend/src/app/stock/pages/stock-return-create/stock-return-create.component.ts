@@ -118,15 +118,15 @@ export class StockReturnCreateComponent implements OnInit {
       next: (items) => {
         // Mapping pour le composant article-selector
         this.availableStockItems = items.map(item => ({
-          id: item.articleId, // Utilisation de l'ID réel
-          articleName: item.articleName, // Sauvegarde du nom pour référence
-          commercialName: item.commercialName,
+          id: item.articleId,
+          articleName: item.articleName,
+          commercialName: item.commercialName || item.articleName,
+          name: item.articleName,
           sellingPrice: item.sellingPrice,
           creditSalePrice: item.creditSalePrice,
           stockQuantity: item.quantityRemaining,
-          // Champs additionnels pour l'affichage
-          marque: '',
-          model: ''
+          marque: item.marque || item.brand || '',
+          model: item.model || ''
         }));
         this.spinner.hide();
       },

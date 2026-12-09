@@ -25,7 +25,9 @@
             <div class="article-option" [attr.data-article-id]="item.id">
               <div class="option-title">{{ item.commercialName || item.name }}{{ item.name && item.commercialName !== item.name ? ' | ' + item.name : '' }}</div>
               <small class="option-details">
-                Marque : {{ item.marque }} · Modèle : {{ item.model }}
+                <ng-container *ngIf="item.marque || item.model">
+                  Marque : {{ item.marque }} · Modèle : {{ item.model }}
+                </ng-container>
                 <span *ngIf="showStock" class="stock-info" [ngClass]="getStockClass(item.id)">
                   · Stock : {{ item.stockQuantity || 0 }}
                 </span>
