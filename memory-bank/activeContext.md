@@ -4,7 +4,9 @@ Arrêt au **2026-12-10** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.71.6** — Backend **1.69.8** — Mobile **2.54.10** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.71.6** — Backend **1.69.8** — Mobile **2.54.11** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Prototype imprimante TPE Senraise** (2026-12-10, Mobile 2.54.11). Plugin Capacitor local `mobile/plugins/capacitor-senraise-printer` : liaison AIDL au service préinstallé `recieptservice.com.recieptservice.service.PrinterService` (pas l'AAR). Un fil, une tâche à la fois, reconnexion au prochain appel. **Plus > À propos > Reçu test TPE** (commercial et chef de recouvrement) si le plugin natif répond. `submitted` = appels service terminés, pas le papier sorti. Compilation Android vérifiée ; essai sur terminal physique **non fait**.
 
 - **Tri catalogue `commercialName`** (2026-12-10, Backend 1.69.8, Mobile 2.54.10). `Articles.getCommercialName()` est un libellé calculé (type, marque, modèle), pas une colonne. La page suivante du catalogue mobile (`GET /api/v1/articles/enabled?sort=commercialName`) faisait échouer Hibernate et journalisait `CLIENT_500` (alerte Grafana `db_constraint_violation_p1`, fenêtre 5 min, d'où la résolution seule). Le tri est réécrit sur `type`, `marque`, `model`, `id`. Un tri inconnu répond 400. Le mobile envoie désormais ces trois champs.
 

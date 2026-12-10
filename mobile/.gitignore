@@ -21,7 +21,9 @@ log.txt
 /.ionic
 /www
 /platforms
-/plugins
+# Cordova plugins are generated. The Senraise Capacitor plugin in this folder is source.
+/plugins/*
+!/plugins/capacitor-senraise-printer/
 
 # Compiled output
 /dist

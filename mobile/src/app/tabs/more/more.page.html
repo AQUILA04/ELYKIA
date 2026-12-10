@@ -313,6 +313,20 @@
 
     <p class="elyk-quarter-title">À propos</p>
     <div class="elyk-card elyk-settings-group">
+      @if (senraisePrinterAvailable) {
+      <div
+        class="elyk-settings-row is-clickable"
+        [class.row-disabled]="senraisePrinting"
+        (click)="printSenraiseTestReceipt()"
+        data-testid="e2e-senraise-test-print">
+        <div class="settings-icon"><ion-icon name="print-outline"></ion-icon></div>
+        <div class="settings-body">
+          <h3>Reçu test TPE</h3>
+          <p>Imprimer un ticket d'essai sur l'imprimante intégrée</p>
+        </div>
+        <ion-icon name="chevron-forward" class="elyk-chevron"></ion-icon>
+      </div>
+      }
       <div class="elyk-settings-row">
         <div class="settings-icon"><ion-icon name="information-circle-outline"></ion-icon></div>
         <div class="settings-body"><h3>Version {{ appVersion }}</h3></div>

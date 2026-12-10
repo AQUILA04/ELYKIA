@@ -133,6 +133,7 @@ L’onglet **Plus** est le point de contrôle de la journée. Il présente le pl
 | **Changer le plan du jour** | Lorsque les commerciaux ou les localités à traiter changent. L'écran du plan s'ouvre à nouveau pour préparer un nouveau pack. |
 | **Sauvegarder les données** | Pour enregistrer tout de suite une copie du plan, du pack et des opérations encore sur le téléphone. |
 | **Mettre à jour l’application** | Pour relancer vous-même la vérification et l’installation. |
+| **Reçu test TPE** | Pour imprimer un ticket d'essai sur l'imprimante intégrée du terminal (en-tête, quelques articles, total, date). Le message confirme que le terminal a accepté le ticket. |
 
 Traitez les erreurs affichées avant de recommencer une opération. Une opération placée dans la file est déjà enregistrée localement ; la ressaisie créerait un risque de doublon. La synchronisation priorise les données de contact et les contrôles avant les clôtures, afin de conserver la cohérence du compte rendu terrain.
 

@@ -71,6 +71,19 @@
           <p>Enregistrer le journal de l'application à transmettre au support</p>
         </ion-label>
       </ion-item>
+      <ion-item
+        *ngIf="senraisePrinterAvailable"
+        button
+        detail
+        [disabled]="senraisePrinting"
+        (click)="printSenraiseTestReceipt()"
+        data-testid="e2e-senraise-test-print">
+        <ion-icon name="print-outline" slot="start"></ion-icon>
+        <ion-label>
+          <h3>Reçu test TPE</h3>
+          <p>Imprimer un ticket d'essai sur l'imprimante intégrée</p>
+        </ion-label>
+      </ion-item>
       <ion-item>
         <ion-icon name="information-circle-outline" slot="start"></ion-icon>
         <ion-label>Version {{ appVersion }}</ion-label>

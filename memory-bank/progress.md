@@ -25,4 +25,6 @@
 
 ## Suite
 
+- Prototype imprimante thermique TPE Senraise (mobile) : le projet Android compile, le ticket d'essai n'a pas été imprimé sur un terminal. Points ouverts dans la PR (service présent, droits d'installation, largeur en points, sens des broadcasts papier / chauffe).
+
 Backlog produit, priorités et dette choisie : **à compléter** (pas de fichier d’issues suivi dans le dépôt au moment de cette note ; les PR GitHub sont l’historique récent).

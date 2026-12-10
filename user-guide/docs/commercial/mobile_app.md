@@ -55,6 +55,8 @@ Tout en bas de l'écran de votre téléphone, 4 onglets restent toujours visible
 
 À la connexion, l'application vérifie seule si une version plus récente est disponible. Si c'est le cas, elle la télécharge pendant que vous travaillez, puis ouvre l'installation Android. Dans **Plus**, **Mettre à jour l'application** permet de relancer cette vérification vous-même.
 
+Dans **Plus**, section **À propos**, **Reçu test TPE** envoie un ticket d'essai à l'imprimante intégrée du terminal : en-tête de la maison, quelques articles avec leur montant en FCFA, le total, la date et une formule de remerciement. Un message confirme que le terminal a accepté le ticket. Regardez ensuite le papier. S'il n'y a plus de papier, ou si la tête est trop chaude, le message le dit.
+
 ---
 
 ## 2. Module Clients : gérer vos clientes sur le terrain

@@ -38,6 +38,7 @@ import { SyncErrorService } from '../../core/services/sync-error.service';
 import { LoggerService } from '../../core/services/logger.service';
 import { AuthService } from '../../core/services/auth.service';
 import { SyncLogsExportService } from '../../core/services/sync-logs-export.service';
+import { senraiseErrorMessage, SenraiseTestPrintService } from '../../core/printer/senraise-test-print.service';
 
 @Component({
   selector: 'app-rm-more',
@@ -59,6 +60,8 @@ export class RmMorePage implements OnInit, OnDestroy {
   pendingErrorCount = 0;
   updateInProgress = false;
   updateProgressLabel = '';
+  senraisePrinterAvailable = false;
+  senraisePrinting = false;
   private subs: Subscription[] = [];
 
   constructor(
@@ -91,7 +94,8 @@ export class RmMorePage implements OnInit, OnDestroy {
     private readonly dataInitialization: DataInitializationService,
     private readonly rmPendingSync: RmPendingSyncCoordinator,
     private readonly logger: LoggerService,
-    private readonly auth: AuthService
+    private readonly auth: AuthService,
+    private readonly senraiseTestPrint: SenraiseTestPrintService
   ) {}
 
   ngOnInit(): void {
@@ -121,6 +125,7 @@ export class RmMorePage implements OnInit, OnDestroy {
       })
     );
     void this.refreshErrorCount();
+    void this.loadSenraisePrinter();
   }
 
   ngOnDestroy(): void {
@@ -282,6 +287,35 @@ export class RmMorePage implements OnInit, OnDestroy {
       return;
     }
     this.store.dispatch(AuthActions.logout());
+  }
+
+  private async loadSenraisePrinter(): Promise<void> {
+    this.senraisePrinterAvailable = await this.senraiseTestPrint.isAvailable();
+    this.cdr.markForCheck();
+  }
+
+  async printSenraiseTestReceipt(): Promise<void> {
+    if (this.senraisePrinting) {
+      return;
+    }
+    this.senraisePrinting = true;
+    this.cdr.markForCheck();
+    const loading = await this.loadingCtrl.create({
+      message: 'Envoi du reçu test…',
+      spinner: 'crescent',
+    });
+    await loading.present();
+    try {
+      await this.senraiseTestPrint.printSample();
+      await loading.dismiss();
+      await this.toast('Le terminal a accepté le ticket. Vérifiez le papier qui sort.', 'success');
+    } catch (error) {
+      await loading.dismiss();
+      await this.toast(senraiseErrorMessage(error), 'danger');
+    } finally {
+      this.senraisePrinting = false;
+      this.cdr.markForCheck();
+    }
   }
 
   async checkForAppUpdate(): Promise<void> {

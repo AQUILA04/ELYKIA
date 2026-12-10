@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+      Android 11+ package visibility. bindService on an explicit component of another
+      app returns false unless that package is declared. The print service is preinstalled
+      on the Senraise terminal; it is not part of this APK.
+    -->
+    <queries>
+        <package android:name="recieptservice.com.recieptservice" />
+    </queries>
+</manifest>

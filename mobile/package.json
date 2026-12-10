@@ -1,6 +1,6 @@
 {
   "name": "elykia-mobile",
-  "version": "2.54.10",
+  "version": "2.54.11",
   "author": "Francis AHONSU",
   "homepage": "https://ionicframework.com/",
   "scripts": {
@@ -38,6 +38,7 @@
     "@capacitor-firebase/remote-config": "^8.2.0",
     "@capacitor-mlkit/face-detection": "^8.0.1",
     "@capacitor/android": "7.4.2",
+    "@elykia/capacitor-senraise-printer": "file:plugins/capacitor-senraise-printer",
     "@capacitor/app": "7.0.1",
     "@capacitor/browser": "^7.0.2",
     "@capacitor/camera": "^7.0.1",

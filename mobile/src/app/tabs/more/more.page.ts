@@ -38,6 +38,7 @@ import {
   HybridSyncPreferenceService
 } from '../../core/services/hybrid-sync-preference.service';
 import { AutoSyncSchedulerService } from '../../core/services/auto-sync-scheduler.service';
+import { senraiseErrorMessage, SenraiseTestPrintService } from '../../core/printer/senraise-test-print.service';
 
 @Component({
   selector: 'app-more',
@@ -66,6 +67,8 @@ export class MorePage implements OnInit, OnDestroy {
   showFormerPortfolio = false;
   updateInProgress = false;
   updateProgressLabel = '';
+  senraisePrinterAvailable = false;
+  senraisePrinting = false;
 
   syncDateFilter: SyncDateFilterOption = 'today';
   syncDateFilterLabels = SYNC_DATE_FILTER_LABELS;
@@ -95,7 +98,8 @@ export class MorePage implements OnInit, OnDestroy {
     private readonly exportLocationService: ExportLocationService,
     private readonly appUpdateService: AppUpdateService,
     private readonly hybridSyncPreferenceService: HybridSyncPreferenceService,
-    private readonly autoSyncSchedulerService: AutoSyncSchedulerService
+    private readonly autoSyncSchedulerService: AutoSyncSchedulerService,
+    private readonly senraiseTestPrint: SenraiseTestPrintService
   ) {
     this.user$ = this.store.select(selectAuthUser).pipe(
       switchMap(user => this.store.select(selectCommercialByUsername(user?.username || '')))
@@ -138,6 +142,7 @@ export class MorePage implements OnInit, OnDestroy {
       this.isMemoryCritical = this.memoryManagementService.isMemoryCritical();
       this.cdr.markForCheck();
     });
+    void this.loadSenraisePrinter();
   }
 
   ngOnDestroy() {
@@ -556,6 +561,39 @@ export class MorePage implements OnInit, OnDestroy {
 
   openUserGuide() {
     window.location.href = '/user-guide/commercial/index.html';
+  }
+
+  private async loadSenraisePrinter(): Promise<void> {
+    this.senraisePrinterAvailable = await this.senraiseTestPrint.isAvailable();
+    this.cdr.markForCheck();
+  }
+
+  async printSenraiseTestReceipt(): Promise<void> {
+    if (this.senraisePrinting) {
+      return;
+    }
+    this.senraisePrinting = true;
+    this.cdr.markForCheck();
+    const loading = await this.loadingController.create({
+      message: 'Envoi du reçu test…',
+      spinner: 'crescent',
+    });
+    await loading.present();
+    try {
+      await this.senraiseTestPrint.printSample();
+      await loading.dismiss();
+      await this.presentToast(
+        'Le terminal a accepté le ticket. Vérifiez le papier qui sort.',
+        'success',
+        'top',
+      );
+    } catch (error) {
+      await loading.dismiss();
+      await this.presentToast(senraiseErrorMessage(error), 'danger', 'top');
+    } finally {
+      this.senraisePrinting = false;
+      this.cdr.markForCheck();
+    }
   }
 
   async checkForAppUpdate(): Promise<void> {
