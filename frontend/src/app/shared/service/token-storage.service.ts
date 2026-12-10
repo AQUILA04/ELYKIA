@@ -37,6 +37,30 @@ export class TokenStorageService {
         return localStorage.getItem(environment.config.authtoken);
     }
 
+    public saveRefreshToken(refreshToken: string): void {
+        localStorage.setItem('auth-refresh-token', refreshToken);
+    }
+
+    public getRefreshToken(): string | null {
+        return localStorage.getItem('auth-refresh-token');
+    }
+
+    public saveIdToken(idToken: string): void {
+        localStorage.setItem('auth-id-token', idToken);
+    }
+
+    public getIdToken(): string | null {
+        return localStorage.getItem('auth-id-token');
+    }
+
+    public saveAuthMode(mode: 'JWT' | 'OAUTH2'): void {
+        localStorage.setItem('auth-mode', mode);
+    }
+
+    public getAuthMode(): 'JWT' | 'OAUTH2' {
+        return localStorage.getItem('auth-mode') === 'OAUTH2' ? 'OAUTH2' : 'JWT';
+    }
+
     public saveUser(user: any): void {
         localStorage.removeItem(environment.config.authuser);
         localStorage.setItem(environment.config.authuser, JSON.stringify(user));

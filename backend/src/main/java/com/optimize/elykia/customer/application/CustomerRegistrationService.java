@@ -5,7 +5,8 @@ import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.util.Converter;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.repository.UserRepository;
-import com.optimize.common.securities.security.jwt.JwtUtils;
+import com.optimize.common.securities.security.facade.IssuedTokenPair;
+import com.optimize.common.securities.security.facade.SecurityAuthFacade;
 import com.optimize.elykia.client.entity.Client;
 import com.optimize.elykia.client.enumeration.ClientActivationStatus;
 import com.optimize.elykia.client.enumeration.ClientRegistrationSource;
@@ -41,7 +42,7 @@ public class CustomerRegistrationService {
     private final CustomerUserProvisioningService provisioningService;
     private final UserRepository userRepository;
     private final AuthenticationManager authenticationManager;
-    private final JwtUtils jwtUtils;
+    private final SecurityAuthFacade securityAuthFacade;
     private final LocalityRepository localityRepository;
 
     @Value("${bezkoder.app.jwtExpirationMs:86400000}")
@@ -140,13 +141,17 @@ public class CustomerRegistrationService {
     }
 
     private CustomerLoginResponse buildLoginResponse(User user, Authentication auth, Client client) {
-        String jwt = jwtUtils.generateJwtToken(auth);
-        Instant expires = Instant.now().plus(jwtExpirationMs, ChronoUnit.MILLIS);
+        IssuedTokenPair issued = securityAuthFacade.issueCustomerTokens(auth);
+        Instant expires = issued.expiresAt() != null
+                ? issued.expiresAt()
+                : Instant.now().plus(jwtExpirationMs, ChronoUnit.MILLIS);
         ClientActivationStatus status = client.getActivationStatus() != null
                 ? client.getActivationStatus()
                 : ClientActivationStatus.ACTIVE;
         return CustomerLoginResponse.builder()
-                .token(jwt)
+                .token(issued.accessToken())
+                .refreshToken(issued.refreshToken())
+                .authMode(issued.source() != null ? issued.source().name() : null)
                 .clientId(String.valueOf(client.getId()))
                 .fullName(client.getFullName())
                 .phone(user.getUsername())

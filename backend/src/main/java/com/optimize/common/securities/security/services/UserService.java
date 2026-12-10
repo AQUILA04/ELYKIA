@@ -271,6 +271,18 @@ public class UserService extends GenericService<User, Long> {
         }
     }
 
+    @Transactional
+    public void unlinkOAuth2Identity(Long userId) {
+        User user = getById(userId);
+        UserAccount userAccount = user.getUserAccount();
+        if (userAccount != null) {
+            userAccount.setOauth2Issuer(null);
+            userAccount.setOauth2Subject(null);
+            userAccount.setOauth2LinkedAt(null);
+            userAccountService.update(userAccount);
+        }
+    }
+
     public UserRepository getRepository() {
         return (UserRepository) super.getRepository();
     }

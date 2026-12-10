@@ -4,7 +4,9 @@ import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.models.UserAccount;
 import com.optimize.common.securities.repository.UserRepository;
-import com.optimize.common.securities.security.jwt.JwtUtils;
+import com.optimize.common.securities.security.facade.AuthSource;
+import com.optimize.common.securities.security.facade.IssuedTokenPair;
+import com.optimize.common.securities.security.facade.SecurityAuthFacade;
 import com.optimize.elykia.client.entity.Client;
 import com.optimize.elykia.client.enumeration.ClientActivationStatus;
 import com.optimize.elykia.client.enumeration.ClientRegistrationSource;
@@ -20,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.core.Authentication;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Base64;
 import java.util.Optional;
@@ -46,7 +49,7 @@ class CustomerRegistrationServiceTest {
     @Mock private CustomerUserProvisioningService provisioningService;
     @Mock private UserRepository userRepository;
     @Mock private AuthenticationManager authenticationManager;
-    @Mock private JwtUtils jwtUtils;
+    @Mock private SecurityAuthFacade securityAuthFacade;
     @Mock private com.optimize.elykia.organization.infrastructure.persistence.LocalityRepository localityRepository;
 
     @InjectMocks
@@ -144,7 +147,8 @@ class CustomerRegistrationServiceTest {
         });
         Authentication auth = mock(Authentication.class);
         when(authenticationManager.authenticate(any())).thenReturn(auth);
-        when(jwtUtils.generateJwtToken(auth)).thenReturn("jwt-token");
+        when(securityAuthFacade.issueCustomerTokens(auth))
+                .thenReturn(new IssuedTokenPair("jwt-token", "refresh-tok", Instant.now().plusSeconds(3600), AuthSource.LEGACY_JWT));
 
         service.register(request);
 
@@ -194,7 +198,8 @@ class CustomerRegistrationServiceTest {
         });
         Authentication auth = mock(Authentication.class);
         when(authenticationManager.authenticate(any())).thenReturn(auth);
-        when(jwtUtils.generateJwtToken(auth)).thenReturn("jwt-token");
+        when(securityAuthFacade.issueCustomerTokens(auth))
+                .thenReturn(new IssuedTokenPair("jwt-token", "refresh-tok", Instant.now().plusSeconds(3600), AuthSource.LEGACY_JWT));
 
         CustomerLoginResponse response = service.register(request);
 
@@ -241,7 +246,8 @@ class CustomerRegistrationServiceTest {
         });
         Authentication auth = mock(Authentication.class);
         when(authenticationManager.authenticate(any())).thenReturn(auth);
-        when(jwtUtils.generateJwtToken(auth)).thenReturn("jwt-token");
+        when(securityAuthFacade.issueCustomerTokens(auth))
+                .thenReturn(new IssuedTokenPair("jwt-token", "refresh-tok", Instant.now().plusSeconds(3600), AuthSource.LEGACY_JWT));
 
         service.register(request);
 

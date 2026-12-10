@@ -12,6 +12,7 @@ import { LoggerService } from 'src/app/core/services/logger.service';
 import { DataInitializationService } from 'src/app/core/services/data-initialization.service';
 import { DatabaseService } from 'src/app/core/services/database.service';
 import { AuthService } from 'src/app/core/services/auth.service';
+import { MobileOAuth2PkceService } from 'src/app/core/services/mobile-oauth2-pkce.service';
 
 describe('LoginPage', () => {
     let component: LoginPage;
@@ -19,6 +20,7 @@ describe('LoginPage', () => {
     let filesystemPermissionService: MockedObject<FilesystemPermissionService>;
     let authService: MockedObject<AuthService>;
     let alertController: MockedObject<AlertController>;
+    let mobileOAuth2Pkce: { loadDiscovery: ReturnType<typeof vi.fn> };
 
     beforeEach(async () => {
         filesystemPermissionService = {
@@ -32,16 +34,31 @@ describe('LoginPage', () => {
         alertController = {
             create: vi.fn().mockName("AlertController.create")
         } as unknown as MockedObject<AlertController>;
+        mobileOAuth2Pkce = {
+            loadDiscovery: vi.fn().mockResolvedValue({
+                mode: 'JWT',
+                provider: null,
+                legacyPasswordLoginEnabled: true,
+                oauth2Enabled: false,
+                oauth2: null,
+            })
+        };
 
         await TestBed.configureTestingModule({
             schemas: [CUSTOM_ELEMENTS_SCHEMA],
             declarations: [LoginPage],
             imports: [FormsModule, IonInput],
             providers: [
-                provideMockStore(),
+                provideMockStore({
+                    initialState: {
+                        auth: { error: null, loading: false, user: null, isAuthenticated: false },
+                        healthCheck: { isOnline: true },
+                    },
+                }),
                 provideMockActions(() => new Subject()),
                 { provide: FilesystemPermissionService, useValue: filesystemPermissionService },
                 { provide: AuthService, useValue: authService },
+                { provide: MobileOAuth2PkceService, useValue: mobileOAuth2Pkce },
                 { provide: AlertController, useValue: alertController },
                 { provide: LoadingController, useValue: {
                         create: vi.fn().mockName("LoadingController.create")

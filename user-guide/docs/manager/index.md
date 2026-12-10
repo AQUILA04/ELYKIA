@@ -17,6 +17,16 @@ Le menu peut notamment donner accès au **Dashboard**, aux **Clients**, aux **Co
 | Suivre l’espace client | Inscriptions clients | Valider les inscriptions de l’espace client. |
 | Paramétrer l’agence | Configuration | Maintenir les référentiels et les paramètres. |
 
+## Connexion sécurisée
+
+Selon le mode activé par votre organisation, l'écran **Connexion** propose :
+
+- la connexion par **Identifiant** et **Mot de passe** ;
+- le bouton **Se connecter via SSO (OAuth2)**, qui ouvre le portail d'authentification sécurisé puis vous ramène automatiquement sur votre espace avec vos droits habituels (profil, permissions et agence) ;
+- ou les deux options pendant une période de transition.
+
+Votre session se renouvelle automatiquement tant qu'elle reste active. À la déconnexion, la session est fermée sur l'application et, si le mode SSO est actif, sur le portail d'authentification.
+
 ## Règles de travail
 
 La gestion d’une opération doit toujours suivre son statut. Dès qu’une demande de sortie est **Validée**, sa quantité est réservée au magasin de l’agence (et un éventuel manquant est automatiquement alloué en FIFO à la prochaine réception) ; en cas de livraison partielle, une demande reliquat enfant est créée automatiquement au statut **Validée**. Une réception de stock en attente n’a pas encore augmenté le stock ; une vente validée n’est pas encore démarrée. Les boutons disponibles sur une ligne correspondent à l’étape atteinte et à vos droits.

@@ -9,7 +9,9 @@ import com.optimize.common.entities.util.Response;
 import com.optimize.common.entities.util.ResponseUtil;
 import com.optimize.common.securities.exception.DeviceNotAuthorizedException;
 import com.optimize.common.securities.exception.InvalidLicenceException;
+import com.optimize.common.securities.exception.LegacyAuthDisabledException;
 import com.optimize.common.securities.exception.LicenceExpiredException;
+import com.optimize.common.securities.exception.RateLimitExceededException;
 import jakarta.annotation.Priority;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.exception.ConstraintViolationException;
@@ -65,6 +67,28 @@ public class AdviceController extends CommonAdviceController {
                 .body(Map.of(
                         "code", DeviceNotAuthorizedException.ERROR_CODE,
                         "message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(LegacyAuthDisabledException.class)
+    protected ResponseEntity<Object> handleLegacyAuthDisabledException(LegacyAuthDisabledException ex) {
+        logger(ex);
+        return ResponseEntity.status(HttpStatus.GONE)
+                .body(Map.of(
+                        "status", HttpStatus.GONE.value(),
+                        "code", LegacyAuthDisabledException.ERROR_CODE,
+                        "message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(RateLimitExceededException.class)
+    protected ResponseEntity<Object> handleRateLimitExceededException(RateLimitExceededException ex) {
+        logger(ex);
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
+                .body(Map.of(
+                        "status", HttpStatus.TOO_MANY_REQUESTS.value(),
+                        "code", RateLimitExceededException.ERROR_CODE,
+                        "message", ex.getMessage(),
+                        "retryAfterSeconds", ex.getRetryAfterSeconds()));
     }
 
     @ExceptionHandler(value

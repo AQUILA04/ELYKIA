@@ -1,10 +1,11 @@
 package com.optimize.common.securities.security;
 
-import org.springframework.beans.factory.ObjectProvider; // Import ObjectProvider
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -16,14 +17,15 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import com.optimize.common.securities.security.jwt.AuthEntryPointJwt;
-import com.optimize.common.securities.security.jwt.AuthTokenFilter;
-import com.optimize.common.securities.security.jwt.DeviceAuthorizationFilter;
 import com.optimize.common.securities.security.agency.AgencyScopeFilter;
+import com.optimize.common.securities.security.facade.SecurityAuthFacade;
+import com.optimize.common.securities.security.jwt.AuthEntryPointJwt;
+import com.optimize.common.securities.security.jwt.DeviceAuthorizationFilter;
 import com.optimize.common.securities.security.services.UserDetailsServiceImpl;
 
 import java.util.Arrays;
@@ -37,7 +39,7 @@ public class WebSecurityConfig {
     UserDetailsServiceImpl userDetailsService;
 
     @Value(value = "${security.config.allow-origin:http://localhost:4200}")
-    private String allowedOrigin = "http://localhost:4200"; // Remplacez par l'URL de votre frontend
+    private String allowedOrigin = "http://localhost:4200";
 
     @Autowired
     private AuthEntryPointJwt unauthorizedHandler;
@@ -48,19 +50,20 @@ public class WebSecurityConfig {
     @Autowired
     private ObjectProvider<AgencyScopeFilter> agencyScopeFilterProvider;
 
-    // Inject ObjectProvider for PasswordEncoder
     @Autowired
-    private ObjectProvider<PasswordEncoder> passwordEncoderProvider; // NEW INJECTION
+    private ObjectProvider<PasswordEncoder> passwordEncoderProvider;
+
+    @Autowired
+    private SecurityAuthFacade securityAuthFacade;
 
     @Bean
-    public AuthTokenFilter authenticationJwtTokenFilter() {
-        return new AuthTokenFilter();
+    public UnifiedBearerAuthenticationFilter unifiedBearerAuthenticationFilter() {
+        return new UnifiedBearerAuthenticationFilter(securityAuthFacade);
     }
 
     @Bean
     public DaoAuthenticationProvider authenticationProvider() {
         DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider(userDetailsService);
-        // Use the ObjectProvider to get the PasswordEncoder lazily
         authProvider.setPasswordEncoder(passwordEncoderProvider.getObject());
         return authProvider;
     }
@@ -72,7 +75,7 @@ public class WebSecurityConfig {
 
     /**
      * Bean pour la configuration CORS.
-     * C'est ici que vous définissez quelles origines, méthodes et en-têtes sont autorisés.
+     * Définit quelles origines, méthodes et en-têtes sont autorisés (sans wildcard @CrossOrigin).
      */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
@@ -81,7 +84,7 @@ public class WebSecurityConfig {
         configuration.setAllowedOrigins(allowedOrigins.stream().map(String::trim).toList());
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
-        configuration.setExposedHeaders(List.of("ETag", "Cache-Control"));
+        configuration.setExposedHeaders(List.of("ETag", "Cache-Control", "Retry-After"));
         configuration.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
@@ -89,16 +92,30 @@ public class WebSecurityConfig {
     }
 
     @Bean
+    @Order(2)
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        UnifiedBearerAuthenticationFilter bearerFilter = unifiedBearerAuthenticationFilter();
+
         http.cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(AbstractHttpConfigurer::disable)
+                .headers(headers -> headers
+                        .frameOptions(frame -> frame.deny())
+                        .contentTypeOptions(contentType -> {})
+                        .referrerPolicy(ref -> ref.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
+                )
                 .exceptionHandling(exception -> exception.authenticationEntryPoint(unauthorizedHandler))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth ->
                         auth
                                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                                .requestMatchers(
+                                        "/api/auth/me",
+                                        "/api/auth/logout").authenticated()
                                 .requestMatchers("/api/public/**",
-                                        "/api/auth/**",
+                                        "/api/auth/config",
+                                        "/api/auth/signin",
+                                        "/api/auth/signup",
+                                        "/api/auth/refreshtoken",
                                         "/i18n/**",
                                         "/content/**",
                                         "/v3/api-docs/swagger-config/**",
@@ -121,8 +138,8 @@ public class WebSecurityConfig {
                 );
 
         http.authenticationProvider(authenticationProvider());
-        http.addFilterBefore(authenticationJwtTokenFilter(), UsernamePasswordAuthenticationFilter.class);
-        http.addFilterAfter(deviceAuthorizationFilter, AuthTokenFilter.class);
+        http.addFilterBefore(bearerFilter, UsernamePasswordAuthenticationFilter.class);
+        http.addFilterAfter(deviceAuthorizationFilter, UnifiedBearerAuthenticationFilter.class);
         agencyScopeFilterProvider.ifAvailable(
                 filter -> http.addFilterAfter(filter, DeviceAuthorizationFilter.class));
 

@@ -3,7 +3,7 @@ package com.optimize.elykia.customer.application;
 import com.optimize.elykia.customer.web.dto.CustomerActivityLogSearchCriteria;
 import com.optimize.elykia.customer.domain.CustomerActivityLog;
 import com.optimize.elykia.customer.infrastructure.persistence.CustomerActivityLogRepository;
-import com.optimize.common.securities.security.jwt.JwtUtils;
+import com.optimize.common.securities.security.facade.SecurityAuthFacade;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,7 +31,7 @@ import static org.mockito.Mockito.when;
 class CustomerActivityLogSearchTest {
 
     @Mock private CustomerActivityLogRepository repository;
-    @Mock private JwtUtils jwtUtils;
+    @Mock private SecurityAuthFacade securityAuthFacade;
     @Mock private CustomerContextService contextService;
     @Mock private EntityManager entityManager;
 

@@ -40,6 +40,7 @@
         <p>Connectez-vous à votre compte</p>
       </div>
 
+      @if (legacyPasswordEnabled) {
       <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" data-testid="e2e-login-form">
         <div class="form-group">
           <label for="username">
@@ -91,18 +92,40 @@
             <span class="spinner"></span>
           }
         </button>
-
-        @if (errorMessage) {
-          <mat-error class="error-alert" data-testid="e2e-login-error">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="10"></circle>
-              <line x1="12" y1="8" x2="12" y2="12"></line>
-              <line x1="12" y1="16" x2="12.01" y2="16"></line>
-            </svg>
-            {{ errorMessage }}
-          </mat-error>
-        }
       </form>
+      }
+
+      @if (oauth2Enabled && legacyPasswordEnabled) {
+        <div class="sso-divider">
+          <span>ou</span>
+        </div>
+      }
+
+      @if (oauth2Enabled) {
+        <button
+          type="button"
+          class="btn-sso"
+          [disabled]="isSsoLoading"
+          (click)="onOAuth2Login()"
+          data-testid="e2e-login-sso">
+          @if (!isSsoLoading) {
+            <span>Se connecter via SSO (OAuth2)</span>
+          } @else {
+            <span>Redirection sécurisée…</span>
+          }
+        </button>
+      }
+
+      @if (errorMessage) {
+        <mat-error class="error-alert" data-testid="e2e-login-error">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+          {{ errorMessage }}
+        </mat-error>
+      }
     </div>
 
     <!-- Footer -->

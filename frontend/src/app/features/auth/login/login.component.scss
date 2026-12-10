@@ -422,3 +422,48 @@ mat-error {
 
   .logo-section .brand-name { font-size: 15px; letter-spacing: 1px; }
 }
+
+.sso-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+  color: var(--ely-text-muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--ely-border);
+  }
+}
+
+.btn-sso {
+  width: 100%;
+  padding: 13px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  color: var(--ely-primary);
+  background: var(--ely-surface);
+  border: 1.5px solid var(--ely-primary);
+  border-radius: var(--ely-radius-md, 10px);
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--ely-primary);
+    color: var(--ely-on-primary, var(--ely-surface));
+    transform: translateY(-1px);
+  }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+}
+

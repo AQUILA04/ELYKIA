@@ -9,6 +9,8 @@ import lombok.Getter;
 @AllArgsConstructor
 public class CustomerLoginResponse {
     private String token;
+    private String refreshToken;
+    private String authMode;
     private String clientId;
     private String fullName;
     private String phone;

@@ -3,6 +3,12 @@ spring:
     active: prod
   application:
     name: optimize-elykia-core
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.security.oauth2.server.authorization.autoconfigure.servlet.OAuth2AuthorizationServerAutoConfiguration
+      - org.springframework.boot.security.oauth2.server.authorization.autoconfigure.servlet.OAuth2AuthorizationServerJwtAutoConfiguration
+      - org.springframework.boot.security.oauth2.server.resource.autoconfigure.OAuth2ResourceServerAutoConfiguration
+      - org.springframework.boot.security.oauth2.server.resource.autoconfigure.web.OAuth2ResourceServerWebSecurityAutoConfiguration
   ai:
     # Auto-config Spring AI pilotée par elykia.ai.provider (AiProviderEnvironmentPostProcessor).
     # Par défaut : aucun modèle cloud (stub Elykia) — pas de clé API requise.
@@ -87,7 +93,71 @@ minio:
 spring.servlet.multipart:
   max-file-size: 5MB
   max-request-size: 6MB
+server:
+  forward-headers-strategy: framework
+
 security:
+  auth:
+    # Mode de bascule : JWT (défaut rétrocompatible) | HYBRID | OAUTH2
+    mode: ${SECURITY_AUTH_MODE:JWT}
+    customer-oauth2-policy: ${SECURITY_CUSTOMER_OAUTH2_POLICY:EMBEDDED_TOKEN_EXCHANGE}
+    allow-customer-pin-local-jwt: ${SECURITY_ALLOW_CUSTOMER_PIN_LOCAL_JWT:true}
+    rotate-legacy-refresh-token: ${SECURITY_ROTATE_LEGACY_REFRESH_TOKEN:true}
+    rate-limit:
+      enabled: ${SECURITY_AUTH_RATE_LIMIT_ENABLED:true}
+      max-attempts: ${SECURITY_AUTH_RATE_LIMIT_MAX_ATTEMPTS:10}
+      window-seconds: ${SECURITY_AUTH_RATE_LIMIT_WINDOW_SECONDS:300}
+    oauth2:
+      # Fournisseur actif en mode OAUTH2 / HYBRID : EXTERNAL (Keycloak/OIDC) | EMBEDDED (Spring Auth Server)
+      provider: ${SECURITY_OAUTH2_PROVIDER:EXTERNAL}
+      principal-claim: ${SECURITY_OAUTH2_PRINCIPAL_CLAIM:preferred_username}
+      fallback-claims:
+        - sub
+        - email
+      clock-skew-seconds: ${SECURITY_OAUTH2_CLOCK_SKEW_SECONDS:30}
+      expected-audiences: ${SECURITY_OAUTH2_EXPECTED_AUDIENCES:elykia-api,elykia-web,elykia-mobile,elykia-customer}
+      enforce-audience: ${SECURITY_OAUTH2_ENFORCE_AUDIENCE:true}
+      allow-azp-as-audience-fallback: ${SECURITY_OAUTH2_ALLOW_AZP_FALLBACK:true}
+      allowed-jws-algorithms:
+        - RS256
+        - RS384
+        - RS512
+        - ES256
+        - ES384
+        - ES512
+      allow-email-lookup: ${SECURITY_OAUTH2_ALLOW_EMAIL_LOOKUP:true}
+      auto-link-subject: ${SECURITY_OAUTH2_AUTO_LINK_SUBJECT:true}
+      external:
+        issuer-uri: ${SECURITY_OAUTH2_ISSUER_URI:}
+        jwk-set-uri: ${SECURITY_OAUTH2_JWK_SET_URI:}
+        authorization-uri: ${SECURITY_OAUTH2_AUTHORIZATION_URI:}
+        token-uri: ${SECURITY_OAUTH2_TOKEN_URI:}
+        end-session-uri: ${SECURITY_OAUTH2_END_SESSION_URI:}
+        revocation-uri: ${SECURITY_OAUTH2_REVOCATION_URI:}
+        web-client-id: ${SECURITY_OAUTH2_WEB_CLIENT_ID:elykia-web}
+        mobile-client-id: ${SECURITY_OAUTH2_MOBILE_CLIENT_ID:elykia-mobile}
+        customer-client-id: ${SECURITY_OAUTH2_CUSTOMER_CLIENT_ID:elykia-customer}
+        scopes: ${SECURITY_OAUTH2_SCOPES:openid profile email}
+      embedded:
+        issuer: ${SECURITY_OAUTH2_EMBEDDED_ISSUER:http://localhost:8081}
+        access-token-ttl-minutes: ${SECURITY_OAUTH2_ACCESS_TTL_MIN:15}
+        refresh-token-ttl-days: ${SECURITY_OAUTH2_REFRESH_TTL_DAYS:14}
+        reuse-refresh-tokens: false
+        require-pkce: true
+        jwk-private-key-pem: ${SECURITY_OAUTH2_JWK_PRIVATE_KEY_PEM:}
+        jwk-previous-public-key-pem: ${SECURITY_OAUTH2_JWK_PREVIOUS_PUBLIC_KEY_PEM:}
+        jwk-key-id: ${SECURITY_OAUTH2_JWK_KEY_ID:elykia-rsa-primary}
+        jwk-previous-key-id: ${SECURITY_OAUTH2_JWK_PREVIOUS_KEY_ID:elykia-rsa-previous}
+        web-client-id: ${SECURITY_OAUTH2_WEB_CLIENT_ID:elykia-web}
+        mobile-client-id: ${SECURITY_OAUTH2_MOBILE_CLIENT_ID:elykia-mobile}
+        customer-client-id: ${SECURITY_OAUTH2_CUSTOMER_CLIENT_ID:elykia-customer}
+        web-redirect-uris: ${SECURITY_OAUTH2_WEB_REDIRECT_URIS:http://localhost:4200/auth/callback}
+        web-post-logout-redirect-uris: ${SECURITY_OAUTH2_WEB_POST_LOGOUT_URIS:http://localhost:4200/login}
+        mobile-redirect-uris: ${SECURITY_OAUTH2_MOBILE_REDIRECT_URIS:com.optimize.elykia://auth/callback,http://localhost:8100/auth/callback}
+        mobile-post-logout-redirect-uris: ${SECURITY_OAUTH2_MOBILE_POST_LOGOUT_URIS:com.optimize.elykia://auth/logout,http://localhost:8100/login}
+        customer-redirect-uris: ${SECURITY_OAUTH2_CUSTOMER_REDIRECT_URIS:com.optimize.elykia.customer://auth/callback,http://localhost:8100/auth/callback}
+        customer-post-logout-redirect-uris: ${SECURITY_OAUTH2_CUSTOMER_POST_LOGOUT_URIS:com.optimize.elykia.customer://auth/logout,http://localhost:8100/auth}
+        scopes: ${SECURITY_OAUTH2_SCOPES:openid profile email}
   licence:
     prod:
       active: 2

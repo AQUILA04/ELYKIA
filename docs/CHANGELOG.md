@@ -9,6 +9,41 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Docs & Infra — Façade OAuth2 / OIDC & Contabo — 2026-12-10
+
+### Added
+
+- **Architecture & Exploitation OAuth2 (`ADR-003` & runbook).** Ajout de `docs/adr/ADR-003-oauth2-security-facade.md`, du guide de migration zéro-downtime `docs/security-oauth2-migration.md` (Keycloak `EXTERNAL` + serveur embarqué `EMBEDDED` + rotation RSA sans coupure), des variables `SECURITY_AUTH_MODE` / `SECURITY_OAUTH2_*` (défaut `JWT`) dans `deploy/docker-compose.prod.yml` et `deploy/docker-compose.test.yml`, des deep links OAuth2 Android (`com.optimize.elykia://auth/callback`, `com.optimize.elykia.customer://auth/callback`) dans `.github/workflows/android-config*/AndroidManifest.xml`, du plan `.cursor/plans/oauth2_security_facade.plan.md` et de la section **Connexion sécurisée** du guide utilisateur + index RAG.
+
+## Backend — [2.36.0] — 2026-12-10
+
+### Added
+
+- **Façade d'authentification OAuth2 / OIDC dans `common-security` (migration Flyway `V109__oauth2_security_facade.sql`).**
+  - Switch piloté par `SECURITY_AUTH_MODE` ∈ `{JWT, HYBRID, OAUTH2}` (défaut `JWT` rétrocompatible) et `SECURITY_OAUTH2_PROVIDER` ∈ `{EXTERNAL, EMBEDDED}` via `SecurityAuthFacade`, `SecurityAuthProperties`, `UnifiedBearerAuthenticationFilter` et `TokenValidationStrategy`.
+  - **Adaptateur External IdP (`EXTERNAL`)** : *OAuth2 Resource Server* strict (Keycloak / OIDC) avec `NimbusJwtDecoder`, liste blanche d'algorithmes asymétriques (`RS256`/`ES256`), validation `iss` + `aud`/`azp` (`AudienceJwtValidator`) + `clockSkew`, et révocation RFC 7009 au logout.
+  - **Adaptateur Serveur d'Autorisation Embarqué (`EMBEDDED`)** : Spring Authorization Server (Spring Security 7.2 / Spring Boot 4.2) OAuth 2.1 pur (Authorization Code + PKCE `S256` obligatoire, `reuseRefreshTokens=false`, persistance PostgreSQL `oauth2_registered_client`/`oauth2_authorization`/`oauth2_authorization_consent`, rotation de clés RSA sans coupure via `RsaJwkSourceProvider`, fail-fast en `prod` si `SECURITY_OAUTH2_JWK_PRIVATE_KEY_PEM` manque, page `/oauth2/login` aux couleurs entreprise via le port SPI `SecurityBrandingProvider`).
+  - **Hydratation BDD locale (`OAuth2LocalUserResolver`)** : résolution `(oauth2_issuer, oauth2_subject)` sur `uacc` (puis `preferred_username`, `sub`, ou `email` uniquement si `email_verified=true`), rejet des comptes désactivés et anti-hijack sur conflit de `sub`, produisant toujours un principal `UserDetailsImpl` (préservation intégrale de `DeviceAuthorizationFilter`, `AgencyScopeFilter` et de tous les `@PreAuthorize`).
+  - **Nouveaux endpoints & durcissement** : `GET /api/auth/config?channel=web|mobile|customer`, `GET /api/auth/me` (licence + appareil + profil), `POST /api/auth/logout`, `DELETE /api/v1/users/{id}/oauth2-link`, `POST /api/customer/auth/refresh`, protection anti-confusion d'algorithme (`JwtHeaderInspector`, rejet `alg=none`), rate-limiting brute-force (`AuthRateLimiter`, HTTP `429`), rotation et détection de replay par famille des refresh tokens legacy (`RefreshTokenService`), rejet HTTP `410 AUTH_LEGACY_DISABLED` sur `/signin` et `/refreshtoken` en mode `OAUTH2` strict, suppression des `@CrossOrigin` wildcards sur `AuthController`, `UserController` et `CustomerAuthController`, et découplage du module `customer` de `JwtUtils` vers `SecurityAuthFacade`.
+
+## Frontend — [3.21.0] — 2026-12-10
+
+### Added
+
+- **Client OIDC / PKCE `S256` natif & bascule dynamique.** Ajout de `AuthConfigService` (initialisé dans `provideAppInitializer` via `GET /api/auth/config?channel=web`), `OidcPkceService` (Web Crypto natif, `state` anti-CSRF), route lazy-loaded `/auth/callback` (`OAuth2CallbackComponent` hydratant `/api/auth/me`), adaptation de `LoginComponent` aux 3 modes (`JWT`, `HYBRID`, `OAUTH2`, tokens `--ely-*`, `#sso=` mobile préservé), déconnexion OIDC dans `AuthService` et renouvellement silencieux sur `401` dans `AuthInterceptor`.
+
+## Mobile — [3.6.0] — 2026-12-10
+
+### Added
+
+- **Support OAuth2 / OIDC PKCE `S256` (Chrome Custom Tabs) compatible local-first.** Ajout de `MobileOAuth2PkceService` (`@capacitor/browser` + `@capacitor/app` `appUrlOpen` sur `com.optimize.elykia://auth/callback`, cache de découverte hors ligne, hydratation `/api/auth/me` avec `X-Device-Id`), support du refresh OAuth2 rotatif et du bouton SSO dans `AuthService` et `LoginPage`, exclusions OAuth2 dans `SessionExpiredInterceptor`. Architecture SQLite local-first, filtrage `commercialUsername` et protection des saisies hors ligne intégralement préservés.
+
+## Customer-space — [0.20.0] — 2026-12-10
+
+### Added
+
+- **Façade auth client & refresh silencieux.** Ajout de `CustomerAuthConfigService` (`GET /api/auth/config?channel=customer` + `POST /api/customer/auth/refresh`), prise en charge de `refreshToken`/`authMode` dans `CustomerSessionService` et renouvellement silencieux sur `401` dans `CustomerAuthInterceptor`, en préservant intégralement le parcours Téléphone + OTP SMS + PIN.
+
 ## Docs & Infra — Fusion de `origin/main` — 2026-12-09
 
 ### Changed

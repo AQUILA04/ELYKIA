@@ -22,6 +22,9 @@ export const SESSION_EXPIRED_EXCLUSIONS = [
   '/actuator/',
   '/api/v1/mobile/app/release/',
   '/api/v1/customer/app/release/',
+  '/oauth2/',
+  '/.well-known/',
+  '/protocol/openid-connect/',
 ];
 
 export function isRejectedAuthenticatedCall(url: string, status: number): boolean {

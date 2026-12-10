@@ -1,7 +1,9 @@
 package com.optimize.elykia.customer.application;
 
 import com.optimize.common.entities.exception.CustomValidationException;
-import com.optimize.common.securities.security.jwt.JwtUtils;
+import com.optimize.common.securities.security.facade.AuthSource;
+import com.optimize.common.securities.security.facade.AuthenticatedTokenResult;
+import com.optimize.common.securities.security.facade.SecurityAuthFacade;
 import com.optimize.elykia.customer.web.dto.CustomerActivityLogBatchRequest;
 import com.optimize.elykia.customer.web.dto.CustomerActivityLogEventDto;
 import com.optimize.elykia.customer.domain.CustomerActivityLog;
@@ -13,6 +15,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
@@ -36,7 +39,7 @@ import static org.mockito.Mockito.when;
 class CustomerActivityLogServiceTest {
 
     @Mock private CustomerActivityLogRepository repository;
-    @Mock private JwtUtils jwtUtils;
+    @Mock private SecurityAuthFacade securityAuthFacade;
     @Mock private CustomerContextService contextService;
     @Mock private jakarta.persistence.EntityManager entityManager;
 
@@ -76,8 +79,9 @@ class CustomerActivityLogServiceTest {
     void usesClientIdFromValidBearerAndDeduplicates() {
         UUID existing = UUID.randomUUID();
         UUID fresh = UUID.randomUUID();
-        when(jwtUtils.validateJwtToken("tok")).thenReturn(true);
-        when(jwtUtils.getUserNameFromJwtToken("tok")).thenReturn("90123456");
+        var auth = new UsernamePasswordAuthenticationToken("90123456", null, List.of());
+        when(securityAuthFacade.authenticateBearerToken("tok")).thenReturn(Optional.of(
+                new AuthenticatedTokenResult(auth, AuthSource.LEGACY_JWT, "iss", "90123456", null, Instant.now().plusSeconds(3600))));
         when(contextService.findClientIdOptional("90123456")).thenReturn(Optional.of(42L));
         when(repository.findExistingEventIds(anyCollection())).thenReturn(Set.of(existing));
         when(repository.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));

@@ -39,6 +39,7 @@ export interface AppModule {
  */
 export const NON_MODULE_ROUTE_PREFIXES: readonly string[] = [
   '/login',
+  '/auth/callback',
   '/license',
   '/home',
   '/chart',

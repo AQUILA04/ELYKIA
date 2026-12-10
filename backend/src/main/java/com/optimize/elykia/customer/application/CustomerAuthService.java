@@ -4,7 +4,8 @@ import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.exception.ResourceNotFoundException;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.repository.UserRepository;
-import com.optimize.common.securities.security.jwt.JwtUtils;
+import com.optimize.common.securities.security.facade.IssuedTokenPair;
+import com.optimize.common.securities.security.facade.SecurityAuthFacade;
 import com.optimize.elykia.client.entity.Client;
 import com.optimize.elykia.client.enumeration.ClientActivationStatus;
 import com.optimize.elykia.client.repository.ClientRepository;
@@ -16,6 +17,7 @@ import com.optimize.elykia.customer.web.dto.CustomerOtpSendResponse;
 import com.optimize.elykia.customer.web.dto.CustomerOtpVerifyRequest;
 import com.optimize.elykia.customer.web.dto.CustomerOtpVerifyResponse;
 import com.optimize.elykia.customer.web.dto.CustomerPhoneRequest;
+import com.optimize.elykia.customer.web.dto.CustomerRefreshRequest;
 import com.optimize.elykia.customer.web.dto.CustomerRegisterRequest;
 import com.optimize.elykia.customer.web.dto.CustomerSetupPinRequest;
 import com.optimize.elykia.organization.domain.Locality;
@@ -23,6 +25,7 @@ import com.optimize.elykia.notification.api.NotificationHubOtpModels.OtpSendResp
 import com.optimize.elykia.organization.application.LocalityService;
 import com.optimize.elykia.shared.util.PhoneNormalizer;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -32,6 +35,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
@@ -45,7 +49,7 @@ public class CustomerAuthService {
 
     private final UserRepository userRepository;
     private final AuthenticationManager authenticationManager;
-    private final JwtUtils jwtUtils;
+    private final SecurityAuthFacade securityAuthFacade;
     private final PasswordEncoder passwordEncoder;
     private final CustomerContextService contextService;
     private final CustomerOtpService customerOtpService;
@@ -56,6 +60,15 @@ public class CustomerAuthService {
 
     @Value("${bezkoder.app.jwtExpirationMs:86400000}")
     private long jwtExpirationMs;
+
+    private Clock clock = Clock.systemDefaultZone();
+
+    @Autowired(required = false)
+    public void setClock(Clock clock) {
+        if (clock != null) {
+            this.clock = clock;
+        }
+    }
 
     @Transactional(readOnly = true)
     public List<CustomerLocalityDto> listLocalities() {
@@ -350,14 +363,44 @@ public class CustomerAuthService {
         return response;
     }
 
+    @Transactional
+    public CustomerLoginResponse refresh(CustomerRefreshRequest request) {
+        IssuedTokenPair issued = securityAuthFacade.refreshCustomerTokens(request.getRefreshToken());
+        var authenticated = securityAuthFacade.authenticateBearerToken(issued.accessToken())
+                .orElseThrow(() -> new CustomValidationException("Impossible de renouveler la session client."));
+        String username = authenticated.authentication().getName();
+        Client client = contextService.requireClient(username);
+        assertNotRejected(client);
+        ClientActivationStatus status = client.getActivationStatus() != null
+                ? client.getActivationStatus()
+                : ClientActivationStatus.ACTIVE;
+        Instant expires = issued.expiresAt() != null
+                ? issued.expiresAt()
+                : Instant.now(clock).plus(jwtExpirationMs, ChronoUnit.MILLIS);
+        return CustomerLoginResponse.builder()
+                .token(issued.accessToken())
+                .refreshToken(issued.refreshToken())
+                .authMode(issued.source() != null ? issued.source().name() : null)
+                .clientId(String.valueOf(client.getId()))
+                .fullName(client.getFullName())
+                .phone(username)
+                .expiresAt(expires.toString())
+                .activationStatus(status.name())
+                .build();
+    }
+
     private CustomerLoginResponse buildLoginResponse(User user, Authentication auth, Client client) {
-        String jwt = jwtUtils.generateJwtToken(auth);
-        Instant expires = Instant.now().plus(jwtExpirationMs, ChronoUnit.MILLIS);
+        IssuedTokenPair issued = securityAuthFacade.issueCustomerTokens(auth);
+        Instant expires = issued.expiresAt() != null
+                ? issued.expiresAt()
+                : Instant.now(clock).plus(jwtExpirationMs, ChronoUnit.MILLIS);
         ClientActivationStatus status = client.getActivationStatus() != null
                 ? client.getActivationStatus()
                 : ClientActivationStatus.ACTIVE;
         return CustomerLoginResponse.builder()
-                .token(jwt)
+                .token(issued.accessToken())
+                .refreshToken(issued.refreshToken())
+                .authMode(issued.source() != null ? issued.source().name() : null)
                 .clientId(String.valueOf(client.getId()))
                 .fullName(client.getFullName())
                 .phone(user.getUsername())
