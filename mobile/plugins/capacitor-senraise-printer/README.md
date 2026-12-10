@@ -26,3 +26,5 @@ Compilation TypeScript, construction du ticket d'essai, et `assembleDebug` du pr
 - `beginWork` / `endWork` sont appelés autour du ticket (présents dans l'AIDL, absents du document 1.2.0).
 
 Licence des sources AIDL : voir `NOTICE.md`.
+
+Les versions Maven du module sont figées dans `android/gradle.lockfile` et `android/buildscript-gradle.lockfile`. Après un changement de dépendance, régénérer avec `./gradlew :elykia-capacitor-senraise-printer:dependencies --write-locks` depuis `mobile/android`.

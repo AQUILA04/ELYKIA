@@ -1,14 +1,10 @@
-ext {
-    junitVersion = project.hasProperty('junitVersion') ? rootProject.ext.junitVersion : '4.13.2'
-    androidxAppCompatVersion = project.hasProperty('androidxAppCompatVersion') ? rootProject.ext.androidxAppCompatVersion : '1.7.0'
-    androidxJunitVersion = project.hasProperty('androidxJunitVersion') ? rootProject.ext.androidxJunitVersion : '1.2.1'
-    androidxEspressoCoreVersion = project.hasProperty('androidxEspressoCoreVersion') ? rootProject.ext.androidxEspressoCoreVersion : '3.6.1'
-}
-
 buildscript {
     repositories {
         google()
         mavenCentral()
+    }
+    configurations.classpath {
+        resolutionStrategy.activateDependencyLocking()
     }
     dependencies {
         classpath 'com.android.tools.build:gradle:8.7.2'
@@ -25,7 +21,6 @@ android {
         targetSdkVersion project.hasProperty('targetSdkVersion') ? rootProject.ext.targetSdkVersion : 35
         versionCode 1
         versionName "0.1.0"
-        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
         release {
@@ -44,15 +39,11 @@ android {
     }
 }
 
-repositories {
-    google()
-    mavenCentral()
+dependencies {
+    // Version resolved and locked with the application (project dependency, no coordinate of our own).
+    implementation project(':capacitor-android')
 }
 
-dependencies {
-    implementation project(':capacitor-android')
-    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
-    testImplementation "junit:junit:$junitVersion"
-    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
-    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+dependencyLocking {
+    lockAllConfigurations()
 }
