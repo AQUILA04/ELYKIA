@@ -273,6 +273,33 @@ describe('OnlineListRefreshService', () => {
     expect(articleRepository.searchCatalogueArticles).toHaveBeenCalledWith(0, 20, undefined);
   }));
 
+  it('loads a later catalogue page sorted by type, marque and model', fakeAsync(() => {
+    hybridSyncPreferenceService.isHybridSyncEnabled.and.resolveTo(true);
+    connectivityService.checkBackendReachable.and.resolveTo(true);
+    articleRepository.findByIds.and.resolveTo([]);
+    articleRepository.searchCatalogueArticles.and.resolveTo({
+      content: [],
+      totalElements: 0,
+      totalPages: 0,
+      page: 1,
+      size: 20
+    } as any);
+
+    let result: any;
+    service.refreshArticlesCataloguePage(1, 20).then((page) => { result = page; });
+    flushMicrotasks();
+
+    const req = httpMock.expectOne(
+      `${environment.apiUrl}/api/v1/articles/enabled?page=1&size=20&sort=type,asc&sort=marque,asc&sort=model,asc`
+    );
+    expect(req.request.method).toBe('GET');
+    req.flush({ data: { content: [] } });
+    flushMicrotasks();
+
+    expect(result).toBeTruthy();
+    expect(articleRepository.markMissingEnabledAsDisabled).not.toHaveBeenCalled();
+  }));
+
   it('searches enabled catalogue via elasticsearch when query is set', fakeAsync(() => {
     hybridSyncPreferenceService.isHybridSyncEnabled.and.resolveTo(true);
     connectivityService.checkBackendReachable.and.resolveTo(true);

@@ -9,6 +9,18 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [1.69.8] — 2026-12-10
+
+### Fixed
+
+- **Catalogue articles →** `GET /api/v1/articles/enabled?sort=commercialName` ne renvoie plus 500. `commercialName` est le libellé calculé type + marque + modèle, pas une colonne : Hibernate refusait le tri (« Could not resolve attribute 'commercialName' »), ce qui journalisait `CLIENT_500` et déclenchait l'alerte Grafana `db_constraint_violation_p1`. Le tri est réécrit sur type, marque, modèle et id. Un nom de tri inconnu (photo, champ absent) répond 400. Les listes, la recherche et les ruptures de stock passent par le même contrôle.
+
+## Mobile — [2.54.10] — 2026-12-10
+
+### Fixed
+
+- **Catalogue en ligne, page suivante →** le rafraîchissement ne demande plus `sort=commercialName`. Le tri envoyé est type, marque, modèle, dans le même ordre que le libellé affiché.
+
 ## Backend — 2026-12-09 (commercial de la commande tontine)
 
 ### Fixed

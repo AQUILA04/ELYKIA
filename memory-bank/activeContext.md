@@ -1,10 +1,12 @@
 # Contexte actif
 
-Arrêt au **2026-12-09** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
+Arrêt au **2026-12-10** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
 
 ## Versions en tête
 
-- Frontend **2.71.6** — Backend **1.69.7** — Mobile **2.54.8** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.71.6** — Backend **1.69.8** — Mobile **2.54.10** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Tri catalogue `commercialName`** (2026-12-10, Backend 1.69.8, Mobile 2.54.10). `Articles.getCommercialName()` est un libellé calculé (type, marque, modèle), pas une colonne. La page suivante du catalogue mobile (`GET /api/v1/articles/enabled?sort=commercialName`) faisait échouer Hibernate et journalisait `CLIENT_500` (alerte Grafana `db_constraint_violation_p1`, fenêtre 5 min, d'où la résolution seule). Le tri est réécrit sur `type`, `marque`, `model`, `id`. Un tri inconnu répond 400. Le mobile envoie désormais ces trois champs.
 
 - **Commercial de la commande tontine** (2026-12-09, Backend 1.69.7). `persistNewDelivery` enregistre `client.tontineCollector`. La liste des livraisons filtre sur ce nom. Le prix de ligne (`quoteTontine`) et le journal des doublons suivent le même commercial. Les commandes déjà sous COM016 pour un client tontine COM018 (commercial crédit COM016) se corrigent avec `db/business/fix_com018_deliveries_stamped_com016.sql`, à la main en production.
 

@@ -562,7 +562,8 @@ export class OnlineListRefreshService {
         const response = await firstValueFrom(this.http.get<ApiResponse<any[]>>(url));
         serverArticles = Array.isArray(response.data) ? response.data : [];
       } else {
-        const url = `${environment.apiUrl}/api/v1/articles/enabled?page=${page}&size=${size}&sort=commercialName,asc`;
+        // commercialName est un libellé calculé (type, marque, modèle), pas une colonne.
+        const url = `${environment.apiUrl}/api/v1/articles/enabled?page=${page}&size=${size}&sort=type,asc&sort=marque,asc&sort=model,asc`;
         const response = await firstValueFrom(
           this.http.get<ApiResponse<{ content: any[] }>>(url)
         );
