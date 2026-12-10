@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title th:text="${pdfDocumentTitle}">Livraisons tontine</title>
+    <th:block th:replace="~{pdf/report-fragments :: styles}"></th:block>
+</head>
+<body>
+<div th:replace="~{pdf/report-fragments :: header(${pdfDocumentTitle}, ${doc.pill})}"></div>
+
+<div class="page">
+    <table role="presentation" class="cards">
+        <tr>
+            <td th:each="card : ${doc.cards}">
+                <div class="lbl" th:text="${card.label}">Session</div>
+                <div class="val" th:text="${card.value}">Tontine 2026</div>
+            </td>
+        </tr>
+    </table>
+
+    <table role="presentation" class="total avoid" style="margin-bottom: 4px">
+        <tr class="total-navy">
+            <td class="total-label" th:text="${doc.totalLabel}">Total</td>
+            <td class="total-value" th:text="${doc.totalValue}">0 FCFA</td>
+        </tr>
+    </table>
+
+    <th:block th:each="block : ${doc.blocks}">
+        <table role="presentation" class="sec"><tr>
+            <td class="sec-title" th:text="${block.title}">Titre</td>
+            <td class="sec-hint" th:text="${block.hint}">Précision</td>
+        </tr></table>
+
+        <div class="empty" th:if="${#lists.isEmpty(block.rows)}" th:text="${block.emptyMessage}">Aucune ligne.</div>
+
+        <table class="data" th:if="${not #lists.isEmpty(block.rows)}">
+            <colgroup>
+                <col th:each="col : ${block.columns}" th:style="'width: ' + ${col.widthPercent} + '%'"/>
+            </colgroup>
+            <thead>
+            <tr>
+                <th th:each="col : ${block.columns}"
+                    th:class="${col.align == 'r'} ? 'r' : (${col.align == 'c'} ? 'c' : '')"
+                    th:text="${col.label}">Colonne</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="row : ${block.rows}">
+                <td th:each="cell, cellStat : ${row}"
+                    th:class="${block.columns[cellStat.index].align == 'r'} ? 'r' : (${block.columns[cellStat.index].align == 'c'} ? 'c' : '')"
+                    th:text="${cell}">valeur</td>
+            </tr>
+            </tbody>
+            <tfoot th:if="${block.footer != null}">
+            <tr>
+                <td th:each="cell, cellStat : ${block.footer}"
+                    class="strong"
+                    th:classappend="${block.columns[cellStat.index].align == 'r'} ? 'r' : ''"
+                    style="border-top: 1px solid #0a2472; background-color: #f2f5fc"
+                    th:text="${cell}">total</td>
+            </tr>
+            </tfoot>
+        </table>
+    </th:block>
+</div>
+</body>
+</html>

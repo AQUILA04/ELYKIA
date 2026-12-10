@@ -2966,6 +2966,60 @@
     "content": "Doublons de commande et de livraison tontine (Menu Tontines > Doublons)\nQue faire d'une saisie refusée\n\nUne remise refusée signifie souvent que les articles ont déjà été remis une seconde fois au client sur le terrain.\nOuvrez la fiche du membre avec Voir et vérifiez la commande enregistrée.\nRapprochez les articles de la ligne refusée avec le stock tontine du commercial : ces articles manquent dans son stock sans figurer sur une livraison.\nFaites récupérer les articles auprès du client, ou régularisez avec le commercial selon les règles de l'agence."
   },
   {
+    "id": "manager_tontine_pilotage_livraisons",
+    "title": "Pilotage des livraisons de fin d'année (Menu Tontines > Pilotage livraisons)",
+    "path": "/user-guide/manager/tontine_pilotage_livraisons.html",
+    "roles": [
+      "manager"
+    ],
+    "content": "Pilotage des livraisons de fin d'année (Menu Tontines > Pilotage livraisons)\n\nUne fois la session de tontine clôturée, cette page suit le déroulement des livraisons : combien de commandes sont en demande de sortie, quelle valeur de marchandises est sortie du magasin, quel montant est déjà livré sur le total de la session, qui est livré et qui reste.\n\nLa page est réservée au gestionnaire , à l' administrateur et au super administrateur (droit « Pilotage des livraisons tontine »). Le menu Pilotage livraisons n'apparaît pas pour les autres profils."
+  },
+  {
+    "id": "manager_tontine_pilotage_livraisons__1_les_cinq_tapes_d_un_membre",
+    "title": "Pilotage des livraisons de fin d'année (Menu Tontines > Pilotage livraisons) — 1. Les cinq étapes d'un membre",
+    "path": "/user-guide/manager/tontine_pilotage_livraisons.html",
+    "roles": [
+      "manager"
+    ],
+    "content": "Pilotage des livraisons de fin d'année (Menu Tontines > Pilotage livraisons)\nLes cinq étapes d'un membre\n\nChaque membre est compté une seule fois , à l'étape la plus avancée qu'il a atteinte.\n\n Étape Ce que cela veut dire \n ------- ----------------------- \n Pas de commande Le membre n'a pas encore commandé. Son solde disponible reste à utiliser. \n Commandé, sans demande La commande existe, mais le stock n'a pas encore été demandé au magasin. \n Stock demandé La commande est reprise dans une demande de sortie, créée ou validée, que le magasinier n'a pas encore servie. \n Chez le commercial Le magasinier a sorti la marchandise : elle est chez le commercial, pas encore remise au membre. \n Livré La commande est remise au membre. \n\nUne livraison directe est une remise faite sans demande de sortie, avec le stock que le commercial avait déjà demandé pour servir ses clients. Elle est comptée à part : elle n'entre ni dans les commandes, ni dans les demandes de sortie."
+  },
+  {
+    "id": "manager_tontine_pilotage_livraisons__2_les_indicateurs",
+    "title": "Pilotage des livraisons de fin d'année (Menu Tontines > Pilotage livraisons) — 2. Les indicateurs",
+    "path": "/user-guide/manager/tontine_pilotage_livraisons.html",
+    "roles": [
+      "manager"
+    ],
+    "content": "Pilotage des livraisons de fin d'année (Menu Tontines > Pilotage livraisons)\nLes indicateurs\n Commandes en demande de sortie : combien de commandes sont déjà reprises dans une demande, sur le total des commandes.\n Marchandises sorties du magasin : valeur des commandes dont la demande est servie, avec le nombre de demandes servies et ce qui est encore chez les commerciaux.\n Montant livré / total de la session : le total de la session est la somme des soldes disponibles des membres, après la part société.\n Part société acquise : part société des membres déjà livrés, sur la part société de toute la session.\n Membres livrés : dont les livraisons directes."
+  },
+  {
+    "id": "manager_tontine_pilotage_livraisons__3_deux_vues",
+    "title": "Pilotage des livraisons de fin d'année (Menu Tontines > Pilotage livraisons) — 3. Deux vues",
+    "path": "/user-guide/manager/tontine_pilotage_livraisons.html",
+    "roles": [
+      "manager"
+    ],
+    "content": "Pilotage des livraisons de fin d'année (Menu Tontines > Pilotage livraisons)\nDeux vues\n\nLe bouton Vue change l'affichage sans perdre vos filtres.\n Tableau de bord : répartition par étape, points À traiter aujourd'hui , avancement par commercial, liste Qui reste à livrer , marchandises sorties et remises par article, demandes de sortie et rythme des remises (avec une date de fin estimée du lundi au samedi).\n Kanban : une colonne par étape, une carte par membre. Les cartes indiquent la demande de sortie, le nombre de jours depuis la sortie du magasin (en rouge au-delà de 7 jours), la date de livraison prévue, la livraison directe et la part société des membres livrés."
+  },
+  {
+    "id": "manager_tontine_pilotage_livraisons__4_filtres_et_chargement",
+    "title": "Pilotage des livraisons de fin d'année (Menu Tontines > Pilotage livraisons) — 4. Filtres et chargement",
+    "path": "/user-guide/manager/tontine_pilotage_livraisons.html",
+    "roles": [
+      "manager"
+    ],
+    "content": "Pilotage des livraisons de fin d'année (Menu Tontines > Pilotage livraisons)\nFiltres et chargement\n\nLa barre de filtres reste disponible dans les deux vues :\n Recherche : nom, téléphone, code client ou référence de demande de sortie.\n Commercial : un seul commercial, ou tous. Dans le tableau par commercial, cliquer une ligne règle ce filtre.\n Localité .\n\nLes listes ne se chargent pas en entier : 20 membres s'affichent, la suite arrive en faisant défiler la liste (ou avec Charger la suite ). Les chiffres, eux, portent toujours sur tous les membres."
+  },
+  {
+    "id": "manager_tontine_pilotage_livraisons__5_t_l_charger_en_pdf",
+    "title": "Pilotage des livraisons de fin d'année (Menu Tontines > Pilotage livraisons) — 5. Télécharger en PDF",
+    "path": "/user-guide/manager/tontine_pilotage_livraisons.html",
+    "roles": [
+      "manager"
+    ],
+    "content": "Pilotage des livraisons de fin d'année (Menu Tontines > Pilotage livraisons)\nTélécharger en PDF\n\nLe bouton Télécharger en PDF donne accès à chaque catégorie d'information :\n Chiffres : synthèse des livraisons, avancement par commercial, demandes de sortie, marchandises sorties et remises.\n Listes de membres : membres restant à livrer, sans commande, commandes sans demande de sortie, stock demandé, marchandise chez le commercial, membres livrés, livraisons directes.\n\nLes boutons PDF des cartes téléchargent la catégorie affichée (la liste en cours, une colonne du Kanban). Les filtres commercial, localité et recherche s'appliquent au document."
+  },
+  {
     "id": "recovery-manager",
     "title": "Guide Chef de recouvrement",
     "path": "/user-guide/recovery-manager/index.html",
@@ -3046,7 +3100,7 @@
     "content": "Chef de recouvrement — application mobile\nOnglet Retards : prioriser, contrôler et clôturer\nContrôle crédit\n\nLe formulaire rappelle la mise journalière , le montant total du crédit et le montant déjà payé.\nSaisissez l’ avance lue sur le carnet . L’avance déjà enregistrée s’affiche à côté, avec la mention Identique ou Différente .\nLes pastilles vont de 1 à 31 . Touchez le dernier jour coché sur le carnet : les jours du 1 jusqu’à ce numéro passent au vert. La somme des mises se calcule en même temps.\nLe total carnet additionne cette somme et l’avance saisie.\nAjoutez une note si besoin, puis Capturer le contrôle . Le résultat affiche CONFORME lorsque le total carnet correspond au montant payé, sinon ECART .\n\nLorsque la mise journalière n’est pas affichée, saisissez directement le montant lu sur le carnet.\n\nSi ce crédit a déjà un écart qui n’a pas encore été accepté, la carte indique Déjà contrôlé et le montant de l’écart. Le formulaire reprend le montant saisi et le bouton devient Modifier le contrôle . Lorsque l’écart a été accepté ou refusé, ou si le dernier contrôle est CONFORME , un nouveau contrôle peut être saisi."
   },
   {
-    "id": "recovery_manager_mobile__onglet_retards_prioriser_contr_ler_et_cl_turer_c_315",
+    "id": "recovery_manager_mobile__onglet_retards_prioriser_contr_ler_et_cl_turer_c_321",
     "title": "Chef de recouvrement — application mobile — Onglet Retards : prioriser, contrôler et clôturer — Clôture totale ou partielle",
     "path": "/user-guide/recovery-manager/mobile.html",
     "roles": [
@@ -3086,7 +3140,7 @@
     "content": "Le contrôle tontine reste disponible après la clôture de la session. Il ouvre un formulaire par commercial lorsque plusieurs agents ont collecté pour le membre. Dans chaque bloc (le commercial actuel est signalé), cochez les mois à contrôler. Chaque mois n’apparaît que dans le bloc du commercial qui l’a encaissé, ou, s’il est encore à zéro, dans les blocs où vous pouvez encore l’attribuer. Pour chaque mois coché, la mise du mois est affichée avec des pastilles de 1 à 31. Ce montant est celui en vigueur pour ce mois : un mois ancien conserve l’ancienne mise lorsqu’elle a changé. Pour un mois encore à zéro, Collecté par permet de choisir le commercial qui a rempli le carnet, et Mise du mois permet de saisir la mise lue sur le carnet. Chaque mois vide que vous cochez propose ces choix de son côté. Si vous laissez la mise identique, rien de plus n’est enregistré. Si vous la changez, le total des jours cochés se recalcule, et cette mise sera retenue pour ce mois à l’acceptation. Un mois déjà cotisé garde le commercial qui l’a encaissé, sans nouveau choix de commercial, mais Mise du mois reste modifiable : si le carnet indique une autre mise que celle du système (affichée en repère), saisissez-la et le message « Mise corrigée » le confirme. Les montants déjà collectés ne changent pas, seuls les jours et la part société du mois sont recalculés. Sans écart de montant, la correction est appliquée dès l’enregistrement du contrôle ; avec un écart, elle l’est à l’acceptation de l’écart. Si le carnet physique montre aussi des jours pour un autre commercial sur ce même mois, touchez + sur la ligne déjà cotisée : une ligne carnet additionnelle s’ajoute juste en dessous. Choisissez un commercial différent, puis indiquez les jours (ou le montant) lus sur le carnet. La mise reste celle du mois d’origine. Vous pouvez ajouter jusqu’à deux lignes carnet de cette façon, et retirer une ligne additionnelle avec la corbeille avant d’enregistrer. Hors ligne, après la mise à jour de l’application, utilisez Actualiser le pack pour retrouver ces montants et la liste des commerciaux. Touchez le dernier jour coché : le montant du mois se calcule automatiquement.…"
   },
   {
-    "id": "recovery_manager_mobile__onglet_terrain_carnets_cr_dit_et_tontine_contr_l_319",
+    "id": "recovery_manager_mobile__onglet_terrain_carnets_cr_dit_et_tontine_contr_l_325",
     "title": "Chef de recouvrement — application mobile — Onglet Terrain : carnets crédit et tontine — Contrôle d’un carnet tontine (suite 2)",
     "path": "/user-guide/recovery-manager/mobile.html",
     "roles": [
@@ -3386,7 +3440,7 @@
     "content": "Gestion physique du stock (Sorties & Retours)\nServir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie)\n\nChoisissez Crédit sur le sélecteur avant de préparer une sortie de vente.\n\nToutes les demandes de sortie validées par la gestion arrivent dans le menu Stock Commercial > Demandes Sortie (accessible si vous disposez des habilitations requises)."
   },
   {
-    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_349",
+    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_355",
     "title": "Gestion physique du stock (Sorties & Retours) — 1. Servir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie) — A. Contrôle avant remise physique",
     "path": "/user-guide/storekeeper/stock_commercial.html",
     "roles": [
@@ -3396,7 +3450,7 @@
     "content": "Gestion physique du stock (Sorties & Retours)\nServir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie)\nA. Contrôle avant remise physique\nFiltrez la liste des demandes par statut ou par commercial pour localiser la commande à préparer.\nCliquez sur « Voir » pour ouvrir le détail de la demande :\nLa référence s'affiche en haut de la fenêtre.\nVérifiez la liste exacte des articles et les quantités commandées.\nAssurez-vous que le statut est bien Validée .\nSi la sortie ne doit pas être remise, cliquez sur « Annuler » en bas de la fenêtre, puis confirmez. La demande passe au statut Annulée . La marchandise reste au magasin.\nCliquez sur « Télécharger » pour enregistrer la fiche de sortie de cette demande.\nPrélevez les articles en rayon et regroupez-les dans la zone de délivrance."
   },
   {
-    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_350",
+    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_356",
     "title": "Gestion physique du stock (Sorties & Retours) — 1. Servir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie) — B. Remise physique et validation du départ (`Livrer`)",
     "path": "/user-guide/storekeeper/stock_commercial.html",
     "roles": [
@@ -3406,7 +3460,7 @@
     "content": "Gestion physique du stock (Sorties & Retours)\nServir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie)\nB. Remise physique et validation du départ (Livrer)\nSur la liste, une demande Validée propose Livrer et Annuler . Choisissez Annuler puis confirmez si la sortie ne part pas. La demande passe au statut Annulée et le stock du magasin ne change pas.\nProcédez au comptage contradictoire avec le commercial présent au comptoir.\nCliquez sur le bouton bleu « Livrer » .\n Conséquences automatiques :\nLe statut de la demande passe définitivement à Livrée .\nLe stock physique du magasin est automatiquement débité.\nLe stock commercial du destinataire est automatiquement crédité.\nLa date et l'heure précises de livraison sont horodatées.\nCliquez sur l'icône de téléchargement pour imprimer la Fiche de sortie PDF signée par les deux parties."
   },
   {
-    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_351",
+    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_357",
     "title": "Gestion physique du stock (Sorties & Retours) — 1. Servir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie) — C. Vente au comptant",
     "path": "/user-guide/storekeeper/stock_commercial.html",
     "roles": [

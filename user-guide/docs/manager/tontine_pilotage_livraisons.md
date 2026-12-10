@@ -1,0 +1,53 @@
+# Pilotage des livraisons de fin d'année (Menu Tontines > Pilotage livraisons)
+
+Une fois la session de tontine clôturée, cette page suit le déroulement des livraisons : combien de commandes sont en demande de sortie, quelle valeur de marchandises est sortie du magasin, quel montant est déjà livré sur le total de la session, qui est livré et qui reste.
+
+La page est réservée au **gestionnaire**, à l'**administrateur** et au **super administrateur** (droit « Pilotage des livraisons tontine »). Le menu **Pilotage livraisons** n'apparaît pas pour les autres profils.
+
+## 1. Les cinq étapes d'un membre
+
+Chaque membre est compté **une seule fois**, à l'étape la plus avancée qu'il a atteinte.
+
+| Étape | Ce que cela veut dire |
+|-------|-----------------------|
+| **Pas de commande** | Le membre n'a pas encore commandé. Son solde disponible reste à utiliser. |
+| **Commandé, sans demande** | La commande existe, mais le stock n'a pas encore été demandé au magasin. |
+| **Stock demandé** | La commande est reprise dans une demande de sortie, créée ou validée, que le magasinier n'a pas encore servie. |
+| **Chez le commercial** | Le magasinier a sorti la marchandise : elle est chez le commercial, pas encore remise au membre. |
+| **Livré** | La commande est remise au membre. |
+
+Une **livraison directe** est une remise faite sans demande de sortie, avec le stock que le commercial avait déjà demandé pour servir ses clients. Elle est comptée **à part** : elle n'entre ni dans les commandes, ni dans les demandes de sortie.
+
+## 2. Les indicateurs
+
+- **Commandes en demande de sortie** : combien de commandes sont déjà reprises dans une demande, sur le total des commandes.
+- **Marchandises sorties du magasin** : valeur des commandes dont la demande est servie, avec le nombre de demandes servies et ce qui est encore chez les commerciaux.
+- **Montant livré / total de la session** : le total de la session est la somme des soldes disponibles des membres, après la part société.
+- **Part société acquise** : part société des membres déjà livrés, sur la part société de toute la session.
+- **Membres livrés** : dont les livraisons directes.
+
+## 3. Deux vues
+
+Le bouton **Vue** change l'affichage sans perdre vos filtres.
+
+- **Tableau de bord** : répartition par étape, points **À traiter aujourd'hui**, avancement par commercial, liste **Qui reste à livrer**, marchandises sorties et remises par article, demandes de sortie et rythme des remises (avec une date de fin estimée du lundi au samedi).
+- **Kanban** : une colonne par étape, une carte par membre. Les cartes indiquent la demande de sortie, le nombre de jours depuis la sortie du magasin (en rouge au-delà de 7 jours), la date de livraison prévue, la livraison directe et la part société des membres livrés.
+
+## 4. Filtres et chargement
+
+La barre de filtres reste disponible dans les deux vues :
+
+- **Recherche** : nom, téléphone, code client ou référence de demande de sortie.
+- **Commercial** : un seul commercial, ou tous. Dans le tableau par commercial, cliquer une ligne règle ce filtre.
+- **Localité**.
+
+Les listes ne se chargent pas en entier : 20 membres s'affichent, la suite arrive en faisant défiler la liste (ou avec **Charger la suite**). Les chiffres, eux, portent toujours sur tous les membres.
+
+## 5. Télécharger en PDF
+
+Le bouton **Télécharger en PDF** donne accès à chaque catégorie d'information :
+
+- **Chiffres** : synthèse des livraisons, avancement par commercial, demandes de sortie, marchandises sorties et remises.
+- **Listes de membres** : membres restant à livrer, sans commande, commandes sans demande de sortie, stock demandé, marchandise chez le commercial, membres livrés, livraisons directes.
+
+Les boutons **PDF** des cartes téléchargent la catégorie affichée (la liste en cours, une colonne du Kanban). Les filtres commercial, localité et recherche s'appliquent au document.

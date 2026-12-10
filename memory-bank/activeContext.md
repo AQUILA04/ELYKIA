@@ -4,7 +4,9 @@ Arrêt au **2026-12-10** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.71.6** — Backend **1.69.8** — Mobile **2.54.10** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.72.0** — Backend **1.70.0** — Mobile **2.54.10** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Pilotage des livraisons tontine** (2026-12-10, Backend 1.70.0, Frontend 2.72.0, branche `feat/tontine-delivery-board`, plan `.cursor/plans/tontine_delivery_board.plan.md`, maquette validée par le gestionnaire). Page `/tontine/pilotage-livraisons`, droit `ROLE_TONTINE_DELIVERY_BOARD` (GESTIONNAIRE, ADMIN, SUPER_ADMIN, migration V054). Étapes d'un membre (`TontineDeliveryBoardStage.classify`) : pas de commande, commandé sans demande, stock demandé (demande CREATED/VALIDATED), chez le commercial (demande DELIVERED), livré ; livraison directe = livré sans demande active (comptée à part). Total de la session = Σ `availableContribution` ; part société acquise = Σ `societyShare` des livrés. Le serveur charge les membres de la session en une projection et agrège en mémoire (`TontineDeliveryBoardCalculator`, testé) : adapté à quelques milliers de membres. Vues tableau de bord et Kanban, filtres commercial/localité/recherche, défilement infini (20 par page), PDF par catégorie (`TontineDeliveryBoardPdfService`, un gabarit générique). Hors périmètre : stock tontine disponible vs reste à sortir, demandes « stock pré-demandé », mobile.
 
 - **Tri catalogue `commercialName`** (2026-12-10, Backend 1.69.8, Mobile 2.54.10). `Articles.getCommercialName()` est un libellé calculé (type, marque, modèle), pas une colonne. La page suivante du catalogue mobile (`GET /api/v1/articles/enabled?sort=commercialName`) faisait échouer Hibernate et journalisait `CLIENT_500` (alerte Grafana `db_constraint_violation_p1`, fenêtre 5 min, d'où la résolution seule). Le tri est réécrit sur `type`, `marque`, `model`, `id`. Un tri inconnu répond 400. Le mobile envoie désormais ces trois champs.
 
