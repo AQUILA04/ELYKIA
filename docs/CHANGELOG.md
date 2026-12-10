@@ -15,6 +15,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Catalogue articles →** `GET /api/v1/articles/enabled?sort=commercialName` ne renvoie plus 500. `commercialName` est le libellé calculé type + marque + modèle, pas une colonne : Hibernate refusait le tri (« Could not resolve attribute 'commercialName' »), ce qui journalisait `CLIENT_500` et déclenchait l'alerte Grafana `db_constraint_violation_p1`. Le tri est réécrit sur type, marque, modèle et id. Un nom de tri inconnu (photo, champ absent) répond 400. Les listes, la recherche et les ruptures de stock passent par le même contrôle.
 
+## Mobile — [2.54.11] — 2026-12-10
+
+### Added
+
+- **Reçu test sur terminal Senraise →** sur Android, l'onglet **Plus**, section **À propos**, propose **Reçu test TPE** lorsque l'application peut joindre le service d'impression du terminal. Le ticket d'essai affiche l'en-tête de la maison, trois articles en FCFA, le total, la date et un texte accentué. Le message de succès signifie que le terminal a accepté le ticket, pas que le papier est sorti. Sur le web, ce bouton n'apparaît pas.
+
 ## Mobile — [2.54.10] — 2026-12-10
 
 ### Fixed

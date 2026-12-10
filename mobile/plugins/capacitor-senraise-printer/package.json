@@ -1,0 +1,26 @@
+{
+  "name": "@elykia/capacitor-senraise-printer",
+  "version": "0.1.0",
+  "description": "Plugin Capacitor pour l'imprimante thermique intégrée Senraise (service AIDL préinstallé).",
+  "private": true,
+  "license": "UNLICENSED",
+  "main": "dist/esm/index.js",
+  "module": "dist/esm/index.js",
+  "types": "dist/esm/index.d.ts",
+  "files": [
+    "dist/",
+    "android/",
+    "NOTICE.md"
+  ],
+  "capacitor": {
+    "android": {
+      "src": "android"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@capacitor/core": ">=7.0.0"
+  }
+}
