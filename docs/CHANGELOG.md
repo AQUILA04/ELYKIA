@@ -27,6 +27,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Backend 1.69.7 → commande tontine →** le commercial écrit sur la commande est le commercial tontine du client. Une commande n'est plus rangée sous le commercial crédit quand les deux diffèrent. La liste Livraisons tontine, filtrée sur ce commercial, retrouve le membre sous le commercial affiché sur sa fiche. Le prix de la ligne est lu sur le stock tontine de ce même commercial. Les commandes déjà enregistrées ne changent pas toutes seules : le script `backend/src/main/resources/db/business/fix_com018_deliveries_stamped_com016.sql` réécrit en COM018 les commandes encore sous COM016 pour les clients dont le commercial tontine est COM018 et le commercial crédit est COM016. À appliquer à la main sur la base de production.
 
+## Frontend — [2.71.7] — 2026-12-10
+
+### Fixed
+
+- **Retour stock tontine —** le sélecteur d'articles à retourner affichait le username du commercial (ex: `COM006`) au lieu du nom de l'article. Le mapping dans `loadTontineStock()` utilisait `item.commercial` pour le champ `commercialName`. Correction : utiliser `item.articleName`.
+
 ## Frontend — [2.71.6] — 2026-12-10
 
 ### Fixed
