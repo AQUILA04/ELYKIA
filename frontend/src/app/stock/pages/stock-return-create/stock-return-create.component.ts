@@ -145,7 +145,7 @@ export class StockReturnCreateComponent implements OnInit {
         this.availableStockItems = items.map((item: any) => ({
           id: item.articleId,
           articleName: item.articleName,
-          commercialName: item.commercial,
+          commercialName: item.articleName,  // Nom de l'article, pas le username commercial
           sellingPrice: item.unitPrice,
           creditSalePrice: item.unitPrice,
           stockQuantity: item.availableQuantity,
