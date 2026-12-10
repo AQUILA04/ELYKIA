@@ -144,8 +144,9 @@ export class StockReturnCreateComponent implements OnInit {
         const items = Array.isArray(response) ? response : (response?.data?.content) || [];
         this.availableStockItems = items.map((item: any) => ({
           id: item.articleId,
-          articleName: item.articleName,
-          commercialName: item.commercial,
+          articleName: item.articleName,  // Nom complet de l'article
+          commercialName: item.articleName,  // Nom de l'article, pas le username commercial
+          name: item.articleName,  // Pour l'affichage dans le sélecteur
           sellingPrice: item.unitPrice,
           creditSalePrice: item.unitPrice,
           stockQuantity: item.availableQuantity,
