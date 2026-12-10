@@ -85,6 +85,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -219,7 +220,8 @@ public class EmbeddedOAuth2AuthorizationServerConfig {
     @Bean
     public OAuth2TokenGenerator<?> embeddedOAuth2TokenGenerator(
             JwtEncoder embeddedJwtEncoder,
-            OAuth2TokenCustomizer<JwtEncodingContext> embeddedJwtTokenCustomizer) {
+            OAuth2TokenCustomizer<JwtEncodingContext> embeddedJwtTokenCustomizer,
+            Clock clock) {
         JwtGenerator jwtGenerator = new JwtGenerator(embeddedJwtEncoder);
         jwtGenerator.setJwtCustomizer(embeddedJwtTokenCustomizer);
         OAuth2AccessTokenGenerator accessTokenGenerator = new OAuth2AccessTokenGenerator();
@@ -233,7 +235,7 @@ public class EmbeddedOAuth2AuthorizationServerConfig {
                     || !registeredClient.getAuthorizationGrantTypes().contains(AuthorizationGrantType.REFRESH_TOKEN)) {
                 return null;
             }
-            Instant issuedAt = Instant.now();
+            Instant issuedAt = Instant.now(clock);
             Duration ttl = registeredClient.getTokenSettings().getRefreshTokenTimeToLive();
             Instant expiresAt = issuedAt.plus(ttl != null ? ttl : Duration.ofDays(30));
             return new OAuth2RefreshToken(refreshKeyGen.generateKey(), issuedAt, expiresAt);
@@ -424,7 +426,8 @@ public class EmbeddedOAuth2AuthorizationServerConfig {
             OAuth2AuthorizationService authorizationService,
             RegisteredClientRepository registeredClientRepository,
             UserDetailsServiceImpl userDetailsService,
-            SecurityAuthProperties properties) {
+            SecurityAuthProperties properties,
+            Clock clock) {
         return new EmbeddedCustomerTokenIssuer() {
             @Override
             public IssuedTokenPair issueForCustomer(Authentication authentication) {
@@ -434,7 +437,7 @@ public class EmbeddedOAuth2AuthorizationServerConfig {
                     throw new IllegalStateException("Client OAuth2 elykia-customer introuvable.");
                 }
                 UserDetailsImpl details = (UserDetailsImpl) authentication.getPrincipal();
-                Instant now = Instant.now();
+                Instant now = Instant.now(clock);
                 Instant accessExpiry = now.plus(Duration.ofMinutes(Math.max(1L, embedded.getAccessTokenTtlMinutes())));
                 Instant refreshExpiry = now.plus(Duration.ofDays(Math.max(1L, embedded.getRefreshTokenTtlDays())));
 

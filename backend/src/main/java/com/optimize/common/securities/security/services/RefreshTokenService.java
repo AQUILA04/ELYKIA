@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -30,6 +31,15 @@ public class RefreshTokenService {
     @Autowired
     private UserRepository userRepository;
 
+    private Clock clock = Clock.systemDefaultZone();
+
+    @Autowired(required = false)
+    public void setClock(Clock clock) {
+        if (clock != null) {
+            this.clock = clock;
+        }
+    }
+
     public Optional<RefreshToken> findByToken(String token) {
         return refreshTokenRepository.findByToken(token);
     }
@@ -45,7 +55,7 @@ public class RefreshTokenService {
                 .orElseThrow(() -> new TokenRefreshException(String.valueOf(userId), "User not found for refresh token"));
         RefreshToken refreshToken = new RefreshToken();
         refreshToken.setUser(user);
-        refreshToken.setExpiryDate(Instant.now().plusMillis(refreshTokenDurationMs));
+        refreshToken.setExpiryDate(Instant.now(clock).plusMillis(refreshTokenDurationMs));
         refreshToken.setToken(UUID.randomUUID().toString());
         refreshToken.setTokenFamily(StringUtils.hasText(tokenFamily) ? tokenFamily : UUID.randomUUID().toString());
         refreshToken.setRevoked(false);
@@ -59,11 +69,11 @@ public class RefreshTokenService {
             if (StringUtils.hasText(token.getTokenFamily())) {
                 log.warn("Refresh token replay detected for family={} userId={}; revoking entire family",
                         token.getTokenFamily(), token.getUser() != null ? token.getUser().getId() : null);
-                refreshTokenRepository.revokeByTokenFamily(token.getTokenFamily(), Instant.now());
+                refreshTokenRepository.revokeByTokenFamily(token.getTokenFamily(), Instant.now(clock));
             }
             throw new TokenRefreshException(token.getToken(), "Refresh token has been revoked. Please make a new signin request");
         }
-        if (token.getExpiryDate().compareTo(Instant.now()) < 0) {
+        if (token.getExpiryDate().compareTo(Instant.now(clock)) < 0) {
             refreshTokenRepository.delete(token);
             throw new TokenRefreshException(token.getToken(), "Refresh token was expired. Please make a new signin request");
         }
@@ -78,7 +88,7 @@ public class RefreshTokenService {
                 : UUID.randomUUID().toString();
         RefreshToken replacement = createRefreshToken(currentToken.getUser().getId(), family);
         currentToken.setRevoked(true);
-        currentToken.setRevokedAt(Instant.now());
+        currentToken.setRevokedAt(Instant.now(clock));
         currentToken.setReplacedByToken(replacement.getToken());
         currentToken.setTokenFamily(family);
         refreshTokenRepository.save(currentToken);
@@ -91,7 +101,7 @@ public class RefreshTokenService {
             return;
         }
         refreshTokenRepository.findByToken(rawToken).ifPresent(token -> {
-            Instant now = Instant.now();
+            Instant now = Instant.now(clock);
             if (StringUtils.hasText(token.getTokenFamily())) {
                 refreshTokenRepository.revokeByTokenFamily(token.getTokenFamily(), now);
             } else {
@@ -105,7 +115,7 @@ public class RefreshTokenService {
     @Transactional
     public int revokeAllByUserId(Long userId) {
         return userRepository.findById(userId)
-                .map(user -> refreshTokenRepository.revokeAllByUser(user, Instant.now()))
+                .map(user -> refreshTokenRepository.revokeAllByUser(user, Instant.now(clock)))
                 .orElse(0);
     }
 

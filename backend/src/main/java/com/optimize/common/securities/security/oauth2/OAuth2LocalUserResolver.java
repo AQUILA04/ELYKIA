@@ -10,6 +10,7 @@ import com.optimize.common.securities.security.services.UserDetailsImpl;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
@@ -36,6 +38,15 @@ public class OAuth2LocalUserResolver {
     private final UserRepository userRepository;
     private final UserAccountRepository userAccountRepository;
     private final SecurityAuthProperties properties;
+
+    private Clock clock = Clock.systemDefaultZone();
+
+    @Autowired(required = false)
+    public void setClock(Clock clock) {
+        if (clock != null) {
+            this.clock = clock;
+        }
+    }
 
     @Transactional
     public UserDetailsImpl resolve(Jwt jwt) {
@@ -127,7 +138,7 @@ public class OAuth2LocalUserResolver {
         if (properties.getOauth2().isAutoLinkSubject()) {
             account.setOauth2Issuer(issuer);
             account.setOauth2Subject(subject);
-            account.setOauth2LinkedAt(Instant.now());
+            account.setOauth2LinkedAt(Instant.now(clock));
             userAccountRepository.save(account);
             log.info("Bound local account username={} to OAuth2 identity issuer={} subject={}",
                     account.getUsername(), issuer, subject);

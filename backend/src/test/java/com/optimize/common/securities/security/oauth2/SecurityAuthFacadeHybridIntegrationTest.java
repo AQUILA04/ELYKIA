@@ -56,9 +56,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import org.springframework.test.annotation.DirtiesContext;
+
 @SpringBootTest(classes = OptimizeElykiaCoreApplication.class)
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class SecurityAuthFacadeHybridIntegrationTest extends IntegrationTestSupport {
 
     private static final String EXTERNAL_ISSUER = "https://idp.test.local/realms/elykia";
@@ -99,6 +102,7 @@ class SecurityAuthFacadeHybridIntegrationTest extends IntegrationTestSupport {
         registry.add("security.auth.oauth2.external.jwk-set-uri", () -> jwksUrl);
         registry.add("security.auth.oauth2.expected-audiences", () -> "elykia-api");
         registry.add("bezkoder.app.jwtSecret", () -> "ZWx5a2lhVGVzdEp3dFNlY3JldE11c3RSZW1haW5Mb2NhbEFuZE5ldmVyQmVVc2VkT3V0c2lkZVRlc3RzMjAyNjEyMTA=");
+        registry.add("spring.datasource.hikari.maximum-pool-size", () -> "4");
     }
 
     @AfterAll

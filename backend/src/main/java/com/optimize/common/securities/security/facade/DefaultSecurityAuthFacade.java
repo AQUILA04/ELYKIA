@@ -21,12 +21,14 @@ import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -56,6 +58,15 @@ public class DefaultSecurityAuthFacade implements SecurityAuthFacade {
     private final UserRepository userRepository;
     private final ObjectProvider<OAuth2TokenRevocationHandler> oauth2RevocationHandlerProvider;
     private final ObjectProvider<EmbeddedCustomerTokenIssuer> embeddedCustomerTokenIssuerProvider;
+
+    private Clock clock = Clock.systemDefaultZone();
+
+    @Autowired(required = false)
+    public void setClock(Clock clock) {
+        if (clock != null) {
+            this.clock = clock;
+        }
+    }
 
     @Override
     public AuthMode getActiveMode() {
@@ -105,7 +116,7 @@ public class DefaultSecurityAuthFacade implements SecurityAuthFacade {
         UserDetailsImpl principal = (UserDetailsImpl) authentication.getPrincipal();
         String jwt = jwtUtils.generateJwtToken(principal);
         RefreshToken refreshToken = refreshTokenService.createRefreshToken(principal.getId());
-        Instant expiresAt = Instant.now().plusMillis(jwtUtils.getJwtExpirationMs());
+        Instant expiresAt = Instant.now(clock).plusMillis(jwtUtils.getJwtExpirationMs());
         return new IssuedTokenPair(jwt, refreshToken.getToken(), expiresAt, AuthSource.LEGACY_JWT);
     }
 
@@ -134,7 +145,7 @@ public class DefaultSecurityAuthFacade implements SecurityAuthFacade {
         User user = rotated.getUser();
         UserDetailsImpl details = (UserDetailsImpl) userDetailsService.loadUserByUsername(user.getUsername());
         String newAccessToken = jwtUtils.generateJwtToken(details);
-        Instant expiresAt = Instant.now().plusMillis(jwtUtils.getJwtExpirationMs());
+        Instant expiresAt = Instant.now(clock).plusMillis(jwtUtils.getJwtExpirationMs());
         return new IssuedTokenPair(newAccessToken, rotated.getToken(), expiresAt, AuthSource.LEGACY_JWT);
     }
 
@@ -172,7 +183,7 @@ public class DefaultSecurityAuthFacade implements SecurityAuthFacade {
                 log.error("Licence non trouvée ou invalide lors de la construction du profil de session");
                 throw new LicenceExpiredException("Aucune licence valide trouvée !");
             }
-            if (LocalDate.now().isBefore(deploymentLicence.getIssuedDate())) {
+            if (LocalDate.now(clock).isBefore(deploymentLicence.getIssuedDate())) {
                 throw new InvalidLicenceException("La date du système est invalide");
             }
         }

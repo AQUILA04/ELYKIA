@@ -1,5 +1,6 @@
 package com.optimize.common.securities.controllers;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
@@ -72,6 +73,14 @@ public class AuthController {
   private SecurityAuthFacade securityAuthFacade;
   private SecurityAuthProperties securityAuthProperties;
   private AuthRateLimiter authRateLimiter;
+  private Clock clock = Clock.systemDefaultZone();
+
+  @Autowired(required = false)
+  public void setClock(Clock clock) {
+    if (clock != null) {
+      this.clock = clock;
+    }
+  }
 
   @GetMapping("/config")
   public ResponseEntity<AuthClientDiscoveryResponse> getAuthConfig(
@@ -132,7 +141,7 @@ public class AuthController {
       throw new LicenceExpiredException("Aucune licence valide trouvée !");
     }
 
-    if (LocalDate.now().isBefore(deploymentLicence.getIssuedDate())) {
+    if (LocalDate.now(clock).isBefore(deploymentLicence.getIssuedDate())) {
       throw new InvalidLicenceException("La date du système est invalide");
     }
 

@@ -25,6 +25,7 @@ import com.optimize.elykia.notification.api.NotificationHubOtpModels.OtpSendResp
 import com.optimize.elykia.organization.application.LocalityService;
 import com.optimize.elykia.shared.util.PhoneNormalizer;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -34,6 +35,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
@@ -58,6 +60,15 @@ public class CustomerAuthService {
 
     @Value("${bezkoder.app.jwtExpirationMs:86400000}")
     private long jwtExpirationMs;
+
+    private Clock clock = Clock.systemDefaultZone();
+
+    @Autowired(required = false)
+    public void setClock(Clock clock) {
+        if (clock != null) {
+            this.clock = clock;
+        }
+    }
 
     @Transactional(readOnly = true)
     public List<CustomerLocalityDto> listLocalities() {
@@ -365,7 +376,7 @@ public class CustomerAuthService {
                 : ClientActivationStatus.ACTIVE;
         Instant expires = issued.expiresAt() != null
                 ? issued.expiresAt()
-                : Instant.now().plus(jwtExpirationMs, ChronoUnit.MILLIS);
+                : Instant.now(clock).plus(jwtExpirationMs, ChronoUnit.MILLIS);
         return CustomerLoginResponse.builder()
                 .token(issued.accessToken())
                 .refreshToken(issued.refreshToken())
@@ -382,7 +393,7 @@ public class CustomerAuthService {
         IssuedTokenPair issued = securityAuthFacade.issueCustomerTokens(auth);
         Instant expires = issued.expiresAt() != null
                 ? issued.expiresAt()
-                : Instant.now().plus(jwtExpirationMs, ChronoUnit.MILLIS);
+                : Instant.now(clock).plus(jwtExpirationMs, ChronoUnit.MILLIS);
         ClientActivationStatus status = client.getActivationStatus() != null
                 ? client.getActivationStatus()
                 : ClientActivationStatus.ACTIVE;

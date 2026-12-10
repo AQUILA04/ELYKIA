@@ -55,17 +55,21 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import org.springframework.test.annotation.DirtiesContext;
+
 @SpringBootTest(classes = OptimizeElykiaCoreApplication.class)
 @Import(SecurityAuthFacadeEmbeddedOAuth2IntegrationTest.OAuth2SchemaBootstrapConfig.class)
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @TestPropertySource(properties = {
         "security.auth.mode=OAUTH2",
         "security.auth.oauth2.provider=EMBEDDED",
         "security.auth.oauth2.embedded.issuer=http://localhost",
         "security.auth.oauth2.embedded.web-redirect-uris=http://localhost:4200/auth/callback",
         "spring.jpa.hibernate.ddl-auto=create-drop",
-        "spring.flyway.enabled=false"
+        "spring.flyway.enabled=false",
+        "spring.datasource.hikari.maximum-pool-size=4"
 })
 class SecurityAuthFacadeEmbeddedOAuth2IntegrationTest extends IntegrationTestSupport {
 
