@@ -327,7 +327,7 @@ export class AuthService {
     const ok = await this.processAuthResponse(response, '');
     if (ok) {
       this.openSession();
-      this.log.log('Mobile OAuth2 PKCE login successful.');
+      await this.log.log('Mobile OAuth2 PKCE login successful.');
     }
     return ok;
   }
