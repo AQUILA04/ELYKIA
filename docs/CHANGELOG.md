@@ -9,6 +9,7 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+<<<<<<< HEAD
 ## Backend — [1.69.8] — 2026-12-10
 
 ### Fixed
@@ -67,6 +68,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
   - la synchro des collectes retire du téléphone les collectes synchronisées que le serveur ne renvoie plus (périmètre de `GET /tontines/collections` : commercial connecté, session de l'année), seulement si la liste reçue est complète. Une collecte pas encore envoyée n'est jamais touchée.
   - tant que le cache n'est pas resynchronisé, un total de collectes locales supérieur au total cotisé connu du serveur fait retenir le solde du serveur (`reconcileWithServerBalance`) : page commande / livraison, plafond de commande, part société saisie hors ligne. Une part société saisie s'applique sur le total du serveur. Le journal `[TONTINE]` trace ce cas.
   - une cotisation hors ligne sur un tel membre s'ajoute au solde du serveur au lieu de recalculer le solde depuis le cache.
+=======
+## Backend — [1.69.4] — 2026-12-10
+
+### Fixed
+
+- **Chef de recouvrement —** pack offline tontine vide après clôture de session. La requête `findActiveBySessionYearAndTontineCollectors` ne retournait que les membres en statut `SESSION_INPROGRESS`. Après clôture, tous les membres passent en `PENDING` → le pack revenait avec 0 membres tontine, rendant l'onglet Terrain inutilisable hors connexion. Le filtre `deliveryStatus` est élargi pour inclure `SESSION_INPROGRESS`, `PENDING` et `VALIDATED`. Le statut `DELIVERED` reste exclu intentionnellement (membres déjà livrés n'ont plus besoin de contrôle terrain). Après déploiement, retélécharger le pack depuis le Plan du jour.
+>>>>>>> fix/rm-pack-tontine-include-pending-validated
 
 ## Mobile — 2026-12-05 (consentement du jour à la modification d'une commande)
 
@@ -410,6 +418,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **Documents / authenticité —** le code `ELY-XXXX-XXXX` est une information discrète (coin du pied de page), jamais brandie ; skills `elykia-document-design` / `elykia-pdf-style` et règle `receipt-authenticity` mis à jour ; maquette `recu-commande.html` inclut l’exemple.
 - **CI mobile / espace client —** `assembleDebug` retente jusqu’à 3 fois avec backoff quand Maven Central répond 429 (Too Many Requests).
 - **Guide utilisateur —** mention du ruban / bandeau d’environnement (admin, commercial, chef de recouvrement).
+=======
+## Backend — [1.69.4] — 2026-12-10
+
+### Fixed
+
+- **Chef de recouvrement —** pack offline tontine vide après clôture de session. La requête `findActiveBySessionYearAndTontineCollectors` ne retournait que les membres en statut `SESSION_INPROGRESS`. Après clôture, tous les membres passent en `PENDING` → le pack revenait avec 0 membres tontine, rendant l'onglet Terrain inutilisable hors connexion. Le filtre `deliveryStatus` est élargi pour inclure `SESSION_INPROGRESS`, `PENDING` et `VALIDATED`. Le statut `DELIVERED` reste exclu intentionnellement (membres déjà livrés n'ont plus besoin de contrôle terrain). Après déploiement, retélécharger le pack depuis le Plan du jour.
+>>>>>>> 163d4dae (docs(changelog): backend 1.69.4 pack offline RM tontine)
 
 ## Docs & Infra — 2026-11-16
 
