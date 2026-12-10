@@ -3,6 +3,7 @@ package com.optimize.elykia.core.util;
 import com.optimize.elykia.core.entity.article.Articles;
 import com.optimize.elykia.core.entity.sale.SaleLinePricing;
 import com.optimize.elykia.core.entity.stock.StockTontineRequestItem;
+import com.optimize.elykia.core.entity.stock.StockTontineRequestItemSource;
 import com.optimize.elykia.core.entity.tontine.TontineDelivery;
 import com.optimize.elykia.core.entity.tontine.TontineDeliveryItem;
 import com.optimize.elykia.core.enumaration.SalePackMode;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -77,6 +79,44 @@ class TontineStockRequestSlicesTest {
                 20_000d, cartonUnits, 24, true, 10_000d, 1);
         assertEquals(10_000d, split.delivered());
         assertEquals(10_000d, split.pending());
+    }
+
+    @Test
+    void partialShrinkKeepsTheSourceRowOfAnOrderLineThatStays() {
+        int[] quantities = {6, 7, 1, 11, 5, 5, 2, 3};
+        TontineDeliveryItem[] lines = new TontineDeliveryItem[quantities.length];
+        for (int i = 0; i < quantities.length; i++) {
+            lines[i] = unitItem(article(7L), quantities[i], 1_000d);
+            lines[i].setId((long) i + 1);
+        }
+        StockTontineRequestItem item = TontineStockRequestSlices.toItem(
+                TontineStockRequestSlices.aggregate(List.of(delivery(lines))).get(0));
+        List<StockTontineRequestItemSource> before = List.copyOf(item.getSources());
+        TontineStockRequestSlices.AmountSplit split = TontineStockRequestSlices.split(item, 23);
+
+        StockTontineRequestItem pending = TontineStockRequestSlices.pendingItem(item, 17, split.pending());
+        TontineStockRequestSlices.shrinkToDelivered(item, 23, split.delivered());
+
+        assertEquals(23, item.getQuantity());
+        assertEquals(17, pending.getQuantity());
+        assertEquals(23, item.getSources().stream().mapToInt(StockTontineRequestItemSource::getQuantity).sum());
+        assertEquals(17, pending.getSources().stream().mapToInt(StockTontineRequestItemSource::getQuantity).sum());
+        // Les 6 premières unités partent entières : la ligne de commande reste la même ligne en base.
+        assertSame(before.get(0), sourceOf(item, 1L));
+        assertEquals(6, sourceOf(item, 1L).getQuantity());
+        // La ligne de 11 est coupée : 9 livrés sur la même ligne, 2 sur la demande restante.
+        assertSame(before.get(3), sourceOf(item, 4L));
+        assertEquals(9, sourceOf(item, 4L).getQuantity());
+        assertEquals(2, sourceOf(pending, 4L).getQuantity());
+        assertEquals(5, sourceOf(pending, 5L).getQuantity());
+    }
+
+    private static StockTontineRequestItemSource sourceOf(StockTontineRequestItem item, long deliveryItemId) {
+        return item.getSources().stream()
+                .filter(source -> source.getDeliveryItem() != null
+                        && Long.valueOf(deliveryItemId).equals(source.getDeliveryItem().getId()))
+                .findFirst()
+                .orElseThrow();
     }
 
     @Test

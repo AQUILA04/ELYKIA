@@ -237,7 +237,7 @@ Toutes les demandes de sortie validées par la gestion arrivent dans le menu **S
 ### B. Remise physique et validation du départ (`Livrer`)
 1. Sur la liste, une demande **Validée** propose **Livrer** et **Annuler**. Choisissez **Annuler** puis confirmez si la sortie ne part pas. La demande passe au statut **Annulée** et le stock du magasin ne change pas.
 2. Procédez au comptage contradictoire avec le commercial présent au comptoir.
-3. Cliquez sur le bouton bleu **« Livrer »**.
+3. Cliquez sur le bouton bleu **« Livrer »**. Si l'enregistrement échoue, un message l'indique et aucune quantité ne sort du stock. La demande reste au statut **Validée**. Réessayez, ou prévenez le gestionnaire si le message revient.
 4. **Conséquences automatiques** :
    * Le statut de la demande passe définitivement à **Livrée**.
    * Le stock physique du magasin est automatiquement débité.
@@ -291,7 +291,7 @@ Lorsqu'un commercial restitue des articles au dépôt central (invendus de tourn
 4. Cliquez sur **« Voir »** pour examiner les articles et les quantités. Un article peut occuper plusieurs lignes, une par conditionnement (unité, gros, demi-gros ou offre), avec le montant des commandes. Une demande plus ancienne s'affiche à l'unité, avec le montant déjà indiqué. La référence s'affiche en haut. **« Télécharger »** enregistre la fiche de cette demande.
 5. Rassemblez les colis entiers et vérifiez les références avec le commercial au guichet. S'il manque des unités pour finir un colis, ce colis reste sur une nouvelle demande au statut **Validée**.
 6. Si la dotation ne doit pas partir, cliquez sur **« Annuler »** puis confirmez. La demande passe au statut **Annulée** et le stock tontine ne change pas.
-7. Cliquez sur **« Livrer »**.
+7. Cliquez sur **« Livrer »**. Si le dépôt n'a qu'une partie des unités, la quantité disponible part et le reste demeure sur une nouvelle demande au statut **Validée**. Si l'enregistrement échoue, un message l'indique et aucune quantité ne sort du stock. La demande reste **Validée**. Réessayez, ou prévenez le gestionnaire si le message revient.
    * Le stock dépôt tontine est débité.
    * Le commercial est crédité de sa dotation tontine.
    * La demande passe au statut **Livrée**.

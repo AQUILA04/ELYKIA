@@ -9,6 +9,12 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [1.69.9] — 2026-12-10
+
+### Fixed
+
+- **Livraison partielle d'une demande de stock tontine →** une ligne qui cite plusieurs commandes, livrée seulement en partie faute de stock, n'échoue plus. Les parts de commande déjà enregistrées sont mises à jour sur place : la base n'essaie plus d'en créer une seconde pour la même commande. La quantité disponible part, le reste reste sur une nouvelle demande validée. En cas de refus de la base, l'écran affiche un message en français, sans le texte SQL.
+
 ## Backend — [1.69.8] — 2026-12-10
 
 ### Fixed
@@ -26,6 +32,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Fixed
 
 - **Backend 1.69.7 → commande tontine →** le commercial écrit sur la commande est le commercial tontine du client. Une commande n'est plus rangée sous le commercial crédit quand les deux diffèrent. La liste Livraisons tontine, filtrée sur ce commercial, retrouve le membre sous le commercial affiché sur sa fiche. Le prix de la ligne est lu sur le stock tontine de ce même commercial. Les commandes déjà enregistrées ne changent pas toutes seules : le script `backend/src/main/resources/db/business/fix_com018_deliveries_stamped_com016.sql` réécrit en COM018 les commandes encore sous COM016 pour les clients dont le commercial tontine est COM018 et le commercial crédit est COM016. À appliquer à la main sur la base de production.
+
+## Frontend — [2.71.7] — 2026-12-10
+
+### Fixed
+
+- **Demande de sortie, bouton Livrer →** un échec d'enregistrement n'affiche plus le texte renvoyé par la base. Le magasinier voit que la livraison n'a pas été enregistrée et qu'aucune quantité n'est sortie. Un message métier déjà rédigé en français reste affiché tel quel.
 
 ## Frontend — [2.71.6] — 2026-12-10
 

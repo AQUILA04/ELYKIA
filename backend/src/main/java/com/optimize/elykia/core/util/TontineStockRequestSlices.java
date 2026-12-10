@@ -11,10 +11,13 @@ import com.optimize.elykia.core.enumaration.SalePackMode;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Regroupe les lignes de commande tontine en lignes de demande de stock.
@@ -471,11 +474,77 @@ public final class TontineStockRequestSlices {
         return new SourceAllocation(delivered, pending);
     }
 
+    /**
+     * Reprend les parts déjà enregistrées pour les mêmes lignes de commande.
+     * Vider la collection puis la réécrire fait insérer les nouvelles lignes
+     * avant que les anciennes ne soient supprimées. L'index
+     * {@code uk_stock_tontine_request_item_source_active} refuse alors
+     * la seconde ligne active, et la livraison partielle échoue.
+     */
     private static void replaceSources(StockTontineRequestItem item, List<SourceDraft> sources) {
-        item.getSources().clear();
-        for (SourceDraft source : sources) {
-            item.addSource(toSource(source));
+        if (item.getSources() == null) {
+            item.setSources(new ArrayList<>());
         }
+        List<StockTontineRequestItemSource> current = item.getSources();
+        Map<Long, StockTontineRequestItemSource> byDeliveryItemId = new LinkedHashMap<>();
+        Map<TontineDeliveryItem, StockTontineRequestItemSource> byDeliveryItem = new IdentityHashMap<>();
+        for (StockTontineRequestItemSource row : current) {
+            TontineDeliveryItem deliveryItem = row.getDeliveryItem();
+            Long deliveryItemId = deliveryItemId(deliveryItem);
+            if (deliveryItemId != null) {
+                byDeliveryItemId.putIfAbsent(deliveryItemId, row);
+            }
+            if (deliveryItem != null) {
+                byDeliveryItem.putIfAbsent(deliveryItem, row);
+            }
+        }
+        Set<StockTontineRequestItemSource> kept = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (SourceDraft source : sources) {
+            StockTontineRequestItemSource row = takeExisting(byDeliveryItemId, byDeliveryItem, source.deliveryItem());
+            if (row == null) {
+                row = toSource(source);
+                item.addSource(row);
+            } else {
+                row.setDeliveryItem(source.deliveryItem());
+                row.setQuantity(source.quantity());
+                row.setPackCount(source.packCount());
+                row.setLineAmount(source.lineAmount());
+            }
+            kept.add(row);
+        }
+        current.removeIf(row -> !kept.contains(row));
+    }
+
+    private static StockTontineRequestItemSource takeExisting(
+            Map<Long, StockTontineRequestItemSource> byId,
+            Map<TontineDeliveryItem, StockTontineRequestItemSource> byInstance,
+            TontineDeliveryItem deliveryItem) {
+        StockTontineRequestItemSource row = null;
+        Long id = deliveryItemId(deliveryItem);
+        if (id != null) {
+            row = byId.remove(id);
+        }
+        if (row == null && deliveryItem != null) {
+            row = byInstance.remove(deliveryItem);
+        }
+        if (row == null) {
+            return null;
+        }
+        Long rowId = deliveryItemId(row.getDeliveryItem());
+        if (rowId != null) {
+            byId.remove(rowId);
+        }
+        if (row.getDeliveryItem() != null) {
+            byInstance.remove(row.getDeliveryItem());
+        }
+        if (deliveryItem != null) {
+            byInstance.remove(deliveryItem);
+        }
+        return row;
+    }
+
+    private static Long deliveryItemId(TontineDeliveryItem deliveryItem) {
+        return deliveryItem == null ? null : deliveryItem.getId();
     }
 
     private static List<SourceDraft> readSources(StockTontineRequestItem item) {

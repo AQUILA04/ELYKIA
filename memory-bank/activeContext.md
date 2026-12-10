@@ -4,7 +4,9 @@ Arrêt au **2026-12-10** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.71.6** — Backend **1.69.8** — Mobile **2.54.10** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.71.7** — Backend **1.69.9** — Mobile **2.54.10** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Livraison partielle stock tontine** (2026-12-10, Backend 1.69.9, Frontend 2.71.7). `TontineStockRequestSlices.replaceSources` vidait les parts de commande puis les recréait. Hibernate insérait avant de supprimer : l'index partiel `uk_stock_tontine_request_item_source_active` (V053) refusait la seconde ligne active, et toute livraison partielle d'une ligne avec sources échouait. Les parts qui restent sont mises à jour sur place. `PUT /stock-tontine-requests/{id}/deliver` ne renvoie plus le texte SQL. Le bouton Livrer affiche un message français.
 
 - **Tri catalogue `commercialName`** (2026-12-10, Backend 1.69.8, Mobile 2.54.10). `Articles.getCommercialName()` est un libellé calculé (type, marque, modèle), pas une colonne. La page suivante du catalogue mobile (`GET /api/v1/articles/enabled?sort=commercialName`) faisait échouer Hibernate et journalisait `CLIENT_500` (alerte Grafana `db_constraint_violation_p1`, fenêtre 5 min, d'où la résolution seule). Le tri est réécrit sur `type`, `marque`, `model`, `id`. Un tri inconnu répond 400. Le mobile envoie désormais ces trois champs.
 

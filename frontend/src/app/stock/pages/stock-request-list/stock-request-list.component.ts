@@ -28,6 +28,7 @@ import {
   resolveStockPeriodRange,
   StockPeriodKey
 } from '../../utils/stock-period.util';
+import { readableDeliveryError } from '../../utils/stock-delivery-error';
 
 interface StockRequestListState {
   selectedPeriod: StockPeriodKey;
@@ -385,7 +386,7 @@ export class StockRequestListComponent implements OnInit, OnDestroy {
         ).subscribe({
           next: (resp: any) => {
             if (resp?.statusCode >= 400) {
-              this.alertService.showError(resp.message ?? 'Erreur de livraison', 'Erreur de livraison');
+              this.alertService.showError(readableDeliveryError(resp.message), 'Erreur de livraison');
               return;
             }
             const payload = resp.data || resp;
@@ -398,7 +399,7 @@ export class StockRequestListComponent implements OnInit, OnDestroy {
             this.refresh();
           },
           error: (err) => {
-            this.alertService.showError(err.error?.message ?? 'Erreur de livraison', 'Erreur de livraison');
+            this.alertService.showError(readableDeliveryError(err.error?.message), 'Erreur de livraison');
           }
         });
       }
