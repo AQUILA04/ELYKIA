@@ -21,6 +21,7 @@ import { NgxSpinnerModule } from 'ngx-spinner';
 import { provideToastr } from 'ngx-toastr';
 import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
 
+import { AuthConfigService } from '@core/auth/auth-config.service';
 import { AuthInterceptor } from '@core/http/auth.interceptor';
 import { LicenseInterceptorService } from '@core/http/license-interceptor.service';
 import { CompanyBrandingService } from '@core/services/company-branding.service';
@@ -62,10 +63,12 @@ export const appConfig: ApplicationConfig = {
       const featureFlagService = inject(FeatureFlagService);
       const googleAnalyticsService = inject(GoogleAnalyticsService);
       const companyBrandingService = inject(CompanyBrandingService);
+      const authConfigService = inject(AuthConfigService);
       googleAnalyticsService.init();
       return Promise.all([
         featureFlagService.init(),
         companyBrandingService.init(),
+        authConfigService.init(),
       ]);
     }),
   ],

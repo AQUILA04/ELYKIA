@@ -25,7 +25,7 @@ export class CustomerSessionService {
   get isAuthenticated(): boolean {
     const s = this.currentSession;
     if (!s) return false;
-    return s.isAuthenticated && new Date(s.expiresAt) > new Date();
+    return s.isAuthenticated && (new Date(s.expiresAt) > new Date() || !!s.refreshToken);
   }
 
   saveSession(session: CustomerSession): void {

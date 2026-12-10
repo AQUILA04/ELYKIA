@@ -76,6 +76,8 @@ export interface CustomerRegisterRequest {
 
 export interface CustomerLoginResponse {
   token: string;
+  refreshToken?: string;
+  authMode?: string;
   clientId: string;
   fullName: string;
   phone: string;
@@ -85,12 +87,33 @@ export interface CustomerLoginResponse {
 
 export interface CustomerSession {
   token: string;
+  refreshToken?: string;
+  authMode?: string;
   clientId: string;
   fullName: string;
   phone: string;
   expiresAt: string;
   isAuthenticated: boolean;
   activationStatus?: string;
+}
+
+export interface CustomerAuthDiscovery {
+  mode: 'JWT' | 'OAUTH2' | 'HYBRID';
+  provider?: 'EXTERNAL' | 'EMBEDDED' | null;
+  legacyPasswordLoginEnabled: boolean;
+  oauth2Enabled: boolean;
+  customerOAuth2Policy?: 'EMBEDDED_TOKEN_EXCHANGE' | 'LOCAL_PIN_COMPAT' | 'OIDC_PKCE';
+  oauth2?: {
+    issuer?: string | null;
+    authorizationEndpoint?: string | null;
+    tokenEndpoint?: string | null;
+    endSessionEndpoint?: string | null;
+    clientId: string;
+    scopes: string;
+    pkceRequired: boolean;
+    codeChallengeMethod: string;
+    responseType: string;
+  } | null;
 }
 
 export type AuthStep =

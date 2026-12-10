@@ -33,6 +33,10 @@ public interface UserRepository extends GenericRepository<User, Long> {
 
   Optional<User> findByEmail(String email);
 
+  Optional<User> findByEmailIgnoreCase(String email);
+
+  Optional<User> findByUserAccount_oauth2IssuerAndUserAccount_oauth2Subject(String oauth2Issuer, String oauth2Subject);
+
   List<User> findByUserAccount_userProfil_name(String profilName);
   List<User> findByUserAccount_userProfil_nameAndUserAccount_activeIsTrueOrderByUserAccount_username(String profilName);
 

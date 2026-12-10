@@ -20,6 +20,10 @@ spring:
       - org.springframework.ai.model.openai.autoconfigure.OpenAiImageAutoConfiguration
       - org.springframework.ai.model.openai.autoconfigure.OpenAiModerationAutoConfiguration
       - org.springframework.ai.model.openai.autoconfigure.OpenAiResponsesChatAutoConfiguration
+      - org.springframework.boot.security.oauth2.server.authorization.autoconfigure.servlet.OAuth2AuthorizationServerAutoConfiguration
+      - org.springframework.boot.security.oauth2.server.authorization.autoconfigure.servlet.OAuth2AuthorizationServerJwtAutoConfiguration
+      - org.springframework.boot.security.oauth2.server.resource.autoconfigure.OAuth2ResourceServerAutoConfiguration
+      - org.springframework.boot.security.oauth2.server.resource.autoconfigure.web.OAuth2ResourceServerWebSecurityAutoConfiguration
   datasource:
     # Les valeurs réelles sont injectées par IntegrationTestSupport.
     url: jdbc:postgresql://localhost:5432/elykia_test
@@ -125,6 +129,10 @@ bezkoder:
     jwtRefreshExpirationMs: 604800000
 
 security:
+  auth:
+    mode: JWT
+    rate-limit:
+      enabled: false
   licence:
     prod:
       active: 0

@@ -1,12 +1,14 @@
 # Contexte actif
 
-Arrêt au **2026-12-08** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
+Arrêt au **2026-12-10** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
 
 ## Versions en tête
 
-- Frontend **3.20.0** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.35.0** (`1.63.0` sur `main`) — Mobile **3.5.1** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2) — Espace client **0.19.1** (2026-11-29).
+- Frontend **3.21.0** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.36.0** (`1.63.0` sur `main`) — Mobile **3.6.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2) — Espace client **0.20.0** (2026-12-10).
 
 ## Travail en cours
+
+- **Façade d'authentification OAuth2 / OIDC dans `common-security` (2026-12-10, Backend `2.36.0`, Frontend `3.21.0`, Mobile `3.6.0`, Customer-space `0.20.0`, Flyway `V109`, ADR-003)** : switch `SECURITY_AUTH_MODE` ∈ `{JWT, HYBRID, OAUTH2}` (défaut `JWT`) et double fournisseur `SECURITY_OAUTH2_PROVIDER` ∈ `{EXTERNAL, EMBEDDED}` (Keycloak OIDC Resource Server + Spring Authorization Server OAuth 2.1 embarqué PKCE `S256` / RS256 / rotation JWKS / PostgreSQL). `OAuth2LocalUserResolver` hydrate `UserDetailsImpl` depuis la BDD ELYKIA (`oauth2_issuer`/`oauth2_subject`, anti-usurpation `email_verified`, zéro casse `DeviceAuthorizationFilter`/`AgencyScopeFilter`/`@PreAuthorize`). Endpoints `/api/auth/config`, `/api/auth/me`, `/api/auth/logout`, `/api/customer/auth/refresh`, `DELETE /api/v1/users/{id}/oauth2-link` ; module `customer` découplé de `JwtUtils` ; clients Web (Web Crypto PKCE + refresh silencieux), Mobile (Custom Tabs `@capacitor/browser` + deep link, local-first SQLite préservé) et Espace Client (refresh silencieux + OTP/PIN préservé). Plan : `.cursor/plans/oauth2_security_facade.plan.md`, runbook : `docs/security-oauth2-migration.md`.
 
 - **Fusion de `origin/main` dans la branche (2026-12-09)** : arborescence DDD conservée, code de `main` (V052/V053, tranches de demande de stock, alignement carnet, mobile 2.54.x) reporté dans le nouveau découpage. Décisions : versions de la branche conservées ; « rattrapage sur session clôturée » de `main` **non repris** (la refonte refuse la collecte sur session clôturée, hors K3 hors ligne et complément de livraison) ; SQLite mobile : v46 rejoue v43 (idempotent) puis ajoute `needsItemsSync`. Les entrées ci-dessous venant de `main` gardent leurs numéros de version d'origine.
 

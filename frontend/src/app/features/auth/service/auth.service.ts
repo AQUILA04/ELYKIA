@@ -1,12 +1,14 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, BehaviorSubject, throwError } from 'rxjs';
-import { catchError, map, tap } from 'rxjs/operators';
+import { Observable, BehaviorSubject, firstValueFrom, throwError } from 'rxjs';
+import { catchError, tap } from 'rxjs/operators';
 import { environment } from '@env/environment';
 import { NgxPermissionsService } from 'ngx-permissions';
 import { TokenStorageService } from '@shared/service/token-storage.service';
 import { AlertService } from '@shared/service/alert.service';
 import { SessionExpiryState } from '@shared/service/session-expiry.state';
+import { OidcPkceService } from '@core/auth/oidc-pkce.service';
+import { LogoutApiResponse } from '@core/auth/auth-config.model';
 import { Router } from '@angular/router';
 
 @Injectable({
@@ -14,8 +16,11 @@ import { Router } from '@angular/router';
 })
 export class AuthService {
   private apiUrlLogin = `${environment.apiUrl}/api/auth/signin`;
+  private apiUrlRefresh = `${environment.apiUrl}/api/auth/refreshtoken`;
+  private apiUrlLogout = `${environment.apiUrl}/api/auth/logout`;
   private currentUserSubject: BehaviorSubject<any> = new BehaviorSubject<any>(null);
   public currentUser: Observable<any> = this.currentUserSubject.asObservable();
+  private refreshInFlight: Promise<boolean> | null = null;
 
   constructor(
     private tokenStorageService: TokenStorageService,
@@ -23,7 +28,8 @@ export class AuthService {
     private permissionsService: NgxPermissionsService,
     private alertService: AlertService,
     private sessionExpiry: SessionExpiryState,
-    private router: Router
+    private router: Router,
+    @Optional() private oidcPkceService?: OidcPkceService
   ) {
     this.initializeSessionManagement();
   }
@@ -32,45 +38,34 @@ export class AuthService {
    * Initialise la vérification de session via localStorage
    */
   private initializeSessionManagement(): void {
-    // Charger l'utilisateur actuel au démarrage
     const user = this.tokenStorageService.getUser();
     if (user && Object.keys(user).length > 0) {
       this.currentUserSubject.next(user);
     }
 
-    // Écouter les changements dans localStorage pour synchroniser les onglets
     window.addEventListener('storage', (event) => {
-      // Si le token ou l'utilisateur change (connexion/déconnexion dans un autre onglet)
       if (event.key === environment.config.authtoken || event.key === environment.config.authuser) {
         this.syncSessionState();
       }
     });
   }
 
-  /**
-   * Synchronise l'état de la session avec le stockage local
-   */
   private syncSessionState(): void {
     const token = this.tokenStorageService.getToken();
     const user = this.tokenStorageService.getUser();
 
     if (!token || !user || Object.keys(user).length === 0) {
-      // Déconnexion détectée
       this.currentUserSubject.next(null);
       this.permissionsService.flushPermissions();
-      // Rediriger vers login si on n'y est pas déjà
       if (this.router.url !== '/login') {
         this.router.navigate(['/login']);
       }
     } else {
-      // Nouvelle connexion ou mise à jour détectée
-      // Vérifier si l'utilisateur a changé pour éviter des mises à jour inutiles
       const currentUser = this.currentUserSubject.value;
       if (!currentUser || currentUser.username !== user.username) {
         this.currentUserSubject.next(user);
         this.setPermissions(user.roles || []);
 
-        // Si on est sur la page de login, rediriger vers home
         if (this.router.url === '/login') {
           if (user.mustChangePassword) {
             this.router.navigate(['/user/change-password'], { queryParams: { forced: 'true' } });
@@ -87,7 +82,7 @@ export class AuthService {
     this.permissionsService.loadPermissions(Array.isArray(roles) ? roles : []);
   }
 
-  /** Hydrate session after mobile SSO (token already saved). */
+  /** Hydrate session after mobile SSO or OAuth2 callback (token already saved). */
   hydrateSession(user: any): void {
     this.sessionExpiry.end();
     this.currentUserSubject.next(user);
@@ -112,7 +107,10 @@ export class AuthService {
     this.sessionExpiry.end();
     return this.http.post<any>(this.apiUrlLogin, { username, password }).pipe(
       tap(response => {
-        // TokenStorageService s'occupe de localStorage, ce qui déclenchera l'événement storage dans les autres onglets
+        if (response?.refreshToken) {
+          this.tokenStorageService.saveRefreshToken(response.refreshToken);
+        }
+        this.tokenStorageService.saveAuthMode('JWT');
         this.currentUserSubject.next(response);
       }),
       catchError(error => {
@@ -122,21 +120,111 @@ export class AuthService {
     );
   }
 
+  async loginWithOAuth2(returnUrl: string = '/home'): Promise<void> {
+    if (!this.oidcPkceService) {
+      throw new Error('OidcPkceService non disponible');
+    }
+    this.sessionExpiry.end();
+    await this.oidcPkceService.startLogin(returnUrl);
+  }
+
+  /**
+   * Renouvelle silencieusement l'access token (JWT legacy ou OAuth2 PKCE) avec verrou anti-concurrence.
+   */
+  refreshAccessToken(): Promise<boolean> {
+    const refreshToken = this.tokenStorageService.getRefreshToken?.();
+    if (!refreshToken) {
+      return Promise.resolve(false);
+    }
+    this.refreshInFlight ??= this.doRefreshAccessToken(refreshToken).finally(() => {
+      this.refreshInFlight = null;
+    });
+    return this.refreshInFlight;
+  }
+
+  private async doRefreshAccessToken(refreshToken: string): Promise<boolean> {
+    const authMode = this.tokenStorageService.getAuthMode?.() ?? 'JWT';
+    try {
+      if (authMode === 'OAUTH2' && this.oidcPkceService) {
+        const tokens = await this.oidcPkceService.refreshWithOAuth2(refreshToken);
+        if (!tokens?.access_token) {
+          return false;
+        }
+        this.tokenStorageService.saveToken(tokens.access_token);
+        if (tokens.refresh_token) {
+          this.tokenStorageService.saveRefreshToken(tokens.refresh_token);
+        }
+        if (tokens.id_token) {
+          this.tokenStorageService.saveIdToken(tokens.id_token);
+        }
+        return true;
+      }
+
+      const response = await firstValueFrom(
+        this.http.post<{ accessToken?: string; refreshToken?: string }>(
+          this.apiUrlRefresh,
+          { refreshToken }
+        )
+      );
+      if (!response?.accessToken) {
+        return false;
+      }
+      this.tokenStorageService.saveToken(response.accessToken);
+      if (response.refreshToken) {
+        this.tokenStorageService.saveRefreshToken(response.refreshToken);
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   logout(): void {
-    // Nettoyer toutes les données via le service
+    const authMode = this.tokenStorageService.getAuthMode?.() ?? 'JWT';
+    const refreshToken = this.tokenStorageService.getRefreshToken?.() ?? null;
+    const idToken = this.tokenStorageService.getIdToken?.() ?? null;
+    const hasToken = !!this.tokenStorageService.getToken();
+
+    if (hasToken && (refreshToken || authMode === 'OAUTH2')) {
+      const postLogoutRedirectUri = this.oidcPkceService?.resolvePostLogoutRedirectUri();
+      this.http.post<LogoutApiResponse>(this.apiUrlLogout, {
+        refreshToken,
+        idTokenHint: idToken,
+        postLogoutRedirectUri,
+      }).subscribe({
+        next: (res) => {
+          this.clearLocalSession();
+          if (authMode === 'OAUTH2' && res?.endSessionUrl) {
+            window.location.assign(res.endSessionUrl);
+          } else {
+            this.router.navigate(['/login']);
+          }
+        },
+        error: () => {
+          this.clearLocalSession();
+          this.router.navigate(['/login']);
+        }
+      });
+      return;
+    }
+
+    this.clearLocalSession();
+    this.router.navigate(['/login']);
+  }
+
+  private clearLocalSession(): void {
     this.tokenStorageService.signOut();
-    // clear() ne prévient pas les autres onglets (clé null). Cet événement les ramène à la connexion.
     localStorage.setItem('logout-event', Date.now().toString());
     this.currentUserSubject.next(null);
     this.permissionsService.flushPermissions();
-
-    // Rediriger vers login
-    this.router.navigate(['/login']);
   }
 
   isLoggedIn(): boolean {
     const token = this.tokenStorageService.getToken();
     if (token && this.isTokenExpired(token)) {
+      if (this.tokenStorageService.getRefreshToken?.()) {
+        return true;
+      }
       this.tokenStorageService.signOut();
       this.currentUserSubject.next(null);
       this.permissionsService.flushPermissions();

@@ -13,6 +13,7 @@ import lombok.ToString;
 
 import org.hibernate.proxy.HibernateProxy;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Objects;
@@ -64,6 +65,18 @@ public class UserAccount extends BaseEntity<String> {
      */
     @Column(name = "current_agency_id")
     private Long currentAgencyId;
+
+    @JsonIgnore
+    @Column(name = "oauth2_subject", length = 255)
+    private String oauth2Subject;
+
+    @JsonIgnore
+    @Column(name = "oauth2_issuer", length = 255)
+    private String oauth2Issuer;
+
+    @JsonIgnore
+    @Column(name = "oauth2_linked_at")
+    private Instant oauth2LinkedAt;
 
     @ManyToOne(cascade = CascadeType.MERGE)
     @JoinColumn(name = "PROID", nullable = false)

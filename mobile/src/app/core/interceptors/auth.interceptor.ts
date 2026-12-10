@@ -10,6 +10,15 @@ import { AuthService } from '../services/auth.service';
 import { DeviceIdentityService } from '../services/device-identity.service';
 import { FeatureFlagService, FeatureFlags } from '../services/feature-flag.service';
 
+const OAUTH2_OR_PUBLIC_AUTH_MARKERS = [
+  '/api/auth/signin',
+  '/api/auth/config',
+  '/api/auth/refreshtoken',
+  '/oauth2/token',
+  '/oauth2/revoke',
+  '/protocol/openid-connect/token',
+];
+
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
 
@@ -22,8 +31,9 @@ export class AuthInterceptor implements HttpInterceptor {
   intercept(request: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
     const user = this.authService.currentUser;
     const headers: Record<string, string> = {};
+    const isPublicAuthUrl = OAUTH2_OR_PUBLIC_AUTH_MARKERS.some((marker) => (request.url || '').includes(marker));
 
-    if (user?.accessToken) {
+    if (user?.accessToken && !isPublicAuthUrl && !request.headers.has('Authorization')) {
       headers['Authorization'] = `Bearer ${user.accessToken}`;
     }
 

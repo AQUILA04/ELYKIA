@@ -1,17 +1,22 @@
 import { Injectable, Injector } from '@angular/core';
 import { HttpErrorResponse, HttpEvent, HttpHandler, HttpInterceptor, HttpRequest } from '@angular/common/http';
-import { Observable, throwError } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { Observable, from, throwError } from 'rxjs';
+import { catchError, switchMap } from 'rxjs/operators';
 import { Router } from '@angular/router';
 import { AuthService } from '@features/auth/service/auth.service';
 import { AlertService } from '@shared/service/alert.service';
 import { SessionExpiryState } from '@shared/service/session-expiry.state';
 import { TokenStorageService } from '@shared/service/token-storage.service';
 
-/** Identifiants refusés : le formulaire de connexion affiche l'erreur, sans fermer une session. */
+/** Endpoints d'authentification/protocole : ne jamais injecter un Bearer ou fermer la session sur 401. */
 const PUBLIC_AUTH_URL_MARKERS = [
   '/api/auth/signin',
-  '/api/auth/signup'
+  '/api/auth/signup',
+  '/api/auth/config',
+  '/api/auth/refreshtoken',
+  '/oauth2/token',
+  '/oauth2/revoke',
+  '/protocol/openid-connect/token',
 ];
 
 @Injectable()
@@ -26,9 +31,10 @@ export class AuthInterceptor implements HttpInterceptor {
 
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
     let authReq = req;
+    const isPublicAuthUrl = PUBLIC_AUTH_URL_MARKERS.some((marker) => (req.url || '').includes(marker));
 
     const token = this.tokenStorage.getToken();
-    if (token != null) {
+    if (token != null && !isPublicAuthUrl && !req.headers.has('Authorization')) {
       authReq = req.clone({
         headers: req.headers.set('Authorization', `Bearer ${token}`)
       });
@@ -39,6 +45,31 @@ export class AuthInterceptor implements HttpInterceptor {
         if (error.status === 401) {
           const sentToken = this.bearerToken(authReq);
           if (sentToken && this.shouldEndSession(authReq, sentToken)) {
+            const authService = this.injector.get(AuthService);
+            const hasRefreshToken = typeof this.tokenStorage.getRefreshToken === 'function'
+              && !!this.tokenStorage.getRefreshToken();
+            if (hasRefreshToken && typeof authService.refreshAccessToken === 'function') {
+              return from(authService.refreshAccessToken()).pipe(
+                switchMap((renewed) => {
+                  if (!renewed) {
+                    this.endSessionOnce(sentToken);
+                    return throwError(() => error);
+                  }
+                  const newToken = this.tokenStorage.getToken();
+                  const retriedReq = newToken
+                    ? req.clone({ headers: req.headers.set('Authorization', `Bearer ${newToken}`) })
+                    : req;
+                  return next.handle(retriedReq).pipe(
+                    catchError((retryErr: HttpErrorResponse) => {
+                      if (retryErr.status === 401 && newToken) {
+                        this.endSessionOnce(newToken);
+                      }
+                      return throwError(() => retryErr);
+                    })
+                  );
+                })
+              );
+            }
             this.endSessionOnce(sentToken);
           }
         }
@@ -69,7 +100,7 @@ export class AuthInterceptor implements HttpInterceptor {
     }
 
     const path = this.injector.get(Router).url.split('?')[0];
-    if ((path === '/login' || path.startsWith('/login/')) && !current) {
+    if ((path === '/login' || path.startsWith('/login/') || path.startsWith('/auth/callback')) && !current) {
       return false;
     }
 

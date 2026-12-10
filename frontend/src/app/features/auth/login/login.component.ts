@@ -2,11 +2,11 @@ import { Component, OnInit, HostBinding } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { AuthConfigService } from '@core/auth/auth-config.service';
 import { AuthService } from '../service/auth.service';
 import { TokenStorageService } from '@shared/service/token-storage.service';
 import { AlertService } from '@shared/service/alert.service';
 import { CompanyBrandingService } from '@core/services/company-branding.service';
-import { HttpErrorResponse } from '@angular/common/http';
 
 interface MobileSsoPayload {
   accessToken: string;
@@ -29,6 +29,7 @@ interface MobileSsoPayload {
 export class LoginComponent implements OnInit {
   loginForm!: FormGroup;
   isLoading = false;
+  isSsoLoading = false;
   errorMessage: string | null = null;
   isDarkMode = true;
   returnUrl: string = '/home';
@@ -39,9 +40,18 @@ export class LoginComponent implements OnInit {
     return !this.isDarkMode;
   }
 
+  get oauth2Enabled(): boolean {
+    return this.authConfig.isOAuth2Enabled();
+  }
+
+  get legacyPasswordEnabled(): boolean {
+    return this.authConfig.isLegacyPasswordEnabled();
+  }
+
   constructor(
     private formBuilder: FormBuilder,
     private authService: AuthService,
+    private authConfig: AuthConfigService,
     private router: Router,
     private tokenStorage: TokenStorageService,
     private route: ActivatedRoute,
@@ -208,6 +218,17 @@ export class LoginComponent implements OnInit {
           }
         }
       });
+    }
+  }
+
+  async onOAuth2Login(): Promise<void> {
+    this.isSsoLoading = true;
+    this.errorMessage = null;
+    try {
+      await this.authService.loginWithOAuth2(this.returnUrl);
+    } catch (error: any) {
+      this.isSsoLoading = false;
+      this.errorMessage = error?.message || "Impossible de démarrer la connexion OAuth2 / SSO.";
     }
   }
 }

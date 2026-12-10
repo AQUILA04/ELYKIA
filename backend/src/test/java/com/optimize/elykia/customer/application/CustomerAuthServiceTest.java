@@ -5,7 +5,9 @@ import com.optimize.common.entities.exception.ResourceNotFoundException;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.models.UserAccount;
 import com.optimize.common.securities.repository.UserRepository;
-import com.optimize.common.securities.security.jwt.JwtUtils;
+import com.optimize.common.securities.security.facade.AuthSource;
+import com.optimize.common.securities.security.facade.IssuedTokenPair;
+import com.optimize.common.securities.security.facade.SecurityAuthFacade;
 import com.optimize.elykia.client.entity.Client;
 import com.optimize.elykia.client.enumeration.ClientActivationStatus;
 import com.optimize.elykia.client.repository.ClientRepository;
@@ -55,7 +57,7 @@ class CustomerAuthServiceTest {
 
     @Mock private UserRepository userRepository;
     @Mock private AuthenticationManager authenticationManager;
-    @Mock private JwtUtils jwtUtils;
+    @Mock private SecurityAuthFacade securityAuthFacade;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private CustomerContextService contextService;
     @Mock private CustomerOtpService customerOtpService;
@@ -309,7 +311,8 @@ class CustomerAuthServiceTest {
         when(userRepository.findByUserAccount_usernameIgnoreCase("90123456")).thenReturn(Optional.of(user));
         when(contextService.requireClient("90123456")).thenReturn(client);
         when(authenticationManager.authenticate(any())).thenReturn(auth);
-        when(jwtUtils.generateJwtToken(auth)).thenReturn("jwt");
+        when(securityAuthFacade.issueCustomerTokens(auth))
+                .thenReturn(new IssuedTokenPair("jwt", "refresh-tok", Instant.now().plusSeconds(3600), AuthSource.LEGACY_JWT));
 
         CustomerLoginRequest request = new CustomerLoginRequest();
         request.setPhone("90123456");
@@ -379,7 +382,8 @@ class CustomerAuthServiceTest {
         when(userRepository.save(user)).thenReturn(user);
         when(authenticationManager.authenticate(any())).thenReturn(auth);
         when(contextService.requireClient("90123456")).thenReturn(client);
-        when(jwtUtils.generateJwtToken(auth)).thenReturn("jwt");
+        when(securityAuthFacade.issueCustomerTokens(auth))
+                .thenReturn(new IssuedTokenPair("jwt", "refresh-tok", Instant.now().plusSeconds(3600), AuthSource.LEGACY_JWT));
 
         CustomerSetupPinRequest request = new CustomerSetupPinRequest();
         request.setPhone("90123456");
@@ -493,7 +497,8 @@ class CustomerAuthServiceTest {
         when(userRepository.save(user)).thenReturn(user);
         when(authenticationManager.authenticate(any())).thenReturn(auth);
         when(contextService.requireClient("90123456")).thenReturn(client);
-        when(jwtUtils.generateJwtToken(auth)).thenReturn("jwt");
+        when(securityAuthFacade.issueCustomerTokens(auth))
+                .thenReturn(new IssuedTokenPair("jwt", "refresh-tok", Instant.now().plusSeconds(3600), AuthSource.LEGACY_JWT));
 
         CustomerSetupPinRequest request = new CustomerSetupPinRequest();
         request.setPhone("90123456");

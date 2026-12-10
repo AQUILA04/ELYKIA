@@ -18,6 +18,7 @@ import { FilesystemPermissionService } from 'src/app/core/services/filesystem-pe
 import { Browser } from '@capacitor/browser';
 import { getWebBaseUrl } from 'src/app/core/utils/web-base-url.util';
 import { AuthService } from 'src/app/core/services/auth.service';
+import { MobileOAuth2PkceService } from 'src/app/core/services/mobile-oauth2-pkce.service';
 import { resolveEnvironmentLabel } from 'src/app/core/utils/environment-label.util';
 
 @Component({
@@ -31,6 +32,9 @@ export class LoginPage implements OnInit, OnDestroy, ViewWillEnter {
   username!: string;
   password!: string;
   passwordVisible: boolean = false;
+  oauth2Enabled = false;
+  legacyPasswordEnabled = true;
+  isSsoLoading = false;
   appVersion: string = environment.version; // Expose version to template
   environment = environment; // Exposer environment pour le template
   readonly envLabel: string | null = resolveEnvironmentLabel({
@@ -53,7 +57,8 @@ export class LoginPage implements OnInit, OnDestroy, ViewWillEnter {
     private loadingController: LoadingController,
     private dbService: DatabaseService, // Inject DatabaseService
     private filesystemPermissionService: FilesystemPermissionService,
-    private authService: AuthService
+    private authService: AuthService,
+    private mobileOAuth2Pkce: MobileOAuth2PkceService
   ) {
     this.error$ = this.store.select(AuthSelectors.selectAuthError);
     this.isOnline$ = this.store.select(selectIsOnline);
@@ -72,6 +77,17 @@ export class LoginPage implements OnInit, OnDestroy, ViewWillEnter {
   async ionViewWillEnter(): Promise<void> {
     await this.presentSessionExpiredNoticeIfNeeded();
     await this.requestFilesystemPermissionIfNeeded();
+    void this.refreshAuthDiscovery();
+  }
+
+  private async refreshAuthDiscovery(): Promise<void> {
+    try {
+      const discovery = await this.mobileOAuth2Pkce.loadDiscovery();
+      this.oauth2Enabled = discovery.oauth2Enabled && !!discovery.oauth2?.authorizationEndpoint;
+      this.legacyPasswordEnabled = discovery.legacyPasswordLoginEnabled;
+    } catch {
+      // Conserver le fallback JWT hors ligne
+    }
   }
 
   private async presentSessionExpiredNoticeIfNeeded(): Promise<void> {
@@ -104,6 +120,20 @@ export class LoginPage implements OnInit, OnDestroy, ViewWillEnter {
 
   onLogin() {
     this.store.dispatch(AuthActions.login({ request: { username: this.username, password: this.password } }));
+  }
+
+  async onOAuth2Login(): Promise<void> {
+    this.isSsoLoading = true;
+    try {
+      await this.authService.loginWithOAuth2();
+    } catch (error: any) {
+      await this.presentAlert(
+        'Erreur SSO OAuth2',
+        error?.message || 'Impossible de finaliser la connexion sécurisée OAuth2.'
+      );
+    } finally {
+      this.isSsoLoading = false;
+    }
   }
 
   async onOpenWeb(): Promise<void> {

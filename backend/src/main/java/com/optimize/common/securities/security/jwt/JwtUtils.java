@@ -96,4 +96,18 @@ public class JwtUtils {
             .signWith(key(), Jwts.SIG.HS256)
             .compact();
   }
+
+  public java.time.Instant getExpirationFromJwtToken(String token) {
+    Date exp = Jwts.parser()
+            .verifyWith(key())
+            .build()
+            .parseSignedClaims(token)
+            .getPayload()
+            .getExpiration();
+    return exp != null ? exp.toInstant() : null;
+  }
+
+  public int getJwtExpirationMs() {
+    return jwtExpirationMs;
+  }
 }

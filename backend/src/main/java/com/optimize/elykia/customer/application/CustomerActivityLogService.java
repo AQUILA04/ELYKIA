@@ -1,7 +1,7 @@
 package com.optimize.elykia.customer.application;
 
 import com.optimize.common.entities.exception.CustomValidationException;
-import com.optimize.common.securities.security.jwt.JwtUtils;
+import com.optimize.common.securities.security.facade.SecurityAuthFacade;
 import com.optimize.elykia.customer.web.dto.CustomerActivityLogBatchRequest;
 import com.optimize.elykia.customer.web.dto.CustomerActivityLogDto;
 import com.optimize.elykia.customer.web.dto.CustomerActivityLogEventDto;
@@ -44,7 +44,7 @@ public class CustomerActivityLogService {
     public static final int MAX_BATCH = 50;
 
     private final CustomerActivityLogRepository repository;
-    private final JwtUtils jwtUtils;
+    private final SecurityAuthFacade securityAuthFacade;
     private final CustomerContextService contextService;
     private final EntityManager entityManager;
 
@@ -343,12 +343,11 @@ public class CustomerActivityLogService {
             return null;
         }
         String token = authorizationHeader.substring(7).trim();
-        if (!jwtUtils.validateJwtToken(token)) {
-            return null;
-        }
         try {
-            String username = jwtUtils.getUserNameFromJwtToken(token);
-            return contextService.findClientIdOptional(username).orElse(null);
+            return securityAuthFacade.authenticateBearerToken(token)
+                    .map(result -> result.authentication().getName())
+                    .flatMap(contextService::findClientIdOptional)
+                    .orElse(null);
         } catch (Exception e) {
             return null;
         }

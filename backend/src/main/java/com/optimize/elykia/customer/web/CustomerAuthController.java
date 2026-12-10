@@ -9,6 +9,7 @@ import com.optimize.elykia.customer.web.dto.CustomerOtpSendResponse;
 import com.optimize.elykia.customer.web.dto.CustomerOtpVerifyRequest;
 import com.optimize.elykia.customer.web.dto.CustomerOtpVerifyResponse;
 import com.optimize.elykia.customer.web.dto.CustomerPhoneRequest;
+import com.optimize.elykia.customer.web.dto.CustomerRefreshRequest;
 import com.optimize.elykia.customer.web.dto.CustomerRegisterRequest;
 import com.optimize.elykia.customer.web.dto.CustomerSetupPinRequest;
 import com.optimize.elykia.customer.application.CustomerActivityLogService;
@@ -24,7 +25,6 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/customer/auth")
 @RequiredArgsConstructor
-@CrossOrigin
 public class CustomerAuthController {
 
     private final CustomerAuthService customerAuthService;
@@ -43,6 +43,11 @@ public class CustomerAuthController {
     @PostMapping("/login")
     public ResponseEntity<CustomerLoginResponse> login(@Valid @RequestBody CustomerLoginRequest request) {
         return ResponseEntity.ok(customerAuthService.login(request));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<CustomerLoginResponse> refresh(@Valid @RequestBody CustomerRefreshRequest request) {
+        return ResponseEntity.ok(customerAuthService.refresh(request));
     }
 
     @PostMapping("/send-otp")

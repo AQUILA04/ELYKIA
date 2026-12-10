@@ -17,7 +17,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-@CrossOrigin(origins = "*", maxAge = 3600)
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/users")
@@ -137,6 +136,13 @@ public class UserController {
     public ResponseEntity<?> removePermission(@PathVariable Long id, @RequestParam String permission) {
         userService.removePermission(id, permission);
         return ResponseEntity.ok(new MessageResponse("Permission removed successfully!", true));
+    }
+
+    @DeleteMapping("/{id}/oauth2-link")
+    @PreAuthorize("hasAuthority('ROLE_EDIT_USER')")
+    public ResponseEntity<?> unlinkOAuth2Identity(@PathVariable Long id) {
+        userService.unlinkOAuth2Identity(id);
+        return ResponseEntity.ok(new MessageResponse("Liaison OAuth2 supprimée avec succès.", true));
     }
 
 }

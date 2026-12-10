@@ -14,6 +14,13 @@ export const APP_ROUTES: Routes = [
       import('@features/auth/login/login.component').then((m) => m.LoginComponent),
   },
   {
+    path: 'auth/callback',
+    loadComponent: () =>
+      import('@features/auth/callback/oauth2-callback.component').then(
+        (m) => m.OAuth2CallbackComponent,
+      ),
+  },
+  {
     path: 'license',
     loadComponent: () =>
       import('@features/license/reactivate-license/reactivate-license.component').then(

@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 
 import { Preferences } from '@capacitor/preferences';
@@ -19,6 +19,7 @@ import { DailyConsentStateService } from '../daily-consent/daily-consent-state.s
 import { DeviceIdentityService } from './device-identity.service';
 import { FeatureFlagService, FeatureFlags } from './feature-flag.service';
 import { DEVICE_NOT_AUTHORIZED_CODE } from '../interceptors/device-auth.interceptor';
+import { MobileOAuth2PkceService } from './mobile-oauth2-pkce.service';
 
 @Injectable({
   providedIn: 'root'
@@ -54,7 +55,8 @@ export class AuthService {
     private initValidationService: InitializationValidationService,
     private dailyConsentState: DailyConsentStateService,
     private deviceIdentityService: DeviceIdentityService,
-    private featureFlagService: FeatureFlagService
+    private featureFlagService: FeatureFlagService,
+    @Optional() private mobileOAuth2Pkce?: MobileOAuth2PkceService
   ) {
     this.loadUserFromPreferences();
   }
@@ -134,6 +136,25 @@ export class AuthService {
       return false;
     }
     try {
+      if (user.authMode === 'OAUTH2' && this.mobileOAuth2Pkce) {
+        const tokens = await this.mobileOAuth2Pkce.refreshToken(user.refreshToken);
+        if (!tokens?.access_token || this._user?.username !== user.username) {
+          return false;
+        }
+        const renewed: User = {
+          ...user,
+          accessToken: tokens.access_token,
+          refreshToken: tokens.refresh_token || user.refreshToken,
+          idToken: tokens.id_token || user.idToken,
+          authMode: 'OAUTH2',
+        };
+        this._user = renewed;
+        await this.saveUserLocally(renewed);
+        this.keptDataNoticeSent = false;
+        void this.log.log('Session OAuth2 renouvelée silencieusement (refresh token).');
+        return true;
+      }
+
       const request = await this.buildRefreshRequest(user.refreshToken);
       const response = await firstValueFrom(
         this.http.post<{ accessToken?: string; refreshToken?: string }>(
@@ -298,8 +319,34 @@ export class AuthService {
     return `deviceRestrictionActive_${username}`;
   }
 
+  async loginWithOAuth2(): Promise<boolean> {
+    if (!this.mobileOAuth2Pkce) {
+      throw new Error("Service OAuth2 mobile indisponible.");
+    }
+    const response = await this.mobileOAuth2Pkce.authenticate();
+    const ok = await this.processAuthResponse(response, '');
+    if (ok) {
+      this.openSession();
+      this.log.log('Mobile OAuth2 PKCE login successful.');
+    }
+    return ok;
+  }
+
   async logout(): Promise<void> {
-    const username = this._user?.username;
+    const current = this._user;
+    const username = current?.username;
+    if (current?.accessToken && current?.refreshToken) {
+      try {
+        await firstValueFrom(
+          this.http.post(`${environment.apiUrl}/api/auth/logout`, {
+            refreshToken: current.refreshToken,
+            idTokenHint: current.idToken,
+          })
+        );
+      } catch {
+        // Hors ligne ou serveur indisponible : ne jamais bloquer la déconnexion locale
+      }
+    }
     this._user = null;
     this._isAuthenticated = false;
     await Preferences.remove({ key: 'currentUser' });
@@ -321,8 +368,12 @@ export class AuthService {
       profil: response.profil,
       accessToken: response.accessToken,
       refreshToken: response.refreshToken,
-      passwordHash: this.hashPassword(passwordPlain),
+      idToken: response.idToken,
+      authMode: response.authMode ?? 'JWT',
+      passwordHash: passwordPlain ? this.hashPassword(passwordPlain) : undefined,
       mustChangePassword: response.mustChangePassword === true,
+      agencyId: response.agencyId,
+      agencyName: response.agencyName,
     };
     this._user = user;
     await this.saveUserLocally(user);

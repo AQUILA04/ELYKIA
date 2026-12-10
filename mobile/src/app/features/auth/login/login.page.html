@@ -19,6 +19,7 @@
       <ion-card class="login-form elyk-card">
         <p class="form-eyebrow">Connexion</p>
         <form #loginForm="ngForm">
+          @if (legacyPasswordEnabled) {
           <div class="elyk-field required">
             <label class="elyk-field-label" for="login-username">Nom d'utilisateur</label>
             <ion-item lines="none" class="field-control">
@@ -73,6 +74,20 @@
             [disabled]="!loginForm.form.valid">
             SE CONNECTER
           </ion-button>
+          }
+
+          @if (oauth2Enabled) {
+          <ion-button
+            expand="block"
+            [fill]="legacyPasswordEnabled ? 'outline' : 'solid'"
+            class="btn-login"
+            type="button"
+            (click)="onOAuth2Login()"
+            [disabled]="isSsoLoading"
+            data-testid="e2e-mobile-login-sso">
+            {{ isSsoLoading ? 'CONNEXION SSO…' : 'SE CONNECTER VIA SSO (OAUTH2)' }}
+          </ion-button>
+          }
 
           @if (isOnline$ | async; as isOnline) {
           <div class="connection-status">
