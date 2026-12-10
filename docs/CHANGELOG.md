@@ -9,7 +9,6 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
-<<<<<<< HEAD
 ## Backend — [1.69.8] — 2026-12-10
 
 ### Fixed
@@ -22,6 +21,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Catalogue en ligne, page suivante →** le rafraîchissement ne demande plus `sort=commercialName`. Le tri envoyé est type, marque, modèle, dans le même ordre que le libellé affiché.
 
+## Backend — [1.69.4] — 2026-12-10
+
+### Fixed
+
+- **Chef de recouvrement —** pack offline tontine vide après clôture de session. La requête `findActiveBySessionYearAndTontineCollectors` ne retournait que les membres en statut `SESSION_INPROGRESS`. Après clôture, tous les membres passent en `PENDING` → le pack revenait avec 0 membres tontine, rendant l'onglet Terrain inutilisable hors connexion. Le filtre `deliveryStatus` est élargi pour inclure `SESSION_INPROGRESS`, `PENDING` et `VALIDATED`. Le statut `DELIVERED` reste exclu intentionnellement (membres déjà livrés n'ont plus besoin de contrôle terrain). Après déploiement, retélécharger le pack depuis le Plan du jour.
+
 ## Backend — 2026-12-09 (commercial de la commande tontine)
 
 ### Fixed
@@ -32,22 +37,8 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ### Fixed
 
+- **Retour stock tontine —** le sélecteur d'articles à retourner affichait le username du commercial au lieu du nom de l'article, même bug que sur le retour stock crédit. Le mapping dans `loadTontineStock()` utilisait `item.commercial` pour le champ `commercialName`. Correction : utiliser `item.articleName`.
 - **Retour stock —** le sélecteur d'articles à retourner affichait le username du commercial (ex: `COM006`) au lieu du nom de l'article. Le mapping dans `stock-return-create.component.ts` utilisait incorrectement `item.commercialName` pour le nom commercial. Correction : utiliser `item.commercialName` (nom composé type:marque modèle) et `item.articleName` en fallback. Le bloc `Marque : · Modèle :` dans `article-selector.component.html` est masqué quand les deux champs sont vides (DTO `CommercialStockItemDto` ne contient pas marque/model).
-
-## Mobile — 2026-12-09 (commande tontine hors ligne : choix du conditionnement)
-
-### Fixed
-
-- **Mobile 2.54.8 → commande tontine hors ligne →** le choix unité, gros, demi-gros et offre libre reste disponible sans réseau, à partir du catalogue déjà synchronisé. Dans le stock tontine, un colis plus grand que la quantité disponible n'est pas proposé. Le prix hors ligne est celui de la fiche article, arrondi comme le serveur ; si le serveur avait appliqué un prix de lot, ce dernier prix est repris tant que la fiche n'a pas changé. L'enregistrement du catalogue (articles et offres libres) se fait désormais en une seule transaction.
-
-## Backend, Frontend & Mobile — 2026-12-09 (demande de stock tontine : revue de la PR 328)
-
-### Fixed
-
-- **Backend 1.69.6 → modification d'une commande liée à une demande de stock →** `PUT /deliveries/{id}/items` ne plante plus sur la clé étrangère de `stock_tontine_request_item_source`. Une demande qui ne contient que cette commande est annulée. Une demande qui regroupe d'autres commandes perd seulement celle-ci (quantités, montants, totaux et lien recalculés ; demande antérieure à `V053` allégée en unités). Une demande déjà livrée ne change pas. Nouveau `GET /deliveries/{id}/stock-request-impact` pour annoncer l'effet avant l'enregistrement.
-- **Backend 1.69.6 → demande saisie à la main →** `saleLine` n'est plus lu depuis le JSON et une ligne sans commande d'origine repart du prix catalogue : le client ne peut plus imposer un conditionnement ni un montant.
-- **Backend 1.69.6 → stock tontine d'un article sur plusieurs conditionnements →** une seule ligne de stock et un seul mouvement par article et par demande, en unités. `unitPrice` et `weightedAverageUnitPrice` valent la moyenne pondérée du stock, quel que soit l'ordre des lignes.
-- **Backend 1.69.6 → remise partielle d'un colis →** le montant livré suit la somme des parts de commande prises dans l'ordre, la ligne et ses commandes concordent au centime. Prix unitaire d'un colis arrondi au centime (l'export ne coupe plus une même ligne en deux). Une ligne sans stock repart en copie vers la demande restante. Montant d'achat et marge posés à la création et sur le reliquat.
 - **Frontend 2.71.5 → détail d'une demande de stock tontine →** la colonne **Montant** et le total suivent le droit de voir le prix unitaire. La modification d'une commande liée à une demande demande confirmation et dit ce qui sera annulé ou retiré.
 - **Mobile 2.54.7 → modification d'une commande tontine →** si la commande est dans une demande de stock, un message l'annonce avant l'enregistrement (silencieux hors ligne : le serveur applique la même règle à la synchronisation).
 
