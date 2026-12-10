@@ -160,6 +160,7 @@ public class Articles extends Auditable<String> {
         return getId() != null && Objects.equals(getId(), articles.getId());
     }
 
+    /** Libellé calculé (type, marque, modèle), absent du schéma. Le tri API passe par ArticleQuerySort. */
     public String getCommercialName() {
         return type + ": " + marque + " " + model;
     }

@@ -41,6 +41,7 @@ import com.optimize.elykia.core.service.stock.ArticlePackagingPricingService;
 import com.optimize.elykia.core.service.stock.StockValuationFacade;
 import com.optimize.elykia.core.monitoring.BusinessMetricsPublisher;
 import com.optimize.elykia.core.util.ArticleCodeGenerator;
+import com.optimize.elykia.core.util.ArticleQuerySort;
 import com.optimize.elykia.core.util.StockPriceRealignmentParams;
 import lombok.Getter;
 import org.springframework.cache.annotation.CacheEvict;
@@ -298,22 +299,23 @@ public class ArticlesService extends GenericService<Articles, Long> {
     }
 
     public Page<Articles> elasticSearch(String keyword, Pageable pageable) {
-        return getRepository().elasticsearch(keyword, pageable);
+        return getRepository().elasticsearch(keyword, ArticleQuerySort.toEntityPageable(pageable));
     }
 
     public Page<Articles> elasticSearchEnabled(String keyword, Pageable pageable) {
-        return getRepository().elasticsearchEnabled(keyword, pageable);
+        return getRepository().elasticsearchEnabled(keyword, ArticleQuerySort.toEntityPageable(pageable));
     }
 
     @Override
     @Cacheable(cacheNames = CacheNames.ARTICLES_PAGE, key = "'all-' + #pageable.pageNumber + '-' + #pageable.pageSize + '-' + T(com.optimize.elykia.core.util.PageableCacheKeyHelper).sortKey(#pageable.sort)")
     public Page<Articles> getAll(Pageable pageable) {
-        return findByStateNot(State.DELETED, pageable); // Retourne tous les articles (sauf DELETED) pour la vue de gestion
+        // Tous les articles sauf DELETED, pour la vue de gestion.
+        return findByStateNot(State.DELETED, ArticleQuerySort.toEntityPageable(pageable));
     }
 
     @Cacheable(cacheNames = CacheNames.ARTICLES_ENABLED_PAGE, key = "'enabled-' + #pageable.pageNumber + '-' + #pageable.pageSize + '-' + T(com.optimize.elykia.core.util.PageableCacheKeyHelper).sortKey(#pageable.sort)")
     public Page<Articles> getAllEnabled(Pageable pageable) {
-        return getRepository().findByState(State.ENABLED, pageable);
+        return getRepository().findByState(State.ENABLED, ArticleQuerySort.toEntityPageable(pageable));
     }
 
     @Cacheable(cacheNames = CacheNames.ARTICLES_ENABLED_LIST)
@@ -561,7 +563,7 @@ public class ArticlesService extends GenericService<Articles, Long> {
     }
 
     public Page<Articles> getOutOfStock(Pageable pageable) {
-        return getRepository().findByStockQuantityEquals(0, pageable);
+        return getRepository().findByStockQuantityEquals(0, ArticleQuerySort.toEntityPageable(pageable));
     }
 
     public List<Articles> getAllOutOfStock() {
@@ -569,7 +571,8 @@ public class ArticlesService extends GenericService<Articles, Long> {
     }
 
     public Page<Articles> getNextOutOfStock(Pageable pageable) {
-        return getRepository().findByStockQuantityLessThanEqualAndStockQuantityGreaterThan(6, 0, pageable);
+        return getRepository().findByStockQuantityLessThanEqualAndStockQuantityGreaterThan(
+                6, 0, ArticleQuerySort.toEntityPageable(pageable));
     }
 
     public List<Articles> getAllNextOutOfStock() {
