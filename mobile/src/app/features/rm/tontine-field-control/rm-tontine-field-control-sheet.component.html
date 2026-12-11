@@ -18,6 +18,10 @@
       <span>Total cotisé (hors livraison)</span>
       <strong>{{ formatAmount(societyShareRegularTotal) }} FCFA</strong>
     </div>
+    <div class="row" data-testid="e2e-rm-delivery-collection">
+      <span>Collecte livraison</span>
+      <strong>{{ formatAmount(deliveryCollectionTotal) }} FCFA</strong>
+    </div>
     <div class="row" *ngIf="member.societyShareComputed != null">
       <span>Part société du système</span>
       <strong data-testid="e2e-rm-society-share-system">{{ formatAmount(member.societyShareComputed) }} FCFA</strong>
@@ -35,8 +39,9 @@
       <strong [class.ok]="member.societyShareLocked">{{ societyShareStatusText() }}</strong>
     </div>
     <p class="hint">
-      Saisissez la part société de toute l'année. Égale à la part en place, elle est validée ;
-      sinon elle remplace la part du membre et son solde disponible est refait tout de suite.
+      Disponible = total hors livraison − part société + collecte livraison.
+      Saisissez la part société de toute l'année (elle ne peut pas dépasser le total hors livraison).
+      Égale à la part en place, elle est validée ; sinon elle remplace la part du membre.
     </p>
     <ion-item lines="none" class="society-share-input">
       <ion-input type="number" inputmode="numeric" min="0" label="Part société de l'année (FCFA)"

@@ -34,6 +34,8 @@ public class RmPackTontineMemberDto {
     private Double availableContribution;
     /** Total cotisé hors collectes de livraison (base de la part société). */
     private Double regularContribution;
+    /** Somme des collectes de livraison (compléments encaissés à la remise). */
+    private Double deliveryCollectionTotal;
     /** MANDATORY, OPTIONAL ou DISABLED (session du membre). */
     private String societyShareAdjustmentMode;
     /** Totaux mensuels agrégés (rétrocompat packs déjà téléchargés). */

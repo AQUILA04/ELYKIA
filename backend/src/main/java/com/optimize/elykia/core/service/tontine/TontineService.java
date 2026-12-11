@@ -13,6 +13,7 @@ import com.optimize.elykia.client.service.ClientService;
 import com.optimize.elykia.core.dto.*;
 import com.optimize.elykia.core.entity.report.TontineAllocationMigrationRun;
 import com.optimize.elykia.core.entity.tontine.TontineCollection;
+import com.optimize.elykia.core.entity.tontine.TontineDelivery;
 import com.optimize.elykia.core.entity.tontine.TontineMember;
 import com.optimize.elykia.core.entity.tontine.TontineMemberAmountHistory;
 import com.optimize.elykia.core.entity.tontine.TontineMemberAmountHistoryArchive;
@@ -24,6 +25,7 @@ import com.optimize.elykia.core.enumaration.TontineSessionStatus;
 import com.optimize.elykia.core.event.TontineCollectionCancelledEvent;
 import com.optimize.elykia.core.event.TontineCollectionEvent;
 import com.optimize.elykia.core.repository.TontineCollectionRepository;
+import com.optimize.elykia.core.repository.TontineDeliveryRepository;
 import com.optimize.elykia.core.repository.TontineMemberFieldControlRepository;
 import com.optimize.elykia.core.repository.TontineMemberAmountHistoryArchiveRepository;
 import com.optimize.elykia.core.repository.TontineMemberAmountHistoryRepository;
@@ -76,6 +78,8 @@ public class TontineService extends GenericService<TontineMember, Long> {
     private TontineAmountHistoryHelper amountHistoryHelper;
     private TontineProjectedBalanceCalculator projectedBalanceCalculator;
     private com.optimize.elykia.core.service.report.DailyTontineReportReconciler dailyTontineReportReconciler;
+    private TontineDeliveryRepository tontineDeliveryRepository;
+    private BusinessCalendar businessCalendar;
 
     public TontineService(TontineMemberRepository repository,
                           TontineSessionRepository tontineSessionRepository,
@@ -121,6 +125,16 @@ public class TontineService extends GenericService<TontineMember, Long> {
     @Autowired
     public void setAllocationMigrationService(TontineAllocationMigrationService allocationMigrationService) {
         this.allocationMigrationService = allocationMigrationService;
+    }
+
+    @Autowired(required = false)
+    public void setTontineDeliveryRepository(TontineDeliveryRepository tontineDeliveryRepository) {
+        this.tontineDeliveryRepository = tontineDeliveryRepository;
+    }
+
+    @Autowired(required = false)
+    public void setBusinessCalendar(BusinessCalendar businessCalendar) {
+        this.businessCalendar = businessCalendar;
     }
 
     @Autowired
@@ -635,8 +649,10 @@ public class TontineService extends GenericService<TontineMember, Long> {
         }
 
         TontineMember member = this.getById(dto.getMemberId());
+        TontineDelivery handoverDelivery = null;
         if (deliveryTopUp) {
-            assertDeliveryTopUp(member, dto.getAmount());
+            handoverDelivery = assertDeliveryTopUp(member, dto.getAmount(), dto.getDeliveryId(),
+                    TontineDeliveryDates.collectionDay(dto.getOperationDate(), businessToday()));
         }
         Client client = member.getClient();
         AppNotificationService.assertPromoterOwnsTontineCollector(
@@ -668,6 +684,9 @@ public class TontineService extends GenericService<TontineMember, Long> {
         collection.setIsDeliveryCollection(
                 Objects.nonNull(dto.getIsDeliveryCollection()) ? dto.getIsDeliveryCollection() : Boolean.FALSE);
         collection.setBalanceTopUp(deliveryTopUp);
+        if (handoverDelivery != null) {
+            collection.setDelivery(handoverDelivery);
+        }
         collection.setCollectionDate(collectionDateTime);
         collection.setOperationDate(com.optimize.elykia.core.util.OperationDates.resolve(dto.getOperationDate()));
         // Opération normale : jour même. Rattrapage : jour passé rattrapé.
@@ -1130,6 +1149,23 @@ public class TontineService extends GenericService<TontineMember, Long> {
 
     private void recalculateMemberFromCollections(TontineMember member, List<TontineCollection> collections) {
         currentPolicy().recalculateMemberFromCollections(member, collections);
+        refreshOpenOrderRemaining(member);
+    }
+
+    /** Le reste d'une commande pas encore remise suit le solde dès qu'une collecte est enregistrée ou annulée. */
+    private void refreshOpenOrderRemaining(TontineMember member) {
+        if (tontineDeliveryRepository == null || member == null || member.getId() == null) {
+            return;
+        }
+        if (member.getDeliveryStatus() == TontineMemberDeliveryStatus.DELIVERED) {
+            return;
+        }
+        tontineDeliveryRepository.findByTontineMemberId(member.getId()).ifPresent(delivery -> {
+            double available = member.getAvailableContribution() != null ? member.getAvailableContribution() : 0.0;
+            double total = delivery.getTotalAmount() != null ? delivery.getTotalAmount() : 0.0;
+            delivery.setRemainingBalance(Math.max(0.0, available - total));
+            tontineDeliveryRepository.save(delivery);
+        });
     }
 
     private void validateCatchupCollectionDate(TontineMember member, TontineSession session, LocalDate collectionDate) {
@@ -1361,7 +1397,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
         return enrichFieldControlled(memberRespDtos);
     }
 
-    private void assertDeliveryTopUp(TontineMember member, Double amount) {
+    private TontineDelivery assertDeliveryTopUp(TontineMember member, Double amount, Long deliveryId, LocalDate operationDay) {
         if (member.getDeliveryStatus() == TontineMemberDeliveryStatus.DELIVERED) {
             throw new CustomValidationException("Ce membre est déjà livré.");
         }
@@ -1373,7 +1409,30 @@ public class TontineService extends GenericService<TontineMember, Long> {
         if (amount == null || amount <= 0.0d) {
             throw new CustomValidationException("Le montant du complément de solde doit être positif.");
         }
+        if (member.getDeliveryStatus() != TontineMemberDeliveryStatus.PENDING
+                && member.getDeliveryStatus() != TontineMemberDeliveryStatus.VALIDATED) {
+            throw new CustomValidationException(
+                    "Le complément de solde n'est possible que lors de la remise d'une commande déjà enregistrée.");
+        }
+        if (tontineDeliveryRepository == null) {
+            throw new CustomValidationException(
+                    "Le complément de solde n'est possible que lors de la remise d'une commande déjà enregistrée.");
+        }
+        TontineDelivery delivery = tontineDeliveryRepository.findByTontineMemberId(member.getId())
+                .orElseThrow(() -> new CustomValidationException(
+                        "Le complément de solde n'est possible que lors de la remise d'une commande déjà enregistrée."));
+        if (deliveryId != null && !deliveryId.equals(delivery.getId())) {
+            throw new CustomValidationException("Ce complément ne correspond pas à la commande en cours de ce membre.");
+        }
+        TontineDeliveryDates.requireHandoverDay(delivery.getPlannedDeliveryDate(), operationDay);
         // Pas de plafond au solde prévisionnel : le client peut compléter librement au moment de la remise.
+        return delivery;
+    }
+
+    private LocalDate businessToday() {
+        return businessCalendar != null
+                ? businessCalendar.today()
+                : LocalDate.now(java.time.ZoneId.of(BusinessCalendar.DEFAULT_ZONE));
     }
 
     public TontineMemberRespDto getMemberResponse(Long id) {

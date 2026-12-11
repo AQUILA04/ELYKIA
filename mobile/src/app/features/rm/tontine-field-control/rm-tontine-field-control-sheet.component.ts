@@ -606,6 +606,10 @@ export class RmTontineFieldControlSheetComponent implements OnInit, AfterViewIni
     return this.member?.regularContribution ?? this.member?.totalContribution ?? 0;
   }
 
+  get deliveryCollectionTotal(): number {
+    return this.member?.deliveryCollectionTotal ?? 0;
+  }
+
   /** Disponible réel si la part saisie est retenue (null tant que rien n'est saisi ou sans solde dans le pack). */
   get societyShareAvailableAfter(): number | null {
     const raw = this.societyShareAmount;

@@ -125,7 +125,9 @@ public class TontineOrderReceiptPdfService {
                 .orderDate(delivery.getRequestDate() == null ? EMPTY : ORDER_DATE.format(delivery.getRequestDate()))
                 .plannedDeliveryDate(delivery.getPlannedDeliveryDate() == null ? null
                         : PLANNED_DATE.format(delivery.getPlannedDeliveryDate()))
-                .statusLabel(statusLabel(member != null ? member.getDeliveryStatus() : null))
+                .statusLabel(delivery.getOrderStatus() == com.optimize.elykia.core.enumaration.TontineDeliveryOrderStatus.CANCELLED
+                        ? "Annulée"
+                        : statusLabel(member != null ? member.getDeliveryStatus() : null))
                 .sessionYear(session != null && session.getYear() != null ? String.valueOf(session.getYear()) : EMPTY)
                 .clientLastname(text(client != null ? client.getLastname() : null))
                 .clientFirstname(text(client != null ? client.getFirstname() : null))

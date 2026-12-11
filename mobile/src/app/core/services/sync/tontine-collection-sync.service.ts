@@ -162,10 +162,14 @@ export class TontineCollectionSyncService extends BaseSyncService<TontineCollect
             throw new Error(`Impossible de trouver l'ID serveur pour le membre de tontine local ${collection.tontineMemberId}`);
         }
 
+        const deliveryId = collection.isDeliveryCollection
+            ? await this.resolveDeliveryServerId(collection.linkedDeliveryId)
+            : undefined;
         return {
             memberId: Number.parseInt(serverMemberId, 10),
             amount: collection.amount,
             isDeliveryCollection: collection.isDeliveryCollection,
+            deliveryId,
             reference: collection.id,
             notes: collection.notes,
             operationConsentCode: collection.operationConsentCode ?? null,
@@ -173,11 +177,25 @@ export class TontineCollectionSyncService extends BaseSyncService<TontineCollect
             syncConsentCode: this.syncConsentCode ?? null,
             collectionDate: toCatchupCollectionDate(collection.collectionDate),
             // Collecte du jour : collectionDate est le moment réel. Rattrapage : le serveur retient son heure.
-            operationDate: isLocalToday(collection.collectionDate)
+            // Complément de remise : on envoie aussi le jour réel, même si la synchro a lieu le lendemain.
+            operationDate: collection.isDeliveryCollection || isLocalToday(collection.collectionDate)
                 ? toLocalDateTimeString(collection.collectionDate)
                 : undefined,
             advanceToNextMonth: collection.advanceToNextMonth === true
         };
+    }
+
+    private async resolveDeliveryServerId(linkedDeliveryId?: string | null): Promise<number | undefined> {
+        if (!linkedDeliveryId) {
+            return undefined;
+        }
+        const raw = /^\d+$/.test(linkedDeliveryId)
+            ? linkedDeliveryId
+            : await this.repository.getServerId(linkedDeliveryId, 'tontine-delivery');
+        if (!raw || !/^\d+$/.test(raw)) {
+            return undefined;
+        }
+        return Number.parseInt(raw, 10);
     }
 }
 

@@ -27,7 +27,7 @@ export interface TontineMember {
     clientId: string;
     commercialUsername: string;
     totalContribution: number;
-    deliveryStatus: 'PENDING' | 'VALIDATED' | 'DELIVERED';
+    deliveryStatus: 'SESSION_INPROGRESS' | 'PENDING' | 'VALIDATED' | 'DELIVERED';
     registrationDate: string;
     isLocal: boolean;
     isSync: boolean;
@@ -76,6 +76,8 @@ export interface TontineCollection {
     syncDate?: string;
     syncHash?: string;
     isDeliveryCollection?: boolean;
+    /** Commande remise à laquelle le complément est rattaché (id local ou serveur). */
+    linkedDeliveryId?: string | null;
     clientName?: string;
     clientQuarter?: string;
     memberUniqueId?: string;

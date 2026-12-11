@@ -83,6 +83,21 @@ async function chooseDeliveryMode(page: Page, mode: 'DIRECT' | 'ORDER'): Promise
   }
 
   await expect(page.getByTestId('e2e-tontine-delivery-validate')).toBeEnabled({ timeout: 10_000 });
+  if (mode === 'ORDER') {
+    // La date de livraison est obligatoire : on la pose avant d'ouvrir la confirmation.
+    await page.evaluate(() => {
+      const host = document.querySelector('app-delivery-creation');
+      const ng = (window as unknown as { ng: { getComponent: (el: Element) => { plannedDeliveryDate: string | null } } }).ng;
+      const cmp = host ? ng.getComponent(host) : null;
+      if (!cmp) {
+        throw new Error('delivery-creation component missing');
+      }
+      const now = new Date();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      cmp.plannedDeliveryDate = `${now.getFullYear()}-${month}-${day}`;
+    });
+  }
   await page.getByRole('button', { name: 'Valider' }).click();
 
   const label = mode === 'DIRECT' ? 'Livraison directe' : 'Commande';
@@ -91,7 +106,7 @@ async function chooseDeliveryMode(page: Page, mode: 'DIRECT' | 'ORDER'): Promise
   await page.getByRole('button', { name: label, exact: true }).click();
 
   const confirmHeader = mode === 'DIRECT' ? /Confirmer la livraison/i : /Confirmer la commande/i;
-  // Livraison directe : alerte Ionic ; commande : fenêtre de confirmation avec la date prévue (facultative).
+  // Livraison directe : alerte Ionic ; commande : fenêtre de confirmation, date déjà choisie.
   const alert = mode === 'DIRECT'
     ? page.locator('ion-alert').filter({ hasText: confirmHeader })
     : page.getByTestId('e2e-tontine-order-confirm');

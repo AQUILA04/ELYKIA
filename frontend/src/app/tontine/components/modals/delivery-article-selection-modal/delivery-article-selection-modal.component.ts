@@ -653,12 +653,22 @@ export class DeliveryArticleSelectionModalComponent implements OnInit, OnDestroy
     return this.orderCeiling - this.totalAmount;
   }
 
+  get plannedDateMissing(): boolean {
+    if (this.mode === 'REDUCE') {
+      return false;
+    }
+    return !this.plannedDeliveryDate || this.plannedDeliveryDate < this.today;
+  }
+
   /** Commande ou modification : au moins un article et le total sous le plafond ; réduction : sous le solde net. */
   get isValid(): boolean {
     if (this.saving || this.prefilling || this.selectedArticles.length === 0 || this.remainingBalance < -0.001) {
       return false;
     }
-    if (this.societyShareStepRequired) {
+    if (this.societyShareStepRequired || this.plannedDateMissing) {
+      return false;
+    }
+    if (this.mode === 'CREATE' && this.totalAmount > this.availableBalance + 0.001) {
       return false;
     }
     if (this.mode === 'REDUCE') {
@@ -707,7 +717,7 @@ export class DeliveryArticleSelectionModalComponent implements OnInit, OnDestroy
     return formatCurrency(amount);
   }
 
-  /** Date de livraison prévue (facultative), saisie à la création de la commande. */
+  /** Date de livraison, obligatoire à la création et à la modification. */
   plannedDeliveryDate = '';
   readonly today = new Date().toISOString().split('T')[0];
 

@@ -5,15 +5,16 @@
   <p class="confirm-text">Les articles ne sont pas encore remis : la commande sera livrée plus tard.</p>
 
   <app-planned-date-field
-    label="Livraison prévue"
-    hint="Facultatif"
+    label="Date de livraison"
+    hint="Obligatoire"
+    [required]="true"
     [value]="plannedDeliveryDate"
     (valueChange)="plannedDeliveryDate = $event">
   </app-planned-date-field>
 
   <div class="confirm-actions">
     <ion-button fill="outline" class="elyk-btn-outline" (click)="cancel()" data-testid="e2e-tontine-order-confirm-cancel">Annuler</ion-button>
-    <ion-button class="elyk-btn-navy" (click)="confirm()" data-testid="e2e-tontine-order-confirm-ok">
+    <ion-button class="elyk-btn-navy" (click)="confirm()" [disabled]="!plannedDeliveryDate" data-testid="e2e-tontine-order-confirm-ok">
       <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
       Confirmer
     </ion-button>

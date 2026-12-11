@@ -175,12 +175,20 @@
   </div>
 
   <div class="planned-date" *ngIf="mode !== 'REDUCE'">
-    <label for="planned-delivery-date">Date de livraison prévue (facultatif)</label>
-    <input id="planned-delivery-date" type="date" lang="fr-FR" [(ngModel)]="plannedDeliveryDate" [min]="today"
+    <label for="planned-delivery-date">Date de livraison (obligatoire)</label>
+    <input id="planned-delivery-date" type="date" lang="fr-FR" [(ngModel)]="plannedDeliveryDate" [min]="today" required
            data-testid="e2e-tontine-planned-date">
   </div>
 
   <!-- Message d'erreur -->
+  <div *ngIf="mode === 'CREATE' && totalAmount > availableBalance + 0.001" class="error-message" data-testid="e2e-tontine-reduce-cart">
+    <mat-icon>error</mat-icon>
+    <span>Le panier dépasse le solde disponible. Réduisez les articles. Le complément de solde se fait uniquement à la remise.</span>
+  </div>
+  <div *ngIf="plannedDateMissing" class="error-message">
+    <mat-icon>error</mat-icon>
+    <span>Choisissez la date de livraison. Elle ne peut pas être dans le passé.</span>
+  </div>
   <div *ngIf="remainingBalance < 0" class="error-message">
     <mat-icon>error</mat-icon>
     <span>Le montant dépasse le solde prévisionnel. Retirez ou diminuez des articles.</span>

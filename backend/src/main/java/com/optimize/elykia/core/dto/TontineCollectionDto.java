@@ -15,6 +15,11 @@ public class TontineCollectionDto {
     @Positive(message = "Le montant doit être positif.")
     private Double amount;
     private Boolean isDeliveryCollection = Boolean.FALSE;
+    /**
+     * Commande remise à laquelle le complément est rattaché.
+     * Absent : le serveur retient la commande ouverte de ce membre, le jour de la remise.
+     */
+    private Long deliveryId;
     private String reference;
     private String notes;
     private String operationConsentCode;
