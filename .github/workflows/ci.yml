@@ -168,16 +168,16 @@ jobs:
 
     # Build dependencies in order before building backend
     - name: Build common-entities
-      run: mvn -B clean install -DskipTests --file backend-lib/common-entities/pom.xml
+      run: bash "$GITHUB_WORKSPACE/.github/scripts/mvn-with-retry.sh" -B clean install -DskipTests --file backend-lib/common-entities/pom.xml
 
     - name: Build common-securities
-      run: mvn -B clean install -DskipTests --file backend-lib/common-securities/pom.xml
+      run: bash "$GITHUB_WORKSPACE/.github/scripts/mvn-with-retry.sh" -B clean install -DskipTests --file backend-lib/common-securities/pom.xml
 
     - name: Build elykia-client
-      run: mvn -B clean install -DskipTests --file backend-lib/elykia-client/pom.xml
+      run: bash "$GITHUB_WORKSPACE/.github/scripts/mvn-with-retry.sh" -B clean install -DskipTests --file backend-lib/elykia-client/pom.xml
 
     - name: Run backend quality gate
-      run: mvn -B verify --file backend/pom.xml
+      run: bash "$GITHUB_WORKSPACE/.github/scripts/mvn-with-retry.sh" -B verify --file backend/pom.xml
 
     - name: Publish JaCoCo coverage report
       if: ${{ always() }}
@@ -189,7 +189,7 @@ jobs:
         retention-days: 14
 
     - name: Deploy Backend Maven Artifact
-      run: mvn -B deploy -DskipTests --file backend/pom.xml -s $GITHUB_WORKSPACE/settings.xml || echo "Deployment failed, likely because version already exists. Continuing..."
+      run: bash "$GITHUB_WORKSPACE/.github/scripts/mvn-with-retry.sh" -B deploy -DskipTests --file backend/pom.xml -s $GITHUB_WORKSPACE/settings.xml || echo "Deployment failed, likely because version already exists. Continuing..."
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -241,17 +241,17 @@ jobs:
         settings-path: ${{ github.workspace }}
 
     - name: Build and Deploy common-entities
-      run: mvn -B deploy -DskipTests --file backend-lib/common-entities/pom.xml -s $GITHUB_WORKSPACE/settings.xml || echo "Deployment failed, likely because version already exists. Continuing..."
+      run: bash "$GITHUB_WORKSPACE/.github/scripts/mvn-with-retry.sh" -B deploy -DskipTests --file backend-lib/common-entities/pom.xml -s $GITHUB_WORKSPACE/settings.xml || echo "Deployment failed, likely because version already exists. Continuing..."
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     - name: Build and Deploy common-securities
-      run: mvn -B deploy -DskipTests --file backend-lib/common-securities/pom.xml -s $GITHUB_WORKSPACE/settings.xml || echo "Deployment failed, likely because version already exists. Continuing..."
+      run: bash "$GITHUB_WORKSPACE/.github/scripts/mvn-with-retry.sh" -B deploy -DskipTests --file backend-lib/common-securities/pom.xml -s $GITHUB_WORKSPACE/settings.xml || echo "Deployment failed, likely because version already exists. Continuing..."
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     - name: Build and Deploy elykia-client
-      run: mvn -B deploy -DskipTests --file backend-lib/elykia-client/pom.xml -s $GITHUB_WORKSPACE/settings.xml || echo "Deployment failed, likely because version already exists. Continuing..."
+      run: bash "$GITHUB_WORKSPACE/.github/scripts/mvn-with-retry.sh" -B deploy -DskipTests --file backend-lib/elykia-client/pom.xml -s $GITHUB_WORKSPACE/settings.xml || echo "Deployment failed, likely because version already exists. Continuing..."
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

@@ -9,6 +9,12 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Docs & Infra — 2026-12-11 (relance Maven Central)
+
+### Fixed
+
+- **Build backend (CI) —** après le merge de la PR #343 (`2ee00266`), `build-backend` s'arrêtait avant la compilation : Maven Central répondait 429 en résolvant `spring-boot-starter-parent` 3.1.3, et le cache Maven du runner était vide. `.github/scripts/mvn-with-retry.sh` relance jusqu'à 4 fois seulement en cas d'échec de téléchargement (429, POM parent, dépendances). Une erreur de compilation ou de test n'est pas relancée. Branché sur `ci.yml` et `e2e.yml`. Pas de changement de version backend : le code livré est inchangé.
+
 ## Backend — [1.72.1] — 2026-12-11
 
 ### Fixed

@@ -6,6 +6,8 @@ Arrêt au **2026-12-10** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 - Frontend **2.74.1** — Backend **1.72.1** — Mobile **2.56.1** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
 
+- **CI backend 429 Maven Central** (2026-12-11, `main` `2ee00266`). `build-backend` échoue avant compilation : `spring-boot-starter-parent:3.1.3` non résolu (HTTP 429), cache Maven absent. Relance `.github/scripts/mvn-with-retry.sh` sur les `mvn` de `ci.yml` et `e2e.yml`. Pas de nouvelle version backend.
+
 - **Liste livrés 500 et plafond après complément** (2026-12-11, Backend 1.72.1, Mobile 2.56.1). Le tri `delivery.deliveryDate` sur la collection `TontineMember.delivery` faisait un 500. Le plafond compte le complément lié à la commande, même hors ligne. Le pied de page affiche le plafond.
 
 - **Complément de solde à la création** (2026-12-11, Backend 1.72.0, Frontend 2.74.0, Mobile 2.56.0). Le bouton **Compléter le solde** revient à la création de commande. Le complément est accepté pour une commande ouverte ou pour la référence téléphone de la commande (`V056`), même si la collecte est synchronisée avant la commande, et sans attendre le jour de livraison. La remise reste limitée à ce jour. Le montant est positif et peut dépasser le manque. L'annulation retire le lien sans retirer l'argent.
