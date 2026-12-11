@@ -171,7 +171,7 @@ public interface TontineCollectionRepository extends GenericRepository<TontineCo
             @Param("reference") String reference,
             @Param("state") State state);
 
-    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Modifying(flushAutomatically = true)
     @Query("""
             UPDATE TontineCollection tc
             SET tc.delivery = null

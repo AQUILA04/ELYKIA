@@ -665,6 +665,9 @@ public class TontineDeliveryService {
         delivery.setCancelledBy(user != null ? user.getUsername() : null);
         deliveryRepository.save(delivery);
         if (collectionRepository != null) {
+            // Charger les articles avant la mise à jour groupée : elle ne doit pas
+            // fermer la session avant la réponse, qui relit ces lignes.
+            org.hibernate.Hibernate.initialize(delivery.getItems());
             collectionRepository.detachFromDelivery(delivery.getId());
         }
         if (session == null || session.getStatus() == TontineSessionStatus.ACTIVE) {
