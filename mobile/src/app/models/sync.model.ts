@@ -392,6 +392,8 @@ export interface TontineCollectionSyncRequest {
   memberId: number;
   amount: number;
   isDeliveryCollection?: boolean;
+  /** Commande remise, quand le complément est enregistré à la remise. */
+  deliveryId?: number;
   reference?: string;
   notes?: string;
   operationConsentCode?: string | null;

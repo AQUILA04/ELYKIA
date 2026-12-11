@@ -173,6 +173,17 @@ public class TontineDeliveryController {
                 HttpStatus.OK);
     }
 
+    @PostMapping("/{deliveryId}/cancel")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CANCEL_TONTINE_ORDER + "', '"
+            + UserPermissionConstant.ADMIN + "')")
+    @Operation(summary = "Annuler une commande tontine qui n'a pas encore été remise")
+    public ResponseEntity<Response> cancelOrder(@PathVariable Long deliveryId) {
+        TontineDeliveryDto delivery = deliveryService.cancelOrder(deliveryId);
+        return new ResponseEntity<>(
+                ResponseUtil.successResponse(delivery, "Commande annulée"),
+                HttpStatus.OK);
+    }
+
     @PatchMapping("/{deliveryId}/deliver")
     //@PreAuthorize("hasAnyRole('ROLE_MAGASINIER', 'ROLE_ADMIN')")
     @Operation(summary = "Marquer une livraison comme servie (livrée)")

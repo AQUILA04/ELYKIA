@@ -7,7 +7,7 @@ export interface TontineOrderConfirmResult {
   plannedDeliveryDate: string | null;
 }
 
-/** Confirmation d'une commande tontine : total, date de livraison prévue (facultative), validation. */
+/** Confirmation d'une commande tontine : total et date de livraison obligatoire. */
 @Component({
   selector: 'app-tontine-order-confirm-modal',
   standalone: true,

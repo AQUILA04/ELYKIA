@@ -18,6 +18,7 @@ import { normalizePlannedDate, todayIsoDate } from 'src/app/core/utils/tontine-p
 export class PlannedDateFieldComponent {
   @Input() label = 'Livraison prévue';
   @Input() hint = 'Facultatif';
+  @Input() required = false;
   @Input() disabled = false;
   @Input() testId = 'e2e-tontine-planned-date';
   @Input() set value(value: string | null | undefined) {

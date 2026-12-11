@@ -9,7 +9,7 @@
     </span>
     <ion-icon *ngIf="!current" class="pdf-chevron" name="chevron-forward" aria-hidden="true"></ion-icon>
   </button>
-  <button *ngIf="current && !disabled" type="button" class="pdf-clear" (click)="clear($event)"
+  <button *ngIf="current && !disabled && !required" type="button" class="pdf-clear" (click)="clear($event)"
           aria-label="Effacer la date" [attr.data-testid]="testId + '-clear'">
     <ion-icon name="close-circle" aria-hidden="true"></ion-icon>
   </button>
@@ -34,7 +34,7 @@
         (ionChange)="onPicked($event)"
         (ionCancel)="closePicker()">
       </ion-datetime>
-      <button *ngIf="current" type="button" class="pdf-sheet-clear" (click)="clear()">
+      <button *ngIf="current && !required" type="button" class="pdf-sheet-clear" (click)="clear()">
         <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
         Effacer la date
       </button>

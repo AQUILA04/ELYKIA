@@ -193,6 +193,13 @@
 .member-details-page .btn-primary,
 .member-details-page .btn-download { background: var(--navy); }
 .member-details-page .btn-accent { background: var(--kpi-cyan); }
+.member-details-page .handover-note {
+  margin: 0;
+  max-width: 28rem;
+  color: #9a3412;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
 .member-details-page .btn-warn { background: var(--red); }
 
 .member-details-page .btn-refresh:hover:not(:disabled),

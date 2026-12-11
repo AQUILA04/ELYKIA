@@ -24,7 +24,11 @@ import java.util.Optional;
 @Repository
 public interface TontineDeliveryRepository extends JpaRepository<TontineDelivery, Long>, JpaSpecificationExecutor<TontineDelivery> {
 
-    @Query("SELECT d FROM TontineDelivery d LEFT JOIN FETCH d.items WHERE d.tontineMember.id = :memberId")
+    @Query("""
+            SELECT d FROM TontineDelivery d LEFT JOIN FETCH d.items
+            WHERE d.tontineMember.id = :memberId
+              AND d.orderStatus = com.optimize.elykia.core.enumaration.TontineDeliveryOrderStatus.OPEN
+            """)
     Optional<TontineDelivery> findByTontineMemberId(@Param("memberId") Long memberId);
 
     @Query("""
@@ -49,6 +53,7 @@ public interface TontineDeliveryRepository extends JpaRepository<TontineDelivery
             JOIN d.tontineMember tm
             JOIN tm.tontineSession s
             WHERE d.commercialUsername = :commercial
+              AND d.orderStatus = com.optimize.elykia.core.enumaration.TontineDeliveryOrderStatus.OPEN
               AND tm.deliveryStatus IN :statuses
               AND s.status <> com.optimize.elykia.core.enumaration.TontineSessionStatus.ENDED
             GROUP BY item.articles.id
@@ -63,6 +68,7 @@ public interface TontineDeliveryRepository extends JpaRepository<TontineDelivery
             LEFT JOIN FETCH d.items item
             LEFT JOIN FETCH item.articles
             WHERE d.plannedDeliveryDate = :date
+              AND d.orderStatus = com.optimize.elykia.core.enumaration.TontineDeliveryOrderStatus.OPEN
               AND tm.deliveryStatus IN :statuses
               AND (:commercial IS NULL OR d.commercialUsername = :commercial)
             """)
@@ -114,6 +120,8 @@ public interface TontineDeliveryRepository extends JpaRepository<TontineDelivery
             LocalDateTime dateTo, java.time.LocalDate plannedFrom, java.time.LocalDate plannedTo, String search) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(root.get("orderStatus"),
+                    com.optimize.elykia.core.enumaration.TontineDeliveryOrderStatus.OPEN));
 
             Join<Object, Object> memberJoin = root.join("tontineMember", JoinType.INNER);
             Join<Object, Object> clientJoin = memberJoin.join("client", JoinType.INNER);

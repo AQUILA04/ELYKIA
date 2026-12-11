@@ -3,6 +3,7 @@ package com.optimize.elykia.core.service.tontine;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.exception.ResourceNotFoundException;
 import com.optimize.common.securities.models.User;
+import com.optimize.common.securities.models.UserPermission;
 import com.optimize.common.securities.security.services.UserService;
 import com.optimize.common.securities.service.ParameterService;
 import com.optimize.elykia.client.entity.Account;
@@ -20,6 +21,7 @@ import com.optimize.elykia.core.entity.tontine.TontineSession;
 import com.optimize.elykia.core.enumaration.TontineDeliveryConflictOperation;
 import com.optimize.elykia.core.enumaration.TontineDeliveryConflictOutcome;
 import com.optimize.elykia.core.enumaration.TontineDeliveryConflictReason;
+import com.optimize.elykia.core.enumaration.TontineDeliveryOrderStatus;
 import com.optimize.elykia.core.enumaration.TontineMemberDeliveryStatus;
 import com.optimize.elykia.core.enumaration.TontineSessionStatus;
 import com.optimize.elykia.core.repository.ArticlesRepository;
@@ -28,6 +30,8 @@ import com.optimize.elykia.core.monitoring.BusinessMetricsPublisher;
 import com.optimize.elykia.core.repository.TontineMemberRepository;
 import com.optimize.elykia.core.repository.TontineSessionRepository;
 import com.optimize.elykia.core.service.util.ClientAccountService;
+import com.optimize.elykia.core.util.UserPermissionConstant;
+import com.optimize.elykia.core.util.UserProfilConstant;
 import com.optimize.elykia.core.service.sale.CashSalePricingService;
 import com.optimize.elykia.core.service.sale.CreditService;
 import com.optimize.elykia.core.service.tontine.allocation.TontineProjectedBalanceCalculator;
@@ -89,6 +93,9 @@ public class TontineDeliveryService {
     @org.springframework.context.annotation.Lazy
     private TontineOrderStockRequestSync stockRequestSync;
 
+    @Autowired(required = false)
+    private BusinessCalendar businessCalendar;
+
     private BusinessMetricsPublisher metricsPublisher;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -99,6 +106,7 @@ public class TontineDeliveryService {
     @Transactional
     public TontineDeliveryDto createDelivery(CreateDeliveryDto dto) {
         log.info("Creating delivery for tontine member ID: {}", dto.getTontineMemberId());
+        TontineDeliveryDates.requireOrderDate(dto.getPlannedDeliveryDate(), businessToday());
 
         TontineMember member = memberRepository.findById(dto.getTontineMemberId())
                 .orElseThrow(() -> new ResourceNotFoundException("Membre de tontine non trouvé"));
@@ -143,6 +151,12 @@ public class TontineDeliveryService {
 
         requireSessionStatus(member, TontineSessionStatus.CLOSED,
                 "La livraison directe n'est possible qu'une fois la session clôturée.");
+        LocalDate today = businessToday();
+        if (dto.getPlannedDeliveryDate() == null) {
+            dto.setPlannedDeliveryDate(today);
+        } else {
+            TontineDeliveryDates.requireHandoverDay(dto.getPlannedDeliveryDate(), today);
+        }
 
         Optional<TontineDelivery> existing = deliveryRepository.findByTontineMemberId(member.getId());
         if (existing.isPresent()) {
@@ -478,6 +492,7 @@ public class TontineDeliveryService {
 
         requireSessionStatus(member, TontineSessionStatus.CLOSED,
                 "La remise n'est possible qu'une fois la session clôturée.");
+        TontineDeliveryDates.requireHandoverDay(delivery.getPlannedDeliveryDate(), businessToday());
 
         double available = availableOf(member);
         double total = delivery.getTotalAmount() != null ? delivery.getTotalAmount() : 0.0;
@@ -582,9 +597,83 @@ public class TontineDeliveryService {
         delivery.setTotalAmount(totalAmount);
         delivery.setRemainingBalance(Math.max(0.0, availableOf(member) - totalAmount));
         if (updatePlannedDate) {
+            TontineDeliveryDates.requireOrderDate(plannedDeliveryDate, businessToday());
             delivery.setPlannedDeliveryDate(plannedDeliveryDate);
         }
         return mapToDto(deliveryRepository.save(delivery));
+    }
+
+    /**
+     * Annule une commande pas encore remise. La ligne reste (statut annulé, auteur, horodatage).
+     * Une demande de stock pas encore livrée qui ne contient que cette commande est annulée ;
+     * si elle en regroupe d'autres, seule cette commande en sort. Une demande déjà livrée bloque
+     * l'annulation : le retour de marchandise est un parcours à part, pas un restock automatique.
+     * Les collectes de livraison déjà encaissées restent dans le solde du membre.
+     */
+    @Transactional
+    public TontineDeliveryDto cancelOrder(Long deliveryId) {
+        TontineDelivery delivery = requireDelivery(deliveryId);
+        if (delivery.getOrderStatus() == TontineDeliveryOrderStatus.CANCELLED) {
+            throw new CustomValidationException("Cette commande est déjà annulée.");
+        }
+        TontineMember member = delivery.getTontineMember();
+        if (isDelivered(member)) {
+            throw new CustomValidationException("Une commande déjà remise ne peut pas être annulée.");
+        }
+        TontineSession session = member.getTontineSession();
+        if (session != null && session.getStatus() == TontineSessionStatus.ENDED) {
+            throw new CustomValidationException("La session tontine est terminée : la commande ne peut plus être annulée.");
+        }
+        assertCanCancel(member);
+        if (stockRequestSync != null) {
+            stockRequestSync.refuseIfStockAlreadyDelivered(delivery.getId());
+            stockRequestSync.detach(delivery);
+        }
+        User user = userService.getCurrentUser();
+        delivery.setOrderStatus(TontineDeliveryOrderStatus.CANCELLED);
+        delivery.setCancelledAt(LocalDateTime.now());
+        delivery.setCancelledBy(user != null ? user.getUsername() : null);
+        deliveryRepository.save(delivery);
+        if (session == null || session.getStatus() == TontineSessionStatus.ACTIVE) {
+            member.setDeliveryStatus(TontineMemberDeliveryStatus.SESSION_INPROGRESS);
+        } else {
+            member.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
+        }
+        memberRepository.save(member);
+        log.info("Delivery {} cancelled by {}.", delivery.getId(), delivery.getCancelledBy());
+        return mapToDto(delivery);
+    }
+
+    private void assertCanCancel(TontineMember member) {
+        User user = userService.getCurrentUser();
+        boolean allowed = hasPermission(user, UserPermissionConstant.CANCEL_TONTINE_ORDER)
+                || (user != null && (user.is(UserProfilConstant.ADMIN) || user.is(UserProfilConstant.SU)));
+        if (!allowed) {
+            throw new CustomValidationException("Vous n'avez pas le droit d'annuler cette commande.");
+        }
+        if (user != null && user.is(UserProfilConstant.PROMOTER)
+                && !user.is(UserProfilConstant.GESTIONNAIRE)
+                && !user.is(UserProfilConstant.SECRETARY)
+                && !user.is(UserProfilConstant.ADMIN)
+                && !user.is(UserProfilConstant.SU)) {
+            String collector = member.getClient() != null ? member.getClient().getTontineCollector() : null;
+            if (collector == null || !collector.trim().equalsIgnoreCase(user.getUsername())) {
+                throw new CustomValidationException("Cette commande n'est pas dans votre portefeuille tontine.");
+            }
+        }
+    }
+
+    private static boolean hasPermission(User user, String permission) {
+        if (user == null || user.getPermissions() == null) {
+            return false;
+        }
+        return user.getPermissions().stream().map(UserPermission::getName).anyMatch(permission::equals);
+    }
+
+    private LocalDate businessToday() {
+        return businessCalendar != null
+                ? businessCalendar.today()
+                : LocalDate.now(java.time.ZoneId.of(BusinessCalendar.DEFAULT_ZONE));
     }
 
     private double buildItems(TontineMember member, List<DeliveryItemDto> itemDtos, List<TontineDeliveryItem> items) {

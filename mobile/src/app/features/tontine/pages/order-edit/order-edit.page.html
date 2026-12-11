@@ -52,8 +52,9 @@
       <section class="edit-card" data-testid="e2e-tontine-order-planned-date">
         <h3>Livraison</h3>
         <app-planned-date-field
-          label="Livraison prévue"
-          hint="Facultatif"
+          label="Date de livraison"
+          hint="Obligatoire pour la remise"
+          [required]="true"
           [value]="plannedDate"
           (valueChange)="onPlannedDateChange($event)">
         </app-planned-date-field>

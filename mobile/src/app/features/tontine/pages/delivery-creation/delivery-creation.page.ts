@@ -980,9 +980,17 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
             return;
         }
 
+        if (isOrder && this.cashGap < -0.001) {
+            await this.explainOrderReduction();
+            return;
+        }
+        if (!isOrder && this.cashGap < -0.001) {
+            await this.explainOrderReduction();
+            return;
+        }
+
         if (isOrder) {
-            // Commande : fenêtre de confirmation avec la date de livraison prévue (facultative),
-            // préremplie avec celle déjà choisie sur la page.
+            // Commande : fenêtre de confirmation avec la date de livraison, obligatoire.
             const modal = await this.modalCtrl.create({
                 component: TontineOrderConfirmModalComponent,
                 componentProps: { total: this.vm.usedBudget, plannedDeliveryDate: this.plannedDeliveryDate },
@@ -997,6 +1005,12 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
                 return;
             }
             this.plannedDeliveryDate = normalizePlannedDate(data?.plannedDeliveryDate);
+            if (!this.plannedDeliveryDate) {
+                await this.feedback.error('Choisissez la date de livraison. Elle est obligatoire et ne peut pas être dans le passé.', {
+                    title: 'Date de livraison'
+                });
+                return;
+            }
             void this.processDelivery(mode);
             return;
         }
@@ -1277,23 +1291,15 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
         return text.includes('ne couvre pas') && (text.includes('solde') || text.includes('complétez'));
     }
 
-    /** Remise impossible faute de solde : proposer Compléter le solde ou rester pour modifier le panier. */
+    /** Remise impossible faute de solde : la commande doit être réduite. Le complément se fait à la remise d'une commande déjà posée. */
     private async promptBalanceShortfall(serverMessage?: string): Promise<void> {
         const gap = Math.max(0, Math.abs(this.cashGap));
         const alert = await this.alertCtrl.create({
             header: 'Solde insuffisant',
             message: serverMessage
-                || `Le solde réel ne couvre pas le panier. Il manque ${gap.toLocaleString('fr-FR')} FCFA. Complétez le solde ou réduisez les articles.`,
+                || `Le solde réel ne couvre pas le panier. Il manque ${gap.toLocaleString('fr-FR')} FCFA. Réduisez les articles.`,
             cssClass: 'elyk-alert',
-            buttons: [
-                { text: 'Modifier le panier', role: 'cancel' },
-                {
-                    text: 'Compléter le solde',
-                    handler: () => {
-                        this.navigateToCollection();
-                    }
-                }
-            ]
+            buttons: [{ text: 'Modifier le panier', role: 'cancel' }]
         });
         await alert.present();
     }
@@ -1368,24 +1374,10 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
     async explainOrderReduction(): Promise<void> {
         const alert = await this.alertCtrl.create({
             header: 'Modifier la commande',
-            message: `Diminuez les quantités ou retirez des articles jusqu'à ce que le total tienne dans le solde réel (${this.vm.availableBudget.toLocaleString('fr-FR')} FCFA).`,
+            message: `Diminuez les quantités ou retirez des articles jusqu'à ce que le total tienne dans le solde disponible (${this.vm.availableBudget.toLocaleString('fr-FR')} FCFA). Le complément de solde se fait uniquement à la remise.`,
             buttons: ['OK']
         });
         await alert.present();
-    }
-
-    navigateToCollection(): void {
-        if (this.memberId) {
-            const surplusAmount = this.cashGap < 0 ? Math.abs(this.cashGap) : null;
-
-            this.navCtrl.navigateForward(['/tontine/collection-recording'], {
-                queryParams: {
-                    memberId: this.memberId,
-                    amount: surplusAmount,
-                    returnToDelivery: true
-                }
-            });
-        }
     }
 
     private navigateToTontineDashboard(): void {

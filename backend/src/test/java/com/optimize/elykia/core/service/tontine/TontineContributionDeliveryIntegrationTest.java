@@ -1,8 +1,10 @@
 package com.optimize.elykia.core.service.tontine;
 
+import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.util.TontineParameterConstant;
 import com.optimize.common.securities.models.Parameter;
 import com.optimize.common.securities.models.User;
+import com.optimize.common.securities.models.UserPermission;
 import com.optimize.common.securities.repository.ParameterRepository;
 import com.optimize.common.securities.security.services.UserService;
 import com.optimize.elykia.client.entity.Client;
@@ -20,9 +22,13 @@ import com.optimize.elykia.core.entity.tontine.TontineDelivery;
 import com.optimize.elykia.core.entity.tontine.TontineMember;
 import com.optimize.elykia.core.entity.tontine.TontineMemberAmountHistory;
 import com.optimize.elykia.core.entity.tontine.TontineSession;
+import com.optimize.elykia.core.entity.stock.StockTontineRequest;
+import com.optimize.elykia.core.entity.stock.StockTontineRequestDeliveryLink;
 import com.optimize.elykia.core.entity.tontine.TontineStock;
 import com.optimize.elykia.core.entity.stock.TontineStockMovement;
 import com.optimize.elykia.core.enumaration.CreditStatus;
+import com.optimize.elykia.core.enumaration.StockRequestStatus;
+import com.optimize.elykia.core.enumaration.TontineDeliveryOrderStatus;
 import com.optimize.elykia.core.enumaration.TontineMemberDeliveryStatus;
 import com.optimize.elykia.core.enumaration.TontineMemberFrequency;
 import com.optimize.elykia.core.enumaration.TontineSessionStatus;
@@ -36,8 +42,12 @@ import com.optimize.elykia.core.repository.TontineDeliveryRepository;
 import com.optimize.elykia.core.repository.TontineMemberRepository;
 import com.optimize.elykia.core.repository.TontineSessionRepository;
 import com.optimize.elykia.core.repository.TontineStockMovementRepository;
+import com.optimize.elykia.core.repository.StockTontineRequestRepository;
+import com.optimize.elykia.core.repository.StockTontineRequestDeliveryLinkRepository;
 import com.optimize.elykia.core.repository.TontineStockRepository;
 import com.optimize.elykia.core.service.accounting.AccountingDayService;
+import com.optimize.elykia.core.service.sale.RecoveryFieldPlanService;
+import com.optimize.elykia.core.util.UserPermissionConstant;
 import com.optimize.elykia.core.support.IntegrationTestSupport;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
@@ -53,6 +63,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
@@ -82,6 +93,9 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
     @Autowired private CreditArticlesRepository creditArticlesRepository;
     @Autowired private CreditTimelineRepository creditTimelineRepository;
     @Autowired private AccountingDayService accountingDayService;
+    @Autowired private RecoveryFieldPlanService recoveryFieldPlanService;
+    @Autowired private StockTontineRequestRepository stockTontineRequestRepository;
+    @Autowired private StockTontineRequestDeliveryLinkRepository stockTontineRequestDeliveryLinkRepository;
     @Autowired private EntityManager entityManager;
     @Autowired private ParameterRepository parameterRepository;
 
@@ -217,12 +231,15 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
         entityManager.clear();
 
         // Then: the grouped query reserves one unit of this article for the commercial, on PostgreSQL.
+        // Other tests of this class share the database and may leave their own open orders.
         List<Object[]> reserved = deliveryRepository.reservedQuantitiesByArticle(COLLECTOR, java.util.EnumSet.of(
                 TontineMemberDeliveryStatus.PENDING, TontineMemberDeliveryStatus.VALIDATED));
-        assertEquals(1, reserved.size());
-        assertEquals(article.getId(), ((Number) reserved.get(0)[0]).longValue());
-        assertEquals(1L, ((Number) reserved.get(0)[1]).longValue());
-        assertEquals(1L, ((Number) reserved.get(0)[2]).longValue());
+        Object[] row = reserved.stream()
+                .filter(candidate -> article.getId().equals(((Number) candidate[0]).longValue()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(1L, ((Number) row[1]).longValue());
+        assertEquals(1L, ((Number) row[2]).longValue());
         assertTrue(deliveryRepository.reservedQuantitiesByArticle("OTHER-COMMERCIAL", java.util.EnumSet.of(
                 TontineMemberDeliveryStatus.PENDING, TontineMemberDeliveryStatus.VALIDATED)).isEmpty());
     }
@@ -283,6 +300,163 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
         assertEquals(1, edited.getItems().size());
     }
 
+    @Test
+    void deliveryCollectionIsTiedToTheHandoverAndPendingRemainderFollowsTheBalance() {
+        ensureSocietyShareVersionV2();
+        when(userService.getCurrentUser()).thenReturn(currentUser);
+        when(currentUser.getUsername()).thenReturn(COLLECTOR);
+        when(currentUser.is("GESTIONNAIRE")).thenReturn(false);
+        when(currentUser.is("ADMIN")).thenReturn(false);
+        when(currentUser.is("PROMOTER")).thenReturn(true);
+
+        TontineSession session = reopenOrCreateCurrentSession();
+        Client client = persistClient("client.tontine.handover." + System.nanoTime());
+        TontineMember member = persistMember(session, client);
+        Articles article = persistArticle("TONTINE-HANDOVER-" + System.nanoTime(), 4, 100.0, 10_000.0);
+
+        CreateDeliveryDto missing = delivery(member.getId(), article.getId(), "LIV-NODATE-" + System.nanoTime(), 10_000.0);
+        missing.setPlannedDeliveryDate(null);
+        CustomValidationException missingDate = assertThrows(CustomValidationException.class,
+                () -> tontineDeliveryService.createDelivery(missing));
+        assertTrue(missingDate.getMessage().contains("obligatoire"), missingDate.getMessage());
+
+        CreateDeliveryDto past = delivery(member.getId(), article.getId(), "LIV-PAST-" + System.nanoTime(), 10_000.0);
+        past.setPlannedDeliveryDate(LocalDate.now().minusDays(1));
+        CustomValidationException pastDate = assertThrows(CustomValidationException.class,
+                () -> tontineDeliveryService.createDelivery(past));
+        assertTrue(pastDate.getMessage().contains("passé"), pastDate.getMessage());
+
+        CreateDeliveryDto order = delivery(member.getId(), article.getId(), "LIV-HANDOVER-" + System.nanoTime(), 10_000.0);
+        order.setPlannedDeliveryDate(LocalDate.now().plusDays(2));
+        var created = tontineDeliveryService.createDelivery(order);
+        entityManager.clear();
+
+        session.setStatus(TontineSessionStatus.CLOSED);
+        sessionRepository.saveAndFlush(session);
+        entityManager.clear();
+
+        TontineCollectionDto tooEarly = contribution(member.getId(), "COL-EARLY-" + System.nanoTime(), 2_650.0);
+        tooEarly.setIsDeliveryCollection(true);
+        tooEarly.setDeliveryId(created.getId());
+        CustomValidationException early = assertThrows(CustomValidationException.class,
+                () -> tontineService.recordCollection(tooEarly));
+        assertTrue(early.getMessage().contains("n'est possible que le"), early.getMessage());
+
+        TontineDelivery scheduled = deliveryRepository.findById(created.getId()).orElseThrow();
+        scheduled.setPlannedDeliveryDate(LocalDate.now());
+        deliveryRepository.saveAndFlush(scheduled);
+        entityManager.clear();
+
+        TontineCollectionDto topUp = contribution(member.getId(), "COL-TOPUP-" + System.nanoTime(), 2_650.0);
+        topUp.setIsDeliveryCollection(true);
+        topUp.setDeliveryId(created.getId());
+        tontineService.recordCollection(topUp);
+        entityManager.clear();
+
+        TontineCollection savedTopUp = collectionRepository.findByReference(topUp.getReference()).orElseThrow();
+        assertTrue(Boolean.TRUE.equals(savedTopUp.getIsDeliveryCollection()));
+        assertTrue(Boolean.TRUE.equals(savedTopUp.getBalanceTopUp()));
+        assertEquals(0.0, savedTopUp.getSocietyShareAmount());
+        assertNotNull(savedTopUp.getDelivery());
+        assertEquals(created.getId(), savedTopUp.getDelivery().getId());
+
+        TontineDelivery refreshed = deliveryRepository.findById(created.getId()).orElseThrow();
+        TontineMember refreshedMember = memberRepository.findById(member.getId()).orElseThrow();
+        assertEquals(Math.max(0.0, refreshedMember.getAvailableContribution() - refreshed.getTotalAmount()),
+                refreshed.getRemainingBalance());
+
+        var field = recoveryFieldPlanService.getTontineMemberForField(member.getId());
+        assertEquals(2_650.0, field.getDeliveryCollectionTotal());
+        assertEquals(Math.max(0.0, refreshedMember.getTotalContribution() - 2_650.0), field.getRegularContribution());
+
+        scheduled = deliveryRepository.findById(created.getId()).orElseThrow();
+        scheduled.setPlannedDeliveryDate(LocalDate.now().plusDays(1));
+        deliveryRepository.saveAndFlush(scheduled);
+        entityManager.clear();
+        CustomValidationException notToday = assertThrows(CustomValidationException.class,
+                () -> tontineDeliveryService.deliverDelivery(created.getId()));
+        assertTrue(notToday.getMessage().contains("n'est possible que le"), notToday.getMessage());
+    }
+
+    @Test
+    void cancellingAnUndeliveredOrderCancelsItsStockRequestAndKeepsDeliveryCollections() {
+        ensureSocietyShareVersionV2();
+        when(userService.getCurrentUser()).thenReturn(currentUser);
+        when(currentUser.getUsername()).thenReturn(COLLECTOR);
+        when(currentUser.is(org.mockito.ArgumentMatchers.anyString())).thenReturn(false);
+        UserPermission permission = new UserPermission();
+        permission.setName(UserPermissionConstant.CANCEL_TONTINE_ORDER);
+        when(currentUser.getPermissions()).thenReturn(java.util.Set.of(permission));
+
+        TontineSession session = reopenOrCreateCurrentSession();
+        session.setStatus(TontineSessionStatus.CLOSED);
+        sessionRepository.saveAndFlush(session);
+        Client client = persistClient("client.tontine.cancel." + System.nanoTime());
+        TontineMember member = persistMember(session, client);
+        Articles article = persistArticle("TONTINE-CANCEL-" + System.nanoTime(), 4, 100.0, 5_000.0);
+        var created = tontineDeliveryService.createDelivery(
+                delivery(member.getId(), article.getId(), "LIV-CANCEL-" + System.nanoTime(), 5_000.0));
+        entityManager.clear();
+
+        StockTontineRequest request = new StockTontineRequest();
+        request.setReference("TRQ-CANCEL-" + System.nanoTime());
+        request.setCollector(COLLECTOR);
+        request.setRequestDate(LocalDate.now());
+        request.setStatus(StockRequestStatus.VALIDATED);
+        request.setTotalSalePrice(5_000.0);
+        request.setTotalPurchasePrice(100.0);
+        request.setState(com.optimize.common.entities.enums.State.ENABLED);
+        request = stockTontineRequestRepository.saveAndFlush(request);
+        StockTontineRequestDeliveryLink link = new StockTontineRequestDeliveryLink();
+        link.setStockTontineRequest(request);
+        link.setDelivery(deliveryRepository.findById(created.getId()).orElseThrow());
+        link.setState(com.optimize.common.entities.enums.State.ENABLED);
+        stockTontineRequestDeliveryLinkRepository.saveAndFlush(link);
+
+        request.setStatus(StockRequestStatus.DELIVERED);
+        stockTontineRequestRepository.saveAndFlush(request);
+        entityManager.clear();
+        CustomValidationException delivered = assertThrows(CustomValidationException.class,
+                () -> tontineDeliveryService.cancelOrder(created.getId()));
+        assertTrue(delivered.getMessage().contains("déjà livrée"), delivered.getMessage());
+
+        StockTontineRequest editable = stockTontineRequestRepository.findById(request.getId()).orElseThrow();
+        editable.setStatus(StockRequestStatus.VALIDATED);
+        stockTontineRequestRepository.saveAndFlush(editable);
+        entityManager.clear();
+
+        tontineDeliveryService.cancelOrder(created.getId());
+        entityManager.clear();
+
+        TontineDelivery cancelled = deliveryRepository.findById(created.getId()).orElseThrow();
+        assertEquals(TontineDeliveryOrderStatus.CANCELLED, cancelled.getOrderStatus());
+        assertEquals(COLLECTOR, cancelled.getCancelledBy());
+        assertNotNull(cancelled.getCancelledAt());
+        assertEquals(StockRequestStatus.CANCELLED,
+                stockTontineRequestRepository.findById(request.getId()).orElseThrow().getStatus());
+        assertTrue(deliveryRepository.findByTontineMemberId(member.getId()).isEmpty());
+
+        var replacement = tontineDeliveryService.createDelivery(
+                delivery(member.getId(), article.getId(), "LIV-CANCEL-NEXT-" + System.nanoTime(), 5_000.0));
+        assertNotNull(replacement.getId());
+        assertEquals(TontineMemberDeliveryStatus.PENDING,
+                memberRepository.findById(member.getId()).orElseThrow().getDeliveryStatus());
+    }
+
+    private TontineSession reopenOrCreateCurrentSession() {
+        int year = LocalDate.now().getYear();
+        return sessionRepository.findByYear(year)
+                .map(existing -> {
+                    existing.setStatus(TontineSessionStatus.CLOSED);
+                    return sessionRepository.saveAndFlush(existing);
+                })
+                .orElseGet(() -> {
+                    TontineSession created = persistActiveSession(year);
+                    created.setStatus(TontineSessionStatus.CLOSED);
+                    return sessionRepository.saveAndFlush(created);
+                });
+    }
+
     private void ensureSocietyShareVersionV2() {
         // Profil test : auto-initialize désactivé — forcer V2 sans event de migration.
         parameterRepository.findByKey(TontineParameterConstant.SOCIETY_SHARE_VERSION)
@@ -319,6 +493,7 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
         dto.setTontineMemberId(memberId);
         dto.setReference(reference);
         dto.setRequestDate(LocalDateTime.now());
+        dto.setPlannedDeliveryDate(LocalDate.now());
         dto.setItems(List.of(item));
         dto.setOperationConsentCode("consent-" + reference);
         dto.setSyncConsentCode("sync-" + reference);

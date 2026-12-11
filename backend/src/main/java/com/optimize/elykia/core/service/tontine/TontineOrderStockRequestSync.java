@@ -1,5 +1,6 @@
 package com.optimize.elykia.core.service.tontine;
 
+import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.elykia.core.dto.StockRequestOrderImpactDto;
 import com.optimize.elykia.core.entity.stock.StockTontineRequest;
 import com.optimize.elykia.core.entity.stock.StockTontineRequestDeliveryLink;
@@ -41,6 +42,26 @@ public class TontineOrderStockRequestSync {
     private final StockTontineRequestItemSourceRepository sourceRepository;
     private final StockTontineRequestService stockTontineRequestService;
     private final EntityManager entityManager;
+
+    /**
+     * Une demande déjà livrée a sorti la marchandise du magasin. L'annulation de la commande
+     * est refusée : le retour se fait par une demande de retour, pas par un restock automatique.
+     */
+    public void refuseIfStockAlreadyDelivered(Long deliveryId) {
+        java.util.List<String> delivered = new java.util.ArrayList<>();
+        for (StockTontineRequestDeliveryLink link : linkRepository.findByDeliveryId(deliveryId)) {
+            StockTontineRequest request = link.getStockTontineRequest();
+            if (request != null && request.getStatus() == StockRequestStatus.DELIVERED) {
+                delivered.add(request.getReference() != null ? request.getReference() : "#" + request.getId());
+            }
+        }
+        if (!delivered.isEmpty()) {
+            throw new CustomValidationException(
+                    "La demande de stock " + String.join(", ", delivered)
+                            + " est déjà livrée. La commande ne peut pas être annulée : "
+                            + "faites d'abord un retour de stock, le magasin ne réintègre pas les articles tout seul.");
+        }
+    }
 
     /** Ce que la modification de la commande ferait, sans rien changer. */
     @Transactional(readOnly = true)

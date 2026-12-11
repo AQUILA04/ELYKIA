@@ -9,6 +9,30 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [1.71.0] — 2026-12-11
+
+### Added
+
+- **Annulation d'une commande tontine non remise →** `POST /api/v1/tontines/deliveries/{id}/cancel`, droit `ROLE_CANCEL_TONTINE_ORDER` (super admin, admin, gestionnaire, secrétaire, commercial). La commande passe au statut annulé et garde l'auteur et l'heure. Une demande de stock pas encore livrée qui ne contient que cette commande est annulée ; si elle en regroupe d'autres, seule cette commande en sort. Une demande déjà livrée refuse l'annulation : le retour de marchandise reste un retour de stock, sans réintégration automatique. Les collectes déjà encaissées restent dans le solde. Une nouvelle commande peut ensuite être saisie.
+
+### Changed
+
+- **Complément de solde à la remise seulement →** une collecte de livraison est refusée s'il n'existe pas une commande non remise de ce membre, et seulement le jour de sa date de livraison (fuseau Africa/Lome). La collecte garde l'identifiant de cette commande. Les collectes de livraison déjà enregistrées ne sont ni modifiées ni supprimées. Le complément continue d'augmenter le total cotisé et le disponible, sans part société.
+- **Reste de la commande →** il est recalculé quand une collecte est enregistrée ou annulée, tant que la commande n'est pas remise.
+- **Date de livraison obligatoire →** une commande sans date, ou avec une date passée, est refusée. La remise et la livraison directe ne sont possibles que le jour prévu.
+- **Contrôle carnet, total hors livraison →** le total cotisé hors livraison et le plafond de la part société excluent les collectes de livraison. Le pack et la fiche membre du chef de recouvrement portent aussi le montant de la collecte livraison.
+
+## Frontend — [2.73.0] — 2026-12-11
+
+### Added
+
+- **Fiche membre tontine →** le bouton Annuler la commande, pour qui a le droit, annule une commande non remise.
+
+### Changed
+
+- **Commande tontine →** la date de livraison est obligatoire et ne peut pas être dans le passé. Un panier au-dessus du solde disponible doit être réduit : le complément de solde n'est plus proposé à la création.
+- **Livrer →** le bouton est inactif en dehors du jour de livraison, et le motif est affiché.
+
 ## Backend — [1.70.0] — 2026-12-10
 
 ### Added
@@ -36,6 +60,18 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Fixed
 
 - **Catalogue articles →** `GET /api/v1/articles/enabled?sort=commercialName` ne renvoie plus 500. `commercialName` est le libellé calculé type + marque + modèle, pas une colonne : Hibernate refusait le tri (« Could not resolve attribute 'commercialName' »), ce qui journalisait `CLIENT_500` et déclenchait l'alerte Grafana `db_constraint_violation_p1`. Le tri est réécrit sur type, marque, modèle et id. Un nom de tri inconnu (photo, champ absent) répond 400. Les listes, la recherche et les ruptures de stock passent par le même contrôle.
+
+## Mobile — [2.55.0] — 2026-12-11
+
+### Added
+
+- **Annuler la commande →** sur la fiche membre, si le droit est accordé, une commande non remise peut être annulée. Le message du serveur s'affiche si la demande de stock est déjà livrée.
+
+### Changed
+
+- **Commande tontine →** le bouton Compléter le solde disparaît de l'écran de création. Si le panier dépasse le solde disponible, il faut réduire les articles. La date de livraison est obligatoire (aujourd'hui ou plus tard).
+- **Remise →** Compléter le solde reste dans le récapitulatif de remise et envoie l'identifiant de la commande. Livrer est inactif en dehors du jour de livraison, avec le motif affiché.
+- **Contrôle carnet tontine →** la ligne Collecte livraison s'affiche à côté du total cotisé hors livraison. Le plafond de la part société suit ce total.
 
 ## Mobile — [2.54.10] — 2026-12-10
 

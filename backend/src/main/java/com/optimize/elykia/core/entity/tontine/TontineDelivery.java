@@ -3,6 +3,7 @@ package com.optimize.elykia.core.entity.tontine;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import com.optimize.common.entities.entity.BaseEntity;
+import com.optimize.elykia.core.enumaration.TontineDeliveryOrderStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -24,10 +25,28 @@ public class TontineDelivery extends BaseEntity<String> {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     
-    @OneToOne
-    @JoinColumn(name = "tontine_member_id", nullable = false, unique = true)
+    /**
+     * Plusieurs lignes peuvent exister (une annulée, puis une nouvelle).
+     * L'unicité d'une commande ouverte est un index partiel en base, pas une contrainte JPA.
+     */
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "tontine_member_id", nullable = false)
     @JsonBackReference
     private TontineMember tontineMember;
+
+    /** OPEN tant que la commande compte ; CANCELLED la conserve pour l'audit. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "order_status", nullable = false, length = 20)
+    private TontineDeliveryOrderStatus orderStatus = TontineDeliveryOrderStatus.OPEN;
+
+    @Column(name = "cancelled_at")
+    private LocalDateTime cancelledAt;
+
+    @Column(name = "cancelled_by", length = 100)
+    private String cancelledBy;
+
+    @Column(name = "cancellation_note", columnDefinition = "TEXT")
+    private String cancellationNote;
     
     @Column(name = "delivery_date", nullable = false)
     private LocalDateTime deliveryDate;

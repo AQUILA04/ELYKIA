@@ -88,6 +88,8 @@ class TontineServiceTest {
     private TontineMemberAmountHistoryArchiveRepository tontineMemberAmountHistoryArchiveRepository;
     @Mock
     private TontineProjectedBalanceCalculator projectedBalanceCalculator;
+    @Mock
+    private com.optimize.elykia.core.repository.TontineDeliveryRepository tontineDeliveryRepository;
 
     private TontineService service;
 
@@ -418,6 +420,16 @@ class TontineServiceTest {
         member.setTontineSession(closedSession);
         member.setAmount(1000.0);
         member.setAvailableContribution(1_000.0);
+        com.optimize.elykia.core.entity.tontine.TontineDelivery openOrder =
+                new com.optimize.elykia.core.entity.tontine.TontineDelivery();
+        openOrder.setId(41L);
+        openOrder.setTontineMember(member);
+        openOrder.setPlannedDeliveryDate(LocalDate.now());
+        openOrder.setTotalAmount(5_000.0);
+        openOrder.setOrderStatus(com.optimize.elykia.core.enumaration.TontineDeliveryOrderStatus.OPEN);
+        service.setTontineDeliveryRepository(tontineDeliveryRepository);
+        when(tontineDeliveryRepository.findByTontineMemberId(50L)).thenReturn(Optional.of(openOrder));
+        when(tontineDeliveryRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         when(tontineSessionRepository.findByYear(year)).thenReturn(Optional.of(closedSession));
         when(tontineMemberRepository.findById(50L)).thenReturn(Optional.of(member));
@@ -444,7 +456,34 @@ class TontineServiceTest {
         assertEquals(Boolean.TRUE, saved.getValue().getIsDeliveryCollection());
         assertEquals(Boolean.TRUE, saved.getValue().getBalanceTopUp());
         assertEquals(1_000_000.0, saved.getValue().getAmount());
+        assertEquals(41L, saved.getValue().getDelivery().getId());
         verify(projectedBalanceCalculator, never()).project(any());
+    }
+
+    @Test
+    void recordCollection_rejectsDeliveryTopUpWhenNoOrderIsOpen() {
+        int year = LocalDate.now().getYear();
+        TontineSession closedSession = session(10L, year, TontineSessionStatus.CLOSED);
+        Client client = new Client();
+        client.setTontineCollector("COM015");
+        TontineMember member = member(TontineMemberDeliveryStatus.PENDING);
+        member.setId(50L);
+        member.setClient(client);
+        member.setTontineSession(closedSession);
+        service.setTontineDeliveryRepository(tontineDeliveryRepository);
+        when(tontineSessionRepository.findByYear(year)).thenReturn(Optional.of(closedSession));
+        when(tontineMemberRepository.findById(50L)).thenReturn(Optional.of(member));
+        when(tontineDeliveryRepository.findByTontineMemberId(50L)).thenReturn(Optional.empty());
+
+        TontineCollectionDto dto = new TontineCollectionDto();
+        dto.setMemberId(50L);
+        dto.setAmount(2_000.0);
+        dto.setIsDeliveryCollection(Boolean.TRUE);
+
+        CustomValidationException ex = assertThrows(CustomValidationException.class,
+                () -> service.recordCollection(dto));
+        assertTrue(ex.getMessage().contains("commande déjà enregistrée"));
+        verify(tontineCollectionRepository, never()).save(any());
     }
 
     @Test

@@ -291,6 +291,9 @@ export class CollectionRecordingPage implements OnInit, OnDestroy {
                 isLocal: true,
                 isSync: false,
                 isDeliveryCollection: returnToDelivery,
+                linkedDeliveryId: returnToDelivery
+                    ? this.route.snapshot.queryParamMap.get('deliveryId')
+                    : null,
                 notes: formValue.notes,
                 operationConsentCode: this.dailyConsentState.getActiveConsentCode() ?? undefined,
                 confirmedAmount,

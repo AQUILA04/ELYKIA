@@ -104,6 +104,14 @@ function findE2eMember(memberId: number): Record<string, unknown> | undefined {
   return E2E_TONTINE_DELIVERY_MEMBERS.find((member) => member.id === memberId);
 }
 
+/** Même jour que le téléphone du test (fuseau du runner, identique à Lomé en CI). */
+function e2eTodayIso(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
 function markE2eMemberDelivery(
   memberId: number,
   status: 'PENDING' | 'DELIVERED',
@@ -119,6 +127,7 @@ function markE2eMemberDelivery(
     tontineMemberId: memberId,
     requestDate: '2026-09-18T10:00:00',
     deliveryDate: status === 'DELIVERED' ? '2026-09-18T10:05:00' : '2026-09-18T10:00:00',
+    plannedDeliveryDate: status === 'PENDING' ? e2eTodayIso() : null,
     totalAmount: 5000,
     status,
     items: [
@@ -376,6 +385,7 @@ export function resolveMockResponse(apiPath: string, method: string): Record<str
         deliveryStatus: 'PENDING',
         requestDate: '2026-09-18T10:00:00',
         deliveryDate: '2026-09-18T10:00:00',
+        plannedDeliveryDate: e2eTodayIso(),
       },
     };
   }
