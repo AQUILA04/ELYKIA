@@ -1,5 +1,6 @@
 package com.optimize.elykia.core.controller.stock;
 
+import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.elykia.core.entity.stock.StockTontineRequest;
 import com.optimize.elykia.core.entity.stock.StockTontineRequestItem;
 import java.util.List;
@@ -9,9 +10,11 @@ import com.optimize.elykia.core.dto.PendingOrderStockPreviewDto;
 import com.optimize.elykia.core.service.stock.StockExportService;
 import com.optimize.elykia.core.service.stock.StockTontineRequestService;
 import com.optimize.elykia.core.service.tontine.TontineDeliveryStockRequestService;
+import com.optimize.elykia.core.util.StockTontineDeliveryErrors;
 import com.optimize.elykia.core.util.UserPermissionConstant;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -27,6 +30,7 @@ import org.springframework.http.MediaType;
 @RestController
 @RequestMapping("/api/v1/stock-tontine-request")
 @RequiredArgsConstructor
+@Slf4j
 public class StockTontineRequestController {
 
     private final StockTontineRequestService service;
@@ -85,7 +89,15 @@ public class StockTontineRequestController {
 
     @PutMapping("/{id}/deliver")
     public ResponseEntity<PartialDeliveryResponseDTO> deliverRequest(@PathVariable Long id) {
-        return ResponseEntity.ok(service.deliver(id));
+        try {
+            return ResponseEntity.ok(service.deliver(id));
+        } catch (RuntimeException ex) {
+            if (!StockTontineDeliveryErrors.isPersistenceConflict(ex)) {
+                throw ex;
+            }
+            log.error("Livraison de la demande de stock tontine {} refusée par la base", id, ex);
+            throw new CustomValidationException(StockTontineDeliveryErrors.PERSISTENCE_MESSAGE);
+        }
     }
 
     @PutMapping("/{id}/cancel")
