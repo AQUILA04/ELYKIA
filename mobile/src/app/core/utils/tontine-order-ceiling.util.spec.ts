@@ -8,6 +8,13 @@ import { addTontineLinePick, tontineQuantitiesByArticle } from './tontine-delive
 import { TontineDeliveryItem } from '../../models/tontine.model';
 
 describe('tontine order ceiling', () => {
+  it('lets a top-up that covers the order raise the ceiling above the projection', () => {
+    expect(computeTontineOrderCeiling(10000, 5000 + 31000).ceiling).toBe(36000);
+    expect(computeTontineOrderCeiling(10000, 5000 + 20000).ceiling).toBe(25000);
+    expect(tontineCeilingExcess(36000, 25000)).toBe(11000);
+    expect(tontineCeilingExcess(36000, 36000)).toBe(0);
+  });
+
   it('takes the greater of the projected balance and the net balance', () => {
     expect(computeTontineOrderCeiling(20000, 25500).ceiling).toBe(25500);
     expect(computeTontineOrderCeiling(60000, 25500).ceiling).toBe(60000);

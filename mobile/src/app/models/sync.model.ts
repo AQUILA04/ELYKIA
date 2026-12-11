@@ -418,6 +418,8 @@ export interface TontineDeliverySyncRequest {
   items: TontineDeliveryItemSyncRequest[];
   operationConsentCode?: string | null;
   syncConsentCode?: string | null;
+  /** Compléments liés à cette commande, même pas encore synchronisés. */
+  declaredDeliveryTopUp?: number | null;
   /** Part société réelle saisie avec la commande. */
   societyShareAdjustment?: {
     reference: string;

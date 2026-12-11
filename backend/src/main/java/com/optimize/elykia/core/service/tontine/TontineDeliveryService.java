@@ -37,6 +37,7 @@ import com.optimize.elykia.core.util.UserPermissionConstant;
 import com.optimize.elykia.core.util.UserProfilConstant;
 import com.optimize.elykia.core.service.sale.CashSalePricingService;
 import com.optimize.elykia.core.service.sale.CreditService;
+import com.optimize.elykia.core.service.tontine.allocation.TontineOrderCeiling;
 import com.optimize.elykia.core.service.tontine.allocation.TontineProjectedBalanceCalculator;
 import com.optimize.elykia.core.service.tontine.conflict.TontineDeliveryConflictService;
 import com.optimize.elykia.core.service.tontine.conflict.TontineDeliveryDuplicateException;
@@ -340,7 +341,8 @@ public class TontineDeliveryService {
     private TontineDeliveryDto persistNewDelivery(TontineMember member, CreateDeliveryDto dto) {
         List<TontineDeliveryItem> items = new ArrayList<>();
         double totalAmount = buildItems(member, dto.getItems(), items);
-        double projected = requireWithinProjectedBalance(member, totalAmount);
+        double projected = requireWithinProjectedBalance(member, totalAmount, dto.getReference(),
+                dto.getDeclaredDeliveryTopUp());
         double available = availableOf(member);
 
         LocalDateTime requestDate = dto.getRequestDate() != null ? dto.getRequestDate() : LocalDateTime.now();
@@ -616,7 +618,7 @@ public class TontineDeliveryService {
         double totalAmount = buildItems(member, itemDtos, items);
         // Édition autorisée jusqu'au prévisionnel tant que non livré ; le solde réel est
         // vérifié uniquement à la remise (deliver / Compléter le solde).
-        requireWithinProjectedBalance(member, totalAmount);
+        requireWithinProjectedBalance(member, totalAmount, delivery.getReference(), null);
 
         // Les demandes de stock qui citent les anciennes lignes sont annulées ou allégées avant leur suppression.
         if (stockRequestSync != null) {
@@ -748,14 +750,23 @@ public class TontineDeliveryService {
         return totalAmount;
     }
 
-    private double requireWithinProjectedBalance(TontineMember member, double totalAmount) {
+    private double requireWithinProjectedBalance(TontineMember member, double totalAmount, String reference,
+                                                 Double declaredDeliveryTopUp) {
         double projected = projectedBalanceCalculator.project(member);
-        if (TontineProjectedBalanceCalculator.exceeds(totalAmount, projected)) {
+        double alreadyLinked = 0.0;
+        if (collectionRepository != null && member.getId() != null && StringUtils.hasText(reference)) {
+            Double sum = collectionRepository.sumDeliveryTopUpsByReference(
+                    member.getId(), reference.trim(), State.ENABLED);
+            alreadyLinked = sum != null ? sum : 0.0;
+        }
+        double ceiling = TontineOrderCeiling.effective(
+                projected, availableOf(member), alreadyLinked, declaredDeliveryTopUp);
+        if (TontineProjectedBalanceCalculator.exceeds(totalAmount, ceiling)) {
             if (metricsPublisher != null && member.getClient() != null
                     && StringUtils.hasText(member.getClient().getTontineCollector())) {
                 metricsPublisher.tontineDeliveryAmountExceeded(member.getClient().getTontineCollector());
             }
-            throw new CustomValidationException(ceilingExceededMessage(totalAmount, projected));
+            throw new CustomValidationException(ceilingExceededMessage(totalAmount, ceiling));
         }
         return projected;
     }

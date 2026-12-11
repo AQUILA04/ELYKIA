@@ -1387,12 +1387,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
         }
 
         boolean excludeFilter = excludeDelivered && statusFilter != TontineMemberDeliveryStatus.DELIVERED;
-        if (statusFilter == TontineMemberDeliveryStatus.DELIVERED && pageable != null && pageable.getSort().isUnsorted()) {
-            pageable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
-                    org.springframework.data.domain.Sort.by(
-                            org.springframework.data.domain.Sort.Order.desc("delivery.deliveryDate").nullsLast(),
-                            org.springframework.data.domain.Sort.Order.desc("id")));
-        }
+        pageable = memberPageable(pageable, statusFilter == TontineMemberDeliveryStatus.DELIVERED);
 
         // Clean up search string
         String searchFilter = StringUtils.hasText(search) ? search : null;
@@ -1408,6 +1403,51 @@ public class TontineService extends GenericService<TontineMember, Long> {
             memberRespDtos = memberRespDtos.map(TontineMemberRespDto::withoutPhantomDelivery);
         }
         return enrichFieldControlled(attachDeliveryItems(memberRespDtos));
+    }
+
+    /**
+     * {@code TontineMember.delivery} est une collection. Un tri {@code delivery.deliveryDate}
+     * devient {@code tm.delivery.deliveryDate} et Hibernate refuse le chemin pluriel.
+     * On trie sur l'alias {@code d} du LEFT JOIN (commandes non annulées).
+     */
+    private Pageable memberPageable(Pageable pageable, boolean deliveredFirst) {
+        if (pageable == null) {
+            return null;
+        }
+        org.springframework.data.domain.Sort sort = pageable.getSort();
+        boolean rewrite = deliveredFirst && sort.isUnsorted();
+        if (!rewrite) {
+            for (org.springframework.data.domain.Sort.Order order : sort) {
+                if (order.getProperty() != null && order.getProperty().startsWith("delivery.")) {
+                    rewrite = true;
+                    break;
+                }
+            }
+        }
+        if (!rewrite) {
+            return pageable;
+        }
+        java.util.List<org.springframework.data.domain.Sort.Order> orders = new java.util.ArrayList<>();
+        if (deliveredFirst && sort.isUnsorted()) {
+            orders.add(org.springframework.data.jpa.domain.JpaSort.unsafe(
+                    org.springframework.data.domain.Sort.Direction.DESC, "d.deliveryDate").iterator().next()
+                    .with(org.springframework.data.domain.Sort.NullHandling.NULLS_LAST));
+            orders.add(org.springframework.data.domain.Sort.Order.desc("id"));
+        } else {
+            for (org.springframework.data.domain.Sort.Order order : sort) {
+                String property = order.getProperty();
+                if (property != null && property.startsWith("delivery.")) {
+                    orders.add(org.springframework.data.jpa.domain.JpaSort.unsafe(
+                            order.getDirection(), "d." + property.substring("delivery.".length())).iterator().next()
+                            .with(order.getNullHandling()));
+                } else {
+                    orders.add(order);
+                }
+            }
+        }
+        return org.springframework.data.domain.PageRequest.of(
+                pageable.getPageNumber(), pageable.getPageSize(),
+                org.springframework.data.domain.Sort.by(orders));
     }
 
     /**

@@ -159,6 +159,17 @@ public interface TontineCollectionRepository extends GenericRepository<TontineCo
     Double sumDeliveryCollectionsByMember(@Param("memberId") Long memberId, @Param("state") State state);
 
     @Query("""
+            SELECT COALESCE(SUM(tc.amount), 0) FROM TontineCollection tc
+            WHERE tc.tontineMember.id = :memberId
+              AND tc.deliveryClientReference = :reference
+              AND tc.isDeliveryCollection = true
+              AND tc.state = :state
+            """)
+    Double sumDeliveryTopUpsByReference(@Param("memberId") Long memberId,
+                                        @Param("reference") String reference,
+                                        @Param("state") State state);
+
+    @Query("""
             SELECT tc FROM TontineCollection tc
             WHERE tc.tontineMember.id = :memberId
               AND tc.deliveryClientReference = :reference

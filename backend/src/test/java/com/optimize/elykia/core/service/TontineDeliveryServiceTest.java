@@ -543,6 +543,54 @@ class TontineDeliveryServiceTest {
     }
 
     @Test
+    void createDelivery_acceptsOrderCoveredByATopUpNotYetInTheBalance() {
+        mockMember.setAvailableContribution(5_000.0);
+        when(projectedBalanceCalculator.project(any())).thenReturn(10_000d);
+        createDeliveryDto.getItems().get(0).setQuantity(1);
+        createDeliveryDto.getItems().get(0).setUnitPrice(36_000.0);
+        createDeliveryDto.setReference("LIV-TOPUP");
+        createDeliveryDto.setDeclaredDeliveryTopUp(31_000.0);
+        com.optimize.elykia.core.repository.TontineCollectionRepository collections =
+                mock(com.optimize.elykia.core.repository.TontineCollectionRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(
+                tontineDeliveryService, "collectionRepository", collections);
+        when(collections.sumDeliveryTopUpsByReference(eq(1L), eq("LIV-TOPUP"), any())).thenReturn(0.0);
+        givenRegularUser();
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
+        when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
+        when(deliveryReferenceService.resolveReference(any(), any())).thenReturn("LIV-TOPUP");
+        when(deliveryRepository.save(any(TontineDelivery.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        TontineDeliveryDto result = tontineDeliveryService.createDelivery(createDeliveryDto);
+
+        assertEquals(36_000.0, result.getTotalAmount());
+    }
+
+    @Test
+    void createDelivery_rejectsWhenTheTopUpDoesNotCoverTheOrder() {
+        mockMember.setAvailableContribution(5_000.0);
+        when(projectedBalanceCalculator.project(any())).thenReturn(10_000d);
+        createDeliveryDto.getItems().get(0).setQuantity(1);
+        createDeliveryDto.getItems().get(0).setUnitPrice(36_000.0);
+        createDeliveryDto.setReference("LIV-SHORT");
+        createDeliveryDto.setDeclaredDeliveryTopUp(20_000.0);
+        com.optimize.elykia.core.repository.TontineCollectionRepository collections =
+                mock(com.optimize.elykia.core.repository.TontineCollectionRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(
+                tontineDeliveryService, "collectionRepository", collections);
+        when(collections.sumDeliveryTopUpsByReference(eq(1L), eq("LIV-SHORT"), any())).thenReturn(0.0);
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
+        when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
+
+        CustomValidationException ex = assertThrows(CustomValidationException.class,
+                () -> tontineDeliveryService.createDelivery(createDeliveryDto));
+
+        assertTrue(ex.getMessage().contains("36 000"));
+        assertTrue(ex.getMessage().contains("25 000"));
+        verify(deliveryRepository, never()).save(any());
+    }
+
+    @Test
     void createDelivery_acceptsAmountAboveAvailableWithinProjectedBalance() {
         mockMember.setAvailableContribution(20_000.0);
         when(projectedBalanceCalculator.project(any())).thenReturn(30_000d);

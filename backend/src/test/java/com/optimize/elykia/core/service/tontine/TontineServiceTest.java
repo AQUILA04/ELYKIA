@@ -1047,7 +1047,7 @@ class TontineServiceTest {
 
         verify(tontineMemberRepository).findMembersDto(eq(year), eq(null),
                 eq(TontineMemberDeliveryStatus.DELIVERED), eq(null), eq(null), eq(false), captor.capture());
-        org.springframework.data.domain.Sort.Order order = captor.getValue().getSort().getOrderFor("delivery.deliveryDate");
+        org.springframework.data.domain.Sort.Order order = captor.getValue().getSort().getOrderFor("d.deliveryDate");
         assertNotNull(order);
         assertEquals(org.springframework.data.domain.Sort.Direction.DESC, order.getDirection());
     }

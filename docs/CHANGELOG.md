@@ -9,6 +9,25 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [1.72.1] — 2026-12-11
+
+### Fixed
+
+- **Liste des membres livrés, erreur 500 →** le tri `delivery.deliveryDate` suivait `TontineMember.delivery` comme une seule commande. C'est une collection : Hibernate refusait le chemin (`PathException`, 19 fois en production le 11/12). Le tri utilise l'alias `d` du joint des commandes non annulées.
+- **Plafond de commande et complément pas encore synchronisé →** le plafond devient le plus grand du solde prévisionnel et du solde net augmenté du complément lié à cette commande s'il n'est pas déjà dans le solde. Une commande de 36 000 F avec 5 000 F de disponible et 31 000 F de complément passe. Un complément trop faible est toujours refusé.
+
+## Frontend — [2.74.1] — 2026-12-11
+
+### Fixed
+
+- **Guide commercial —** le plafond du panier de livraison de fin d'année compte un complément saisi pour cette commande, même pas encore synchronisé. Le pied de page affiche ce plafond.
+
+## Mobile — [2.56.1] — 2026-12-11
+
+### Fixed
+
+- **Livraison fin d'année, plafond à 0 et commande refusée après Compléter le solde →** un complément pas encore synchronisé était effacé du solde quand le téléphone reprenait le solde du serveur. Il est de nouveau ajouté. Le pied de page affiche le plafond, plus le reste. La synchronisation envoie ce complément avec la commande.
+
 ## Backend — [1.72.0] — 2026-12-11
 
 ### Changed
