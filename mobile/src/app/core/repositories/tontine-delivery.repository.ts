@@ -397,6 +397,55 @@ export class TontineDeliveryRepository extends BaseRepository<TontineDelivery, s
         }
     }
 
+    /**
+     * Enregistre les articles reçus du serveur pour une commande qui n'en a pas en local.
+     * N'écrase rien si une modification d'articles est en attente d'envoi (needsItemsSync = 1).
+     * Un seul lot atomique : tout ou rien. Renvoie `true` si les lignes ont été écrites.
+     */
+    async saveServerItems(deliveryId: string, items: TontineDeliveryItem[]): Promise<boolean> {
+        if (!this.databaseService['db']) throw new Error('Database not initialized.');
+        if (!items.length) return false;
+        const row = await this.databaseService.query(
+            'SELECT needsItemsSync FROM tontine_deliveries WHERE id = ?',
+            [deliveryId]
+        );
+        const pending = row.values?.[0]?.needsItemsSync;
+        if (pending === 1 || pending === true) {
+            return false;
+        }
+        const insert = `INSERT OR REPLACE INTO tontine_delivery_items
+            (id, tontineDeliveryId, articleId, quantity, unitPrice, totalPrice, salePackMode, packCount, unitsPerPack, packLabel)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+        const set: capSQLiteSet[] = [
+            { statement: 'DELETE FROM tontine_delivery_items WHERE tontineDeliveryId = ?', values: [deliveryId] },
+            ...items.map(item => ({
+                statement: insert,
+                values: [
+                    item.id, deliveryId, item.articleId, item.quantity, item.unitPrice, item.totalPrice,
+                    item.salePackMode ?? null, item.packCount ?? null, item.unitsPerPack ?? null, item.packLabel ?? null
+                ]
+            }))
+        ];
+        await this.databaseService.executeSet(set);
+        return true;
+    }
+
+    /** Articles d'une commande avec le nom de l'article (même lecture que `getByMemberAndCommercial`). */
+    async getItemsWithArticles(deliveryId: string): Promise<any[]> {
+        if (!this.databaseService['db']) throw new Error('Database not initialized.');
+        const result = await this.databaseService.query(
+            `SELECT tdi.*, a.name AS articleName, a.commercialName AS articleCommercialName
+             FROM tontine_delivery_items tdi
+             LEFT JOIN articles a ON tdi.articleId = a.id
+             WHERE tdi.tontineDeliveryId = ?`,
+            [deliveryId]
+        );
+        return (result.values || []).map((item: any) => ({
+            ...item,
+            articleName: item.articleCommercialName || item.articleName || 'Article inconnu'
+        }));
+    }
+
     async getItems(deliveryId: string): Promise<any[]> {
         if (!this.databaseService['db']) throw new Error('Database not initialized.');
         const sql = `SELECT * FROM tontine_delivery_items WHERE tontineDeliveryId = ?`;

@@ -13,6 +13,7 @@ import com.optimize.elykia.client.service.ClientService;
 import com.optimize.elykia.core.dto.*;
 import com.optimize.elykia.core.entity.report.TontineAllocationMigrationRun;
 import com.optimize.elykia.core.entity.tontine.TontineCollection;
+import com.optimize.elykia.core.entity.tontine.TontineDelivery;
 import com.optimize.elykia.core.entity.tontine.TontineMember;
 import com.optimize.elykia.core.entity.tontine.TontineMemberAmountHistory;
 import com.optimize.elykia.core.entity.tontine.TontineMemberAmountHistoryArchive;
@@ -24,6 +25,7 @@ import com.optimize.elykia.core.enumaration.TontineSessionStatus;
 import com.optimize.elykia.core.event.TontineCollectionCancelledEvent;
 import com.optimize.elykia.core.event.TontineCollectionEvent;
 import com.optimize.elykia.core.repository.TontineCollectionRepository;
+import com.optimize.elykia.core.repository.TontineDeliveryRepository;
 import com.optimize.elykia.core.repository.TontineMemberFieldControlRepository;
 import com.optimize.elykia.core.repository.TontineMemberAmountHistoryArchiveRepository;
 import com.optimize.elykia.core.repository.TontineMemberAmountHistoryRepository;
@@ -65,6 +67,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
     private final TontineCollectionRepository tontineCollectionRepository;
     private TontineMemberAmountHistoryRepository tontineMemberAmountHistoryRepository;
     private TontineMemberFieldControlRepository tontineMemberFieldControlRepository;
+    private TontineDeliveryRepository tontineDeliveryRepository;
     private TontineMemberAmountHistoryArchiveRepository tontineMemberAmountHistoryArchiveRepository;
     private final ClientService clientService;
     private final UserService userService;
@@ -96,6 +99,11 @@ public class TontineService extends GenericService<TontineMember, Long> {
     @Autowired
     public void setTontineMemberAmountHistoryRepository(TontineMemberAmountHistoryRepository tontineMemberAmountHistoryRepository) {
         this.tontineMemberAmountHistoryRepository = tontineMemberAmountHistoryRepository;
+    }
+
+    @Autowired(required = false)
+    public void setTontineDeliveryRepository(TontineDeliveryRepository tontineDeliveryRepository) {
+        this.tontineDeliveryRepository = tontineDeliveryRepository;
     }
 
     @Autowired
@@ -1358,7 +1366,50 @@ public class TontineService extends GenericService<TontineMember, Long> {
         if (memberRespDtos != null) {
             memberRespDtos = memberRespDtos.map(TontineMemberRespDto::withoutPhantomDelivery);
         }
-        return enrichFieldControlled(memberRespDtos);
+        return enrichFieldControlled(attachDeliveryItems(memberRespDtos));
+    }
+
+    /**
+     * La requête JPQL de liste construit la livraison avec {@code items = null} (un constructeur JPQL ne peut pas
+     * porter une collection). Sans cela, le téléphone enregistre la commande mais jamais ses articles.
+     * Un seul SELECT groupé pour toute la page (pas de N+1).
+     */
+    private Page<TontineMemberRespDto> attachDeliveryItems(Page<TontineMemberRespDto> page) {
+        if (page == null || page.isEmpty() || tontineDeliveryRepository == null) {
+            return page;
+        }
+        List<Long> deliveryIds = page.getContent().stream()
+                .map(TontineMemberRespDto::delivery)
+                .filter(Objects::nonNull)
+                .map(TontineDeliveryRespDto::id)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (deliveryIds.isEmpty()) {
+            return page;
+        }
+        Map<Long, List<TontineDeliveryItemRespDto>> itemsByDelivery = new HashMap<>();
+        for (TontineDelivery delivery : tontineDeliveryRepository.findAllWithItemsByIdIn(deliveryIds)) {
+            List<TontineDeliveryItemRespDto> items = delivery.getItems().stream()
+                    .map(item -> new TontineDeliveryItemRespDto(
+                            item.getId(),
+                            null,
+                            item.getArticles() != null ? item.getArticles().getId() : item.getArticleId(),
+                            item.getArticles() != null && item.getArticles().getCommercialName() != null
+                                    ? item.getArticles().getCommercialName() : item.getArticleName(),
+                            item.getQuantity(),
+                            item.getUnitPrice(),
+                            item.getTotalPrice()))
+                    .toList();
+            itemsByDelivery.put(delivery.getId(), items);
+        }
+        return page.map(dto -> {
+            TontineDeliveryRespDto delivery = dto.delivery();
+            if (delivery == null || delivery.id() == null || delivery.items() != null) {
+                return dto;
+            }
+            return dto.withDelivery(delivery.withItems(itemsByDelivery.getOrDefault(delivery.id(), List.of())));
+        });
     }
 
     private void assertDeliveryTopUp(TontineMember member, Double amount) {

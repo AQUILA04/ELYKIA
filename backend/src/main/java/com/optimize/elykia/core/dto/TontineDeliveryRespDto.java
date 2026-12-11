@@ -29,6 +29,13 @@ public record TontineDeliveryRespDto(Long id,
                 reference, items, operationConsentCode, syncConsentCode, authenticityCode, null);
     }
 
+    /** Même livraison avec ses articles (la requête de liste des membres les laisse à null). */
+    public TontineDeliveryRespDto withItems(List<TontineDeliveryItemRespDto> newItems) {
+        return new TontineDeliveryRespDto(id, tontineMember, deliveryDate, requestDate, totalAmount, remainingBalance,
+                commercialUsername, reference, newItems, operationConsentCode, syncConsentCode, authenticityCode,
+                plannedDeliveryDate);
+    }
+
     public static TontineDeliveryRespDto fromId(Long id) {
         if (id == null) {
             return null;
