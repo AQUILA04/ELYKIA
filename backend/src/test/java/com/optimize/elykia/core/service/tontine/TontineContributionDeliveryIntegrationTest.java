@@ -231,12 +231,15 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
         entityManager.clear();
 
         // Then: the grouped query reserves one unit of this article for the commercial, on PostgreSQL.
+        // Other tests of this class share the database and may leave their own open orders.
         List<Object[]> reserved = deliveryRepository.reservedQuantitiesByArticle(COLLECTOR, java.util.EnumSet.of(
                 TontineMemberDeliveryStatus.PENDING, TontineMemberDeliveryStatus.VALIDATED));
-        assertEquals(1, reserved.size());
-        assertEquals(article.getId(), ((Number) reserved.get(0)[0]).longValue());
-        assertEquals(1L, ((Number) reserved.get(0)[1]).longValue());
-        assertEquals(1L, ((Number) reserved.get(0)[2]).longValue());
+        Object[] row = reserved.stream()
+                .filter(candidate -> article.getId().equals(((Number) candidate[0]).longValue()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(1L, ((Number) row[1]).longValue());
+        assertEquals(1L, ((Number) row[2]).longValue());
         assertTrue(deliveryRepository.reservedQuantitiesByArticle("OTHER-COMMERCIAL", java.util.EnumSet.of(
                 TontineMemberDeliveryStatus.PENDING, TontineMemberDeliveryStatus.VALIDATED)).isEmpty());
     }
