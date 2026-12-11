@@ -273,7 +273,7 @@ Dans la liste de tontine, touchez le nom d'une membre pour ouvrir son carnet :
    * Le reçu officiel s'affiche avec le nom de la membre, la somme du jour et le **Total cotisé à ce jour**.
    * Touchez le bouton bleu **Imprimer** pour donner son ticket papier à la membre.
 
-> **Après la clôture** : la cotisation habituelle n'est plus proposée sur la fiche. Pour un montant manquant au moment de la remise, utilisez **Compléter le solde** dans le récapitulatif de remise. Quand la campagne est terminée pour tout le monde, plus aucun complément n'est possible.
+> **Après la clôture** : la cotisation habituelle n'est plus proposée sur la fiche. Un complément de solde reste possible à la création de la commande et dans le récapitulatif de remise. Quand la campagne est terminée pour tout le monde, plus aucun complément n'est possible.
 
 > **Portefeuille tontine** : vous ne pouvez collecter que pour les membres qui vous sont affectées en commercial tontine. Si une membre a été réaffectée à un autre commercial, l’enregistrement de la cotisation est refusé avec un message clair. Actualisez vos données (synchronisation) pour ne garder que votre carnet à jour.
 
@@ -299,7 +299,7 @@ Pendant la campagne, la membre peut déjà choisir ses articles. La remise en ma
    * Pour revoir ce que vous avez choisi, touchez **Panier** en bas de l'écran : la liste affiche chaque article avec sa quantité et le total. Vous pouvez y ajouter ou retirer une unité, ou supprimer une ligne.
    * Le panier ne peut pas dépasser le **plafond** : le **solde prévisionnel**, ou le **solde disponible** s'il est plus élevé. Au-delà, **Valider** reste indisponible : retirez ou diminuez des articles.
 4. **Si le solde déjà encaissé ne couvre pas le panier** :
-   * Réduisez les articles jusqu'au solde disponible. Le complément de solde n'est pas proposé à la création de la commande.
+   * Si le panier dépasse le solde disponible, touchez **Compléter le solde** pour encaisser le manque (vous pouvez saisir davantage : le surplus reste dans le solde). Ce complément n'attend pas le jour de livraison. Vous pouvez aussi laisser un reste à payer.
    * Au moment de la remise, deux possibilités :
      1. **Compléter le solde** : depuis le récapitulatif de remise, l'écran de cotisation s'ouvre avec le montant manquant. Ce complément n'est pas limité par le solde prévisionnel. Revenez ensuite au récapitulatif.
      2. **Réduire la commande** : diminuez les quantités dans le récapitulatif.

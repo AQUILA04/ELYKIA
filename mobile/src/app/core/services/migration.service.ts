@@ -184,6 +184,9 @@ export class MigrationService {
       case 45:
         await this.migrateToV45(db);
         break;
+      case 46:
+        await this.migrateToV46(db);
+        break;
       default:
         console.log(`No migration needed for version ${version}`);
     }
@@ -1063,7 +1066,12 @@ export class MigrationService {
     await this.addColumnIfNotExists(db, 'tontine_members', 'societyShareComputed', 'REAL');
   }
 
-  /** Complément de solde : identifiant de la commande remise. */
+  /** Référence de la commande, pour rattacher un complément saisi avant l'enregistrement. */
+  private async migrateToV46(db: SQLiteDBConnection): Promise<void> {
+    await this.migrateAddColumnIfMissing(db, 'v46', 'tontine_collections', 'linkedDeliveryReference', 'TEXT');
+  }
+
+  /** Complément de solde : identifiant de la commande. */
   private async migrateToV45(db: SQLiteDBConnection): Promise<void> {
     await this.migrateAddColumnIfMissing(db, 'v45', 'tontine_collections', 'linkedDeliveryId', 'TEXT');
   }

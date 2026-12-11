@@ -809,6 +809,13 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         await modal.onDidDismiss();
     }
 
+    /** Compléments encaissés à la commande ou à la remise, déjà sur ce téléphone. */
+    deliveryCollectionTotal(): number {
+        return (this.vm.collections || [])
+            .filter(collection => collection.isDeliveryCollection)
+            .reduce((sum, collection) => sum + (collection.amount || 0), 0);
+    }
+
     /** Solde net cotisé, reste à payer ou reliquat de la commande affichée. */
     orderBalance(): TontineOrderBalance | null {
         if (!this.vm.delivery || !this.vm.member) {

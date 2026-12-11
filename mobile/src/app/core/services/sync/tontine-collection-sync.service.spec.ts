@@ -92,6 +92,32 @@ describe('TontineCollectionSyncService', () => {
     expect(persisted.id).toBe(99);
   }));
 
+  it('sends the order reference when the order is not on the server yet', fakeAsync(() => {
+    repository.getServerId.and.callFake(async (_id: string, type: string) =>
+      type === 'tontine-member' ? '42' : null);
+    const collection: TontineCollection = {
+      id: 'uuid-topup',
+      tontineMemberId: 'local-member',
+      amount: 31000,
+      collectionDate: '2026-03-15T08:00:00.000Z',
+      isLocal: true,
+      isSync: false,
+      isDeliveryCollection: true,
+      linkedDeliveryId: 'local-order',
+      linkedDeliveryReference: 'LIV-BEFORE-1'
+    };
+
+    service.syncSingle(collection).then(() => undefined);
+    flushMicrotasks();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/api/v1/tontines/collections`);
+    expect(req.request.body.isDeliveryCollection).toBeTrue();
+    expect(req.request.body.deliveryId).toBeUndefined();
+    expect(req.request.body.deliveryReference).toBe('LIV-BEFORE-1');
+    req.flush({ data: { id: 101, amount: 31000, collectionDate: '2026-03-15T08:00:00', societyShareAmount: 0 } });
+    flushMicrotasks();
+  }));
+
   it('omits collectionDate when the collecte is today so the server does not treat it as catch-up', fakeAsync(() => {
     const now = new Date();
     const today = [

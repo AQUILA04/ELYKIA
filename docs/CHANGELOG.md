@@ -9,6 +9,24 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [1.72.0] — 2026-12-11
+
+### Changed
+
+- **Complément de solde à la création de la commande →** une collecte de livraison est de nouveau acceptée pendant la session ouverte ou clôturée, dès qu'elle est rattachée à une commande en cours ou à la référence de la commande saisie sur le téléphone (`deliveryReference`, colonne `delivery_client_reference`, `V056`). Elle n'a pas à tomber le jour de la livraison : seule la remise des articles reste limitée à cette date. Le montant doit être positif et peut dépasser le manque : le surplus reste dans le solde, sans part société. Si la collecte arrive avant la commande, elle est rattachée quand la commande portant la même référence est enregistrée. L'annulation de la commande retire ce lien sans retirer l'argent, et n'empêche pas une nouvelle commande.
+
+## Frontend — [2.74.0] — 2026-12-11
+
+### Changed
+
+- **Commande tontine →** un panier au-dessus du solde disponible peut être enregistré. Le message indique que le complément se fait sur le téléphone, à la création ou à la remise. La fiche membre précise que les collectes à la livraison n'ont pas de part société.
+
+## Mobile — [2.56.0] — 2026-12-11
+
+### Changed
+
+- **Compléter le solde à la création →** le bouton revient sur l'écran de commande quand le panier dépasse le solde disponible. Le montant proposé est le manque ; un montant plus élevé est accepté. La collecte et la commande partagent une référence, y compris hors ligne, quel que soit l'ordre de synchronisation. La fiche membre affiche la ligne **Collecte livraison**.
+
 ## Backend — [1.71.1] — 2026-12-11
 
 ### Fixed

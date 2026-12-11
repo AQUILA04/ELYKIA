@@ -9,6 +9,7 @@ import com.optimize.elykia.core.dto.customer.CustomerTontinePaymentDto;
 import com.optimize.elykia.core.entity.tontine.TontineCollection;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -156,6 +157,27 @@ public interface TontineCollectionRepository extends GenericRepository<TontineCo
               AND tc.state = :state
             """)
     Double sumDeliveryCollectionsByMember(@Param("memberId") Long memberId, @Param("state") State state);
+
+    @Query("""
+            SELECT tc FROM TontineCollection tc
+            WHERE tc.tontineMember.id = :memberId
+              AND tc.deliveryClientReference = :reference
+              AND tc.delivery IS NULL
+              AND tc.isDeliveryCollection = true
+              AND tc.state = :state
+            """)
+    java.util.List<TontineCollection> findPendingDeliveryTopUps(
+            @Param("memberId") Long memberId,
+            @Param("reference") String reference,
+            @Param("state") State state);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            UPDATE TontineCollection tc
+            SET tc.delivery = null
+            WHERE tc.delivery.id = :deliveryId
+            """)
+    void detachFromDelivery(@Param("deliveryId") Long deliveryId);
 
     @Query("""
             SELECT tc.tontineMember.id, COALESCE(SUM(tc.amount), 0)

@@ -32,6 +32,15 @@ public interface TontineDeliveryRepository extends JpaRepository<TontineDelivery
     Optional<TontineDelivery> findByTontineMemberId(@Param("memberId") Long memberId);
 
     @Query("""
+            SELECT d FROM TontineDelivery d
+            WHERE d.tontineMember.id = :memberId
+              AND d.reference = :reference
+              AND d.orderStatus = com.optimize.elykia.core.enumaration.TontineDeliveryOrderStatus.OPEN
+            """)
+    Optional<TontineDelivery> findOpenByMemberAndReference(@Param("memberId") Long memberId,
+                                                           @Param("reference") String reference);
+
+    @Query("""
             SELECT DISTINCT d FROM TontineDelivery d
             LEFT JOIN FETCH d.items item
             LEFT JOIN FETCH item.articles
