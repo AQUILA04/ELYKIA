@@ -591,6 +591,77 @@ class TontineDeliveryServiceTest {
     }
 
     @Test
+    void createDelivery_keepsThePhonePriceAndChecksTheCeilingOnThatTotal() {
+        mockArticle.setSellingPrice(61_500);
+        mockArticle.setType("YADAH");
+        mockArticle.setMarque("Soin");
+        mockArticle.setModel("250 ml");
+        createDeliveryDto.getItems().get(0).setQuantity(1);
+        createDeliveryDto.getItems().get(0).setUnitPrice(61_000.0);
+        createDeliveryDto.setRequestDate(java.time.LocalDateTime.of(2026, 12, 11, 15, 25));
+        com.optimize.elykia.core.repository.ArticlePriceHistoryRepository history =
+                mock(com.optimize.elykia.core.repository.ArticlePriceHistoryRepository.class);
+        com.optimize.elykia.core.entity.article.ArticlePriceHistory change =
+                new com.optimize.elykia.core.entity.article.ArticlePriceHistory(
+                        mockArticle, 0, 61_000, 0, 0, 61_500, 0);
+        change.setCreatedDate(java.time.LocalDateTime.of(2026, 12, 2, 10, 0));
+        when(history.findByArticle_IdOrderByCreatedDateDesc(1L)).thenReturn(java.util.List.of(change));
+        com.optimize.elykia.core.repository.TontineStockRepository stocks =
+                mock(com.optimize.elykia.core.repository.TontineStockRepository.class);
+        when(stocks.findByArticleIdAndCommercialAndYear(org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(Optional.empty());
+        org.springframework.test.util.ReflectionTestUtils.setField(tontineDeliveryService, "orderPriceGuard",
+                new com.optimize.elykia.core.service.tontine.allocation.TontineOrderPriceGuard(
+                        history, stocks,
+                        mock(com.optimize.elykia.core.repository.TontineStockLayerRepository.class)));
+        when(projectedBalanceCalculator.project(any())).thenReturn(61_000d);
+        givenRegularUser();
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
+        when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
+        when(deliveryReferenceService.resolveReference(any(), any())).thenReturn("LIV-PHONE");
+        when(deliveryRepository.save(any(TontineDelivery.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        TontineDeliveryDto result = tontineDeliveryService.createDelivery(createDeliveryDto);
+
+        assertEquals(61_000.0, result.getTotalAmount());
+        assertEquals(61_000.0, result.getItems().get(0).getUnitPrice());
+        assertEquals(61_500.0, result.getItems().get(0).getCatalogPrice());
+        assertEquals(500.0, result.getItems().get(0).getCatalogPriceGap());
+    }
+
+    @Test
+    void createDelivery_rejectsAPhonePriceThatMatchesNoKnownPrice() {
+        mockArticle.setSellingPrice(2_500);
+        mockArticle.setType("Nestle");
+        mockArticle.setMarque("Lait");
+        mockArticle.setModel("400 g");
+        createDeliveryDto.getItems().get(0).setQuantity(1);
+        createDeliveryDto.getItems().get(0).setUnitPrice(1.0);
+        com.optimize.elykia.core.repository.ArticlePriceHistoryRepository history =
+                mock(com.optimize.elykia.core.repository.ArticlePriceHistoryRepository.class);
+        when(history.findByArticle_IdOrderByCreatedDateDesc(1L)).thenReturn(java.util.List.of());
+        com.optimize.elykia.core.repository.TontineStockRepository stocks =
+                mock(com.optimize.elykia.core.repository.TontineStockRepository.class);
+        when(stocks.findByArticleIdAndCommercialAndYear(org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(Optional.empty());
+        org.springframework.test.util.ReflectionTestUtils.setField(tontineDeliveryService, "orderPriceGuard",
+                new com.optimize.elykia.core.service.tontine.allocation.TontineOrderPriceGuard(
+                        history, stocks,
+                        mock(com.optimize.elykia.core.repository.TontineStockLayerRepository.class)));
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
+        when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
+
+        CustomValidationException ex = assertThrows(CustomValidationException.class,
+                () -> tontineDeliveryService.createDelivery(createDeliveryDto));
+
+        assertTrue(ex.getMessage().contains("ne correspond pas"));
+        assertTrue(!ex.getMessage().toLowerCase().contains("plafond"));
+        verify(deliveryRepository, never()).save(any());
+    }
+
+    @Test
     void createDelivery_acceptsAmountAboveAvailableWithinProjectedBalance() {
         mockMember.setAvailableContribution(20_000.0);
         when(projectedBalanceCalculator.project(any())).thenReturn(30_000d);

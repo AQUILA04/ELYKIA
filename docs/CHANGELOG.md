@@ -9,6 +9,18 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [1.72.2] — 2026-12-11
+
+### Fixed
+
+- **Commande tontine, prix du téléphone →** le serveur enregistre le prix affiché au moment de la commande et contrôle le plafond sur ce total. Le prix n'est accepté que s'il est le catalogue actuel, un prix de vente unitaire de l'historique des 14 jours précédant la commande, ou un prix de lot tontine du commercial. Sinon la ligne est refusée, sans message de plafond. Quatorze jours : les changements du 2 décembre (YADAH, Tradekey) étaient encore le prix du téléphone le 11 décembre. Si le catalogue a bougé, la fiche membre indique le prix catalogue actuel et l'écart. Le montant ne change pas.
+
+## Frontend — [2.74.2] — 2026-12-11
+
+### Fixed
+
+- **Fiche membre tontine —** quand le prix d'un article a changé depuis la commande, la ligne indique le catalogue actuel et l'écart. Le montant affiché reste celui de la commande.
+
 ## Docs & Infra — 2026-12-11 (relance Maven Central)
 
 ### Fixed

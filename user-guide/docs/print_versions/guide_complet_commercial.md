@@ -805,6 +805,7 @@ flowchart LR
    - Après la clôture, une livraison directe suit le même plafond : le panier peut aller jusqu'au solde prévisionnel de l'année, et la remise attend que le solde disponible couvre ce panier.
 5. **Soldes de la commande** (bloc **Livraison de Fin d'Année** de la fiche et reçu PDF **Télécharger le reçu**) :
    - Avant la remise : **Solde net cotisé** (cotisations moins la part société, compléments inclus), **Montant de la commande**, puis **Reste à payer** si la commande dépasse le solde, ou **Reliquat à restituer** si elle lui est inférieure.
+   - Le prix de chaque article est celui affiché au moment de la commande. Si le catalogue a changé depuis, la ligne indique le prix catalogue actuel et l'écart. Le montant de la commande ne change pas.
    - Après la remise : **Total cotisé (net)**, **Total utilisé** et **Total restant** (0 si tout le solde a servi).
 
 ### Consulter l'ensemble des livraisons (Menu Tontines > Livraison)

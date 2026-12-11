@@ -1498,7 +1498,7 @@
       "commercial",
       "manager"
     ],
-    "content": "Soldes de la commande (bloc Livraison de Fin d'Année de la fiche et reçu PDF Télécharger le reçu ) :\nAvant la remise : Solde net cotisé (cotisations moins la part société, compléments inclus), Montant de la commande , puis Reste à payer si la commande dépasse le solde, ou Reliquat à restituer si elle lui est inférieure.\nAprès la remise : Total cotisé (net) , Total utilisé et Total restant (0 si tout le solde a servi)."
+    "content": "Soldes de la commande (bloc Livraison de Fin d'Année de la fiche et reçu PDF Télécharger le reçu ) :\nAvant la remise : Solde net cotisé (cotisations moins la part société, compléments inclus), Montant de la commande , puis Reste à payer si la commande dépasse le solde, ou Reliquat à restituer si elle lui est inférieure.\nLe prix de chaque article est celui affiché au moment de la commande. Si le catalogue a changé depuis, la ligne indique le prix catalogue actuel et l'écart. Le montant de la commande ne change pas.\nAprès la remise : Total cotisé (net) , Total utilisé et Total restant (0 si tout le solde a servi)."
   },
   {
     "id": "commercial_tontine__5_livraisons_de_fin_d_ann_e_consulter_l_ensemble",
