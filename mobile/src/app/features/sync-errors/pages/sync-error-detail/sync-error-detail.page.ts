@@ -15,6 +15,8 @@ import { syncEntityLabel } from '../../../../core/services/rm/rm-sync-failure';
 export class SyncErrorDetailPage implements OnInit {
 
   syncState$!: Observable<{ error: SyncError | null }>;
+  retrying = false;
+  retryMessage = '';
 
   constructor(
     private route: ActivatedRoute,
@@ -35,5 +37,22 @@ export class SyncErrorDetailPage implements OnInit {
 
   entityLabel(entityType: string): string {
     return syncEntityLabel(entityType);
+  }
+
+  canRetry(error: SyncError): boolean {
+    return error.canRetry || error.entityType === 'tontine-delivery';
+  }
+
+  async retry(error: SyncError): Promise<void> {
+    this.retrying = true;
+    this.retryMessage = '';
+    try {
+      const sent = await this.syncErrorService.retrySyncError(error.id);
+      this.retryMessage = sent
+        ? 'L\'envoi a réussi. Les collectes de ce membre sont parties avant la commande.'
+        : 'L\'envoi n\'a pas abouti. L\'opération reste en attente.';
+    } finally {
+      this.retrying = false;
+    }
   }
 }

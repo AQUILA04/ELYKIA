@@ -9,6 +9,18 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Frontend — [2.74.2] — 2026-12-11
+
+### Fixed
+
+- **Guide commercial —** la synchronisation envoie les cotisations et les compléments de solde d'une membre avant sa commande. Depuis le détail d'une erreur, **Relancer l'envoi** renvoie l'opération.
+
+## Mobile — [2.56.2] — 2026-12-11
+
+### Fixed
+
+- **Synchronisation tontine —** les collectes, complément de solde compris, partent et sont confirmées avant la commande. Si une collecte du membre échoue, la commande reste en attente avec un message explicite, sans être refusée pour le plafond. Une commande déjà en erreur se relance depuis **Détail de l'erreur** : les collectes repartent d'abord.
+
 ## Docs & Infra — 2026-12-11 (relance Maven Central)
 
 ### Fixed

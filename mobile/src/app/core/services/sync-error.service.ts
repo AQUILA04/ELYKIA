@@ -144,7 +144,7 @@ export class SyncErrorService {
    */
   async retrySyncError(errorId: string): Promise<boolean> {
     const error = await this.getSyncErrorById(errorId);
-    if (!error || !error.canRetry) {
+    if (!error || (!error.canRetry && error.entityType !== 'tontine-delivery')) {
       return false;
     }
 
@@ -262,11 +262,16 @@ export class SyncErrorService {
           return await this.retryAccountSync(error);
         case 'tontine-collection':
           return await this.retryTontineCollectionSync(error);
+        case 'tontine-delivery':
+          return await this.retryTontineDeliverySync(error);
         default:
           return false;
       }
-    } catch (error) {
-      console.error('Erreur lors du retry de synchronisation:', error);
+    } catch (failure) {
+      if (error.entityType === 'tontine-delivery') {
+        throw failure;
+      }
+      console.error('Erreur lors du retry de synchronisation:', failure);
       return false;
     }
   }
@@ -329,6 +334,22 @@ export class SyncErrorService {
     } catch (err) {
       console.error('Erreur lors du retry compte:', err);
       return false;
+    }
+  }
+
+  private async retryTontineDeliverySync(error: SyncError): Promise<boolean> {
+    try {
+      const { TontineDeliveryRepository } = await import('../repositories/tontine-delivery.repository');
+      const { TontineDeliverySyncService } = await import('./sync/tontine-delivery-sync.service');
+      const delivery = await this.injector.get(TontineDeliveryRepository).findById(error.entityId);
+      if (!delivery) {
+        return false;
+      }
+      await this.injector.get(TontineDeliverySyncService).syncSingle(delivery);
+      return true;
+    } catch (err) {
+      console.error('Erreur lors du retry commande tontine:', err);
+      throw err;
     }
   }
 
