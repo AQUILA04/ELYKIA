@@ -1,0 +1,16 @@
+<settings>
+  <!--
+    Résolution Maven en CI : le dépôt « central » (id des pom et du super-POM)
+    passe par le miroir Google, le même que .github/gradle/maven-central-mirror.init.gradle.
+    mirrorOf reste « central » : le dépôt GitHub Packages (id github) n'est pas redirigé.
+    Les identifiants de déploiement restent dans le settings.xml écrit par setup-java.
+  -->
+  <mirrors>
+    <mirror>
+      <id>google-maven-central</id>
+      <name>GCS Maven Central mirror</name>
+      <url>https://maven-central.storage-download.googleapis.com/maven2</url>
+      <mirrorOf>central</mirrorOf>
+    </mirror>
+  </mirrors>
+</settings>

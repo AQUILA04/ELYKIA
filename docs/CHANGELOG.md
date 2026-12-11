@@ -13,7 +13,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ### Fixed
 
-- **Build backend (CI) —** après le merge de la PR #343 (`2ee00266`), `build-backend` s'arrêtait avant la compilation : Maven Central répondait 429 en résolvant `spring-boot-starter-parent` 3.1.3, et le cache Maven du runner était vide. `.github/scripts/mvn-with-retry.sh` relance jusqu'à 4 fois seulement en cas d'échec de téléchargement (429, POM parent, dépendances). Une erreur de compilation ou de test n'est pas relancée. Branché sur `ci.yml` et `e2e.yml`. Pas de changement de version backend : le code livré est inchangé.
+- **Build backend (CI) —** après le merge de la PR #343 (`2ee00266`), `build-backend` s'arrêtait avant la compilation. Le journal du run 48844221271 dit `maven cache is not found`, puis Maven Central répond 429 en résolvant `spring-boot-starter-parent` 3.1.3. `actions/setup-java` (`cache: maven`) ne restaure qu'une clé égale au hash des `pom.xml` (pas de `restore-keys`, confirmé dans le code de l'action) : chaque changement de version rate le cache et tout est retéléchargé. Le cache Maven est maintenant `actions/cache` sur `~/.m2/repository`, clé `${{ runner.os }}-maven-` + hash des pom, avec repli sur le dernier cache (celui écrit sur `main` est lisible par les PR). Les artefacts `com/optimize` ne sont pas sauvegardés. Le dépôt `central` passe par le miroir Google déjà utilisé par Gradle (`.github/maven/ci-settings.xml`) ; le `settings.xml` de déploiement GitHub Packages garde ses identifiants, le miroir y est seulement ajouté. `.github/scripts/mvn-with-retry.sh` reste en place pour un 429 résiduel. Pas de changement de version backend.
 
 ## Backend — [1.72.1] — 2026-12-11
 

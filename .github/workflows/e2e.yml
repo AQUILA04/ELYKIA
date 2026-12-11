@@ -123,6 +123,9 @@ jobs:
     # ubuntu-latest est passé à 26.04 ; Playwright 1.60 n'y installe pas Chromium.
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    permissions:
+      actions: write
+      contents: read
     defaults:
       run:
         working-directory: frontend
@@ -153,15 +156,26 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-          cache: maven
+
+      - name: Cache Maven repository
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
 
       - name: Build backend libraries and package
         working-directory: .
         run: |
-          bash "$GITHUB_WORKSPACE/.github/scripts/mvn-with-retry.sh" -B clean install -DskipTests --file backend-lib/common-entities/pom.xml
-          bash "$GITHUB_WORKSPACE/.github/scripts/mvn-with-retry.sh" -B clean install -DskipTests --file backend-lib/common-securities/pom.xml
-          bash "$GITHUB_WORKSPACE/.github/scripts/mvn-with-retry.sh" -B clean install -DskipTests --file backend-lib/elykia-client/pom.xml
-          bash "$GITHUB_WORKSPACE/.github/scripts/mvn-with-retry.sh" -B package -DskipTests --file backend/pom.xml
+          bash "$GITHUB_WORKSPACE/.github/scripts/mvn-with-retry.sh" -B -s "$GITHUB_WORKSPACE/.github/maven/ci-settings.xml" clean install -DskipTests --file backend-lib/common-entities/pom.xml
+          bash "$GITHUB_WORKSPACE/.github/scripts/mvn-with-retry.sh" -B -s "$GITHUB_WORKSPACE/.github/maven/ci-settings.xml" clean install -DskipTests --file backend-lib/common-securities/pom.xml
+          bash "$GITHUB_WORKSPACE/.github/scripts/mvn-with-retry.sh" -B -s "$GITHUB_WORKSPACE/.github/maven/ci-settings.xml" clean install -DskipTests --file backend-lib/elykia-client/pom.xml
+          bash "$GITHUB_WORKSPACE/.github/scripts/mvn-with-retry.sh" -B -s "$GITHUB_WORKSPACE/.github/maven/ci-settings.xml" package -DskipTests --file backend/pom.xml
+
+      - name: Retirer les artefacts du projet avant la sauvegarde du cache Maven
+        if: always()
+        run: rm -rf ~/.m2/repository/com/optimize
 
       - name: Start backend (Spring Boot)
         working-directory: .

@@ -6,7 +6,7 @@ Arrêt au **2026-12-10** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 - Frontend **2.74.1** — Backend **1.72.1** — Mobile **2.56.1** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
 
-- **CI backend 429 Maven Central** (2026-12-11, `main` `2ee00266`). `build-backend` échoue avant compilation : `spring-boot-starter-parent:3.1.3` non résolu (HTTP 429), cache Maven absent. Relance `.github/scripts/mvn-with-retry.sh` sur les `mvn` de `ci.yml` et `e2e.yml`. Pas de nouvelle version backend.
+- **CI backend 429 Maven Central** (2026-12-11, run 48844221271, `main` `2ee00266`). Journal : `maven cache is not found`, puis 429 sur `spring-boot-starter-parent:3.1.3`. `setup-java` cache Maven = clé exacte (hash des pom), sans repli. Remplacé par `actions/cache` (`restore-keys: Linux-maven-`), miroir Google sur `central` seulement, retry conservé. Pas de nouvelle version backend.
 
 - **Liste livrés 500 et plafond après complément** (2026-12-11, Backend 1.72.1, Mobile 2.56.1). Le tri `delivery.deliveryDate` sur la collection `TontineMember.delivery` faisait un 500. Le plafond compte le complément lié à la commande, même hors ligne. Le pied de page affiche le plafond.
 

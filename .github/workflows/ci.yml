@@ -146,6 +146,7 @@ jobs:
       (needs.build-backend-lib.result == 'success' || needs.build-backend-lib.result == 'skipped')
     runs-on: ubuntu-latest
     permissions:
+      actions: write
       contents: read
       packages: write
     steps:
@@ -162,22 +163,35 @@ jobs:
       with:
         java-version: '17'
         distribution: 'temurin'
-        cache: maven
         server-id: github
         settings-path: ${{ github.workspace }}
 
+    # setup-java (cache: maven) ne restaure qu'une clé = hash exact des pom.
+    # Chaque PR change la version : le cache rate et tout repart de Maven Central.
+    # restore-keys reprend le dernier cache (écrit sur main, lisible par les PR).
+    - name: Cache Maven repository
+      uses: actions/cache@v4
+      with:
+        path: ~/.m2/repository
+        key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+        restore-keys: |
+          ${{ runner.os }}-maven-
+
+    - name: Miroir Maven Central dans le settings de déploiement
+      run: bash "$GITHUB_WORKSPACE/.github/scripts/inject-maven-central-mirror.sh" "$GITHUB_WORKSPACE/settings.xml"
+
     # Build dependencies in order before building backend
     - name: Build common-entities
-      run: bash "$GITHUB_WORKSPACE/.github/scripts/mvn-with-retry.sh" -B clean install -DskipTests --file backend-lib/common-entities/pom.xml
+      run: bash "$GITHUB_WORKSPACE/.github/scripts/mvn-with-retry.sh" -B -s "$GITHUB_WORKSPACE/.github/maven/ci-settings.xml" clean install -DskipTests --file backend-lib/common-entities/pom.xml
 
     - name: Build common-securities
-      run: bash "$GITHUB_WORKSPACE/.github/scripts/mvn-with-retry.sh" -B clean install -DskipTests --file backend-lib/common-securities/pom.xml
+      run: bash "$GITHUB_WORKSPACE/.github/scripts/mvn-with-retry.sh" -B -s "$GITHUB_WORKSPACE/.github/maven/ci-settings.xml" clean install -DskipTests --file backend-lib/common-securities/pom.xml
 
     - name: Build elykia-client
-      run: bash "$GITHUB_WORKSPACE/.github/scripts/mvn-with-retry.sh" -B clean install -DskipTests --file backend-lib/elykia-client/pom.xml
+      run: bash "$GITHUB_WORKSPACE/.github/scripts/mvn-with-retry.sh" -B -s "$GITHUB_WORKSPACE/.github/maven/ci-settings.xml" clean install -DskipTests --file backend-lib/elykia-client/pom.xml
 
     - name: Run backend quality gate
-      run: bash "$GITHUB_WORKSPACE/.github/scripts/mvn-with-retry.sh" -B verify --file backend/pom.xml
+      run: bash "$GITHUB_WORKSPACE/.github/scripts/mvn-with-retry.sh" -B -s "$GITHUB_WORKSPACE/.github/maven/ci-settings.xml" verify --file backend/pom.xml
 
     - name: Publish JaCoCo coverage report
       if: ${{ always() }}
@@ -220,11 +234,16 @@ jobs:
           ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_LOWER }}-backend:latest
         labels: ${{ steps.meta.outputs.labels }}
 
+    - name: Retirer les artefacts du projet avant la sauvegarde du cache Maven
+      if: always()
+      run: rm -rf ~/.m2/repository/com/optimize
+
   build-backend-lib:
     needs: changes
     if: ${{ needs.changes.outputs.backend_lib == 'true' }}
     runs-on: ubuntu-latest
     permissions:
+      actions: write
       contents: read
       packages: write
     steps:
@@ -236,9 +255,19 @@ jobs:
       with:
         java-version: '17'
         distribution: 'temurin'
-        cache: maven
         server-id: github
         settings-path: ${{ github.workspace }}
+
+    - name: Cache Maven repository
+      uses: actions/cache@v4
+      with:
+        path: ~/.m2/repository
+        key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+        restore-keys: |
+          ${{ runner.os }}-maven-
+
+    - name: Miroir Maven Central dans le settings de déploiement
+      run: bash "$GITHUB_WORKSPACE/.github/scripts/inject-maven-central-mirror.sh" "$GITHUB_WORKSPACE/settings.xml"
 
     - name: Build and Deploy common-entities
       run: bash "$GITHUB_WORKSPACE/.github/scripts/mvn-with-retry.sh" -B deploy -DskipTests --file backend-lib/common-entities/pom.xml -s $GITHUB_WORKSPACE/settings.xml || echo "Deployment failed, likely because version already exists. Continuing..."
@@ -254,6 +283,10 @@ jobs:
       run: bash "$GITHUB_WORKSPACE/.github/scripts/mvn-with-retry.sh" -B deploy -DskipTests --file backend-lib/elykia-client/pom.xml -s $GITHUB_WORKSPACE/settings.xml || echo "Deployment failed, likely because version already exists. Continuing..."
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Retirer les artefacts du projet avant la sauvegarde du cache Maven
+      if: always()
+      run: rm -rf ~/.m2/repository/com/optimize
 
   build-website:
     needs: changes
