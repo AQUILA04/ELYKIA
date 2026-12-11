@@ -587,4 +587,37 @@ public interface TontineMemberRepository extends GenericRepository<TontineMember
         Page<com.optimize.elykia.core.dto.portfolio.FormerTontineMemberDto> findFormerMembers(
                 @Param("commercial") String commercial,
                 Pageable pageable);
+
+        /** Board de pilotage des livraisons : un membre de la session et sa commande éventuelle. */
+        @Query("""
+                SELECT new com.optimize.elykia.core.service.tontine.board.BoardMemberRow(
+                    tm.id, c.id, c.code, c.firstname, c.lastname, c.phone, c.quarter, c.tontineCollector,
+                    tm.deliveryStatus, tm.availableContribution, tm.societyShare,
+                    d.id, d.totalAmount, d.plannedDeliveryDate, d.deliveryDate, d.reference
+                )
+                FROM TontineMember tm
+                JOIN tm.client c
+                JOIN tm.tontineSession s
+                LEFT JOIN tm.delivery d ON d.orderStatus = com.optimize.elykia.core.enumaration.TontineDeliveryOrderStatus.OPEN
+                WHERE s.year = :year
+                  AND tm.state = :state
+                """)
+        List<com.optimize.elykia.core.service.tontine.board.BoardMemberRow> findBoardMemberRows(
+                        @Param("year") Integer year,
+                        @Param("state") State state);
+
+        /** Board de pilotage des livraisons : articles de toutes les commandes de la session. */
+        @Query("""
+                SELECT new com.optimize.elykia.core.service.tontine.board.BoardItemRow(d.id, i.articleName, i.quantity)
+                FROM TontineDeliveryItem i
+                JOIN i.delivery d
+                JOIN d.tontineMember tm
+                JOIN tm.tontineSession s
+                WHERE s.year = :year
+                  AND tm.state = :state
+                  AND d.orderStatus = com.optimize.elykia.core.enumaration.TontineDeliveryOrderStatus.OPEN
+                """)
+        List<com.optimize.elykia.core.service.tontine.board.BoardItemRow> findBoardItemRows(
+                        @Param("year") Integer year,
+                        @Param("state") State state);
 }

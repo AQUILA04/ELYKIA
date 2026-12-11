@@ -25,7 +25,11 @@ public class TontineDelivery extends BaseEntity<String> {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     
-    @OneToOne
+    /**
+     * Plusieurs lignes peuvent exister (une annulée, puis une nouvelle).
+     * L'unicité d'une commande ouverte est un index partiel en base, pas une contrainte JPA.
+     */
+    @ManyToOne(optional = false)
     @JoinColumn(name = "tontine_member_id", nullable = false)
     @JsonBackReference
     private TontineMember tontineMember;

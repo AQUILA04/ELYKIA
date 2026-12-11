@@ -9,7 +9,7 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
-## Backend — [1.70.0] — 2026-12-11
+## Backend — [1.71.0] — 2026-12-11
 
 ### Added
 
@@ -21,6 +21,33 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **Reste de la commande →** il est recalculé quand une collecte est enregistrée ou annulée, tant que la commande n'est pas remise.
 - **Date de livraison obligatoire →** une commande sans date, ou avec une date passée, est refusée. La remise et la livraison directe ne sont possibles que le jour prévu.
 - **Contrôle carnet, total hors livraison →** le total cotisé hors livraison et le plafond de la part société excluent les collectes de livraison. Le pack et la fiche membre du chef de recouvrement portent aussi le montant de la collecte livraison.
+
+## Frontend — [2.73.0] — 2026-12-11
+
+### Added
+
+- **Fiche membre tontine →** le bouton Annuler la commande, pour qui a le droit, annule une commande non remise.
+
+### Changed
+
+- **Commande tontine →** la date de livraison est obligatoire et ne peut pas être dans le passé. Un panier au-dessus du solde disponible doit être réduit : le complément de solde n'est plus proposé à la création.
+- **Livrer →** le bouton est inactif en dehors du jour de livraison, et le motif est affiché.
+
+## Backend — [1.70.0] — 2026-12-10
+
+### Added
+
+- **Pilotage des livraisons tontine →** `GET /api/v1/tontines/delivery-board/summary` (indicateurs, étapes, commerciaux, demandes de sortie, articles, rythme) et `GET /api/v1/tontines/delivery-board/members` (cartes paginées par étape, commercial, localité, recherche). Un membre est rangé à son étape la plus avancée : pas de commande, commandé sans demande, stock demandé, chez le commercial, livré. La livraison directe (remise sans demande de sortie) est comptée à part. Total de la session = somme des soldes disponibles ; part société acquise = part société des membres livrés (`TontineDeliveryBoardService`, `TontineDeliveryBoardCalculator`).
+- **PDF par catégorie →** `GET /api/v1/tontines/delivery-board/pdf?section=` : synthèse, par commercial, demandes de sortie, marchandises, et listes de membres par étape (`TontineDeliveryBoardPdfService`, gabarit `tontine-delivery-board.html`). Les filtres commercial, localité et recherche s'appliquent.
+- **Droit `ROLE_TONTINE_DELIVERY_BOARD` →** accordé par défaut aux profils `GESTIONNAIRE`, `ADMIN` et `SUPER_ADMIN` et à leurs comptes existants (`V054__tontine_delivery_board_permission.sql`, `application.yml`). Un commercial ne voit que ses membres. Pas de changement de schéma : `schema-catalog.json` inchangé.
+- **Date de livraison prévue →** `GET /api/v1/tontines/delivery-board/members` et `/pdf` acceptent `plannedFrom` et `plannedTo` (AAAA-MM-JJ, bornes incluses, l'une ou l'autre suffit). Seuls les membres dont la livraison est prévue dans la période restent, triés par date prévue ; le PDF affiche la période dans ses filtres. Le résumé n'est pas filtré par date.
+
+## Frontend — [2.72.0] — 2026-12-10
+
+### Added
+
+- **Pilotage des livraisons tontine →** page `/tontine/pilotage-livraisons` (menu Tontines > Pilotage livraisons, droit `ROLE_TONTINE_DELIVERY_BOARD`). Deux vues au choix : tableau de bord (étapes, À traiter, par commercial, qui reste, marchandises, demandes de sortie, rythme) et Kanban à cinq colonnes. Filtres commercial, localité et recherche dans les deux vues ; listes en défilement infini par pages de 20 (`InViewportDirective`). Téléchargement PDF de chaque catégorie depuis le menu de l'en-tête et les cartes. Guide : `manager/tontine_pilotage_livraisons.md`.
+- **Filtre « Livraison prévue » →** champs « du » et « au » et raccourcis Aujourd'hui, Demain, Cette semaine dans la barre de filtres du board. Ils s'appliquent aux listes (tableau de bord et Kanban) et au PDF ; les indicateurs restent ceux de tous les membres.
 
 ## Backend — [1.69.9] — 2026-12-10
 
@@ -57,17 +84,6 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Fixed
 
 - **Backend 1.69.7 → commande tontine →** le commercial écrit sur la commande est le commercial tontine du client. Une commande n'est plus rangée sous le commercial crédit quand les deux diffèrent. La liste Livraisons tontine, filtrée sur ce commercial, retrouve le membre sous le commercial affiché sur sa fiche. Le prix de la ligne est lu sur le stock tontine de ce même commercial. Les commandes déjà enregistrées ne changent pas toutes seules : le script `backend/src/main/resources/db/business/fix_com018_deliveries_stamped_com016.sql` réécrit en COM018 les commandes encore sous COM016 pour les clients dont le commercial tontine est COM018 et le commercial crédit est COM016. À appliquer à la main sur la base de production.
-
-## Frontend — [2.72.0] — 2026-12-11
-
-### Added
-
-- **Fiche membre tontine →** le bouton Annuler la commande, pour qui a le droit, annule une commande non remise.
-
-### Changed
-
-- **Commande tontine →** la date de livraison est obligatoire et ne peut pas être dans le passé. Un panier au-dessus du solde disponible doit être réduit : le complément de solde n'est plus proposé à la création.
-- **Livrer →** le bouton est inactif en dehors du jour de livraison, et le motif est affiché.
 
 ## Frontend — [2.71.8] — 2026-12-10
 

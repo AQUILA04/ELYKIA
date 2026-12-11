@@ -11,6 +11,7 @@ import com.optimize.elykia.core.enumaration.TontineSocietyShareStatus;
 import com.optimize.elykia.core.service.carnet.CarnetVerifiable;
 import jakarta.persistence.*;
 import org.hibernate.annotations.SQLRestriction;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -51,10 +52,34 @@ public class TontineMember extends BaseEntity<String> implements CarnetVerifiabl
     @Column(name = "registration_source", nullable = false, length = 30)
     private TontineMemberRegistrationSource registrationSource = TontineMemberRegistrationSource.STAFF;
 
-    @OneToOne(mappedBy = "tontineMember", cascade = CascadeType.ALL)
+    /** Commandes ouvertes seulement. Les annulées restent en base, hors de cette liste. */
+    @OneToMany(mappedBy = "tontineMember", cascade = CascadeType.ALL)
     @SQLRestriction("order_status = 'OPEN'")
     @JsonManagedReference
-    private TontineDelivery delivery;
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    private List<TontineDelivery> delivery = new ArrayList<>();
+
+    public TontineDelivery getDelivery() {
+        return delivery == null || delivery.isEmpty() ? null : delivery.get(0);
+    }
+
+    public void setDelivery(TontineDelivery value) {
+        if (this.delivery == null) {
+            this.delivery = new ArrayList<>();
+        }
+        if (value == null) {
+            return;
+        }
+        boolean present = this.delivery.stream().anyMatch(existing -> existing == value
+                || (value.getId() != null && value.getId().equals(existing.getId())));
+        if (!present) {
+            this.delivery.add(value);
+        }
+        if (value.getTontineMember() != this) {
+            value.setTontineMember(this);
+        }
+    }
 
     @Enumerated(EnumType.STRING)
     private TontineMemberFrequency frequency;

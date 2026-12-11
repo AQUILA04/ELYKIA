@@ -32,6 +32,7 @@ ALTER TABLE public.tontine_delivery
 
 -- Une seule commande ouverte par membre. Les commandes annulées restent en base.
 ALTER TABLE public.tontine_delivery DROP CONSTRAINT IF EXISTS uksa2jlj728dge3iqtrnp9hfejs;
+ALTER TABLE public.tontine_delivery DROP CONSTRAINT IF EXISTS tontine_delivery_tontine_member_id_key;
 
 DO $$
 DECLARE

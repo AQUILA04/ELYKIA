@@ -9,6 +9,8 @@ import { TontineCollecteComponent } from './collecte/tontine-collecte.component'
 import { TontineDeliveryListComponent } from './pages/delivery-list/tontine-delivery-list.component';
 import { TontineCollectionResetComponent } from './pages/tontine-collection-reset/tontine-collection-reset.component';
 import { TontineDeliveryConflictsComponent } from './pages/delivery-conflicts/tontine-delivery-conflicts.component';
+import { TontineDeliveryBoardComponent } from './pages/delivery-board/tontine-delivery-board.component';
+import { TONTINE_DELIVERY_BOARD_ROLE } from './services/tontine-delivery-board.service';
 
 const routes: Routes = [
   {
@@ -36,6 +38,12 @@ const routes: Routes = [
   {
     path: 'livraisons',
     component: TontineDeliveryListComponent
+  },
+  {
+    path: 'pilotage-livraisons',
+    component: TontineDeliveryBoardComponent,
+    canActivate: [AuthGuard],
+    data: { roles: [TONTINE_DELIVERY_BOARD_ROLE] }
   },
   {
     path: 'doublons',

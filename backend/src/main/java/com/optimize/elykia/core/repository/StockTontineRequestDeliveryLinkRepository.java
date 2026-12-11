@@ -52,4 +52,23 @@ public interface StockTontineRequestDeliveryLinkRepository
     boolean existsActiveForDelivery(
             @Param("deliveryId") Long deliveryId,
             @Param("activeStatuses") Collection<StockRequestStatus> activeStatuses);
+
+    /** Board de pilotage des livraisons : commandes de la session reprises dans une demande de sortie active. */
+    @Query("""
+            SELECT new com.optimize.elykia.core.service.tontine.board.BoardLinkRow(
+                d.id, sr.id, sr.reference, sr.status, sr.collector, sr.requestDate, sr.deliveryDate
+            )
+            FROM StockTontineRequestDeliveryLink l
+            JOIN l.stockTontineRequest sr
+            JOIN l.delivery d
+            JOIN d.tontineMember tm
+            JOIN tm.tontineSession s
+            WHERE s.year = :year
+              AND l.state <> 'DELETED'
+              AND sr.status NOT IN (
+                  com.optimize.elykia.core.enumaration.StockRequestStatus.CANCELLED,
+                  com.optimize.elykia.core.enumaration.StockRequestStatus.REFUSED
+              )
+            """)
+    List<com.optimize.elykia.core.service.tontine.board.BoardLinkRow> findBoardLinkRows(@Param("year") Integer year);
 }

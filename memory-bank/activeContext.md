@@ -4,9 +4,11 @@ Arrêt au **2026-12-10** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.72.0** — Backend **1.70.0** — Mobile **2.55.0** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.73.0** — Backend **1.71.0** — Mobile **2.55.0** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
 
-- **Commande tontine : remise, date, annulation** (2026-12-11, Backend 1.70.0, Frontend 2.72.0, Mobile 2.55.0). Une collecte de livraison n'est acceptée que le jour de remise d'une commande non livrée du membre, et elle référence cette commande (`V054`). Le reste de la commande ouverte est recalculé à chaque collecte. La date de livraison est obligatoire et non passée (fuseau `Africa/Lome`). La remise n'est possible que ce jour-là. Annulation d'une commande non remise : `ROLE_CANCEL_TONTINE_ORDER` ; demande de stock non livrée annulée ou allégée ; demande déjà livrée = refus (pas de restock automatique). Le total hors livraison du contrôle carnet RM exclut les collectes de livraison et affiche la ligne Collecte livraison. Les collectes de livraison déjà en base ne sont pas modifiées.
+- **Commande tontine : remise, date, annulation** (2026-12-11, Backend 1.71.0, Frontend 2.73.0, Mobile 2.55.0). Une collecte de livraison n'est acceptée que le jour de remise d'une commande non livrée du membre, et elle référence cette commande (`V055`). Le reste de la commande ouverte est recalculé à chaque collecte. La date de livraison est obligatoire et non passée (fuseau `Africa/Lome`). La remise n'est possible que ce jour-là. Annulation d'une commande non remise : `ROLE_CANCEL_TONTINE_ORDER` ; demande de stock non livrée annulée ou allégée ; demande déjà livrée = refus (pas de restock automatique). Le total hors livraison du contrôle carnet RM exclut les collectes de livraison et affiche la ligne Collecte livraison. Les collectes de livraison déjà en base ne sont pas modifiées.
+
+- **Pilotage des livraisons tontine** (2026-12-10, Backend 1.70.0, Frontend 2.72.0, `main`). Page `/tontine/pilotage-livraisons`, droit `ROLE_TONTINE_DELIVERY_BOARD` (migration V054). Filtre date de livraison prévue sur les listes et le PDF.
 
 - **Livraison partielle stock tontine** (2026-12-10, Backend 1.69.9, Frontend 2.71.8). `TontineStockRequestSlices.replaceSources` vidait les parts de commande puis les recréait. Hibernate insérait avant de supprimer : l'index partiel `uk_stock_tontine_request_item_source_active` (V053) refusait la seconde ligne active, et toute livraison partielle d'une ligne avec sources échouait. Les parts qui restent sont mises à jour sur place. `PUT /stock-tontine-requests/{id}/deliver` ne renvoie plus le texte SQL. Le bouton Livrer affiche un message français.
 
