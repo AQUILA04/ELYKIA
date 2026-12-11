@@ -667,7 +667,7 @@
               <div class="col-ref">{{ item.articleCode }}</div>
               <div class="col-client">{{ item.articleName }}</div>
               <div class="text-muted" *ngIf="item.catalogPriceGap">
-                Catalogue actuel {{ formatCurrency(item.catalogPrice) }}, écart {{ formatCurrency(item.catalogPriceGap) }}
+                Catalogue actuel {{ formatCurrency(item.catalogPrice ?? 0) }}, écart {{ formatCurrency(item.catalogPriceGap ?? 0) }}
               </div>
             </td>
             <td *appIfUnitPrice="'CASH'"><span class="col-amount">{{ formatCurrency(item.unitPrice) }}</span></td>
