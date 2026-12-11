@@ -67,7 +67,6 @@ public class TontineService extends GenericService<TontineMember, Long> {
     private final TontineCollectionRepository tontineCollectionRepository;
     private TontineMemberAmountHistoryRepository tontineMemberAmountHistoryRepository;
     private TontineMemberFieldControlRepository tontineMemberFieldControlRepository;
-    private TontineDeliveryRepository tontineDeliveryRepository;
     private TontineMemberAmountHistoryArchiveRepository tontineMemberAmountHistoryArchiveRepository;
     private final ClientService clientService;
     private final UserService userService;
@@ -101,11 +100,6 @@ public class TontineService extends GenericService<TontineMember, Long> {
     @Autowired
     public void setTontineMemberAmountHistoryRepository(TontineMemberAmountHistoryRepository tontineMemberAmountHistoryRepository) {
         this.tontineMemberAmountHistoryRepository = tontineMemberAmountHistoryRepository;
-    }
-
-    @Autowired(required = false)
-    public void setTontineDeliveryRepository(TontineDeliveryRepository tontineDeliveryRepository) {
-        this.tontineDeliveryRepository = tontineDeliveryRepository;
     }
 
     @Autowired
