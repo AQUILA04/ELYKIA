@@ -1394,7 +1394,50 @@ public class TontineService extends GenericService<TontineMember, Long> {
         if (memberRespDtos != null) {
             memberRespDtos = memberRespDtos.map(TontineMemberRespDto::withoutPhantomDelivery);
         }
-        return enrichFieldControlled(memberRespDtos);
+        return enrichFieldControlled(attachDeliveryItems(memberRespDtos));
+    }
+
+    /**
+     * La requête JPQL de liste construit la livraison avec {@code items = null} (un constructeur JPQL ne peut pas
+     * porter une collection). Sans cela, le téléphone enregistre la commande mais jamais ses articles.
+     * Un seul SELECT groupé pour toute la page (pas de N+1).
+     */
+    private Page<TontineMemberRespDto> attachDeliveryItems(Page<TontineMemberRespDto> page) {
+        if (page == null || page.isEmpty() || tontineDeliveryRepository == null) {
+            return page;
+        }
+        List<Long> deliveryIds = page.getContent().stream()
+                .map(TontineMemberRespDto::delivery)
+                .filter(Objects::nonNull)
+                .map(TontineDeliveryRespDto::id)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (deliveryIds.isEmpty()) {
+            return page;
+        }
+        Map<Long, List<TontineDeliveryItemRespDto>> itemsByDelivery = new HashMap<>();
+        for (TontineDelivery delivery : tontineDeliveryRepository.findAllWithItemsByIdIn(deliveryIds)) {
+            List<TontineDeliveryItemRespDto> items = delivery.getItems().stream()
+                    .map(item -> new TontineDeliveryItemRespDto(
+                            item.getId(),
+                            null,
+                            item.getArticles() != null ? item.getArticles().getId() : item.getArticleId(),
+                            item.getArticles() != null && item.getArticles().getCommercialName() != null
+                                    ? item.getArticles().getCommercialName() : item.getArticleName(),
+                            item.getQuantity(),
+                            item.getUnitPrice(),
+                            item.getTotalPrice()))
+                    .toList();
+            itemsByDelivery.put(delivery.getId(), items);
+        }
+        return page.map(dto -> {
+            TontineDeliveryRespDto delivery = dto.delivery();
+            if (delivery == null || delivery.id() == null || delivery.items() != null) {
+                return dto;
+            }
+            return dto.withDelivery(delivery.withItems(itemsByDelivery.getOrDefault(delivery.id(), List.of())));
+        });
     }
 
     private TontineDelivery assertDeliveryTopUp(TontineMember member, Double amount, Long deliveryId, LocalDate operationDay) {

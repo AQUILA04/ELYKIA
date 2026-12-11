@@ -60,6 +60,7 @@ import {
 } from 'src/app/core/utils/tontine-order-ceiling.util';
 import { isNetworkError } from 'src/app/core/utils/user-error-message.util';
 import { TontineOrderEditOutcomeService } from '../order-edit/tontine-order-edit-outcome.service';
+import { TontineDeliveryItemsHydrator } from 'src/app/core/services/sync/tontine-delivery-items-hydrator.service';
 import { formatPlannedDate, normalizePlannedDate, todayIsoDate } from 'src/app/core/utils/tontine-planned-date.util';
 
 interface DeliveryItemWithArticle extends TontineDeliveryItem {
@@ -127,7 +128,8 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         private ceilingService: TontineOrderCeilingService,
         private orderEditOutcome: TontineOrderEditOutcomeService,
         @Optional() private societyShareService?: TontineSocietyShareService,
-        @Optional() private logger?: LoggerService
+        @Optional() private logger?: LoggerService,
+        @Optional() private itemsHydrator?: TontineDeliveryItemsHydrator
     ) { }
 
     /** Trace du parcours dans le journal de l'application (`grep TONTINE`). */
@@ -346,6 +348,9 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             this.vm.delivery = active;
             this.vm.deliveryItems = active?.items ? [...active.items] : [];
             this.deliveryLookupFailed = false;
+            if (active && this.vm.deliveryItems.length === 0) {
+                await this.hydrateMissingDeliveryItems(active, memberId, token);
+            }
         } catch (error) {
             if (token !== this.deliveryLoadToken) {
                 return;
@@ -355,6 +360,27 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             this.vm.deliveryItems = [];
             this.deliveryLookupFailed = true;
         }
+    }
+
+    /**
+     * Commande présente sans ses articles (liste serveur incomplète) : on les rapatrie une fois en ligne,
+     * ils sont ensuite lus depuis SQLite, donc aussi disponibles hors ligne. Hors ligne et sans copie locale,
+     * le message « Lancez une synchronisation » reste affiché.
+     */
+    private async hydrateMissingDeliveryItems(active: TontineDelivery, memberId: string, token: number): Promise<void> {
+        if (!this.itemsHydrator) {
+            return;
+        }
+        const filled = await this.itemsHydrator.hydrate(String(active.id), String(memberId));
+        if (!filled || token !== this.deliveryLoadToken) {
+            return;
+        }
+        const items = await this.deliveryRepo.getItemsWithArticles(String(active.id));
+        if (token !== this.deliveryLoadToken || items.length === 0) {
+            return;
+        }
+        this.vm.delivery = { ...active, items };
+        this.vm.deliveryItems = [...items];
     }
 
     /** Bouton « Réajuster la part société » : membre non livré, session non terminée, avec des collectes. */

@@ -107,6 +107,16 @@ public record TontineMemberRespDto(Long id, TontineSession tontineSession, Clien
                 fieldControlled, projectedBalance, societyShareOverride, societyShareStatus, societyShareLocked, societyShareComputed);
     }
 
+    /** Même membre avec une livraison remplacée (ex. livraison enrichie de ses articles). */
+    public TontineMemberRespDto withDelivery(TontineDeliveryRespDto newDelivery) {
+        return new TontineMemberRespDto(
+                id, tontineSession, client, totalContribution, deliveryStatus, registrationDate, newDelivery,
+                frequency, amount, notes, societyShare, availableContribution, validatedMonths, currentMonthDays,
+                operationConsentCode, syncConsentCode, totalDeliveryCollections,
+                carnetVerified, carnetVerifiedAt, carnetVerifiedBy, registrationSource, selfRegistered,
+                fieldControlled, projectedBalance, societyShareOverride, societyShareStatus, societyShareLocked, societyShareComputed);
+    }
+
     public static Page<TontineMemberRespDto> fromTontineMembers(Page<TontineMember> members) {
         if (Objects.isNull(members)) {
             return null;

@@ -115,5 +115,7 @@
   b {
     font-size: 18px;
     font-weight: 800;
+    /* .elyk-amount impose le bleu marine : illisible sur le fond marine du bandeau. */
+    color: #fff;
   }
 }

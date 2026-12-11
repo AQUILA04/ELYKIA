@@ -4,7 +4,9 @@ Arrêt au **2026-12-10** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.73.0** — Backend **1.71.0** — Mobile **2.55.0** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.73.0** — Backend **1.71.1** — Mobile **2.55.1** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Articles des commandes tontine à l'initialisation** (2026-12-11, Backend 1.71.1, Mobile 2.55.1, branche `fix/tontine-delivery-items-init`). `GET /tontines/members` (requêtes JPQL `findMembersDto*`) renvoyait `delivery.items = null` : le mobile gardait la commande sans lignes (« Aucun article »). `TontineService.getMembers` rattache les articles par un seul `findAllWithItemsByIdIn` (`attachDeliveryItems`). Mobile : `TontineDeliveryItemsHydrator` rapatrie les lignes manquantes (connexion pour les commandes non livrées, ouverture de la fiche sinon) via `GET /tontines/deliveries/member/{id}` et `TontineDeliveryRepository.saveServerItems` (remplacement atomique, jamais si `needsItemsSync = 1`). Piège : un constructeur JPQL ne peut pas porter une collection ; tout DTO de liste lu par le mobile doit être enrichi après la requête.
 
 - **Commande tontine : remise, date, annulation** (2026-12-11, Backend 1.71.0, Frontend 2.73.0, Mobile 2.55.0). Une collecte de livraison n'est acceptée que le jour de remise d'une commande non livrée du membre, et elle référence cette commande (`V055`). Le reste de la commande ouverte est recalculé à chaque collecte. La date de livraison est obligatoire et non passée (fuseau `Africa/Lome`). La remise n'est possible que ce jour-là. Annulation d'une commande non remise : `ROLE_CANCEL_TONTINE_ORDER` ; demande de stock non livrée annulée ou allégée ; demande déjà livrée = refus (pas de restock automatique). Le total hors livraison du contrôle carnet RM exclut les collectes de livraison et affiche la ligne Collecte livraison. Les collectes de livraison déjà en base ne sont pas modifiées.
 

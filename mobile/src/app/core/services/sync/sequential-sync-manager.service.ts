@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, from, throwError, EMPTY, forkJoin } from 'rxjs';
 import { switchMap, map, catchError, tap, expand, reduce, take } from 'rxjs/operators';
@@ -7,6 +7,7 @@ import { selectToken } from '../../../store/auth/auth.selectors';
 import { environment } from 'src/environments/environment';
 import { DatabaseService } from '../database.service';
 import { LoggerService } from '../logger.service';
+import { TontineDeliveryItemsHydrator } from './tontine-delivery-items-hydrator.service';
 import { mapApiCollectionToLocal, mapApiMemberToLocal, shouldSkipPulledCollection } from '../tontine-allocation.mapper';
 import { hasPersistableTontineDeliveryId, resolvePulledTontineDeliveryStatus } from '../../utils/tontine-delivery-status.util';
 import {
@@ -44,7 +45,8 @@ export class SequentialSyncManager implements ISequentialSyncManager {
     private http: HttpClient,
     private dbService: DatabaseService,
     private log: LoggerService,
-    private store: Store
+    private store: Store,
+    @Optional() private itemsHydrator?: TontineDeliveryItemsHydrator
   ) {}
 
   /**
@@ -97,6 +99,22 @@ export class SequentialSyncManager implements ISequentialSyncManager {
       timestamp: new Date(),
       retryable
     };
+  }
+
+  /**
+   * Rapatrie les articles des commandes non livrées dont la liste serveur n'a pas fourni les lignes.
+   * Jamais bloquant : une erreur réseau laisse la commande telle quelle (réessayée à l'ouverture de la fiche).
+   */
+  private async hydrateMissingItems(deliveries: any[]): Promise<void> {
+    if (!this.itemsHydrator) {
+      return;
+    }
+    const missing = deliveries.filter(d =>
+      (d.items == null || d.items.length === 0)
+      && String(d.status || '').toUpperCase() !== 'DELIVERED');
+    for (const d of missing) {
+      await this.itemsHydrator.hydrate(String(d.id), String(d.tontineMemberId));
+    }
   }
 
   /**
@@ -239,6 +257,9 @@ export class SequentialSyncManager implements ISequentialSyncManager {
                       }
                       return from(Promise.resolve());
                     }),
+                    // Filet de sécurité : si le serveur n'a pas renvoyé les articles d'une commande à traiter,
+                    // on les rapatrie maintenant pour qu'ils soient disponibles hors ligne.
+                    switchMap(() => from(this.hydrateMissingItems(deliveries))),
                     map(() => {
                       result.processedPages++;
                       result.savedItems += mappedMembers.length;
