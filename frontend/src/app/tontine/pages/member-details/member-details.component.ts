@@ -278,9 +278,37 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
     return this.hasOpenOrder && this.member?.deliveryStatus === TontineMemberDeliveryStatus.PENDING;
   }
 
-  /** Remise : commande en attente ou validée, session clôturée (même règle que le mobile et le serveur). */
+  /** Remise : commande en attente ou validée, session clôturée, le jour de la date de livraison. */
   get canDeliverOrder(): boolean {
+    return this.showDeliverAction && !this.handoverBlockedReason;
+  }
+
+  get showDeliverAction(): boolean {
     return this.hasOpenOrder && this.currentSessionStatus === TontineSessionStatus.CLOSED;
+  }
+
+  get handoverBlockedReason(): string | null {
+    if (!this.showDeliverAction) {
+      return null;
+    }
+    const planned = (this.member?.delivery?.plannedDeliveryDate || '').substring(0, 10);
+    const today = new Date().toISOString().slice(0, 10);
+    if (!planned) {
+      return 'Indiquez la date de livraison (aujourd\'hui) avant de remettre les articles.';
+    }
+    if (planned > today) {
+      const [year, month, day] = planned.split('-');
+      return `La remise n'est possible que le ${day}/${month}/${year}.`;
+    }
+    if (planned < today) {
+      const [year, month, day] = planned.split('-');
+      return `La date de livraison (${day}/${month}/${year}) est passée. Modifiez la commande pour la reporter à aujourd'hui.`;
+    }
+    return null;
+  }
+
+  get canCancelOrder(): boolean {
+    return this.hasOpenOrder && this.member?.deliveryStatus !== TontineMemberDeliveryStatus.DELIVERED;
   }
 
   private loadCollections(memberId: number): void {
@@ -999,6 +1027,28 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
         this.loadAmountHistoryArchives(this.member.id);
         this.showSuccess('Membre modifié avec succès');
       }
+    });
+  }
+
+  async onCancelOrder(): Promise<void> {
+    if (!this.canCancelOrder || !this.member?.delivery?.id) {
+      return;
+    }
+    const confirmed = await this.alertService.showConfirmation(
+      'Annuler la commande',
+      'La commande sera annulée. Une demande de stock pas encore livrée sera annulée avec elle. Si la demande est déjà livrée, l\'annulation est refusée. Les cotisations déjà encaissées restent sur le solde.',
+      'Annuler la commande',
+      'Non'
+    );
+    if (!confirmed) {
+      return;
+    }
+    this.deliveryService.cancelOrder(this.member.delivery.id).pipe(takeUntil(this.destroy$)).subscribe({
+      next: () => {
+        this.showSuccess('Commande annulée.');
+        this.loadMemberDetails(this.member!.id);
+      },
+      error: (err) => this.showError(err?.message || 'La commande n\'a pas pu être annulée.')
     });
   }
 

@@ -256,7 +256,7 @@ public interface TontineMemberRepository extends GenericRepository<TontineMember
         FROM TontineMember tm
         LEFT JOIN tm.tontineSession s
         LEFT JOIN tm.client c
-        LEFT JOIN tm.delivery d
+        LEFT JOIN tm.delivery d ON d.orderStatus = com.optimize.elykia.core.enumaration.TontineDeliveryOrderStatus.OPEN
         WHERE s.year = :year
         AND (:commercial IS NULL OR c.tontineCollector = :commercial)
         AND (:deliveryStatus IS NULL OR tm.deliveryStatus = :deliveryStatus)
@@ -321,7 +321,7 @@ public interface TontineMemberRepository extends GenericRepository<TontineMember
         FROM TontineMember tm
         LEFT JOIN tm.tontineSession s
         LEFT JOIN tm.client c
-        LEFT JOIN tm.delivery d
+        LEFT JOIN tm.delivery d ON d.orderStatus = com.optimize.elykia.core.enumaration.TontineDeliveryOrderStatus.OPEN
         WHERE s.year = :year
         AND (:commercial IS NULL OR c.tontineCollector = :commercial)
         AND (

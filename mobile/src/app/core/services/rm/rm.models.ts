@@ -94,6 +94,8 @@ export interface RmPackTontineMember {
   availableContribution?: number;
   /** Total cotisé hors collectes de livraison (packs récents). */
   regularContribution?: number;
+  /** Somme des collectes de livraison (compléments à la remise). */
+  deliveryCollectionTotal?: number;
   /** MANDATORY, OPTIONAL ou DISABLED : absent des anciens packs (réajustement alors proposé). */
   societyShareAdjustmentMode?: 'MANDATORY' | 'OPTIONAL' | 'DISABLED';
   /** Totaux mensuels agrégés (rétrocompat packs déjà téléchargés). */

@@ -76,11 +76,8 @@
       </ion-button>
     </div>
 
-    <div class="complete-balance-section" *ngIf="cashGap < 0">
-      <ion-button fill="outline" expand="block" class="elyk-btn-outline" (click)="navigateToCollection()">
-        <ion-icon slot="start" name="add-circle-outline"></ion-icon>
-        Compléter le solde ({{ cashGap * -1 | number }} F)
-      </ion-button>
+    <div class="complete-balance-section" *ngIf="cashGap < 0" data-testid="e2e-delivery-reduce-cart">
+      <p>Le panier dépasse le solde disponible de {{ cashGap * -1 | number }} FCFA. Réduisez les articles. Le complément de solde se fait uniquement à la remise.</p>
       <ion-button fill="clear" expand="block" (click)="explainOrderReduction()">
         Modifier la commande
       </ion-button>
@@ -96,13 +93,14 @@
 
   <div class="warning-message elyk-card">
     <ion-icon name="warning-outline"></ion-icon>
-    <span>Le panier peut aller jusqu'au solde prévisionnel. Pour la remise, le solde réel doit couvrir le panier : utilisez Compléter le solde (sans plafond) ou réduisez les articles.</span>
+    <span>Le panier peut aller jusqu'au solde prévisionnel. S'il dépasse le solde disponible, réduisez les articles : le complément de solde se fait uniquement à la remise.</span>
   </div>
 
   <div class="planned-date-section" *ngIf="orderPossible" data-testid="e2e-delivery-planned-date-section">
     <app-planned-date-field
-      label="Livraison prévue"
-      hint="Facultatif · commande"
+      label="Date de livraison"
+      hint="Obligatoire"
+      [required]="true"
       [value]="plannedDeliveryDate"
       (valueChange)="onPlannedDateChange($event)">
     </app-planned-date-field>

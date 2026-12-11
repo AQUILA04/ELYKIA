@@ -38,7 +38,21 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
         this.syncConsentCode = code;
     }
 
-    override async syncBatch(limit: number = 50, dateFilter?: DateFilter): Promise<{ success: number; errors: number; failedIds: string[] }> {
+    /** Commandes et mises à jour d'articles, sans la remise : le complément de solde part avant. */
+    async syncOrders(limit: number = 50, dateFilter?: DateFilter): Promise<{ success: number; errors: number; failedIds: string[] }> {
+        return this.syncBatch(limit, dateFilter, 'orders');
+    }
+
+    /** Remises en attente, une fois les compléments de solde transmis. */
+    async syncHandovers(limit: number = 50, dateFilter?: DateFilter): Promise<{ success: number; errors: number; failedIds: string[] }> {
+        return this.syncBatch(limit, dateFilter, 'handovers');
+    }
+
+    override async syncBatch(
+        limit: number = 50,
+        dateFilter?: DateFilter,
+        phase: 'all' | 'orders' | 'handovers' = 'all'
+    ): Promise<{ success: number; errors: number; failedIds: string[] }> {
         await this.repository.purgeSyncedOrphans();
         await this.repository.purgePhantomDeliveries();
         const unsyncedDeliveries = await this.fetchUnsynced(limit, dateFilter);
@@ -64,7 +78,10 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
             }
 
             try {
-                await this.syncSingle(delivery);
+                const done = await this.syncSingleTontineDelivery(delivery, phase);
+                if (done === 'skipped') {
+                    continue;
+                }
                 success++;
             } catch (error) {
                 errors++;
@@ -84,7 +101,7 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
     }
 
     async syncSingle(item: TontineDelivery): Promise<any> {
-        return this.syncSingleTontineDelivery(item);
+        return this.syncSingleTontineDelivery(item, 'all');
     }
 
     /**
@@ -115,6 +132,21 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
     /**
      * Marque une commande déjà créée sur le serveur comme livrée.
      */
+    async postCancelOrder(serverDeliveryId: string): Promise<TontineDeliverySyncResponse> {
+        const headers = this.getAuthHeaders();
+        const response = await firstValueFrom(
+            this.http.post<ApiResponse<TontineDeliverySyncResponse>>(
+                `${this.baseUrl}/api/v1/tontines/deliveries/${serverDeliveryId}/cancel`,
+                {},
+                { headers }
+            )
+        );
+        if (!response?.data) {
+            throw new Error(response?.message || 'La commande n\'a pas pu être annulée');
+        }
+        return this.normalizeSyncResponse(response.data);
+    }
+
     async postMarkDelivered(serverDeliveryId: string): Promise<TontineDeliverySyncResponse> {
         const headers = this.getAuthHeaders();
         const response = await firstValueFrom(
@@ -200,7 +232,17 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
         return all.length;
     }
 
-    private async syncSingleTontineDelivery(delivery: TontineDelivery): Promise<TontineDeliverySyncResponse> {
+    private async syncSingleTontineDelivery(
+        delivery: TontineDelivery,
+        phase: 'all' | 'orders' | 'handovers'
+    ): Promise<TontineDeliverySyncResponse | 'skipped'> {
+        const serverIdAlready = await this.resolveServerDeliveryId(delivery);
+        if (phase === 'handovers' && !delivery.needsDeliverSync) {
+            return 'skipped';
+        }
+        if (phase === 'orders' && delivery.needsDeliverSync && serverIdAlready && !delivery.needsItemsSync) {
+            return 'skipped';
+        }
         tontineLog(this.logger, 'synchro commande', {
             deliveryId: delivery.id,
             status: delivery.status,
@@ -215,15 +257,17 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
                 throw new Error(`Impossible de trouver l'ID serveur pour la commande tontine ${delivery.id}`);
             }
             const items = await this.repository.getItems(delivery.id);
-            const replaced = await this.postReplaceItems(serverId, items, {
-                plannedDeliveryDate: delivery.plannedDeliveryDate ?? null
-            });
+            const replaced = await this.postReplaceItems(
+                serverId,
+                items,
+                delivery.plannedDeliveryDate ? { plannedDeliveryDate: delivery.plannedDeliveryDate } : undefined
+            );
             await this.repository.markItemsSynced(delivery.id);
-            if (!delivery.needsDeliverSync) {
+            if (!delivery.needsDeliverSync || phase === 'orders') {
                 return replaced;
             }
         }
-        if (delivery.needsDeliverSync) {
+        if (delivery.needsDeliverSync && phase !== 'orders') {
             const serverId = await this.resolveServerDeliveryId(delivery);
             if (!serverId) {
                 throw new Error(`Impossible de trouver l'ID serveur pour la livraison tontine ${delivery.id}`);
@@ -234,7 +278,15 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
         }
 
         const items = delivery.items || await this.repository.getItems(delivery.id);
-        const syncedDelivery = await this.postCreateDelivery(delivery, items);
+        const deferHandover = phase === 'orders' && delivery.status === 'DELIVERED';
+        const toCreate = deferHandover
+            ? {
+                ...delivery,
+                status: 'PENDING' as const,
+                plannedDeliveryDate: delivery.plannedDeliveryDate || new Date().toISOString().substring(0, 10)
+            }
+            : delivery;
+        const syncedDelivery = await this.postCreateDelivery(toCreate, items);
         if (syncedDelivery.mergedIntoExisting) {
             await this.applyMergedOrder(delivery, syncedDelivery);
             return syncedDelivery;
@@ -246,6 +298,14 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
         if (delivery.status === 'PENDING'
             && String(syncedDelivery.deliveryStatus || syncedDelivery.status || '').toUpperCase() === 'VALIDATED') {
             await this.repository.setStatus(serverId, 'VALIDATED');
+        }
+        if (deferHandover) {
+            await this.repository.updateDeliveryStatusFields(serverId, {
+                status: 'DELIVERED',
+                needsDeliverSync: true,
+                isSync: true,
+                isLocal: false
+            });
         }
         return syncedDelivery;
     }

@@ -520,13 +520,26 @@ public class RecoveryFieldPlanService {
                 .societyShareLocked(Boolean.TRUE.equals(member.getSocietyShareLocked()))
                 .societyShareComputed(member.getSocietyShareComputed() != null ? member.getSocietyShareComputed() : member.getSocietyShare())
                 .availableContribution(member.getAvailableContribution())
-                .regularContribution(Math.max(0.0, (member.getTotalContribution() != null ? member.getTotalContribution() : 0.0)
-                        - (member.getTotalDeliveryCollections() != null ? member.getTotalDeliveryCollections() : 0.0)))
+                .regularContribution(regularContribution(member))
+                .deliveryCollectionTotal(deliveryCollectionsOf(member))
                 .societyShareAdjustmentMode(com.optimize.elykia.core.enumaration.TontineSocietyShareAdjustmentMode.orDefault(
                         member.getTontineSession() != null ? member.getTontineSession().getSocietyShareAdjustmentMode() : null).name())
                 .months(months)
                 .collectors(collectors)
                 .build();
+    }
+
+    private double deliveryCollectionsOf(TontineMember member) {
+        if (member == null || member.getId() == null) {
+            return 0.0;
+        }
+        Double sum = tontineCollectionRepository.sumDeliveryCollectionsByMember(member.getId(), State.ENABLED);
+        return sum != null ? sum : 0.0;
+    }
+
+    private double regularContribution(TontineMember member) {
+        double total = member.getTotalContribution() != null ? member.getTotalContribution() : 0.0;
+        return Math.max(0.0, total - deliveryCollectionsOf(member));
     }
 
     private static String foldSearch(String search) {
@@ -580,6 +593,7 @@ public class RecoveryFieldPlanService {
                 .toList();
         Map<String, LocalDateTime> firstCollectionDates = loadFirstCollectionDates(memberIds);
         Map<Long, List<TontineMemberAmountHistory>> historyByMember = loadAmountHistories(memberIds);
+        Map<Long, Double> deliveryCollectionsByMember = loadDeliveryCollections(memberIds);
 
         List<RmPackTontineMemberDto> result = new ArrayList<>();
         for (TontineMember member : members) {
@@ -640,7 +654,8 @@ public class RecoveryFieldPlanService {
                     .societyShareComputed(member.getSocietyShareComputed() != null ? member.getSocietyShareComputed() : member.getSocietyShare())
                     .availableContribution(member.getAvailableContribution())
                     .regularContribution(Math.max(0.0, (member.getTotalContribution() != null ? member.getTotalContribution() : 0.0)
-                            - (member.getTotalDeliveryCollections() != null ? member.getTotalDeliveryCollections() : 0.0)))
+                            - deliveryCollectionsByMember.getOrDefault(member.getId(), 0.0)))
+                    .deliveryCollectionTotal(deliveryCollectionsByMember.getOrDefault(member.getId(), 0.0))
                     .societyShareAdjustmentMode(com.optimize.elykia.core.enumaration.TontineSocietyShareAdjustmentMode.orDefault(
                             member.getTontineSession() != null ? member.getTontineSession().getSocietyShareAdjustmentMode() : null).name())
                     .months(months)
@@ -668,6 +683,22 @@ public class RecoveryFieldPlanService {
                     .build());
         }
         return months;
+    }
+
+    private Map<Long, Double> loadDeliveryCollections(List<Long> memberIds) {
+        Map<Long, Double> byMember = new HashMap<>();
+        if (memberIds == null || memberIds.isEmpty()) {
+            return byMember;
+        }
+        for (Object[] row : tontineCollectionRepository.sumDeliveryCollectionsByMemberIds(memberIds, State.ENABLED)) {
+            if (row == null || row.length < 2 || row[0] == null) {
+                continue;
+            }
+            long memberId = ((Number) row[0]).longValue();
+            double amount = row[1] instanceof Number number ? number.doubleValue() : 0.0;
+            byMember.put(memberId, amount);
+        }
+        return byMember;
     }
 
     private Map<Long, List<TontineMemberAmountHistory>> loadAmountHistories(List<Long> memberIds) {

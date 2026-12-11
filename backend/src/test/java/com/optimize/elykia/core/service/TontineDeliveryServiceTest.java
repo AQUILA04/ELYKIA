@@ -40,6 +40,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -129,12 +130,44 @@ class TontineDeliveryServiceTest {
         createDeliveryDto = new CreateDeliveryDto();
         createDeliveryDto.setTontineMemberId(1L);
         createDeliveryDto.setRequestDate(LocalDateTime.now());
+        createDeliveryDto.setPlannedDeliveryDate(LocalDate.now());
         createDeliveryDto.setItems(Collections.singletonList(itemDto));
         lenient().when(projectedBalanceCalculator.project(any())).thenReturn(1_000_000d);
     }
 
     private void givenRegularUser() {
         when(userService.getCurrentUser()).thenReturn(mockUser);
+    }
+
+    @Test
+    void createDelivery_rejectsAMissingOrPastPlannedDate() {
+        createDeliveryDto.setPlannedDeliveryDate(null);
+        CustomValidationException missing = assertThrows(CustomValidationException.class,
+                () -> tontineDeliveryService.createDelivery(createDeliveryDto));
+        assertTrue(missing.getMessage().contains("obligatoire"));
+
+        createDeliveryDto.setPlannedDeliveryDate(LocalDate.now().minusDays(1));
+        CustomValidationException past = assertThrows(CustomValidationException.class,
+                () -> tontineDeliveryService.createDelivery(createDeliveryDto));
+        assertTrue(past.getMessage().contains("passé"));
+        verify(deliveryRepository, never()).save(any());
+    }
+
+    @Test
+    void deliverDelivery_rejectsWhenThePlannedDateIsNotToday() {
+        mockSession.setStatus(TontineSessionStatus.CLOSED);
+        TontineDelivery delivery = new TontineDelivery();
+        delivery.setId(10L);
+        delivery.setTontineMember(mockMember);
+        delivery.setPlannedDeliveryDate(LocalDate.now().plusDays(3));
+        delivery.setItems(new ArrayList<>());
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.VALIDATED);
+        when(deliveryRepository.findById(10L)).thenReturn(Optional.of(delivery));
+
+        CustomValidationException ex = assertThrows(CustomValidationException.class,
+                () -> tontineDeliveryService.deliverDelivery(10L));
+        assertTrue(ex.getMessage().contains("n'est possible que le"));
+        verify(creditService, never()).createTontineCredit(any());
     }
 
     @Test
@@ -630,6 +663,7 @@ class TontineDeliveryServiceTest {
         delivery.setDeliveryDate(requestDate);
         delivery.setTotalAmount(50_000.0);
         delivery.setRemainingBalance(0.0);
+        delivery.setPlannedDeliveryDate(LocalDate.now());
         delivery.setCommercialUsername("commercial1");
         delivery.setItems(new ArrayList<>());
         mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
@@ -679,6 +713,7 @@ class TontineDeliveryServiceTest {
             d.setDeliveryDate(createDeliveryDto.getRequestDate());
             d.setTotalAmount(50_000.0);
             d.setRemainingBalance(0.0);
+            d.setPlannedDeliveryDate(LocalDate.now());
             d.setCommercialUsername("c");
             d.setItems(new ArrayList<>());
             mockMember.setDelivery(d);
@@ -703,6 +738,7 @@ class TontineDeliveryServiceTest {
         delivery.setId(10L);
         delivery.setTontineMember(mockMember);
         delivery.setTotalAmount(30_000.0);
+        delivery.setPlannedDeliveryDate(LocalDate.now());
         delivery.setItems(new ArrayList<>());
         mockMember.setAvailableContribution(20_000.0);
         mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
@@ -768,10 +804,13 @@ class TontineDeliveryServiceTest {
         tontineDeliveryService.replaceItems(11L, List.of(item));
         assertEquals(java.time.LocalDate.of(2026, 12, 1), delivery.getPlannedDeliveryDate());
 
-        tontineDeliveryService.replaceItems(11L, List.of(item), true, java.time.LocalDate.of(2026, 12, 15));
-        assertEquals(java.time.LocalDate.of(2026, 12, 15), delivery.getPlannedDeliveryDate());
+        LocalDate future = LocalDate.now().plusDays(4);
+        tontineDeliveryService.replaceItems(11L, List.of(item), true, future);
+        assertEquals(future, delivery.getPlannedDeliveryDate());
 
-        tontineDeliveryService.replaceItems(11L, List.of(item), true, null);
-        org.junit.jupiter.api.Assertions.assertNull(delivery.getPlannedDeliveryDate());
+        assertThrows(CustomValidationException.class,
+                () -> tontineDeliveryService.replaceItems(11L, List.of(item), true, null));
+        assertThrows(CustomValidationException.class,
+                () -> tontineDeliveryService.replaceItems(11L, List.of(item), true, LocalDate.now().minusDays(1)));
     }
 }

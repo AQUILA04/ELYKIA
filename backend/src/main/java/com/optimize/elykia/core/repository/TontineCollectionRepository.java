@@ -149,8 +149,25 @@ public interface TontineCollectionRepository extends GenericRepository<TontineCo
             @Param("memberIds") java.util.Collection<Long> memberIds,
             @Param("state") State state);
 
-    @Query("SELECT SUM(tc.amount) FROM TontineCollection tc WHERE tc.tontineMember.id = :memberId AND tc.isDeliveryCollection = true AND tc.state = :state")
+    @Query("""
+            SELECT SUM(tc.amount) FROM TontineCollection tc
+            WHERE tc.tontineMember.id = :memberId
+              AND (tc.isDeliveryCollection = true OR tc.balanceTopUp = true)
+              AND tc.state = :state
+            """)
     Double sumDeliveryCollectionsByMember(@Param("memberId") Long memberId, @Param("state") State state);
+
+    @Query("""
+            SELECT tc.tontineMember.id, COALESCE(SUM(tc.amount), 0)
+            FROM TontineCollection tc
+            WHERE tc.tontineMember.id IN :memberIds
+              AND (tc.isDeliveryCollection = true OR tc.balanceTopUp = true)
+              AND tc.state = :state
+            GROUP BY tc.tontineMember.id
+            """)
+    java.util.List<Object[]> sumDeliveryCollectionsByMemberIds(
+            @Param("memberIds") java.util.Collection<Long> memberIds,
+            @Param("state") State state);
 
     @Query("SELECT SUM(tc.amount) FROM TontineCollection tc WHERE tc.tontineMember.tontineSession.id = :sessionId AND tc.isDeliveryCollection = true AND tc.state = :state")
     Double sumDeliveryCollectionsBySession(@Param("sessionId") Long sessionId, @Param("state") State state);

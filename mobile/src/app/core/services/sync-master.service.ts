@@ -213,15 +213,7 @@ export class SyncMasterService {
       processedItems += (tmResult.success + tmResult.errors);
       this.updateProgress(processedItems, totalItems);
 
-      // 11. Sync Tontine Collections (Depends on Tontine Members)
-      this.store.dispatch(updateSyncProgress({ progress: { currentPhase: 'tontine-collections' } }));
-      this.tontineCollectionSyncService.setFailedMemberIds(this.failedTontineMemberIds);
-      const tcResult = await this.tontineCollectionSyncService.syncAll(50, dateFilter);
-      batchResult.tontineCollectionsSync = { success: tcResult.success, errors: tcResult.errors };
-      processedItems += (tcResult.success + tcResult.errors);
-      this.updateProgress(processedItems, totalItems);
-
-      // 11b. Parts société saisies hors ligne sur la fiche membre (avant les commandes, dont le plafond dépend).
+      // 11. Parts société saisies hors ligne (avant les commandes, dont le plafond dépend).
       if (this.societyShareService) {
         try {
           await this.societyShareService.syncPending();
@@ -230,12 +222,28 @@ export class SyncMasterService {
         }
       }
 
-      // 12. Sync Tontine Deliveries (Depends on Tontine Members)
+      // 12. Commandes d'abord, sans la remise : le complément de solde doit trouver la commande ouverte.
       this.store.dispatch(updateSyncProgress({ progress: { currentPhase: 'tontine-deliveries' } }));
       this.tontineDeliverySyncService.setFailedMemberIds(this.failedTontineMemberIds);
-      const tdResult = await this.tontineDeliverySyncService.syncAll(50, dateFilter);
-      batchResult.tontineDeliveriesSync = { success: tdResult.success, errors: tdResult.errors };
-      processedItems += (tdResult.success + tdResult.errors);
+      const tdOrders = await this.tontineDeliverySyncService.syncOrders(50, dateFilter);
+      processedItems += (tdOrders.success + tdOrders.errors);
+      this.updateProgress(processedItems, totalItems);
+
+      // 13. Collectes, y compris le complément de solde de la remise.
+      this.store.dispatch(updateSyncProgress({ progress: { currentPhase: 'tontine-collections' } }));
+      this.tontineCollectionSyncService.setFailedMemberIds(this.failedTontineMemberIds);
+      const tcResult = await this.tontineCollectionSyncService.syncAll(50, dateFilter);
+      batchResult.tontineCollectionsSync = { success: tcResult.success, errors: tcResult.errors };
+      processedItems += (tcResult.success + tcResult.errors);
+      this.updateProgress(processedItems, totalItems);
+
+      // 14. Remises, une fois le complément enregistré.
+      const tdHandovers = await this.tontineDeliverySyncService.syncHandovers(50, dateFilter);
+      batchResult.tontineDeliveriesSync = {
+        success: tdOrders.success + tdHandovers.success,
+        errors: tdOrders.errors + tdHandovers.errors
+      };
+      processedItems += (tdHandovers.success + tdHandovers.errors);
       this.updateProgress(processedItems, totalItems);
 
       if (commercialUsername) {

@@ -60,6 +60,7 @@ import {
 } from 'src/app/core/utils/tontine-order-ceiling.util';
 import { isNetworkError } from 'src/app/core/utils/user-error-message.util';
 import { TontineOrderEditOutcomeService } from '../order-edit/tontine-order-edit-outcome.service';
+import { formatPlannedDate, normalizePlannedDate, todayIsoDate } from 'src/app/core/utils/tontine-planned-date.util';
 
 interface DeliveryItemWithArticle extends TontineDeliveryItem {
     articleName?: string;
@@ -175,6 +176,12 @@ export class MemberDetailPage implements OnInit, OnDestroy {
                 if (username && username !== previous && this.memberId) {
                     void this.loadMemberData();
                 }
+            });
+
+        this.store.select(selectAuthUser)
+            .pipe(takeUntil(this.destroy$))
+            .subscribe(user => {
+                this.authRoles = user?.roles ?? [];
             });
 
         // Ne pas effacer un statut déjà lu en local si le store émet encore null.
@@ -493,10 +500,41 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         return !!this.vm.delivery && canMarkTontineDeliveryAsDelivered(this.vm.delivery.status);
     }
 
-    /** Remise autorisée seulement si dossier PENDING/VALIDATED et session CLOSED. */
+    /** Remise autorisée seulement si dossier PENDING/VALIDATED, session CLOSED, et date de livraison = aujourd'hui. */
     canMarkAsDelivered(): boolean {
-        return this.hasPendingDeliveryToMark() && canPhysicallyDeliverTontine(this.sessionStatus);
+        return this.hasPendingDeliveryToMark()
+            && canPhysicallyDeliverTontine(this.sessionStatus)
+            && !this.handoverBlockedReason();
     }
+
+    /** Pourquoi Livrer est indisponible alors que la commande attend la remise. */
+    handoverBlockedReason(): string | null {
+        if (!this.hasPendingDeliveryToMark() || !canPhysicallyDeliverTontine(this.sessionStatus)) {
+            return null;
+        }
+        const planned = normalizePlannedDate(this.vm.delivery?.plannedDeliveryDate);
+        const today = todayIsoDate();
+        if (!planned) {
+            return 'Indiquez la date de livraison (aujourd\'hui) avant de remettre les articles.';
+        }
+        if (planned > today) {
+            return `La remise n'est possible que le ${formatPlannedDate(planned)}.`;
+        }
+        if (planned < today) {
+            return `La date de livraison (${formatPlannedDate(planned)}) est passée. Modifiez la commande pour la reporter à aujourd'hui.`;
+        }
+        return null;
+    }
+
+    canCancelOrder(): boolean {
+        if (!this.vm.delivery || !this.hasPendingDeliveryToMark()) {
+            return false;
+        }
+        const roles = this.authRoles;
+        return roles.includes('ROLE_CANCEL_TONTINE_ORDER') || roles.includes('ROLE_ADMIN');
+    }
+
+    private authRoles: string[] = [];
 
     /** Libellé exact du menu, ou null si la session n'ouvre ni la commande ni la remise. */
     deliveryCreationMenuLabel(): string | null {
@@ -512,6 +550,53 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         return !this.deliveryLookupFailed
             && !this.vm.delivery
             && this.deliveryCreationMenuLabel() !== null;
+    }
+
+    async cancelOrder(): Promise<void> {
+        if (!this.canCancelOrder() || !this.vm.delivery || !this.vm.member) {
+            return;
+        }
+        const alert = await this.alertCtrl.create({
+            header: 'Annuler la commande',
+            message: 'La commande sera annulée. Si une demande de stock est déjà livrée, l\'annulation sera refusée. Les cotisations déjà encaissées restent sur le solde.',
+            cssClass: 'elyk-alert',
+            buttons: [
+                { text: 'Non', role: 'cancel' },
+                {
+                    text: 'Annuler la commande',
+                    role: 'destructive',
+                    handler: () => { void this.performCancelOrder(); }
+                }
+            ]
+        });
+        await alert.present();
+    }
+
+    private async performCancelOrder(): Promise<void> {
+        if (!this.vm.delivery || !this.vm.member) {
+            return;
+        }
+        const loading = await this.loadingCtrl.create({ message: 'Annulation…', backdropDismiss: false });
+        await loading.present();
+        try {
+            await this.tontineWriteService.cancelUndeliveredOrder(this.vm.delivery);
+            const sessionOpen = normalizeTontineStatus(this.sessionStatus) === 'ACTIVE';
+            await this.memberRepo.saveAll([{
+                ...this.vm.member,
+                deliveryStatus: sessionOpen ? 'SESSION_INPROGRESS' : 'PENDING'
+            }]);
+            await loading.dismiss();
+            await this.feedback.success('La commande est annulée.', { title: 'Commande annulée' });
+            await this.loadMemberData();
+        } catch (error) {
+            if (await this.loadingCtrl.getTop()) {
+                await loading.dismiss();
+            }
+            await this.feedback.error(error, {
+                title: 'Annulation impossible',
+                fallback: 'La commande n\'a pas pu être annulée.'
+            });
+        }
     }
 
     async markAsDelivered(): Promise<void> {
@@ -569,7 +654,8 @@ export class MemberDetailPage implements OnInit, OnDestroy {
                 queryParams: {
                     memberId: this.memberId,
                     amount: data.amount,
-                    returnToDelivery: true
+                    returnToDelivery: true,
+                    deliveryId: this.vm.delivery.id
                 }
             });
             return;

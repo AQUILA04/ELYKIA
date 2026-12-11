@@ -204,6 +204,9 @@
           <ion-icon slot="start" name="print-outline"></ion-icon>
           Imprimer le reçu
         </ion-button>
+        <p class="handover-note" *ngIf="handoverBlockedReason()" data-testid="e2e-tontine-handover-blocked">
+          {{ handoverBlockedReason() }}
+        </p>
         <ion-button
           *ngIf="hasPendingDeliveryToMark()"
           expand="block"
@@ -213,6 +216,17 @@
           data-testid="e2e-tontine-mark-delivered">
           <ion-icon slot="start" name="checkmark-done-outline"></ion-icon>
           {{ canMarkAsDelivered() ? 'Livrer' : 'Livrer (après clôture)' }}
+        </ion-button>
+        <ion-button
+          *ngIf="canCancelOrder()"
+          expand="block"
+          fill="outline"
+          color="danger"
+          class="ion-margin-top"
+          (click)="cancelOrder()"
+          data-testid="e2e-tontine-cancel-order">
+          <ion-icon slot="start" name="close-circle-outline"></ion-icon>
+          Annuler la commande
         </ion-button>
       </ion-card-content>
     </ion-card>

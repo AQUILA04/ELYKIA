@@ -79,6 +79,8 @@ public class UserPermissionConstant {
     /** Archivage PDF et réinitialisation des collectes tontine (ADMIN uniquement). */
     public static final String RESET_TONTINE_COLLECTIONS = "ROLE_RESET_TONTINE_COLLECTIONS";
     public static final String CANCEL_TONTINE_COLLECTION = "ROLE_CANCEL_TONTINE_COLLECTION";
+    /** Annulation d'une commande tontine qui n'a pas encore été remise. */
+    public static final String CANCEL_TONTINE_ORDER = "ROLE_CANCEL_TONTINE_ORDER";
     public static final String TONTINE_MEMBER_PDF = "ROLE_TONTINE_MEMBER_PDF";
     /** Marquage « carnet vérifié » tontine (chef de recouvrement par défaut, pas les commerciaux). */
     public static final String TONTINE_CARNET_VERIFY = "ROLE_TONTINE_CARNET_VERIFY";

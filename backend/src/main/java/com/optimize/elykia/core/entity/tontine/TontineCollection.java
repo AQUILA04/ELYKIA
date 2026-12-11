@@ -21,6 +21,11 @@ public class TontineCollection extends BaseEntity<String> {
     @JoinColumn(name = "tontine_member_id", nullable = false)
     private TontineMember tontineMember;
 
+    /** Commande remise à laquelle ce complément de solde est rattaché. Vide pour les collectes anciennes. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "tontine_delivery_id")
+    private TontineDelivery delivery;
+
     @Column(nullable = false)
     private Double amount;
 

@@ -112,6 +112,32 @@ export class TontineWriteService {
     }
   }
 
+  async cancelUndeliveredOrder(delivery: TontineDelivery): Promise<void> {
+    const serverId = /^\d+$/.test(delivery.id)
+      ? delivery.id
+      : await this.deliveryRepository.getServerId(delivery.id, 'tontine-delivery');
+    const fields = {
+      status: 'CANCELLED' as const,
+      deliveryDate: delivery.deliveryDate,
+      needsDeliverSync: false,
+      isSync: true,
+      isLocal: false
+    };
+    if (serverId) {
+      await this.deliverySyncService.postCancelOrder(serverId);
+      await this.deliveryRepository.updateDeliveryStatusFields(serverId, fields);
+      if (delivery.id !== serverId) {
+        await this.deliveryRepository.updateDeliveryStatusFields(delivery.id, fields);
+      }
+      return;
+    }
+    await this.deliveryRepository.updateDeliveryStatusFields(delivery.id, {
+      ...fields,
+      isSync: false,
+      isLocal: true
+    });
+  }
+
   async markDeliveryAsDelivered(
     params: MarkTontineDeliveryDeliveredParams,
     forceOffline = false

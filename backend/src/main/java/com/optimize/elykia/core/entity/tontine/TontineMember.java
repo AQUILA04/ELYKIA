@@ -10,6 +10,7 @@ import com.optimize.elykia.core.enumaration.TontineMemberRegistrationSource;
 import com.optimize.elykia.core.enumaration.TontineSocietyShareStatus;
 import com.optimize.elykia.core.service.carnet.CarnetVerifiable;
 import jakarta.persistence.*;
+import org.hibernate.annotations.SQLRestriction;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -51,6 +52,7 @@ public class TontineMember extends BaseEntity<String> implements CarnetVerifiabl
     private TontineMemberRegistrationSource registrationSource = TontineMemberRegistrationSource.STAFF;
 
     @OneToOne(mappedBy = "tontineMember", cascade = CascadeType.ALL)
+    @SQLRestriction("order_status = 'OPEN'")
     @JsonManagedReference
     private TontineDelivery delivery;
 
