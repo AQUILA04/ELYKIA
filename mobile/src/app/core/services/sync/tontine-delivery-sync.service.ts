@@ -5,6 +5,8 @@ import { HttpClient } from '@angular/common/http';
 import { firstValueFrom, timeout } from 'rxjs';
 import { TontineDeliveryRepository } from '../../repositories/tontine-delivery.repository';
 import { TontineCollectionRepository } from '../../repositories/tontine-collection.repository';
+import { TontineCollectionSyncService } from './tontine-collection-sync.service';
+import { TontineCollection } from '../../../models/tontine.model';
 import { AuthService } from '../auth.service';
 import { SyncErrorService } from '../sync-error.service';
 import { TontineDelivery, TontineDeliveryItem } from '../../../models/tontine.model';
@@ -25,7 +27,8 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
         protected override authService: AuthService,
         protected override syncErrorService: SyncErrorService,
         private readonly logger: LoggerService,
-        private readonly collectionRepository: TontineCollectionRepository
+        private readonly collectionRepository: TontineCollectionRepository,
+        private readonly collectionSync: TontineCollectionSyncService
     ) {
         super(http, repository, authService, syncErrorService, 'tontine-delivery');
     }
@@ -279,6 +282,7 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
             return synced;
         }
 
+        await this.sendMemberCollectionsFirst(delivery);
         const items = delivery.items || await this.repository.getItems(delivery.id);
         const deferHandover = phase === 'orders' && delivery.status === 'DELIVERED';
         const toCreate = deferHandover
@@ -377,6 +381,39 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
         };
     }
 
+    /**
+     * Cotisations et compléments encore locaux de ce membre, complément lié à la commande d'abord.
+     * Tant qu'une collecte n'est pas confirmée, la commande ne part pas : le plafond serveur
+     * ne la verrait pas, et l'erreur ne serait pas celle d'une collecte en attente.
+     */
+    private async sendMemberCollectionsFirst(delivery: TontineDelivery): Promise<void> {
+        if (!delivery.tontineMemberId) {
+            return;
+        }
+        const rows = await this.collectionRepository.getByMemberId(delivery.tontineMemberId);
+        const pending = rows.filter(collection => isUnsyncedLocal(collection));
+        pending.sort((left, right) => {
+            const leftLinked = isLinkedTopUp(left, delivery) ? 0 : 1;
+            const rightLinked = isLinkedTopUp(right, delivery) ? 0 : 1;
+            return leftLinked - rightLinked;
+        });
+        for (const collection of pending) {
+            try {
+                await this.collectionSync.syncSingle(collection);
+            } catch (error) {
+                const amount = Math.round(collection.amount || 0).toLocaleString('fr-FR');
+                const kind = isLinkedTopUp(collection, delivery)
+                    ? 'Le complément de solde'
+                    : 'Une collecte';
+                console.error('Collecte non envoyée, commande laissée en attente', error);
+                throw new Error(
+                    `${kind} (${amount} FCFA) de ce membre n'a pas pu être envoyé. `
+                    + 'La commande reste en attente : relancez la synchronisation. Elle partira après la collecte.'
+                );
+            }
+        }
+    }
+
     /** Compléments de cette commande, synchronisés ou pas : le serveur les ajoute au plafond s'ils n'y sont pas. */
     private async declaredTopUp(delivery: TontineDelivery): Promise<number> {
         if (!delivery.reference || !delivery.tontineMemberId) {
@@ -430,4 +467,18 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
                 : null
         };
     }
+}
+
+function isOn(value: unknown): boolean {
+    return value === true || value === 1 || value === '1';
+}
+
+function isUnsyncedLocal(collection: TontineCollection): boolean {
+    return isOn(collection.isLocal) && !isOn(collection.isSync);
+}
+
+function isLinkedTopUp(collection: TontineCollection, delivery: TontineDelivery): boolean {
+    return !!collection.isDeliveryCollection
+        && !!delivery.reference
+        && collection.linkedDeliveryReference === delivery.reference;
 }

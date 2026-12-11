@@ -15,11 +15,23 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Commande tontine, prix du téléphone →** le serveur enregistre le prix affiché au moment de la commande et contrôle le plafond sur ce total. Le prix n'est accepté que s'il est le catalogue actuel, un prix de vente unitaire de l'historique des 14 jours précédant la commande, ou un prix de lot tontine du commercial. Sinon la ligne est refusée, sans message de plafond. Quatorze jours : les changements du 2 décembre (YADAH, Tradekey) étaient encore le prix du téléphone le 11 décembre. Si le catalogue a bougé, la fiche membre indique le prix catalogue actuel et l'écart. Le montant ne change pas.
 
-## Frontend — [2.74.2] — 2026-12-11
+## Frontend — [2.74.3] — 2026-12-11
 
 ### Fixed
 
 - **Fiche membre tontine —** quand le prix d'un article a changé depuis la commande, la ligne indique le catalogue actuel et l'écart. Le montant affiché reste celui de la commande.
+
+## Frontend — [2.74.2] — 2026-12-11
+
+### Fixed
+
+- **Guide commercial —** la synchronisation envoie les cotisations et les compléments de solde d'une membre avant sa commande. Depuis le détail d'une erreur, **Relancer l'envoi** renvoie l'opération.
+
+## Mobile — [2.56.2] — 2026-12-11
+
+### Fixed
+
+- **Synchronisation tontine —** les collectes, complément de solde compris, partent et sont confirmées avant la commande. Si une collecte du membre échoue, la commande reste en attente avec un message explicite, sans être refusée pour le plafond. Une commande déjà en erreur se relance depuis **Détail de l'erreur** : les collectes repartent d'abord.
 
 ## Docs & Infra — 2026-12-11 (relance Maven Central)
 

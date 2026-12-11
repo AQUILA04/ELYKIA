@@ -222,19 +222,21 @@ export class SyncMasterService {
         }
       }
 
-      // 12. Commandes d'abord, sans la remise : le complément de solde doit trouver la commande ouverte.
-      this.store.dispatch(updateSyncProgress({ progress: { currentPhase: 'tontine-deliveries' } }));
-      this.tontineDeliverySyncService.setFailedMemberIds(this.failedTontineMemberIds);
-      const tdOrders = await this.tontineDeliverySyncService.syncOrders(50, dateFilter);
-      processedItems += (tdOrders.success + tdOrders.errors);
-      this.updateProgress(processedItems, totalItems);
-
-      // 13. Collectes, y compris le complément de solde de la remise.
+      // 12. Collectes d'abord, complément de solde compris : le plafond de la commande
+      // les compte seulement une fois qu'elles sont confirmées sur le serveur.
       this.store.dispatch(updateSyncProgress({ progress: { currentPhase: 'tontine-collections' } }));
       this.tontineCollectionSyncService.setFailedMemberIds(this.failedTontineMemberIds);
       const tcResult = await this.tontineCollectionSyncService.syncAll(50, dateFilter);
       batchResult.tontineCollectionsSync = { success: tcResult.success, errors: tcResult.errors };
       processedItems += (tcResult.success + tcResult.errors);
+      this.updateProgress(processedItems, totalItems);
+
+      // 13. Commandes, sans la remise. Une commande dont une collecte vient d'échouer
+      // reste en attente (contrôlée aussi dans TontineDeliverySyncService).
+      this.store.dispatch(updateSyncProgress({ progress: { currentPhase: 'tontine-deliveries' } }));
+      this.tontineDeliverySyncService.setFailedMemberIds(this.failedTontineMemberIds);
+      const tdOrders = await this.tontineDeliverySyncService.syncOrders(50, dateFilter);
+      processedItems += (tdOrders.success + tdOrders.errors);
       this.updateProgress(processedItems, totalItems);
 
       // 14. Remises, une fois le complément enregistré.

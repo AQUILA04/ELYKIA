@@ -4,6 +4,7 @@ import { HttpClientTestingModule, HttpTestingController } from '@angular/common/
 import { TontineDeliverySyncService } from './tontine-delivery-sync.service';
 import { TontineDeliveryRepository } from '../../repositories/tontine-delivery.repository';
 import { TontineCollectionRepository } from '../../repositories/tontine-collection.repository';
+import { TontineCollectionSyncService } from './tontine-collection-sync.service';
 import { AuthService } from '../auth.service';
 import { SyncErrorService } from '../sync-error.service';
 import { environment } from 'src/environments/environment';
@@ -14,6 +15,7 @@ describe('TontineDeliverySyncService', () => {
   let httpMock: HttpTestingController;
   let repository: jasmine.SpyObj<TontineDeliveryRepository>;
   let collections: jasmine.SpyObj<TontineCollectionRepository>;
+  let collectionSync: jasmine.SpyObj<TontineCollectionSyncService>;
 
   const baseDelivery = (overrides: Partial<TontineDelivery> = {}): TontineDelivery => ({
     id: 'local-d1',
@@ -78,6 +80,8 @@ describe('TontineDeliverySyncService', () => {
     repository.purgePhantomDeliveries.and.resolveTo(0);
     collections = jasmine.createSpyObj('TontineCollectionRepository', ['getByMemberId']);
     collections.getByMemberId.and.resolveTo([]);
+    collectionSync = jasmine.createSpyObj('TontineCollectionSyncService', ['syncSingle']);
+    collectionSync.syncSingle.and.resolveTo({} as never);
 
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
@@ -85,6 +89,7 @@ describe('TontineDeliverySyncService', () => {
         TontineDeliverySyncService,
         { provide: TontineDeliveryRepository, useValue: repository },
         { provide: TontineCollectionRepository, useValue: collections },
+        { provide: TontineCollectionSyncService, useValue: collectionSync },
         { provide: AuthService, useValue: { currentUser: { username: 'COM002', accessToken: 't' } } },
         { provide: SyncErrorService, useValue: { logSyncError: jasmine.createSpy('logSyncError') } },
         { provide: LoggerService, useValue: { log: jasmine.createSpy('log'), trace: jasmine.createSpy('trace'), error: jasmine.createSpy('error') } }
@@ -156,6 +161,80 @@ describe('TontineDeliverySyncService', () => {
       }
     });
     flushMicrotasks();
+  }));
+
+  it('sends the member collections, linked top-up first, and only then the order', fakeAsync(() => {
+    const sent: string[] = [];
+    collectionSync.syncSingle.and.callFake(async (collection: { id: string }) => {
+      sent.push(collection.id);
+      return {} as never;
+    });
+    collections.getByMemberId.and.resolveTo([
+      {
+        id: 'cotisation',
+        tontineMemberId: 'local-m1',
+        amount: 5000,
+        collectionDate: '2026-12-11T08:00:00.000Z',
+        isLocal: true,
+        isSync: false,
+        isDeliveryCollection: false
+      },
+      {
+        id: 'complement',
+        tontineMemberId: 'local-m1',
+        amount: 500,
+        collectionDate: '2026-12-11T09:00:00.000Z',
+        isLocal: true,
+        isSync: false,
+        isDeliveryCollection: true,
+        linkedDeliveryReference: 'LIV-2026-12-8BEB529A'
+      }
+    ]);
+    const delivery = baseDelivery({
+      reference: 'LIV-2026-12-8BEB529A',
+      totalAmount: 61000,
+      status: 'PENDING'
+    });
+
+    service.syncSingle(delivery).then(() => undefined);
+    flushMicrotasks();
+
+    expect(sent).toEqual(['complement', 'cotisation']);
+    const req = httpMock.expectOne(`${environment.apiUrl}/api/v1/tontines/deliveries`);
+    req.flush({
+      data: {
+        id: 9003,
+        status: 'PENDING',
+        deliveryStatus: 'PENDING',
+        totalAmount: 61000,
+        requestDate: delivery.requestDate
+      }
+    });
+    flushMicrotasks();
+  }));
+
+  it('keeps the order pending when a linked top-up cannot be sent', fakeAsync(() => {
+    collectionSync.syncSingle.and.rejectWith(new Error('réseau'));
+    collections.getByMemberId.and.resolveTo([{
+      id: 'complement',
+      tontineMemberId: 'local-m1',
+      amount: 500,
+      collectionDate: '2026-12-11T09:00:00.000Z',
+      isLocal: true,
+      isSync: false,
+      isDeliveryCollection: true,
+      linkedDeliveryReference: 'LIV-2026-12-8BEB529A'
+    }]);
+    const delivery = baseDelivery({ reference: 'LIV-2026-12-8BEB529A', totalAmount: 61000 });
+    let caught: Error | undefined;
+
+    service.syncSingle(delivery).catch(error => caught = error);
+    flushMicrotasks();
+
+    httpMock.expectNone(`${environment.apiUrl}/api/v1/tontines/deliveries`);
+    expect(caught?.message).toContain('reste en attente');
+    expect(caught?.message).not.toContain('plafond');
+    expect(repository.markAsSynced).not.toHaveBeenCalled();
   }));
 
   it('replaces the local order by the server order when the server merged it into an existing one', fakeAsync(() => {

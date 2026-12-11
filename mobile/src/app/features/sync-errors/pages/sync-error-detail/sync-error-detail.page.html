@@ -37,6 +37,10 @@
           <span class="detail-label">Tentatives</span>
           <span class="detail-value">{{ error.retryCount }}</span>
         </div>
+        <ion-button *ngIf="canRetry(error)" expand="block" class="ion-margin-top" [disabled]="retrying" (click)="retry(error)">
+          Relancer l'envoi
+        </ion-button>
+        <p class="detail-value" *ngIf="retryMessage">{{ retryMessage }}</p>
       </ion-card-content>
     </ion-card>
 

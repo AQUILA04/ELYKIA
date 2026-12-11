@@ -3192,11 +3192,13 @@ L'objectif est d'avoir une courbe verte qui suit toujours de très près la cour
 <li>Touchez <strong>Valider</strong> : une jauge défile pendant que vos données partent vers le serveur.</li>
 <li><strong>Résultat immédiat</strong> :</li>
 <li>Toutes vos opérations validées prennent le badge <strong>Synchronisé (Bleu)</strong>. Elles sont désormais enregistrées pour toujours à l'agence !</li>
+<li>Les cotisations et les compléments de solde d'une membre partent avant sa commande. Si une collecte n'est pas confirmée, la commande reste en attente.</li>
 </ol>
 <h3 id="c-que-faire-en-cas-derreur-de-synchronisation">C. Que faire en cas d'erreur de synchronisation ?</h3>
 <p>Si une opération n'a pas pu partir (par exemple si un numéro de téléphone manquait sur une cliente) :
 * L'opération n'est jamais perdue : elle est placée dans la boîte <strong>Erreurs de synchronisation</strong> (accessible via <strong>Plus &gt; Erreurs de synchronisation</strong>).
-* Touchez la ligne en échec : un bouton <strong>« Éditer le parent »</strong> vous amène directement sur la fiche à corriger. Dès que vous avez corrigé le champ manquant, relancez la synchronisation : tout rentrera dans l'ordre !
+* Touchez la ligne en échec : <strong>Relancer l'envoi</strong> renvoie l'opération. Pour une commande, les collectes de la membre partent d'abord.
+* Un bouton <strong>« Éditer le parent »</strong> vous amène directement sur la fiche à corriger. Dès que vous avez corrigé le champ manquant, relancez la synchronisation : tout rentrera dans l'ordre !
 * Si la cliente a déjà un compte à l'agence, le téléphone reprend ce compte (numéro et solde) et affiche un message qui le précise. Le compte local en double n'est pas créé une seconde fois. Si ce compte n'était pas encore actif, il le devient.</p>
 <hr />
 <h2 id="8-fin-de-journee-bilan-rapport-et-versement-de-caisse">8. Fin de journée : bilan, rapport et versement de caisse</h2>
