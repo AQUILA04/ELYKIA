@@ -9,6 +9,19 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [1.71.1] — 2026-12-11
+
+### Fixed
+
+- **Articles des commandes tontine absents du téléphone →** `GET /api/v1/tontines/members` construisait la livraison avec `items = null` (constructeur JPQL de `findMembersDto` et `findMembersDtoWithSearch`) : le mobile enregistrait la commande sans ses lignes. `TontineService.getMembers` rattache maintenant les articles des livraisons de la page en une seule requête (`findAllWithItemsByIdIn`), sans requête par membre. Pas de changement de schéma : `schema-catalog.json` inchangé.
+
+## Mobile — [2.55.1] — 2026-12-11
+
+### Fixed
+
+- **Fiche membre tontine, « Les articles de cette commande ne sont pas encore sur ce téléphone » →** une commande reçue du serveur n'avait aucun article en local, et le reçu affichait « Aucun article ». Les articles sont maintenant enregistrés à la synchronisation. Si le serveur ne les renvoie pas pour une commande non livrée, ils sont rapatriés à la connexion (`TontineDeliveryItemsHydrator`) ou à l'ouverture de la fiche, puis lus dans SQLite : ils restent disponibles hors ligne. Une modification d'articles en attente d'envoi n'est jamais écrasée. Une commande jamais chargée en ligne affiche encore le message de synchronisation.
+- **Reçu de commande →** le total était en bleu marine sur le bandeau bleu marine, donc illisible. Il s'affiche en blanc.
+
 ## Backend — [1.71.0] — 2026-12-11
 
 ### Added
