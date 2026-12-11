@@ -39,6 +39,7 @@ export class TontineDeliveryBoardService {
     if (filters.search?.trim()) {
       params = params.set('search', filters.search.trim());
     }
+    params = this.plannedParams(params, filters);
     return this.http.get<ApiResponse<BoardPage<TontineDeliveryBoardMember>>>(`${this.apiUrl}/members`, {
       headers: this.headers(), params
     }).pipe(map(response => response.data as BoardPage<TontineDeliveryBoardMember>));
@@ -50,9 +51,21 @@ export class TontineDeliveryBoardService {
     if (filters.search?.trim()) {
       params = params.set('search', filters.search.trim());
     }
+    params = this.plannedParams(params, filters);
     return this.http.get(`${this.apiUrl}/pdf`, {
       headers: this.headers(), params, responseType: 'blob'
     });
+  }
+
+  /** Date de livraison prévue : réservée aux listes de membres et au PDF, pas au résumé. */
+  private plannedParams(params: HttpParams, filters: BoardFilters): HttpParams {
+    if (filters.plannedFrom) {
+      params = params.set('plannedFrom', filters.plannedFrom);
+    }
+    if (filters.plannedTo) {
+      params = params.set('plannedTo', filters.plannedTo);
+    }
+    return params;
   }
 
   private filterParams(filters: Pick<BoardFilters, 'commercial' | 'locality'>): HttpParams {

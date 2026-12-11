@@ -125,6 +125,10 @@ export interface BoardFilters {
   commercial: string | null;
   locality: string | null;
   search: string;
+  /** Livraison prévue à partir de ce jour (AAAA-MM-JJ, inclus). */
+  plannedFrom?: string | null;
+  /** Livraison prévue jusqu'à ce jour (AAAA-MM-JJ, inclus). */
+  plannedTo?: string | null;
 }
 
 export const BOARD_STALE_DAYS = 7;

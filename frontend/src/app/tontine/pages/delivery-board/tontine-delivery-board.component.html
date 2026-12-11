@@ -78,6 +78,23 @@
           <option *ngFor="let locality of summary?.localities" [value]="locality">{{ locality }}</option>
         </select>
       </div>
+      <div class="filter-group filter-group-planned" data-testid="e2e-board-planned-filter">
+        <span class="toolbar-label">Livraison prévue</span>
+        <div class="search-row">
+          <input type="date" class="search-input" [ngModel]="filters.plannedFrom || ''" (ngModelChange)="onPlannedFromChange($event)"
+                 aria-label="Livraison prévue à partir du" [max]="filters.plannedTo || ''">
+          <input type="date" class="search-input" [ngModel]="filters.plannedTo || ''" (ngModelChange)="onPlannedToChange($event)"
+                 aria-label="Livraison prévue jusqu'au" [min]="filters.plannedFrom || ''">
+          <button type="button" class="btn-search-icon" *ngIf="hasPlannedFilter" (click)="clearPlanned()" title="Effacer les dates" aria-label="Effacer le filtre de date prévue">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+        <div class="planned-presets">
+          <button type="button" class="view-btn" (click)="setPlannedPreset('today')">Aujourd'hui</button>
+          <button type="button" class="view-btn" (click)="setPlannedPreset('tomorrow')">Demain</button>
+          <button type="button" class="view-btn" (click)="setPlannedPreset('week')">Cette semaine</button>
+        </div>
+      </div>
       <div class="filter-group board-view-switch" role="group" aria-label="Choix de la vue">
         <span class="toolbar-label">Vue</span>
         <div class="view-toggle">

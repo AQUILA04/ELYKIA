@@ -47,7 +47,12 @@ public class TontineDeliveryBoardPdfService {
 
     public byte[] generate(TontineDeliveryBoardPdfSection section, Integer year, String commercial,
                            String locality, String search) {
-        TontineDeliveryBoardPdfDto doc = buildDto(section, year, commercial, locality, search);
+        return generate(section, year, commercial, locality, search, null, null);
+    }
+
+    public byte[] generate(TontineDeliveryBoardPdfSection section, Integer year, String commercial,
+                           String locality, String search, LocalDate plannedFrom, LocalDate plannedTo) {
+        TontineDeliveryBoardPdfDto doc = buildDto(section, year, commercial, locality, search, plannedFrom, plannedTo);
         Context context = new Context();
         PdfDocumentIdentity.applyTo(context, doc.title());
         context.setVariable("doc", doc);
@@ -61,11 +66,12 @@ public class TontineDeliveryBoardPdfService {
     }
 
     TontineDeliveryBoardPdfDto buildDto(TontineDeliveryBoardPdfSection section, Integer year, String commercial,
-                                        String locality, String search) {
+                                        String locality, String search, LocalDate plannedFrom, LocalDate plannedTo) {
         TontineDeliveryBoardSummaryDto summary = boardService.fullSummary(year, commercial, locality);
         List<Card> cards = List.of(
                 new Card("Session", "Tontine " + summary.year() + " · " + sessionLabel(summary.sessionStatus())),
-                new Card("Filtres", filtersLabel(commercial, locality, section.isMemberList() ? search : null)),
+                new Card("Filtres", filtersLabel(commercial, locality, section.isMemberList() ? search : null,
+                        section.isMemberList() ? plannedFrom : null, section.isMemberList() ? plannedTo : null)),
                 new Card("Généré le", LocalDateTime.now().format(DATE_TIME)));
 
         return switch (section) {
@@ -74,7 +80,8 @@ public class TontineDeliveryBoardPdfService {
             case REQUESTS -> requestsDoc(section, summary, cards);
             case ARTICLES -> articlesDoc(section, summary, cards);
             default -> membersDoc(section, summary, cards,
-                    boardService.exportMembers(year, section.memberStage(), commercial, locality, search));
+                    boardService.exportMembers(year, section.memberStage(), commercial, locality, search,
+                            plannedFrom, plannedTo));
         };
     }
 
@@ -276,7 +283,8 @@ public class TontineDeliveryBoardPdfService {
         };
     }
 
-    private static String filtersLabel(String commercial, String locality, String search) {
+    private static String filtersLabel(String commercial, String locality, String search,
+                                       LocalDate plannedFrom, LocalDate plannedTo) {
         List<String> parts = new ArrayList<>();
         parts.add(StringUtils.hasText(commercial) && !"all".equalsIgnoreCase(commercial.trim())
                 ? commercial.trim() : "Tous les commerciaux");
@@ -286,7 +294,14 @@ public class TontineDeliveryBoardPdfService {
         if (StringUtils.hasText(search)) {
             parts.add("« " + search.trim() + " »");
         }
-        return String.join(" · ", parts);
+        if (plannedFrom != null && plannedTo != null && plannedFrom.equals(plannedTo)) {
+            parts.add("Livraison prévue le " + plannedFrom.format(DATE));
+        } else if (plannedFrom != null || plannedTo != null) {
+            parts.add("Livraison prévue "
+                    + (plannedFrom != null ? "du " + plannedFrom.format(DATE) + " " : "")
+                    + (plannedTo != null ? "au " + plannedTo.format(DATE) : "").trim());
+        }
+        return String.join(" · ", parts).trim();
     }
 
     private static String percent(double part, double total) {

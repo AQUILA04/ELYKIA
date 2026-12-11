@@ -69,9 +69,11 @@ public class TontineDeliveryBoardService {
 
     @Transactional(readOnly = true)
     public Page<TontineDeliveryBoardMemberDto> members(Integer year, String stage, String commercial,
-                                                       String locality, String search, Pageable pageable) {
+                                                       String locality, String search,
+                                                       LocalDate plannedFrom, LocalDate plannedTo,
+                                                       Pageable pageable) {
         LocalDate today = LocalDate.now();
-        List<Classified> matching = matching(year, stage, commercial, locality, search, today);
+        List<Classified> matching = matching(year, stage, commercial, locality, search, plannedFrom, plannedTo, today);
 
         int size = Math.min(Math.max(pageable.getPageSize(), 1), MAX_PAGE_SIZE);
         int from = (int) Math.min((long) Math.max(pageable.getPageNumber(), 0) * size, matching.size());
@@ -86,23 +88,28 @@ public class TontineDeliveryBoardService {
     /** Tous les membres correspondant aux filtres, sans pagination (exports PDF). */
     @Transactional(readOnly = true)
     public List<TontineDeliveryBoardMemberDto> exportMembers(Integer year, String stage, String commercial,
-                                                             String locality, String search) {
+                                                             String locality, String search,
+                                                             LocalDate plannedFrom, LocalDate plannedTo) {
         LocalDate today = LocalDate.now();
-        return matching(year, stage, commercial, locality, search, today).stream()
+        return matching(year, stage, commercial, locality, search, plannedFrom, plannedTo, today).stream()
                 .map(m -> TontineDeliveryBoardCalculator.toDto(m, today))
                 .toList();
     }
 
     private List<Classified> matching(Integer year, String stage, String commercial, String locality,
-                                      String search, LocalDate today) {
+                                      String search, LocalDate plannedFrom, LocalDate plannedTo, LocalDate today) {
         int resolvedYear = resolveYear(year);
         findSession(resolvedYear);
         Predicate<Classified> filter = TontineDeliveryBoardCalculator.stageFilter(stage)
                 .and(localityFilter(locality))
-                .and(TontineDeliveryBoardCalculator.searchFilter(search));
+                .and(TontineDeliveryBoardCalculator.searchFilter(search))
+                .and(TontineDeliveryBoardCalculator.plannedDateFilter(plannedFrom, plannedTo));
+        boolean byPlannedDate = plannedFrom != null || plannedTo != null;
         return load(resolvedYear, resolveCommercial(commercial)).stream()
                 .filter(filter)
-                .sorted(TontineDeliveryBoardCalculator.memberOrder(today))
+                .sorted(byPlannedDate
+                        ? TontineDeliveryBoardCalculator.plannedDateOrder(today)
+                        : TontineDeliveryBoardCalculator.memberOrder(today))
                 .toList();
     }
 

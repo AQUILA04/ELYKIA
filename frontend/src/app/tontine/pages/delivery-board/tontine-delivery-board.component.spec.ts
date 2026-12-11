@@ -69,6 +69,33 @@ describe('TontineDeliveryBoardComponent', () => {
     expect(component.hasMore(component.remaining)).toBeTrue();
   });
 
+  it('filtre les listes par date de livraison prévue sans recharger la synthèse', () => {
+    component.ngOnInit();
+    service.getSummary.calls.reset();
+    service.getMembers.calls.reset();
+
+    component.onPlannedFromChange('2026-12-12');
+    component.onPlannedToChange('2026-12-14');
+
+    expect(component.filters.plannedFrom).toBe('2026-12-12');
+    expect(component.filters.plannedTo).toBe('2026-12-14');
+    expect(component.hasPlannedFilter).toBeTrue();
+    expect(service.getSummary).not.toHaveBeenCalled();
+    expect(service.getMembers).toHaveBeenCalledWith('REMAINING', component.filters, 0, 20);
+
+    component.clearPlanned();
+    expect(component.hasPlannedFilter).toBeFalse();
+  });
+
+  it('le raccourci « Aujourd\'hui » règle le même jour aux deux bornes', () => {
+    component.ngOnInit();
+
+    component.setPlannedPreset('today');
+
+    expect(component.filters.plannedFrom).toBeTruthy();
+    expect(component.filters.plannedFrom).toBe(component.filters.plannedTo);
+  });
+
   it('charge la page suivante au défilement puis s\'arrête', () => {
     component.ngOnInit();
     component.loadMore(component.remaining, 'REMAINING');

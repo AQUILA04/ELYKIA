@@ -103,7 +103,7 @@ class TontineDeliveryBoardPdfServiceTest {
                 List.of("Bè"), members, List.of(new BoardItemRow(13L, "Riz 25 kg", 5), new BoardItemRow(14L, "Huile 5 L", 2)),
                 TODAY, Integer.MAX_VALUE, Integer.MAX_VALUE);
         when(boardService.fullSummary(any(), any(), any())).thenReturn(summary);
-        lenient().when(boardService.exportMembers(eq(2026), any(), any(), any(), any())).thenAnswer(invocation -> {
+        lenient().when(boardService.exportMembers(eq(2026), any(), any(), any(), any(), any(), any())).thenAnswer(invocation -> {
             String stage = invocation.getArgument(1);
             return members.stream()
                     .filter(TontineDeliveryBoardCalculator.stageFilter(stage))

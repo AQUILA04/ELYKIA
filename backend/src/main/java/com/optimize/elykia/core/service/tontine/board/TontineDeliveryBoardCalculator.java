@@ -349,6 +349,29 @@ public final class TontineDeliveryBoardCalculator {
         };
     }
 
+    /**
+     * Garde les membres dont la livraison est prévue dans l'intervalle (bornes incluses, l'une ou l'autre peut manquer).
+     * Sans borne, tout passe ; avec une borne, un membre sans date prévue est écarté.
+     */
+    public static Predicate<Classified> plannedDateFilter(LocalDate from, LocalDate to) {
+        if (from == null && to == null) {
+            return m -> true;
+        }
+        return m -> {
+            LocalDate planned = m.row().plannedDeliveryDate();
+            return planned != null
+                    && (from == null || !planned.isBefore(from))
+                    && (to == null || !planned.isAfter(to));
+        };
+    }
+
+    /** Tri quand un filtre de date prévue est actif : date prévue croissante, puis l'ordre habituel. */
+    public static Comparator<Classified> plannedDateOrder(LocalDate today) {
+        Comparator<LocalDate> plannedFirst = Comparator.nullsLast(Comparator.<LocalDate>naturalOrder());
+        return Comparator.comparing((Classified m) -> m.row().plannedDeliveryDate(), plannedFirst)
+                .thenComparing(memberOrder(today));
+    }
+
     public static Comparator<Classified> memberOrder(LocalDate today) {
         Comparator<LocalDate> plannedFirst = Comparator.nullsLast(Comparator.<LocalDate>naturalOrder());
         Comparator<java.time.LocalDateTime> latestFirst =

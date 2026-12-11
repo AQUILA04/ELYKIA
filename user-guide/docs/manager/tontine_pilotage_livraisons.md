@@ -40,6 +40,7 @@ La barre de filtres reste disponible dans les deux vues :
 - **Recherche** : nom, téléphone, code client ou référence de demande de sortie.
 - **Commercial** : un seul commercial, ou tous. Dans le tableau par commercial, cliquer une ligne règle ce filtre.
 - **Localité**.
+- **Livraison prévue** : un jour ou une période (champs « du » et « au », bornes comprises). Les boutons **Aujourd'hui**, **Demain** et **Cette semaine** remplissent les dates d'un clic. Seuls les membres dont la commande a une date de livraison prévue dans la période restent dans les listes, classés par date. Les chiffres du tableau de bord ne changent pas. Le PDF d'une liste respecte la période choisie.
 
 Les listes ne se chargent pas en entier : 20 membres s'affichent, la suite arrive en faisant défiler la liste (ou avec **Charger la suite**). Les chiffres, eux, portent toujours sur tous les membres.
 

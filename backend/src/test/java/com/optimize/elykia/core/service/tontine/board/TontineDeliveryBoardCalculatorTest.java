@@ -204,7 +204,42 @@ class TontineDeliveryBoardCalculatorTest {
         assertEquals(11, TontineDeliveryBoardCalculator.toDto(old, TODAY).daysWithCommercial());
     }
 
+    @Test
+    void plannedDateFilterKeepsOrdersPlannedInTheRangeAndSortsByDate() {
+        List<Classified> members = TontineDeliveryBoardCalculator.classify(List.of(
+                planned(1L, TODAY.plusDays(3)),
+                planned(2L, TODAY),
+                planned(3L, TODAY.plusDays(1)),
+                planned(4L, null),
+                planned(5L, TODAY.minusDays(1))), List.of());
+
+        assertEquals(5, members.stream().filter(TontineDeliveryBoardCalculator.plannedDateFilter(null, null)).count());
+
+        List<Long> tomorrow = ids(members, TODAY.plusDays(1), TODAY.plusDays(1));
+        assertEquals(List.of(3L), tomorrow);
+
+        // Bornes incluses, tri par date prévue croissante, membre sans date écarté.
+        assertEquals(List.of(2L, 3L, 1L), ids(members, TODAY, TODAY.plusDays(3)));
+        // Une seule borne suffit.
+        assertEquals(List.of(5L, 2L), ids(members, null, TODAY));
+        assertEquals(List.of(3L, 1L), ids(members, TODAY.plusDays(1), null));
+    }
+
+    private static List<Long> ids(List<Classified> members, LocalDate from, LocalDate to) {
+        return members.stream()
+                .filter(TontineDeliveryBoardCalculator.plannedDateFilter(from, to))
+                .sorted(TontineDeliveryBoardCalculator.plannedDateOrder(TODAY))
+                .map(m -> m.row().memberId())
+                .toList();
+    }
+
     // ---------------------------------------------------------------- aides
+
+    private static BoardMemberRow planned(long memberId, LocalDate plannedOn) {
+        return new BoardMemberRow(memberId, memberId, "C" + memberId, "P" + memberId, "N" + memberId, "90", "Bè", "COM1",
+                TontineMemberDeliveryStatus.VALIDATED, 100.0, 0.0, 300L + memberId, 100.0, plannedOn, null,
+                "TD-" + memberId);
+    }
 
     private static Classified classified(BoardMemberRow row, List<BoardLinkRow> links) {
         return TontineDeliveryBoardCalculator.classify(List.of(row), links).get(0);

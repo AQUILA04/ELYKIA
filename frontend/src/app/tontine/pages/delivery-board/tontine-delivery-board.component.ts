@@ -63,7 +63,7 @@ export class TontineDeliveryBoardComponent implements OnInit, OnDestroy {
   currentDate = new Date();
   lastUpdate = new Date();
 
-  filters: BoardFilters = { commercial: null, locality: null, search: '' };
+  filters: BoardFilters = { commercial: null, locality: null, search: '', plannedFrom: null, plannedTo: null };
   searchInput = '';
 
   summary: TontineDeliveryBoardSummary | null = null;
@@ -212,6 +212,59 @@ export class TontineDeliveryBoardComponent implements OnInit, OnDestroy {
   onLocalityChange(locality: string): void {
     this.filters = { ...this.filters, locality: locality || null };
     this.refresh();
+  }
+
+  /** Jour de livraison prévue (ou début de période) ; vide = pas de filtre. */
+  onPlannedFromChange(value: string): void {
+    this.setPlanned(value || null, this.filters.plannedTo ?? null);
+  }
+
+  onPlannedToChange(value: string): void {
+    this.setPlanned(this.filters.plannedFrom ?? null, value || null);
+  }
+
+  /** Raccourcis : aujourd'hui, demain, cette semaine (lundi au dimanche). */
+  setPlannedPreset(preset: 'today' | 'tomorrow' | 'week'): void {
+    const today = new Date();
+    if (preset === 'today') {
+      this.setPlanned(this.toIsoDay(today), this.toIsoDay(today));
+    } else if (preset === 'tomorrow') {
+      const tomorrow = this.addDays(today, 1);
+      this.setPlanned(this.toIsoDay(tomorrow), this.toIsoDay(tomorrow));
+    } else {
+      const monday = this.addDays(today, -((today.getDay() + 6) % 7));
+      this.setPlanned(this.toIsoDay(monday), this.toIsoDay(this.addDays(monday, 6)));
+    }
+  }
+
+  clearPlanned(): void {
+    this.setPlanned(null, null);
+  }
+
+  get hasPlannedFilter(): boolean {
+    return !!(this.filters.plannedFrom || this.filters.plannedTo);
+  }
+
+  private setPlanned(from: string | null, to: string | null): void {
+    if (from === (this.filters.plannedFrom ?? null) && to === (this.filters.plannedTo ?? null)) {
+      return;
+    }
+    this.filters = { ...this.filters, plannedFrom: from, plannedTo: to };
+    // La date prévue ne change pas les indicateurs du résumé : seules les listes se rechargent.
+    this.reloadLists();
+  }
+
+  private addDays(date: Date, days: number): Date {
+    const copy = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    copy.setDate(copy.getDate() + days);
+    return copy;
+  }
+
+  /** AAAA-MM-JJ en heure locale (toISOString décalerait le jour selon le fuseau). */
+  private toIsoDay(date: Date): string {
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${date.getFullYear()}-${month}-${day}`;
   }
 
   onSearchInput(value: string): void {

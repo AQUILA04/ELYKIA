@@ -73,6 +73,8 @@
   /* ---- filtres et bascule de vue ---- */
   .board-toolbar { align-items: flex-end; flex-wrap: wrap; }
   .board-toolbar select.search-input { min-width: 150px; }
+  .board-toolbar .planned-presets { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  .board-toolbar input[type="date"].search-input { min-width: 140px; }
   .view-toggle {
     display: inline-flex;
     background: var(--navy-xpale);

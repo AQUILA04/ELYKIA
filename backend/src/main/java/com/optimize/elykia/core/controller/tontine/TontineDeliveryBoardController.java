@@ -17,6 +17,8 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -45,16 +47,19 @@ public class TontineDeliveryBoardController {
     }
 
     @GetMapping("/members")
-    @Operation(summary = "Membres du board, paginés : étape (ou REMAINING, DIRECT, ALL), commercial, localité, recherche")
+    @Operation(summary = "Membres du board, paginés : étape (ou REMAINING, DIRECT, ALL), commercial, localité, recherche, date de livraison prévue (plannedFrom, plannedTo, bornes incluses)")
     public ResponseEntity<Response> members(
             @RequestParam(required = false) Integer year,
             @RequestParam(required = false, defaultValue = "REMAINING") String stage,
             @RequestParam(required = false) String commercial,
             @RequestParam(required = false) String locality,
             @RequestParam(required = false) String search,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate plannedFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate plannedTo,
             Pageable pageable) {
         return new ResponseEntity<>(
-                ResponseUtil.successResponse(boardService.members(year, stage, commercial, locality, search, pageable)),
+                ResponseUtil.successResponse(boardService.members(year, stage, commercial, locality, search,
+                        plannedFrom, plannedTo, pageable)),
                 HttpStatus.OK);
     }
 
@@ -65,9 +70,11 @@ public class TontineDeliveryBoardController {
             @RequestParam(required = false) Integer year,
             @RequestParam(required = false) String commercial,
             @RequestParam(required = false) String locality,
-            @RequestParam(required = false) String search) {
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate plannedFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate plannedTo) {
         TontineDeliveryBoardPdfSection parsed = TontineDeliveryBoardPdfSection.parse(section);
-        byte[] pdf = pdfService.generate(parsed, year, commercial, locality, search);
+        byte[] pdf = pdfService.generate(parsed, year, commercial, locality, search, plannedFrom, plannedTo);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         "attachment; filename=" + pdfService.fileName(parsed, year))
