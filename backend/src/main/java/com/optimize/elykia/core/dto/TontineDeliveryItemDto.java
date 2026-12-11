@@ -20,4 +20,8 @@ public class TontineDeliveryItemDto {
     private Integer packCount;
     private Integer unitsPerPack;
     private Double packPrice;
+    /** Prix catalogue au moment de la synchro, pour le même conditionnement. */
+    private Double catalogPrice;
+    /** Écart catalogue − prix du téléphone. Nul ou zéro si le prix n'a pas bougé. */
+    private Double catalogPriceGap;
 }

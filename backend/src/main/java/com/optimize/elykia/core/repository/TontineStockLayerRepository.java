@@ -9,4 +9,6 @@ public interface TontineStockLayerRepository extends JpaRepository<TontineStockL
 
     List<TontineStockLayer> findByTontineStockIdAndQuantityRemainingGreaterThanOrderByIdAsc(
             Long tontineStockId, int remaining);
+
+    List<TontineStockLayer> findByTontineStockIdOrderByIdAsc(Long tontineStockId);
 }

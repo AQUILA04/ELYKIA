@@ -195,6 +195,10 @@ export interface TontineDeliveryItem {
   readonly packCount?: number | null;
   readonly unitsPerPack?: number | null;
   readonly packPrice?: number | null;
+  /** Prix catalogue au moment de la synchro. */
+  readonly catalogPrice?: number | null;
+  /** Écart catalogue − prix de la commande. Zéro si le prix n'a pas bougé. */
+  readonly catalogPriceGap?: number | null;
 }
 
 export interface Article {

@@ -38,6 +38,7 @@ import com.optimize.elykia.core.util.UserProfilConstant;
 import com.optimize.elykia.core.service.sale.CashSalePricingService;
 import com.optimize.elykia.core.service.sale.CreditService;
 import com.optimize.elykia.core.service.tontine.allocation.TontineOrderCeiling;
+import com.optimize.elykia.core.service.tontine.allocation.TontineOrderPriceGuard;
 import com.optimize.elykia.core.service.tontine.allocation.TontineProjectedBalanceCalculator;
 import com.optimize.elykia.core.service.tontine.conflict.TontineDeliveryConflictService;
 import com.optimize.elykia.core.service.tontine.conflict.TontineDeliveryDuplicateException;
@@ -102,6 +103,9 @@ public class TontineDeliveryService {
 
     @Autowired(required = false)
     private TontineCollectionRepository collectionRepository;
+
+    @Autowired(required = false)
+    private TontineOrderPriceGuard orderPriceGuard;
 
     private BusinessMetricsPublisher metricsPublisher;
 
@@ -208,7 +212,7 @@ public class TontineDeliveryService {
         }
 
         List<TontineDeliveryItem> newItems = new ArrayList<>();
-        double incomingTotal = buildItems(member, dto.getItems(), newItems);
+        double incomingTotal = buildItems(member, dto.getItems(), newItems, dto.getRequestDate());
         double currentTotal = current.getTotalAmount() != null ? current.getTotalAmount() : 0.0;
         double combined = currentTotal + incomingTotal;
         double projected = projectedBalanceCalculator.project(member);
@@ -280,7 +284,7 @@ public class TontineDeliveryService {
         List<DeliveryItemDto> lines = dto.getItems() != null ? dto.getItems() : List.of();
         double amount;
         try {
-            amount = buildItems(member, lines, new ArrayList<>());
+            amount = buildItems(member, lines, new ArrayList<>(), dto.getRequestDate());
         } catch (RuntimeException e) {
             // Article inconnu ou prix introuvable : le journal garde le montant envoyé par le téléphone.
             amount = lines.stream()
@@ -339,13 +343,12 @@ public class TontineDeliveryService {
     }
 
     private TontineDeliveryDto persistNewDelivery(TontineMember member, CreateDeliveryDto dto) {
+        LocalDateTime requestDate = dto.getRequestDate() != null ? dto.getRequestDate() : LocalDateTime.now();
         List<TontineDeliveryItem> items = new ArrayList<>();
-        double totalAmount = buildItems(member, dto.getItems(), items);
+        double totalAmount = buildItems(member, dto.getItems(), items, requestDate);
         double projected = requireWithinProjectedBalance(member, totalAmount, dto.getReference(),
                 dto.getDeclaredDeliveryTopUp());
         double available = availableOf(member);
-
-        LocalDateTime requestDate = dto.getRequestDate() != null ? dto.getRequestDate() : LocalDateTime.now();
 
         TontineDelivery delivery = new TontineDelivery();
         delivery.setTontineMember(member);
@@ -615,7 +618,7 @@ public class TontineDeliveryService {
         }
 
         List<TontineDeliveryItem> items = new ArrayList<>();
-        double totalAmount = buildItems(member, itemDtos, items);
+        double totalAmount = buildItems(member, itemDtos, items, delivery.getRequestDate());
         // Édition autorisée jusqu'au prévisionnel tant que non livré ; le solde réel est
         // vérifié uniquement à la remise (deliver / Compléter le solde).
         requireWithinProjectedBalance(member, totalAmount, delivery.getReference(), null);
@@ -714,8 +717,10 @@ public class TontineDeliveryService {
                 : LocalDate.now(java.time.ZoneId.of(BusinessCalendar.DEFAULT_ZONE));
     }
 
-    private double buildItems(TontineMember member, List<DeliveryItemDto> itemDtos, List<TontineDeliveryItem> items) {
+    private double buildItems(TontineMember member, List<DeliveryItemDto> itemDtos, List<TontineDeliveryItem> items,
+                               LocalDateTime requestDate) {
         double totalAmount = 0;
+        String commercial = member.getClient() != null ? member.getClient().getTontineCollector() : null;
         for (DeliveryItemDto itemDto : itemDtos) {
             Articles article = articlesRepository.findById(itemDto.getArticleId())
                     .orElseThrow(() -> new ResourceNotFoundException(
@@ -727,8 +732,26 @@ public class TontineDeliveryService {
             item.setArticleId(article.getId());
             item.setArticleCode(article.getType() + "-" + article.getMarque());
             double itemTotal;
-            String commercial = member.getClient() != null ? member.getClient().getTontineCollector() : null;
-            if (cashSalePricingService != null && commercial != null) {
+            if (orderPriceGuard != null) {
+                TontineOrderPriceGuard.Accepted accepted = orderPriceGuard.accept(
+                        article, itemDto, requestDate, commercial);
+                item.setQuantity(accepted.quantity());
+                item.setUnitPrice(accepted.phoneUnitPrice());
+                item.setTotalPrice(accepted.phoneLineAmount());
+                item.setCatalogPrice(accepted.catalogPrice());
+                item.setCatalogPriceGap(accepted.catalogPriceGap());
+                com.optimize.elykia.core.entity.sale.SaleLinePricing pricing =
+                        new com.optimize.elykia.core.entity.sale.SaleLinePricing();
+                pricing.setSalePackMode(accepted.mode());
+                pricing.setPackPrice(accepted.phoneUnitPrice());
+                pricing.setLineAmount(accepted.phoneLineAmount());
+                if (accepted.mode() != com.optimize.elykia.core.enumaration.SalePackMode.UNIT) {
+                    pricing.setUnitsPerPack(accepted.unitsPerPack());
+                    pricing.setPackCount(itemDto.getPackCount());
+                }
+                item.setSaleLine(pricing);
+                itemTotal = accepted.phoneLineAmount();
+            } else if (cashSalePricingService != null && commercial != null) {
                 var quote = cashSalePricingService.quoteTontine(
                         article,
                         commercial,
@@ -829,6 +852,8 @@ public class TontineDeliveryService {
                         .packCount(item.getSaleLine() != null ? item.getSaleLine().getPackCount() : null)
                         .unitsPerPack(item.getSaleLine() != null ? item.getSaleLine().getUnitsPerPack() : null)
                         .packPrice(item.getSaleLine() != null ? item.getSaleLine().getPackPrice() : null)
+                        .catalogPrice(item.getCatalogPrice())
+                        .catalogPriceGap(item.getCatalogPriceGap())
                         .build())
                 .collect(Collectors.toList());
 

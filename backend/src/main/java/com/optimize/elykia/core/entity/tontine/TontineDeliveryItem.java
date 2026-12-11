@@ -49,6 +49,14 @@ public class TontineDeliveryItem {
     @Column(name = "total_price", nullable = false, columnDefinition = "double precision default 0")
     private Double totalPrice;
 
+    /** Prix catalogue du conditionnement au moment de la synchro. Le montant reste celui du téléphone. */
+    @Column(name = "catalog_price")
+    private Double catalogPrice;
+
+    /** Prix catalogue moins le prix du téléphone. Zéro quand ils sont identiques. */
+    @Column(name = "catalog_price_gap")
+    private Double catalogPriceGap;
+
     @Embedded
     private SaleLinePricing saleLine = new SaleLinePricing();
 }

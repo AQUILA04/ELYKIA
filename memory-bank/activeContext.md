@@ -4,7 +4,9 @@ Arrêt au **2026-12-10** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.74.2** — Backend **1.72.1** — Mobile **2.56.2** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.74.3** — Backend **1.72.2** — Mobile **2.56.2** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Prix de commande tontine = prix du téléphone** (2026-12-11, Backend 1.72.2, Frontend 2.74.3). Le CREATE n'utilise plus le recalcul catalogue. Garde-fou : catalogue actuel, historique de vente unitaire sur 14 jours avant la commande, ou prix de lot. Écart visible sur la fiche membre. Pas de nouvelle permission.
 
 - **Synchro commande après les collectes** (2026-12-11, Mobile 2.56.2). L'envoi global envoyait la commande avant les collectes : le plafond serveur ne voyait pas le complément (ex. commande 61 500 refusée contre un plafond 61 000, total téléphone 61 000). Les collectes partent d'abord. Le détail d'erreur a **Relancer l'envoi**.
 
