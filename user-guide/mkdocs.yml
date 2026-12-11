@@ -28,6 +28,7 @@ nav:
     - Dettes: manager/debts.md
     - Finances & Tontines: manager/finance.md
     - Doublons tontine: manager/tontine_doublons.md
+    - Pilotage des livraisons tontine: manager/tontine_pilotage_livraisons.md
     - Rapports & Configuration: manager/reporting_config.md
   - Guide Magasinier:
     - Vue d'ensemble: storekeeper/index.md
