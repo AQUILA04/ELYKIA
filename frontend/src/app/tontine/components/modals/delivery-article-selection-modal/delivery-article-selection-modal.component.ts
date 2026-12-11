@@ -668,9 +668,6 @@ export class DeliveryArticleSelectionModalComponent implements OnInit, OnDestroy
     if (this.societyShareStepRequired || this.plannedDateMissing) {
       return false;
     }
-    if (this.mode === 'CREATE' && this.totalAmount > this.availableBalance + 0.001) {
-      return false;
-    }
     if (this.mode === 'REDUCE') {
       return this.totalAmount <= this.availableBalance + 0.001;
     }

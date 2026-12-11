@@ -673,12 +673,17 @@
         {
           "name": "balance_top_up",
           "type": "boolean",
-          "description": "Complément encaissé à la remise pour couvrir la commande"
+          "description": "Complément encaissé à la commande ou à la remise : augmente le disponible en entier, sans part société"
         },
         {
           "name": "tontine_delivery_id",
           "type": "bigint",
-          "description": "Commande remise à laquelle le complément de solde est rattaché. Vide pour les collectes de livraison antérieures à ce lien."
+          "description": "Commande à laquelle le complément est rattaché. Vide tant que la commande n'est pas arrivée, ou après son annulation."
+        },
+        {
+          "name": "delivery_client_reference",
+          "type": "varchar",
+          "description": "Référence de la commande saisie sur le téléphone, pour rattacher le complément même si la collecte est synchronisée avant la commande"
         },
         {
           "name": "collector",

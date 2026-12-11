@@ -76,8 +76,10 @@ export interface TontineCollection {
     syncDate?: string;
     syncHash?: string;
     isDeliveryCollection?: boolean;
-    /** Commande remise à laquelle le complément est rattaché (id local ou serveur). */
+    /** Commande à laquelle le complément est rattaché (id local ou serveur). */
     linkedDeliveryId?: string | null;
+    /** Référence de la commande, y compris quand elle n'est pas encore enregistrée. */
+    linkedDeliveryReference?: string | null;
     clientName?: string;
     clientQuarter?: string;
     memberUniqueId?: string;

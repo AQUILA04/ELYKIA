@@ -956,6 +956,27 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
     plannedDeliveryDate: string | null = null;
 
     /** Le champ date n'a de sens que tant qu'une commande est possible (session non terminée). */
+    /** Référence réservée dès le complément, pour que la collecte et la commande se retrouvent à la synchro. */
+    private pendingOrderReference: string | null = null;
+
+    completeBalance(): void {
+        if (!this.memberId || this.cashGap >= -0.001) {
+            return;
+        }
+        if (!this.pendingOrderReference) {
+            this.pendingOrderReference = generateTontineDeliveryReference();
+        }
+        const gap = Math.ceil(Math.abs(this.cashGap));
+        void this.navCtrl.navigateForward(['/tontine/collection-recording'], {
+            queryParams: {
+                memberId: this.memberId,
+                amount: gap,
+                returnToDelivery: true,
+                deliveryReference: this.pendingOrderReference
+            }
+        });
+    }
+
     get orderPossible(): boolean {
         return canCreateTontineOrder(this.vm.session?.status);
     }
@@ -980,10 +1001,6 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
             return;
         }
 
-        if (isOrder && this.cashGap < -0.001) {
-            await this.explainOrderReduction();
-            return;
-        }
         if (!isOrder && this.cashGap < -0.001) {
             await this.explainOrderReduction();
             return;
@@ -1146,7 +1163,7 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
 
             const delivery: TontineDelivery = {
                 id: deliveryId,
-                reference: generateTontineDeliveryReference(),
+                reference: this.pendingOrderReference || generateTontineDeliveryReference(),
                 authenticityCode: generateTontineAuthenticityCode(),
                 tontineMemberId: this.memberId!,
                 commercialUsername: this.commercialUsername!,
@@ -1374,7 +1391,7 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
     async explainOrderReduction(): Promise<void> {
         const alert = await this.alertCtrl.create({
             header: 'Modifier la commande',
-            message: `Diminuez les quantités ou retirez des articles jusqu'à ce que le total tienne dans le solde disponible (${this.vm.availableBudget.toLocaleString('fr-FR')} FCFA). Le complément de solde se fait uniquement à la remise.`,
+            message: `Diminuez les quantités ou retirez des articles jusqu'à ce que le total tienne dans le solde disponible (${this.vm.availableBudget.toLocaleString('fr-FR')} FCFA). Pour une commande, vous pouvez aussi compléter le solde.`,
             buttons: ['OK']
         });
         await alert.present();

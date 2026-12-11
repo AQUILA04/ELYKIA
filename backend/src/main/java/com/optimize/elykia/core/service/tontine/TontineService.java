@@ -631,7 +631,11 @@ public class TontineService extends GenericService<TontineMember, Long> {
         // Date du jour (ou absente) = collecte live. Seule une date strictement passée est un rattrapage.
         boolean catchup = requestedDate != null && requestedDate.isBefore(today);
         boolean sessionClosed = TontineSessionStatus.CLOSED.equals(currentSession.getStatus());
-        boolean deliveryTopUp = Boolean.TRUE.equals(dto.getIsDeliveryCollection()) && sessionClosed;
+        boolean deliveryTopUp = Boolean.TRUE.equals(dto.getIsDeliveryCollection());
+        if (deliveryTopUp && TontineSessionStatus.ENDED.equals(currentSession.getStatus())) {
+            throw new CustomValidationException(
+                    "La campagne de tontine est terminée. Aucun complément de solde n'est possible.");
+        }
         // Après clôture, la cotisation du jour est fermée. Le rattrapage d'un jour déjà passé reste ouvert.
         boolean catchupOnClosedSession = catchup && sessionClosed;
         if (!TontineSessionStatus.ACTIVE.equals(currentSession.getStatus())
@@ -650,9 +654,12 @@ public class TontineService extends GenericService<TontineMember, Long> {
 
         TontineMember member = this.getById(dto.getMemberId());
         TontineDelivery handoverDelivery = null;
+        String deliveryClientReference = null;
         if (deliveryTopUp) {
-            handoverDelivery = assertDeliveryTopUp(member, dto.getAmount(), dto.getDeliveryId(),
-                    TontineDeliveryDates.collectionDay(dto.getOperationDate(), businessToday()));
+            DeliveryTopUpLink link = resolveDeliveryTopUp(member, dto.getAmount(), dto.getDeliveryId(),
+                    dto.getDeliveryReference());
+            handoverDelivery = link.delivery();
+            deliveryClientReference = link.clientReference();
         }
         Client client = member.getClient();
         AppNotificationService.assertPromoterOwnsTontineCollector(
@@ -686,6 +693,12 @@ public class TontineService extends GenericService<TontineMember, Long> {
         collection.setBalanceTopUp(deliveryTopUp);
         if (handoverDelivery != null) {
             collection.setDelivery(handoverDelivery);
+            if (!StringUtils.hasText(deliveryClientReference)) {
+                deliveryClientReference = handoverDelivery.getReference();
+            }
+        }
+        if (StringUtils.hasText(deliveryClientReference)) {
+            collection.setDeliveryClientReference(deliveryClientReference.trim());
         }
         collection.setCollectionDate(collectionDateTime);
         collection.setOperationDate(com.optimize.elykia.core.util.OperationDates.resolve(dto.getOperationDate()));
@@ -1440,36 +1453,56 @@ public class TontineService extends GenericService<TontineMember, Long> {
         });
     }
 
-    private TontineDelivery assertDeliveryTopUp(TontineMember member, Double amount, Long deliveryId, LocalDate operationDay) {
+    /**
+     * Complément à la création ou à la remise. La date de livraison ne compte pas ici :
+     * seule la remise des articles est limitée au jour prévu.
+     * Un montant supérieur au manque est accepté : l'argent est encaissé et reste dans le solde.
+     */
+    private DeliveryTopUpLink resolveDeliveryTopUp(TontineMember member, Double amount, Long deliveryId,
+                                                    String deliveryReference) {
         if (member.getDeliveryStatus() == TontineMemberDeliveryStatus.DELIVERED) {
             throw new CustomValidationException("Ce membre est déjà livré.");
         }
         TontineSession session = member.getTontineSession();
-        if (session == null || session.getStatus() != TontineSessionStatus.CLOSED) {
+        if (session != null && session.getStatus() == TontineSessionStatus.ENDED) {
             throw new CustomValidationException(
-                    "Le complément de solde n'est possible que pour une remise de la session clôturée.");
+                    "La campagne de tontine est terminée. Aucun complément de solde n'est possible.");
         }
         if (amount == null || amount <= 0.0d) {
             throw new CustomValidationException("Le montant du complément de solde doit être positif.");
         }
-        if (member.getDeliveryStatus() != TontineMemberDeliveryStatus.PENDING
-                && member.getDeliveryStatus() != TontineMemberDeliveryStatus.VALIDATED) {
+        String reference = StringUtils.hasText(deliveryReference) ? deliveryReference.trim() : null;
+        if (deliveryId == null && reference == null && tontineDeliveryRepository == null) {
             throw new CustomValidationException(
-                    "Le complément de solde n'est possible que lors de la remise d'une commande déjà enregistrée.");
+                    "Le complément de solde doit être rattaché à une commande.");
         }
-        if (tontineDeliveryRepository == null) {
+        TontineDelivery delivery = null;
+        if (deliveryId != null) {
+            if (tontineDeliveryRepository == null) {
+                throw new CustomValidationException("Le complément de solde doit être rattaché à une commande.");
+            }
+            delivery = tontineDeliveryRepository.findById(deliveryId)
+                    .orElseThrow(() -> new CustomValidationException(
+                            "Ce complément ne correspond pas à la commande en cours de ce membre."));
+            if (delivery.getTontineMember() == null
+                    || !member.getId().equals(delivery.getTontineMember().getId())
+                    || delivery.getOrderStatus() != com.optimize.elykia.core.enumaration.TontineDeliveryOrderStatus.OPEN) {
+                throw new CustomValidationException(
+                        "Ce complément ne correspond pas à la commande en cours de ce membre.");
+            }
+        } else if (reference != null && tontineDeliveryRepository != null) {
+            delivery = tontineDeliveryRepository.findOpenByMemberAndReference(member.getId(), reference).orElse(null);
+        } else if (tontineDeliveryRepository != null) {
+            delivery = tontineDeliveryRepository.findByTontineMemberId(member.getId()).orElse(null);
+        }
+        if (delivery == null && reference == null) {
             throw new CustomValidationException(
-                    "Le complément de solde n'est possible que lors de la remise d'une commande déjà enregistrée.");
+                    "Le complément de solde doit être rattaché à une commande.");
         }
-        TontineDelivery delivery = tontineDeliveryRepository.findByTontineMemberId(member.getId())
-                .orElseThrow(() -> new CustomValidationException(
-                        "Le complément de solde n'est possible que lors de la remise d'une commande déjà enregistrée."));
-        if (deliveryId != null && !deliveryId.equals(delivery.getId())) {
-            throw new CustomValidationException("Ce complément ne correspond pas à la commande en cours de ce membre.");
-        }
-        TontineDeliveryDates.requireHandoverDay(delivery.getPlannedDeliveryDate(), operationDay);
-        // Pas de plafond au solde prévisionnel : le client peut compléter librement au moment de la remise.
-        return delivery;
+        return new DeliveryTopUpLink(delivery, reference);
+    }
+
+    private record DeliveryTopUpLink(TontineDelivery delivery, String clientReference) {
     }
 
     private LocalDate businessToday() {

@@ -33,7 +33,8 @@ describe('TontineCollectionRepository V2 fields', () => {
     const values: unknown[] = set.values ?? [];
     expect(values).toContain('2026-03-01');
     expect(values).toContain(1000);
-    expect(values[values.length - 2]).toBe(0);
+    expect(values[values.length - 3]).toBe(0);
+    expect(values[values.length - 2]).toBeNull();
     expect(values[values.length - 1]).toBeNull();
   });
 

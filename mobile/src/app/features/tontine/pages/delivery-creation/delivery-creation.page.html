@@ -76,10 +76,10 @@
       </ion-button>
     </div>
 
-    <div class="complete-balance-section" *ngIf="cashGap < 0" data-testid="e2e-delivery-reduce-cart">
-      <p>Le panier dépasse le solde disponible de {{ cashGap * -1 | number }} FCFA. Réduisez les articles. Le complément de solde se fait uniquement à la remise.</p>
-      <ion-button fill="clear" expand="block" (click)="explainOrderReduction()">
-        Modifier la commande
+    <div class="complete-balance-section" *ngIf="cashGap < 0 && orderPossible" data-testid="e2e-delivery-complete-balance">
+      <p>Le panier dépasse le solde disponible de {{ cashGap * -1 | number }} FCFA. Vous pouvez compléter le solde maintenant, ou laisser un reste à payer.</p>
+      <ion-button expand="block" class="elyk-btn-navy" (click)="completeBalance()" data-testid="e2e-delivery-complete-balance-btn">
+        Compléter le solde
       </ion-button>
     </div>
   </div>
@@ -93,7 +93,7 @@
 
   <div class="warning-message elyk-card">
     <ion-icon name="warning-outline"></ion-icon>
-    <span>Le panier peut aller jusqu'au solde prévisionnel. S'il dépasse le solde disponible, réduisez les articles : le complément de solde se fait uniquement à la remise.</span>
+    <span>Le panier peut aller jusqu'au solde prévisionnel. S'il dépasse le solde disponible, complétez le solde maintenant ou à la remise. Le complément n'est pas limité au manque.</span>
   </div>
 
   <div class="planned-date-section" *ngIf="orderPossible" data-testid="e2e-delivery-planned-date-section">

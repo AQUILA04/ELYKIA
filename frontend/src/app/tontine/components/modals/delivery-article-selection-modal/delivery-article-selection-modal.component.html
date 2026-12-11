@@ -182,8 +182,8 @@
 
   <!-- Message d'erreur -->
   <div *ngIf="mode === 'CREATE' && totalAmount > availableBalance + 0.001" class="error-message" data-testid="e2e-tontine-reduce-cart">
-    <mat-icon>error</mat-icon>
-    <span>Le panier dépasse le solde disponible. Réduisez les articles. Le complément de solde se fait uniquement à la remise.</span>
+    <mat-icon>info</mat-icon>
+    <span>Le panier dépasse le solde disponible. La commande peut être enregistrée : le complément de solde se fait sur le téléphone, à la création ou à la remise. Un montant supérieur au manque reste dans le solde.</span>
   </div>
   <div *ngIf="plannedDateMissing" class="error-message">
     <mat-icon>error</mat-icon>

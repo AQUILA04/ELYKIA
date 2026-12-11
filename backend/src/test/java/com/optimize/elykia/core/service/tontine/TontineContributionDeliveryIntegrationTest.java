@@ -63,6 +63,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
@@ -335,18 +336,6 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
         sessionRepository.saveAndFlush(session);
         entityManager.clear();
 
-        TontineCollectionDto tooEarly = contribution(member.getId(), "COL-EARLY-" + System.nanoTime(), 2_650.0);
-        tooEarly.setIsDeliveryCollection(true);
-        tooEarly.setDeliveryId(created.getId());
-        CustomValidationException early = assertThrows(CustomValidationException.class,
-                () -> tontineService.recordCollection(tooEarly));
-        assertTrue(early.getMessage().contains("n'est possible que le"), early.getMessage());
-
-        TontineDelivery scheduled = deliveryRepository.findById(created.getId()).orElseThrow();
-        scheduled.setPlannedDeliveryDate(LocalDate.now());
-        deliveryRepository.saveAndFlush(scheduled);
-        entityManager.clear();
-
         TontineCollectionDto topUp = contribution(member.getId(), "COL-TOPUP-" + System.nanoTime(), 2_650.0);
         topUp.setIsDeliveryCollection(true);
         topUp.setDeliveryId(created.getId());
@@ -369,7 +358,7 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
         assertEquals(2_650.0, field.getDeliveryCollectionTotal());
         assertEquals(Math.max(0.0, refreshedMember.getTotalContribution() - 2_650.0), field.getRegularContribution());
 
-        scheduled = deliveryRepository.findById(created.getId()).orElseThrow();
+        TontineDelivery scheduled = deliveryRepository.findById(created.getId()).orElseThrow();
         scheduled.setPlannedDeliveryDate(LocalDate.now().plusDays(1));
         deliveryRepository.saveAndFlush(scheduled);
         entityManager.clear();
@@ -441,6 +430,61 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
         assertNotNull(replacement.getId());
         assertEquals(TontineMemberDeliveryStatus.PENDING,
                 memberRepository.findById(member.getId()).orElseThrow().getDeliveryStatus());
+    }
+
+    @Test
+    void topUpBeforeTheOrderIsLinkedOnArrivalAndReleasedWhenTheOrderIsCancelled() {
+        ensureSocietyShareVersionV2();
+        when(userService.getCurrentUser()).thenReturn(currentUser);
+        when(currentUser.getUsername()).thenReturn(COLLECTOR);
+        when(currentUser.is(org.mockito.ArgumentMatchers.anyString())).thenReturn(false);
+        UserPermission permission = new UserPermission();
+        permission.setName(UserPermissionConstant.CANCEL_TONTINE_ORDER);
+        when(currentUser.getPermissions()).thenReturn(java.util.Set.of(permission));
+
+        TontineSession session = reopenOrCreateCurrentSession();
+        Client client = persistClient("client.tontine.topup." + System.nanoTime());
+        TontineMember member = persistMember(session, client, 2_000.0);
+        Articles article = persistArticle("TONTINE-TOPUP-" + System.nanoTime(), 4, 100.0, 5_000.0);
+        String reference = "LIV-BEFORE-" + System.nanoTime();
+
+        TontineCollectionDto early = contribution(member.getId(), "COL-BEFORE-" + System.nanoTime(), 5_000.0);
+        early.setIsDeliveryCollection(true);
+        early.setDeliveryReference(reference);
+        tontineService.recordCollection(early);
+        entityManager.clear();
+
+        TontineCollection pending = collectionRepository.findByReference(early.getReference()).orElseThrow();
+        assertNull(pending.getDelivery());
+        assertEquals(reference, pending.getDeliveryClientReference());
+        assertEquals(0.0, pending.getSocietyShareAmount());
+        assertTrue(Boolean.TRUE.equals(pending.getBalanceTopUp()));
+
+        var created = tontineDeliveryService.createDelivery(
+                delivery(member.getId(), article.getId(), reference, 5_000.0));
+        entityManager.clear();
+
+        TontineCollection linked = collectionRepository.findByReference(early.getReference()).orElseThrow();
+        assertEquals(created.getId(), linked.getDelivery().getId());
+        TontineMember afterTopUp = memberRepository.findById(member.getId()).orElseThrow();
+        TontineDelivery order = deliveryRepository.findById(created.getId()).orElseThrow();
+        assertEquals(0.0, TontineOrderBalance.of(afterTopUp.getAvailableContribution(), order.getTotalAmount(), false).amountDue());
+        assertTrue(afterTopUp.getAvailableContribution() >= 5_000.0);
+
+        tontineDeliveryService.cancelOrder(created.getId());
+        entityManager.clear();
+
+        TontineCollection released = collectionRepository.findByReference(early.getReference()).orElseThrow();
+        assertNull(released.getDelivery());
+        assertEquals(reference, released.getDeliveryClientReference());
+        assertEquals(afterTopUp.getAvailableContribution(),
+                memberRepository.findById(member.getId()).orElseThrow().getAvailableContribution());
+
+        var next = tontineDeliveryService.createDelivery(
+                delivery(member.getId(), article.getId(), "LIV-AFTER-" + System.nanoTime(), 5_000.0));
+        assertNotNull(next.getId());
+        entityManager.clear();
+        assertNull(collectionRepository.findByReference(early.getReference()).orElseThrow().getDelivery());
     }
 
     private TontineSession reopenOrCreateCurrentSession() {

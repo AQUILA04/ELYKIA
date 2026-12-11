@@ -16,10 +16,14 @@ public class TontineCollectionDto {
     private Double amount;
     private Boolean isDeliveryCollection = Boolean.FALSE;
     /**
-     * Commande remise à laquelle le complément est rattaché.
-     * Absent : le serveur retient la commande ouverte de ce membre, le jour de la remise.
+     * Commande à laquelle le complément est rattaché, si elle est déjà connue du serveur.
      */
     private Long deliveryId;
+    /**
+     * Référence de la commande créée sur le téléphone. Obligatoire quand l'identifiant n'est pas encore connu,
+     * pour que le complément et la commande se retrouvent quel que soit l'ordre de synchro.
+     */
+    private String deliveryReference;
     private String reference;
     private String notes;
     private String operationConsentCode;

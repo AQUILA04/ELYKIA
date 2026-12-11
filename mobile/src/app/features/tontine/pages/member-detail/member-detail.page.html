@@ -168,6 +168,10 @@
               Dépassement de {{ formatCurrency(ceilingExcess()) }} : modifiez la commande pour la ramener sous le plafond.
             </p>
           </div>
+          <div class="detail-row" *ngIf="deliveryCollectionTotal() > 0" data-testid="e2e-tontine-delivery-collection">
+            <span class="detail-label">Collecte livraison</span>
+            <span class="detail-value elyk-amount">{{ formatCurrency(deliveryCollectionTotal()) }}</span>
+          </div>
           <div class="order-balance" *ngIf="orderBalance() as balance" data-testid="e2e-tontine-order-balance">
             <div class="detail-row">
               <span class="detail-label">{{ orderBalanceLabels().net }}</span>

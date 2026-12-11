@@ -294,6 +294,9 @@ export class CollectionRecordingPage implements OnInit, OnDestroy {
                 linkedDeliveryId: returnToDelivery
                     ? this.route.snapshot.queryParamMap.get('deliveryId')
                     : null,
+                linkedDeliveryReference: returnToDelivery
+                    ? this.route.snapshot.queryParamMap.get('deliveryReference')
+                    : null,
                 notes: formValue.notes,
                 operationConsentCode: this.dailyConsentState.getActiveConsentCode() ?? undefined,
                 confirmedAmount,

@@ -1,5 +1,6 @@
 package com.optimize.elykia.core.service.tontine;
 
+import com.optimize.common.entities.enums.State;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.exception.ResourceNotFoundException;
 import com.optimize.common.securities.models.User;
@@ -14,6 +15,7 @@ import com.optimize.elykia.core.dto.DeliveryItemDto;
 import com.optimize.elykia.core.dto.TontineDeliveryDto;
 import com.optimize.elykia.core.dto.TontineDeliveryItemDto;
 import com.optimize.elykia.core.entity.article.Articles;
+import com.optimize.elykia.core.entity.tontine.TontineCollection;
 import com.optimize.elykia.core.entity.tontine.TontineDelivery;
 import com.optimize.elykia.core.entity.tontine.TontineDeliveryItem;
 import com.optimize.elykia.core.entity.tontine.TontineMember;
@@ -25,6 +27,7 @@ import com.optimize.elykia.core.enumaration.TontineDeliveryOrderStatus;
 import com.optimize.elykia.core.enumaration.TontineMemberDeliveryStatus;
 import com.optimize.elykia.core.enumaration.TontineSessionStatus;
 import com.optimize.elykia.core.repository.ArticlesRepository;
+import com.optimize.elykia.core.repository.TontineCollectionRepository;
 import com.optimize.elykia.core.repository.TontineDeliveryRepository;
 import com.optimize.elykia.core.monitoring.BusinessMetricsPublisher;
 import com.optimize.elykia.core.repository.TontineMemberRepository;
@@ -95,6 +98,9 @@ public class TontineDeliveryService {
 
     @Autowired(required = false)
     private BusinessCalendar businessCalendar;
+
+    @Autowired(required = false)
+    private TontineCollectionRepository collectionRepository;
 
     private BusinessMetricsPublisher metricsPublisher;
 
@@ -362,6 +368,7 @@ public class TontineDeliveryService {
         if (validatesOnCreation(currentUser)) {
             member.setDeliveryStatus(TontineMemberDeliveryStatus.VALIDATED);
             TontineDelivery savedDelivery = deliveryRepository.save(delivery);
+            attachPendingTopUps(savedDelivery);
             if (metricsPublisher != null) {
                 metricsPublisher.tontineDeliveryCreated(commercial);
             }
@@ -371,8 +378,31 @@ public class TontineDeliveryService {
 
         member.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
         TontineDelivery savedDelivery = deliveryRepository.save(delivery);
+        attachPendingTopUps(savedDelivery);
         log.info("Delivery for member {} created with PENDING status (commande).", member.getId());
         return mapToDto(savedDelivery);
+    }
+
+    /** Relie les compléments arrivés avant la commande, grâce à la référence saisie sur le téléphone. */
+    private void attachPendingTopUps(TontineDelivery delivery) {
+        if (collectionRepository == null || delivery.getTontineMember() == null
+                || !StringUtils.hasText(delivery.getReference())) {
+            return;
+        }
+        java.util.List<TontineCollection> pending = collectionRepository.findPendingDeliveryTopUps(
+                delivery.getTontineMember().getId(), delivery.getReference().trim(), State.ENABLED);
+        if (pending.isEmpty()) {
+            return;
+        }
+        for (TontineCollection collection : pending) {
+            collection.setDelivery(delivery);
+        }
+        collectionRepository.saveAll(pending);
+        double available = delivery.getTontineMember().getAvailableContribution() != null
+                ? delivery.getTontineMember().getAvailableContribution() : 0.0;
+        double total = delivery.getTotalAmount() != null ? delivery.getTotalAmount() : 0.0;
+        delivery.setRemainingBalance(Math.max(0.0, available - total));
+        deliveryRepository.save(delivery);
     }
 
     private void requireSessionStatus(TontineMember member, TontineSessionStatus expected, String message) {
@@ -634,6 +664,12 @@ public class TontineDeliveryService {
         delivery.setCancelledAt(LocalDateTime.now());
         delivery.setCancelledBy(user != null ? user.getUsername() : null);
         deliveryRepository.save(delivery);
+        if (collectionRepository != null) {
+            // Charger les articles avant la mise à jour groupée : elle ne doit pas
+            // fermer la session avant la réponse, qui relit ces lignes.
+            org.hibernate.Hibernate.initialize(delivery.getItems());
+            collectionRepository.detachFromDelivery(delivery.getId());
+        }
         if (session == null || session.getStatus() == TontineSessionStatus.ACTIVE) {
             member.setDeliveryStatus(TontineMemberDeliveryStatus.SESSION_INPROGRESS);
         } else {

@@ -106,7 +106,7 @@ export class DatabaseService {
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 45; // complément de solde rattaché à la commande remise
+    const targetVersion = 46; // référence de commande sur le complément de solde
     const dbVersion = currentVersion.version ?? 2;
     const isWeb = Capacitor.getPlatform() === 'web';
 
@@ -626,6 +626,7 @@ export class DatabaseService {
             syncHash TEXT,
             isDeliveryCollection BOOLEAN DEFAULT 0,
             linkedDeliveryId TEXT,
+            linkedDeliveryReference TEXT,
             notes TEXT,
             operationConsentCode TEXT,
             confirmedAmount REAL,
@@ -2451,8 +2452,8 @@ export class DatabaseService {
     const query = `
       INSERT OR REPLACE INTO tontine_collections(
         id, tontineMemberId, amount, collectionDate, commercialUsername, isLocal, isSync, syncDate, syncHash,
-        isDeliveryCollection, notes, operationConsentCode, confirmedAmount, societyShareAmount, contributionMonth, advanceToNextMonth, linkedDeliveryId
-      ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        isDeliveryCollection, notes, operationConsentCode, confirmedAmount, societyShareAmount, contributionMonth, advanceToNextMonth, linkedDeliveryId, linkedDeliveryReference
+      ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `;
 
     const set: capSQLiteSet[] = collections.map(c => ({
@@ -2461,7 +2462,8 @@ export class DatabaseService {
         c.id, c.tontineMemberId, c.amount, c.collectionDate, c.commercialUsername,
         c.isLocal ? 1 : 0, c.isSync ? 1 : 0, c.syncDate || new Date().toISOString(), c.syncHash,
         c.isDeliveryCollection ? 1 : 0, c.notes || null, c.operationConsentCode || null, c.confirmedAmount ?? null,
-        c.societyShareAmount ?? 0, c.contributionMonth || null, c.advanceToNextMonth ? 1 : 0, c.linkedDeliveryId || null
+        c.societyShareAmount ?? 0, c.contributionMonth || null, c.advanceToNextMonth ? 1 : 0, c.linkedDeliveryId || null,
+        c.linkedDeliveryReference || null
       ]
     }));
 

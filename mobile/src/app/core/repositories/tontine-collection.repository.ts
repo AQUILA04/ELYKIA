@@ -80,8 +80,8 @@ export class TontineCollectionRepository extends BaseRepository<TontineCollectio
         const query = `
       INSERT OR REPLACE INTO tontine_collections(
         id, tontineMemberId, amount, collectionDate, commercialUsername, isLocal, isSync, syncDate, syncHash,
-        isDeliveryCollection, notes, operationConsentCode, confirmedAmount, societyShareAmount, contributionMonth, advanceToNextMonth, linkedDeliveryId
-      ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        isDeliveryCollection, notes, operationConsentCode, confirmedAmount, societyShareAmount, contributionMonth, advanceToNextMonth, linkedDeliveryId, linkedDeliveryReference
+      ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `;
 
         const set: capSQLiteSet[] = entities.map(c => {
@@ -98,7 +98,8 @@ export class TontineCollectionRepository extends BaseRepository<TontineCollectio
                     col.societyShareAmount ?? 0,
                     col.contributionMonth || toContributionMonth(null, col.collectionDate) || null,
                     toSqliteBool(col.advanceToNextMonth),
-                    col.linkedDeliveryId || null
+                    col.linkedDeliveryId || null,
+                    col.linkedDeliveryReference || null
                 ]
             };
         });
