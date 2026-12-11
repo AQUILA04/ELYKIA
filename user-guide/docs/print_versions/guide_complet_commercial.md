@@ -1147,7 +1147,7 @@ Pendant la campagne, la membre peut déjà choisir ses articles. La remise en ma
    * Après la clôture, choisissez **Livraison Fin d'Année**.
 2. **Regardez le bandeau en haut** :
    * **Solde disponible** : ce qui est déjà encaissé pour la membre.
-   * **Solde prévisionnel** : l'estimation de fin d'année si chaque mois de la session est cotisé en entier. C'est le plafond du panier, que la session soit encore ouverte ou déjà clôturée.
+   * **Solde prévisionnel** : l'estimation de fin d'année si chaque mois de la session est cotisé en entier. Le plafond du panier est le plus élevé entre cette estimation et le solde disponible. Un complément saisi pour cette commande, même pas encore synchronisé, entre dans ce solde. Le pied de page affiche ce plafond.
    * **Reste au plafond** : ce qu'il reste avant d'atteindre ce plafond.
    * **Réajustement obligatoire** : quand l'agence l'a rendu obligatoire pour la session, le formulaire de part société s'ouvre tout seul à l'arrivée sur l'écran, avant les articles, pour une commande comme pour une livraison directe. Touchez **Enregistrer et continuer**. Si vous annulez, l'écran se ferme. L'étape est sautée si la part est déjà validée ou corrigée (par vous ou le chef de recouvrement).
    * **Réajuster la part société** : si la part société de la membre est fausse, corrigez-la ici avant de choisir les articles. Saisissez la part de toute l'année : le solde disponible et le plafond se recalculent aussitôt, et la part est enregistrée avec la commande (dans le même envoi). Si elle est conforme, elle est simplement validée.

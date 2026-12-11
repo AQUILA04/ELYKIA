@@ -29,6 +29,12 @@ public class CreateDeliveryDto {
     private String syncConsentCode;
 
     /**
+     * Compléments de solde liés à cette commande, y compris ceux pas encore synchronisés.
+     * Le plafond les ajoute au solde net s'ils ne sont pas déjà comptés.
+     */
+    private Double declaredDeliveryTopUp;
+
+    /**
      * Part société réelle saisie pendant la commande (facultatif). Appliquée avant le contrôle du plafond,
      * dans la même transaction que la commande.
      */

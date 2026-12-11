@@ -217,7 +217,7 @@
       </div>
       <div class="summary-item">
         <span>Plafond</span>
-        <strong [class.exceeded]="vm.remainingBudget < 0">{{ vm.remainingBudget | number }} F</strong>
+        <strong [class.exceeded]="exceedsProjected()">{{ vm.projectedBudget | number }} F</strong>
       </div>
     </div>
     <div class="footer-actions">

@@ -187,10 +187,13 @@ export function reconcileWithServerBalance(
   const topUps = collections
     .filter(collection => collection.isDeliveryCollection)
     .reduce((sum, collection) => sum + (collection.amount || 0), 0);
-  status.totalCollected = member.totalContribution || 0;
-  status.regularContribution = Math.max(0, status.totalCollected - topUps);
+  const unsyncedTopUps = collections
+    .filter(collection => collection.isDeliveryCollection && isFlagSet(collection.isLocal) && !isFlagSet(collection.isSync))
+    .reduce((sum, collection) => sum + (collection.amount || 0), 0);
+  status.totalCollected = (member.totalContribution || 0) + unsyncedTopUps;
+  status.regularContribution = Math.max(0, (member.totalContribution || 0) - Math.max(0, topUps - unsyncedTopUps));
   status.societyShare = societyShare;
-  status.availableBudget = available;
+  status.availableBudget = available + unsyncedTopUps;
   status.validatedMonths = member.validatedMonths ?? status.validatedMonths;
   status.currentMonthDays = member.currentMonthDays ?? status.currentMonthDays;
   return true;

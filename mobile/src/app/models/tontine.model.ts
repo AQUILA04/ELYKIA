@@ -140,6 +140,8 @@ export interface TontineDelivery {
     needsItemsSync?: boolean;
     /** Non persisté : la saisie a été ajoutée par le serveur à une commande déjà enregistrée. */
     mergedIntoExisting?: boolean;
+    /** Compléments liés à cette commande, envoyés avec elle pour le plafond. */
+    declaredDeliveryTopUp?: number | null;
     /** Part société réelle saisie pendant la commande : envoyée avec elle, appliquée avant le plafond. */
     declaredSocietyShare?: number | null;
     societyShareReference?: string | null;

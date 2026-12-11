@@ -4,6 +4,7 @@ import { tontineLog, tontineLogError } from '../../utils/tontine-flow-log';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom, timeout } from 'rxjs';
 import { TontineDeliveryRepository } from '../../repositories/tontine-delivery.repository';
+import { TontineCollectionRepository } from '../../repositories/tontine-collection.repository';
 import { AuthService } from '../auth.service';
 import { SyncErrorService } from '../sync-error.service';
 import { TontineDelivery, TontineDeliveryItem } from '../../../models/tontine.model';
@@ -23,7 +24,8 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
         protected override repository: TontineDeliveryRepository,
         protected override authService: AuthService,
         protected override syncErrorService: SyncErrorService,
-        private readonly logger: LoggerService
+        private readonly logger: LoggerService,
+        private readonly collectionRepository: TontineCollectionRepository
     ) {
         super(http, repository, authService, syncErrorService, 'tontine-delivery');
     }
@@ -375,6 +377,18 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
         };
     }
 
+    /** Compléments de cette commande, synchronisés ou pas : le serveur les ajoute au plafond s'ils n'y sont pas. */
+    private async declaredTopUp(delivery: TontineDelivery): Promise<number> {
+        if (!delivery.reference || !delivery.tontineMemberId) {
+            return 0;
+        }
+        const rows = await this.collectionRepository.getByMemberId(delivery.tontineMemberId);
+        return rows
+            .filter(collection => collection.isDeliveryCollection
+                && collection.linkedDeliveryReference === delivery.reference)
+            .reduce((sum, collection) => sum + (collection.amount || 0), 0);
+    }
+
     private async prepareTontineDeliverySyncRequest(
         delivery: TontineDelivery,
         items?: TontineDeliveryItem[]
@@ -405,6 +419,7 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
             })),
             operationConsentCode: delivery.operationConsentCode ?? null,
             syncConsentCode: this.syncConsentCode ?? null,
+            declaredDeliveryTopUp: await this.declaredTopUp(delivery),
             societyShareAdjustment: delivery.declaredSocietyShare != null && delivery.societyShareReference
                 ? {
                     reference: delivery.societyShareReference,

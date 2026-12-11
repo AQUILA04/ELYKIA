@@ -3,6 +3,7 @@ import { LoggerService } from '../logger.service';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { TontineDeliverySyncService } from './tontine-delivery-sync.service';
 import { TontineDeliveryRepository } from '../../repositories/tontine-delivery.repository';
+import { TontineCollectionRepository } from '../../repositories/tontine-collection.repository';
 import { AuthService } from '../auth.service';
 import { SyncErrorService } from '../sync-error.service';
 import { environment } from 'src/environments/environment';
@@ -12,6 +13,7 @@ describe('TontineDeliverySyncService', () => {
   let service: TontineDeliverySyncService;
   let httpMock: HttpTestingController;
   let repository: jasmine.SpyObj<TontineDeliveryRepository>;
+  let collections: jasmine.SpyObj<TontineCollectionRepository>;
 
   const baseDelivery = (overrides: Partial<TontineDelivery> = {}): TontineDelivery => ({
     id: 'local-d1',
@@ -74,12 +76,15 @@ describe('TontineDeliverySyncService', () => {
     repository.findUnsynced.and.resolveTo([]);
     repository.purgeSyncedOrphans.and.resolveTo(0);
     repository.purgePhantomDeliveries.and.resolveTo(0);
+    collections = jasmine.createSpyObj('TontineCollectionRepository', ['getByMemberId']);
+    collections.getByMemberId.and.resolveTo([]);
 
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
       providers: [
         TontineDeliverySyncService,
         { provide: TontineDeliveryRepository, useValue: repository },
+        { provide: TontineCollectionRepository, useValue: collections },
         { provide: AuthService, useValue: { currentUser: { username: 'COM002', accessToken: 't' } } },
         { provide: SyncErrorService, useValue: { logSyncError: jasmine.createSpy('logSyncError') } },
         { provide: LoggerService, useValue: { log: jasmine.createSpy('log'), trace: jasmine.createSpy('trace'), error: jasmine.createSpy('error') } }
@@ -121,6 +126,36 @@ describe('TontineDeliverySyncService', () => {
     expect(repository.saveIdMapping).toHaveBeenCalledWith('local-d1', '9001', 'tontine-delivery');
     expect(repository.markAsSynced).toHaveBeenCalledWith('local-d1', '9001');
     expect(repository.markDeliverSynced).not.toHaveBeenCalled();
+  }));
+
+  it('sends the linked top-up so the server ceiling counts it even if the collection is not synced yet', fakeAsync(() => {
+    collections.getByMemberId.and.resolveTo([{
+      id: 'c1',
+      tontineMemberId: 'local-m1',
+      amount: 31000,
+      collectionDate: '2026-12-11T10:00:00.000Z',
+      isLocal: true,
+      isSync: false,
+      isDeliveryCollection: true,
+      linkedDeliveryReference: 'LIV-TOPUP'
+    }]);
+    const delivery = baseDelivery({ status: 'PENDING', reference: 'LIV-TOPUP', totalAmount: 36000 });
+
+    service.syncSingle(delivery).then(() => undefined);
+    flushMicrotasks();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/api/v1/tontines/deliveries`);
+    expect(req.request.body.declaredDeliveryTopUp).toBe(31000);
+    req.flush({
+      data: {
+        id: 9002,
+        status: 'PENDING',
+        deliveryStatus: 'PENDING',
+        totalAmount: 36000,
+        requestDate: delivery.requestDate
+      }
+    });
+    flushMicrotasks();
   }));
 
   it('replaces the local order by the server order when the server merged it into an existing one', fakeAsync(() => {

@@ -352,6 +352,20 @@ describe('TontineCalculationService', () => {
       expect(status.societyShare).toBe(8000);
     });
 
+    it('keeps an unsynced delivery top-up on top of the server balance', async () => {
+      parameterService.getSocietyShareVersion.and.resolveTo('V1');
+      const m = syncedMember({ totalContribution: 5000, availableContribution: 5000, societyShare: 0 });
+      const collections = [
+        collection('20', `${year}-03-10`, 5000, { isSync: true, isLocal: false }),
+        collection('21', `${year}-12-11`, 31000, { isDeliveryCollection: true, isLocal: true, isSync: false })
+      ];
+      const status = await service.calculateMemberStatus(m, session(), collections);
+
+      expect(reconcileWithServerBalance(status, m, collections)).toBeTrue();
+      expect(status.availableBudget).toBe(36000);
+      expect(status.totalCollected).toBe(36000);
+    });
+
     it('changes nothing when the cache matches the server total', async () => {
       parameterService.getSocietyShareVersion.and.resolveTo('V1');
       const m = syncedMember({ totalContribution: 95200 });
