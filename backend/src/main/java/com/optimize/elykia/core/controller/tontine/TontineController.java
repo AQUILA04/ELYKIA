@@ -396,8 +396,7 @@ public class TontineController {
         }
         Object body = access == FormerPortfolioAccess.Level.FORMER
                 ? formerPortfolioService.ownTontineCollections(memberId)
-                : tontineService.getTontineCollectionRepository().findByTontineMember_IdAndState(
-                        memberId, com.optimize.common.entities.enums.State.ENABLED, pageable);
+                : tontineService.collectionHistory(memberId, pageable);
         return new ResponseEntity<>(ResponseUtil.successResponse(body), HttpStatus.OK);
     }
 

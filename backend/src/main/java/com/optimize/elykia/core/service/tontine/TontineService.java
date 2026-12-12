@@ -1661,6 +1661,12 @@ public class TontineService extends GenericService<TontineMember, Long> {
                 archives.size(), member.getId(), batchId, archivedBy);
     }
 
+    @Transactional(readOnly = true)
+    public Page<TontineCollectionHistoryDto> collectionHistory(Long memberId, Pageable pageable) {
+        return TontineCollectionHistoryDto.fromPage(
+                tontineCollectionRepository.findByTontineMember_IdAndState(memberId, State.ENABLED, pageable));
+    }
+
     public Page<TontineCollectionRespDto> getCollections(Pageable pageable) {
         User currentUser = userService.getCurrentUser();
         int currentYear = LocalDate.now().getYear();

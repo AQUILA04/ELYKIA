@@ -1,7 +1,10 @@
 package com.optimize.elykia.core.entity.tontine;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.optimize.common.entities.entity.BaseEntity;
 import jakarta.persistence.*;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -21,10 +24,32 @@ public class TontineCollection extends BaseEntity<String> {
     @JoinColumn(name = "tontine_member_id", nullable = false)
     private TontineMember tontineMember;
 
-    /** Commande à laquelle ce complément est rattaché. Vide pour les collectes anciennes, ou tant que la commande n'est pas arrivée. */
+    /**
+     * Commande à laquelle ce complément est rattaché. Vide pour les collectes anciennes,
+     * ou tant que la commande n'est pas arrivée.
+     * Lazy : ne pas le sérialiser. Un proxy Hibernate fait échouer Jackson
+     * (ByteBuddyInterceptor) dès que le lien est renseigné.
+     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "tontine_delivery_id")
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    @JsonIgnore
     private TontineDelivery delivery;
+
+    @JsonIgnore
+    public TontineDelivery getDelivery() {
+        return delivery;
+    }
+
+    public void setDelivery(TontineDelivery delivery) {
+        this.delivery = delivery;
+    }
+
+    @JsonProperty("deliveryId")
+    public Long getDeliveryId() {
+        return delivery == null ? null : delivery.getId();
+    }
 
     /**
      * Référence de la commande saisie sur le téléphone. Elle relie le complément à la commande
