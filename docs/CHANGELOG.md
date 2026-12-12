@@ -9,6 +9,12 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [1.73.1] — 2026-12-12
+
+### Fixed
+
+- **Historique des collectes d'un membre —** `GET /api/v1/tontines/members/{id}/collections` renvoyait 500 dès qu'une collecte était liée à une commande. Jackson tentait de sérialiser le proxy Hibernate du lien (`ByteBuddyInterceptor`). La réponse est maintenant un objet simple : les montants et dates habituels, le membre par son identifiant, et l'identifiant de la commande. Les autres membres, dont le lien est vide, n'étaient pas concernés.
+
 ## Backend — [1.73.0] — 2026-12-12
 
 ### Added

@@ -4,7 +4,9 @@ Arrêt au **2026-12-10** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.75.0** — Backend **1.73.0** — Mobile **2.56.2** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.75.0** — Backend **1.73.1** — Mobile **2.56.2** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Historique collectes, proxy lazy** (2026-12-12, Backend 1.73.1). `GET /tontines/members/{id}/collections` sérialisait `TontineCollection.delivery` (LAZY). Un complément lié à une commande (membre 762, image `62972bdd`) faisait échouer Jackson sur `ByteBuddyInterceptor`. Les collectes sans commande passaient. Réponse : `TontineCollectionHistoryDto` (identifiant de commande, pas l'entité).
 
 - **Manque tontine par date** (2026-12-12, Backend 1.73.0, Frontend 2.75.0). Vue **Préparer une date** et écran **Manques magasin**. Formule : besoin − stock libre après les dates antérieures − en route (CREATED/VALIDATED). Non planifié en dernier. Pas de réservation dure. Demande web du seul manque (commercial pour soi, gestionnaire, secrétaire). `V058` : index et `ROLE_TONTINE_WAREHOUSE_GAP` (magasinier, gestionnaire, secrétaire, admin, super admin). Secrétaire et commercial reçoivent aussi le pilotage et la création de demande.
 
