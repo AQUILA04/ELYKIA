@@ -6,6 +6,10 @@
   margin-top: 12px;
 }
 
+.gap-standalone {
+  margin-top: 72px;
+}
+
 .gap-head h1,
 .gap-lead {
   margin: 0 0 8px;
@@ -54,16 +58,20 @@
 .gap-btn {
   min-height: 44px;
   min-width: 44px;
-  border: 1px solid #1e40af;
+  border: 1px solid var(--navy-700, #0d2b6e);
   background: #fff;
-  color: #1e40af;
+  color: var(--navy-700, #0d2b6e);
   border-radius: 8px;
   padding: 0 12px;
   font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .gap-btn-primary {
-  background: #1e40af;
+  background: var(--navy-700, #0d2b6e);
   color: #fff;
 }
 
@@ -71,23 +79,112 @@
   opacity: 0.5;
 }
 
+.gap-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
 .gap-table {
   width: 100%;
+  min-width: 640px;
   border-collapse: collapse;
+  table-layout: fixed;
   font-size: 14px;
 }
+
+.gap-table .c-num { width: 11%; }
+.gap-table .c-ref { width: 16%; }
+.gap-table .c-date { width: 14%; }
+.gap-table .c-status { width: 12%; }
 
 .gap-table th,
 .gap-table td {
   border-bottom: 1px solid #e2e8f0;
   padding: 8px;
   text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
 }
 
-.gap-table .num {
+.gap-table th.num,
+.gap-table td.num {
   text-align: right;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gap-table td.num {
   font-weight: 700;
+}
+
+.gap-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 44px;
+  color: var(--navy-700, #0d2b6e);
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+
+.gap-members-head,
+.gap-members-tools,
+.gap-pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.member-detail td {
+  background: #f8fafc;
+}
+
+@media (max-width: 800px) {
+  .gap-table {
+    min-width: 0;
+    table-layout: auto;
+  }
+
+  .gap-table thead {
+    display: none;
+  }
+
+  .gap-table tr {
+    display: block;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    margin: 0 0 12px;
+    padding: 8px;
+  }
+
+  .gap-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    border: 0;
+    padding: 6px 4px;
+    text-align: right;
+  }
+
+  .gap-table td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: #64748b;
+    text-align: left;
+  }
+
+  .gap-table td.num,
+  .gap-table th.num {
+    text-align: right;
+  }
+
+  .member-detail,
+  .member-detail td {
+    display: block;
+    background: transparent;
+  }
 }
 
 .gap-missing {

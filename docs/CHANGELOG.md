@@ -9,6 +9,20 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [1.73.2] — 2026-12-12
+
+### Added
+
+- **Demande de stock du filtre tontine —** `POST /api/v1/stock-tontine-request/from-filtered-deliveries` reprend les commandes ouvertes **En attente** ou **Validée** du même filtre que la liste (période, date prévue, commercial, recherche), hors commandes déjà liées à une demande active. Les quantités sont celles des lignes, pas le manque. Plafond 2 000 commandes. Aperçu sur `.../preview`.
+- **Membres en manque magasin —** `GET /api/v1/tontines/delivery-board/stock-gap/members` et `GET /api/v1/tontines/warehouse-gap/members` listent, page par page, les commandes dont au moins un article n'est pas couvert par le stock magasin (disponible moins réservé), dans l'ordre des commandes. Le détail porte l'article, la quantité commandée et la quantité manquante. PDF et Excel de toute la liste.
+
+## Frontend — [2.75.1] — 2026-12-12
+
+### Added
+
+- **Livraisons tontine —** **Demande de stock du filtre** prépare la demande pour toutes les commandes en attente ou validées du filtre, pas seulement la page. **Tout sélectionner (cette page)** reste visible quand la liste s'affiche en cartes.
+- **Préparer une date et Manques magasin —** colonnes numériques alignées à droite, boutons au bleu du thème, titre de **Manques magasin** sous l'en-tête de l'application. **Membres concernés** liste les commandes en manque magasin, le détail des articles, et **Modifier la commande**.
+
 ## Backend — [1.73.1] — 2026-12-12
 
 ### Fixed

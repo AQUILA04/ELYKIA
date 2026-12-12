@@ -56,6 +56,36 @@ export interface StockGapCreated {
   units: number;
 }
 
+export interface ShortMemberArticle {
+  articleId: number;
+  name: string;
+  orderedQuantity: number;
+  missingQuantity: number;
+}
+
+export interface ShortMemberOrder {
+  deliveryId: number;
+  reference: string;
+  memberId: number;
+  memberName: string;
+  commercial: string;
+  status: string;
+  plannedDate: string | null;
+  missingArticleCount: number;
+  articles: ShortMemberArticle[];
+}
+
+export interface ShortMemberPage {
+  date: string | null;
+  unplanned: boolean;
+  page: number;
+  size: number;
+  total: number;
+  truncated: boolean;
+  orders: ShortMemberOrder[];
+  available: { articleId: number; articleName: string; availableQuantity: number }[];
+}
+
 export interface StockGapQuery {
   date: string | null;
   unplanned: boolean;
@@ -91,6 +121,25 @@ export class TontineStockGapService {
 
   downloadGap(kind: 'pdf' | 'excel', query: StockGapQuery): Observable<Blob> {
     return this.http.get(`${this.boardUrl}/stock-gap/${kind}`, {
+      headers: this.headers(), params: this.params(query, true), responseType: 'blob'
+    });
+  }
+
+  shortMembers(query: StockGapQuery, page: number, size: number, warehouse: boolean): Observable<ShortMemberPage> {
+    const base = warehouse ? this.warehouseUrl : this.boardUrl;
+    const path = warehouse ? '/members' : '/stock-gap/members';
+    return this.http.get<ApiResponse<ShortMemberPage>>(`${base}${path}`, {
+      headers: this.headers(),
+      params: this.params(query, true)
+        .set('page', String(page))
+        .set('size', String(size))
+    }).pipe(map(response => response.data as ShortMemberPage));
+  }
+
+  downloadMembers(kind: 'pdf' | 'excel', query: StockGapQuery, warehouse: boolean): Observable<Blob> {
+    const base = warehouse ? this.warehouseUrl : this.boardUrl;
+    const path = warehouse ? `/members/${kind}` : `/stock-gap/members/${kind}`;
+    return this.http.get(`${base}${path}`, {
       headers: this.headers(), params: this.params(query, true), responseType: 'blob'
     });
   }

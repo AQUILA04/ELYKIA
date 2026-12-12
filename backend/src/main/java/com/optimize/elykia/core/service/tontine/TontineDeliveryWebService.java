@@ -6,6 +6,7 @@ import com.optimize.elykia.core.dto.TontineDeliveryKpiDto;
 import com.optimize.elykia.core.dto.TontineDeliveryListDto;
 import com.optimize.elykia.core.entity.tontine.TontineDelivery;
 import com.optimize.elykia.core.enumaration.TontineMemberDeliveryStatus;
+import jakarta.persistence.criteria.CriteriaBuilder.In;
 import com.optimize.elykia.core.repository.TontineDeliveryRepository;
 import com.optimize.elykia.core.util.UserProfilConstant;
 import jakarta.persistence.EntityManager;
@@ -91,6 +92,31 @@ public class TontineDeliveryWebService {
     public List<TontineDelivery> findPending(LocalDateTime dateFrom, LocalDateTime dateTo, String commercial,
             String search) {
         return findPending(dateFrom, dateTo, null, null, commercial, search);
+    }
+
+    /**
+     * Identifiants des commandes ouvertes du filtre, encore à préparer (en attente ou validées).
+     * Une seule requête, bornée.
+     */
+    public List<Long> findOpenIdsForStockRequest(LocalDateTime dateFrom, LocalDateTime dateTo, LocalDate plannedFrom,
+            LocalDate plannedTo, String commercial, String search) {
+        Specification<TontineDelivery> spec = buildFilterSpec(commercial, dateFrom, dateTo, plannedFrom, plannedTo, search)
+                .and((root, query, cb) -> {
+                    In<TontineMemberDeliveryStatus> statuses = cb.in(root.get("tontineMember").get("deliveryStatus"));
+                    statuses.value(TontineMemberDeliveryStatus.PENDING);
+                    statuses.value(TontineMemberDeliveryStatus.VALIDATED);
+                    return statuses;
+                });
+        CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        CriteriaQuery<Long> cq = cb.createQuery(Long.class);
+        Root<TontineDelivery> root = cq.from(TontineDelivery.class);
+        cq.select(root.get("id")).distinct(true);
+        Predicate predicate = spec.toPredicate(root, cq, cb);
+        if (predicate != null) {
+            cq.where(predicate);
+        }
+        cq.orderBy(cb.asc(root.get("id")));
+        return entityManager.createQuery(cq).setMaxResults(2001).getResultList();
     }
 
     public List<TontineDelivery> findPending(LocalDateTime dateFrom, LocalDateTime dateTo, LocalDate plannedFrom,

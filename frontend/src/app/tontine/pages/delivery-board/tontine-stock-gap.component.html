@@ -1,4 +1,4 @@
-<section class="gap-panel" data-testid="e2e-tontine-stock-gap">
+<section class="gap-panel" [class.gap-standalone]="!embedded" data-testid="e2e-tontine-stock-gap">
   <header class="gap-head" *ngIf="!embedded">
     <h1>{{ mode === 'warehouse' ? 'Manques magasin' : 'Préparer une date' }}</h1>
   </header>
@@ -41,82 +41,173 @@
   <p class="gap-error" *ngIf="failed" role="alert">Le calcul n'a pas pu être chargé. <button type="button" class="gap-btn" (click)="load()">Réessayer</button></p>
   <p class="gap-note" *ngIf="loading">Calcul en cours…</p>
 
-  <table class="gap-table" *ngIf="mode === 'prepare' && report && !loading">
+  <div class="gap-scroll" *ngIf="mode === 'prepare' && report && !loading">
+  <table class="gap-table">
+    <colgroup>
+      <col class="c-text"><col class="c-text">
+      <col class="c-num"><col class="c-num"><col class="c-num"><col class="c-num"><col class="c-num">
+    </colgroup>
     <thead>
       <tr>
         <th>Commercial</th>
         <th>Article</th>
-        <th>Besoin</th>
-        <th>Disponible</th>
-        <th>Promis avant</th>
-        <th>En route</th>
-        <th>Manque</th>
+        <th class="num">Besoin</th>
+        <th class="num">Disponible</th>
+        <th class="num">Promis avant</th>
+        <th class="num">En route</th>
+        <th class="num">Manque</th>
       </tr>
     </thead>
     <tbody>
       <tr *ngFor="let line of report.lines">
-        <td>{{ line.commercial }}</td>
-        <td>{{ line.articleName }}</td>
-        <td class="num">{{ line.need | number }}</td>
-        <td class="num">{{ line.available | number }}</td>
-        <td class="num">{{ line.promisedBefore | number }}</td>
-        <td class="num">{{ line.inTransit | number }}</td>
-        <td class="num gap-missing">{{ line.gap | number }}</td>
+        <td data-label="Commercial">{{ line.commercial }}</td>
+        <td data-label="Article">{{ line.articleName }}</td>
+        <td class="num" data-label="Besoin">{{ line.need | number }}</td>
+        <td class="num" data-label="Disponible">{{ line.available | number }}</td>
+        <td class="num" data-label="Promis avant">{{ line.promisedBefore | number }}</td>
+        <td class="num" data-label="En route">{{ line.inTransit | number }}</td>
+        <td class="num gap-missing" data-label="Manque">{{ line.gap | number }}</td>
       </tr>
       <tr *ngIf="report.lines.length === 0">
         <td colspan="7">Aucune commande pour ce jour.</td>
       </tr>
     </tbody>
   </table>
+  </div>
 
   <ng-container *ngIf="mode === 'warehouse' && warehouse && !loading">
     <h2>À sortir</h2>
+    <div class="gap-scroll">
     <table class="gap-table">
+      <colgroup>
+        <col class="c-text"><col class="c-num"><col class="c-num"><col class="c-num">
+      </colgroup>
       <thead>
         <tr>
           <th>Article</th>
-          <th>À sortir</th>
-          <th>Stock magasin</th>
-          <th>Manque</th>
+          <th class="num">À sortir</th>
+          <th class="num">Stock magasin</th>
+          <th class="num">Manque</th>
         </tr>
       </thead>
       <tbody>
         <tr *ngFor="let line of warehouse.requested">
-          <td>{{ line.articleName }}</td>
-          <td class="num">{{ line.quantity | number }}</td>
-          <td class="num">{{ line.warehouseAvailable | number }}</td>
-          <td class="num">{{ line.shortage | number }}</td>
+          <td data-label="Article">{{ line.articleName }}</td>
+          <td class="num" data-label="À sortir">{{ line.quantity | number }}</td>
+          <td class="num" data-label="Stock magasin">{{ line.warehouseAvailable | number }}</td>
+          <td class="num" data-label="Manque">{{ line.shortage | number }}</td>
         </tr>
         <tr *ngIf="warehouse.requested.length === 0">
           <td colspan="4">Aucune demande en cours pour ce jour.</td>
         </tr>
       </tbody>
     </table>
+    </div>
 
     <h2>Alerte préventive</h2>
     <p class="gap-lead">Commandes de ce jour sans demande active, dont la quantité manque aussi au magasin.</p>
+    <div class="gap-scroll">
     <table class="gap-table">
+      <colgroup>
+        <col class="c-text"><col class="c-num"><col class="c-num"><col class="c-num">
+      </colgroup>
       <thead>
         <tr>
           <th>Article</th>
-          <th>Manque commercial</th>
-          <th>Stock magasin</th>
-          <th>Manque magasin</th>
+          <th class="num">Manque commercial</th>
+          <th class="num">Stock magasin</th>
+          <th class="num">Manque magasin</th>
         </tr>
       </thead>
       <tbody>
         <tr *ngFor="let line of warehouse.preventive">
-          <td>{{ line.articleName }}</td>
-          <td class="num">{{ line.quantity | number }}</td>
-          <td class="num">{{ line.warehouseAvailable | number }}</td>
-          <td class="num">{{ line.shortage | number }}</td>
+          <td data-label="Article">{{ line.articleName }}</td>
+          <td class="num" data-label="Manque commercial">{{ line.quantity | number }}</td>
+          <td class="num" data-label="Stock magasin">{{ line.warehouseAvailable | number }}</td>
+          <td class="num" data-label="Manque magasin">{{ line.shortage | number }}</td>
         </tr>
         <tr *ngIf="warehouse.preventive.length === 0">
           <td colspan="4">Rien à signaler.</td>
         </tr>
       </tbody>
     </table>
+    </div>
   </ng-container>
+
+  <section class="gap-members" *ngIf="members" data-testid="e2e-short-members">
+    <div class="gap-members-head">
+      <h2>Membres concernés</h2>
+      <div class="gap-members-tools">
+        <button type="button" class="gap-btn" (click)="downloadMembers('pdf')" [disabled]="exporting !== null">PDF des membres</button>
+        <button type="button" class="gap-btn" (click)="downloadMembers('excel')" [disabled]="exporting !== null">Excel des membres</button>
+      </div>
+    </div>
+    <p class="gap-lead">Un membre apparaît dès qu'au moins un article de sa commande manque au magasin pour la date et les filtres choisis.</p>
+    <p class="gap-note" *ngIf="members.truncated">Le calcul est limité. Affinez la date ou le commercial.</p>
+    <div class="gap-scroll">
+    <table class="gap-table members-table">
+      <colgroup>
+        <col class="c-ref"><col class="c-text"><col class="c-text"><col class="c-date"><col class="c-status"><col class="c-num">
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Référence</th>
+          <th>Membre</th>
+          <th>Commercial</th>
+          <th>Date prévue</th>
+          <th>Statut</th>
+          <th class="num">Articles manquants</th>
+        </tr>
+      </thead>
+      <tbody>
+        <ng-container *ngFor="let order of members.orders">
+          <tr>
+            <td data-label="Référence">
+              <button type="button" class="gap-link" (click)="toggleMember(order.deliveryId)">{{ order.reference }}</button>
+            </td>
+            <td data-label="Membre">{{ order.memberName }}</td>
+            <td data-label="Commercial">{{ order.commercial }}</td>
+            <td data-label="Date prévue">{{ order.plannedDate ? (order.plannedDate | date:'dd/MM/yyyy') : 'Non planifié' }}</td>
+            <td data-label="Statut">{{ order.status }}</td>
+            <td class="num" data-label="Articles manquants">{{ order.missingArticleCount }}</td>
+          </tr>
+          <tr *ngIf="openMemberId === order.deliveryId" class="member-detail">
+            <td colspan="6">
+              <table class="gap-table">
+                <thead>
+                  <tr>
+                    <th>Article</th>
+                    <th class="num">Quantité commandée</th>
+                    <th class="num">Quantité manquante</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let article of order.articles">
+                    <td data-label="Article">{{ article.name }}</td>
+                    <td class="num" data-label="Quantité commandée">{{ article.orderedQuantity }}</td>
+                    <td class="num" data-label="Quantité manquante">{{ article.missingQuantity }}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <a class="gap-btn gap-btn-primary" [routerLink]="['/tontine/member', order.memberId]" [queryParams]="{ editOrder: 1 }">
+                Modifier la commande
+              </a>
+            </td>
+          </tr>
+        </ng-container>
+        <tr *ngIf="members.orders.length === 0">
+          <td colspan="6">Aucun membre en manque pour ce jour.</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="gap-pager" *ngIf="members.total > members.size">
+      <button type="button" class="gap-btn" [disabled]="memberPage === 0" (click)="changeMemberPage(memberPage - 1)">Page précédente</button>
+      <span>{{ memberPage + 1 }} / {{ membersPageCount }}</span>
+      <button type="button" class="gap-btn" [disabled]="(memberPage + 1) * members.size >= members.total" (click)="changeMemberPage(memberPage + 1)">Page suivante</button>
+    </div>
+    <p class="gap-lead" *ngIf="members.available.length">Articles encore disponibles au magasin : {{ availableLabel }}.</p>
+  </section>
 
   <div class="gap-actions" *ngIf="mode === 'prepare'">
     <ng-container *ngxPermissionsOnly="['ROLE_ORDER_STOCK_REQUEST']">

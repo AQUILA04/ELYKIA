@@ -79,6 +79,22 @@ export class StockTontineRequestService extends BaseHttpService {
     );
   }
 
+  previewFilteredDeliveries(filter: TontineDeliveryStockFilter): Observable<TontineDeliveryStockPreview> {
+    return this.post<TontineDeliveryStockPreview>(
+      `${this.baseUrl}/from-filtered-deliveries/preview`,
+      {},
+      { params: this.deliveryFilterParams(filter) }
+    );
+  }
+
+  createFromFilteredDeliveries(filter: TontineDeliveryStockFilter): Observable<StockTontineRequest[]> {
+    return this.post<StockTontineRequest[]>(
+      `${this.baseUrl}/from-filtered-deliveries`,
+      {},
+      { params: this.deliveryFilterParams(filter) }
+    );
+  }
+
   private deliveryFilterParams(filter: TontineDeliveryStockFilter): HttpParams {
     let params = new HttpParams();
     if (filter.dateFrom) {

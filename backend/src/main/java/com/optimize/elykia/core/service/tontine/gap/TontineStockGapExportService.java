@@ -1,6 +1,7 @@
 package com.optimize.elykia.core.service.tontine.gap;
 
 import com.optimize.elykia.core.dto.tontine.gap.TontineStockGapDto;
+import com.optimize.elykia.core.dto.tontine.gap.TontineStockGapMembersDto;
 import com.optimize.elykia.core.dto.tontine.gap.TontineStockGapLineDto;
 import com.optimize.elykia.core.dto.tontine.gap.TontineWarehouseGapDto;
 import com.optimize.elykia.core.dto.tontine.gap.TontineWarehouseGapLineDto;
@@ -107,6 +108,67 @@ public class TontineStockGapExportService {
             workbook.write(out);
             workbook.dispose();
         }
+    }
+
+    public byte[] membersPdf(LocalDate date, boolean unplanned, String commercial, String statuses) {
+        TontineStockGapMembersDto page = gapService.shortMembersAll(date, unplanned, commercial, statuses);
+        StringBuilder html = new StringBuilder();
+        html.append("<html><head><meta charset=\"UTF-8\"/><style>")
+                .append("body{font-family:Helvetica,Arial,sans-serif;color:#0a2472;font-size:11px;}")
+                .append("h1{font-size:16px;margin:0 0 4px;} p{margin:0 0 8px;color:#64748b;}")
+                .append("table{width:100%;border-collapse:collapse;margin-bottom:10px;} th,td{border:1px solid #e2e8f0;padding:4px 6px;}")
+                .append("th{background:#f2f5fc;text-align:left;} td.n{text-align:right;}")
+                .append("</style></head><body><h1>Membres en manque magasin</h1><p>")
+                .append(esc(dayLabel(page.date(), page.unplanned())))
+                .append(" · ").append(page.total()).append(" commande(s)</p>");
+        for (TontineStockGapMembersDto.Order order : page.orders()) {
+            html.append("<h2>").append(esc(order.reference())).append(" · ").append(esc(order.memberName()))
+                    .append("</h2><p>").append(esc(order.commercial())).append(" · ").append(esc(order.status()))
+                    .append(" · ").append(order.missingArticleCount()).append(" article(s) manquant(s)</p>")
+                    .append("<table><thead><tr><th>Article</th><th>Commandé</th><th>Manquant</th></tr></thead><tbody>");
+            for (TontineStockGapMembersDto.Article article : order.articles()) {
+                html.append("<tr><td>").append(esc(article.name())).append("</td>")
+                        .append(num(article.orderedQuantity())).append(num(article.missingQuantity())).append("</tr>");
+            }
+            html.append("</tbody></table>");
+        }
+        if (page.orders().isEmpty()) {
+            html.append("<p>Aucun membre en manque.</p>");
+        }
+        html.append("</body></html>");
+        return pdfHtmlRenderer.htmlToPdf(html.toString(), "Membres en manque", PdfHtmlRenderer.FooterStyle.MODERN);
+    }
+
+    public void membersExcel(LocalDate date, boolean unplanned, String commercial, String statuses, OutputStream out)
+            throws IOException {
+        TontineStockGapMembersDto page = gapService.shortMembersAll(date, unplanned, commercial, statuses);
+        try (SXSSFWorkbook workbook = new SXSSFWorkbook(100)) {
+            workbook.setCompressTempFiles(true);
+            Sheet sheet = workbook.createSheet("Membres");
+            header(sheet, "Référence", "Membre", "Commercial", "Date prévue", "Statut",
+                    "Articles manquants", "Article", "Quantité commandée", "Quantité manquante");
+            int rowIndex = 1;
+            for (TontineStockGapMembersDto.Order order : page.orders()) {
+                for (TontineStockGapMembersDto.Article article : order.articles()) {
+                    Row row = sheet.createRow(rowIndex++);
+                    row.createCell(0).setCellValue(order.reference());
+                    row.createCell(1).setCellValue(order.memberName());
+                    row.createCell(2).setCellValue(order.commercial() == null ? "" : order.commercial());
+                    row.createCell(3).setCellValue(order.plannedDate() == null ? "Non planifié" : order.plannedDate().format(DAY));
+                    row.createCell(4).setCellValue(order.status());
+                    row.createCell(5).setCellValue(order.missingArticleCount());
+                    row.createCell(6).setCellValue(article.name());
+                    row.createCell(7).setCellValue(article.orderedQuantity());
+                    row.createCell(8).setCellValue(article.missingQuantity());
+                }
+            }
+            workbook.write(out);
+            workbook.dispose();
+        }
+    }
+
+    public String membersFileName(LocalDate date, boolean unplanned, String extension) {
+        return "membres-manque-" + fileDay(date, unplanned) + "." + extension;
     }
 
     public String gapFileName(LocalDate date, boolean unplanned, String extension) {

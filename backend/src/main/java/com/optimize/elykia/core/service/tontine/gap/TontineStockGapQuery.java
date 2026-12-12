@@ -151,6 +151,36 @@ public class TontineStockGapQuery {
             GROUP BY ri.article_id
             """;
 
+    private static final String ORDER_LINES = """
+            SELECT d.id AS delivery_id, i.id AS item_id, i.article_id AS article_id,
+                   i.article_name AS article_name, d.reference AS reference,
+                   tm.id AS member_id,
+                   trim(both ' ' FROM concat(coalesce(c.firstname, ''), ' ', coalesce(c.lastname, ''))) AS member_name,
+                   d.commercial_username AS commercial, tm.delivery_status AS member_status,
+                   d.planned_delivery_date AS planned, i.quantity AS qty
+            FROM tontine_delivery_item i
+            JOIN tontine_delivery d ON d.id = i.delivery_id
+            JOIN tontine_member tm ON tm.id = d.tontine_member_id
+            JOIN client c ON c.id = tm.client_id
+            WHERE d.visibility = 'ENABLED'
+              AND tm.visibility = 'ENABLED'
+              AND d.order_status = 'OPEN'
+              AND tm.delivery_status IN (:statuses)
+              AND (:commercial = '' OR d.commercial_username = :commercial)
+            """ + ON_THIS_DAY + """
+            ORDER BY d.id, i.id
+            LIMIT :rowLimit
+            """;
+
+    private static final String WAREHOUSE_AVAILABLE = """
+            SELECT id AS article_id, name AS article_name,
+                   GREATEST(0, COALESCE(stock_quantity, 0) - COALESCE(reserved_quantity, 0)) AS qty
+            FROM articles
+            WHERE GREATEST(0, COALESCE(stock_quantity, 0) - COALESCE(reserved_quantity, 0)) > 0
+            ORDER BY qty DESC, id
+            LIMIT 12
+            """;
+
     private static final String WAREHOUSE = """
             SELECT id, name,
                    GREATEST(0, COALESCE(stock_quantity, 0) - COALESCE(reserved_quantity, 0)) AS qty
@@ -218,6 +248,29 @@ public class TontineStockGapQuery {
                     (rs, row) -> new ArticleQty(rs.getLong("id"), rs.getString("name"), asInt(rs.getObject("qty")))));
         }
         return out;
+    }
+
+    public List<TontineStockGapCalculator.OrderArticleLine> orderLines(LocalDate day, boolean unplanned, String commercial,
+                                                                       Collection<String> statuses) {
+        MapSqlParameterSource params = scope(day, unplanned, commercial, statuses)
+                .addValue("rowLimit", CONTRIBUTION_CAP);
+        return jdbc.query(ORDER_LINES, params, (rs, row) -> new TontineStockGapCalculator.OrderArticleLine(
+                rs.getLong("delivery_id"),
+                rs.getLong("item_id"),
+                rs.getLong("article_id"),
+                rs.getString("article_name"),
+                rs.getString("reference"),
+                rs.getLong("member_id"),
+                rs.getString("member_name"),
+                rs.getString("commercial"),
+                rs.getString("member_status"),
+                rs.getDate("planned") == null ? null : rs.getDate("planned").toLocalDate(),
+                rs.getInt("qty")));
+    }
+
+    public List<ArticleQty> warehouseSubstitutes() {
+        return jdbc.query(WAREHOUSE_AVAILABLE, new MapSqlParameterSource(),
+                (rs, row) -> new ArticleQty(rs.getLong("article_id"), rs.getString("article_name"), asInt(rs.getObject("qty"))));
     }
 
     public void lock(boolean unplanned, LocalDate day) {

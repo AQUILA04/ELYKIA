@@ -3,6 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import { AlertService } from 'src/app/shared/service/alert.service';
 import { TokenStorageService } from 'src/app/shared/service/token-storage.service';
 import {
+  ShortMemberPage,
   StockGapQuery,
   StockGapReport,
   TontineStockGapService,
@@ -30,6 +31,9 @@ export class TontineStockGapComponent implements OnInit {
 
   report: StockGapReport | null = null;
   warehouse: WarehouseGapReport | null = null;
+  members: ShortMemberPage | null = null;
+  memberPage = 0;
+  openMemberId: number | null = null;
   loading = false;
   failed = false;
   saving = false;
@@ -103,6 +107,9 @@ export class TontineStockGapComponent implements OnInit {
     }
     this.loading = true;
     this.failed = false;
+    this.memberPage = 0;
+    this.openMemberId = null;
+    this.loadMembers(query, 0);
     const done = () => this.loading = false;
     const fail = () => {
       this.loading = false;
@@ -126,6 +133,48 @@ export class TontineStockGapComponent implements OnInit {
         done();
       },
       error: fail
+    });
+  }
+
+  changeMemberPage(page: number): void {
+    const query = this.query();
+    if (!query || page < 0) {
+      return;
+    }
+    this.memberPage = page;
+    this.openMemberId = null;
+    this.loadMembers(query, page);
+  }
+
+  toggleMember(deliveryId: number): void {
+    this.openMemberId = this.openMemberId === deliveryId ? null : deliveryId;
+  }
+
+  downloadMembers(kind: 'pdf' | 'excel'): void {
+    if (this.exporting) {
+      return;
+    }
+    const query = this.query();
+    if (!query) {
+      return;
+    }
+    this.exporting = kind;
+    this.gapService.downloadMembers(kind, query, this.mode === 'warehouse').subscribe({
+      next: blob => {
+        this.exporting = null;
+        saveBlob(blob, `membres-manque.${kind === 'pdf' ? 'pdf' : 'xlsx'}`);
+      },
+      error: () => {
+        this.exporting = null;
+        this.alerts.toastError('La liste des membres n\'a pas pu être téléchargée.', 'Export');
+      }
+    });
+  }
+
+  private loadMembers(query: StockGapQuery, page: number): void {
+    this.gapService.shortMembers(query, page, 20, this.mode === 'warehouse').subscribe({
+      next: pageResult => this.members = pageResult,
+      error: () => this.members = null
     });
   }
 
@@ -194,6 +243,19 @@ export class TontineStockGapComponent implements OnInit {
         this.alerts.toastError('Le document n\'a pas pu être téléchargé.', 'Export');
       }
     });
+  }
+
+  get membersPageCount(): number {
+    if (!this.members || this.members.size <= 0) {
+      return 1;
+    }
+    return Math.max(1, Math.ceil(this.members.total / this.members.size));
+  }
+
+  get availableLabel(): string {
+    return (this.members?.available || [])
+      .map(row => `${row.articleName} (${row.availableQuantity})`)
+      .join(', ');
   }
 
   private query(): StockGapQuery | null {
