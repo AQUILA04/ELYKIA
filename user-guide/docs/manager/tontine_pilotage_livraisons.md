@@ -2,7 +2,7 @@
 
 Une fois la session de tontine clôturée, cette page suit le déroulement des livraisons : combien de commandes sont en demande de sortie, quelle valeur de marchandises est sortie du magasin, quel montant est déjà livré sur le total de la session, qui est livré et qui reste.
 
-La page est réservée au **gestionnaire**, à l'**administrateur** et au **super administrateur** (droit « Pilotage des livraisons tontine »). Le menu **Pilotage livraisons** n'apparaît pas pour les autres profils.
+La page est ouverte au **gestionnaire**, à la **secrétaire**, au **commercial** (ses propres livraisons), à l'**administrateur** et au **super administrateur**. Le menu **Pilotage livraisons** suit cette habilitation.
 
 ## 1. Les cinq étapes d'un membre
 
@@ -26,16 +26,43 @@ Une **livraison directe** est une remise faite sans demande de sortie, avec le s
 - **Part société acquise** : part société des membres déjà livrés, sur la part société de toute la session.
 - **Membres livrés** : dont les livraisons directes.
 
-## 3. Deux vues
+## 3. Vues
 
-Le bouton **Vue** change l'affichage sans perdre vos filtres.
+Le bouton **Vue** change l'affichage.
 
 - **Tableau de bord** : répartition par étape, points **À traiter aujourd'hui**, avancement par commercial, liste **Qui reste à livrer**, marchandises sorties et remises par article, demandes de sortie et rythme des remises (avec une date de fin estimée du lundi au samedi).
 - **Kanban** : une colonne par étape, une carte par membre. Les cartes indiquent la demande de sortie, le nombre de jours depuis la sortie du magasin (en rouge au-delà de 7 jours), la date de livraison prévue, la livraison directe et la part société des membres livrés.
+- **Préparer une date** : le manque à demander pour un jour de livraison.
+- **Manques magasin** : ce que le magasin doit encore sortir pour ce jour, et une alerte sur ce qui pourrait arriver.
+
+## 3 bis. Préparer une date
+
+1. Choisissez **Préparer une date**.
+2. Indiquez le jour de livraison, ou cochez **Non planifié** pour les commandes sans date.
+3. Choisissez un commercial, ou tous les commerciaux. Sur un compte commercial, le tableau reste le sien.
+4. Cochez **En attente**, **Validé**, ou les deux. Les deux sont cochés au départ.
+5. Le tableau indique, par article : **Besoin**, **Disponible** (déjà chez le commercial), **Promis avant** (commandes des jours d'avant, pas encore remises), **En route** (demandes créées ou validées, pas encore sorties du magasin) et **Manque**.
+
+Le manque est ce qu'il reste à demander une fois le stock libre et les demandes en route retirés du besoin. Une demande déjà sortie du magasin n'est pas recomptée : la marchandise est déjà dans le disponible.
+
+Le jour **Non planifié** passe après les jours datés : le stock encore libre sert d'abord les dates prévues.
+
+6. **PDF** et **Excel** téléchargent le tableau.
+7. **Créer la demande de sortie du manque** n'envoie que les unités manquantes. Confirmez. Le bouton reste inactif pendant la création, et un second passage indique qu'il n'y a plus de manque : la demande créée est déjà en route. Elle suit ensuite la validation, puis la sortie magasin.
+
+La demande est créée pour le commercial affiché. Elle ne contient que le manque.
+
+## 3 ter. Manques magasin
+
+1. Choisissez **Manques magasin**, ou le menu **Manques magasin tontine**.
+2. Choisissez le jour, ou **Non planifié**.
+3. Le premier tableau, **À sortir**, reprend les quantités des demandes créées ou validées liées aux commandes de ce jour, le stock du magasin, et le manque.
+4. Le second tableau, **Alerte préventive**, reprend le manque des commandes de ce jour qui n'ont pas encore de demande, lorsque cette quantité manque aussi au magasin.
+5. **PDF** et **Excel** téléchargent les deux tableaux.
 
 ## 4. Filtres et chargement
 
-La barre de filtres reste disponible dans les deux vues :
+La barre de filtres du tableau de bord et du Kanban reste disponible :
 
 - **Recherche** : nom, téléphone, code client ou référence de demande de sortie.
 - **Commercial** : un seul commercial, ou tous. Dans le tableau par commercial, cliquer une ligne règle ce filtre.

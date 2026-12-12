@@ -9,7 +9,9 @@ import com.optimize.elykia.core.dto.PartialDeliveryResponseDTO;
 import com.optimize.elykia.core.dto.PendingOrderStockPreviewDto;
 import com.optimize.elykia.core.service.stock.StockExportService;
 import com.optimize.elykia.core.service.stock.StockTontineRequestService;
+import com.optimize.elykia.core.dto.tontine.gap.TontineStockGapCreatedDto;
 import com.optimize.elykia.core.service.tontine.TontineDeliveryStockRequestService;
+import com.optimize.elykia.core.service.tontine.gap.TontineStockGapService;
 import com.optimize.elykia.core.util.StockTontineDeliveryErrors;
 import com.optimize.elykia.core.util.UserPermissionConstant;
 import jakarta.validation.Valid;
@@ -36,6 +38,7 @@ public class StockTontineRequestController {
     private final StockTontineRequestService service;
     private final StockExportService stockExportService;
     private final TontineDeliveryStockRequestService deliveryStockRequestService;
+    private final TontineStockGapService stockGapService;
 
     @PostMapping("/create")
     public ResponseEntity<StockTontineRequest> createRequest(@RequestBody StockTontineRequest request) {
@@ -67,6 +70,16 @@ public class StockTontineRequestController {
             @RequestParam(required = false) String search) {
         return ResponseEntity.ok(deliveryStockRequestService.previewPending(
                 startOf(dateFrom), endOf(dateTo), plannedFrom, plannedTo, commercial, search));
+    }
+
+    @PostMapping("/from-stock-gap")
+    @PreAuthorize("hasAuthority('" + UserPermissionConstant.ORDER_STOCK_REQUEST + "')")
+    public ResponseEntity<List<TontineStockGapCreatedDto>> createFromStockGap(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(defaultValue = "false") boolean unplanned,
+            @RequestParam(required = false) String commercial,
+            @RequestParam(required = false) String statuses) {
+        return ResponseEntity.ok(stockGapService.create(date, unplanned, commercial, statuses));
     }
 
     @PostMapping("/from-pending-deliveries")

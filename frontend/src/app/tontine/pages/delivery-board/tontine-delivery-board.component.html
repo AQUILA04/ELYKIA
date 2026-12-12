@@ -57,7 +57,7 @@
   <div class="page-scroll-body">
     <!-- Filtres : toujours visibles -->
     <div class="toolbar a4 board-toolbar">
-      <div class="filter-group filter-group-search">
+      <div class="filter-group filter-group-search" *ngIf="view === 'board' || view === 'kanban'">
         <span class="toolbar-label">Recherche</span>
         <div class="search-row">
           <input type="text" class="search-input" [ngModel]="searchInput" (ngModelChange)="onSearchInput($event)"
@@ -67,18 +67,18 @@
           </button>
         </div>
       </div>
-      <div class="filter-group filter-group-commercial">
+      <div class="filter-group filter-group-commercial" *ngIf="view === 'board' || view === 'kanban'">
         <span class="toolbar-label">Commercial</span>
         <app-commercial-selector [initialValue]="filters.commercial" (commercialSelected)="onCommercialSelected($event)"></app-commercial-selector>
       </div>
-      <div class="filter-group">
+      <div class="filter-group" *ngIf="view === 'board' || view === 'kanban'">
         <span class="toolbar-label">Localité</span>
         <select class="search-input" [ngModel]="filters.locality || ''" (ngModelChange)="onLocalityChange($event)" aria-label="Filtrer par localité">
           <option value="">Toutes</option>
           <option *ngFor="let locality of summary?.localities" [value]="locality">{{ locality }}</option>
         </select>
       </div>
-      <div class="filter-group filter-group-planned" data-testid="e2e-board-planned-filter">
+      <div class="filter-group filter-group-planned" *ngIf="view === 'board' || view === 'kanban'" data-testid="e2e-board-planned-filter">
         <span class="toolbar-label">Livraison prévue</span>
         <div class="search-row">
           <input type="date" class="search-input" [ngModel]="filters.plannedFrom || ''" (ngModelChange)="onPlannedFromChange($event)"
@@ -100,11 +100,13 @@
         <div class="view-toggle">
           <button type="button" class="view-btn" [class.active]="view === 'board'" (click)="setView('board')" data-testid="e2e-board-view-board">Tableau de bord</button>
           <button type="button" class="view-btn" [class.active]="view === 'kanban'" (click)="setView('kanban')" data-testid="e2e-board-view-kanban">Kanban</button>
+          <button type="button" class="view-btn" [class.active]="view === 'prepare'" (click)="setView('prepare')" data-testid="e2e-board-view-prepare">Préparer une date</button>
+          <button type="button" class="view-btn" *ngxPermissionsOnly="['ROLE_TONTINE_WAREHOUSE_GAP']" [class.active]="view === 'warehouse'" (click)="setView('warehouse')" data-testid="e2e-board-view-warehouse">Manques magasin</button>
         </div>
       </div>
     </div>
 
-    <div class="table-card board-error" *ngIf="summaryFailed">
+    <div class="table-card board-error" *ngIf="summaryFailed && (view === 'board' || view === 'kanban')">
       <div class="empty-state">
         <div class="empty-icon">⚠️</div>
         <div class="empty-title">Le board n'a pas pu être chargé</div>
@@ -112,9 +114,12 @@
       </div>
     </div>
 
+    <app-tontine-stock-gap *ngIf="view === 'prepare'" [embedded]="true"></app-tontine-stock-gap>
+    <app-tontine-warehouse-gap *ngIf="view === 'warehouse'" [embedded]="true"></app-tontine-warehouse-gap>
+
     <ng-container *ngIf="summary as s">
       <!-- Indicateurs -->
-      <div class="kpi-strip board-kpis a3">
+      <div class="kpi-strip board-kpis a3" *ngIf="view === 'board' || view === 'kanban'">
         <div class="kpi-card kpi-total">
           <div class="kpi-label">Commandes en demande de sortie</div>
           <div class="kpi-value">{{ s.totals.ordersInRequest | number }} <span class="kpi-of">/ {{ s.totals.orders | number }}</span></div>

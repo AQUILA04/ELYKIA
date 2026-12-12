@@ -299,6 +299,14 @@
                 <span class="hide-menu">Livraison</span>
               </a>
             </li>
+            <li class="sidebar-item submenu-item" *ngxPermissionsOnly="['ROLE_TONTINE_WAREHOUSE_GAP']">
+              <a class="sidebar-link" routerLink="/tontine/manques-magasin"
+                 data-testid="e2e-sidebar-tontine-manques-magasin"
+                 [ngClass]="{ 'active': isSubRouteActive('/tontine/manques-magasin') }">
+                <span class="material-icons">inventory_2</span>
+                <span class="hide-menu">Manques magasin</span>
+              </a>
+            </li>
             <li class="sidebar-item submenu-item" *ngxPermissionsOnly="['ROLE_TONTINE_DELIVERY_BOARD']">
               <a class="sidebar-link" routerLink="/tontine/pilotage-livraisons"
                  data-testid="e2e-sidebar-tontine-pilotage-livraisons"
@@ -517,6 +525,16 @@
               <mat-icon>inventory</mat-icon>
             </span>
             <span class="hide-menu">Inventaires</span>
+          </a>
+        </li>
+        <li class="sidebar-item" *ngxPermissionsOnly="['ROLE_TONTINE_WAREHOUSE_GAP']">
+          <a class="sidebar-link" routerLink="/tontine/manques-magasin" aria-expanded="false"
+             [ngClass]="{ 'active': isRouteActive('/tontine/manques-magasin') }"
+             data-testid="e2e-sidebar-warehouse-gap">
+            <span>
+              <mat-icon>inventory_2</mat-icon>
+            </span>
+            <span class="hide-menu">Manques magasin tontine</span>
           </a>
         </li>
         <li class="sidebar-item" *ngxPermissionsOnly="['ROLE_STOREKEEPER', 'ROLE_REPORT']">

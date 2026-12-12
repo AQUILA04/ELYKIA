@@ -5,6 +5,8 @@ import com.optimize.common.entities.util.ResponseUtil;
 import com.optimize.elykia.core.service.tontine.board.TontineDeliveryBoardPdfSection;
 import com.optimize.elykia.core.service.tontine.board.TontineDeliveryBoardPdfService;
 import com.optimize.elykia.core.service.tontine.board.TontineDeliveryBoardService;
+import com.optimize.elykia.core.service.tontine.gap.TontineStockGapExportService;
+import com.optimize.elykia.core.service.tontine.gap.TontineStockGapService;
 import com.optimize.elykia.core.util.UserPermissionConstant;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -23,6 +25,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
 
 @RestController
 @RequiredArgsConstructor
@@ -33,8 +39,13 @@ import org.springframework.web.bind.annotation.RestController;
 @PreAuthorize("hasAuthority('" + UserPermissionConstant.TONTINE_DELIVERY_BOARD + "')")
 public class TontineDeliveryBoardController {
 
+    private static final MediaType XLSX = MediaType.parseMediaType(
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+
     private final TontineDeliveryBoardService boardService;
     private final TontineDeliveryBoardPdfService pdfService;
+    private final TontineStockGapService stockGapService;
+    private final TontineStockGapExportService stockGapExportService;
 
     @GetMapping("/summary")
     @Operation(summary = "Indicateurs du board : étapes, montants livrés, part société, commerciaux, demandes de sortie")
@@ -80,5 +91,50 @@ public class TontineDeliveryBoardController {
                         "attachment; filename=" + pdfService.fileName(parsed, year))
                 .contentType(MediaType.APPLICATION_PDF)
                 .body(pdf);
+    }
+
+    @GetMapping("/stock-gap")
+    @Operation(summary = "Manque de stock tontine pour une date de livraison, ou le jour Non planifié")
+    public ResponseEntity<Response> stockGap(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(defaultValue = "false") boolean unplanned,
+            @RequestParam(required = false) String commercial,
+            @RequestParam(required = false) String statuses) {
+        return ResponseEntity.ok(ResponseUtil.successResponse(
+                stockGapService.gap(date, unplanned, commercial, statuses)));
+    }
+
+    @GetMapping(value = "/stock-gap/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> stockGapPdf(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(defaultValue = "false") boolean unplanned,
+            @RequestParam(required = false) String commercial,
+            @RequestParam(required = false) String statuses) {
+        byte[] body = stockGapExportService.gapPdf(date, unplanned, commercial, statuses);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=" + stockGapExportService.gapFileName(date, unplanned, "pdf"))
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(body);
+    }
+
+    @GetMapping(value = "/stock-gap/excel")
+    public ResponseEntity<StreamingResponseBody> stockGapExcel(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(defaultValue = "false") boolean unplanned,
+            @RequestParam(required = false) String commercial,
+            @RequestParam(required = false) String statuses) {
+        StreamingResponseBody body = out -> {
+            try {
+                stockGapExportService.gapExcel(date, unplanned, commercial, statuses, out);
+            } catch (IOException ex) {
+                throw new UncheckedIOException(ex);
+            }
+        };
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=" + stockGapExportService.gapFileName(date, unplanned, "xlsx"))
+                .contentType(XLSX)
+                .body(body);
     }
 }

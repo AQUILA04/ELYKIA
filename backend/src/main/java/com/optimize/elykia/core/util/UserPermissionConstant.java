@@ -132,6 +132,8 @@ public class UserPermissionConstant {
     public static final String KPI_FINANCIER_TONTINE_LIVRAISON = "ROLE_KPI_FINANCIER_TONTINE_LIVRAISON";
     /** Board de pilotage des livraisons tontine de fin d'année (gestionnaire, admin et super admin par défaut). */
     public static final String TONTINE_DELIVERY_BOARD = "ROLE_TONTINE_DELIVERY_BOARD";
+    /** Manques magasin par date de livraison tontine (magasinier, gestionnaire, secrétaire, admin, super admin). */
+    public static final String TONTINE_WAREHOUSE_GAP = "ROLE_TONTINE_WAREHOUSE_GAP";
     public static final String KPI_FINANCIER_TRANSFERT_VENTE = "ROLE_KPI_FINANCIER_TRANSFERT_VENTE";
     public static final String KPI_FINANCIER_BI_DASHBOARD = "ROLE_KPI_FINANCIER_BI_DASHBOARD";
     public static final String KPI_FINANCIER_BI_VENTES = "ROLE_KPI_FINANCIER_BI_VENTES";

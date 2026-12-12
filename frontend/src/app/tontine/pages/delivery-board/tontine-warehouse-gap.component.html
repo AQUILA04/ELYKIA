@@ -1,0 +1,82 @@
+<section class="gap-panel" data-testid="e2e-tontine-warehouse-gap">
+  <header class="gap-head" *ngIf="!embedded">
+    <h1>Manques magasin</h1>
+  </header>
+  <p class="gap-lead">
+    D'abord ce qui est déjà demandé et pas encore sorti. Ensuite, à part, ce qui pourrait arriver :
+    le manque des commandes du jour qui n'ont pas encore de demande, s'il manque aussi au magasin.
+  </p>
+
+  <div class="gap-filters">
+    <label class="gap-field">
+      <span>Date de livraison</span>
+      <input type="date" [ngModel]="date" (ngModelChange)="onDate($event)" [disabled]="unplanned" aria-label="Date de livraison">
+    </label>
+    <label class="gap-check">
+      <input type="checkbox" [ngModel]="unplanned" (ngModelChange)="onUnplanned($event)">
+      Non planifié
+    </label>
+    <label class="gap-check">
+      <input type="checkbox" [ngModel]="pending" (ngModelChange)="toggleStatus('pending', $event)">
+      En attente
+    </label>
+    <label class="gap-check">
+      <input type="checkbox" [ngModel]="validated" (ngModelChange)="toggleStatus('validated', $event)">
+      Validé
+    </label>
+    <button type="button" class="gap-btn" (click)="download('pdf')" [disabled]="exporting !== null">PDF</button>
+    <button type="button" class="gap-btn" (click)="download('excel')" [disabled]="exporting !== null">Excel</button>
+  </div>
+
+  <p class="gap-error" *ngIf="failed" role="alert">Le calcul n'a pas pu être chargé. <button type="button" class="gap-btn" (click)="load()">Réessayer</button></p>
+  <p class="gap-note" *ngIf="loading">Calcul en cours…</p>
+
+  <ng-container *ngIf="report && !loading">
+    <h2>À sortir</h2>
+    <table class="gap-table">
+      <thead>
+        <tr>
+          <th>Article</th>
+          <th>À sortir</th>
+          <th>Stock magasin</th>
+          <th>Manque</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let line of report.requested">
+          <td>{{ line.articleName }}</td>
+          <td class="num">{{ line.quantity | number }}</td>
+          <td class="num">{{ line.warehouseAvailable | number }}</td>
+          <td class="num">{{ line.shortage | number }}</td>
+        </tr>
+        <tr *ngIf="report.requested.length === 0">
+          <td colspan="4">Aucune demande en cours pour ce jour.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Alerte préventive</h2>
+    <p class="gap-lead">Commandes de ce jour sans demande active, dont la quantité manque aussi au magasin.</p>
+    <table class="gap-table">
+      <thead>
+        <tr>
+          <th>Article</th>
+          <th>Manque commercial</th>
+          <th>Stock magasin</th>
+          <th>Manque magasin</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let line of report.preventive">
+          <td>{{ line.articleName }}</td>
+          <td class="num">{{ line.quantity | number }}</td>
+          <td class="num">{{ line.warehouseAvailable | number }}</td>
+          <td class="num">{{ line.shortage | number }}</td>
+        </tr>
+        <tr *ngIf="report.preventive.length === 0">
+          <td colspan="4">Rien à signaler.</td>
+        </tr>
+      </tbody>
+    </table>
+  </ng-container>
+</section>

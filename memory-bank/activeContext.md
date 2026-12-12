@@ -4,7 +4,9 @@ Arrêt au **2026-12-10** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.74.3** — Backend **1.72.2** — Mobile **2.56.2** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.75.0** — Backend **1.73.0** — Mobile **2.56.2** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Manque tontine par date** (2026-12-12, Backend 1.73.0, Frontend 2.75.0). Vue **Préparer une date** et écran **Manques magasin**. Formule : besoin − stock libre après les dates antérieures − en route (CREATED/VALIDATED). Non planifié en dernier. Pas de réservation dure. Demande web du seul manque (commercial pour soi, gestionnaire, secrétaire). `V058` : index et `ROLE_TONTINE_WAREHOUSE_GAP` (magasinier, gestionnaire, secrétaire, admin, super admin). Secrétaire et commercial reçoivent aussi le pilotage et la création de demande.
 
 - **Prix de commande tontine = prix du téléphone** (2026-12-11, Backend 1.72.2, Frontend 2.74.3). Le CREATE n'utilise plus le recalcul catalogue. Garde-fou : catalogue actuel, historique de vente unitaire sur 14 jours avant la commande, ou prix de lot. Écart visible sur la fiche membre. Pas de nouvelle permission.
 

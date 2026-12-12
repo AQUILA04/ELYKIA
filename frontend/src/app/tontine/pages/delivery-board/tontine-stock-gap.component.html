@@ -1,0 +1,84 @@
+<section class="gap-panel" data-testid="e2e-tontine-stock-gap">
+  <header class="gap-head" *ngIf="!embedded">
+    <h1>Préparer une date</h1>
+  </header>
+  <p class="gap-lead">
+    Besoin des commandes du jour, stock déjà chez le commercial, quantités promises aux dates
+    d'avant et demandes pas encore sorties du magasin. Le manque est ce qu'il reste à demander.
+  </p>
+
+  <div class="gap-filters">
+    <label class="gap-field">
+      <span>Date de livraison</span>
+      <input type="date" [ngModel]="date" (ngModelChange)="onDate($event)" [disabled]="unplanned" aria-label="Date de livraison">
+    </label>
+    <label class="gap-check">
+      <input type="checkbox" [ngModel]="unplanned" (ngModelChange)="onUnplanned($event)">
+      Non planifié
+    </label>
+    <div class="gap-field" *ngIf="!lockedCommercial">
+      <span>Commercial</span>
+      <app-commercial-selector [initialValue]="commercial" (commercialSelected)="onCommercial($event)"></app-commercial-selector>
+    </div>
+    <p class="gap-locked" *ngIf="lockedCommercial">Commercial {{ lockedCommercial }}</p>
+    <label class="gap-check">
+      <input type="checkbox" [ngModel]="pending" (ngModelChange)="toggleStatus('pending', $event)">
+      En attente
+    </label>
+    <label class="gap-check">
+      <input type="checkbox" [ngModel]="validated" (ngModelChange)="toggleStatus('validated', $event)">
+      Validé
+    </label>
+    <button type="button" class="gap-btn" (click)="download('pdf')" [disabled]="exporting !== null">PDF</button>
+    <button type="button" class="gap-btn" (click)="download('excel')" [disabled]="exporting !== null">Excel</button>
+  </div>
+
+  <p class="gap-note" *ngIf="report?.truncated">La liste est limitée aux 2&nbsp;000 premières lignes. Choisissez un commercial pour la suite.</p>
+  <p class="gap-error" *ngIf="failed" role="alert">Le calcul n'a pas pu être chargé. <button type="button" class="gap-btn" (click)="load()">Réessayer</button></p>
+  <p class="gap-note" *ngIf="loading">Calcul en cours…</p>
+
+  <table class="gap-table" *ngIf="report && !loading">
+    <thead>
+      <tr>
+        <th>Commercial</th>
+        <th>Article</th>
+        <th>Besoin</th>
+        <th>Disponible</th>
+        <th>Promis avant</th>
+        <th>En route</th>
+        <th>Manque</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let line of report.lines">
+        <td>{{ line.commercial }}</td>
+        <td>{{ line.articleName }}</td>
+        <td class="num">{{ line.need | number }}</td>
+        <td class="num">{{ line.available | number }}</td>
+        <td class="num">{{ line.promisedBefore | number }}</td>
+        <td class="num">{{ line.inTransit | number }}</td>
+        <td class="num gap-missing">{{ line.gap | number }}</td>
+      </tr>
+      <tr *ngIf="report.lines.length === 0">
+        <td colspan="7">Aucune commande pour ce jour.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="gap-actions" *ngxPermissionsOnly="['ROLE_ORDER_STOCK_REQUEST']">
+    <p *ngIf="!confirming">
+      <button type="button" class="gap-btn gap-btn-primary" data-testid="e2e-stock-gap-create"
+              [disabled]="saving || !report || report.totalGap <= 0" (click)="askCreate()">
+        Créer la demande de sortie du manque
+      </button>
+      <span class="gap-note" *ngIf="report">{{ report.totalGap | number }} unités à demander.</span>
+    </p>
+    <div *ngIf="confirming" class="gap-confirm" role="dialog" aria-label="Confirmer la demande de sortie">
+      <p>Créer la demande avec seulement le manque ({{ report?.totalGap | number }} unités) ? Elle part ensuite en validation, puis en sortie magasin.</p>
+      <button type="button" class="gap-btn gap-btn-primary" [disabled]="saving" (click)="create()">
+        {{ saving ? 'Création…' : 'Confirmer' }}
+      </button>
+      <button type="button" class="gap-btn" [disabled]="saving" (click)="cancelCreate()">Annuler</button>
+    </div>
+  </div>
+</section>

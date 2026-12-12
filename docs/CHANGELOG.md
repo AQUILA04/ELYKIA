@@ -9,6 +9,18 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [1.73.0] — 2026-12-12
+
+### Added
+
+- **Manque tontine par date de livraison —** `GET /api/v1/tontines/delivery-board/stock-gap` calcule, par article et par commercial, le besoin des commandes ouvertes (en attente et validées par défaut, filtre de statut), le stock déjà chez le commercial, le promis des dates antérieures non remises et l'en route (demandes créées ou validées). Le jour **Non planifié** regroupe les commandes sans date et passe en dernier. Une demande déjà livrée n'est pas ajoutée au stock. `POST /api/v1/stock-tontine-request/from-stock-gap` crée la demande du seul manque, liée aux commandes du jour, avec un verrou pour éviter le double envoi. `GET /api/v1/tontines/warehouse-gap` donne le à-sortir magasin et l'alerte préventive. PDF et Excel. Migration `V058` : index et droits.
+
+## Frontend — [2.75.0] — 2026-12-12
+
+### Added
+
+- **Pilotage livraisons —** vues **Préparer une date** et **Manques magasin**. Date ou **Non planifié**, commercial, filtre En attente / Validé, tableau du manque, exports PDF et Excel. **Créer la demande de sortie du manque** demande une confirmation. Menu **Manques magasin tontine** pour le magasin.
+
 ## Backend — [1.72.2] — 2026-12-11
 
 ### Fixed

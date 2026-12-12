@@ -1,0 +1,110 @@
+.gap-panel {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 16px;
+  margin-top: 12px;
+}
+
+.gap-head h1,
+.gap-lead {
+  margin: 0 0 8px;
+}
+
+.gap-lead,
+.gap-note,
+.gap-locked {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.gap-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  margin: 12px 0;
+}
+
+.gap-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.gap-field input {
+  min-height: 44px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 0 8px;
+  font-size: 16px;
+}
+
+.gap-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 14px;
+}
+
+.gap-btn {
+  min-height: 44px;
+  min-width: 44px;
+  border: 1px solid #1e40af;
+  background: #fff;
+  color: #1e40af;
+  border-radius: 8px;
+  padding: 0 12px;
+  font-weight: 600;
+}
+
+.gap-btn-primary {
+  background: #1e40af;
+  color: #fff;
+}
+
+.gap-btn:disabled {
+  opacity: 0.5;
+}
+
+.gap-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.gap-table th,
+.gap-table td {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 8px;
+  text-align: left;
+}
+
+.gap-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.gap-missing {
+  color: #0f172a;
+}
+
+.gap-error {
+  color: #dc2626;
+}
+
+.gap-confirm {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.gap-actions {
+  margin-top: 12px;
+}
