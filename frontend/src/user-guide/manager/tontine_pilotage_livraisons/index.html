@@ -848,10 +848,32 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-deux-vues" class="md-nav__link">
+  <a href="#3-vues" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Deux vues
+        3. Vues
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-bis-preparer-une-date" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3 bis. Préparer une date
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-ter-manques-magasin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3 ter. Manques magasin
       
     </span>
   </a>
@@ -1861,10 +1883,32 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-deux-vues" class="md-nav__link">
+  <a href="#3-vues" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Deux vues
+        3. Vues
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-bis-preparer-une-date" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3 bis. Préparer une date
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-ter-manques-magasin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3 ter. Manques magasin
       
     </span>
   </a>
@@ -1912,7 +1956,7 @@
 
 <h1 id="pilotage-des-livraisons-de-fin-dannee-menu-tontines-pilotage-livraisons">Pilotage des livraisons de fin d'année (Menu Tontines &gt; Pilotage livraisons)</h1>
 <p>Une fois la session de tontine clôturée, cette page suit le déroulement des livraisons : combien de commandes sont en demande de sortie, quelle valeur de marchandises est sortie du magasin, quel montant est déjà livré sur le total de la session, qui est livré et qui reste.</p>
-<p>La page est réservée au <strong>gestionnaire</strong>, à l'<strong>administrateur</strong> et au <strong>super administrateur</strong> (droit « Pilotage des livraisons tontine »). Le menu <strong>Pilotage livraisons</strong> n'apparaît pas pour les autres profils.</p>
+<p>La page est ouverte au <strong>gestionnaire</strong>, à la <strong>secrétaire</strong>, au <strong>commercial</strong> (ses propres livraisons), à l'<strong>administrateur</strong> et au <strong>super administrateur</strong>. Le menu <strong>Pilotage livraisons</strong> suit cette habilitation.</p>
 <h2 id="1-les-cinq-etapes-dun-membre">1. Les cinq étapes d'un membre</h2>
 <p>Chaque membre est compté <strong>une seule fois</strong>, à l'étape la plus avancée qu'il a atteinte.</p>
 <table>
@@ -1954,14 +1998,39 @@
 <li><strong>Part société acquise</strong> : part société des membres déjà livrés, sur la part société de toute la session.</li>
 <li><strong>Membres livrés</strong> : dont les livraisons directes.</li>
 </ul>
-<h2 id="3-deux-vues">3. Deux vues</h2>
-<p>Le bouton <strong>Vue</strong> change l'affichage sans perdre vos filtres.</p>
+<h2 id="3-vues">3. Vues</h2>
+<p>Le bouton <strong>Vue</strong> change l'affichage.</p>
 <ul>
 <li><strong>Tableau de bord</strong> : répartition par étape, points <strong>À traiter aujourd'hui</strong>, avancement par commercial, liste <strong>Qui reste à livrer</strong>, marchandises sorties et remises par article, demandes de sortie et rythme des remises (avec une date de fin estimée du lundi au samedi).</li>
 <li><strong>Kanban</strong> : une colonne par étape, une carte par membre. Les cartes indiquent la demande de sortie, le nombre de jours depuis la sortie du magasin (en rouge au-delà de 7 jours), la date de livraison prévue, la livraison directe et la part société des membres livrés.</li>
+<li><strong>Préparer une date</strong> : le manque à demander pour un jour de livraison.</li>
+<li><strong>Manques magasin</strong> : ce que le magasin doit encore sortir pour ce jour, et une alerte sur ce qui pourrait arriver.</li>
 </ul>
+<h2 id="3-bis-preparer-une-date">3 bis. Préparer une date</h2>
+<ol>
+<li>Choisissez <strong>Préparer une date</strong>.</li>
+<li>Indiquez le jour de livraison, ou cochez <strong>Non planifié</strong> pour les commandes sans date.</li>
+<li>Choisissez un commercial, ou tous les commerciaux. Sur un compte commercial, le tableau reste le sien.</li>
+<li>Cochez <strong>En attente</strong>, <strong>Validé</strong>, ou les deux. Les deux sont cochés au départ.</li>
+<li>Le tableau indique, par article : <strong>Besoin</strong>, <strong>Disponible</strong> (déjà chez le commercial), <strong>Promis avant</strong> (commandes des jours d'avant, pas encore remises), <strong>En route</strong> (demandes créées ou validées, pas encore sorties du magasin) et <strong>Manque</strong>.</li>
+</ol>
+<p>Le manque est ce qu'il reste à demander une fois le stock libre et les demandes en route retirés du besoin. Une demande déjà sortie du magasin n'est pas recomptée : la marchandise est déjà dans le disponible.</p>
+<p>Le jour <strong>Non planifié</strong> passe après les jours datés : le stock encore libre sert d'abord les dates prévues.</p>
+<ol>
+<li><strong>PDF</strong> et <strong>Excel</strong> téléchargent le tableau.</li>
+<li><strong>Créer la demande de sortie du manque</strong> n'envoie que les unités manquantes. Confirmez. Le bouton reste inactif pendant la création, et un second passage indique qu'il n'y a plus de manque : la demande créée est déjà en route. Elle suit ensuite la validation, puis la sortie magasin.</li>
+</ol>
+<p>La demande est créée pour le commercial affiché. Elle ne contient que le manque.</p>
+<h2 id="3-ter-manques-magasin">3 ter. Manques magasin</h2>
+<ol>
+<li>Choisissez <strong>Manques magasin</strong>, ou le menu <strong>Manques magasin tontine</strong>.</li>
+<li>Choisissez le jour, ou <strong>Non planifié</strong>.</li>
+<li>Le premier tableau, <strong>À sortir</strong>, reprend les quantités des demandes créées ou validées liées aux commandes de ce jour, le stock du magasin, et le manque.</li>
+<li>Le second tableau, <strong>Alerte préventive</strong>, reprend le manque des commandes de ce jour qui n'ont pas encore de demande, lorsque cette quantité manque aussi au magasin.</li>
+<li><strong>PDF</strong> et <strong>Excel</strong> téléchargent les deux tableaux.</li>
+</ol>
 <h2 id="4-filtres-et-chargement">4. Filtres et chargement</h2>
-<p>La barre de filtres reste disponible dans les deux vues :</p>
+<p>La barre de filtres du tableau de bord et du Kanban reste disponible :</p>
 <ul>
 <li><strong>Recherche</strong> : nom, téléphone, code client ou référence de demande de sortie.</li>
 <li><strong>Commercial</strong> : un seul commercial, ou tous. Dans le tableau par commercial, cliquer une ligne règle ce filtre.</li>

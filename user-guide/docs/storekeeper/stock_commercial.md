@@ -99,3 +99,13 @@ La remise au membre se fait ensuite dans le menu **Tontines**, sur la fiche du m
 
 Le suivi des quantités annuelles se fait dans **Stock Commercial > Stock**, sélecteur **Tontine**.
 
+## 4. Manques magasin par date (Menu Manques magasin tontine)
+
+1. Ouvrez **Manques magasin tontine**.
+2. Choisissez le jour de livraison, ou cochez **Non planifié**.
+3. Le tableau **À sortir** liste, par article, la quantité encore à sortir (demandes créées ou validées liées aux commandes de ce jour), le stock du magasin et le manque.
+4. Le tableau **Alerte préventive** signale ce qui pourrait arriver : le manque des commandes de ce jour qui n'ont pas encore de demande, lorsque le magasin n'a pas cette quantité.
+5. **PDF** et **Excel** téléchargent les deux tableaux.
+
+La sortie elle-même se fait toujours depuis **Demandes Sortie**, une fois la demande validée.
+

@@ -20,6 +20,7 @@ Le menu **Tontines** propose quatre espaces de travail adaptés au déroulement 
 | **Tontines > Ancien portefeuille** | Les membres que vous avez suivis et les collectes enregistrées à votre nom. | Relire un dossier après un changement de commercial, sans enregistrer de nouvelle collecte. |
 | **Tontines > Collectes** | Le journal chronologique de l'ensemble des cotisations enregistrées. | Contrôler les versements perçus, rechercher un paiement par période ou par commercial. |
 | **Tontines > Livraison** | Le suivi des commandes de marchandises de fin d'année. | Suivre les colis à préparer, valider les livraisons et confirmer la remise aux membres. |
+| **Tontines > Pilotage livraisons** | Le manque à demander pour un jour de livraison. | Préparer la demande de sortie du jour, pour votre portefeuille. |
 | **Tontines > Archives collectes** | L'historique des campagnes annuelles clôturées. | Consulter et télécharger les récapitulatifs PDF par commercial et par quartier des années antérieures. |
 
 ---
@@ -240,6 +241,17 @@ Dans le menu latéral gauche, cliquez sur **Tontines** puis sur **Livraison**. C
 3. **Faire une demande de stock** regroupe les commandes cochées d'un même commercial en une seule demande de sortie tontine. Un article peut figurer sur plusieurs lignes : une par conditionnement choisi dans les commandes (unité, gros, demi-gros ou offre) et par prix. Les quantités d'un même conditionnement et d'un même prix s'additionnent. Le montant de chaque ligne reprend celui des commandes. Le magasinier livre ensuite ce commercial en une seule opération.
 4. **Demande de stock (en attente)** prépare la même demande pour toutes les livraisons **En attente** du filtre, qui ne sont pas déjà dans une demande de stock. La fenêtre rappelle, par commercial, chaque article avec son conditionnement, sa quantité et son montant.
 5. Quand la demande de stock est validée, les commandes liées encore **En attente** passent à **Validée**. La remise au membre se fait toujours avec **Livrer**, sur la fiche du membre.
+
+### Préparer une date (Menu Tontines > Pilotage livraisons)
+
+1. Ouvrez **Tontines**, puis **Pilotage livraisons**, puis **Préparer une date**.
+2. Choisissez le jour de livraison, ou cochez **Non planifié** pour les commandes sans date.
+3. Laissez **En attente** et **Validé** cochés, ou n'en gardez qu'un.
+4. Le tableau montre le **Besoin**, le **Disponible** déjà chez vous, le **Promis avant** (jours précédents pas encore remis), l'**En route** (demandes pas encore sorties du magasin) et le **Manque**.
+5. Cliquez sur **Créer la demande de sortie du manque**, puis confirmez. La demande ne contient que le manque. Elle part en validation, puis en sortie magasin.
+6. **PDF** et **Excel** téléchargent le tableau.
+
+Une remise peut toujours utiliser le stock déjà chez vous, même s'il avait été demandé pour une autre commande.
 
 ---
 

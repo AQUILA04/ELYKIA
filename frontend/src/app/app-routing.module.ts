@@ -152,7 +152,7 @@ const routes: Routes = [
     canActivate: [AuthGuard, NgxPermissionsGuard],
     data: {
       permissions: {
-        only: ['ROLE_TONTINE', 'ROLE_EDIT_TONTINE', 'ROLE_CONSULT_TONTINE', 'ROLE_ADMIN'],
+        only: ['ROLE_TONTINE', 'ROLE_EDIT_TONTINE', 'ROLE_CONSULT_TONTINE', 'ROLE_ADMIN', 'ROLE_TONTINE_WAREHOUSE_GAP'],
         redirectTo: '/home'
       }
     }

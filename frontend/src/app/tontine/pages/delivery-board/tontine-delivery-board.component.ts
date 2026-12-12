@@ -16,7 +16,7 @@ import {
   TontineDeliveryBoardSummary
 } from '../../models/tontine-delivery-board.model';
 
-export type BoardView = 'board' | 'kanban';
+export type BoardView = 'board' | 'kanban' | 'prepare' | 'warehouse';
 
 /** Liste paginée d'un filtre d'étape, chargée au défilement. */
 export interface BoardMemberList {
@@ -91,7 +91,7 @@ export class TontineDeliveryBoardComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     const saved = sessionStorage.getItem(VIEW_KEY);
-    this.view = saved === 'kanban' ? 'kanban' : 'board';
+    this.view = saved === 'kanban' || saved === 'prepare' || saved === 'warehouse' ? saved : 'board';
     this.clockId = setInterval(() => this.currentDate = new Date(), 1000);
     this.subscriptions.add(this.search$.pipe(debounceTime(350), distinctUntilChanged()).subscribe(value => {
       this.filters = { ...this.filters, search: value.trim() };
@@ -140,6 +140,9 @@ export class TontineDeliveryBoardComponent implements OnInit, OnDestroy {
 
   /** Remet les listes à zéro et charge leur première page. */
   private reloadLists(): void {
+    if (this.view === 'prepare' || this.view === 'warehouse') {
+      return;
+    }
     this.generation++;
     this.remaining = this.emptyList();
     this.kanban = {};
