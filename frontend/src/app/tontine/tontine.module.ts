@@ -70,7 +70,6 @@ import { TontineDeliveryListComponent } from './pages/delivery-list/tontine-deli
 import { TontineDeliveryConflictsComponent } from './pages/delivery-conflicts/tontine-delivery-conflicts.component';
 import { TontineDeliveryBoardComponent } from './pages/delivery-board/tontine-delivery-board.component';
 import { TontineStockGapComponent } from './pages/delivery-board/tontine-stock-gap.component';
-import { TontineWarehouseGapComponent } from './pages/delivery-board/tontine-warehouse-gap.component';
 import { InViewportDirective } from './directives/in-viewport.directive';
 import { TontineCollectionResetComponent } from './pages/tontine-collection-reset/tontine-collection-reset.component';
 import { TontineAllocationMigrationBannerComponent } from './components/tontine-allocation-migration-banner/tontine-allocation-migration-banner.component';
@@ -122,7 +121,6 @@ import { TontineSessionService } from './services/tontine-session.service';
     TontineDeliveryConflictsComponent,
     TontineDeliveryBoardComponent,
     TontineStockGapComponent,
-    TontineWarehouseGapComponent,
     InViewportDirective,
 
     // Réinitialisation collectes

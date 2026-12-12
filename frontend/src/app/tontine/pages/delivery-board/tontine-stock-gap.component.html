@@ -1,10 +1,14 @@
 <section class="gap-panel" data-testid="e2e-tontine-stock-gap">
   <header class="gap-head" *ngIf="!embedded">
-    <h1>Préparer une date</h1>
+    <h1>{{ mode === 'warehouse' ? 'Manques magasin' : 'Préparer une date' }}</h1>
   </header>
-  <p class="gap-lead">
+  <p class="gap-lead" *ngIf="mode === 'prepare'">
     Besoin des commandes du jour, stock déjà chez le commercial, quantités promises aux dates
     d'avant et demandes pas encore sorties du magasin. Le manque est ce qu'il reste à demander.
+  </p>
+  <p class="gap-lead" *ngIf="mode === 'warehouse'">
+    D'abord ce qui est déjà demandé et pas encore sorti. Ensuite, à part, ce qui pourrait arriver :
+    le manque des commandes du jour qui n'ont pas encore de demande, s'il manque aussi au magasin.
   </p>
 
   <div class="gap-filters">
@@ -16,11 +20,11 @@
       <input type="checkbox" [ngModel]="unplanned" (ngModelChange)="onUnplanned($event)">
       Non planifié
     </label>
-    <div class="gap-field" *ngIf="!lockedCommercial">
+    <div class="gap-field" *ngIf="mode === 'prepare' && !lockedCommercial">
       <span>Commercial</span>
       <app-commercial-selector [initialValue]="commercial" (commercialSelected)="onCommercial($event)"></app-commercial-selector>
     </div>
-    <p class="gap-locked" *ngIf="lockedCommercial">Commercial {{ lockedCommercial }}</p>
+    <p class="gap-locked" *ngIf="mode === 'prepare' && lockedCommercial">Commercial {{ lockedCommercial }}</p>
     <label class="gap-check">
       <input type="checkbox" [ngModel]="pending" (ngModelChange)="toggleStatus('pending', $event)">
       En attente
@@ -33,11 +37,11 @@
     <button type="button" class="gap-btn" (click)="download('excel')" [disabled]="exporting !== null">Excel</button>
   </div>
 
-  <p class="gap-note" *ngIf="report?.truncated">La liste est limitée aux 2&nbsp;000 premières lignes. Choisissez un commercial pour la suite.</p>
+  <p class="gap-note" *ngIf="report?.truncated || warehouse?.truncated">La liste est limitée aux 2&nbsp;000 premières lignes. Choisissez un commercial pour la suite.</p>
   <p class="gap-error" *ngIf="failed" role="alert">Le calcul n'a pas pu être chargé. <button type="button" class="gap-btn" (click)="load()">Réessayer</button></p>
   <p class="gap-note" *ngIf="loading">Calcul en cours…</p>
 
-  <table class="gap-table" *ngIf="report && !loading">
+  <table class="gap-table" *ngIf="mode === 'prepare' && report && !loading">
     <thead>
       <tr>
         <th>Commercial</th>
@@ -65,7 +69,57 @@
     </tbody>
   </table>
 
-  <div class="gap-actions" *ngxPermissionsOnly="['ROLE_ORDER_STOCK_REQUEST']">
+  <ng-container *ngIf="mode === 'warehouse' && warehouse && !loading">
+    <h2>À sortir</h2>
+    <table class="gap-table">
+      <thead>
+        <tr>
+          <th>Article</th>
+          <th>À sortir</th>
+          <th>Stock magasin</th>
+          <th>Manque</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let line of warehouse.requested">
+          <td>{{ line.articleName }}</td>
+          <td class="num">{{ line.quantity | number }}</td>
+          <td class="num">{{ line.warehouseAvailable | number }}</td>
+          <td class="num">{{ line.shortage | number }}</td>
+        </tr>
+        <tr *ngIf="warehouse.requested.length === 0">
+          <td colspan="4">Aucune demande en cours pour ce jour.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Alerte préventive</h2>
+    <p class="gap-lead">Commandes de ce jour sans demande active, dont la quantité manque aussi au magasin.</p>
+    <table class="gap-table">
+      <thead>
+        <tr>
+          <th>Article</th>
+          <th>Manque commercial</th>
+          <th>Stock magasin</th>
+          <th>Manque magasin</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let line of warehouse.preventive">
+          <td>{{ line.articleName }}</td>
+          <td class="num">{{ line.quantity | number }}</td>
+          <td class="num">{{ line.warehouseAvailable | number }}</td>
+          <td class="num">{{ line.shortage | number }}</td>
+        </tr>
+        <tr *ngIf="warehouse.preventive.length === 0">
+          <td colspan="4">Rien à signaler.</td>
+        </tr>
+      </tbody>
+    </table>
+  </ng-container>
+
+  <div class="gap-actions" *ngIf="mode === 'prepare'">
+    <ng-container *ngxPermissionsOnly="['ROLE_ORDER_STOCK_REQUEST']">
     <p *ngIf="!confirming">
       <button type="button" class="gap-btn gap-btn-primary" data-testid="e2e-stock-gap-create"
               [disabled]="saving || !report || report.totalGap <= 0" (click)="askCreate()">
@@ -80,5 +134,6 @@
       </button>
       <button type="button" class="gap-btn" [disabled]="saving" (click)="cancelCreate()">Annuler</button>
     </div>
+    </ng-container>
   </div>
 </section>

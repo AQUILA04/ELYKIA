@@ -10,7 +10,7 @@ import { TontineDeliveryListComponent } from './pages/delivery-list/tontine-deli
 import { TontineCollectionResetComponent } from './pages/tontine-collection-reset/tontine-collection-reset.component';
 import { TontineDeliveryConflictsComponent } from './pages/delivery-conflicts/tontine-delivery-conflicts.component';
 import { TontineDeliveryBoardComponent } from './pages/delivery-board/tontine-delivery-board.component';
-import { TontineWarehouseGapComponent } from './pages/delivery-board/tontine-warehouse-gap.component';
+import { TontineStockGapComponent } from './pages/delivery-board/tontine-stock-gap.component';
 import { TONTINE_DELIVERY_BOARD_ROLE } from './services/tontine-delivery-board.service';
 import { TONTINE_WAREHOUSE_GAP_ROLE } from './services/tontine-stock-gap.service';
 
@@ -49,9 +49,9 @@ const routes: Routes = [
   },
   {
     path: 'manques-magasin',
-    component: TontineWarehouseGapComponent,
+    component: TontineStockGapComponent,
     canActivate: [AuthGuard],
-    data: { roles: [TONTINE_WAREHOUSE_GAP_ROLE] }
+    data: { roles: [TONTINE_WAREHOUSE_GAP_ROLE], gapMode: 'warehouse' }
   },
   {
     path: 'doublons',

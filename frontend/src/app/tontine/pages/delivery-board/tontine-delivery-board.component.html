@@ -114,8 +114,8 @@
       </div>
     </div>
 
-    <app-tontine-stock-gap *ngIf="view === 'prepare'" [embedded]="true"></app-tontine-stock-gap>
-    <app-tontine-warehouse-gap *ngIf="view === 'warehouse'" [embedded]="true"></app-tontine-warehouse-gap>
+    <app-tontine-stock-gap *ngIf="view === 'prepare'" mode="prepare" [embedded]="true"></app-tontine-stock-gap>
+    <app-tontine-stock-gap *ngIf="view === 'warehouse'" mode="warehouse" [embedded]="true"></app-tontine-stock-gap>
 
     <ng-container *ngIf="summary as s">
       <!-- Indicateurs -->

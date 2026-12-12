@@ -20,11 +20,14 @@ public class TontineStockGapQuery {
 
     static final int CONTRIBUTION_CAP = 20_000;
 
-    private static final String NEED = """
-            SELECT d.commercial_username AS commercial,
-                   i.article_id AS article_id,
-                   MAX(i.article_name) AS article_name,
-                   SUM(i.quantity) AS qty
+    private static final String ON_THIS_DAY = """
+              AND (
+                    (:unplanned = 1 AND d.planned_delivery_date IS NULL)
+                    OR (:unplanned = 0 AND d.planned_delivery_date = :day)
+                  )
+            """;
+
+    private static final String OPEN_ORDER_LINES = """
             FROM tontine_delivery_item i
             JOIN tontine_delivery d ON d.id = i.delivery_id
             JOIN tontine_member tm ON tm.id = d.tontine_member_id
@@ -32,11 +35,16 @@ public class TontineStockGapQuery {
               AND tm.visibility = 'ENABLED'
               AND d.order_status = 'OPEN'
               AND tm.delivery_status IN (:statuses)
+            """;
+
+    private static final String NEED = """
+            SELECT d.commercial_username AS commercial,
+                   i.article_id AS article_id,
+                   MAX(i.article_name) AS article_name,
+                   SUM(i.quantity) AS qty
+            """ + OPEN_ORDER_LINES + """
               AND (:commercial = '' OR d.commercial_username = :commercial)
-              AND (
-                    (:unplanned = 1 AND d.planned_delivery_date IS NULL)
-                    OR (:unplanned = 0 AND d.planned_delivery_date = :day)
-                  )
+            """ + ON_THIS_DAY + """
               AND (
                     :onlyUnlinked = 0
                     OR NOT EXISTS (
@@ -58,13 +66,7 @@ public class TontineStockGapQuery {
             SELECT d.commercial_username AS commercial,
                    i.article_id AS article_id,
                    SUM(i.quantity) AS qty
-            FROM tontine_delivery_item i
-            JOIN tontine_delivery d ON d.id = i.delivery_id
-            JOIN tontine_member tm ON tm.id = d.tontine_member_id
-            WHERE d.visibility = 'ENABLED'
-              AND tm.visibility = 'ENABLED'
-              AND d.order_status = 'OPEN'
-              AND tm.delivery_status IN (:statuses)
+            """ + OPEN_ORDER_LINES + """
               AND d.planned_delivery_date IS NOT NULL
               AND (:commercial = '' OR d.commercial_username = :commercial)
               AND (
@@ -96,18 +98,9 @@ public class TontineStockGapQuery {
     private static final String CONTRIBUTIONS = """
             SELECT d.id AS delivery_id, i.id AS item_id, i.article_id AS article_id,
                    i.quantity AS qty, i.unit_price AS unit_price
-            FROM tontine_delivery_item i
-            JOIN tontine_delivery d ON d.id = i.delivery_id
-            JOIN tontine_member tm ON tm.id = d.tontine_member_id
-            WHERE d.visibility = 'ENABLED'
-              AND tm.visibility = 'ENABLED'
-              AND d.order_status = 'OPEN'
+            """ + OPEN_ORDER_LINES + """
               AND d.commercial_username = :commercial
-              AND tm.delivery_status IN (:statuses)
-              AND (
-                    (:unplanned = 1 AND d.planned_delivery_date IS NULL)
-                    OR (:unplanned = 0 AND d.planned_delivery_date = :day)
-                  )
+            """ + ON_THIS_DAY + """
             ORDER BY d.id, i.id
             LIMIT :rowLimit
             """;
@@ -127,10 +120,7 @@ public class TontineStockGapQuery {
               AND r.status IN ('CREATED', 'VALIDATED')
               AND d.order_status = 'OPEN'
               AND tm.delivery_status IN (:statuses)
-              AND (
-                    (:unplanned = 1 AND d.planned_delivery_date IS NULL)
-                    OR (:unplanned = 0 AND d.planned_delivery_date = :day)
-                  )
+            """ + ON_THIS_DAY + """
             GROUP BY di.article_id
             """;
 
@@ -156,10 +146,7 @@ public class TontineStockGapQuery {
                       AND link.visibility = 'ENABLED'
                       AND d.order_status = 'OPEN'
                       AND tm.delivery_status IN (:statuses)
-                      AND (
-                            (:unplanned = 1 AND d.planned_delivery_date IS NULL)
-                            OR (:unplanned = 0 AND d.planned_delivery_date = :day)
-                          )
+                    """ + ON_THIS_DAY + """
                   )
             GROUP BY ri.article_id
             """;
