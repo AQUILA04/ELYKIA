@@ -34,78 +34,53 @@ CREATE INDEX IF NOT EXISTS idx_stock_tontine_request_collector_status
 CREATE INDEX IF NOT EXISTS idx_stock_tontine_request_item_request
     ON public.stock_tontine_request_item (stock_tontine_request_id);
 
--- Lecture du pilotage : la secrétaire prépare une date pour un commercial,
--- le commercial prépare la sienne (le service le limite à son nom).
-INSERT INTO upro_perms (permid, proid)
-SELECT u.permid, pr.proid
-FROM uperm u
-CROSS JOIN upro pr
-WHERE u.permnam = 'ROLE_TONTINE_DELIVERY_BOARD'
-  AND pr.name IN ('SECRETARY', 'PROMOTER')
-  AND NOT EXISTS (
-      SELECT 1 FROM upro_perms up
-      WHERE up.permid = u.permid AND up.proid = pr.proid
-  );
-
-INSERT INTO uacc_perms (accid, permid)
-SELECT a.accid, u.permid
-FROM uacc a
-JOIN upro pr ON pr.proid = a.proid
-JOIN uperm u ON u.permnam = 'ROLE_TONTINE_DELIVERY_BOARD'
-WHERE pr.name IN ('SECRETARY', 'PROMOTER')
-  AND NOT EXISTS (
-      SELECT 1 FROM uacc_perms ap
-      WHERE ap.accid = a.accid AND ap.permid = u.permid
-  );
-
--- Création de la demande de sortie du manque : commercial, gestionnaire, secrétaire, admin, super admin.
-INSERT INTO upro_perms (permid, proid)
-SELECT u.permid, pr.proid
-FROM uperm u
-CROSS JOIN upro pr
-WHERE u.permnam = 'ROLE_ORDER_STOCK_REQUEST'
-  AND pr.name IN ('PROMOTER', 'GESTIONNAIRE', 'SECRETARY', 'ADMIN', 'SUPER_ADMIN')
-  AND NOT EXISTS (
-      SELECT 1 FROM upro_perms up
-      WHERE up.permid = u.permid AND up.proid = pr.proid
-  );
-
-INSERT INTO uacc_perms (accid, permid)
-SELECT a.accid, u.permid
-FROM uacc a
-JOIN upro pr ON pr.proid = a.proid
-JOIN uperm u ON u.permnam = 'ROLE_ORDER_STOCK_REQUEST'
-WHERE pr.name IN ('PROMOTER', 'GESTIONNAIRE', 'SECRETARY', 'ADMIN', 'SUPER_ADMIN')
-  AND NOT EXISTS (
-      SELECT 1 FROM uacc_perms ap
-      WHERE ap.accid = a.accid AND ap.permid = u.permid
-  );
-
--- Nouveau droit : manques magasin. Aussi admin et super admin.
+-- Nouveau droit manques magasin. Les droits déjà créés sont seulement rattachés.
 INSERT INTO uperm (reg_user_id, date_reg, visibility, permnam, permdfltnam)
 SELECT 'System', NOW(), 'ENABLED', 'ROLE_TONTINE_WAREHOUSE_GAP', 'ROLE_TONTINE_WAREHOUSE_GAP'
 WHERE NOT EXISTS (
     SELECT 1 FROM uperm WHERE permnam = 'ROLE_TONTINE_WAREHOUSE_GAP'
 );
 
-INSERT INTO upro_perms (permid, proid)
-SELECT u.permid, pr.proid
-FROM uperm u
-CROSS JOIN upro pr
-WHERE u.permnam = 'ROLE_TONTINE_WAREHOUSE_GAP'
-  AND pr.name IN ('STOREKEEPER', 'GESTIONNAIRE', 'SECRETARY', 'ADMIN', 'SUPER_ADMIN')
-  AND NOT EXISTS (
-      SELECT 1 FROM upro_perms up
-      WHERE up.permid = u.permid AND up.proid = pr.proid
-  );
+-- Une seule attribution : profil et comptes déjà existants.
+-- Secrétaire et commercial : pilotage. Commercial, gestionnaire, secrétaire, admin,
+-- super admin : demande de sortie. Magasinier, gestionnaire, secrétaire, admin,
+-- super admin : manques magasin.
+DO $$
+DECLARE
+  grant_spec record;
+BEGIN
+  FOR grant_spec IN
+    SELECT *
+    FROM (VALUES
+      ('ROLE_TONTINE_DELIVERY_BOARD', ARRAY['SECRETARY', 'PROMOTER']),
+      ('ROLE_ORDER_STOCK_REQUEST', ARRAY['PROMOTER', 'GESTIONNAIRE', 'SECRETARY', 'ADMIN', 'SUPER_ADMIN']),
+      ('ROLE_TONTINE_WAREHOUSE_GAP', ARRAY['STOREKEEPER', 'GESTIONNAIRE', 'SECRETARY', 'ADMIN', 'SUPER_ADMIN'])
+    ) AS planned(permission_name, profile_names)
+  LOOP
+    INSERT INTO upro_perms (permid, proid)
+    SELECT permission.permid, profile.proid
+    FROM uperm permission
+    CROSS JOIN upro profile
+    WHERE permission.permnam = grant_spec.permission_name
+      AND profile.name = ANY (grant_spec.profile_names)
+      AND NOT EXISTS (
+          SELECT 1
+          FROM upro_perms already
+          WHERE already.permid = permission.permid
+            AND already.proid = profile.proid
+      );
 
-INSERT INTO uacc_perms (accid, permid)
-SELECT a.accid, u.permid
-FROM uacc a
-JOIN upro pr ON pr.proid = a.proid
-JOIN uperm u ON u.permnam = 'ROLE_TONTINE_WAREHOUSE_GAP'
-WHERE pr.name IN ('STOREKEEPER', 'GESTIONNAIRE', 'SECRETARY', 'ADMIN', 'SUPER_ADMIN')
-  AND NOT EXISTS (
-      SELECT 1 FROM uacc_perms ap
-      WHERE ap.accid = a.accid AND ap.permid = u.permid
-  );
+    INSERT INTO uacc_perms (accid, permid)
+    SELECT account.accid, permission.permid
+    FROM uacc account
+    JOIN upro profile ON profile.proid = account.proid
+    JOIN uperm permission ON permission.permnam = grant_spec.permission_name
+    WHERE profile.name = ANY (grant_spec.profile_names)
+      AND NOT EXISTS (
+          SELECT 1
+          FROM uacc_perms already
+          WHERE already.accid = account.accid
+            AND already.permid = permission.permid
+      );
+  END LOOP;
+END $$;
