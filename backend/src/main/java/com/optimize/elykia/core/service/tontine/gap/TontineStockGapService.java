@@ -6,6 +6,7 @@ import com.optimize.common.securities.security.services.UserService;
 import com.optimize.elykia.core.dto.tontine.gap.TontineStockGapCreatedDto;
 import com.optimize.elykia.core.dto.tontine.gap.TontineStockGapDto;
 import com.optimize.elykia.core.dto.tontine.gap.TontineStockGapLineDto;
+import com.optimize.elykia.core.dto.tontine.gap.TontineStockGapMembersDto;
 import com.optimize.elykia.core.dto.tontine.gap.TontineWarehouseGapDto;
 import com.optimize.elykia.core.dto.tontine.gap.TontineWarehouseGapLineDto;
 import com.optimize.elykia.core.entity.article.Articles;
@@ -20,6 +21,8 @@ import com.optimize.elykia.core.service.tontine.BusinessCalendar;
 import com.optimize.elykia.core.service.tontine.gap.TontineStockGapCalculator.Allocation;
 import com.optimize.elykia.core.service.tontine.gap.TontineStockGapCalculator.Contribution;
 import com.optimize.elykia.core.service.tontine.gap.TontineStockGapCalculator.Line;
+import com.optimize.elykia.core.service.tontine.gap.TontineStockGapCalculator.OrderArticleLine;
+import com.optimize.elykia.core.service.tontine.gap.TontineStockGapCalculator.ShortOrder;
 import com.optimize.elykia.core.service.tontine.gap.TontineStockGapCalculator.Report;
 import com.optimize.elykia.core.service.tontine.gap.TontineStockGapQuery.Agg;
 import com.optimize.elykia.core.service.tontine.gap.TontineStockGapQuery.ArticleQty;
@@ -115,6 +118,32 @@ public class TontineStockGapService {
         }
         return new TontineWarehouseGapDto(scope.date, scope.unplanned, scope.statusList, truncated,
                 List.copyOf(requested), List.copyOf(alert));
+    }
+
+    @Transactional(readOnly = true)
+    public TontineStockGapMembersDto shortMembers(LocalDate date, boolean unplanned, String commercial,
+                                                  String statuses, int page, int size) {
+        Scope scope = scope(date, unplanned, commercial, statuses);
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 1), 100);
+        BuiltShortMembers built = buildShortMembers(scope);
+        int from = Math.min(safePage * safeSize, built.orders().size());
+        int to = Math.min(from + safeSize, built.orders().size());
+        return new TontineStockGapMembersDto(scope.date, scope.unplanned, safePage, safeSize,
+                built.orders().size(), built.truncated(), built.orders().subList(from, to), built.available());
+    }
+
+    @Transactional(readOnly = true)
+    public TontineStockGapMembersDto shortMembersAll(LocalDate date, boolean unplanned, String commercial, String statuses) {
+        Scope scope = scope(date, unplanned, commercial, statuses);
+        BuiltShortMembers built = buildShortMembers(scope);
+        List<TontineStockGapMembersDto.Order> orders = built.orders();
+        boolean truncated = built.truncated() || orders.size() > TontineStockGapCalculator.MAX_ROWS;
+        if (orders.size() > TontineStockGapCalculator.MAX_ROWS) {
+            orders = orders.subList(0, TontineStockGapCalculator.MAX_ROWS);
+        }
+        return new TontineStockGapMembersDto(scope.date, scope.unplanned, 0, orders.size(),
+                built.orders().size(), truncated, orders, built.available());
     }
 
     @Transactional
@@ -249,6 +278,60 @@ public class TontineStockGapService {
                     line.need(), line.available(), line.promisedBefore(), line.inTransit(), line.gap()));
         }
         return lines;
+    }
+
+    private BuiltShortMembers buildShortMembers(Scope scope) {
+        List<OrderArticleLine> lines = query.orderLines(scope.date, scope.unplanned, scope.commercial, scope.statuses);
+        boolean truncated = lines.size() >= TontineStockGapQuery.CONTRIBUTION_CAP;
+        Set<Long> articleIds = new LinkedHashSet<>();
+        for (OrderArticleLine line : lines) {
+            articleIds.add(line.articleId());
+        }
+        Map<Long, Integer> warehouse = new HashMap<>();
+        for (TontineStockGapQuery.ArticleQty row : query.warehouse(articleIds)) {
+            warehouse.put(row.articleId(), row.quantity());
+        }
+        List<TontineStockGapMembersDto.Order> orders = new ArrayList<>();
+        for (ShortOrder order : TontineStockGapCalculator.warehouseShortOrders(warehouse, lines)) {
+            List<TontineStockGapMembersDto.Article> articles = new ArrayList<>();
+            for (TontineStockGapCalculator.ShortArticle article : order.articles()) {
+                articles.add(new TontineStockGapMembersDto.Article(
+                        article.articleId(),
+                        article.name() == null || article.name().isBlank() ? "Article " + article.articleId() : article.name(),
+                        article.ordered(),
+                        article.missing()));
+            }
+            orders.add(new TontineStockGapMembersDto.Order(
+                    order.deliveryId(),
+                    order.reference() == null || order.reference().isBlank() ? "LIV-" + order.deliveryId() : order.reference(),
+                    order.memberId(),
+                    order.memberName() == null || order.memberName().isBlank() ? "Membre " + order.memberId() : order.memberName().trim(),
+                    order.commercial(),
+                    statusLabel(order.status()),
+                    order.planned(),
+                    order.missingArticleCount(),
+                    articles));
+        }
+        List<TontineStockGapMembersDto.Available> available = query.warehouseSubstitutes().stream()
+                .map(row -> new TontineStockGapMembersDto.Available(row.articleId(),
+                        row.articleName() == null ? "Article " + row.articleId() : row.articleName(),
+                        row.quantity()))
+                .toList();
+        return new BuiltShortMembers(List.copyOf(orders), available, truncated);
+    }
+
+    private static String statusLabel(String status) {
+        return switch (status == null ? "" : status) {
+            case "PENDING" -> "En attente";
+            case "VALIDATED" -> "Validée";
+            case "DELIVERED" -> "Livrée";
+            default -> status == null ? "" : status;
+        };
+    }
+
+    private record BuiltShortMembers(List<TontineStockGapMembersDto.Order> orders,
+                                     List<TontineStockGapMembersDto.Available> available,
+                                     boolean truncated) {
     }
 
     private static Map<String, Agg> indexAgg(List<Agg> rows) {

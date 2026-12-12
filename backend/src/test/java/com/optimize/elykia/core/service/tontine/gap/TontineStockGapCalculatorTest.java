@@ -128,6 +128,41 @@ class TontineStockGapCalculatorTest {
     }
 
     @Test
+    void memberAppearsWhenWarehouseCannotCoverOneArticle() {
+        Map<Long, Integer> warehouse = Map.of(1L, 2, 2L, 10);
+        List<TontineStockGapCalculator.ShortOrder> orders = TontineStockGapCalculator.warehouseShortOrders(
+                warehouse,
+                List.of(
+                        new TontineStockGapCalculator.OrderArticleLine(10, 1, 1, "YADAH", "LIV-A", 7, "Awa", "COM1",
+                                "VALIDATED", LocalDate.of(2026, 12, 14), 3),
+                        new TontineStockGapCalculator.OrderArticleLine(10, 2, 2, "Sel", "LIV-A", 7, "Awa", "COM1",
+                                "VALIDATED", LocalDate.of(2026, 12, 14), 1),
+                        new TontineStockGapCalculator.OrderArticleLine(11, 3, 1, "YADAH", "LIV-B", 8, "Kofi", "COM1",
+                                "PENDING", LocalDate.of(2026, 12, 14), 2)));
+        assertEquals(2, orders.size());
+        assertEquals(1, orders.get(0).missingArticleCount());
+        assertEquals(1, orders.get(0).articles().get(0).missing());
+        assertEquals("LIV-A", orders.get(0).reference());
+        assertEquals(2, orders.get(1).articles().get(0).missing());
+    }
+
+    @Test
+    void shortageIsAttributedToLaterOrdersFirstCovered() {
+        List<TontineStockGapCalculator.MemberShare> shares = TontineStockGapCalculator.attributeShortage(
+                4, 3, 2,
+                List.of(
+                        new TontineStockGapCalculator.MemberLine(10, 1, "LIV-A", 1, "Awa", "COM1", "PENDING",
+                                LocalDate.of(2026, 12, 14), 4),
+                        new TontineStockGapCalculator.MemberLine(11, 2, "LIV-B", 2, "Kofi", "COM1", "VALIDATED",
+                                LocalDate.of(2026, 12, 14), 6)));
+        assertEquals(2, shares.size());
+        assertEquals(1, shares.get(0).uncovered());
+        assertEquals("LIV-A", shares.get(0).line().reference());
+        assertEquals(6, shares.get(1).uncovered());
+        assertEquals(7, shares.stream().mapToInt(TontineStockGapCalculator.MemberShare::uncovered).sum());
+    }
+
+    @Test
     void allocationTakesOnlyTheShortage() {
         List<TontineStockGapCalculator.Allocation> allocations = TontineStockGapCalculator.allocate(
                 Map.of(1L, 7),

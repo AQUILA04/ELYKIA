@@ -53,6 +53,18 @@ public interface StockTontineRequestDeliveryLinkRepository
             @Param("deliveryId") Long deliveryId,
             @Param("activeStatuses") Collection<StockRequestStatus> activeStatuses);
 
+    @Query("""
+            SELECT l.delivery.id
+            FROM StockTontineRequestDeliveryLink l
+            JOIN l.stockTontineRequest sr
+            WHERE l.delivery.id IN :deliveryIds
+              AND l.state <> 'DELETED'
+              AND sr.status IN :activeStatuses
+            """)
+    List<Long> findActiveDeliveryIds(
+            @Param("deliveryIds") Collection<Long> deliveryIds,
+            @Param("activeStatuses") Collection<StockRequestStatus> activeStatuses);
+
     /** Board de pilotage des livraisons : commandes de la session reprises dans une demande de sortie active. */
     @Query("""
             SELECT new com.optimize.elykia.core.service.tontine.board.BoardLinkRow(

@@ -158,6 +158,12 @@
                 (click)="requestStockForAllPending()">
           Demande de stock (en attente)
         </button>
+        <button type="button" class="btn-primary" *ngIf="canRequestStock"
+                [disabled]="actionBusy"
+                data-testid="e2e-tontine-stock-filter"
+                (click)="requestStockForFiltered()">
+          Demande de stock du filtre
+        </button>
       </div>
     </div>
 
@@ -177,6 +183,15 @@
             <div class="empty-sub">Modifiez vos filtres ou élargissez la période.</div>
           </div>
         </div>
+
+        <label class="page-select" *ngIf="!isLoading && deliveries.length > 0">
+          <input type="checkbox"
+                 [checked]="allPageSelected"
+                 [disabled]="selectableOnPage.length === 0"
+                 (change)="togglePage($any($event.target).checked)"
+                 aria-label="Tout sélectionner les livraisons de cette page">
+          Tout sélectionner (cette page)
+        </label>
 
         <table class="data-table mobile-responsive" *ngIf="!isLoading && deliveries.length > 0">
           <thead>

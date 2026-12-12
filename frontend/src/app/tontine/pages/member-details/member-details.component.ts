@@ -103,6 +103,8 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
   }
   /** Faux tant que la commande du membre n'est pas relue : évite d'afficher « Commande » puis « Valider ». */
   deliveryLoaded = false;
+  private editOrderRequested = false;
+  private editOrderOpened = false;
 
   get canVerifyCarnet(): boolean {
     return this.currentSessionStatus === TontineSessionStatus.ACTIVE
@@ -135,6 +137,7 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.editOrderRequested = this.route.snapshot.queryParamMap.get('editOrder') === '1';
     this.isAdmin = this.authService.hasRole(UserProfilConstant.ADMIN);
     this.isRecoveryManager = this.userService.hasProfile(UserProfile.RECOVERY_MANAGER);
 
@@ -156,6 +159,7 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
       this.currentSessionStatus = state.currentSession?.status || null;
       this.currentSessionMode = state.currentSession?.societyShareAdjustmentMode ?? null;
       this.isSessionActive = this.currentSessionStatus === TontineSessionStatus.ACTIVE;
+      this.openRequestedOrderEditor();
     });
 
     // Ensure current session is loaded in the service if it's not already
@@ -224,6 +228,7 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
           };
         }
         this.deliveryLoaded = true;
+        this.openRequestedOrderEditor();
       },
       error: () => {
         // 404 : aucune commande. Après la clôture, tous les membres sans commande sont en PENDING.
@@ -231,8 +236,19 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
           this.member = { ...this.member, delivery: undefined };
         }
         this.deliveryLoaded = true;
+        this.openRequestedOrderEditor();
       }
     });
+  }
+
+  private openRequestedOrderEditor(): void {
+    if (!this.editOrderRequested || this.editOrderOpened || !this.deliveryLoaded || !this.currentSessionStatus) {
+      return;
+    }
+    this.editOrderOpened = true;
+    if (this.canEditOrder) {
+      this.onEditOrder();
+    }
   }
 
   /**

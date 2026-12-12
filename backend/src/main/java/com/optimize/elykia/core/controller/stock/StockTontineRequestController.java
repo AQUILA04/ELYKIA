@@ -72,6 +72,32 @@ public class StockTontineRequestController {
                 startOf(dateFrom), endOf(dateTo), plannedFrom, plannedTo, commercial, search));
     }
 
+    @PostMapping("/from-filtered-deliveries/preview")
+    @PreAuthorize("hasAuthority('" + UserPermissionConstant.ORDER_STOCK_REQUEST + "')")
+    public ResponseEntity<PendingOrderStockPreviewDto> previewFilteredDeliveries(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateTo,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate plannedFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate plannedTo,
+            @RequestParam(required = false) String commercial,
+            @RequestParam(required = false) String search) {
+        return ResponseEntity.ok(deliveryStockRequestService.previewFiltered(
+                startOf(dateFrom), endOf(dateTo), plannedFrom, plannedTo, commercial, search));
+    }
+
+    @PostMapping("/from-filtered-deliveries")
+    @PreAuthorize("hasAuthority('" + UserPermissionConstant.ORDER_STOCK_REQUEST + "')")
+    public ResponseEntity<List<StockTontineRequest>> createFromFilteredDeliveries(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateTo,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate plannedFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate plannedTo,
+            @RequestParam(required = false) String commercial,
+            @RequestParam(required = false) String search) {
+        return ResponseEntity.ok(deliveryStockRequestService.createFromFiltered(
+                startOf(dateFrom), endOf(dateTo), plannedFrom, plannedTo, commercial, search));
+    }
+
     @PostMapping("/from-stock-gap")
     @PreAuthorize("hasAuthority('" + UserPermissionConstant.ORDER_STOCK_REQUEST + "')")
     public ResponseEntity<List<TontineStockGapCreatedDto>> createFromStockGap(

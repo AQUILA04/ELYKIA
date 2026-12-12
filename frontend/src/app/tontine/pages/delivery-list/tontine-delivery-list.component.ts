@@ -533,6 +533,21 @@ export class TontineDeliveryListComponent implements OnInit, OnDestroy {
     });
   }
 
+  requestStockForFiltered(): void {
+    if (!this.canRequestStock || this.actionBusy) {
+      return;
+    }
+    this.actionBusy = true;
+    const filters = this.currentFilters();
+    this.stockRequestService.previewFilteredDeliveries(filters).subscribe({
+      next: (preview) => this.openStockPreview(
+        preview,
+        () => this.stockRequestService.createFromFilteredDeliveries(filters)
+      ),
+      error: (err) => this.failBulk(err)
+    });
+  }
+
   requestStockForAllPending(): void {
     if (!this.canRequestStock || this.actionBusy || this.pendingCount === 0) {
       return;
@@ -551,7 +566,7 @@ export class TontineDeliveryListComponent implements OnInit, OnDestroy {
   private openStockPreview(preview: TontineDeliveryStockPreview, create: () => Observable<unknown>): void {
     this.actionBusy = false;
     if (!preview?.groups?.length) {
-      this.alertService.showWarning('Aucune livraison en attente éligible pour une demande de stock.');
+      this.alertService.showWarning('Aucune livraison éligible pour une demande de stock.');
       return;
     }
     this.dialog.open(TontineDeliveryStockRequestModalComponent, {

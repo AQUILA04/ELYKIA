@@ -236,6 +236,142 @@ public final class TontineStockGapCalculator {
         return result;
     }
 
+    /**
+     * Répartit la couverture (stock libre du jour + en route) sur les lignes dans l'ordre reçu.
+     * Le reste de chaque ligne est le manque de ce membre. L'ordre est celui des commandes
+     * (identifiant croissant), le même que la création de la demande.
+     */
+    public static List<MemberShare> attributeShortage(int available, int promisedBefore, int inTransit,
+                                                      List<MemberLine> linesInOrder) {
+        int cover = Math.max(0, Math.max(0, available) - Math.max(0, promisedBefore)) + Math.max(0, inTransit);
+        List<MemberShare> shares = new ArrayList<>();
+        if (linesInOrder == null) {
+            return shares;
+        }
+        for (MemberLine line : linesInOrder) {
+            if (line == null || line.quantity() <= 0) {
+                continue;
+            }
+            int taken = Math.min(cover, line.quantity());
+            cover -= taken;
+            int uncovered = line.quantity() - taken;
+            if (uncovered > 0) {
+                shares.add(new MemberShare(line, uncovered));
+            }
+        }
+        return shares;
+    }
+
+    public record MemberLine(
+            long deliveryId,
+            long itemId,
+            String reference,
+            long memberId,
+            String memberName,
+            String commercial,
+            String status,
+            java.time.LocalDate planned,
+            int quantity) {
+    }
+
+    public record MemberShare(MemberLine line, int uncovered) {
+    }
+
+    /**
+     * Couvre les lignes dans l'ordre reçu avec le stock magasin de chaque article.
+     * Une commande est retenue dès qu'il reste une quantité non couverte sur au moins un article.
+     */
+    public static List<ShortOrder> warehouseShortOrders(Map<Long, Integer> warehouse, List<OrderArticleLine> lines) {
+        Map<Long, Integer> left = new HashMap<>();
+        if (warehouse != null) {
+            warehouse.forEach((id, qty) -> {
+                if (id != null) {
+                    left.put(id, Math.max(0, qty == null ? 0 : qty));
+                }
+            });
+        }
+        Map<Long, MutableShortOrder> orders = new LinkedHashMap<>();
+        if (lines != null) {
+            for (OrderArticleLine line : lines) {
+                if (line == null || line.quantity() <= 0) {
+                    continue;
+                }
+                int stock = left.getOrDefault(line.articleId(), 0);
+                int taken = Math.min(stock, line.quantity());
+                left.put(line.articleId(), stock - taken);
+                int missing = line.quantity() - taken;
+                if (missing <= 0) {
+                    continue;
+                }
+                orders.computeIfAbsent(line.deliveryId(), id -> new MutableShortOrder(line)).add(line, missing);
+            }
+        }
+        List<ShortOrder> result = new ArrayList<>();
+        for (MutableShortOrder order : orders.values()) {
+            result.add(order.freeze());
+        }
+        return result;
+    }
+
+    public record OrderArticleLine(
+            long deliveryId,
+            long itemId,
+            long articleId,
+            String articleName,
+            String reference,
+            long memberId,
+            String memberName,
+            String commercial,
+            String status,
+            java.time.LocalDate planned,
+            int quantity) {
+    }
+
+    public record ShortArticle(long articleId, String name, int ordered, int missing) {
+    }
+
+    public record ShortOrder(
+            long deliveryId,
+            String reference,
+            long memberId,
+            String memberName,
+            String commercial,
+            String status,
+            java.time.LocalDate planned,
+            int missingArticleCount,
+            List<ShortArticle> articles) {
+    }
+
+    private static final class MutableShortOrder {
+        private final long deliveryId;
+        private final String reference;
+        private final long memberId;
+        private final String memberName;
+        private final String commercial;
+        private final String status;
+        private final java.time.LocalDate planned;
+        private final List<ShortArticle> articles = new ArrayList<>();
+
+        private MutableShortOrder(OrderArticleLine line) {
+            this.deliveryId = line.deliveryId();
+            this.reference = line.reference();
+            this.memberId = line.memberId();
+            this.memberName = line.memberName();
+            this.commercial = line.commercial();
+            this.status = line.status();
+            this.planned = line.planned();
+        }
+
+        private void add(OrderArticleLine line, int missing) {
+            articles.add(new ShortArticle(line.articleId(), line.articleName(), line.quantity(), missing));
+        }
+
+        private ShortOrder freeze() {
+            return new ShortOrder(deliveryId, reference, memberId, memberName, commercial, status, planned,
+                    articles.size(), List.copyOf(articles));
+        }
+    }
+
     public static int warehouseShortage(int toShip, int warehouseAvailable) {
         return Math.max(0, Math.max(0, toShip) - Math.max(0, warehouseAvailable));
     }

@@ -1,10 +1,12 @@
 # Contexte actif
 
-Arrêt au **2026-12-10** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
+Arrêt au **2026-12-12** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
 
 ## Versions en tête
 
-- Frontend **2.75.0** — Backend **1.73.1** — Mobile **2.56.2** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.75.1** — Backend **1.73.2** — Mobile **2.56.2** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Demande de stock du filtre et membres en manque magasin** (2026-12-12, Backend 1.73.2, Frontend 2.75.1). Le bouton de la liste des livraisons prend les commandes ouvertes PENDING et VALIDATED du filtre, quantités complètes, hors lien actif, plafond 2 000. La liste **Membres concernés** (Préparer une date et Manques magasin) retient une commande dès qu'un article n'est pas couvert par `stock_quantity - reserved_quantity`, dans l'ordre des commandes. Le manque commercial (Préparer une date) ne change pas.
 
 - **Historique collectes, proxy lazy** (2026-12-12, Backend 1.73.1). `GET /tontines/members/{id}/collections` sérialisait `TontineCollection.delivery` (LAZY). Un complément lié à une commande (membre 762, image `62972bdd`) faisait échouer Jackson sur `ByteBuddyInterceptor`. Les collectes sans commande passaient. Réponse : `TontineCollectionHistoryDto` (identifiant de commande, pas l'entité).
 

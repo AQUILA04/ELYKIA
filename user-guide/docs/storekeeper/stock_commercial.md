@@ -106,6 +106,7 @@ Le suivi des quantités annuelles se fait dans **Stock Commercial > Stock**, sé
 3. Le tableau **À sortir** liste, par article, la quantité encore à sortir (demandes créées ou validées liées aux commandes de ce jour), le stock du magasin et le manque.
 4. Le tableau **Alerte préventive** signale ce qui pourrait arriver : le manque des commandes de ce jour qui n'ont pas encore de demande, lorsque le magasin n'a pas cette quantité.
 5. **PDF** et **Excel** téléchargent les deux tableaux.
+6. **Membres concernés** liste les commandes dont au moins un article manque au magasin. Ouvrez la référence pour voir l'article, la quantité commandée et la quantité manquante. **PDF des membres** et **Excel des membres** téléchargent cette liste.
 
 La sortie elle-même se fait toujours depuis **Demandes Sortie**, une fois la demande validée.
 

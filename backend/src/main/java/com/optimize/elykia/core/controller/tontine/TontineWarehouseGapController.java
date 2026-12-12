@@ -48,6 +48,52 @@ public class TontineWarehouseGapController {
                 stockGapService.warehouse(date, unplanned, statuses)));
     }
 
+    @GetMapping("/members")
+    public ResponseEntity<Response> members(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(defaultValue = "false") boolean unplanned,
+            @RequestParam(required = false) String commercial,
+            @RequestParam(required = false) String statuses,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(ResponseUtil.successResponse(
+                stockGapService.shortMembers(date, unplanned, commercial, statuses, page, size)));
+    }
+
+    @GetMapping(value = "/members/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> membersPdf(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(defaultValue = "false") boolean unplanned,
+            @RequestParam(required = false) String commercial,
+            @RequestParam(required = false) String statuses) {
+        byte[] body = stockGapExportService.membersPdf(date, unplanned, commercial, statuses);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=" + stockGapExportService.membersFileName(date, unplanned, "pdf"))
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(body);
+    }
+
+    @GetMapping("/members/excel")
+    public ResponseEntity<StreamingResponseBody> membersExcel(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(defaultValue = "false") boolean unplanned,
+            @RequestParam(required = false) String commercial,
+            @RequestParam(required = false) String statuses) {
+        StreamingResponseBody body = out -> {
+            try {
+                stockGapExportService.membersExcel(date, unplanned, commercial, statuses, out);
+            } catch (IOException ex) {
+                throw new UncheckedIOException(ex);
+            }
+        };
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=" + stockGapExportService.membersFileName(date, unplanned, "xlsx"))
+                .contentType(XLSX)
+                .body(body);
+    }
+
     @GetMapping(value = "/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
     public ResponseEntity<byte[]> pdf(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,

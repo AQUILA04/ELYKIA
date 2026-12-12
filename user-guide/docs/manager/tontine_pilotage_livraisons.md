@@ -49,6 +49,7 @@ Le jour **Non planifié** passe après les jours datés : le stock encore libre 
 
 6. **PDF** et **Excel** téléchargent le tableau.
 7. **Créer la demande de sortie du manque** n'envoie que les unités manquantes. Confirmez. Le bouton reste inactif pendant la création, et un second passage indique qu'il n'y a plus de manque : la demande créée est déjà en route. Elle suit ensuite la validation, puis la sortie magasin.
+8. **Membres concernés** liste chaque commande dont au moins un article manque au magasin : référence, membre, commercial, date prévue, statut et nombre d'articles manquants. Ouvrez la référence pour voir les articles (quantité commandée, quantité manquante) et cliquez sur **Modifier la commande**. **PDF des membres** et **Excel des membres** téléchargent toute la liste, pas seulement la page affichée.
 
 La demande est créée pour le commercial affiché. Elle ne contient que le manque.
 
@@ -59,6 +60,7 @@ La demande est créée pour le commercial affiché. Elle ne contient que le manq
 3. Le premier tableau, **À sortir**, reprend les quantités des demandes créées ou validées liées aux commandes de ce jour, le stock du magasin, et le manque.
 4. Le second tableau, **Alerte préventive**, reprend le manque des commandes de ce jour qui n'ont pas encore de demande, lorsque cette quantité manque aussi au magasin.
 5. **PDF** et **Excel** téléchargent les deux tableaux.
+6. **Membres concernés** reprend les mêmes commandes en manque magasin, avec le détail des articles et **Modifier la commande**.
 
 ## 4. Filtres et chargement
 

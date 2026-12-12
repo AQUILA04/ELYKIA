@@ -71,6 +71,21 @@ public class TontineDeliveryStockRequestService {
         return createFromPending(dateFrom, dateTo, null, null, commercial, search);
     }
 
+    public PendingOrderStockPreviewDto previewFiltered(LocalDateTime dateFrom, LocalDateTime dateTo,
+            LocalDate plannedFrom, LocalDate plannedTo, String commercial, String search) {
+        return previewOf(toPreviewGroups(loadEligibleFiltered(dateFrom, dateTo, plannedFrom, plannedTo, commercial, search)));
+    }
+
+    public List<StockTontineRequest> createFromFiltered(LocalDateTime dateFrom, LocalDateTime dateTo,
+            LocalDate plannedFrom, LocalDate plannedTo, String commercial, String search) {
+        List<TontineDelivery> deliveries = loadEligibleFiltered(dateFrom, dateTo, plannedFrom, plannedTo, commercial, search);
+        if (deliveries.isEmpty()) {
+            throw new CustomValidationException(
+                    "Aucune commande en attente ou validée, sans demande de stock, ne correspond au filtre.");
+        }
+        return createFor(deliveries);
+    }
+
     public List<StockTontineRequest> createFromPending(LocalDateTime dateFrom, LocalDateTime dateTo,
             LocalDate plannedFrom, LocalDate plannedTo, String commercial, String search) {
         List<TontineDelivery> deliveries = loadEligiblePending(dateFrom, dateTo, plannedFrom, plannedTo, commercial, search);
@@ -128,6 +143,36 @@ public class TontineDeliveryStockRequestService {
                 continue;
             }
             if (linkRepository.existsActiveForDelivery(delivery.getId(), ACTIVE_STATUSES)) {
+                continue;
+            }
+            eligible.add(delivery);
+        }
+        return eligible;
+    }
+
+    private List<TontineDelivery> loadEligibleFiltered(LocalDateTime dateFrom, LocalDateTime dateTo,
+            LocalDate plannedFrom, LocalDate plannedTo, String commercial, String search) {
+        assertCanRequestStock(userService.getCurrentUser());
+        List<Long> matched = deliveryWebService.findOpenIdsForStockRequest(
+                dateFrom, dateTo, plannedFrom, plannedTo, commercial, search);
+        List<Long> linked = matched.isEmpty()
+                ? List.of()
+                : linkRepository.findActiveDeliveryIds(matched, ACTIVE_STATUSES);
+        List<Long> ids = TontineFilteredStockSelection.eligible(matched, linked);
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, TontineDelivery> found = new LinkedHashMap<>();
+        for (TontineDelivery delivery : deliveryRepository.findAllWithItemsByIdIn(ids)) {
+            found.put(delivery.getId(), delivery);
+        }
+        List<TontineDelivery> eligible = new ArrayList<>();
+        for (Long id : ids) {
+            TontineDelivery delivery = found.get(id);
+            if (delivery == null || delivery.getItems() == null || delivery.getItems().isEmpty()) {
+                continue;
+            }
+            if (!StringUtils.hasText(delivery.getCommercialUsername())) {
                 continue;
             }
             eligible.add(delivery);
