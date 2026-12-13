@@ -603,6 +603,7 @@ Le menu **Tontines** propose quatre espaces de travail adaptés au déroulement 
 | **Tontines > Ancien portefeuille** | Les membres que vous avez suivis et les collectes enregistrées à votre nom. | Relire un dossier après un changement de commercial, sans enregistrer de nouvelle collecte. |
 | **Tontines > Collectes** | Le journal chronologique de l'ensemble des cotisations enregistrées. | Contrôler les versements perçus, rechercher un paiement par période ou par commercial. |
 | **Tontines > Livraison** | Le suivi des commandes de marchandises de fin d'année. | Suivre les colis à préparer, valider les livraisons et confirmer la remise aux membres. |
+| **Tontines > Pilotage livraisons** | Le manque à demander pour un jour de livraison. | Préparer la demande de sortie du jour, pour votre portefeuille. |
 | **Tontines > Archives collectes** | L'historique des campagnes annuelles clôturées. | Consulter et télécharger les récapitulatifs PDF par commercial et par quartier des années antérieures. |
 
 ---
@@ -775,11 +776,11 @@ flowchart LR
    - Un membre sans commande a le bouton **Commande de tontine** tant que la session est ouverte, puis **Livraison fin d'année** une fois la session clôturée. La commande reste possible après la clôture, jusqu'à la fin de la session.
    - Après la clôture, les boutons **Valider la Livraison** et **Livrer** n'apparaissent que si le membre a réellement une commande.
    - Quand le réajustement de la part société est **Obligatoire** pour la session et que la part n'est ni validée ni corrigée, la fenêtre de part société s'ouvre d'abord. Touchez **Enregistrer et continuer**. Si vous annulez, la fenêtre de commande se ferme. **Réajuster la part société** reste aussi disponible pendant le choix des articles (modes Obligatoire et Facultatif) : le **Solde disponible** et le **Solde prévisionnel** se mettent à jour tout de suite, et la part part avec la commande.
-   - La fenêtre affiche le **Solde disponible** (déjà encaissé) et le **Solde prévisionnel** (estimation de fin d'année si chaque mois est cotisé en entier). Le panier peut aller jusqu'à ce prévisionnel, même si l'épargne déjà encaissée est plus basse. Il ne peut pas aller au-delà : le **Reste au plafond** passe en dessous de zéro et l'enregistrement est refusé.
+   - La fenêtre affiche le **Solde disponible** (déjà encaissé) et le **Solde prévisionnel** (estimation de fin d'année si chaque mois est cotisé en entier). Le panier ne peut pas dépasser ce prévisionnel : le **Reste au plafond** passe en dessous de zéro et l'enregistrement est refusé. S'il dépasse le **Solde disponible**, la commande peut quand même être enregistrée. Le complément de solde se saisit sur le téléphone, à la création de la commande ou à la remise. Un montant supérieur au manque reste dans le solde, sans part société.
    - Choisissez la source des articles : **Catalogue général** (pas besoin que le commercial ait déjà du stock tontine) ou **Stock tontine de** son commercial. Le stock affiche, pour chaque article, **Disponible**, **Réservé** (déjà commandé par d'autres membres pas encore livrés) et **Libre**, à titre indicatif. **Ajouter** met l'article dans la commande ; une commande ne sort rien du stock, seule la remise le décompte.
    - Pour chaque article, la liste **Offre** propose l'unité, le gros, le demi-gros lorsqu'il existe, et les offres libres de la fiche (par exemple 3 unités pour 250). Le montant retenu est le prix de l'offre, pas un prix unitaire recalculé.
    - Si les articles choisis coûtent moins que le solde déjà encaissé, la différence reste conservée comme **Solde non utilisé** au profit du client.
-   - Sous le panier, **Date de livraison prévue (facultatif)** fixe le jour de remise prévu avec le membre. Laissez-la vide si la date n'est pas encore connue.
+   - Sous le panier, **Date de livraison (obligatoire)** fixe le jour de remise convenu avec le membre. Le jour choisi est aujourd'hui ou un jour à venir. Sans cette date, la commande ne s'enregistre pas.
    - Le dossier passe au statut **En attente**.
    - Une confirmation propose de **télécharger le reçu**. Le document reprend la référence, la membre, les articles, les quantités et le montant total. Un code discret en bas du reçu permet de le vérifier plus tard dans Elykia.
    - Sur la fiche, **Télécharger le reçu** ressort le même document. Après une réduction du panier, la même proposition s'affiche.
@@ -795,13 +796,14 @@ flowchart LR
    - Un responsable examine la sélection et clique sur **Valider la Livraison**. Le statut passe à **Validé**.
 
 4. **Livrer** :
-   - Une fois la session clôturée, au moment de la remise en mains propres, cliquez sur **Livrer**. Le bouton est proposé pour une commande en attente comme pour une commande validée, comme sur le mobile.
+   - Une fois la session clôturée, le jour de la **date de livraison**, cliquez sur **Livrer**. Le bouton est proposé pour une commande en attente comme pour une commande validée, comme sur le mobile. Un autre jour, le bouton est inactif et un message indique quand la remise est possible. Une date passée se reporte à aujourd'hui avec **Modifier la commande**.
    - La fenêtre **Livrer la commande** s'ouvre : articles, **Plafond de la commande** (le plus grand du solde prévisionnel et du solde net), **Solde net cotisé**, **Montant de la commande**, puis **Reste à payer** ou **Reliquat à restituer**. Une commande au-dessus du plafond ne peut pas être livrée : réduisez-la.
    - **Confirmer la livraison** n'est possible que si le solde couvre la commande. Sinon, cliquez sur **Réduire la commande** : retirez ou diminuez des articles jusqu'à ce que le total tienne dans le solde, enregistrez, puis cliquez de nouveau sur **Livrer**. Le complément de cotisation au moment de la remise se fait sur l'application mobile.
    - Après la confirmation, **Télécharger le reçu** donne le reçu de remise : **Total cotisé (net)**, **Total utilisé** et **Total restant**.
    - Cette action déduit définitivement les articles du **stock tontine** du commercial et clôture le dossier du membre. Le commercial doit donc avoir reçu les articles via une demande de stock tontine avant la remise.
    - Tant que la commande n'est pas remise, la fiche indique **Pas encore livrée** à la place de la date de livraison.
-   - La fiche conserve la preuve complète : date, commercial ayant servi le client et détail des articles livrés. La date de livraison prévue, si elle a été choisie, s'affiche aussi sous **Livraison prévue le**.
+   - La fiche conserve la preuve complète : date, commercial ayant servi le client et détail des articles livrés. La date de livraison s'affiche sous **Livraison prévue le**.
+   - **Annuler la commande** retire une commande qui n'a pas encore été remise. Si une demande de stock liée n'est pas encore livrée, elle est annulée (ou la commande en sort quand la demande en regroupe d'autres). Si la demande est déjà livrée, l'annulation est refusée : le retour des articles se fait par un retour de stock. Les cotisations déjà encaissées restent sur le solde.
    - Après la clôture, une livraison directe suit le même plafond : le panier peut aller jusqu'au solde prévisionnel de l'année, et la remise attend que le solde disponible couvre ce panier.
 5. **Soldes de la commande** (bloc **Livraison de Fin d'Année** de la fiche et reçu PDF **Télécharger le reçu**) :
    - Avant la remise : **Solde net cotisé** (cotisations moins la part société, compléments inclus), **Montant de la commande**, puis **Reste à payer** si la commande dépasse le solde, ou **Reliquat à restituer** si elle lui est inférieure.
@@ -821,7 +823,20 @@ Dans le menu latéral gauche, cliquez sur **Tontines** puis sur **Livraison**. C
 2. **Tout valider** valide toutes les livraisons **En attente** de la période, de la recherche et du commercial choisi. Une confirmation indique le nombre.
 3. **Faire une demande de stock** regroupe les commandes cochées d'un même commercial en une seule demande de sortie tontine. Un article peut figurer sur plusieurs lignes : une par conditionnement choisi dans les commandes (unité, gros, demi-gros ou offre) et par prix. Les quantités d'un même conditionnement et d'un même prix s'additionnent. Le montant de chaque ligne reprend celui des commandes. Le magasinier livre ensuite ce commercial en une seule opération.
 4. **Demande de stock (en attente)** prépare la même demande pour toutes les livraisons **En attente** du filtre, qui ne sont pas déjà dans une demande de stock. La fenêtre rappelle, par commercial, chaque article avec son conditionnement, sa quantité et son montant.
-5. Quand la demande de stock est validée, les commandes liées encore **En attente** passent à **Validée**. La remise au membre se fait toujours avec **Livrer**, sur la fiche du membre.
+5. **Demande de stock du filtre** reprend toutes les livraisons **En attente** ou **Validée** du filtre (période, date prévue, commercial, recherche), y compris celles des pages suivantes. Les commandes déjà dans une demande de stock sont laissées de côté. La fenêtre indique le nombre de commandes et les quantités. **Tout sélectionner (cette page)** coche seulement la page affichée.
+6. Quand la demande de stock est validée, les commandes liées encore **En attente** passent à **Validée**. La remise au membre se fait toujours avec **Livrer**, sur la fiche du membre.
+
+### Préparer une date (Menu Tontines > Pilotage livraisons)
+
+1. Ouvrez **Tontines**, puis **Pilotage livraisons**, puis **Préparer une date**.
+2. Choisissez le jour de livraison, ou cochez **Non planifié** pour les commandes sans date.
+3. Laissez **En attente** et **Validé** cochés, ou n'en gardez qu'un.
+4. Le tableau montre le **Besoin**, le **Disponible** déjà chez vous, le **Promis avant** (jours précédents pas encore remis), l'**En route** (demandes pas encore sorties du magasin) et le **Manque**.
+5. Cliquez sur **Créer la demande de sortie du manque**, puis confirmez. La demande ne contient que le manque. Elle part en validation, puis en sortie magasin.
+6. **PDF** et **Excel** téléchargent le tableau.
+7. **Membres concernés** liste les commandes dont au moins un article manque au magasin. Cliquez la référence pour voir l'article, la quantité commandée et la quantité manquante, puis **Modifier la commande**. **PDF des membres** et **Excel des membres** téléchargent cette liste.
+
+Une remise peut toujours utiliser le stock déjà chez vous, même s'il avait été demandé pour une autre commande.
 
 ---
 
@@ -1075,13 +1090,31 @@ Le module **Tontine** permet aux clientes de mettre de l'argent de côté chaque
   * **Total collecté** : le montant total en FCFA épargné par toutes vos membres.
   * **Session** : l'année en cours (par exemple 2026).
   * **En attente livraison** : le nombre de membres prêtes à recevoir leurs cadeaux.
-* **Le filtre « À faire » pour votre tournée tontine** :
+* **Le filtre « À faire » pendant la collecte** (session encore ouverte) :
   * Sous les compteurs, touchez la pastille **À faire**.
   * Vos membres sont automatiquement classées par quartier, et seules celles **qui n'ont pas encore cotisé aujourd'hui** sont affichées. Vous avancez rue par rue sans jamais oublier personne !
-
-* **Les filtres rapides de la liste** :
-  * **Tous**, **Actifs** et **À faire** n'affichent plus les membres **déjà livrées** : votre liste ne contient que les membres à suivre.
+  * **Tous**, **Actifs** et **À faire** affichent les membres qui ne sont pas encore livrées.
   * **Livrés** affiche uniquement les membres déjà livrées, la dernière livraison en haut de la liste.
+
+* **Quand la session est clôturée** (commandes et livraisons) :
+  * À l'ouverture, la pastille **À faire** est déjà choisie.
+  * **Tous** : les membres qui ont une commande en attente de livraison, et celles qui n'ont pas encore commandé.
+  * **Commandés** : les membres qui ont déjà commandé et qui attendent la livraison.
+  * **Livrés** : les membres déjà livrées, la dernière livraison en haut de la liste.
+  * **À faire** : les membres qui n'ont pas encore de commande.
+
+* **Livraison prévue** (session clôturée, pastille **Commandés**) :
+  1. Chaque membre affiche la date prévue de sa commande (**Prévue le…**) ou **Sans date prévue**. La liste commence par la date la plus proche ; les commandes sans date sont à la fin.
+  2. Touchez **Livraison prévue**, sous **Localité**.
+  3. Choisissez **Toutes les dates**, **En retard** (date déjà passée), **Aujourd’hui**, **7 prochains jours** (aujourd’hui compris), **Choisir une date** ou **Sans date**.
+  4. Avec **Choisir une date**, touchez **Date prévue** et sélectionnez le jour. Une date passée est acceptée.
+  5. Le choix se combine avec la recherche et la localité, et fonctionne sans connexion.
+
+* **Localité** (sous les pastilles, session ouverte ou clôturée) :
+  1. Touchez **Localité**.
+  2. Choisissez un quartier, ou **Toutes les localités**.
+  3. La liste ne montre alors que les membres de ce quartier, dans la pastille déjà choisie (par exemple **Commandés** à Agoè).
+  4. **Autre** regroupe les membres dont le quartier n'est pas renseigné, lorsqu'il y en a.
 * **La photo de la cliente** : la photo de profil apparaît à la place de l'initiale, dans la liste comme sur la fiche de la membre. Touchez la photo pour l'agrandir ; si la cliente n'a pas de photo, l'initiale reste affichée.
 
 ### B. Inscrire une nouvelle membre à la tontine pas à pas
@@ -1135,7 +1168,7 @@ Dans la liste de tontine, touchez le nom d'une membre pour ouvrir son carnet :
    * Le reçu officiel s'affiche avec le nom de la membre, la somme du jour et le **Total cotisé à ce jour**.
    * Touchez le bouton bleu **Imprimer** pour donner son ticket papier à la membre.
 
-> **Après la clôture** : la cotisation habituelle n'est plus proposée sur la fiche. Pour un montant manquant au moment de la remise, utilisez **Compléter le solde** depuis la commande ou la livraison. Quand la campagne est terminée pour tout le monde, plus aucun complément n'est possible.
+> **Après la clôture** : la cotisation habituelle n'est plus proposée sur la fiche. Un complément de solde reste possible à la création de la commande et dans le récapitulatif de remise. Quand la campagne est terminée pour tout le monde, plus aucun complément n'est possible.
 
 > **Portefeuille tontine** : vous ne pouvez collecter que pour les membres qui vous sont affectées en commercial tontine. Si une membre a été réaffectée à un autre commercial, l’enregistrement de la cotisation est refusé avec un message clair. Actualisez vos données (synchronisation) pour ne garder que votre carnet à jour.
 
@@ -1159,16 +1192,16 @@ Pendant la campagne, la membre peut déjà choisir ses articles. La remise en ma
    * Dans **Mon stock tontine**, chaque article indique **Disponible**, puis **Réservé** (quantité déjà commandée par vos autres membres pas encore livrés) et **Libre** (ce qui reste après ces commandes). Ces chiffres sont indicatifs : ils ne bloquent rien. **Libre : 0** en orange signale qu'il faudra une nouvelle demande de stock pour servir tout le monde.
    * Touchez **+** pour ajouter les articles. Si l'article a plusieurs offres (unité, gros, demi-gros ou une offre libre), choisissez-la dans la liste avant d'augmenter la quantité. Sans réseau, ces offres restent proposées après une mise à jour du catalogue faite en ligne. Dans **Mon stock tontine**, un colis plus grand que la quantité disponible n'apparaît pas.
    * Pour revoir ce que vous avez choisi, touchez **Panier** en bas de l'écran : la liste affiche chaque article avec sa quantité et le total. Vous pouvez y ajouter ou retirer une unité, ou supprimer une ligne.
-   * Le panier peut dépasser le solde déjà encaissé. Il ne peut pas dépasser le **plafond** : le **solde prévisionnel**, ou le **solde disponible** s'il est plus élevé (par exemple une membre qui a déjà cotisé 40 000 alors que l'estimation est de 39 000 peut commander jusqu'à 40 000). Au-delà, **Valider** reste indisponible : retirez ou diminuez des articles.
+   * Le panier ne peut pas dépasser le **plafond** : le **solde prévisionnel**, ou le **solde disponible** s'il est plus élevé. Au-delà, **Valider** reste indisponible : retirez ou diminuez des articles.
 4. **Si le solde déjà encaissé ne couvre pas le panier** :
-   * Pendant la session ouverte, vous pouvez quand même enregistrer la **Commande**. **Compléter le solde** est proposé, sans être obligatoire.
+   * Si le panier dépasse le solde disponible, touchez **Compléter le solde** pour encaisser le manque (vous pouvez saisir davantage : le surplus reste dans le solde). Ce complément n'attend pas le jour de livraison. Vous pouvez aussi laisser un reste à payer.
    * Au moment de la remise, deux possibilités :
-     1. **Compléter le solde** : l'écran de cotisation s'ouvre avec le montant manquant (ou le montant que la cliente souhaite verser). Ce complément n'est pas limité par le solde prévisionnel : vous pouvez encaisser le montant convenu, même s'il est élevé. Revenez ensuite sur le panier.
-     2. **Modifier la commande** / **Modifier le panier** : diminuez les quantités ou retirez des articles, puis enregistrez.
+     1. **Compléter le solde** : depuis le récapitulatif de remise, l'écran de cotisation s'ouvre avec le montant manquant. Ce complément n'est pas limité par le solde prévisionnel. Revenez ensuite au récapitulatif.
+     2. **Réduire la commande** : diminuez les quantités dans le récapitulatif.
 
 #### Enregistrer une commande (session ouverte ou clôturée)
 
-* Touchez **Valider**, puis **Commande**. La fenêtre de confirmation propose une **date de livraison prévue**, facultative : choisissez le jour convenu avec la membre, ou laissez le champ vide. Touchez **Confirmer** : le dossier passe au statut **Commande** et votre stock n'est pas encore touché.
+* Touchez **Valider**, puis **Commande**. La fenêtre de confirmation demande la **date de livraison**, obligatoire : choisissez aujourd'hui ou un jour à venir, convenu avec la membre. Sans date, **Confirmer** reste inactif. Le dossier passe au statut **Commande** et votre stock n'est pas encore touché.
 * La date prévue s'affiche sur le reçu de commande et sur la fiche de la membre (**Livraison prévue le**). Elle est transmise à l'agence à la synchronisation.
 * L'aperçu du reçu s'ouvre. Il reprend la référence, la date, la membre, les articles, les quantités et le montant de la commande. Un code discret en bas du reçu permet de le vérifier plus tard dans Elykia.
 * Sous le montant, le reçu indique le **Solde net cotisé** de la membre, puis :
@@ -1192,7 +1225,7 @@ Pendant la campagne, la membre peut déjà choisir ses articles. La remise en ma
   * **Sans réseau**, la modification est enregistrée sur le téléphone et le message **Commande mise à jour** précise qu'elle sera envoyée à la prochaine synchronisation. Une commande pas encore synchronisée se modifie de la même façon : c'est la version modifiée qui est envoyée. Si vous remettez la commande avant la synchronisation, les nouveaux articles partent d'abord, puis la remise.
   * Quand le réseau répond, la modification part tout de suite. Si le serveur la refuse (par exemple le plafond), un message en clair l'explique et la commande reste telle qu'elle était.  * **Annuler** (ou la flèche retour) demande confirmation si vous avez changé quelque chose ; rien n'est enregistré.
   * Le total peut rester au-dessus du solde déjà encaissé : le contrôle du solde réel se fait à la remise.
-* **Livrer une commande déjà enregistrée** : sur la fiche membre, touchez **Livrer** (bouton sous la commande ou menu ⋮). Le **Récapitulatif avant remise** s'ouvre :
+* **Livrer une commande déjà enregistrée** : le bouton **Livrer** est actif le jour de la date de livraison, une fois la session clôturée. Un autre jour, un message indique la date prévue, ou vous invite à reporter une date passée à aujourd'hui avec **Modifier la commande**. Touchez **Livrer** (bouton sous la commande ou menu ⋮). Le **Récapitulatif avant remise** s'ouvre :
   * les articles, avec votre stock tontine pour chacun ;
   * le **Plafond de la commande**, le **Solde net cotisé**, le **Montant de la commande**, puis le **Reste à payer** ou le **Reliquat à restituer**.
 * **Si le solde ne couvre pas la commande** : touchez **Compléter le solde** pour encaisser le montant manquant (sans plafond). Après l'enregistrement de la cotisation, le récapitulatif se rouvre avec le nouveau solde. Vous pouvez aussi **réduire la commande** directement dans le récapitulatif avec le bouton **−** de chaque article.
@@ -1200,6 +1233,7 @@ Pendant la campagne, la membre peut déjà choisir ses articles. La remise en ma
 * **Confirmer la livraison** s'active quand le solde couvre la commande, que la commande reste sous le plafond et que votre stock tontine suffit pour chaque article. Si un article manque, réduisez-le ou faites d'abord une demande de stock tontine au magasin. Une commande réduite est enregistrée avec les nouvelles quantités au moment de la livraison.
 * Après la confirmation, le **bon de remise** s'affiche : **Total cotisé (net)**, **Total utilisé** et **Total restant**. Il est enregistré en PDF à l'ouverture. Touchez **Imprimer** pour sortir le ticket ; sans imprimante, le PDF reste sur la tablette et un message l'indique. Le stock tontine n'est décompté qu'à ce moment-là.
 * **Messages d'erreur** : une fenêtre **Opération impossible** (ou **Commande refusée**, **Livraison refusée**) donne la raison en clair, par exemple le plafond et le dépassement. Quand le serveur refuse une saisie, rien n'est enregistré, même hors ligne : corrigez puis recommencez.
+* **Annuler la commande** : sur la fiche, si vous avez le droit, touchez **Annuler la commande**. La commande non remise disparaît de la fiche. Une demande de stock pas encore livrée est annulée, ou la commande en sort si la demande en regroupe d'autres. Si la demande est déjà livrée, l'annulation est refusée. Les cotisations déjà encaissées restent sur le solde.
 * Lorsque la campagne est terminée pour tout le monde, il n'y a plus de commande, plus de complément et plus de remise.
 
 #### Plusieurs téléphones sur le même compte

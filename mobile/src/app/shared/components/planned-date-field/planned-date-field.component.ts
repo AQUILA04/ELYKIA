@@ -5,7 +5,8 @@ import { normalizePlannedDate, todayIsoDate } from 'src/app/core/utils/tontine-p
 
 /**
  * Champ « date de livraison prévue » : une carte cliquable avec icône calendrier, qui ouvre un
- * calendrier en français (jamais avant aujourd'hui). La date est facultative et peut être effacée.
+ * calendrier en français (jamais avant aujourd'hui, sauf `allowPast` pour les filtres de recherche).
+ * La date est facultative et peut être effacée.
  * Valeur échangée : AAAA-MM-JJ ou `null`.
  */
 @Component({
@@ -20,6 +21,8 @@ export class PlannedDateFieldComponent {
   @Input() hint = 'Facultatif';
   @Input() required = false;
   @Input() disabled = false;
+  /** Filtre de recherche : une date passée est un choix normal, sans avertissement. */
+  @Input() allowPast = false;
   @Input() testId = 'e2e-tontine-planned-date';
   @Input() set value(value: string | null | undefined) {
     this.current = normalizePlannedDate(value);
@@ -43,7 +46,7 @@ export class PlannedDateFieldComponent {
 
   /** Date passée (commande ancienne rouverte) : affichée telle quelle, sans bloquer l'enregistrement. */
   get isPast(): boolean {
-    return !!this.current && this.current < this.min;
+    return !this.allowPast && !!this.current && this.current < this.min;
   }
 
   openPicker(): void {

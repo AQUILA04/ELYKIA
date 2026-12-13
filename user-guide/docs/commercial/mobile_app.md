@@ -215,6 +215,13 @@ Le module **Tontine** permet aux clientes de mettre de l'argent de côté chaque
   * **Livrés** : les membres déjà livrées, la dernière livraison en haut de la liste.
   * **À faire** : les membres qui n'ont pas encore de commande.
 
+* **Livraison prévue** (session clôturée, pastille **Commandés**) :
+  1. Chaque membre affiche la date prévue de sa commande (**Prévue le…**) ou **Sans date prévue**. La liste commence par la date la plus proche ; les commandes sans date sont à la fin.
+  2. Touchez **Livraison prévue**, sous **Localité**.
+  3. Choisissez **Toutes les dates**, **En retard** (date déjà passée), **Aujourd’hui**, **7 prochains jours** (aujourd’hui compris), **Choisir une date** ou **Sans date**.
+  4. Avec **Choisir une date**, touchez **Date prévue** et sélectionnez le jour. Une date passée est acceptée.
+  5. Le choix se combine avec la recherche et la localité, et fonctionne sans connexion.
+
 * **Localité** (sous les pastilles, session ouverte ou clôturée) :
   1. Touchez **Localité**.
   2. Choisissez un quartier, ou **Toutes les localités**.

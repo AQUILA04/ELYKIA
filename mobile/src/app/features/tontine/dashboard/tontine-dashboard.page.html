@@ -75,6 +75,34 @@
           <ion-select-option *ngIf="hasUnsetQuarter" [value]="otherQuarter">Autre</ion-select-option>
         </ion-select>
       </div>
+
+      <ng-container *ngIf="isSessionClosed(session$ | async) && (statusFilter$ | async) === 'ordered'">
+        <ng-container *ngIf="plannedFilter$ | async as planned">
+          <div class="locality-filter" data-testid="e2e-tontine-planned-filter">
+            <span id="tontine-planned-label">Livraison prévue</span>
+            <ion-select
+              aria-labelledby="tontine-planned-label"
+              interface="action-sheet"
+              [interfaceOptions]="{ header: 'Livraison prévue' }"
+              cancelText="Annuler"
+              [value]="planned.mode"
+              (ionChange)="filterByPlannedMode($event)">
+              <ion-select-option *ngFor="let option of plannedOptions" [value]="option.value">{{ option.label }}</ion-select-option>
+            </ion-select>
+          </div>
+
+          <app-planned-date-field
+            *ngIf="planned.mode === 'date'"
+            class="planned-date-filter"
+            label="Date prévue"
+            hint=""
+            [allowPast]="true"
+            testId="e2e-tontine-planned-filter-date"
+            [value]="planned.date"
+            (valueChange)="filterByPlannedDate($event)">
+          </app-planned-date-field>
+        </ng-container>
+      </ng-container>
     </div>
 
     <div class="members-list">
@@ -133,6 +161,9 @@
                 <span>· Hebdomadaire</span>
               </div>
               <div class="member-amount elyk-amount elyk-amount--green">{{ (member.availableContribution || 0) | number:'1.0-0':'fr-FR' }} FCFA</div>
+              <div class="member-planned" *ngIf="(statusFilter$ | async) === 'ordered'">
+                {{ member.nextPlannedDeliveryDate ? 'Prévue le ' + formatPlannedDate(member.nextPlannedDeliveryDate) : 'Sans date prévue' }}
+              </div>
               <div class="member-badges">
                 <span class="elyk-badge member-status" [ngClass]="getStatusClass(member)">
                   {{ getStatusLabel(member) }}

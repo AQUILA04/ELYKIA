@@ -5,6 +5,7 @@ import { IonicModule } from '@ionic/angular';
 import { TontineDashboardPage } from './tontine-dashboard.page';
 import { RouterModule } from '@angular/router';
 import { ClientAvatarComponent } from 'src/app/shared/components/client-avatar/client-avatar.component';
+import { PlannedDateFieldComponent } from 'src/app/shared/components/planned-date-field/planned-date-field.component';
 
 @NgModule({
     imports: [
@@ -12,6 +13,7 @@ import { ClientAvatarComponent } from 'src/app/shared/components/client-avatar/c
         FormsModule,
         IonicModule,
         ClientAvatarComponent,
+        PlannedDateFieldComponent,
         RouterModule.forChild([
             {
                 path: '',

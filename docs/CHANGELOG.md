@@ -9,6 +9,12 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Mobile — [2.57.0] — 2026-12-13
+
+### Added
+
+- **Commandés : filtre sur la date de livraison prévue —** sur une session clôturée, la pastille **Commandés** propose **Toutes les dates**, **En retard**, **Aujourd’hui**, **7 prochains jours**, **Choisir une date** et **Sans date**. Chaque membre affiche sa date prévue, la plus proche en tête, les commandes sans date à la fin. Le filtre lit les données du téléphone.
+
 ## Backend — [1.73.3] — 2026-12-13
 
 ### Fixed
