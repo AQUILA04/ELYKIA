@@ -2885,7 +2885,7 @@
     "roles": [
       "manager"
     ],
-    "content": "Gestion des stocks, réceptions et inventaires (Vision Gestionnaire)\nDemandes de Sortie de Stock Commercial\nC. Téléchargements et exports PDF\n Fiche de sortie unitaire : Téléchargement du bon de sortie physique signé pour une demande précise.\n Télécharger sélection (N) : Cochez plusieurs demandes dans la liste pour générer en un clic un PDF d'approvisionnement consolidé.\n Fiche sortie PDF globale : Export synthétique sur la période active ( Aujourd'hui, Cette semaine, Ce mois, Mois précédents ).\n\n---"
+    "content": "Gestion des stocks, réceptions et inventaires (Vision Gestionnaire)\nDemandes de Sortie de Stock Commercial\nC. Téléchargements et exports PDF\n Fiche de sortie unitaire : Téléchargement du bon de sortie physique signé pour une demande précise. Pour une demande tontine, la fiche indique une ligne par article et par conditionnement (par exemple « 8 Demi-gros (80 unités) »), avec le prix du colis et le montant de la ligne.\n Télécharger sélection (N) : Cochez plusieurs demandes dans la liste pour générer en un clic un PDF d'approvisionnement consolidé.\n Fiche sortie PDF globale : Export synthétique sur la période active ( Aujourd'hui, Cette semaine, Ce mois, Mois précédents ).\n\n---"
   },
   {
     "id": "manager_stock_sales__4_stock_tontine_s_lecteur_tontine",
@@ -3495,7 +3495,7 @@
       "storekeeper",
       "manager"
     ],
-    "content": "Gestion physique du stock (Sorties & Retours)\nServir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie)\nA. Contrôle avant remise physique\nFiltrez la liste des demandes par statut ou par commercial pour localiser la commande à préparer.\nCliquez sur « Voir » pour ouvrir le détail de la demande :\nLa référence s'affiche en haut de la fenêtre.\nVérifiez la liste exacte des articles et les quantités commandées.\nAssurez-vous que le statut est bien Validée .\nSi la sortie ne doit pas être remise, cliquez sur « Annuler » en bas de la fenêtre, puis confirmez. La demande passe au statut Annulée . La marchandise reste au magasin.\nCliquez sur « Télécharger » pour enregistrer la fiche de sortie de cette demande.\nPrélevez les articles en rayon et regroupez-les dans la zone de délivrance."
+    "content": "Gestion physique du stock (Sorties & Retours)\nServir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie)\nA. Contrôle avant remise physique\nFiltrez la liste des demandes par statut ou par commercial pour localiser la commande à préparer.\nCliquez sur « Voir » pour ouvrir le détail de la demande :\nLa référence s'affiche en haut de la fenêtre.\nVérifiez la liste exacte des articles et les quantités commandées.\nAssurez-vous que le statut est bien Validée .\nSi la sortie ne doit pas être remise, cliquez sur « Annuler » en bas de la fenêtre, puis confirmez. La demande passe au statut Annulée . La marchandise reste au magasin.\nCliquez sur « Télécharger » pour enregistrer la fiche de sortie de cette demande. Pour une demande tontine, chaque article y figure par conditionnement (par exemple « 8 Demi-gros (80 unités) »), avec le prix du colis.\nPrélevez les articles en rayon et regroupez-les dans la zone de délivrance."
   },
   {
     "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_361",

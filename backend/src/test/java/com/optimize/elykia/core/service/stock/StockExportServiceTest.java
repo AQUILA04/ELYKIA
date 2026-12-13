@@ -110,7 +110,7 @@ class StockExportServiceTest {
         when(userService.getCurrentUser()).thenReturn(currentUser);
         when(parameterService.isEnabled(UnitPriceVisibility.CASH_SALE_PARAMETER_KEY)).thenReturn(true);
         registerUnitPriceVisibility();
-        when(stockTontineRequestRepository.findAggregatedStockRequests(any(), any(), any(), any(), any()))
+        when(stockTontineRequestRepository.findExportItems(any(), any(), any(), any(), any()))
                 .thenReturn(new ArrayList<>());
         when(stockTontineReturnRepository.findAggregatedStockReturns(any(), any(), any(), any(), any()))
                 .thenReturn(new ArrayList<>());

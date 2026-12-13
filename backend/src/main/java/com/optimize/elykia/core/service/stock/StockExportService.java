@@ -31,6 +31,7 @@ import com.optimize.elykia.core.repository.StockTontineReturnRepository;
 import com.optimize.elykia.core.repository.TontineStockRepository;
 import com.optimize.elykia.core.entity.tontine.TontineStock;
 import com.optimize.elykia.core.util.ArticleSortOrder;
+import com.optimize.elykia.core.util.TontineStockRequestExportLines;
 import com.optimize.elykia.core.util.UserProfilConstant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -265,14 +266,15 @@ public class StockExportService {
                 ? resolveSelectionCollector(selectedRequests.stream().map(StockTontineRequest::getCollector).toList(), collector)
                 : (collector != null && !collector.isBlank() ? collector : "Tous");
 
-        List<StockRequestExportDTO> data = stockTontineRequestRepository.findAggregatedStockRequests(
-                startDate, endDate, collector, statuses, requestIds);
-        data.sort(ArticleSortOrder.forExportDto());
+        // Une ligne par article et par conditionnement : « 5 Demi-gros (50 unités) », prix du colis.
+        List<StockRequestExportDTO> data = TontineStockRequestExportLines.aggregate(
+                stockTontineRequestRepository.findExportItems(startDate, endDate, collector, statuses, requestIds));
 
         long totalQuantity = data.stream().mapToLong(StockRequestExportDTO::getTotalQuantity).sum();
         double totalAmount = data.stream().mapToDouble(StockRequestExportDTO::getTotalAmount).sum();
 
         StockExportPdfContextDto contextDto = StockExportPdfContextDto.builder()
+                .totalAmountLabel(TontineStockRequestExportLines.money(totalAmount))
                 .title(selectionMode ? "Fiche de demande(s) de sortie stock tontine" : "Fiche des demandes de sortie stock tontine")
                 .startDate(formatDate(startDate))
                 .endDate(formatDate(endDate))

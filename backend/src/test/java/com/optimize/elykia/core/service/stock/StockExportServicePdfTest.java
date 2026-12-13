@@ -78,7 +78,7 @@ class StockExportServicePdfTest {
                 .thenReturn(new ArrayList<>());
         when(stockReturnRepository.findAggregatedStockReturns(any(), any(), any(), any(), any()))
                 .thenReturn(new ArrayList<>());
-        when(stockTontineRequestRepository.findAggregatedStockRequests(any(), any(), any(), any(), any()))
+        when(stockTontineRequestRepository.findExportItems(any(), any(), any(), any(), any()))
                 .thenReturn(new ArrayList<>());
         when(stockTontineReturnRepository.findAggregatedStockReturns(any(), any(), any(), any(), any()))
                 .thenReturn(new ArrayList<>());

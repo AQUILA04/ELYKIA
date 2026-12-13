@@ -1,11 +1,9 @@
 package com.optimize.elykia.core.dto;
 
-import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Data
-@AllArgsConstructor
 @NoArgsConstructor
 public class StockRequestExportDTO {
     private String articleName;
@@ -17,6 +15,35 @@ public class StockRequestExportDTO {
     private String marque;
     private String model;
     private String name;
+
+    /**
+     * Libellés prêts à imprimer, renseignés pour les demandes de sortie tontine (une ligne par
+     * article et par conditionnement). Absents : la fiche affiche les valeurs numériques.
+     */
+    private String quantityLabel;
+    private String priceLabel;
+    private String amountLabel;
+
+    public StockRequestExportDTO(
+            String articleName,
+            Long totalQuantity,
+            Double unitPrice,
+            Double totalAmount,
+            Long returnedQuantity,
+            String type,
+            String marque,
+            String model,
+            String name) {
+        this.articleName = articleName;
+        this.totalQuantity = totalQuantity;
+        this.unitPrice = unitPrice;
+        this.totalAmount = totalAmount;
+        this.returnedQuantity = returnedQuantity;
+        this.type = type;
+        this.marque = marque;
+        this.model = model;
+        this.name = name;
+    }
 
     public StockRequestExportDTO(String articleName, Long totalQuantity, Double unitPrice, Double totalAmount) {
         this(articleName, totalQuantity, unitPrice, totalAmount, 0L, null, null, null, null);

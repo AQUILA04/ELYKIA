@@ -4,7 +4,9 @@ Arrêt au **2026-12-13** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.75.3** — Backend **1.73.4** — Mobile **2.58.1** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.75.3** — Backend **1.73.5** — Mobile **2.58.1** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Fiche PDF demandes de sortie tontine par conditionnement** (2026-12-13, Backend 1.73.5). `StockExportService.generateStockTontineRequestSortiePdfExport` lit `StockTontineRequestRepository.findExportItems` et regroupe en Java (`TontineStockRequestExportLines`) par article, type de colis, taille et prix du colis. Libellés `quantityLabel` / `priceLabel` / `amountLabel` repris dans le gabarit `stock-request-sortie-export.html` (partagé avec le crédit, qui garde ses valeurs numériques). Ancienne requête `findAggregatedStockRequests` encore utilisée par `StockTontineRequestService.generatePdfExport` (rapport par période, gabarit `stock-export`), non aligné. Requête JPQL `findExportItems` non exécutée en local (Docker absent).
 
 - **Annulation d'une commande dont la sortie est livrée** (2026-12-13, Backend 1.73.4, Frontend 2.75.3, Mobile 2.58.1). `TontineDeliveryService.cancelOrder` n'appelle plus `refuseIfStockAlreadyDelivered` (supprimée). `TontineOrderStockRequestSync.detachForCancellation` : demande `DELIVERED` inchangée (lignes, parts, totaux, statut), seul le lien `stock_tontine_request_delivery` passe en `DELETED`, donc la commande quitte **Commandes liées**. Demande ouverte : annulée ou allégée comme avant. Pas de restock : le retour passe par une demande de retour. `TontineContributionDeliveryIntegrationTest` demande Docker (Testcontainers) : non exécuté en local sans Docker.
 

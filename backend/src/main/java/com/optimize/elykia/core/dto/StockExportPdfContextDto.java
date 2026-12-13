@@ -24,4 +24,6 @@ public class StockExportPdfContextDto {
     private List<StockRequestExportDTO> items;
     private Long totalQuantity;
     private Double totalAmount;
+    /** Montant total prêt à imprimer (demandes de sortie tontine, une ligne par conditionnement). */
+    private String totalAmountLabel;
 }

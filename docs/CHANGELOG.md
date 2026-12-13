@@ -9,6 +9,12 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [1.73.5] — 2026-12-13
+
+### Changed
+
+- **Fiche PDF des demandes de sortie tontine —** une ligne par article et par conditionnement, comme le détail de la demande : `8 Demi-gros (80 unités)`, prix du colis (`3 350 FCFA / Demi-gros`) et montant de la ligne formaté. Deux lignes du même article ne fusionnent que si le conditionnement, la taille du colis et le prix du colis sont identiques (un demi-gros de 1 unité et un demi-gros de 10 unités restent séparés). Le total de la fiche reste la somme des montants de ligne. La fiche des demandes de sortie à crédit est inchangée.
+
 ## Backend — [1.73.4] — 2026-12-13
 
 ### Changed

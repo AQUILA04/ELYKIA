@@ -99,7 +99,7 @@ Une vente payée au comptoir apparaît dans cette liste déjà **Validée**, ave
 5. Cliquez sur **« Télécharger »** pour enregistrer la fiche de sortie de cette demande.
 
 ### C. Téléchargements et exports PDF
-* **Fiche de sortie unitaire** : Téléchargement du bon de sortie physique signé pour une demande précise.
+* **Fiche de sortie unitaire** : Téléchargement du bon de sortie physique signé pour une demande précise. Pour une demande tontine, la fiche indique une ligne par article et par conditionnement (par exemple « 8 Demi-gros (80 unités) »), avec le prix du colis et le montant de la ligne.
 * **Télécharger sélection (N)** : Cochez plusieurs demandes dans la liste pour générer en un clic un PDF d'approvisionnement consolidé.
 * **Fiche sortie PDF globale** : Export synthétique sur la période active (*Aujourd'hui, Cette semaine, Ce mois, Mois précédents*).
 
