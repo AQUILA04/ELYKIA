@@ -63,6 +63,8 @@ export interface TontineMemberView extends TontineMember {
     hasPaidToday?: boolean;
     /** Une commande ou une remise est enregistrée sur ce téléphone pour le membre. */
     hasOrder?: boolean;
+    /** Vue « Commandés » : date prévue la plus proche parmi les commandes à remettre. */
+    nextPlannedDeliveryDate?: string | null;
 }
 
 export interface TontineCollection {

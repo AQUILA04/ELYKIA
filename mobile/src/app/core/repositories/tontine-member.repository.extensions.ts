@@ -19,6 +19,17 @@ export interface TontineMemberRepositoryFilters extends RepositoryViewFilters {
      * À combiner avec excludeDelivered pour écarter les membres déjà livrés.
      */
     orderPresence?: 'OPEN' | 'NONE';
+    /**
+     * Date de livraison prévue des commandes en attente de remise (PENDING ou VALIDATED).
+     * `from` / `to` au format AAAA-MM-JJ, bornes incluses ; `missing` = commande sans date prévue.
+     */
+    plannedDelivery?: PlannedDeliveryRange;
+}
+
+export interface PlannedDeliveryRange {
+    from?: string;
+    to?: string;
+    missing?: boolean;
 }
 
 /** Membre livré : statut du membre, ou une livraison locale/serveur DELIVERED (livraison hors ligne non synchronisée). */
@@ -37,6 +48,22 @@ const OPEN_ORDER_SQL = `EXISTS (
       AND td.id IS NOT NULL
       AND TRIM(td.id) NOT IN ('', 'null', 'undefined')
       AND UPPER(COALESCE(td.status, '')) NOT IN ('CANCELLED', 'CANCELED')
+)`;
+
+/** Commande pas encore remise : la seule dont la date prévue a encore un sens. */
+const PENDING_ORDER_SQL = `pd.tontineMemberId = tm.id
+      AND pd.id IS NOT NULL
+      AND TRIM(pd.id) NOT IN ('', 'null', 'undefined')
+      AND UPPER(TRIM(COALESCE(pd.status, ''))) IN ('PENDING', 'VALIDATED')`;
+
+/** Jour prévu (AAAA-MM-JJ) d'une commande, NULL s'il n'est pas renseigné. */
+const PLANNED_DAY_SQL = `NULLIF(substr(TRIM(COALESCE(pd.plannedDeliveryDate, '')), 1, 10), '')`;
+
+/** Prochaine date prévue du membre (la plus ancienne de ses commandes en attente). */
+const NEXT_PLANNED_DATE_SQL = `(
+    SELECT MIN(${PLANNED_DAY_SQL})
+    FROM tontine_deliveries pd
+    WHERE ${PENDING_ORDER_SQL}
 )`;
 
 /** Date de la dernière livraison effectuée du membre (la plus récente d'abord dans la vue « Livrés »). */
@@ -92,7 +119,8 @@ export class TontineMemberRepositoryExtensions {
         return this.queryMemberViewsPage({
             sessionJoin: '',
             whereClause, params, page, size,
-            deliveredFirst: this.isDeliveredView(filters)
+            deliveredFirst: this.isDeliveredView(filters),
+            orderedView: filters?.orderPresence === 'OPEN'
         });
     }
 
@@ -132,7 +160,8 @@ export class TontineMemberRepositoryExtensions {
         return this.queryMemberViewsPage({
             sessionJoin: 'JOIN tontine_sessions ts ON tm.tontineSessionId = ts.id',
             whereClause, params, page, size,
-            deliveredFirst: this.isDeliveredView(filters)
+            deliveredFirst: this.isDeliveredView(filters),
+            orderedView: filters?.orderPresence === 'OPEN'
         });
     }
 
@@ -367,12 +396,22 @@ export class TontineMemberRepositoryExtensions {
         page: number;
         size: number;
         deliveredFirst?: boolean;
+        /** « Commandés » : affiche la date prévue et trie de la plus proche à la plus lointaine. */
+        orderedView?: boolean;
     }): Promise<Page<TontineMemberView>> {
         const { sessionJoin, whereClause, params, page, size } = opts;
-        // « Livrés » : dernier livré en tête ; les autres vues restent triées par nom.
-        const orderBy = opts.deliveredFirst
-            ? `${LAST_DELIVERY_DATE_SQL} DESC, c.fullName ASC`
-            : 'c.fullName ASC';
+        // « Livrés » : dernier livré en tête. « Commandés » : date prévue la plus proche en tête,
+        // commandes sans date à la fin. Les autres vues restent triées par nom.
+        let orderBy = 'c.fullName ASC';
+        if (opts.deliveredFirst) {
+            orderBy = `${LAST_DELIVERY_DATE_SQL} DESC, c.fullName ASC`;
+        } else if (opts.orderedView) {
+            orderBy = 'nextPlannedDeliveryDate IS NULL, nextPlannedDeliveryDate ASC, c.fullName ASC';
+        }
+        const plannedColumn = opts.orderedView
+            ? `,
+                ${NEXT_PLANNED_DATE_SQL} as nextPlannedDeliveryDate`
+            : '';
         const offset = page * size;
         const today = new Date().toISOString().split('T')[0];
         const db = this.tontineMemberRepository['getDatabaseService']();
@@ -401,7 +440,7 @@ export class TontineMemberRepositoryExtensions {
                     WHEN tc.id IS NOT NULL THEN 1
                     ELSE 0
                 END as hasPaidToday,
-                ${OPEN_ORDER_SQL} as hasOrder
+                ${OPEN_ORDER_SQL} as hasOrder${plannedColumn}
             FROM tontine_members tm
             ${sessionJoin}
             LEFT JOIN clients c ON tm.clientId = c.id
@@ -480,6 +519,28 @@ export class TontineMemberRepositoryExtensions {
             whereConditions.push(OPEN_ORDER_SQL);
         } else if (filters?.orderPresence === 'NONE') {
             whereConditions.push(`NOT ${OPEN_ORDER_SQL}`);
+        }
+
+        const planned: PlannedDeliveryRange | undefined = filters?.plannedDelivery;
+        if (planned?.missing) {
+            whereConditions.push(`EXISTS (
+                SELECT 1 FROM tontine_deliveries pd
+                WHERE ${PENDING_ORDER_SQL} AND ${PLANNED_DAY_SQL} IS NULL
+            )`);
+        } else if (planned?.from || planned?.to) {
+            const bounds: string[] = [];
+            if (planned.from) {
+                bounds.push(`${PLANNED_DAY_SQL} >= ?`);
+                params.push(planned.from);
+            }
+            if (planned.to) {
+                bounds.push(`${PLANNED_DAY_SQL} <= ?`);
+                params.push(planned.to);
+            }
+            whereConditions.push(`EXISTS (
+                SELECT 1 FROM tontine_deliveries pd
+                WHERE ${PENDING_ORDER_SQL} AND ${bounds.join(' AND ')}
+            )`);
         }
 
         // Status Filter Logic

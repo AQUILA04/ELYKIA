@@ -11,7 +11,16 @@ import * as KpiActions from 'src/app/store/kpi/kpi.actions';
 import * as KpiSelectors from 'src/app/store/kpi/kpi.selectors';
 import { TontineMemberView } from 'src/app/models/tontine.model';
 import { TontineMemberRepositoryExtensions, TONTINE_QUARTER_OTHER } from 'src/app/core/repositories/tontine-member.repository.extensions';
-import { buildDashboardMemberFilters, coerceDashboardStatus, isClosedTontineSession } from './tontine-dashboard-filters';
+import {
+    buildDashboardMemberFilters,
+    coerceDashboardStatus,
+    isClosedTontineSession,
+    NO_PLANNED_DELIVERY_FILTER,
+    PLANNED_DELIVERY_OPTIONS,
+    PlannedDeliveryMode,
+    PlannedDeliverySelection
+} from './tontine-dashboard-filters';
+import { formatPlannedDate } from 'src/app/core/utils/tontine-planned-date.util';
 
 @Component({
     selector: 'app-tontine-dashboard',
@@ -42,6 +51,10 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
     /** Chaîne vide = toutes les localités. */
     quarterFilter$ = new BehaviorSubject<string>('');
     readonly otherQuarter = TONTINE_QUARTER_OTHER;
+    /** Filtre « Livraison prévue », appliqué à la pastille « Commandés » seulement. */
+    plannedFilter$ = new BehaviorSubject<PlannedDeliverySelection>(NO_PLANNED_DELIVERY_FILTER);
+    readonly plannedOptions = PLANNED_DELIVERY_OPTIONS;
+    readonly formatPlannedDate = formatPlannedDate;
 
     quarters: string[] = [];
     hasUnsetQuarter = false;
@@ -140,10 +153,11 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
             this.session$.pipe(filter(s => !!s && !!s.id)),
             this.searchTerm$.pipe(debounceTime(300), distinctUntilChanged()),
             this.statusFilter$.pipe(distinctUntilChanged()),
-            this.quarterFilter$.pipe(distinctUntilChanged())
+            this.quarterFilter$.pipe(distinctUntilChanged()),
+            this.plannedFilter$.pipe(distinctUntilChanged())
         ]).pipe(
             takeUntil(this.destroy$),
-            tap(([session, search, status, quarter]) => {
+            tap(([session, search, status, quarter, planned]) => {
                 this.sessionId = session.id;
                 this.sessionStatus = session.status ?? null;
                 const effective = coerceDashboardStatus(session.status, status);
@@ -151,7 +165,7 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
                     this.statusFilter$.next(effective);
                     return;
                 }
-                this.loadFirstPage(session.id, search, effective, quarter);
+                this.loadFirstPage(session.id, search, effective, quarter, planned);
             })
         ).subscribe();
     }
@@ -165,7 +179,8 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
                 this.sessionId,
                 this.searchTerm$.value,
                 this.statusFilter$.value,
-                this.quarterFilter$.value
+                this.quarterFilter$.value,
+                this.plannedFilter$.value
             );
         }
     }
@@ -175,8 +190,8 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
         this.destroy$.complete();
     }
 
-    loadFirstPage(sessionId: string, search: string, status: string, quarter: string) {
-        const filters = buildDashboardMemberFilters(search, status, quarter, this.sessionStatus);
+    loadFirstPage(sessionId: string, search: string, status: string, quarter: string, planned: PlannedDeliverySelection) {
+        const filters = buildDashboardMemberFilters(search, status, quarter, this.sessionStatus, planned);
         this.store.dispatch(loadFirstPageTontineMembers({
             sessionId,
             filters
@@ -191,7 +206,8 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
                     this.searchTerm$.value,
                     this.statusFilter$.value,
                     this.quarterFilter$.value,
-                    this.sessionStatus
+                    this.sessionStatus,
+                    this.plannedFilter$.value
                 )
             }));
         }
@@ -220,6 +236,18 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
             return;
         }
         this.quarterFilter$.next(value);
+    }
+
+    filterByPlannedMode(event: CustomEvent<{ value?: PlannedDeliveryMode | null }>) {
+        const mode = event?.detail?.value ?? 'all';
+        const current = this.plannedFilter$.value;
+        if (mode !== current.mode) {
+            this.plannedFilter$.next({ mode, date: current.date });
+        }
+    }
+
+    filterByPlannedDate(date: string | null) {
+        this.plannedFilter$.next({ mode: 'date', date });
     }
 
     private async refreshQuarters() {
