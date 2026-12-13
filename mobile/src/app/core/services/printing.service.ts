@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { UnitPriceVisibilityService } from './unit-price-visibility.service';
 import { getTontineDeliveryStatusLabel } from '../utils/tontine-delivery-status.util';
-import { computeTontineOrderBalance, tontineOrderBalanceLabels } from '../utils/tontine-order-balance.util';
+import { buildTontineReceiptLines, renderTontineReceiptHtml, TontineReceiptModel } from '../utils/recu-tontine.util';
 import { formatPlannedDate, todayIsoDate } from '../utils/tontine-planned-date.util';
 import { Printer } from '@bcyesil/capacitor-plugin-printer';
 import { Distribution } from '../../models/distribution.model';
@@ -682,153 +682,35 @@ export class PrintingService {
   }
 
   private generateTontineDeliveryReceiptHTML(data: PrintableTontineDelivery): string {
-    const { delivery, items, client, session, commercial, totalBudget, remainingBudget } = data;
+    const { delivery, items, client, session, commercial, totalBudget } = data;
     const deliveryDateStr = delivery.deliveryDate || delivery.requestDate;
-    const uniqueId = `#LIV${new Date(deliveryDateStr).getTime().toString().slice(-6)}`;
     const deliveryDate = new Date(deliveryDateStr);
-
-    const itemsHTML = items.map(item => `
-      <div style="margin-bottom: 6px; padding: 4px; border-left: 2px solid #000;">
-        <div style="display: flex; justify-content: space-between; font-weight: bold;">
-          <span>${item.articleName}</span>
-          <span>x${item.quantity}</span>
-        </div>
-        ${this.unitPriceVisibility.receiptSnapshot ? `<div style="display: flex; justify-content: space-between; font-size: 11px; margin-top: 2px;">
-          <span>${item.unitPrice.toLocaleString('fr-FR')} FCFA/u</span>
-          <span style="font-weight: bold;">${item.totalPrice.toLocaleString('fr-FR')} FCFA</span>
-        </div>` : ''}
-      </div>
-    `).join('');
-
-    return `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-        <title>Reçu Livraison Tontine</title>
-        <style>
-          * { box-sizing: border-box; margin: 0; padding: 0; color: #000; }
-          @media print { @page { margin: 1mm; } }
-          body {
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 11px;
-            font-weight: bold;
-            line-height: 1.35;
-            width: 56mm;
-          }
-          .header, .separator, .footer { text-align: center; }
-          .header { font-size: 13px; font-weight: bold; margin-bottom: 10px; }
-          .separator { border-top: 1px dashed #000; margin: 8px 0; }
-          .footer { margin-top: 15px; font-size: 8px; }
-          .content-wrapper { margin: 0 2mm; }
-
-          .row {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 4px;
-          }
-          .row .value {
-            white-space: nowrap;
-            padding-left: 5px;
-            font-weight: bold;
-          }
-          .total-box {
-            border: 2px solid #000;
-            padding: 6px;
-            margin: 10px 0;
-            text-align: center;
-          }
-          .total-label { font-size: 11px; }
-          .total-value { font-size: 15px; font-weight: bold; }
-          .budget-row { 
-            display: flex; 
-            justify-content: space-between; 
-            padding: 3px 0;
-            border-bottom: 1px dashed #000;
-          }
-          .budget-row.highlight {
-            font-weight: bold;
-            border-top: 1px solid #000;
-            padding-top: 5px;
-            margin-top: 5px;
-          }
-        </style>
-      </head>
-      <body>
-
-        <div class="header">
-          AMENOUVEVE-YAVEH<br>
-          RECU DE LIVRAISON<br>
-          TONTINE FIN D'ANNEE
-        </div>
-        <div style="text-align: center; font-size: 11px;">
-          Session ${session.year}
-        </div>
-        
-        <div class="separator"></div>
-
-        <div class="content-wrapper">
-          <div class="row">
-            <span>Date livraison:</span>
-            <span class="value">${deliveryDate.toLocaleDateString('fr-FR')}</span>
-          </div>
-          
-          <div style="margin: 8px 0;">
-            <strong>BENEFICIAIRE:</strong><br>
-            ${formatClientDisplayName(client)}<br>
-            ${client.phone || ''}
-          </div>
-
-          <div class="row">
-            <span>Commercial:</span>
-            <span class="value">${commercial.name}</span>
-          </div>
-        </div>
-
-        <div class="separator"></div>
-
-        <div class="content-wrapper">
-          <div style="font-weight: bold; margin-bottom: 6px; text-align: center;">
-            ARTICLES LIVRES
-          </div>
-          ${itemsHTML}
-        </div>
-
-        <div class="separator"></div>
-
-        <div class="content-wrapper">
-          <div style="padding: 6px; margin-bottom: 8px;">
-            <div class="budget-row">
-              <span>Total cotise (net):</span>
-              <span>${totalBudget.toLocaleString('fr-FR')} FCFA</span>
-            </div>
-            <div class="budget-row">
-              <span>Total utilise:</span>
-              <span>${delivery.totalAmount.toLocaleString('fr-FR')} FCFA</span>
-            </div>
-            <div class="budget-row highlight">
-              <span>Total restant:</span>
-              <span>${remainingBudget.toLocaleString('fr-FR')} FCFA</span>
-            </div>
-          </div>
-
-          <div class="total-box">
-            <div class="total-label">VALEUR TOTALE</div>
-            <div class="total-value">${delivery.totalAmount.toLocaleString('fr-FR')} FCFA</div>
-          </div>
-        </div>
-
-        <div class="separator"></div>
-
-        <div class="footer">
-          <p>Merci pour votre confiance!</p>
-          <p>Bonne fin d'annee!</p>
-          <br>
-          <p>${uniqueId}</p>
-        </div>
-      </body>
-      </html>
-    `;
+    const hasDate = !Number.isNaN(deliveryDate.getTime());
+    const dateLabel = hasDate ? deliveryDate.toLocaleDateString('fr-FR') : '';
+    const model: TontineReceiptModel = {
+      title: 'RECU DE LIVRAISON',
+      reference: hasDate ? `#LIV${deliveryDate.getTime().toString().slice(-6)}` : `#LIV${delivery.id}`,
+      date: hasDate ? dateLabel : 'N/A',
+      time: hasDate ? deliveryDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '',
+      status: 'Livre',
+      extraDateLabel: 'Livre le',
+      extraDate: dateLabel,
+      session: session?.year ? String(session.year) : undefined,
+      memberName: formatClientDisplayName(client),
+      memberPhone: client.phone || '',
+      commercial: commercial.name,
+      items: items.map(item => ({
+        name: item.articleName,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        totalPrice: item.totalPrice
+      })),
+      showUnitPrice: this.unitPriceVisibility.receiptSnapshot,
+      netContribution: totalBudget,
+      totalAmount: delivery.totalAmount,
+      delivered: true
+    };
+    return renderTontineReceiptHtml(buildTontineReceiptLines(model), 'Recu de livraison tontine');
   }
 
   async printOrderReceipt(printableOrder: PrintableOrder): Promise<void> {
@@ -975,115 +857,33 @@ export class PrintingService {
     });
   }
 
-  /** Soldes du ticket : solde net, montant, reste à payer ou reliquat (total seul si le solde est inconnu). */
-  private tontineOrderBalanceRowsHTML(order: PrintableTontineOrder): string {
-    if (order.netContribution === null || order.netContribution === undefined) {
-      return `<div class="row big"><span>TOTAL:</span><span class="value">${formatReceiptAmount(order.totalAmount)} F</span></div>`;
-    }
-    const balance = computeTontineOrderBalance(order.netContribution, order.totalAmount);
-    // Le ticket thermique s'imprime sans accents, comme ses autres libellés.
-    const ascii = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const raw = tontineOrderBalanceLabels(order.status === 'DELIVERED');
-    const labels = { net: ascii(raw.net), total: ascii(raw.total), due: ascii(raw.due), refundable: ascii(raw.refundable) };
-    const last = balance.amountDue > 0
-      ? `<div class="row big"><span>${escapeReceiptText(labels.due).toUpperCase()}:</span><span class="value">${formatReceiptAmount(balance.amountDue)} F</span></div>`
-      : `<div class="row big"><span>${escapeReceiptText(labels.refundable).toUpperCase()}:</span><span class="value">${formatReceiptAmount(balance.refundableBalance)} F</span></div>`;
-    return `
-          <div class="row"><span>${escapeReceiptText(labels.net)}:</span><span class="value">${formatReceiptAmount(balance.netContribution)} F</span></div>
-          <div class="row"><span>${escapeReceiptText(labels.total)}:</span><span class="value">${formatReceiptAmount(balance.orderTotal)} F</span></div>
-          ${last}`;
-  }
-
   private generateTontineOrderReceiptHTML(order: PrintableTontineOrder): string {
     const createdAt = order.requestDate ? new Date(order.requestDate) : new Date('');
     const hasDate = !Number.isNaN(createdAt.getTime());
-    const dateLabel = hasDate ? createdAt.toLocaleDateString('fr-FR') : (order.requestDate || 'N/A');
-    const timeLabel = hasDate
-      ? createdAt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-      : '';
-    // Paramètre SHOW_RECEIPT_UNIT_PRICE : désactivé, seul le total est imprimé.
-    const showUnitPrice = this.unitPriceVisibility.receiptSnapshot;
-    const itemsHTML = (order.items || []).map(item => `
-      <div class="article-item">
-        <div class="article-name">${escapeReceiptText(item.articleName || 'Article')}</div>
-        <div class="row article-details">
-          ${showUnitPrice
-            ? `<span>${item.quantity} x ${formatReceiptAmount(item.unitPrice)}</span><span class="value">${formatReceiptAmount(item.totalPrice)} F</span>`
-            : `<span>Qté ${item.quantity}</span>`}
-        </div>
-      </div>
-    `).join('');
-    const code = order.authenticityCode || '';
-
-    return `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-        <title>Recu de commande tontine</title>
-        <style>
-          * { box-sizing: border-box; margin: 0; padding: 0; color: #000; }
-          @media print { @page { margin: 1mm; } }
-          body { font-family: 'Courier New', Courier, monospace; font-size: 11px; font-weight: bold; line-height: 1.35; width: 56mm; }
-          .header { text-align: center; font-size: 13px; margin-bottom: 8px; }
-          .header .shop { font-size: 14px; }
-          .separator { border-top: 1px dashed #000; margin: 8px 0; }
-          .footer { text-align: center; margin-top: 8px; font-size: 11px; }
-          .content-wrapper { margin: 0 2mm; }
-          .row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; word-wrap: break-word; }
-          .row .value { white-space: nowrap; padding-left: 6px; text-align: right; }
-          .row.big { font-size: 13px; }
-          .block { margin-bottom: 6px; word-wrap: break-word; }
-          .block .label { font-size: 10px; }
-          .block .big { font-size: 12px; }
-          .article-item { margin-bottom: 8px; }
-          .article-name { font-size: 12px; word-wrap: break-word; }
-          .article-details { padding-left: 8px; }
-          .total-box { border: 2px solid #000; padding: 4px 5px; margin: 8px 0; }
-          .total-box .row { margin-bottom: 2px; }
-          .auth-corner { text-align: right; margin-top: 8px; font-size: 9px; line-height: 1.3; }
-          .auth-code { font-size: 10px; letter-spacing: 0.5px; }
-        </style>
-      </head>
-      <body>
-        <div class="header">
-          <div class="shop">AMENOUVEVE-YAVEH</div>
-          RECU DE COMMANDE TONTINE
-        </div>
-        <div class="separator"></div>
-        <div class="content-wrapper">
-          <div class="row"><span>Ref:</span><span class="value">${escapeReceiptText(order.reference || 'N/A')}</span></div>
-          <div class="row"><span>Date:</span><span class="value">${escapeReceiptText(dateLabel)}</span></div>
-          <div class="row"><span>Heure:</span><span class="value">${escapeReceiptText(timeLabel)}</span></div>
-          <div class="row"><span>Statut:</span><span class="value">${escapeReceiptText(getTontineDeliveryStatusLabel(order.status))}</span></div>
-          ${order.plannedDeliveryDate ? `<div class="row"><span>Livraison prevue:</span><span class="value">${escapeReceiptText(formatPlannedDate(order.plannedDeliveryDate))}</span></div>` : ''}
-        </div>
-        <div class="separator"></div>
-        <div class="content-wrapper">
-          <div class="block">
-            <div class="label">MEMBRE:</div>
-            <div class="big">${escapeReceiptText(order.clientName || 'Client')}<br>${escapeReceiptText(order.clientPhone || '')}</div>
-          </div>
-          <div class="block">
-            <div class="label">COMMERCIAL:</div>
-            <div class="big">${escapeReceiptText(order.commercialName || 'N/A')}</div>
-          </div>
-        </div>
-        <div class="separator"></div>
-        <div class="content-wrapper">
-          <div class="block label">ARTICLES:</div>
-          ${itemsHTML || '<div>Aucun article</div>'}
-        </div>
-        <div class="total-box">
-          ${this.tontineOrderBalanceRowsHTML(order)}
-        </div>
-        <div class="separator"></div>
-        <div class="footer">
-          <p>Merci pour votre confiance</p>
-        </div>
-        ${code ? `<div class="auth-corner"><div class="auth-code">${escapeReceiptText(code)}</div>verif. recu Elykia</div>` : ''}
-      </body>
-      </html>
-    `;
+    const model: TontineReceiptModel = {
+      title: 'RECU DE COMMANDE',
+      reference: order.reference || 'N/A',
+      date: hasDate ? createdAt.toLocaleDateString('fr-FR') : (order.requestDate || 'N/A'),
+      time: hasDate ? createdAt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '',
+      status: getTontineDeliveryStatusLabel(order.status),
+      extraDateLabel: 'Livraison prevue',
+      extraDate: formatPlannedDate(order.plannedDeliveryDate),
+      memberName: order.clientName || 'Client',
+      memberPhone: order.clientPhone || '',
+      commercial: order.commercialName || 'N/A',
+      items: (order.items || []).map(item => ({
+        name: item.articleName || 'Article',
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        totalPrice: item.totalPrice
+      })),
+      // Paramètre SHOW_RECEIPT_UNIT_PRICE : désactivé, seules les quantités sont imprimées.
+      showUnitPrice: this.unitPriceVisibility.receiptSnapshot,
+      netContribution: order.netContribution,
+      totalAmount: order.totalAmount,
+      delivered: order.status === 'DELIVERED',
+      authenticityCode: order.authenticityCode
+    };
+    return renderTontineReceiptHtml(buildTontineReceiptLines(model), 'Recu de commande tontine');
   }
 }

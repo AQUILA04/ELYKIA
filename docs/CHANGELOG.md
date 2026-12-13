@@ -33,6 +33,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Annuler la commande (fiche membre) —** le message de confirmation précise qu'une demande de stock déjà livrée reste telle quelle et que seule la commande en est retirée.
 
+## Mobile — [2.58.2] — 2026-12-13
+
+### Changed
+
+- **Reçu de commande et de livraison tontine —** une seule mise en page texte à 32 colonnes (`recu-tontine.util.ts`), tout en gras, sans accents : l'imprimante relisait l'ancien gabarit comme du texte brut et collait les libellés aux valeurs (`Ref:LIV…`, `Solde net cotise:30 150 F`). En-tête et séparateurs `====` / `----`, article à gauche et quantité `xN` alignée à droite (le nom long passe sur deux lignes), total des articles, solde et montant groupés, reliquat ou reste à payer en grand, code de vérification en double taille. Le reçu de livraison suit la même mise en page (« RECU DE LIVRAISON », « Livre le »). Le paramètre `SHOW_RECEIPT_UNIT_PRICE` reste respecté.
+
 ## Mobile — [2.58.1] — 2026-12-13
 
 ### Changed
