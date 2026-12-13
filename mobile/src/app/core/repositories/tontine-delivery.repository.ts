@@ -350,6 +350,44 @@ export class TontineDeliveryRepository extends BaseRepository<TontineDelivery, s
         return deliveries;
     }
 
+    /** Commandes pas encore remises (PENDING, VALIDATED) de ces membres, avec leurs articles. */
+    async findPendingWithItemsByMembers(memberIds: string[], commercialUsername: string): Promise<TontineDelivery[]> {
+        if (!this.databaseService['db']) throw new Error('Database not initialized.');
+        const deliveries: TontineDelivery[] = [];
+        // SQLite limite le nombre de paramètres d'une requête : lecture par paquets.
+        for (let start = 0; start < memberIds.length; start += 500) {
+            const ids = memberIds.slice(start, start + 500);
+            const condition = `d.commercialUsername = ?
+                AND d.tontineMemberId IN (${ids.map(() => '?').join(', ')})
+                AND d.id IS NOT NULL AND TRIM(d.id) NOT IN ('', 'null', 'undefined')
+                AND UPPER(TRIM(COALESCE(d.status, ''))) IN ('PENDING', 'VALIDATED')`;
+            const params = [commercialUsername, ...ids];
+            const orders = await this.databaseService.query(
+                `SELECT d.* FROM tontine_deliveries d WHERE ${condition}`,
+                params
+            );
+            const items = await this.databaseService.query(
+                `SELECT tdi.*, a.name AS articleName, a.commercialName AS articleCommercialName
+                 FROM tontine_delivery_items tdi
+                 INNER JOIN tontine_deliveries d ON d.id = tdi.tontineDeliveryId
+                 LEFT JOIN articles a ON tdi.articleId = a.id
+                 WHERE ${condition}`,
+                params
+            );
+            for (const row of orders.values || []) {
+                const delivery = this.mapRow(row);
+                delivery.items = (items.values || [])
+                    .filter((item: any) => item.tontineDeliveryId === delivery.id)
+                    .map((item: any) => ({
+                        ...item,
+                        articleName: item.articleCommercialName || item.articleName || 'Article inconnu'
+                    }));
+                deliveries.push(delivery);
+            }
+        }
+        return deliveries;
+    }
+
     async setAuthenticityCode(deliveryId: string, code: string): Promise<void> {
         if (!this.databaseService['db']) throw new Error('Database not initialized.');
         await this.databaseService.execute(

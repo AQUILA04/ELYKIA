@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { UnitPriceVisibilityService } from './unit-price-visibility.service';
 import { getTontineDeliveryStatusLabel } from '../utils/tontine-delivery-status.util';
 import { computeTontineOrderBalance, tontineOrderBalanceLabels } from '../utils/tontine-order-balance.util';
-import { formatPlannedDate } from '../utils/tontine-planned-date.util';
+import { formatPlannedDate, todayIsoDate } from '../utils/tontine-planned-date.util';
 import { Printer } from '@bcyesil/capacitor-plugin-printer';
 import { Distribution } from '../../models/distribution.model';
 import { Client } from '../../models/client.model';
@@ -10,6 +10,7 @@ import { Article } from '../../models/article.model';
 import { Recovery } from '../../models/recovery.model';
 import { Order } from '../../models/order.model';
 import { OrderItem } from '../../models/order-item.model';
+import { generateRouteSheetHtml, TontineRouteSheet } from '../utils/tontine-route-sheet.util';
 
 export interface PrintableDistribution {
   distribution: Distribution;
@@ -260,6 +261,13 @@ export class PrintingService {
     await Printer.print({
       content: htmlContent,
       name: `recu_${printableDistribution.distribution.reference}`
+    });
+  }
+
+  async printTontineRouteSheet(sheet: TontineRouteSheet): Promise<void> {
+    await Printer.print({
+      content: generateRouteSheetHtml(sheet),
+      name: `feuille_tournee_tontine_${todayIsoDate(sheet.printedAt)}`
     });
   }
 

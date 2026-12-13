@@ -21,6 +21,8 @@ import {
     PlannedDeliverySelection
 } from './tontine-dashboard-filters';
 import { formatPlannedDate } from 'src/app/core/utils/tontine-planned-date.util';
+import { TontineRouteSheetService } from './tontine-route-sheet.service';
+import { FeedbackService } from 'src/app/core/services/feedback.service';
 
 @Component({
     selector: 'app-tontine-dashboard',
@@ -55,6 +57,7 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
     plannedFilter$ = new BehaviorSubject<PlannedDeliverySelection>(NO_PLANNED_DELIVERY_FILTER);
     readonly plannedOptions = PLANNED_DELIVERY_OPTIONS;
     readonly formatPlannedDate = formatPlannedDate;
+    printing = false;
 
     quarters: string[] = [];
     hasUnsetQuarter = false;
@@ -70,6 +73,8 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
         private navCtrl: NavController,
         private actionSheetCtrl: ActionSheetController,
         private memberRepository: TontineMemberRepositoryExtensions,
+        private routeSheetService: TontineRouteSheetService,
+        private feedback: FeedbackService,
     ) {
         this.session$ = this.store.select(selectTontineSession);
         this.members$ = this.store.select(selectPaginatedTontineMembers);
@@ -248,6 +253,32 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
 
     filterByPlannedDate(date: string | null) {
         this.plannedFilter$.next({ mode: 'date', date });
+    }
+
+    /** Feuille de tournée des commandes correspondant aux filtres affichés, toutes pages confondues. */
+    async printRouteSheet() {
+        if (this.printing || !this.sessionId || !this.commercialUsername) {
+            return;
+        }
+        this.printing = true;
+        try {
+            const printed = await this.routeSheetService.print(this.sessionId, this.commercialUsername, {
+                search: this.searchTerm$.value,
+                quarter: this.quarterFilter$.value,
+                planned: this.plannedFilter$.value
+            });
+            if (!printed) {
+                await this.feedback.warning('Aucune commande à imprimer avec ces filtres.', { title: 'Feuille de tournée' });
+            }
+        } catch (error) {
+            console.error('Feuille de tournée non imprimée', error);
+            await this.feedback.error(error, {
+                title: 'Impression impossible',
+                fallback: 'La feuille de tournée n\'a pas pu être imprimée.'
+            });
+        } finally {
+            this.printing = false;
+        }
     }
 
     private async refreshQuarters() {

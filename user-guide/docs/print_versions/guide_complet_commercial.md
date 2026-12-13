@@ -1109,6 +1109,11 @@ Le module **Tontine** permet aux clientes de mettre de l'argent de côté chaque
   3. Choisissez **Toutes les dates**, **En retard** (date déjà passée), **Aujourd’hui**, **7 prochains jours** (aujourd’hui compris), **Choisir une date** ou **Sans date**.
   4. Avec **Choisir une date**, touchez **Date prévue** et sélectionnez le jour. Une date passée est acceptée.
   5. Le choix se combine avec la recherche et la localité, et fonctionne sans connexion.
+  6. Touchez **Imprimer la feuille de tournée** pour imprimer toutes les commandes du filtre en cours (date prévue, localité, recherche), même celles qui ne sont pas encore affichées à l’écran. La fenêtre d’impression du téléphone s’ouvre, comme pour un reçu.
+     * Chaque commande indique le membre, son téléphone, son quartier, la date prévue, la référence, les articles avec leurs quantités, le montant, le reste à payer et une case **Remis** à cocher.
+     * Les commandes sont classées par date prévue, puis par quartier et par nom ; les commandes sans date sont à la fin.
+     * **Chaque commande sort sur sa propre page**, avec le nom du commercial et la date d’édition : découpez-la et collez-la dans le carnet du membre.
+     * Une dernière page récapitule le nombre de commandes, le montant total et le total restant à payer.
 
 * **Localité** (sous les pastilles, session ouverte ou clôturée) :
   1. Touchez **Localité**.

@@ -4,7 +4,9 @@ Arrêt au **2026-12-13** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.75.1** — Backend **1.73.3** — Mobile **2.57.0** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.75.1** — Backend **1.73.3** — Mobile **2.58.0** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Feuille de tournée tontine mobile** (2026-12-13, Mobile 2.58.0, branche `feat/mobile-tontine-route-sheet`). `TontineRouteSheetService` reprend les filtres de **Commandés** sans pagination, les commandes PENDING / VALIDATED et leurs articles (`findPendingWithItemsByMembers`), ticket 56 mm (`tontine-route-sheet.util.ts`). Specs rouges préexistantes sur `main` : date prévue du ticket de commande (`printing.service.spec`) et `deliveryId` du complément (`member-detail.page.spec`).
 
 - **Filtre « Livraison prévue » mobile** (2026-12-13, Mobile 2.57.0, branche `feat/mobile-tontine-planned-date-filter`). Tableau de bord tontine, session clôturée, pastille **Commandés** : filtre et tri sur `tontine_deliveries.plannedDeliveryDate` des commandes PENDING / VALIDATED (SQLite local). `app-planned-date-field` accepte `allowPast` pour les filtres.
 
