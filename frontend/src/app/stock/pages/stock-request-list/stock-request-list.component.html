@@ -158,9 +158,6 @@
                 <span class="linked-orders" *ngIf="req.cashSaleReference">
                   Vente comptant {{ req.cashSaleReference }}
                 </span>
-                <span class="linked-orders" *ngIf="req.linkedOrderReferences?.length">
-                  Commandes liées : {{ req.linkedOrderReferences!.join(', ') }}
-                </span>
               </td>
               <td><span class="col-date">{{ req.requestDate | date:'dd/MM/yyyy' }}</span></td>
               <td><span class="col-date">{{ (req.deliveryDate | date:'dd/MM/yyyy') || '—' }}</span></td>

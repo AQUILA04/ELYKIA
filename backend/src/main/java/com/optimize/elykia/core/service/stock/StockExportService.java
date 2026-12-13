@@ -20,6 +20,7 @@ import com.optimize.elykia.core.entity.stock.CommercialMonthlyStockItem;
 import com.optimize.elykia.core.entity.stock.StockRequest;
 import com.optimize.elykia.core.entity.stock.StockReturn;
 import com.optimize.elykia.core.entity.stock.StockTontineRequest;
+import com.optimize.elykia.core.entity.stock.StockTontineRequestItem;
 import com.optimize.elykia.core.entity.stock.StockTontineReturn;
 import com.optimize.elykia.core.enumaration.OperationType;
 import com.optimize.elykia.core.enumaration.StockRequestStatus;
@@ -31,6 +32,7 @@ import com.optimize.elykia.core.repository.StockTontineReturnRepository;
 import com.optimize.elykia.core.repository.TontineStockRepository;
 import com.optimize.elykia.core.entity.tontine.TontineStock;
 import com.optimize.elykia.core.util.ArticleSortOrder;
+import com.optimize.elykia.core.util.TontineStockRequestExportLines;
 import com.optimize.elykia.core.util.UserProfilConstant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -265,14 +267,21 @@ public class StockExportService {
                 ? resolveSelectionCollector(selectedRequests.stream().map(StockTontineRequest::getCollector).toList(), collector)
                 : (collector != null && !collector.isBlank() ? collector : "Tous");
 
-        List<StockRequestExportDTO> data = stockTontineRequestRepository.findAggregatedStockRequests(
-                startDate, endDate, collector, statuses, requestIds);
-        data.sort(ArticleSortOrder.forExportDto());
+        // Magasinier : une ligne par article, quantité totale en unités, sans prix.
+        // Les autres profils : une ligne par article et par conditionnement (« 5 Demi-gros (50 unités) »).
+        boolean quantitiesOnly = userService.getCurrentUser().is(UserProfilConstant.MAGASINIER);
+        List<StockTontineRequestItem> items =
+                stockTontineRequestRepository.findExportItems(startDate, endDate, collector, statuses, requestIds);
+        List<StockRequestExportDTO> data = quantitiesOnly
+                ? TontineStockRequestExportLines.aggregateUnits(items)
+                : TontineStockRequestExportLines.aggregate(items);
 
         long totalQuantity = data.stream().mapToLong(StockRequestExportDTO::getTotalQuantity).sum();
         double totalAmount = data.stream().mapToDouble(StockRequestExportDTO::getTotalAmount).sum();
 
         StockExportPdfContextDto contextDto = StockExportPdfContextDto.builder()
+                .quantitiesOnly(quantitiesOnly)
+                .totalAmountLabel(TontineStockRequestExportLines.money(totalAmount))
                 .title(selectionMode ? "Fiche de demande(s) de sortie stock tontine" : "Fiche des demandes de sortie stock tontine")
                 .startDate(formatDate(startDate))
                 .endDate(formatDate(endDate))

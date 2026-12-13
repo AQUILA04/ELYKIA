@@ -58,6 +58,26 @@ public interface StockTontineRequestRepository extends GenericRepository<StockTo
             @Param("statuses") List<StockRequestStatus> statuses,
             @Param("requestIds") List<Long> requestIds);
 
+    /**
+     * Lignes des demandes de sortie pour la fiche PDF : le conditionnement de chaque ligne
+     * (colis, taille, prix) est regroupé côté service, une ligne par article et conditionnement.
+     */
+    @Query("SELECT i FROM StockTontineRequestItem i " +
+            "JOIN i.stockTontineRequest s " +
+            "LEFT JOIN FETCH i.article a " +
+            "WHERE s.status IN :statuses " +
+            "AND (:#{#collector == null} = true OR s.collector = :collector) " +
+            "AND (:#{#startDate == null} = true OR s.deliveryDate >= :startDate) " +
+            "AND (:#{#endDate == null} = true OR s.deliveryDate <= :endDate) " +
+            "AND (:#{#requestIds == null || #requestIds.isEmpty()} = true OR s.id IN :requestIds) " +
+            "ORDER BY i.id")
+    List<com.optimize.elykia.core.entity.stock.StockTontineRequestItem> findExportItems(
+            @Param("startDate") java.time.LocalDate startDate,
+            @Param("endDate") java.time.LocalDate endDate,
+            @Param("collector") String collector,
+            @Param("statuses") List<StockRequestStatus> statuses,
+            @Param("requestIds") List<Long> requestIds);
+
     @Query("SELECT new com.optimize.elykia.core.dto.stock.StockTontineRequestListDto(" +
             "s.id, s.reference, s.collector, s.requestDate, s.validationDate, s.deliveryDate, s.status) " +
             "FROM StockTontineRequest s WHERE " +

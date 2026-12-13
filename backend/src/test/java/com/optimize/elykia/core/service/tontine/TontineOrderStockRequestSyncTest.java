@@ -1,11 +1,13 @@
 package com.optimize.elykia.core.service.tontine;
 
+import com.optimize.common.entities.enums.State;
 import com.optimize.elykia.core.dto.StockRequestOrderImpactDto;
 import com.optimize.elykia.core.entity.article.Articles;
 import com.optimize.elykia.core.entity.sale.SaleLinePricing;
 import com.optimize.elykia.core.entity.stock.StockTontineRequest;
 import com.optimize.elykia.core.entity.stock.StockTontineRequestDeliveryLink;
 import com.optimize.elykia.core.entity.stock.StockTontineRequestItem;
+import com.optimize.elykia.core.entity.stock.StockTontineRequestItemSource;
 import com.optimize.elykia.core.entity.tontine.TontineDelivery;
 import com.optimize.elykia.core.entity.tontine.TontineDeliveryItem;
 import com.optimize.elykia.core.enumaration.SalePackMode;
@@ -26,6 +28,7 @@ import org.mockito.quality.Strictness;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -110,6 +113,48 @@ class TontineOrderStockRequestSyncTest {
         assertEquals(StockRequestOrderImpactDto.UNCHANGED, summary.getRequests().get(0).getAction());
         assertEquals(StockRequestStatus.DELIVERED, request.getStatus());
         request.getItems().forEach(item -> assertTrue(item.getSources().isEmpty()));
+    }
+
+    @Test
+    void cancellingKeepsDeliveredRequestIntactAndOnlyDropsTheLink() {
+        TontineDelivery order = delivery(7L, packItem(article(1L), 1, 12, 10_000d));
+        StockTontineRequest request = request(1L, StockRequestStatus.DELIVERED, order);
+        StockTontineRequestItem line = request.getItems().iterator().next();
+        assertFalse(line.getSources().isEmpty());
+        List<StockTontineRequestItemSource> sources = new java.util.ArrayList<>(line.getSources());
+        int sourceCount = sources.size();
+        int quantity = line.getQuantity();
+        double total = request.getTotalSalePrice();
+        StockTontineRequestDeliveryLink mine = link(request, order);
+        when(linkRepository.findByDeliveryId(7L)).thenReturn(List.of(mine));
+        when(linkRepository.findByStockRequestId(1L)).thenReturn(List.of(mine));
+        when(sourceRepository.findByDeliveryId(7L)).thenReturn(sources);
+
+        StockRequestOrderImpactDto.Summary summary = sync.detachForCancellation(order);
+
+        assertEquals(State.DELETED, mine.getState());
+        verify(linkRepository).save(mine);
+        verify(stockTontineRequestService, never()).cancelBecauseOrderChanged(any());
+        verify(stockTontineRequestService, never()).update(any());
+        assertEquals(StockRequestOrderImpactDto.UNCHANGED, summary.getRequests().get(0).getAction());
+        assertEquals(StockRequestStatus.DELIVERED, request.getStatus());
+        assertEquals(quantity, line.getQuantity());
+        assertEquals(total, request.getTotalSalePrice());
+        assertEquals(sourceCount, line.getSources().size());
+    }
+
+    @Test
+    void cancellingAnOpenRequestStillCancelsIt() {
+        TontineDelivery order = delivery(7L, packItem(article(1L), 1, 12, 10_000d));
+        StockTontineRequest request = request(1L, StockRequestStatus.VALIDATED, order);
+        StockTontineRequestDeliveryLink mine = link(request, order);
+        when(linkRepository.findByDeliveryId(7L)).thenReturn(List.of(mine));
+        when(linkRepository.findByStockRequestId(1L)).thenReturn(List.of(mine));
+
+        StockRequestOrderImpactDto.Summary summary = sync.detachForCancellation(order);
+
+        verify(stockTontineRequestService).cancelBecauseOrderChanged(request);
+        assertEquals(StockRequestOrderImpactDto.CANCEL, summary.getRequests().get(0).getAction());
     }
 
     @Test

@@ -9,6 +9,36 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [1.73.6] — 2026-12-13
+
+### Changed
+
+- **Fiche PDF des demandes de sortie tontine pour le magasinier —** les articles sont regroupés (une ligne par article) avec la quantité totale en unités, tous conditionnements confondus. Les colonnes de prix et de valeur, ainsi que le total valeur, ne figurent pas sur cette fiche. Les autres profils gardent la fiche par conditionnement.
+
+## Backend — [1.73.5] — 2026-12-13
+
+### Changed
+
+- **Fiche PDF des demandes de sortie tontine —** une ligne par article et par conditionnement, comme le détail de la demande : `8 Demi-gros (80 unités)`, prix du colis (`3 350 FCFA / Demi-gros`) et montant de la ligne formaté. Deux lignes du même article ne fusionnent que si le conditionnement, la taille du colis et le prix du colis sont identiques (un demi-gros de 1 unité et un demi-gros de 10 unités restent séparés). Le total de la fiche reste la somme des montants de ligne. La fiche des demandes de sortie à crédit est inchangée.
+
+## Backend — [1.73.4] — 2026-12-13
+
+### Changed
+
+- **Annulation d'une commande tontine dont la sortie est livrée —** l'annulation n'est plus refusée quand la demande de sortie liée est déjà **Livrée**. La commande passe à **Annulée** et son lien avec la demande est retiré (elle n'apparaît plus dans **Commandes liées**). La demande livrée garde ses articles, quantités, montants, parts et son statut. Aucun retour de stock automatique : le retour des articles reste une demande de retour. Une demande **En attente** ou **Validée** est toujours annulée, ou allégée de cette commande.
+
+## Frontend — [2.75.3] — 2026-12-13
+
+### Changed
+
+- **Annuler la commande (fiche membre) —** le message de confirmation précise qu'une demande de stock déjà livrée reste telle quelle et que seule la commande en est retirée.
+
+## Mobile — [2.58.1] — 2026-12-13
+
+### Changed
+
+- **Annuler la commande (fiche membre) —** même message : une demande de stock déjà livrée reste telle quelle, seule la commande en est retirée.
+
 ## Mobile — [2.58.0] — 2026-12-13
 
 ### Added
@@ -33,6 +63,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Demande de stock du filtre tontine —** `POST /api/v1/stock-tontine-request/from-filtered-deliveries` reprend les commandes ouvertes **En attente** ou **Validée** du même filtre que la liste (période, date prévue, commercial, recherche), hors commandes déjà liées à une demande active. Les quantités sont celles des lignes, pas le manque. Plafond 2 000 commandes. Aperçu sur `.../preview`.
 - **Membres en manque magasin —** `GET /api/v1/tontines/delivery-board/stock-gap/members` et `GET /api/v1/tontines/warehouse-gap/members` listent, page par page, les commandes dont au moins un article n'est pas couvert par le stock magasin (disponible moins réservé), dans l'ordre des commandes. Le détail porte l'article, la quantité commandée et la quantité manquante. PDF et Excel de toute la liste.
+
+## Frontend — [2.75.2] — 2026-12-13
+
+### Changed
+
+- **Demandes de sortie —** la liste n'affiche plus les commandes liées sous la référence. Elles restent dans la fenêtre **Voir**. La mention **Vente comptant** reste sur la liste.
 
 ## Frontend — [2.75.1] — 2026-12-12
 

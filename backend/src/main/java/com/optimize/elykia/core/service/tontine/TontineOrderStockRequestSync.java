@@ -1,6 +1,6 @@
 package com.optimize.elykia.core.service.tontine;
 
-import com.optimize.common.entities.exception.CustomValidationException;
+import com.optimize.common.entities.enums.State;
 import com.optimize.elykia.core.dto.StockRequestOrderImpactDto;
 import com.optimize.elykia.core.entity.stock.StockTontineRequest;
 import com.optimize.elykia.core.entity.stock.StockTontineRequestDeliveryLink;
@@ -43,26 +43,6 @@ public class TontineOrderStockRequestSync {
     private final StockTontineRequestService stockTontineRequestService;
     private final EntityManager entityManager;
 
-    /**
-     * Une demande déjà livrée a sorti la marchandise du magasin. L'annulation de la commande
-     * est refusée : le retour se fait par une demande de retour, pas par un restock automatique.
-     */
-    public void refuseIfStockAlreadyDelivered(Long deliveryId) {
-        java.util.List<String> delivered = new java.util.ArrayList<>();
-        for (StockTontineRequestDeliveryLink link : linkRepository.findByDeliveryId(deliveryId)) {
-            StockTontineRequest request = link.getStockTontineRequest();
-            if (request != null && request.getStatus() == StockRequestStatus.DELIVERED) {
-                delivered.add(request.getReference() != null ? request.getReference() : "#" + request.getId());
-            }
-        }
-        if (!delivered.isEmpty()) {
-            throw new CustomValidationException(
-                    "La demande de stock " + String.join(", ", delivered)
-                            + " est déjà livrée. La commande ne peut pas être annulée : "
-                            + "faites d'abord un retour de stock, le magasin ne réintègre pas les articles tout seul.");
-        }
-    }
-
     /** Ce que la modification de la commande ferait, sans rien changer. */
     @Transactional(readOnly = true)
     public StockRequestOrderImpactDto.Summary preview(Long deliveryId) {
@@ -82,6 +62,20 @@ public class TontineOrderStockRequestSync {
      * qui les citent sont retirées d'abord.
      */
     public StockRequestOrderImpactDto.Summary detach(TontineDelivery delivery) {
+        return detach(delivery, false);
+    }
+
+    /**
+     * Annulation de la commande. Une demande pas encore livrée est annulée ou allégée comme à la
+     * modification. Une demande déjà livrée ne change pas (articles, quantités, montants, statut,
+     * parts) : seul son lien avec la commande est retiré, pour qu'elle ne figure plus dans
+     * « Commandes liées ». Aucun retour de stock automatique.
+     */
+    public StockRequestOrderImpactDto.Summary detachForCancellation(TontineDelivery delivery) {
+        return detach(delivery, true);
+    }
+
+    private StockRequestOrderImpactDto.Summary detach(TontineDelivery delivery, boolean cancelling) {
         Long deliveryId = delivery.getId();
         List<StockRequestOrderImpactDto> impacts = new ArrayList<>();
         for (StockTontineRequestDeliveryLink link : linkRepository.findByDeliveryId(deliveryId)) {
@@ -103,6 +97,11 @@ public class TontineOrderStockRequestSync {
                     stockTontineRequestService.update(request);
                     impacts.add(impact(request, StockRequestOrderImpactDto.REMOVE_ORDER));
                 }
+            } else if (cancelling && status == StockRequestStatus.DELIVERED) {
+                // Le stock est sorti : la demande garde ses lignes et ses parts (historique).
+                link.setState(State.DELETED);
+                linkRepository.save(link);
+                impacts.add(impact(request, action));
             } else {
                 // Livrée, annulée ou refusée : la demande ne bouge, seules les citations disparaissent.
                 dropSources(request, deliveryId);
@@ -112,7 +111,11 @@ public class TontineOrderStockRequestSync {
             }
         }
         // Filet : aucune part de demande ne doit citer une ligne qui va disparaître.
+        // À l'annulation les lignes de la commande restent : les parts d'une demande livrée sont conservées.
         for (StockTontineRequestItemSource source : sourceRepository.findByDeliveryId(deliveryId)) {
+            if (cancelling && isDelivered(source)) {
+                continue;
+            }
             source.getRequestItem().getSources().remove(source);
         }
         entityManager.flush();
@@ -167,6 +170,12 @@ public class TontineOrderStockRequestSync {
                         * (item.getPurchasePrice() == null ? 0.0 : item.getPurchasePrice()))
                 .sum());
         return request.getItems().isEmpty();
+    }
+
+    private static boolean isDelivered(StockTontineRequestItemSource source) {
+        StockTontineRequestItem item = source.getRequestItem();
+        return item != null && item.getStockTontineRequest() != null
+                && item.getStockTontineRequest().getStatus() == StockRequestStatus.DELIVERED;
     }
 
     private static void dropSources(StockTontineRequest request, Long deliveryId) {

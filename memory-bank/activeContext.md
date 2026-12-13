@@ -4,7 +4,13 @@ Arrêt au **2026-12-13** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.75.1** — Backend **1.73.3** — Mobile **2.58.0** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.75.3** — Backend **1.73.6** — Mobile **2.58.1** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Fiche PDF demandes de sortie tontine par conditionnement** (2026-12-13, Backend 1.73.5). `StockExportService.generateStockTontineRequestSortiePdfExport` lit `StockTontineRequestRepository.findExportItems` et regroupe en Java (`TontineStockRequestExportLines`) par article, type de colis, taille et prix du colis. Libellés `quantityLabel` / `priceLabel` / `amountLabel` repris dans le gabarit `stock-request-sortie-export.html` (partagé avec le crédit, qui garde ses valeurs numériques). Ancienne requête `findAggregatedStockRequests` encore utilisée par `StockTontineRequestService.generatePdfExport` (rapport par période, gabarit `stock-export`), non aligné. Requête JPQL `findExportItems` non exécutée en local (Docker absent). Pour le profil `STOREKEEPER` (Backend 1.73.6), la même fiche passe par `aggregateUnits` : une ligne par article, quantité totale en unités, sans prix ni valeur (`quantitiesOnly` dans `StockExportPdfContextDto`).
+
+- **Annulation d'une commande dont la sortie est livrée** (2026-12-13, Backend 1.73.4, Frontend 2.75.3, Mobile 2.58.1). `TontineDeliveryService.cancelOrder` n'appelle plus `refuseIfStockAlreadyDelivered` (supprimée). `TontineOrderStockRequestSync.detachForCancellation` : demande `DELIVERED` inchangée (lignes, parts, totaux, statut), seul le lien `stock_tontine_request_delivery` passe en `DELETED`, donc la commande quitte **Commandes liées**. Demande ouverte : annulée ou allégée comme avant. Pas de restock : le retour passe par une demande de retour. `TontineContributionDeliveryIntegrationTest` demande Docker (Testcontainers) : non exécuté en local sans Docker.
+
+- **Commandes liées hors de la liste des demandes de sortie** (2026-12-13, Frontend 2.75.2). La liste **Demandes Sortie** n'affiche plus « Commandes liées » sous la référence. La fenêtre **Voir** les conserve. La mention **Vente comptant** reste sur la liste.
 
 - **Feuille de tournée tontine mobile** (2026-12-13, Mobile 2.58.0, branche `feat/mobile-tontine-route-sheet`). `TontineRouteSheetService` reprend les filtres de **Commandés** sans pagination, les commandes PENDING / VALIDATED et leurs articles (`findPendingWithItemsByMembers`), ticket 56 mm (`tontine-route-sheet.util.ts`). Specs rouges préexistantes sur `main` : date prévue du ticket de commande (`printing.service.spec`) et `deliveryId` du complément (`member-detail.page.spec`).
 

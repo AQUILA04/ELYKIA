@@ -1052,7 +1052,7 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
     }
     const confirmed = await this.alertService.showConfirmation(
       'Annuler la commande',
-      'La commande sera annulée. Une demande de stock pas encore livrée sera annulée avec elle. Si la demande est déjà livrée, l\'annulation est refusée. Les cotisations déjà encaissées restent sur le solde.',
+      'La commande sera annulée. Une demande de stock pas encore livrée sera annulée avec elle. Si la demande est déjà livrée, elle reste telle quelle : seule la commande en est retirée. Les cotisations déjà encaissées restent sur le solde.',
       'Annuler la commande',
       'Non'
     );
