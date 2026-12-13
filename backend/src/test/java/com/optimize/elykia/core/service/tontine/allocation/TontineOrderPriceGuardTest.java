@@ -6,6 +6,7 @@ import com.optimize.elykia.core.entity.article.ArticlePriceHistory;
 import com.optimize.elykia.core.entity.article.Articles;
 import com.optimize.elykia.core.entity.tontine.TontineStock;
 import com.optimize.elykia.core.entity.tontine.TontineStockLayer;
+import com.optimize.elykia.core.enumaration.ArticlePackagingType;
 import com.optimize.elykia.core.enumaration.SalePackMode;
 import com.optimize.elykia.core.repository.ArticlePriceHistoryRepository;
 import com.optimize.elykia.core.repository.TontineStockLayerRepository;
@@ -103,6 +104,36 @@ class TontineOrderPriceGuardTest {
     }
 
     @Test
+    void halfOfAnEvenCartonIsHalfTheCartonEvenWhenTheHalfColumnIsEmpty() {
+        Articles article = carton(50, 400, 18_000, 9_000);
+        DeliveryItemDto line = line(9_000);
+        line.setSalePackMode(SalePackMode.HALF_WHOLESALE);
+        line.setPackCount(1);
+        line.setQuantity(25);
+        line.setUnitsPerPack(1);
+
+        TontineOrderPriceGuard.Accepted accepted = guard.accept(article, line, ORDER_AT, "COM005");
+
+        assertEquals(25, accepted.unitsPerPack());
+        assertEquals(25, accepted.quantity());
+        assertEquals(9_000, accepted.phoneLineAmount());
+        assertEquals(SalePackMode.HALF_WHOLESALE, accepted.mode());
+    }
+
+    @Test
+    void rejectsAHalfPackWhenTheArticleHasNone() {
+        Articles article = article(400);
+        DeliveryItemDto line = line(9_000);
+        line.setSalePackMode(SalePackMode.HALF_WHOLESALE);
+        line.setPackCount(1);
+
+        CustomValidationException ex = assertThrows(CustomValidationException.class,
+                () -> guard.accept(article, line, ORDER_AT, "COM005"));
+
+        assertTrue(ex.getMessage().contains("demi-gros"));
+    }
+
+    @Test
     void phoneLineAmountUsesThePackCountForAWholesaleOffer() {
         DeliveryItemDto line = line(5500);
         line.setSalePackMode(SalePackMode.WHOLESALE);
@@ -111,6 +142,16 @@ class TontineOrderPriceGuardTest {
         line.setUnitsPerPack(12);
 
         assertEquals(11000, TontineOrderPriceGuard.phoneLineAmount(line));
+    }
+
+    private static Articles carton(int units, double unitPrice, double wholesale, double half) {
+        Articles article = article(unitPrice);
+        article.setPackagingType(ArticlePackagingType.CARTON);
+        article.setUnitsPerPackage(units);
+        article.setUnitsPerHalfPackage(null);
+        article.setWholesaleSalePrice(wholesale);
+        article.setHalfWholesaleSalePrice(half);
+        return article;
     }
 
     private static Articles article(double sellingPrice) {

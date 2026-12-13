@@ -9,6 +9,12 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [1.73.3] — 2026-12-13
+
+### Fixed
+
+- **Demi-gros d'un colis pair —** la taille enregistrée sur la commande reprenait la colonne vide de la fiche et tombait à 1 unité. Elle suit maintenant la moitié du colis (un carton de 50 donne un demi-gros de 25). La quantité stockée est le nombre de packs multiplié par cette taille. À la sortie magasin, une ligne dont la quantité tombe juste sur le vrai colis est réalignée avant le mouvement : elle ne se coupe plus en 1 unité au prix du demi-gros et un reliquat à 0 FCFA. Un reliquat déjà coupé, au montant explicitement nul, n'est pas refacturé au prix unitaire.
+
 ## Backend — [1.73.2] — 2026-12-12
 
 ### Added

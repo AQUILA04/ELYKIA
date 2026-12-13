@@ -747,7 +747,8 @@ public class TontineDeliveryService {
                 pricing.setLineAmount(accepted.phoneLineAmount());
                 if (accepted.mode() != com.optimize.elykia.core.enumaration.SalePackMode.UNIT) {
                     pricing.setUnitsPerPack(accepted.unitsPerPack());
-                    pricing.setPackCount(itemDto.getPackCount());
+                    int perPack = accepted.unitsPerPack();
+                    pricing.setPackCount(perPack > 0 ? accepted.quantity() / perPack : null);
                 }
                 item.setSaleLine(pricing);
                 itemTotal = accepted.phoneLineAmount();

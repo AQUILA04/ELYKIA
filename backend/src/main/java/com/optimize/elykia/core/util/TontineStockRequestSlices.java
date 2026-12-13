@@ -108,8 +108,17 @@ public final class TontineStockRequestSlices {
         if (line == null
                 || line.getSalePackMode() == null
                 || line.getLineAmount() == null
-                || line.getLineAmount() <= 0) {
+                || line.getLineAmount() < 0) {
             return false;
+        }
+        if (line.getLineAmount() == 0) {
+            // Reliquat d'un colis dont le montant est déjà sur la partie livrée.
+            // Un montant nul explicite ne doit pas être recalculé en prix unitaire × quantité.
+            if (line.getSalePackMode() != SalePackMode.UNIT) {
+                return true;
+            }
+            Double unitPrice = item.getUnitPrice();
+            return unitPrice != null && unitPrice == 0d;
         }
         if (line.getSalePackMode() != SalePackMode.UNIT) {
             return true;
@@ -162,6 +171,41 @@ public final class TontineStockRequestSlices {
                 && line.getUnitsPerPack() > 0
                 && line.getPackCount() != null
                 && line.getPackCount() > 0;
+    }
+
+    /**
+     * Aligne la taille du colis sur la fiche article quand la quantité tombe juste.
+     * Un demi-gros de colis pair était enregistré à 1 unité : la sortie ne prenait
+     * alors qu'une boîte et poussait le reste sur une demande à montant nul.
+     */
+    public static void alignPackSize(StockTontineRequestItem item, Articles article) {
+        if (item == null || article == null) {
+            return;
+        }
+        SaleLinePricing line = item.getSaleLine();
+        if (!isPack(line)) {
+            return;
+        }
+        SalePackMode mode = line.getSalePackMode();
+        if (mode != SalePackMode.WHOLESALE && mode != SalePackMode.HALF_WHOLESALE) {
+            return;
+        }
+        Integer real = mode == SalePackMode.WHOLESALE
+                ? (ArticlePackagingRules.hasPackaging(article) ? article.getUnitsPerPackage() : null)
+                : ArticlePackagingRules.halfUnits(article);
+        if (real == null || real < 2) {
+            return;
+        }
+        int quantity = item.getQuantity() == null ? 0 : item.getQuantity();
+        if (quantity <= 0 || quantity % real != 0) {
+            return;
+        }
+        int packs = quantity / real;
+        if (real.equals(line.getUnitsPerPack()) && line.getPackCount() != null && line.getPackCount() == packs) {
+            return;
+        }
+        line.setUnitsPerPack(real);
+        line.setPackCount(packs);
     }
 
     /**

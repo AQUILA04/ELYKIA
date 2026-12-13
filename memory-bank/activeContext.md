@@ -4,7 +4,9 @@ Arrêt au **2026-12-12** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.75.1** — Backend **1.73.2** — Mobile **2.56.2** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.75.1** — Backend **1.73.3** — Mobile **2.56.2** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Demi-gros enregistré à 1 unité** (2026-12-13, Backend 1.73.3, branche `fix/tontine-half-pack-units`). `TontineOrderPriceGuard.perPack` lisait `unitsPerHalfPackage`, vide pour un colis pair (`ArticlePackagingRules` pose la moitié et vide la colonne). La commande gardait la quantité du téléphone (25) et la taille 1. La sortie magasin livrait `packCount × 1` et poussait le reste sur une demande au montant 0, encore au prix unitaire. Correctif : moitié du colis, quantité = packs × taille, réalignement avant livraison si la quantité tombe juste, montant nul explicite non refacturé. Script `db/business/fix_half_pack_units_recorded_as_one.sql` pour les commandes ouvertes, TRQ-4A et le reliquat TRQ-49 (reclassé en unités à 0 FCFA, pas livré). TRQ-47 déjà livrée n'est pas rouverte.
 
 - **Demande de stock du filtre et membres en manque magasin** (2026-12-12, Backend 1.73.2, Frontend 2.75.1). Le bouton de la liste des livraisons prend les commandes ouvertes PENDING et VALIDATED du filtre, quantités complètes, hors lien actif, plafond 2 000. La liste **Membres concernés** (Préparer une date et Manques magasin) retient une commande dès qu'un article n'est pas couvert par `stock_quantity - reserved_quantity`, dans l'ordre des commandes. Le manque commercial (Préparer une date) ne change pas.
 
