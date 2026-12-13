@@ -49,7 +49,7 @@ describe('computeRecoveryReceiptBalances', () => {  const baseDistribution = {
 });
 
 describe('PrintingService tontine order ticket', () => {
-  const service = new PrintingService({ cashSnapshot: false } as any);
+  const service = new PrintingService({ cashSnapshot: false, receiptSnapshot: false } as any);
   const order = (overrides: Partial<PrintableTontineOrder> = {}): PrintableTontineOrder => ({
     reference: 'LIV-1',
     status: 'PENDING',
@@ -61,32 +61,54 @@ describe('PrintingService tontine order ticket', () => {
 
   it('prints the net balance and the amount still to pay', () => {
     const ticket = html(order({ netContribution: 40000 }));
-    expect(ticket).toContain('Solde net cotise:');
-    expect(ticket).toContain('RESTE A PAYER:');
+    expect(ticket).toMatch(/Solde net cotise\s+40 000 F/);
+    expect(ticket).toContain('RESTE A PAYER');
     expect(ticket).not.toContain('RELIQUAT');
   });
 
   it('prints the balance to refund when the order is below the balance', () => {
     const ticket = html(order({ netContribution: 60000, totalAmount: 45500 }));
-    expect(ticket).toContain('RELIQUAT A RESTITUER:');
+    expect(ticket).toContain('RELIQUAT A RESTITUER');
+    expect(ticket).toContain('14 500 F');
     expect(ticket).not.toContain('RESTE A PAYER');
   });
 
   it('prints contributed, used and remaining totals once delivered', () => {
     const ticket = html(order({ status: 'DELIVERED', netContribution: 58000, totalAmount: 50000 }));
-    expect(ticket).toContain('Total cotise (net):');
-    expect(ticket).toContain('Total utilise:');
-    expect(ticket).toContain('TOTAL RESTANT:');
+    expect(ticket).toContain('Total cotise (net)');
+    expect(ticket).toContain('Total utilise');
+    expect(ticket).toContain('TOTAL RESTANT');
   });
 
   it('prints the planned delivery date when there is one', () => {
-    expect(html(order({ plannedDeliveryDate: '2026-12-15' }))).toContain('Livraison prevue:</span><span>15/12/2026');
+    expect(html(order({ plannedDeliveryDate: '2026-12-15' }))).toContain('Livraison prevue : 15/12/2026');
     expect(html(order())).not.toContain('Livraison prevue');
   });
 
   it('keeps the plain total when the member balance is unknown', () => {
     const ticket = html(order());
-    expect(ticket).toContain('TOTAL:');
+    expect(ticket).toMatch(/TOTAL\s+55 000 F/);
     expect(ticket).not.toContain('Solde net');
+  });
+});
+
+describe('PrintingService tontine delivery ticket', () => {
+  const service = new PrintingService({ receiptSnapshot: false } as any);
+
+  it('uses the same layout as the order ticket with delivery wording', () => {
+    const ticket = (service as any).generateTontineDeliveryReceiptHTML({
+      delivery: { id: 'd1', requestDate: '2026-12-07T10:00:00', totalAmount: 30100 },
+      items: [{ articleName: 'Riz Azan 5kg', quantity: 3, unitPrice: 5000, totalPrice: 15000 }],
+      client: { fullName: 'Sossou Koko', phone: '92643273' },
+      session: { year: 2026 },
+      commercial: { name: 'COM005' },
+      totalBudget: 30150,
+      remainingBudget: 50
+    });
+    expect(ticket).toContain('RECU DE LIVRAISON');
+    expect(ticket).toContain('Livre le : 07/12/2026');
+    expect(ticket).toMatch(/RIZ AZAN 5KG\s+x3/);
+    expect(ticket).toContain('TOTAL RESTANT');
+    expect(ticket).toContain('50 F');
   });
 });
