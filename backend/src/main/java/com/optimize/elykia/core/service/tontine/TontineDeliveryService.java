@@ -641,8 +641,9 @@ public class TontineDeliveryService {
     /**
      * Annule une commande pas encore remise. La ligne reste (statut annulé, auteur, horodatage).
      * Une demande de stock pas encore livrée qui ne contient que cette commande est annulée ;
-     * si elle en regroupe d'autres, seule cette commande en sort. Une demande déjà livrée bloque
-     * l'annulation : le retour de marchandise est un parcours à part, pas un restock automatique.
+     * si elle en regroupe d'autres, seule cette commande en sort. Une demande déjà livrée reste
+     * telle quelle (lignes, montants, statut) : seul son lien avec la commande est retiré. Le retour
+     * de marchandise est un parcours à part, pas un restock automatique.
      * Les collectes de livraison déjà encaissées restent dans le solde du membre.
      */
     @Transactional
@@ -661,8 +662,7 @@ public class TontineDeliveryService {
         }
         assertCanCancel(member);
         if (stockRequestSync != null) {
-            stockRequestSync.refuseIfStockAlreadyDelivered(delivery.getId());
-            stockRequestSync.detach(delivery);
+            stockRequestSync.detachForCancellation(delivery);
         }
         User user = userService.getCurrentUser();
         delivery.setOrderStatus(TontineDeliveryOrderStatus.CANCELLED);

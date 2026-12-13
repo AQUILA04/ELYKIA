@@ -368,6 +368,54 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
     }
 
     @Test
+    void cancellingAnOrderWhoseStockRequestIsDeliveredDropsTheLinkAndKeepsTheRequest() {
+        ensureSocietyShareVersionV2();
+        when(userService.getCurrentUser()).thenReturn(currentUser);
+        when(currentUser.getUsername()).thenReturn(COLLECTOR);
+        when(currentUser.is(org.mockito.ArgumentMatchers.anyString())).thenReturn(false);
+        UserPermission permission = new UserPermission();
+        permission.setName(UserPermissionConstant.CANCEL_TONTINE_ORDER);
+        when(currentUser.getPermissions()).thenReturn(java.util.Set.of(permission));
+
+        TontineSession session = reopenOrCreateCurrentSession();
+        session.setStatus(TontineSessionStatus.CLOSED);
+        sessionRepository.saveAndFlush(session);
+        Client client = persistClient("client.tontine.cancel.delivered." + System.nanoTime());
+        TontineMember member = persistMember(session, client);
+        Articles article = persistArticle("TONTINE-CANCEL-DLV-" + System.nanoTime(), 4, 100.0, 5_000.0);
+        var created = tontineDeliveryService.createDelivery(
+                delivery(member.getId(), article.getId(), "LIV-CANCEL-DLV-" + System.nanoTime(), 5_000.0));
+        entityManager.clear();
+
+        StockTontineRequest request = new StockTontineRequest();
+        request.setReference("TRQ-CANCEL-DLV-" + System.nanoTime());
+        request.setCollector(COLLECTOR);
+        request.setRequestDate(LocalDate.now());
+        request.setStatus(StockRequestStatus.DELIVERED);
+        request.setTotalSalePrice(5_000.0);
+        request.setTotalPurchasePrice(100.0);
+        request.setState(com.optimize.common.entities.enums.State.ENABLED);
+        request = stockTontineRequestRepository.saveAndFlush(request);
+        StockTontineRequestDeliveryLink link = new StockTontineRequestDeliveryLink();
+        link.setStockTontineRequest(request);
+        link.setDelivery(deliveryRepository.findById(created.getId()).orElseThrow());
+        link.setState(com.optimize.common.entities.enums.State.ENABLED);
+        stockTontineRequestDeliveryLinkRepository.saveAndFlush(link);
+        entityManager.clear();
+
+        tontineDeliveryService.cancelOrder(created.getId());
+        entityManager.clear();
+
+        assertEquals(TontineDeliveryOrderStatus.CANCELLED,
+                deliveryRepository.findById(created.getId()).orElseThrow().getOrderStatus());
+        StockTontineRequest kept = stockTontineRequestRepository.findById(request.getId()).orElseThrow();
+        assertEquals(StockRequestStatus.DELIVERED, kept.getStatus());
+        assertEquals(5_000.0, kept.getTotalSalePrice());
+        assertTrue(stockTontineRequestDeliveryLinkRepository.findByDeliveryId(created.getId()).isEmpty());
+        assertTrue(stockTontineRequestDeliveryLinkRepository.findByStockRequestId(request.getId()).isEmpty());
+    }
+
+    @Test
     void cancellingAnUndeliveredOrderCancelsItsStockRequestAndKeepsDeliveryCollections() {
         ensureSocietyShareVersionV2();
         when(userService.getCurrentUser()).thenReturn(currentUser);
@@ -402,16 +450,6 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
         link.setState(com.optimize.common.entities.enums.State.ENABLED);
         stockTontineRequestDeliveryLinkRepository.saveAndFlush(link);
 
-        request.setStatus(StockRequestStatus.DELIVERED);
-        stockTontineRequestRepository.saveAndFlush(request);
-        entityManager.clear();
-        CustomValidationException delivered = assertThrows(CustomValidationException.class,
-                () -> tontineDeliveryService.cancelOrder(created.getId()));
-        assertTrue(delivered.getMessage().contains("déjà livrée"), delivered.getMessage());
-
-        StockTontineRequest editable = stockTontineRequestRepository.findById(request.getId()).orElseThrow();
-        editable.setStatus(StockRequestStatus.VALIDATED);
-        stockTontineRequestRepository.saveAndFlush(editable);
         entityManager.clear();
 
         tontineDeliveryService.cancelOrder(created.getId());

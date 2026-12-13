@@ -84,7 +84,7 @@ Le réapprovisionnement suit un flux rigoureux en 3 étapes : **Création $\righ
    * Le gestionnaire contrôle la disponibilité physique en magasin et les encours du commercial, puis clique sur le bouton vert **« Valider »**.
    * La demande passe à l'état **Validée**. La marchandise est alors réservée au magasin.
    * Tant que la demande n'est pas livrée, **Annuler** reste disponible dans la liste et en bas de la fenêtre **Voir**. Après confirmation, la demande passe au statut **Annulée**. Le stock du magasin ne change pas.
-   * Si la demande est liée à des **commandes** (mention « Commandes liées » dans la liste), les commandes encore en attente passent automatiquement à **Validée**. Elles restent **Validée** si la demande de sortie est ensuite annulée.
+   * Si la demande est liée à des **commandes**, cliquez sur **« Voir »** : la fenêtre indique **Commandes liées** et leurs références. À la validation, les commandes encore en attente passent automatiquement à **Validée**. Elles restent **Validée** si la demande de sortie est ensuite annulée.
 3. **Étape 3 : Livraison magasinier (Statut « Livrée »)** :
    * Le magasinier physique remet les articles au commercial et clique sur le bouton bleu **« Livrer »**.
    * **Conséquence instantanée** : Le stock magasin est débité et le stock personnel du commercial est crédité. La date de livraison est horodatée.
@@ -94,7 +94,7 @@ Une vente payée au comptoir apparaît dans cette liste déjà **Validée**, ave
 ### B. Détail d'une demande
 1. Cliquez sur **« Voir »**.
 2. La référence de la demande s'affiche en haut de la fenêtre.
-3. Contrôlez le commercial, les dates, le statut et la liste des articles.
+3. Contrôlez le commercial, les dates, le statut, les **Commandes liées** lorsqu'il y en a, et la liste des articles.
 4. Pour une demande au statut **Créée**, **« Valider »** et **« Refuser »** sont en bas de la fenêtre. Pour une demande au statut **Validée**, **« Annuler »** est en bas de la fenêtre. La confirmation est la même que depuis la liste.
 5. Cliquez sur **« Télécharger »** pour enregistrer la fiche de sortie de cette demande.
 
@@ -116,7 +116,7 @@ Dans **Stock Commercial**, les écrans **Demandes Sortie**, **Stock** et **Retou
 * Ce stock prépare les paniers de fin d'exercice des membres ayant cotisé.
 * Le cycle d'approbation (**Créée → Validée → Livrée**) et le retour (**En attente → Réceptionné**) suivent les mêmes boutons que le stock crédit.
 * Sur **Demandes Sortie**, **« Voir »** ouvre le détail : la référence est en haut. Pour une demande **Créée**, **« Valider »** et **« Refuser »** sont en bas de la fenêtre. Pour une demande **Validée**, **« Annuler »** est en bas de la fenêtre, tant qu'elle n'est pas livrée. **« Télécharger »** enregistre la fiche de cette demande.
-* Une demande créée depuis **Tontines > Livraison** affiche **Commandes liées**. À la validation, ces commandes encore en attente passent à **Validée**. Le magasinier livre le commercial en une seule opération, pour toutes les commandes regroupées.
+* Une demande créée depuis **Tontines > Livraison** affiche **Commandes liées** dans la fenêtre **« Voir »**. À la validation, ces commandes encore en attente passent à **Validée**. Le magasinier livre le commercial en une seule opération, pour toutes les commandes regroupées.
 * **Stock**, onglet **Tontine** : le stock de l'année pour toute l'équipe. Le flux **Pris = Livré + Retourné + Restant** est donné en quantités et en valeur. Le tableau a une ligne par commercial, triée par valeur restante. Dépliez une ligne pour voir ses articles, avec **Mouvements** et **Livraisons**. **PDF** télécharge le rapport tontine du commercial. Le sélecteur **Année** affiche les années précédentes. Ce stock n'a ni dette ni recouvrement.
 * **Retours** permet de **Réceptionner** un retour au statut **En attente**.
 

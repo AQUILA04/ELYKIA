@@ -585,7 +585,7 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         }
         const alert = await this.alertCtrl.create({
             header: 'Annuler la commande',
-            message: 'La commande sera annulée. Si une demande de stock est déjà livrée, l\'annulation sera refusée. Les cotisations déjà encaissées restent sur le solde.',
+            message: 'La commande sera annulée. Si une demande de stock est déjà livrée, elle reste telle quelle : seule la commande en est retirée. Les cotisations déjà encaissées restent sur le solde.',
             cssClass: 'elyk-alert',
             buttons: [
                 { text: 'Non', role: 'cancel' },
