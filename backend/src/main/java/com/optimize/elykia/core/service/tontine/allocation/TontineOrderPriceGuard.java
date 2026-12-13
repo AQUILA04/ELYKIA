@@ -9,6 +9,7 @@ import com.optimize.elykia.core.entity.tontine.TontineStock;
 import com.optimize.elykia.core.entity.tontine.TontineStockLayer;
 import com.optimize.elykia.core.entity.tontine.TontineStockLayerSalePack;
 import com.optimize.elykia.core.enumaration.SalePackMode;
+import com.optimize.elykia.core.util.ArticlePackagingRules;
 import com.optimize.elykia.core.repository.ArticlePriceHistoryRepository;
 import com.optimize.elykia.core.repository.TontineStockLayerRepository;
 import com.optimize.elykia.core.repository.TontineStockRepository;
@@ -54,6 +55,7 @@ public class TontineOrderPriceGuard {
         }
         SalePackMode mode = line.getSalePackMode() == null ? SalePackMode.UNIT : line.getSalePackMode();
         int perPack = perPack(article, mode, line.getUnitsPerPack());
+        int quantity = physicalQuantity(line, mode, perPack);
         double phonePrice = round(line.getUnitPrice());
         double phoneLine = phoneLineAmount(line);
         Double catalog = catalogPrice(article, mode, perPack);
@@ -80,7 +82,7 @@ public class TontineOrderPriceGuard {
         if (gap != null && Math.abs(gap) < TOLERANCE) {
             gap = 0.0;
         }
-        return new Accepted(phonePrice, phoneLine, lineQuantity(line), mode, perPack, catalog, gap);
+        return new Accepted(phonePrice, phoneLine, quantity, mode, perPack, catalog, gap);
     }
 
     /** Montant de la ligne tel que le téléphone l'a additionné : prix affiché × nombre de colis (ou d'unités). */
@@ -94,8 +96,24 @@ public class TontineOrderPriceGuard {
         return round(price * quantity);
     }
 
-    private static int lineQuantity(DeliveryItemDto line) {
-        return line.getQuantity() == null ? 0 : line.getQuantity();
+    /**
+     * Unités physiques. Pour un colis, c'est le nombre de packs fois la taille du catalogue,
+     * pas la taille envoyée par le téléphone : un colis pair n'a pas de demi-gros saisi,
+     * la moitié est calculée, et une taille vide ne doit pas devenir 1.
+     */
+    private static int physicalQuantity(DeliveryItemDto line, SalePackMode mode, int perPack) {
+        if (mode == SalePackMode.UNIT) {
+            return line.getQuantity() == null ? 0 : line.getQuantity();
+        }
+        int packs = line.getPackCount() == null ? 0 : line.getPackCount();
+        if (packs > 0) {
+            return packs * perPack;
+        }
+        int quantity = line.getQuantity() == null ? 0 : line.getQuantity();
+        if (perPack > 1 && quantity > 0 && quantity % perPack == 0) {
+            return quantity;
+        }
+        throw new CustomValidationException("Le nombre de packs est requis.");
     }
 
     private List<Double> historyPrices(Articles article, SalePackMode mode, LocalDateTime requestDate) {
@@ -170,8 +188,19 @@ public class TontineOrderPriceGuard {
     private static int perPack(Articles article, SalePackMode mode, Integer requested) {
         return switch (mode) {
             case UNIT -> 1;
-            case WHOLESALE -> article.getUnitsPerPackage() != null ? article.getUnitsPerPackage() : 1;
-            case HALF_WHOLESALE -> article.getUnitsPerHalfPackage() != null ? article.getUnitsPerHalfPackage() : 1;
+            case WHOLESALE -> {
+                if (!ArticlePackagingRules.hasPackaging(article)) {
+                    throw new CustomValidationException("Cet article n'a pas de colis.");
+                }
+                yield article.getUnitsPerPackage();
+            }
+            case HALF_WHOLESALE -> {
+                Integer half = ArticlePackagingRules.halfUnits(article);
+                if (half == null) {
+                    throw new CustomValidationException("Cet article n'a pas de demi-gros.");
+                }
+                yield half;
+            }
             case CUSTOM -> requested != null && requested >= 2 ? requested : 2;
         };
     }

@@ -237,6 +237,15 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
 
         // 1. Classification. Les colis partent entiers. Le stock disponible d'un article
         // est partagé entre ses lignes (gros, demi-gros, unité), les plus gros colis d'abord.
+        // La taille est réalignée avant le tri : un demi-gros enregistré à 1 unité
+        // doit repartir avec les vrais colis, pas après eux.
+        for (StockTontineRequestItem item : request.getItems()) {
+            if (item.getArticle() == null || item.getArticle().getId() == null) {
+                continue;
+            }
+            Articles article = articlesService.getById(item.getArticle().getId());
+            TontineStockRequestSlices.alignPackSize(item, article);
+        }
         Map<Long, Integer> remainingByArticle = new HashMap<>();
         List<StockTontineRequestItem> orderedItems = new ArrayList<>(request.getItems());
         orderedItems.sort(TontineStockRequestSlices.deliveryOrder());

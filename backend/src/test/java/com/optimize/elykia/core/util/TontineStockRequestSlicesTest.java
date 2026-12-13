@@ -6,6 +6,7 @@ import com.optimize.elykia.core.entity.stock.StockTontineRequestItem;
 import com.optimize.elykia.core.entity.stock.StockTontineRequestItemSource;
 import com.optimize.elykia.core.entity.tontine.TontineDelivery;
 import com.optimize.elykia.core.entity.tontine.TontineDeliveryItem;
+import com.optimize.elykia.core.enumaration.ArticlePackagingType;
 import com.optimize.elykia.core.enumaration.SalePackMode;
 import com.optimize.elykia.core.util.TontineStockRequestSlices.Draft;
 import org.junit.jupiter.api.Test;
@@ -59,6 +60,68 @@ class TontineStockRequestSlicesTest {
         assertEquals(2, slices.size());
         assertEquals(10_000d, slices.get(0).packPrice());
         assertEquals(11_000d, slices.get(1).packPrice());
+    }
+
+    @Test
+    void misrecordedHalfPackShipsTheWholeQuantityWhenItMatchesTheCarton() {
+        Articles cesar = article(161L);
+        cesar.setPackagingType(ArticlePackagingType.CARTON);
+        cesar.setUnitsPerPackage(50);
+        cesar.setUnitsPerHalfPackage(null);
+
+        StockTontineRequestItem item = new StockTontineRequestItem();
+        item.setArticle(cesar);
+        item.setQuantity(25);
+        item.setUnitPrice(360d);
+        SaleLinePricing line = new SaleLinePricing();
+        line.setSalePackMode(SalePackMode.HALF_WHOLESALE);
+        line.setPackLabel("Demi-gros");
+        line.setPackCount(1);
+        line.setUnitsPerPack(1);
+        line.setPackPrice(9_000d);
+        line.setLineAmount(9_000d);
+        item.setSaleLine(line);
+
+        TontineStockRequestSlices.alignPackSize(item, cesar);
+
+        assertEquals(25, item.getSaleLine().getUnitsPerPack());
+        assertEquals(1, item.getSaleLine().getPackCount());
+        assertEquals(25, TontineStockRequestSlices.deliverableUnits(item, 100));
+        assertEquals(9_000d, TontineStockRequestSlices.saleAmount(item));
+    }
+
+    @Test
+    void remainderWithAnExplicitZeroAmountIsNotBilledAgain() {
+        StockTontineRequestItem item = new StockTontineRequestItem();
+        item.setQuantity(24);
+        item.setUnitPrice(360d);
+        SaleLinePricing line = new SaleLinePricing();
+        line.setSalePackMode(SalePackMode.HALF_WHOLESALE);
+        line.setPackLabel("Demi-gros");
+        line.setPackCount(24);
+        line.setUnitsPerPack(1);
+        line.setPackPrice(9_000d);
+        line.setLineAmount(0d);
+        item.setSaleLine(line);
+
+        assertEquals(0d, TontineStockRequestSlices.saleAmount(item));
+    }
+
+    @Test
+    void unitRemainderPricedAtZeroStaysFree() {
+        StockTontineRequestItem item = new StockTontineRequestItem();
+        item.setQuantity(24);
+        item.setUnitPrice(0d);
+        SaleLinePricing line = new SaleLinePricing();
+        line.setSalePackMode(SalePackMode.UNIT);
+        line.setPackLabel("Unité");
+        line.setPackCount(24);
+        line.setUnitsPerPack(1);
+        line.setLineAmount(0d);
+        item.setSaleLine(line);
+
+        assertTrue(TontineStockRequestSlices.hasFrozenSale(item));
+        assertEquals(0d, TontineStockRequestSlices.saleAmount(item));
     }
 
     @Test
