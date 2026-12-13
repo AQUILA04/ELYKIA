@@ -51,6 +51,7 @@ import {
     tontineOrderBalanceLabels
 } from 'src/app/core/utils/tontine-order-balance.util';
 import { FeedbackService } from 'src/app/core/services/feedback.service';
+import { tontineOrderLine } from 'src/app/core/utils/tontine-route-sheet.util';
 import { TontineOrderCeilingService } from 'src/app/core/services/tontine-order-ceiling.service';
 import { TontineSocietyShareService } from 'src/app/core/services/tontine-society-share.service';
 import { regularContributionWithSnapshot } from 'src/app/core/utils/tontine-society-share-prompt.util';
@@ -1012,12 +1013,7 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             netContribution: this.vm.member?.availableContribution ?? null,
             plannedDeliveryDate: this.vm.delivery.plannedDeliveryDate ?? null,
             items: this.vm.deliveryItems.map(item => ({
-                articleName: item.salePackMode && item.salePackMode !== 'UNIT' && item.packLabel
-                    ? `${item.articleName || 'Article'} — ${item.packLabel}`
-                    : (item.articleName || 'Article'),
-                quantity: item.salePackMode && item.salePackMode !== 'UNIT'
-                    ? (item.packCount || item.quantity)
-                    : item.quantity,
+                ...tontineOrderLine(item),
                 unitPrice: item.unitPrice,
                 totalPrice: item.totalPrice
             }))

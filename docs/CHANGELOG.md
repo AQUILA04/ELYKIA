@@ -9,6 +9,12 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Mobile — [2.58.0] — 2026-12-13
+
+### Added
+
+- **Commandés : feuille de tournée tontine —** **Imprimer la feuille de tournée** reprend toutes les commandes à remettre du filtre en cours (date prévue, localité, recherche) : membre, téléphone, quartier, date prévue, articles, montant, reste à payer et case **Remis**, une commande par page à coller dans le carnet du membre, et les totaux sur une dernière page. Impression depuis les données du téléphone.
+
 ## Mobile — [2.57.0] — 2026-12-13
 
 ### Added

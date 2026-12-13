@@ -102,6 +102,16 @@
             (valueChange)="filterByPlannedDate($event)">
           </app-planned-date-field>
         </ng-container>
+
+        <ion-button
+          fill="outline"
+          class="elyk-btn-outline route-sheet-button"
+          [disabled]="printing"
+          (click)="printRouteSheet()"
+          data-testid="e2e-tontine-route-sheet-print">
+          <ion-icon slot="start" name="print-outline"></ion-icon>
+          Imprimer la feuille de tournée
+        </ion-button>
       </ng-container>
     </div>
 
