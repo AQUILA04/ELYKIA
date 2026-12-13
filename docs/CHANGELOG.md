@@ -9,6 +9,12 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [1.73.6] — 2026-12-13
+
+### Changed
+
+- **Fiche PDF des demandes de sortie tontine pour le magasinier —** les articles sont regroupés (une ligne par article) avec la quantité totale en unités, tous conditionnements confondus. Les colonnes de prix et de valeur, ainsi que le total valeur, ne figurent pas sur cette fiche. Les autres profils gardent la fiche par conditionnement.
+
 ## Backend — [1.73.5] — 2026-12-13
 
 ### Changed

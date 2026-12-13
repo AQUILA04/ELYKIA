@@ -44,30 +44,30 @@
         <thead>
             <tr>
                 <th>Article</th>
-                <th th:if="${showUnitPrice != false}" th:text="${context.totalAmountLabel != null ? 'Prix' : 'Prix Unitaire'}">Prix Unitaire</th>
-                <th>Quantité sortie</th>
-                <th th:if="${showUnitPrice != false}">Valeur sortie</th>
+                <th th:if="${showUnitPrice != false and !context.quantitiesOnly}" th:text="${context.totalAmountLabel != null ? 'Prix' : 'Prix Unitaire'}">Prix Unitaire</th>
+                <th th:text="${context.quantitiesOnly ? 'Quantité totale (unités)' : 'Quantité sortie'}">Quantité sortie</th>
+                <th th:if="${showUnitPrice != false and !context.quantitiesOnly}">Valeur sortie</th>
             </tr>
         </thead>
         <tbody>
             <tr th:if="${#lists.isEmpty(context.items)}">
-                <td class="no-data" th:attr="colspan=${showUnitPrice != false} ? 4 : 2"
+                <td class="no-data" th:attr="colspan=${showUnitPrice != false and !context.quantitiesOnly} ? 4 : 2"
                     th:text="${context.selectionMode} ? 'Aucune donnée trouvée pour cette/ces demande(s).' : 'Aucune donnée trouvée pour cette période.'">
                     Aucune donnée trouvée.
                 </td>
             </tr>
             <tr th:each="item : ${context.items}">
                 <td th:text="${item.articleName}"></td>
-                <td th:if="${showUnitPrice != false}" th:text="${item.priceLabel != null ? item.priceLabel : item.unitPrice}"></td>
+                <td th:if="${showUnitPrice != false and !context.quantitiesOnly}" th:text="${item.priceLabel != null ? item.priceLabel : item.unitPrice}"></td>
                 <td th:text="${item.quantityLabel != null ? item.quantityLabel : item.totalQuantity}"></td>
-                <td th:if="${showUnitPrice != false}" th:text="${item.amountLabel != null ? item.amountLabel : item.totalAmount}"></td>
+                <td th:if="${showUnitPrice != false and !context.quantitiesOnly}" th:text="${item.amountLabel != null ? item.amountLabel : item.totalAmount}"></td>
             </tr>
         </tbody>
     </table>
 
     <div class="footer" th:if="${!#lists.isEmpty(context.items)}">
         <p><strong th:text="${context.totalAmountLabel != null ? 'Total unités : ' : 'Total Quantité : '}">Total Quantité : </strong><span th:text="${context.totalQuantity}"></span></p>
-        <p><strong>Total Valeur : </strong><span th:text="${context.totalAmountLabel != null ? context.totalAmountLabel : context.totalAmount}"></span></p>
+        <p th:unless="${context.quantitiesOnly}"><strong>Total Valeur : </strong><span th:text="${context.totalAmountLabel != null ? context.totalAmountLabel : context.totalAmount}"></span></p>
     </div>
 </body>
 

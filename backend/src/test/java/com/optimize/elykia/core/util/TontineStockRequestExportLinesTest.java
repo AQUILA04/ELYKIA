@@ -76,6 +76,29 @@ class TontineStockRequestExportLinesTest {
         assertEquals(2, lines.size());
     }
 
+    @Test
+    void storekeeperLinesGroupEveryPackagingOfAnArticleIntoTotalUnits() {
+        Articles bonita = article(1L, "BONITA");
+        StockTontineRequestItem unit = new StockTontineRequestItem();
+        unit.setArticle(bonita);
+        unit.setQuantity(45);
+        unit.setUnitPrice(335d);
+
+        List<StockRequestExportDTO> lines = TontineStockRequestExportLines.aggregateUnits(List.of(
+                pack(bonita, 5, 50, 10, 3_350d),
+                pack(bonita, 8, 8, 1, 3_350d),
+                unit,
+                pack(article(2L, "SARDINE"), 1, 10, 10, 3_350d)));
+
+        assertEquals(2, lines.size());
+        StockRequestExportDTO total = lines.stream()
+                .filter(line -> line.getName().equals("BONITA")).findFirst().orElseThrow();
+        assertEquals(103L, total.getTotalQuantity());
+        assertEquals("103", total.getQuantityLabel());
+        assertEquals(10L, lines.stream()
+                .filter(line -> line.getName().equals("SARDINE")).findFirst().orElseThrow().getTotalQuantity());
+    }
+
     private static Articles article(long id, String name) {
         Articles article = new Articles();
         article.setId(id);

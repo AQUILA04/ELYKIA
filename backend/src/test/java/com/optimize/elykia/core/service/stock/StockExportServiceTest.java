@@ -128,6 +128,23 @@ class StockExportServiceTest {
     }
 
     @Test
+    void tontineStockRequestPdfForStorekeeperIsQuantitiesOnly() {
+        when(userService.getCurrentUser()).thenReturn(currentUser);
+        when(currentUser.is(UserProfilConstant.PROMOTER)).thenReturn(false);
+        when(currentUser.is(UserProfilConstant.MAGASINIER)).thenReturn(true);
+        when(stockTontineRequestRepository.findExportItems(any(), any(), any(), any(), any()))
+                .thenReturn(new ArrayList<>());
+
+        service.generateStockTontineRequestSortiePdfExport(null, null, "COM005", null);
+
+        ArgumentCaptor<Context> request = ArgumentCaptor.forClass(Context.class);
+        verify(templateEngine).process(eq("stock-request-sortie-export"), request.capture());
+        com.optimize.elykia.core.dto.StockExportPdfContextDto dto =
+                (com.optimize.elykia.core.dto.StockExportPdfContextDto) request.getValue().getVariable("context");
+        assertEquals(true, dto.isQuantitiesOnly());
+    }
+
+    @Test
     void standardStockRequestPdfKeepsTheGeneralParameter() {
         when(userService.getCurrentUser()).thenReturn(currentUser);
         when(parameterService.isEnabled(UnitPriceVisibility.PARAMETER_KEY)).thenReturn(false);

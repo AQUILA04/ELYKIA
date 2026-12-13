@@ -63,6 +63,42 @@ public final class TontineStockRequestExportLines {
         return lines;
     }
 
+    /**
+     * Fiche du magasinier : une ligne par article, quantité totale en unités, sans conditionnement
+     * ni prix. Il n'a besoin que du total à sortir du magasin.
+     */
+    public static List<StockRequestExportDTO> aggregateUnits(List<StockTontineRequestItem> items) {
+        Map<Object, StockRequestExportDTO> grouped = new LinkedHashMap<>();
+        if (items != null) {
+            for (StockTontineRequestItem item : items) {
+                int quantity = item.getQuantity() == null ? 0 : item.getQuantity();
+                Articles article = item.getArticle();
+                Object key = article != null && article.getId() != null ? article.getId() : articleName(item);
+                StockRequestExportDTO line = grouped.get(key);
+                if (line == null) {
+                    line = new StockRequestExportDTO(
+                            articleName(item),
+                            (long) quantity,
+                            0d,
+                            0d,
+                            article != null ? article.getType() : null,
+                            article != null ? article.getMarque() : null,
+                            article != null ? article.getModel() : null,
+                            article != null ? article.getName() : null);
+                    grouped.put(key, line);
+                } else {
+                    line.setTotalQuantity(line.getTotalQuantity() + quantity);
+                }
+            }
+        }
+        List<StockRequestExportDTO> lines = new ArrayList<>(grouped.values());
+        for (StockRequestExportDTO line : lines) {
+            line.setQuantityLabel(String.valueOf(line.getTotalQuantity()));
+        }
+        lines.sort(ArticleSortOrder.forExportDto());
+        return lines;
+    }
+
     private static void add(Map<Key, Acc> grouped, StockTontineRequestItem item) {
         SaleLinePricing line = item.getSaleLine();
         int quantity = item.getQuantity() == null ? 0 : item.getQuantity();

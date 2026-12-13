@@ -16,6 +16,7 @@ import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StockRequestSortieTemplateTest {
@@ -50,6 +51,36 @@ class StockRequestSortieTemplateTest {
         assertTrue(html.contains("3\u00A0350 FCFA / Demi-gros"), html);
         assertTrue(html.contains("53\u00A0600 FCFA"), html);
         assertTrue(html.contains("Total unités"), html);
+    }
+
+    @Test
+    void storekeeperSheetShowsOnlyTotalUnitsPerArticle() {
+        Articles bonita = new Articles();
+        bonita.setId(1L);
+        bonita.setType("Conserve");
+        bonita.setMarque("Marque");
+        bonita.setModel("Modele");
+        bonita.setName("BONITA");
+        List<StockRequestExportDTO> lines = TontineStockRequestExportLines.aggregateUnits(List.of(
+                halfPack(bonita, 5, 5, 1), halfPack(bonita, 8, 80, 10)));
+
+        String html = render(StockExportPdfContextDto.builder()
+                .title("Fiche de demande(s) de sortie stock tontine")
+                .collector("COM001")
+                .generationDate("13/12/2026 16:00")
+                .items(lines)
+                .quantitiesOnly(true)
+                .totalQuantity(85L)
+                .totalAmount(0d)
+                .totalAmountLabel(TontineStockRequestExportLines.money(0d))
+                .build());
+
+        assertTrue(html.contains("Quantité totale (unités)"), html);
+        assertTrue(html.contains(">85<"), html);
+        assertFalse(html.contains("Demi-gros"), html);
+        assertFalse(html.contains("FCFA"), html);
+        assertFalse(html.contains("Prix"), html);
+        assertFalse(html.contains("Valeur"), html);
     }
 
     @Test

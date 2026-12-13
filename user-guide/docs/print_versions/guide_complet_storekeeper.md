@@ -231,7 +231,7 @@ Toutes les demandes de sortie validées par la gestion arrivent dans le menu **S
    * Vérifiez la liste exacte des articles et les quantités commandées.
    * Assurez-vous que le statut est bien **Validée**.
    * Si la sortie ne doit pas être remise, cliquez sur **« Annuler »** en bas de la fenêtre, puis confirmez. La demande passe au statut **Annulée**. La marchandise reste au magasin.
-   * Cliquez sur **« Télécharger »** pour enregistrer la fiche de sortie de cette demande. Pour une demande tontine, chaque article y figure par conditionnement (par exemple « 8 Demi-gros (80 unités) »), avec le prix du colis.
+   * Cliquez sur **« Télécharger »** pour enregistrer la fiche de sortie de cette demande. Pour une demande tontine, chaque article y figure une seule fois, avec la quantité totale à sortir du magasin, en unités.
 3. Prélevez les articles en rayon et regroupez-les dans la zone de délivrance.
 
 ### B. Remise physique et validation du départ (`Livrer`)

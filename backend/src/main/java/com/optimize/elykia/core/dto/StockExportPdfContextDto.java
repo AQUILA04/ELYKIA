@@ -26,4 +26,6 @@ public class StockExportPdfContextDto {
     private Double totalAmount;
     /** Montant total prêt à imprimer (demandes de sortie tontine, une ligne par conditionnement). */
     private String totalAmountLabel;
+    /** true = fiche réduite à l'article et à la quantité totale en unités (magasinier), sans prix. */
+    private boolean quantitiesOnly;
 }
