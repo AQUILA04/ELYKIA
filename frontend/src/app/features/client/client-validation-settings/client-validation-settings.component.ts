@@ -366,7 +366,7 @@ export class ClientValidationSettingsComponent implements OnInit {
   }
 
   triggerRollover(): void {
-    this.alerts
+    void this.alerts
       .showConfirmation(
         `Confirmer la bascule vers ${this.rolloverYear}`,
         `Tous les clients actifs saisis avant le ${this.rolloverCutoffDate} passeront à l'état DORMANT et devront être renouvelés avant toute nouvelle opération. Continuer ?`,
@@ -400,7 +400,7 @@ export class ClientValidationSettingsComponent implements OnInit {
   }
 
   triggerArchiveDormants(): void {
-    this.alerts
+    void this.alerts
       .showConfirmation(
         'Archiver les clients dormants éligibles',
         'Seuls les clients dormants sans crédit, tontine, commande ni solde de compte en cours seront archivés (RG-33). Continuer ?',

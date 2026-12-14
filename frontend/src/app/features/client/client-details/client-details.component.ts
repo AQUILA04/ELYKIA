@@ -132,7 +132,7 @@ export class ClientDetailsComponent implements OnInit {
 
   archiveCurrentClient(): void {
     if (!this.client) return;
-    this.alertService
+    void this.alertService
       .showConfirmation(
         'Archiver ce client dormant',
         `Confirmez-vous l'archivage de ${this.client.lastname} ${this.client.firstname} ? Impossible s'il reste un crédit, une tontine, une commande ou un solde en cours (RG-33).`,

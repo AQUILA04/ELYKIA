@@ -98,7 +98,7 @@ export class ClientsPage implements OnInit, OnDestroy {
     const requestedTab = this.route?.snapshot.queryParamMap.get('tab');
     this.lifecycleTab = requestedTab === 'existing' ? 'existing' : 'active2027';
     this.refreshList(this.searchControl.value || '');
-    void this.refreshLifecycleCounts();
+    this.refreshLifecycleCounts();
   }
 
   setLifecycleTab(tab: 'active2027' | 'existing') {
@@ -107,27 +107,31 @@ export class ClientsPage implements OnInit, OnDestroy {
     }
     this.lifecycleTab = tab;
     this.activeFilter = 'all';
-    this.content?.scrollToTop(300);
+    void this.content?.scrollToTop(300);
     this.refreshList(this.searchControl.value || '');
     this.cdr.markForCheck();
   }
 
-  private async refreshLifecycleCounts() {
+  private refreshLifecycleCounts(): void {
     if (!this.clientRepoExt) {
       return;
     }
-    this.store.select(selectAuthUser).pipe(take(1)).subscribe(async user => {
+    this.store.select(selectAuthUser).pipe(take(1)).subscribe(user => {
       if (user?.username) {
-        try {
-          const counts = await this.clientRepoExt!.countLifecycleTabs(user.username);
-          this.activeCount = counts.active2027;
-          this.existingCount = counts.existing;
-          this.cdr.markForCheck();
-        } catch (err) {
-          this.log.log(`[ClientsPage] countLifecycleTabs error: ${err}`);
-        }
+        void this.loadLifecycleCounts(user.username);
       }
     });
+  }
+
+  private async loadLifecycleCounts(username: string): Promise<void> {
+    try {
+      const counts = await this.clientRepoExt!.countLifecycleTabs(username);
+      this.activeCount = counts.active2027;
+      this.existingCount = counts.existing;
+      this.cdr.markForCheck();
+    } catch (err) {
+      await this.log.log(`[ClientsPage] countLifecycleTabs error: ${err}`);
+    }
   }
 
   refreshList(searchQuery: string) {

@@ -261,7 +261,7 @@ export class ClientListComponent implements OnInit, OnDestroy {
   }
 
   archiveClient(client: Client): void {
-    this.alertService
+    void this.alertService
       .showConfirmation(
         'Archiver ce client dormant',
         `Voulez-vous archiver ${client.lastname} ${client.firstname} ? L'opération sera bloquée si le client détient un crédit, une tontine, une commande ou un solde en cours (RG-33).`,
