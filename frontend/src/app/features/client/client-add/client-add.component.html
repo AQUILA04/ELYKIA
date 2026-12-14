@@ -19,7 +19,7 @@
             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
           </svg>
           <h1 class="page-title">
-            {{ isRenewMode ? ('Renouveler un client (' + validationRules.activeCycleYear + ')') : (clientId ? 'Modifier un client' : 'Nouveau client') }}
+            {{ isRenewMode ? ('Renouveler un client (' + (validationRules?.activeCycleYear ?? '') + ')') : (clientId ? 'Modifier un client' : 'Nouveau client') }}
           </h1>
         </div>
       </div>
@@ -135,7 +135,7 @@
           <div class="form-field form-field-full">
             <label for="file">
               Document d'identité (pdf, jpeg, png ou webcam)
-              @if (validationRules.idCardPhotoRequired) {
+              @if (validationRules?.idCardPhotoRequired) {
                 <span class="required">*</span>
               }
             </label>
@@ -173,7 +173,7 @@
                 <span class="field-error">Date requise.</span>
               }
               @if (clientForm.get('dateOfBirth')?.hasError('minAge') && clientForm.get('dateOfBirth')?.touched) {
-                <span class="field-error">Âge minimum requis : {{ validationRules.minAge }} ans.</span>
+                <span class="field-error">Âge minimum requis : {{ validationRules?.minAge }} ans.</span>
               }
             </div>
             <div class="form-field">

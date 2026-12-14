@@ -93,7 +93,10 @@ export class ClientAddComponent implements OnInit, OnDestroy {
   }
 
   get activeIdCardTypes(): ClientIdCardTypeRule[] {
-    return (this.validationRules.idCardTypes || DEFAULT_CLIENT_VALIDATION_RULES.idCardTypes).filter(t => t.active);
+    const types = this.validationRules?.idCardTypes?.length
+      ? this.validationRules.idCardTypes
+      : (DEFAULT_CLIENT_VALIDATION_RULES?.idCardTypes ?? []);
+    return types.filter(t => t.active);
   }
 
   get missingCriteria(): string[] {
@@ -106,6 +109,9 @@ export class ClientAddComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    if (!this.validationRules?.idCardTypes?.length) {
+      this.validationRules = DEFAULT_CLIENT_VALIDATION_RULES;
+    }
     this.currentUser = this.authService.getCurrentUser();
     this.isPromoter = this.userService.hasProfile(UserProfile.PROMOTER);
     this.isRenewMode = this.route.snapshot.data?.['mode'] === 'renew';
@@ -148,7 +154,7 @@ export class ClientAddComponent implements OnInit, OnDestroy {
   loadValidationRules(): void {
     this.clientService.getValidationRules().subscribe({
       next: (rules) => {
-        if (rules) {
+        if (rules?.idCardTypes?.length) {
           this.validationRules = rules;
           this.clientForm.updateValueAndValidity();
         }

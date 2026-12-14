@@ -26,6 +26,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
   - **Garde serveur `RG-31` & filtres API** : `ClientActiveStatusGuard` posé sur les 12 points d'entrée d'opérations nouvelles (`AccountService`, `CreditSaleService`, `RattrapageCreditService`, `OrderService`, `PosCashSaleService`, `TontineService`, `TontineMembershipRequestService`, `AdhesionService`, `CustomerOnboardingService`), et support du paramètre `activationStatus` sur `GET /api/v1/clients` et `GET /api/v1/clients/elasticsearch`.
   - **Catalogue IA & Guide** : `backend/src/main/resources/ai/schema-catalog.json` enrichi (+5 tables + 5 colonnes `client`) et index RAG `user-guide-index.json` régénéré.
 
+## Frontend — [3.22.1] — 2026-12-14
+
+### Fixed
+
+- **Formulaire client — le test de création ne lit plus les types de pièce tant que les règles ne sont pas prêtes.** Le sélecteur de pièce retombe sur les types par défaut si la configuration n'est pas encore chargée.
+
 ## Frontend — [3.22.0] — 2026-12-14
 
 ### Added
