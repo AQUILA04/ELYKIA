@@ -16,6 +16,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **Pagination stable pour l'initialisation mobile —** les listes paginées du stock tontine, des membres tontine et des collectes tontine ajoutent `id` comme dernier critère de tri (`StablePageable`). Sans ordre unique, PostgreSQL pouvait renvoyer des lignes en double et en sauter d'autres quand le téléphone lisait plusieurs petites pages. Le tri principal ne change pas.
 - **Résumé de contrôle du stock tontine —** le nombre de lignes et la quantité disponible comptent l'année en cours, comme la liste envoyée au téléphone.
 
+## Mobile — [2.58.5] — 2026-12-14
+
+### Fixed
+
+- **Synchronisation du stock tontine —** les écritures de journal de `syncStocks` sont explicitement marquées comme non attendues (`void`). Aucun changement de comportement ; corrige l'anomalie de fiabilité « Promises must be awaited » relevée par SonarCloud sur le code ajouté en 2.58.4.
+
 ## Mobile — [2.58.4] — 2026-12-14
 
 ### Fixed
