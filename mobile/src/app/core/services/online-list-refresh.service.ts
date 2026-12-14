@@ -411,17 +411,9 @@ export class OnlineListRefreshService {
     }
 
     try {
-      const url =
-        `${environment.apiUrl}/api/v1/tontines/stock?page=${page}&size=${size}&sort=id,asc` +
-        `&commercial=${encodeURIComponent(commercialUsername)}`;
-      const response = await firstValueFrom(this.http.get<ApiResponse<any>>(url));
-      const pageData = response.data;
-      const stocks = Array.isArray(pageData?.content) ? pageData.content : (Array.isArray(pageData) ? pageData : []);
-
-      const mappedStocks = stocks.map((s: any) => this.mapServerTontineStock(s, commercialUsername, sessionId));
-
-      if (mappedStocks.length > 0) {
-        await this.databaseService.saveTontineStocks(mappedStocks);
+      const { rows } = await this.fetchTontineStocksPage(sessionId, commercialUsername, page, size);
+      if (rows.length > 0) {
+        await this.databaseService.saveTontineStocks(rows);
       }
 
       return this.tontineStockRepositoryExtensions.findAvailableStocksByCommercialPaginated(
@@ -435,6 +427,25 @@ export class OnlineListRefreshService {
       void this.log.log(`[OnlineListRefresh] tontine stocks page ${page} failed: ${String(error)}`);
       return null;
     }
+  }
+
+  /** Une page du stock tontine du serveur, déjà au format local ; `totalPages` vaut 1 si le serveur ne pagine pas. */
+  private async fetchTontineStocksPage(
+    sessionId: string,
+    commercialUsername: string,
+    page: number,
+    size: number
+  ): Promise<{ rows: any[]; totalPages: number }> {
+    const url =
+      `${environment.apiUrl}/api/v1/tontines/stock?page=${page}&size=${size}&sort=id,asc` +
+      `&commercial=${encodeURIComponent(commercialUsername)}`;
+    const response = await firstValueFrom(this.http.get<ApiResponse<any>>(url));
+    const pageData = response.data;
+    const stocks = Array.isArray(pageData?.content) ? pageData.content : (Array.isArray(pageData) ? pageData : []);
+    return {
+      rows: stocks.map((s: any) => this.mapServerTontineStock(s, commercialUsername, sessionId)),
+      totalPages: Number(pageData?.page?.totalPages ?? pageData?.totalPages ?? 1) || 1
+    };
   }
 
   private mapServerTontineStock(s: any, commercialUsername: string, sessionId: string): any {
@@ -472,18 +483,10 @@ export class OnlineListRefreshService {
       let page = 0;
       let totalPages = 1;
       do {
-        const url =
-          `${environment.apiUrl}/api/v1/tontines/stock?page=${page}&size=${pageSize}&sort=id,asc` +
-          `&commercial=${encodeURIComponent(commercialUsername)}`;
-        const response = await firstValueFrom(this.http.get<ApiResponse<any>>(url));
-        const pageData = response.data;
-        const stocks = Array.isArray(pageData?.content) ? pageData.content : (Array.isArray(pageData) ? pageData : []);
-        totalPages = Number(pageData?.page?.totalPages ?? pageData?.totalPages ?? 1) || 1;
-
-        if (stocks.length > 0) {
-          await this.databaseService.saveTontineStocks(
-            stocks.map((s: any) => this.mapServerTontineStock(s, commercialUsername, sessionId))
-          );
+        const fetched = await this.fetchTontineStocksPage(sessionId, commercialUsername, page, pageSize);
+        totalPages = fetched.totalPages;
+        if (fetched.rows.length > 0) {
+          await this.databaseService.saveTontineStocks(fetched.rows);
         }
         page++;
       } while (page < totalPages);

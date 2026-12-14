@@ -205,42 +205,41 @@ describe('MemberDetailPage delivery menu', () => {
       expect(modalCtrl.create).toHaveBeenCalledTimes(1);
     });
 
-    it('reads the tontine stock from the server before building the recap when online', async () => {
-      const { page, stockRepo } = create({ members: [member], deliveries: [order], stockQuantity: null });
+    /** Construit le récapitulatif avec le rafraîchissement serveur simulé ; renvoie les lignes et l'ordre des lectures. */
+    async function buildRecap(stockQuantity: number | null, refreshed: boolean) {
+      const { page, stockRepo } = create({ members: [member], deliveries: [order], stockQuantity });
       const calls: string[] = [];
-      const refresh = jasmine.createSpy('refreshAllTontineStocks').and.callFake(async () => { calls.push('refresh'); return true; });
-      stockRepo.getByArticle.and.callFake(async () => { calls.push('read'); return null; });
+      const refresh = jasmine.createSpy('refreshAllTontineStocks').and.callFake(async () => { calls.push('refresh'); return refreshed; });
+      const read = stockRepo.getByArticle.and.callFake(async () => {
+        calls.push('read');
+        return stockQuantity === null ? null : { id: 's1', availableQuantity: stockQuantity };
+      });
       (page as any).onlineListRefresh = { refreshAllTontineStocks: refresh };
       await page.loadMemberData();
+      const lines: Array<{ stockAvailable: number | null }> = await (page as any).buildDeliverRecapItems();
+      return { lines, calls, refresh, read };
+    }
 
-      const lines = await (page as any).buildDeliverRecapItems();
+    it('reads the tontine stock from the server before building the recap when online', async () => {
+      const { lines, calls, refresh } = await buildRecap(null, true);
 
       expect(refresh).toHaveBeenCalledWith('sess', 'com1');
       expect(calls[0]).toBe('refresh');
       expect(calls.slice(1).every(step => step === 'read')).toBeTrue();
       // Serveur lu et ligne absente : le stock est réellement à 0.
-      expect(lines.every((l: any) => l.stockAvailable === 0)).toBeTrue();
+      expect(lines.every(l => l.stockAvailable === 0)).toBeTrue();
     });
 
     it('treats a missing local stock row as unknown, not as 0, when the server could not be read', async () => {
-      const { page } = create({ members: [member], deliveries: [order], stockQuantity: null });
-      const refresh = jasmine.createSpy('refreshAllTontineStocks').and.resolveTo(false);
-      (page as any).onlineListRefresh = { refreshAllTontineStocks: refresh };
-      await page.loadMemberData();
+      const { lines } = await buildRecap(null, false);
 
-      const lines = await (page as any).buildDeliverRecapItems();
-
-      expect(lines.every((l: any) => l.stockAvailable === null)).toBeTrue();
+      expect(lines.every(l => l.stockAvailable === null)).toBeTrue();
     });
 
     it('keeps the local stock quantity when the server could not be read', async () => {
-      const { page } = create({ members: [member], deliveries: [order], stockQuantity: 7 });
-      (page as any).onlineListRefresh = { refreshAllTontineStocks: jasmine.createSpy().and.resolveTo(false) };
-      await page.loadMemberData();
+      const { lines } = await buildRecap(7, false);
 
-      const lines = await (page as any).buildDeliverRecapItems();
-
-      expect(lines.every((l: any) => l.stockAvailable === 7)).toBeTrue();
+      expect(lines.every(l => l.stockAvailable === 7)).toBeTrue();
     });
 
     it('saves the reduced order before delivering it', async () => {
