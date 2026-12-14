@@ -39,7 +39,7 @@ ALTER TABLE public.client ADD COLUMN IF NOT EXISTS phone_verified_with_client BO
 ALTER TABLE public.client ADD COLUMN IF NOT EXISTS active_cycle_year INTEGER;
 
 UPDATE public.client
-SET captured_at = COALESCE(created_date, sync_date::timestamp)
+SET captured_at = COALESCE(date_reg, sync_date::timestamp)
 WHERE captured_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_client_activation_agency ON public.client (activation_status, agency_id);
