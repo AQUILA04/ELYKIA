@@ -141,8 +141,6 @@ class ClientValidation2027Test {
         dormant.setCardPhotoUrl("https://s3.example/card.jpg");
 
         when(clientService.getById(20L)).thenReturn(dormant);
-        when(clientRepository.findByPhoneAndIdNot("90123456", 20L)).thenReturn(Optional.empty());
-        when(clientRepository.findByCardIDAndIdNot("CNI998877", 20L)).thenReturn(Optional.empty());
         when(clientRepository.saveAndFlush(any(Client.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ClientRenewRequestDto req = new ClientRenewRequestDto(
@@ -169,23 +167,32 @@ class ClientValidation2027Test {
     void rechercheAgenceExacteNeFuitePasLePortefeuilleDunAutreCommercial() {
         Client other = sampleClient(30L, ClientActivationStatus.DORMANT);
         other.setCollector("COM999");
+        other.setAgencyId(5L);
         other.setPhone("90555555");
-        when(clientRepository.findByPhoneAndIdNot("90555555", 0L)).thenReturn(Optional.of(other));
+        when(clientRepository.findIdByNormalizedPhone(0L, "90555555")).thenReturn(List.of(30L));
+        when(clientRepository.findById(30L)).thenReturn(Optional.of(other));
 
-        ClientLifecycleDtos.AgencyLookupResponse resp = renewalService.lookupInAgency("90555555", null);
-        assertEquals("ASSIGNED_OTHER_COMMERCIAL", resp.outcome());
-        assertEquals("COM999", resp.assignedCommercialUsername());
-        assertNull(resp.client(), "Ne jamais exposer la fiche d'un client suivi par un autre commercial (CH-06 A)");
+        com.optimize.common.securities.security.agency.AgencyContext.setCurrentAgencyId(5L);
+        try {
+            ClientLifecycleDtos.AgencyLookupResponse resp = renewalService.lookupInAgency("90555555", null);
+            assertEquals("ASSIGNED_OTHER_COMMERCIAL", resp.outcome());
+            assertEquals("COM999", resp.assignedCommercialUsername());
+            assertNull(resp.client(), "Ne jamais exposer la fiche d'un client suivi par un autre commercial (CH-06 A)");
 
-        Client archived = sampleClient(31L, ClientActivationStatus.ARCHIVED);
-        archived.setCollector("COM999");
-        archived.setPhone("90666666");
-        when(clientRepository.findByPhoneAndIdNot("90666666", 0L)).thenReturn(Optional.of(archived));
+            Client archived = sampleClient(31L, ClientActivationStatus.ARCHIVED);
+            archived.setCollector("COM999");
+            archived.setAgencyId(5L);
+            archived.setPhone("90666666");
+            when(clientRepository.findIdByNormalizedPhone(0L, "90666666")).thenReturn(List.of(31L));
+            when(clientRepository.findById(31L)).thenReturn(Optional.of(archived));
 
-        ClientLifecycleDtos.AgencyLookupResponse respArchived = renewalService.lookupInAgency("90666666", null);
-        assertEquals("CLAIMABLE", respArchived.outcome());
-        assertNotNull(respArchived.client());
-        assertEquals(31L, respArchived.client().id());
+            ClientLifecycleDtos.AgencyLookupResponse respArchived = renewalService.lookupInAgency("90666666", null);
+            assertEquals("CLAIMABLE", respArchived.outcome());
+            assertNotNull(respArchived.client());
+            assertEquals(31L, respArchived.client().id());
+        } finally {
+            com.optimize.common.securities.security.agency.AgencyContext.clear();
+        }
     }
 
     @Test
@@ -242,6 +249,142 @@ class ClientValidation2027Test {
 
         assertTrue(service.hasOngoingOperations(42L));
         assertEquals(2, service.describeAll(42L).size());
+    }
+
+    @Test
+    void creationSansBasculeResteActiveEtSaisieAnterieureApresBasculeEstDormante() {
+        assertEquals(ClientActivationStatus.ACTIVE, ClientCycleClassifier.forNewClient(
+                LocalDateTime.of(2026, 12, 30, 14, 0), ClientType.CLIENT, null));
+
+        ClientRolloverRun run = new ClientRolloverRun();
+        run.setCutoffDate(LocalDate.of(2027, 1, 1));
+        run.setExcludePromoters(true);
+        assertEquals(ClientActivationStatus.DORMANT, ClientCycleClassifier.forNewClient(
+                LocalDateTime.of(2026, 12, 30, 14, 0), ClientType.CLIENT, run));
+        assertEquals(ClientActivationStatus.ACTIVE, ClientCycleClassifier.forNewClient(
+                LocalDateTime.of(2026, 12, 30, 14, 0), ClientType.PROMOTER, run));
+    }
+
+    @Test
+    void reglesCommunesSAppliquentMemeSiLeDrapeauStrictEstFerme() {
+        ClientValidationConfig relaxed = new ClientValidationConfig();
+        relaxed.setStrictValidationEnabled(false);
+        when(configRepository.findById(ClientValidationConfig.SINGLETON_ID)).thenReturn(Optional.of(relaxed));
+
+        Client client = sampleClient(12L, ClientActivationStatus.ACTIVE);
+        client.setPhone("96666666");
+        client.setPhoneVerifiedWithClient(true);
+        client.setLatitude(6.13);
+        client.setLongitude(1.22);
+        client.setCardPhotoUrl("https://s3.example/card.jpg");
+
+        CustomValidationException ex = assertThrows(CustomValidationException.class,
+                () -> rulesService.validateForCreation(client, true, false));
+        assertTrue(ex.getMessage().contains("générique"), ex.getMessage());
+    }
+
+    @Test
+    void confirmationTelephoneOublieeEstRefuseeALaCreation() {
+        Client client = sampleClient(13L, ClientActivationStatus.ACTIVE);
+        client.setPhone("90123456");
+        client.setPhoneVerifiedWithClient(false);
+        client.setLatitude(6.13);
+        client.setLongitude(1.22);
+        client.setCardPhotoUrl("https://s3.example/card.jpg");
+
+        CustomValidationException ex = assertThrows(CustomValidationException.class,
+                () -> rulesService.validateForCreation(client, true, true));
+        assertTrue(ex.getMessage().contains("vérifié avec le client"), ex.getMessage());
+    }
+
+    @Test
+    void typeDePieceInconnuOuTousInactifsEstRefuse() {
+        Client dormant = sampleClient(14L, ClientActivationStatus.DORMANT);
+        dormant.setCardPhotoUrl("https://s3.example/card.jpg");
+        ClientRenewRequestDto unknown = renewRequest("TITRE_INCONNU");
+        CustomValidationException unknownEx = assertThrows(CustomValidationException.class,
+                () -> rulesService.validateForRenewal(unknown, dormant, true));
+        assertTrue(unknownEx.getMessage().contains("inconnu"), unknownEx.getMessage());
+
+        com.optimize.elykia.client.entity.ClientIdCardType inactive =
+                new com.optimize.elykia.client.entity.ClientIdCardType();
+        inactive.setCode("CNI");
+        inactive.setLabel("CNI");
+        inactive.setActive(false);
+        inactive.setMinLength(6);
+        inactive.setMaxLength(26);
+        when(idCardTypeRepository.findAllByOrderByIdAsc()).thenReturn(List.of(inactive));
+
+        CustomValidationException inactiveEx = assertThrows(CustomValidationException.class,
+                () -> rulesService.validateForRenewal(renewRequest("CNI"), dormant, true));
+        assertTrue(inactiveEx.getMessage().contains("Aucun type"), inactiveEx.getMessage());
+    }
+
+    @Test
+    void rechercheAgenceNeRevendiquePasLeSeulCollecteurTontineNiUneAutreAgence() {
+        com.optimize.common.securities.security.agency.AgencyContext.setCurrentAgencyId(5L);
+        try {
+            Client tontineOnly = sampleClient(40L, ClientActivationStatus.DORMANT);
+            tontineOnly.setCollector(null);
+            tontineOnly.setTontineCollector("COM777");
+            tontineOnly.setAgencyId(5L);
+            when(clientRepository.findIdByNormalizedPhone(0L, "90777777")).thenReturn(List.of(40L));
+            when(clientRepository.findById(40L)).thenReturn(Optional.of(tontineOnly));
+
+            ClientLifecycleDtos.AgencyLookupResponse assigned = renewalService.lookupInAgency("90777777", null);
+            assertEquals("ASSIGNED_OTHER_COMMERCIAL", assigned.outcome());
+            assertEquals("COM777", assigned.assignedCommercialUsername());
+            assertNull(assigned.client());
+
+            Client otherAgency = sampleClient(41L, ClientActivationStatus.DORMANT);
+            otherAgency.setAgencyId(9L);
+            otherAgency.setCollector(null);
+            when(clientRepository.findIdByNormalizedPhone(0L, "90888888")).thenReturn(List.of(41L));
+            when(clientRepository.findById(41L)).thenReturn(Optional.of(otherAgency));
+
+            ClientLifecycleDtos.AgencyLookupResponse missing = renewalService.lookupInAgency("90888888", null);
+            assertEquals("NOT_FOUND", missing.outcome());
+            assertNull(missing.client());
+        } finally {
+            com.optimize.common.securities.security.agency.AgencyContext.clear();
+        }
+    }
+
+    @Test
+    void archivageSansControleDOperationsEchoueFerme() {
+        Client dormant = sampleClient(1L, ClientActivationStatus.DORMANT);
+        when(clientRepository.findById(1L)).thenReturn(Optional.of(dormant));
+        assertThrows(IllegalStateException.class, () -> rolloverService.archiveClient(1L, "motif"));
+    }
+
+    @Test
+    void operationSurDormantAccepteeUniquementAvecMarqueurDeRenouvellementLocal() {
+        Client dormant = sampleClient(7L, ClientActivationStatus.DORMANT);
+        com.optimize.elykia.client.repository.ClientRenewalAnomalyRepository anomalyRepository =
+                mock(com.optimize.elykia.client.repository.ClientRenewalAnomalyRepository.class);
+        when(anomalyRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        ClientRenewalAnomalyService anomalyService = new ClientRenewalAnomalyService(anomalyRepository);
+        anomalyService.registerBypass();
+        LocalRenewalAttemptContext.set("attempt-local-1");
+        try {
+            assertDoesNotThrow(dormant::requireActiveForNewOperation);
+            assertEquals(ClientActivationStatus.DORMANT, dormant.getActivationStatus());
+            verify(anomalyRepository).save(any());
+            LocalRenewalAttemptContext.clear();
+            assertThrows(CustomValidationException.class, dormant::requireActiveForNewOperation);
+        } finally {
+            LocalRenewalAttemptContext.clear();
+            DormantOperationBypass.register(null);
+        }
+    }
+
+    private static ClientRenewRequestDto renewRequest(String cardType) {
+        return new ClientRenewRequestDto(
+                "Kodjo", "Agbeko", "Adidogomé", "90123456", "CNI998877", cardType,
+                LocalDate.of(1990, 5, 10), "Adidogomé", "Commerçant",
+                "Ama Mensah", "90112233", "Lomé", 6.13, 1.22, null,
+                "COM001", "COM001", true, null, null,
+                LocalDateTime.of(2027, 1, 5, 9, 0), ClientChangeSource.WEB);
     }
 
     private static Client sampleClient(Long id, ClientActivationStatus status) {

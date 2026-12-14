@@ -216,6 +216,32 @@ public interface ClientRepository extends GenericRepository<Client, Long> {
 
     Optional<Client> findByCardIDAndIdNot(String cardID, Long id);
 
+    /**
+     * Retrouve un autre client dont le téléphone, une fois réduit aux chiffres,
+     * vaut {@code digits} ou le même numéro préfixé 228 / 00228.
+     */
+    @Query(value = """
+            SELECT c.id FROM client c
+            WHERE c.id <> :excludeId
+              AND c.visibility <> 'DELETED'
+              AND (
+                    regexp_replace(coalesce(c.phone, ''), '[^0-9]', '', 'g') = :digits
+                    OR regexp_replace(coalesce(c.phone, ''), '[^0-9]', '', 'g') = ('228' || :digits)
+                    OR regexp_replace(coalesce(c.phone, ''), '[^0-9]', '', 'g') = ('00228' || :digits)
+                  )
+            LIMIT 1
+            """, nativeQuery = true)
+    List<Long> findIdByNormalizedPhone(@Param("excludeId") long excludeId, @Param("digits") String digits);
+
+    @Query(value = """
+            SELECT c.id FROM client c
+            WHERE c.id <> :excludeId
+              AND c.visibility <> 'DELETED'
+              AND upper(regexp_replace(coalesce(c.cardid, ''), '[^A-Za-z0-9]', '', 'g')) = :cardKey
+            LIMIT 1
+            """, nativeQuery = true)
+    List<Long> findIdByNormalizedCard(@Param("excludeId") long excludeId, @Param("cardKey") String cardKey);
+
     List<Client> findByClientTypeAndState(ClientType clientType, State state);
 
     Optional<Client> findFirstByPhoneAndClientTypeAndState(String phone, ClientType clientType, State state);

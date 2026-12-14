@@ -275,6 +275,9 @@ public class Client extends Auditable<String> {
         if (isActivationActive()) {
             return;
         }
+        if (com.optimize.elykia.client.service.DormantOperationBypass.tryAccept(this)) {
+            return;
+        }
         if (isActivationDormant()) {
             throw new CustomValidationException(
                     "Ce client est dormant : mettez sa fiche à jour pour le renouveler avant toute nouvelle opération.");

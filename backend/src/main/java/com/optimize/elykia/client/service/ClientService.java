@@ -84,6 +84,7 @@ public class ClientService extends GenericService<Client, Long> {
     private java.time.Clock clock = java.time.Clock.systemUTC();
     private ClientValidationRulesService validationRulesService;
     private ClientHistoryService historyService;
+    private com.optimize.elykia.client.repository.ClientRolloverRunRepository rolloverRunRepository;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setClock(java.time.Clock clock) {
@@ -100,6 +101,12 @@ public class ClientService extends GenericService<Client, Long> {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setHistoryService(ClientHistoryService historyService) {
         this.historyService = historyService;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setRolloverRunRepository(
+            com.optimize.elykia.client.repository.ClientRolloverRunRepository rolloverRunRepository) {
+        this.rolloverRunRepository = rolloverRunRepository;
     }
 
     protected ClientService(ClientRepository repository, ClientMapper clientMapper,
@@ -148,14 +155,11 @@ public class ClientService extends GenericService<Client, Long> {
 
         if (validationRulesService != null) {
             boolean hasCardBytes = client.getIDDoc() != null && client.getIDDoc().length > 0;
-            boolean explicitStrictFlag = dto.getPhoneVerifiedWithClient() != null;
-            validationRulesService.validateForCreation(client, hasCardBytes, explicitStrictFlag);
+            validationRulesService.validateForCreation(client, hasCardBytes, true);
             client.setActiveCycleYear(validationRulesService.getOrDefaultConfig().getActiveCycleYear());
         }
 
-        if (client.getActivationStatus() == null) {
-            client.setActivationStatus(com.optimize.elykia.client.enumeration.ClientActivationStatus.ACTIVE);
-        }
+        client.setActivationStatus(classifyNewClient(client, capturedAt));
 
         try {
             ClientRespDto created = persistNewClient(client);
@@ -261,6 +265,10 @@ public class ClientService extends GenericService<Client, Long> {
     public ClientRespDto updateClientInfo(ClientInfoUpdateDto dto) {
         Client client = getById(dto.id());
         boolean isRenewal = Boolean.TRUE.equals(dto.renew());
+        if (isRenewal && (client.isActivationPending() || client.isActivationRejected())) {
+            throw new CustomValidationException(
+                    "Une inscription espace client en attente ou refusée se traite depuis l'écran Inscriptions.");
+        }
 
         if (Boolean.TRUE.equals(client.getCreditInProgress())) {
             boolean firstnameChange = dto.firstname() != null
@@ -320,7 +328,7 @@ public class ClientService extends GenericService<Client, Long> {
         if (StringUtils.hasText(dto.mll())) {
             client.setMll(dto.mll());
         }
-        if (dto.phoneVerifiedWithClient() != null) {
+        if (!isRenewal && dto.phoneVerifiedWithClient() != null) {
             client.setPhoneVerifiedWithClient(Boolean.TRUE.equals(dto.phoneVerifiedWithClient()));
         }
 
@@ -334,7 +342,30 @@ public class ClientService extends GenericService<Client, Long> {
                     hasCardPhoto = false;
                 }
             }
-            validationRulesService.validateForCreation(client, hasCardPhoto, true);
+            ClientRenewRequestDto renewRequest = new ClientRenewRequestDto(
+                    client.getFirstname(),
+                    client.getLastname(),
+                    client.getAddress(),
+                    client.getPhone(),
+                    client.getCardID(),
+                    client.getCardType(),
+                    client.getDateOfBirth(),
+                    client.getQuarter(),
+                    client.getOccupation(),
+                    client.getContactPersonName(),
+                    client.getContactPersonPhone(),
+                    client.getContactPersonAddress(),
+                    client.getLatitude(),
+                    client.getLongitude(),
+                    client.getMll(),
+                    client.getCollector(),
+                    client.getTontineCollector(),
+                    Boolean.TRUE.equals(dto.phoneVerifiedWithClient()),
+                    null,
+                    null,
+                    dto.capturedAt(),
+                    dto.source());
+            validationRulesService.validateForRenewal(renewRequest, client, hasCardPhoto);
             LocalDateTime now = LocalDateTime.now(clock);
             client.setActivationStatus(com.optimize.elykia.client.enumeration.ClientActivationStatus.ACTIVE);
             client.setLastRenewedAt(now);
@@ -717,18 +748,38 @@ public class ClientService extends GenericService<Client, Long> {
         }
     }
 
+    private com.optimize.elykia.client.enumeration.ClientActivationStatus classifyNewClient(
+            Client client, LocalDateTime capturedAt) {
+        com.optimize.elykia.client.entity.ClientRolloverRun latest = null;
+        if (rolloverRunRepository != null && validationRulesService != null) {
+            int year = validationRulesService.getOrDefaultConfig().getActiveCycleYear();
+            latest = rolloverRunRepository.findFirstByTargetYearOrderByExecutedAtDesc(year).orElse(null);
+        }
+        return ClientCycleClassifier.forNewClient(capturedAt, client.getClientType(), latest);
+    }
+
     private Client findConflictingClientByPhone(String phone, Long excludeId) {
-        if (!StringUtils.hasText(phone)) {
+        String digits = ClientValidationRulesService.normalizePhone(phone);
+        if (!StringUtils.hasText(digits)) {
             return null;
         }
-        return getRepository().findByPhoneAndIdNot(phone, excludeId).orElse(null);
+        java.util.List<Long> ids = getRepository().findIdByNormalizedPhone(excludeId == null ? 0L : excludeId, digits);
+        if (ids == null || ids.isEmpty() || ids.get(0) == null) {
+            return null;
+        }
+        return getRepository().findById(ids.get(0)).orElse(null);
     }
 
     private Client findConflictingClientByCardId(String cardId, Long excludeId) {
-        if (!StringUtils.hasText(cardId)) {
+        String key = ClientValidationRulesService.cardLookupKey(cardId);
+        if (!StringUtils.hasText(key)) {
             return null;
         }
-        return getRepository().findByCardIDAndIdNot(cardId, excludeId).orElse(null);
+        java.util.List<Long> ids = getRepository().findIdByNormalizedCard(excludeId == null ? 0L : excludeId, key);
+        if (ids == null || ids.isEmpty() || ids.get(0) == null) {
+            return null;
+        }
+        return getRepository().findById(ids.get(0)).orElse(null);
     }
 
     private boolean hasSameCreateIdentity(Client existing, Client incoming) {
@@ -804,8 +855,12 @@ public class ClientService extends GenericService<Client, Long> {
                 effectiveUsername, collectorType, com.optimize.elykia.client.enumeration.ClientActivationStatus.DORMANT);
         long archivedCount = getRepository().countClientsByActivationStatus(
                 effectiveUsername, collectorType, com.optimize.elykia.client.enumeration.ClientActivationStatus.ARCHIVED);
+        long pendingCount = getRepository().countClientsByActivationStatus(
+                effectiveUsername, collectorType, com.optimize.elykia.client.enumeration.ClientActivationStatus.PENDING);
+        long rejectedCount = getRepository().countClientsByActivationStatus(
+                effectiveUsername, collectorType, com.optimize.elykia.client.enumeration.ClientActivationStatus.REJECTED);
         return java.util.Map.of(
-                "totalRegistered", activeCount,
+                "totalRegistered", activeCount + dormantCount + archivedCount + pendingCount + rejectedCount,
                 "activeClients", activeCount,
                 "dormantClients", dormantCount,
                 "archivedClients", archivedCount,

@@ -458,7 +458,7 @@ public class PosCashSaleService {
     private String attachBuyer(Credit credit, PosCashSaleRequest request) {
         if (request.clientId() != null) {
             Client client = clientService.getById(request.clientId());
-            if (!client.isActivationActive()) {
+            if (client.isActivationDormant() || client.isActivationArchived()) {
                 credit.setCounterCustomerName(client.getFullName());
                 credit.setCounterCustomerPhone(client.getPhone());
                 credit.setClientType(ClientType.CLIENT);

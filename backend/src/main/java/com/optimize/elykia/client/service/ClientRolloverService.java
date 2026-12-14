@@ -17,12 +17,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -41,12 +45,20 @@ public class ClientRolloverService {
     private final ClientValidationConfigRepository configRepository;
     private final ClientHistoryService historyService;
 
+    private static final int ROLLOVER_CHUNK = 200;
+
     private ClientOngoingOperationService ongoingOperationService;
+    private TransactionTemplate rolloverChunks;
     private Clock clock = Clock.systemUTC();
 
     @Autowired(required = false)
     public void setOngoingOperationService(ClientOngoingOperationService ongoingOperationService) {
         this.ongoingOperationService = ongoingOperationService;
+    }
+
+    @Autowired(required = false)
+    public void setRolloverTransactionTemplate(TransactionTemplate rolloverChunks) {
+        this.rolloverChunks = rolloverChunks;
     }
 
     @Autowired(required = false)
@@ -60,7 +72,7 @@ public class ClientRolloverService {
         return rolloverRunRepository.findAllByOrderByExecutedAtDesc();
     }
 
-    @Transactional
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     @EvictClientListCaches
     public ClientLifecycleDtos.RolloverResult executeRollover(ClientLifecycleDtos.RolloverRequest request) {
         ClientValidationConfig cfg = configRepository.findById(ClientValidationConfig.SINGLETON_ID)
@@ -86,6 +98,36 @@ public class ClientRolloverService {
         List<Client> activeClients = clientRepository.findByActivationStatusAndStateNot(
                 ClientActivationStatus.ACTIVE, State.DELETED);
 
+        if (rolloverChunks == null) {
+            long[] counts = applyActiveSlice(activeClients, excludePromoters, cutoffBoundary, actor, note, now);
+            return persistRun(cfg, targetYear, cutoffDate, excludePromoters, counts[0], counts[1], now, actor, note);
+        }
+
+        TransactionTemplate chunk = new TransactionTemplate(rolloverChunks.getTransactionManager());
+        chunk.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        long affected = 0;
+        long remainingActive = 0;
+        for (int offset = 0; offset < activeClients.size(); offset += ROLLOVER_CHUNK) {
+            List<Client> slice = new ArrayList<>(activeClients.subList(
+                    offset, Math.min(offset + ROLLOVER_CHUNK, activeClients.size())));
+            long[] counts = chunk.execute(status ->
+                    applyActiveSlice(slice, excludePromoters, cutoffBoundary, actor, note, now));
+            affected += counts[0];
+            remainingActive += counts[1];
+        }
+        long affectedTotal = affected;
+        long remainingTotal = remainingActive;
+        return chunk.execute(status -> persistRun(
+                cfg, targetYear, cutoffDate, excludePromoters, affectedTotal, remainingTotal, now, actor, note));
+    }
+
+    private long[] applyActiveSlice(
+            List<Client> activeClients,
+            boolean excludePromoters,
+            LocalDateTime cutoffBoundary,
+            String actor,
+            String note,
+            LocalDateTime now) {
         long affected = 0;
         long remainingActive = 0;
         for (Client client : activeClients) {
@@ -93,7 +135,6 @@ public class ClientRolloverService {
                 remainingActive++;
                 continue;
             }
-            // RG-14 & RG-16 : basé sur la date de saisie terrain (capturedAt), ou le dernier renouvellement
             LocalDateTime effectiveCreation = client.getCapturedAt() != null
                     ? client.getCapturedAt()
                     : client.getCreatedDate();
@@ -118,8 +159,19 @@ public class ClientRolloverService {
                     now);
             affected++;
         }
+        return new long[]{affected, remainingActive};
+    }
 
-        // Mettre à jour l'année de cycle actif dans la configuration
+    private ClientLifecycleDtos.RolloverResult persistRun(
+            ClientValidationConfig cfg,
+            int targetYear,
+            LocalDate cutoffDate,
+            boolean excludePromoters,
+            long affected,
+            long remainingActive,
+            LocalDateTime now,
+            String actor,
+            String note) {
         cfg.setId(ClientValidationConfig.SINGLETON_ID);
         cfg.setActiveCycleYear(targetYear);
         cfg.setUpdatedAt(now);
@@ -164,9 +216,7 @@ public class ClientRolloverService {
             throw new com.optimize.common.entities.exception.CustomValidationException(
                     "Seul un client à l'état DORMANT peut être archivé.");
         }
-        List<String> blockers = ongoingOperationService != null
-                ? ongoingOperationService.describeAll(clientId)
-                : List.of();
+        List<String> blockers = archiveBlockers(clientId);
         if (!blockers.isEmpty()) {
             throw new com.optimize.common.entities.exception.CustomValidationException(
                     "Archivage impossible (RG-33) : le client a des opérations en cours — "
@@ -203,9 +253,7 @@ public class ClientRolloverService {
         long archived = 0;
         long skipped = 0;
         for (Client client : dormants) {
-            List<String> blockers = ongoingOperationService != null
-                    ? ongoingOperationService.describeAll(client.getId())
-                    : List.of();
+            List<String> blockers = archiveBlockers(client.getId());
             if (!blockers.isEmpty()) {
                 skipped++;
                 continue;
@@ -223,6 +271,13 @@ public class ClientRolloverService {
             archived++;
         }
         return new ClientLifecycleDtos.ArchiveBatchResult(archived, skipped, now, actor);
+    }
+
+    private List<String> archiveBlockers(Long clientId) {
+        if (ongoingOperationService == null) {
+            throw new IllegalStateException("Contrôle des opérations en cours indisponible (RG-33).");
+        }
+        return ongoingOperationService.describeAll(clientId);
     }
 
     private static String resolveCurrentActor() {

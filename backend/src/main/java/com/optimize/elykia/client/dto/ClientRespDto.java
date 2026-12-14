@@ -75,9 +75,7 @@ public record ClientRespDto(Long id, String firstname, String lastname, String a
         ClientRegistrationSource source = client.getRegistrationSource() != null
                 ? client.getRegistrationSource()
                 : ClientRegistrationSource.STAFF;
-        ClientActivationStatus status = client.getActivationStatus() != null
-                ? client.getActivationStatus()
-                : ClientActivationStatus.ACTIVE;
+        ClientActivationStatus status = client.getActivationStatus();
         return new ClientRespDto(client.getId(), client.getFirstname(), client.getLastname(), client.getAddress(),
                 client.getPhone(), client.getCardID(), client.getCardType(),
                 client.getDateOfBirth(), client.getContactPersonName(), client.getContactPersonPhone(),

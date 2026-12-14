@@ -17,6 +17,7 @@ import com.optimize.elykia.client.event.ClientPhoneUpdatedEvent;
 import com.optimize.elykia.client.repository.ClientRepository;
 import com.optimize.elykia.client.repository.PhotoStoreRepository;
 import lombok.RequiredArgsConstructor;
+import jakarta.persistence.EntityManager;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
@@ -29,6 +30,7 @@ import org.springframework.util.StringUtils;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -54,6 +56,12 @@ public class ClientRenewalService {
     private boolean s3PhotoMigrationEnabled;
 
     private Clock clock = Clock.systemUTC();
+    private EntityManager entityManager;
+
+    @Autowired(required = false)
+    public void setEntityManager(EntityManager entityManager) {
+        this.entityManager = entityManager;
+    }
 
     @Autowired(required = false)
     public void setClock(Clock clock) {
@@ -81,21 +89,30 @@ public class ClientRenewalService {
 
         String normalizedPhone = ClientValidationRulesService.normalizePhone(dto.phone());
         String trimmedCardId = dto.cardID().trim();
+        String cardKey = ClientValidationRulesService.cardLookupKey(trimmedCardId);
+        lockIdentity(normalizedPhone, cardKey);
 
-        // Contrôle d'unicité téléphone et pièce d'identité (RG-05)
-        clientRepository.findByPhoneAndIdNot(normalizedPhone, clientId).ifPresent(conflict -> {
+        findByNormalizedPhone(normalizedPhone, clientId).ifPresent(conflict -> {
             throw new CustomValidationException(
                     "Ce numéro de téléphone est déjà utilisé par un autre client ("
                             + conflict.getFirstname() + " " + conflict.getLastname()
                             + ") | Commercial associé : " + conflict.getCollector());
         });
-        clientRepository.findByCardIDAndIdNot(trimmedCardId, clientId).ifPresent(conflict -> {
+        findByNormalizedCard(cardKey, clientId).ifPresent(conflict -> {
             throw new CustomValidationException(
                     "Ce numéro de pièce d'identité est déjà utilisé par un autre client ("
                             + conflict.getFirstname() + " " + conflict.getLastname() + ")");
         });
 
         String actor = resolveCurrentActor();
+        boolean noCommercial = hasNoCommercial(client);
+        if (client.getActivationStatus() != ClientActivationStatus.ARCHIVED
+                && !noCommercial
+                && isKnownUser(actor)
+                && !isAssignedTo(client, actor)) {
+            throw new CustomValidationException(
+                    "Ce client est suivi par un autre commercial. Demandez une réaffectation à l'agence.");
+        }
         ClientChangeSource source = dto.source() != null ? dto.source() : ClientChangeSource.WEB;
         LocalDateTime now = LocalDateTime.now(clock);
         LocalDateTime capturedAt = resolveCapturedAt(dto.capturedAt(), now);
@@ -156,9 +173,7 @@ public class ClientRenewalService {
             client.setTontineCollector(dto.tontineCollector().trim());
         }
 
-        // Si le client était archivé ou sans commercial et renouvelé par un commercial, le rattacher au demandeur si besoin
-        if (previousStatus == ClientActivationStatus.ARCHIVED && !StringUtils.hasText(client.getCollector())
-                && StringUtils.hasText(actor)) {
+        if ((previousStatus == ClientActivationStatus.ARCHIVED || noCommercial) && isKnownUser(actor)) {
             client.setCollector(actor);
         }
 
@@ -209,11 +224,10 @@ public class ClientRenewalService {
 
         Optional<Client> found = Optional.empty();
         if (hasPhone) {
-            String normalized = ClientValidationRulesService.normalizePhone(phone);
-            found = clientRepository.findByPhoneAndIdNot(normalized, 0L);
+            found = findByNormalizedPhone(ClientValidationRulesService.normalizePhone(phone), 0L);
         }
         if (found.isEmpty() && hasCard) {
-            found = clientRepository.findByCardIDAndIdNot(cardId.trim(), 0L);
+            found = findByNormalizedCard(ClientValidationRulesService.cardLookupKey(cardId), 0L);
         }
 
         if (found.isEmpty() || State.DELETED.equals(found.get().getState())) {
@@ -226,7 +240,7 @@ public class ClientRenewalService {
 
         Client client = found.get();
         Long currentAgency = AgencyContext.getCurrentAgencyId();
-        if (currentAgency != null && client.getAgencyId() != null && !currentAgency.equals(client.getAgencyId())) {
+        if (currentAgency != null && (client.getAgencyId() == null || !currentAgency.equals(client.getAgencyId()))) {
             return new ClientLifecycleDtos.AgencyLookupResponse(
                     "NOT_FOUND",
                     "Aucun client trouvé avec ce numéro exact dans votre agence.",
@@ -236,23 +250,83 @@ public class ClientRenewalService {
 
         String actor = resolveCurrentActor();
         boolean isOwnClient = isAssignedTo(client, actor);
-        boolean hasNoCommercial = !StringUtils.hasText(client.getCollector());
+        String holder = firstCommercial(client);
+        boolean hasNoCommercial = holder == null;
         boolean isArchived = client.isActivationArchived();
 
         if (isArchived || hasNoCommercial || isOwnClient) {
             return new ClientLifecycleDtos.AgencyLookupResponse(
                     "CLAIMABLE",
                     "Client retrouvé : ajoutez-le à votre vue « Clients existants » pour le renouveler.",
-                    client.getCollector(),
+                    holder,
                     ClientRespDto.fromClient(client));
         }
 
         return new ClientLifecycleDtos.AgencyLookupResponse(
                 "ASSIGNED_OTHER_COMMERCIAL",
-                "Ce client est actuellement suivi par " + client.getCollector()
+                "Ce client est actuellement suivi par " + holder
                         + ". Demandez une réaffectation à l'agence.",
-                client.getCollector(),
+                holder,
                 null);
+    }
+
+    private Optional<Client> findByNormalizedPhone(String digits, long excludeId) {
+        if (!StringUtils.hasText(digits)) {
+            return Optional.empty();
+        }
+        List<Long> ids = clientRepository.findIdByNormalizedPhone(excludeId, digits);
+        if (ids == null || ids.isEmpty() || ids.get(0) == null) {
+            return Optional.empty();
+        }
+        return clientRepository.findById(ids.get(0));
+    }
+
+    private Optional<Client> findByNormalizedCard(String cardKey, long excludeId) {
+        if (!StringUtils.hasText(cardKey)) {
+            return Optional.empty();
+        }
+        List<Long> ids = clientRepository.findIdByNormalizedCard(excludeId, cardKey);
+        if (ids == null || ids.isEmpty() || ids.get(0) == null) {
+            return Optional.empty();
+        }
+        return clientRepository.findById(ids.get(0));
+    }
+
+    private void lockIdentity(String phone, String cardKey) {
+        if (entityManager == null) {
+            return;
+        }
+        if (StringUtils.hasText(phone)) {
+            entityManager.createNativeQuery("SELECT pg_advisory_xact_lock(hashtext(?1))")
+                    .setParameter(1, "client:phone:" + phone.trim())
+                    .getSingleResult();
+        }
+        if (StringUtils.hasText(cardKey)) {
+            entityManager.createNativeQuery("SELECT pg_advisory_xact_lock(hashtext(?1))")
+                    .setParameter(1, "client:card:" + cardKey.trim())
+                    .getSingleResult();
+        }
+    }
+
+    private static boolean hasNoCommercial(Client client) {
+        return firstCommercial(client) == null;
+    }
+
+    private static String firstCommercial(Client client) {
+        if (StringUtils.hasText(client.getCollector())) {
+            return client.getCollector().trim();
+        }
+        if (StringUtils.hasText(client.getTontineCollector())) {
+            return client.getTontineCollector().trim();
+        }
+        if (StringUtils.hasText(client.getRecoveryCollector())) {
+            return client.getRecoveryCollector().trim();
+        }
+        return null;
+    }
+
+    private static boolean isKnownUser(String actor) {
+        return StringUtils.hasText(actor) && !"System".equalsIgnoreCase(actor.trim());
     }
 
     private void persistRenewalPhotos(Long clientId, String profilPhotoBase64, String cardPhotoBase64) {

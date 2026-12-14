@@ -20,6 +20,12 @@ BEGIN
     END LOOP;
 END $$;
 
+-- Les lignes historiques sans statut étaient traitées comme actives. On les aligne
+-- avant que isActivationActive() ne refuse null, pour que la bascule puisse les classer.
+UPDATE public.client
+SET activation_status = 'ACTIVE'
+WHERE activation_status IS NULL;
+
 ALTER TABLE public.client
     ADD CONSTRAINT client_activation_status_check CHECK (
         (activation_status)::text = ANY (ARRAY[

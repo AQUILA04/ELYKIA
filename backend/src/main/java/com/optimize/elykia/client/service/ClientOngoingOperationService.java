@@ -19,8 +19,11 @@ public class ClientOngoingOperationService {
     private final List<ClientOngoingOperationPort> ports;
 
     public List<String> describeAll(Long clientId) {
-        if (clientId == null || ports == null || ports.isEmpty()) {
+        if (clientId == null) {
             return List.of();
+        }
+        if (ports == null || ports.isEmpty()) {
+            throw new IllegalStateException("Aucun contrôle d'opérations en cours (RG-33).");
         }
         List<String> results = new ArrayList<>();
         for (ClientOngoingOperationPort port : ports) {

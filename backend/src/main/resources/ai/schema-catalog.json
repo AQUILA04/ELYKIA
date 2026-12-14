@@ -545,6 +545,24 @@
       ]
     },
     {
+      "name": "client_renewal_anomaly",
+      "description": "Opération acceptée après un renouvellement local refusé : le client reste dormant et le gestionnaire voit l'anomalie",
+      "synonyms": [
+        "anomalie de renouvellement",
+        "renouvellement local refusé"
+      ],
+      "columns": [
+        { "name": "id", "type": "bigint" },
+        { "name": "client_id", "type": "bigint", "description": "Client concerné" },
+        { "name": "local_renewal_attempt_id", "type": "varchar", "description": "Marqueur envoyé par le téléphone" },
+        { "name": "recorded_at", "type": "timestamp" },
+        { "name": "client_status", "type": "varchar", "description": "Statut du client au moment de l'opération" }
+      ],
+      "relations": [
+        { "column": "client_id", "refTable": "client", "refColumn": "id" }
+      ]
+    },
+    {
       "name": "client_rollover_run",
       "description": "Journal des exécutions de bascule annuelle (passage des clients actifs pré-coupure à DORMANT)",
       "synonyms": [

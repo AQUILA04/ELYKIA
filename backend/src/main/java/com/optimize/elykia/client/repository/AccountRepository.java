@@ -22,6 +22,8 @@ public interface AccountRepository extends GenericRepository<Account, Long> {
 
     Optional<Account> findFirstByClient_Id(Long clientId);
 
+    java.util.List<Account> findByClient_Id(Long clientId);
+
     Optional<Account> findFirstByAccountNumber(String accountNumber);
 
     default Page<Account> elasticsearch(String keyword, Pageable pageable) {

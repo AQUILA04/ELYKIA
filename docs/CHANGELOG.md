@@ -9,6 +9,12 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [2.37.1] — 2026-12-14
+
+### Fixed
+
+- **Validation Clients 2027 — classement, recherche agence, renouvellement et gardes.** Une création suit la dernière bascule (saisie d'avant la coupure = dormant, aucune bascule = actif). Les fiches historiques sans statut passent à actif (`V111`). La recherche agence compare le téléphone et la pièce normalisés, tient compte des trois commerciaux et refuse une autre agence. Le renouvellement via la mise à jour (`renew=true`) refuse une inscription en attente ou refusée et applique les règles de renouvellement. Les règles communes (téléphone confirmé, photo de pièce, type de pièce connu) s'appliquent toujours. L'archivage échoue si le contrôle des opérations en cours est absent ; le solde de compte et le solde d'adhésion bloquent seulement s'ils sont positifs. Une opération synchronisée avec le marqueur `X-Local-Renewal-Attempt-Id` est acceptée, le client reste dormant, et l'anomalie est journalisée (`V112`, `client_renewal_anomaly`). La bascule de production valide par lots. L'historique d'une fiche n'est visible que pour son commercial, ou pour un profil d'administration.
+
 ## Backend — [2.37.0] — 2026-12-14
 
 ### Added

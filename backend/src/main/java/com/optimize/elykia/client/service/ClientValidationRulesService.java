@@ -1,6 +1,8 @@
 package com.optimize.elykia.client.service;
 
 import com.optimize.common.entities.exception.CustomValidationException;
+import com.optimize.common.securities.repository.UserAccountRepository;
+import com.optimize.elykia.client.api.ClientFieldReferencePort;
 import com.optimize.elykia.client.dto.ClientRenewRequestDto;
 import com.optimize.elykia.client.dto.ClientValidationRulesDto;
 import com.optimize.elykia.client.entity.Client;
@@ -44,6 +46,8 @@ public class ClientValidationRulesService {
     private final ClientIdCardTypeRepository idCardTypeRepository;
 
     private Clock clock = Clock.systemUTC();
+    private ClientFieldReferencePort fieldReferencePort;
+    private UserAccountRepository userAccountRepository;
 
     @Autowired(required = false)
     public void setClock(Clock clock) {
@@ -52,17 +56,27 @@ public class ClientValidationRulesService {
         }
     }
 
+    @Autowired(required = false)
+    public void setFieldReferencePort(ClientFieldReferencePort fieldReferencePort) {
+        this.fieldReferencePort = fieldReferencePort;
+    }
+
+    @Autowired(required = false)
+    public void setUserAccountRepository(UserAccountRepository userAccountRepository) {
+        this.userAccountRepository = userAccountRepository;
+    }
+
     public ClientValidationConfig getOrDefaultConfig() {
         return configRepository.findById(ClientValidationConfig.SINGLETON_ID)
                 .orElseGet(ClientValidationConfig::new);
     }
 
     public List<ClientIdCardType> getActiveIdCardTypes() {
-        List<ClientIdCardType> active = idCardTypeRepository.findByActiveTrueOrderByIdAsc();
-        if (!active.isEmpty()) {
-            return active;
+        List<ClientIdCardType> stored = idCardTypeRepository.findAllByOrderByIdAsc();
+        if (stored == null || stored.isEmpty()) {
+            return defaultCardTypes();
         }
-        return defaultCardTypes();
+        return stored.stream().filter(ClientIdCardType::isActive).toList();
     }
 
     public ClientValidationRulesDto getRulesDto() {
@@ -116,8 +130,12 @@ public class ClientValidationRulesService {
         cfg.setStrictValidationEnabled(dto.strictValidationEnabled());
         cfg.setActiveCycleYear(dto.activeCycleYear());
         cfg.setAllowedPhonePrefixes(ClientValidationConfig.joinCsv(dto.allowedPhonePrefixes()));
-        cfg.setForbiddenGenericPhones(ClientValidationConfig.joinCsv(dto.forbiddenGenericPhones()));
-        cfg.setForbiddenGenericCardIds(ClientValidationConfig.joinCsv(dto.forbiddenGenericCardIds()));
+        if (dto.forbiddenGenericPhones() != null) {
+            cfg.setForbiddenGenericPhones(ClientValidationConfig.joinCsv(dto.forbiddenGenericPhones()));
+        }
+        if (dto.forbiddenGenericCardIds() != null) {
+            cfg.setForbiddenGenericCardIds(ClientValidationConfig.joinCsv(dto.forbiddenGenericCardIds()));
+        }
         cfg.setUpdatedAt(LocalDateTime.now(clock));
         cfg.setUpdatedBy(resolveCurrentActor());
         configRepository.save(cfg);
@@ -180,6 +198,11 @@ public class ClientValidationRulesService {
         if (!dto.phoneVerifiedWithClient()) {
             errors.add("Confirmez que le numéro de téléphone a été vérifié avec le client.");
         }
+        validatePlaceAndCommercials(
+                dto.latitude(), dto.longitude(), dto.quarter(),
+                existingClient != null && existingClient.isCustomQuarter(),
+                existingClient != null ? existingClient.getAgencyId() : null,
+                dto.collector(), dto.tontineCollector(), errors);
 
         if (cfg.isIdCardPhotoRequired()) {
             boolean hasUploadedCard = StringUtils.hasText(dto.cardPhoto());
@@ -199,9 +222,6 @@ public class ClientValidationRulesService {
      */
     public void validateForCreation(Client client, boolean hasCardPhotoBytes, boolean requirePhoneConfirmation) {
         ClientValidationConfig cfg = getOrDefaultConfig();
-        if (!cfg.isStrictValidationEnabled()) {
-            return;
-        }
         List<String> errors = new ArrayList<>();
         validateCoreIdentityAndContact(
                 client.getFirstname(),
@@ -217,11 +237,14 @@ public class ClientValidationRulesService {
                 client.getContactPersonPhone(),
                 cfg,
                 errors);
+        validatePlaceAndCommercials(
+                client.getLatitude(), client.getLongitude(), client.getQuarter(), client.isCustomQuarter(),
+                client.getAgencyId(), client.getCollector(), client.getTontineCollector(), errors);
 
-        if (requirePhoneConfirmation && !client.isPhoneVerifiedWithClient()) {
+        if (!client.isPhoneVerifiedWithClient()) {
             errors.add("Confirmez que le numéro de téléphone a été vérifié avec le client.");
         }
-        if (requirePhoneConfirmation && cfg.isIdCardPhotoRequired()
+        if (cfg.isIdCardPhotoRequired()
                 && !hasCardPhotoBytes && !StringUtils.hasText(client.getCardPhotoUrl())) {
             errors.add("La photo de la pièce d'identité est obligatoire.");
         }
@@ -360,27 +383,72 @@ public class ClientValidationRulesService {
         }
 
         List<ClientIdCardType> activeTypes = getActiveIdCardTypes();
-        if (StringUtils.hasText(rawType)) {
-            String trimmedType = rawType.trim();
-            ClientIdCardType matched = activeTypes.stream()
-                    .filter(t -> t.getCode().equalsIgnoreCase(trimmedType)
-                            || t.getLabel().equalsIgnoreCase(trimmedType))
-                    .findFirst()
-                    .orElse(null);
-            if (matched != null) {
-                if (cardId.length() < matched.getMinLength() || cardId.length() > matched.getMaxLength()) {
-                    errors.add("Le numéro de pièce (" + matched.getLabel() + ") doit contenir entre "
-                            + matched.getMinLength() + " et " + matched.getMaxLength() + " caractères.");
-                } else if (StringUtils.hasText(matched.getRegexPattern())
-                        && !Pattern.compile(matched.getRegexPattern()).matcher(cardId).matches()) {
-                    errors.add("Le numéro de pièce ne respecte pas le format attendu pour " + matched.getLabel() + ".");
-                }
-                return;
+        if (activeTypes.isEmpty()) {
+            errors.add("Aucun type de pièce d'identité n'est actif.");
+            return;
+        }
+        if (!StringUtils.hasText(rawType)) {
+            return;
+        }
+        String trimmedType = rawType.trim();
+        ClientIdCardType matched = activeTypes.stream()
+                .filter(t -> t.getCode().equalsIgnoreCase(trimmedType)
+                        || t.getLabel().equalsIgnoreCase(trimmedType))
+                .findFirst()
+                .orElse(null);
+        if (matched == null) {
+            errors.add("Type de pièce d'identité inconnu.");
+            return;
+        }
+        if (cardId.length() < matched.getMinLength() || cardId.length() > matched.getMaxLength()) {
+            errors.add("Le numéro de pièce (" + matched.getLabel() + ") doit contenir entre "
+                    + matched.getMinLength() + " et " + matched.getMaxLength() + " caractères.");
+        } else if (StringUtils.hasText(matched.getRegexPattern())
+                && !Pattern.compile(matched.getRegexPattern()).matcher(cardId).matches()) {
+            errors.add("Le numéro de pièce ne respecte pas le format attendu pour " + matched.getLabel() + ".");
+        }
+    }
+
+    private void validatePlaceAndCommercials(
+            Double latitude,
+            Double longitude,
+            String quarter,
+            boolean customQuarter,
+            Long agencyId,
+            String collector,
+            String tontineCollector,
+            List<String> errors) {
+        if (latitude == null || longitude == null
+                || latitude < -90 || latitude > 90
+                || longitude < -180 || longitude > 180) {
+            errors.add("La position GPS est obligatoire.");
+        }
+        if (fieldReferencePort != null && !customQuarter && StringUtils.hasText(quarter)
+                && !fieldReferencePort.localityExists(quarter.trim())) {
+            errors.add("Le quartier doit correspondre à une localité connue, ou être saisi comme quartier libre.");
+        }
+        if (userAccountRepository != null && agencyId != null) {
+            rejectCommercialOutsideAgency(collector, agencyId, errors);
+            rejectCommercialOutsideAgency(tontineCollector, agencyId, errors);
+        }
+    }
+
+    private void rejectCommercialOutsideAgency(String username, Long agencyId, List<String> errors) {
+        if (!StringUtils.hasText(username)) {
+            return;
+        }
+        userAccountRepository.findByUsername(username.trim()).ifPresent(account -> {
+            if (account.getCurrentAgencyId() != null && !agencyId.equals(account.getCurrentAgencyId())) {
+                errors.add("Le commercial " + username.trim() + " n'appartient pas à l'agence du client.");
             }
+        });
+    }
+
+    public static String cardLookupKey(String raw) {
+        if (raw == null) {
+            return "";
         }
-        if (cardId.length() < 6 || cardId.length() > 26) {
-            errors.add("Le numéro de pièce d'identité doit contenir entre 6 et 26 caractères.");
-        }
+        return raw.replaceAll("[^A-Za-z0-9]", "").toUpperCase(java.util.Locale.ROOT);
     }
 
     public static String normalizePhone(String raw) {

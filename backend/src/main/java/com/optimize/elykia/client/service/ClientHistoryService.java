@@ -1,5 +1,6 @@
 package com.optimize.elykia.client.service;
 
+import com.optimize.common.entities.exception.ResourceNotFoundException;
 import com.optimize.elykia.client.dto.ClientLifecycleDtos;
 import com.optimize.elykia.client.entity.Client;
 import com.optimize.elykia.client.entity.ClientFieldChangeHistory;
@@ -11,6 +12,9 @@ import com.optimize.elykia.client.repository.ClientRepository;
 import com.optimize.elykia.client.repository.ClientStatusHistoryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -103,8 +107,8 @@ public class ClientHistoryService {
 
     public ClientLifecycleDtos.ClientHistoryResponse getHistory(Long clientId) {
         Client client = clientRepository.findById(clientId)
-                .orElseThrow(() -> new com.optimize.common.entities.exception.ResourceNotFoundException(
-                        "Client introuvable : " + clientId));
+                .orElseThrow(() -> new ResourceNotFoundException("Client introuvable : " + clientId));
+        assertHistoryVisible(client);
         List<ClientLifecycleDtos.StatusHistoryItem> statuses = statusHistoryRepository
                 .findByClientIdOrderByChangedAtDesc(clientId)
                 .stream()
@@ -124,5 +128,36 @@ public class ClientHistoryService {
                 client.getLastRenewedBy(),
                 statuses,
                 fields);
+    }
+
+    private static void assertHistoryVisible(Client client) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated()) {
+            throw new ResourceNotFoundException("Client introuvable : " + client.getId());
+        }
+        boolean privileged = false;
+        if (auth.getAuthorities() != null) {
+            for (GrantedAuthority authority : auth.getAuthorities()) {
+                String role = authority.getAuthority();
+                if ("ROLE_ADMIN".equals(role)
+                        || "ROLE_GESTIONNAIRE".equals(role)
+                        || "ROLE_CLIENT_VALIDATION_SETTINGS".equals(role)
+                        || "ROLE_CLIENT_ARCHIVE_DORMANT".equals(role)) {
+                    privileged = true;
+                    break;
+                }
+            }
+        }
+        if (privileged) {
+            return;
+        }
+        String username = auth.getName();
+        boolean assigned = StringUtils.hasText(username)
+                && (username.equalsIgnoreCase(client.getCollector())
+                || username.equalsIgnoreCase(client.getTontineCollector())
+                || username.equalsIgnoreCase(client.getRecoveryCollector()));
+        if (!assigned) {
+            throw new ResourceNotFoundException("Client introuvable : " + client.getId());
+        }
     }
 }
