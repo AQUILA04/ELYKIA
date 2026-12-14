@@ -3276,7 +3276,7 @@ export class DatabaseService {
       console.error('Database not initialized.');
       return 0;
     }
-    const sql = `SELECT COUNT(*) as count FROM tontine_stocks WHERE commercial = ?`;
+    const sql = `SELECT COUNT(*) as count FROM tontine_stocks WHERE commercial = ? AND availableQuantity > 0`;
     const result = await this.db.query(sql, [commercialUsername]);
     return result.values && result.values.length > 0 ? result.values[0].count : 0;
   }
@@ -3289,7 +3289,7 @@ export class DatabaseService {
       console.error('Database not initialized.');
       return 0;
     }
-    const sql = `SELECT COALESCE(SUM(availableQuantity), 0) as total FROM tontine_stocks WHERE commercial = ?`;
+    const sql = `SELECT COALESCE(SUM(availableQuantity), 0) as total FROM tontine_stocks WHERE commercial = ? AND availableQuantity > 0`;
     const result = await this.db.query(sql, [commercialUsername]);
     return result.values && result.values.length > 0 ? result.values[0].total : 0;
   }

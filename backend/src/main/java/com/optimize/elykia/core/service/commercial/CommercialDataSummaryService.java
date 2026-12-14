@@ -108,14 +108,16 @@ public class CommercialDataSummaryService {
             
             // Stock Tontine - Nombre d'items (lignes)
             Long totalTontineStockItems = ((Number) entityManager.createNativeQuery(
-                "SELECT COUNT(*) FROM tontine_stock WHERE commercial = :collector AND available_quantity > 0")
+                "SELECT COUNT(*) FROM tontine_stock WHERE commercial = :collector AND available_quantity > 0 AND year = :year")
+                .setParameter("year", LocalDate.now().getYear())
                 .setParameter("collector", commercialUsername)
                 .getSingleResult()).longValue();
             summary.setTotalTontineStockItems(totalTontineStockItems);
             
             // Stock Tontine - Somme des quantités disponibles
             Long totalTontineStockAvailable = ((Number) entityManager.createNativeQuery(
-                "SELECT COALESCE(SUM(available_quantity), 0) FROM tontine_stock WHERE commercial = :collector AND available_quantity > 0")
+                "SELECT COALESCE(SUM(available_quantity), 0) FROM tontine_stock WHERE commercial = :collector AND available_quantity > 0 AND year = :year")
+                .setParameter("year", LocalDate.now().getYear())
                 .setParameter("collector", commercialUsername)
                 .getSingleResult()).longValue();
             summary.setTotalTontineStockAvailable(totalTontineStockAvailable);

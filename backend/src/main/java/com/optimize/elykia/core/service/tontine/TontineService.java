@@ -1387,7 +1387,8 @@ public class TontineService extends GenericService<TontineMember, Long> {
         }
 
         boolean excludeFilter = excludeDelivered && statusFilter != TontineMemberDeliveryStatus.DELIVERED;
-        pageable = memberPageable(pageable, statusFilter == TontineMemberDeliveryStatus.DELIVERED);
+        pageable = com.optimize.elykia.core.util.StablePageable.withIdTieBreaker(
+                memberPageable(pageable, statusFilter == TontineMemberDeliveryStatus.DELIVERED));
 
         // Clean up search string
         String searchFilter = StringUtils.hasText(search) ? search : null;
@@ -1676,7 +1677,8 @@ public class TontineService extends GenericService<TontineMember, Long> {
             commercialFilter = currentUser.getUsername();
         }
 
-        return tontineCollectionRepository.findCollectionsDto(currentYear, commercialFilter, State.ENABLED, pageable);
+        return tontineCollectionRepository.findCollectionsDto(currentYear, commercialFilter, State.ENABLED,
+                com.optimize.elykia.core.util.StablePageable.withIdTieBreaker(pageable));
     }
 
     @Override

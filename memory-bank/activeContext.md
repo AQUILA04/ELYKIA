@@ -1,10 +1,12 @@
 # Contexte actif
 
-Arrêt au **2026-12-13** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
+Arrêt au **2026-12-14** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
 
 ## Versions en tête
 
-- Frontend **2.75.3** — Backend **1.73.6** — Mobile **2.58.2** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.75.3** — Backend **1.73.7** — Mobile **2.58.4** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Initialisation mobile : pages perdues** (2026-12-14, Backend 1.73.7, Mobile 2.58.4). `SequentialSyncManager.syncStocks` appelait `GET /tontines/stock` sans `page`/`size` : seule la 1re page Spring (20 lignes) était enregistrée (« Items Stock Tontine local 20 / serveur 75 »). Il parcourt désormais toutes les pages (`expand`, `sort=id,asc`, `commercial`). Côté serveur, `StablePageable.withIdTieBreaker` ajoute `id` en dernier tri pour stock, membres (`findMembersDto` sans ORDER BY) et collectes (`findCollectionsDto`) : sans ordre unique, OFFSET/LIMIT PostgreSQL renvoyait doublons et trous entre petites pages. Contrôle `CommercialDataSummaryService` restreint à l'année en cours ; comptage local `availableQuantity > 0`. À surveiller : autres listes paginées sans `id` dans le tri (`/tontines/deliveries/list`).
 
 - **Reçu tontine commande et livraison en texte à colonnes fixes** (2026-12-13, Mobile 2.58.2). `core/utils/recu-tontine.util.ts` compose les lignes (`COLS = 32`, sans accents) ; `PrintingService.generateTontineOrderReceiptHTML` et `generateTontineDeliveryReceiptHTML` les rendent en `<pre>` pour `Printer.print`. Une seule taille de caractères sur tout le ticket (Mobile 2.58.3) : une ligne en double taille agrandissait tout le ticket et coupait les lignes vers 16 caractères. Largeur réelle de l'imprimante **à confirmer** sur le terrain : ajuster `COLS`.
 
