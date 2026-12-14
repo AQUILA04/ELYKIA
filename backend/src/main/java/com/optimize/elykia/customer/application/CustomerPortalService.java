@@ -591,7 +591,7 @@ public class CustomerPortalService {
     }
 
     public List<CustomerArticleDto> getArticles(String search, String category) {
-        requireActiveClient();
+        requireConsultableClient();
         var page = StringUtils.hasText(search)
                 ? articlesService.elasticSearchEnabled(search, PageRequest.of(0, 200))
                 : articlesService.getAllEnabled(PageRequest.of(0, 200));
@@ -608,7 +608,7 @@ public class CustomerPortalService {
     }
 
     public List<CustomerArticleTypeDto> getTopArticleTypes(int limit) {
-        requireActiveClient();
+        requireConsultableClient();
         int size = Math.min(Math.max(limit, 1), 20);
         return creditArticlesRepository.findTopArticleTypesBySoldQuantity(PageRequest.of(0, size))
                 .stream()
