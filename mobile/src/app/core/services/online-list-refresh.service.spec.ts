@@ -330,4 +330,73 @@ describe('OnlineListRefreshService', () => {
     expect(result).toEqual(refreshedPage as any);
     expect(articleRepository.markMissingEnabledAsDisabled).not.toHaveBeenCalled();
   }));
+
+  describe('refreshAllTontineStocks', () => {
+    const stockUrl = (page: number) =>
+      `${environment.apiUrl}/api/v1/tontines/stock?page=${page}&size=2&sort=id,asc&commercial=COM005`;
+    const stock = (id: number) => ({
+      id, commercial: 'COM005', articleId: id, articleName: `A${id}`, unitPrice: 10,
+      totalQuantity: 5, availableQuantity: 3, distributedQuantity: 2, year: 2026
+    });
+
+    it('does nothing and returns false when hybrid sync is disabled', async () => {
+      hybridSyncPreferenceService.isHybridSyncEnabled.and.resolveTo(false);
+
+      await expectAsync(service.refreshAllTontineStocks('s1', 'COM005', 2)).toBeResolvedTo(false);
+      expect(databaseService.saveTontineStocks).not.toHaveBeenCalled();
+    });
+
+    it('does nothing and returns false when the backend is unreachable', async () => {
+      hybridSyncPreferenceService.isHybridSyncEnabled.and.resolveTo(true);
+      connectivityService.checkBackendReachable.and.resolveTo(false);
+
+      await expectAsync(service.refreshAllTontineStocks('s1', 'COM005', 2)).toBeResolvedTo(false);
+      expect(databaseService.saveTontineStocks).not.toHaveBeenCalled();
+    });
+
+    it('reads every page and saves all rows', fakeAsync(() => {
+      hybridSyncPreferenceService.isHybridSyncEnabled.and.resolveTo(true);
+      connectivityService.checkBackendReachable.and.resolveTo(true);
+      databaseService.saveTontineStocks.and.resolveTo();
+
+      let result: boolean | undefined;
+      service.refreshAllTontineStocks('s1', 'COM005', 2).then(r => { result = r; });
+      flushMicrotasks();
+
+      httpMock.expectOne(stockUrl(0)).flush({
+        data: { content: [stock(1), stock(2)], page: { number: 0, totalPages: 2, totalElements: 3 } }
+      });
+      flushMicrotasks();
+      httpMock.expectOne(stockUrl(1)).flush({
+        data: { content: [stock(3)], page: { number: 1, totalPages: 2, totalElements: 3 } }
+      });
+      flushMicrotasks();
+
+      expect(result).toBeTrue();
+      expect(databaseService.saveTontineStocks).toHaveBeenCalledTimes(2);
+      const saved: any[] = [];
+      databaseService.saveTontineStocks.calls.allArgs().forEach(args => saved.push(...args[0]));
+      expect(saved.map(s => s.id)).toEqual(['1', '2', '3']);
+      expect(saved.every(s => s.tontineSessionId === 's1')).toBeTrue();
+    }));
+
+    it('returns false (never throws) when a page fails', fakeAsync(() => {
+      hybridSyncPreferenceService.isHybridSyncEnabled.and.resolveTo(true);
+      connectivityService.checkBackendReachable.and.resolveTo(true);
+      databaseService.saveTontineStocks.and.resolveTo();
+
+      let result: boolean | undefined;
+      service.refreshAllTontineStocks('s1', 'COM005', 2).then(r => { result = r; });
+      flushMicrotasks();
+
+      httpMock.expectOne(stockUrl(0)).flush({
+        data: { content: [stock(1), stock(2)], page: { number: 0, totalPages: 2, totalElements: 3 } }
+      });
+      flushMicrotasks();
+      httpMock.expectOne(stockUrl(1)).flush('boom', { status: 500, statusText: 'Server Error' });
+      flushMicrotasks();
+
+      expect(result).toBeFalse();
+    }));
+  });
 });

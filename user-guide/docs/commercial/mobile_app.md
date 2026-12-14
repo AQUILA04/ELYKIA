@@ -315,6 +315,7 @@ Pendant la campagne, la membre peut déjà choisir ses articles. La remise en ma
    * Au moment de la remise, deux possibilités :
      1. **Compléter le solde** : depuis le récapitulatif de remise, l'écran de cotisation s'ouvre avec le montant manquant. Ce complément n'est pas limité par le solde prévisionnel. Revenez ensuite au récapitulatif.
      2. **Réduire la commande** : diminuez les quantités dans le récapitulatif.
+   * Dans le récapitulatif, chaque article indique **Stock tontine** avec la quantité que vous avez. Quand le téléphone est en ligne, ce stock est relu sur le serveur à l'ouverture du récapitulatif et à la confirmation : il est toujours à jour. Hors ligne, c'est le dernier stock enregistré sur le téléphone qui s'affiche ; si un article n'y figure pas, la quantité n'est pas indiquée et la remise attend le retour de la connexion.
 
 #### Enregistrer une commande (session ouverte ou clôturée)
 

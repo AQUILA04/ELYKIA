@@ -418,19 +418,7 @@ export class OnlineListRefreshService {
       const pageData = response.data;
       const stocks = Array.isArray(pageData?.content) ? pageData.content : (Array.isArray(pageData) ? pageData : []);
 
-      const mappedStocks = stocks.map((s: any) => ({
-        id: s.id?.toString() || String(s.id),
-        commercial: s.commercial || commercialUsername,
-        creditId: s.creditId?.toString(),
-        articleId: s.articleId?.toString(),
-        articleName: s.articleName,
-        unitPrice: s.unitPrice || 0,
-        totalQuantity: s.totalQuantity || 0,
-        availableQuantity: s.availableQuantity || 0,
-        distributedQuantity: s.distributedQuantity || 0,
-        year: s.year,
-        tontineSessionId: s.tontineSessionId?.toString() || sessionId
-      }));
+      const mappedStocks = stocks.map((s: any) => this.mapServerTontineStock(s, commercialUsername, sessionId));
 
       if (mappedStocks.length > 0) {
         await this.databaseService.saveTontineStocks(mappedStocks);
@@ -446,6 +434,63 @@ export class OnlineListRefreshService {
     } catch (error) {
       void this.log.log(`[OnlineListRefresh] tontine stocks page ${page} failed: ${String(error)}`);
       return null;
+    }
+  }
+
+  private mapServerTontineStock(s: any, commercialUsername: string, sessionId: string): any {
+    return {
+      id: s.id?.toString() || String(s.id),
+      commercial: s.commercial || commercialUsername,
+      creditId: s.creditId?.toString(),
+      articleId: s.articleId?.toString(),
+      articleName: s.articleName,
+      unitPrice: s.unitPrice || 0,
+      totalQuantity: s.totalQuantity || 0,
+      availableQuantity: s.availableQuantity || 0,
+      distributedQuantity: s.distributedQuantity || 0,
+      year: s.year,
+      tontineSessionId: s.tontineSessionId?.toString() || sessionId
+    };
+  }
+
+  /**
+   * Recharge tout le stock tontine du commercial depuis le serveur (toutes les pages) quand le mode
+   * hybride est actif et le serveur joignable. Sert aux parcours qui décident sur le stock (récapitulatif
+   * et remise d'une livraison, ajout d'un article) : une base locale incomplète ne doit pas y bloquer un
+   * commercial en ligne.
+   *
+   * @returns `true` seulement si toutes les pages ont été lues et enregistrées : le stock local est alors
+   *          celui du serveur et une ligne absente vaut réellement 0. `false` : hors ligne, hybride
+   *          désactivé ou échec, le stock local reste utilisé tel quel (jamais d'exception).
+   */
+  async refreshAllTontineStocks(sessionId: string, commercialUsername: string, pageSize = 500): Promise<boolean> {
+    if (!sessionId || !commercialUsername || !await this.shouldRefreshFromServer()) {
+      return false;
+    }
+
+    try {
+      let page = 0;
+      let totalPages = 1;
+      do {
+        const url =
+          `${environment.apiUrl}/api/v1/tontines/stock?page=${page}&size=${pageSize}&sort=id,asc` +
+          `&commercial=${encodeURIComponent(commercialUsername)}`;
+        const response = await firstValueFrom(this.http.get<ApiResponse<any>>(url));
+        const pageData = response.data;
+        const stocks = Array.isArray(pageData?.content) ? pageData.content : (Array.isArray(pageData) ? pageData : []);
+        totalPages = Number(pageData?.page?.totalPages ?? pageData?.totalPages ?? 1) || 1;
+
+        if (stocks.length > 0) {
+          await this.databaseService.saveTontineStocks(
+            stocks.map((s: any) => this.mapServerTontineStock(s, commercialUsername, sessionId))
+          );
+        }
+        page++;
+      } while (page < totalPages);
+      return true;
+    } catch (error) {
+      void this.log.log(`[OnlineListRefresh] tontine stocks full refresh failed: ${String(error)}`);
+      return false;
     }
   }
 

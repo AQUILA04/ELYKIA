@@ -4,7 +4,9 @@ Arrêt au **2026-12-14** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.75.3** — Backend **1.73.7** — Mobile **2.58.5** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.75.3** — Backend **1.73.8** — Mobile **2.58.6** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Remise tontine : stock lu en ligne** (2026-12-14, Mobile 2.58.6, Backend 1.73.8 : index IA du guide). `OnlineListRefreshService.refreshAllTontineStocks` relit toutes les pages de `/tontines/stock` si hybride actif et serveur joignable (retourne `false` sinon, sans exception). Appelé par `MemberDetailPage.buildDeliverRecapItems`, par le contrôle de `performMarkAsDelivered` (hors `forceOffline`) et par `TontineArticlePickerModal.loadStocks`. Ligne absente : 0 si le serveur a été lu, sinon `null` (inconnu) dans le récapitulatif ; le contrôle final de remise reste strict. HTML du guide dans `frontend/src/user-guide` **non régénéré** (version mkdocs-material locale différente de celle du dépôt) : à refaire avec `python -m mkdocs build -f user-guide/mkdocs.yml -d ../frontend/src/user-guide`. Autres écrans qui lisent le stock tontine en local seul : à auditer.
 
 - **Initialisation mobile : pages perdues** (2026-12-14, Backend 1.73.7, Mobile 2.58.4 puis 2.58.5 : `void` sur les journaux de `syncStocks`, règle Sonar « promesses non attendues »). `SequentialSyncManager.syncStocks` appelait `GET /tontines/stock` sans `page`/`size` : seule la 1re page Spring (20 lignes) était enregistrée (« Items Stock Tontine local 20 / serveur 75 »). Il parcourt désormais toutes les pages (`expand`, `sort=id,asc`, `commercial`). Côté serveur, `StablePageable.withIdTieBreaker` ajoute `id` en dernier tri pour stock, membres (`findMembersDto` sans ORDER BY) et collectes (`findCollectionsDto`) : sans ordre unique, OFFSET/LIMIT PostgreSQL renvoyait doublons et trous entre petites pages. Contrôle `CommercialDataSummaryService` restreint à l'année en cours ; comptage local `availableQuantity > 0`. À surveiller : autres listes paginées sans `id` dans le tri (`/tontines/deliveries/list`).
 
