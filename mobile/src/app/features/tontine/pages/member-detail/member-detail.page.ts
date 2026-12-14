@@ -62,6 +62,7 @@ import {
 import { isNetworkError } from 'src/app/core/utils/user-error-message.util';
 import { TontineOrderEditOutcomeService } from '../order-edit/tontine-order-edit-outcome.service';
 import { TontineDeliveryItemsHydrator } from 'src/app/core/services/sync/tontine-delivery-items-hydrator.service';
+import { OnlineListRefreshService } from 'src/app/core/services/online-list-refresh.service';
 import { formatPlannedDate, normalizePlannedDate, todayIsoDate } from 'src/app/core/utils/tontine-planned-date.util';
 
 interface DeliveryItemWithArticle extends TontineDeliveryItem {
@@ -130,7 +131,8 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         private orderEditOutcome: TontineOrderEditOutcomeService,
         @Optional() private societyShareService?: TontineSocietyShareService,
         @Optional() private logger?: LoggerService,
-        @Optional() private itemsHydrator?: TontineDeliveryItemsHydrator
+        @Optional() private itemsHydrator?: TontineDeliveryItemsHydrator,
+        @Optional() private onlineListRefresh?: OnlineListRefreshService
     ) { }
 
     /** Trace du parcours dans le journal de l'application (`grep TONTINE`). */
@@ -705,6 +707,16 @@ export class MemberDetailPage implements OnInit, OnDestroy {
     /** Retour de « Compléter le solde » : rouvrir le récapitulatif avec le solde à jour. */
     private reopenDeliverRecapOnReturn = false;
 
+    /** Recharge le stock tontine depuis le serveur si le mode hybride le permet (`true` : stock local = serveur). */
+    private async refreshTontineStockFromServer(sessionId: string | null | undefined): Promise<boolean> {
+        if (!sessionId || !this.commercialUsername || !this.onlineListRefresh) {
+            return false;
+        }
+        const refreshed = await this.onlineListRefresh.refreshAllTontineStocks(sessionId, this.commercialUsername);
+        this.flow('remise : stock tontine', { source: refreshed ? 'serveur' : 'local' });
+        return refreshed;
+    }
+
     /** Articles de la commande avec le stock tontine disponible chez le commercial. */
     private async buildDeliverRecapItems(): Promise<TontineDeliverRecapItem[]> {
         const items: DeliveryItemWithArticle[] = this.vm.deliveryItems.length
@@ -717,12 +729,15 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         } catch {
             sessionId = null;
         }
+        // En ligne, le stock affiché est celui du serveur ; hors ligne, celui du téléphone.
+        const serverStock = await this.refreshTontineStockFromServer(sessionId);
         const recapItems: TontineDeliverRecapItem[] = [];
         for (const item of items) {
             let stockAvailable: number | null = null;
             if (sessionId && this.commercialUsername) {
                 const stock = await this.stockRepo.getByArticle(this.commercialUsername, sessionId, item.articleId);
-                stockAvailable = stock?.availableQuantity ?? 0;
+                // Ligne absente : 0 réel si le serveur a été lu, sinon inconnu (pas de blocage sur une base incomplète).
+                stockAvailable = stock ? (stock.availableQuantity ?? 0) : (serverStock ? 0 : null);
             }
             recapItems.push({ ...item, stockAvailable });
         }
@@ -894,6 +909,9 @@ export class MemberDetailPage implements OnInit, OnDestroy {
 
             const stockUpdates: Array<{ stockId: string; quantity: number }> = [];
             const missingArticles: string[] = [];
+            if (!forceOffline) {
+                await this.refreshTontineStockFromServer(session?.id);
+            }
             if (session && this.commercialUsername) {
                 for (const item of items) {
                     const stock = await this.stockRepo.getByArticle(

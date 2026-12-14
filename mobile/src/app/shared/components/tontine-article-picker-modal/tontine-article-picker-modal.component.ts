@@ -126,6 +126,8 @@ export class TontineArticlePickerModalComponent implements OnInit {
       return;
     }
     try {
+      // En ligne, on repart du stock du serveur (sans effet hors ligne : le stock local est utilisé).
+      await this.onlineRefresh.refreshAllTontineStocks(this.sessionId, this.commercialUsername);
       this.stocks = await this.stockRepo.getByCommercialAndSession(this.commercialUsername, this.sessionId);
     } catch (error) {
       console.error('Stock tontine indisponible', error);

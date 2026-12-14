@@ -330,4 +330,66 @@ describe('OnlineListRefreshService', () => {
     expect(result).toEqual(refreshedPage as any);
     expect(articleRepository.markMissingEnabledAsDisabled).not.toHaveBeenCalled();
   }));
+
+  describe('refreshAllTontineStocks', () => {
+    const stockUrl = (page: number) =>
+      `${environment.apiUrl}/api/v1/tontines/stock?page=${page}&size=2&sort=id,asc&commercial=COM005`;
+    const stock = (id: number) => ({
+      id, commercial: 'COM005', articleId: id, articleName: `A${id}`, unitPrice: 10,
+      totalQuantity: 5, availableQuantity: 3, distributedQuantity: 2, year: 2026
+    });
+    const stockPage = (number: number, ids: number[]) => ({
+      data: { content: ids.map(stock), page: { number, totalPages: 2, totalElements: 3 } }
+    });
+
+    /** Serveur joignable, hybride actif ; lance le rafraîchissement et renvoie son résultat à la fin. */
+    function startOnlineRefresh(): { result: () => boolean | undefined } {
+      hybridSyncPreferenceService.isHybridSyncEnabled.and.resolveTo(true);
+      connectivityService.checkBackendReachable.and.resolveTo(true);
+      databaseService.saveTontineStocks.and.resolveTo();
+      let result: boolean | undefined;
+      service.refreshAllTontineStocks('s1', 'COM005', 2).then(r => { result = r; });
+      flushMicrotasks();
+      return { result: () => result };
+    }
+
+    function flushPage(page: number, body: unknown, opts?: { status: number; statusText: string }): void {
+      httpMock.expectOne(stockUrl(page)).flush(body as any, opts as any);
+      flushMicrotasks();
+    }
+
+    it('does nothing and returns false when hybrid sync is disabled', async () => {
+      hybridSyncPreferenceService.isHybridSyncEnabled.and.resolveTo(false);
+
+      await expectAsync(service.refreshAllTontineStocks('s1', 'COM005', 2)).toBeResolvedTo(false);
+      expect(databaseService.saveTontineStocks).not.toHaveBeenCalled();
+    });
+
+    it('does nothing and returns false when the backend is unreachable', async () => {
+      hybridSyncPreferenceService.isHybridSyncEnabled.and.resolveTo(true);
+      connectivityService.checkBackendReachable.and.resolveTo(false);
+
+      await expectAsync(service.refreshAllTontineStocks('s1', 'COM005', 2)).toBeResolvedTo(false);
+      expect(databaseService.saveTontineStocks).not.toHaveBeenCalled();
+    });
+
+    it('reads every page and saves all rows', fakeAsync(() => {
+      const refresh = startOnlineRefresh();
+      flushPage(0, stockPage(0, [1, 2]));
+      flushPage(1, stockPage(1, [3]));
+
+      expect(refresh.result()).toBeTrue();
+      const saved = databaseService.saveTontineStocks.calls.allArgs().reduce((all, args) => all.concat(args[0]), [] as any[]);
+      expect(saved.map(row => row.id)).toEqual(['1', '2', '3']);
+      expect(saved.every(row => row.tontineSessionId === 's1')).toBeTrue();
+    }));
+
+    it('returns false (never throws) when a page fails', fakeAsync(() => {
+      const refresh = startOnlineRefresh();
+      flushPage(0, stockPage(0, [1, 2]));
+      flushPage(1, 'boom', { status: 500, statusText: 'Server Error' });
+
+      expect(refresh.result()).toBeFalse();
+    }));
+  });
 });

@@ -16,6 +16,19 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **Pagination stable pour l'initialisation mobile —** les listes paginées du stock tontine, des membres tontine et des collectes tontine ajoutent `id` comme dernier critère de tri (`StablePageable`). Sans ordre unique, PostgreSQL pouvait renvoyer des lignes en double et en sauter d'autres quand le téléphone lisait plusieurs petites pages. Le tri principal ne change pas.
 - **Résumé de contrôle du stock tontine —** le nombre de lignes et la quantité disponible comptent l'année en cours, comme la liste envoyée au téléphone.
 
+## Backend — [1.73.8] — 2026-12-14
+
+### Changed
+
+- **Guide utilisateur (index IA) —** l'index de l'assistant reprend la nouvelle précision sur le stock tontine du récapitulatif de remise (mobile). Aucun changement de code.
+
+## Mobile — [2.58.6] — 2026-12-14
+
+### Fixed
+
+- **Remise tontine : stock lu sur le serveur quand on est en ligne —** le récapitulatif de remise, le contrôle à la confirmation et « Ajouter un article de mon stock » ne lisaient que le stock du téléphone : une initialisation incomplète affichait « Stock tontine : 0 · insuffisant » à un commercial pourtant en ligne. Avec le mode hybride actif et le serveur joignable, tout le stock tontine du commercial est maintenant relu (toutes les pages) avant l'affichage et avant la remise. Hors ligne ou en cas d'échec, le stock du téléphone reste utilisé, sans erreur.
+- **Article absent du stock local —** si le serveur n'a pas pu être lu, la quantité d'un article absent n'est plus comptée comme 0 : elle reste inconnue et ne bloque plus l'affichage du récapitulatif. Si le serveur a été lu, l'absence vaut bien 0.
+
 ## Mobile — [2.58.5] — 2026-12-14
 
 ### Fixed
