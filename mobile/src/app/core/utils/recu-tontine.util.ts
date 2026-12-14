@@ -12,10 +12,13 @@ import { computeTontineOrderBalance, tontineOrderBalanceLabels } from './tontine
 /** Largeur du ticket en caractères (papier 58 mm). À ajuster si l'imprimante coupe les lignes. */
 export const COLS = 32;
 
+/**
+ * Une ligne du ticket. Toutes les lignes ont la même taille : le service d'impression relit le HTML
+ * comme du texte brut et applique la plus grande taille rencontrée à tout le ticket (double largeur,
+ * lignes coupées vers 16 caractères). Aucune ligne n'est donc agrandie.
+ */
 export interface ReceiptLine {
   text: string;
-  /** Double taille : la ligne doit tenir dans `COLS / 2` caractères. */
-  big?: boolean;
 }
 
 export interface TontineReceiptItem {
@@ -140,7 +143,7 @@ export function buildTontineReceiptLines(model: TontineReceiptModel): ReceiptLin
   const text = (value: string): ReceiptLine => ({ text: value });
 
   // En-tête
-  push(text(double), { text: center('AMENOUVEVE-YAVEH', COLS / 2), big: true });
+  push(text(double), text(center('AMENOUVEVE-YAVEH', COLS)));
   push(text(center(toAscii(model.title), COLS)), text(center('TONTINE', COLS)), text(double));
 
   // Références
@@ -189,10 +192,7 @@ export function buildTontineReceiptLines(model: TontineReceiptModel): ReceiptLin
     );
     const dueTitle = balance.amountDue > 0 ? raw.due : raw.refundable;
     const last = balance.amountDue > 0 ? balance.amountDue : balance.refundableBalance;
-    push(text(center(label(dueTitle).toUpperCase(), COLS)), {
-      text: center(`${formatAmount(last)} F`, COLS / 2),
-      big: true
-    });
+    push(text(center(label(dueTitle).toUpperCase(), COLS)), text(center(`${formatAmount(last)} F`, COLS)));
   }
   push(text(double));
 
@@ -200,7 +200,7 @@ export function buildTontineReceiptLines(model: TontineReceiptModel): ReceiptLin
   push(text(center('Merci pour votre confiance', COLS)));
   const code = toAscii(model.authenticityCode);
   if (code) {
-    push(text(''), { text: center(code, code.length <= COLS / 2 ? COLS / 2 : COLS), big: code.length <= COLS / 2 });
+    push(text(''), text(center(code, COLS)));
     push(text(center('Verif. recu : Elykia', COLS)));
   }
   push(text(double));
@@ -211,10 +211,10 @@ function escapeHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-/** Document HTML du reçu : une ligne = un `<pre>`, tout en gras, police à chasse fixe de `COLS` colonnes. */
+/** Document HTML du reçu : une ligne = un `<pre>`, tout en gras, une seule taille, police à chasse fixe de `COLS` colonnes. */
 export function renderTontineReceiptHtml(lines: ReceiptLine[], title: string): string {
   const body = lines
-    .map(line => `<pre class="${line.big ? 'big' : 'l'}">${escapeHtml(line.text) || ' '}</pre>`)
+    .map(line => `<pre>${escapeHtml(line.text) || ' '}</pre>`)
     .join('\n');
   return `<!DOCTYPE html>
 <html>
@@ -225,9 +225,7 @@ export function renderTontineReceiptHtml(lines: ReceiptLine[], title: string): s
     * { box-sizing: border-box; margin: 0; padding: 0; color: #000; }
     @media print { @page { margin: 1mm; } }
     body { width: 56mm; font-family: 'Courier New', Courier, monospace; font-weight: bold; }
-    pre { font-family: 'Courier New', Courier, monospace; font-weight: bold; white-space: pre; line-height: 1.3; }
-    pre.l { font-size: 11px; }
-    pre.big { font-size: 22px; line-height: 1.2; }
+    pre { font-family: 'Courier New', Courier, monospace; font-weight: bold; font-size: 11px; white-space: pre; line-height: 1.3; }
   </style>
 </head>
 <body>

@@ -1,4 +1,12 @@
-import { buildTontineReceiptLines, COLS, formatAmount, padRow, TontineReceiptModel, wrapText } from './recu-tontine.util';
+import {
+  buildTontineReceiptLines,
+  COLS,
+  formatAmount,
+  padRow,
+  renderTontineReceiptHtml,
+  TontineReceiptModel,
+  wrapText
+} from './recu-tontine.util';
 
 const model = (overrides: Partial<TontineReceiptModel> = {}): TontineReceiptModel => ({
   title: 'RECU DE COMMANDE',
@@ -39,10 +47,17 @@ describe('recu-tontine util', () => {
     expect(wrapText('SPAGHETTI BONITA PETIT GRAIN', 20)).toEqual(['SPAGHETTI BONITA', 'PETIT GRAIN']);
   });
 
-  it('never exceeds the ticket width (double size lines count twice)', () => {
+  it('never exceeds the ticket width', () => {
     for (const line of buildTontineReceiptLines(model())) {
-      expect(line.text.length * (line.big ? 2 : 1)).toBeLessThanOrEqual(COLS);
+      expect(line.text.length).toBeLessThanOrEqual(COLS);
     }
+  });
+
+  it('uses a single character size on the whole ticket (no double width)', () => {
+    const html = renderTontineReceiptHtml(buildTontineReceiptLines(model()), 'Recu');
+    expect(html).not.toContain('class="big"');
+    expect(html).not.toMatch(/font-size:\s*(1[2-9]|[2-9]\d)px/);
+    expect(html.match(/font-size/g)?.length).toBe(1);
   });
 
   it('prints quantity at the end of each article line and the total of articles', () => {
@@ -52,11 +67,11 @@ describe('recu-tontine util', () => {
     expect(texts).toContain(padRow('Total articles', '13'));
   });
 
-  it('puts the refundable balance in big characters', () => {
-    const lines = buildTontineReceiptLines(model());
-    const big = lines.find(l => l.big && l.text.includes('50 F'));
-    expect(big).toBeDefined();
-    expect(lines.map(l => l.text).some(t => t.includes('RELIQUAT A RESTITUER'))).toBeTrue();
+  it('prints the refundable balance on its own centered line', () => {
+    const texts = buildTontineReceiptLines(model()).map(l => l.text);
+    const title = texts.findIndex(t => t.includes('RELIQUAT A RESTITUER'));
+    expect(title).toBeGreaterThan(-1);
+    expect(texts[title + 1].trim()).toBe('50 F');
   });
 
   it('strips accents', () => {
