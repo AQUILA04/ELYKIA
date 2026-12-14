@@ -14,6 +14,7 @@
     [recipientsError]="recipientsError"
     [isLoadingSession]="isLoadingSession"
     [isSubmitting]="isSubmitting"
+    [renewalRequired]="isRenewalRequired"
     [error]="error"
     [success]="success"
     [selectedShortcut]="selectedShortcut"
@@ -214,6 +215,9 @@
 <!-- Footer hors ion-content : évite le saut du bouton au focus clavier (sticky). -->
 <ion-footer class="join-footer ion-no-border" *ngIf="!success && !isLoadingSession && session?.joinable">
   <div class="join-footer-inner">
+    <p class="elyk-form-error" *ngIf="isRenewalRequired" data-testid="e2e-tontine-join-renewal-banner">
+      Votre dossier doit être mis à jour pour 2027 — rapprochez-vous de votre commercial ou de votre agence avant d'adhérer à une nouvelle session.
+    </p>
     <ion-button
       expand="block"
       class="elyk-btn-gold"

@@ -41,6 +41,7 @@ export class TontineJoinDesktopComponent {
   readonly recipientsError = input('');
   readonly isLoadingSession = input(false);
   readonly isSubmitting = input(false);
+  readonly renewalRequired = input(false);
   readonly error = input('');
   readonly success = input<CustomerTontineJoinResponse | null>(null);
   readonly selectedShortcut = input<number | null>(null);

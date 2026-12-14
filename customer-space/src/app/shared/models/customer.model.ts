@@ -382,3 +382,16 @@ export interface CustomerPaymentProof {
   ocrStatus: PaymentProofOcrStatus;
   detectedReference?: string | null;
 }
+
+// ─── RÈGLES DE VALIDATION COMMUNES (RG-01) ──────────────────────────────────
+
+export interface CustomerValidationRules {
+  minAge: number;
+  allowedPhonePrefixes: string[];
+  forbiddenGenericPhones: string[];
+  forbiddenGenericCardIds: string[];
+  idCardPhotoRequired: boolean;
+  contactPersonRequired: boolean;
+  activeCycleYear: number;
+  strictValidationEnabled: boolean;
+}

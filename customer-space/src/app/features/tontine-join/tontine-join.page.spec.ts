@@ -1,18 +1,21 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { EMPTY, of } from 'rxjs';
 import { IonicModule } from '@ionic/angular';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { TontineJoinPage } from './tontine-join.page';
 import { CustomerApiService } from '../../shared/services/customer-api.service';
+import { CustomerSessionService } from '../../shared/services/customer-session.service';
 import { LayoutService } from '../../shared/layout/layout.service';
 
 describe('TontineJoinPage', () => {
   let fixture: ComponentFixture<TontineJoinPage>;
   let api: jasmine.SpyObj<CustomerApiService>;
   let router: jasmine.SpyObj<Router>;
+  let requiresRenewal = false;
 
   beforeEach(async () => {
+    requiresRenewal = false;
     api = jasmine.createSpyObj('CustomerApiService', [
       'getCurrentTontineSession',
       'listJoinableTontineSessions',
@@ -54,6 +57,18 @@ describe('TontineJoinPage', () => {
       providers: [
         { provide: CustomerApiService, useValue: api },
         { provide: Router, useValue: router },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: { get: () => null } } },
+        },
+        {
+          provide: CustomerSessionService,
+          useValue: {
+            get requiresRenewal() {
+              return requiresRenewal;
+            },
+          },
+        },
         { provide: LayoutService, useValue: { isDesktop: () => false, refresh: () => undefined } },
       ],
     }).compileComponents();

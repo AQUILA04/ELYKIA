@@ -111,6 +111,13 @@ public class CustomerOnboardingService {
         return latestDeposit(client.getId()).map(this::toDepositDto);
     }
 
+    /** Code d'erreur stable renvoyé à l'espace client lorsqu'un renouvellement de dossier est requis. */
+    public static final String CLIENT_RENEWAL_REQUIRED = "CLIENT_RENEWAL_REQUIRED";
+
+    /**
+     * Consultation (achats, tontines, paiements d'une opération existante) : seuls les comptes en attente ou
+     * refusés sont bloqués. Un client {@code DORMANT}/{@code ARCHIVED} conserve la lecture et l'encaissement (CH-04 B).
+     */
     public void assertPortalFeatureAllowed(Client client) {
         if (client == null) {
             return;
@@ -122,13 +129,26 @@ public class CustomerOnboardingService {
             throw new CustomValidationException(
                     "Votre compte est en attente de validation. Complétez votre dossier ou effectuez un dépôt initial.");
         }
+    }
+
+    /**
+     * Nouvelle commande, adhésion tontine ou déclaration d'adhésion : exige un client {@code ACTIVE}. Pour un
+     * {@code DORMANT}/{@code ARCHIVED}, l'erreur porte le code stable {@link #CLIENT_RENEWAL_REQUIRED}.
+     */
+    public void assertPortalNewOperationAllowed(Client client) {
+        assertPortalFeatureAllowed(client);
+        if (client == null) {
+            return;
+        }
         if (client.isActivationDormant()) {
             throw new CustomValidationException(
-                    "Votre dossier doit être renouvelé pour l'année en cours. Rapprochez-vous de votre commercial ou de votre agence.");
+                    "Votre dossier doit être mis à jour pour l'année en cours. Rapprochez-vous de votre commercial ou de votre agence.",
+                    CLIENT_RENEWAL_REQUIRED);
         }
         if (client.isActivationArchived()) {
             throw new CustomValidationException(
-                    "Votre dossier est archivé. Rapprochez-vous de votre commercial ou de votre agence pour le réactiver.");
+                    "Votre dossier est archivé. Rapprochez-vous de votre commercial ou de votre agence pour le réactiver.",
+                    CLIENT_RENEWAL_REQUIRED);
         }
     }
 

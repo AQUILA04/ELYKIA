@@ -19,6 +19,7 @@ export class CartDesktopComponent {
   readonly lines = input<CartLine[]>([]);
   readonly totalAmount = input(0);
   readonly isSubmitting = input(false);
+  readonly renewalRequired = input(false);
   readonly error = input('');
   readonly back = output<void>();
   readonly clear = output<void>();

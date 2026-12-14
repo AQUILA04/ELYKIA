@@ -8,7 +8,7 @@ import { TokenStorageService } from '@shared/service/token-storage.service';
 @Component({
   selector: 'app-accountdetails',
   template: '<div class="loading">Redirection…</div>',
-  styles: ['.loading { padding: 48px; text-align: center; color: #6b7a99; }'],
+  styles: ['.loading { padding: 48px; text-align: center; color: var(--ely-text-muted); }'],
   standalone: false
 })
 export class AccountdetailsComponent implements OnInit {

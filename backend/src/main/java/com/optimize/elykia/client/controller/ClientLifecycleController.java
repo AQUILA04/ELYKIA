@@ -5,6 +5,7 @@ import com.optimize.common.entities.util.ResponseUtil;
 import com.optimize.elykia.client.dto.ClientLifecycleDtos;
 import com.optimize.elykia.client.dto.ClientRenewRequestDto;
 import com.optimize.elykia.client.dto.ClientValidationRulesDto;
+import com.optimize.elykia.client.service.ClientArchiveService;
 import com.optimize.elykia.client.service.ClientHistoryService;
 import com.optimize.elykia.client.service.ClientRenewalService;
 import com.optimize.elykia.client.service.ClientRolloverService;
@@ -30,6 +31,7 @@ public class ClientLifecycleController {
     private final ClientRenewalService renewalService;
     private final ClientHistoryService historyService;
     private final ClientRolloverService rolloverService;
+    private final ClientArchiveService archiveService;
 
     @GetMapping("/validation-rules")
     public ResponseEntity<Response> getValidationRules() {
@@ -105,6 +107,32 @@ public class ClientLifecycleController {
         return new ResponseEntity<>(
                 ResponseUtil.successResponse(
                         rolloverService.archiveDormants(request != null ? request.reason() : null)),
+                HttpStatus.OK);
+    }
+
+    @GetMapping("/archive-preview")
+    @PreAuthorize("hasAnyAuthority('ROLE_CLIENT_ARCHIVE_DORMANT', 'ROLE_ADMIN')")
+    public ResponseEntity<Response> archivePreview(@RequestParam Long agencyId) {
+        return new ResponseEntity<>(
+                ResponseUtil.successResponse(archiveService.preview(agencyId)), HttpStatus.OK);
+    }
+
+    @GetMapping("/archive-preview/export")
+    @PreAuthorize("hasAnyAuthority('ROLE_CLIENT_ARCHIVE_DORMANT', 'ROLE_ADMIN')")
+    public ResponseEntity<byte[]> exportArchivePreview(@RequestParam Long agencyId) {
+        return ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"clients-dormants-agence-" + agencyId + ".csv\"")
+                .contentType(org.springframework.http.MediaType.parseMediaType("text/csv; charset=UTF-8"))
+                .body(archiveService.exportCsv(agencyId));
+    }
+
+    @PostMapping("/archive")
+    @PreAuthorize("hasAnyAuthority('ROLE_CLIENT_ARCHIVE_DORMANT', 'ROLE_ADMIN')")
+    public ResponseEntity<Response> archiveAgency(@RequestBody ClientLifecycleDtos.ArchiveAgencyRequest request) {
+        return new ResponseEntity<>(
+                ResponseUtil.successResponse(archiveService.archive(
+                        request.agencyId(), Boolean.TRUE.equals(request.confirm()), request.reason())),
                 HttpStatus.OK);
     }
 }

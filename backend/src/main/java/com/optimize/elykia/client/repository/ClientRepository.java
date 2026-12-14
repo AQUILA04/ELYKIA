@@ -256,6 +256,24 @@ public interface ClientRepository extends GenericRepository<Client, Long> {
 
     long countByActivationStatusAndStateNot(ClientActivationStatus activationStatus, State state);
 
+    List<Client> findByActivationStatusAndAgencyIdAndStateNotOrderByLastnameAscFirstnameAsc(
+            ClientActivationStatus activationStatus, Long agencyId, State state);
+
+    long countByActivationStatusAndLastRenewedAtIsNotNullAndStateNot(
+            ClientActivationStatus activationStatus, State state);
+
+    long countByActivationStatusAndLastRenewedAtIsNullAndStateNot(
+            ClientActivationStatus activationStatus, State state);
+
+    /** Renouvellements enregistrés depuis {@code since}, regroupés par utilisateur (RG-39). */
+    @Query("""
+            SELECT c.lastRenewedBy, COUNT(c) FROM Client c
+            WHERE c.state <> com.optimize.common.entities.enums.State.DELETED
+            AND c.lastRenewedAt >= :since AND c.lastRenewedBy IS NOT NULL
+            GROUP BY c.lastRenewedBy ORDER BY COUNT(c) DESC
+            """)
+    List<Object[]> countRenewalsSinceGroupedByUser(@Param("since") java.time.LocalDateTime since);
+
     boolean existsByPhone(String phone);
 
     boolean existsByCardID(String cardID);

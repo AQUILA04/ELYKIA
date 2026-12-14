@@ -41,6 +41,17 @@
         </div>
       </div>
 
+      <div
+        class="pending-banner elyk-animate"
+        *ngIf="dashboard.activationStatus === 'DORMANT' || dashboard.activationStatus === 'ARCHIVED'"
+        data-testid="e2e-dashboard-renewal">
+        <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+        <div>
+          <strong>{{ dashboard.activationStatus === 'ARCHIVED' ? 'Dossier archivé' : 'Mise à jour de votre dossier requise' }}</strong>
+          <p>Votre dossier doit être mis à jour pour 2027 — rapprochez-vous de votre commercial ou de votre agence. Vous pouvez continuer à consulter vos achats et tontines en cours.</p>
+        </div>
+      </div>
+
       <ng-container *ngIf="dashboard.activationStatus !== 'PENDING'; else pendingOnly">
         <app-credit-progress-card
           data-testid="e2e-dashboard-credit-card"

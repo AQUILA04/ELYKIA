@@ -3,6 +3,7 @@ import { of } from 'rxjs';
 import { CartPage } from './cart.page';
 import { CartService } from '../../shared/services/cart.service';
 import { CustomerApiService } from '../../shared/services/customer-api.service';
+import { CustomerSessionService } from '../../shared/services/customer-session.service';
 import { FeatureFlagService } from '../../shared/services/feature-flag.service';
 import { IonicModule } from '@ionic/angular';
 import { Router } from '@angular/router';
@@ -62,5 +63,17 @@ describe('CartPage', () => {
     cart.add(article);
     fixture.componentInstance.clearCart();
     expect(cart.totalItems).toBe(0);
+  });
+
+  it('blocks order submission when customer dossier requires renewal (DORMANT)', async () => {
+    const session = TestBed.inject(CustomerSessionService);
+    spyOnProperty(session, 'requiresRenewal', 'get').and.returnValue(true);
+    const api = TestBed.inject(CustomerApiService);
+    const submitSpy = spyOn(api, 'submitOrder');
+    fixture.detectChanges();
+    expect(fixture.componentInstance.isRenewalRequired).toBeTrue();
+    await fixture.componentInstance.submitOrder();
+    expect(submitSpy).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.error).toContain('2027');
   });
 });

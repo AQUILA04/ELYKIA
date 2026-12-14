@@ -13,6 +13,7 @@ import { ElykPageHeaderComponent } from '../../shared/ui';
 import { FeatureFlagService, FeatureFlags } from '../../shared/services/feature-flag.service';
 
 /** Page Panier — Type C. */
+import { CustomerSessionService } from '../../shared/services/customer-session.service';
 import { LayoutService } from '../../shared/layout/layout.service';
 import { CartDesktopComponent } from './desktop/cart-desktop.component';
 import { IfUnitPriceDirective } from '../../shared/directives/if-unit-price.directive';
@@ -28,6 +29,7 @@ export class CartPage implements OnInit, OnDestroy {
   readonly layout = inject(LayoutService);
   private readonly journal = inject(UserJournalService);
   private readonly featureFlags = inject(FeatureFlagService);
+  private readonly session = inject(CustomerSessionService);
   lines: CartLine[] = [];
   isSubmitting = false;
   error = '';
@@ -42,6 +44,8 @@ export class CartPage implements OnInit, OnDestroy {
   ) {}
 
   get totalAmount(): number { return this.cart.totalAmount; }
+
+  get isRenewalRequired(): boolean { return this.session.requiresRenewal; }
 
   ngOnInit(): void {
     this.sub = this.cart.cart$.subscribe((lines) => { this.lines = lines; });
@@ -97,6 +101,10 @@ export class CartPage implements OnInit, OnDestroy {
 
   async submitOrder(): Promise<void> {
     if (this.lines.length === 0) return;
+    if (this.isRenewalRequired) {
+      this.error = 'Votre dossier doit être mis à jour pour 2027 avant de passer une nouvelle commande.';
+      return;
+    }
     this.isSubmitting = true;
     this.error = '';
     try {

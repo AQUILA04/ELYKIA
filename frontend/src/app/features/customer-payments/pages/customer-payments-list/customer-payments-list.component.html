@@ -95,7 +95,7 @@
                         #{{ row.creditId }}
                       </button>
                     </td>
-                    <td style="font-family: 'DM Mono', monospace;">{{ row.installmentNumber }}</td>
+                    <td style="font-family: var(--ely-font-mono);">{{ row.installmentNumber }}</td>
                     <ng-container
                       *ngTemplateOutlet="mmProofCells; context: { $implicit: row, tab: 'credit', proofTestId: 'e2e-customer-payment-proof' }"
                     ></ng-container>
@@ -156,7 +156,7 @@
                   <tr [class.highlighted-row]="highlightId === row.id" [attr.data-testid]="'e2e-customer-tontine-payment-row'" [attr.data-submission-id]="row.id">
                     <td style="font-weight: 500; color: var(--navy)">{{ row.clientName || ('#' + row.clientId) }}</td>
                     <td>{{ row.tontineCollector || '—' }}</td>
-                    <td style="font-family: 'DM Mono', monospace;">#{{ row.tontineMemberId }}</td>
+                    <td style="font-family: var(--ely-font-mono);">#{{ row.tontineMemberId }}</td>
                     <ng-container
                       *ngTemplateOutlet="mmProofCells; context: { $implicit: row, tab: 'tontine', proofTestId: 'e2e-customer-tontine-payment-proof' }"
                     ></ng-container>

@@ -1,22 +1,22 @@
 /* Aligné sur client-list */
 
 .account-page {
-  --navy: var(--brand-primary, #003366);
-  --navy-dark: var(--brand-primary-dark, #002244);
-  --navy-pale: var(--brand-primary-pale, #e8eef6);
-  --navy-xpale: var(--brand-primary-xpale, #f0f4f9);
-  --bg-page: #f2f4f8;
-  --bg-white: #ffffff;
-  --border: #dde3ec;
-  --text-muted: #6b7a99;
-  --text-light: #9aacc4;
-  --green: #1d8a3c;
-  --green-pale: #e6f5eb;
-  --orange: #c75000;
-  --red: #b91c1c;
-  --red-pale: #fef2f2;
-  --kpi-cyan: var(--brand-secondary, #0095c8);
-  --cyan-pale: #e0f4ff;
+  --navy: var(--ely-color-primary);
+  --navy-dark: var(--ely-color-primary-hover);
+  --navy-pale: var(--ely-color-primary-subtle);
+  --navy-xpale: var(--ely-color-primary-surface);
+  --bg-page: var(--ely-surface-page);
+  --bg-white: var(--ely-surface-card);
+  --border: var(--ely-border);
+  --text-muted: var(--ely-text-muted);
+  --text-light: var(--ely-text-subtle);
+  --green: var(--ely-status-ok);
+  --green-pale: var(--ely-status-ok-bg);
+  --orange: var(--ely-status-warn);
+  --red: var(--ely-status-late);
+  --red-pale: var(--ely-status-late-bg);
+  --kpi-cyan: var(--ely-color-accent);
+  --cyan-pale: var(--ely-color-accent-subtle);
   --shadow-sm: 0 1px 3px rgba(0, 51, 102, 0.08);
   --radius: 12px;
   --radius-sm: 8px;
@@ -41,7 +41,7 @@
   height: calc(100vh - 80px);
   padding: 0;
   overflow: hidden;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--ely-font-sans);
   background-color: var(--bg-page);
 }
 
@@ -79,7 +79,7 @@
 .account-page .breadcrumb-link svg { width: 16px; height: 16px; }
 
 .account-page .date-display {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 11px;
   color: var(--text-light);
 }
@@ -105,11 +105,11 @@
   letter-spacing: .1em;
   text-transform: uppercase;
   color: var(--text-light);
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
 }
 
 .account-page .last-update {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 11px;
   color: var(--text-light);
 }
@@ -208,7 +208,7 @@
 }
 
 .account-page .kpi-value {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 20px;
   font-weight: 700;
   line-height: 1.2;
@@ -270,7 +270,7 @@
   height: 32px;
   padding: 0 10px;
   font-size: 13px;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--ely-font-sans);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: white;
@@ -372,7 +372,7 @@
 .account-page .data-table tbody tr:hover td { background: var(--navy-xpale); }
 
 .account-page .col-ref {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 11px;
   color: var(--text-muted);
 }
@@ -383,13 +383,13 @@
 }
 
 .account-page .col-account {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 12px;
   color: var(--navy);
 }
 
 .account-page .col-balance {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 13px;
   font-weight: 600;
   color: var(--navy);
@@ -418,7 +418,7 @@
 .account-page .status-closed {
   background: var(--red-pale);
   color: var(--red);
-  border: 1px solid #fca5a5;
+  border: 1px solid var(--ely-status-late);
 }
 .account-page .status-default {
   background: var(--navy-xpale);
@@ -453,7 +453,7 @@
 .account-page .btn-detail svg { width: 12px; height: 12px; }
 .account-page .btn-detail.btn-danger {
   color: var(--red);
-  border-color: #fca5a5;
+  border-color: var(--ely-status-late);
   background: var(--red-pale);
 }
 .account-page .btn-detail.btn-danger:hover {
@@ -557,7 +557,7 @@
 .account-page .detail-account-number {
   display: block;
   margin-top: 2px;
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 12px;
   color: var(--text-muted);
 }
@@ -573,12 +573,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid #fff;
-  color: #fff;
+  border: 2px solid var(--ely-surface-card);
+  color: var(--ely-surface-card);
   font-size: 15px;
   font-weight: 800;
   letter-spacing: 0.04em;
-  background: linear-gradient(145deg, #1e4a7a 0%, #003366 100%);
+  background: linear-gradient(145deg, var(--ely-color-primary-hover) 0%, var(--ely-color-primary) 100%);
   box-shadow:
     0 0 0 1px rgba(0, 51, 102, 0.12),
     0 2px 8px rgba(0, 51, 102, 0.12);
@@ -612,7 +612,7 @@
 }
 
 .account-page .detail-grid dd.mono {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
 }
 
 .account-page .detail-grid dd.balance {
