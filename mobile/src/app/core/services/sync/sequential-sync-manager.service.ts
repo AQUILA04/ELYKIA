@@ -583,7 +583,7 @@ export class SequentialSyncManager implements ISequentialSyncManager {
                 true
               );
               result.errors.push(syncError);
-              this.log.log(`SequentialSyncManager: Network error on stocks page ${page}: ${error.message}`);
+              void this.log.log(`SequentialSyncManager: Network error on stocks page ${page}: ${error.message}`);
               return throwError(() => syncError);
             }),
             switchMap(response => {
@@ -606,7 +606,7 @@ export class SequentialSyncManager implements ISequentialSyncManager {
                 result.totalItems = totalElements;
               }
 
-              this.log.log(
+              void this.log.log(
                 `SequentialSyncManager: Processing stocks page ${currentPage + 1}/${totalPages} - ${stocks.length} stocks`
               );
 
@@ -634,7 +634,7 @@ export class SequentialSyncManager implements ISequentialSyncManager {
                 map(() => {
                   result.processedPages++;
                   result.savedItems += mappedStocks.length;
-                  this.log.log(
+                  void this.log.log(
                     `SequentialSyncManager: Saved stocks page ${currentPage + 1}/${totalPages} - ${mappedStocks.length} stocks`
                   );
                   return { currentPage, hasMore: currentPage < totalPages - 1 };
@@ -647,7 +647,7 @@ export class SequentialSyncManager implements ISequentialSyncManager {
                     false
                   );
                   result.errors.push(syncError);
-                  this.log.log(`SequentialSyncManager: Database error on stocks page ${page}: ${error.message}`);
+                  void this.log.log(`SequentialSyncManager: Database error on stocks page ${page}: ${error.message}`);
                   return throwError(() => syncError);
                 })
               );
@@ -660,7 +660,7 @@ export class SequentialSyncManager implements ISequentialSyncManager {
           reduce(() => result, result),
           map(() => {
             if (result.totalItems > 0 && receivedStockIds.size !== result.totalItems) {
-              this.log.log(
+              void this.log.log(
                 `SequentialSyncManager: Stocks incomplets - ${receivedStockIds.size} lignes distinctes reçues pour ${result.totalItems} annoncées`
               );
             }
@@ -670,13 +670,13 @@ export class SequentialSyncManager implements ISequentialSyncManager {
       }),
       tap(() => {
         this.stocksSyncLock = false;
-        this.log.log(
+        void this.log.log(
           `SequentialSyncManager: Stocks sync completed - ${result.savedItems}/${result.totalItems} items saved, ${result.errors.length} errors`
         );
       }),
       catchError(error => {
         this.stocksSyncLock = false;
-        this.log.log(`SequentialSyncManager: Stocks sync failed: ${error.message}`);
+        void this.log.log(`SequentialSyncManager: Stocks sync failed: ${error.message}`);
         return throwError(() => error);
       })
     );
