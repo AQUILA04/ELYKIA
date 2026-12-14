@@ -2,6 +2,8 @@
 
 > Statut : proposition, en attente de validation métier des trois cahiers des charges (décembre 2026).
 > Les cahiers sont dans `docs/cahiers-des-charges/`. Aucune vérification dans le code n'a été faite pour ce document.
+>
+> **Suite exécutable (vérifiée sur `migration-develop` au 2026-12-14) :** voir [`.cursor/plans/plan_implementation_migration_2027.plan.md`](plan_implementation_migration_2027.plan.md) — plan d'implémentation étape par étape (Étapes 0 à 6, lots Backend/Frontend/Mobile/Espace client, inventaire des 12 points d'entrée `RG-31`, impacts croisés, réservations Flyway `V110`–`V120` et SQLite `v47`–`v49`, et réalignement constatant que **Finance Lots 1–8** et **Tontine Lots 1–7 & 10** sont déjà fusionnés sur `migration-develop`).
 
 ## Sources
 
@@ -11,7 +13,7 @@
 | Packs tontine prédéfinis | `docs/cahiers-des-charges/cahier-des-charges-packs-tontine-elykia.pdf` | 1.0 — 09/12/2026 | Catalogue publié avant l'ouverture des adhésions de la 5ᵉ édition |
 | Gestion du personnel | `docs/cahiers-des-charges/cahier-des-charges-gestion-personnel-elykia.pdf` | 1.0 — 08/12/2026 | Aucune |
 
-Modules déjà migrés : Stock, Ventes & Recouvrement. Finance & Caisse : plan et maquettes dans `.cursor/plans/finance_redesign.plan.md`.
+Modules déjà migrés : Stock, Ventes & Recouvrement, Finance & Caisse (lots 1 à 8, `.cursor/plans/finance_redesign.plan.md`), Tontine (lots 1 à 7 et 10, `.cursor/plans/tontine_redesign.plan.md`).
 
 ## Ce que chaque cahier impose
 

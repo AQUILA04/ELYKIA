@@ -38,6 +38,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
   - **Double vue « Clients 2027 » / « Clients existants » (`RG-18`–`RG-26`)** : onglet **Clients 2027** sélectionné par défaut à chaque ouverture avec compteurs et état vide Jour 1, exclusion des `ARCHIVED` à la synchronisation (`RG-26`), recherche étendue par numéro de pièce, recherche agence exacte, bandeau **« Mettre à jour pour continuer »** sur la fiche dormante (recouvrements en cours conservés `CH-04 B`), verrouillage nom/prénom sur fiche déjà synchronisée (`RG-23`), formulaire `new-client` / `edit-client` (`?mode=renew`) avec interrupteur de vérification téléphone et checklist live `RG-02`, et filtrage actif par défaut dans `ClientSelectorModalComponent` (`RG-24`).
   - **Renouvellement hors ligne prioritaire (`CH-05 A`, `RG-21`–`RG-22`)** : un client renouvelé hors ligne repasse immédiatement actif localement (`pendingRenewal = 1`, protégé contre la purge), et `ClientSyncService.syncPendingRenewals()` s'exécute en tête de `syncAll` via `POST /api/v1/clients/{id}/renew` avant toute vente, commande ou tontine dépendante (rollback en `DORMANT` en cas de refus 4xx).
 
+## Docs & Infra — Plan d'implémentation 2027 — 2026-12-14
+
+### Added
+
+- **Docs — Plan d'implémentation étape par étape des chantiers 2027 (`.cursor/plans/plan_implementation_migration_2027.plan.md`).** Audit vérifié du code réel de `migration-develop` (`Backend 2.36.0` / `V109`, `Frontend 3.21.0`, `Mobile 3.6.0` / SQLite `v46`, `Customer-space 0.20.0`) à partir de `.cursor/plans/ordre_migration_frontend_2027.plan.md` et des trois cahiers des charges de décembre 2026 (`Validation des clients 2027`, `Packs tontine prédéfinis`, `Gestion du personnel`) : feuille de route en 7 étapes (Étapes 0 à 6) réalignée sur les modules déjà livrés (Finance lots 1–8, Tontine lots 1–7 & 10, façade OAuth2), inventaire complet des 12 points d'entrée `RG-31`, architecture Spring Modulith (`ClientOngoingOperationPort` + futur 21ᵉ module `payroll`), réservations Flyway (`V110`–`V120+`) et SQLite (`v47`–`v49`), impacts ciblés sur les modules déjà migrés, matrice des arbitrages `CH-xx`/`Q-xx`, table `elykia-operations-rigor` et runbook de bascule 2027.
+
 ## Docs & Infra — Façade OAuth2 / OIDC & Contabo — 2026-12-10
 
 ### Added
