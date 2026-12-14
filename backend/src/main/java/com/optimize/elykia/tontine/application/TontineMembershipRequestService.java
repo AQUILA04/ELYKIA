@@ -86,6 +86,7 @@ public class TontineMembershipRequestService {
             throw new CustomValidationException("La mise proposée doit être strictement positive.");
         }
         Client client = clientService.getById(clientId);
+        client.requireActiveForNewOperation();
         TontineSession session = sessionRepository.findById(sessionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Session de tontine introuvable."));
 

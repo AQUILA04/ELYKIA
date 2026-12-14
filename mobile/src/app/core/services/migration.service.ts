@@ -187,6 +187,9 @@ export class MigrationService {
       case 46:
         await this.migrateToV46(db);
         break;
+      case 47:
+        await this.migrateToV47(db);
+        break;
       default:
         console.log(`No migration needed for version ${version}`);
     }
@@ -1145,6 +1148,28 @@ export class MigrationService {
   private async migrateToV46(db: SQLiteDBConnection): Promise<void> {
     await this.migrateToV43(db);
     await this.migrateAddColumnIfMissing(db, 'v46', 'tontine_deliveries', 'needsItemsSync', 'BOOLEAN DEFAULT 0');
+  }
+
+  /**
+   * v47 : Clients Validation 2027 — statuts d'activation (ACTIVE/DORMANT/ARCHIVED),
+   * date de saisie terrain (capturedAt), renouvellement hors ligne (pendingRenewal) et cache des règles RG-03.
+   */
+  private async migrateToV47(db: SQLiteDBConnection): Promise<void> {
+    await this.log.log('Running migration to v47: Clients Validation 2027...');
+    await this.addColumnIfNotExists(db, 'clients', 'activationStatus', "TEXT DEFAULT 'ACTIVE'");
+    await this.addColumnIfNotExists(db, 'clients', 'capturedAt', 'TEXT');
+    await this.addColumnIfNotExists(db, 'clients', 'lastRenewedAt', 'TEXT');
+    await this.addColumnIfNotExists(db, 'clients', 'phoneVerifiedWithClient', 'INTEGER DEFAULT 0');
+    await this.addColumnIfNotExists(db, 'clients', 'pendingRenewal', 'INTEGER DEFAULT 0');
+    await this.addColumnIfNotExists(db, 'clients', 'activeCycleYear', 'INTEGER');
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS client_validation_rules_cache (
+        id INTEGER PRIMARY KEY,
+        rulesJson TEXT NOT NULL,
+        syncedAt TEXT
+      );
+    `);
+    await this.log.log('Migration to v47 successful.');
   }
 
   private async migrateToV39(db: SQLiteDBConnection): Promise<void> {

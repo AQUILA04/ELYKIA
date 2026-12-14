@@ -35,24 +35,24 @@
     @if (clientKpis) {
       <div class="kpi-strip client-kpi-strip a3">
         <div class="kpi-card kpi-total">
-          <div class="kpi-label">Clients enregistrés</div>
-          <div class="kpi-value">{{ clientKpis.totalRegistered }}</div>
-          <div class="kpi-sub">Total actifs (hors supprimés)</div>
+          <div class="kpi-label">Clients actifs</div>
+          <div class="kpi-value">{{ clientKpis.activeClients ?? clientKpis.totalRegistered }}</div>
+          <div class="kpi-sub">Total enregistrés : {{ clientKpis.totalRegistered }}</div>
+        </div>
+        <div class="kpi-card kpi-delai">
+          <div class="kpi-label">Clients dormants</div>
+          <div class="kpi-value">{{ clientKpis.dormantClients ?? 0 }}</div>
+          <div class="kpi-sub">À renouveler avant nouvelle opération</div>
         </div>
         <div class="kpi-card kpi-amount">
           <div class="kpi-label">Crédit en cours</div>
           <div class="kpi-value">{{ clientKpis.withActiveCredit }}</div>
-          <div class="kpi-sub">Clients avec crédit actif</div>
+          <div class="kpi-sub">Archivés : {{ clientKpis.archivedClients ?? 0 }}</div>
         </div>
         <div class="kpi-card kpi-green">
           <div class="kpi-label">Membres tontine</div>
           <div class="kpi-value">{{ clientKpis.tontineMembers }}</div>
           <div class="kpi-sub">Inscrits à la tontine</div>
-        </div>
-        <div class="kpi-card kpi-delai">
-          <div class="kpi-label">Sans crédit ni tontine</div>
-          <div class="kpi-value">{{ clientKpis.withoutCreditNorTontine }}</div>
-          <div class="kpi-sub">Ni crédit, ni adhésion tontine</div>
         </div>
       </div>
     }
@@ -71,6 +71,44 @@
               data-testid="e2e-client-search">
             <button type="button" class="btn-search-icon" (click)="onSearch()" title="Rechercher" aria-label="Rechercher">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="filter-field filter-field-status">
+          <span class="toolbar-label">Statut du cycle</span>
+          <div class="collector-type-pills" role="group" aria-label="Statut d'activation client">
+            <button
+              type="button"
+              class="pill-btn"
+              [class.active]="selectedActivationStatus === 'ACTIVE'"
+              (click)="onActivationStatusChange('ACTIVE')"
+              data-testid="e2e-client-status-active">
+              Actifs
+            </button>
+            <button
+              type="button"
+              class="pill-btn"
+              [class.active]="selectedActivationStatus === 'DORMANT'"
+              (click)="onActivationStatusChange('DORMANT')"
+              data-testid="e2e-client-status-dormant">
+              Dormants
+            </button>
+            <button
+              type="button"
+              class="pill-btn"
+              [class.active]="selectedActivationStatus === 'ARCHIVED'"
+              (click)="onActivationStatusChange('ARCHIVED')"
+              data-testid="e2e-client-status-archived">
+              Archivés
+            </button>
+            <button
+              type="button"
+              class="pill-btn"
+              [class.active]="selectedActivationStatus === 'ALL'"
+              (click)="onActivationStatusChange('ALL')"
+              data-testid="e2e-client-status-all">
+              Tous
             </button>
           </div>
         </div>
@@ -164,6 +202,15 @@
           <strong>{{ totalElement }}</strong> client(s)
         </span>
 
+        <button
+          *ngxPermissionsOnly="['ROLE_CLIENT_VALIDATION_SETTINGS', 'ROLE_CLIENT_ARCHIVE_DORMANT', 'ROLE_ADMIN']"
+          type="button"
+          class="btn-secondary"
+          (click)="goToValidationSettings()"
+          data-testid="e2e-client-validation-settings-btn">
+          Validation &amp; Bascule
+        </button>
+
         <div class="toolbar-actions" *ngxPermissionsOnly="['ROLE_EDIT_CLIENT', 'ROLE_PROMOTER']">
           <button type="button" class="btn-primary" (click)="addClient()" data-testid="e2e-client-add-btn">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
@@ -244,6 +291,13 @@
                     <td><span class="col-ref">{{ (currentPage * pageSize) + (i + 1) }}</span></td>
                     <td>
                       <a class="col-client-link" [routerLink]="['/client/view', client.id]">{{ client.lastname }}</a>
+                      @if (client.activationStatus === 'DORMANT') {
+                        <span class="badge badge-dormant ml-1" title="Client dormant — à renouveler">Dormant</span>
+                      } @else if (client.activationStatus === 'ARCHIVED') {
+                        <span class="badge badge-archived ml-1" title="Client archivé">Archivé</span>
+                      } @else if (client.activeCycleYear) {
+                        <span class="badge badge-cycle ml-1" [title]="'Validé pour le cycle ' + client.activeCycleYear">Client {{ client.activeCycleYear }}</span>
+                      }
                       @if (dualCreditEnabled && client.businessCreditAuthorized) {
                         <span class="badge badge-success ml-1" title="Adhésion business">B</span>
                       }
@@ -340,6 +394,16 @@
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
           Voir
         </button>
+        @if (isDormantOrArchived(client)) {
+          <button *ngxPermissionsOnly="['ROLE_EDIT_CLIENT', 'ROLE_ADMIN']" class="btn-detail btn-renew" (click)="renewClient(client.id)" title="Renouveler ce client">
+            Renouveler
+          </button>
+        }
+        @if (client.activationStatus === 'DORMANT') {
+          <button *ngxPermissionsOnly="['ROLE_CLIENT_ARCHIVE_DORMANT', 'ROLE_ADMIN']" class="btn-detail" (click)="archiveClient(client)" title="Archiver ce client dormant">
+            Archiver
+          </button>
+        }
         <button *ngxPermissionsOnly="['ROLE_EDIT_CLIENT']" class="btn-detail" (click)="editClient(client.id)" title="Modifier">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
         </button>

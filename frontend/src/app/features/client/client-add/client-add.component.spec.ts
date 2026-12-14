@@ -14,9 +14,8 @@ describe('ClientAddComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [MatSelectModule, NgSelectModule, CommonModule, FormsModule, ReactiveFormsModule, NgxPermissionsModule],
+      imports: [ClientAddComponent, MatSelectModule, NgSelectModule, CommonModule, FormsModule, ReactiveFormsModule, NgxPermissionsModule],
       schemas: [NO_ERRORS_SCHEMA],
-      declarations: [ ClientAddComponent ]
     })
     .compileComponents();
 

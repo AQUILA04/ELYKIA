@@ -33,6 +33,7 @@ interface ClientSelectorViewModel {
 })
 export class ClientSelectorModalComponent implements OnInit, OnDestroy {
   @Input() filterByTontineCollector: string | null = null;
+  @Input() includeDormant = false;
   @ViewChild(IonInfiniteScroll) infiniteScroll?: IonInfiniteScroll;
 
   private destroy$ = new Subject<void>();
@@ -107,7 +108,8 @@ export class ClientSelectorModalComponent implements OnInit, OnDestroy {
 
     const filters: ClientRepositoryFilters = {
       searchQuery: searchTerm,
-      tontineCollector: this.filterByTontineCollector || undefined
+      tontineCollector: this.filterByTontineCollector || undefined,
+      lifecycleMode: this.includeDormant ? 'all' : 'active2027'
     };
 
     this.store.dispatch(loadFirstPageClients({
@@ -121,7 +123,8 @@ export class ClientSelectorModalComponent implements OnInit, OnDestroy {
     if (this.commercialUsername && this.vm.hasMore && !this.vm.loading) {
       const filters: ClientRepositoryFilters = {
         searchQuery: this.vm.searchTerm,
-        tontineCollector: this.filterByTontineCollector || undefined
+        tontineCollector: this.filterByTontineCollector || undefined,
+        lifecycleMode: this.includeDormant ? 'all' : 'active2027'
       };
       this.store.dispatch(loadNextPageClients({
         commercialUsername: this.commercialUsername,
@@ -143,6 +146,10 @@ export class ClientSelectorModalComponent implements OnInit, OnDestroy {
 
   selectClient(client: Client) {
     this.modalController.dismiss({ client });
+  }
+
+  openExistingClientsHint() {
+    this.modalController.dismiss({ openExistingClients: true }, 'existing-clients');
   }
 
   dismiss() {

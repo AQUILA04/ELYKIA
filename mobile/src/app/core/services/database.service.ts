@@ -106,7 +106,7 @@ export class DatabaseService {
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 46; // v44-v45 + v46 : commande tontine modifiée hors ligne (needsItemsSync)
+    const targetVersion = 47; // v47 : Clients Validation 2027 (activationStatus, capturedAt, pendingRenewal, cache règles)
     const dbVersion = currentVersion.version ?? 2;
     const isWeb = Capacitor.getPlatform() === 'web';
 
@@ -311,7 +311,20 @@ export class DatabaseService {
             cardPhotoThumbUrl TEXT,
             updatedPhotoUrl BOOLEAN DEFAULT 0,
             updatedInfo BOOLEAN DEFAULT 0,
-            tontineCollector TEXT
+            tontineCollector TEXT,
+            activationStatus TEXT DEFAULT 'ACTIVE',
+            capturedAt TEXT,
+            lastRenewedAt TEXT,
+            phoneVerifiedWithClient INTEGER DEFAULT 0,
+            pendingRenewal INTEGER DEFAULT 0,
+            activeCycleYear INTEGER
+        );
+
+        -- Cache local des règles de validation client (RG-03, hors ligne)
+        CREATE TABLE IF NOT EXISTS client_validation_rules_cache (
+            id INTEGER PRIMARY KEY,
+            rulesJson TEXT NOT NULL,
+            syncedAt TEXT
         );
 
         -- Table des comptes clients

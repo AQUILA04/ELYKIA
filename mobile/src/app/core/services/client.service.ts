@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, from, of, concatMap, BehaviorSubject, throwError, firstValueFrom } from 'rxjs';
 import {switchMap, catchError, map} from 'rxjs/operators';
@@ -21,6 +21,7 @@ import { ClientSyncService } from './sync/client-sync.service';
 import { AccountSyncService } from './sync/account-sync.service';
 import { OnlineFirstWriteCoordinator } from './online-first-write.coordinator';
 import { ReliquatService } from './reliquat.service';
+import { ClientValidationRulesService } from './client-validation-rules.service';
 
 export interface ClientInitializationProgress {
   isLoading: boolean;
@@ -64,7 +65,8 @@ export class ClientService {
     private clientSyncService: ClientSyncService,
     private accountSyncService: AccountSyncService,
     private onlineFirstWriteCoordinator: OnlineFirstWriteCoordinator,
-    private reliquatService: ReliquatService
+    private reliquatService: ReliquatService,
+    @Optional() private validationRulesService?: ClientValidationRulesService
   ) {
     this.store.select(selectAuthUser).subscribe(user => {
       this.commercialUsername = user?.username;
@@ -268,6 +270,9 @@ export class ClientService {
                   return await this.fetchPageAndSave(commercialUsername, page + 1, size).toPromise() || [];
               }
               await this.syncAdhesions(commercialUsername);
+              if (this.validationRulesService) {
+                  await this.validationRulesService.refreshFromServer();
+              }
               // La purge page 0 a effacé les reliquats synchronisés : les recharger tout de suite.
               await firstValueFrom(this.reliquatService.refreshReliquatsFromServer(commercialUsername));
               return [];
@@ -367,6 +372,9 @@ export class ClientService {
     const timezoneOffset = now.getTimezoneOffset() * 60000;
     const localTime = new Date(now.getTime() - timezoneOffset);
 
+    const capturedIso = localTime.toISOString().slice(0, -5);
+    const activeCycleYear = this.validationRulesService?.currentRules?.activeCycleYear ?? new Date().getFullYear();
+
     const newClient: Client = {
       ...clientData,
       id: this.generateUuid(),
@@ -374,9 +382,14 @@ export class ClientService {
       isSync: false,
       commercial: commercialUsername,
       code: clientCode,
-      createdAt: localTime.toISOString().slice(0, -5),
+      createdAt: capturedIso,
+      capturedAt: clientData.capturedAt || capturedIso,
       syncDate: '',
-      tontineCollector: commercialUsername
+      tontineCollector: commercialUsername,
+      activationStatus: 'ACTIVE',
+      phoneVerifiedWithClient: Boolean(clientData.phoneVerifiedWithClient),
+      pendingRenewal: false,
+      activeCycleYear
     };
 
     const newAccount: Account = {
@@ -439,8 +452,9 @@ export class ClientService {
       syncHash, latitude, longitude, mll, contactPersonName, contactPersonPhone,
       contactPersonAddress, code, profilPhoto, creditInProgress, cardPhoto,
       profilPhotoUrl, cardPhotoUrl, profilPhotoThumbUrl, cardPhotoThumbUrl,
-      updatedPhotoUrl, tontineCollector, createdAt
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+      updatedPhotoUrl, tontineCollector, createdAt,
+      activationStatus, capturedAt, lastRenewedAt, phoneVerifiedWithClient, pendingRenewal, activeCycleYear
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
     const clientParams = [
       client.id,
@@ -476,7 +490,13 @@ export class ClientService {
       client.cardPhotoThumbUrl ?? null,
       0,
       client.tontineCollector ?? null,
-      client.createdAt ?? nowIso
+      client.createdAt ?? nowIso,
+      client.activationStatus ?? 'ACTIVE',
+      client.capturedAt ?? client.createdAt ?? nowIso,
+      client.lastRenewedAt ?? null,
+      client.phoneVerifiedWithClient ? 1 : 0,
+      client.pendingRenewal ? 1 : 0,
+      client.activeCycleYear ?? null
     ];
 
     const accountSql = `INSERT INTO accounts (
@@ -690,10 +710,76 @@ export class ClientService {
   }
 
   /**
-   * Le nom est modifiable sauf si un crédit est en cours,
-   * sauf lorsqu'une distribution locale non synchronisée existe pour ce client.
+   * Renouvelle un client existant (DORMANT) en ligne ou hors ligne (Modules 4 & 5, RG-21, CH-05 A).
+   * Hors ligne : bascule immédiatement le client en ACTIVE local (pendingRenewal=true) pour
+   * apparaître dans « Clients 2027 » avec badge Local et permettre une opération dans la foulée.
    */
-  async canEditClientName(clientId: string): Promise<boolean> {
+  async renewClient(client: Client, forceOffline = false): Promise<Client> {
+    const now = new Date();
+    const localIso = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, -5);
+    const activeCycleYear = this.validationRulesService?.currentRules?.activeCycleYear ?? now.getFullYear();
+
+    const prepared: Client = {
+      ...client,
+      activationStatus: 'ACTIVE',
+      phoneVerifiedWithClient: true,
+      capturedAt: client.capturedAt || localIso,
+      lastRenewedAt: localIso,
+      activeCycleYear
+    };
+
+    const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
+      entityLabel: 'client-renewal',
+      forceOffline,
+      saveOffline: async () => {
+        const offlineClient: Client = {
+          ...prepared,
+          pendingRenewal: true,
+          updatedInfo: true
+        };
+        return this.clientRepository.updateClient(offlineClient);
+      },
+      saveOnline: async () => {
+        await this.clientSyncService.postRenewClient(prepared);
+        const onlineClient: Client = {
+          ...prepared,
+          pendingRenewal: false,
+          updatedInfo: false
+        };
+        const persisted = await this.clientRepository.updateClient(onlineClient);
+        await this.clientRepository.markRenewalSynced(persisted.id, activeCycleYear);
+        return (await this.clientRepository.findById(persisted.id)) || persisted;
+      }
+    });
+    return writeResult.data;
+  }
+
+  /**
+   * Ajoute un client retrouvé par recherche exacte agence (CH-06 A) dans la vue « Clients existants » locale.
+   */
+  async claimClientFromAgency(client: Client, commercialUsername: string): Promise<Client> {
+    const claimed: Client = {
+      ...client,
+      id: String(client.id),
+      commercial: commercialUsername,
+      tontineCollector: client.tontineCollector || commercialUsername,
+      activationStatus: 'DORMANT',
+      pendingRenewal: false,
+      isLocal: false,
+      isSync: true,
+    };
+    await this.clientRepository.saveAll([claimed]);
+    return (await this.clientRepository.findById(claimed.id)) || claimed;
+  }
+
+  /**
+   * Le nom est modifiable sauf si un crédit est en cours,
+   * sauf lors d'un renouvellement (RG-23) ou lorsqu'une distribution locale non synchronisée existe.
+   */
+  async canEditClientName(clientId: string, renewMode = false): Promise<boolean> {
+    if (renewMode) {
+      return true;
+    }
     const client = await this.clientRepository.findById(clientId);
     if (!client) {
       return false;

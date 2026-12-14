@@ -24,6 +24,8 @@ export interface ClientRepositoryFilters extends RepositoryViewFilters {
     orderBy?: 'quarter' | 'name';
     tontineCollector?: string;
     excludeRecoveredToday?: boolean;
+    /** Filtre Clients 2027 : 'active2027' (actifs + renouvellements locaux) | 'existing' (dormants) | 'all' */
+    lifecycleMode?: 'active2027' | 'existing' | 'all';
 }
 
 /**
@@ -126,9 +128,9 @@ export class ClientRepositoryExtensions {
 
         // Add optional filters with aliases
         if (filters?.searchQuery) {
-            whereConditions.push('(c.fullName LIKE ? OR c.phone LIKE ? OR c.quarter LIKE ?)');
+            whereConditions.push('(c.fullName LIKE ? OR c.phone LIKE ? OR c.quarter LIKE ? OR c.cardID LIKE ?)');
             const searchPattern = `%${filters.searchQuery}%`;
-            params.push(searchPattern, searchPattern, searchPattern);
+            params.push(searchPattern, searchPattern, searchPattern, searchPattern);
         }
 
         if (filters?.quarter) {
@@ -167,6 +169,14 @@ export class ClientRepositoryExtensions {
             const today = new Date().toISOString().split('T')[0];
             whereConditions.push(`c.id NOT IN (SELECT clientId FROM recoveries WHERE paymentDate LIKE ?)`);
             params.push(`${today}%`);
+        }
+
+        if (filters?.lifecycleMode === 'active2027') {
+            whereConditions.push(`(COALESCE(c.pendingRenewal, 0) = 1 OR COALESCE(c.activationStatus, 'ACTIVE') = 'ACTIVE')`);
+        } else if (filters?.lifecycleMode === 'existing') {
+            whereConditions.push(`COALESCE(c.pendingRenewal, 0) = 0 AND c.activationStatus = 'DORMANT'`);
+        } else {
+            whereConditions.push(`COALESCE(c.activationStatus, 'ACTIVE') != 'ARCHIVED'`);
         }
 
         const whereClause = whereConditions.join(' AND ');
@@ -448,12 +458,26 @@ export class ClientRepositoryExtensions {
         return client;
     }
 
+    /**
+     * Compteurs rapides pour les deux vues Clients 2027 / Clients existants (RG-18), filtrés par commercial.
+     */
+    async countLifecycleTabs(commercialUsername: string): Promise<{ active2027: number; existing: number }> {
+        if (!commercialUsername) {
+            throw new Error('commercialUsername is required for security');
+        }
+        const [active2027, existing] = await Promise.all([
+            this.countByCommercial(commercialUsername, { lifecycleMode: 'active2027' }),
+            this.countByCommercial(commercialUsername, { lifecycleMode: 'existing' }),
+        ]);
+        return { active2027, existing };
+    }
+
     // Helper to apply common filters
     private applyFilters(whereConditions: string[], params: any[], filters?: ClientRepositoryFilters) {
         if (filters?.searchQuery) {
-            whereConditions.push('(fullName LIKE ? OR phone LIKE ? OR quarter LIKE ?)');
+            whereConditions.push('(fullName LIKE ? OR phone LIKE ? OR quarter LIKE ? OR cardID LIKE ?)');
             const searchPattern = `%${filters.searchQuery}%`;
-            params.push(searchPattern, searchPattern, searchPattern);
+            params.push(searchPattern, searchPattern, searchPattern, searchPattern);
         }
 
         if (filters?.quarter) {
@@ -492,6 +516,14 @@ export class ClientRepositoryExtensions {
             const today = new Date().toISOString().split('T')[0];
             whereConditions.push(`clients.id NOT IN (SELECT clientId FROM recoveries WHERE paymentDate LIKE ?)`);
             params.push(`${today}%`);
+        }
+
+        if (filters?.lifecycleMode === 'active2027') {
+            whereConditions.push(`(COALESCE(pendingRenewal, 0) = 1 OR COALESCE(activationStatus, 'ACTIVE') = 'ACTIVE')`);
+        } else if (filters?.lifecycleMode === 'existing') {
+            whereConditions.push(`COALESCE(pendingRenewal, 0) = 0 AND activationStatus = 'DORMANT'`);
+        } else {
+            whereConditions.push(`COALESCE(activationStatus, 'ACTIVE') != 'ARCHIVED'`);
         }
     }
 }

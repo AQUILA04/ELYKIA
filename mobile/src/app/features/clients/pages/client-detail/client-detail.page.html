@@ -49,6 +49,25 @@
 
 <ion-content [fullscreen]="true" class="elyk-content">
   <ng-container *ngIf="client$ | async as client">
+    <div *ngIf="isClientDormant(client)" class="dormant-banner" style="margin: 12px 16px 4px; padding: 12px 14px; border-radius: 12px; background: #fef3c7; border: 1px solid #f59e0b; color: #92400e;">
+      <div style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; margin-bottom: 4px;">
+        <ion-icon name="warning-outline"></ion-icon>
+        <span>Client existant — à renouveler</span>
+      </div>
+      <p style="margin: 0 0 10px; font-size: 13px;">
+        Mettez à jour les informations obligatoires de ce client avant toute nouvelle opération (les recouvrements en cours restent ouverts).
+      </p>
+      <ion-button expand="block" size="small" color="warning" (click)="startRenewal(client)">
+        <ion-icon slot="start" name="refresh-outline"></ion-icon>
+        Mettre à jour pour continuer
+      </ion-button>
+    </div>
+
+    <div *ngIf="client.pendingRenewal" style="margin: 12px 16px 4px; padding: 10px 14px; border-radius: 12px; background: #e0f2fe; border: 1px solid #0284c7; color: #075985; font-size: 13px;">
+      <ion-icon name="cloud-upload-outline" style="vertical-align: middle; margin-right: 6px;"></ion-icon>
+      <strong>Renouvelé localement</strong> — en attente de synchronisation avec le serveur.
+    </div>
+
     <div [ngSwitch]="selectedTab" class="detail-body">
 
       <div *ngSwitchCase="'informations'">

@@ -1,18 +1,33 @@
+import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
-import { NgxSpinnerService } from 'ngx-spinner';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { TokenStorageService } from '@shared/service/token-storage.service';
-import { MatTabChangeEvent } from '@angular/material/tabs';
+import { MatTabChangeEvent, MatTabsModule } from '@angular/material/tabs';
 import { ClientService } from '@features/client/service/client.service';
-import { PageEvent } from '@angular/material/paginator';
-import { Router } from '@angular/router';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatIconModule } from '@angular/material/icon';
+import { MatButtonModule } from '@angular/material/button';
+import { MatTableModule } from '@angular/material/table';
 import { CreditService } from '@features/sale/api/credit-api.service';
+import { SharedComponentsModule } from '@shared/components/shared-components.module';
 
 @Component({
   selector: 'app-client-view',
   templateUrl: './client-view.component.html',
   styleUrls: ['./client-view.component.scss'],
-  standalone: false
+  standalone: true,
+  imports: [
+    CommonModule,
+    RouterModule,
+    NgxSpinnerModule,
+    MatTabsModule,
+    MatPaginatorModule,
+    MatIconModule,
+    MatButtonModule,
+    MatTableModule,
+    SharedComponentsModule,
+  ],
 })
 export class ClientViewComponent implements OnInit {
   clientId: number = 0;

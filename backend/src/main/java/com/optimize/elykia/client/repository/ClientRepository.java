@@ -45,26 +45,38 @@ public interface ClientRepository extends GenericRepository<Client, Long> {
 
     default Page<Client> elasticsearch(String keyword, String username, Boolean tontine, String collectorType,
             ClientRegistrationSource registrationSource, Boolean activeOnly, Pageable pageable) {
+        return elasticsearch(keyword, username, tontine, collectorType, registrationSource, activeOnly, null, pageable);
+    }
+
+    default Page<Client> elasticsearch(String keyword, String username, Boolean tontine, String collectorType,
+            ClientRegistrationSource registrationSource, Boolean activeOnly,
+            ClientActivationStatus activationStatus, Pageable pageable) {
         return findAll(getElasticsearchCriteria(keyword, username, Boolean.TRUE.equals(tontine), collectorType,
-                registrationSource, activeOnly), pageable);
+                registrationSource, activeOnly, activationStatus), pageable);
     }
 
     default Specification<Client> getElasticsearchCriteria(String keyword, String username, boolean tontine) {
-        return getElasticsearchCriteria(keyword, username, tontine, null, null, null);
+        return getElasticsearchCriteria(keyword, username, tontine, null, null, null, null);
     }
 
     default Specification<Client> getElasticsearchCriteria(String keyword, String username, boolean tontine,
             String collectorType) {
-        return getElasticsearchCriteria(keyword, username, tontine, collectorType, null, null);
+        return getElasticsearchCriteria(keyword, username, tontine, collectorType, null, null, null);
     }
 
     default Specification<Client> getElasticsearchCriteria(String keyword, String username, boolean tontine,
             String collectorType, ClientRegistrationSource registrationSource) {
-        return getElasticsearchCriteria(keyword, username, tontine, collectorType, registrationSource, null);
+        return getElasticsearchCriteria(keyword, username, tontine, collectorType, registrationSource, null, null);
     }
 
     default Specification<Client> getElasticsearchCriteria(String keyword, String username, boolean tontine,
             String collectorType, ClientRegistrationSource registrationSource, Boolean activeOnly) {
+        return getElasticsearchCriteria(keyword, username, tontine, collectorType, registrationSource, activeOnly, null);
+    }
+
+    default Specification<Client> getElasticsearchCriteria(String keyword, String username, boolean tontine,
+            String collectorType, ClientRegistrationSource registrationSource, Boolean activeOnly,
+            ClientActivationStatus activationStatus) {
         final String searchKeyword = String.format("%%%s%%", keyword.toLowerCase());
 
         return (root, query, cb) -> {
@@ -86,7 +98,9 @@ public interface ClientRepository extends GenericRepository<Client, Long> {
             if (registrationSource != null) {
                 p = cb.and(p, cb.equal(root.get("registrationSource"), registrationSource));
             }
-            if (Boolean.TRUE.equals(activeOnly)) {
+            if (activationStatus != null) {
+                p = cb.and(p, cb.equal(root.get("activationStatus"), activationStatus));
+            } else if (Boolean.TRUE.equals(activeOnly)) {
                 p = cb.and(p, cb.equal(root.get("activationStatus"), ClientActivationStatus.ACTIVE));
             }
             if (Objects.nonNull(username) && username.startsWith("COM")) {
@@ -109,10 +123,12 @@ public interface ClientRepository extends GenericRepository<Client, Long> {
                 c.firstname, c.lastname, c.address, c.phone, c.cardID, c.cardType, c.dateOfBirth,
                 c.contactPersonName, c.contactPersonPhone, c.contactPersonAddress, c.collector,
                 c.quarter, c.creditInProgress, c.businessCreditInProgress, c.businessCreditAuthorized, c.businessCreditAuthorizedBy, c.businessCreditAuthorizedAt, c.occupation, c.clientType, c.latitude, c.longitude,
-                c.mll, c.syncDate, c.code, c.profilPhotoUrl, c.cardPhotoUrl, c.tontineCollector, c.createdDate, c.profilPhotoThumbUrl, c.cardPhotoThumbUrl, c.registrationSource)
+                c.mll, c.syncDate, c.code, c.profilPhotoUrl, c.cardPhotoUrl, c.tontineCollector, c.createdDate, c.profilPhotoThumbUrl, c.cardPhotoThumbUrl, c.registrationSource,
+                c.activationStatus, c.capturedAt, c.lastRenewedAt, c.phoneVerifiedWithClient, c.activeCycleYear)
                 FROM Client c
                 WHERE (c.collector = :collector OR c.tontineCollector = :collector OR c.agencyCollector = :collector OR c.recoveryCollector = :collector)
                   AND c.clientType = :clientType AND c.state = :state
+                  AND c.activationStatus <> com.optimize.elykia.client.enumeration.ClientActivationStatus.ARCHIVED
                   AND (:activeOnly <> true OR c.activationStatus = com.optimize.elykia.client.enumeration.ClientActivationStatus.ACTIVE)
             """)
     Page<ClientRespDto> findByCollectorAndClientTypeAndState(
@@ -132,7 +148,8 @@ public interface ClientRepository extends GenericRepository<Client, Long> {
                 c.firstname, c.lastname, c.address, c.phone, c.cardID, c.cardType, c.dateOfBirth,
                 c.contactPersonName, c.contactPersonPhone, c.contactPersonAddress, c.tontineCollector,
                 c.quarter, c.creditInProgress, c.businessCreditInProgress, c.businessCreditAuthorized, c.businessCreditAuthorizedBy, c.businessCreditAuthorizedAt, c.occupation, c.clientType, c.latitude, c.longitude,
-                c.mll, c.syncDate, c.code, c.profilPhotoUrl, c.cardPhotoUrl, c.tontineCollector, c.createdDate, c.profilPhotoThumbUrl, c.cardPhotoThumbUrl, c.registrationSource)
+                c.mll, c.syncDate, c.code, c.profilPhotoUrl, c.cardPhotoUrl, c.tontineCollector, c.createdDate, c.profilPhotoThumbUrl, c.cardPhotoThumbUrl, c.registrationSource,
+                c.activationStatus, c.capturedAt, c.lastRenewedAt, c.phoneVerifiedWithClient, c.activeCycleYear)
                 FROM Client c
                 WHERE c.tontineCollector = :collector AND c.clientType = :clientType AND c.state = :state
             """)
@@ -144,7 +161,8 @@ public interface ClientRepository extends GenericRepository<Client, Long> {
                 c.firstname, c.lastname, c.address, c.phone, c.cardID, c.cardType, c.dateOfBirth,
                 c.contactPersonName, c.contactPersonPhone, c.contactPersonAddress, c.collector,
                 c.quarter, c.creditInProgress, c.businessCreditInProgress, c.businessCreditAuthorized, c.businessCreditAuthorizedBy, c.businessCreditAuthorizedAt, c.occupation, c.clientType, c.latitude, c.longitude,
-                c.mll, c.syncDate, c.code, c.profilPhotoUrl, c.cardPhotoUrl, c.tontineCollector, c.createdDate, c.profilPhotoThumbUrl, c.cardPhotoThumbUrl, c.registrationSource)
+                c.mll, c.syncDate, c.code, c.profilPhotoUrl, c.cardPhotoUrl, c.tontineCollector, c.createdDate, c.profilPhotoThumbUrl, c.cardPhotoThumbUrl, c.registrationSource,
+                c.activationStatus, c.capturedAt, c.lastRenewedAt, c.phoneVerifiedWithClient, c.activeCycleYear)
                 FROM Client c
                 WHERE (c.collector = :collector OR c.tontineCollector = :collector OR c.agencyCollector = :collector OR c.recoveryCollector = :collector) AND c.clientType = :clientType AND c.state = :state
             """)
@@ -156,7 +174,8 @@ public interface ClientRepository extends GenericRepository<Client, Long> {
                 c.firstname, c.lastname, c.address, c.phone, c.cardID, c.cardType, c.dateOfBirth,
                 c.contactPersonName, c.contactPersonPhone, c.contactPersonAddress, c.collector,
                 c.quarter, c.creditInProgress, c.businessCreditInProgress, c.businessCreditAuthorized, c.businessCreditAuthorizedBy, c.businessCreditAuthorizedAt, c.occupation, c.clientType, c.latitude, c.longitude,
-                c.mll, c.syncDate, c.code, c.profilPhotoUrl, c.cardPhotoUrl, c.tontineCollector, c.createdDate, c.profilPhotoThumbUrl, c.cardPhotoThumbUrl, c.registrationSource)
+                c.mll, c.syncDate, c.code, c.profilPhotoUrl, c.cardPhotoUrl, c.tontineCollector, c.createdDate, c.profilPhotoThumbUrl, c.cardPhotoThumbUrl, c.registrationSource,
+                c.activationStatus, c.capturedAt, c.lastRenewedAt, c.phoneVerifiedWithClient, c.activeCycleYear)
                 FROM Client c
                 WHERE c.state <> :state
 
@@ -207,13 +226,18 @@ public interface ClientRepository extends GenericRepository<Client, Long> {
     List<Client> findByActivationStatusAndClientTypeAndState(
             ClientActivationStatus activationStatus, ClientType clientType, State state);
 
+    List<Client> findByActivationStatusAndStateNot(ClientActivationStatus activationStatus, State state);
+
+    long countByActivationStatusAndStateNot(ClientActivationStatus activationStatus, State state);
+
     boolean existsByPhone(String phone);
 
     boolean existsByCardID(String cardID);
 
-    @Query("SELECT new com.optimize.elykia.client.dto.ClientRespDto(c.id, c.firstname, c.lastname, c.address, c.phone, c.cardID, c.cardType, c.dateOfBirth, c.contactPersonName, c.contactPersonPhone, c.contactPersonAddress, c.collector, c.quarter, c.creditInProgress, c.businessCreditInProgress, c.businessCreditAuthorized, c.businessCreditAuthorizedBy, c.businessCreditAuthorizedAt, c.occupation, c.clientType, c.latitude, c.longitude, c.mll, c.syncDate, c.code, c.profilPhotoUrl, c.cardPhotoUrl, c.tontineCollector, c.createdDate, c.profilPhotoThumbUrl, c.cardPhotoThumbUrl, c.registrationSource) " +
+    @Query("SELECT new com.optimize.elykia.client.dto.ClientRespDto(c.id, c.firstname, c.lastname, c.address, c.phone, c.cardID, c.cardType, c.dateOfBirth, c.contactPersonName, c.contactPersonPhone, c.contactPersonAddress, c.collector, c.quarter, c.creditInProgress, c.businessCreditInProgress, c.businessCreditAuthorized, c.businessCreditAuthorizedBy, c.businessCreditAuthorizedAt, c.occupation, c.clientType, c.latitude, c.longitude, c.mll, c.syncDate, c.code, c.profilPhotoUrl, c.cardPhotoUrl, c.tontineCollector, c.createdDate, c.profilPhotoThumbUrl, c.cardPhotoThumbUrl, c.registrationSource, c.activationStatus, c.capturedAt, c.lastRenewedAt, c.phoneVerifiedWithClient, c.activeCycleYear) " +
        "FROM Client c " +
        "WHERE c.state <> com.optimize.common.entities.enums.State.DELETED " +
+       "AND (:#{#mobile != true} = true OR c.activationStatus <> com.optimize.elykia.client.enumeration.ClientActivationStatus.ARCHIVED) " +
        "AND (:#{#username == null} = true OR ( " +
        "    (:#{#tontine == true} = true AND c.tontineCollector = :username) OR " +
        "    (:#{#mobile == true} = true AND " + ClientCommercialPredicates.ANY_EQUALS_C_USERNAME + ") OR " +
@@ -224,7 +248,8 @@ public interface ClientRepository extends GenericRepository<Client, Long> {
        "    ))" +
        ")) " +
        "AND (:#{#registrationSource == null} = true OR c.registrationSource = :registrationSource) " +
-       "AND (:#{#activeOnly != true} = true OR c.activationStatus = com.optimize.elykia.client.enumeration.ClientActivationStatus.ACTIVE)")
+       "AND (:#{#activationStatus == null} = true OR c.activationStatus = :activationStatus) " +
+       "AND (:#{#activationStatus != null OR #activeOnly != true} = true OR c.activationStatus = com.optimize.elykia.client.enumeration.ClientActivationStatus.ACTIVE)")
     Page<ClientRespDto> findClientsDto(
             @Param("username") String username,
             @Param("tontine") Boolean tontine,
@@ -232,25 +257,47 @@ public interface ClientRepository extends GenericRepository<Client, Long> {
             @Param("collectorType") String collectorType,
             @Param("registrationSource") ClientRegistrationSource registrationSource,
             @Param("activeOnly") Boolean activeOnly,
+            @Param("activationStatus") ClientActivationStatus activationStatus,
             Pageable pageable);
 
     default Page<ClientRespDto> findClientsDto(String username, Boolean tontine, Boolean mobile,
+            String collectorType, ClientRegistrationSource registrationSource, Boolean activeOnly, Pageable pageable) {
+        return findClientsDto(username, tontine, mobile, collectorType, registrationSource, activeOnly, null, pageable);
+    }
+
+    default Page<ClientRespDto> findClientsDto(String username, Boolean tontine, Boolean mobile,
             String collectorType, ClientRegistrationSource registrationSource, Pageable pageable) {
-        return findClientsDto(username, tontine, mobile, collectorType, registrationSource, null, pageable);
+        return findClientsDto(username, tontine, mobile, collectorType, registrationSource, null, null, pageable);
     }
 
     default Page<ClientRespDto> findClientsDto(String username, Boolean tontine, Boolean mobile,
             String collectorType, Pageable pageable) {
-        return findClientsDto(username, tontine, mobile, collectorType, null, null, pageable);
+        return findClientsDto(username, tontine, mobile, collectorType, null, null, null, pageable);
     }
 
     default Page<ClientRespDto> findClientsDto(String username, Boolean tontine, Boolean mobile, Pageable pageable) {
-        return findClientsDto(username, tontine, mobile, null, null, null, pageable);
+        return findClientsDto(username, tontine, mobile, null, null, null, null, pageable);
     }
 
     @Query("""
             SELECT COUNT(c) FROM Client c
             WHERE c.state <> com.optimize.common.entities.enums.State.DELETED
+            AND c.activationStatus = :status
+            AND (:#{#username == null} = true OR (
+                (:#{#collectorType == 'CREDIT'} = true AND c.collector = :username) OR
+                (:#{#collectorType == 'TONTINE'} = true AND c.tontineCollector = :username) OR
+                (:#{#collectorType != 'CREDIT' AND #collectorType != 'TONTINE'} = true AND (c.collector = :username OR c.tontineCollector = :username OR c.agencyCollector = :username OR c.recoveryCollector = :username))
+            ))
+            """)
+    long countClientsByActivationStatus(
+            @Param("username") String username,
+            @Param("collectorType") String collectorType,
+            @Param("status") ClientActivationStatus status);
+
+    @Query("""
+            SELECT COUNT(c) FROM Client c
+            WHERE c.state <> com.optimize.common.entities.enums.State.DELETED
+            AND c.activationStatus = com.optimize.elykia.client.enumeration.ClientActivationStatus.ACTIVE
             AND (:#{#username == null} = true OR (
                 (:#{#collectorType == 'CREDIT'} = true AND c.collector = :username) OR
                 (:#{#collectorType == 'TONTINE'} = true AND c.tontineCollector = :username) OR

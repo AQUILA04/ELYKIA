@@ -2,18 +2,18 @@
   padding: 0.5em 0.75em;
   font-size: 0.75rem;
   font-weight: 600;
-  border-radius: 0.25rem;
+  border-radius: var(--ely-radius-sm);
 
-  &.badge-success { background-color: #d4edda; color: #155724; }
-  &.badge-warning { background-color: #fff3cd; color: #856404; }
-  &.badge-danger { background-color: #f8d7da; color: #721c24; }
-  &.badge-secondary { background-color: #e2e3e5; color: #383d41; }
+  &.badge-success { background-color: var(--ely-status-ok-bg); color: var(--ely-status-ok); }
+  &.badge-warning { background-color: var(--ely-status-warn-bg); color: var(--ely-status-warn); }
+  &.badge-danger { background-color: var(--ely-status-late-bg); color: var(--ely-status-late); }
+  &.badge-secondary { background-color: var(--ely-surface-page); color: var(--ely-text-muted); }
 }
 
 .table {
   th {
     font-weight: 600;
-    color: #495057;
+    color: var(--ely-text-muted);
     border-top: none;
   }
   td {

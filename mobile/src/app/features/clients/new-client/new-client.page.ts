@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, Optional } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ValidatorFn, AbstractControl, ValidationErrors } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { BehaviorSubject, Observable, Subscription, combineLatest, Subject } from 'rxjs';
@@ -19,6 +19,19 @@ import { LoggerService } from '../../../core/services/logger.service';
 import { FaceDetection, PerformanceMode, LandmarkMode, ContourMode } from '@capacitor-mlkit/face-detection';
 import { ThumbnailService } from '../../../core/services/thumbnail.service';
 import { ClientService } from '../../../core/services/client.service';
+import { ClientValidationRulesService } from '../../../core/services/client-validation-rules.service';
+import {
+  ClientIdCardTypeRule,
+  ClientValidationRules,
+  DEFAULT_CLIENT_VALIDATION_RULES,
+  collectMissingClientCriteria,
+  normalizeTogoPhone,
+  validateClientBirthDate,
+  validateClientCard,
+  validateClientName,
+  validateClientPhone,
+  validateContactPerson,
+} from '../../../core/utils/client-validation.util';
 
 export function ageValidator(minAge: number): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {
@@ -56,6 +69,8 @@ export class NewClientPage implements OnInit, OnDestroy {
   loading$: Observable<boolean>;
   error$: Observable<any>;
 
+  validationRules: ClientValidationRules = DEFAULT_CLIENT_VALIDATION_RULES;
+
   private searchSubject = new BehaviorSubject<string>('');
   private destroy$ = new Subject<void>();
   private currentUser$ = this.store.select(selectAuthUser);
@@ -70,20 +85,22 @@ export class NewClientPage implements OnInit, OnDestroy {
     private actions$: Actions,
     private log: LoggerService,
     private thumbnailService: ThumbnailService,
-    private clientService: ClientService
+    private clientService: ClientService,
+    @Optional() private validationRulesService?: ClientValidationRulesService
   ) {
     this.clientForm = this.fb.group({
-      firstname: ['', Validators.required],
-      lastname: ['', Validators.required],
-      dateOfBirth: ['', [Validators.required, ageValidator(18)]],
+      firstname: ['', [Validators.required, (c: AbstractControl) => validateClientName(c.value, 'Le prénom') ? { invalidName: true } : null]],
+      lastname: ['', [Validators.required, (c: AbstractControl) => validateClientName(c.value, 'Le nom') ? { invalidName: true } : null]],
+      dateOfBirth: ['', [Validators.required, (c: AbstractControl) => validateClientBirthDate(c.value, this.validationRules) ? { minAge: true } : null]],
       occupation: ['', Validators.required],
-      phone: ['', [Validators.required, Validators.pattern('^(90|91|92|93|99|98|97|96|70|71|72|79|78)[0-9]{6}')]],
+      phone: ['', [Validators.required, (c: AbstractControl) => validateClientPhone(c.value, this.validationRules) ? { pattern: true } : null]],
+      phoneVerifiedWithClient: [true],
       cardType: ['', Validators.required],
-      cardID: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(26)]],
+      cardID: ['', [Validators.required, (c: AbstractControl) => validateClientCard(this.clientForm?.get('cardType')?.value || 'CNI', c.value, this.validationRules) ? { invalidCard: true } : null]],
       address: ['', Validators.required],
       quarter: ['', Validators.required],
       contactPersonName: [''],
-      contactPersonPhone: [''],
+      contactPersonPhone: ['', [(c: AbstractControl) => c.value ? (validateContactPerson(this.clientForm?.get('contactPersonName')?.value, c.value, this.clientForm?.get('phone')?.value, this.validationRules) ? { invalidContactPhone: true } : null) : null]],
       contactPersonAddress: [''],
       latitude: [null, Validators.required],
       longitude: [null, Validators.required],
@@ -96,8 +113,30 @@ export class NewClientPage implements OnInit, OnDestroy {
     this.error$ = this.store.select(ClientSelectors.selectClientsError);
   }
 
+  get activeIdCardTypes(): ClientIdCardTypeRule[] {
+    return (this.validationRules.idCardTypes || DEFAULT_CLIENT_VALIDATION_RULES.idCardTypes).filter(t => t.active);
+  }
 
-  ngOnInit() {
+  get missingCriteria(): string[] {
+    const raw = this.clientForm.getRawValue();
+    const list = collectMissingClientCriteria(raw, this.validationRules, {
+      hasCardPhoto: !!(this.cardPhotoToSave?.dataUrl || raw.cardPhoto),
+      requirePhoneVerified: false
+    });
+    if (raw.latitude == null || raw.longitude == null) {
+      list.push('La géolocalisation GPS est obligatoire.');
+    }
+    if (!raw.profilPhoto && !this.photoToSave?.dataUrl) {
+      list.push('La photo de profil est obligatoire.');
+    }
+    return list;
+  }
+
+  async ngOnInit() {
+    if (this.validationRulesService) {
+      this.validationRules = await this.validationRulesService.loadFromLocalCache();
+      this.clientForm.updateValueAndValidity();
+    }
     this.localities$ = this.store.select(selectAllLocalities);
     this.loadingLocalities$ = this.store.select(selectLocalitiesLoading);
     this.hasMoreLocalities$ = this.store.select(selectLocalityHasMore);
@@ -186,15 +225,19 @@ export class NewClientPage implements OnInit, OnDestroy {
   }
 
   async onSubmit() {
-    if (this.clientForm.invalid) {
+    const missing = this.missingCriteria;
+    if (this.clientForm.invalid || missing.length > 0) {
       Object.values(this.clientForm.controls).forEach(control => {
         control.markAsTouched();
       });
+      if (missing.length > 0) {
+        await this.presentAlert('Fiche incomplète', missing.join('\n'));
+      }
       return;
     }
-    const phone = this.clientForm.get('phone')?.value;
-    const cardID = this.clientForm.get('cardID')?.value;
-    const contactPersonPhone = this.clientForm.get('contactPersonPhone')?.value;
+    const phone = normalizeTogoPhone(this.clientForm.get('phone')?.value);
+    const cardID = (this.clientForm.get('cardID')?.value || '').trim();
+    const contactPersonPhone = normalizeTogoPhone(this.clientForm.get('contactPersonPhone')?.value);
 
     if (phone && contactPersonPhone && phone === contactPersonPhone) {
       this.presentAlert('Donnée Invalide', 'Le numéro de téléphone de la personne à contacter ne peut pas être identique au numéro de téléphone principal.');
@@ -284,6 +327,15 @@ export class NewClientPage implements OnInit, OnDestroy {
         const clientData = JSON.parse(JSON.stringify(this.clientForm.value));
         delete clientData.profilPhoto;
         delete clientData.cardPhoto;
+
+        clientData.phone = phone;
+        clientData.cardID = cardID;
+        if (contactPersonPhone) {
+          clientData.contactPersonPhone = contactPersonPhone;
+        }
+        const now = new Date();
+        clientData.capturedAt = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, -5);
+        clientData.phoneVerifiedWithClient = Boolean(clientData.phoneVerifiedWithClient);
 
         // Store only file paths, not base64 data
         clientData.profilPhoto = profilPhotoPath;

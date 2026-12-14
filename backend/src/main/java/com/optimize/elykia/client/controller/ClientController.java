@@ -91,10 +91,12 @@ public class ClientController {
                                            @RequestParam(required = false) Boolean mobile,
                                            @RequestParam(required = false) String collectorType,
                                            @RequestParam(required = false) String registrationSource,
-                                           @RequestParam(required = false) Boolean activeOnly) {
+                                           @RequestParam(required = false) Boolean activeOnly,
+                                           @RequestParam(required = false) String activationStatus) {
         return new ResponseEntity<Response>(ResponseUtil.successResponse(
                 clientService.getAll(username, tontine, mobile, collectorType,
-                        parseRegistrationSource(registrationSource), activeOnly, pageable)), HttpStatus.OK);
+                        parseRegistrationSource(registrationSource), activeOnly,
+                        parseActivationStatus(activationStatus), pageable)), HttpStatus.OK);
     }
 
     @GetMapping(value = "all")
@@ -159,10 +161,12 @@ public class ClientController {
                                                    @RequestParam(required = false) String collectorType,
                                                    @RequestParam(required = false) String registrationSource,
                                                    @RequestParam(required = false) Boolean activeOnly,
+                                                   @RequestParam(required = false) String activationStatus,
                                                    Pageable pageable) {
         return new ResponseEntity<Response>(ResponseUtil.successResponse(
                 clientService.elasticsearch(wrapper.getKeyword(), username, tontine, collectorType,
-                        parseRegistrationSource(registrationSource), activeOnly, pageable)), HttpStatus.OK);
+                        parseRegistrationSource(registrationSource), activeOnly,
+                        parseActivationStatus(activationStatus), pageable)), HttpStatus.OK);
     }
 
     @PostMapping(value = "check-missing-photos")
@@ -181,6 +185,19 @@ public class ClientController {
         }
         try {
             return ClientRegistrationSource.valueOf(registrationSource.trim().toUpperCase());
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+    }
+
+    private static com.optimize.elykia.client.enumeration.ClientActivationStatus parseActivationStatus(
+            String activationStatus) {
+        if (!StringUtils.hasText(activationStatus)) {
+            return null;
+        }
+        try {
+            return com.optimize.elykia.client.enumeration.ClientActivationStatus.valueOf(
+                    activationStatus.trim().toUpperCase());
         } catch (IllegalArgumentException ex) {
             return null;
         }

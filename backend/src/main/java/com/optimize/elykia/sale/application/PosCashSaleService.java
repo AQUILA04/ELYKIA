@@ -454,10 +454,16 @@ public class PosCashSaleService {
         return agencyId == null || agencyId.equals(credit.getAgencyId());
     }
 
-    /** Client fiche ou client comptoir. Jamais de commercial : la caisse ne passe plus par le commercial d'agence. */
+    /** Client fiche ou client comptoir. Un client dormant/archivé achète au comptant comme client de passage (Module 6). */
     private String attachBuyer(Credit credit, PosCashSaleRequest request) {
         if (request.clientId() != null) {
             Client client = clientService.getById(request.clientId());
+            if (!client.isActivationActive()) {
+                credit.setCounterCustomerName(client.getFullName());
+                credit.setCounterCustomerPhone(client.getPhone());
+                credit.setClientType(ClientType.CLIENT);
+                return credit.getCounterCustomerName();
+            }
             credit.setClient(client);
             credit.setClientType(ClientType.CLIENT);
             return client.getFullName();

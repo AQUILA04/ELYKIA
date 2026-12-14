@@ -44,6 +44,9 @@ export class ClientSyncService extends BaseSyncService<Client, ClientRepository>
      * 4. Mise à jour de la localisation
      */
     override async syncAll(batchSize: number = 20, dateFilter?: DateFilter): Promise<{ success: number; errors: number; failedIds: string[] }> {
+        // 0. Renouvellements clients en attente AVANT toute opération dépendante (CH-05 A)
+        const renewalResult = await this.syncPendingRenewals();
+
         // 1. Synchronisation standard (Nouveaux clients et Mises à jour complètes)
         const baseResult = await super.syncAll(batchSize, dateFilter);
 
@@ -59,12 +62,60 @@ export class ClientSyncService extends BaseSyncService<Client, ClientRepository>
         // 5. Synchronisation des fiches client modifiées (sans photos)
         const infoResult = await this.syncUpdatedInfo();
 
+        const failedIds = Array.from(new Set([
+            ...renewalResult.failedIds,
+            ...(baseResult.failedIds || [])
+        ]));
+
         // Fusionner les résultats
         return {
-            success: baseResult.success + photoResult.success + photoUrlResult.success + locationResult.success + infoResult.success,
-            errors: baseResult.errors + photoResult.errors + photoUrlResult.errors + locationResult.errors + infoResult.errors,
-            failedIds: baseResult.failedIds || [] // On retourne principalement les IDs des clients dont la création/update a échoué
+            success: renewalResult.success + baseResult.success + photoResult.success + photoUrlResult.success + locationResult.success + infoResult.success,
+            errors: renewalResult.errors + baseResult.errors + photoResult.errors + photoUrlResult.errors + locationResult.errors + infoResult.errors,
+            failedIds
         };
+    }
+
+    /**
+     * Synchronise les renouvellements clients effectués hors ligne (RG-21 / RG-22 / CH-05 A).
+     * En cas de refus métier serveur (HTTP 4xx), repasse le client local en DORMANT sans bloquer le reste du lot.
+     */
+    async syncPendingRenewals(): Promise<{ success: number; errors: number; failedIds: string[] }> {
+        const result = { success: 0, errors: 0, failedIds: [] as string[] };
+        const pendingClients = await this.repository.getPendingRenewalClients();
+
+        for (const client of pendingClients) {
+            try {
+                const resp = await this.postRenewClient(client);
+                await this.repository.markRenewalSynced(client.id, (resp as any)?.activeCycleYear);
+                const refreshed = await this.repository.findById(client.id);
+                if (refreshed) {
+                    this.store.dispatch(ClientActions.updateClientSuccess({ client: refreshed }));
+                }
+                result.success++;
+            } catch (error: any) {
+                result.errors++;
+                result.failedIds.push(client.id);
+                const status = error?.status ?? error?.error?.statusCode;
+                if (typeof status === 'number' && status >= 400 && status < 500) {
+                    // RG-22 : refus serveur -> rollback local vers DORMANT
+                    await this.repository.rollbackPendingRenewal(client.id);
+                    const rolledBack = await this.repository.findById(client.id);
+                    if (rolledBack) {
+                        this.store.dispatch(ClientActions.updateClientSuccess({ client: rolledBack }));
+                    }
+                }
+                await this.syncErrorService.logSyncError(
+                    'client',
+                    client.id,
+                    'UPDATE',
+                    error,
+                    client,
+                    `Renouvellement ${client.firstname} ${client.lastname}`,
+                    client
+                );
+            }
+        }
+        return result;
     }
 
     override async syncBatch(limit: number = 20, dateFilter?: DateFilter): Promise<{ success: number; errors: number; failedIds: string[] }> {
@@ -350,6 +401,75 @@ export class ClientSyncService extends BaseSyncService<Client, ClientRepository>
         await this.repository.markAsInfoSynced(client.id);
     }
 
+    /**
+     * Envoie un renouvellement complet client vers POST /api/v1/clients/{id}/renew (Modules 4 & 5).
+     */
+    async postRenewClient(client: Client): Promise<ClientSyncResponse> {
+        const mappedServerId = await this.repository.getServerId(client.id, 'client');
+        const serverId = mappedServerId || (/^[0-9]+$/.test(String(client.id)) ? String(client.id) : null);
+        if (!serverId) {
+            throw new Error(`Identifiant serveur introuvable pour le renouvellement du client ${client.id}`);
+        }
+
+        let cardPhotoBase64: string | undefined;
+        let profilPhotoBase64: string | undefined;
+        try {
+            if (client.cardPhoto && !client.cardPhoto.startsWith('http')) {
+                const file = await Filesystem.readFile({ path: client.cardPhoto, directory: Directory.ExternalStorage });
+                cardPhotoBase64 = file.data as string;
+            }
+            if (client.profilPhoto && !client.profilPhoto.startsWith('http')) {
+                const file = await Filesystem.readFile({ path: client.profilPhoto, directory: Directory.ExternalStorage });
+                profilPhotoBase64 = file.data as string;
+            }
+        } catch (error) {
+            console.error('Error reading image file for client renewal', error);
+        }
+
+        const dateOfBirth = client.dateOfBirth
+            ? new Date(client.dateOfBirth).toISOString().split('T')[0]
+            : '';
+
+        const payload = {
+            firstname: client.firstname || '',
+            lastname: client.lastname || '',
+            address: client.address || '',
+            phone: client.phone || '',
+            cardID: client.cardID || '',
+            cardType: client.cardType || '',
+            dateOfBirth,
+            quarter: client.quarter || '',
+            occupation: client.occupation || '',
+            contactPersonName: client.contactPersonName || '',
+            contactPersonPhone: client.contactPersonPhone || '',
+            contactPersonAddress: client.contactPersonAddress || '',
+            latitude: client.latitude,
+            longitude: client.longitude,
+            mll: client.mll || '',
+            collector: client.commercial || '',
+            tontineCollector: client.tontineCollector || client.commercial || '',
+            phoneVerifiedWithClient: Boolean(client.phoneVerifiedWithClient),
+            profilPhoto: profilPhotoBase64,
+            cardPhoto: cardPhotoBase64,
+            capturedAt: client.capturedAt || client.createdAt || new Date().toISOString().slice(0, 19),
+            source: 'MOBILE' as const
+        };
+
+        const headers = this.getAuthHeaders();
+        const response = await firstValueFrom(
+            this.http.post<ApiResponse<ClientSyncResponse>>(
+                `${this.baseUrl}/api/v1/clients/${serverId}/renew`,
+                payload,
+                { headers }
+            )
+        );
+
+        if (!response?.data) {
+            throw new Error(response?.message || 'Réponse serveur invalide lors du renouvellement client');
+        }
+        return response.data;
+    }
+
     private prepareClientInfoUpdateRequest(client: Client, serverId: number, allowNameUpdate: boolean): ClientInfoUpdateRequest {
         const request: ClientInfoUpdateRequest = {
             id: serverId,
@@ -366,10 +486,14 @@ export class ClientSyncService extends BaseSyncService<Client, ClientRepository>
             latitude: client.latitude,
             longitude: client.longitude,
             mll: client.mll || '',
-            allowNameUpdate
+            allowNameUpdate,
+            phoneVerifiedWithClient: Boolean(client.phoneVerifiedWithClient),
+            renew: Boolean(client.pendingRenewal),
+            capturedAt: client.capturedAt || client.createdAt || undefined,
+            source: 'MOBILE'
         };
 
-        if (allowNameUpdate || !client.creditInProgress) {
+        if (allowNameUpdate || !client.creditInProgress || client.pendingRenewal) {
             request.firstname = client.firstname || '';
             request.lastname = client.lastname || '';
         }
@@ -426,7 +550,10 @@ export class ClientSyncService extends BaseSyncService<Client, ClientRepository>
             profilPhotoUrl: client.profilPhotoUrl || '',
             cardPhotoUrl: client.cardPhotoUrl || '',
             profilPhotoThumbUrl: client.profilPhotoThumbUrl || '', // Use specific thumb path if available
-            cardPhotoThumbUrl: client.cardPhotoThumbUrl || ''      // Use specific thumb path if available
+            cardPhotoThumbUrl: client.cardPhotoThumbUrl || '',     // Use specific thumb path if available
+            capturedAt: client.capturedAt || client.createdAt || new Date().toISOString().slice(0, 19),
+            phoneVerifiedWithClient: Boolean(client.phoneVerifiedWithClient),
+            source: 'MOBILE'
         };
     }
 

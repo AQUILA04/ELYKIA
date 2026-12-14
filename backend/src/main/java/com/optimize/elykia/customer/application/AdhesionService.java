@@ -146,6 +146,7 @@ public class AdhesionService implements AdhesionCreditPort {
             throw new CustomValidationException("Le type d'adhésion est obligatoire.");
         }
         Client client = clientService.getById(clientId);
+        client.requireActiveForNewOperation();
         requireActiveAccount(client);
         double fee = feeFor(type);
         ClientAdhesion existing = findOpen(clientId, type).orElse(null);
@@ -195,6 +196,7 @@ public class AdhesionService implements AdhesionCreditPort {
             throw new CustomValidationException("Le montant à ajouter doit être positif.");
         }
         Client client = clientService.getById(clientId);
+        client.requireActiveForNewOperation();
         requireActiveAccount(client);
         ClientAdhesion adhesion = findOpen(clientId, type)
                 .orElseThrow(() -> new CustomValidationException("Aucune adhésion " + label(type) + " à recharger."));

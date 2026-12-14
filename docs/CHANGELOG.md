@@ -9,6 +9,35 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [2.37.0] — 2026-12-14
+
+### Added
+
+- **Validation Clients 2027, cycle de vie & traçabilité complète (migrations Flyway `V110__client_validation_reference_config.sql`, `V111__client_lifecycle_states_and_history.sql`).**
+  - **Référentiel dynamique (`RG-01`–`RG-05`)** : tables `client_validation_config` et `client_id_card_type`, `ClientValidationRulesService` (âge minimum `18` ans, préfixes téléphoniques nationaux, liste blanche de pièces d'identité, longueur minimale de pièce, liste noire des valeurs génériques, photo de pièce obligatoire par défaut, renouvellement web activé) exposées via `GET/PUT /api/v1/clients/validation-rules` (`ROLE_CLIENT_VALIDATION_SETTINGS`).
+  - **Cycle de vie `DORMANT` / `ARCHIVED`, bascule annuelle idempotente & archivage manuel (`RG-06`–`RG-17`, `RG-33`)** : extension de `ClientActivationStatus` (`PENDING`, `ACTIVE`, `REJECTED`, `DORMANT`, `ARCHIVED`), champs de traçabilité sur `Client` (`captured_at`, `last_renewed_at`, `last_renewed_by`, `phone_verified_with_client`, `active_cycle_year`), journaux `client_status_history`, `client_field_change_history` (`ClientHistoryService`, `GET /api/v1/clients/{id}/history`) et `client_rollover_run` (`ClientRolloverService`, `POST /api/v1/clients/rollover`, `GET /api/v1/clients/rollover/runs`).
+  - **Renouvellement, recherche agence exacte & archivage protégé** : `ClientRenewalService` (`POST /api/v1/clients/{id}/renew`, `GET /api/v1/clients/agency-lookup` par téléphone ou numéro de pièce exact `CH-06 A`), `POST /api/v1/clients/{id}/archive` et `POST /api/v1/clients/archive-dormant` (`ROLE_CLIENT_ARCHIVE_DORMANT`) garantissant `RG-33` (refus/exclusion si crédit, commande, tontine ou solde de compte en cours via le port SPI sans cycle Modulith `ClientOngoingOperationPort` + 3 adaptateurs `client`/`sale`/`tontine`).
+  - **Garde serveur `RG-31` & filtres API** : `ClientActiveStatusGuard` posé sur les 12 points d'entrée d'opérations nouvelles (`AccountService`, `CreditSaleService`, `RattrapageCreditService`, `OrderService`, `PosCashSaleService`, `TontineService`, `TontineMembershipRequestService`, `AdhesionService`, `CustomerOnboardingService`), et support du paramètre `activationStatus` sur `GET /api/v1/clients` et `GET /api/v1/clients/elasticsearch`.
+  - **Catalogue IA & Guide** : `backend/src/main/resources/ai/schema-catalog.json` enrichi (+5 tables + 5 colonnes `client`) et index RAG `user-guide-index.json` régénéré.
+
+## Frontend — [3.22.0] — 2026-12-14
+
+### Added
+
+- **Module Clients — Validation 2027, 100 % standalone Angular 21 & tokens `--ely-*` (0 hex / 0 fontFamily).**
+  - **Migration complète de `features/client/`** : suppression de `ClientModule` et `ClientRoutingModule` au profit de `client.routes.ts` (`CLIENT_ROUTES`) et de composants 100 % standalone (`ClientListComponent`, `ClientDetailsComponent`, `ClientAddComponent`, `ClientViewComponent` et 4 sous-composants), entièrement raccordés aux tokens `--ely-*` (baseline `client` ramenée de `141 hex / 20 fontFamily` à `0 / 0`).
+  - **Nouvel écran `Validation & Bascule` (`/client/validation-settings`, `ClientValidationSettingsComponent`)** : édition des listes de référence `RG-03`, déclenchement de la bascule annuelle idempotente, journal des bascules et archivage manuel des dormants éligibles (`RG-33`), enregistré dans `app-modules.registry.ts`.
+  - **Parcours renouvellement & historique (`RG-27`–`RG-30`)** : filtre par défaut `Actifs` + pastilles `Dormants` / `Archivés` / `Tous` et badges `Client 2027` / `Dormant` / `Archivé` dans la liste, bandeau d'avertissement + bouton **« Mettre à jour pour continuer »** et onglet **« Historique des états & modifications »** dans la fiche 360°, formulaire unifié (`/client/add`, `/client/add/:id`, `/client/renew/:id`) avec validation dynamique (`rules.minAge`, préfixes, types de pièces, liste noire), confirmation téléphone, **capture pièce par webcam ou dépôt de fichier** (`RG-29`) et checklist live `RG-02`. Sélecteurs actifs alignés sur `sale-new` et `tontine-enroll`.
+
+## Mobile — [3.7.0] — 2026-12-14
+
+### Added
+
+- **Validation Clients 2027 local-first (SQLite `v47`), double vue & renouvellement hors ligne prioritaire.**
+  - **Schéma SQLite `v47` & règles hors ligne** : migration `migrateToV47` (colonnes `capturedAt`, `lastRenewedAt`, `lastRenewedBy`, `phoneVerifiedWithClient`, `activeCycleYear`, `pendingRenewal` sur `clients` + table cache `client_validation_rules_cache`), utilitaire unifié `client-validation.util.ts` et service `ClientValidationRulesService` (rafraîchissement API + cache hors ligne + `lookupInAgency` exact `CH-06 A`).
+  - **Double vue « Clients 2027 » / « Clients existants » (`RG-18`–`RG-26`)** : onglet **Clients 2027** sélectionné par défaut à chaque ouverture avec compteurs et état vide Jour 1, exclusion des `ARCHIVED` à la synchronisation (`RG-26`), recherche étendue par numéro de pièce, recherche agence exacte, bandeau **« Mettre à jour pour continuer »** sur la fiche dormante (recouvrements en cours conservés `CH-04 B`), verrouillage nom/prénom sur fiche déjà synchronisée (`RG-23`), formulaire `new-client` / `edit-client` (`?mode=renew`) avec interrupteur de vérification téléphone et checklist live `RG-02`, et filtrage actif par défaut dans `ClientSelectorModalComponent` (`RG-24`).
+  - **Renouvellement hors ligne prioritaire (`CH-05 A`, `RG-21`–`RG-22`)** : un client renouvelé hors ligne repasse immédiatement actif localement (`pendingRenewal = 1`, protégé contre la purge), et `ClientSyncService.syncPendingRenewals()` s'exécute en tête de `syncAll` via `POST /api/v1/clients/{id}/renew` avant toute vente, commande ou tontine dépendante (rollback en `DORMANT` en cas de refus 4xx).
+
 ## Docs & Infra — Façade OAuth2 / OIDC & Contabo — 2026-12-10
 
 ### Added

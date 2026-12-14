@@ -1,13 +1,15 @@
 package com.optimize.elykia.client.dto;
 
+import com.optimize.elykia.client.enumeration.ClientChangeSource;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
- * Mise à jour des informations client depuis le mobile (sans photos).
- * Les champs firstname/lastname sont optionnels : omis ou inchangés si crédit en cours.
+ * Mise à jour des informations client depuis le mobile (sans photos) ou renouvellement hors ligne (RG-20, RG-21).
+ * Les champs firstname/lastname sont optionnels : omis ou inchangés si crédit en cours (sauf renouvellement RG-23).
  */
 public record ClientInfoUpdateDto(
         @NotNull(message = "L'identifiant du client est obligatoire !") Long id,
@@ -26,6 +28,20 @@ public record ClientInfoUpdateDto(
         Double latitude,
         Double longitude,
         String mll,
-        Boolean allowNameUpdate
+        Boolean allowNameUpdate,
+        Boolean phoneVerifiedWithClient,
+        Boolean renew,
+        LocalDateTime capturedAt,
+        ClientChangeSource source
 ) {
+    public ClientInfoUpdateDto(
+            Long id, String firstname, String lastname, String address, String phone,
+            String cardID, String cardType, LocalDate dateOfBirth,
+            String contactPersonName, String contactPersonPhone, String contactPersonAddress,
+            String quarter, String occupation, Double latitude, Double longitude, String mll,
+            Boolean allowNameUpdate) {
+        this(id, firstname, lastname, address, phone, cardID, cardType, dateOfBirth,
+                contactPersonName, contactPersonPhone, contactPersonAddress, quarter, occupation,
+                latitude, longitude, mll, allowNameUpdate, null, null, null, null);
+    }
 }

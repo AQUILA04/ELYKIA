@@ -265,7 +265,7 @@ export const APP_ROUTES: Routes = [
       {
         path: 'client',
         loadChildren: () =>
-          import('@features/client/client.module').then((m) => m.ClientModule),
+          import('@features/client/client.routes').then((m) => m.CLIENT_ROUTES),
       },
       {
         path: 'user',

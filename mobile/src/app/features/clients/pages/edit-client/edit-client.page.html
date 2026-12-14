@@ -5,8 +5,8 @@
         <ion-back-button defaultHref="/tabs/clients"></ion-back-button>
       </ion-buttons>
       <ion-title>
-        <span class="elyk-surtitle">Fiche cliente</span>
-        Modifier le client
+        <span class="elyk-surtitle">{{ isRenewMode ? 'Renouvellement ' + validationRules.activeCycleYear : 'Fiche cliente' }}</span>
+        {{ isRenewMode ? 'Renouveler le client' : 'Modifier le client' }}
       </ion-title>
     </ion-toolbar>
   </header>
@@ -14,6 +14,9 @@
 
 <ion-content class="elyk-content">
   <form class="edit-client-form" [formGroup]="clientForm" (ngSubmit)="onSubmit()">
+    <div *ngIf="isRenewMode" style="margin: 12px 16px 4px; padding: 10px 14px; border-radius: 10px; background: #e0f2fe; border: 1px solid #0284c7; color: #075985; font-size: 13px;">
+      <strong>Renouvellement client</strong> : vérifiez chaque champ obligatoire et confirmez le téléphone avec le client. La correction du nom est autorisée même avec un crédit en cours.
+    </div>
     <ion-note *ngIf="!canEditName" class="name-lock-note">
       Le nom ne peut pas être modifié : ce client a un crédit en cours.
     </ion-note>
@@ -49,7 +52,7 @@
               La date de naissance est requise.
             </ion-text>
             <ion-text color="danger" *ngIf="clientForm.get('dateOfBirth')?.hasError('minAge')">
-              Vous devez avoir au moins 18 ans.
+              Le client doit avoir au moins {{ validationRules.minAge }} ans.
             </ion-text>
           </div>
         </div>
@@ -77,6 +80,13 @@
               Ce numéro de téléphone est déjà utilisé.
             </ion-text>
           </div>
+          <div class="gps-toggle" style="margin-top: 8px;">
+            <span>Numéro vérifié avec le client {{ isRenewMode ? '*' : '' }}</span>
+            <ion-toggle
+              [checked]="!!clientForm.get('phoneVerifiedWithClient')?.value"
+              (ionChange)="clientForm.get('phoneVerifiedWithClient')?.setValue($event.detail.checked)">
+            </ion-toggle>
+          </div>
         </div>
       </ion-card-content>
     </ion-card>
@@ -93,10 +103,7 @@
           <ion-label>Type de pièce</ion-label>
           <ion-item lines="none">
             <ion-select formControlName="cardType" placeholder="Sélectionner" interface="popover">
-              <ion-select-option value="CNI">CNI</ion-select-option>
-              <ion-select-option value="PASSPORT">Passeport</ion-select-option>
-              <ion-select-option value="CENI">Carte d'électeur</ion-select-option>
-              <ion-select-option value="NIU">Carte e-ID</ion-select-option>
+              <ion-select-option *ngFor="let t of activeIdCardTypes" [value]="t.code">{{ t.label }}</ion-select-option>
             </ion-select>
           </ion-item>
         </div>
@@ -105,6 +112,12 @@
           <ion-item lines="none">
             <ion-input formControlName="cardID"></ion-input>
           </ion-item>
+        </div>
+        <div class="photo-section" style="margin-top: 8px;">
+          <ion-button type="button" (click)="takeCardPicture()" expand="block" fill="outline" class="elyk-btn-outline">
+            <ion-icon slot="start" name="camera"></ion-icon>
+            Photo de la pièce d'identité {{ validationRules.idCardPhotoRequired ? '*' : '' }}
+          </ion-button>
         </div>
       </ion-card-content>
     </ion-card>
@@ -209,6 +222,19 @@
         </div>
       </ion-card-content>
     </ion-card>
+    <ion-card class="elyk-card" *ngIf="missingCriteria.length > 0">
+      <ion-card-header>
+        <ion-card-title style="font-size: 14px; color: #92400e;">
+          <ion-icon name="alert-circle-outline"></ion-icon>
+          Éléments à compléter ({{ missingCriteria.length }})
+        </ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: #78350f;">
+          <li *ngFor="let item of missingCriteria">{{ item }}</li>
+        </ul>
+      </ion-card-content>
+    </ion-card>
   </form>
 
   <ion-modal [isOpen]="isLocalityModalOpen" (didDismiss)="closeLocalityModal()">
@@ -255,8 +281,8 @@
       <ion-button expand="block" fill="outline" class="elyk-btn-outline" type="button" (click)="resetForm()">
         Annuler
       </ion-button>
-      <ion-button expand="block" class="elyk-btn-navy" type="button" (click)="onSubmit()" [disabled]="!clientForm.valid">
-        Enregistrer
+      <ion-button expand="block" class="elyk-btn-navy" type="button" (click)="onSubmit()" [disabled]="!clientForm.valid || missingCriteria.length > 0 || isSubmitting">
+        {{ isRenewMode ? 'Valider et renouveler' : 'Enregistrer' }}
       </ion-button>
     </div>
   </ion-toolbar>

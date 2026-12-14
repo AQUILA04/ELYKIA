@@ -45,6 +45,12 @@ export interface Client {
   longitude?: number;
   /** STAFF | CUSTOMER_SPACE — origine d'inscription */
   registrationSource?: 'STAFF' | 'CUSTOMER_SPACE';
+  activationStatus?: 'PENDING' | 'ACTIVE' | 'REJECTED' | 'DORMANT' | 'ARCHIVED';
+  capturedAt?: string;
+  lastRenewedAt?: string;
+  lastRenewedBy?: string;
+  phoneVerifiedWithClient?: boolean;
+  activeCycleYear?: number;
 }
 
 // #### INTERFACE NEWCLIENTDATA MISE À JOUR ####
@@ -170,6 +176,82 @@ export interface ClientKpis {
   withActiveCredit: number;
   tontineMembers: number;
   withoutCreditNorTontine: number;
+  activeClients?: number;
+  dormantClients?: number;
+  archivedClients?: number;
+}
+
+export type ClientActivationStatus = 'PENDING' | 'ACTIVE' | 'REJECTED' | 'DORMANT' | 'ARCHIVED';
+
+export interface ClientStatusHistoryItem {
+  id: number;
+  previousStatus?: ClientActivationStatus | null;
+  newStatus: ClientActivationStatus;
+  changedAt: string;
+  changedBy: string;
+  source: string;
+  reason?: string;
+  capturedAt?: string;
+}
+
+export interface ClientFieldChangeItem {
+  id: number;
+  renewalBatchId?: string;
+  fieldName: string;
+  oldValue?: string;
+  newValue?: string;
+  capturedAt?: string;
+  changedAt: string;
+  changedBy: string;
+  source: string;
+}
+
+export interface ClientHistoryResponse {
+  clientId: number;
+  currentStatus: ClientActivationStatus;
+  activeCycleYear?: number;
+  capturedAt?: string;
+  lastRenewedAt?: string;
+  lastRenewedBy?: string;
+  statusHistory: ClientStatusHistoryItem[];
+  fieldChanges: ClientFieldChangeItem[];
+}
+
+export interface ClientRolloverRequest {
+  targetYear?: number;
+  cutoffDate?: string;
+  excludePromoters?: boolean;
+  note?: string;
+}
+
+export interface ClientRolloverResult {
+  runId: number;
+  targetYear: number;
+  cutoffDate: string;
+  excludePromoters: boolean;
+  affectedCount: number;
+  remainingActiveCount: number;
+  pendingKeptCount: number;
+  executedAt: string;
+  executedBy: string;
+}
+
+export interface ClientRolloverRun {
+  id: number;
+  targetYear: number;
+  cutoffDate: string;
+  excludePromoters: boolean;
+  affectedCount: number;
+  executedAt: string;
+  executedBy: string;
+  note?: string;
+}
+
+export interface ClientArchiveBatchResult {
+  archivedCount: number;
+  skippedWithOngoingOperationsCount: number;
+  executedAt: string;
+  executedBy: string;
 }
 
 export interface BusinessCreditAuthorizationEvent {
@@ -209,7 +291,8 @@ export class ClientService {
     tontine = false,
     collectorType?: string,
     registrationSource?: 'STAFF' | 'CUSTOMER_SPACE' | 'ALL' | null,
-    activeOnly?: boolean
+    activeOnly?: boolean,
+    activationStatus?: ClientActivationStatus | 'ALL' | null
   ): Observable<any> {
     const headers = this.getHeader();
     let params = new HttpParams()
@@ -229,6 +312,10 @@ export class ClientService {
 
     if (activeOnly === true) {
       params = params.set('activeOnly', 'true');
+    }
+
+    if (activationStatus && activationStatus !== 'ALL') {
+      params = params.set('activationStatus', activationStatus);
     }
 
     // Si une recherche est en cours, on utilise l'endpoint POST /elasticsearch
@@ -420,5 +507,61 @@ export class ClientService {
   executeBulkPortfolioOperation(payload: BulkPortfolioOperationRequest): Observable<BulkPortfolioPreviewDto> {
     const headers = this.getHeader();
     return this.http.post<BulkPortfolioPreviewDto>(`${this.apiUrl}/commercial-assignments/bulk-execute`, payload, { headers });
+  }
+
+  getValidationRules(): Observable<import('./client-validation.util').ClientValidationRules> {
+    const headers = this.getHeader();
+    return this.http
+      .get<ApiResponse<import('./client-validation.util').ClientValidationRules>>(`${this.apiUrl}/validation-rules`, { headers })
+      .pipe(map(resp => resp.data));
+  }
+
+  updateValidationRules(
+    dto: import('./client-validation.util').ClientValidationRules
+  ): Observable<import('./client-validation.util').ClientValidationRules> {
+    const headers = this.getHeader();
+    return this.http
+      .put<ApiResponse<import('./client-validation.util').ClientValidationRules>>(`${this.apiUrl}/validation-rules`, dto, { headers })
+      .pipe(map(resp => resp.data));
+  }
+
+  renewClient(id: number, payload: Record<string, any>): Observable<ApiResponse<Client>> {
+    const headers = this.getHeader();
+    return this.http.post<ApiResponse<Client>>(`${this.apiUrl}/${id}/renew`, payload, { headers });
+  }
+
+  getClientHistory(id: number): Observable<ClientHistoryResponse> {
+    const headers = this.getHeader();
+    return this.http
+      .get<ApiResponse<ClientHistoryResponse>>(`${this.apiUrl}/${id}/history`, { headers })
+      .pipe(map(resp => resp.data));
+  }
+
+  executeRollover(request?: ClientRolloverRequest): Observable<ClientRolloverResult> {
+    const headers = this.getHeader();
+    return this.http
+      .post<ApiResponse<ClientRolloverResult>>(`${this.apiUrl}/rollover`, request ?? {}, { headers })
+      .pipe(map(resp => resp.data));
+  }
+
+  listRolloverRuns(): Observable<ClientRolloverRun[]> {
+    const headers = this.getHeader();
+    return this.http
+      .get<ApiResponse<ClientRolloverRun[]>>(`${this.apiUrl}/rollover/runs`, { headers })
+      .pipe(map(resp => resp.data ?? []));
+  }
+
+  archiveClient(id: number, reason?: string): Observable<boolean> {
+    const headers = this.getHeader();
+    return this.http
+      .post<ApiResponse<boolean>>(`${this.apiUrl}/${id}/archive`, { reason }, { headers })
+      .pipe(map(resp => Boolean(resp.data)));
+  }
+
+  archiveDormants(reason?: string): Observable<ClientArchiveBatchResult> {
+    const headers = this.getHeader();
+    return this.http
+      .post<ApiResponse<ClientArchiveBatchResult>>(`${this.apiUrl}/archive-dormant`, { reason }, { headers })
+      .pipe(map(resp => resp.data));
   }
 }

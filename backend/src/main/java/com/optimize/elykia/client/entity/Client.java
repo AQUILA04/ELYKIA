@@ -210,6 +210,25 @@ public class Client extends Auditable<String> {
     @Column(name = "activation_rejected_at")
     private java.time.LocalDateTime activationRejectedAt;
 
+    /** Date/heure de saisie terrain (RG-14), distincte de la date de synchronisation. */
+    @Column(name = "captured_at")
+    private java.time.LocalDateTime capturedAt;
+
+    /** Date/heure du dernier renouvellement validé (RG-08). */
+    @Column(name = "last_renewed_at")
+    private java.time.LocalDateTime lastRenewedAt;
+
+    @Column(name = "last_renewed_by", length = 100)
+    private String lastRenewedBy;
+
+    /** Case confirmant que le numéro de téléphone a été vérifié avec le client (Module 1). */
+    @Column(name = "phone_verified_with_client", nullable = false)
+    private boolean phoneVerifiedWithClient = false;
+
+    /** Année du cycle actif du client (ex. 2027, RG-08). */
+    @Column(name = "active_cycle_year")
+    private Integer activeCycleYear;
+
     public Long getAccountId() {
         if (Objects.nonNull(account)) {
             return account.getId();
@@ -236,8 +255,44 @@ public class Client extends Auditable<String> {
         return ClientActivationStatus.REJECTED.equals(activationStatus);
     }
 
+    public boolean isActivationDormant() {
+        return ClientActivationStatus.DORMANT.equals(activationStatus);
+    }
+
+    public boolean isActivationArchived() {
+        return ClientActivationStatus.ARCHIVED.equals(activationStatus);
+    }
+
     public boolean isActivationActive() {
-        return activationStatus == null || ClientActivationStatus.ACTIVE.equals(activationStatus);
+        return ClientActivationStatus.ACTIVE.equals(activationStatus);
+    }
+
+    /**
+     * Contrôle serveur RG-31 : refuse toute nouvelle opération (crédit, distribution, rattrapage,
+     * adhésion tontine, commande, ouverture de compte ou d'adhésion) si le client n'est pas actif.
+     */
+    public void requireActiveForNewOperation() {
+        if (isActivationActive()) {
+            return;
+        }
+        if (isActivationDormant()) {
+            throw new CustomValidationException(
+                    "Ce client est dormant : mettez sa fiche à jour pour le renouveler avant toute nouvelle opération.");
+        }
+        if (isActivationArchived()) {
+            throw new CustomValidationException(
+                    "Ce client est archivé : retrouvez sa fiche et renouvelez-la avant toute nouvelle opération.");
+        }
+        if (isActivationPending()) {
+            throw new CustomValidationException(
+                    "Ce client n'est pas encore validé : impossible d'effectuer une nouvelle opération.");
+        }
+        if (isActivationRejected()) {
+            throw new CustomValidationException(
+                    "Ce client n'est pas encore validé (inscription refusée) : impossible d'effectuer une nouvelle opération.");
+        }
+        throw new CustomValidationException(
+                "Ce client n'est pas actif : impossible d'effectuer une nouvelle opération.");
     }
 
     public void allowCreditAmountControl(Double amount, int dividend) {

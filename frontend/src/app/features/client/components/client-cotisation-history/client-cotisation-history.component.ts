@@ -1,11 +1,14 @@
+import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { PageEvent } from '@angular/material/paginator';
+import { MatIconModule } from '@angular/material/icon';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 
 @Component({
   selector: 'app-client-cotisation-history',
   templateUrl: './client-cotisation-history.component.html',
   styleUrls: ['./client-cotisation-history.component.scss'],
-  standalone: false
+  standalone: true,
+  imports: [CommonModule, MatPaginatorModule, MatIconModule],
 })
 export class ClientCotisationHistoryComponent {
   @Input() cotisations: any[] = [];

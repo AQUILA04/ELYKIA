@@ -1,7 +1,7 @@
 h1 {
   text-align: center;
   margin-bottom: 20px;
-  color: #003366;
+  color: var(--ely-color-primary);
 }
 
 .client-view-title-row {
@@ -17,8 +17,8 @@ h1 {
 }
 
 .container {
-  background-color: white;
-  border-radius: 5px;
+  background-color: var(--ely-surface-card);
+  border-radius: var(--ely-radius-sm);
   padding-top: 40px;
   text-align: center;
 }
@@ -33,9 +33,9 @@ h1 {
   margin-right: 100px;
   padding: 20px;
   text-align: left;
-  border: 1px solid #ddd;
-  border-radius: 10px;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+  border: 1px solid var(--ely-border);
+  border-radius: var(--ely-radius-md);
+  box-shadow: var(--ely-shadow-sm);
 }
 
 .detail-line {
@@ -43,18 +43,18 @@ h1 {
 }
 
 .detail-label {
-  font-weight: bold;
-  color: #003366;
+  font-weight: 700;
+  color: var(--ely-color-primary);
   margin-right: 10px;
 }
 
 .detail-value {
-  color: #333;
+  color: var(--ely-text);
 }
 
 .placeholder-content {
-  background-color: #f5f5f5;
-  border-radius: 4px;
+  background-color: var(--ely-surface-page);
+  border-radius: var(--ely-radius-sm);
   padding: 15px;
   margin-top: 15px;
   min-height: 100px;
@@ -64,14 +64,13 @@ h1 {
   padding: 20px 0;
 }
 
-// Styles pour chaque type de contenu d'onglet
 .achats-content,
 .historiques-content {
   h3 {
-    color: #003366;
+    color: var(--ely-color-primary);
     margin-bottom: 10px;
   }
-  
+
   p {
     margin-bottom: 15px;
   }
@@ -101,24 +100,24 @@ h1 {
 }
 
 .article-table th, .article-table td {
-  border: 1px solid #ddd;
+  border: 1px solid var(--ely-border);
   padding: 8px;
-  color: #003366;
+  color: var(--ely-text);
 }
 
 .article-table th {
-  background-color: #f2f2f2;
+  background-color: var(--ely-surface-page);
   text-align: left;
 }
 
 .refresh-button {
-  color: white;
-  background-color: #003366;
-  border: none; 
-  border-radius: 4px; 
-  padding: 8px 16px; 
-  font-size: 15px; 
-  cursor: pointer; 
+  color: var(--ely-color-on-primary);
+  background-color: var(--ely-color-primary);
+  border: none;
+  border-radius: var(--ely-radius-sm);
+  padding: 8px 16px;
+  font-size: 15px;
+  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -131,33 +130,37 @@ h1 {
 
 .badge {
   padding: 5px 10px;
-  border-radius: 4px;
+  border-radius: var(--ely-radius-sm);
   font-size: 12px;
-  font-weight: bold;
-  color: white;
+  font-weight: 700;
 }
 
 .badge-success {
-  background-color: #28a745;
+  background-color: var(--ely-status-ok-bg);
+  color: var(--ely-status-ok);
 }
 
 .badge-primary {
-  background-color: #007bff;
+  background-color: var(--ely-color-primary-subtle);
+  color: var(--ely-color-primary);
 }
 
 .badge-info {
-  background-color: #17a2b8;
+  background-color: var(--ely-color-accent-subtle);
+  color: var(--ely-color-accent);
 }
 
 .badge-warning {
-  background-color: #ffc107;
-  color: #212529;
+  background-color: var(--ely-status-warn-bg);
+  color: var(--ely-status-warn);
 }
 
 .badge-dark {
-  background-color: #343a40;
+  background-color: var(--ely-text);
+  color: var(--ely-surface-card);
 }
 
 .badge-secondary {
-  background-color: #6c757d;
+  background-color: var(--ely-surface-page);
+  color: var(--ely-text-muted);
 }

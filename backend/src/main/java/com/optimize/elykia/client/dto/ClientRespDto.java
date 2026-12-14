@@ -3,6 +3,7 @@ package com.optimize.elykia.client.dto;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.optimize.elykia.client.entity.Client;
+import com.optimize.elykia.client.enumeration.ClientActivationStatus;
 import com.optimize.elykia.client.enumeration.ClientRegistrationSource;
 import com.optimize.elykia.client.enumeration.ClientType;
 
@@ -20,15 +21,41 @@ public record ClientRespDto(Long id, String firstname, String lastname, String a
                             String cardPhotoUrl, String tontineCollector,
                             @JsonFormat(pattern = "yyyy-MM-dd") LocalDateTime createdAt,
                             String profilPhotoThumbUrl, String cardPhotoThumbUrl,
-                            ClientRegistrationSource registrationSource
+                            ClientRegistrationSource registrationSource,
+                            ClientActivationStatus activationStatus,
+                            LocalDateTime capturedAt,
+                            LocalDateTime lastRenewedAt,
+                            boolean phoneVerifiedWithClient,
+                            Integer activeCycleYear
 ) {
+
+    /** Constructeur de compatibilité à 32 arguments pour les projections historiques. */
+    public ClientRespDto(Long id, String firstname, String lastname, String address, String phone,
+                         String cardID, String cardType, LocalDate dateOfBirth, String contactPersonName,
+                         String contactPersonPhone, String contactPersonAddress, String collector, String quarter,
+                         Boolean creditInProgress, Boolean businessCreditInProgress, Boolean businessCreditAuthorized,
+                         String businessCreditAuthorizedBy, LocalDateTime businessCreditAuthorizedAt,
+                         String occupation, ClientType clientType, Double latitude,
+                         Double longitude, String mll, LocalDate syncDate, String code, String profilPhotoUrl,
+                         String cardPhotoUrl, String tontineCollector,
+                         LocalDateTime createdAt,
+                         String profilPhotoThumbUrl, String cardPhotoThumbUrl,
+                         ClientRegistrationSource registrationSource) {
+        this(id, firstname, lastname, address, phone, cardID, cardType, dateOfBirth, contactPersonName,
+                contactPersonPhone, contactPersonAddress, collector, quarter, creditInProgress,
+                businessCreditInProgress, businessCreditAuthorized, businessCreditAuthorizedBy,
+                businessCreditAuthorizedAt, occupation, clientType, latitude, longitude, mll, syncDate, code,
+                profilPhotoUrl, cardPhotoUrl, tontineCollector, createdAt, profilPhotoThumbUrl, cardPhotoThumbUrl,
+                registrationSource, ClientActivationStatus.ACTIVE, null, null, false, null);
+    }
 
     @JsonIgnore
     public static ClientRespDto fromId(Long id) {
         return new ClientRespDto(id, null, null, null, null, null, null,
                 null, null, null, null, null,
                 null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null, null,
+                ClientActivationStatus.ACTIVE, null, null, false, null);
     }
 
     @JsonIgnore
@@ -36,7 +63,8 @@ public record ClientRespDto(Long id, String firstname, String lastname, String a
         return new ClientRespDto(id, firstname, lastname, null, null, null, null,
                 null, null, null, null, null,
                 null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null, null,
+                ClientActivationStatus.ACTIVE, null, null, false, null);
     }
 
     @JsonIgnore
@@ -47,15 +75,21 @@ public record ClientRespDto(Long id, String firstname, String lastname, String a
         ClientRegistrationSource source = client.getRegistrationSource() != null
                 ? client.getRegistrationSource()
                 : ClientRegistrationSource.STAFF;
+        ClientActivationStatus status = client.getActivationStatus() != null
+                ? client.getActivationStatus()
+                : ClientActivationStatus.ACTIVE;
         return new ClientRespDto(client.getId(), client.getFirstname(), client.getLastname(), client.getAddress(),
                 client.getPhone(), client.getCardID(), client.getCardType(),
-                client.getDateOfBirth(), null, null, null, client.getCollector(),
+                client.getDateOfBirth(), client.getContactPersonName(), client.getContactPersonPhone(),
+                client.getContactPersonAddress(), client.getCollector(),
                 client.getQuarter(), client.getCreditInProgress(), client.isBusinessCreditInProgress(),
                 client.isBusinessCreditAuthorized(), client.getBusinessCreditAuthorizedBy(),
                 client.getBusinessCreditAuthorizedAt(), client.getOccupation(), client.getClientType(),
-                null, null, null, null, client.getCode(), client.getProfilPhotoUrl(), client.getCardPhotoUrl(),
+                client.getLatitude(), client.getLongitude(), client.getMll(), client.getSyncDate(),
+                client.getCode(), client.getProfilPhotoUrl(), client.getCardPhotoUrl(),
                 client.getTontineCollector(), client.getCreatedDate(),
                 client.getProfilPhotoThumbUrl(), client.getCardPhotoThumbUrl(),
-                source);
+                source, status, client.getCapturedAt(), client.getLastRenewedAt(),
+                client.isPhoneVerifiedWithClient(), client.getActiveCycleYear());
     }
 }
