@@ -173,7 +173,7 @@ export class SequentialSyncManager implements ISequentialSyncManager {
               );
 
               return this.http.get<any>(
-                `${this.apiUrl}/tontines/members?page=${page}&size=${options.batchSize}`,
+                `${this.apiUrl}/tontines/members?page=${page}&size=${options.batchSize}&sort=id,asc`,
                 { headers }
               ).pipe(
                 catchError(error => {
@@ -379,7 +379,7 @@ export class SequentialSyncManager implements ISequentialSyncManager {
 
           return forkJoin({
             response: this.http.get<any>(
-              `${this.apiUrl}/tontines/collections?page=${page}&size=${options.batchSize}`,
+              `${this.apiUrl}/tontines/collections?page=${page}&size=${options.batchSize}&sort=id,asc`,
               { headers }
             ),
             unsyncedIds: from(this.dbService.getUnsyncedLocalCollectionIds())
@@ -554,100 +554,129 @@ export class SequentialSyncManager implements ISequentialSyncManager {
       errors: []
     };
 
+    // Le serveur pagine (défaut Spring : 20 lignes). L'ancien appel sans page/size ne lisait que la
+    // 1re page : stock local 20 lignes pour 75 au serveur. On parcourt donc toutes les pages, une à la
+    // fois, avec un tri stable (id) pour qu'aucune ligne ne soit sautée ni lue deux fois.
+    const pageSize = options.batchSize > 0 ? options.batchSize : 500;
+    const receivedStockIds = new Set<string>();
+
     return this.getHeaders().pipe(
       switchMap(headers => {
-        // Note: L'API stocks actuelle ne semble pas supporter la pagination
-        // On traite donc comme une seule page
-        const context = this.createErrorContext(
-          sessionId,
-          options.commercialUsername,
-          'fetchStocks',
-          0
-        );
+        const fetchPage = (page: number): Observable<{ currentPage: number; hasMore: boolean }> => {
+          const context = this.createErrorContext(
+            sessionId,
+            options.commercialUsername,
+            'fetchStocks',
+            page
+          );
 
-        return this.http.get<any>(`${this.apiUrl}/tontines/stock`, { headers }).pipe(
-          catchError(error => {
-            const syncError = this.createSyncError(
-              SyncErrorType.NETWORK,
-              `Erreur réseau lors de la récupération des stocks: ${error.message}`,
-              context,
-              true
-            );
-            result.errors.push(syncError);
-            this.log.log(`SequentialSyncManager: Network error on stocks: ${error.message}`);
-            return throwError(() => syncError);
-          }),
-          switchMap(response => {
-            const stocks = response.data?.content || [];
+          return this.http.get<any>(
+            `${this.apiUrl}/tontines/stock?page=${page}&size=${pageSize}&sort=id,asc` +
+            `&commercial=${encodeURIComponent(options.commercialUsername)}`,
+            { headers }
+          ).pipe(
+            catchError(error => {
+              const syncError = this.createSyncError(
+                SyncErrorType.NETWORK,
+                `Erreur réseau lors de la récupération des stocks (page ${page}): ${error.message}`,
+                context,
+                true
+              );
+              result.errors.push(syncError);
+              void this.log.log(`SequentialSyncManager: Network error on stocks page ${page}: ${error.message}`);
+              return throwError(() => syncError);
+            }),
+            switchMap(response => {
+              const pageData = response?.data;
+              const stocks = Array.isArray(pageData?.content)
+                ? pageData.content
+                : (Array.isArray(pageData) ? pageData : []);
+              // Réponse non paginée (ancien serveur) : une seule page.
+              const pageMeta = pageData?.page ?? {
+                number: pageData?.number,
+                totalPages: pageData?.totalPages,
+                totalElements: pageData?.totalElements
+              };
+              const currentPage = Number(pageMeta?.number ?? page) || 0;
+              const totalPages = Number(pageMeta?.totalPages ?? 1) || 1;
+              const totalElements = Number(pageMeta?.totalElements ?? stocks.length) || 0;
 
-            if (!Array.isArray(stocks)) {
-              this.log.log('SequentialSyncManager: No stocks data or invalid format');
-              result.totalPages = 1;
-              result.processedPages = 1;
-              return from([result]);
+              if (result.totalPages === 0) {
+                result.totalPages = totalPages;
+                result.totalItems = totalElements;
+              }
+
+              void this.log.log(
+                `SequentialSyncManager: Processing stocks page ${currentPage + 1}/${totalPages} - ${stocks.length} stocks`
+              );
+
+              if (stocks.length === 0) {
+                result.processedPages++;
+                return from([{ currentPage, hasMore: false }]);
+              }
+
+              const mappedStocks = stocks.map((s: any) => ({
+                id: s.id?.toString() || this.generateUuid(),
+                commercial: s.commercial || options.commercialUsername,
+                creditId: s.creditId?.toString(),
+                articleId: s.articleId?.toString(),
+                articleName: s.articleName,
+                unitPrice: s.unitPrice || 0,
+                totalQuantity: s.totalQuantity || 0,
+                availableQuantity: s.availableQuantity || 0,
+                distributedQuantity: s.distributedQuantity || 0,
+                year: s.year,
+                tontineSessionId: s.tontineSessionId?.toString() || sessionId
+              }));
+              mappedStocks.forEach((s: any) => receivedStockIds.add(String(s.id)));
+
+              return from(this.dbService.saveTontineStocks(mappedStocks)).pipe(
+                map(() => {
+                  result.processedPages++;
+                  result.savedItems += mappedStocks.length;
+                  void this.log.log(
+                    `SequentialSyncManager: Saved stocks page ${currentPage + 1}/${totalPages} - ${mappedStocks.length} stocks`
+                  );
+                  return { currentPage, hasMore: currentPage < totalPages - 1 };
+                }),
+                catchError(error => {
+                  const syncError = this.createSyncError(
+                    SyncErrorType.DATABASE,
+                    `Erreur de base de données lors de la sauvegarde des stocks (page ${page}): ${error.message}`,
+                    context,
+                    false
+                  );
+                  result.errors.push(syncError);
+                  void this.log.log(`SequentialSyncManager: Database error on stocks page ${page}: ${error.message}`);
+                  return throwError(() => syncError);
+                })
+              );
+            })
+          );
+        };
+
+        return fetchPage(0).pipe(
+          expand(pageInfo => pageInfo.hasMore ? fetchPage(pageInfo.currentPage + 1) : EMPTY),
+          reduce(() => result, result),
+          map(() => {
+            if (result.totalItems > 0 && receivedStockIds.size !== result.totalItems) {
+              void this.log.log(
+                `SequentialSyncManager: Stocks incomplets - ${receivedStockIds.size} lignes distinctes reçues pour ${result.totalItems} annoncées`
+              );
             }
-
-            result.totalPages = 1;
-            result.totalItems = stocks.length;
-
-            this.log.log(`SequentialSyncManager: Processing ${stocks.length} stocks`);
-
-            if (stocks.length === 0) {
-              result.processedPages = 1;
-              return from([result]);
-            }
-
-            // Mapper les stocks
-            const mappedStocks = stocks.map((s: any) => ({
-              id: s.id?.toString() || this.generateUuid(),
-              commercial: s.commercial || options.commercialUsername,
-              creditId: s.creditId?.toString(),
-              articleId: s.articleId?.toString(),
-              articleName: s.articleName,
-              unitPrice: s.unitPrice || 0,
-              totalQuantity: s.totalQuantity || 0,
-              availableQuantity: s.availableQuantity || 0,
-              distributedQuantity: s.distributedQuantity || 0,
-              year: s.year,
-              tontineSessionId: s.tontineSessionId?.toString() || sessionId
-            }));
-
-            // Sauvegarder les stocks
-            return from(this.dbService.saveTontineStocks(mappedStocks)).pipe(
-              map(() => {
-                result.processedPages = 1;
-                result.savedItems = mappedStocks.length;
-                
-                this.log.log(
-                  `SequentialSyncManager: Saved ${mappedStocks.length} stocks`
-                );
-
-                return result;
-              }),
-              catchError(error => {
-                const syncError = this.createSyncError(
-                  SyncErrorType.DATABASE,
-                  `Erreur de base de données lors de la sauvegarde des stocks: ${error.message}`,
-                  context,
-                  false
-                );
-                result.errors.push(syncError);
-                this.log.log(`SequentialSyncManager: Database error on stocks: ${error.message}`);
-                return throwError(() => syncError);
-              })
-            );
+            return result;
           })
         );
       }),
       tap(() => {
         this.stocksSyncLock = false;
-        this.log.log(
+        void this.log.log(
           `SequentialSyncManager: Stocks sync completed - ${result.savedItems}/${result.totalItems} items saved, ${result.errors.length} errors`
         );
       }),
       catchError(error => {
         this.stocksSyncLock = false;
-        this.log.log(`SequentialSyncManager: Stocks sync failed: ${error.message}`);
+        void this.log.log(`SequentialSyncManager: Stocks sync failed: ${error.message}`);
         return throwError(() => error);
       })
     );

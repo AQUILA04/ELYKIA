@@ -278,7 +278,9 @@ public class TontineStockService extends GenericService<TontineStock, Long> {
     public Page<TontineStock> getAll(String collector, Pageable pageable, Boolean historic) {
         LocalDate now = LocalDate.now();
         User currentUser = userService.getCurrentUser();
-        
+        // Ordre total (commercial seul n'est pas unique) : sinon pages en double / lignes perdues côté mobile.
+        pageable = com.optimize.elykia.core.util.StablePageable.withIdTieBreaker(pageable);
+
         String targetCollector = collector;
         if (targetCollector == null && currentUser.is(UserProfilConstant.PROMOTER)) {
             targetCollector = currentUser.getUsername();

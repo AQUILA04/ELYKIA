@@ -110,7 +110,7 @@ describe('SequentialSyncManager', () => {
       });
       flushMicrotasks();
 
-      const req = httpMock.expectOne(`${apiUrl}/tontines/members?page=0&size=100`);
+      const req = httpMock.expectOne(`${apiUrl}/tontines/members?page=0&size=100&sort=id,asc`);
       expect(req.request.method).toBe('GET');
       expect(req.request.headers.get('Authorization')).toBe(`Bearer ${mockToken}`);
       req.flush(mockResponse);
@@ -159,15 +159,15 @@ describe('SequentialSyncManager', () => {
       });
       flushMicrotasks();
 
-      const req1 = httpMock.expectOne(`${apiUrl}/tontines/members?page=0&size=100`);
+      const req1 = httpMock.expectOne(`${apiUrl}/tontines/members?page=0&size=100&sort=id,asc`);
       req1.flush(mockPage1);
       flushMicrotasks();
 
-      const req2 = httpMock.expectOne(`${apiUrl}/tontines/members?page=1&size=100`);
+      const req2 = httpMock.expectOne(`${apiUrl}/tontines/members?page=1&size=100&sort=id,asc`);
       req2.flush(mockPage2);
       flushMicrotasks();
 
-      const req3 = httpMock.expectOne(`${apiUrl}/tontines/members?page=2&size=100`);
+      const req3 = httpMock.expectOne(`${apiUrl}/tontines/members?page=2&size=100&sort=id,asc`);
       req3.flush(mockPage3);
       flushMicrotasks();
 
@@ -200,7 +200,7 @@ describe('SequentialSyncManager', () => {
       service.syncMembers(sessionId, defaultOptions).subscribe({ error: fail });
       flushMicrotasks();
 
-      const req = httpMock.expectOne(`${apiUrl}/tontines/members?page=0&size=100`);
+      const req = httpMock.expectOne(`${apiUrl}/tontines/members?page=0&size=100&sort=id,asc`);
       req.flush(mockResponse);
       flushMicrotasks();
 
@@ -224,7 +224,7 @@ describe('SequentialSyncManager', () => {
       expect(concurrentError.message).toContain('déjà en cours');
 
       flushMicrotasks();
-      const req = httpMock.expectOne(`${apiUrl}/tontines/members?page=0&size=100`);
+      const req = httpMock.expectOne(`${apiUrl}/tontines/members?page=0&size=100&sort=id,asc`);
       req.flush({
         data: {
           content: [],
@@ -244,7 +244,7 @@ describe('SequentialSyncManager', () => {
       });
       flushMicrotasks();
 
-      const req = httpMock.expectOne(`${apiUrl}/tontines/members?page=0&size=100`);
+      const req = httpMock.expectOne(`${apiUrl}/tontines/members?page=0&size=100&sort=id,asc`);
       req.error(new ProgressEvent('Network error'));
       flushMicrotasks();
 
@@ -270,7 +270,7 @@ describe('SequentialSyncManager', () => {
       });
       flushMicrotasks();
 
-      const req = httpMock.expectOne(`${apiUrl}/tontines/members?page=0&size=100`);
+      const req = httpMock.expectOne(`${apiUrl}/tontines/members?page=0&size=100&sort=id,asc`);
       req.flush(mockResponse);
       flushMicrotasks();
 
@@ -317,7 +317,7 @@ describe('SequentialSyncManager', () => {
       service.syncMembers(sessionId, defaultOptions).subscribe({ error: fail });
       flushMicrotasks();
 
-      const req = httpMock.expectOne(`${apiUrl}/tontines/members?page=0&size=100`);
+      const req = httpMock.expectOne(`${apiUrl}/tontines/members?page=0&size=100&sort=id,asc`);
       req.flush(mockResponse);
       flushMicrotasks();
 
@@ -355,7 +355,7 @@ describe('SequentialSyncManager', () => {
       service.syncMembers(sessionId, defaultOptions).subscribe({ error: fail });
       flushMicrotasks();
 
-      const req = httpMock.expectOne(`${apiUrl}/tontines/members?page=0&size=100`);
+      const req = httpMock.expectOne(`${apiUrl}/tontines/members?page=0&size=100&sort=id,asc`);
       req.flush(mockResponse);
       flushMicrotasks();
 
@@ -390,7 +390,7 @@ describe('SequentialSyncManager', () => {
         error: fail
       });
 
-      const req = httpMock.expectOne(`${apiUrl}/tontines/collections?page=0&size=100`);
+      const req = httpMock.expectOne(`${apiUrl}/tontines/collections?page=0&size=100&sort=id,asc`);
       expect(req.request.method).toBe('GET');
       req.flush(mockResponse);
       flushMicrotasks();
@@ -413,7 +413,7 @@ describe('SequentialSyncManager', () => {
         error: fail
       });
 
-      const req = httpMock.expectOne(`${apiUrl}/tontines/collections?page=0&size=100`);
+      const req = httpMock.expectOne(`${apiUrl}/tontines/collections?page=0&size=100&sort=id,asc`);
       req.flush({
         data: {
           content: [{
@@ -457,11 +457,11 @@ describe('SequentialSyncManager', () => {
         error: fail
       });
 
-      const req1 = httpMock.expectOne(`${apiUrl}/tontines/collections?page=0&size=100`);
+      const req1 = httpMock.expectOne(`${apiUrl}/tontines/collections?page=0&size=100&sort=id,asc`);
       req1.flush(mockPage1);
       flushMicrotasks();
 
-      const req2 = httpMock.expectOne(`${apiUrl}/tontines/collections?page=1&size=100`);
+      const req2 = httpMock.expectOne(`${apiUrl}/tontines/collections?page=1&size=100&sort=id,asc`);
       req2.flush(mockPage2);
       flushMicrotasks();
 
@@ -477,7 +477,7 @@ describe('SequentialSyncManager', () => {
 
       service.syncCollections(defaultOptions).subscribe({ error: fail });
       flushMicrotasks();
-      httpMock.expectOne(`${apiUrl}/tontines/collections?page=0&size=100`).flush({
+      httpMock.expectOne(`${apiUrl}/tontines/collections?page=0&size=100&sort=id,asc`).flush({
         data: {
           content: [{ id: 1, tontineMemberId: 'm1', amount: 60000 }, { id: 2, tontineMemberId: 'm1', amount: 1000 }],
           page: { number: 0, totalPages: 1, totalElements: 2 }
@@ -495,7 +495,7 @@ describe('SequentialSyncManager', () => {
 
       service.syncCollections(defaultOptions).subscribe({ error: fail });
       flushMicrotasks();
-      httpMock.expectOne(`${apiUrl}/tontines/collections?page=0&size=100`).flush({
+      httpMock.expectOne(`${apiUrl}/tontines/collections?page=0&size=100&sort=id,asc`).flush({
         data: {
           content: [{ id: 1, tontineMemberId: 'm1', amount: 60000 }],
           page: { number: 0, totalPages: 1, totalElements: 3 }
@@ -519,7 +519,7 @@ describe('SequentialSyncManager', () => {
       expect(concurrentError.type).toBe(SyncErrorType.VALIDATION);
       expect(concurrentError.message).toContain('déjà en cours');
 
-      const req = httpMock.expectOne(`${apiUrl}/tontines/collections?page=0&size=100`);
+      const req = httpMock.expectOne(`${apiUrl}/tontines/collections?page=0&size=100&sort=id,asc`);
       req.flush({
         data: {
           content: [],
@@ -561,7 +561,7 @@ describe('SequentialSyncManager', () => {
         error: fail
       });
 
-      const req = httpMock.expectOne(`${apiUrl}/tontines/stock`);
+      const req = httpMock.expectOne(`${apiUrl}/tontines/stock?page=0&size=100&sort=id,asc&commercial=testuser`);
       expect(req.request.method).toBe('GET');
       req.flush(mockResponse);
       flushMicrotasks();
@@ -591,13 +591,49 @@ describe('SequentialSyncManager', () => {
         error: fail
       });
 
-      const req = httpMock.expectOne(`${apiUrl}/tontines/stock`);
+      const req = httpMock.expectOne(`${apiUrl}/tontines/stock?page=0&size=100&sort=id,asc&commercial=testuser`);
       req.flush(mockResponse);
       flushMicrotasks();
 
       expect(result.totalItems).toBe(0);
       expect(result.savedItems).toBe(0);
       expect(result.processedPages).toBe(1);
+    }));
+
+    it('should fetch every stock page (regression: only the first 20 lines were saved)', fakeAsync(() => {
+      const sessionId = 'session-123';
+      const stock = (id: number) => ({
+        id, commercial: 'testuser', articleId: `a${id}`, articleName: `Article ${id}`,
+        unitPrice: 100, totalQuantity: 10, availableQuantity: 5, distributedQuantity: 5, year: 2026
+      });
+      const pageOf = (n: number, count: number) => ({
+        data: {
+          content: Array.from({ length: count }, (_, i) => stock(n * 20 + i + 1)),
+          page: { number: n, size: 20, totalPages: 4, totalElements: 75 }
+        }
+      });
+
+      dbService.saveTontineStocks.and.returnValue(Promise.resolve());
+
+      let result: any;
+      service.syncStocks(sessionId, { ...defaultOptions, batchSize: 20 }).subscribe({
+        next: (value) => result = value,
+        error: fail
+      });
+
+      [20, 20, 20, 15].forEach((count, n) => {
+        const req = httpMock.expectOne(
+          `${apiUrl}/tontines/stock?page=${n}&size=20&sort=id,asc&commercial=testuser`
+        );
+        req.flush(pageOf(n, count));
+        flushMicrotasks();
+      });
+
+      expect(result.totalPages).toBe(4);
+      expect(result.processedPages).toBe(4);
+      expect(result.totalItems).toBe(75);
+      expect(result.savedItems).toBe(75);
+      expect(dbService.saveTontineStocks).toHaveBeenCalledTimes(4);
     }));
 
     it('should prevent concurrent stock synchronizations', fakeAsync(() => {
@@ -615,7 +651,7 @@ describe('SequentialSyncManager', () => {
       expect(concurrentError.type).toBe(SyncErrorType.VALIDATION);
       expect(concurrentError.message).toContain('déjà en cours');
 
-      const req = httpMock.expectOne(`${apiUrl}/tontines/stock`);
+      const req = httpMock.expectOne(`${apiUrl}/tontines/stock?page=0&size=100&sort=id,asc&commercial=testuser`);
       req.flush({
         data: {
           content: []

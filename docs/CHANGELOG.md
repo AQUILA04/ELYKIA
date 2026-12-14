@@ -9,6 +9,20 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [1.73.7] — 2026-12-14
+
+### Fixed
+
+- **Pagination stable pour l'initialisation mobile —** les listes paginées du stock tontine, des membres tontine et des collectes tontine ajoutent `id` comme dernier critère de tri (`StablePageable`). Sans ordre unique, PostgreSQL pouvait renvoyer des lignes en double et en sauter d'autres quand le téléphone lisait plusieurs petites pages. Le tri principal ne change pas.
+- **Résumé de contrôle du stock tontine —** le nombre de lignes et la quantité disponible comptent l'année en cours, comme la liste envoyée au téléphone.
+
+## Mobile — [2.58.4] — 2026-12-14
+
+### Fixed
+
+- **Initialisation : stock tontine incomplet —** la synchronisation du stock tontine ne lisait que la première page renvoyée par le serveur (20 lignes par défaut) : « Données incomplètes — Items Stock Tontine (local: 20, serveur: 75) ». Elle lit maintenant toutes les pages, une à la fois, avec un tri stable par `id`. Les membres et les collectes tontine demandent aussi ce tri stable.
+- **Contrôle « Données incomplètes » —** le comptage local du stock tontine ne retient que les lignes avec une quantité disponible, comme le serveur.
+
 ## Backend — [1.73.6] — 2026-12-13
 
 ### Changed
