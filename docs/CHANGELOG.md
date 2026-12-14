@@ -33,6 +33,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Annuler la commande (fiche membre) —** le message de confirmation précise qu'une demande de stock déjà livrée reste telle quelle et que seule la commande en est retirée.
 
+## Mobile — [2.58.3] — 2026-12-14
+
+### Fixed
+
+- **Reçu de commande et de livraison tontine —** plus de double largeur : le service d'impression relit le HTML comme du texte et applique la plus grande taille rencontrée à tout le ticket, ce qui coupait les lignes vers 16 caractères (« RECU DE COMM / ANDE », « Date : 24/11/2 / 026 »). L'en-tête, le reliquat ou reste à payer et le code de vérification ne sont plus imprimés en double taille : tout le reçu est à une seule taille, sur 32 colonnes. Reçu de commande et reçu de livraison concernés.
+
 ## Mobile — [2.58.2] — 2026-12-13
 
 ### Changed
