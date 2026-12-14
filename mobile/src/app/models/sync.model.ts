@@ -108,6 +108,10 @@ export interface ClientInfoUpdateRequest {
   longitude?: number;
   mll?: string;
   allowNameUpdate?: boolean;
+  phoneVerifiedWithClient?: boolean;
+  renew?: boolean;
+  capturedAt?: string;
+  source?: 'MOBILE' | 'WEB' | 'CUSTOMER_SPACE' | 'AUTOMATIC';
 }
 
 export interface ClientSyncRequest {
@@ -144,6 +148,9 @@ export interface ClientSyncRequest {
   agencyCollector?: string;
   profilePicture?: string;
   cardPicture?: string;
+  capturedAt?: string;
+  phoneVerifiedWithClient?: boolean;
+  source?: 'MOBILE' | 'WEB' | 'CUSTOMER_SPACE' | 'AUTOMATIC';
 }
 
 export interface AccountSyncRequest {

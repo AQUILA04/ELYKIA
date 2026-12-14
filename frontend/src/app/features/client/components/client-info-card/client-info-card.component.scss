@@ -1,18 +1,18 @@
 :host {
   display: block;
-  --navy: var(--brand-primary, #003366);
-  --navy-mid: #1a5080;
-  --navy-pale: var(--brand-primary-pale, #e8eef6);
-  --navy-xpale: var(--brand-primary-xpale, #f0f4f9);
-  --text-muted: #4a5f7a;
-  --text-label: #5c6f8a;
+  --navy: var(--ely-color-primary);
+  --navy-mid: var(--ely-color-accent);
+  --navy-pale: var(--ely-border);
+  --navy-xpale: var(--ely-surface-page);
+  --text-muted: var(--ely-text-muted);
+  --text-label: var(--ely-text-subtle);
 }
 
 .profile-header {
   text-align: center;
   padding: 24px 20px 18px;
-  background: linear-gradient(165deg, var(--navy-xpale) 0%, #fff 65%);
-  border-bottom: 1px solid var(--navy-pale);
+  background: linear-gradient(165deg, var(--ely-surface-page) 0%, var(--ely-surface-card) 65%);
+  border-bottom: 1px solid var(--ely-border);
 }
 
 .profile-image-wrapper {
@@ -21,15 +21,15 @@
   margin: 0 auto 10px;
   border-radius: 50%;
   overflow: hidden;
-  border: 3px solid var(--navy);
-  box-shadow: 0 4px 16px rgba(0, 51, 102, 0.2);
-  background: var(--navy);
+  border: 3px solid var(--ely-color-primary);
+  box-shadow: var(--ely-shadow-md);
+  background: var(--ely-color-primary);
 
   &.is-previewable {
     transition: box-shadow 0.2s ease, transform 0.2s ease;
 
     &:hover {
-      box-shadow: 0 6px 20px rgba(0, 51, 102, 0.28);
+      box-shadow: var(--ely-shadow-md);
       transform: scale(1.02);
     }
   }
@@ -51,10 +51,10 @@
   gap: 4px;
   margin: 0 auto 14px;
   padding: 4px 12px;
-  border: 1px solid var(--navy-pale);
-  border-radius: 999px;
-  background: #fff;
-  color: var(--navy);
+  border: 1px solid var(--ely-border);
+  border-radius: var(--ely-radius-pill);
+  background: var(--ely-surface-card);
+  color: var(--ely-color-primary);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -67,8 +67,8 @@
   }
 
   &:hover {
-    background: var(--navy-xpale);
-    border-color: var(--navy);
+    background: var(--ely-surface-page);
+    border-color: var(--ely-color-primary);
   }
 }
 
@@ -78,27 +78,27 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(145deg, var(--navy) 0%, var(--navy-mid) 100%);
+  background: linear-gradient(145deg, var(--ely-color-primary) 0%, var(--ely-color-accent) 100%);
 }
 
 .profile-photo-placeholder mat-icon {
   width: 52px;
   height: 52px;
   font-size: 52px;
-  color: #fff;
+  color: var(--ely-color-on-primary);
   opacity: 0.92;
 }
 
 .profile-name {
   font-size: 18px;
   font-weight: 800;
-  color: var(--navy);
+  color: var(--ely-color-primary);
   margin: 0 0 4px;
 }
 
 .profile-role {
   font-size: 13px;
-  color: var(--navy-mid);
+  color: var(--ely-color-accent);
   margin: 0;
   font-style: italic;
   font-weight: 500;
@@ -108,7 +108,7 @@
   display: flex;
   gap: 12px;
   padding: 14px 18px;
-  border-bottom: 1px solid var(--navy-pale);
+  border-bottom: 1px solid var(--ely-border);
 }
 
 .info-item:last-child {
@@ -116,8 +116,8 @@
 }
 
 .info-icon {
-  color: #fff !important;
-  background: var(--navy) !important;
+  color: var(--ely-color-on-primary) !important;
+  background: var(--ely-color-primary) !important;
   border-radius: 50%;
   width: 34px !important;
   height: 34px !important;
@@ -126,20 +126,20 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 2px 6px rgba(0, 51, 102, 0.15);
+  box-shadow: var(--ely-shadow-sm);
 }
 
 .info-label {
   font-size: 10px;
   font-weight: 700;
-  color: var(--text-label);
+  color: var(--ely-text-subtle);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
 
 .info-value {
   font-size: 13px;
-  color: var(--navy);
+  color: var(--ely-text);
   font-weight: 600;
   word-break: break-word;
 }
@@ -153,15 +153,15 @@
 }
 
 .info-value a {
-  color: var(--navy);
+  color: var(--ely-color-primary);
   font-weight: 600;
 }
 
 .profile-card {
-  background: #fff;
-  border: 1px solid var(--navy-pale);
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 51, 102, 0.08);
+  background: var(--ely-surface-card);
+  border: 1px solid var(--ely-border);
+  border-radius: var(--ely-radius-md);
+  box-shadow: var(--ely-shadow-sm);
   overflow: hidden;
 }
 
@@ -190,9 +190,9 @@
   max-height: min(90vh, 720px);
   display: flex;
   flex-direction: column;
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  background: var(--ely-surface-card);
+  border-radius: var(--ely-radius-md);
+  box-shadow: var(--ely-shadow-md);
   overflow: hidden;
 }
 
@@ -202,14 +202,14 @@
   justify-content: space-between;
   gap: 12px;
   padding: 16px 20px;
-  border-bottom: 1px solid var(--navy-pale);
-  background: var(--navy-xpale);
+  border-bottom: 1px solid var(--ely-border);
+  background: var(--ely-surface-page);
 
   h3 {
     margin: 0;
     font-size: 15px;
     font-weight: 700;
-    color: var(--navy);
+    color: var(--ely-color-primary);
     line-height: 1.3;
   }
 }
@@ -223,9 +223,9 @@
   height: 32px;
   padding: 0;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--ely-radius-sm);
   background: transparent;
-  color: var(--text-label);
+  color: var(--ely-text-subtle);
   cursor: pointer;
 
   mat-icon {
@@ -235,8 +235,8 @@
   }
 
   &:hover {
-    background: var(--navy-pale);
-    color: var(--navy);
+    background: var(--ely-color-primary-subtle);
+    color: var(--ely-color-primary);
   }
 }
 
@@ -245,7 +245,7 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: #1a1a1a;
+  background: var(--ely-text);
   min-height: 200px;
 }
 
@@ -256,13 +256,13 @@
   width: auto;
   height: auto;
   object-fit: contain;
-  border-radius: 4px;
+  border-radius: var(--ely-radius-sm);
 }
 
 .mono-coords {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 12px;
-  color: var(--navy);
+  color: var(--ely-color-primary);
   display: block;
   margin-bottom: 8px;
 }
@@ -274,10 +274,10 @@
   margin-top: 4px;
   padding: 8px 12px;
   min-height: 40px;
-  border: 1px solid var(--navy);
-  border-radius: 8px;
-  background: #fff;
-  color: var(--navy);
+  border: 1px solid var(--ely-color-primary);
+  border-radius: var(--ely-radius-sm);
+  background: var(--ely-surface-card);
+  color: var(--ely-color-primary);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -290,6 +290,6 @@
   }
 
   &:hover {
-    background: var(--navy-xpale);
+    background: var(--ely-surface-page);
   }
 }

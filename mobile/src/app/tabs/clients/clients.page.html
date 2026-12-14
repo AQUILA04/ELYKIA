@@ -15,17 +15,38 @@
     <div class="search-wrap elyk-search-overlap">
       <ion-searchbar
         class="elyk-searchbar"
-        placeholder="Rechercher un client..."
+        placeholder="Nom, téléphone, quartier ou n° pièce..."
         [formControl]="searchControl"
         mode="md">
       </ion-searchbar>
     </div>
 
+    <div class="lifecycle-tabs" role="tablist">
+      <button
+        type="button"
+        class="lifecycle-tab"
+        [class.active]="lifecycleTab === 'active2027'"
+        (click)="setLifecycleTab('active2027')">
+        Clients {{ activeCycleYear }} <span class="tab-count">{{ activeCount }}</span>
+      </button>
+      <button
+        type="button"
+        class="lifecycle-tab"
+        [class.active]="lifecycleTab === 'existing'"
+        (click)="setLifecycleTab('existing')">
+        Clients existants <span class="tab-count">{{ existingCount }}</span>
+      </button>
+    </div>
+
     <div class="elyk-chip-row sticky-filters">
       <ion-chip class="elyk-chip" [class.on]="activeFilter === 'all'" (click)="setFilter('all')">Tous</ion-chip>
       <ion-chip class="elyk-chip" [class.on]="activeFilter === 'credit'" (click)="setFilter('credit')">Crédit en cours</ion-chip>
-      <ion-chip class="elyk-chip" [class.on]="activeFilter === 'new'" (click)="setFilter('new')">Nouveau</ion-chip>
+      <ion-chip *ngIf="lifecycleTab === 'active2027'" class="elyk-chip" [class.on]="activeFilter === 'new'" (click)="setFilter('new')">Nouveau</ion-chip>
       <ion-chip class="elyk-chip" [class.on]="activeFilter === 'quartier'" (click)="setFilter('quartier')">Par Quartier</ion-chip>
+      <ion-chip *ngIf="lifecycleTab === 'existing'" class="elyk-chip" (click)="openAgencyLookupPrompt()">
+        <ion-icon name="search-outline"></ion-icon>
+        Rechercher dans l'agence
+      </ion-chip>
     </div>
 
     <ng-container *ngIf="(paginatedClients$ | async) as clients">
@@ -56,9 +77,11 @@
           </div>
           <div class="card-right">
             <span class="elyk-amount">{{ client.account?.accountBalance | currency:'XOF' }}</span>
+            <span class="elyk-badge elyk-badge--dormant" *ngIf="isClientDormant(client)" (click)="openClientRenewal(client, $event)">À renouveler</span>
+            <span class="elyk-badge elyk-badge--local" *ngIf="client.pendingRenewal">Renouvelé (local)</span>
             <span class="elyk-badge elyk-badge--credit" *ngIf="client.hasActiveCredit">Crédit</span>
-            <span class="elyk-badge elyk-badge--local" *ngIf="!client.isSync">Local</span>
-            <span class="elyk-badge elyk-badge--sync" *ngIf="client.isSync">Sync</span>
+            <span class="elyk-badge elyk-badge--local" *ngIf="!client.isSync && !client.pendingRenewal">Local</span>
+            <span class="elyk-badge elyk-badge--sync" *ngIf="client.isSync && !isClientDormant(client) && !client.pendingRenewal">Sync</span>
           </div>
           <ion-icon name="chevron-forward" class="elyk-chevron"></ion-icon>
         </article>
@@ -67,9 +90,26 @@
       <ng-template #emptyState>
         <div class="elyk-empty">
           <ion-icon name="people-outline"></ion-icon>
-          <h2 *ngIf="!(isLoading$ | async)">Aucun client trouvé</h2>
           <ion-spinner *ngIf="isLoading$ | async"></ion-spinner>
-          <p>Ajouter un <a routerLink="new-client">nouveau client</a> ?</p>
+          <ng-container *ngIf="!(isLoading$ | async)">
+            <ng-container *ngIf="lifecycleTab === 'active2027'; else existingEmpty">
+              <h2>Aucun client {{ activeCycleYear }}</h2>
+              <p>Créez un nouveau client ou renouvelez un client existant pour démarrer.</p>
+              <div class="empty-actions">
+                <ion-button size="small" routerLink="new-client">Nouveau client</ion-button>
+                <ion-button size="small" fill="outline" (click)="setLifecycleTab('existing')">
+                  Clients existants ({{ existingCount }})
+                </ion-button>
+              </div>
+            </ng-container>
+            <ng-template #existingEmpty>
+              <h2>Aucun client existant à renouveler</h2>
+              <p>Tous vos clients sont à jour ou vous pouvez en retrouver un dans l'agence.</p>
+              <ion-button size="small" fill="outline" (click)="openAgencyLookupPrompt()">
+                Rechercher dans l'agence
+              </ion-button>
+            </ng-template>
+          </ng-container>
         </div>
       </ng-template>
     </ng-container>

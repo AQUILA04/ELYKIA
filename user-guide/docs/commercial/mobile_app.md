@@ -61,22 +61,29 @@ Tout en bas de l'écran de votre téléphone, 4 onglets restent toujours visible
 
 Avant de vendre un article ou d'inscrire quelqu'un à la tontine, la personne doit obligatoirement être enregistrée dans votre liste de clientes.
 
-### A. Consulter et rechercher une cliente
+### A. Consulter et rechercher une cliente (Clients 2027 & Clients existants)
 1. Dans la barre du bas de l'écran, touchez l'onglet **Clients**.
-2. Vous voyez la liste complète de toutes vos clientes avec leur photo, leur nom, leur numéro de téléphone et leur quartier.
-3. **Pour retrouver une cliente rapidement** : tapez simplement son nom, son prénom ou son numéro de téléphone dans la barre de recherche tout en haut.
-4. **Utiliser les filtres rapides (pastilles sous la recherche)** :
-   * **Tous** : affiche l'ensemble de vos clientes.
+2. Deux onglets séparent votre portefeuille :
+   * **Clients 2027** *(ouvert par défaut à chaque visite)* : affiche uniquement vos clientes actives pour le cycle en cours (nouvelles clientes ou clientes existantes déjà renouvelées). Si la liste est vide au démarrage d'un nouveau cycle, touchez **« Voir les clients existants »** pour réactiver vos clientes fidèles ou **« + »** pour enrôler une nouvelle cliente.
+   * **Clients existants** : affiche vos clientes au statut **Dormant** issues de l'exercice précédent. Les clientes archivées ne sont pas affichées sur le téléphone.
+3. **Pour retrouver une cliente rapidement** : tapez son nom, son prénom, son numéro de téléphone ou son numéro de pièce d'identité dans la barre de recherche tout en haut.
+4. **Retrouver une cliente de l'agence** : touchez le bouton **« Rechercher dans l'agence »** et saisissez son numéro de téléphone ou son numéro de pièce exact (connexion requise) pour retrouver une cliente de l'agence et la rattacher à votre tournée avant de la renouveler.
+5. **Utiliser les filtres rapides (pastilles sous la recherche)** :
+   * **Tous** : affiche l'ensemble des clientes de l'onglet choisi.
    * **Crédit en cours** : n'affiche que les clientes qui ont un achat à crédit en train d'être remboursé.
    * **Nouveau** : affiche les clientes que vous venez d'inscrire sur votre téléphone et qui ne sont pas encore synchronisées.
    * **Par Quartier** : classe vos clientes par ordre alphabétique de quartier pour organiser votre tournée.
-5. **Comprendre les badges colorés sur chaque fiche cliente** :
+6. **Comprendre les badges colorés sur chaque fiche cliente** :
+   * Badge **Dormant** : la cliente doit être mise à jour avant une nouvelle vente, commande ou adhésion tontine.
+   * Badge **Renouvellement en attente** : la fiche a été renouvelée hors ligne et partira en priorité à la prochaine synchronisation.
    * Badge **Crédit** : la cliente a une vente en cours de remboursement.
    * Badge **Local (Orange)** : la cliente est enregistrée sur votre smartphone mais pas encore envoyée au serveur central.
    * Badge **Synchronisé (Bleu)** : la cliente est validée et enregistrée sur le serveur de l'agence.
 
-### B. Voir le dossier complet d'une cliente
+### B. Voir le dossier complet et renouveler une cliente existante
 Touchez le nom d'une cliente dans la liste pour ouvrir son dossier. Vous y trouvez trois onglets faciles à lire :
+* **Bandeau de renouvellement (cliente Dormante)** : si la cliente est au statut **Dormant**, un bandeau propose le bouton **« Mettre à jour pour continuer »**. Tant qu'elle n'est pas renouvelée, vous pouvez toujours encaisser ses crédits ou cotisations déjà en cours, mais aucune nouvelle vente ou adhésion tontine n'est autorisée.
+* **Renouveler même sans réseau** : touchez **« Mettre à jour pour continuer »**, complétez ou vérifiez tous les champs demandés (identité, téléphone vérifié avec la cliente, pièce d'identité avec photo, date de naissance, garant et GPS), puis enregistrez. La cliente passe immédiatement dans **Clients 2027** et vous pouvez lui faire une vente dans la foulée. Lors de la synchronisation, le renouvellement est envoyé en premier avant la nouvelle vente. Si le serveur refuse le renouvellement (par exemple un champ invalide), la cliente repasse en **Dormant** avec la raison affichée.
 * **Appel en un clic** : touchez l'icône bleue de téléphone à côté de son nom pour composer directement son numéro sans quitter l'application !
 * **Onglet 1 : Informations** :
   * Son état civil, son métier, son adresse et sa photo de pièce d'identité (touchez **« Voir la photo de la pièce »** pour la vérifier).
@@ -99,19 +106,20 @@ Voici comment enregistrer une nouvelle cliente en moins de deux minutes :
    * Soit depuis l'onglet **Clients** en bas, en touchant le gros bouton rond jaune avec un plus (**+**) en bas à droite.
 2. **Prenez la cliente en photo** : touchez le cadre de photo pour ouvrir l'appareil photo du smartphone et prenez un portrait net du visage de la cliente.
 3. **Remplissez son identité** :
-   * Tapez son Nom, son Prénom et son Métier.
-   * Indiquez sa date de naissance : l'application vérifie automatiquement que la cliente est majeure (18 ans minimum).
-   * Écrivez son numéro de téléphone (8 chiffres). L'application vérifie immédiatement que ce numéro n'appartient pas déjà à une autre cliente.
-4. **Photographiez sa pièce d'identité** :
-   * Choisissez le type de pièce : Carte Nationale d'Identité (*CNI*), *Passeport*, *Carte d'électeur* ou *Carte e-ID*.
+   * Tapez son Nom, son Prénom et son Métier (les mentions génériques ou incomplètes sont refusées).
+   * Indiquez sa date de naissance : l'application vérifie automatiquement que la cliente atteint l'âge légal requis (18 ans par défaut).
+   * Écrivez son numéro de téléphone (8 chiffres avec un préfixe national autorisé) et activez l'interrupteur **« Numéro vérifié avec le client »**. L'application vérifie immédiatement que ce numéro n'appartient pas déjà à une autre cliente.
+4. **Photographiez sa pièce d'identité** *(Obligatoire)* :
+   * Choisissez le type de pièce dans la liste configurée par l'agence (par exemple *CNI*, *Passeport*, *Carte d'électeur*, *Carte e-ID* ou *Permis de conduire*).
    * Tapez le numéro inscrit sur sa pièce.
-   * Touchez le bouton photo pour photographier le document recto-verso.
+   * Touchez le bouton photo pour photographier le document.
 5. **Enregistrez son adresse et sa position géographique** :
    * Tapez son adresse exacte et choisissez son quartier dans la liste déroulante.
    * Appuyez sur le bouton vert **« Obtenir la position GPS »** : le téléphone capte automatiquement les coordonnées précises de son domicile ou de sa boutique.
-6. **Indiquez son garant** : écrivez le nom et le numéro de téléphone de sa personne garante.
-7. **Validez l'inscription** : appuyez sur le bouton vert **Enregistrer** tout en bas.
-   * La cliente est instantanément créée sur votre téléphone avec le badge **Local**. Vous pouvez immédiatement lui faire une vente ou l'inscrire à la tontine, même au fin fond d'un village sans réseau Internet !
+6. **Indiquez son garant** *(Obligatoire)* : écrivez le nom complet, le numéro de téléphone valide et l'adresse de sa personne garante.
+7. **Vérifiez la liste de contrôle et validez** : le bandeau de contrôle en bas du formulaire vous indique immédiatement s'il manque un critère obligatoire. Appuyez sur le bouton vert **Enregistrer**.
+   * La cliente est instantanément créée dans **Clients 2027** avec le badge **Local**. Vous pouvez immédiatement lui faire une vente ou l'inscrire à la tontine, même au fin fond d'un village sans réseau Internet !
+   * Note : dans le sélecteur de cliente d'une vente, commande ou tontine, seules vos clientes actives de **Clients 2027** apparaissent. Pour servir une cliente existante, ouvrez d'abord l'onglet **Clients existants** pour la renouveler.
 
 ---
 

@@ -122,6 +122,14 @@ public class CustomerOnboardingService {
             throw new CustomValidationException(
                     "Votre compte est en attente de validation. Complétez votre dossier ou effectuez un dépôt initial.");
         }
+        if (client.isActivationDormant()) {
+            throw new CustomValidationException(
+                    "Votre dossier doit être renouvelé pour l'année en cours. Rapprochez-vous de votre commercial ou de votre agence.");
+        }
+        if (client.isActivationArchived()) {
+            throw new CustomValidationException(
+                    "Votre dossier est archivé. Rapprochez-vous de votre commercial ou de votre agence pour le réactiver.");
+        }
     }
 
     private void assertPending(Client client) {

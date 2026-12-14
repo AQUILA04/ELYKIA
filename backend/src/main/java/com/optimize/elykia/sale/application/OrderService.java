@@ -512,6 +512,7 @@ public class OrderService extends GenericService<Order, Long> {
 
     public Order createOrder(OrderDto dto, OrderSource source) {
         Client client = clientService.getById(dto.getClientId());
+        client.requireActiveForNewOperation();
 
         Order order = new Order();
         order.setClient(client);

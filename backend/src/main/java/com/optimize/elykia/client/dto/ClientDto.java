@@ -56,6 +56,14 @@ public class ClientDto {
     private String tontineCollector;
     private String agencyCollector;
     private boolean isTontineMember;
+    /** Date/heure de saisie terrain (RG-14). */
+    private java.time.LocalDateTime capturedAt;
+    /** Confirmation de vérification du téléphone avec le client (Module 1). */
+    private Boolean phoneVerifiedWithClient;
+    /** Origine de la saisie (MOBILE, WEB, CUSTOMER_SPACE). */
+    private com.optimize.elykia.client.enumeration.ClientChangeSource source;
+    /** Statut d'activation courant (lecture / info). */
+    private com.optimize.elykia.client.enumeration.ClientActivationStatus activationStatus;
 
     public void checkDocValue() {
         if (Objects.isNull(id) && Objects.isNull(IDDoc)) {

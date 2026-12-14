@@ -1,22 +1,22 @@
 /* Fiche client — design aligné liste / articles */
 
 .client-details-page {
-  --navy: var(--brand-primary, #003366);
-  --navy-dark: var(--brand-primary-dark, #002244);
-  --navy-pale: var(--brand-primary-pale, #e8eef6);
-  --navy-xpale: var(--brand-primary-xpale, #f0f4f9);
-  --bg-page: #f2f4f8;
-  --bg-white: #ffffff;
-  --border: #dde3ec;
-  --text-muted: #6b7a99;
-  --text-light: #9aacc4;
-  --green: #1d8a3c;
-  --green-pale: #e6f5eb;
-  --orange: #c75000;
-  --orange-pale: #fff3e6;
-  --red: #b91c1c;
-  --red-pale: #fef2f2;
-  --kpi-cyan: var(--brand-secondary, #0095c8);
+  --navy: var(--ely-color-primary);
+  --navy-dark: var(--ely-color-primary-hover);
+  --navy-pale: var(--ely-color-primary-subtle);
+  --navy-xpale: var(--ely-color-primary-surface);
+  --bg-page: var(--ely-surface-page);
+  --bg-white: var(--ely-surface-card);
+  --border: var(--ely-border);
+  --text-muted: var(--ely-text-muted);
+  --text-light: var(--ely-text-subtle);
+  --green: var(--ely-status-ok);
+  --green-pale: var(--ely-status-ok-bg);
+  --orange: var(--ely-status-late);
+  --orange-pale: var(--ely-surface-card)3e6;
+  --red: var(--ely-status-late);
+  --red-pale: var(--ely-status-late-bg);
+  --kpi-cyan: var(--ely-color-accent);
   --shadow-sm: 0 1px 3px rgba(0, 51, 102, 0.08);
   --radius: 12px;
   --radius-sm: 8px;
@@ -31,7 +31,7 @@
   height: calc(100vh - var(--app-header-offset));
   padding: 0;
   overflow: hidden;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--ely-font-sans);
   background: var(--bg-page);
 }
 
@@ -149,7 +149,7 @@
   letter-spacing: .1em;
   text-transform: uppercase;
   color: var(--text-light);
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   margin-bottom: 4px;
 }
 
@@ -193,14 +193,14 @@
   border: 1px solid var(--navy-pale);
 }
 .client-details-page .chip-order {
-  background: #e8f0fe;
-  color: #1e4fc2;
-  border: 1px solid #c8d8f5;
+  background: var(--ely-color-accent-subtle);
+  color: var(--ely-color-accent);
+  border: 1px solid var(--ely-border);
 }
 .client-details-page .chip-self {
-  background: #f3e8ff;
-  color: #6d28d9;
-  border: 1px solid #e9d5ff;
+  background: var(--ely-color-primary-subtle);
+  color: var(--ely-color-primary);
+  border: 1px solid var(--ely-border);
 }
 
 .client-details-page .details-header-actions {
@@ -280,7 +280,7 @@
   gap: 8px;
 }
 .client-details-page app-client-kpi-cards .kpi-value {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 20px;
   font-weight: 700;
   line-height: 1.2;
@@ -431,4 +431,56 @@
   .client-details-page .mat-mdc-tab-labels {
     flex-wrap: wrap;
   }
+}
+
+.chip-dormant {
+  background: var(--ely-status-warn-bg);
+  color: var(--ely-status-warn);
+  border: 1px solid var(--ely-border);
+}
+
+.chip-archived {
+  background: var(--ely-surface-page);
+  color: var(--ely-text-muted);
+  border: 1px solid var(--ely-border-strong);
+}
+
+.chip-cycle {
+  background: var(--ely-status-ok-bg);
+  color: var(--ely-status-ok);
+  border: 1px solid var(--ely-border);
+}
+
+.lifecycle-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  border-radius: var(--ely-radius-md);
+  background: var(--ely-status-warn-bg);
+  border: 1px solid var(--ely-status-warn);
+  color: var(--ely-status-warn);
+}
+
+.lifecycle-banner-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.lifecycle-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  border-radius: var(--ely-radius-sm);
+  background: var(--ely-surface-page);
+  border: 1px solid var(--ely-border);
+  font-size: 13px;
+  color: var(--ely-text);
 }

@@ -17,11 +17,17 @@
         class="elyk-searchbar"
         [ngModel]="vm.searchTerm"
         (ionInput)="onSearchChange($event)"
-        placeholder="Rechercher un client..."
+        placeholder="Rechercher un client actif..."
         debounce="300"
         mode="md"
         show-clear-button="focus">
       </ion-searchbar>
+      <div *ngIf="!includeDormant" style="padding: 4px 12px 0; font-size: 12px; color: var(--ion-color-medium); display: flex; justify-content: space-between; align-items: center;">
+        <span>Clients actifs uniquement. Client existant absent ?</span>
+        <ion-button fill="clear" size="small" (click)="openExistingClientsHint()">
+          Clients existants
+        </ion-button>
+      </div>
     </div>
 
     <div class="modal-content">

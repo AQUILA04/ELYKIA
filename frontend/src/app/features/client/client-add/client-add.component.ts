@@ -1,7 +1,22 @@
-import { Component, OnInit, ViewEncapsulation } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
-import { ClientService, Client } from '../service/client.service';
+import { CommonModule } from '@angular/common';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild, ViewEncapsulation } from '@angular/core';
+import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { MatIconModule } from '@angular/material/icon';
+import { NgSelectModule } from '@ng-select/ng-select';
+import { ClientService } from '../service/client.service';
+import {
+  ClientIdCardTypeRule,
+  ClientValidationRules,
+  DEFAULT_CLIENT_VALIDATION_RULES,
+  collectMissingClientCriteria,
+  normalizeTogoPhone,
+  validateClientBirthDate,
+  validateClientCard,
+  validateClientName,
+  validateClientPhone,
+  validateContactPerson,
+} from '../service/client-validation.util';
 import { LocalityService, Locality } from '@features/locality/service/locality.service';
 import { AccountService } from '@features/account/service/account.service';
 import { AlertService } from '@shared/service/alert.service';
@@ -19,28 +34,41 @@ import { CollectorAssignmentPermissions } from '@shared/constants/collector-assi
   templateUrl: './client-add.component.html',
   styleUrls: ['./client-add.component.scss'],
   encapsulation: ViewEncapsulation.None,
-  standalone: false
+  standalone: true,
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    RouterModule,
+    MatIconModule,
+    NgSelectModule,
+  ],
 })
-export class ClientAddComponent implements OnInit {
+export class ClientAddComponent implements OnInit, OnDestroy {
+  @ViewChild('webcamVideo') webcamVideo?: ElementRef<HTMLVideoElement>;
+
   clientForm!: FormGroup;
   localities: Locality[] = [];
   isLoading = false;
   agents: any[] = [];
   today: string | number | Date | undefined = new Date();
   clientId?: number;
+  isRenewMode = false;
+  validationRules: ClientValidationRules = DEFAULT_CLIENT_VALIDATION_RULES;
 
   idDocBase64: string | null = null;
+  hasExistingIdDoc = false;
   profilePhotoBase64: string | null = null;
   fileError = false;
 
-  coordinates: { latitude: number, longitude: number } | null = null;
+  // Webcam capture pour photo de pièce d'identité (RG-29)
+  webcamOpen = false;
+  private mediaStream: MediaStream | null = null;
 
-  // AJOUT : Pour gérer le mode de saisie de la géolocalisation
+  coordinates: { latitude: number; longitude: number } | null = null;
   manualGeolocation = false;
 
-  // AJOUT : Variables pour le compte
-  accountNumber: string = '';
-  isAccountSectionVisible: boolean = false;
+  accountNumber = '';
+  isAccountSectionVisible = false;
 
   isPromoter = false;
   currentUser: any;
@@ -64,15 +92,37 @@ export class ClientAddComponent implements OnInit {
     this.tokenStorage.checkConnectedUser();
   }
 
+  get activeIdCardTypes(): ClientIdCardTypeRule[] {
+    const types = this.validationRules?.idCardTypes?.length
+      ? this.validationRules.idCardTypes
+      : (DEFAULT_CLIENT_VALIDATION_RULES?.idCardTypes ?? []);
+    return types.filter(t => t.active);
+  }
+
+  get missingCriteria(): string[] {
+    if (!this.clientForm) return [];
+    const raw = this.clientForm.getRawValue();
+    return collectMissingClientCriteria(raw, this.validationRules, {
+      hasCardPhoto: !!(this.idDocBase64 || this.hasExistingIdDoc),
+      requirePhoneVerified: this.isRenewMode,
+    });
+  }
+
   ngOnInit(): void {
+    if (!this.validationRules?.idCardTypes?.length) {
+      this.validationRules = DEFAULT_CLIENT_VALIDATION_RULES;
+    }
     this.currentUser = this.authService.getCurrentUser();
     this.isPromoter = this.userService.hasProfile(UserProfile.PROMOTER);
+    this.isRenewMode = this.route.snapshot.data?.['mode'] === 'renew';
+
     void this.permissionsService.hasPermission(CollectorAssignmentPermissions.Client).then(has => {
       this.canAssignClientCollector = has;
       this.applyCollectorFieldAccess();
     });
 
     this.initForm();
+    this.loadValidationRules();
     this.loadLocalities();
     this.loadAgents();
     this.loadAgencyCollector();
@@ -82,7 +132,6 @@ export class ClientAddComponent implements OnInit {
       if (this.clientId) {
         this.loadClient(this.clientId);
       } else {
-        // Mode Ajout : Initialiser le formulaire de compte
         this.isAccountSectionVisible = true;
         this.initAccountForm();
 
@@ -98,35 +147,51 @@ export class ClientAddComponent implements OnInit {
     });
   }
 
+  ngOnDestroy(): void {
+    this.stopWebcam();
+  }
+
+  loadValidationRules(): void {
+    this.clientService.getValidationRules().subscribe({
+      next: (rules) => {
+        if (rules?.idCardTypes?.length) {
+          this.validationRules = rules;
+          this.clientForm.updateValueAndValidity();
+        }
+      },
+      error: () => {
+        // Repli silencieux sur DEFAULT_CLIENT_VALIDATION_RULES
+      }
+    });
+  }
+
   initForm(): void {
     this.clientForm = this.formBuilder.group({
-      firstname: ['', Validators.required],
-      lastname: ['', Validators.required],
+      firstname: ['', [Validators.required, (c: AbstractControl) => validateClientName(c.value, 'Le prénom') ? { invalidName: true } : null]],
+      lastname: ['', [Validators.required, (c: AbstractControl) => validateClientName(c.value, 'Le nom') ? { invalidName: true } : null]],
       address: ['', Validators.required],
-      phone: ['', [Validators.required, Validators.pattern('^[0-9]{8}$')]],
-      cardID: ['', Validators.required],
+      phone: ['', [Validators.required, (c: AbstractControl) => validateClientPhone(c.value, this.validationRules) ? { pattern: true } : null]],
+      phoneVerifiedWithClient: [true],
+      cardID: ['', [Validators.required, (c: AbstractControl) => validateClientCard(this.clientForm?.get('cardType')?.value || 'CNI', c.value, this.validationRules) ? { invalidCard: true } : null]],
       cardType: ['', Validators.required],
-      dateOfBirth: ['', [Validators.required, this.minAgeValidator(16)]],
+      dateOfBirth: ['', [Validators.required, (c: AbstractControl) => validateClientBirthDate(c.value, this.validationRules) ? { minAge: true } : null]],
       contactPersonName: [''],
-      contactPersonPhone: ['', Validators.pattern('^[0-9]{8}$')],
+      contactPersonPhone: ['', [(c: AbstractControl) => c.value ? (validateContactPerson(this.clientForm?.get('contactPersonName')?.value, c.value, this.clientForm?.get('phone')?.value, this.validationRules) ? { invalidContactPhone: true } : null) : null]],
       contactPersonAddress: [''],
       occupation: ['', Validators.required],
       quarter: ['', Validators.required],
       collector: ['', Validators.required],
       tontineCollector: ['', Validators.required],
-      agencyCollector: [{value: '', disabled: true}, Validators.required],
-      clientType: ['', Validators.required],
+      agencyCollector: [{ value: '', disabled: true }, Validators.required],
+      clientType: ['CLIENT', Validators.required],
       latitude: [null],
       longitude: [null]
     });
   }
 
   initAccountForm(): void {
-    // Ajout des contrôles pour le compte
     this.clientForm.addControl('accountNumber', this.formBuilder.control({ value: '', disabled: true }));
     this.clientForm.addControl('accountBalance', this.formBuilder.control('0', []));
-
-    // Génération du numéro de compte
     this.generateAccountNumber();
   }
 
@@ -136,7 +201,6 @@ export class ClientAddComponent implements OnInit {
       (totalAccounts) => {
         this.spinner.hide();
         const nextAccountNumber = (totalAccounts + 1).toString().padStart(4, '0');
-        // Préfixe exemple basé sur l'existant : 002102
         this.accountNumber = `002102${nextAccountNumber}`;
         this.clientForm.patchValue({ accountNumber: this.accountNumber });
       },
@@ -151,9 +215,7 @@ export class ClientAddComponent implements OnInit {
   loadAgents(): void {
     this.clientService.getAgents().subscribe(
       data => {
-        this.spinner.show();
         this.agents = data;
-        this.spinner.hide();
       },
       error => {
         console.error('Erreur lors du chargement des agents', error);
@@ -191,11 +253,16 @@ export class ClientAddComponent implements OnInit {
     this.clientService.getClient(clientId).subscribe(
       res => {
         const client = res.data;
+        if (client.activationStatus === 'DORMANT' || client.activationStatus === 'ARCHIVED') {
+          this.isRenewMode = true;
+        }
+        this.hasExistingIdDoc = !!(client.iddoc || client.cardPhotoUrl || client.cardPhotoThumbUrl);
         this.clientForm.patchValue({
           firstname: client.firstname,
           lastname: client.lastname,
           address: client.address,
           phone: client.phone,
+          phoneVerifiedWithClient: this.isRenewMode ? false : Boolean(client.phoneVerifiedWithClient),
           cardID: client.cardID,
           cardType: client.cardType,
           contactPersonName: client.contactPersonName,
@@ -206,8 +273,8 @@ export class ClientAddComponent implements OnInit {
           tontineCollector: client.tontineCollector || '',
           agencyCollector: client.agencyCollector || '',
           quarter: client.quarter,
-          clientType: client.clientType,
-          dateOfBirth: client.dateOfBirth ? new Date(client.dateOfBirth).toISOString().substring(0, 10) : new Date().toISOString().substring(0, 10),
+          clientType: client.clientType || 'CLIENT',
+          dateOfBirth: client.dateOfBirth ? new Date(client.dateOfBirth).toISOString().substring(0, 10) : '',
           latitude: client.latitude,
           longitude: client.longitude
         });
@@ -230,11 +297,11 @@ export class ClientAddComponent implements OnInit {
 
   searchLocality = (term: string, item: Locality) => {
     return item.name.toLowerCase().includes(term.toLowerCase());
-  }
+  };
 
   searchAgent = (term: string, item: any) => {
     return item.username.toLowerCase().includes(term.toLowerCase());
-  }
+  };
 
   private applyCollectorFieldAccess(): void {
     if (!this.clientId || this.isPromoter) {
@@ -250,84 +317,175 @@ export class ClientAddComponent implements OnInit {
   }
 
   onSubmit(): void {
-    if (this.clientForm.valid && !this.fileError) {
-      this.spinner.show();
-      this.isLoading = true;
-      const formData: any = {
-        ...this.clientForm.getRawValue(), // Use getRawValue to include disabled fields
-        iddoc: this.idDocBase64 || null,
-        profilPhoto: this.profilePhotoBase64 || null,
-      };
-
-      if (this.clientId) {
-        // ... (votre code de mise à jour existant, pas de changement nécessaire ici)
-        this.clientService.updateClient(this.clientId, formData).subscribe(
-          (resp) => {
-            if (resp.statusCode == 200) {
-              this.spinner.hide();
-              this.alertService.toastSuccess('Client mis à jour avec succès');
-              this.isLoading = false;
-              this.router.navigate(['/client/list']);
-            } else {
-              this.spinner.hide();
-              this.alertService.showError('Erreur lors de la mise à jour du client : ' + resp.message);
-              this.isLoading = false;
-            }
-
-          },
-          error => {
-            this.spinner.hide();
-            this.alertService.showError('Erreur lors de la mise à jour du client : ' + error.message);
-            this.isLoading = false;
-          }
-        );
-      } else {
-        console.log('Adding client with Account creation flow');
-        // Ajout Client + Compte
-        this.clientService.addClient(formData).subscribe(
-          (resp: any) => {
-            if (resp.statusCode == 200) {
-              const createdClientId = resp.data.id;
-
-              // Création du compte associé
-              const accountData = {
-                accountNumber: this.accountNumber,
-                clientId: createdClientId,
-                accountBalance: this.clientForm.get('accountBalance')?.value
-              };
-
-              this.accountService.addAccount(accountData).subscribe(
-                (accountResp) => {
-                  this.spinner.hide();
-                  this.alertService.showSuccess('Client et Compte créés avec succès');
-                  this.isLoading = false;
-                  this.router.navigate(['/client/list']);
-                },
-                (accountError) => {
-                  this.spinner.hide();
-                  this.alertService.showError('Client créé mais erreur lors de la création du compte : ' + (accountError?.error?.message || accountError.message));
-                  this.isLoading = false;
-                  this.router.navigate(['/client/list']);
-                }
-              );
-
-            } else {
-              this.spinner.hide();
-              const errorMessage = resp?.message || 'Erreur lors de l\'ajout du nouveau client';
-              this.alertService.showError(errorMessage);
-              this.isLoading = false;
-            }
-
-          },
-          error => {
-            this.spinner.hide();
-            const errorMessage = error?.error?.message || 'Erreur lors de l\'ajout du nouveau client';
-            this.alertService.showError(errorMessage);
-            this.isLoading = false;
-          }
-        );
+    const missing = this.missingCriteria;
+    if (this.clientForm.invalid || this.fileError || missing.length > 0) {
+      Object.values(this.clientForm.controls).forEach(c => c.markAsTouched());
+      if (missing.length > 0) {
+        this.alertService.showWarning(missing[0]);
       }
+      return;
     }
+
+    this.spinner.show();
+    this.isLoading = true;
+    const raw = this.clientForm.getRawValue();
+    const normalizedPhone = normalizeTogoPhone(raw.phone);
+    const normalizedContactPhone = raw.contactPersonPhone ? normalizeTogoPhone(raw.contactPersonPhone) : '';
+
+    if (this.isRenewMode && this.clientId) {
+      const renewPayload = {
+        firstname: raw.firstname.trim(),
+        lastname: raw.lastname.trim(),
+        address: raw.address.trim(),
+        phone: normalizedPhone,
+        cardID: (raw.cardID || '').trim(),
+        cardType: raw.cardType,
+        dateOfBirth: raw.dateOfBirth,
+        quarter: raw.quarter,
+        occupation: raw.occupation.trim(),
+        contactPersonName: raw.contactPersonName || '',
+        contactPersonPhone: normalizedContactPhone,
+        contactPersonAddress: raw.contactPersonAddress || '',
+        latitude: raw.latitude,
+        longitude: raw.longitude,
+        collector: raw.collector || '',
+        tontineCollector: raw.tontineCollector || '',
+        phoneVerifiedWithClient: Boolean(raw.phoneVerifiedWithClient),
+        profilPhoto: this.profilePhotoBase64 || null,
+        cardPhoto: this.idDocBase64 || null,
+        source: 'WEB',
+      };
+      this.clientService.renewClient(this.clientId, renewPayload).subscribe({
+        next: (resp) => {
+          this.spinner.hide();
+          this.isLoading = false;
+          if (resp.statusCode === 200) {
+            this.alertService.toastSuccess(`Client renouvelé pour le cycle ${this.validationRules.activeCycleYear}.`);
+            this.router.navigate(['/client/details', this.clientId]);
+          } else {
+            this.alertService.showError(resp.message || 'Erreur lors du renouvellement du client.');
+          }
+        },
+        error: (err) => {
+          this.spinner.hide();
+          this.isLoading = false;
+          this.alertService.showError(err?.error?.message || err?.message || 'Erreur lors du renouvellement du client.');
+        },
+      });
+      return;
+    }
+
+    const formData: any = {
+      ...raw,
+      phone: normalizedPhone,
+      cardID: (raw.cardID || '').trim(),
+      contactPersonPhone: normalizedContactPhone,
+      phoneVerifiedWithClient: Boolean(raw.phoneVerifiedWithClient),
+      source: 'WEB',
+      iddoc: this.idDocBase64 || null,
+      profilPhoto: this.profilePhotoBase64 || null,
+    };
+
+    if (this.clientId) {
+      this.clientService.updateClient(this.clientId, formData).subscribe(
+        (resp) => {
+          this.spinner.hide();
+          this.isLoading = false;
+          if (resp.statusCode == 200) {
+            this.alertService.toastSuccess('Client mis à jour avec succès');
+            this.router.navigate(['/client/list']);
+          } else {
+            this.alertService.showError('Erreur lors de la mise à jour du client : ' + resp.message);
+          }
+        },
+        error => {
+          this.spinner.hide();
+          this.isLoading = false;
+          this.alertService.showError(error?.error?.message || 'Erreur lors de la mise à jour du client : ' + error.message);
+        }
+      );
+    } else {
+      this.clientService.addClient(formData).subscribe(
+        (resp: any) => {
+          if (resp.statusCode == 200) {
+            const createdClientId = resp.data.id;
+            const accountData = {
+              accountNumber: this.accountNumber,
+              clientId: createdClientId,
+              accountBalance: this.clientForm.get('accountBalance')?.value
+            };
+
+            this.accountService.addAccount(accountData).subscribe(
+              () => {
+                this.spinner.hide();
+                this.alertService.showSuccess('Client et Compte créés avec succès');
+                this.isLoading = false;
+                this.router.navigate(['/client/list']);
+              },
+              (accountError) => {
+                this.spinner.hide();
+                this.alertService.showError('Client créé mais erreur lors de la création du compte : ' + (accountError?.error?.message || accountError.message));
+                this.isLoading = false;
+                this.router.navigate(['/client/list']);
+              }
+            );
+          } else {
+            this.spinner.hide();
+            this.alertService.showError(resp?.message || "Erreur lors de l'ajout du nouveau client");
+            this.isLoading = false;
+          }
+        },
+        error => {
+          this.spinner.hide();
+          this.alertService.showError(error?.error?.message || "Erreur lors de l'ajout du nouveau client");
+          this.isLoading = false;
+        }
+      );
+    }
+  }
+
+  async startWebcam(): Promise<void> {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      this.alertService.showWarning('La webcam n’est pas disponible sur ce navigateur. Utilisez le dépôt de fichier.');
+      return;
+    }
+    try {
+      this.mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      this.webcamOpen = true;
+      setTimeout(() => {
+        const video = this.webcamVideo?.nativeElement;
+        if (video && this.mediaStream) {
+          video.srcObject = this.mediaStream;
+          void video.play();
+        }
+      }, 0);
+    } catch {
+      this.alertService.showError("Impossible d'accéder à la webcam. Vérifiez les permissions du navigateur.");
+    }
+  }
+
+  captureWebcamPhoto(): void {
+    const video = this.webcamVideo?.nativeElement;
+    if (!video) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      this.idDocBase64 = canvas.toDataURL('image/jpeg', 0.85);
+      this.fileError = false;
+      this.alertService.toastSuccess("Photo de la pièce d'identité capturée.");
+    }
+    this.stopWebcam();
+  }
+
+  stopWebcam(): void {
+    if (this.mediaStream) {
+      this.mediaStream.getTracks().forEach(t => t.stop());
+      this.mediaStream = null;
+    }
+    this.webcamOpen = false;
   }
 
   onIdDocSelected(event: any): void {
@@ -336,7 +494,7 @@ export class ClientAddComponent implements OnInit {
       const allowedExtensions = ['pdf', 'jpeg', 'jpg', 'png'];
       const fileExtension = file.name.split('.').pop()?.toLowerCase();
       if (!allowedExtensions.includes(fileExtension!)) {
-        this.alertService.showError("Seuls les formats PDF, JPEG et PNG sont autorisés.");
+        this.alertService.showError('Seuls les formats PDF, JPEG et PNG sont autorisés.');
         event.target.value = '';
         return;
       }
@@ -358,7 +516,7 @@ export class ClientAddComponent implements OnInit {
       const allowedExtensions = ['jpeg', 'jpg', 'png'];
       const fileExtension = file.name.split('.').pop()?.toLowerCase();
       if (!allowedExtensions.includes(fileExtension!)) {
-        this.alertService.showError("Seuls les formats JPEG et PNG sont autorisés pour la photo de profil.");
+        this.alertService.showError('Seuls les formats JPEG et PNG sont autorisés pour la photo de profil.');
         event.target.value = '';
         return;
       }
@@ -406,20 +564,15 @@ export class ClientAddComponent implements OnInit {
         }
       );
     } else {
-      this.alertService.showError('La géolocalisation n\'est pas supportée par ce navigateur.');
+      this.alertService.showError("La géolocalisation n'est pas supportée par ce navigateur.");
     }
   }
 
   onCancel(): void {
-    this.router.navigate(['/client/list']);
-  }
-
-  minAgeValidator(age: number) {
-    return (control: any) => {
-      const birthDate = new Date(control.value);
-      const ageDiff = new Date().getFullYear() - birthDate.getFullYear();
-      const isValid = ageDiff >= age;
-      return isValid ? null : { minAge: true };
-    };
+    if (this.isRenewMode && this.clientId) {
+      this.router.navigate(['/client/details', this.clientId]);
+    } else {
+      this.router.navigate(['/client/list']);
+    }
   }
 }

@@ -403,6 +403,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
     public TontineMemberRespDto registerMember(TontineMemberDto dto, TontineMemberRegistrationSource registrationSource) {
         assertTontineWritesAllowed();
         Client client = clientService.getById(dto.getClientId());
+        client.requireActiveForNewOperation();
         String reportCommercial = resolveEnrollmentCommercialUsername(client);
         TontineSession activeSession = resolveEnrollmentSession(dto.getSessionId());
         if (activeSession.getStatus() != TontineSessionStatus.ACTIVE) {

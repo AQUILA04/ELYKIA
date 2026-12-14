@@ -4,6 +4,10 @@ import { ClientsPage } from './clients.page';
 import { Store } from '@ngrx/store';
 import { DomSanitizer } from '@angular/platform-browser';
 
+import { ClientService } from '../../core/services/client.service';
+import { ClientRepositoryExtensions } from '../../core/repositories/client.repository.extensions';
+import { ClientValidationRulesService } from '../../core/services/client-validation-rules.service';
+
 describe('ClientsPage - Photo Fallback', () => {
     let component: ClientsPage;
     let fixture: ComponentFixture<ClientsPage>;
@@ -23,7 +27,10 @@ describe('ClientsPage - Photo Fallback', () => {
             declarations: [ClientsPage],
             providers: [
                 { provide: Store, useValue: storeSpy },
-                { provide: DomSanitizer, useValue: sanitizerSpy }
+                { provide: DomSanitizer, useValue: sanitizerSpy },
+                { provide: ClientService, useValue: {} },
+                { provide: ClientRepositoryExtensions, useValue: { countLifecycleTabs: vi.fn().mockResolvedValue({ active2027: 0, existing: 0 }) } },
+                { provide: ClientValidationRulesService, useValue: { loadFromLocalCache: vi.fn().mockResolvedValue({ activeCycleYear: 2027 }) } }
             ]
         }).compileComponents();
 

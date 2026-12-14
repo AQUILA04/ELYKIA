@@ -1,11 +1,14 @@
+import { CommonModule } from '@angular/common';
 import { Component, HostListener, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
 import { SafeUrl } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-client-info-card',
   templateUrl: './client-info-card.component.html',
   styleUrls: ['./client-info-card.component.scss'],
-  standalone: false
+  standalone: true,
+  imports: [CommonModule, MatIconModule],
 })
 export class ClientInfoCardComponent implements OnChanges {
   @Input() client: any;

@@ -27,6 +27,7 @@ import { ThumbnailService } from '../../../../core/services/thumbnail.service';
 import { ReliquatService } from '../../../../core/services/reliquat.service';
 import { ClientPhotoUrlService } from '../../../../core/services/client/client-photo-url.service';
 import { preferLocalPhotoPath, resolveClientPhotoSrc } from '../../../../core/utils/client-photo-display.util';
+import { isClientDormant } from '../../../../core/utils/client-validation.util';
 
 @Component({
   selector: 'app-client-detail',
@@ -45,6 +46,7 @@ export class ClientDetailPage implements OnInit, OnDestroy {
   private basePath: string = '';
   /** Re-export for template. */
   preferLocalPhotoPath = preferLocalPhotoPath;
+  isClientDormant = isClientDormant;
 
   private destroy$ = new Subject<void>();
 
@@ -159,6 +161,12 @@ export class ClientDetailPage implements OnInit, OnDestroy {
           this.presentToast(`Erreur lors de la suppression du client: ${action.error}`, 'danger', 'top');
         }
       });
+  }
+
+  startRenewal(client: any) {
+    const id = client?.id || this.clientId;
+    if (!id) return;
+    this.router.navigate(['/edit-client', id], { queryParams: { mode: 'renew' } });
   }
 
   goToRecouvrement(credit: any) {

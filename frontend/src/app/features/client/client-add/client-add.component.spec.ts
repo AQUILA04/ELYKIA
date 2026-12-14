@@ -5,8 +5,11 @@ import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { NgxPermissionsModule } from 'ngx-permissions';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 
 import { ClientAddComponent } from './client-add.component';
+import { DEFAULT_CLIENT_VALIDATION_RULES } from '../service/client-validation.util';
+import { ClientService } from '../service/client.service';
 
 describe('ClientAddComponent', () => {
   let component: ClientAddComponent;
@@ -14,9 +17,17 @@ describe('ClientAddComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [MatSelectModule, NgSelectModule, CommonModule, FormsModule, ReactiveFormsModule, NgxPermissionsModule],
+      imports: [ClientAddComponent, MatSelectModule, NgSelectModule, CommonModule, FormsModule, ReactiveFormsModule, NgxPermissionsModule],
       schemas: [NO_ERRORS_SCHEMA],
-      declarations: [ ClientAddComponent ]
+      providers: [
+        {
+          provide: ClientService,
+          useValue: {
+            getValidationRules: () => of(DEFAULT_CLIENT_VALIDATION_RULES),
+            getAgents: () => of([]),
+          },
+        },
+      ],
     })
     .compileComponents();
 

@@ -1,7 +1,13 @@
+import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
-import { BulkPortfolioOperationMode, BulkPortfolioOperationRequest, BulkPortfolioPreviewDto, ClientService, Client, ClientKpis, PortfolioActivityType } from '../service/client.service';
-import { PageEvent } from '@angular/material/paginator';
-import { Router } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { BulkPortfolioOperationMode, BulkPortfolioOperationRequest, BulkPortfolioPreviewDto, ClientActivationStatus, ClientService, Client, ClientKpis, PortfolioActivityType } from '../service/client.service';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatIconModule } from '@angular/material/icon';
+import { Router, RouterModule } from '@angular/router';
+import { NgxPermissionsModule } from 'ngx-permissions';
+import { SharedComponentsModule } from '@shared/components/shared-components.module';
 import { TokenStorageService } from '@shared/service/token-storage.service';
 import { AlertService } from '@shared/service/alert.service';
 import { AuthService } from '@features/auth/service/auth.service';
@@ -19,6 +25,7 @@ interface ClientListState {
   selectedCommercial: string | null;
   selectedCollectorType?: 'ALL' | 'CREDIT' | 'TONTINE';
   selectedRegistrationSource?: 'ALL' | 'CUSTOMER_SPACE';
+  selectedActivationStatus?: 'ACTIVE' | 'DORMANT' | 'ARCHIVED' | 'ALL';
 }
 
 @Component({
@@ -26,7 +33,17 @@ interface ClientListState {
   templateUrl: './client-list.component.html',
   styleUrls: ['./client-list.component.scss'],
   encapsulation: ViewEncapsulation.None,
-  standalone: false
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    RouterModule,
+    NgxPermissionsModule,
+    MatPaginatorModule,
+    MatCheckboxModule,
+    MatIconModule,
+    SharedComponentsModule,
+  ],
 })
 export class ClientListComponent implements OnInit, OnDestroy {
   private readonly STATE_KEY = 'clientListState';
@@ -42,6 +59,8 @@ export class ClientListComponent implements OnInit, OnDestroy {
   selectedCommercial: string | null = null;
   selectedCollectorType: 'ALL' | 'CREDIT' | 'TONTINE' = 'ALL';
   selectedRegistrationSource: 'ALL' | 'CUSTOMER_SPACE' = 'ALL';
+  /** RG-27 : filtre « Actifs » sélectionné par défaut. */
+  selectedActivationStatus: 'ACTIVE' | 'DORMANT' | 'ARCHIVED' | 'ALL' = 'ACTIVE';
 
   currentDate = new Date();
   lastUpdate = new Date();
@@ -128,7 +147,9 @@ export class ClientListComponent implements OnInit, OnDestroy {
       this.searchTerm,
       false,
       this.selectedCollectorType,
-      this.selectedRegistrationSource
+      this.selectedRegistrationSource,
+      undefined,
+      this.selectedActivationStatus
     ).subscribe({
       next: (data) => {
         if (data.statusCode === 200) {
@@ -199,9 +220,20 @@ export class ClientListComponent implements OnInit, OnDestroy {
     this.selectedCommercial = null;
     this.selectedCollectorType = 'ALL';
     this.selectedRegistrationSource = 'ALL';
+    this.selectedActivationStatus = 'ACTIVE';
     this.currentPage = 0;
     this.saveState();
     this.loadClientKpis();
+    this.loadClient();
+  }
+
+  onActivationStatusChange(status: 'ACTIVE' | 'DORMANT' | 'ARCHIVED' | 'ALL'): void {
+    if (this.selectedActivationStatus === status) return;
+    this.selectedActivationStatus = status;
+    this.currentPage = 0;
+    this.selectedClients.clear();
+    this.isAllSelected = false;
+    this.saveState();
     this.loadClient();
   }
 
@@ -217,6 +249,43 @@ export class ClientListComponent implements OnInit, OnDestroy {
 
   isSelfRegistered(client: Client): boolean {
     return client.registrationSource === 'CUSTOMER_SPACE';
+  }
+
+  isDormantOrArchived(client: Client): boolean {
+    return client.activationStatus === 'DORMANT' || client.activationStatus === 'ARCHIVED';
+  }
+
+  renewClient(clientId: number): void {
+    this.saveState();
+    this.router.navigate(['/client/renew', clientId]);
+  }
+
+  archiveClient(client: Client): void {
+    void this.alertService
+      .showConfirmation(
+        'Archiver ce client dormant',
+        `Voulez-vous archiver ${client.lastname} ${client.firstname} ? L'opération sera bloquée si le client détient un crédit, une tontine, une commande ou un solde en cours (RG-33).`,
+        'Archiver',
+        'Annuler'
+      )
+      .then((confirmed) => {
+        if (!confirmed) return;
+        this.clientService.archiveClient(client.id).subscribe({
+          next: () => {
+            this.alertService.toastSuccess('Client archivé avec succès.');
+            this.loadClientKpis();
+            this.loadClient();
+          },
+          error: (err) => {
+            this.alertService.showError(err?.error?.message || "Impossible d'archiver ce client.");
+          },
+        });
+      });
+  }
+
+  goToValidationSettings(): void {
+    this.saveState();
+    this.router.navigate(['/client/validation-settings']);
   }
 
   onPageChange(event: PageEvent): void {
@@ -461,7 +530,8 @@ export class ClientListComponent implements OnInit, OnDestroy {
       sortField: this.sortField,
       selectedCommercial: this.selectedCommercial,
       selectedCollectorType: this.selectedCollectorType,
-      selectedRegistrationSource: this.selectedRegistrationSource
+      selectedRegistrationSource: this.selectedRegistrationSource,
+      selectedActivationStatus: this.selectedActivationStatus
     };
     sessionStorage.setItem(this.STATE_KEY, JSON.stringify(state));
   }
@@ -478,6 +548,7 @@ export class ClientListComponent implements OnInit, OnDestroy {
       this.selectedCommercial = state.selectedCommercial ?? null;
       this.selectedCollectorType = state.selectedCollectorType ?? 'ALL';
       this.selectedRegistrationSource = state.selectedRegistrationSource ?? 'ALL';
+      this.selectedActivationStatus = state.selectedActivationStatus ?? 'ACTIVE';
     } catch (e) {
       console.error('Erreur restauration état liste clients', e);
     }

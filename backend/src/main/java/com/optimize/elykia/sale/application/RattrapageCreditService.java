@@ -126,7 +126,9 @@ public class RattrapageCreditService {
     }
 
     private Client resolveClient(Long clientId) {
-        return clientService.getById(clientId);
+        Client client = clientService.getById(clientId);
+        client.requireActiveForNewOperation();
+        return client;
     }
 
 

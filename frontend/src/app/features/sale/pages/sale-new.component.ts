@@ -51,9 +51,12 @@ const MAX_DAYS = 30;
       } @else {
         <section class="sale-card">
           <label class="sale-field">
-            Client
+            Client (actifs uniquement)
             <input class="sale-input" [ngModel]="clientQuery()" (ngModelChange)="onClientQuery($event)" placeholder="Nom, code ou téléphone" />
           </label>
+          <p class="sale-muted">
+            Client dormant absent ? <a routerLink="/client/list">Ouvrir la liste Clients</a> pour le renouveler avant la vente.
+          </p>
           @for (option of clientResults(); track option.id) {
             <div class="sale-row">
               <span>{{ label(option) }} · {{ option.phone || '—' }} · commercial {{ option.collector || 'non affecté' }}</span>

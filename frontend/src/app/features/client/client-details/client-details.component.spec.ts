@@ -12,9 +12,8 @@ describe('ClientDetailsComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CommonModule, FormsModule, ReactiveFormsModule, NgxPermissionsModule],
+      imports: [ClientDetailsComponent, CommonModule, FormsModule, ReactiveFormsModule, NgxPermissionsModule],
       schemas: [NO_ERRORS_SCHEMA],
-      declarations: [ ClientDetailsComponent ]
     })
     .compileComponents();
 

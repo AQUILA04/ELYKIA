@@ -211,6 +211,9 @@ public class CreditSaleService {
 
     public void creditControlProcess(Credit credit) {
         Client client = clientService.getById(credit.getClientId());
+        if (Objects.isNull(credit.getId())) {
+            client.requireActiveForNewOperation();
+        }
         credit.setCollector(client.getCollector());
         credit.setClient(client);
         if (credit.getType() == null) {
@@ -270,6 +273,7 @@ public class CreditSaleService {
 
         Client client = clientService.getById(dto.getClientId());
         client.validateClientOperation();
+        client.requireActiveForNewOperation();
 
         Credit clientCredit = Credit.buildDistribution(client, dto);
         prepareDistributionCredit(clientCredit, client);

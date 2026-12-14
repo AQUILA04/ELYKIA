@@ -1,27 +1,51 @@
+import { CommonModule } from '@angular/common';
 import { Component, OnInit, ViewEncapsulation } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
-import { ClientService, Client, AdhesionSubmission, ClientAdhesion, ClientCommercialAssignmentDto, ClientCommercialAssignmentHistoryDto, PortfolioActivityType } from '../service/client.service';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { ClientService, Client, ClientHistoryResponse, AdhesionSubmission, ClientAdhesion, ClientCommercialAssignmentDto, ClientCommercialAssignmentHistoryDto, PortfolioActivityType } from '../service/client.service';
 import { TokenStorageService } from '@shared/service/token-storage.service';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { CreditService } from '@features/sale/api/credit-api.service';
 import { PageEvent } from '@angular/material/paginator';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatTabsModule } from '@angular/material/tabs';
+import { NgxPermissionsModule } from 'ngx-permissions';
 import { UserService } from '@features/user/service/user.service';
 import { UserProfile } from '@shared/models/user-profile.enum';
 import { AlertService } from '@shared/service/alert.service';
 import { ClientPhotoUrlService } from '@shared/service/client-photo-url.service';
 import { FeatureFlagService, FeatureFlags } from '@shared/service/feature-flag.service';
+import { ClientKpiCardsComponent } from '../components/client-kpi-cards/client-kpi-cards.component';
+import { ClientInfoCardComponent } from '../components/client-info-card/client-info-card.component';
+import { ClientCreditListComponent } from '../components/client-credit-list/client-credit-list.component';
+import { ClientCotisationHistoryComponent } from '../components/client-cotisation-history/client-cotisation-history.component';
 
 @Component({
   selector: 'app-client-details',
   templateUrl: './client-details.component.html',
   styleUrls: ['./client-details.component.scss'],
   encapsulation: ViewEncapsulation.None,
-  standalone: false
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    RouterModule,
+    NgxPermissionsModule,
+    MatIconModule,
+    MatProgressSpinnerModule,
+    MatTabsModule,
+    ClientKpiCardsComponent,
+    ClientInfoCardComponent,
+    ClientCreditListComponent,
+    ClientCotisationHistoryComponent,
+  ],
 })
 export class ClientDetailsComponent implements OnInit {
   client: Client | undefined;
   clientDetails: any = {};
+  clientHistory: ClientHistoryResponse | null = null;
   isLoading = true;
   /** Plain https string or trusted blob: SafeUrl for legacy PhotoStore streams. */
   safeProfilPhotoUrl: string | SafeUrl | null = null;
@@ -88,6 +112,45 @@ export class ClientDetailsComponent implements OnInit {
     this.loadCredits(this.clientId);
     this.loadCotisations(this.clientId);
     this.loadCommercialPortfolio(this.clientId);
+    this.loadClientHistory(this.clientId);
+  }
+
+  loadClientHistory(clientId: number): void {
+    this.clientService.getClientHistory(clientId).subscribe({
+      next: (history) => { this.clientHistory = history; },
+      error: () => { this.clientHistory = null; }
+    });
+  }
+
+  isDormantOrArchived(): boolean {
+    return this.client?.activationStatus === 'DORMANT' || this.client?.activationStatus === 'ARCHIVED';
+  }
+
+  navigateToRenew(clientId: number): void {
+    this.router.navigate(['/client/renew', clientId]);
+  }
+
+  archiveCurrentClient(): void {
+    if (!this.client) return;
+    void this.alertService
+      .showConfirmation(
+        'Archiver ce client dormant',
+        `Confirmez-vous l'archivage de ${this.client.lastname} ${this.client.firstname} ? Impossible s'il reste un crédit, une tontine, une commande ou un solde en cours (RG-33).`,
+        'Archiver',
+        'Annuler'
+      )
+      .then((ok) => {
+        if (!ok || !this.client) return;
+        this.clientService.archiveClient(this.client.id).subscribe({
+          next: () => {
+            this.alertService.toastSuccess('Client archivé avec succès.');
+            this.loadAllData();
+          },
+          error: (err) => {
+            this.alertService.showError(err?.error?.message || "Impossible d'archiver ce client.");
+          },
+        });
+      });
   }
 
   loadCommercialPortfolio(clientId: number): void {

@@ -4,6 +4,8 @@ import { Geolocation } from '@capacitor/geolocation';
 import { RmPackClient } from '../../../core/services/rm/rm.models';
 import { RmContactWriteService } from '../../../core/services/rm/rm-contact-write.service';
 import { OnlineWriteError } from '../../../core/services/online-first-write.types';
+import { ClientValidationRulesService } from '../../../core/services/client-validation-rules.service';
+import { normalizeTogoPhone, validateClientPhone } from '../../../core/utils/client-validation.util';
 
 @Component({
   selector: 'app-rm-client-edit-sheet',
@@ -24,13 +26,15 @@ export class RmClientEditSheetComponent implements OnInit {
   constructor(
     private readonly modalCtrl: ModalController,
     private readonly contactWrite: RmContactWriteService,
-    private readonly toastCtrl: ToastController
+    private readonly toastCtrl: ToastController,
+    private readonly validationRulesService: ClientValidationRulesService
   ) {}
 
   ngOnInit(): void {
     this.phone = this.client?.phone || '';
     this.latitude = this.client?.latitude ?? null;
     this.longitude = this.client?.longitude ?? null;
+    void this.validationRulesService.loadFromLocalCache();
   }
 
   get hasGeo(): boolean {
@@ -50,14 +54,7 @@ export class RmClientEditSheetComponent implements OnInit {
   }
 
   validatePhone(): void {
-    const value = (this.phone || '').trim();
-    if (!value) {
-      this.phoneError = 'Téléphone obligatoire';
-    } else if (value.length < 8) {
-      this.phoneError = 'Numéro trop court';
-    } else {
-      this.phoneError = null;
-    }
+    this.phoneError = validateClientPhone(this.phone, this.validationRulesService.currentRules);
   }
 
   async captureLocation(): Promise<void> {
@@ -103,7 +100,7 @@ export class RmClientEditSheetComponent implements OnInit {
     try {
       const result = await this.contactWrite.updateContact({
         clientId: this.client.id,
-        phone: this.phone.trim(),
+        phone: normalizeTogoPhone(this.phone),
         latitude: this.latitude ?? undefined,
         longitude: this.longitude ?? undefined,
         mll: this.mllPreview || undefined

@@ -153,10 +153,7 @@ public class AccountService extends GenericService<Account, Long> {
         }
         Client client = clientRepository.findById(clientId)
                 .orElseThrow(() -> new ResourceNotFoundException("Client non trouvé avec l'id: " + clientId));
-        if (!client.isActivationActive()) {
-            throw new CustomValidationException(
-                    "Ce client n'est pas encore validé : impossible de lui créer un compte.");
-        }
+        client.requireActiveForNewOperation();
         return client;
     }
 
@@ -215,6 +212,9 @@ public class AccountService extends GenericService<Account, Long> {
     @Transactional
     public boolean changeStatus(Long id, AccountStatus status) {
         Account account = getById(id);
+        if (AccountStatus.ACTIF.equals(status) && account.getClient() != null) {
+            account.getClient().requireActiveForNewOperation();
+        }
         account.setStatus(status);
         update(account);
         return Boolean.TRUE;

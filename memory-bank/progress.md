@@ -1,16 +1,17 @@
 # Avancement
 
-État au 2026-12-02 (GMT). « Ça marche » signifie : le parcours est dans le produit et le changelog, pas qu’un essai runtime a été refait pour cette note.
+État au 2026-12-14 (GMT). « Ça marche » signifie : le parcours est dans le produit et le changelog, pas qu’un essai runtime a été refait pour cette note.
 
 ## En place
 
-- Finance lots 1 à 8 et revue PR 316 (`migration/finance-redesign-maquettes`, Backend 2.34.1, Frontend 3.19.2, Mobile 3.5.1, `V090`–`V101`) : journée de caisse, registre, guichet, trésorerie, remises, arrêtés, écarts, dépenses, clôture du mois, vue d'ensemble, journée mobile signée. Un encaissement sur période close reste inscrit. Lot 9 pas encore fait. Prochaine migration : `V102`.
+- Clients Validation 2027 (`feat/clients-validation-2027`, Backend `2.37.0`, Frontend `3.22.0`, Mobile `3.7.0`, Flyway `V110`–`V111`, SQLite `v47`) : référentiel dynamique (`minAge=18`, préfixes, pièces d'identité, liste noire), statuts `DORMANT`/`ARCHIVED`, bascule annuelle idempotente, archivage protégé (`RG-33`), garde `RG-31` sur 12 points d'entrée, historique d'états et de champs, double vue mobile « Clients 2027 » / « Clients existants » avec renouvellement hors ligne prioritaire, module web `features/client/` 100 % standalone Angular 21 (`0 hex / 0 fontFamily`) + écran `/client/validation-settings` + capture webcam/fichier. Prochaine migration : `V112`.
+- Finance lots 1 à 8 et revue PR 316 (`migration/finance-redesign-maquettes`, Backend 2.34.1, Frontend 3.19.2, Mobile 3.5.1, `V090`–`V101`) : journée de caisse, registre, guichet, trésorerie, remises, arrêtés, écarts, dépenses, clôture du mois, vue d'ensemble, journée mobile signée. Un encaissement sur période close reste inscrit. Lot 9 pas encore fait.
 - Cycle agence : référentiels, stock magasin multi-agences (`En stock / Réservé / Disponible`, réservations Option A, transferts inter-agences 2 étapes, traçabilité de liquidation des lots FIFO, Bon de Commande Fournisseur PDF Navy Elykia, profil `STOREKEEPER_MANAGER`), stock commercial continu et demandes/retours unifiés (`CREDIT` & `TONTINE`, livraison partielle avec reliquat automatique), crédits, comptant avec remise magasin, caisse, rapport journalier, BI, commandes.
 - Refonte vente, lots 1 à 9 puis corrections de revue (`migration/sale-redesign-maquettes`, Backend 2.26.0, Frontend 3.13.0, Mobile 3.4.0 ; remise magasin caisse, remise par ligne, Flooz / Mixx by Yas, contrat v2, retours réservés, commandes prêtes) : stock continu, point de vente, registre `/sales`, file À traiter, balance âgée, promesses, clôture du jour, historique des échecs de synchronisation, statut **Refusée** sur le téléphone. Le stock mensuel et l'ancienne table de litige restent en base, dépréciés, jusqu'à la migration des données en production.
 - Tontine : adhésion multi-sessions (`ANNUAL` + `EXTRA`), collectes, session, livraison plafonnée, écarts de carnet, annulation des collectes d’un commercial (admin), ancien portefeuille et relais de carnet. Sur la fiche membre mobile, **Commande de tontine** (session ouverte) et **Livraison Fin d’Année** (session clôturée) ne s’appuient que sur la livraison en cours de cette membre.
-- Mobile terrain local-first (commercial et chef de recouvrement, SQLite v41 avec `warehouseAvailableQuantity` distinct du `stockQuantity` terrain), synchro, sauvegarde locale, contrôle de version APK au login.
+- Mobile terrain local-first (commercial et chef de recouvrement, SQLite `v47` avec règles de validation en cache et renouvellement hors ligne prioritaire), synchro, sauvegarde locale, contrôle de version APK au login.
 - Espace client Android et web : achats, catalogue, panier, tontine, Mobile Money, OTP, pages confidentialité et suppression de compte.
-- Elykia IA branchée (`/ai-chat`, API `api/v1/ai`), catalogue de schéma et index du guide (362 chunks). Fournisseur cloud optionnel.
+- Elykia IA branchée (`/ai-chat`, API `api/v1/ai`), catalogue de schéma (122 tables) et index du guide (421 chunks). Fournisseur cloud optionnel.
 - CI images, CD test/prod Contabo, E2E web après le test, APK mobile et espace client, gitleaks.
 - Guide utilisateur par profil, servi dans l’admin (`frontend/src/user-guide/`) et indexé pour l’IA.
 

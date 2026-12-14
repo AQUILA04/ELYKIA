@@ -6,6 +6,7 @@ import com.optimize.common.securities.service.ParameterService;
 import com.optimize.elykia.shared.domain.OperationType;
 import com.optimize.elykia.shared.security.UserProfilConstant;
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.context.Context;
@@ -29,7 +30,7 @@ public class UnitPriceVisibility {
     public static final String CUSTOMER_SPACE_PARAMETER_KEY = "RESTRICT_CUSTOMER_SPACE_UNIT_PRICE_VISIBILITY";
     public static final String CONTEXT_VARIABLE = "showUnitPrice";
 
-    private static UnitPriceVisibility instance;
+    private static volatile UnitPriceVisibility instance;
 
     private final ParameterService parameterService;
     private final UserService userService;
@@ -37,6 +38,13 @@ public class UnitPriceVisibility {
     @PostConstruct
     void register() {
         instance = this;
+    }
+
+    @PreDestroy
+    void unregister() {
+        if (instance == this) {
+            instance = null;
+        }
     }
 
     static void resetForTests() {

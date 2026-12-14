@@ -1,12 +1,25 @@
+import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { PageEvent } from '@angular/material/paginator';
+import { MatButtonModule } from '@angular/material/button';
+import { MatExpansionModule } from '@angular/material/expansion';
+import { MatIconModule } from '@angular/material/icon';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { CreditService } from '@features/sale/api/credit-api.service';
 
 @Component({
   selector: 'app-client-credit-list',
   templateUrl: './client-credit-list.component.html',
   styleUrls: ['./client-credit-list.component.scss'],
-  standalone: false
+  standalone: true,
+  imports: [
+    CommonModule,
+    MatPaginatorModule,
+    MatExpansionModule,
+    MatProgressSpinnerModule,
+    MatIconModule,
+    MatButtonModule,
+  ],
 })
 export class ClientCreditListComponent {
   @Input() credits: any[] = [];

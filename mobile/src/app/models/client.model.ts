@@ -46,4 +46,10 @@ export interface Client {
   cardPhotoThumbUrl?: string;
   updatedPhotoUrl?: boolean;
   tontineCollector?: string;
+  activationStatus?: 'PENDING' | 'ACTIVE' | 'REJECTED' | 'DORMANT' | 'ARCHIVED';
+  capturedAt?: string;
+  lastRenewedAt?: string;
+  phoneVerifiedWithClient?: boolean;
+  pendingRenewal?: boolean;
+  activeCycleYear?: number;
 }

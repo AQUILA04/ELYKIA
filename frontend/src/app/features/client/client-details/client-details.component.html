@@ -24,6 +24,19 @@
             <span class="header-surtitle">FICHE CLIENT</span>
             <h1 class="client-fullname">{{ client.lastname }} {{ client.firstname }}</h1>
             <div class="client-status-badges">
+              @if (client.activationStatus === 'DORMANT') {
+                <span class="status-chip chip-dormant">
+                  <mat-icon>schedule</mat-icon> Dormant — à renouveler
+                </span>
+              } @else if (client.activationStatus === 'ARCHIVED') {
+                <span class="status-chip chip-archived">
+                  <mat-icon>archive</mat-icon> Archivé
+                </span>
+              } @else if (client.activeCycleYear) {
+                <span class="status-chip chip-cycle">
+                  <mat-icon>verified_user</mat-icon> Client {{ client.activeCycleYear }}
+                </span>
+              }
               @if (client.creditInProgress) {
                 <span class="status-chip chip-credit">
                   <mat-icon>account_balance</mat-icon> Crédit en cours
@@ -60,6 +73,16 @@
             <button type="button" class="btn-outline" (click)="onCancel()">
               <mat-icon>arrow_back</mat-icon> Retour
             </button>
+            @if (isDormantOrArchived()) {
+              <button *ngxPermissionsOnly="['ROLE_EDIT_CLIENT', 'ROLE_ADMIN']" type="button" class="btn-primary" (click)="navigateToRenew(client.id)" data-testid="e2e-client-renew-btn">
+                <mat-icon>refresh</mat-icon> Mettre à jour pour continuer
+              </button>
+            }
+            @if (client.activationStatus === 'DORMANT') {
+              <button *ngxPermissionsOnly="['ROLE_CLIENT_ARCHIVE_DORMANT', 'ROLE_ADMIN']" type="button" class="btn-outline" (click)="archiveCurrentClient()">
+                <mat-icon>archive</mat-icon> Archiver
+              </button>
+            }
             <button type="button" class="btn-primary" (click)="navigateToEdit(client.id)">
               <mat-icon>edit</mat-icon> Modifier
             </button>
@@ -68,6 +91,17 @@
       </div>
     </div>
     <div class="page-scroll-body">
+      @if (isDormantOrArchived()) {
+        <div class="lifecycle-banner" role="alert" data-testid="e2e-client-dormant-banner">
+          <div class="lifecycle-banner-text">
+            <strong>{{ client.activationStatus === 'ARCHIVED' ? 'Client archivé' : 'Client dormant — à renouveler' }}</strong>
+            <span>Aucune nouvelle opération (vente, tontine, commande, adhésion) n'est autorisée tant que la fiche n'est pas renouvelée. Les encaissements sur opérations en cours restent possibles.</span>
+          </div>
+          <button *ngxPermissionsOnly="['ROLE_EDIT_CLIENT', 'ROLE_ADMIN']" type="button" class="btn-primary" (click)="navigateToRenew(client.id)">
+            Mettre à jour pour continuer
+          </button>
+        </div>
+      }
       <app-client-kpi-cards [clientDetails]="clientDetails"></app-client-kpi-cards>
       <div class="details-grid">
         <div class="details-profile-col">
@@ -247,6 +281,86 @@
                     </table>
                   } @else {
                     <p class="text-muted mb-0">Aucun historique de changement pour ce client.</p>
+                  }
+                </div>
+              </mat-tab>
+              <mat-tab label="Historique des états & modifications">
+                <div class="p-3" data-testid="e2e-client-lifecycle-history-tab">
+                  @if (clientHistory) {
+                    <div class="lifecycle-meta-row">
+                      <span>Statut actuel : <strong>{{ clientHistory.currentStatus }}</strong></span>
+                      @if (clientHistory.activeCycleYear) {
+                        <span>Cycle validé : <strong>{{ clientHistory.activeCycleYear }}</strong></span>
+                      }
+                      @if (clientHistory.capturedAt) {
+                        <span>Saisie terrain : <strong>{{ clientHistory.capturedAt | date:'dd/MM/yyyy HH:mm' }}</strong></span>
+                      }
+                      @if (clientHistory.lastRenewedAt) {
+                        <span>Dernier renouvellement : <strong>{{ clientHistory.lastRenewedAt | date:'dd/MM/yyyy HH:mm' }}</strong> ({{ clientHistory.lastRenewedBy || '—' }})</span>
+                      }
+                    </div>
+
+                    <h3 class="h6 mb-2">Transitions d'état (RG-06)</h3>
+                    @if (clientHistory.statusHistory.length > 0) {
+                      <table class="table table-sm mb-4">
+                        <thead>
+                          <tr>
+                            <th>Date</th>
+                            <th>Ancien état</th>
+                            <th>Nouvel état</th>
+                            <th>Par</th>
+                            <th>Canal</th>
+                            <th>Motif</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (s of clientHistory.statusHistory; track s.id) {
+                            <tr>
+                              <td>{{ s.changedAt | date:'dd/MM/yyyy HH:mm' }}</td>
+                              <td>{{ s.previousStatus || '—' }}</td>
+                              <td><strong>{{ s.newStatus }}</strong></td>
+                              <td>{{ s.changedBy }}</td>
+                              <td>{{ s.source }}</td>
+                              <td>{{ s.reason || '—' }}</td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    } @else {
+                      <p class="text-muted mb-3">Aucune transition d'état enregistrée.</p>
+                    }
+
+                    <h3 class="h6 mb-2">Modifications de champs (RG-07)</h3>
+                    @if (clientHistory.fieldChanges.length > 0) {
+                      <table class="table table-sm">
+                        <thead>
+                          <tr>
+                            <th>Date</th>
+                            <th>Champ</th>
+                            <th>Ancienne valeur</th>
+                            <th>Nouvelle valeur</th>
+                            <th>Par</th>
+                            <th>Canal</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (f of clientHistory.fieldChanges; track f.id) {
+                            <tr>
+                              <td>{{ f.changedAt | date:'dd/MM/yyyy HH:mm' }}</td>
+                              <td><strong>{{ f.fieldName }}</strong></td>
+                              <td>{{ f.oldValue || '—' }}</td>
+                              <td>{{ f.newValue || '—' }}</td>
+                              <td>{{ f.changedBy }}</td>
+                              <td>{{ f.source }}</td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    } @else {
+                      <p class="text-muted mb-0">Aucune modification de champ historisée.</p>
+                    }
+                  } @else {
+                    <p class="text-muted mb-0">Aucun historique disponible pour ce client.</p>
                   }
                 </div>
               </mat-tab>

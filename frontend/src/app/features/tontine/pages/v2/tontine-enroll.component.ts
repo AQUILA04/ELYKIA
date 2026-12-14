@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ElyPageHeaderComponent } from '@shared/ui';
 import { AlertService } from '@shared/service/alert.service';
+import { Client, ClientService } from '@features/client/service/client.service';
 import { TONTINE_PAGE_STYLES } from '../../tontine-page.styles';
 import { TontineSessionRow, TontineV2Service, apiMessage } from '../../tontine-v2.service';
 
@@ -30,6 +31,35 @@ import { TontineSessionRow, TontineV2Service, apiMessage } from '../../tontine-v
       <section class="tontine-split">
         <div class="tontine-card">
           <h2>Client et mise</h2>
+          <label class="tontine-field">
+            <span>Rechercher un client actif (RG-30)</span>
+            <input
+              class="tontine-input"
+              [ngModel]="clientSearch()"
+              (ngModelChange)="onClientSearch($event)"
+              placeholder="Nom, prénom, téléphone ou numéro de pièce…"
+              data-testid="e2e-tontine-enroll-client-search"
+            />
+          </label>
+          @if (clientResults().length > 0) {
+            <div class="tontine-client-picker">
+              @for (c of clientResults(); track c.id) {
+                <div class="tontine-client-row">
+                  <span>
+                    <strong>{{ c.lastname }} {{ c.firstname }}</strong>
+                    · {{ c.phone || '—' }} · {{ c.tontineCollector || c.collector || 'sans commercial' }}
+                  </span>
+                  <button type="button" class="tontine-btn" (click)="pickClient(c)">Choisir</button>
+                </div>
+              }
+            </div>
+          }
+          @if (selectedClient(); as picked) {
+            <div class="tontine-note">
+              <span>Client sélectionné : <strong>{{ picked.lastname }} {{ picked.firstname }}</strong> (#{{ picked.id }}, {{ picked.phone }})</span>
+            </div>
+          }
+
           <div class="tontine-grid2">
             <label class="tontine-field">
               <span>Identifiant client</span>
@@ -64,6 +94,7 @@ import { TontineSessionRow, TontineV2Service, apiMessage } from '../../tontine-v
 
         <aside class="tontine-card">
           <h2>Règles d'adhésion</h2>
+          <div class="tontine-note"><span>Seuls les clients <strong>actifs</strong> peuvent adhérer à une nouvelle session (RG-30 / RG-31). Client dormant ? <a routerLink="/client/list">Renouveler sa fiche</a>.</span></div>
           <div class="tontine-note"><span>Le client doit être rattaché à un commercial tontine actif dans l'agence.</span></div>
           <div class="tontine-note"><span>Part société V3 : une mise par mois entamé, puis une par bloc de 31 jours.</span></div>
           <div class="tontine-note"><span>La session doit être ouverte et dans ses dates effectives.</span></div>
@@ -71,15 +102,29 @@ import { TontineSessionRow, TontineV2Service, apiMessage } from '../../tontine-v
       </section>
     </div>
   `,
-  styles: [TONTINE_PAGE_STYLES],
+  styles: [
+    TONTINE_PAGE_STYLES,
+    `
+      .tontine-client-picker { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+      .tontine-client-row {
+        display: flex; justify-content: space-between; align-items: center; gap: 8px;
+        padding: 8px 10px; border: 1px solid var(--ely-border); border-radius: var(--ely-radius-sm);
+        background: var(--ely-surface-page); font-size: 13px;
+      }
+    `,
+  ],
 })
 export class TontineEnrollComponent implements OnInit {
   private readonly api = inject(TontineV2Service);
+  private readonly clientService = inject(ClientService);
   private readonly router = inject(Router);
   private readonly alerts = inject(AlertService);
 
   readonly sessions = signal<TontineSessionRow[]>([]);
   readonly saving = signal(false);
+  readonly clientSearch = signal('');
+  readonly clientResults = signal<Client[]>([]);
+  readonly selectedClient = signal<Client | null>(null);
 
   clientId: number | null = null;
   sessionId: number | null = null;
@@ -96,6 +141,30 @@ export class TontineEnrollComponent implements OnInit {
         }
       },
     });
+  }
+
+  onClientSearch(query: string): void {
+    this.clientSearch.set(query);
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
+      this.clientResults.set([]);
+      return;
+    }
+    this.clientService.getClients(0, 10, 'id,desc', '', trimmed, false, undefined, 'ALL', true, 'ACTIVE').subscribe({
+      next: (resp) => {
+        this.clientResults.set(resp?.data?.content ?? []);
+      },
+      error: () => {
+        this.clientResults.set([]);
+      },
+    });
+  }
+
+  pickClient(client: Client): void {
+    this.selectedClient.set(client);
+    this.clientId = client.id;
+    this.clientResults.set([]);
+    this.clientSearch.set(`${client.lastname} ${client.firstname}`);
   }
 
   submit(): void {

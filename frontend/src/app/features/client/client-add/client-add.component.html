@@ -18,10 +18,14 @@
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="page-icon">
             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
           </svg>
-          <h1 class="page-title">{{ clientId ? 'Modifier un client' : 'Nouveau client' }}</h1>
+          <h1 class="page-title">
+            {{ isRenewMode ? ('Renouveler un client (' + (validationRules?.activeCycleYear ?? '') + ')') : (clientId ? 'Modifier un client' : 'Nouveau client') }}
+          </h1>
         </div>
       </div>
-      <p class="page-subtitle">Identité, coordonnées, pièce d'identité et commerciaux associés</p>
+      <p class="page-subtitle">
+        {{ isRenewMode ? 'Vérifiez chaque champ obligatoire, confirmez le téléphone avec le client et validez pour réactiver la fiche.' : "Identité, coordonnées, pièce d'identité et commerciaux associés" }}
+      </p>
     </div>
   </div>
 
@@ -71,14 +75,14 @@
               <label for="lastname">Nom <span class="required">*</span></label>
               <input id="lastname" formControlName="lastname" class="field-input" data-testid="e2e-client-lastname" />
               @if (clientForm.get('lastname')?.invalid && clientForm.get('lastname')?.touched) {
-                <span class="field-error">Nom est requis.</span>
+                <span class="field-error">Nom invalide (au moins 2 lettres, sans chiffres).</span>
               }
             </div>
             <div class="form-field">
               <label for="firstname">Prénom <span class="required">*</span></label>
               <input id="firstname" formControlName="firstname" class="field-input" data-testid="e2e-client-firstname" />
               @if (clientForm.get('firstname')?.invalid && clientForm.get('firstname')?.touched) {
-                <span class="field-error">Prénom est requis.</span>
+                <span class="field-error">Prénom invalide (au moins 2 lettres, sans chiffres).</span>
               }
             </div>
             <div class="form-field">
@@ -90,13 +94,17 @@
             </div>
             <div class="form-field">
               <label for="phone">Numéro de téléphone <span class="required">*</span></label>
-              <input id="phone" formControlName="phone" class="field-input field-mono" pattern="[0-9]{8}$" data-testid="e2e-client-phone" />
+              <input id="phone" formControlName="phone" class="field-input field-mono" data-testid="e2e-client-phone" />
               @if (clientForm.get('phone')?.hasError('pattern') && clientForm.get('phone')?.touched) {
-                <span class="field-error">8 chiffres requis.</span>
+                <span class="field-error">8 chiffres requis avec un préfixe togolais valide (numéros génériques interdits).</span>
               }
-              @if (clientForm.get('phone')?.invalid && clientForm.get('phone')?.touched && !clientForm.get('phone')?.hasError('pattern')) {
+              @if (clientForm.get('phone')?.hasError('required') && clientForm.get('phone')?.touched) {
                 <span class="field-error">Numéro requis.</span>
               }
+              <label class="verify-phone-check">
+                <input type="checkbox" formControlName="phoneVerifiedWithClient" data-testid="e2e-client-phone-verified" />
+                <span>Numéro vérifié avec le client {{ isRenewMode ? '*' : '' }}</span>
+              </label>
             </div>
           </div>
         </div>
@@ -108,11 +116,9 @@
               <label for="cardType">Type de pièce <span class="required">*</span></label>
               <select id="cardType" formControlName="cardType" class="field-input" data-testid="e2e-client-card-type">
                 <option value="" disabled>Sélectionnez le type</option>
-                <option value="CENI">Carte d'électeur</option>
-                <option value="Passport">Passport</option>
-                <option value="ID Card">Carte d'identité</option>
-                <option value="NIU">Carte e-ID (NIU)</option>
-                <option value="Driver License">Permis de conduire</option>
+                @for (t of activeIdCardTypes; track t.code) {
+                  <option [value]="t.code">{{ t.label }}</option>
+                }
               </select>
               @if (clientForm.get('cardType')?.invalid && clientForm.get('cardType')?.touched) {
                 <span class="field-error">Type requis.</span>
@@ -122,13 +128,38 @@
               <label for="cardID">Numéro de pièce <span class="required">*</span></label>
               <input id="cardID" formControlName="cardID" class="field-input" data-testid="e2e-client-card-id" />
               @if (clientForm.get('cardID')?.invalid && clientForm.get('cardID')?.touched) {
-                <span class="field-error">Numéro requis.</span>
+                <span class="field-error">Numéro invalide ou générique interdit.</span>
               }
             </div>
           </div>
           <div class="form-field form-field-full">
-            <label for="file">Document (pdf, jpeg, png)</label>
-            <input type="file" id="file" (change)="onIdDocSelected($event)" class="field-input field-file" accept=".pdf, .jpeg, .jpg, .png">
+            <label for="file">
+              Document d'identité (pdf, jpeg, png ou webcam)
+              @if (validationRules?.idCardPhotoRequired) {
+                <span class="required">*</span>
+              }
+            </label>
+            <div class="id-photo-controls">
+              <input type="file" id="file" (change)="onIdDocSelected($event)" class="field-input field-file" accept=".pdf, .jpeg, .jpg, .png">
+              <button type="button" class="btn-outline" (click)="webcamOpen ? stopWebcam() : startWebcam()" data-testid="e2e-client-webcam-btn">
+                <mat-icon>photo_camera</mat-icon>
+                {{ webcamOpen ? 'Fermer la webcam' : 'Capturer par webcam' }}
+              </button>
+            </div>
+            @if (webcamOpen) {
+              <div class="webcam-box">
+                <video #webcamVideo autoplay playsinline class="webcam-preview"></video>
+                <div class="webcam-actions">
+                  <button type="button" class="btn-primary" (click)="captureWebcamPhoto()">Prendre la photo</button>
+                  <button type="button" class="btn-outline" (click)="stopWebcam()">Annuler</button>
+                </div>
+              </div>
+            }
+            @if (idDocBase64 && idDocBase64.startsWith('data:image')) {
+              <img [src]="idDocBase64" alt="Aperçu pièce d'identité" class="id-doc-preview" />
+            } @else if (hasExistingIdDoc) {
+              <span class="profile-photo-hint">Une pièce d'identité est déjà enregistrée sur ce dossier.</span>
+            }
           </div>
         </div>
 
@@ -142,7 +173,7 @@
                 <span class="field-error">Date requise.</span>
               }
               @if (clientForm.get('dateOfBirth')?.hasError('minAge') && clientForm.get('dateOfBirth')?.touched) {
-                <span class="field-error">Âge minimum 16 ans.</span>
+                <span class="field-error">Âge minimum requis : {{ validationRules?.minAge }} ans.</span>
               }
             </div>
             <div class="form-field">
@@ -296,9 +327,22 @@
           }
         </div>
 
+        @if (missingCriteria.length > 0) {
+          <div class="missing-criteria-box" role="status" data-testid="e2e-client-missing-criteria">
+            <strong>Éléments à compléter avant enregistrement ({{ missingCriteria.length }}) :</strong>
+            <ul>
+              @for (item of missingCriteria; track item) {
+                <li>{{ item }}</li>
+              }
+            </ul>
+          </div>
+        }
+
         <div class="form-actions">
           <button type="button" class="btn-outline" (click)="onCancel()">Annuler</button>
-          <button type="submit" class="btn-primary" [disabled]="clientForm.invalid" data-testid="e2e-client-submit">Enregistrer</button>
+          <button type="submit" class="btn-primary" [disabled]="clientForm.invalid || missingCriteria.length > 0 || isLoading" data-testid="e2e-client-submit">
+            {{ isRenewMode ? 'Valider et renouveler' : 'Enregistrer' }}
+          </button>
         </div>
       </form>
     </div>

@@ -94,6 +94,13 @@
               Ce numéro de téléphone est déjà utilisé.
             </ion-text>
           </div>
+          <div class="gps-toggle" style="margin-top: 8px;">
+            <ion-label>Numéro vérifié avec le client</ion-label>
+            <ion-toggle
+              [checked]="!!clientForm.get('phoneVerifiedWithClient')?.value"
+              (ionChange)="clientForm.get('phoneVerifiedWithClient')?.setValue($event.detail.checked)">
+            </ion-toggle>
+          </div>
         </div>
       </ion-card-content>
     </ion-card>
@@ -110,10 +117,7 @@
           <ion-label>Type de pièce</ion-label>
           <ion-item lines="none">
             <ion-select formControlName="cardType" placeholder="Sélectionner" interface="popover">
-              <ion-select-option value="CNI">CNI</ion-select-option>
-              <ion-select-option value="PASSPORT">Passeport</ion-select-option>
-              <ion-select-option value="CENI">Carte d'électeur</ion-select-option>
-              <ion-select-option value="NIU">Carte e-ID</ion-select-option>
+              <ion-select-option *ngFor="let t of activeIdCardTypes" [value]="t.code">{{ t.label }}</ion-select-option>
             </ion-select>
           </ion-item>
         </div>
@@ -126,7 +130,7 @@
         <div class="photo-section">
           <ion-button (click)="takeCardPicture()" expand="block" fill="outline" class="elyk-btn-outline">
             <ion-icon slot="start" name="camera"></ion-icon>
-            Prendre une photo de la pièce
+            Prendre une photo de la pièce {{ validationRules.idCardPhotoRequired ? '*' : '' }}
           </ion-button>
         </div>
       </ion-card-content>
@@ -226,6 +230,20 @@
       </ion-card-content>
     </ion-card>
 
+    <ion-card class="elyk-card" *ngIf="missingCriteria.length > 0">
+      <ion-card-header>
+        <ion-card-title style="font-size: 14px; color: #92400e;">
+          <ion-icon name="alert-circle-outline"></ion-icon>
+          Éléments à compléter ({{ missingCriteria.length }})
+        </ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: #78350f;">
+          <li *ngFor="let item of missingCriteria">{{ item }}</li>
+        </ul>
+      </ion-card-content>
+    </ion-card>
+
   </form>
 
   <ion-modal [isOpen]="isLocalityModalOpen" (didDismiss)="closeLocalityModal()">
@@ -270,7 +288,7 @@
           <ion-button expand="block" fill="outline" class="elyk-btn-outline" (click)="resetForm()">Annuler</ion-button>
         </ion-col>
         <ion-col>
-          <ion-button expand="block" class="elyk-btn-navy" (click)="onSubmit()" [disabled]="!clientForm.valid"
+          <ion-button expand="block" class="elyk-btn-navy" (click)="onSubmit()" [disabled]="!clientForm.valid || missingCriteria.length > 0"
             data-testid="e2e-new-client-submit">Enregistrer</ion-button>
         </ion-col>
       </ion-row>

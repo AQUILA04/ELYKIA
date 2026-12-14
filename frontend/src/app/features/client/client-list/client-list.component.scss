@@ -1,22 +1,22 @@
 /* Aligné sur article-list / credit-late */
 
 .client-page {
-  --navy: var(--brand-primary, #003366);
-  --navy-dark: var(--brand-primary-dark, #002244);
-  --navy-pale: var(--brand-primary-pale, #e8eef6);
-  --navy-xpale: var(--brand-primary-xpale, #f0f4f9);
-  --bg-page: #f2f4f8;
-  --bg-white: #ffffff;
-  --border: #dde3ec;
-  --text-muted: #6b7a99;
-  --text-light: #9aacc4;
-  --green: #1d8a3c;
-  --green-pale: #e6f5eb;
-  --orange: #c75000;
-  --orange-pale: #fff3e6;
-  --red: #b91c1c;
-  --red-pale: #fef2f2;
-  --kpi-cyan: var(--brand-secondary, #0095c8);
+  --navy: var(--ely-color-primary);
+  --navy-dark: var(--ely-color-primary-hover);
+  --navy-pale: var(--ely-color-primary-subtle);
+  --navy-xpale: var(--ely-color-primary-surface);
+  --bg-page: var(--ely-surface-page);
+  --bg-white: var(--ely-surface-card);
+  --border: var(--ely-border);
+  --text-muted: var(--ely-text-muted);
+  --text-light: var(--ely-text-subtle);
+  --green: var(--ely-status-ok);
+  --green-pale: var(--ely-status-ok-bg);
+  --orange: var(--ely-status-late);
+  --orange-pale: var(--ely-surface-card)3e6;
+  --red: var(--ely-status-late);
+  --red-pale: var(--ely-status-late-bg);
+  --kpi-cyan: var(--ely-color-accent);
   --shadow-sm: 0 1px 3px rgba(0, 51, 102, 0.08);
   --radius: 12px;
   --radius-sm: 8px;
@@ -41,7 +41,7 @@
   height: calc(100vh - 80px);
   padding: 0;
   overflow: hidden;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--ely-font-sans);
   background-color: var(--bg-page);
 }
 
@@ -79,7 +79,7 @@
 .client-page .breadcrumb-link svg { width: 16px; height: 16px; }
 
 .client-page .date-display {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 11px;
   color: var(--text-light);
 }
@@ -105,11 +105,11 @@
   letter-spacing: .1em;
   text-transform: uppercase;
   color: var(--text-light);
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
 }
 
 .client-page .last-update {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 11px;
   color: var(--text-light);
 }
@@ -222,7 +222,7 @@
 }
 
 .client-page .kpi-value {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 20px;
   font-weight: 700;
   line-height: 1.2;
@@ -327,20 +327,20 @@
     }
 
     &.pill-btn-credit.active {
-      background: #0284c7;
-      color: #ffffff;
+      background: var(--ely-color-accent);
+      color: var(--ely-surface-card);
       box-shadow: 0 1px 3px rgba(2, 132, 199, 0.25);
     }
 
     &.pill-btn-tontine.active {
-      background: #16a34a;
-      color: #ffffff;
+      background: var(--ely-status-ok);
+      color: var(--ely-surface-card);
       box-shadow: 0 1px 3px rgba(22, 163, 74, 0.25);
     }
 
     &.pill-btn-self.active {
-      background: #7c3aed;
-      color: #ffffff;
+      background: var(--ely-color-primary);
+      color: var(--ely-surface-card);
       box-shadow: 0 1px 3px rgba(124, 58, 237, 0.25);
     }
   }
@@ -354,9 +354,9 @@
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.02em;
-  background: #f3e8ff;
-  color: #6d28d9;
-  border: 1px solid #e9d5ff;
+  background: var(--ely-color-primary-subtle);
+  color: var(--ely-color-primary);
+  border: 1px solid var(--ely-border);
   vertical-align: middle;
 }
 
@@ -417,7 +417,7 @@
   height: 40px;
   padding: 0 12px;
   font-size: 13px;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--ely-font-sans);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--navy-xpale);
@@ -535,7 +535,7 @@
 .client-page .data-table tbody tr:hover td { background: var(--navy-xpale); }
 
 .client-page .col-ref {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 11px;
   color: var(--text-muted);
 }
@@ -555,7 +555,7 @@
 }
 
 .client-page .col-phone {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 12px;
 }
 
@@ -590,22 +590,22 @@
   }
 
   &.badge-credit {
-    background: #e0f2fe;
-    color: #0369a1;
-    border: 1px solid #bae6fd;
+    background: var(--ely-color-accent-subtle);
+    color: var(--ely-color-accent);
+    border: 1px solid var(--ely-border);
 
     .badge-tag {
-      color: #0284c7;
+      color: var(--ely-color-accent);
     }
   }
 
   &.badge-tontine {
-    background: #dcfce7;
-    color: #15803d;
-    border: 1px solid #bbf7d0;
+    background: var(--ely-status-ok-bg);
+    color: var(--ely-status-ok);
+    border: 1px solid var(--ely-border);
 
     .badge-tag {
-      color: #16a34a;
+      color: var(--ely-status-ok);
     }
   }
 }
@@ -641,7 +641,7 @@
 .client-page .btn-detail svg { width: 12px; height: 12px; }
 .client-page .btn-detail.btn-danger {
   color: var(--red);
-  border-color: #fca5a5;
+  border-color: var(--ely-status-late);
   background: var(--red-pale);
 }
 .client-page .btn-detail.btn-danger:hover {
@@ -676,7 +676,7 @@
   padding: 8px 14px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
-  background: #fff;
+  background: var(--ely-surface-card);
   color: var(--navy);
   font-size: 13px;
   font-weight: 600;
@@ -700,10 +700,10 @@
 }
 
 .client-list-bulk-modal {
-  --navy: var(--brand-primary, #003366);
-  --navy-dark: var(--brand-primary-dark, #002244);
-  --border: #dde3ec;
-  --text-muted: #6b7a99;
+  --navy: var(--ely-color-primary);
+  --navy-dark: var(--ely-color-primary-hover);
+  --border: var(--ely-border);
+  --text-muted: var(--ely-text-muted);
   --radius: 12px;
   --radius-sm: 8px;
 }
@@ -725,12 +725,12 @@
 }
 
 .client-list-bulk-modal .bulk-modal-content {
-  background: #ffffff;
+  background: var(--ely-surface-card);
   border-radius: var(--radius);
   border: 1px solid var(--border);
   box-shadow: 0 8px 32px rgba(0, 51, 102, 0.18);
   overflow: hidden;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--ely-font-sans);
 }
 
 .client-list-bulk-modal .bulk-modal-header {
@@ -739,7 +739,7 @@
   align-items: center;
   padding: 16px 20px;
   border-bottom: 1px solid var(--border);
-  background: #f0f4f9;
+  background: var(--ely-surface-page);
 }
 
 .client-list-bulk-modal .bulk-modal-title {
@@ -765,7 +765,7 @@
 
 .client-list-bulk-modal .bulk-modal-body {
   padding: 20px;
-  color: #334155;
+  color: var(--ely-text);
   font-size: 14px;
 }
 
@@ -833,7 +833,7 @@
   gap: 10px;
   padding: 14px 20px;
   border-top: 1px solid var(--border);
-  background: #fafbfd;
+  background: var(--ely-surface-page);
 }
 
 .client-list-bulk-modal .btn-cancel,
@@ -847,17 +847,17 @@
 }
 
 .client-list-bulk-modal .btn-cancel {
-  background: #e8eef6;
+  background: var(--ely-color-primary-subtle);
   color: var(--navy);
 }
 
 .client-list-bulk-modal .btn-cancel:hover {
-  background: #dde3ec;
+  background: var(--ely-border);
 }
 
 .client-list-bulk-modal .btn-validate {
   background: var(--navy);
-  color: #fff;
+  color: var(--ely-surface-card);
 }
 
 .client-list-bulk-modal .btn-validate:hover:not(:disabled) {
@@ -933,7 +933,7 @@
   }
 
   .client-page .mobile-select-count {
-    font-family: 'DM Mono', monospace;
+    font-family: var(--ely-font-mono);
     font-size: 12px;
     font-weight: 700;
     color: var(--text-muted);
@@ -956,7 +956,7 @@
   }
 
   .client-page .mobile-card-ref {
-    font-family: 'DM Mono', monospace;
+    font-family: var(--ely-font-mono);
     font-size: 12px;
     color: var(--text-muted);
     flex: 1;
@@ -1083,4 +1083,29 @@
     width: 100%;
     justify-content: center;
   }
+}
+
+.badge-dormant {
+  background: var(--ely-status-warn-bg);
+  color: var(--ely-status-warn);
+  border: 1px solid var(--ely-border);
+}
+
+.badge-archived {
+  background: var(--ely-surface-page);
+  color: var(--ely-text-muted);
+  border: 1px solid var(--ely-border-strong);
+}
+
+.badge-cycle {
+  background: var(--ely-status-ok-bg);
+  color: var(--ely-status-ok);
+  border: 1px solid var(--ely-border);
+}
+
+.btn-renew {
+  background: var(--ely-status-warn-bg);
+  color: var(--ely-status-warn);
+  border-color: var(--ely-status-warn);
+  font-weight: 600;
 }

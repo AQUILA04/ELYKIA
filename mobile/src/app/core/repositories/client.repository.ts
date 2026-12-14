@@ -21,6 +21,7 @@ export class ClientRepository extends BaseRepository<Client, string> {
           AND (updatedPhoto = 0 OR updatedPhoto IS NULL)
           AND (updatedPhotoUrl = 0 OR updatedPhotoUrl IS NULL)
           AND (updatedInfo = 0 OR updatedInfo IS NULL)
+          AND (pendingRenewal = 0 OR pendingRenewal IS NULL)
     `;
 
     constructor(
@@ -61,6 +62,10 @@ export class ClientRepository extends BaseRepository<Client, string> {
         for (const client of clients) {
             const localClient = ClientMapper.toLocal(client);
             if (!localClient.id) { continue; }
+            // RG-26 : les clients archivés ne sont jamais conservés sur mobile
+            if ((localClient.activationStatus || '').toUpperCase() === 'ARCHIVED') {
+                continue;
+            }
             const clientIdStr = String(localClient.id);
 
             const existingConflict = await this.findExistingUniqueConflictForIncoming(localClient);
@@ -81,8 +86,9 @@ export class ClientRepository extends BaseRepository<Client, string> {
                 contactPersonAddress, code, profilPhoto, creditInProgress, businessCreditInProgress,
                 businessCreditAuthorized, businessCreditAuthorizedBy, businessCreditAuthorizedAt,
                 cardPhoto, profilPhotoUrl, cardPhotoUrl, profilPhotoThumbUrl, cardPhotoThumbUrl,
-                updatedPhotoUrl, tontineCollector, createdAt
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                updatedPhotoUrl, tontineCollector, createdAt,
+                activationStatus, capturedAt, lastRenewedAt, phoneVerifiedWithClient, pendingRenewal, activeCycleYear
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 firstname = excluded.firstname,
                 lastname = excluded.lastname,
@@ -119,7 +125,13 @@ export class ClientRepository extends BaseRepository<Client, string> {
                 profilPhotoThumbUrl = excluded.profilPhotoThumbUrl,
                 cardPhotoThumbUrl = excluded.cardPhotoThumbUrl,
                 updatedPhotoUrl = excluded.updatedPhotoUrl,
-                tontineCollector = excluded.tontineCollector`;
+                tontineCollector = excluded.tontineCollector,
+                activationStatus = excluded.activationStatus,
+                capturedAt = excluded.capturedAt,
+                lastRenewedAt = excluded.lastRenewedAt,
+                phoneVerifiedWithClient = excluded.phoneVerifiedWithClient,
+                pendingRenewal = excluded.pendingRenewal,
+                activeCycleYear = excluded.activeCycleYear`;
 
             const params = [
                 clientIdStr,
@@ -159,7 +171,13 @@ export class ClientRepository extends BaseRepository<Client, string> {
                 localClient.cardPhotoThumbUrl ?? null,
                 localClient.updatedPhotoUrl ? 1 : 0,
                 localClient.tontineCollector ?? null,
-                localClient.createdAt ?? now
+                localClient.createdAt ?? now,
+                localClient.activationStatus ?? 'ACTIVE',
+                localClient.capturedAt ?? localClient.createdAt ?? now,
+                localClient.lastRenewedAt ?? null,
+                localClient.phoneVerifiedWithClient ? 1 : 0,
+                localClient.pendingRenewal ? 1 : 0,
+                localClient.activeCycleYear ?? null
             ];
 
             sqlSet.push({ statement: sql, values: params });
@@ -691,7 +709,8 @@ export class ClientRepository extends BaseRepository<Client, string> {
           clientType = ?, cardType = ?, cardID = ?, quarter = ?, latitude = ?, longitude = ?, mll = ?,
           contactPersonName = ?, contactPersonPhone = ?, contactPersonAddress = ?,
           commercial = ?, creditInProgress = ?, isLocal = ?, isSync = ?, syncDate = ?, createdAt = ?,
-          syncHash = ?, code = ?, tontineCollector = ?, updatedInfo = ?
+          syncHash = ?, code = ?, tontineCollector = ?, updatedInfo = ?,
+          activationStatus = ?, capturedAt = ?, lastRenewedAt = ?, phoneVerifiedWithClient = ?, pendingRenewal = ?, activeCycleYear = ?
           WHERE id = ?`;
 
         await this.databaseService.execute(sql, [
@@ -701,7 +720,14 @@ export class ClientRepository extends BaseRepository<Client, string> {
             client.contactPersonPhone, client.contactPersonAddress, client.commercial,
             client.creditInProgress ? 1 : 0, isLocal, isSync,
             client.syncDate, client.createdAt, newSyncHash, client.code, client.tontineCollector,
-            updatedInfo, client.id
+            updatedInfo,
+            client.activationStatus ?? 'ACTIVE',
+            client.capturedAt ?? client.createdAt ?? null,
+            client.lastRenewedAt ?? null,
+            client.phoneVerifiedWithClient ? 1 : 0,
+            client.pendingRenewal ? 1 : 0,
+            client.activeCycleYear ?? null,
+            client.id
         ]);
 
         const updatedClient = await this.databaseService.query('SELECT * FROM clients WHERE id = ?', [client.id]);
@@ -716,7 +742,15 @@ export class ClientRepository extends BaseRepository<Client, string> {
         if (!this.databaseService['db']) {
             throw new Error('Database not initialized.');
         }
-        const result = await this.databaseService.query('SELECT * FROM clients WHERE updatedInfo = 1');
+        const result = await this.databaseService.query('SELECT * FROM clients WHERE updatedInfo = 1 AND COALESCE(pendingRenewal, 0) = 0');
+        return (result.values || []).map((row: any) => this.mapRowToClient(row));
+    }
+
+    async getPendingRenewalClients(): Promise<Client[]> {
+        if (!this.databaseService['db']) {
+            throw new Error('Database not initialized.');
+        }
+        const result = await this.databaseService.query('SELECT * FROM clients WHERE pendingRenewal = 1');
         return (result.values || []).map((row: any) => this.mapRowToClient(row));
     }
 
@@ -724,7 +758,7 @@ export class ClientRepository extends BaseRepository<Client, string> {
         if (!this.databaseService['db']) {
             throw new Error('Database not initialized.');
         }
-        const result = await this.databaseService.query('SELECT COUNT(*) as total FROM clients WHERE updatedInfo = 1');
+        const result = await this.databaseService.query('SELECT COUNT(*) as total FROM clients WHERE updatedInfo = 1 OR pendingRenewal = 1');
         return result.values?.[0]?.total || 0;
     }
 
@@ -733,6 +767,31 @@ export class ClientRepository extends BaseRepository<Client, string> {
             throw new Error('Database not initialized.');
         }
         await this.databaseService.execute('UPDATE clients SET updatedInfo = 0 WHERE id = ?', [clientId]);
+    }
+
+    async markRenewalSynced(clientId: string, activeCycleYear?: number): Promise<void> {
+        if (!this.databaseService['db']) {
+            throw new Error('Database not initialized.');
+        }
+        const now = new Date().toISOString();
+        await this.databaseService.execute(
+            `UPDATE clients SET activationStatus = 'ACTIVE', pendingRenewal = 0, updatedInfo = 0, lastRenewedAt = ?, activeCycleYear = COALESCE(?, activeCycleYear), syncDate = ? WHERE id = ?`,
+            [now, activeCycleYear ?? null, now, clientId]
+        );
+    }
+
+    /**
+     * RG-22 : En cas de refus serveur lors de la synchro d'un renouvellement hors ligne,
+     * repasse le client à DORMANT sans bloquer les autres opérations du lot.
+     */
+    async rollbackPendingRenewal(clientId: string): Promise<void> {
+        if (!this.databaseService['db']) {
+            throw new Error('Database not initialized.');
+        }
+        await this.databaseService.execute(
+            `UPDATE clients SET activationStatus = 'DORMANT', pendingRenewal = 0, updatedInfo = 0 WHERE id = ?`,
+            [clientId]
+        );
     }
 
     /**

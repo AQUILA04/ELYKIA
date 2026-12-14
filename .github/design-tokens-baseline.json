@@ -112,8 +112,8 @@
       "hex": 51
     },
     "client": {
-      "fontFamily": 20,
-      "hex": 141
+      "fontFamily": 0,
+      "hex": 0
     },
     "client-registrations": {
       "fontFamily": 3,
@@ -128,8 +128,8 @@
       "hex": 51
     },
     "credit": {
-      "fontFamily": 147,
-      "hex": 629
+      "fontFamily": 143,
+      "hex": 518
     },
     "customer-activity-audit": {
       "fontFamily": 5,
@@ -158,6 +158,10 @@
     "expense": {
       "fontFamily": 43,
       "hex": 91
+    },
+    "finance": {
+      "fontFamily": 0,
+      "hex": 0
     },
     "gestion": {
       "fontFamily": 0,
@@ -215,13 +219,17 @@
       "fontFamily": 39,
       "hex": 391
     },
+    "sale": {
+      "fontFamily": 0,
+      "hex": 0
+    },
     "security": {
       "fontFamily": 0,
       "hex": 0
     },
     "stock": {
       "fontFamily": 56,
-      "hex": 424
+      "hex": 412
     },
     "stock-tontine": {
       "fontFamily": 0,
@@ -229,7 +237,11 @@
     },
     "tontine": {
       "fontFamily": 96,
-      "hex": 393
+      "hex": 382
+    },
+    "tontine-allocation-admin": {
+      "fontFamily": 0,
+      "hex": 0
     },
     "user": {
       "fontFamily": 15,
@@ -237,7 +249,7 @@
     }
   },
   "totals": {
-    "fontFamily": 606,
-    "hex": 3543
+    "fontFamily": 582,
+    "hex": 3268
   }
 }

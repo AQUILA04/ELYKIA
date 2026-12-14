@@ -144,6 +144,22 @@ Lorsque le bloc est affiché, il indique, pour chaque type, le statut, le solde 
 
 À l'ouverture d'un compte, le dépôt saisi est le solde du compte. Lorsque le bloc **Adhésions** est affiché, ce dépôt est aussi le solde de l'adhésion personnelle et le crédit personnel reste plafonné à 35 000 FCFA.
 
+### E. Validation clients, bascule annuelle et archivage (Menu Clients > Validation & Bascule)
+
+Accessible depuis le module **Clients** (fonctionnalité **Validation & Bascule**), cet écran centralise les règles de qualité des dossiers clients et les opérations de cycle annuel :
+
+1. **Règles de validation et listes de référence** :
+   * Définissez l'**âge minimum** (18 ans par défaut), la **longueur minimale du numéro de pièce**, les **préfixes téléphoniques autorisés**, les **valeurs génériques interdites** (noms, prénoms ou professions invalides) et les **types de pièces d'identité** actifs.
+   * Choisissez si la **photo de pièce d'identité** et le **renouvellement depuis le web** sont activés, ainsi que le **cycle actif** (par exemple `2027`).
+   * Les modifications enregistrées s'appliquent immédiatement sur le web et sont récupérées automatiquement par les téléphones lors de la synchronisation.
+2. **Bascule annuelle (passage en Dormant)** :
+   * Indiquez le **cycle cible** (ex. `2027`), la **date de coupure**, le choix d'inclure ou non les promoteurs et un **motif** obligatoire, puis cliquez sur **« Lancer la bascule »**.
+   * Tous les clients créés avant la date de coupure passent au statut **Dormant** : ils devront être vérifiés et renouvelés avant toute nouvelle opération, tout en gardant leurs encaissements en cours ouverts.
+   * Une même bascule ne s'exécute qu'une seule fois par cycle et par agence ; le tableau **Historique des bascules** conserve la date, l'auteur, le motif et le nombre de clients basculés.
+3. **Archivage manuel des dormants** :
+   * Saisissez une **date de référence** et un **motif**, puis lancez **« Archiver les dormants éligibles »** (ou archivez un client individuellement depuis sa fiche).
+   * **Protection des opérations en cours** : tout client ayant encore un crédit ouvert, une commande en attente, une adhésion tontine active ou un solde de compte non nul est automatiquement **exclu de l'archivage** et signalé dans le compte-rendu.
+
 ---
 
 ## 6. Commandes passées en ligne (Menu Services en ligne > Commandes)

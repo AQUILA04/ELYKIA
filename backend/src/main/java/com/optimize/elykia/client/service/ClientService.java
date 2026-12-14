@@ -81,6 +81,34 @@ public class ClientService extends GenericService<Client, Long> {
     @PersistenceContext
     private EntityManager entityManager;
 
+    private java.time.Clock clock = java.time.Clock.systemUTC();
+    private ClientValidationRulesService validationRulesService;
+    private ClientHistoryService historyService;
+    private com.optimize.elykia.client.repository.ClientRolloverRunRepository rolloverRunRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setClock(java.time.Clock clock) {
+        if (clock != null) {
+            this.clock = clock;
+        }
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setValidationRulesService(ClientValidationRulesService validationRulesService) {
+        this.validationRulesService = validationRulesService;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setHistoryService(ClientHistoryService historyService) {
+        this.historyService = historyService;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setRolloverRunRepository(
+            com.optimize.elykia.client.repository.ClientRolloverRunRepository rolloverRunRepository) {
+        this.rolloverRunRepository = rolloverRunRepository;
+    }
+
     protected ClientService(ClientRepository repository, ClientMapper clientMapper,
             ClientProperties clientProperties,
             ClientAutoInitProperties clientAutoInitProperties, AccountService accountService,
@@ -107,12 +135,48 @@ public class ClientService extends GenericService<Client, Long> {
     @EvictClientListCaches
     public ClientRespDto addClient(ClientDto dto) {
         Client client = clientMapper.toEntity(dto);
+        if (StringUtils.hasText(client.getPhone())) {
+            String normalized = ClientValidationRulesService.normalizePhone(client.getPhone());
+            if (StringUtils.hasText(normalized)) {
+                client.setPhone(normalized);
+            }
+        }
+        LocalDateTime now = LocalDateTime.now(clock);
+        LocalDateTime capturedAt = (dto.getCapturedAt() != null && !dto.getCapturedAt().isAfter(now.plusMinutes(15)))
+                ? dto.getCapturedAt()
+                : now;
+        client.setCapturedAt(capturedAt);
+        client.setPhoneVerifiedWithClient(Boolean.TRUE.equals(dto.getPhoneVerifiedWithClient()));
+
         Client existingClient = resolveExistingClientForCreate(client);
         if (existingClient != null) {
             return ClientRespDto.fromClient(existingClient);
         }
+
+        if (validationRulesService != null) {
+            boolean hasCardBytes = client.getIDDoc() != null && client.getIDDoc().length > 0;
+            validationRulesService.validateForCreation(client, hasCardBytes, true);
+            client.setActiveCycleYear(validationRulesService.getOrDefaultConfig().getActiveCycleYear());
+        }
+
+        client.setActivationStatus(classifyNewClient(client, capturedAt));
+
         try {
-            return persistNewClient(client);
+            ClientRespDto created = persistNewClient(client);
+            if (historyService != null && created != null && created.id() != null) {
+                com.optimize.elykia.client.enumeration.ClientChangeSource src = dto.getSource() != null
+                        ? dto.getSource()
+                        : com.optimize.elykia.client.enumeration.ClientChangeSource.WEB;
+                historyService.recordStatusChange(
+                        created.id(),
+                        null,
+                        client.getActivationStatus(),
+                        getCurrentUsername(),
+                        src,
+                        "Création de la fiche client",
+                        capturedAt);
+            }
+            return created;
         } catch (DataIntegrityViolationException ex) {
             entityManager.clear();
             return resolveExistingClientAfterUniqueViolation(client);
@@ -200,16 +264,47 @@ public class ClientService extends GenericService<Client, Long> {
     @EvictClientListCaches
     public ClientRespDto updateClientInfo(ClientInfoUpdateDto dto) {
         Client client = getById(dto.id());
+        boolean isRenewal = Boolean.TRUE.equals(dto.renew());
+        if (isRenewal && (client.isActivationPending() || client.isActivationRejected())) {
+            throw new CustomValidationException(
+                    "Une inscription espace client en attente ou refusée se traite depuis l'écran Inscriptions.");
+        }
 
         if (Boolean.TRUE.equals(client.getCreditInProgress())) {
             boolean firstnameChange = dto.firstname() != null
                     && !Objects.equals(client.getFirstname(), dto.firstname());
             boolean lastnameChange = dto.lastname() != null
                     && !Objects.equals(client.getLastname(), dto.lastname());
-            if ((firstnameChange || lastnameChange) && !Boolean.TRUE.equals(dto.allowNameUpdate())) {
+            // RG-23 : la correction du nom avec crédit en cours est autorisée lors du renouvellement (et historisée)
+            if ((firstnameChange || lastnameChange) && !Boolean.TRUE.equals(dto.allowNameUpdate()) && !isRenewal) {
                 throw new CustomValidationException(
                         "Impossible de modifier le nom d'un client avec un crédit en cours.");
             }
+        }
+
+        String normalizedPhone = StringUtils.hasText(dto.phone())
+                ? ClientValidationRulesService.normalizePhone(dto.phone())
+                : dto.phone();
+        String oldPhone = client.getPhone();
+        com.optimize.elykia.client.enumeration.ClientActivationStatus previousStatus = client.getActivationStatus();
+        Map<String, String[]> diffs = new java.util.LinkedHashMap<>();
+        if (dto.firstname() != null && !Objects.equals(client.getFirstname(), dto.firstname())) {
+            diffs.put("firstname", new String[]{client.getFirstname(), dto.firstname()});
+        }
+        if (dto.lastname() != null && !Objects.equals(client.getLastname(), dto.lastname())) {
+            diffs.put("lastname", new String[]{client.getLastname(), dto.lastname()});
+        }
+        if (!Objects.equals(client.getPhone(), normalizedPhone)) {
+            diffs.put("phone", new String[]{client.getPhone(), normalizedPhone});
+        }
+        if (!Objects.equals(client.getCardID(), dto.cardID())) {
+            diffs.put("cardID", new String[]{client.getCardID(), dto.cardID()});
+        }
+        if (!Objects.equals(client.getAddress(), dto.address())) {
+            diffs.put("address", new String[]{client.getAddress(), dto.address()});
+        }
+        if (!Objects.equals(client.getQuarter(), dto.quarter())) {
+            diffs.put("quarter", new String[]{client.getQuarter(), dto.quarter()});
         }
 
         if (dto.firstname() != null) {
@@ -218,9 +313,8 @@ public class ClientService extends GenericService<Client, Long> {
         if (dto.lastname() != null) {
             client.setLastname(dto.lastname());
         }
-        String oldPhone = client.getPhone();
         client.setAddress(dto.address());
-        client.setPhone(dto.phone());
+        client.setPhone(normalizedPhone);
         client.setCardID(dto.cardID());
         client.setCardType(dto.cardType());
         client.setDateOfBirth(dto.dateOfBirth());
@@ -234,9 +328,77 @@ public class ClientService extends GenericService<Client, Long> {
         if (StringUtils.hasText(dto.mll())) {
             client.setMll(dto.mll());
         }
+        if (!isRenewal && dto.phoneVerifiedWithClient() != null) {
+            client.setPhoneVerifiedWithClient(Boolean.TRUE.equals(dto.phoneVerifiedWithClient()));
+        }
+
+        if (isRenewal && validationRulesService != null) {
+            boolean hasCardPhoto = StringUtils.hasText(client.getCardPhotoUrl());
+            if (!hasCardPhoto) {
+                try {
+                    PhotoStore card = photoStoreRepository.getClientCard(client.getId());
+                    hasCardPhoto = card != null && card.getPhoto() != null && card.getPhoto().length >= 512;
+                } catch (Exception ignored) {
+                    hasCardPhoto = false;
+                }
+            }
+            ClientRenewRequestDto renewRequest = new ClientRenewRequestDto(
+                    client.getFirstname(),
+                    client.getLastname(),
+                    client.getAddress(),
+                    client.getPhone(),
+                    client.getCardID(),
+                    client.getCardType(),
+                    client.getDateOfBirth(),
+                    client.getQuarter(),
+                    client.getOccupation(),
+                    client.getContactPersonName(),
+                    client.getContactPersonPhone(),
+                    client.getContactPersonAddress(),
+                    client.getLatitude(),
+                    client.getLongitude(),
+                    client.getMll(),
+                    client.getCollector(),
+                    client.getTontineCollector(),
+                    Boolean.TRUE.equals(dto.phoneVerifiedWithClient()),
+                    null,
+                    null,
+                    dto.capturedAt(),
+                    dto.source());
+            validationRulesService.validateForRenewal(renewRequest, client, hasCardPhoto);
+            LocalDateTime now = LocalDateTime.now(clock);
+            client.setActivationStatus(com.optimize.elykia.client.enumeration.ClientActivationStatus.ACTIVE);
+            client.setLastRenewedAt(now);
+            client.setLastRenewedBy(getCurrentUsername());
+            client.setActiveCycleYear(validationRulesService.getOrDefaultConfig().getActiveCycleYear());
+            client.setPhoneVerifiedWithClient(true);
+        }
 
         validateClientUniquenessForUpdate(client);
         Client updated = update(client);
+
+        if (historyService != null && (isRenewal || !diffs.isEmpty())) {
+            LocalDateTime now = LocalDateTime.now(clock);
+            LocalDateTime capturedAt = (dto.capturedAt() != null && !dto.capturedAt().isAfter(now.plusMinutes(15)))
+                    ? dto.capturedAt()
+                    : now;
+            com.optimize.elykia.client.enumeration.ClientChangeSource src = dto.source() != null
+                    ? dto.source()
+                    : com.optimize.elykia.client.enumeration.ClientChangeSource.MOBILE;
+            historyService.recordFieldChanges(updated.getId(), java.util.UUID.randomUUID().toString(),
+                    diffs, capturedAt, getCurrentUsername(), src);
+            if (isRenewal) {
+                historyService.recordStatusChange(
+                        updated.getId(),
+                        previousStatus,
+                        com.optimize.elykia.client.enumeration.ClientActivationStatus.ACTIVE,
+                        getCurrentUsername(),
+                        src,
+                        "Renouvellement terrain (info-update)",
+                        capturedAt);
+            }
+        }
+
         publishPhoneUpdatedIfChanged(client.getId(), oldPhone, updated.getPhone());
         return ClientRespDto.fromClient(updated);
     }
@@ -284,6 +446,7 @@ public class ClientService extends GenericService<Client, Long> {
 
     /**
      * Mise à jour contact limitée (téléphone + géoloc) pour le chef de recouvrement.
+     * RG-25 : ne renouvelle jamais le client et préserve strictement son {@code activationStatus}.
      */
     @Transactional
     @EvictClientListCaches
@@ -293,9 +456,14 @@ public class ClientService extends GenericService<Client, Long> {
         }
         Client client = getById(clientId);
         String oldPhone = client.getPhone();
+        com.optimize.elykia.client.enumeration.ClientActivationStatus preservedStatus = client.getActivationStatus();
 
         if (StringUtils.hasText(phone)) {
-            client.setPhone(phone.trim());
+            String normalized = ClientValidationRulesService.normalizePhone(phone);
+            if (validationRulesService != null) {
+                validationRulesService.validatePhoneOnly(normalized);
+            }
+            client.setPhone(StringUtils.hasText(normalized) ? normalized : phone.trim());
         }
         if (latitude != null) {
             client.setLatitude(latitude);
@@ -310,6 +478,8 @@ public class ClientService extends GenericService<Client, Long> {
                     + client.getLatitude() + "," + client.getLongitude());
         }
 
+        // RG-25 : garantir l'immutabilité du statut d'activation
+        client.setActivationStatus(preservedStatus);
         validateClientUniquenessForUpdate(client);
         Client updated = update(client);
         publishPhoneUpdatedIfChanged(clientId, oldPhone, updated.getPhone());
@@ -578,18 +748,38 @@ public class ClientService extends GenericService<Client, Long> {
         }
     }
 
+    private com.optimize.elykia.client.enumeration.ClientActivationStatus classifyNewClient(
+            Client client, LocalDateTime capturedAt) {
+        com.optimize.elykia.client.entity.ClientRolloverRun latest = null;
+        if (rolloverRunRepository != null && validationRulesService != null) {
+            int year = validationRulesService.getOrDefaultConfig().getActiveCycleYear();
+            latest = rolloverRunRepository.findFirstByTargetYearOrderByExecutedAtDesc(year).orElse(null);
+        }
+        return ClientCycleClassifier.forNewClient(capturedAt, client.getClientType(), latest);
+    }
+
     private Client findConflictingClientByPhone(String phone, Long excludeId) {
-        if (!StringUtils.hasText(phone)) {
+        String digits = ClientValidationRulesService.normalizePhone(phone);
+        if (!StringUtils.hasText(digits)) {
             return null;
         }
-        return getRepository().findByPhoneAndIdNot(phone, excludeId).orElse(null);
+        java.util.List<Long> ids = getRepository().findIdByNormalizedPhone(excludeId == null ? 0L : excludeId, digits);
+        if (ids == null || ids.isEmpty() || ids.get(0) == null) {
+            return null;
+        }
+        return getRepository().findById(ids.get(0)).orElse(null);
     }
 
     private Client findConflictingClientByCardId(String cardId, Long excludeId) {
-        if (!StringUtils.hasText(cardId)) {
+        String key = ClientValidationRulesService.cardLookupKey(cardId);
+        if (!StringUtils.hasText(key)) {
             return null;
         }
-        return getRepository().findByCardIDAndIdNot(cardId, excludeId).orElse(null);
+        java.util.List<Long> ids = getRepository().findIdByNormalizedCard(excludeId == null ? 0L : excludeId, key);
+        if (ids == null || ids.isEmpty() || ids.get(0) == null) {
+            return null;
+        }
+        return getRepository().findById(ids.get(0)).orElse(null);
     }
 
     private boolean hasSameCreateIdentity(Client existing, Client incoming) {
@@ -612,38 +802,68 @@ public class ClientService extends GenericService<Client, Long> {
                         + conflict.getFirstname() + " " + conflict.getLastname() + ")");
     }
 
-    @Cacheable(cacheNames = ClientCacheNames.CLIENTS_PAGE, key = "'list-' + T(com.optimize.elykia.client.config.ClientCacheKeyHelper).commercialFilterKey(#username) + '-' + T(java.util.Objects).toString(#collectorType, '') + '-' + T(java.util.Objects).toString(#registrationSource, '') + '-' + T(java.util.Objects).toString(#tontine, '') + '-' + T(java.util.Objects).toString(#mobile, '') + '-' + T(java.util.Objects).toString(#activeOnly, '') + '-' + #pageable.pageNumber + '-' + #pageable.pageSize + '-' + T(com.optimize.common.entities.util.PageableCacheKeyHelper).sortKey(#pageable.sort)")
+    @Cacheable(cacheNames = ClientCacheNames.CLIENTS_PAGE, key = "'list-' + T(com.optimize.elykia.client.config.ClientCacheKeyHelper).commercialFilterKey(#username) + '-' + T(java.util.Objects).toString(#collectorType, '') + '-' + T(java.util.Objects).toString(#registrationSource, '') + '-' + T(java.util.Objects).toString(#tontine, '') + '-' + T(java.util.Objects).toString(#mobile, '') + '-' + T(java.util.Objects).toString(#activeOnly, '') + '-' + T(java.util.Objects).toString(#activationStatus, '') + '-' + #pageable.pageNumber + '-' + #pageable.pageSize + '-' + T(com.optimize.common.entities.util.PageableCacheKeyHelper).sortKey(#pageable.sort)")
     public Page<ClientRespDto> getAll(String username, Boolean tontine, Boolean mobile, String collectorType,
-            ClientRegistrationSource registrationSource, Boolean activeOnly, Pageable pageable) {
+            ClientRegistrationSource registrationSource, Boolean activeOnly,
+            com.optimize.elykia.client.enumeration.ClientActivationStatus activationStatus, Pageable pageable) {
+        String resolvedCommercial = ClientCacheKeyHelper.resolveCommercialUsername(username);
+        if (activationStatus == null) {
+            return getRepository().findClientsDto(
+                    resolvedCommercial,
+                    tontine,
+                    mobile,
+                    collectorType,
+                    registrationSource,
+                    activeOnly,
+                    pageable);
+        }
         return getRepository().findClientsDto(
-                ClientCacheKeyHelper.resolveCommercialUsername(username),
+                resolvedCommercial,
                 tontine,
                 mobile,
                 collectorType,
                 registrationSource,
                 activeOnly,
+                activationStatus,
                 pageable);
     }
 
     public Page<ClientRespDto> getAll(String username, Boolean tontine, Boolean mobile, String collectorType,
+            ClientRegistrationSource registrationSource, Boolean activeOnly, Pageable pageable) {
+        return getAll(username, tontine, mobile, collectorType, registrationSource, activeOnly, null, pageable);
+    }
+
+    public Page<ClientRespDto> getAll(String username, Boolean tontine, Boolean mobile, String collectorType,
             ClientRegistrationSource registrationSource, Pageable pageable) {
-        return getAll(username, tontine, mobile, collectorType, registrationSource, null, pageable);
+        return getAll(username, tontine, mobile, collectorType, registrationSource, null, null, pageable);
     }
 
     public Page<ClientRespDto> getAll(String username, Boolean tontine, Boolean mobile, String collectorType,
             Pageable pageable) {
-        return getAll(username, tontine, mobile, collectorType, null, null, pageable);
+        return getAll(username, tontine, mobile, collectorType, null, null, null, pageable);
     }
 
     public Page<ClientRespDto> getAll(String username, Boolean tontine, Boolean mobile, Pageable pageable) {
-        return getAll(username, tontine, mobile, null, null, null, pageable);
+        return getAll(username, tontine, mobile, null, null, null, null, pageable);
     }
 
     @Transactional(readOnly = true)
     public java.util.Map<String, Long> getClientKpis(String username, String collectorType) {
         String effectiveUsername = resolveCommercialUsername(username);
+        long activeCount = getRepository().countActiveClients(effectiveUsername, collectorType);
+        long dormantCount = getRepository().countClientsByActivationStatus(
+                effectiveUsername, collectorType, com.optimize.elykia.client.enumeration.ClientActivationStatus.DORMANT);
+        long archivedCount = getRepository().countClientsByActivationStatus(
+                effectiveUsername, collectorType, com.optimize.elykia.client.enumeration.ClientActivationStatus.ARCHIVED);
+        long pendingCount = getRepository().countClientsByActivationStatus(
+                effectiveUsername, collectorType, com.optimize.elykia.client.enumeration.ClientActivationStatus.PENDING);
+        long rejectedCount = getRepository().countClientsByActivationStatus(
+                effectiveUsername, collectorType, com.optimize.elykia.client.enumeration.ClientActivationStatus.REJECTED);
         return java.util.Map.of(
-                "totalRegistered", getRepository().countActiveClients(effectiveUsername, collectorType),
+                "totalRegistered", activeCount + dormantCount + archivedCount + pendingCount + rejectedCount,
+                "activeClients", activeCount,
+                "dormantClients", dormantCount,
+                "archivedClients", archivedCount,
                 "withActiveCredit", getRepository().countClientsWithCreditInProgress(effectiveUsername, collectorType),
                 "tontineMembers", getRepository().countTontineMembers(effectiveUsername, collectorType),
                 "withoutCreditNorTontine", getRepository().countClientsWithoutCreditNorTontine(effectiveUsername, collectorType));
@@ -981,9 +1201,19 @@ public class ClientService extends GenericService<Client, Long> {
     }
 
     public Page<Client> elasticsearch(String keyword, String username, Boolean tontine, String collectorType,
-            ClientRegistrationSource registrationSource, Boolean activeOnly, Pageable pageable) {
+            ClientRegistrationSource registrationSource, Boolean activeOnly,
+            com.optimize.elykia.client.enumeration.ClientActivationStatus activationStatus, Pageable pageable) {
+        if (activationStatus == null) {
+            return getRepository().elasticsearch(keyword, username, tontine, collectorType, registrationSource, activeOnly,
+                    pageable);
+        }
         return getRepository().elasticsearch(keyword, username, tontine, collectorType, registrationSource, activeOnly,
-                pageable);
+                activationStatus, pageable);
+    }
+
+    public Page<Client> elasticsearch(String keyword, String username, Boolean tontine, String collectorType,
+            ClientRegistrationSource registrationSource, Boolean activeOnly, Pageable pageable) {
+        return elasticsearch(keyword, username, tontine, collectorType, registrationSource, activeOnly, null, pageable);
     }
 
     public Page<Client> elasticsearch(String keyword, String username, Boolean tontine, String collectorType,

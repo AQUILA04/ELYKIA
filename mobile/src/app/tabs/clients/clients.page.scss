@@ -60,3 +60,58 @@
 .elyk-amount {
   font-size: 15px;
 }
+
+.lifecycle-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 8px 16px 4px;
+}
+
+.lifecycle-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 42, 74, 0.14);
+  background: #ffffff;
+  color: var(--elyk-navy);
+  font-size: 13px;
+  font-weight: 600;
+
+  &.active {
+    background: var(--elyk-navy);
+    color: #ffffff;
+    border-color: var(--elyk-navy);
+
+    .tab-count {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+  }
+}
+
+.tab-count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(15, 42, 74, 0.08);
+  color: var(--elyk-navy);
+}
+
+.elyk-badge--dormant {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #f59e0b;
+}
+
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}

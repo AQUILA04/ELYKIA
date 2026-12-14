@@ -414,11 +414,61 @@
         {
           "name": "activation_status",
           "type": "varchar",
-          "description": "Statut d'activation du dossier client (PENDING, ACTIVE, REJECTED)",
+          "description": "Statut d'activation du dossier client (PENDING, ACTIVE, REJECTED, DORMANT, ARCHIVED)",
           "synonyms": [
             "inscription",
             "activation",
-            "en attente"
+            "en attente",
+            "dormant",
+            "archivé",
+            "renouvelé",
+            "client 2027"
+          ]
+        },
+        {
+          "name": "captured_at",
+          "type": "timestamp",
+          "description": "Date et heure réelles de saisie terrain du client (RG-14), référence pour la bascule annuelle",
+          "synonyms": [
+            "date de saisie",
+            "saisie terrain",
+            "captured_at"
+          ]
+        },
+        {
+          "name": "last_renewed_at",
+          "type": "timestamp",
+          "description": "Date et heure du dernier renouvellement validé du client",
+          "synonyms": [
+            "date de renouvellement",
+            "renouvelé le"
+          ]
+        },
+        {
+          "name": "last_renewed_by",
+          "type": "varchar",
+          "description": "Utilisateur ayant effectué le dernier renouvellement du client",
+          "synonyms": [
+            "renouvelé par"
+          ]
+        },
+        {
+          "name": "phone_verified_with_client",
+          "type": "boolean",
+          "description": "Vrai si le numéro de téléphone a été confirmé directement avec le client",
+          "synonyms": [
+            "téléphone vérifié",
+            "numéro confirmé"
+          ]
+        },
+        {
+          "name": "active_cycle_year",
+          "type": "integer",
+          "description": "Année de cycle annuel pour laquelle le client est validé (ex. 2027)",
+          "synonyms": [
+            "cycle",
+            "client 2027",
+            "année de validation"
           ]
         },
         {
@@ -453,6 +503,121 @@
             "succursale"
           ]
         }
+      ]
+    },
+    {
+      "name": "client_validation_config",
+      "description": "Configuration globale des règles communes de validation client (âge minimum, préfixes autorisés, numéros génériques interdits, cycle actif)",
+      "synonyms": [
+        "règles validation client",
+        "paramètres clients 2027",
+        "préfixes téléphone"
+      ],
+      "columns": [
+        { "name": "id", "type": "bigint" },
+        { "name": "min_age", "type": "integer" },
+        { "name": "contact_person_required", "type": "boolean" },
+        { "name": "id_card_photo_required", "type": "boolean" },
+        { "name": "strict_validation_enabled", "type": "boolean" },
+        { "name": "active_cycle_year", "type": "integer" },
+        { "name": "allowed_phone_prefixes", "type": "text" },
+        { "name": "forbidden_generic_phones", "type": "text" },
+        { "name": "forbidden_generic_card_ids", "type": "text" },
+        { "name": "updated_at", "type": "timestamp" },
+        { "name": "updated_by", "type": "varchar" }
+      ]
+    },
+    {
+      "name": "client_id_card_type",
+      "description": "Référentiel configurable des types de pièces d'identité acceptés (CNI, carte d'électeur, passeport, permis, etc.)",
+      "synonyms": [
+        "types de pièces",
+        "pièce d'identité"
+      ],
+      "columns": [
+        { "name": "id", "type": "bigint" },
+        { "name": "code", "type": "varchar" },
+        { "name": "label", "type": "varchar" },
+        { "name": "regex_pattern", "type": "varchar" },
+        { "name": "min_length", "type": "integer" },
+        { "name": "max_length", "type": "integer" },
+        { "name": "active", "type": "boolean" }
+      ]
+    },
+    {
+      "name": "client_renewal_anomaly",
+      "description": "Opération acceptée après un renouvellement local refusé : le client reste dormant et le gestionnaire voit l'anomalie",
+      "synonyms": [
+        "anomalie de renouvellement",
+        "renouvellement local refusé"
+      ],
+      "columns": [
+        { "name": "id", "type": "bigint" },
+        { "name": "client_id", "type": "bigint", "description": "Client concerné" },
+        { "name": "local_renewal_attempt_id", "type": "varchar", "description": "Marqueur envoyé par le téléphone" },
+        { "name": "recorded_at", "type": "timestamp" },
+        { "name": "client_status", "type": "varchar", "description": "Statut du client au moment de l'opération" }
+      ],
+      "relations": [
+        { "column": "client_id", "refTable": "client", "refColumn": "id" }
+      ]
+    },
+    {
+      "name": "client_rollover_run",
+      "description": "Journal des exécutions de bascule annuelle (passage des clients actifs pré-coupure à DORMANT)",
+      "synonyms": [
+        "bascule annuelle",
+        "rollover clients",
+        "passage 2027"
+      ],
+      "columns": [
+        { "name": "id", "type": "bigint" },
+        { "name": "target_year", "type": "integer" },
+        { "name": "cutoff_date", "type": "date" },
+        { "name": "exclude_promoters", "type": "boolean" },
+        { "name": "affected_count", "type": "bigint" },
+        { "name": "executed_at", "type": "timestamp" },
+        { "name": "executed_by", "type": "varchar" },
+        { "name": "note", "type": "text" }
+      ]
+    },
+    {
+      "name": "client_status_history",
+      "description": "Historique immuable des transitions d'état client (RG-06 : ACTIVE, DORMANT, ARCHIVED, PENDING, REJECTED)",
+      "synonyms": [
+        "historique statuts client",
+        "transitions client"
+      ],
+      "columns": [
+        { "name": "id", "type": "bigint" },
+        { "name": "client_id", "type": "bigint" },
+        { "name": "previous_status", "type": "varchar" },
+        { "name": "new_status", "type": "varchar" },
+        { "name": "changed_at", "type": "timestamp" },
+        { "name": "changed_by", "type": "varchar" },
+        { "name": "source", "type": "varchar" },
+        { "name": "reason", "type": "text" },
+        { "name": "captured_at", "type": "timestamp" }
+      ]
+    },
+    {
+      "name": "client_field_change_history",
+      "description": "Historique des modifications de champs client lors des renouvellements et mises à jour (RG-07)",
+      "synonyms": [
+        "historique modifications client",
+        "audit fiche client"
+      ],
+      "columns": [
+        { "name": "id", "type": "bigint" },
+        { "name": "client_id", "type": "bigint" },
+        { "name": "renewal_batch_id", "type": "varchar" },
+        { "name": "field_name", "type": "varchar" },
+        { "name": "old_value", "type": "text" },
+        { "name": "new_value", "type": "text" },
+        { "name": "captured_at", "type": "timestamp" },
+        { "name": "changed_at", "type": "timestamp" },
+        { "name": "changed_by", "type": "varchar" },
+        { "name": "source", "type": "varchar" }
       ]
     },
     {

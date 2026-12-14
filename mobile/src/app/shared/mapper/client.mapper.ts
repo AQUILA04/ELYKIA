@@ -42,7 +42,13 @@ export class ClientMapper {
       cardPhotoUrl: clientBackend.cardPhotoUrl || '',
       tontineCollector: clientBackend.tontineCollector,
       updated: clientBackend.updated === 1 || clientBackend.updated === true,
-      updatedInfo: clientBackend.updatedInfo === 1 || clientBackend.updatedInfo === true
+      updatedInfo: clientBackend.updatedInfo === 1 || clientBackend.updatedInfo === true,
+      activationStatus: clientBackend.activationStatus ?? 'ACTIVE',
+      capturedAt: clientBackend.capturedAt ?? clientBackend.createdAt ?? undefined,
+      lastRenewedAt: clientBackend.lastRenewedAt ?? undefined,
+      phoneVerifiedWithClient: clientBackend.phoneVerifiedWithClient === 1 || clientBackend.phoneVerifiedWithClient === true,
+      pendingRenewal: clientBackend.pendingRenewal === 1 || clientBackend.pendingRenewal === true,
+      activeCycleYear: clientBackend.activeCycleYear != null ? Number(clientBackend.activeCycleYear) : undefined
     };
   }
   static toBackend(clientLocal: Client, base64Photo: string | null): any {

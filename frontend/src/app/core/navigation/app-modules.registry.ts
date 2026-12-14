@@ -402,6 +402,13 @@ export const APP_MODULES: readonly AppModule[] = [
             route: '/account/list',
             permissions: ['ROLE_ACCOUNT', 'ROLE_EDIT_ACCOUNT'],
           },
+          {
+            id: 'clients.validation-settings',
+            label: 'Validation & Bascule',
+            icon: 'verified_user',
+            route: '/client/validation-settings',
+            permissions: ['ROLE_CLIENT_VALIDATION_SETTINGS', 'ROLE_CLIENT_ARCHIVE_DORMANT', 'ROLE_ADMIN'],
+          },
         ],
       },
       {
