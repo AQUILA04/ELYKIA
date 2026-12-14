@@ -9,6 +9,12 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Docs & Infra — Plan d'implémentation 2027 — 2026-12-14
+
+### Added
+
+- **Docs — Plan d'implémentation étape par étape des chantiers 2027 (`.cursor/plans/plan_implementation_migration_2027.plan.md`).** Audit vérifié du code réel de `migration-develop` (`Backend 2.36.0` / `V109`, `Frontend 3.21.0`, `Mobile 3.6.0` / SQLite `v46`, `Customer-space 0.20.0`) à partir de `.cursor/plans/ordre_migration_frontend_2027.plan.md` et des trois cahiers des charges de décembre 2026 (`Validation des clients 2027`, `Packs tontine prédéfinis`, `Gestion du personnel`) : feuille de route en 7 étapes (Étapes 0 à 6) réalignée sur les modules déjà livrés (Finance lots 1–8, Tontine lots 1–7 & 10, façade OAuth2), inventaire complet des 12 points d'entrée `RG-31`, architecture Spring Modulith (`ClientOngoingOperationPort` + futur 21ᵉ module `payroll`), réservations Flyway (`V110`–`V120+`) et SQLite (`v47`–`v49`), impacts ciblés sur les modules déjà migrés, matrice des arbitrages `CH-xx`/`Q-xx`, table `elykia-operations-rigor` et runbook de bascule 2027.
+
 ## Docs & Infra — Façade OAuth2 / OIDC & Contabo — 2026-12-10
 
 ### Added

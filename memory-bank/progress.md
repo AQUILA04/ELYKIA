@@ -27,4 +27,4 @@
 
 ## Suite
 
-Backlog produit, priorités et dette choisie : **à compléter** (pas de fichier d’issues suivi dans le dépôt au moment de cette note ; les PR GitHub sont l’historique récent).
+Feuille de route 2027 structurée et vérifiée sur `migration-develop` dans [`.cursor/plans/plan_implementation_migration_2027.plan.md`](../.cursor/plans/plan_implementation_migration_2027.plan.md) (complétant `ordre_migration_frontend_2027.plan.md`) : Étape 0 (arbitrages `CH/Q` + maquettes HTML), Étapes 1–2 (Validation clients 2027 + migration `clients` + mobile `v47` + espace client), Étape 3 (Packs tontine sur Tontine v2 + alignement mobile Lot 9 `v48`), Étape 4 (Personnel & Paie, nouveau module `payroll` + `equipe` + mobile `v49`), Étape 5 (`pilotage`), Étape 6 (`admin`, suppression code `@Deprecated(forRemoval = true)`, raccordement `year_end_closure.plan.md`). Prochaine migration Flyway libre : `V110`.

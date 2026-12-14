@@ -1,12 +1,14 @@
 # Contexte actif
 
-Arrêt au **2026-12-10** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
+Arrêt au **2026-12-14** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
 
 ## Versions en tête
 
-- Frontend **3.21.0** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.36.0** (`1.63.0` sur `main`) — Mobile **3.6.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2) — Espace client **0.20.0** (2026-12-10).
+- Frontend **3.21.0** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.36.0** (`1.63.0` sur `main`, Flyway `V109`) — Mobile **3.6.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2, SQLite `v46`) — Espace client **0.20.0** (2026-12-14).
 
 ## Travail en cours
+
+- **Plan d'implémentation étape par étape 2027 (2026-12-14, `.cursor/plans/plan_implementation_migration_2027.plan.md`) :** audit complet de `migration-develop` face à `.cursor/plans/ordre_migration_frontend_2027.plan.md` et aux 3 cahiers des charges de `docs/cahiers-des-charges/` (`Validation des clients 2027`, `Packs tontine prédéfinis`, `Gestion du personnel`). Réalignement majeur : Finance (lots 1–8) et Tontine (lots 1–7 & 10) étant déjà fusionnés, la feuille de route enchaîne Étape 0 (arbitrages `CH/Q` + maquettes HTML), Étape 1–2 (Validation clients 2027 + migration web `clients` + mobile `v47` + espace client + 12 gardes `RG-31` + `ClientOngoingOperationPort`), Étape 3 (Packs tontine sur Tontine v2 + alignement mobile Lot 9 en `v48`), Étape 4 (Dossiers/Contrats dans `organization` + `RG-05` dans `securities` + nouveau 21ᵉ module Modulith `payroll` + `DebtSettlementMode.SALARY_DEDUCTION` + mobile `v49`), Étape 5 (`pilotage`), Étape 6 (`admin`, suppression code `@Deprecated(forRemoval = true)`, raccordement `year_end_closure.plan.md`). Flyway réservé `V110`–`V120+`.
 
 - **Façade d'authentification OAuth2 / OIDC dans `common-security` (2026-12-10, Backend `2.36.0`, Frontend `3.21.0`, Mobile `3.6.0`, Customer-space `0.20.0`, Flyway `V109`, ADR-003)** : switch `SECURITY_AUTH_MODE` ∈ `{JWT, HYBRID, OAUTH2}` (défaut `JWT`) et double fournisseur `SECURITY_OAUTH2_PROVIDER` ∈ `{EXTERNAL, EMBEDDED}` (Keycloak OIDC Resource Server + Spring Authorization Server OAuth 2.1 embarqué PKCE `S256` / RS256 / rotation JWKS / PostgreSQL). `OAuth2LocalUserResolver` hydrate `UserDetailsImpl` depuis la BDD ELYKIA (`oauth2_issuer`/`oauth2_subject`, anti-usurpation `email_verified`, zéro casse `DeviceAuthorizationFilter`/`AgencyScopeFilter`/`@PreAuthorize`). Endpoints `/api/auth/config`, `/api/auth/me`, `/api/auth/logout`, `/api/customer/auth/refresh`, `DELETE /api/v1/users/{id}/oauth2-link` ; module `customer` découplé de `JwtUtils` ; clients Web (Web Crypto PKCE + refresh silencieux), Mobile (Custom Tabs `@capacitor/browser` + deep link, local-first SQLite préservé) et Espace Client (refresh silencieux + OTP/PIN préservé). Plan : `.cursor/plans/oauth2_security_facade.plan.md`, runbook : `docs/security-oauth2-migration.md`.
 
