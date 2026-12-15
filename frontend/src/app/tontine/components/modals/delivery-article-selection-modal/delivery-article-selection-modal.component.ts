@@ -50,6 +50,8 @@ interface SelectedArticle {
   totalPrice: number;
   offers: SaleOffer[];
   offerKey: string;
+  /** Prix utilisé pour la ligne. À l'ouverture d'une commande, c'est le prix déjà enregistré. */
+  linePrice?: number;
 }
 
 /**
@@ -412,7 +414,8 @@ export class DeliveryArticleSelectionModalComponent implements OnInit, OnDestroy
           quantity: packQuantityOfItem(item, offer),
           totalPrice: 0,
           offers,
-          offerKey: this.offerKey(offer)
+          offerKey: this.offerKey(offer),
+          linePrice: item.unitPrice
         };
         this.reprice(selected);
         return selected;
@@ -599,15 +602,61 @@ export class DeliveryArticleSelectionModalComponent implements OnInit, OnDestroy
     });
   }
 
+  get catalogPricesCurrent(): boolean {
+    return this.prefilling || this.catalogPriceChanges().length === 0;
+  }
+
+  async applyCatalogPrices(): Promise<void> {
+    const changes = this.catalogPriceChanges();
+    if (!changes.length || this.saving) {
+      return;
+    }
+    const lines = changes.map(change =>
+      `${change.name} : ${this.formatCurrency(change.from)} → ${this.formatCurrency(change.to)}`
+    ).join('\n');
+    const confirmed = await this.alertService.showConfirmation(
+      'Appliquer les prix du catalogue',
+      `${lines}\n\nLa commande n'est enregistrée qu'avec le bouton Enregistrer.`,
+      'Appliquer',
+      'Annuler'
+    );
+    if (!confirmed) {
+      return;
+    }
+    for (const change of changes) {
+      change.article.linePrice = change.to;
+      this.reprice(change.article);
+    }
+    this.cdr.markForCheck();
+  }
+
+  private catalogPriceChanges(): { name: string; from: number; to: number; article: SelectedArticle }[] {
+    const changes: { name: string; from: number; to: number; article: SelectedArticle }[] = [];
+    for (const selected of this.selectedArticles) {
+      const next = this.offerOf(selected)?.salePrice;
+      const current = selected.linePrice ?? 0;
+      if (next == null || next <= 0 || Math.abs(next - current) < 0.02) {
+        continue;
+      }
+      changes.push({ name: this.formatArticleLabel(selected.article), from: current, to: next, article: selected });
+    }
+    return changes;
+  }
+
   onOfferChange(selected: SelectedArticle, offerKey: string): void {
     selected.offerKey = offerKey;
     selected.quantity = 1;
+    const offer = this.offerOf(selected);
+    selected.linePrice = offer?.salePrice ?? selected.linePrice;
     this.reprice(selected);
   }
 
   private reprice(selected: SelectedArticle): void {
-    const offer = this.offerOf(selected);
-    selected.totalPrice = (offer?.salePrice || selected.article.sellingPrice || 0) * selected.quantity;
+    if (selected.linePrice == null) {
+      const offer = this.offerOf(selected);
+      selected.linePrice = offer?.salePrice || selected.article.sellingPrice || 0;
+    }
+    selected.totalPrice = (selected.linePrice || 0) * selected.quantity;
   }
 
   offerOf(selected: SelectedArticle): SaleOffer | undefined {
@@ -849,7 +898,7 @@ export class DeliveryArticleSelectionModalComponent implements OnInit, OnDestroy
       return {
         articleId: sa.article.id,
         quantity: sa.quantity * units,
-        unitPrice: offer?.salePrice || sa.article.sellingPrice,
+        unitPrice: sa.linePrice || offer?.salePrice || sa.article.sellingPrice,
         salePackMode: offer?.mode || 'UNIT',
         packCount: sa.quantity,
         unitsPerPack: units

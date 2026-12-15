@@ -117,6 +117,12 @@
   <div class="selected-section">
     <h3>Articles sélectionnés</h3>
 
+    <button type="button" class="catalog-price-btn" *ngIf="mode !== 'CREATE'"
+            [disabled]="catalogPricesCurrent" (click)="applyCatalogPrices()"
+            data-testid="e2e-tontine-apply-catalog-prices">
+      Appliquer les prix du catalogue
+    </button>
+
     <div *ngIf="selectedArticles.length === 0" class="empty-state">
       <mat-icon>shopping_cart</mat-icon>
       <p>Aucun article sélectionné</p>
@@ -140,7 +146,7 @@
               <span class="name">{{ formatArticleLabel(selected.article) }}</span>
             </div>
           </td>
-          <td *appIfUnitPrice="'CASH'">{{ formatCurrency(offerOf(selected)?.salePrice || selected.article.sellingPrice) }}</td>
+          <td *appIfUnitPrice="'CASH'">{{ formatCurrency(selected.linePrice || offerOf(selected)?.salePrice || selected.article.sellingPrice) }}</td>
           <td>
             <select [value]="selected.offerKey" (change)="onOfferChange(selected, $any($event.target).value)" aria-label="Offre">
               <option *ngFor="let offer of selected.offers" [value]="offerKey(offer)">

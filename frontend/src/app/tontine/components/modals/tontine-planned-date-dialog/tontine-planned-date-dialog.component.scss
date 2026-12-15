@@ -1,0 +1,65 @@
+:host {
+  display: block;
+  padding: 20px;
+  color: #0f172a;
+}
+
+h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.lead {
+  margin: 0 0 12px;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.field input {
+  min-height: 44px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 0 10px;
+  font-size: 16px;
+  color: #0f172a;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.btn-primary,
+.btn-outline {
+  min-height: 44px;
+  border-radius: 8px;
+  padding: 0 14px;
+  font-weight: 600;
+}
+
+.btn-primary {
+  border: 1px solid var(--navy-700, #0d2b6e);
+  background: var(--navy-700, #0d2b6e);
+  color: #fff;
+}
+
+.btn-outline {
+  border: 1px solid var(--navy-700, #0d2b6e);
+  background: #fff;
+  color: var(--navy-700, #0d2b6e);
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+}

@@ -89,6 +89,63 @@ class TontineOrderPriceGuardTest {
     }
 
     @Test
+    void keepsTheStoredPriceOfAnUnchangedLineEvenWhenHistoryDoesNotContainIt() {
+        Articles article = article(4000);
+        DeliveryItemDto line = line(3700);
+        line.setQuantity(3);
+
+        TontineOrderPriceGuard.Accepted accepted = guard.accept(article, line, ORDER_AT, "COM005", 3700.0);
+
+        assertEquals(3700, accepted.phoneUnitPrice());
+        assertEquals(11100, accepted.phoneLineAmount());
+        assertEquals(3, accepted.quantity());
+        assertEquals(4000, accepted.catalogPrice());
+        assertEquals(300, accepted.catalogPriceGap());
+    }
+
+    @Test
+    void stillRejectsAChangedPriceThatTheHistoryDoesNotKnow() {
+        Articles article = article(4000);
+
+        CustomValidationException ex = assertThrows(CustomValidationException.class,
+                () -> guard.accept(article, line(3600), ORDER_AT, "COM005", 3700.0));
+
+        assertTrue(ex.getMessage().contains("ne correspond pas"));
+    }
+
+    @Test
+    void stillChecksANewLine() {
+        Articles article = article(4000);
+
+        assertThrows(CustomValidationException.class,
+                () -> guard.accept(article, line(3700), ORDER_AT, "COM005", null));
+    }
+
+    @Test
+    void acceptsAQuantityChangeWhenTheStoredPriceStays() {
+        Articles article = article(4000);
+        DeliveryItemDto line = line(3700);
+        line.setQuantity(9);
+
+        TontineOrderPriceGuard.Accepted accepted = guard.accept(article, line, ORDER_AT, "COM005", 3700.0);
+
+        assertEquals(9, accepted.quantity());
+        assertEquals(33300, accepted.phoneLineAmount());
+    }
+
+    @Test
+    void sameStoredOfferMatchesArticleAndPack() {
+        DeliveryItemDto unit = line(3700);
+        assertTrue(TontineOrderPriceGuard.sameStoredOffer(221L, SalePackMode.UNIT, 1, unit));
+
+        DeliveryItemDto wholesale = line(18000);
+        wholesale.setSalePackMode(SalePackMode.WHOLESALE);
+        wholesale.setUnitsPerPack(12);
+        assertTrue(TontineOrderPriceGuard.sameStoredOffer(221L, SalePackMode.WHOLESALE, 12, wholesale));
+        assertTrue(!TontineOrderPriceGuard.sameStoredOffer(221L, SalePackMode.UNIT, 1, wholesale));
+    }
+
+    @Test
     void rejectsAPriceThatIsNeitherCatalogNorRecentHistoryNorALot() {
         Articles article = article(6000);
         ArticlePriceHistory old = new ArticlePriceHistory(article, 0, 1000, 0, 0, 2000, 0);

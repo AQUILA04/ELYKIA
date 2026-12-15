@@ -5,7 +5,9 @@ import com.optimize.common.entities.util.ResponseUtil;
 import com.optimize.elykia.core.dto.BulkCountResult;
 import com.optimize.elykia.core.dto.CreateDeliveryDto;
 import com.optimize.elykia.core.dto.ValidateTontineDeliveriesDto;
+import com.optimize.elykia.core.dto.ChangePlannedDeliveryDateDto;
 import com.optimize.elykia.core.dto.UpdateDeliveryItemsDto;
+import com.optimize.elykia.core.service.tontine.TontinePlannedDeliveryDateService;
 import com.optimize.elykia.core.dto.ElasticSearchWrapper;
 import com.optimize.elykia.core.dto.TontineDeliveryDto;
 import com.optimize.elykia.core.enumaration.TontineDeliveryConflictOutcome;
@@ -52,6 +54,7 @@ public class TontineDeliveryController {
     private final TontinePlannedDeliveriesPdfService plannedDeliveriesPdfService;
     private final TontineDeliveryConflictService conflictService;
     private final TontineOrderStockRequestSync stockRequestSync;
+    private final TontinePlannedDeliveryDateService plannedDeliveryDateService;
 
     @PostMapping
     //@PreAuthorize("hasAnyRole('ROLE_EDIT_TONTINE', 'ROLE_ADMIN', 'ROLE_GESTIONNAIRE')")
@@ -154,6 +157,18 @@ public class TontineDeliveryController {
     public ResponseEntity<Response> stockRequestImpact(@PathVariable Long deliveryId) {
         return new ResponseEntity<>(
                 ResponseUtil.successResponse(stockRequestSync.preview(deliveryId)),
+                HttpStatus.OK);
+    }
+
+    @PatchMapping("/{deliveryId}/planned-delivery-date")
+    @PreAuthorize("hasAuthority('" + UserPermissionConstant.CHANGE_TONTINE_PLANNED_DATE + "')")
+    @Operation(summary = "Modifier seulement la date de livraison prévue")
+    public ResponseEntity<Response> changePlannedDeliveryDate(
+            @PathVariable Long deliveryId,
+            @RequestBody @Valid ChangePlannedDeliveryDateDto dto) {
+        TontineDeliveryDto delivery = plannedDeliveryDateService.change(deliveryId, dto.getPlannedDeliveryDate());
+        return new ResponseEntity<>(
+                ResponseUtil.successResponse(delivery, "Date de livraison mise à jour"),
                 HttpStatus.OK);
     }
 

@@ -1,12 +1,16 @@
 # Contexte actif
 
-Arrêt au **2026-12-14** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
+Arrêt au **2026-12-15** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
 
 ## Versions en tête
 
 - Frontend **2.75.6** — Backend **1.73.11** — Mobile **2.58.9** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
 
 - **Non planifié, toutes les commandes** (2026-12-15, Backend 1.73.11, Frontend 2.75.6, Mobile 2.58.9). La liste « Membres concernés » en mode non planifié ne garde plus seulement le manque magasin : toute commande OPEN sans date y figure. Le manque est au moins la quantité des commandes sans demande active (`gapAtLeastUnlinked`). Les commandes déjà liées ne sont pas reliées une seconde fois. Mobile « sans date » : PENDING/VALIDATED, date vide, y compris non synchronisées.
+
+- **Prix déjà enregistré conservé à la modification** (2026-12-15, Backend 1.73.10, Frontend 2.75.5, Mobile 2.58.8). Une ligne déjà sur la commande, même article et même conditionnement, dont le prix envoyé est celui enregistré, passe sans le contrôle catalogue/historique/lot. L'écart avec le catalogue actuel est recalculé. **Appliquer les prix du catalogue** (web et TPE) ne change le formulaire qu'après confirmation ; l'enregistrement reste sur Enregistrer. TPE : catalogue du téléphone.
+
+- **Date de livraison prévue seule** (2026-12-15, Backend 1.73.9, Frontend 2.75.4, Mobile 2.58.7). `PATCH /tontines/deliveries/{id}/planned-delivery-date` ne touche que `planned_delivery_date`. Le manque par date (#347/#349) lit cette colonne. Droit `ROLE_CHANGE_TONTINE_PLANNED_DATE` (commercial, gestionnaire, secrétaire, admin, super admin). Trace `tontine_delivery_planned_date_change`. Mobile : en ligne seulement.
 
 - **Remise tontine : stock lu en ligne** (2026-12-14, Mobile 2.58.6, Backend 1.73.8 : index IA du guide). `OnlineListRefreshService.refreshAllTontineStocks` relit toutes les pages de `/tontines/stock` si hybride actif et serveur joignable (retourne `false` sinon, sans exception). Appelé par `MemberDetailPage.buildDeliverRecapItems`, par le contrôle de `performMarkAsDelivered` (hors `forceOffline`) et par `TontineArticlePickerModal.loadStocks`. Ligne absente : 0 si le serveur a été lu, sinon `null` (inconnu) dans le récapitulatif ; le contrôle final de remise reste strict. HTML du guide dans `frontend/src/user-guide` **non régénéré** (version mkdocs-material locale différente de celle du dépôt) : à refaire avec `python -m mkdocs build -f user-guide/mkdocs.yml -d ../frontend/src/user-guide`. Autres écrans qui lisent le stock tontine en local seul : à auditer.
 

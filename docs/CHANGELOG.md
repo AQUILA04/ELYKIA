@@ -15,11 +15,17 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Non planifié —** la liste reprend toutes les commandes ouvertes sans date de livraison, avec ou sans demande de stock. Une commande sans demande compte dans le manque, pour que la demande de sortie puisse la préparer. Une commande déjà liée à une demande n'est pas redemandée.
 
-## Frontend — [2.75.6] — 2026-12-15
+## Backend — [1.73.10] — 2026-12-15
 
 ### Fixed
 
-- **Préparer une date, Non planifié —** la liste des membres affiche chaque commande ouverte sans date. Le texte précise que celles sans demande de stock entrent dans le manque.
+- **Modification d'une commande tontine —** une ligne déjà sur la commande, au même article et au même conditionnement, dont le prix envoyé est celui déjà enregistré, est acceptée. Le contrôle du catalogue, de l'historique et des lots reste en place pour une ligne nouvelle ou un prix modifié. L'écart avec le catalogue actuel est recalculé.
+
+## Backend — [1.73.9] — 2026-12-15
+
+### Added
+
+- **Date de livraison prévue seule —** `PATCH /api/v1/tontines/deliveries/{id}/planned-delivery-date` change uniquement cette date. Les articles, les montants et les demandes de stock ne sont pas relus. La date est obligatoire et n'est pas dans le passé (heure de Lomé). La commande doit être ouverte, en attente ou validée. Un commercial ne change que ses commandes. Chaque changement garde l'ancienne date, la nouvelle et l'auteur. Le calcul du manque par date de livraison suit la nouvelle date.
 
 ## Backend — [1.73.7] — 2026-12-14
 
@@ -39,6 +45,18 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Sans date —** le filtre du téléphone reste les commandes en attente ou validées sans date prévue, y compris celles pas encore envoyées au serveur. C'est la même règle que la liste Non planifié du web, plus les commandes seulement sur le téléphone.
+
+## Mobile — [2.58.8] — 2026-12-15
+
+### Added
+
+- **Modifier la commande —** **Appliquer les prix du catalogue** aligne les lignes sur le catalogue enregistré sur le téléphone. La confirmation le précise. Rien n'est envoyé avant **Enregistrer**.
+
+## Mobile — [2.58.7] — 2026-12-15
+
+### Added
+
+- **Fiche membre tontine —** **Date de livraison** change seulement la date prévue, lorsque le téléphone est connecté. Hors ligne, un message l'indique. La modification des articles n'est pas utilisée.
 
 ## Mobile — [2.58.6] — 2026-12-14
 
@@ -77,6 +95,24 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Annulation d'une commande tontine dont la sortie est livrée —** l'annulation n'est plus refusée quand la demande de sortie liée est déjà **Livrée**. La commande passe à **Annulée** et son lien avec la demande est retiré (elle n'apparaît plus dans **Commandes liées**). La demande livrée garde ses articles, quantités, montants, parts et son statut. Aucun retour de stock automatique : le retour des articles reste une demande de retour. Une demande **En attente** ou **Validée** est toujours annulée, ou allégée de cette commande.
+
+## Frontend — [2.75.6] — 2026-12-15
+
+### Fixed
+
+- **Préparer une date, Non planifié —** la liste des membres affiche chaque commande ouverte sans date. Le texte précise que celles sans demande de stock entrent dans le manque.
+
+## Frontend — [2.75.5] — 2026-12-15
+
+### Added
+
+- **Modifier la commande tontine —** **Appliquer les prix du catalogue** propose le prix actuel de chaque ligne. La confirmation montre l'ancien et le nouveau prix. La commande n'est enregistrée qu'avec **Enregistrer**.
+
+## Frontend — [2.75.4] — 2026-12-15
+
+### Added
+
+- **Livraisons tontine —** le bouton **Date** (liste, y compris en cartes) et **Date de livraison** (fiche membre) ouvrent le choix de la date prévue, déjà remplie. Les articles ne sont pas modifiés.
 
 ## Frontend — [2.75.3] — 2026-12-13
 

@@ -50,6 +50,17 @@ public class TontineOrderPriceGuard {
     }
 
     public Accepted accept(Articles article, DeliveryItemDto line, LocalDateTime requestDate, String commercial) {
+        return accept(article, line, requestDate, commercial, null);
+    }
+
+    /**
+     * Comme {@link #accept(Articles, DeliveryItemDto, LocalDateTime, String)}, mais un prix déjà
+     * enregistré sur la même ligne (même article, même conditionnement) est repris tel quel.
+     * Le catalogue et l'écart sont quand même recalculés. Un prix modifié, ou une ligne nouvelle,
+     * repasse par le contrôle complet.
+     */
+    public Accepted accept(Articles article, DeliveryItemDto line, LocalDateTime requestDate, String commercial,
+                           Double storedUnitPrice) {
         if (line.getUnitPrice() == null || line.getUnitPrice() <= 0) {
             throw new CustomValidationException("Le prix de " + nameOf(article) + " doit être positif.");
         }
@@ -59,6 +70,9 @@ public class TontineOrderPriceGuard {
         double phonePrice = round(line.getUnitPrice());
         double phoneLine = phoneLineAmount(line);
         Double catalog = catalogPrice(article, mode, perPack);
+        if (storedUnitPrice != null && matches(round(storedUnitPrice), phonePrice)) {
+            return priced(phonePrice, phoneLine, quantity, mode, perPack, catalog);
+        }
         List<Double> allowed = new ArrayList<>();
         if (catalog != null) {
             allowed.add(catalog);
@@ -78,6 +92,35 @@ public class TontineOrderPriceGuard {
                             + "), à un prix des " + HISTORY_DAYS
                             + " jours précédant la commande, ni à un prix de lot tontine. La ligne est refusée.");
         }
+        return priced(phonePrice, phoneLine, quantity, mode, perPack, catalog);
+    }
+
+    /**
+     * Même article et même conditionnement (unité, gros, demi-gros, ou offre de même taille).
+     * Sert à reconnaître une ligne déjà sur la commande lors d'une modification.
+     */
+    public static boolean sameStoredOffer(Long storedArticleId, SalePackMode storedMode, Integer storedUnitsPerPack,
+                                          DeliveryItemDto line) {
+        if (storedArticleId == null || line == null || line.getArticleId() == null
+                || !storedArticleId.equals(line.getArticleId())) {
+            return false;
+        }
+        SalePackMode sent = line.getSalePackMode() == null ? SalePackMode.UNIT : line.getSalePackMode();
+        SalePackMode kept = storedMode == null ? SalePackMode.UNIT : storedMode;
+        if (sent != kept) {
+            return false;
+        }
+        if (sent == SalePackMode.UNIT) {
+            return true;
+        }
+        if (storedUnitsPerPack == null || line.getUnitsPerPack() == null) {
+            return true;
+        }
+        return storedUnitsPerPack.equals(line.getUnitsPerPack());
+    }
+
+    private static Accepted priced(double phonePrice, double phoneLine, int quantity, SalePackMode mode,
+                                   int perPack, Double catalog) {
         Double gap = catalog == null ? null : round(catalog - phonePrice);
         if (gap != null && Math.abs(gap) < TOLERANCE) {
             gap = 0.0;

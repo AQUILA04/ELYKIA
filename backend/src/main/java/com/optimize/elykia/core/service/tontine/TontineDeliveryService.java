@@ -57,6 +57,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -618,7 +619,8 @@ public class TontineDeliveryService {
         }
 
         List<TontineDeliveryItem> items = new ArrayList<>();
-        double totalAmount = buildItems(member, itemDtos, items, delivery.getRequestDate());
+        double totalAmount = buildItems(member, itemDtos, items, delivery.getRequestDate(),
+                new ArrayList<>(delivery.getItems()));
         // Édition autorisée jusqu'au prévisionnel tant que non livré ; le solde réel est
         // vérifié uniquement à la remise (deliver / Compléter le solde).
         requireWithinProjectedBalance(member, totalAmount, delivery.getReference(), null);
@@ -711,6 +713,27 @@ public class TontineDeliveryService {
         return user.getPermissions().stream().map(UserPermission::getName).anyMatch(permission::equals);
     }
 
+    private static TontineDeliveryItem takeStoredLine(List<TontineDeliveryItem> remaining, DeliveryItemDto line) {
+        if (remaining == null || remaining.isEmpty() || line == null) {
+            return null;
+        }
+        Iterator<TontineDeliveryItem> it = remaining.iterator();
+        while (it.hasNext()) {
+            TontineDeliveryItem stored = it.next();
+            Long articleId = stored.getArticles() != null ? stored.getArticles().getId() : stored.getArticleId();
+            var pricing = stored.getSaleLine();
+            if (TontineOrderPriceGuard.sameStoredOffer(
+                    articleId,
+                    pricing != null ? pricing.getSalePackMode() : null,
+                    pricing != null ? pricing.getUnitsPerPack() : null,
+                    line)) {
+                it.remove();
+                return stored;
+            }
+        }
+        return null;
+    }
+
     private LocalDate businessToday() {
         return businessCalendar != null
                 ? businessCalendar.today()
@@ -719,8 +742,14 @@ public class TontineDeliveryService {
 
     private double buildItems(TontineMember member, List<DeliveryItemDto> itemDtos, List<TontineDeliveryItem> items,
                                LocalDateTime requestDate) {
+        return buildItems(member, itemDtos, items, requestDate, null);
+    }
+
+    private double buildItems(TontineMember member, List<DeliveryItemDto> itemDtos, List<TontineDeliveryItem> items,
+                               LocalDateTime requestDate, List<TontineDeliveryItem> storedLines) {
         double totalAmount = 0;
         String commercial = member.getClient() != null ? member.getClient().getTontineCollector() : null;
+        List<TontineDeliveryItem> remaining = storedLines == null ? List.of() : storedLines;
         for (DeliveryItemDto itemDto : itemDtos) {
             Articles article = articlesRepository.findById(itemDto.getArticleId())
                     .orElseThrow(() -> new ResourceNotFoundException(
@@ -733,8 +762,10 @@ public class TontineDeliveryService {
             item.setArticleCode(article.getType() + "-" + article.getMarque());
             double itemTotal;
             if (orderPriceGuard != null) {
+                TontineDeliveryItem stored = takeStoredLine(remaining, itemDto);
+                Double storedPrice = stored == null ? null : stored.getUnitPrice();
                 TontineOrderPriceGuard.Accepted accepted = orderPriceGuard.accept(
-                        article, itemDto, requestDate, commercial);
+                        article, itemDto, requestDate, commercial, storedPrice);
                 item.setQuantity(accepted.quantity());
                 item.setUnitPrice(accepted.phoneUnitPrice());
                 item.setTotalPrice(accepted.phoneLineAmount());
@@ -827,6 +858,10 @@ public class TontineDeliveryService {
         log.info("Fetching delivery for tontine member ID: {}", tontineMemberId);
         TontineDelivery delivery = deliveryRepository.findByTontineMemberId(tontineMemberId)
                 .orElseThrow(() -> new ResourceNotFoundException("Aucune livraison trouvée pour ce membre"));
+        return mapToDto(delivery);
+    }
+
+    public TontineDeliveryDto toDto(TontineDelivery delivery) {
         return mapToDto(delivery);
     }
 
