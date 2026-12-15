@@ -3,7 +3,6 @@ package com.optimize.common.securities.controllers;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 import com.optimize.common.securities.dto.DeviceInfoDto;
@@ -118,19 +117,24 @@ public class AuthController {
 
     return refreshTokenService.findByToken(requestRefreshToken)
         .map(refreshTokenService::verifyExpiration)
-        .flatMap(refreshToken -> Optional.ofNullable(refreshToken.getUser()))
-        .map(user -> {
+        .map(current -> {
+          if (current.getUser() == null || current.getUser().getUsername() == null) {
+            throw new TokenRefreshException(requestRefreshToken, "Refresh token is not in database!");
+          }
           DeviceInfoDto deviceInfo = userAuthorizedDeviceService.fromLoginRequest(
               request.getDeviceId(),
               request.getDeviceLabel(),
               request.getPlatform(),
               request.getModel(),
               request.getAppVersion());
-          userAuthorizedDeviceService.validateAndRegisterOnLogin(user.getId(), deviceInfo);
-          String token = jwtUtils.generateTokenFromUsername(user.getUsername());
-          TokenRefreshResponse response = new TokenRefreshResponse(token, requestRefreshToken);
+          userAuthorizedDeviceService.validateAndRegisterOnLogin(current.getUser().getId(), deviceInfo);
+          UserDetailsImpl userDetails = (UserDetailsImpl) userDetailsService
+              .loadUserByUsername(current.getUser().getUsername());
+          RefreshToken rotated = refreshTokenService.rotate(current);
+          String token = jwtUtils.generateJwtToken(userDetails);
+          TokenRefreshResponse response = new TokenRefreshResponse(token, rotated.getToken());
           response.setDeviceRestrictionActive(
-              userAuthorizedDeviceService.isRestrictionActiveForUserId(user.getId()));
+              userAuthorizedDeviceService.isRestrictionActiveForUserId(userDetails.getId()));
           return ResponseEntity.ok(response);
         })
         .orElseThrow(() -> new TokenRefreshException(requestRefreshToken,
