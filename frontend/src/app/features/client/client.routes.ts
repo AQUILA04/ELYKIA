@@ -47,5 +47,17 @@ export const CLIENT_ROUTES: Routes = [
       },
     },
   },
+  {
+    path: 'archive',
+    loadComponent: () =>
+      import('./client-archive/client-archive.component').then((m) => m.ClientArchiveComponent),
+    canActivate: [NgxPermissionsGuard],
+    data: {
+      permissions: {
+        only: ['ROLE_CLIENT_ARCHIVE_DORMANT', 'ROLE_ADMIN'],
+        redirectTo: '/client/list',
+      },
+    },
+  },
   { path: '', redirectTo: 'list', pathMatch: 'full' },
 ];

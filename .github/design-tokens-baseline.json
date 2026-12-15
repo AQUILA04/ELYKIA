@@ -76,8 +76,8 @@
   "description": "Ratchet baseline for hardcoded hex colors and literal font-family in frontend/src/app (features/*, layout/*, shared/*, core). Values may only decrease.",
   "features": {
     "account": {
-      "fontFamily": 17,
-      "hex": 39
+      "fontFamily": 0,
+      "hex": 0
     },
     "accounting-day": {
       "fontFamily": 0,
@@ -116,8 +116,8 @@
       "hex": 0
     },
     "client-registrations": {
-      "fontFamily": 3,
-      "hex": 49
+      "fontFamily": 0,
+      "hex": 0
     },
     "commercial": {
       "fontFamily": 4,
@@ -136,8 +136,8 @@
       "hex": 19
     },
     "customer-payments": {
-      "fontFamily": 12,
-      "hex": 22
+      "fontFamily": 0,
+      "hex": 0
     },
     "dashboard": {
       "fontFamily": 7,
@@ -184,8 +184,8 @@
       "hex": 31
     },
     "mobile-money-config": {
-      "fontFamily": 5,
-      "hex": 10
+      "fontFamily": 0,
+      "hex": 0
     },
     "module-home": {
       "fontFamily": 0,
@@ -249,7 +249,7 @@
     }
   },
   "totals": {
-    "fontFamily": 582,
-    "hex": 3268
+    "fontFamily": 545,
+    "hex": 3148
   }
 }

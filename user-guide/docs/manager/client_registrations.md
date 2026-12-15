@@ -55,3 +55,11 @@ Un nouveau client qui saisit un numéro encore inconnu :
 4. Complète son dossier (**Mon dossier**) avec le **type** et le **numéro** de pièce d’identité, plus la photo de la pièce.
 5. Peut déclarer un **dépôt initial** (transfert Mobile Money, ajout d’un justificatif — capture ou reçu PDF — puis saisie des détails ; la référence peut se remplir automatiquement) pour accélérer l’activation.
 6. Attend la validation de l’agence ; une **notification** l’informe ensuite que le compte est activé.
+
+---
+
+## 6. Clients dormants, archivés et archivage par agence (2027)
+
+- **Dans l’Espace Client** : un client dont le dossier est **Dormant** ou **Archivé** voit un bandeau d’information l’invitant à mettre à jour son dossier auprès de son commercial ou de son agence. Il conserve la **consultation** de ses achats, tontines et encaissements en cours, mais les nouvelles commandes, adhésions tontine et déclarations d’adhésion sont désactivées jusqu’au renouvellement de la fiche.
+- **Archivage par agence (Back-Office)** : depuis le module **Clients**, ouvrez **Archivage des dormants** (`/client/archive`), choisissez une agence, prévisualisez les dossiers dormants et protégés (opérations en cours), téléchargez la liste CSV puis confirmez l’archivage des seuls dossiers sans opération en cours.
+

@@ -50,8 +50,12 @@
         <ion-icon name="information-circle-outline"></ion-icon>
         <p>Le crédit démarre à la livraison. Votre commande sera validée par l'agence avant livraison.</p>
       </div>
+      <div class="info-box" *ngIf="renewalRequired()" data-testid="e2e-cart-renewal-banner">
+        <ion-icon name="alert-circle-outline"></ion-icon>
+        <p>Votre dossier doit être mis à jour pour 2027 — rapprochez-vous de votre commercial ou de votre agence avant de passer une nouvelle commande.</p>
+      </div>
       <p class="elyk-form-error" *ngIf="error()">{{ error() }}</p>
-      <ion-button expand="block" class="elyk-btn-gold" data-testid="e2e-cart-submit" [disabled]="isSubmitting()" (click)="submit.emit()">
+      <ion-button expand="block" class="elyk-btn-gold" data-testid="e2e-cart-submit" [disabled]="isSubmitting() || renewalRequired()" (click)="submit.emit()">
         <ion-spinner *ngIf="isSubmitting()" name="crescent"></ion-spinner>
         <span *ngIf="!isSubmitting()">Passer la commande</span>
       </ion-button>

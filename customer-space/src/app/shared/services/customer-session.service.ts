@@ -28,6 +28,16 @@ export class CustomerSessionService {
     return s.isAuthenticated && (new Date(s.expiresAt) > new Date() || !!s.refreshToken);
   }
 
+  get activationStatus(): string | null {
+    return this.currentSession?.activationStatus ?? null;
+  }
+
+  /** Vrai lorsque le dossier est DORMANT ou ARCHIVED (renouvellement 2027 requis avant nouvelle opération). */
+  get requiresRenewal(): boolean {
+    const st = this.activationStatus;
+    return st === 'DORMANT' || st === 'ARCHIVED';
+  }
+
   saveSession(session: CustomerSession): void {
     localStorage.setItem(SESSION_KEY, JSON.stringify(session));
     this.sessionSubject.next(session);

@@ -184,7 +184,7 @@ public class CustomerPortalService {
     }
 
     public List<CustomerPurchaseDto> getPurchases() {
-        Client client = requireActiveClient();
+        Client client = requireConsultableClient();
         return saleSearchQueryRepository.findByClient_IdAndTypeOrderByBeginDateDesc(client.getId(), OperationType.CREDIT)
                 .stream()
                 .map(this::toPurchaseSummary)
@@ -206,7 +206,7 @@ public class CustomerPortalService {
     }
 
     public List<CustomerTontineContributionSummaryDto> getTontineContributions() {
-        Client client = requireActiveClient();
+        Client client = requireConsultableClient();
         return customerTontineQueryRepository.findCustomerContributionSummariesByClientId(
                 client.getId(),
                 com.optimize.common.entities.enums.State.ENABLED);
@@ -216,7 +216,7 @@ public class CustomerPortalService {
      * Session tontine de l'année en cours (lecture seule — ne crée jamais de session).
      */
     public CustomerTontineSessionDto getCurrentTontineSession() {
-        Client client = requireActiveClient();
+        Client client = requireConsultableClient();
         return toCustomerSessionView(findAnnualSessionReadOnly(client).orElse(null), client);
     }
 
@@ -591,7 +591,7 @@ public class CustomerPortalService {
     }
 
     public List<CustomerArticleDto> getArticles(String search, String category) {
-        requireActiveClient();
+        requireConsultableClient();
         var page = StringUtils.hasText(search)
                 ? articlesService.elasticSearchEnabled(search, PageRequest.of(0, 200))
                 : articlesService.getAllEnabled(PageRequest.of(0, 200));
@@ -608,7 +608,7 @@ public class CustomerPortalService {
     }
 
     public List<CustomerArticleTypeDto> getTopArticleTypes(int limit) {
-        requireActiveClient();
+        requireConsultableClient();
         int size = Math.min(Math.max(limit, 1), 20);
         return creditArticlesRepository.findTopArticleTypesBySoldQuantity(PageRequest.of(0, size))
                 .stream()
@@ -645,7 +645,7 @@ public class CustomerPortalService {
     }
 
     public com.optimize.elykia.customer.web.dto.CustomerAdhesionOverviewDto adhesionOverview() {
-        Client client = requireActiveClient();
+        Client client = requireConsultableClient();
         return customerAdhesionRequestService.overview(client.getId());
     }
 
@@ -666,14 +666,22 @@ public class CustomerPortalService {
         }
     }
 
-    private Client requireActiveClient() {
+    /** Lecture / encaissement d'une opération existante : autorisé pour un client dormant ou archivé. */
+    private Client requireConsultableClient() {
         Client client = contextService.requireClient(contextService.currentUsername());
         customerOnboardingService.assertPortalFeatureAllowed(client);
         return client;
     }
 
+    /** Nouvelle opération (commande, adhésion, déclaration) : client actif uniquement. */
+    private Client requireActiveClient() {
+        Client client = contextService.requireClient(contextService.currentUsername());
+        customerOnboardingService.assertPortalNewOperationAllowed(client);
+        return client;
+    }
+
     private Credit requireOwnedCredit(Long creditId) {
-        Client client = requireActiveClient();
+        Client client = requireConsultableClient();
         Credit credit = creditRepository.findById(creditId)
                 .orElseThrow(() -> new ResourceNotFoundException("credit.not.found"));
         if (credit.getClient() == null || !client.getId().equals(credit.getClient().getId())) {
@@ -683,7 +691,7 @@ public class CustomerPortalService {
     }
 
     private TontineMember requireOwnedTontineMember(Long memberId) {
-        Client client = requireActiveClient();
+        Client client = requireConsultableClient();
         TontineMember member = tontineMemberRepository.findById(memberId)
                 .orElseThrow(() -> new ResourceNotFoundException("tontine.member.not.found"));
         if (member.getState() != com.optimize.common.entities.enums.State.ENABLED) {

@@ -103,7 +103,8 @@ class CustomerPortalServiceTest {
         activeClient.setCollector("COM001");
         when(contextService.currentUsername()).thenReturn("90123456");
         when(contextService.requireClient("90123456")).thenReturn(activeClient);
-        doNothing().when(onboardingService).assertPortalFeatureAllowed(any(Client.class));
+        org.mockito.Mockito.lenient().doNothing().when(onboardingService).assertPortalFeatureAllowed(any(Client.class));
+        org.mockito.Mockito.lenient().doNothing().when(onboardingService).assertPortalNewOperationAllowed(any(Client.class));
     }
 
     @Test

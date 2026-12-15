@@ -217,6 +217,24 @@ export interface ClientHistoryResponse {
   fieldChanges: ClientFieldChangeItem[];
 }
 
+export interface ClientArchivePreviewItem {
+  clientId: number;
+  code?: string;
+  fullName: string;
+  phone?: string;
+  commercialUsername?: string;
+  archivable: boolean;
+  blockers: string[];
+}
+
+export interface ClientArchivePreview {
+  agencyId: number;
+  dormantCount: number;
+  archivableCount: number;
+  protectedByOngoingOpsCount: number;
+  items: ClientArchivePreviewItem[];
+}
+
 export interface ClientRolloverRequest {
   targetYear?: number;
   cutoffDate?: string;
@@ -562,6 +580,36 @@ export class ClientService {
     const headers = this.getHeader();
     return this.http
       .post<ApiResponse<ClientArchiveBatchResult>>(`${this.apiUrl}/archive-dormant`, { reason }, { headers })
+      .pipe(map(resp => resp.data));
+  }
+
+  getArchivePreview(agencyId: number): Observable<ClientArchivePreview> {
+    const headers = this.getHeader();
+    return this.http
+      .get<ApiResponse<ClientArchivePreview>>(`${this.apiUrl}/archive-preview`, {
+        headers,
+        params: { agencyId: String(agencyId) },
+      })
+      .pipe(map(resp => resp.data));
+  }
+
+  exportArchivePreview(agencyId: number): Observable<Blob> {
+    const headers = this.getHeader();
+    return this.http.get(`${this.apiUrl}/archive-preview/export`, {
+      headers,
+      params: { agencyId: String(agencyId) },
+      responseType: 'blob',
+    });
+  }
+
+  archiveAgencyDormants(agencyId: number, reason?: string): Observable<ClientArchiveBatchResult> {
+    const headers = this.getHeader();
+    return this.http
+      .post<ApiResponse<ClientArchiveBatchResult>>(
+        `${this.apiUrl}/archive`,
+        { agencyId, confirm: true, reason },
+        { headers },
+      )
       .pipe(map(resp => resp.data));
   }
 }

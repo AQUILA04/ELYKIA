@@ -12,6 +12,7 @@ import com.optimize.elykia.client.enumeration.ClientType;
 import com.optimize.elykia.client.repository.ClientRepository;
 import com.optimize.elykia.client.service.AccountService;
 import com.optimize.elykia.client.service.ClientService;
+import com.optimize.elykia.client.service.ClientValidationRulesService;
 import com.optimize.elykia.customer.web.dto.ClientRegistrationActivateRequest;
 import com.optimize.elykia.customer.web.dto.ClientRegistrationDto;
 import com.optimize.elykia.customer.web.dto.ClientRegistrationRejectRequest;
@@ -56,6 +57,7 @@ public class ClientRegistrationAdminService {
     private final CustomerNotificationService customerNotificationService;
     private final PaymentProofService paymentProofService;
     private final LocalityService localityService;
+    private final ClientValidationRulesService validationRulesService;
 
     @Transactional(readOnly = true)
     public Page<ClientRegistrationDto> list(
@@ -120,6 +122,7 @@ public class ClientRegistrationAdminService {
             client.setQuarter(locality.getName());
             client.setCustomQuarter(false);
         }
+        validationRulesService.validateForRegistrationActivation(client);
         client.setActivationStatus(ClientActivationStatus.ACTIVE);
         client.setActivationRejectionReason(null);
         client.setActivationRejectedAt(null);

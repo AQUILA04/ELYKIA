@@ -12,6 +12,8 @@ import com.optimize.elykia.customer.web.dto.CustomerPhoneRequest;
 import com.optimize.elykia.customer.web.dto.CustomerRefreshRequest;
 import com.optimize.elykia.customer.web.dto.CustomerRegisterRequest;
 import com.optimize.elykia.customer.web.dto.CustomerSetupPinRequest;
+import com.optimize.elykia.client.dto.ClientValidationRulesDto;
+import com.optimize.elykia.client.service.ClientValidationRulesService;
 import com.optimize.elykia.customer.application.CustomerActivityLogService;
 import com.optimize.elykia.customer.application.CustomerAuthService;
 import jakarta.validation.Valid;
@@ -29,10 +31,16 @@ public class CustomerAuthController {
 
     private final CustomerAuthService customerAuthService;
     private final CustomerActivityLogService activityLogService;
+    private final ClientValidationRulesService validationRulesService;
 
     @GetMapping("/localities")
     public ResponseEntity<List<CustomerLocalityDto>> listLocalities() {
         return ResponseEntity.ok(customerAuthService.listLocalities());
+    }
+
+    @GetMapping("/validation-rules")
+    public ResponseEntity<ClientValidationRulesDto> getValidationRules() {
+        return ResponseEntity.ok(validationRulesService.getRulesDto());
     }
 
     @PostMapping("/check-phone")

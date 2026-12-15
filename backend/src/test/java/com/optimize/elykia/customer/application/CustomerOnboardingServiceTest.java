@@ -85,6 +85,33 @@ class CustomerOnboardingServiceTest {
     }
 
     @Test
+    void assertPortalFeatureAllowed_allowsDormantAndArchivedForConsultation() {
+        for (ClientActivationStatus status : List.of(ClientActivationStatus.DORMANT, ClientActivationStatus.ARCHIVED)) {
+            Client client = new Client();
+            client.setActivationStatus(status);
+            assertDoesNotThrow(() -> service.assertPortalFeatureAllowed(client));
+        }
+    }
+
+    @Test
+    void assertPortalNewOperationAllowed_blocksDormantAndArchivedWithStableCode() {
+        for (ClientActivationStatus status : List.of(ClientActivationStatus.DORMANT, ClientActivationStatus.ARCHIVED)) {
+            Client client = new Client();
+            client.setActivationStatus(status);
+            CustomValidationException ex = assertThrows(CustomValidationException.class,
+                    () -> service.assertPortalNewOperationAllowed(client));
+            assertEquals(CustomerOnboardingService.CLIENT_RENEWAL_REQUIRED, ex.getService());
+        }
+    }
+
+    @Test
+    void assertPortalNewOperationAllowed_allowsActive() {
+        Client client = new Client();
+        client.setActivationStatus(ClientActivationStatus.ACTIVE);
+        assertDoesNotThrow(() -> service.assertPortalNewOperationAllowed(client));
+    }
+
+    @Test
     void assertPortalFeatureAllowed_allowsNull() {
         assertDoesNotThrow(() -> service.assertPortalFeatureAllowed(null));
     }

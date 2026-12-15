@@ -65,8 +65,11 @@
       </form>
       </ng-container>
 
+      <p class="elyk-form-error" *ngIf="renewalRequired()" data-testid="e2e-tontine-join-renewal-banner">
+        Votre dossier doit être mis à jour pour 2027 — rapprochez-vous de votre commercial ou de votre agence avant d'adhérer à une nouvelle session.
+      </p>
       <p class="elyk-form-error" *ngIf="error()">{{ error() }}</p>
-      <ion-button expand="block" class="elyk-btn-gold" [disabled]="isSubmitting() || stakeForm().invalid" (click)="submit.emit()" data-testid="e2e-tontine-join-submit">
+      <ion-button expand="block" class="elyk-btn-gold" [disabled]="isSubmitting() || stakeForm().invalid || renewalRequired()" (click)="submit.emit()" data-testid="e2e-tontine-join-submit">
         <ion-spinner *ngIf="isSubmitting()" name="crescent"></ion-spinner>
         <span *ngIf="!isSubmitting()">Confirmer mon inscription</span>
       </ion-button>

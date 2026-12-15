@@ -1,24 +1,29 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { EMPTY, of } from 'rxjs';
 import { IonicModule } from '@ionic/angular';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { TontineJoinPage } from './tontine-join.page';
 import { CustomerApiService } from '../../shared/services/customer-api.service';
+import { CustomerSessionService } from '../../shared/services/customer-session.service';
 import { LayoutService } from '../../shared/layout/layout.service';
 
 describe('TontineJoinPage', () => {
   let fixture: ComponentFixture<TontineJoinPage>;
   let api: jasmine.SpyObj<CustomerApiService>;
   let router: jasmine.SpyObj<Router>;
+  let requiresRenewal = false;
 
   beforeEach(async () => {
+    requiresRenewal = false;
     api = jasmine.createSpyObj('CustomerApiService', [
       'getCurrentTontineSession',
       'listJoinableTontineSessions',
       'getTontineJoinRecipients',
       'joinTontineSession',
+      'getDashboard',
     ]);
+    api.getDashboard.and.returnValue(of({ activationStatus: 'ACTIVE' } as never));
     api.listJoinableTontineSessions.and.returnValue(of([]));
     api.getCurrentTontineSession.and.returnValue(
       of({
@@ -54,6 +59,19 @@ describe('TontineJoinPage', () => {
       providers: [
         { provide: CustomerApiService, useValue: api },
         { provide: Router, useValue: router },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: { get: () => null } } },
+        },
+        {
+          provide: CustomerSessionService,
+          useValue: {
+            get requiresRenewal() {
+              return requiresRenewal;
+            },
+            updateActivationStatus: () => undefined,
+          },
+        },
         { provide: LayoutService, useValue: { isDesktop: () => false, refresh: () => undefined } },
       ],
     }).compileComponents();
@@ -171,6 +189,15 @@ describe('TontineJoinPage', () => {
     fixture.componentInstance.ionViewWillEnter();
     await fixture.whenStable();
     expect(api.getCurrentTontineSession).toHaveBeenCalled();
+  });
+
+  it('does not join when the dossier requires renewal', async () => {
+    requiresRenewal = true;
+    await enterPage();
+    fixture.componentInstance.selectShortcut(200);
+    expect(fixture.componentInstance.canSubmit()).toBeFalse();
+    await fixture.componentInstance.submit();
+    expect(api.joinTontineSession).not.toHaveBeenCalled();
   });
 
   it('submits join without payment', async () => {

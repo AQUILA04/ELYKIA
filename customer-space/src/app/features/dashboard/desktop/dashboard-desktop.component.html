@@ -23,6 +23,17 @@
       </div>
     </div>
 
+    <div
+      class="banner"
+      *ngIf="dashboard()!.activationStatus === 'DORMANT' || dashboard()!.activationStatus === 'ARCHIVED'"
+      data-testid="e2e-dashboard-renewal">
+      <ion-icon name="alert-circle-outline"></ion-icon>
+      <div>
+        <strong>{{ dashboard()!.activationStatus === 'ARCHIVED' ? 'Dossier archivé' : 'Mise à jour de votre dossier requise' }}</strong>
+        <p>Votre dossier doit être mis à jour pour 2027 — rapprochez-vous de votre commercial ou de votre agence. Vous pouvez continuer à consulter vos achats et tontines en cours.</p>
+      </div>
+    </div>
+
     <ng-container *ngIf="dashboard()!.activationStatus !== 'PENDING'; else pendingOnly">
       <div class="elyk-kpi-row" data-testid="e2e-dashboard-kpis">
         <app-elyk-kpi-card label="Crédit total" [value]="fmt(dashboard()!.totalCreditAmount)" icon="wallet-outline"></app-elyk-kpi-card>

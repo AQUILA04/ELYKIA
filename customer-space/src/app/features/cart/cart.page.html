@@ -3,6 +3,7 @@
     [lines]="lines"
     [totalAmount]="totalAmount"
     [isSubmitting]="isSubmitting"
+    [renewalRequired]="isRenewalRequired"
     [error]="error"
     [label]="label.bind(this)"
     [lineTotal]="lineTotal.bind(this)"
@@ -116,11 +117,14 @@
 
 <ion-footer class="elyk-ion-footer ion-no-border" *ngIf="lines.length > 0">
   <div class="elyk-footer-inner">
+    <p class="elyk-form-error" *ngIf="isRenewalRequired" data-testid="e2e-cart-renewal-banner">
+      Votre dossier doit être mis à jour pour 2027 — rapprochez-vous de votre commercial ou de votre agence avant de passer une nouvelle commande.
+    </p>
     <ion-button
       expand="block"
       class="elyk-btn-gold"
       data-testid="e2e-cart-submit"
-      [disabled]="isSubmitting"
+      [disabled]="isSubmitting || isRenewalRequired"
       (click)="submitOrder()">
       <ion-spinner *ngIf="isSubmitting" name="crescent"></ion-spinner>
       <span *ngIf="!isSubmitting">Passer la commande</span>

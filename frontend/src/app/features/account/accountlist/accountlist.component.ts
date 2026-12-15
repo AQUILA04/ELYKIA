@@ -1,7 +1,10 @@
+import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { NgxPermissionsModule } from 'ngx-permissions';
 import { AccountService, Account, AccountKpis } from '../service/account.service';
-import { PageEvent } from '@angular/material/paginator';
-import { ActivatedRoute, Router } from '@angular/router';
 import { TokenStorageService } from '@shared/service/token-storage.service';
 import { Observable } from 'rxjs';
 import { AlertService } from '@shared/service/alert.service';
@@ -17,7 +20,8 @@ interface AccountListState {
   templateUrl: './accountlist.component.html',
   styleUrls: ['./accountlist.component.scss'],
   encapsulation: ViewEncapsulation.None,
-  standalone: false
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterModule, NgxPermissionsModule, MatPaginatorModule],
 })
 export class AccountListComponent implements OnInit, OnDestroy {
   private readonly STATE_KEY = 'accountListState';

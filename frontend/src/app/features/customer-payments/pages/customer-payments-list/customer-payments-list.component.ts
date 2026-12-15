@@ -1,6 +1,7 @@
+import { CommonModule } from '@angular/common';
 import { Component, OnInit, OnDestroy, ViewEncapsulation } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { Observable } from 'rxjs';
 import { AlertService } from '@shared/service/alert.service';
 import {
@@ -19,7 +20,8 @@ type PaymentTab = 'credit' | 'tontine';
   templateUrl: './customer-payments-list.component.html',
   styleUrls: ['./customer-payments-list.component.scss'],
   encapsulation: ViewEncapsulation.None,
-  standalone: false
+  standalone: true,
+  imports: [CommonModule, RouterModule],
 })
 export class CustomerPaymentsListComponent implements OnInit, OnDestroy {
   tab: PaymentTab = 'credit';

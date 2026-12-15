@@ -14,7 +14,7 @@ describe('AccountdetailsComponent', () => {
             navigate: vi.fn().mockName("Router.navigate")
         };
         await TestBed.configureTestingModule({
-            declarations: [AccountdetailsComponent],
+            imports: [AccountdetailsComponent],
             providers: [
                 { provide: Router, useValue: router },
                 {

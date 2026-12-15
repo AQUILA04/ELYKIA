@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { UserJournalService } from '../../core/telemetry/user-journal.service';
 import { CustomerApiService } from '../../shared/services/customer-api.service';
+import { CustomerSessionService } from '../../shared/services/customer-session.service';
 import {
   CustomerTontineJoinResponse,
   CustomerTontineSession,
@@ -47,6 +48,7 @@ import { TontineJoinDesktopComponent } from './desktop/tontine-join-desktop.comp
 export class TontineJoinPage implements ViewWillEnter {
   readonly layout = inject(LayoutService);
   private readonly journal = inject(UserJournalService);
+  private readonly customerSession = inject(CustomerSessionService);
   readonly stakeShortcuts = STAKE_SHORTCUTS;
   session: CustomerTontineSession | null = null;
   joinableSessions: CustomerTontineSession[] = [];
@@ -63,6 +65,8 @@ export class TontineJoinPage implements ViewWillEnter {
   error = '';
   success: CustomerTontineJoinResponse | null = null;
   selectedShortcut: number | null = 100;
+
+  get isRenewalRequired(): boolean { return this.customerSession.requiresRenewal; }
 
   constructor(
     private api: CustomerApiService,
@@ -88,6 +92,12 @@ export class TontineJoinPage implements ViewWillEnter {
     this.isLoadingSession = true;
     this.error = '';
     try {
+      try {
+        const dashboard = await firstValueFrom(this.api.getDashboard());
+        this.customerSession.updateActivationStatus(dashboard.activationStatus);
+      } catch {
+        // Le garde serveur reste la référence si le tableau de bord ne répond pas.
+      }
       // Toujours confirmer côté backend avant d'afficher le formulaire d'inscription.
       const requestedId = this.route.snapshot.queryParamMap.get('sessionId');
       try {
@@ -235,7 +245,7 @@ export class TontineJoinPage implements ViewWillEnter {
   }
 
   canSubmit(): boolean {
-    if (this.stakeForm.invalid || this.isSubmitting || !this.session?.joinable) {
+    if (this.isRenewalRequired || this.stakeForm.invalid || this.isSubmitting || !this.session?.joinable) {
       return false;
     }
     if (this.includeInitialPayment && this.showManualPayment && this.paymentForm.invalid) {

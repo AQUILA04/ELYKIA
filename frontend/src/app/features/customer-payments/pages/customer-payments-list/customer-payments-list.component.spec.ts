@@ -47,7 +47,7 @@ describe('CustomerPaymentsListComponent', () => {
         tontineService.list.mockReturnValue(of([]));
 
         await TestBed.configureTestingModule({
-            declarations: [CustomerPaymentsListComponent],
+            imports: [CustomerPaymentsListComponent],
             providers: [
                 { provide: CustomerMobileMoneySubmissionService, useValue: creditService },
                 { provide: CustomerTontineMmSubmissionService, useValue: tontineService },

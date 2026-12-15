@@ -1,6 +1,8 @@
+import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Router, ActivatedRoute } from '@angular/router';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, ActivatedRoute, RouterModule } from '@angular/router';
+import { SharedComponentsModule } from '@shared/components/shared-components.module';
 import { Subject, combineLatest } from 'rxjs';
 import { map, takeUntil } from 'rxjs/operators';
 import { AccountService } from '../service/account.service';
@@ -14,7 +16,8 @@ import { FeatureFlagService, FeatureFlags } from '@shared/service/feature-flag.s
   templateUrl: './accountadd.component.html',
   styleUrls: ['./accountadd.component.scss'],
   encapsulation: ViewEncapsulation.None,
-  standalone: false
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule, RouterModule, SharedComponentsModule],
 })
 export class AccountAddComponent implements OnInit, OnDestroy {
   private dateIntervalId?: ReturnType<typeof setInterval>;

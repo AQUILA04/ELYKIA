@@ -1,1 +1,1 @@
-export * from './client-registrations.module';
+export * from './client-registrations.routes';

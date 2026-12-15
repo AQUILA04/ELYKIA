@@ -121,4 +121,29 @@ public final class ClientLifecycleDtos {
             String executedBy
     ) {
     }
+
+    /** Ligne d'un client dormant dans la prévisualisation d'archivage (PU-06). */
+    public record ArchivePreviewItem(
+            Long clientId,
+            String code,
+            String fullName,
+            String phone,
+            String commercialUsername,
+            boolean archivable,
+            List<String> blockers
+    ) {
+    }
+
+    /** Prévisualisation de l'archivage des dormants d'une agence (RG-34, RG-35). */
+    public record ArchivePreview(
+            Long agencyId,
+            long dormantCount,
+            long archivableCount,
+            long protectedByOngoingOpsCount,
+            List<ArchivePreviewItem> items
+    ) {
+    }
+
+    public record ArchiveAgencyRequest(Long agencyId, Boolean confirm, String reason) {
+    }
 }

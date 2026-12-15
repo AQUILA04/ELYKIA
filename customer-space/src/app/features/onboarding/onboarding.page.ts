@@ -10,6 +10,7 @@ import { CustomerSessionService } from '../../shared/services/customer-session.s
 import {
   CustomerInitialDeposit,
   CustomerOnboardingStatus,
+  CustomerValidationRules,
   MobileMoneyRecipient,
 } from '../../shared/models/customer.model';
 import { CARD_TYPE_OPTIONS } from '../../shared/models/customer-auth.model';
@@ -50,6 +51,8 @@ export class OnboardingPage implements ViewWillEnter {
   error = '';
   success = '';
   cardPhotoDataUrl = '';
+  private validationRules: CustomerValidationRules | null = null;
+  private idRulesBound = false;
   readonly cardTypes = CARD_TYPE_OPTIONS;
   section: 'menu' | 'id' | 'deposit' = 'menu';
 
@@ -103,6 +106,53 @@ export class OnboardingPage implements ViewWillEnter {
     return FALLBACK_DEPOSIT_NUMBER;
   }
 
+  private applyIdCardRules(): void {
+    const card = this.idForm.get('cardID');
+    if (!card) {
+      return;
+    }
+    const rules = this.validationRules;
+    card.setValidators([
+      Validators.required,
+      Validators.maxLength(100),
+      (control) => {
+        const value = String(control.value ?? '').replace(/\s/g, '');
+        if (!value || !rules) {
+          return null;
+        }
+        const forbidden = (rules.forbiddenGenericCardIds ?? []).map((id) => id.replace(/\s/g, ''));
+        if (forbidden.includes(value)) {
+          return { genericCard: true };
+        }
+        const typeCode = String(this.idForm.get('cardType')?.value ?? '');
+        const type = (rules.idCardTypes ?? []).find((item) => item.active && item.code === typeCode);
+        if (!type) {
+          return null;
+        }
+        if (value.length < type.minLength || value.length > type.maxLength) {
+          return { cardLength: true };
+        }
+        if (type.regexPattern) {
+          try {
+            if (!new RegExp(type.regexPattern).test(value)) {
+              return { cardFormat: true };
+            }
+          } catch {
+            return { cardFormat: true };
+          }
+        }
+        return null;
+      },
+    ]);
+    card.updateValueAndValidity({ emitEvent: false });
+    if (!this.idRulesBound) {
+      this.idRulesBound = true;
+      this.idForm.get('cardType')?.valueChanges.subscribe(() => {
+        card.updateValueAndValidity({ emitEvent: false });
+      });
+    }
+  }
+
   onHeaderBack(): void {
     if (this.section === 'menu') {
       this.goDashboard();
@@ -117,6 +167,12 @@ export class OnboardingPage implements ViewWillEnter {
     try {
       this.status = await firstValueFrom(this.api.getOnboardingStatus());
       this.session.updateActivationStatus(this.status.activationStatus);
+      try {
+        this.validationRules = await firstValueFrom(this.api.getValidationRules());
+        this.applyIdCardRules();
+      } catch {
+        this.validationRules = null;
+      }
       this.idForm.patchValue({
         cardType: this.status.cardType ?? '',
         cardID: this.status.cardID ?? '',
@@ -171,7 +227,8 @@ export class OnboardingPage implements ViewWillEnter {
       this.error = 'Indiquez le type et le numéro de votre pièce d\'identité.';
       return;
     }
-    if (!this.cardPhotoDataUrl) {
+    const photoRequired = this.validationRules?.idCardPhotoRequired !== false;
+    if (photoRequired && !this.cardPhotoDataUrl) {
       this.error = 'La photo de la pièce est obligatoire.';
       return;
     }

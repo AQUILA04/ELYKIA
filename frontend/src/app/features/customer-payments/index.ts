@@ -1,1 +1,1 @@
-export * from './customer-payments.module';
+export * from './customer-payments.routes';

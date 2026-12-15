@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { IonicModule, ViewWillEnter } from '@ionic/angular';
-import { firstValueFrom, Observable } from 'rxjs';
+import { firstValueFrom, Observable, Subscription } from 'rxjs';
 import { UserJournalService } from '../../core/telemetry/user-journal.service';
 import { TelemetryContextService } from '../../core/telemetry/telemetry-context.service';
 import { CustomerApiService } from '../../shared/services/customer-api.service';
@@ -106,6 +106,8 @@ export class AuthPage implements ViewWillEnter, OnDestroy {
   registerForm: FormGroup;
   registerPinForm: FormGroup;
 
+  validationRules: { minAge?: number; allowedPhonePrefixes?: string[]; forbiddenGenericPhones?: string[] } | null = null;
+  private rulesSub?: Subscription;
   private resendTimer: ReturnType<typeof setInterval> | null = null;
 
   constructor(
@@ -116,7 +118,16 @@ export class AuthPage implements ViewWillEnter, OnDestroy {
     private router: Router,
   ) {
     this.phoneForm = this.fb.group({
-      phone: ['', [Validators.required, togoMobilePhoneValidator()]],
+      phone: [
+        '',
+        [
+          Validators.required,
+          togoMobilePhoneValidator({
+            allowedPrefixes: () => this.validationRules?.allowedPhonePrefixes ?? [],
+            forbiddenPhones: () => this.validationRules?.forbiddenGenericPhones ?? [],
+          }),
+        ],
+      ],
     });
     this.pinForm = this.fb.group({
       pin: ['', [Validators.required, Validators.pattern(/^\d{4,6}$/)]],
@@ -143,6 +154,7 @@ export class AuthPage implements ViewWillEnter, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.rulesSub?.unsubscribe();
     this.clearResendTimer();
   }
 
@@ -150,6 +162,33 @@ export class AuthPage implements ViewWillEnter, OnDestroy {
     if (!this.session.isAuthenticated) {
       this.resetWizard();
     }
+    this.loadValidationRules();
+  }
+
+  private loadValidationRules(): void {
+    if (typeof this.api.getValidationRules !== 'function') {
+      return;
+    }
+    this.rulesSub?.unsubscribe();
+    this.rulesSub = this.api.getValidationRules().subscribe({
+      next: (rules) => {
+        if (!rules) {
+          return;
+        }
+        this.validationRules = rules;
+        if (rules.minAge && rules.minAge > 0) {
+          this.registerForm.get('dateOfBirth')?.setValidators([
+            Validators.required,
+            adultDateOfBirthValidator(rules.minAge),
+          ]);
+          this.registerForm.get('dateOfBirth')?.updateValueAndValidity({ emitEvent: false });
+        }
+        this.phoneForm.get('phone')?.updateValueAndValidity({ emitEvent: false });
+      },
+      error: () => {
+        // Fallback silencieux sur les règles locales par défaut.
+      },
+    });
   }
 
   private resetWizard(): void {

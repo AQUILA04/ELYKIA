@@ -6,28 +6,28 @@
 
 .customer-payments-list-page {
   /* Projet */
-  --navy:          var(--brand-primary, #003366);
-  --navy-dark:     var(--brand-primary-dark, #002244);
-  --navy-pale:     var(--brand-primary-pale, #e8eef6);
-  --navy-xpale:    var(--brand-primary-xpale, #f0f4f9);
+  --navy:          var(--ely-color-primary);
+  --navy-dark:     var(--ely-color-primary-hover);
+  --navy-pale:     var(--ely-color-primary-subtle);
+  --navy-xpale:    var(--ely-color-primary-surface);
 
   /* Fonds */
-  --bg-page:       #f2f4f8;
-  --bg-white:      #ffffff;
+  --bg-page:       var(--ely-surface-page);
+  --bg-white:      var(--ely-surface-card);
 
   /* Bordures */
-  --border:        #dde3ec;
-  --border-dark:   #c5cfe0;
+  --border:        var(--ely-border);
+  --border-dark:   var(--ely-border-strong);
 
   /* Textes */
-  --text-body:     #333333;
-  --text-muted:    #6b7a99;
-  --text-light:    #9aacc4;
+  --text-body:     var(--ely-text);
+  --text-muted:    var(--ely-text-muted);
+  --text-light:    var(--ely-text-subtle);
 
   /* Statuts */
-  --green:         #1d8a3c;
-  --orange:        #c75000;
-  --red:           #dc2626;
+  --green:         var(--ely-status-ok);
+  --orange:        var(--ely-status-warn);
+  --red:           var(--ely-status-late);
 
   /* Ombres */
   --shadow-sm:  0 1px 3px rgba(0, 51, 102, 0.08);
@@ -54,7 +54,7 @@
   max-width: 1200px;
   margin: 0 auto;
   padding: 16px 24px 48px;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--ely-font-sans);
   background-color: var(--bg-page);
   min-height: calc(100vh - 80px);
 }
@@ -79,7 +79,7 @@
 .customer-payments-list-page .breadcrumb-link svg { width: 16px; height: 16px; }
 
 .customer-payments-list-page .date-display {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 11px;
   color: var(--text-light);
 }
@@ -105,11 +105,11 @@
   letter-spacing: .1em;
   text-transform: uppercase;
   color: var(--text-light);
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
 }
 
 .customer-payments-list-page .last-update {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 11px;
   color: var(--text-light);
 }
@@ -290,7 +290,7 @@
   background-color: var(--navy-xpale);
 }
 .customer-payments-list-page .data-table tbody tr.highlighted-row td {
-  background-color: #f0f7ff;
+  background-color: var(--ely-color-primary-surface);
 }
 
 .customer-payments-list-page .btn-detail {
@@ -299,7 +299,7 @@
   gap: 5px;
   padding: 5px 12px;
   border-radius: var(--radius-sm);
-  font-family: 'Inter', sans-serif;
+  font-family: var(--ely-font-sans);
   font-size: 12px;
   font-weight: 600;
   background: var(--navy-xpale);
@@ -320,7 +320,7 @@
   align-items: center;
   padding: 6px 12px;
   border-radius: var(--radius-sm);
-  font-family: 'Inter', sans-serif;
+  font-family: var(--ely-font-sans);
   font-size: 12px;
   font-weight: 600;
   background: var(--green);
@@ -330,7 +330,7 @@
   transition: all .18s;
 }
 .customer-payments-list-page .btn-success-solid:hover {
-  background: #166e30;
+  background: var(--ely-status-ok);
 }
 
 .customer-payments-list-page .btn-danger-outline {
@@ -338,7 +338,7 @@
   align-items: center;
   padding: 6px 12px;
   border-radius: var(--radius-sm);
-  font-family: 'Inter', sans-serif;
+  font-family: var(--ely-font-sans);
   font-size: 12px;
   font-weight: 600;
   background: transparent;
@@ -348,7 +348,7 @@
   transition: all .18s;
 }
 .customer-payments-list-page .btn-danger-outline:hover {
-  background: #fef2f2;
+  background: var(--ely-status-late-bg);
 }
 
 .customer-payments-list-page .empty-state {
@@ -387,25 +387,25 @@
   font-weight: 600;
 }
 .customer-payments-list-page .proof-badge.warn {
-  background: #fef3c7;
-  color: #b45309;
+  background: var(--ely-status-warn-bg);
+  color: var(--ely-status-warn);
 }
 .customer-payments-list-page .proof-badge.danger {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--ely-status-late-bg);
+  color: var(--ely-status-late);
 }
 .customer-payments-list-page .mm-proof-amount {
   font-weight: 700;
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 15px;
   color: var(--navy);
 }
 .customer-payments-list-page .mm-proof-phone {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   color: var(--text-muted);
 }
 .customer-payments-list-page .mm-proof-reference {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
 }
 .customer-payments-list-page .proof-preview-overlay {
   position: fixed;
@@ -418,7 +418,7 @@
   padding: 24px;
 }
 .customer-payments-list-page .proof-preview-modal {
-  background: #fff;
+  background: var(--ely-surface-card);
   border-radius: 12px;
   max-width: min(920px, 96vw);
   max-height: 90vh;

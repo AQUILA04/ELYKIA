@@ -409,6 +409,13 @@ export const APP_MODULES: readonly AppModule[] = [
             route: '/client/validation-settings',
             permissions: ['ROLE_CLIENT_VALIDATION_SETTINGS', 'ROLE_CLIENT_ARCHIVE_DORMANT', 'ROLE_ADMIN'],
           },
+          {
+            id: 'clients.archive',
+            label: 'Archivage des dormants',
+            icon: 'archive',
+            route: '/client/archive',
+            permissions: ['ROLE_CLIENT_ARCHIVE_DORMANT', 'ROLE_ADMIN'],
+          },
         ],
       },
       {

@@ -16,6 +16,7 @@ import {
 } from '../models/customer-auth.model';
 import {
   CustomerDashboard,
+  CustomerValidationRules,
   CustomerPurchase,
   CustomerRecovery,
   MobileMoneyPaymentRequest,
@@ -95,6 +96,10 @@ export class CustomerApiService {
 
   getLocalities(): Observable<CustomerLocality[]> {
     return this.http.get<CustomerLocality[]>(`${this.base}/auth/localities`);
+  }
+
+  getValidationRules(): Observable<CustomerValidationRules> {
+    return this.http.get<CustomerValidationRules>(`${this.base}/auth/validation-rules`);
   }
 
   // ─── ONBOARDING ──────────────────────────────────────────────────────────
