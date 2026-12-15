@@ -92,6 +92,13 @@ public class TontineService extends GenericService<TontineMember, Long> {
     public void setTontineMemberRelayService(TontineMemberRelayService tontineMemberRelayService) {
         this.tontineMemberRelayService = tontineMemberRelayService;
     }
+
+    private TontinePackEnrollmentService packEnrollmentService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setPackEnrollmentService(TontinePackEnrollmentService packEnrollmentService) {
+        this.packEnrollmentService = packEnrollmentService;
+    }
     private final ParameterService parameterService;
     private final org.springframework.context.ApplicationEventPublisher eventPublisher;
     private BusinessMetricsPublisher metricsPublisher;
@@ -449,6 +456,9 @@ public class TontineService extends GenericService<TontineMember, Long> {
         newMember.getAmountHistory().add(history);
 
         TontineMember savedMember = this.create(newMember);
+        if (dto.getTontinePackId() != null && packEnrollmentService != null) {
+            packEnrollmentService.attachPackOnEnrollment(savedMember, dto.getTontinePackId());
+        }
 
         if (eventPublisher != null) {
             eventPublisher.publishEvent(new com.optimize.elykia.tontine.event.TontineMemberEnrolledEvent(

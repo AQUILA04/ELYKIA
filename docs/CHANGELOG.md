@@ -9,6 +9,37 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [2.39.0] — 2026-12-15
+
+### Added
+
+- **Étape 3 — Packs Tontine prédéfinis (migrations Flyway `V113__tontine_packs_catalog_and_enrollment.sql`, `V114__tontine_pack_tracking_and_delivery.sql`).**
+  - **Catalogue, répartition prorata & permissions (`Lot 3.1`)** : tables `tontine_pack`, `tontine_pack_agency`, `tontine_pack_item`, `tontine_pack_history`, `tontine_member_pack_history`, extension `tontine_member` (`tontine_pack_id`, `formula_type`, `pack_chosen_at`) et `tontine_membership_request`, permissions `ROLE_TONTINE_PACK_MANAGE` / `ROLE_TONTINE_PACK_CHANGE_APPROVE` et 6 paramètres `TONTINE_PACK_*` dans `application.yml`.
+  - **Moteurs métier (`TontinePackAllocator`, `TontinePackCatalogService`, `TontinePackEnrollmentService`)** : composition ≥ 2 articles distincts (`RG-01`), valorisation grille tontine (`RG-02`), répartition prorata au franc entier avec report d'arrondi sur la plus forte ligne (`RG-37`), publication figée (`RG-06`), duplication vers `DRAFT` (`RG-07`), verrou pessimiste et fermeture auto à 100 % du quota (`RG-05`), mise minimale `200` FCFA/j (`RG-10`), changement de pack dans le délai ou soumis à approbation (`RG-15`), masquage strict coût/marge hors `ROLE_TONTINE_PACK_MANAGE` (`RG-48`).
+  - **Suivi collecte, besoins, substitutions & bilan (`Lot 3.2`)** : tables `tontine_pack_substitution_request` et `tontine_pack_need_snapshot`, extensions `tontine_delivery` / `tontine_delivery_item`, `TontinePackTrackingAndDeliveryService`, nature de trésorerie `TreasuryMovementNature.TONTINE_SURPLUS_REFUND` (`REQUIRES_FUNDS`), contrôleur REST `/api/v2/tontine/packs/**` et endpoint espace client `GET /api/customer/tontine/packs`.
+  - **Catalogue IA & Guide** : `schema-catalog.json` enrichi (+7 tables + colonnes packs) et index RAG `user-guide-index.json` régénéré.
+
+## Frontend — [3.24.0] — 2026-12-15
+
+### Added
+
+- **Écrans Packs Tontine v2 (100 % standalone Angular 21, `--ely-*`, 0 hex).**
+  - `/tontine/packs` (`TontinePacksCatalogComponent`), `/tontine/packs/tracking` (`TontinePacksTrackingComponent`), `/tontine/packs/needs` (`TontinePacksNeedsComponent`) et `/tontine/packs/dashboard` (`TontinePacksDashboardComponent`), client API `TontinePackV2Service`, routes lazy dans `tontine.routes.ts` et section **Packs prédéfinis** dans `app-modules.registry.ts`.
+
+## Mobile — [3.8.0] — 2026-12-15
+
+### Added
+
+- **SQLite `v48` — Alignement Tontine Lot 9 & Packs Tontine hors ligne.**
+  - Collectes deux dates (`cotisationDate`, `receivedOn` sur `tontine_collections`), prise en charge des statuts v2 `ORDER_AWAITING`, `READY` et `SETTLED_NO_DELIVERY` dans `tontine-delivery-status.util.ts`.
+  - Tables locales `tontine_packs` & `tontine_pack_items`, colonnes pack sur `tontine_members` / `tontine_deliveries`, et référentiel local-first `TontinePackRepository`.
+
+## Customer-space — [0.22.0] — 2026-12-15
+
+### Added
+
+- **Packs Tontine & statuts v2.** Extension de `TontineDeliveryStatus` (`ORDER_AWAITING`, `READY`, `SETTLED_NO_DELIVERY`), consommation de `GET /api/customer/tontine/packs` et sélecteur de pack (ou formule libre) dans `TontineJoinPage` avec transmission de `tontinePackId`.
+
 ## Backend — [2.38.0] — 2026-12-14
 
 ### Added

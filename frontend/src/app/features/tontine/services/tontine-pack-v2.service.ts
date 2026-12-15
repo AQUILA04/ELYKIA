@@ -1,0 +1,192 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable, map } from 'rxjs';
+import { environment } from '@env/environment';
+import { ElyPage } from '@shared/models/ely-page.model';
+
+interface ApiEnvelope<T> {
+  data: T;
+  message?: string;
+}
+
+export type TontinePackStatus = 'DRAFT' | 'PUBLISHED' | 'CLOSED_TO_ENROLLMENT' | 'ARCHIVED';
+export type TontinePackProgressStatus = 'ON_TRACK' | 'BEHIND' | 'PACK_REACHED';
+
+export interface TontinePackItemView {
+  id: number;
+  articleId: number;
+  articleName: string;
+  salePackMode: string;
+  packLabel?: string | null;
+  unitsPerPack: number;
+  quantity: number;
+  tontineUnitPrice: number;
+  retailLineAmount: number;
+  allocatedLineAmount: number;
+  estimatedUnitCost?: number | null;
+}
+
+export interface TontinePackView {
+  id: number;
+  tontineSessionId: number;
+  code: string;
+  name: string;
+  description?: string | null;
+  imageObjectKey?: string | null;
+  scopeAllAgencies: boolean;
+  agencyIds: number[];
+  retailValue: number;
+  packPrice: number;
+  discountAmount: number;
+  discountPercent: number;
+  associatedDailyStake: number;
+  estimatedCost?: number | null;
+  estimatedMargin?: number | null;
+  quota?: number | null;
+  enrolledCount: number;
+  status: TontinePackStatus;
+  publishedAt?: string | null;
+  publishedBy?: string | null;
+  closeReason?: string | null;
+  items: TontinePackItemView[];
+}
+
+export interface SaveTontinePackRequest {
+  tontineSessionId: number;
+  code: string;
+  name: string;
+  description?: string | null;
+  scopeAllAgencies: boolean;
+  agencyIds?: number[];
+  packPrice: number;
+  quota?: number | null;
+  items: Array<{ articleId: number; quantity: number; salePackMode?: string; unitsPerPack?: number }>;
+}
+
+export interface TontineMemberProgressRow {
+  memberId: number;
+  clientId: number;
+  clientName: string;
+  clientPhone?: string | null;
+  commercialUsername?: string | null;
+  packId: number;
+  packCode: string;
+  packName: string;
+  packPrice: number;
+  availableContribution: number;
+  projectedBalance: number;
+  shortfall: number;
+  progressPercent: number;
+  status: TontinePackProgressStatus;
+}
+
+export interface TontineNeedArticleRow {
+  snapshotDate: string;
+  sessionId: number;
+  agencyId?: number | null;
+  articleId: number;
+  articleName: string;
+  maxQty: number;
+  probableQty: number;
+  warehouseAvailable: number;
+  commercialTontineStock: number;
+  pendingPoQty: number;
+  toBuyQty: number;
+}
+
+export interface TontinePackBreakdownRow {
+  packId: number;
+  code: string;
+  name: string;
+  status: TontinePackStatus;
+  enrolledCount: number;
+  quota?: number | null;
+  packPrice: number;
+  retailValue: number;
+  totalCommittedRevenue: number;
+  totalDiscountGranted: number;
+  estimatedTotalMargin?: number | null;
+}
+
+export interface TontinePackDashboardView {
+  sessionId?: number | null;
+  totalPacks: number;
+  publishedPacks: number;
+  packEnrolledMembers: number;
+  freeFormulaMembers: number;
+  reachedCount: number;
+  onTrackCount: number;
+  behindCount: number;
+  totalPackCommittedRevenue: number;
+  totalDiscountGranted: number;
+  estimatedTotalMargin?: number | null;
+  packs: TontinePackBreakdownRow[];
+}
+
+@Injectable({ providedIn: 'root' })
+export class TontinePackV2Service {
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = `${environment.apiUrl}/api/v2/tontine/packs`;
+
+  listPacks(sessionId?: number | null, status?: TontinePackStatus | null, page = 0, size = 20): Observable<ElyPage<TontinePackView>> {
+    let params = new HttpParams().set('page', String(page)).set('size', String(size));
+    if (sessionId) params = params.set('sessionId', String(sessionId));
+    if (status) params = params.set('status', status);
+    return this.http.get<ApiEnvelope<ElyPage<TontinePackView>>>(this.baseUrl, { params }).pipe(map((r) => r.data));
+  }
+
+  listPublished(sessionId?: number | null, agencyId?: number | null): Observable<TontinePackView[]> {
+    let params = new HttpParams();
+    if (sessionId) params = params.set('sessionId', String(sessionId));
+    if (agencyId) params = params.set('agencyId', String(agencyId));
+    return this.http.get<ApiEnvelope<TontinePackView[]>>(`${this.baseUrl}/published`, { params }).pipe(map((r) => r.data ?? []));
+  }
+
+  createPack(req: SaveTontinePackRequest): Observable<TontinePackView> {
+    return this.http.post<ApiEnvelope<TontinePackView>>(this.baseUrl, req).pipe(map((r) => r.data));
+  }
+
+  publishPack(id: number): Observable<TontinePackView> {
+    return this.http.post<ApiEnvelope<TontinePackView>>(`${this.baseUrl}/${id}/publish`, {}).pipe(map((r) => r.data));
+  }
+
+  closePack(id: number, reason: string): Observable<TontinePackView> {
+    return this.http.post<ApiEnvelope<TontinePackView>>(`${this.baseUrl}/${id}/close`, { reason }).pipe(map((r) => r.data));
+  }
+
+  duplicatePack(id: number): Observable<TontinePackView> {
+    return this.http.post<ApiEnvelope<TontinePackView>>(`${this.baseUrl}/${id}/duplicate`, {}).pipe(map((r) => r.data));
+  }
+
+  deletePack(id: number): Observable<boolean> {
+    return this.http.delete<ApiEnvelope<boolean>>(`${this.baseUrl}/${id}`).pipe(map((r) => Boolean(r.data)));
+  }
+
+  listTracking(sessionId?: number | null, commercialUsername?: string | null, packId?: number | null): Observable<TontineMemberProgressRow[]> {
+    let params = new HttpParams();
+    if (sessionId) params = params.set('sessionId', String(sessionId));
+    if (commercialUsername) params = params.set('commercialUsername', commercialUsername);
+    if (packId) params = params.set('packId', String(packId));
+    return this.http.get<ApiEnvelope<TontineMemberProgressRow[]>>(`${this.baseUrl}/tracking`, { params }).pipe(map((r) => r.data ?? []));
+  }
+
+  listNeeds(sessionId?: number | null, agencyId?: number | null): Observable<TontineNeedArticleRow[]> {
+    let params = new HttpParams();
+    if (sessionId) params = params.set('sessionId', String(sessionId));
+    if (agencyId) params = params.set('agencyId', String(agencyId));
+    return this.http.get<ApiEnvelope<TontineNeedArticleRow[]>>(`${this.baseUrl}/needs`, { params }).pipe(map((r) => r.data ?? []));
+  }
+
+  refreshNeeds(sessionId?: number | null, agencyId?: number | null): Observable<TontineNeedArticleRow[]> {
+    let params = new HttpParams();
+    if (sessionId) params = params.set('sessionId', String(sessionId));
+    if (agencyId) params = params.set('agencyId', String(agencyId));
+    return this.http.post<ApiEnvelope<TontineNeedArticleRow[]>>(`${this.baseUrl}/needs/refresh`, {}, { params }).pipe(map((r) => r.data ?? []));
+  }
+
+  getDashboard(sessionId?: number | null): Observable<TontinePackDashboardView> {
+    let params = new HttpParams();
+    if (sessionId) params = params.set('sessionId', String(sessionId));
+    return this.http.get<ApiEnvelope<TontinePackDashboardView>>(`${this.baseUrl}/dashboard`, { params }).pipe(map((r) => r.data));
+  }
+}

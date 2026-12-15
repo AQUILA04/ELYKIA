@@ -50,6 +50,15 @@ public class TontineDeliveryItem {
     @Column(name = "total_price", nullable = false, precision = 19, scale = 2)
     private BigDecimal totalPrice;
 
+    @Column(name = "tontine_pack_item_id")
+    private Long tontinePackItemId;
+
+    @Column(name = "substituted_from_article_id")
+    private Long substitutedFromArticleId;
+
+    @Column(name = "allocated_line_amount", precision = 19, scale = 2)
+    private BigDecimal allocatedLineAmount;
+
     @Embedded
     private SaleLinePricing saleLine = new SaleLinePricing();
 }

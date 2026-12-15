@@ -1,0 +1,128 @@
+package com.optimize.elykia.tontine.application;
+
+import com.optimize.common.entities.exception.CustomValidationException;
+import com.optimize.elykia.inventory.domain.Articles;
+import com.optimize.elykia.inventory.infrastructure.persistence.ArticlesRepository;
+import com.optimize.elykia.tontine.domain.TontinePack;
+import com.optimize.elykia.tontine.domain.TontinePackStatus;
+import com.optimize.elykia.tontine.infrastructure.persistence.TontinePackHistoryRepository;
+import com.optimize.elykia.tontine.infrastructure.persistence.TontinePackRepository;
+import com.optimize.elykia.tontine.infrastructure.persistence.TontineSessionRepository;
+import com.optimize.elykia.tontine.web.dto.TontinePackDtos;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class TontinePackCatalogServiceTest {
+
+    @Mock private TontinePackRepository packRepository;
+    @Mock private TontinePackHistoryRepository historyRepository;
+    @Mock private TontineSessionRepository sessionRepository;
+    @Mock private ArticlesRepository articlesRepository;
+    @Mock private TontinePriceGridService priceGridService;
+    @Mock private TontineSettings settings;
+
+    private TontinePackCatalogService service;
+
+    @BeforeEach
+    void setUp() {
+        Clock clock = Clock.fixed(Instant.parse("2027-01-10T09:00:00Z"), ZoneOffset.UTC);
+        service = new TontinePackCatalogService(
+                packRepository, historyRepository, sessionRepository,
+                articlesRepository, priceGridService, settings, clock);
+    }
+
+    private static Articles article(Long id, String name, double sell, double cost) {
+        Articles a = new Articles();
+        a.setId(id);
+        a.setName(name);
+        a.setSellingPrice(sell);
+        a.setCreditSalePrice(sell);
+        a.setPurchasePrice(cost);
+        return a;
+    }
+
+    @Test
+    void createPack_rejectsLessThanTwoArticles() {
+        var req = new TontinePackDtos.SavePackRequest(
+                1L, "PACK-1", "Pack Solo", null, null, true, Set.of(),
+                new BigDecimal("10000"), 10,
+                List.of(new TontinePackDtos.PackItemRequest(1L, "UNIT", null, 1, 2)));
+        assertThrows(CustomValidationException.class, () -> service.createPack(req));
+    }
+
+    @Test
+    void createPack_computesProrataDiscountMarginAndMasksFinancialsWhenRequested() {
+        when(sessionRepository.existsById(1L)).thenReturn(true);
+        when(packRepository.existsByTontineSessionIdAndCodeIgnoreCase(1L, "PACK-FAM")).thenReturn(false);
+        when(articlesRepository.findById(10L)).thenReturn(Optional.of(article(10L, "Riz 25kg", 20000, 15000)));
+        when(articlesRepository.findById(11L)).thenReturn(Optional.of(article(11L, "Huile 5L", 10000, 7000)));
+        when(priceGridService.findPrice(any(), any())).thenReturn(Optional.empty());
+        when(settings.packMinDailyStake()).thenReturn(new BigDecimal("200"));
+        when(packRepository.save(any(TontinePack.class))).thenAnswer(inv -> {
+            TontinePack p = inv.getArgument(0);
+            p.setId(99L);
+            return p;
+        });
+
+        var req = new TontinePackDtos.SavePackRequest(
+                1L, "pack-fam", "Pack Famille", "Essentiels", null, true, Set.of(),
+                new BigDecimal("27000"), 50,
+                List.of(
+                        new TontinePackDtos.PackItemRequest(10L, "UNIT", null, 1, 1),
+                        new TontinePackDtos.PackItemRequest(11L, "UNIT", null, 1, 1)));
+
+        TontinePackDtos.PackView view = service.createPack(req);
+
+        assertEquals("PACK-FAM", view.code());
+        assertEquals(new BigDecimal("30000.00"), view.retailValue());
+        assertEquals(new BigDecimal("27000.00"), view.packPrice());
+        assertEquals(new BigDecimal("3000.00"), view.discountAmount());
+        assertEquals(new BigDecimal("22000.00"), view.estimatedCost());
+        assertEquals(new BigDecimal("5000.00"), view.estimatedMargin());
+        BigDecimal allocatedSum = view.items().stream()
+                .map(TontinePackDtos.PackItemView::allocatedLineAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        assertEquals(0, view.packPrice().compareTo(allocatedSum));
+
+        // RG-48 : masquage strict hors ROLE_TONTINE_PACK_MANAGE
+        TontinePack saved = new TontinePack();
+        saved.setId(99L);
+        saved.setTontineSessionId(1L);
+        saved.setCode("PACK-FAM");
+        saved.setName("Pack Famille");
+        saved.setRetailValue(new BigDecimal("30000.00"));
+        saved.setPackPrice(new BigDecimal("27000.00"));
+        saved.setEstimatedCost(new BigDecimal("22000.00"));
+        saved.setEstimatedMargin(new BigDecimal("5000.00"));
+        TontinePackDtos.PackView publicView = service.toView(saved, false);
+        assertNull(publicView.estimatedCost());
+        assertNull(publicView.estimatedMargin());
+    }
+
+    @Test
+    void deleteOrArchivePack_blocksWhenMembersEnrolled() {
+        TontinePack pack = new TontinePack();
+        pack.setId(5L);
+        pack.setEnrolledCount(3);
+        pack.setStatus(TontinePackStatus.PUBLISHED);
+        when(packRepository.findById(5L)).thenReturn(Optional.of(pack));
+
+        assertThrows(CustomValidationException.class, () -> service.deleteOrArchivePack(5L));
+    }
+}

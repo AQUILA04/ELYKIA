@@ -9,6 +9,7 @@ import { CustomerApiService } from '../../shared/services/customer-api.service';
 import { CustomerSessionService } from '../../shared/services/customer-session.service';
 import {
   CustomerTontineJoinResponse,
+  CustomerTontinePack,
   CustomerTontineSession,
   MobileMoneyRecipient,
 } from '../../shared/models/customer.model';
@@ -52,6 +53,8 @@ export class TontineJoinPage implements ViewWillEnter {
   readonly stakeShortcuts = STAKE_SHORTCUTS;
   session: CustomerTontineSession | null = null;
   joinableSessions: CustomerTontineSession[] = [];
+  publishedPacks: CustomerTontinePack[] = [];
+  selectedPackId: number | null = null;
   stakeForm: FormGroup;
   paymentForm: FormGroup;
   includeInitialPayment = false;
@@ -122,10 +125,36 @@ export class TontineJoinPage implements ViewWillEnter {
       this.selectedShortcut = 100;
       // Précharger les numéros pour afficher la destination du premier dépôt.
       void this.loadRecipients();
+      if (this.session.joinable) {
+        void this.loadPublishedPacks();
+      }
     } catch {
       this.error = 'Impossible de charger la session.';
     } finally {
       this.isLoadingSession = false;
+    }
+  }
+
+  private async loadPublishedPacks(): Promise<void> {
+    if (typeof this.api.getPublishedTontinePacks !== 'function') {
+      this.publishedPacks = [];
+      return;
+    }
+    try {
+      const sessionId = this.session?.id ? Number(this.session.id) : undefined;
+      this.publishedPacks = await firstValueFrom(this.api.getPublishedTontinePacks(sessionId));
+    } catch {
+      this.publishedPacks = [];
+    }
+  }
+
+  selectPack(pack: CustomerTontinePack | null): void {
+    this.selectedPackId = pack ? pack.id : null;
+    if (pack && pack.associatedDailyStake > 0) {
+      this.stakeForm.patchValue({ dailyStake: pack.associatedDailyStake });
+      this.selectedShortcut = this.stakeShortcuts.includes(pack.associatedDailyStake)
+        ? pack.associatedDailyStake
+        : null;
     }
   }
 
@@ -271,6 +300,7 @@ export class TontineJoinPage implements ViewWillEnter {
       const payload: {
         sessionId?: number;
         dailyStake: number;
+        tontinePackId?: number;
         initialPayment?: {
           mobileMoneyPhone: string;
           mobileMoneyAmount: number;
@@ -282,6 +312,9 @@ export class TontineJoinPage implements ViewWillEnter {
       } = { dailyStake: this.dailyStake };
       if (this.session?.id) {
         payload.sessionId = Number(this.session.id);
+      }
+      if (this.selectedPackId != null) {
+        payload.tontinePackId = this.selectedPackId;
       }
       if (this.includeInitialPayment && !this.showManualPayment && this.automaticSelection) {
         payload.automaticInitialPayment = this.automaticSelection;

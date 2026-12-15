@@ -514,17 +514,50 @@
         "préfixes téléphone"
       ],
       "columns": [
-        { "name": "id", "type": "bigint" },
-        { "name": "min_age", "type": "integer" },
-        { "name": "contact_person_required", "type": "boolean" },
-        { "name": "id_card_photo_required", "type": "boolean" },
-        { "name": "strict_validation_enabled", "type": "boolean" },
-        { "name": "active_cycle_year", "type": "integer" },
-        { "name": "allowed_phone_prefixes", "type": "text" },
-        { "name": "forbidden_generic_phones", "type": "text" },
-        { "name": "forbidden_generic_card_ids", "type": "text" },
-        { "name": "updated_at", "type": "timestamp" },
-        { "name": "updated_by", "type": "varchar" }
+        {
+          "name": "id",
+          "type": "bigint"
+        },
+        {
+          "name": "min_age",
+          "type": "integer"
+        },
+        {
+          "name": "contact_person_required",
+          "type": "boolean"
+        },
+        {
+          "name": "id_card_photo_required",
+          "type": "boolean"
+        },
+        {
+          "name": "strict_validation_enabled",
+          "type": "boolean"
+        },
+        {
+          "name": "active_cycle_year",
+          "type": "integer"
+        },
+        {
+          "name": "allowed_phone_prefixes",
+          "type": "text"
+        },
+        {
+          "name": "forbidden_generic_phones",
+          "type": "text"
+        },
+        {
+          "name": "forbidden_generic_card_ids",
+          "type": "text"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp"
+        },
+        {
+          "name": "updated_by",
+          "type": "varchar"
+        }
       ]
     },
     {
@@ -535,13 +568,34 @@
         "pièce d'identité"
       ],
       "columns": [
-        { "name": "id", "type": "bigint" },
-        { "name": "code", "type": "varchar" },
-        { "name": "label", "type": "varchar" },
-        { "name": "regex_pattern", "type": "varchar" },
-        { "name": "min_length", "type": "integer" },
-        { "name": "max_length", "type": "integer" },
-        { "name": "active", "type": "boolean" }
+        {
+          "name": "id",
+          "type": "bigint"
+        },
+        {
+          "name": "code",
+          "type": "varchar"
+        },
+        {
+          "name": "label",
+          "type": "varchar"
+        },
+        {
+          "name": "regex_pattern",
+          "type": "varchar"
+        },
+        {
+          "name": "min_length",
+          "type": "integer"
+        },
+        {
+          "name": "max_length",
+          "type": "integer"
+        },
+        {
+          "name": "active",
+          "type": "boolean"
+        }
       ]
     },
     {
@@ -552,14 +606,36 @@
         "renouvellement local refusé"
       ],
       "columns": [
-        { "name": "id", "type": "bigint" },
-        { "name": "client_id", "type": "bigint", "description": "Client concerné" },
-        { "name": "local_renewal_attempt_id", "type": "varchar", "description": "Marqueur envoyé par le téléphone" },
-        { "name": "recorded_at", "type": "timestamp" },
-        { "name": "client_status", "type": "varchar", "description": "Statut du client au moment de l'opération" }
+        {
+          "name": "id",
+          "type": "bigint"
+        },
+        {
+          "name": "client_id",
+          "type": "bigint",
+          "description": "Client concerné"
+        },
+        {
+          "name": "local_renewal_attempt_id",
+          "type": "varchar",
+          "description": "Marqueur envoyé par le téléphone"
+        },
+        {
+          "name": "recorded_at",
+          "type": "timestamp"
+        },
+        {
+          "name": "client_status",
+          "type": "varchar",
+          "description": "Statut du client au moment de l'opération"
+        }
       ],
       "relations": [
-        { "column": "client_id", "refTable": "client", "refColumn": "id" }
+        {
+          "column": "client_id",
+          "refTable": "client",
+          "refColumn": "id"
+        }
       ]
     },
     {
@@ -571,14 +647,38 @@
         "passage 2027"
       ],
       "columns": [
-        { "name": "id", "type": "bigint" },
-        { "name": "target_year", "type": "integer" },
-        { "name": "cutoff_date", "type": "date" },
-        { "name": "exclude_promoters", "type": "boolean" },
-        { "name": "affected_count", "type": "bigint" },
-        { "name": "executed_at", "type": "timestamp" },
-        { "name": "executed_by", "type": "varchar" },
-        { "name": "note", "type": "text" }
+        {
+          "name": "id",
+          "type": "bigint"
+        },
+        {
+          "name": "target_year",
+          "type": "integer"
+        },
+        {
+          "name": "cutoff_date",
+          "type": "date"
+        },
+        {
+          "name": "exclude_promoters",
+          "type": "boolean"
+        },
+        {
+          "name": "affected_count",
+          "type": "bigint"
+        },
+        {
+          "name": "executed_at",
+          "type": "timestamp"
+        },
+        {
+          "name": "executed_by",
+          "type": "varchar"
+        },
+        {
+          "name": "note",
+          "type": "text"
+        }
       ]
     },
     {
@@ -589,15 +689,42 @@
         "transitions client"
       ],
       "columns": [
-        { "name": "id", "type": "bigint" },
-        { "name": "client_id", "type": "bigint" },
-        { "name": "previous_status", "type": "varchar" },
-        { "name": "new_status", "type": "varchar" },
-        { "name": "changed_at", "type": "timestamp" },
-        { "name": "changed_by", "type": "varchar" },
-        { "name": "source", "type": "varchar" },
-        { "name": "reason", "type": "text" },
-        { "name": "captured_at", "type": "timestamp" }
+        {
+          "name": "id",
+          "type": "bigint"
+        },
+        {
+          "name": "client_id",
+          "type": "bigint"
+        },
+        {
+          "name": "previous_status",
+          "type": "varchar"
+        },
+        {
+          "name": "new_status",
+          "type": "varchar"
+        },
+        {
+          "name": "changed_at",
+          "type": "timestamp"
+        },
+        {
+          "name": "changed_by",
+          "type": "varchar"
+        },
+        {
+          "name": "source",
+          "type": "varchar"
+        },
+        {
+          "name": "reason",
+          "type": "text"
+        },
+        {
+          "name": "captured_at",
+          "type": "timestamp"
+        }
       ]
     },
     {
@@ -608,16 +735,46 @@
         "audit fiche client"
       ],
       "columns": [
-        { "name": "id", "type": "bigint" },
-        { "name": "client_id", "type": "bigint" },
-        { "name": "renewal_batch_id", "type": "varchar" },
-        { "name": "field_name", "type": "varchar" },
-        { "name": "old_value", "type": "text" },
-        { "name": "new_value", "type": "text" },
-        { "name": "captured_at", "type": "timestamp" },
-        { "name": "changed_at", "type": "timestamp" },
-        { "name": "changed_by", "type": "varchar" },
-        { "name": "source", "type": "varchar" }
+        {
+          "name": "id",
+          "type": "bigint"
+        },
+        {
+          "name": "client_id",
+          "type": "bigint"
+        },
+        {
+          "name": "renewal_batch_id",
+          "type": "varchar"
+        },
+        {
+          "name": "field_name",
+          "type": "varchar"
+        },
+        {
+          "name": "old_value",
+          "type": "text"
+        },
+        {
+          "name": "new_value",
+          "type": "text"
+        },
+        {
+          "name": "captured_at",
+          "type": "timestamp"
+        },
+        {
+          "name": "changed_at",
+          "type": "timestamp"
+        },
+        {
+          "name": "changed_by",
+          "type": "varchar"
+        },
+        {
+          "name": "source",
+          "type": "varchar"
+        }
       ]
     },
     {
@@ -1049,6 +1206,21 @@
           "name": "society_share_locked",
           "type": "boolean",
           "description": "Part validée ou corrigée par le chef de recouvrement"
+        },
+        {
+          "name": "tontine_pack_id",
+          "type": "BIGINT",
+          "description": "Pack choisi (V113)"
+        },
+        {
+          "name": "formula_type",
+          "type": "VARCHAR",
+          "description": "FREE ou PACK (V113)"
+        },
+        {
+          "name": "pack_chosen_at",
+          "type": "TIMESTAMP",
+          "description": "Date de choix du pack"
         }
       ]
     },
@@ -1766,22 +1938,74 @@
         "colis demande tontine"
       ],
       "columns": [
-        { "name": "id", "type": "bigint" },
-        { "name": "stock_tontine_request_id", "type": "bigint" },
-        { "name": "article_id", "type": "bigint" },
-        { "name": "quantity", "type": "integer", "description": "Quantité en unités sortie du magasin" },
-        { "name": "sale_pack_mode", "type": "varchar", "description": "UNIT, WHOLESALE, HALF_WHOLESALE ou CUSTOM. Les lignes antérieures à V053 valent UNIT." },
-        { "name": "pack_label", "type": "varchar", "description": "Libellé du conditionnement (Unité, Gros, Demi-gros, Offre). Défaut Unité." },
-        { "name": "pack_count", "type": "integer", "description": "Nombre de colis. Pour une ligne à l'unité, égal à la quantité." },
-        { "name": "units_per_pack", "type": "integer" },
-        { "name": "pack_price", "type": "double", "description": "Prix du colis, ou prix unitaire si la ligne est à l'unité" },
-        { "name": "line_amount", "type": "double", "description": "Montant de vente repris des commandes. Pour une ligne à l'unité déjà en base : quantité × prix unitaire." },
-        { "name": "unit_price", "type": "double", "description": "Prix de vente unitaire. Sur un colis, prix effectif dérivé du montant." },
-        { "name": "purchase_price", "type": "double", "description": "Prix d'achat unitaire, figé à la remise" }
+        {
+          "name": "id",
+          "type": "bigint"
+        },
+        {
+          "name": "stock_tontine_request_id",
+          "type": "bigint"
+        },
+        {
+          "name": "article_id",
+          "type": "bigint"
+        },
+        {
+          "name": "quantity",
+          "type": "integer",
+          "description": "Quantité en unités sortie du magasin"
+        },
+        {
+          "name": "sale_pack_mode",
+          "type": "varchar",
+          "description": "UNIT, WHOLESALE, HALF_WHOLESALE ou CUSTOM. Les lignes antérieures à V053 valent UNIT."
+        },
+        {
+          "name": "pack_label",
+          "type": "varchar",
+          "description": "Libellé du conditionnement (Unité, Gros, Demi-gros, Offre). Défaut Unité."
+        },
+        {
+          "name": "pack_count",
+          "type": "integer",
+          "description": "Nombre de colis. Pour une ligne à l'unité, égal à la quantité."
+        },
+        {
+          "name": "units_per_pack",
+          "type": "integer"
+        },
+        {
+          "name": "pack_price",
+          "type": "double",
+          "description": "Prix du colis, ou prix unitaire si la ligne est à l'unité"
+        },
+        {
+          "name": "line_amount",
+          "type": "double",
+          "description": "Montant de vente repris des commandes. Pour une ligne à l'unité déjà en base : quantité × prix unitaire."
+        },
+        {
+          "name": "unit_price",
+          "type": "double",
+          "description": "Prix de vente unitaire. Sur un colis, prix effectif dérivé du montant."
+        },
+        {
+          "name": "purchase_price",
+          "type": "double",
+          "description": "Prix d'achat unitaire, figé à la remise"
+        }
       ],
       "relations": [
-        { "column": "stock_tontine_request_id", "refTable": "stock_tontine_request", "refColumn": "id" },
-        { "column": "article_id", "refTable": "articles", "refColumn": "id" }
+        {
+          "column": "stock_tontine_request_id",
+          "refTable": "stock_tontine_request",
+          "refColumn": "id"
+        },
+        {
+          "column": "article_id",
+          "refTable": "articles",
+          "refColumn": "id"
+        }
       ]
     },
     {
@@ -1792,16 +2016,46 @@
         "commande dans demande de stock"
       ],
       "columns": [
-        { "name": "id", "type": "bigint" },
-        { "name": "request_item_id", "type": "bigint" },
-        { "name": "delivery_item_id", "type": "bigint", "description": "Ligne de la commande tontine" },
-        { "name": "quantity", "type": "integer", "description": "Unités apportées par cette commande" },
-        { "name": "pack_count", "type": "integer", "description": "Colis apportés par cette commande" },
-        { "name": "line_amount", "type": "double", "description": "Montant apporté par cette commande" }
+        {
+          "name": "id",
+          "type": "bigint"
+        },
+        {
+          "name": "request_item_id",
+          "type": "bigint"
+        },
+        {
+          "name": "delivery_item_id",
+          "type": "bigint",
+          "description": "Ligne de la commande tontine"
+        },
+        {
+          "name": "quantity",
+          "type": "integer",
+          "description": "Unités apportées par cette commande"
+        },
+        {
+          "name": "pack_count",
+          "type": "integer",
+          "description": "Colis apportés par cette commande"
+        },
+        {
+          "name": "line_amount",
+          "type": "double",
+          "description": "Montant apporté par cette commande"
+        }
       ],
       "relations": [
-        { "column": "request_item_id", "refTable": "stock_tontine_request_item", "refColumn": "id" },
-        { "column": "delivery_item_id", "refTable": "tontine_delivery_item", "refColumn": "id" }
+        {
+          "column": "request_item_id",
+          "refTable": "stock_tontine_request_item",
+          "refColumn": "id"
+        },
+        {
+          "column": "delivery_item_id",
+          "refTable": "tontine_delivery_item",
+          "refColumn": "id"
+        }
       ]
     },
     {
@@ -2419,27 +2673,86 @@
     {
       "name": "carnet_ecart_credit_alignment",
       "description": "Journal des recouvrements annulés ou réenregistrés pour coller une vente au carnet (système supérieur au carnet)",
-      "synonyms": ["alignement carnet crédit", "annulation écart vente", "retour arrière carnet"],
+      "synonyms": [
+        "alignement carnet crédit",
+        "annulation écart vente",
+        "retour arrière carnet"
+      ],
       "rowLevelFilter": "commercial_username",
       "columns": [
-        { "name": "id", "type": "bigint" },
-        { "name": "decision_id", "type": "bigint" },
-        { "name": "credit_id", "type": "bigint" },
-        { "name": "timeline_id", "type": "bigint" },
-        { "name": "action", "type": "varchar", "description": "CANCELLED ou RECORDED" },
-        { "name": "amount", "type": "double" },
-        { "name": "reference", "type": "varchar" },
-        { "name": "operation_date", "type": "date" },
-        { "name": "commercial_username", "type": "varchar", "synonyms": ["commercial"] },
-        { "name": "reliquat_generated_amount", "type": "double" },
-        { "name": "reliquat_used_amount", "type": "double" },
-        { "name": "reverted_at", "type": "timestamp" },
-        { "name": "reverted_by", "type": "varchar" }
+        {
+          "name": "id",
+          "type": "bigint"
+        },
+        {
+          "name": "decision_id",
+          "type": "bigint"
+        },
+        {
+          "name": "credit_id",
+          "type": "bigint"
+        },
+        {
+          "name": "timeline_id",
+          "type": "bigint"
+        },
+        {
+          "name": "action",
+          "type": "varchar",
+          "description": "CANCELLED ou RECORDED"
+        },
+        {
+          "name": "amount",
+          "type": "double"
+        },
+        {
+          "name": "reference",
+          "type": "varchar"
+        },
+        {
+          "name": "operation_date",
+          "type": "date"
+        },
+        {
+          "name": "commercial_username",
+          "type": "varchar",
+          "synonyms": [
+            "commercial"
+          ]
+        },
+        {
+          "name": "reliquat_generated_amount",
+          "type": "double"
+        },
+        {
+          "name": "reliquat_used_amount",
+          "type": "double"
+        },
+        {
+          "name": "reverted_at",
+          "type": "timestamp"
+        },
+        {
+          "name": "reverted_by",
+          "type": "varchar"
+        }
       ],
       "relations": [
-        { "column": "decision_id", "refTable": "carnet_ecart_decision", "refColumn": "id" },
-        { "column": "credit_id", "refTable": "credit", "refColumn": "id" },
-        { "column": "timeline_id", "refTable": "credit_timeline", "refColumn": "id" }
+        {
+          "column": "decision_id",
+          "refTable": "carnet_ecart_decision",
+          "refColumn": "id"
+        },
+        {
+          "column": "credit_id",
+          "refTable": "credit",
+          "refColumn": "id"
+        },
+        {
+          "column": "timeline_id",
+          "refTable": "credit_timeline",
+          "refColumn": "id"
+        }
       ]
     },
     {
@@ -7240,6 +7553,258 @@
           "name": "creation_date",
           "type": "date",
           "description": "Date du mouvement"
+        }
+      ]
+    },
+    {
+      "name": "tontine_pack",
+      "description": "Packs tontine prédéfinis par édition (V113).",
+      "columns": [
+        {
+          "name": "id",
+          "type": "BIGINT",
+          "description": "Identifiant"
+        },
+        {
+          "name": "tontine_session_id",
+          "type": "BIGINT",
+          "description": "Session tontine"
+        },
+        {
+          "name": "code",
+          "type": "VARCHAR",
+          "description": "Code unique du pack"
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR",
+          "description": "Nom du pack"
+        },
+        {
+          "name": "retail_value",
+          "type": "NUMERIC",
+          "description": "Valeur au détail"
+        },
+        {
+          "name": "pack_price",
+          "type": "NUMERIC",
+          "description": "Prix du pack"
+        },
+        {
+          "name": "discount_amount",
+          "type": "NUMERIC",
+          "description": "Remise accordée"
+        },
+        {
+          "name": "associated_daily_stake",
+          "type": "NUMERIC",
+          "description": "Mise journalière associée"
+        },
+        {
+          "name": "quota",
+          "type": "INTEGER",
+          "description": "Quota maximal"
+        },
+        {
+          "name": "enrolled_count",
+          "type": "INTEGER",
+          "description": "Nombre de membres inscrits"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "description": "DRAFT, PUBLISHED, CLOSED_TO_ENROLLMENT, ARCHIVED"
+        }
+      ]
+    },
+    {
+      "name": "tontine_pack_agency",
+      "description": "Agences autorisées pour un pack tontine (V113).",
+      "columns": [
+        {
+          "name": "pack_id",
+          "type": "BIGINT",
+          "description": "Pack"
+        },
+        {
+          "name": "agency_id",
+          "type": "BIGINT",
+          "description": "Agence"
+        }
+      ]
+    },
+    {
+      "name": "tontine_pack_item",
+      "description": "Articles composant un pack tontine (V113).",
+      "columns": [
+        {
+          "name": "id",
+          "type": "BIGINT",
+          "description": "Identifiant"
+        },
+        {
+          "name": "pack_id",
+          "type": "BIGINT",
+          "description": "Pack"
+        },
+        {
+          "name": "article_id",
+          "type": "BIGINT",
+          "description": "Article"
+        },
+        {
+          "name": "quantity",
+          "type": "INTEGER",
+          "description": "Quantité"
+        },
+        {
+          "name": "tontine_unit_price",
+          "type": "NUMERIC",
+          "description": "Prix unitaire tontine"
+        },
+        {
+          "name": "retail_line_amount",
+          "type": "NUMERIC",
+          "description": "Montant détail"
+        },
+        {
+          "name": "allocated_line_amount",
+          "type": "NUMERIC",
+          "description": "Montant alloué prorata figé"
+        }
+      ]
+    },
+    {
+      "name": "tontine_pack_history",
+      "description": "Historique des actions sur un pack tontine (V113).",
+      "columns": [
+        {
+          "name": "id",
+          "type": "BIGINT",
+          "description": "Identifiant"
+        },
+        {
+          "name": "pack_id",
+          "type": "BIGINT",
+          "description": "Pack"
+        },
+        {
+          "name": "action",
+          "type": "VARCHAR",
+          "description": "Action"
+        },
+        {
+          "name": "actor",
+          "type": "VARCHAR",
+          "description": "Acteur"
+        },
+        {
+          "name": "occurred_at",
+          "type": "TIMESTAMP",
+          "description": "Date"
+        }
+      ]
+    },
+    {
+      "name": "tontine_member_pack_history",
+      "description": "Historique des changements de pack d un membre (V113).",
+      "columns": [
+        {
+          "name": "id",
+          "type": "BIGINT",
+          "description": "Identifiant"
+        },
+        {
+          "name": "tontine_member_id",
+          "type": "BIGINT",
+          "description": "Membre tontine"
+        },
+        {
+          "name": "old_pack_id",
+          "type": "BIGINT",
+          "description": "Ancien pack"
+        },
+        {
+          "name": "new_pack_id",
+          "type": "BIGINT",
+          "description": "Nouveau pack"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "description": "APPLIED, PENDING_APPROVAL, REJECTED"
+        }
+      ]
+    },
+    {
+      "name": "tontine_pack_substitution_request",
+      "description": "Demandes de substitution d article sur livraison pack (V114).",
+      "columns": [
+        {
+          "name": "id",
+          "type": "BIGINT",
+          "description": "Identifiant"
+        },
+        {
+          "name": "delivery_id",
+          "type": "BIGINT",
+          "description": "Livraison"
+        },
+        {
+          "name": "original_article_id",
+          "type": "BIGINT",
+          "description": "Article initial"
+        },
+        {
+          "name": "replacement_article_id",
+          "type": "BIGINT",
+          "description": "Article remplaçant"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "description": "PENDING, APPROVED, REJECTED"
+        }
+      ]
+    },
+    {
+      "name": "tontine_pack_need_snapshot",
+      "description": "Instantané quotidien des besoins articles des packs (V114).",
+      "columns": [
+        {
+          "name": "id",
+          "type": "BIGINT",
+          "description": "Identifiant"
+        },
+        {
+          "name": "snapshot_date",
+          "type": "DATE",
+          "description": "Date"
+        },
+        {
+          "name": "session_id",
+          "type": "BIGINT",
+          "description": "Session"
+        },
+        {
+          "name": "article_id",
+          "type": "BIGINT",
+          "description": "Article"
+        },
+        {
+          "name": "max_qty",
+          "type": "INTEGER",
+          "description": "Besoin maximal"
+        },
+        {
+          "name": "probable_qty",
+          "type": "INTEGER",
+          "description": "Besoin probable"
+        },
+        {
+          "name": "to_buy_qty",
+          "type": "INTEGER",
+          "description": "Quantité à acheter"
         }
       ]
     }

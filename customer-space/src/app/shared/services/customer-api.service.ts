@@ -30,6 +30,7 @@ import {
   CustomerTontinePayment,
   CustomerTontinePaymentPage,
   CustomerTontineSession,
+  CustomerTontinePack,
   CustomerTontineJoinRequest,
   CustomerTontineJoinResponse,
   PaymentCollectionOptions,
@@ -217,6 +218,14 @@ export class CustomerApiService {
 
   getTontineJoinRecipients(): Observable<MobileMoneyRecipient> {
     return this.http.get<MobileMoneyRecipient>(`${this.base}/tontine/mobile-money-recipients`);
+  }
+
+  getPublishedTontinePacks(sessionId?: number): Observable<CustomerTontinePack[]> {
+    const params: Record<string, string> = {};
+    if (sessionId != null) {
+      params['sessionId'] = String(sessionId);
+    }
+    return this.http.get<CustomerTontinePack[]>(`${this.base}/tontine/packs`, { params });
   }
 
   joinTontineSession(payload: CustomerTontineJoinRequest): Observable<CustomerTontineJoinResponse> {

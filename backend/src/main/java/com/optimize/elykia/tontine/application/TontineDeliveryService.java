@@ -381,6 +381,7 @@ public class TontineDeliveryService {
         delivery.setSyncConsentCode(dto.getSyncConsentCode());
 
         items.forEach(delivery::addItem);
+        attachPackMetadataIfApplicable(member, delivery);
 
         User currentUser = userService.getCurrentUser();
         if (validatesOnCreation(currentUser)) {
@@ -558,6 +559,10 @@ public class TontineDeliveryService {
         java.math.BigDecimal reliquat = com.optimize.elykia.tontine.domain.TontineMoney.maxZero(
                 com.optimize.elykia.tontine.domain.TontineMoney.subtract(available, total));
         delivery.setRemainingBalance(reliquat);
+        if (delivery.getTontinePackId() != null) {
+            delivery.setSurplusAmount(reliquat);
+            delivery.setSurplusPayoutMode(resolvePackSurplusMode());
+        }
 
         // 1. Consommation stock continu + création vente TONTINE dans la même transaction (K9, K10).
         tontineCreditCreationService.createTontineCredit(delivery);
@@ -779,5 +784,55 @@ public class TontineDeliveryService {
                 .operationConsentCode(delivery.getOperationConsentCode())
                 .syncConsentCode(delivery.getSyncConsentCode())
                 .build();
+    }
+
+    private com.optimize.elykia.tontine.infrastructure.persistence.TontinePackRepository tontinePackRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setTontinePackRepository(
+            com.optimize.elykia.tontine.infrastructure.persistence.TontinePackRepository tontinePackRepository) {
+        this.tontinePackRepository = tontinePackRepository;
+    }
+
+    /**
+     * Renseigne les métadonnées pack (tontinePackId, valeur détail, remise, tontinePackItemId, allocatedLineAmount)
+     * sur la commande/livraison lorsqu'un membre est inscrit en formule Pack (RG-37, RG-42).
+     */
+    /** Mode de restitution du surplus paramétré (ACCOUNT par défaut ; CASH = traité ultérieurement au guichet). */
+    private String resolvePackSurplusMode() {
+        String raw = parameterService.getValue(TontineSettings.PACK_SURPLUS_MODE);
+        String mode = raw != null ? raw.trim().toUpperCase() : "";
+        return "CASH".equals(mode) ? "CASH" : "ACCOUNT";
+    }
+
+    private void attachPackMetadataIfApplicable(TontineMember member, TontineDelivery delivery) {
+        if (member.getTontinePackId() == null || tontinePackRepository == null) {
+            return;
+        }
+        tontinePackRepository.findById(member.getTontinePackId()).ifPresent(pack -> {
+            delivery.setTontinePackId(pack.getId());
+            delivery.setPackRetailValue(pack.getRetailValue());
+            delivery.setPackDiscountAmount(pack.getDiscountAmount());
+            java.util.Map<Long, com.optimize.elykia.tontine.domain.TontinePackItem> byArticle = new java.util.HashMap<>();
+            for (com.optimize.elykia.tontine.domain.TontinePackItem pi : pack.getItems()) {
+                byArticle.put(pi.getArticleId(), pi);
+            }
+            for (TontineDeliveryItem item : delivery.getItems()) {
+                Long artId = item.getArticles() != null ? item.getArticles().getId() : item.getArticleId();
+                com.optimize.elykia.tontine.domain.TontinePackItem pi = byArticle.get(artId);
+                if (pi != null) {
+                    item.setTontinePackItemId(pi.getId());
+                    item.setAllocatedLineAmount(pi.getAllocatedLineAmount());
+                    int qty = item.getQuantity() != null && item.getQuantity() > 0 ? item.getQuantity() : 1;
+                    java.math.BigDecimal alloc = pi.getAllocatedLineAmount();
+                    java.math.BigDecimal unit = alloc.divide(java.math.BigDecimal.valueOf(qty), 2, java.math.RoundingMode.HALF_UP);
+                    item.setTotalPrice(alloc);
+                    item.setUnitPrice(unit);
+                    if (item.getSaleLine() != null) {
+                        item.getSaleLine().setLineAmount(alloc.doubleValue());
+                    }
+                }
+            }
+        });
     }
 }

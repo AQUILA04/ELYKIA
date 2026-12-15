@@ -278,6 +278,39 @@ export const APP_MODULES: readonly AppModule[] = [
         ],
       },
       {
+        title: 'Packs prédéfinis',
+        items: [
+          {
+            id: 'tontine.packs',
+            label: 'Catalogue des packs',
+            icon: 'inventory_2',
+            route: '/tontine/packs',
+            permissions: ['ROLE_TONTINE', 'ROLE_CONSULT_TONTINE', 'ROLE_TONTINE_PACK_MANAGE', 'ROLE_ADMIN'],
+          },
+          {
+            id: 'tontine.packs-tracking',
+            label: 'Suivi collecte packs',
+            icon: 'trending_up',
+            route: '/tontine/packs/tracking',
+            permissions: ['ROLE_TONTINE', 'ROLE_CONSULT_TONTINE', 'ROLE_TONTINE_COLLECT', 'ROLE_ADMIN'],
+          },
+          {
+            id: 'tontine.packs-needs',
+            label: 'Besoins en articles',
+            icon: 'fact_check',
+            route: '/tontine/packs/needs',
+            permissions: ['ROLE_TONTINE', 'ROLE_CONSULT_TONTINE', 'ROLE_TONTINE_PACK_MANAGE', 'ROLE_ADMIN'],
+          },
+          {
+            id: 'tontine.packs-dashboard',
+            label: 'Bilan packs',
+            icon: 'analytics',
+            route: '/tontine/packs/dashboard',
+            permissions: ['ROLE_TONTINE', 'ROLE_CONSULT_TONTINE', 'ROLE_TONTINE_PACK_MANAGE', 'ROLE_ADMIN'],
+          },
+        ],
+      },
+      {
         title: 'Cotisations',
         items: [
           {

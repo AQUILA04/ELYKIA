@@ -22,4 +22,6 @@ public class TontineMemberDto {
     private TontineMemberUpdateScope updateScope;
     private String operationConsentCode;
     private String syncConsentCode;
+    /** Pack prédéfini choisi à l'adhésion (nullable = formule libre, CH-01 B). */
+    private Long tontinePackId;
 }

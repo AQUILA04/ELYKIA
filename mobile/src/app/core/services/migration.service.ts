@@ -190,6 +190,9 @@ export class MigrationService {
       case 47:
         await this.migrateToV47(db);
         break;
+      case 48:
+        await this.migrateToV48(db);
+        break;
       default:
         console.log(`No migration needed for version ${version}`);
     }
@@ -1170,6 +1173,56 @@ export class MigrationService {
       );
     `);
     await this.log.log('Migration to v47 successful.');
+  }
+
+  /**
+   * v48 : Alignement Tontine Lot 9 (collectes deux dates cotisationDate/receivedOn, statuts v2)
+   * + Packs Tontine hors ligne (tables tontine_packs, tontine_pack_items et colonnes pack sur membres/livraisons).
+   */
+  private async migrateToV48(db: SQLiteDBConnection): Promise<void> {
+    await this.log.log('Running migration to v48: Tontine Lot 9 & Packs Tontine...');
+    await this.addColumnIfNotExists(db, 'tontine_collections', 'cotisationDate', 'TEXT');
+    await this.addColumnIfNotExists(db, 'tontine_collections', 'receivedOn', 'TEXT');
+
+    await this.addColumnIfNotExists(db, 'tontine_members', 'tontinePackId', 'INTEGER');
+    await this.addColumnIfNotExists(db, 'tontine_members', 'formulaType', "TEXT DEFAULT 'FREE'");
+    await this.addColumnIfNotExists(db, 'tontine_members', 'packName', 'TEXT');
+    await this.addColumnIfNotExists(db, 'tontine_members', 'packPrice', 'REAL');
+
+    await this.addColumnIfNotExists(db, 'tontine_deliveries', 'tontinePackId', 'INTEGER');
+    await this.addColumnIfNotExists(db, 'tontine_deliveries', 'packName', 'TEXT');
+    await this.addColumnIfNotExists(db, 'tontine_deliveries', 'packPrice', 'REAL');
+    await this.addColumnIfNotExists(db, 'tontine_deliveries', 'surplusAmount', 'REAL');
+    await this.addColumnIfNotExists(db, 'tontine_deliveries', 'topupAmount', 'REAL');
+
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS tontine_packs (
+        id INTEGER PRIMARY KEY,
+        tontineSessionId INTEGER NOT NULL,
+        code TEXT NOT NULL,
+        name TEXT NOT NULL,
+        description TEXT,
+        retailValue REAL NOT NULL DEFAULT 0,
+        packPrice REAL NOT NULL DEFAULT 0,
+        discountAmount REAL NOT NULL DEFAULT 0,
+        associatedDailyStake REAL NOT NULL DEFAULT 200,
+        quota INTEGER,
+        enrolledCount INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'PUBLISHED',
+        syncedAt TEXT
+      );
+      CREATE TABLE IF NOT EXISTS tontine_pack_items (
+        id INTEGER PRIMARY KEY,
+        packId INTEGER NOT NULL,
+        articleId INTEGER NOT NULL,
+        articleName TEXT NOT NULL,
+        quantity INTEGER NOT NULL DEFAULT 1,
+        tontineUnitPrice REAL NOT NULL DEFAULT 0,
+        retailLineAmount REAL NOT NULL DEFAULT 0,
+        allocatedLineAmount REAL NOT NULL DEFAULT 0
+      );
+    `);
+    await this.log.log('Migration to v48 successful.');
   }
 
   private async migrateToV39(db: SQLiteDBConnection): Promise<void> {

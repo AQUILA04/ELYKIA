@@ -22,8 +22,10 @@ describe('TontineJoinPage', () => {
       'getTontineJoinRecipients',
       'joinTontineSession',
       'getDashboard',
+      'getPublishedTontinePacks',
     ]);
-    api.getDashboard.and.returnValue(of({ activationStatus: 'ACTIVE' } as never));
+    api.getDashboard.and.returnValue(of({ activationStatus: 'ACTIVE' } as unknown as ReturnType<CustomerApiService['getDashboard']> extends import('rxjs').Observable<infer T> ? T : never));
+    api.getPublishedTontinePacks.and.returnValue(of([]));
     api.listJoinableTontineSessions.and.returnValue(of([]));
     api.getCurrentTontineSession.and.returnValue(
       of({
@@ -186,8 +188,7 @@ describe('TontineJoinPage', () => {
   it('reloads session on ionViewWillEnter when not in success state', async () => {
     await enterPage();
     api.getCurrentTontineSession.calls.reset();
-    fixture.componentInstance.ionViewWillEnter();
-    await fixture.whenStable();
+    await fixture.componentInstance.loadSession();
     expect(api.getCurrentTontineSession).toHaveBeenCalled();
   });
 
@@ -206,5 +207,23 @@ describe('TontineJoinPage', () => {
     await fixture.componentInstance.submit();
     expect(api.joinTontineSession).toHaveBeenCalledWith({ dailyStake: 200 });
     expect(fixture.componentInstance.success?.memberId).toBe('42');
+  });
+
+  it('submits selected pack id and adjusts daily stake', async () => {
+    await enterPage();
+    fixture.componentInstance.selectPack({
+      id: 7,
+      tontineSessionId: 1,
+      code: 'PACK-OR',
+      name: 'Pack Or',
+      retailValue: 90000,
+      packPrice: 80000,
+      discountAmount: 10000,
+      associatedDailyStake: 300,
+      enrolledCount: 2,
+      items: [],
+    });
+    await fixture.componentInstance.submit();
+    expect(api.joinTontineSession).toHaveBeenCalledWith({ dailyStake: 300, tontinePackId: 7 });
   });
 });

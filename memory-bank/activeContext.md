@@ -4,9 +4,15 @@ Arrêt au **2026-12-14** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **3.23.0** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.38.0** (`1.63.0` sur `main`, Flyway `V112`) — Mobile **3.7.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2, SQLite `v47`) — Espace client **0.21.0** (2026-12-14).
+- Frontend **3.24.0** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.39.0** (`1.63.0` sur `main`, Flyway `V114`) — Mobile **3.8.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2, SQLite `v48`) — Espace client **0.22.0** (2026-12-15).
 
 ## Travail en cours
+
+- **Étape 3 — Tontine : Packs prédéfinis & Alignement Mobile Lot 9 (2026-12-15, branche `feat/tontine-packs-etape3`, Backend `2.39.0`, Frontend `3.24.0`, Mobile `3.8.0`, Espace client `0.22.0`, Flyway `V113`–`V114`, SQLite `v48`)** :
+  - **Backend (`2.39.0`, `V113`–`V114`)** : tables `tontine_pack`, `tontine_pack_agency`, `tontine_pack_item`, `tontine_pack_history`, `tontine_member_pack_history`, `tontine_pack_substitution_request`, `tontine_pack_need_snapshot`, extensions `tontine_member`/`tontine_delivery`/`tontine_delivery_item`/`tontine_membership_request`, `TontinePackAllocator` (prorata FCFA exact `RG-37`), `TontinePackCatalogService`, `TontinePackEnrollmentService` (verrou pessimiste + fermeture auto quota `RG-05`), `TontinePackTrackingAndDeliveryService`, `TontineV2PackController` (`/api/v2/tontine/packs/**`, masquage coût/marge `RG-48`), nature `TreasuryMovementNature.TONTINE_SURPLUS_REFUND`, endpoint `GET /api/customer/tontine/packs`.
+  - **Frontend (`3.24.0`)** : 4 écrans standalone v2 (`--ely-*`, 0 hex) `/tontine/packs`, `/tontine/packs/tracking`, `/tontine/packs/needs`, `/tontine/packs/dashboard`, `TontinePackV2Service`, `tontine.routes.ts` & `app-modules.registry.ts`.
+  - **Mobile (`3.8.0`, SQLite `v48`)** : collectes deux dates (`cotisationDate`/`receivedOn`), statuts v2 (`ORDER_AWAITING`, `READY`, `SETTLED_NO_DELIVERY`), tables locales `tontine_packs`/`tontine_pack_items` & `TontinePackRepository` local-first.
+  - **Espace client (`0.22.0`)** : `TontineDeliveryStatus` étendu, chargement des packs publiés et sélecteur de pack / formule libre dans `TontineJoinPage`.
 
 - **Étape 2 — Clients (archivage par agence, compteurs `RG-39`, fin migration Web) & Services en ligne (2026-12-14, branche `feat/clients-etape2-archive-services`, Backend `2.38.0`, Frontend `3.23.0`, Espace client `0.21.0`)** : implémentation complète des Lots 2.1 et 2.2 (Lot 2.3 doublons probables reste facultatif / `Q-08` et non inclus afin de garder `V113` libre pour Étape 3 Packs Tontine).
   - **Backend (`2.38.0`)** : `ClientArchiveService` (`GET /api/v1/clients/archive-preview?agencyId=...`, `GET /api/v1/clients/archive-preview/export`, `POST /api/v1/clients/archive` confirmé + protégé `RG-33`), `ClientsModuleDashboardController` aligné `RG-39` (actifs stricts `ACTIVE`, ventilés renouvelés/créés, dormants, archivés, renouvellements 7 j. par utilisateur, anomalies), `ClientsNavigationProvider` (`AttentionPointProvider` + `FeatureBadgeProvider`), `CustomerOnboardingService` autorisant consultation/encaissement en `DORMANT`/`ARCHIVED` et bloquant toute nouvelle commande/adhésion/déclaration avec `CLIENT_RENEWAL_REQUIRED`, endpoint public `GET /api/customer/auth/validation-rules` (`RG-01`).

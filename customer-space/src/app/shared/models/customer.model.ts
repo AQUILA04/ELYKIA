@@ -8,7 +8,14 @@
 export type RecoveryStatus = 'INITIE' | 'VALIDE' | 'RETARD';
 /** Statuts crédit/commande exposés par l'API customer (crédits actifs = INPROGRESS). */
 export type OrderStatus    = 'INITIE' | 'VALIDE' | 'LIVRE' | 'INPROGRESS';
-export type TontineDeliveryStatus = 'SESSION_INPROGRESS' | 'PENDING' | 'VALIDATED' | 'DELIVERED';
+export type TontineDeliveryStatus =
+  | 'SESSION_INPROGRESS'
+  | 'PENDING'
+  | 'ORDER_AWAITING'
+  | 'VALIDATED'
+  | 'READY'
+  | 'DELIVERED'
+  | 'SETTLED_NO_DELIVERY';
 export type TontineSessionStatus = 'ACTIVE' | 'CLOSED' | 'ENDED';
 
 // ─── TABLEAU DE BORD ────────────────────────────────────────────────────────
@@ -221,9 +228,34 @@ export interface CustomerTontineInitialPaymentRequest {
   paymentProofId?: number | null;
 }
 
+export interface CustomerTontinePackItem {
+  id: number;
+  articleId: number;
+  articleName: string;
+  quantity: number;
+  tontineUnitPrice: number;
+  retailLineAmount: number;
+}
+
+export interface CustomerTontinePack {
+  id: number;
+  tontineSessionId: number;
+  code: string;
+  name: string;
+  description?: string | null;
+  retailValue: number;
+  packPrice: number;
+  discountAmount: number;
+  associatedDailyStake: number;
+  quota?: number | null;
+  enrolledCount: number;
+  items: CustomerTontinePackItem[];
+}
+
 export interface CustomerTontineJoinRequest {
   sessionId?: number;
   dailyStake: number;
+  tontinePackId?: number;
   initialPayment?: CustomerTontineInitialPaymentRequest;
   automaticInitialPayment?: { network: string; phone: string };
 }
