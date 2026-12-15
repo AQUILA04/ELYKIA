@@ -9,6 +9,12 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [1.73.12] — 2026-12-15
+
+### Fixed
+
+- **Renouvellement de session mobile —** le jeton d'accès émis par `POST /api/auth/refreshtoken` est signé avec la même clé et le même algorithme que celui de la connexion. Une clé de 384 bits (le `openssl rand -base64 48` historique) signe en HS384 ; 512 bits et plus signent en HS512. Le démarrage refuse une clé de moins de 256 bits, au lieu d'un 500 au moment de signer. Le jeton de renouvellement, opaque et stocké côté serveur, est remplacé à chaque usage. Un jeton absent ou expiré répond 401. `common-security-service` 1.2.3.
+
 ## Backend — [1.73.11] — 2026-12-15
 
 ### Fixed
@@ -39,6 +45,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Guide utilisateur (index IA) —** l'index de l'assistant reprend la nouvelle précision sur le stock tontine du récapitulatif de remise (mobile). Aucun changement de code.
+
+## Mobile — [2.58.10] — 2026-12-15
+
+### Fixed
+
+- **Session expirée —** après un 401, un seul appel renouvelle le jeton, puis les requêtes en cours sont rejouées avec le nouveau jeton. Le jeton de renouvellement reçu est enregistré. S'il est refusé (401) ou si le serveur répond 500, l'application ne le redemande pas à chaque requête : la session se ferme, ou les saisies non envoyées sont conservées.
 
 ## Mobile — [2.58.9] — 2026-12-15
 

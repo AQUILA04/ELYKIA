@@ -4,7 +4,9 @@ Arrêt au **2026-12-15** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.75.6** — Backend **1.73.11** — Mobile **2.58.9** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.75.6** — Backend **1.73.12** — Mobile **2.58.10** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Refresh token HS512 / clé 384 bits** (2026-12-15, `common-security-service` 1.2.3, Backend 1.73.12, Mobile 2.58.10). La connexion signe en HS256 via `Keys.hmacShaKeyFor(Base64(JWT_SECRET))`. Le renouvellement (`JwtUtils.generateTokenFromUsername`, ligne historique `signWith(HS512, jwtSecret)`) décodait le même secret : 48 octets = 384 bits, refusé par HS512, d'où le 500 « signing key's size is 384 bits ». L'algorithme suit maintenant la taille (32 o HS256, 48 o HS384, 64 o HS512). Le secret prod n'a pas à changer. Le refresh opaque est tourné à chaque usage ; un refresh invalide répond 401. Le téléphone n'enchaîne plus les refresh après un refus.
 
 - **Non planifié, toutes les commandes** (2026-12-15, Backend 1.73.11, Frontend 2.75.6, Mobile 2.58.9). La liste « Membres concernés » en mode non planifié ne garde plus seulement le manque magasin : toute commande OPEN sans date y figure. Le manque est au moins la quantité des commandes sans demande active (`gapAtLeastUnlinked`). Les commandes déjà liées ne sont pas reliées une seconde fois. Mobile « sans date » : PENDING/VALIDATED, date vide, y compris non synchronisées.
 

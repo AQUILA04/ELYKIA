@@ -12,7 +12,7 @@ DB_USER="oec"
 SECRETS_FILE="$REPO_ROOT/.cursor/local-secrets.env"
 if [[ ! -f "$SECRETS_FILE" ]]; then
   DB_PASSWORD="$(openssl rand -base64 18 | tr -d '/+=' | cut -c1-24)"
-  JWT_SECRET="$(openssl rand -base64 48 | tr -d '\n')"
+  JWT_SECRET="$(openssl rand -base64 64 | tr -d '\n')"
   umask 077
   cat > "$SECRETS_FILE" << EOF
 DB_PASSWORD=${DB_PASSWORD}

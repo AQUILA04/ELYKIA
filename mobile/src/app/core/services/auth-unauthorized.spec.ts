@@ -1,6 +1,6 @@
 import { of, throwError } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { provideMockStore, MockStore } from '@ngrx/store/testing';
 import { Preferences } from '@capacitor/preferences';
 import { AuthService } from './auth.service';
@@ -114,12 +114,13 @@ describe('AuthService session expiry', () => {
       markAuthenticated();
     };
 
-    it('stores the new access token and keeps the refresh token', async () => {
+    it('stores the new access token and the rotated refresh token', async () => {
       signIn();
-      http.post.and.returnValue(of({ accessToken: 'new', refreshToken: 'r1' }));
+      http.post.and.returnValue(of({ accessToken: 'new', refreshToken: 'r2' }));
 
       expect(await service.refreshAccessToken()).toBeTrue();
       expect(service.currentUser?.accessToken).toBe('new');
+      expect(service.currentUser?.refreshToken).toBe('r2');
     });
 
     it('shares a single call between concurrent requests', async () => {
@@ -144,6 +145,18 @@ describe('AuthService session expiry', () => {
     it('does nothing without an open session', async () => {
       expect(await service.refreshAccessToken()).toBeFalse();
       expect(http.post).not.toHaveBeenCalled();
+    });
+
+    it('does not call the server again after an expired refresh token', async () => {
+      signIn();
+      http.post.and.returnValue(throwError(() => new HttpErrorResponse({ status: 401 })));
+
+      expect(await service.refreshAccessToken()).toBeFalse();
+      expect(await service.refreshAccessToken()).toBeFalse();
+
+      expect(http.post).toHaveBeenCalledTimes(1);
+      expect(service.currentUser?.accessToken).toBe('old');
+      expect(store.dispatch).not.toHaveBeenCalled();
     });
   });
 });

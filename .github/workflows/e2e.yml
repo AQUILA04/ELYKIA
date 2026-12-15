@@ -192,7 +192,7 @@ jobs:
           NOTIFICATION_HUB_ENABLED: "false"
         run: |
           # JwtUtils décode en Base64 — généré ici pour ne pas versionner de secret (gitleaks).
-          export JWT_SECRET="$(openssl rand -base64 48 | tr -d '\n')"
+          export JWT_SECRET="$(openssl rand -base64 64 | tr -d '\n')"
           JAR=$(ls backend/target/*.jar | grep -v 'original' | head -n1)
           # Argument CLI : prioritaire sur application-prod.yml (auto-init sinon false).
           nohup java -jar "$JAR" \

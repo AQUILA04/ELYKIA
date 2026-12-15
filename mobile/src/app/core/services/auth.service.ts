@@ -40,6 +40,8 @@ export class AuthService {
   private keptDataNoticeSent = false;
   private readonly keptDataExpiry = new Subject<void>();
   private refreshInFlight: Promise<boolean> | null = null;
+  /** Le refresh a été refusé ou a renvoyé une erreur serveur : ne pas le relancer à chaque 401. */
+  private refreshRejected = false;
   /** Émis une fois quand un 401 survient alors que des saisies attendent d'être envoyées. */
   readonly sessionExpiredKeptData$ = this.keptDataExpiry.asObservable();
 
@@ -119,7 +121,7 @@ export class AuthService {
    * @returns true si un nouveau jeton est actif ; false si la session ne peut pas être renouvelée.
    */
   refreshAccessToken(): Promise<boolean> {
-    if (!this._isAuthenticated || !this._user?.refreshToken) {
+    if (this.refreshRejected || !this._isAuthenticated || !this._user?.refreshToken) {
       return Promise.resolve(false);
     }
     this.refreshInFlight ??= this.doRefreshAccessToken().finally(() => {
@@ -153,8 +155,11 @@ export class AuthService {
       void this.log.log('Session renouvelée silencieusement (refresh token).');
       return true;
     } catch (error) {
-      const status = error instanceof HttpErrorResponse ? error.status : 'inconnu';
-      void this.log.log(`Renouvellement de session impossible (statut ${status}).`);
+      const status = error instanceof HttpErrorResponse ? error.status : 0;
+      if (status === 401 || status === 403 || status >= 500) {
+        this.refreshRejected = true;
+      }
+      void this.log.log(`Renouvellement de session impossible (statut ${status || 'réseau'}).`);
       return false;
     }
   }
@@ -185,6 +190,7 @@ export class AuthService {
     this._isAuthenticated = true;
     this.sessionExpiryHandled = false;
     this.keptDataNoticeSent = false;
+    this.refreshRejected = false;
   }
 
   async changePassword(newPassword: string, forced = false, oldPassword?: string): Promise<void> {
