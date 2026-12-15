@@ -107,9 +107,9 @@ ALTER TABLE public.tontine_membership_request
 CREATE OR REPLACE FUNCTION elykia_grant_tontine_pack_perm(perm_name text, profile_names text[]) RETURNS void
 LANGUAGE plpgsql AS $$
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM public.uperm WHERE permnam = perm_name) THEN
-        INSERT INTO public.uperm (permnam) VALUES (perm_name);
-    END IF;
+    INSERT INTO public.uperm (reg_user_id, date_reg, visibility, permnam, permdfltnam)
+    SELECT 'System', NOW(), 'ENABLED', perm_name, perm_name
+    WHERE NOT EXISTS (SELECT 1 FROM public.uperm WHERE permnam = perm_name);
 
     INSERT INTO public.upro_perms (permid, proid)
     SELECT u.permid, pr.proid
