@@ -81,6 +81,8 @@ public class UserPermissionConstant {
     public static final String CANCEL_TONTINE_COLLECTION = "ROLE_CANCEL_TONTINE_COLLECTION";
     /** Annulation d'une commande tontine qui n'a pas encore été remise. */
     public static final String CANCEL_TONTINE_ORDER = "ROLE_CANCEL_TONTINE_ORDER";
+    /** Changement de la seule date de livraison prévue d'une commande tontine. */
+    public static final String CHANGE_TONTINE_PLANNED_DATE = "ROLE_CHANGE_TONTINE_PLANNED_DATE";
     public static final String TONTINE_MEMBER_PDF = "ROLE_TONTINE_MEMBER_PDF";
     /** Marquage « carnet vérifié » tontine (chef de recouvrement par défaut, pas les commerciaux). */
     public static final String TONTINE_CARNET_VERIFY = "ROLE_TONTINE_CARNET_VERIFY";

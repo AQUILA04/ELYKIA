@@ -75,6 +75,7 @@ import { TontineCollectionResetComponent } from './pages/tontine-collection-rese
 import { TontineAllocationMigrationBannerComponent } from './components/tontine-allocation-migration-banner/tontine-allocation-migration-banner.component';
 import { TontineDeliveryStockRequestModalComponent } from './components/modals/tontine-delivery-stock-request-modal/tontine-delivery-stock-request-modal.component';
 import { TontineReceiptVerifyDialogComponent } from './components/modals/tontine-receipt-verify-dialog/tontine-receipt-verify-dialog.component';
+import { TontinePlannedDateDialogComponent } from './components/modals/tontine-planned-date-dialog/tontine-planned-date-dialog.component';
 import { TontineDeliverPreviewDialogComponent } from './components/modals/tontine-deliver-preview-dialog/tontine-deliver-preview-dialog.component';
 
 // Services
@@ -105,6 +106,7 @@ import { TontineSessionService } from './services/tontine-session.service';
     DeliveryArticleSelectionModalComponent,
     TontineDeliveryStockRequestModalComponent,
     TontineReceiptVerifyDialogComponent,
+    TontinePlannedDateDialogComponent,
     TontineDeliverPreviewDialogComponent,
     TontineFieldControlModalComponent,
     EditAdhesionDateModalComponent,

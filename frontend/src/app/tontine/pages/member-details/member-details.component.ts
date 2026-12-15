@@ -11,6 +11,7 @@ import {
 } from '../../components/modals/tontine-deliver-preview-dialog/tontine-deliver-preview-dialog.component';
 import { TontineService } from '../../services/tontine.service';
 import { TontineDeliveryService } from '../../services/tontine-delivery.service';
+import { TontinePlannedDateDialogComponent } from '../../components/modals/tontine-planned-date-dialog/tontine-planned-date-dialog.component';
 import {
   TontineMember,
   TontineCollection,
@@ -103,6 +104,7 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
   }
   /** Faux tant que la commande du membre n'est pas relue : évite d'afficher « Commande » puis « Valider ». */
   deliveryLoaded = false;
+  plannedDateBusy = false;
   private editOrderRequested = false;
   private editOrderOpened = false;
 
@@ -1124,6 +1126,41 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
     }
     // La part société obligatoire se saisit dans la fenêtre de commande (comme sur le mobile).
     this.openDeliveryEditor('CREATE');
+  }
+
+  onChangePlannedDate(): void {
+    const deliveryId = this.member?.delivery?.id;
+    if (!this.canEditOrder || !deliveryId || this.plannedDateBusy) {
+      return;
+    }
+    this.dialog.open(TontinePlannedDateDialogComponent, {
+      width: '420px',
+      data: {
+        date: this.member?.delivery?.plannedDeliveryDate || null,
+        reference: this.member?.delivery?.reference
+      }
+    }).afterClosed().subscribe((date: string | null) => {
+      if (!date) {
+        return;
+      }
+      this.plannedDateBusy = true;
+      this.deliveryService.changePlannedDate(deliveryId, date).subscribe({
+        next: (response) => {
+          this.plannedDateBusy = false;
+          if (this.member?.delivery && response.data) {
+            this.member = {
+              ...this.member,
+              delivery: { ...this.member.delivery, plannedDeliveryDate: response.data.plannedDeliveryDate || date }
+            };
+          }
+          this.showSuccess('Date de livraison mise à jour');
+        },
+        error: (err) => {
+          this.plannedDateBusy = false;
+          this.showError(err?.error?.message || err?.message || 'La date n\'a pas pu être modifiée.');
+        }
+      });
+    });
   }
 
   /** Modifier la commande enregistrée, dans la limite du plafond (articles du stock ou du catalogue). */

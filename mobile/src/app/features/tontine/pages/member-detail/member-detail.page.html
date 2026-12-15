@@ -195,6 +195,17 @@
           expand="block"
           fill="outline"
           class="elyk-btn-outline ion-margin-top"
+          [disabled]="plannedDateBusy"
+          (click)="changePlannedDate()"
+          data-testid="e2e-tontine-planned-date">
+          <ion-icon slot="start" name="calendar-outline"></ion-icon>
+          Date de livraison
+        </ion-button>
+        <ion-button
+          *ngIf="canEditPendingOrder()"
+          expand="block"
+          fill="outline"
+          class="elyk-btn-outline ion-margin-top"
           (click)="openOrderEdit()"
           data-testid="e2e-tontine-edit-order">
           <ion-icon slot="start" name="create-outline"></ion-icon>

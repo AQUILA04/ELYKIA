@@ -86,6 +86,7 @@ describe('MemberDetailPage delivery menu', () => {
       stockRepo as any,
       writeService as any,
       {} as any,
+      {} as any,
       { requireDailyConsent: jasmine.createSpy('requireDailyConsent').and.resolveTo() } as any,
       modalCtrl as any,
       feedback as any,

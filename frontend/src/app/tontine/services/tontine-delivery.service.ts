@@ -109,6 +109,14 @@ export class TontineDeliveryService {
    * Remplace les articles d'une commande pas encore livrée. Avec `plannedDeliveryDate` (même `null`),
    * la date prévue est aussi remplacée ; sans, elle est conservée.
    */
+  changePlannedDate(deliveryId: number, plannedDeliveryDate: string): Observable<ApiResponse<TontineDelivery>> {
+    return this.http.patch<ApiResponse<TontineDelivery>>(
+      `${this.apiUrl}/${deliveryId}/planned-delivery-date`,
+      { plannedDeliveryDate },
+      { headers: this.getHeaders() }
+    ).pipe(catchError(this.handleError));
+  }
+
   updateItems(
     deliveryId: number,
     items: CreateDeliveryDto['items'],

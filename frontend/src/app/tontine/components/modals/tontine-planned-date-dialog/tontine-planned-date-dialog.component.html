@@ -1,0 +1,13 @@
+<h2>Date de livraison prévue</h2>
+<p class="lead" *ngIf="data.reference">Commande {{ data.reference }}</p>
+<p class="lead">Seule la date change. Les articles et les montants restent ceux de la commande.</p>
+<label class="field" for="planned-delivery-date">
+  <span>Livraison prévue le</span>
+  <input id="planned-delivery-date" type="date" [min]="today" [(ngModel)]="date" [attr.max]="null">
+</label>
+<div class="actions">
+  <button type="button" class="btn-outline" (click)="cancel()">Annuler</button>
+  <button type="button" class="btn-primary" [disabled]="!date || date < today" (click)="confirm()">
+    Enregistrer
+  </button>
+</div>

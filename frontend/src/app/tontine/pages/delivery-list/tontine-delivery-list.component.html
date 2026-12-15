@@ -246,6 +246,12 @@
                 </span>
               </td>
               <td class="col-actions" data-label="Action">
+                <ng-container *ngxPermissionsOnly="['ROLE_CHANGE_TONTINE_PLANNED_DATE']">
+                  <button type="button" class="btn-detail" *ngIf="canChangePlannedDate(delivery)"
+                          [disabled]="plannedDateBusy" (click)="openPlannedDate(delivery)">
+                    Date
+                  </button>
+                </ng-container>
                 <button type="button" class="btn-detail" (click)="downloadReceipt(delivery)"
                         [disabled]="receiptBusyId === delivery.id" title="Télécharger le reçu">
                   Reçu
