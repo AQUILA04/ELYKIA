@@ -64,6 +64,8 @@ import { TontineOrderEditOutcomeService } from '../order-edit/tontine-order-edit
 import { TontineDeliveryItemsHydrator } from 'src/app/core/services/sync/tontine-delivery-items-hydrator.service';
 import { OnlineListRefreshService } from 'src/app/core/services/online-list-refresh.service';
 import { formatPlannedDate, normalizePlannedDate, todayIsoDate } from 'src/app/core/utils/tontine-planned-date.util';
+import { TontineDeliverySyncService } from 'src/app/core/services/sync/tontine-delivery-sync.service';
+import { Network } from '@capacitor/network';
 
 interface DeliveryItemWithArticle extends TontineDeliveryItem {
     articleName?: string;
@@ -123,6 +125,7 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         private articleRepo: ArticleRepository,
         private stockRepo: TontineStockRepository,
         private tontineWriteService: TontineWriteService,
+        private deliverySync: TontineDeliverySyncService,
         private hybridSyncUiService: HybridSyncUiService,
         private dailyConsentGuard: DailyConsentGuardService,
         private modalCtrl: ModalController,
@@ -147,6 +150,7 @@ export class MemberDetailPage implements OnInit, OnDestroy {
 
     /** Plafond de la commande du membre affiché (null tant qu'il n'est pas calculé). */
     orderCeiling: TontineOrderCeiling | null = null;
+    plannedDateBusy = false;
 
     async ngOnInit() {
         this.memberId = this.route.snapshot.paramMap.get('id');
@@ -847,6 +851,72 @@ export class MemberDetailPage implements OnInit, OnDestroy {
     /** Commande encore modifiable tant qu'elle n'est pas livrée ; la modification se fait sur sa propre page. */
     canEditPendingOrder(): boolean {
         return this.hasPendingDeliveryToMark() && this.vm.deliveryItems.length > 0;
+    }
+
+    /**
+     * Change seulement la date prévue, en ligne. Hors ligne, un message l'indique :
+     * cet envoi ne passe pas par la modification des articles.
+     */
+    async changePlannedDate(): Promise<void> {
+        if (!this.canEditPendingOrder() || !this.vm.delivery || this.plannedDateBusy) {
+            return;
+        }
+        const status = await Network.getStatus();
+        if (!status.connected) {
+            await this.feedback.error(new Error('offline'), {
+                title: 'Pas de connexion',
+                fallback: 'La date de livraison se modifie lorsque le téléphone est connecté. Les articles ne changent pas.'
+            });
+            return;
+        }
+        const today = todayIsoDate();
+        const current = normalizePlannedDate(this.vm.delivery.plannedDeliveryDate) || today;
+        const alert = await this.alertCtrl.create({
+            header: 'Date de livraison prévue',
+            message: 'Seule la date change. Les articles et les montants restent ceux de la commande.',
+            inputs: [{ name: 'date', type: 'date', value: current < today ? today : current, min: today }],
+            buttons: [
+                { text: 'Annuler', role: 'cancel' },
+                {
+                    text: 'Enregistrer',
+                    handler: (data) => {
+                        const day = normalizePlannedDate(data?.date);
+                        if (!day || day < today) {
+                            return false;
+                        }
+                        void this.savePlannedDate(day);
+                        return true;
+                    }
+                }
+            ]
+        });
+        await alert.present();
+    }
+
+    private async savePlannedDate(day: string): Promise<void> {
+        if (!this.vm.delivery || this.plannedDateBusy) {
+            return;
+        }
+        this.plannedDateBusy = true;
+        const loading = await this.loadingCtrl.create({ message: 'Enregistrement…', backdropDismiss: false });
+        await loading.present();
+        try {
+            await this.deliverySync.patchPlannedDeliveryDate(this.vm.delivery, day);
+            await this.deliveryRepo.setPlannedDeliveryDate(this.vm.delivery.id, day);
+            this.vm.delivery = { ...this.vm.delivery, plannedDeliveryDate: day };
+            await this.feedback.success('Date de livraison mise à jour', { title: 'Date enregistrée' });
+        } catch (error: unknown) {
+            const offline = isNetworkError(error);
+            await this.feedback.error(error, {
+                title: offline ? 'Pas de connexion' : 'Date non modifiée',
+                fallback: offline
+                    ? 'La date de livraison se modifie lorsque le téléphone est connecté. Les articles ne changent pas.'
+                    : 'La date n\'a pas pu être modifiée. La commande reste inchangée.'
+            });
+        } finally {
+            this.plannedDateBusy = false;
+            await loading.dismiss();
+        }
     }
 
     /** La fiche reste en lecture seule : la modification ouvre la page « Modifier la commande ». */

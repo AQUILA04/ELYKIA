@@ -1,10 +1,12 @@
 # Contexte actif
 
-Arrêt au **2026-12-14** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
+Arrêt au **2026-12-15** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
 
 ## Versions en tête
 
-- Frontend **2.75.3** — Backend **1.73.8** — Mobile **2.58.6** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.75.4** — Backend **1.73.9** — Mobile **2.58.7** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Date de livraison prévue seule** (2026-12-15, Backend 1.73.9, Frontend 2.75.4, Mobile 2.58.7). `PATCH /tontines/deliveries/{id}/planned-delivery-date` ne touche que `planned_delivery_date`. Le manque par date (#347/#349) lit cette colonne. Droit `ROLE_CHANGE_TONTINE_PLANNED_DATE` (commercial, gestionnaire, secrétaire, admin, super admin). Trace `tontine_delivery_planned_date_change`. Mobile : en ligne seulement.
 
 - **Remise tontine : stock lu en ligne** (2026-12-14, Mobile 2.58.6, Backend 1.73.8 : index IA du guide). `OnlineListRefreshService.refreshAllTontineStocks` relit toutes les pages de `/tontines/stock` si hybride actif et serveur joignable (retourne `false` sinon, sans exception). Appelé par `MemberDetailPage.buildDeliverRecapItems`, par le contrôle de `performMarkAsDelivered` (hors `forceOffline`) et par `TontineArticlePickerModal.loadStocks`. Ligne absente : 0 si le serveur a été lu, sinon `null` (inconnu) dans le récapitulatif ; le contrôle final de remise reste strict. HTML du guide dans `frontend/src/user-guide` **non régénéré** (version mkdocs-material locale différente de celle du dépôt) : à refaire avec `python -m mkdocs build -f user-guide/mkdocs.yml -d ../frontend/src/user-guide`. Autres écrans qui lisent le stock tontine en local seul : à auditer.
 

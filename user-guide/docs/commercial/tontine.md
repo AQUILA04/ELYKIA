@@ -241,7 +241,9 @@ Dans le menu latéral gauche, cliquez sur **Tontines** puis sur **Livraison**. C
 3. **Faire une demande de stock** regroupe les commandes cochées d'un même commercial en une seule demande de sortie tontine. Un article peut figurer sur plusieurs lignes : une par conditionnement choisi dans les commandes (unité, gros, demi-gros ou offre) et par prix. Les quantités d'un même conditionnement et d'un même prix s'additionnent. Le montant de chaque ligne reprend celui des commandes. Le magasinier livre ensuite ce commercial en une seule opération.
 4. **Demande de stock (en attente)** prépare la même demande pour toutes les livraisons **En attente** du filtre, qui ne sont pas déjà dans une demande de stock. La fenêtre rappelle, par commercial, chaque article avec son conditionnement, sa quantité et son montant.
 5. **Demande de stock du filtre** reprend toutes les livraisons **En attente** ou **Validée** du filtre (période, date prévue, commercial, recherche), y compris celles des pages suivantes. Les commandes déjà dans une demande de stock sont laissées de côté. La fenêtre indique le nombre de commandes et les quantités. **Tout sélectionner (cette page)** coche seulement la page affichée.
-6. Quand la demande de stock est validée, les commandes liées encore **En attente** passent à **Validée**. La remise au membre se fait toujours avec **Livrer**, sur la fiche du membre.
+6. **Date**, sur une livraison en attente ou validée, ouvre le choix de la date de livraison prévue. Seule cette date change : les articles et les montants restent ceux de la commande. La date ne peut pas être dans le passé.
+7. Quand la demande de stock est validée, les commandes liées encore **En attente** passent à **Validée**. La remise au membre se fait toujours avec **Livrer**, sur la fiche du membre.
+8. Sur la fiche du membre, **Date de livraison** fait le même changement, sans ouvrir **Modifier la commande**. Sur le téléphone, ce bouton demande une connexion : hors ligne, un message l'indique.
 
 ### Préparer une date (Menu Tontines > Pilotage livraisons)
 

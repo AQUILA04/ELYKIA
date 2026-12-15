@@ -830,6 +830,10 @@ public class TontineDeliveryService {
         return mapToDto(delivery);
     }
 
+    public TontineDeliveryDto toDto(TontineDelivery delivery) {
+        return mapToDto(delivery);
+    }
+
     private TontineDeliveryDto mapToDto(TontineDelivery delivery) {
         if (delivery == null) {
             return null;

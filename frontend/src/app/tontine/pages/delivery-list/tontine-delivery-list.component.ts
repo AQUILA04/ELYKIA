@@ -7,6 +7,7 @@ import { TontineDeliveryService } from '../../services/tontine-delivery.service'
 import { StockTontineRequestService, TontineDeliveryStockPreview } from 'src/app/stock-tontine/services/stock-tontine-request.service';
 import { TontineDeliveryStockRequestModalComponent } from '../../components/modals/tontine-delivery-stock-request-modal/tontine-delivery-stock-request-modal.component';
 import { TontineReceiptVerifyDialogComponent } from '../../components/modals/tontine-receipt-verify-dialog/tontine-receipt-verify-dialog.component';
+import { TontinePlannedDateDialogComponent } from '../../components/modals/tontine-planned-date-dialog/tontine-planned-date-dialog.component';
 import { TontineDeliveryKpi, TontineDeliveryListItem } from '../../models/tontine-delivery-list.model';
 import {
   TONTINE_DELIVERY_STATUS_LABELS,
@@ -49,6 +50,7 @@ export class TontineDeliveryListComponent implements OnInit, OnDestroy {
   selectedIds = new Set<number>();
   pendingCount = 0;
   actionBusy = false;
+  plannedDateBusy = false;
   receiptBusyId: number | null = null;
   canValidate = false;
   canRequestStock = false;
@@ -473,6 +475,37 @@ export class TontineDeliveryListComponent implements OnInit, OnDestroy {
 
   clearSelection(): void {
     this.selectedIds = new Set<number>();
+  }
+
+  canChangePlannedDate(delivery: TontineDeliveryListItem): boolean {
+    return delivery.deliveryStatus === TontineMemberDeliveryStatus.PENDING
+      || delivery.deliveryStatus === TontineMemberDeliveryStatus.VALIDATED;
+  }
+
+  openPlannedDate(delivery: TontineDeliveryListItem): void {
+    if (this.plannedDateBusy || !this.canChangePlannedDate(delivery)) {
+      return;
+    }
+    this.dialog.open(TontinePlannedDateDialogComponent, {
+      width: '420px',
+      data: { date: delivery.plannedDeliveryDate || null, reference: delivery.reference }
+    }).afterClosed().subscribe((date: string | null) => {
+      if (!date) {
+        return;
+      }
+      this.plannedDateBusy = true;
+      this.deliveryService.changePlannedDate(delivery.id, date).subscribe({
+        next: () => {
+          this.plannedDateBusy = false;
+          this.alertService.showSuccess('Date de livraison mise à jour');
+          this.loadData();
+        },
+        error: (err) => {
+          this.plannedDateBusy = false;
+          this.alertService.showError(err?.error?.message || err?.message || 'La date n\'a pas pu être modifiée.');
+        }
+      });
+    });
   }
 
   validateSelection(): void {
