@@ -4,7 +4,9 @@ Arrêt au **2026-12-15** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.75.5** — Backend **1.73.10** — Mobile **2.58.8** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.75.6** — Backend **1.73.11** — Mobile **2.58.9** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Non planifié, toutes les commandes** (2026-12-15, Backend 1.73.11, Frontend 2.75.6, Mobile 2.58.9). La liste « Membres concernés » en mode non planifié ne garde plus seulement le manque magasin : toute commande OPEN sans date y figure. Le manque est au moins la quantité des commandes sans demande active (`gapAtLeastUnlinked`). Les commandes déjà liées ne sont pas reliées une seconde fois. Mobile « sans date » : PENDING/VALIDATED, date vide, y compris non synchronisées.
 
 - **Prix déjà enregistré conservé à la modification** (2026-12-15, Backend 1.73.10, Frontend 2.75.5, Mobile 2.58.8). Une ligne déjà sur la commande, même article et même conditionnement, dont le prix envoyé est celui enregistré, passe sans le contrôle catalogue/historique/lot. L'écart avec le catalogue actuel est recalculé. **Appliquer les prix du catalogue** (web et TPE) ne change le formulaire qu'après confirmation ; l'enregistrement reste sur Enregistrer. TPE : catalogue du téléphone.
 

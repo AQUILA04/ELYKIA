@@ -523,6 +523,8 @@ export class TontineMemberRepositoryExtensions {
 
         const planned: PlannedDeliveryRange | undefined = filters?.plannedDelivery;
         if (planned?.missing) {
+            // Même règle que le serveur (commande ouverte, en attente ou validée, sans date).
+            // Une commande seulement sur le téléphone (pas encore envoyée) reste dans ce compte.
             whereConditions.push(`EXISTS (
                 SELECT 1 FROM tontine_deliveries pd
                 WHERE ${PENDING_ORDER_SQL} AND ${PLANNED_DAY_SQL} IS NULL

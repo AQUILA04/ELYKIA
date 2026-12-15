@@ -82,6 +82,24 @@ class TontineStockGapServiceTest {
     }
 
     @Test
+    void gapRisesToTheQuantityWithoutAnActiveRequest() {
+        when(userService.getCurrentUser()).thenReturn(null);
+        when(query.need(any(), anyBoolean(), any(), any(), eq(false), anyInt())).thenReturn(List.of(
+                new Agg("COM1", 1, "YADAH", 10)));
+        when(query.need(any(), anyBoolean(), any(), any(), eq(true), anyInt())).thenReturn(List.of(
+                new Agg("COM1", 1, "YADAH", 10)));
+        when(query.promisedBefore(any(), anyBoolean(), any(), any())).thenReturn(List.of(
+                new Agg("COM1", 1, null, 3)));
+        when(query.stock(anyInt(), any())).thenReturn(List.of(new Agg("COM1", 1, null, 4)));
+        when(query.inTransit(any())).thenReturn(List.of(new Agg("COM1", 1, null, 2)));
+
+        TontineStockGapDto dto = service.gap(DAY, false, "COM1", "PENDING");
+
+        assertEquals(10, dto.totalGap());
+        assertEquals(10, dto.lines().get(0).gap());
+    }
+
+    @Test
     void unplannedUsesTheBusinessYearAndDropsABlankName() {
         when(userService.getCurrentUser()).thenReturn(null);
         when(calendar.today()).thenReturn(LocalDate.of(2026, 8, 1));
@@ -201,8 +219,9 @@ class TontineStockGapServiceTest {
     }
 
     private void stubAggregates(int need, int available, int promised, int inTransit, String name) {
-        when(query.need(any(), anyBoolean(), any(), any(), anyBoolean(), anyInt())).thenReturn(List.of(
+        when(query.need(any(), anyBoolean(), any(), any(), eq(false), anyInt())).thenReturn(List.of(
                 new Agg("COM1", 1, name, need)));
+        when(query.need(any(), anyBoolean(), any(), any(), eq(true), anyInt())).thenReturn(List.of());
         when(query.promisedBefore(any(), anyBoolean(), any(), any())).thenReturn(List.of(
                 new Agg("COM1", 1, null, promised)));
         when(query.stock(anyInt(), any())).thenReturn(List.of(new Agg("COM1", 1, null, available)));

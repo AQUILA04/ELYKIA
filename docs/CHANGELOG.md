@@ -9,6 +9,12 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [1.73.11] — 2026-12-15
+
+### Fixed
+
+- **Non planifié —** la liste reprend toutes les commandes ouvertes sans date de livraison, avec ou sans demande de stock. Une commande sans demande compte dans le manque, pour que la demande de sortie puisse la préparer. Une commande déjà liée à une demande n'est pas redemandée.
+
 ## Backend — [1.73.10] — 2026-12-15
 
 ### Fixed
@@ -33,6 +39,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Guide utilisateur (index IA) —** l'index de l'assistant reprend la nouvelle précision sur le stock tontine du récapitulatif de remise (mobile). Aucun changement de code.
+
+## Mobile — [2.58.9] — 2026-12-15
+
+### Changed
+
+- **Sans date —** le filtre du téléphone reste les commandes en attente ou validées sans date prévue, y compris celles pas encore envoyées au serveur. C'est la même règle que la liste Non planifié du web, plus les commandes seulement sur le téléphone.
 
 ## Mobile — [2.58.8] — 2026-12-15
 
@@ -83,6 +95,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Annulation d'une commande tontine dont la sortie est livrée —** l'annulation n'est plus refusée quand la demande de sortie liée est déjà **Livrée**. La commande passe à **Annulée** et son lien avec la demande est retiré (elle n'apparaît plus dans **Commandes liées**). La demande livrée garde ses articles, quantités, montants, parts et son statut. Aucun retour de stock automatique : le retour des articles reste une demande de retour. Une demande **En attente** ou **Validée** est toujours annulée, ou allégée de cette commande.
+
+## Frontend — [2.75.6] — 2026-12-15
+
+### Fixed
+
+- **Préparer une date, Non planifié —** la liste des membres affiche chaque commande ouverte sans date. Le texte précise que celles sans demande de stock entrent dans le manque.
 
 ## Frontend — [2.75.5] — 2026-12-15
 

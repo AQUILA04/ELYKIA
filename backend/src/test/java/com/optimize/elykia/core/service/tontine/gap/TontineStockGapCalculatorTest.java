@@ -178,6 +178,32 @@ class TontineStockGapCalculatorTest {
         assertEquals(11, allocations.get(0).slices().get(1).deliveryId());
     }
 
+    @Test
+    void unlinkedQuantityRaisesTheGapWithoutDoublingALargerShortage() {
+        assertEquals(10, TontineStockGapCalculator.gapAtLeastUnlinked(0, 10));
+        assertEquals(16, TontineStockGapCalculator.gapAtLeastUnlinked(16, 10));
+        assertEquals(6, TontineStockGapCalculator.gapAtLeastUnlinked(6, 0));
+    }
+
+    @Test
+    void unplannedListKeepsOrdersThatHaveARequestAndNoWarehouseShortage() {
+        TontineStockGapCalculator.OrderArticleLine covered = line(10, "LIV-A", 1);
+        TontineStockGapCalculator.OrderArticleLine bare = line(11, "LIV-B", 2);
+        List<TontineStockGapCalculator.ShortOrder> orders = TontineStockGapCalculator.unplannedOrders(
+                List.of(),
+                List.of(covered, bare),
+                Set.of(10L));
+        assertEquals(2, orders.size());
+        assertEquals(0, orders.get(0).missingArticleCount());
+        assertEquals(1, orders.get(1).missingArticleCount());
+        assertEquals(2, orders.get(1).articles().get(0).missing());
+    }
+
+    private static TontineStockGapCalculator.OrderArticleLine line(long deliveryId, String reference, int quantity) {
+        return new TontineStockGapCalculator.OrderArticleLine(deliveryId, deliveryId, 1L, "Riz", reference,
+                deliveryId, "Membre", "com005", "VALIDATED", null, quantity);
+    }
+
     private static TontineStockGapCalculator.Slice slice(String commercial, long article, String name,
                                                          String status, LocalDate planned, int qty, boolean linked) {
         return new TontineStockGapCalculator.Slice(commercial, article, name, status, planned, qty, linked);

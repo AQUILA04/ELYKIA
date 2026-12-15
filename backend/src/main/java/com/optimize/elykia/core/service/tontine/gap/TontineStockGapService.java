@@ -15,6 +15,7 @@ import com.optimize.elykia.core.entity.stock.StockTontineRequestDeliveryLink;
 import com.optimize.elykia.core.entity.tontine.TontineDelivery;
 import com.optimize.elykia.core.entity.tontine.TontineDeliveryItem;
 import com.optimize.elykia.core.enumaration.SalePackMode;
+import com.optimize.elykia.core.enumaration.StockRequestStatus;
 import com.optimize.elykia.core.repository.StockTontineRequestDeliveryLinkRepository;
 import com.optimize.elykia.core.service.stock.StockTontineRequestService;
 import com.optimize.elykia.core.service.tontine.BusinessCalendar;
@@ -42,6 +43,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -173,7 +175,10 @@ public class TontineStockGapService {
     }
 
     private TontineStockGapCreatedDto createOne(Scope scope, String commercial, Map<Long, Integer> gapByArticle) {
-        List<Contribution> lines = query.contributions(scope.date, scope.unplanned, commercial, scope.statuses);
+        List<Contribution> lines = new ArrayList<>(
+                query.contributions(scope.date, scope.unplanned, commercial, scope.statuses));
+        Set<Long> alreadyRequested = activeRequests(lines.stream().map(Contribution::deliveryId).distinct().toList());
+        lines.sort(Comparator.comparingInt(line -> alreadyRequested.contains(line.deliveryId()) ? 1 : 0));
         if (lines.size() > TontineStockGapQuery.CONTRIBUTION_CAP) {
             throw new CustomValidationException(
                     "Trop de lignes de commande pour " + commercial + ". Affinez le jour ou le commercial.");
@@ -210,10 +215,17 @@ public class TontineStockGapService {
         }
         StockTontineRequest saved = stockTontineRequestService.save(request);
         Set<Long> deliveries = new LinkedHashSet<>();
-        for (Contribution line : lines) {
-            deliveries.add(line.deliveryId());
+        for (Allocation allocation : allocations) {
+            for (TontineStockGapCalculator.SliceAllocation slice : allocation.slices()) {
+                if (slice.quantity() > 0) {
+                    deliveries.add(slice.deliveryId());
+                }
+            }
         }
         for (Long deliveryId : deliveries) {
+            if (alreadyRequested.contains(deliveryId)) {
+                continue;
+            }
             StockTontineRequestDeliveryLink link = new StockTontineRequestDeliveryLink();
             link.setStockTontineRequest(saved);
             link.setDelivery(entityManager.getReference(TontineDelivery.class, deliveryId));
@@ -234,7 +246,24 @@ public class TontineStockGapService {
             rows.add(new Line(row.commercial(), row.articleId(), row.articleName() == null ? "" : row.articleName(),
                     row.quantity(), qty(stock, key), qty(promised, key), qty(coming, key), 0));
         }
-        return TontineStockGapCalculator.fromAggregates(rows);
+        Report report = TontineStockGapCalculator.fromAggregates(rows);
+        if (onlyUnlinked) {
+            return report;
+        }
+        Map<String, Integer> unlinked = new HashMap<>();
+        for (Agg row : query.need(scope.date, scope.unplanned, scope.commercial, scope.statuses,
+                true, TontineStockGapCalculator.MAX_ROWS + 1)) {
+            unlinked.put(key(row.commercial(), row.articleId()), row.quantity());
+        }
+        List<Line> raised = new ArrayList<>();
+        for (Line line : report.lines()) {
+            int floor = unlinked.getOrDefault(key(line.commercial(), line.articleId()), 0);
+            raised.add(new Line(line.commercial(), line.articleId(), line.articleName(),
+                    line.need(), line.available(), line.promisedBefore(), line.inTransit(),
+                    TontineStockGapCalculator.gapAtLeastUnlinked(line.gap(), floor)));
+        }
+        int total = raised.stream().mapToInt(Line::gap).sum();
+        return new Report(List.copyOf(raised), report.truncated(), total);
     }
 
     private Scope scope(LocalDate date, boolean unplanned, String commercial, String statuses) {
@@ -291,8 +320,17 @@ public class TontineStockGapService {
         for (TontineStockGapQuery.ArticleQty row : query.warehouse(articleIds)) {
             warehouse.put(row.articleId(), row.quantity());
         }
+        List<ShortOrder> shorts = TontineStockGapCalculator.warehouseShortOrders(warehouse, lines);
+        List<ShortOrder> shown = shorts;
+        if (scope.unplanned) {
+            Set<Long> deliveryIds = new LinkedHashSet<>();
+            for (OrderArticleLine line : lines) {
+                deliveryIds.add(line.deliveryId());
+            }
+            shown = TontineStockGapCalculator.unplannedOrders(shorts, lines, activeRequests(new ArrayList<>(deliveryIds)));
+        }
         List<TontineStockGapMembersDto.Order> orders = new ArrayList<>();
-        for (ShortOrder order : TontineStockGapCalculator.warehouseShortOrders(warehouse, lines)) {
+        for (ShortOrder order : shown) {
             List<TontineStockGapMembersDto.Article> articles = new ArrayList<>();
             for (TontineStockGapCalculator.ShortArticle article : order.articles()) {
                 articles.add(new TontineStockGapMembersDto.Article(
@@ -318,6 +356,14 @@ public class TontineStockGapService {
                         row.quantity()))
                 .toList();
         return new BuiltShortMembers(List.copyOf(orders), available, truncated);
+    }
+
+    private Set<Long> activeRequests(List<Long> deliveryIds) {
+        if (deliveryIds == null || deliveryIds.isEmpty()) {
+            return Set.of();
+        }
+        return new HashSet<>(linkRepository.findActiveDeliveryIds(deliveryIds, List.of(
+                StockRequestStatus.CREATED, StockRequestStatus.VALIDATED, StockRequestStatus.DELIVERED)));
     }
 
     private static String statusLabel(String status) {
