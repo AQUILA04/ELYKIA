@@ -1,6 +1,7 @@
 package com.optimize.common.securities.security.services;
 
 import com.optimize.common.securities.models.RefreshToken;
+import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.repository.RefreshTokenRepository;
 import com.optimize.common.securities.repository.UserRepository;
 import com.optimize.common.securities.security.jwt.exception.TokenRefreshException;
@@ -42,10 +43,30 @@ public class RefreshTokenService {
     public RefreshToken verifyExpiration(RefreshToken token) {
         if (token.getExpiryDate().compareTo(Instant.now()) < 0) {
             refreshTokenRepository.delete(token);
-            throw new TokenRefreshException(token.getToken(), "Refresh token was expired. Please make a new signin request");
+            throw new TokenRefreshException(token.getToken(),
+                    "Refresh token was expired. Please make a new signin request");
         }
 
         return token;
+    }
+
+    /**
+     * Le jeton présenté ne sert qu'une fois. L'ancien est retiré et un nouveau est émis
+     * pour le même utilisateur, avec une nouvelle échéance.
+     */
+    @Transactional
+    public RefreshToken rotate(RefreshToken current) {
+        User user = current.getUser();
+        if (user == null) {
+            throw new TokenRefreshException(current.getToken(), "Refresh token is not in database!");
+        }
+        refreshTokenRepository.delete(current);
+        refreshTokenRepository.flush();
+        RefreshToken next = new RefreshToken();
+        next.setUser(user);
+        next.setExpiryDate(Instant.now().plusMillis(refreshTokenDurationMs));
+        next.setToken(UUID.randomUUID().toString());
+        return refreshTokenRepository.save(next);
     }
 
     @Transactional

@@ -77,7 +77,7 @@ Avant de lancer le backend, exporter au minimum :
 
 ```bash
 export SPRING_DATASOURCE_PASSWORD='le-mot-de-passe-choisi'
-export JWT_SECRET="$(openssl rand -base64 48)"
+export JWT_SECRET="$(openssl rand -base64 64)"
 export MINIO_ACCESS_KEY=minioadmin
 export MINIO_SECRET_KEY=minioadmin
 ```

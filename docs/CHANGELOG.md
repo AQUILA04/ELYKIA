@@ -15,6 +15,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Détail d'une demande de sortie tontine —** les commandes liées (référence, client, statut, date prévue) sont renvoyées avec la demande. La liste indique seulement leur nombre, en une requête pour la page. Le détail d'une commande se lit par `GET /api/v1/stock-tontine-request/{id}/linked-orders`.
 
+## Backend — [1.73.12] — 2026-12-15
+
+### Fixed
+
+- **Renouvellement de session mobile —** le jeton d'accès émis par `POST /api/auth/refreshtoken` est signé avec la même clé et le même algorithme que celui de la connexion. Une clé de 384 bits (le `openssl rand -base64 48` historique) signe en HS384 ; 512 bits et plus signent en HS512. Le démarrage refuse une clé de moins de 256 bits, au lieu d'un 500 au moment de signer. Le jeton de renouvellement, opaque et stocké côté serveur, est remplacé à chaque usage. Un jeton absent ou expiré répond 401. `common-security-service` 1.2.3.
+
 ## Backend — [1.73.11] — 2026-12-15
 
 ### Fixed
@@ -51,6 +57,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Added
 
 - **Sorties tontine —** le badge **Commandes liées** ouvre la liste des commandes. Une commande ouvre la fiche du membre. Le détail de la demande montre la même liste.
+
+## Mobile — [2.58.10] — 2026-12-15
+
+### Fixed
+
+- **Session expirée —** après un 401, un seul appel renouvelle le jeton, puis les requêtes en cours sont rejouées avec le nouveau jeton. Le jeton de renouvellement reçu est enregistré. S'il est refusé (401) ou si le serveur répond 500, l'application ne le redemande pas à chaque requête : la session se ferme, ou les saisies non envoyées sont conservées.
 
 ## Mobile — [2.58.9] — 2026-12-15
 
