@@ -51,6 +51,7 @@ import com.optimize.elykia.payroll.infrastructure.persistence.PayrollScaleHistor
 import com.optimize.elykia.payroll.infrastructure.persistence.PayrollStaffLoanInstallmentRepository;
 import com.optimize.elykia.payroll.infrastructure.persistence.PayrollStaffLoanRepository;
 import com.optimize.elykia.payroll.infrastructure.persistence.StaffExitSettlementRepository;
+import com.optimize.elykia.finance.domain.TreasuryMovementNature;
 import com.optimize.elykia.sale.application.DebtService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -71,6 +72,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
@@ -96,6 +101,7 @@ class PayrollEngineTest {
     @Mock private StaffDirectoryService staffDirectoryService;
     @Mock private DebtService debtService;
     @Mock private UserService userService;
+    @Mock private PayrollTreasuryGateway treasuryGateway;
 
     private final Clock fixedClock = Clock.fixed(Instant.parse("2026-06-28T10:00:00Z"), ZoneOffset.UTC);
 
@@ -113,13 +119,13 @@ class PayrollEngineTest {
                 dailyEarningRepository, adjustmentRepository, disputeRepository,
                 scaleService, staffDirectoryService, userService, fixedClock);
         deductionService = new PayrollDeductionService(
-                advanceRepository, loanRepository, deductionRepository, staffDirectoryService, userService, fixedClock);
+                advanceRepository, loanRepository, deductionRepository, staffDirectoryService, userService, treasuryGateway, fixedClock);
         runService = new PayrollRunService(
                 runRepository, payslipRepository, paymentRepository, dailyEarningRepository,
                 adjustmentRepository, advanceRepository, loanInstallmentRepository, loanRepository,
-                deductionRepository, staffDirectoryService, debtService, userService, fixedClock);
+                deductionRepository, staffDirectoryService, debtService, userService, treasuryGateway, fixedClock);
         exitService = new StaffExitSettlementService(
-                exitSettlementRepository, staffDirectoryService, userService, fixedClock);
+                exitSettlementRepository, staffDirectoryService, userService, treasuryGateway, fixedClock);
 
         lenient().when(userService.getCurrentUser()).thenReturn(userWithUsername("manager1"));
     }
@@ -296,22 +302,30 @@ class PayrollEngineTest {
             return a;
         });
         PayrollSalaryAdvance adv = deductionService.requestAdvance(1L, "2026-06", new BigDecimal("30000"), "Frais");
+        when(advanceRepository.lockById(10L)).thenReturn(Optional.of(adv));
         assertEquals(PayrollAdvanceStatus.REQUESTED, adv.getStatus());
 
-        when(advanceRepository.findById(10L)).thenReturn(Optional.of(adv));
         PayrollSalaryAdvance approved = deductionService.decideAdvance(10L, true);
         assertEquals(PayrollAdvanceStatus.APPROVED, approved.getStatus());
 
-        PayrollSalaryAdvance disbursed = deductionService.disburseAdvance(10L);
+        PayrollSalaryAdvance disbursed = deductionService.disburseAdvance(10L, StaffPaymentMode.CASH);
+        verify(treasuryGateway).disburse(eq(1L), eq(StaffPaymentMode.CASH), eq(new BigDecimal("30000.00")),
+                eq(TreasuryMovementNature.PAYROLL_ADVANCE), any(), any(), any(), any(), any(), any());
         assertEquals(PayrollAdvanceStatus.DISBURSED, disbursed.getStatus());
 
         // Staff loan schedule with rounding carry on last installment
         when(loanRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         PayrollStaffLoan loan = deductionService.createLoan(
-                new PayrollDeductionService.LoanCreateCommand(1L, new BigDecimal("100000"), 3, "2026-06", "Moto"));
+                new PayrollDeductionService.LoanCreateCommand(1L, new BigDecimal("100000"), 3, "2026-06", "Moto", StaffPaymentMode.CASH));
         assertEquals(3, loan.getInstallments().size());
         assertEquals(new BigDecimal("33333.33"), loan.getInstallments().get(0).getAmount());
         assertEquals(new BigDecimal("33333.34"), loan.getInstallments().get(2).getAmount());
+        verify(treasuryGateway).disburse(eq(1L), eq(StaffPaymentMode.CASH), eq(new BigDecimal("100000.00")),
+                eq(TreasuryMovementNature.PAYROLL_LOAN), any(), any(), any(), any(), any(), any());
+
+        // Échéance > 50 % du salaire de base refusée
+        assertThrows(CustomValidationException.class, () -> deductionService.createLoan(
+                new PayrollDeductionService.LoanCreateCommand(1L, new BigDecimal("100000"), 1, "2026-06", "Trop", null)));
 
         // Ordered deduction item
         when(deductionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -377,12 +391,17 @@ class PayrollEngineTest {
         when(staffDirectoryService.getActiveContract(1L)).thenReturn(c);
         when(dailyEarningRepository.findByStaffMemberIdAndBusinessDateBetweenOrderByBusinessDateAsc(any(), any(), any()))
                 .thenReturn(List.of(earning));
-        when(advanceRepository.findByStaffMemberIdAndPayrollMonthAndStatusIn(eq(1L), eq("2026-06"), any()))
-                .thenReturn(List.of(adv));
+        when(staffDirectoryService.getById(1L)).thenReturn(m);
+        when(advanceRepository.findByStaffMemberIdAndPayrollMonthLessThanEqualAndStatusInOrderByPayrollMonthAscIdAsc(
+                eq(1L), eq("2026-06"), any())).thenReturn(List.of(adv));
+        when(advanceRepository.findById(10L)).thenReturn(Optional.of(adv));
         when(loanInstallmentRepository.findDueForMemberAndMonth(1L, "2026-06", PayrollInstallmentStatus.PENDING))
                 .thenReturn(List.of(inst));
-        when(deductionRepository.findByStaffMemberIdAndPayrollMonthAndStatusOrderByPriorityOrderAscIdAsc(
-                1L, "2026-06", PayrollDeductionStatus.PENDING)).thenReturn(List.of(debtItem));
+        when(loanInstallmentRepository.findById(21L)).thenReturn(Optional.of(inst));
+        when(deductionRepository
+                .findByStaffMemberIdAndPayrollMonthLessThanEqualAndStatusOrderByPayrollMonthAscPriorityOrderAscIdAsc(
+                        1L, "2026-06", PayrollDeductionStatus.PENDING)).thenReturn(List.of(debtItem));
+        when(deductionRepository.findById(30L)).thenReturn(Optional.of(debtItem));
         when(runRepository.save(any())).thenAnswer(inv -> {
             PayrollRun r = inv.getArgument(0);
             if (r.getId() == null) r.setId(50L);
@@ -404,7 +423,7 @@ class PayrollEngineTest {
         assertEquals(new BigDecimal("15000.00"), capturedSlip[0].getCarriedOverDeductions());
 
         // Dual control blocks self-validation
-        when(runRepository.findById(50L)).thenReturn(Optional.of(prepared));
+        when(runRepository.lockById(50L)).thenReturn(Optional.of(prepared));
         assertThrows(CustomValidationException.class, () -> runService.validate(50L));
 
         // Different validator succeeds, freezes earnings, repays loan, settles debt
@@ -418,24 +437,36 @@ class PayrollEngineTest {
         assertEquals(PayrollEarningStatus.FROZEN, earning.getStatus());
         assertEquals(PayrollAdvanceStatus.DEDUCTED, adv.getStatus());
         assertEquals(PayrollLoanStatus.REPAID, loan.getStatus());
-        verify(debtService).settleFromPayroll(eq(77L), eq(65000.0), any(), any());
+        verify(debtService).settleFromPayroll(eq(77L), argThat(a -> a.compareTo(new BigDecimal("65000")) == 0), any(), any());
+        // Le reliquat de 15 000 est reporté sur le mois suivant, avec le même lien vers la dette
+        assertEquals(PayrollDeductionStatus.PARTIAL_CARRY_OVER, debtItem.getStatus());
+        verify(deductionRepository).save(argThat(d -> d != debtItem && "2026-07".equals(d.getPayrollMonth())
+                && d.getAmount().compareTo(new BigDecimal("15000")) == 0 && Long.valueOf(77L).equals(d.getDebtDocumentId())
+                && d.getStatus() == PayrollDeductionStatus.PENDING));
 
         // Pay a slip with net 50,000 in 2 installments
         capturedSlip[0].setNetPayable(new BigDecimal("50000.00"));
         validated.setTotalNet(new BigDecimal("50000.00"));
         when(payslipRepository.findById(500L)).thenReturn(Optional.of(capturedSlip[0]));
+        when(payslipRepository.lockById(500L)).thenReturn(Optional.of(capturedSlip[0]));
         when(paymentRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(treasuryGateway.disburse(any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
+                .thenReturn("MVT-1");
 
         PayrollPayment p1 = runService.payPayslip(500L, StaffPaymentMode.MOBILE_MONEY, new BigDecimal("20000"), "MM-1", "Acompte");
         assertEquals(new BigDecimal("20000.00"), p1.getAmount());
+        assertEquals("MVT-1", p1.getTreasuryMovementRef());
         assertEquals(PayrollPaymentStatus.PARTIAL, capturedSlip[0].getPaymentStatus());
         assertEquals(PayrollRunStatus.PARTIALLY_PAID, validated.getStatus());
 
         runService.payPayslip(500L, StaffPaymentMode.CASH, new BigDecimal("30000"), null, "Solde");
         assertEquals(PayrollPaymentStatus.PAID, capturedSlip[0].getPaymentStatus());
         assertEquals(PayrollRunStatus.PAID, validated.getStatus());
+        verify(treasuryGateway, times(2)).disburse(eq(1L), any(), any(),
+                eq(TreasuryMovementNature.PAYROLL_SALARY_PAYMENT), any(), any(), any(), any(), any(), any());
 
-        // Self-service view (RG-28)
+        // Self-service view (RG-28) : DTO uniquement, bulletins de campagnes validées seulement
+        when(runRepository.findAllById(any())).thenReturn(List.of(validated));
         when(staffDirectoryService.getMyProfile()).thenReturn(m);
         when(advanceRepository.findByStaffMemberIdOrderByIdDesc(1L)).thenReturn(List.of(adv));
         when(loanRepository.findByStaffMemberIdOrderByIdDesc(1L)).thenReturn(List.of(loan));
@@ -443,6 +474,201 @@ class PayrollEngineTest {
         PayrollRunService.MyRemunerationView self = runService.getMyRemuneration("2026-06");
         assertEquals("EMP-001", self.matricule());
         assertEquals(new BigDecimal("20000.00"), self.variableEarningsMtd());
+        assertEquals(1, self.payslips().size());
+
+        // Une campagne seulement préparée reste invisible pour le collaborateur
+        validated.setStatus(PayrollRunStatus.PREPARED);
+        assertTrue(runService.getMyRemuneration("2026-06").payslips().isEmpty());
+    }
+
+    @Test
+    void partialDeductionsAreCarriedForwardNotLost() {
+        StaffMember m = staffMember(1L, "EMP-001", "Jean Koffi");
+        StaffContract c = fullMonthContract(100000);
+        PayrollSalaryAdvance adv = advance(10L, "2026-06", "80000");
+        PayrollStaffLoan loan = new PayrollStaffLoan();
+        loan.setId(20L);
+        loan.setRemainingAmount(new BigDecimal("90000"));
+        loan.setStatus(PayrollLoanStatus.ACTIVE);
+        PayrollStaffLoanInstallment i1 = installment(21L, loan, 1, "2026-06", "40000");
+        PayrollStaffLoanInstallment i2 = installment(22L, loan, 2, "2026-07", "50000");
+        loan.getInstallments().addAll(List.of(i1, i2));
+        PayrollDeductionItem untouched = new PayrollDeductionItem();
+        untouched.setId(30L);
+        untouched.setDeductionType(PayrollDeductionType.OTHER);
+        untouched.setLabel("Divers");
+        untouched.setAmount(new BigDecimal("5000"));
+        untouched.setStatus(PayrollDeductionStatus.PENDING);
+
+        PayrollRun prepared = prepareRun(m, c);
+        when(advanceRepository.findByStaffMemberIdAndPayrollMonthLessThanEqualAndStatusInOrderByPayrollMonthAscIdAsc(
+                eq(1L), eq("2026-06"), any())).thenReturn(List.of(adv));
+        when(advanceRepository.findById(10L)).thenReturn(Optional.of(adv));
+        when(loanInstallmentRepository.findDueForMemberAndMonth(1L, "2026-06", PayrollInstallmentStatus.PENDING))
+                .thenReturn(List.of(i1));
+        when(loanInstallmentRepository.findById(21L)).thenReturn(Optional.of(i1));
+        when(deductionRepository
+                .findByStaffMemberIdAndPayrollMonthLessThanEqualAndStatusOrderByPayrollMonthAscPriorityOrderAscIdAsc(
+                        1L, "2026-06", PayrollDeductionStatus.PENDING)).thenReturn(List.of(untouched));
+
+        PayrollPayslip slip = capturedSlipOf(prepared, m, c);
+        // brut 100 000 : avance 80 000 + échéance partielle 20 000 sur 40 000 ; autre retenue 5 000 non appliquée
+        assertEquals(new BigDecimal("100000.00"), slip.getDeductionsTotal());
+        assertEquals(new BigDecimal("25000"), slip.getCarriedOverDeductions().stripTrailingZeros().setScale(0));
+        assertEquals(BigDecimal.ZERO.setScale(2), slip.getNetPayable());
+
+        when(userService.getCurrentUser()).thenReturn(userWithUsername("admin1"));
+        when(payslipRepository.findByPayrollRunIdOrderByStaffFullNameAsc(prepared.getId())).thenReturn(List.of(slip));
+        when(adjustmentRepository.findByStaffMemberIdAndAppliedInRunIdIsNullAndTargetDateBetween(any(), any(), any()))
+                .thenReturn(List.of());
+        runService.validate(prepared.getId());
+
+        assertEquals(PayrollAdvanceStatus.DEDUCTED, adv.getStatus());
+        assertEquals(PayrollInstallmentStatus.DEDUCTED, i1.getStatus());
+        assertEquals(0, new BigDecimal("70000").compareTo(loan.getRemainingAmount()));
+        assertEquals(0, new BigDecimal("70000").compareTo(i2.getAmount())); // 50 000 + reliquat 20 000
+        assertEquals(PayrollLoanStatus.ACTIVE, loan.getStatus());
+        assertEquals(PayrollDeductionStatus.PENDING, untouched.getStatus()); // reprise à la prochaine campagne
+        verify(debtService, never()).settleFromPayroll(any(), any(), any(), any());
+    }
+
+    @Test
+    void validationRefusedWhenDataChangedSincePreparation() {
+        StaffMember m = staffMember(1L, "EMP-001", "Jean Koffi");
+        StaffContract c = fullMonthContract(100000);
+        PayrollRun prepared = prepareRun(m, c);
+        PayrollPayslip slip = capturedSlipOf(prepared, m, c);
+
+        // Un gain variable apparaît après la préparation
+        PayrollDailyEarning late = new PayrollDailyEarning();
+        late.setStaffMemberId(1L);
+        late.setNetVariable(new BigDecimal("7000"));
+        late.setStatus(PayrollEarningStatus.PROVISIONAL);
+        when(dailyEarningRepository.findByStaffMemberIdAndBusinessDateBetweenOrderByBusinessDateAsc(any(), any(), any()))
+                .thenReturn(List.of(late));
+        when(userService.getCurrentUser()).thenReturn(userWithUsername("admin1"));
+        when(payslipRepository.findByPayrollRunIdOrderByStaffFullNameAsc(prepared.getId())).thenReturn(List.of(slip));
+
+        CustomValidationException ex = assertThrows(CustomValidationException.class,
+                () -> runService.validate(prepared.getId()));
+        assertTrue(ex.getMessage().contains("Régénérez"));
+        assertEquals(PayrollRunStatus.PREPARED, prepared.getStatus());
+        assertEquals(PayrollEarningStatus.PROVISIONAL, late.getStatus());
+    }
+
+    @Test
+    void globalAndAgencyRunsCannotOverlap() {
+        when(staffDirectoryService.resolveAgencyScope(null)).thenReturn(null);
+        when(runRepository.existsByPayrollMonth("2026-06")).thenReturn(true);
+        assertThrows(CustomValidationException.class, () -> runService.prepare(null, "2026-06", null));
+
+        when(staffDirectoryService.resolveAgencyScope(1L)).thenReturn(1L);
+        when(runRepository.existsByPayrollMonthAndAgencyIdIsNull("2026-06")).thenReturn(true);
+        assertThrows(CustomValidationException.class, () -> runService.prepare(1L, "2026-06", null));
+    }
+
+    @Test
+    void nobodyCanPayTheirOwnPayslip() {
+        StaffMember m = staffMember(1L, "EMP-001", "Jean Koffi");
+        m.setUserId(5L);
+        User me = userWithUsername("jean");
+        me.setId(5L);
+        when(userService.getCurrentUser()).thenReturn(me);
+        when(staffDirectoryService.getById(1L)).thenReturn(m);
+
+        PayrollRun run = new PayrollRun();
+        run.setId(50L);
+        run.setStatus(PayrollRunStatus.VALIDATED);
+        PayrollPayslip slip = new PayrollPayslip();
+        slip.setId(500L);
+        slip.setPayrollRunId(50L);
+        slip.setStaffMemberId(1L);
+        slip.setNetPayable(new BigDecimal("1000"));
+        when(payslipRepository.findById(500L)).thenReturn(Optional.of(slip));
+        when(payslipRepository.lockById(500L)).thenReturn(Optional.of(slip));
+        when(runRepository.lockById(50L)).thenReturn(Optional.of(run));
+
+        assertThrows(CustomValidationException.class,
+                () -> runService.payPayslip(500L, StaffPaymentMode.CASH, null, null, null));
+        verify(treasuryGateway, never()).disburse(any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void missingCurrentUserIsRefusedInsteadOfFallingBackToSystem() {
+        when(userService.getCurrentUser()).thenReturn(null);
+        when(staffDirectoryService.resolveAgencyScope(1L)).thenReturn(1L);
+        when(staffDirectoryService.search(1L, StaffStatus.ACTIVE, null, null))
+                .thenReturn(List.of(staffMember(1L, "EMP-001", "Jean Koffi")));
+        assertThrows(CustomValidationException.class, () -> runService.prepare(1L, "2026-06", null));
+    }
+
+    private StaffContract fullMonthContract(long baseSalary) {
+        StaffContract c = new StaffContract();
+        c.setId(9L);
+        c.setJobRoleCode("COMMERCIAL");
+        c.setBaseSalary(BigDecimal.valueOf(baseSalary));
+        c.setStartDate(LocalDate.of(2026, 1, 1));
+        return c;
+    }
+
+    private PayrollSalaryAdvance advance(Long id, String month, String amount) {
+        PayrollSalaryAdvance a = new PayrollSalaryAdvance();
+        a.setId(id);
+        a.setStaffMemberId(1L);
+        a.setPayrollMonth(month);
+        a.setAmount(new BigDecimal(amount));
+        a.setStatus(PayrollAdvanceStatus.DISBURSED);
+        return a;
+    }
+
+    private PayrollStaffLoanInstallment installment(Long id, PayrollStaffLoan loan, int n, String month, String amount) {
+        PayrollStaffLoanInstallment i = new PayrollStaffLoanInstallment();
+        i.setId(id);
+        i.setLoan(loan);
+        i.setInstallmentNumber(n);
+        i.setDueMonth(month);
+        i.setAmount(new BigDecimal(amount));
+        i.setStatus(PayrollInstallmentStatus.PENDING);
+        return i;
+    }
+
+    private final PayrollPayslip[] lastSlip = new PayrollPayslip[1];
+
+    /** Prépare une campagne agence 1 / 2026-06 pour un collaborateur (hors retenues, stubbées par le test). */
+    private PayrollRun prepareRun(StaffMember m, StaffContract c) {
+        when(staffDirectoryService.resolveAgencyScope(1L)).thenReturn(1L);
+        when(staffDirectoryService.search(1L, StaffStatus.ACTIVE, null, null)).thenReturn(List.of(m));
+        when(staffDirectoryService.getActiveContract(1L)).thenReturn(c);
+        when(staffDirectoryService.getById(1L)).thenReturn(m);
+        when(dailyEarningRepository.findByStaffMemberIdAndBusinessDateBetweenOrderByBusinessDateAsc(any(), any(), any()))
+                .thenReturn(List.of());
+        when(runRepository.save(any())).thenAnswer(inv -> {
+            PayrollRun r = inv.getArgument(0);
+            if (r.getId() == null) r.setId(50L);
+            return r;
+        });
+        when(payslipRepository.save(any())).thenAnswer(inv -> {
+            PayrollPayslip s = inv.getArgument(0);
+            if (s.getId() == null) s.setId(500L);
+            lastSlip[0] = s;
+            return s;
+        });
+        PayrollRun run = new PayrollRun();
+        run.setId(50L);
+        run.setPayrollMonth("2026-06");
+        run.setAgencyId(1L);
+        run.setPeriodStart(LocalDate.of(2026, 6, 1));
+        run.setPeriodEnd(LocalDate.of(2026, 6, 30));
+        run.setStatus(PayrollRunStatus.PREPARED);
+        run.setPreparedBy("manager1");
+        when(runRepository.lockById(50L)).thenReturn(Optional.of(run));
+        return run;
+    }
+
+    /** Génère le bulletin via {@code prepare} (les stubs de retenues doivent être posés avant l'appel). */
+    private PayrollPayslip capturedSlipOf(PayrollRun ignored, StaffMember m, StaffContract c) {
+        runService.prepare(1L, "2026-06", null);
+        return lastSlip[0];
     }
 
     // ─── StaffExitSettlementService ──────────────────────────────────────────
@@ -466,6 +692,7 @@ class PayrollEngineTest {
         when(exitSettlementRepository.findById(3L)).thenReturn(Optional.of(draft));
         assertThrows(CustomValidationException.class, () -> exitService.validate(3L));
 
+        when(exitSettlementRepository.lockById(3L)).thenReturn(Optional.of(draft));
         exitService.updateChecklist(3L, new StaffExitSettlementService.ExitSettlementCommand(
                 1L, LocalDate.of(2026, 6, 30), "Démission",
                 true, true, true, true, true, true,
@@ -477,7 +704,9 @@ class PayrollEngineTest {
         assertEquals(StaffExitSettlementStatus.VALIDATED, validated.getStatus());
         verify(staffDirectoryService).markExited(1L, LocalDate.of(2026, 6, 30), "Démission");
 
-        StaffExitSettlement paid = exitService.markPaid(3L);
+        StaffExitSettlement paid = exitService.markPaid(3L, StaffPaymentMode.CASH);
+        verify(treasuryGateway).disburse(eq(1L), eq(StaffPaymentMode.CASH), eq(new BigDecimal("100000.00")),
+                eq(TreasuryMovementNature.PAYROLL_SALARY_PAYMENT), any(), any(), any(), any(), any(), any());
         assertEquals(StaffExitSettlementStatus.PAID, paid.getStatus());
         assertNotNull(paid.getPaidAt());
     }

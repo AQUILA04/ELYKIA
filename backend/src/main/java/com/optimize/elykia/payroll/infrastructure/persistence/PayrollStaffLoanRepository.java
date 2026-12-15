@@ -13,4 +13,6 @@ public interface PayrollStaffLoanRepository extends JpaRepository<PayrollStaffLo
     List<PayrollStaffLoan> findByAgencyIdOrderByIdDesc(Long agencyId);
 
     List<PayrollStaffLoan> findByStaffMemberIdOrderByIdDesc(Long staffMemberId);
+
+    List<PayrollStaffLoan> findTop500ByOrderByIdDesc();
 }

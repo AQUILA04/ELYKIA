@@ -484,8 +484,8 @@ public class DebtService {
      * Règle une dette ouverte par retenue sur salaire (appelé par le module payroll lors de la validation de paie).
      */
     @Transactional
-    public DebtSettlementDto settleFromPayroll(Long debtId, double amount, String note, LocalDateTime performedAt) {
-        if (debtId == null || amount <= 0D) {
+    public DebtSettlementDto settleFromPayroll(Long debtId, java.math.BigDecimal amount, String note, LocalDateTime performedAt) {
+        if (debtId == null || amount == null || amount.signum() <= 0) {
             throw new CustomValidationException("Dette et montant positif requis pour une retenue sur salaire.");
         }
         DebtDocument debt = debtDocumentRepository.findById(debtId)
@@ -496,7 +496,8 @@ public class DebtService {
         if (debt.getStatus() == DebtStatus.CANCELLED || debt.getStatus() == DebtStatus.SETTLED) {
             throw new CustomValidationException("La dette " + debt.getReference() + " n'est plus ouverte.");
         }
-        double apply = Math.min(safe(debt.getRemainingAmount()), ceil(amount));
+        double apply = Math.min(safe(debt.getRemainingAmount()),
+                amount.setScale(2, java.math.RoundingMode.HALF_UP).doubleValue());
         if (apply <= 0D) {
             throw new CustomValidationException("Aucun solde restant à imputer sur la dette " + debt.getReference() + ".");
         }

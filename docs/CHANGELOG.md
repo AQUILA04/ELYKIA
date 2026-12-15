@@ -9,6 +9,20 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [Unreleased] — 2026-12-15
+
+### Fixed (revue PR #366 — Personnel & Paie)
+- **Trésorerie** : `payPayslip`, `disburseAdvance`, `createLoan` et le solde de tout compte créent désormais un mouvement (`PAYROLL_SALARY_PAYMENT` / `PAYROLL_ADVANCE` / `PAYROLL_LOAN`) avec contrôle des fonds, via `PayrollTreasuryGateway` (CASH→COFFRE, MOBILE_MONEY→FLOOZ, BANK_TRANSFER→BANQUE).
+- **Retenues partielles** : reliquats d'avances, d'échéances de prêt et de retenues reportés (échéance suivante ou nouvelle retenue du mois suivant) ; reprise des éléments en attente des mois précédents.
+- **Cohérence bulletin/retenues** : `validate` recalcule à blanc et refuse si les données ont changé depuis la préparation ; nouvel endpoint `POST /api/v2/payroll/runs/{id}/refresh`.
+- **Concurrence** : verrous pessimistes sur campagne, bulletin, avance et solde de tout compte.
+- **Séparation des tâches** : plus de repli sur `"System"` ; interdiction de traiter sa propre avance, son prêt ou son bulletin.
+- **Chevauchement** : campagne globale et campagne d'agence ne peuvent plus coexister pour un même mois.
+- **Self-service** : DTO dédiés, bulletins des seules campagnes validées ; `ROLE_PAYROLL_PREPARE` retiré du rôle self-service.
+- **Avances/prêts** : refus sans contrat actif avec salaire ; échéance de prêt plafonnée à 50 % du fixe ; `listLoans` borné.
+- **Dettes** : `DebtService.settleFromPayroll` prend un `BigDecimal` (plus d'arrondi `ceil`).
+- **Sécurité** : `AuthTokenFilter` refuse les comptes désactivés (access token encore valide) ; injection de `RefreshTokenService` obligatoire.
+
 ## Backend — [2.40.0] — 2026-12-15
 
 ### Added

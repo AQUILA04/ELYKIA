@@ -37,6 +37,12 @@ public class AuthTokenFilter extends OncePerRequestFilter {
         String username = jwtUtils.getUserNameFromJwtToken(jwt);
 
         UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+        if (!userDetails.isEnabled()) {
+          // Compte suspendu/désactivé : un access token encore valide ne doit plus authentifier (RG-05).
+          logger.warn("Authentification refusée : compte désactivé ({})", username);
+          filterChain.doFilter(request, response);
+          return;
+        }
         UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(userDetails, null,
             userDetails.getAuthorities());
         authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));

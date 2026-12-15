@@ -5,6 +5,7 @@ import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.exception.ResourceNotFoundException;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.security.services.UserService;
+import com.optimize.elykia.finance.domain.TreasuryMovementNature;
 import com.optimize.elykia.organization.application.StaffDirectoryService;
 import com.optimize.elykia.organization.domain.StaffContract;
 import com.optimize.elykia.organization.domain.StaffMember;
@@ -14,6 +15,7 @@ import com.optimize.elykia.payroll.domain.PayrollAdvanceStatus;
 import com.optimize.elykia.payroll.domain.PayrollDailyEarning;
 import com.optimize.elykia.payroll.domain.PayrollDeductionItem;
 import com.optimize.elykia.payroll.domain.PayrollDeductionStatus;
+import com.optimize.elykia.payroll.domain.PayrollDeductionType;
 import com.optimize.elykia.payroll.domain.PayrollEarningAdjustment;
 import com.optimize.elykia.payroll.domain.PayrollEarningStatus;
 import com.optimize.elykia.payroll.domain.PayrollInstallmentStatus;
@@ -50,7 +52,12 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.UUID;
 
 @Service
@@ -70,6 +77,7 @@ public class PayrollRunService {
     private final StaffDirectoryService staffDirectoryService;
     private final DebtService debtService;
     private final UserService userService;
+    private final PayrollTreasuryGateway treasuryGateway;
     private final Clock clock;
 
     public List<PayrollRun> listRuns(Long agencyId) {
@@ -112,6 +120,15 @@ public class PayrollRunService {
         if (runRepository.findByAgencyIdAndPayrollMonth(scopedAgency, monthStr).isPresent()) {
             throw new CustomValidationException("Une campagne de paie existe déjà pour le mois " + monthStr + ".");
         }
+        // Une campagne globale et une campagne d'agence ne doivent jamais se chevaucher (double paie).
+        if (scopedAgency == null && runRepository.existsByPayrollMonth(monthStr)) {
+            throw new CustomValidationException("Des campagnes par agence existent déjà pour " + monthStr
+                    + " : une campagne globale ferait payer deux fois les mêmes collaborateurs.");
+        }
+        if (scopedAgency != null && runRepository.existsByPayrollMonthAndAgencyIdIsNull(monthStr)) {
+            throw new CustomValidationException("Une campagne globale existe déjà pour " + monthStr
+                    + " : elle couvre déjà les collaborateurs de cette agence.");
+        }
 
         LocalDate periodStart = ym.atDay(1);
         LocalDate periodEnd = ym.atEndOfMonth();
@@ -133,18 +150,42 @@ public class PayrollRunService {
         run.setState(State.ENABLED);
         run = runRepository.save(run);
 
+        return buildPayslipsAndTotals(run, staff);
+    }
+
+    /**
+     * Régénère les bulletins d'une campagne encore « préparée » (données modifiées depuis la préparation :
+     * gains recalculés, retenues ajoutées…). Celui qui régénère devient le préparateur (double contrôle).
+     */
+    @Transactional
+    public PayrollRun refresh(Long runId) {
+        PayrollRun run = lockRun(runId);
+        if (run.getStatus() != PayrollRunStatus.PREPARED) {
+            throw new CustomValidationException("Seule une campagne préparée peut être régénérée.");
+        }
+        List<PayrollPayslip> existing = payslipRepository.findByPayrollRunIdOrderByStaffFullNameAsc(run.getId());
+        payslipRepository.deleteAll(existing);
+        payslipRepository.flush();
+        List<StaffMember> staff = staffDirectoryService.search(run.getAgencyId(), StaffStatus.ACTIVE, null, null);
+        if (staff.isEmpty()) {
+            throw new CustomValidationException("Aucun collaborateur actif trouvé pour régénérer cette campagne.");
+        }
+        run.setPreparedBy(currentUsername());
+        run.setPreparedAt(LocalDateTime.now(clock));
+        return buildPayslipsAndTotals(run, staff);
+    }
+
+    private PayrollRun buildPayslipsAndTotals(PayrollRun run, List<StaffMember> staff) {
         BigDecimal totalGross = BigDecimal.ZERO;
         BigDecimal totalDeductions = BigDecimal.ZERO;
         BigDecimal totalNet = BigDecimal.ZERO;
-
         for (StaffMember member : staff) {
-            PayrollPayslip slip = buildPayslip(run, member, periodStart, periodEnd);
+            PayrollPayslip slip = buildPayslip(run, member, run.getPeriodStart(), run.getPeriodEnd());
             payslipRepository.save(slip);
             totalGross = totalGross.add(slip.getGrossTotal());
             totalDeductions = totalDeductions.add(slip.getDeductionsTotal());
             totalNet = totalNet.add(slip.getNetPayable());
         }
-
         run.setStaffCount(staff.size());
         run.setTotalGross(totalGross.setScale(2, RoundingMode.HALF_UP));
         run.setTotalDeductions(totalDeductions.setScale(2, RoundingMode.HALF_UP));
@@ -154,10 +195,12 @@ public class PayrollRunService {
 
     /**
      * Valide et fige la campagne de paie avec double contrôle (CH-22 = B : préparateur != valideur).
+     * Les bulletins sont recalculés à blanc : si les données ont bougé depuis la préparation, la validation
+     * est refusée (régénérer la campagne) pour que ce qui est retenu corresponde exactement au bulletin.
      */
     @Transactional
     public PayrollRun validate(Long runId) {
-        PayrollRun run = getRun(runId);
+        PayrollRun run = lockRun(runId);
         if (run.getStatus() != PayrollRunStatus.PREPARED) {
             throw new CustomValidationException("Seule une campagne préparée peut être validée.");
         }
@@ -169,6 +212,18 @@ public class PayrollRunService {
 
         LocalDateTime now = LocalDateTime.now(clock);
         List<PayrollPayslip> payslips = payslipRepository.findByPayrollRunIdOrderByStaffFullNameAsc(run.getId());
+        List<String> stale = new ArrayList<>();
+        for (PayrollPayslip slip : payslips) {
+            StaffMember member = staffDirectoryService.getById(slip.getStaffMemberId());
+            PayrollPayslip fresh = buildPayslip(run, member, run.getPeriodStart(), run.getPeriodEnd());
+            if (!sameFigures(slip, fresh)) {
+                stale.add(slip.getStaffFullName());
+            }
+        }
+        if (!stale.isEmpty()) {
+            throw new CustomValidationException("Les données ont changé depuis la préparation pour : "
+                    + String.join(", ", stale) + ". Régénérez la campagne avant de la valider.");
+        }
         for (PayrollPayslip slip : payslips) {
             freezeEarningsAndApplyDeductions(run, slip, now);
         }
@@ -179,6 +234,13 @@ public class PayrollRunService {
         return runRepository.save(run);
     }
 
+    private static boolean sameFigures(PayrollPayslip a, PayrollPayslip b) {
+        return a.getGrossTotal().compareTo(b.getGrossTotal()) == 0
+                && a.getDeductionsTotal().compareTo(b.getDeductionsTotal()) == 0
+                && a.getCarriedOverDeductions().compareTo(b.getCarriedOverDeductions()) == 0
+                && a.getNetPayable().compareTo(b.getNetPayable()) == 0;
+    }
+
     @Transactional
     public PayrollPayment payPayslip(
             Long payslipId,
@@ -186,12 +248,16 @@ public class PayrollRunService {
             BigDecimal amount,
             String externalReference,
             String notes) {
-        PayrollPayslip slip = payslipRepository.findById(payslipId)
+        PayrollPayslip unlocked = payslipRepository.findById(payslipId)
                 .orElseThrow(() -> new ResourceNotFoundException("Bulletin de paie introuvable."));
-        PayrollRun run = getRun(slip.getPayrollRunId());
+        // Ordre de verrouillage constant (campagne puis bulletin) pour éviter les interblocages.
+        PayrollRun run = lockRun(unlocked.getPayrollRunId());
+        PayrollPayslip slip = payslipRepository.lockById(payslipId)
+                .orElseThrow(() -> new ResourceNotFoundException("Bulletin de paie introuvable."));
         if (run.getStatus() != PayrollRunStatus.VALIDATED && run.getStatus() != PayrollRunStatus.PARTIALLY_PAID) {
             throw new CustomValidationException("La campagne doit être validée avant de décaisser un bulletin.");
         }
+        assertNotOwnPayslip(slip);
         BigDecimal remaining = slip.getNetPayable().subtract(slip.getPaidAmount());
         if (remaining.signum() <= 0) {
             throw new CustomValidationException("Ce bulletin est déjà intégralement payé.");
@@ -201,17 +267,29 @@ public class PayrollRunService {
             throw new CustomValidationException("Le montant saisi dépasse le net restant à payer (" + remaining + ").");
         }
 
+        StaffPaymentMode mode = paymentMode != null ? paymentMode : StaffPaymentMode.CASH;
+        String actor = currentUsername();
+        LocalDateTime now = LocalDateTime.now(clock);
+
         PayrollPayment payment = new PayrollPayment();
         payment.setPayslipId(slip.getId());
         payment.setPayrollRunId(run.getId());
         payment.setStaffMemberId(slip.getStaffMemberId());
         payment.setAgencyId(slip.getAgencyId());
-        payment.setPaymentMode(paymentMode != null ? paymentMode : StaffPaymentMode.CASH);
+        payment.setPaymentMode(mode);
         payment.setAmount(toPay);
         payment.setExternalReference(externalReference);
-        payment.setPaidBy(currentUsername());
-        payment.setPaidAt(LocalDateTime.now(clock));
+        payment.setPaidBy(actor);
+        payment.setPaidAt(now);
         payment.setNotes(notes);
+        payment = paymentRepository.save(payment);
+
+        // Sortie de trésorerie (contrôle des fonds inclus) : en cas d'échec, toute la transaction est annulée.
+        payment.setTreasuryMovementRef(treasuryGateway.disburse(
+                slip.getAgencyId(), mode, toPay, TreasuryMovementNature.PAYROLL_SALARY_PAYMENT,
+                "PAYROLL_PAYMENT", "payroll-payment-" + payment.getId(), slip.getAuthenticityCode(),
+                "Paie " + run.getReference() + " - " + slip.getStaffFullName(), actor,
+                LocalDate.now(clock)));
         payment = paymentRepository.save(payment);
 
         slip.setPaidAmount(slip.getPaidAmount().add(toPay).setScale(2, RoundingMode.HALF_UP));
@@ -228,8 +306,18 @@ public class PayrollRunService {
         return payment;
     }
 
+    /** Personne ne décaisse son propre bulletin. */
+    private void assertNotOwnPayslip(PayrollPayslip slip) {
+        StaffMember member = staffDirectoryService.getById(slip.getStaffMemberId());
+        User me = userService.getCurrentUser();
+        if (member != null && member.getUserId() != null && me != null && member.getUserId().equals(me.getId())) {
+            throw new CustomValidationException("Vous ne pouvez pas décaisser votre propre bulletin de paie.");
+        }
+    }
+
     /**
      * Espace self-service rémunération (RG-28 : strictement filtré sur le collaborateur connecté).
+     * Retourne des vues dédiées (pas d'entités JPA) et uniquement les bulletins de campagnes validées.
      */
     public MyRemunerationView getMyRemuneration(String payrollMonth) {
         StaffMember me = staffDirectoryService.getMyProfile();
@@ -244,7 +332,18 @@ public class PayrollRunService {
                 .setScale(2, RoundingMode.HALF_UP);
         List<PayrollSalaryAdvance> advances = advanceRepository.findByStaffMemberIdOrderByIdDesc(me.getId());
         List<PayrollStaffLoan> loans = loanRepository.findByStaffMemberIdOrderByIdDesc(me.getId());
-        List<PayrollPayslip> payslips = payslipRepository.findByStaffMemberIdOrderByPayrollMonthDesc(me.getId());
+        List<PayrollPayslip> allPayslips = payslipRepository.findByStaffMemberIdOrderByPayrollMonthDesc(me.getId());
+
+        Set<Long> runIds = allPayslips.stream().map(PayrollPayslip::getPayrollRunId).collect(Collectors.toSet());
+        Map<Long, PayrollRun> runsById = runIds.isEmpty()
+                ? Map.of()
+                : runRepository.findAllById(runIds).stream().collect(Collectors.toMap(PayrollRun::getId, Function.identity()));
+        List<PayrollPayslip> visiblePayslips = allPayslips.stream()
+                .filter(p -> {
+                    PayrollRun r = runsById.get(p.getPayrollRunId());
+                    return r != null && r.getStatus() != PayrollRunStatus.DRAFT && r.getStatus() != PayrollRunStatus.PREPARED;
+                })
+                .toList();
 
         return new MyRemunerationView(
                 me.getId(),
@@ -253,11 +352,58 @@ public class PayrollRunService {
                 ym.toString(),
                 activeContract != null ? activeContract.getBaseSalary() : BigDecimal.ZERO,
                 variableMtd,
-                dailyEarnings,
-                advances,
-                loans,
-                payslips
+                dailyEarnings.stream().map(MyDailyEarningView::of).toList(),
+                advances.stream().map(MyAdvanceView::of).toList(),
+                loans.stream().map(MyLoanView::of).toList(),
+                visiblePayslips.stream().map(MyPayslipView::of).toList()
         );
+    }
+
+    // ─── Calcul des bulletins ────────────────────────────────────────────────
+
+    private enum PlanKind { ADVANCE, LOAN_INSTALLMENT, DEDUCTION_ITEM }
+
+    /** Une retenue prévue : part appliquée (plafonnée par le disponible) et part reportée. */
+    private record DeductionPlan(
+            PlanKind kind,
+            Long sourceId,
+            String code,
+            String label,
+            BigDecimal apply,
+            BigDecimal carry) {}
+
+    /**
+     * Ordonne les retenues d'un collaborateur pour un mois (avances, échéances de prêt, autres retenues) et
+     * plafonne chacune au disponible restant. Inclut les reports des mois précédents (mois <= mois courant).
+     */
+    private List<DeductionPlan> planDeductions(Long staffMemberId, String month, BigDecimal gross) {
+        List<DeductionPlan> plans = new ArrayList<>();
+        BigDecimal available = gross;
+
+        for (PayrollSalaryAdvance adv : advanceRepository
+                .findByStaffMemberIdAndPayrollMonthLessThanEqualAndStatusInOrderByPayrollMonthAscIdAsc(
+                        staffMemberId, month, List.of(PayrollAdvanceStatus.DISBURSED))) {
+            BigDecimal apply = adv.getAmount().min(available).max(BigDecimal.ZERO);
+            plans.add(new DeductionPlan(PlanKind.ADVANCE, adv.getId(), "ADVANCE_" + adv.getId(),
+                    "Avance sur salaire", apply, adv.getAmount().subtract(apply)));
+            available = available.subtract(apply);
+        }
+        for (PayrollStaffLoanInstallment inst : loanInstallmentRepository.findDueForMemberAndMonth(
+                staffMemberId, month, PayrollInstallmentStatus.PENDING)) {
+            BigDecimal apply = inst.getAmount().min(available).max(BigDecimal.ZERO);
+            plans.add(new DeductionPlan(PlanKind.LOAN_INSTALLMENT, inst.getId(), "LOAN_INST_" + inst.getId(),
+                    "Échéance prêt #" + inst.getInstallmentNumber(), apply, inst.getAmount().subtract(apply)));
+            available = available.subtract(apply);
+        }
+        for (PayrollDeductionItem d : deductionRepository
+                .findByStaffMemberIdAndPayrollMonthLessThanEqualAndStatusOrderByPayrollMonthAscPriorityOrderAscIdAsc(
+                        staffMemberId, month, PayrollDeductionStatus.PENDING)) {
+            BigDecimal apply = d.getAmount().min(available).max(BigDecimal.ZERO);
+            plans.add(new DeductionPlan(PlanKind.DEDUCTION_ITEM, d.getId(), "DEDUCTION_" + d.getId(),
+                    d.getLabel(), apply, d.getAmount().subtract(apply)));
+            available = available.subtract(apply);
+        }
+        return plans;
     }
 
     private PayrollPayslip buildPayslip(PayrollRun run, StaffMember member, LocalDate periodStart, LocalDate periodEnd) {
@@ -297,53 +443,14 @@ public class PayrollRunService {
             slip.addLine(line(PayrollPayslipLineType.EARNING, "COMMISSIONS", "Commissions et gains variables", variableTotal, order += 10));
         }
 
-        // Retenues ordonnées avec plafonnement (net >= 0)
-        BigDecimal available = gross;
         BigDecimal appliedTotal = BigDecimal.ZERO;
         BigDecimal carriedOverTotal = BigDecimal.ZERO;
-
-        // 1. Avances décaissées du mois
-        List<PayrollSalaryAdvance> advances = advanceRepository.findByStaffMemberIdAndPayrollMonthAndStatusIn(
-                member.getId(), run.getPayrollMonth(), List.of(PayrollAdvanceStatus.DISBURSED));
-        for (PayrollSalaryAdvance adv : advances) {
-            BigDecimal apply = adv.getAmount().min(available);
-            BigDecimal carry = adv.getAmount().subtract(apply);
-            if (apply.signum() > 0) {
-                slip.addLine(line(PayrollPayslipLineType.DEDUCTION, "ADVANCE_" + adv.getId(), "Avance sur salaire", apply, order += 10));
-                available = available.subtract(apply);
-                appliedTotal = appliedTotal.add(apply);
+        for (DeductionPlan plan : planDeductions(member.getId(), run.getPayrollMonth(), gross)) {
+            if (plan.apply().signum() > 0) {
+                slip.addLine(line(PayrollPayslipLineType.DEDUCTION, plan.code(), plan.label(), plan.apply(), order += 10));
+                appliedTotal = appliedTotal.add(plan.apply());
             }
-            carriedOverTotal = carriedOverTotal.add(carry);
-        }
-
-        // 2. Échéances de prêts dues ce mois
-        List<PayrollStaffLoanInstallment> installments = loanInstallmentRepository.findDueForMemberAndMonth(
-                member.getId(), run.getPayrollMonth(), PayrollInstallmentStatus.PENDING);
-        for (PayrollStaffLoanInstallment inst : installments) {
-            BigDecimal apply = inst.getAmount().min(available);
-            BigDecimal carry = inst.getAmount().subtract(apply);
-            if (apply.signum() > 0) {
-                slip.addLine(line(PayrollPayslipLineType.DEDUCTION, "LOAN_INST_" + inst.getId(),
-                        "Échéance prêt #" + inst.getInstallmentNumber(), apply, order += 10));
-                available = available.subtract(apply);
-                appliedTotal = appliedTotal.add(apply);
-            }
-            carriedOverTotal = carriedOverTotal.add(carry);
-        }
-
-        // 3. Autres retenues (dettes commerciales, écarts, sanctions)
-        List<PayrollDeductionItem> deductions = deductionRepository
-                .findByStaffMemberIdAndPayrollMonthAndStatusOrderByPriorityOrderAscIdAsc(
-                        member.getId(), run.getPayrollMonth(), PayrollDeductionStatus.PENDING);
-        for (PayrollDeductionItem d : deductions) {
-            BigDecimal apply = d.getAmount().min(available);
-            BigDecimal carry = d.getAmount().subtract(apply);
-            if (apply.signum() > 0) {
-                slip.addLine(line(PayrollPayslipLineType.DEDUCTION, d.getDeductionType().name(), d.getLabel(), apply, order += 10));
-                available = available.subtract(apply);
-                appliedTotal = appliedTotal.add(apply);
-            }
-            carriedOverTotal = carriedOverTotal.add(carry);
+            carriedOverTotal = carriedOverTotal.add(plan.carry());
         }
 
         slip.setDeductionsTotal(appliedTotal.setScale(2, RoundingMode.HALF_UP));
@@ -373,52 +480,103 @@ public class PayrollRunService {
             adjustmentRepository.save(adj);
         }
 
-        BigDecimal available = slip.getGrossTotal();
-
-        for (PayrollSalaryAdvance adv : advanceRepository.findByStaffMemberIdAndPayrollMonthAndStatusIn(
-                slip.getStaffMemberId(), run.getPayrollMonth(), List.of(PayrollAdvanceStatus.DISBURSED))) {
-            BigDecimal apply = adv.getAmount().min(available);
-            if (apply.compareTo(adv.getAmount()) >= 0) {
-                adv.setStatus(PayrollAdvanceStatus.DEDUCTED);
-                adv.setDeductedInRunId(run.getId());
-                advanceRepository.save(adv);
+        String nextMonth = YearMonth.parse(run.getPayrollMonth()).plusMonths(1).toString();
+        for (DeductionPlan plan : planDeductions(slip.getStaffMemberId(), run.getPayrollMonth(), slip.getGrossTotal())) {
+            if (plan.apply().signum() <= 0) {
+                continue; // rien retenu : l'élément reste en attente et sera repris à la prochaine campagne
             }
-            available = available.subtract(apply);
-        }
-
-        for (PayrollStaffLoanInstallment inst : loanInstallmentRepository.findDueForMemberAndMonth(
-                slip.getStaffMemberId(), run.getPayrollMonth(), PayrollInstallmentStatus.PENDING)) {
-            BigDecimal apply = inst.getAmount().min(available);
-            if (apply.compareTo(inst.getAmount()) >= 0) {
-                inst.setStatus(PayrollInstallmentStatus.DEDUCTED);
-                inst.setDeductedInRunId(run.getId());
-                PayrollStaffLoan loan = inst.getLoan();
-                BigDecimal nextRemaining = loan.getRemainingAmount().subtract(apply).max(BigDecimal.ZERO);
-                loan.setRemainingAmount(nextRemaining);
-                if (nextRemaining.signum() == 0) {
-                    loan.setStatus(PayrollLoanStatus.REPAID);
-                }
-                loanRepository.save(loan);
+            switch (plan.kind()) {
+                case ADVANCE -> applyAdvance(run, plan, nextMonth);
+                case LOAN_INSTALLMENT -> applyInstallment(run, plan, nextMonth);
+                case DEDUCTION_ITEM -> applyDeductionItem(run, plan, nextMonth, now);
             }
-            available = available.subtract(apply);
         }
+    }
 
-        for (PayrollDeductionItem item : deductionRepository
-                .findByStaffMemberIdAndPayrollMonthAndStatusOrderByPriorityOrderAscIdAsc(
-                        slip.getStaffMemberId(), run.getPayrollMonth(), PayrollDeductionStatus.PENDING)) {
-            BigDecimal apply = item.getAmount().min(available);
-            BigDecimal carry = item.getAmount().subtract(apply);
-            item.setAppliedAmount(apply);
-            item.setCarriedOverAmount(carry);
-            item.setAppliedInRunId(run.getId());
-            item.setStatus(carry.signum() > 0 ? PayrollDeductionStatus.PARTIAL_CARRY_OVER : PayrollDeductionStatus.APPLIED);
-            deductionRepository.save(item);
-            if (apply.signum() > 0 && item.getDebtDocumentId() != null) {
-                debtService.settleFromPayroll(item.getDebtDocumentId(), apply.doubleValue(),
-                        "Retenue paie " + run.getReference(), now);
-            }
-            available = available.subtract(apply);
+    private void applyAdvance(PayrollRun run, DeductionPlan plan, String nextMonth) {
+        PayrollSalaryAdvance adv = advanceRepository.findById(plan.sourceId()).orElseThrow();
+        adv.setStatus(PayrollAdvanceStatus.DEDUCTED);
+        adv.setDeductedInRunId(run.getId());
+        advanceRepository.save(adv);
+        if (plan.carry().signum() > 0) {
+            createCarryItem(adv.getStaffMemberId(), adv.getAgencyId(), nextMonth,
+                    PayrollDeductionType.SALARY_ADVANCE, "Reliquat avance #" + adv.getId(), plan.carry(), null);
         }
+    }
+
+    private void applyInstallment(PayrollRun run, DeductionPlan plan, String nextMonth) {
+        PayrollStaffLoanInstallment inst = loanInstallmentRepository.findById(plan.sourceId()).orElseThrow();
+        PayrollStaffLoan loan = inst.getLoan();
+        inst.setStatus(PayrollInstallmentStatus.DEDUCTED);
+        inst.setDeductedInRunId(run.getId());
+        loanInstallmentRepository.save(inst);
+
+        loan.setRemainingAmount(loan.getRemainingAmount().subtract(plan.apply()).max(BigDecimal.ZERO));
+        if (plan.carry().signum() > 0) {
+            // Le reliquat reste dû : il est reporté sur la prochaine échéance (ou une échéance créée).
+            PayrollStaffLoanInstallment next = loan.getInstallments().stream()
+                    .filter(i -> i.getStatus() == PayrollInstallmentStatus.PENDING
+                            && i.getInstallmentNumber() > inst.getInstallmentNumber())
+                    .findFirst()
+                    .orElse(null);
+            if (next != null) {
+                next.setAmount(next.getAmount().add(plan.carry()));
+            } else {
+                PayrollStaffLoanInstallment extra = new PayrollStaffLoanInstallment();
+                extra.setInstallmentNumber(inst.getInstallmentNumber() + 1);
+                extra.setDueMonth(nextMonth);
+                extra.setAmount(plan.carry());
+                extra.setStatus(PayrollInstallmentStatus.PENDING);
+                loan.addInstallment(extra);
+            }
+        }
+        if (loan.getRemainingAmount().signum() == 0) {
+            loan.setStatus(PayrollLoanStatus.REPAID);
+        }
+        loanRepository.save(loan);
+    }
+
+    private void applyDeductionItem(PayrollRun run, DeductionPlan plan, String nextMonth, LocalDateTime now) {
+        PayrollDeductionItem item = deductionRepository.findById(plan.sourceId()).orElseThrow();
+        item.setAppliedAmount(plan.apply());
+        item.setCarriedOverAmount(plan.carry());
+        item.setAppliedInRunId(run.getId());
+        item.setStatus(plan.carry().signum() > 0 ? PayrollDeductionStatus.PARTIAL_CARRY_OVER : PayrollDeductionStatus.APPLIED);
+        deductionRepository.save(item);
+        if (plan.carry().signum() > 0) {
+            createCarryItem(item.getStaffMemberId(), item.getAgencyId(), nextMonth, item.getDeductionType(),
+                    "Report : " + item.getLabel(), plan.carry(), item.getDebtDocumentId());
+        }
+        if (item.getDebtDocumentId() != null) {
+            debtService.settleFromPayroll(item.getDebtDocumentId(), plan.apply(),
+                    "Retenue paie " + run.getReference(), now);
+        }
+    }
+
+    private void createCarryItem(
+            Long staffMemberId, Long agencyId, String month, PayrollDeductionType type,
+            String label, BigDecimal amount, Long debtDocumentId) {
+        PayrollDeductionItem carry = new PayrollDeductionItem();
+        carry.setStaffMemberId(staffMemberId);
+        carry.setAgencyId(agencyId);
+        carry.setPayrollMonth(month);
+        carry.setDeductionType(type);
+        carry.setPriorityOrder(PayrollDeductionService.defaultPriority(type));
+        carry.setLabel(label.length() > 200 ? label.substring(0, 200) : label);
+        carry.setAmount(amount.setScale(2, RoundingMode.HALF_UP));
+        carry.setDebtDocumentId(debtDocumentId);
+        carry.setStatus(PayrollDeductionStatus.PENDING);
+        carry.setState(State.ENABLED);
+        deductionRepository.save(carry);
+    }
+
+    private PayrollRun lockRun(Long runId) {
+        PayrollRun run = runRepository.lockById(runId)
+                .orElseThrow(() -> new ResourceNotFoundException("Campagne de paie introuvable."));
+        if (run.getAgencyId() != null) {
+            staffDirectoryService.assertAgencyAccess(run.getAgencyId());
+        }
+        return run;
     }
 
     public BigDecimal computeProratedBaseSalary(StaffContract contract, LocalDate periodStart, LocalDate periodEnd) {
@@ -458,15 +616,11 @@ public class PayrollRunService {
     }
 
     private String currentUsername() {
-        try {
-            User u = userService.getCurrentUser();
-            if (u != null && StringUtils.hasText(u.getUsername())) {
-                return u.getUsername();
-            }
-        } catch (Exception ignored) {
-            // fallback
+        User u = userService.getCurrentUser();
+        if (u == null || !StringUtils.hasText(u.getUsername())) {
+            throw new CustomValidationException("Utilisateur non identifié : opération de paie refusée.");
         }
-        return "System";
+        return u.getUsername();
     }
 
     public record MyRemunerationView(
@@ -476,9 +630,63 @@ public class PayrollRunService {
             String payrollMonth,
             BigDecimal baseSalary,
             BigDecimal variableEarningsMtd,
-            List<PayrollDailyEarning> dailyEarnings,
-            List<PayrollSalaryAdvance> advances,
-            List<PayrollStaffLoan> loans,
-            List<PayrollPayslip> payslips
+            List<MyDailyEarningView> dailyEarnings,
+            List<MyAdvanceView> advances,
+            List<MyLoanView> loans,
+            List<MyPayslipView> payslips
     ) {}
+
+    public record MyDailyEarningView(
+            Long id, Long staffMemberId, LocalDate businessDate, BigDecimal grossVariable,
+            BigDecimal adjustmentsTotal, BigDecimal netVariable, PayrollEarningStatus status) {
+        static MyDailyEarningView of(PayrollDailyEarning e) {
+            return new MyDailyEarningView(e.getId(), e.getStaffMemberId(), e.getBusinessDate(), e.getGrossVariable(),
+                    e.getAdjustmentsTotal(), e.getNetVariable(), e.getStatus());
+        }
+    }
+
+    public record MyAdvanceView(
+            Long id, Long staffMemberId, String payrollMonth, BigDecimal amount, String reason,
+            PayrollAdvanceStatus status, String requestedBy, LocalDateTime decidedAt, LocalDateTime disbursedAt) {
+        public static MyAdvanceView of(PayrollSalaryAdvance a) {
+            return new MyAdvanceView(a.getId(), a.getStaffMemberId(), a.getPayrollMonth(), a.getAmount(), a.getReason(),
+                    a.getStatus(), a.getRequestedBy(), a.getDecidedAt(), a.getDisbursedAt());
+        }
+    }
+
+    public record MyLoanInstallmentView(
+            int installmentNumber, String dueMonth, BigDecimal amount, PayrollInstallmentStatus status) {}
+
+    public record MyLoanView(
+            Long id, BigDecimal principalAmount, BigDecimal remainingAmount, int installmentsCount,
+            String firstRepaymentMonth, PayrollLoanStatus status, List<MyLoanInstallmentView> installments) {
+        static MyLoanView of(PayrollStaffLoan l) {
+            return new MyLoanView(l.getId(), l.getPrincipalAmount(), l.getRemainingAmount(),
+                    l.getInstallmentsCount(), l.getFirstRepaymentMonth(), l.getStatus(),
+                    l.getInstallments().stream()
+                            .map(i -> new MyLoanInstallmentView(
+                                    i.getInstallmentNumber(), i.getDueMonth(), i.getAmount(), i.getStatus()))
+                            .toList());
+        }
+    }
+
+    public record MyPayslipLineView(PayrollPayslipLineType lineType, String code, String label, BigDecimal amount) {}
+
+    public record MyPayslipView(
+            Long id, Long payrollRunId, Long staffMemberId, String matricule, String staffFullName,
+            String jobRoleCode, String payrollMonth, String authenticityCode, BigDecimal baseSalaryProrated,
+            BigDecimal variableEarnings, BigDecimal grossTotal, BigDecimal deductionsTotal,
+            BigDecimal carriedOverDeductions, BigDecimal netPayable, BigDecimal paidAmount,
+            PayrollPaymentStatus paymentStatus, List<MyPayslipLineView> lines) {
+        static MyPayslipView of(PayrollPayslip p) {
+            return new MyPayslipView(p.getId(), p.getPayrollRunId(), p.getStaffMemberId(), p.getMatricule(),
+                    p.getStaffFullName(), p.getJobRoleCode(), p.getPayrollMonth(), p.getAuthenticityCode(),
+                    p.getBaseSalaryProrated(), p.getVariableEarnings(), p.getGrossTotal(),
+                    p.getDeductionsTotal(), p.getCarriedOverDeductions(), p.getNetPayable(),
+                    p.getPaidAmount(), p.getPaymentStatus(),
+                    p.getLines().stream()
+                            .map(l -> new MyPayslipLineView(l.getLineType(), l.getCode(), l.getLabel(), l.getAmount()))
+                            .toList());
+        }
+    }
 }

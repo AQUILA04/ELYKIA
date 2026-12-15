@@ -201,12 +201,8 @@ public class UserService extends GenericService<User, Long> {
         return getRepository().search(effectiveSearch, pageable);
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
     private RefreshTokenService refreshTokenService;
-
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    public void setRefreshTokenService(RefreshTokenService refreshTokenService) {
-        this.refreshTokenService = refreshTokenService;
-    }
 
     @Transactional
     public User setActive(Long id, boolean active) {
@@ -218,7 +214,7 @@ public class UserService extends GenericService<User, Long> {
         userAccount.setActive(active);
         userAccountService.update(userAccount);
         User saved = repository.saveAndFlush(user);
-        if (!active && refreshTokenService != null) {
+        if (!active) {
             refreshTokenService.revokeAllByUserId(id);
         }
         return saved;
