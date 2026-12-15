@@ -103,6 +103,8 @@
 }
 
 .selected-section {
+  overflow-x: auto;
+
   h3 {
     margin: 0 0 16px 0;
     font-size: 16px;
@@ -289,6 +291,21 @@ mat-dialog-actions {
     border-radius: 8px;
     font-size: 13px;
   }
+}
+
+.catalog-price-btn {
+  min-height: 44px;
+  margin: 0 0 12px;
+  border: 1px solid var(--navy-700, #0d2b6e);
+  background: #fff;
+  color: var(--navy-700, #0d2b6e);
+  border-radius: 8px;
+  padding: 0 14px;
+  font-weight: 600;
+}
+
+.catalog-price-btn:disabled {
+  opacity: 0.5;
 }
 
 .direct-hint {

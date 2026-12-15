@@ -4,7 +4,9 @@ Arrêt au **2026-12-15** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.75.4** — Backend **1.73.9** — Mobile **2.58.7** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.75.5** — Backend **1.73.10** — Mobile **2.58.8** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Prix déjà enregistré conservé à la modification** (2026-12-15, Backend 1.73.10, Frontend 2.75.5, Mobile 2.58.8). Une ligne déjà sur la commande, même article et même conditionnement, dont le prix envoyé est celui enregistré, passe sans le contrôle catalogue/historique/lot. L'écart avec le catalogue actuel est recalculé. **Appliquer les prix du catalogue** (web et TPE) ne change le formulaire qu'après confirmation ; l'enregistrement reste sur Enregistrer. TPE : catalogue du téléphone.
 
 - **Date de livraison prévue seule** (2026-12-15, Backend 1.73.9, Frontend 2.75.4, Mobile 2.58.7). `PATCH /tontines/deliveries/{id}/planned-delivery-date` ne touche que `planned_delivery_date`. Le manque par date (#347/#349) lit cette colonne. Droit `ROLE_CHANGE_TONTINE_PLANNED_DATE` (commercial, gestionnaire, secrétaire, admin, super admin). Trace `tontine_delivery_planned_date_change`. Mobile : en ligne seulement.
 

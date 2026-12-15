@@ -43,6 +43,10 @@
           </div>
           <span class="edit-line-total elyk-amount" *appIfUnitPrice="'CASH'">{{ formatCurrency(line.totalPrice) }}</span>
         </div>
+        <button type="button" class="catalog-price-btn" [disabled]="catalogPricesCurrent"
+                (click)="applyCatalogPrices()" data-testid="e2e-tontine-apply-catalog-prices">
+          Appliquer les prix du catalogue
+        </button>
         <button type="button" class="add-article-btn" (click)="addArticle()" data-testid="e2e-tontine-order-add-article">
           <ion-icon name="add-circle-outline" aria-hidden="true"></ion-icon>
           Ajouter un article
