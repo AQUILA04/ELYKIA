@@ -172,6 +172,29 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
     /**
      * Remplace les articles d'une commande déjà créée, tant qu'elle n'est pas livrée.
      */
+    /**
+     * Change seulement la date de livraison prévue. Les articles ne sont pas renvoyés,
+     * donc le contrôle de prix de la modification de commande n'est pas rejoué.
+     * La commande doit déjà être sur le serveur.
+     */
+    async patchPlannedDeliveryDate(delivery: TontineDelivery, plannedDeliveryDate: string): Promise<void> {
+        const serverId = await this.resolveServerDeliveryId(delivery);
+        if (!serverId) {
+            throw new Error('Cette commande n\'est pas encore envoyée. Synchronisez-la avant de changer la date.');
+        }
+        const headers = this.getAuthHeaders();
+        const response = await firstValueFrom(
+            this.http.patch<ApiResponse<TontineDeliverySyncResponse>>(
+                `${this.baseUrl}/api/v1/tontines/deliveries/${serverId}/planned-delivery-date`,
+                { plannedDeliveryDate },
+                { headers }
+            )
+        );
+        if (!response?.data) {
+            throw new Error(response?.message || 'La date de livraison n\'a pas pu être modifiée');
+        }
+    }
+
     async postReplaceItems(
         serverDeliveryId: string,
         items: TontineDeliveryItem[],

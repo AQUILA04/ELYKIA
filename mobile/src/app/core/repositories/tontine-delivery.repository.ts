@@ -388,6 +388,14 @@ export class TontineDeliveryRepository extends BaseRepository<TontineDelivery, s
         return deliveries;
     }
 
+    async setPlannedDeliveryDate(deliveryId: string, plannedDeliveryDate: string): Promise<void> {
+        if (!this.databaseService['db']) throw new Error('Database not initialized.');
+        await this.databaseService.execute(
+            'UPDATE tontine_deliveries SET plannedDeliveryDate = ? WHERE id = ?',
+            [plannedDeliveryDate, deliveryId]
+        );
+    }
+
     async setAuthenticityCode(deliveryId: string, code: string): Promise<void> {
         if (!this.databaseService['db']) throw new Error('Database not initialized.');
         await this.databaseService.execute(

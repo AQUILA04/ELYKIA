@@ -15,6 +15,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Modification d'une commande tontine —** une ligne déjà sur la commande, au même article et au même conditionnement, dont le prix envoyé est celui déjà enregistré, est acceptée. Le contrôle du catalogue, de l'historique et des lots reste en place pour une ligne nouvelle ou un prix modifié. L'écart avec le catalogue actuel est recalculé.
 
+## Backend — [1.73.9] — 2026-12-15
+
+### Added
+
+- **Date de livraison prévue seule —** `PATCH /api/v1/tontines/deliveries/{id}/planned-delivery-date` change uniquement cette date. Les articles, les montants et les demandes de stock ne sont pas relus. La date est obligatoire et n'est pas dans le passé (heure de Lomé). La commande doit être ouverte, en attente ou validée. Un commercial ne change que ses commandes. Chaque changement garde l'ancienne date, la nouvelle et l'auteur. Le calcul du manque par date de livraison suit la nouvelle date.
+
 ## Backend — [1.73.7] — 2026-12-14
 
 ### Fixed
@@ -28,17 +34,17 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Guide utilisateur (index IA) —** l'index de l'assistant reprend la nouvelle précision sur le stock tontine du récapitulatif de remise (mobile). Aucun changement de code.
 
-## Frontend — [2.75.5] — 2026-12-15
-
-### Added
-
-- **Modifier la commande tontine —** **Appliquer les prix du catalogue** propose le prix actuel de chaque ligne. La confirmation montre l'ancien et le nouveau prix. La commande n'est enregistrée qu'avec **Enregistrer**.
-
 ## Mobile — [2.58.8] — 2026-12-15
 
 ### Added
 
 - **Modifier la commande —** **Appliquer les prix du catalogue** aligne les lignes sur le catalogue enregistré sur le téléphone. La confirmation le précise. Rien n'est envoyé avant **Enregistrer**.
+
+## Mobile — [2.58.7] — 2026-12-15
+
+### Added
+
+- **Fiche membre tontine —** **Date de livraison** change seulement la date prévue, lorsque le téléphone est connecté. Hors ligne, un message l'indique. La modification des articles n'est pas utilisée.
 
 ## Mobile — [2.58.6] — 2026-12-14
 
@@ -77,6 +83,18 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Annulation d'une commande tontine dont la sortie est livrée —** l'annulation n'est plus refusée quand la demande de sortie liée est déjà **Livrée**. La commande passe à **Annulée** et son lien avec la demande est retiré (elle n'apparaît plus dans **Commandes liées**). La demande livrée garde ses articles, quantités, montants, parts et son statut. Aucun retour de stock automatique : le retour des articles reste une demande de retour. Une demande **En attente** ou **Validée** est toujours annulée, ou allégée de cette commande.
+
+## Frontend — [2.75.5] — 2026-12-15
+
+### Added
+
+- **Modifier la commande tontine —** **Appliquer les prix du catalogue** propose le prix actuel de chaque ligne. La confirmation montre l'ancien et le nouveau prix. La commande n'est enregistrée qu'avec **Enregistrer**.
+
+## Frontend — [2.75.4] — 2026-12-15
+
+### Added
+
+- **Livraisons tontine —** le bouton **Date** (liste, y compris en cartes) et **Date de livraison** (fiche membre) ouvrent le choix de la date prévue, déjà remplie. Les articles ne sont pas modifiés.
 
 ## Frontend — [2.75.3] — 2026-12-13
 
