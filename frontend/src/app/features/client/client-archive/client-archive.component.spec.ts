@@ -39,7 +39,7 @@ describe('ClientArchiveComponent', () => {
         provideRouter([]),
         { provide: ClientService, useValue: clientService },
         { provide: AlertService, useValue: alerts },
-        { provide: GestionService, useValue: { getAllGestion: () => of({ data: { content: [{ id: 3, name: 'Lomé' }] } }) } },
+        { provide: GestionService, useValue: { getAllAgencies: () => of([{ id: 3, name: 'Lomé' }]) } },
       ],
     });
   });
@@ -52,6 +52,16 @@ describe('ClientArchiveComponent', () => {
     fixture.componentInstance.loadPreview();
     expect(clientService.getArchivePreview).toHaveBeenCalledWith(3);
     expect(fixture.componentInstance.preview()?.archivableCount).toBe(1);
+  });
+
+  it("oublie la prévisualisation quand l'agence change", () => {
+    const fixture = TestBed.createComponent(ClientArchiveComponent);
+    fixture.detectChanges();
+    fixture.componentInstance.agencyId.set(3);
+    fixture.componentInstance.loadPreview();
+    fixture.componentInstance.onAgencyChange(4);
+    expect(fixture.componentInstance.preview()).toBeNull();
+    expect(fixture.componentInstance.agencyId()).toBe(4);
   });
 
   it("archive uniquement après confirmation", async () => {

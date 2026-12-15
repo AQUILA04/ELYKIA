@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { IonicModule, ViewWillEnter } from '@ionic/angular';
-import { firstValueFrom, Observable } from 'rxjs';
+import { firstValueFrom, Observable, Subscription } from 'rxjs';
 import { UserJournalService } from '../../core/telemetry/user-journal.service';
 import { TelemetryContextService } from '../../core/telemetry/telemetry-context.service';
 import { CustomerApiService } from '../../shared/services/customer-api.service';
@@ -107,6 +107,7 @@ export class AuthPage implements ViewWillEnter, OnDestroy {
   registerPinForm: FormGroup;
 
   validationRules: { minAge?: number; allowedPhonePrefixes?: string[]; forbiddenGenericPhones?: string[] } | null = null;
+  private rulesSub?: Subscription;
   private resendTimer: ReturnType<typeof setInterval> | null = null;
 
   constructor(
@@ -153,6 +154,7 @@ export class AuthPage implements ViewWillEnter, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.rulesSub?.unsubscribe();
     this.clearResendTimer();
   }
 
@@ -167,7 +169,8 @@ export class AuthPage implements ViewWillEnter, OnDestroy {
     if (typeof this.api.getValidationRules !== 'function') {
       return;
     }
-    this.api.getValidationRules().subscribe({
+    this.rulesSub?.unsubscribe();
+    this.rulesSub = this.api.getValidationRules().subscribe({
       next: (rules) => {
         if (!rules) {
           return;
@@ -180,6 +183,7 @@ export class AuthPage implements ViewWillEnter, OnDestroy {
           ]);
           this.registerForm.get('dateOfBirth')?.updateValueAndValidity({ emitEvent: false });
         }
+        this.phoneForm.get('phone')?.updateValueAndValidity({ emitEvent: false });
       },
       error: () => {
         // Fallback silencieux sur les règles locales par défaut.

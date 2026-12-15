@@ -33,7 +33,7 @@ import { ClientArchivePreview, ClientService } from '../service/client.service';
         <div class="ca-toolbar">
           <label class="ca-field">
             <span>Agence</span>
-            <select class="ca-input" [ngModel]="agencyId()" (ngModelChange)="agencyId.set($event)" data-testid="e2e-ca-agency">
+            <select class="ca-input" [ngModel]="agencyId()" (ngModelChange)="onAgencyChange($event)" data-testid="e2e-ca-agency">
               <option [ngValue]="null">Sélectionner une agence…</option>
               @for (agency of agencies(); track agency.id) {
                 <option [ngValue]="agency.id">{{ agency.name }}</option>
@@ -152,12 +152,19 @@ export class ClientArchiveComponent implements OnInit {
   readonly loading = signal(false);
   readonly downloading = signal(false);
   readonly archiving = signal(false);
+  private previewToken = 0;
 
   ngOnInit(): void {
-    this.gestionService.getAllGestion().subscribe({
-      next: (resp) => this.agencies.set(resp?.data?.content ?? []),
+    this.gestionService.getAllAgencies().subscribe({
+      next: (agencies) => this.agencies.set(agencies),
       error: () => this.alerts.showWarning('Impossible de charger la liste des agences.'),
     });
+  }
+
+  onAgencyChange(agencyId: number | null): void {
+    this.previewToken++;
+    this.agencyId.set(agencyId);
+    this.preview.set(null);
   }
 
   loadPreview(): void {
@@ -165,13 +172,20 @@ export class ClientArchiveComponent implements OnInit {
     if (!agencyId) {
       return;
     }
+    const token = ++this.previewToken;
     this.loading.set(true);
     this.clientService.getArchivePreview(agencyId).subscribe({
       next: (p) => {
+        if (token !== this.previewToken || this.agencyId() !== agencyId) {
+          return;
+        }
         this.preview.set(p);
         this.loading.set(false);
       },
       error: () => {
+        if (token !== this.previewToken) {
+          return;
+        }
         this.loading.set(false);
         this.alerts.showError("Impossible de charger la prévisualisation de l'archivage.");
       },
@@ -190,8 +204,13 @@ export class ClientArchiveComponent implements OnInit {
         const link = document.createElement('a');
         link.href = url;
         link.download = `clients-dormants-agence-${agencyId}.csv`;
+        link.style.display = 'none';
+        document.body.appendChild(link);
         link.click();
-        URL.revokeObjectURL(url);
+        window.setTimeout(() => {
+          URL.revokeObjectURL(url);
+          link.remove();
+        }, 1000);
         this.downloading.set(false);
       },
       error: () => {
@@ -202,11 +221,15 @@ export class ClientArchiveComponent implements OnInit {
   }
 
   async confirmArchive(): Promise<void> {
-    const agencyId = this.agencyId();
-    const p = this.preview();
-    if (!agencyId || !p || p.archivableCount === 0) {
+    if (this.archiving()) {
       return;
     }
+    const agencyId = this.agencyId();
+    const p = this.preview();
+    if (!agencyId || !p || p.agencyId !== agencyId || p.archivableCount === 0) {
+      return;
+    }
+    this.archiving.set(true);
     const confirmed = await this.alerts.showConfirmation(
       "Confirmer l'archivage",
       `${p.archivableCount} client(s) dormant(s) seront archivés. ${p.protectedByOngoingOpsCount} client(s) avec une opération en cours resteront dormants. Avez-vous téléchargé la liste ?`,
@@ -215,9 +238,9 @@ export class ClientArchiveComponent implements OnInit {
       'danger',
     );
     if (!confirmed) {
+      this.archiving.set(false);
       return;
     }
-    this.archiving.set(true);
     this.clientService.archiveAgencyDormants(agencyId).subscribe({
       next: (result) => {
         this.archiving.set(false);

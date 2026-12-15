@@ -48,6 +48,38 @@ class ClientsNavigationProviderTest {
     }
 
     @Test
+    void archiveRoleSeesOnlyDormantPoint() {
+        when(clientRepository.countByActivationStatusAndStateNot(ClientActivationStatus.DORMANT, State.DELETED))
+                .thenReturn(3L);
+        NavigationContracts.NavigationUserContext ctx = new NavigationContracts.NavigationUserContext(
+                "archivist", null, Set.of("ROLE_CLIENT_ARCHIVE_DORMANT"));
+        List<NavigationContracts.AttentionPointDto> points = provider.provideAttentionPoints(ctx);
+        assertEquals(1, points.size());
+        assertEquals("clients-dormant", points.get(0).id());
+    }
+
+    @Test
+    void settingsRoleSeesOnlyAnomalyPoint() {
+        when(renewalAnomalyRepository.count()).thenReturn(1L);
+        NavigationContracts.NavigationUserContext ctx = new NavigationContracts.NavigationUserContext(
+                "settings", null, Set.of("ROLE_CLIENT_VALIDATION_SETTINGS"));
+        List<NavigationContracts.AttentionPointDto> points = provider.provideAttentionPoints(ctx);
+        assertEquals(1, points.size());
+        assertEquals("clients-renewal-anomalies", points.get(0).id());
+    }
+
+    @Test
+    void zeroCountsProduceNoAttentionPoint() {
+        when(clientRepository.countByActivationStatusAndStateNot(ClientActivationStatus.DORMANT, State.DELETED))
+                .thenReturn(0L);
+        when(renewalAnomalyRepository.count()).thenReturn(0L);
+        NavigationContracts.NavigationUserContext ctx =
+                new NavigationContracts.NavigationUserContext("admin", null, Set.of("ROLE_ADMIN"));
+        assertTrue(provider.provideAttentionPoints(ctx).isEmpty());
+        assertTrue(provider.provideBadges(ctx).isEmpty());
+    }
+
+    @Test
     void returnsEmptyWhenNoPermissions() {
         NavigationContracts.NavigationUserContext ctx =
                 new NavigationContracts.NavigationUserContext("user", null, Set.of("ROLE_CONSULT_CLIENT"));

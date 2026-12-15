@@ -18,6 +18,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -83,6 +84,8 @@ class ClientArchiveServiceTest {
     @Test
     void archive_archivesOnlyClientsWithoutOngoingOperations() {
         stubDormants();
+        when(clientRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(free));
+        when(clientRepository.findByIdForUpdate(2L)).thenReturn(Optional.of(busy));
         ClientLifecycleDtos.ArchiveBatchResult result = service.archive(AGENCY, true, "Fin de cycle");
         assertEquals(1, result.archivedCount());
         assertEquals(1, result.skippedWithOngoingOperationsCount());
@@ -95,6 +98,24 @@ class ClientArchiveServiceTest {
     @Test
     void archive_requiresAgency() {
         assertThrows(CustomValidationException.class, () -> service.archive(null, true, null));
+        assertThrows(CustomValidationException.class, () -> service.archive(0L, true, null));
+        assertThrows(CustomValidationException.class, () -> service.archive(-1L, true, null));
+    }
+
+    @Test
+    void archive_skipsClientRenewedWhileTheBatchRuns() {
+        when(clientRepository.findByActivationStatusAndAgencyIdAndStateNotOrderByLastnameAscFirstnameAsc(
+                ClientActivationStatus.DORMANT, AGENCY, State.DELETED)).thenReturn(List.of(free, busy));
+        when(ongoingOperationService.describeAll(2L)).thenReturn(List.of("Crédit en cours"));
+        free.setActivationStatus(ClientActivationStatus.ACTIVE);
+        when(clientRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(free));
+        when(clientRepository.findByIdForUpdate(2L)).thenReturn(Optional.of(busy));
+        ClientLifecycleDtos.ArchiveBatchResult result = service.archive(AGENCY, true, null);
+        assertEquals(0, result.archivedCount());
+        assertEquals(2, result.skippedWithOngoingOperationsCount());
+        assertEquals(ClientActivationStatus.ACTIVE, free.getActivationStatus());
+        assertEquals(ClientActivationStatus.DORMANT, busy.getActivationStatus());
+        verify(historyService, never()).recordStatusChange(any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test

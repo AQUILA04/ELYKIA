@@ -62,6 +62,14 @@ export class GestionService {
     return this.http.get<ApiResponse<AgencyResponseData>>(this.apiUrl, {headers});
   }
 
+  /** Liste complète, y compris au-delà de la première page. */
+  getAllAgencies(): Observable<Agency[]> {
+    const headers = this.getHeader();
+    return this.http.get<ApiResponse<Agency[]>>(`${this.apiUrl}/all`, { headers }).pipe(
+      map((resp) => resp?.data ?? []),
+    );
+  }
+
   getGestionById(id: number): Observable<any> {
     const headers= this.getHeader();
     return this.http.get<any>(`${this.apiUrl}/${id}`, {headers});

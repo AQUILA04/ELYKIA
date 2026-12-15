@@ -255,6 +255,38 @@ public class ClientValidationRulesService {
     }
 
     /**
+     * Activation d'une inscription en ligne : mêmes critères d'identité, de téléphone, de pièce et de lieu
+     * que la création (RG-01). La confirmation SMS du numéro remplace la case « vérifié avec le client ».
+     */
+    public void validateForRegistrationActivation(Client client) {
+        ClientValidationConfig cfg = getOrDefaultConfig();
+        List<String> errors = new ArrayList<>();
+        validateCoreIdentityAndContact(
+                client.getFirstname(),
+                client.getLastname(),
+                client.getDateOfBirth(),
+                client.getPhone(),
+                client.getCardType(),
+                client.getCardID(),
+                client.getAddress(),
+                client.getQuarter(),
+                client.getOccupation(),
+                client.getContactPersonName(),
+                client.getContactPersonPhone(),
+                cfg,
+                errors);
+        validatePlaceAndCommercials(
+                client.getLatitude(), client.getLongitude(), client.getQuarter(), false,
+                client.getAgencyId(), client.getCollector(), client.getTontineCollector(), errors);
+        if (cfg.isIdCardPhotoRequired() && !StringUtils.hasText(client.getCardPhotoUrl())) {
+            errors.add("La photo de la pièce d'identité est obligatoire.");
+        }
+        if (!errors.isEmpty()) {
+            throw new CustomValidationException(String.join(" ", errors));
+        }
+    }
+
+    /**
      * Valide un téléphone seul (ex. mise à jour contact par le chef de recouvrement).
      */
     public void validatePhoneOnly(String rawPhone) {

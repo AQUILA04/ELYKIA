@@ -9,9 +9,11 @@ import com.optimize.elykia.client.enumeration.ClientActivationStatus;
 import com.optimize.elykia.client.enumeration.ClientRegistrationSource;
 import com.optimize.elykia.client.enumeration.ClientType;
 import com.optimize.elykia.client.repository.spec.ClientCommercialPredicates;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -264,6 +266,19 @@ public interface ClientRepository extends GenericRepository<Client, Long> {
 
     long countByActivationStatusAndLastRenewedAtIsNullAndStateNot(
             ClientActivationStatus activationStatus, State state);
+
+    long countByActivationStatusAndActiveCycleYearAndLastRenewedAtIsNullAndStateNot(
+            ClientActivationStatus activationStatus, Integer activeCycleYear, State state);
+
+    long countByActivationStatusAndActiveCycleYearAndLastRenewedAtIsNotNullAndStateNot(
+            ClientActivationStatus activationStatus, Integer activeCycleYear, State state);
+
+    long countByActivationStatusAndCreditInProgressTrueAndStateNot(
+            ClientActivationStatus activationStatus, State state);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT c FROM Client c WHERE c.id = :id")
+    Optional<Client> findByIdForUpdate(@Param("id") Long id);
 
     /** Renouvellements enregistrés depuis {@code since}, regroupés par utilisateur (RG-39). */
     @Query("""

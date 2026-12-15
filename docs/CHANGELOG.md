@@ -18,6 +18,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
   - Tableau de bord module Clients (`GET /api/v1/clients/dashboard`) & `ClientsNavigationProvider` (`AttentionPointProvider` / `FeatureBadgeProvider`) : comptage strict des clients `ACTIVE` (`RG-39`), ventilation renouvelés vs créés dans le cycle, dormants, archivés, renouvellements des 7 derniers jours par utilisateur et anomalies hors ligne.
   - Espace Client (`CustomerOnboardingService`, `CustomerPortalService`, `CustomerAuthController`) : consultation et encaissement d'opérations existantes autorisés en `DORMANT`/`ARCHIVED` (`CH-04 B`), blocage des nouvelles commandes, adhésions tontine et déclarations avec le code stable `CLIENT_RENEWAL_REQUIRED`, et exposition publique de `GET /api/customer/auth/validation-rules` (`RG-01`).
 
+### Fixed
+
+- L'archivage relit chaque dossier sous verrou et n'écrit plus `ARCHIVED` si le client n'est plus dormant ou a une opération en cours entre-temps.
+- Les compteurs « actifs créés dans le cycle » et « avec un crédit en cours » ne portent que sur les clients `ACTIVE` du cycle configuré. Le lien d'archivage du tableau de bord n'apparaît qu'avec le droit d'archiver.
+- L'activation d'une inscription en ligne applique les règles d'identité, de pièce et de lieu (`RG-01`). Un identifiant d'agence nul ou négatif est refusé, et l'export CSV neutralise une formule précédée d'espaces.
+
 ## Frontend — [3.23.0] — 2026-12-14
 
 ### Added
@@ -27,6 +33,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Achèvement de la migration design tokens (`--ely-*`, `0 hex / 0 font-family`) du module Clients.** Migration complète de `features/account/`, `features/client-registrations/`, `features/customer-payments/` et `features/mobile-money-config/`, avec mise à jour de `.github/design-tokens-baseline.json`.
+- **Comptes, inscriptions en ligne et paiements en ligne** sont chargés en composants autonomes (`account.routes.ts`, `client-registrations.routes.ts`, `customer-payments.routes.ts`).
+
+### Fixed
+
+- Changer d'agence efface la prévisualisation en cours. La confirmation d'archivage ne part qu'une fois, pour l'agence affichée, et la liste charge toutes les agences.
 
 ## Customer-space — [0.21.0] — 2026-12-14
 
@@ -37,6 +48,10 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
   - `CartPage` et `TontineJoinPage` (mobile et desktop) : désactivation des actions de soumission avec bandeau explicatif lorsque le dossier requiert un renouvellement.
   - `AuthPage` : consommation de `GET /api/customer/auth/validation-rules` pour aligner l'âge minimum et les préfixes/numéros interdits avec le web et le mobile (`RG-01`).
   - Tests unitaires Karma/Jasmine (`cart.page.spec.ts`, `togo-phone.validator.spec.ts`) et spec E2E Playwright (`e2e/specs/dashboard/dormant-renewal.spec.ts`).
+
+### Fixed
+
+- Le panier et l'adhésion tontine relisent le statut du dossier à l'ouverture. L'écran « Mon dossier » applique les formats de pièce et l'obligation de photo renvoyés par le serveur. Le téléphone est revalidé quand les règles arrivent, y compris un préfixe vide ou un numéro interdit saisi avec des espaces.
 
 ## Backend — [2.37.1] — 2026-12-14
 

@@ -24,6 +24,7 @@ describe('CartPage', () => {
           useValue: {
             submitOrder: () => of({ reference: 'CMD-1', totalAmount: 10000 }),
             getAdhesions: () => of({ adhesions: [], submissions: [] }),
+            getDashboard: () => of({ activationStatus: 'ACTIVE' }),
           },
         },
         {

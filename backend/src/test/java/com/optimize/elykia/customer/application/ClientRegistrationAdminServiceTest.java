@@ -12,6 +12,7 @@ import com.optimize.elykia.client.repository.AccountRepository;
 import com.optimize.elykia.client.repository.ClientRepository;
 import com.optimize.elykia.client.service.AccountService;
 import com.optimize.elykia.client.service.ClientService;
+import com.optimize.elykia.client.service.ClientValidationRulesService;
 import com.optimize.elykia.customer.web.dto.ClientRegistrationActivateRequest;
 import com.optimize.elykia.customer.web.dto.ClientRegistrationDto;
 import com.optimize.elykia.customer.web.dto.ClientRegistrationRejectRequest;
@@ -58,6 +59,7 @@ class ClientRegistrationAdminServiceTest {
     @Mock private CustomerNotificationService customerNotificationService;
     @Mock private PaymentProofService paymentProofService;
     @Mock private LocalityService localityService;
+    @Mock private ClientValidationRulesService validationRulesService;
 
     @InjectMocks
     private ClientRegistrationAdminService service;

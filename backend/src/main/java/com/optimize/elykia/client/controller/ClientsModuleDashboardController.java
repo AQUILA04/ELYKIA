@@ -6,6 +6,7 @@ import com.optimize.common.entities.util.ResponseUtil;
 import com.optimize.elykia.client.enumeration.ClientActivationStatus;
 import com.optimize.elykia.client.repository.ClientRenewalAnomalyRepository;
 import com.optimize.elykia.client.repository.ClientRepository;
+import com.optimize.elykia.client.service.ClientValidationRulesService;
 import com.optimize.elykia.shared.navigation.DashboardPeriod;
 import com.optimize.elykia.shared.navigation.ModuleDashboardAccess;
 import com.optimize.elykia.shared.navigation.ModuleDashboardBuilder;
@@ -14,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -44,6 +46,7 @@ public class ClientsModuleDashboardController {
 
     private final ClientRepository clientRepository;
     private final ClientRenewalAnomalyRepository renewalAnomalyRepository;
+    private final ClientValidationRulesService validationRulesService;
 
     @GetMapping("/dashboard")
     @PreAuthorize(MODULE_ACCESS)
@@ -53,12 +56,13 @@ public class ClientsModuleDashboardController {
     ) {
         DashboardPeriod dashboardPeriod = DashboardPeriod.parse(period);
         // RG-39 : « actifs » = strictement l'état ACTIVE (les dormants et archivés ne comptent plus).
+        int cycleYear = validationRulesService.getOrDefaultConfig().getActiveCycleYear();
         long active = clientRepository.countByActivationStatusAndStateNot(
                 ClientActivationStatus.ACTIVE, State.DELETED);
-        long renewed = clientRepository.countByActivationStatusAndLastRenewedAtIsNotNullAndStateNot(
-                ClientActivationStatus.ACTIVE, State.DELETED);
-        long createdInCycle = clientRepository.countByActivationStatusAndLastRenewedAtIsNullAndStateNot(
-                ClientActivationStatus.ACTIVE, State.DELETED);
+        long renewed = clientRepository.countByActivationStatusAndActiveCycleYearAndLastRenewedAtIsNotNullAndStateNot(
+                ClientActivationStatus.ACTIVE, cycleYear, State.DELETED);
+        long createdInCycle = clientRepository.countByActivationStatusAndActiveCycleYearAndLastRenewedAtIsNullAndStateNot(
+                ClientActivationStatus.ACTIVE, cycleYear, State.DELETED);
         long dormant = clientRepository.countByActivationStatusAndStateNot(
                 ClientActivationStatus.DORMANT, State.DELETED);
         long archived = clientRepository.countByActivationStatusAndStateNot(
@@ -71,7 +75,8 @@ public class ClientsModuleDashboardController {
                 .sum();
         long newClients = clientRepository.countByStateAndCreatedDateGreaterThanEqual(
                 State.ENABLED, dashboardPeriod.startDateTime(ModuleDashboardBuilder.today()));
-        long withCredit = clientRepository.countByStateAndCreditInProgressTrue(State.ENABLED);
+        long withCredit = clientRepository.countByActivationStatusAndCreditInProgressTrueAndStateNot(
+                ClientActivationStatus.ACTIVE, State.DELETED);
 
         ModuleDashboardBuilder builder = ModuleDashboardBuilder.forModule("clients", dashboardPeriod)
                 .kpi("active", "Clients actifs", ModuleDashboardBuilder.count(active),
@@ -94,19 +99,36 @@ public class ClientsModuleDashboardController {
 
         for (int i = 0; i < Math.min(weeklyRenewals.size(), 5); i++) {
             Object[] row = weeklyRenewals.get(i);
-            String user = row[0] != null ? String.valueOf(row[0]) : "Inconnu";
+            String user = row[0] != null && !String.valueOf(row[0]).isBlank()
+                    ? String.valueOf(row[0]) : "Inconnu";
             long count = row[1] instanceof Number n ? n.longValue() : 0L;
             builder.panelRow("Renouvellements 7 j. · " + user, count, Math.max(weeklyRenewalsTotal, 1), "accent");
         }
 
+        builder.table("Accès rapides")
+                .link("clients", "Clients", "Consultation, création et affectation", "/client/list");
+        if (canArchive(authentication)) {
+            builder.link("archive", "Archivage des dormants",
+                    "Prévisualisation et archivage par agence", "/client/archive");
+        }
         NavigationContracts.ModuleDashboardDto dto = builder
-                .table("Accès rapides")
-                .link("clients", "Clients", "Consultation, création et affectation", "/client/list")
-                .link("archive", "Archivage des dormants", "Prévisualisation et archivage par agence", "/client/archive")
                 .link("orders", "Commandes", "Commandes terrain et espace client", "/orders")
                 .link("registrations", "Inscriptions", "Inscriptions en ligne à valider", "/client-registrations")
                 .link("payments", "Paiements en ligne", "Déclarations Mobile Money", "/customer-payments")
                 .build();
         return ResponseEntity.ok(ResponseUtil.successResponse(ModuleDashboardAccess.restrictToCaller(dto, authentication)));
+    }
+
+    private static boolean canArchive(Authentication authentication) {
+        if (authentication == null) {
+            return false;
+        }
+        for (GrantedAuthority authority : authentication.getAuthorities()) {
+            String name = authority.getAuthority();
+            if ("ROLE_CLIENT_ARCHIVE_DORMANT".equals(name) || "ROLE_ADMIN".equals(name)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

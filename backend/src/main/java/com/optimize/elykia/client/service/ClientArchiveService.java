@@ -88,7 +88,14 @@ public class ClientArchiveService {
                 : "Archivage des dormants de l'agence " + agencyId;
         long archived = 0;
         long skipped = 0;
-        for (Client client : dormantsOf(agencyId)) {
+        for (Client listed : dormantsOf(agencyId)) {
+            Client client = clientRepository.findByIdForUpdate(listed.getId()).orElse(null);
+            if (client == null
+                    || client.isDeleted()
+                    || client.getActivationStatus() != ClientActivationStatus.DORMANT) {
+                skipped++;
+                continue;
+            }
             if (!ongoingOperationService.describeAll(client.getId()).isEmpty()) {
                 skipped++;
                 continue;
@@ -114,7 +121,7 @@ public class ClientArchiveService {
     }
 
     private static void requireAgency(Long agencyId) {
-        if (agencyId == null) {
+        if (agencyId == null || agencyId <= 0) {
             throw new CustomValidationException("L'agence est obligatoire pour l'archivage.");
         }
     }
@@ -124,11 +131,18 @@ public class ClientArchiveService {
             return "";
         }
         String v = value.replace("\"", "\"\"");
-        char first = v.isEmpty() ? ' ' : v.charAt(0);
-        if (first == '=' || first == '+' || first == '-' || first == '@') {
-            v = "'" + v;
+        int start = 0;
+        while (start < v.length() && (v.charAt(start) == ' ' || v.charAt(start) == '\t' || v.charAt(start) == '\r')) {
+            start++;
         }
-        return v.contains(";") || v.contains("\n") || v.contains("\"") ? "\"" + v + "\"" : v;
+        if (start < v.length()) {
+            char first = v.charAt(start);
+            if (first == '=' || first == '+' || first == '-' || first == '@' || first == '\t' || first == '\r') {
+                v = "'" + v;
+            }
+        }
+        boolean quote = v.indexOf(';') >= 0 || v.indexOf('\n') >= 0 || v.indexOf('\r') >= 0 || v.indexOf('"') >= 0;
+        return quote ? "\"" + v + "\"" : v;
     }
 
     private static String currentActor() {

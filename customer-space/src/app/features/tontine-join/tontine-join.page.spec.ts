@@ -21,7 +21,9 @@ describe('TontineJoinPage', () => {
       'listJoinableTontineSessions',
       'getTontineJoinRecipients',
       'joinTontineSession',
+      'getDashboard',
     ]);
+    api.getDashboard.and.returnValue(of({ activationStatus: 'ACTIVE' } as never));
     api.listJoinableTontineSessions.and.returnValue(of([]));
     api.getCurrentTontineSession.and.returnValue(
       of({
@@ -67,6 +69,7 @@ describe('TontineJoinPage', () => {
             get requiresRenewal() {
               return requiresRenewal;
             },
+            updateActivationStatus: () => undefined,
           },
         },
         { provide: LayoutService, useValue: { isDesktop: () => false, refresh: () => undefined } },
@@ -186,6 +189,15 @@ describe('TontineJoinPage', () => {
     fixture.componentInstance.ionViewWillEnter();
     await fixture.whenStable();
     expect(api.getCurrentTontineSession).toHaveBeenCalled();
+  });
+
+  it('does not join when the dossier requires renewal', async () => {
+    requiresRenewal = true;
+    await enterPage();
+    fixture.componentInstance.selectShortcut(200);
+    expect(fixture.componentInstance.canSubmit()).toBeFalse();
+    await fixture.componentInstance.submit();
+    expect(api.joinTontineSession).not.toHaveBeenCalled();
   });
 
   it('submits join without payment', async () => {

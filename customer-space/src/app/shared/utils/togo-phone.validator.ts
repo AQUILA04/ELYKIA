@@ -14,9 +14,13 @@ export function togoMobilePhoneValidator(options?: TogoPhoneValidatorOptions): V
       return null;
     }
     const normalized = toUsername(String(raw));
-    const prefixes = options?.allowedPrefixes?.() ?? [];
-    const forbidden = options?.forbiddenPhones?.() ?? [];
-    if (forbidden.length > 0 && forbidden.includes(normalized)) {
+    const prefixes = (options?.allowedPrefixes?.() ?? [])
+      .map((p) => String(p ?? '').trim())
+      .filter((p) => p.length > 0);
+    const forbidden = (options?.forbiddenPhones?.() ?? [])
+      .map((p) => toUsername(String(p ?? '')))
+      .filter((p) => p.length > 0);
+    if (forbidden.includes(normalized)) {
       return { togoPhone: true };
     }
     if (prefixes.length > 0) {

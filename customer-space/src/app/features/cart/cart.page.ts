@@ -50,6 +50,10 @@ export class CartPage implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.sub = this.cart.cart$.subscribe((lines) => { this.lines = lines; });
     this.lines = this.cart.lines;
+    this.api.getDashboard().subscribe({
+      next: (dashboard) => this.session.updateActivationStatus(dashboard.activationStatus),
+      error: () => undefined,
+    });
     this.api.getAdhesions().subscribe({
       next: (overview) => { this.adhesions = (overview.adhesions ?? []).filter(item => item.status === 'ACTIVE'); },
       error: () => { this.adhesions = []; },

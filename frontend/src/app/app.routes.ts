@@ -77,15 +77,15 @@ export const APP_ROUTES: Routes = [
       {
         path: 'customer-payments',
         loadChildren: () =>
-          import('@features/customer-payments/customer-payments.module').then(
-            (m) => m.CustomerPaymentsModule,
+          import('@features/customer-payments/customer-payments.routes').then(
+            (m) => m.CUSTOMER_PAYMENT_ROUTES,
           ),
       },
       {
         path: 'client-registrations',
         loadChildren: () =>
-          import('@features/client-registrations/client-registrations.module').then(
-            (m) => m.ClientRegistrationsModule,
+          import('@features/client-registrations/client-registrations.routes').then(
+            (m) => m.CLIENT_REGISTRATION_ROUTES,
           ),
         canActivate: [NgxPermissionsGuard],
         data: {
@@ -260,7 +260,7 @@ export const APP_ROUTES: Routes = [
       {
         path: 'account',
         loadChildren: () =>
-          import('@features/account/account.module').then((m) => m.AccountModule),
+          import('@features/account/account.routes').then((m) => m.ACCOUNT_ROUTES),
       },
       {
         path: 'client',

@@ -92,6 +92,12 @@ export class TontineJoinPage implements ViewWillEnter {
     this.isLoadingSession = true;
     this.error = '';
     try {
+      try {
+        const dashboard = await firstValueFrom(this.api.getDashboard());
+        this.customerSession.updateActivationStatus(dashboard.activationStatus);
+      } catch {
+        // Le garde serveur reste la référence si le tableau de bord ne répond pas.
+      }
       // Toujours confirmer côté backend avant d'afficher le formulaire d'inscription.
       const requestedId = this.route.snapshot.queryParamMap.get('sessionId');
       try {
