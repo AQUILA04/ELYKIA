@@ -105,6 +105,12 @@ public class CustomerApiController {
         return ResponseEntity.ok(customerPortalService.listJoinableTontineSessions());
     }
 
+    @GetMapping("/tontine/packs")
+    public ResponseEntity<List<com.optimize.elykia.tontine.web.dto.TontinePackDtos.PackView>> listPublishedTontinePacks(
+            @RequestParam(required = false) Long sessionId) {
+        return ResponseEntity.ok(customerPortalService.listPublishedTontinePacks(sessionId));
+    }
+
     @GetMapping("/tontine/mobile-money-recipients")
     public ResponseEntity<CustomerMobileMoneyRecipientDto> getTontineJoinRecipients() {
         return ResponseEntity.ok(customerPortalService.getTontineJoinRecipients());

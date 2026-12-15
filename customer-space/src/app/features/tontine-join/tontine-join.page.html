@@ -61,6 +61,32 @@
           <ion-icon *ngIf="item.id === session?.id" name="checkmark-circle" slot="end" color="primary"></ion-icon>
         </ion-item>
       </section>
+      <section class="join-card elyk-animate" *ngIf="publishedPacks.length > 0" data-testid="e2e-tontine-join-packs">
+        <div class="join-card-head">
+          <h2>Choisir un pack (facultatif)</h2>
+          <p>Optez pour un pack prédéfini à prix avantageux ou restez en formule libre.</p>
+        </div>
+        <div class="shortcut-row">
+          <button
+            type="button"
+            class="shortcut-chip"
+            [class.shortcut-chip--active]="selectedPackId === null"
+            (click)="selectPack(null)"
+            data-testid="e2e-tontine-join-pack-free">
+            Formule libre
+          </button>
+          <button
+            type="button"
+            class="shortcut-chip"
+            *ngFor="let pack of publishedPacks"
+            [class.shortcut-chip--active]="selectedPackId === pack.id"
+            (click)="selectPack(pack)"
+            [attr.data-testid]="'e2e-tontine-join-pack-' + pack.id">
+            {{ pack.name }} · {{ pack.packPrice | number:'1.0-0' }} F
+          </button>
+        </div>
+      </section>
+
       <section class="join-card elyk-animate" data-testid="e2e-tontine-join-stake">
         <div class="elyk-section-head">
           <h2>Votre mise journalière</h2>

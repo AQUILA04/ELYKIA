@@ -106,7 +106,7 @@ export class DatabaseService {
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 47; // v47 : Clients Validation 2027 (activationStatus, capturedAt, pendingRenewal, cache règles)
+    const targetVersion = 48; // v48 : Tontine Lot 9 (cotisationDate/receivedOn, statuts v2) + Packs Tontine hors ligne
     const dbVersion = currentVersion.version ?? 2;
     const isWeb = Capacitor.getPlatform() === 'web';
 

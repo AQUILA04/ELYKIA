@@ -17,6 +17,9 @@ public class CustomerTontineJoinRequest {
     @DecimalMin(value = "100.0", message = "La mise journalière minimale est de 100 FCFA.")
     private Double dailyStake;
 
+    /** Pack prédéfini choisi (nullable = formule libre, CH-14 A). */
+    private Long tontinePackId;
+
     @Valid
     private CustomerTontineInitialPaymentRequest initialPayment;
 

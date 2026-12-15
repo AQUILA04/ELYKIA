@@ -124,6 +124,23 @@ public class CustomerPortalService {
     private final CustomerAdhesionRequestService customerAdhesionRequestService;
     private final java.time.Clock clock;
 
+    private com.optimize.elykia.tontine.application.TontinePackCatalogService packCatalogService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setPackCatalogService(
+            com.optimize.elykia.tontine.application.TontinePackCatalogService packCatalogService) {
+        this.packCatalogService = packCatalogService;
+    }
+
+    /** Packs publiés pour l'agence du client connecté (jamais coût ni marge — RG-48). */
+    public List<com.optimize.elykia.tontine.web.dto.TontinePackDtos.PackView> listPublishedTontinePacks(Long sessionId) {
+        Client client = requireConsultableClient();
+        if (packCatalogService == null) {
+            return List.of();
+        }
+        return packCatalogService.listPublishedForAgency(sessionId, client.getAgencyId());
+    }
+
     public static final double TONTINE_MIN_DAILY_STAKE = 100.0;
 
     public CustomerDashboardDto getDashboard() {
@@ -321,6 +338,7 @@ public class CustomerPortalService {
         memberDto.setSessionId(session.getId());
         memberDto.setFrequency(TontineMemberFrequency.DAILY);
         memberDto.setAmount(request.getDailyStake());
+        memberDto.setTontinePackId(request.getTontinePackId());
 
         var registered = tontineService.registerMember(memberDto, TontineMemberRegistrationSource.CUSTOMER_SPACE);
         Long memberId = registered.id();

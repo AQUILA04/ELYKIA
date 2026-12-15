@@ -59,4 +59,7 @@ public class TontineMembershipRequest {
 
     @Column(name = "decision_note", length = 500)
     private String decisionNote;
+
+    @Column(name = "tontine_pack_id")
+    private Long tontinePackId;
 }

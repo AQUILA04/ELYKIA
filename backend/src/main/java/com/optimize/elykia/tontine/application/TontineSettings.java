@@ -18,10 +18,19 @@ public class TontineSettings {
     public static final String DORMANT_DAYS = "TONTINE_DORMANT_DAYS";
     public static final String COLLECTION_MAX_FACTOR = "TONTINE_COLLECTION_MAX_FACTOR";
     public static final String AUTO_CLOSE_ENABLED = "TONTINE_AUTO_CLOSE_ENABLED";
+    public static final String PACK_MIN_DAILY_STAKE = "TONTINE_PACK_MIN_DAILY_STAKE";
+    public static final String PACK_MIN_MARGIN_PERCENT = "TONTINE_PACK_MIN_MARGIN_PERCENT";
+    public static final String PACK_MARGIN_BLOCKING = "TONTINE_PACK_MARGIN_BLOCKING";
+    public static final String PACK_SELECTION_DEADLINE_DAYS = "TONTINE_PACK_SELECTION_DEADLINE_DAYS";
+    public static final String PACK_SURPLUS_MODE = "TONTINE_PACK_SURPLUS_MODE";
+    public static final String PACK_INSUFFICIENT_MODE = "TONTINE_PACK_INSUFFICIENT_MODE";
 
     public static final int DEFAULT_CATCHUP_MAX_DAYS = 7;
     public static final int DEFAULT_DORMANT_DAYS = 15;
     public static final int DEFAULT_COLLECTION_MAX_FACTOR = 5;
+    public static final int DEFAULT_PACK_MIN_DAILY_STAKE = 200;
+    public static final int DEFAULT_PACK_MIN_MARGIN_PERCENT = 10;
+    public static final int DEFAULT_PACK_SELECTION_DEADLINE_DAYS = 30;
 
     private final ParameterService parameterService;
 
@@ -47,6 +56,32 @@ public class TontineSettings {
             return true;
         }
         return Boolean.parseBoolean(raw.trim());
+    }
+
+    public java.math.BigDecimal packMinDailyStake() {
+        return java.math.BigDecimal.valueOf(readPositiveInt(PACK_MIN_DAILY_STAKE, DEFAULT_PACK_MIN_DAILY_STAKE));
+    }
+
+    public int packMinMarginPercent() {
+        return readNonNegativeInt(PACK_MIN_MARGIN_PERCENT, DEFAULT_PACK_MIN_MARGIN_PERCENT);
+    }
+
+    public boolean isPackMarginBlocking() {
+        return parameterService.isEnabled(PACK_MARGIN_BLOCKING);
+    }
+
+    public int packSelectionDeadlineDays() {
+        return readNonNegativeInt(PACK_SELECTION_DEADLINE_DAYS, DEFAULT_PACK_SELECTION_DEADLINE_DAYS);
+    }
+
+    public String packSurplusMode() {
+        String raw = parameterService.getValue(PACK_SURPLUS_MODE);
+        return raw != null && !raw.isBlank() ? raw.trim().toUpperCase() : "ACCOUNT";
+    }
+
+    public String packInsufficientMode() {
+        String raw = parameterService.getValue(PACK_INSUFFICIENT_MODE);
+        return raw != null && !raw.isBlank() ? raw.trim().toUpperCase() : "TOPUP_OR_LOWER_PACK";
     }
 
     public TontineSettingsSnapshot snapshot() {

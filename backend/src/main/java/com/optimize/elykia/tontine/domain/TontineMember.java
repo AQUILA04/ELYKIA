@@ -118,6 +118,16 @@ public class TontineMember extends BaseEntity<String> implements CarnetVerifiabl
     @Column(name = "carnet_verified_by", length = 100)
     private String carnetVerifiedBy;
 
+    @Column(name = "tontine_pack_id")
+    private Long tontinePackId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "formula_type", nullable = false, length = 20)
+    private TontineFormulaType formulaType = TontineFormulaType.FREE;
+
+    @Column(name = "pack_chosen_at")
+    private LocalDateTime packChosenAt;
+
     @OneToMany(mappedBy = "tontineMember", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
     private List<TontineMemberAmountHistory> amountHistory = new ArrayList<>();

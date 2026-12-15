@@ -1,0 +1,13 @@
+package com.optimize.elykia.tontine.infrastructure.persistence;
+
+import com.optimize.elykia.tontine.domain.TontineMemberPackHistory;
+import com.optimize.elykia.tontine.domain.TontinePackChangeStatus;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+
+public interface TontineMemberPackHistoryRepository extends JpaRepository<TontineMemberPackHistory, Long> {
+    List<TontineMemberPackHistory> findByTontineMemberIdOrderByOccurredAtDesc(Long tontineMemberId);
+
+    List<TontineMemberPackHistory> findByStatusOrderByOccurredAtDesc(TontinePackChangeStatus status);
+}

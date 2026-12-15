@@ -2,8 +2,11 @@ import { TontineDeliveryStatus } from '../../models/tontine.model';
 
 const LABELS: Record<string, string> = {
   PENDING: 'Commande',
+  ORDER_AWAITING: 'En attente de préparation',
   VALIDATED: 'Validée',
+  READY: 'Prête à remettre',
   DELIVERED: 'Livrée',
+  SETTLED_NO_DELIVERY: 'Soldée sans livraison',
   CANCELLED: 'Annulée',
   SESSION_INPROGRESS: 'En cours'
 };
@@ -16,11 +19,11 @@ export function getTontineDeliveryStatusLabel(status?: string | null): string {
 }
 
 export function canMarkTontineDeliveryAsDelivered(status?: string | null): boolean {
-  return status === 'PENDING' || status === 'VALIDATED';
+  return status === 'PENDING' || status === 'VALIDATED' || status === 'READY';
 }
 
 export function isTontineDeliveryOrder(status?: string | null): boolean {
-  return status === 'PENDING' || status === 'VALIDATED';
+  return status === 'PENDING' || status === 'ORDER_AWAITING' || status === 'VALIDATED' || status === 'READY';
 }
 
 /** Compare les statuts sans dépendre de la casse ni des espaces renvoyés par le stockage local. */
@@ -94,7 +97,14 @@ export function hasPersistableTontineDeliveryId(id: unknown): boolean {
 /** Une commande ou une remise déjà enregistrée occupe l'unique livraison du membre. */
 export function isBlockingTontineDeliveryStatus(status?: string | null): boolean {
   const normalized = normalizeTontineStatus(status);
-  return normalized === 'PENDING' || normalized === 'VALIDATED' || normalized === 'DELIVERED';
+  return (
+    normalized === 'PENDING' ||
+    normalized === 'ORDER_AWAITING' ||
+    normalized === 'VALIDATED' ||
+    normalized === 'READY' ||
+    normalized === 'DELIVERED' ||
+    normalized === 'SETTLED_NO_DELIVERY'
+  );
 }
 
 /**

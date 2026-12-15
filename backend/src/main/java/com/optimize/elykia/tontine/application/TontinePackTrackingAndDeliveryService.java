@@ -1,0 +1,428 @@
+package com.optimize.elykia.tontine.application;
+
+import com.optimize.common.entities.enums.State;
+import com.optimize.common.entities.exception.CustomValidationException;
+import com.optimize.common.entities.exception.ResourceNotFoundException;
+import com.optimize.elykia.inventory.domain.Articles;
+import com.optimize.elykia.inventory.infrastructure.persistence.ArticlesRepository;
+import com.optimize.elykia.tontine.domain.*;
+import com.optimize.elykia.tontine.infrastructure.persistence.*;
+import com.optimize.elykia.tontine.web.dto.TontinePackDtos;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.*;
+
+/**
+ * Moteurs de suivi de collecte, prévision des besoins, substitutions d'articles, règlement pack+argent
+ * et tableau de bord analytique des Packs Tontine (Lot 3.2 : RG-16 à RG-31, RG-42, RG-44 à RG-46).
+ */
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class TontinePackTrackingAndDeliveryService {
+
+    private final TontinePackRepository packRepository;
+    private final TontineMemberRepository memberRepository;
+    private final TontineSessionRepository sessionRepository;
+    private final TontineDeliveryRepository deliveryRepository;
+    private final TontinePackSubstitutionRequestRepository substitutionRepository;
+    private final TontinePackNeedSnapshotRepository needSnapshotRepository;
+    private final ArticlesRepository articlesRepository;
+    private final TontineProjectedBalanceCalculator projectedBalanceCalculator;
+    private final TontineSettings settings;
+    private final Clock clock;
+
+    /**
+     * Suivi de collecte des membres inscrits en formule Pack (RG-16 à RG-19, CH-05 A).
+     * Trie les membres « En retard » (`BEHIND`) en tête pour prioriser la tournée terrain (PU-07).
+     */
+    public List<TontinePackDtos.MemberProgressRow> listMemberProgress(
+            Long sessionId, Long agencyId, String commercialUsername, Long packId) {
+        Long resolvedSession = resolveSessionId(sessionId);
+        if (resolvedSession == null) {
+            return List.of();
+        }
+        Map<Long, TontinePack> packsById = new HashMap<>();
+        for (TontinePack p : packRepository.findByTontineSessionIdOrderByPackPriceAsc(resolvedSession)) {
+            packsById.put(p.getId(), p);
+        }
+
+        List<TontinePackDtos.MemberProgressRow> rows = new ArrayList<>();
+        for (TontineMember member : memberRepository.findByTontineSessionIdAndState(resolvedSession, State.ENABLED)) {
+            if (member.getTontinePackId() == null) {
+                continue;
+            }
+            if (packId != null && !packId.equals(member.getTontinePackId())) {
+                continue;
+            }
+            if (agencyId != null && (member.getClient() == null || !agencyId.equals(member.getClient().getAgencyId()))) {
+                continue;
+            }
+            String commercial = member.getClient() != null
+                    ? (StringUtils.hasText(member.getClient().getTontineCollector())
+                    ? member.getClient().getTontineCollector()
+                    : member.getClient().getCollector())
+                    : null;
+            if (StringUtils.hasText(commercialUsername)
+                    && (commercial == null || !commercialUsername.equalsIgnoreCase(commercial))) {
+                continue;
+            }
+            TontinePack pack = packsById.get(member.getTontinePackId());
+            if (pack == null) {
+                continue;
+            }
+            rows.add(buildProgressRow(member, pack, commercial));
+        }
+
+        rows.sort(Comparator
+                .comparingInt((TontinePackDtos.MemberProgressRow r) -> statusPriority(r.status()))
+                .thenComparing(TontinePackDtos.MemberProgressRow::shortfall, Comparator.reverseOrder()));
+        return rows;
+    }
+
+    /**
+     * Calcule et enregistre l'instantané quotidien des besoins en articles pour les packs (RG-31).
+     */
+    @Transactional
+    public List<TontinePackDtos.NeedArticleRow> computeAndSaveNeeds(Long sessionId, Long agencyId) {
+        Long resolvedSession = resolveSessionId(sessionId);
+        if (resolvedSession == null) {
+            return List.of();
+        }
+        Map<Long, TontinePack> packsById = new HashMap<>();
+        for (TontinePack p : packRepository.findByTontineSessionIdOrderByPackPriceAsc(resolvedSession)) {
+            packsById.put(p.getId(), p);
+        }
+
+        Map<Long, int[]> qtyByArticle = new LinkedHashMap<>(); // [maxQty, probableQty]
+        Map<Long, String> namesByArticle = new HashMap<>();
+
+        for (TontineMember member : memberRepository.findByTontineSessionIdAndState(resolvedSession, State.ENABLED)) {
+            if (member.getTontinePackId() == null) {
+                continue;
+            }
+            if (agencyId != null && (member.getClient() == null || !agencyId.equals(member.getClient().getAgencyId()))) {
+                continue;
+            }
+            TontinePack pack = packsById.get(member.getTontinePackId());
+            if (pack == null) {
+                continue;
+            }
+            TontinePackProgressStatus status = evaluateProgressStatus(member, pack);
+            boolean probable = status == TontinePackProgressStatus.PACK_REACHED
+                    || status == TontinePackProgressStatus.ON_TRACK;
+
+            for (TontinePackItem item : pack.getItems()) {
+                int units = item.getQuantity() * Math.max(1, item.getUnitsPerPack());
+                int[] agg = qtyByArticle.computeIfAbsent(item.getArticleId(), k -> new int[2]);
+                agg[0] += units;
+                if (probable) {
+                    agg[1] += units;
+                }
+                namesByArticle.putIfAbsent(item.getArticleId(), item.getArticleName());
+            }
+        }
+
+        LocalDate today = LocalDate.now(clock);
+        LocalDateTime now = LocalDateTime.now(clock);
+        List<TontinePackDtos.NeedArticleRow> result = new ArrayList<>();
+
+        for (Map.Entry<Long, int[]> entry : qtyByArticle.entrySet()) {
+            Long articleId = entry.getKey();
+            int maxQty = entry.getValue()[0];
+            int probableQty = entry.getValue()[1];
+            int warehouseAvail = articlesRepository.findById(articleId)
+                    .map(a -> Math.max(0, (a.getStockQuantity() != null ? a.getStockQuantity() : 0)
+                            - (a.getReservedQuantity() != null ? a.getReservedQuantity() : 0)))
+                    .orElse(0);
+            int toBuy = Math.max(0, probableQty - warehouseAvail);
+
+            TontinePackNeedSnapshot snap = needSnapshotRepository
+                    .findBySnapshotDateAndSessionIdAndAgencyIdAndArticleId(today, resolvedSession, agencyId, articleId)
+                    .orElseGet(TontinePackNeedSnapshot::new);
+            snap.setSnapshotDate(today);
+            snap.setSessionId(resolvedSession);
+            snap.setAgencyId(agencyId);
+            snap.setArticleId(articleId);
+            snap.setMaxQty(maxQty);
+            snap.setProbableQty(probableQty);
+            snap.setWarehouseAvailable(warehouseAvail);
+            snap.setCommercialTontineStock(0);
+            snap.setPendingPoQty(0);
+            snap.setToBuyQty(toBuy);
+            snap.setComputedAt(now);
+            needSnapshotRepository.save(snap);
+
+            result.add(new TontinePackDtos.NeedArticleRow(
+                    today, resolvedSession, agencyId, articleId,
+                    namesByArticle.getOrDefault(articleId, "Article #" + articleId),
+                    maxQty, probableQty, warehouseAvail, 0, 0, toBuy));
+        }
+
+        result.sort(Comparator.comparingInt(TontinePackDtos.NeedArticleRow::toBuyQty).reversed());
+        return result;
+    }
+
+    /**
+     * Tableau de bord analytique & comparaison Packs vs formule libre (RG-44 à RG-46).
+     */
+    public TontinePackDtos.PackDashboardView buildDashboard(Long sessionId, boolean includeFinancials) {
+        Long resolvedSession = resolveSessionId(sessionId);
+        if (resolvedSession == null) {
+            return new TontinePackDtos.PackDashboardView(
+                    null, 0, 0, 0, 0, 0, 0, 0,
+                    TontineMoney.ZERO, TontineMoney.ZERO, includeFinancials ? TontineMoney.ZERO : null, List.of());
+        }
+        List<TontinePack> packs = packRepository.findByTontineSessionIdOrderByPackPriceAsc(resolvedSession);
+        List<TontineMember> members = memberRepository.findByTontineSessionIdAndState(resolvedSession, State.ENABLED);
+
+        Map<Long, TontinePack> packsById = new HashMap<>();
+        long publishedCount = 0;
+        for (TontinePack p : packs) {
+            packsById.put(p.getId(), p);
+            if (p.getStatus() == TontinePackStatus.PUBLISHED) {
+                publishedCount++;
+            }
+        }
+
+        long packMembers = 0;
+        long freeMembers = 0;
+        long reached = 0;
+        long onTrack = 0;
+        long behind = 0;
+
+        for (TontineMember m : members) {
+            if (m.getTontinePackId() != null && packsById.containsKey(m.getTontinePackId())) {
+                packMembers++;
+                TontinePackProgressStatus st = evaluateProgressStatus(m, packsById.get(m.getTontinePackId()));
+                if (st == TontinePackProgressStatus.PACK_REACHED) {
+                    reached++;
+                } else if (st == TontinePackProgressStatus.ON_TRACK) {
+                    onTrack++;
+                } else {
+                    behind++;
+                }
+            } else {
+                freeMembers++;
+            }
+        }
+
+        BigDecimal totalRevenue = TontineMoney.ZERO;
+        BigDecimal totalDiscount = TontineMoney.ZERO;
+        BigDecimal totalMargin = TontineMoney.ZERO;
+        List<TontinePackDtos.PackBreakdownRow> breakdown = new ArrayList<>();
+
+        for (TontinePack p : packs) {
+            BigDecimal count = BigDecimal.valueOf(p.getEnrolledCount());
+            BigDecimal rev = p.getPackPrice().multiply(count).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal disc = p.getDiscountAmount().multiply(count).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal marg = p.getEstimatedMargin().multiply(count).setScale(2, RoundingMode.HALF_UP);
+            totalRevenue = totalRevenue.add(rev);
+            totalDiscount = totalDiscount.add(disc);
+            totalMargin = totalMargin.add(marg);
+            breakdown.add(new TontinePackDtos.PackBreakdownRow(
+                    p.getId(), p.getCode(), p.getName(), p.getStatus(),
+                    p.getEnrolledCount(), p.getQuota(), p.getPackPrice(), p.getRetailValue(),
+                    rev, disc, includeFinancials ? marg : null));
+        }
+
+        return new TontinePackDtos.PackDashboardView(
+                resolvedSession,
+                packs.size(),
+                publishedCount,
+                packMembers,
+                freeMembers,
+                reached,
+                onTrack,
+                behind,
+                totalRevenue,
+                totalDiscount,
+                includeFinancials ? totalMargin : null,
+                breakdown);
+    }
+
+    /**
+     * Prévisualisation du règlement remise « pack + argent » ou complément requis (CH-06, CH-07, RG-26).
+     */
+    public TontinePackDtos.PackHandoverSettlementPreview previewHandoverSettlement(Long memberId) {
+        TontineMember member = memberRepository.findById(memberId)
+                .orElseThrow(() -> new ResourceNotFoundException("Membre introuvable : " + memberId));
+        if (member.getTontinePackId() == null) {
+            throw new CustomValidationException("Ce membre est en formule libre (aucun pack rattaché).");
+        }
+        TontinePack pack = packRepository.findById(member.getTontinePackId())
+                .orElseThrow(() -> new ResourceNotFoundException("Pack introuvable : " + member.getTontinePackId()));
+        BigDecimal available = member.getAvailableContribution() != null ? member.getAvailableContribution() : TontineMoney.ZERO;
+        BigDecimal packPrice = pack.getPackPrice();
+        BigDecimal surplus = available.compareTo(packPrice) > 0 ? available.subtract(packPrice) : TontineMoney.ZERO;
+        BigDecimal topup = packPrice.compareTo(available) > 0 ? packPrice.subtract(available) : TontineMoney.ZERO;
+        return new TontinePackDtos.PackHandoverSettlementPreview(
+                member.getId(), pack.getId(), pack.getName(), packPrice, available,
+                surplus.setScale(2, RoundingMode.HALF_UP),
+                topup.setScale(2, RoundingMode.HALF_UP),
+                settings.packSurplusMode());
+    }
+
+    /**
+     * Demande de substitution d'un article d'une livraison pack (PU-12, RG-28, CH-11).
+     */
+    @Transactional
+    public TontinePackDtos.SubstitutionView requestSubstitution(
+            Long deliveryId, TontinePackDtos.SubstitutionRequestDto request) {
+        if (request == null || request.originalArticleId() == null || request.replacementArticleId() == null) {
+            throw new CustomValidationException("Les articles d'origine et de remplacement sont obligatoires.");
+        }
+        if (request.originalArticleId().equals(request.replacementArticleId())) {
+            throw new CustomValidationException("L'article de remplacement doit être différent de l'article d'origine.");
+        }
+        if (!StringUtils.hasText(request.reason())) {
+            throw new CustomValidationException("Un motif est obligatoire pour demander une substitution.");
+        }
+        if (!deliveryRepository.existsById(deliveryId)) {
+            throw new ResourceNotFoundException("Livraison introuvable : " + deliveryId);
+        }
+        if (!articlesRepository.existsById(request.replacementArticleId())) {
+            throw new ResourceNotFoundException("Article de remplacement introuvable : " + request.replacementArticleId());
+        }
+        TontinePackSubstitutionRequest sub = new TontinePackSubstitutionRequest();
+        sub.setDeliveryId(deliveryId);
+        sub.setOriginalArticleId(request.originalArticleId());
+        sub.setReplacementArticleId(request.replacementArticleId());
+        sub.setQuantity(request.quantity() != null && request.quantity() > 0 ? request.quantity() : 1);
+        sub.setReason(request.reason().trim());
+        sub.setStatus(TontinePackSubstitutionStatus.PENDING);
+        sub.setRequestedBy(currentActor());
+        sub.setCreatedAt(LocalDateTime.now(clock));
+        return toSubView(substitutionRepository.save(sub));
+    }
+
+    /**
+     * Décision gestionnaire sur une substitution : si approuvée, remplace l'article sur la ligne de livraison
+     * en préservant strictement son {@code allocatedLineAmount} (RG-42).
+     */
+    @Transactional
+    public TontinePackDtos.SubstitutionView decideSubstitution(Long substitutionId, boolean approve) {
+        TontinePackSubstitutionRequest sub = substitutionRepository.findById(substitutionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Demande de substitution introuvable : " + substitutionId));
+        if (sub.getStatus() != TontinePackSubstitutionStatus.PENDING) {
+            throw new CustomValidationException("Cette demande de substitution a déjà été décidée.");
+        }
+        LocalDateTime now = LocalDateTime.now(clock);
+        sub.setDecidedBy(currentActor());
+        sub.setDecidedAt(now);
+        if (approve) {
+            TontineDelivery delivery = deliveryRepository.findById(sub.getDeliveryId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Livraison introuvable : " + sub.getDeliveryId()));
+            Articles replacement = articlesRepository.findById(sub.getReplacementArticleId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Article introuvable : " + sub.getReplacementArticleId()));
+            for (TontineDeliveryItem item : delivery.getItems()) {
+                Long currentArticleId = item.getArticles() != null ? item.getArticles().getId() : item.getArticleId();
+                if (sub.getOriginalArticleId().equals(currentArticleId)) {
+                    item.setSubstitutedFromArticleId(sub.getOriginalArticleId());
+                    item.setArticles(replacement);
+                    item.setArticleName(replacement.getName());
+                    // RG-42 : allocatedLineAmount conservé tel quel pour garantir la parité au franc près.
+                    break;
+                }
+            }
+            deliveryRepository.save(delivery);
+            sub.setStatus(TontinePackSubstitutionStatus.APPROVED);
+        } else {
+            sub.setStatus(TontinePackSubstitutionStatus.REJECTED);
+        }
+        return toSubView(substitutionRepository.save(sub));
+    }
+
+    public List<TontinePackDtos.SubstitutionView> listPendingSubstitutions() {
+        return substitutionRepository.findByStatusOrderByCreatedAtDesc(TontinePackSubstitutionStatus.PENDING).stream()
+                .map(this::toSubView)
+                .toList();
+    }
+
+    private TontinePackDtos.MemberProgressRow buildProgressRow(
+            TontineMember member, TontinePack pack, String commercial) {
+        BigDecimal available = member.getAvailableContribution() != null ? member.getAvailableContribution() : TontineMoney.ZERO;
+        BigDecimal projected = projectedBalanceCalculator.projectExact(member).max(TontineMoney.ZERO)
+                .setScale(2, RoundingMode.HALF_UP);
+        BigDecimal packPrice = pack.getPackPrice();
+        TontinePackProgressStatus status = evaluateProgressStatus(available, projected, packPrice);
+        BigDecimal shortfall = packPrice.compareTo(projected) > 0
+                ? packPrice.subtract(projected).setScale(2, RoundingMode.HALF_UP)
+                : TontineMoney.ZERO;
+        int pct = TontineMoney.isPositive(packPrice)
+                ? Math.min(100, available.multiply(BigDecimal.valueOf(100))
+                .divide(packPrice, 0, RoundingMode.HALF_UP).intValue())
+                : 0;
+        return new TontinePackDtos.MemberProgressRow(
+                member.getId(),
+                member.getClient() != null ? member.getClient().getId() : null,
+                member.getClient() != null ? member.getClient().getFullName() : "—",
+                member.getClient() != null ? member.getClient().getPhone() : null,
+                commercial,
+                pack.getId(),
+                pack.getCode(),
+                pack.getName(),
+                packPrice,
+                available,
+                projected,
+                shortfall,
+                pct,
+                status);
+    }
+
+    private TontinePackProgressStatus evaluateProgressStatus(TontineMember member, TontinePack pack) {
+        BigDecimal available = member.getAvailableContribution() != null ? member.getAvailableContribution() : TontineMoney.ZERO;
+        BigDecimal projected = projectedBalanceCalculator.projectExact(member).max(TontineMoney.ZERO);
+        return evaluateProgressStatus(available, projected, pack.getPackPrice());
+    }
+
+    private static TontinePackProgressStatus evaluateProgressStatus(
+            BigDecimal available, BigDecimal projected, BigDecimal packPrice) {
+        if (available.compareTo(packPrice) >= 0) {
+            return TontinePackProgressStatus.PACK_REACHED;
+        }
+        if (projected.compareTo(packPrice) >= 0) {
+            return TontinePackProgressStatus.ON_TRACK;
+        }
+        return TontinePackProgressStatus.BEHIND;
+    }
+
+    private static int statusPriority(TontinePackProgressStatus s) {
+        return switch (s) {
+            case BEHIND -> 0;
+            case ON_TRACK -> 1;
+            case PACK_REACHED -> 2;
+        };
+    }
+
+    private Long resolveSessionId(Long sessionId) {
+        if (sessionId != null) {
+            return sessionId;
+        }
+        return sessionRepository.findFirstByStatusOrderByYearDesc(TontineSessionStatus.ACTIVE)
+                .map(TontineSession::getId)
+                .orElse(null);
+    }
+
+    private TontinePackDtos.SubstitutionView toSubView(TontinePackSubstitutionRequest s) {
+        return new TontinePackDtos.SubstitutionView(
+                s.getId(), s.getDeliveryId(), s.getOriginalArticleId(), s.getReplacementArticleId(),
+                s.getQuantity(), s.getReason(), s.getStatus(), s.getRequestedBy(),
+                s.getDecidedBy(), s.getDecidedAt(), s.getCreatedAt());
+    }
+
+    private static String currentActor() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && StringUtils.hasText(auth.getName()) ? auth.getName() : "System";
+    }
+}

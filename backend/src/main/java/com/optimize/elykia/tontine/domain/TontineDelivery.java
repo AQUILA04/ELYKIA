@@ -77,6 +77,30 @@ public class TontineDelivery extends BaseEntity<String> {
     @Column(name = "stock_request_id")
     private Long stockRequestId;
 
+    @Column(name = "tontine_pack_id")
+    private Long tontinePackId;
+
+    @Column(name = "pack_retail_value", precision = 19, scale = 2)
+    private BigDecimal packRetailValue;
+
+    @Column(name = "pack_discount_amount", precision = 19, scale = 2)
+    private BigDecimal packDiscountAmount;
+
+    @Column(name = "surplus_amount", precision = 19, scale = 2)
+    private BigDecimal surplusAmount;
+
+    @Column(name = "surplus_payout_mode", length = 20)
+    private String surplusPayoutMode;
+
+    @Column(name = "surplus_treasury_movement_id")
+    private Long surplusTreasuryMovementId;
+
+    @Column(name = "topup_amount", precision = 19, scale = 2)
+    private BigDecimal topupAmount;
+
+    @Column(name = "downgraded_from_pack_id")
+    private Long downgradedFromPackId;
+
     @OneToMany(mappedBy = "delivery", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
     private List<TontineDeliveryItem> items = new ArrayList<>();

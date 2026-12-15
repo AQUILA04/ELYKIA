@@ -1,0 +1,455 @@
+package com.optimize.elykia.tontine.application;
+
+import com.optimize.common.entities.exception.CustomValidationException;
+import com.optimize.common.entities.exception.ResourceNotFoundException;
+import com.optimize.elykia.inventory.domain.Articles;
+import com.optimize.elykia.inventory.infrastructure.persistence.ArticlesRepository;
+import com.optimize.elykia.shared.web.PageResponse;
+import com.optimize.elykia.shared.web.SortWhitelist;
+import com.optimize.elykia.tontine.domain.*;
+import com.optimize.elykia.tontine.infrastructure.persistence.TontinePackHistoryRepository;
+import com.optimize.elykia.tontine.infrastructure.persistence.TontinePackRepository;
+import com.optimize.elykia.tontine.infrastructure.persistence.TontineSessionRepository;
+import com.optimize.elykia.tontine.web.dto.TontinePackDtos;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.*;
+
+/**
+ * Gestion du catalogue des Packs Tontine (Lot 3.1 : RG-01 à RG-08, RG-36 à RG-38, CH-09, CH-10 A, CH-15).
+ */
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class TontinePackCatalogService {
+
+    private static final SortWhitelist SORT = SortWhitelist.of(
+            "id", "code", "name", "packPrice", "retailValue", "enrolledCount", "status", "publishedAt");
+
+    private final TontinePackRepository packRepository;
+    private final TontinePackHistoryRepository historyRepository;
+    private final TontineSessionRepository sessionRepository;
+    private final ArticlesRepository articlesRepository;
+    private final TontinePriceGridService priceGridService;
+    private final TontineSettings settings;
+    private final Clock clock;
+
+    public PageResponse<TontinePackDtos.PackView> listPacks(
+            Long sessionId, TontinePackStatus status, Pageable pageable, boolean includeFinancials) {
+        Pageable safe = SORT.apply(pageable);
+        Page<TontinePack> page = packRepository.search(sessionId, status, safe);
+        return PageResponse.of(page.map(p -> toView(p, includeFinancials)));
+    }
+
+    /** Catalogue publié filtré pour une agence donnée — ne renvoie jamais coût ni marge (RG-48). */
+    public List<TontinePackDtos.PackView> listPublishedForAgency(Long sessionId, Long agencyId) {
+        Long resolvedSession = sessionId;
+        if (resolvedSession == null) {
+            resolvedSession = sessionRepository.findFirstByStatusOrderByYearDesc(TontineSessionStatus.ACTIVE)
+                    .map(TontineSession::getId)
+                    .orElse(null);
+        }
+        if (resolvedSession == null) {
+            return List.of();
+        }
+        return packRepository.findByTontineSessionIdAndStatusOrderByPackPriceAsc(
+                        resolvedSession, TontinePackStatus.PUBLISHED)
+                .stream()
+                .filter(p -> p.isAvailableForAgency(agencyId))
+                .filter(p -> !p.isQuotaReached())
+                .map(p -> toView(p, false))
+                .toList();
+    }
+
+    public TontinePackDtos.PackView getPack(Long packId, boolean includeFinancials) {
+        TontinePack pack = requirePack(packId);
+        return toView(pack, includeFinancials);
+    }
+
+    public List<TontinePackDtos.PackHistoryView> getHistory(Long packId) {
+        return historyRepository.findByPackIdOrderByOccurredAtDesc(packId).stream()
+                .map(h -> new TontinePackDtos.PackHistoryView(
+                        h.getId(), h.getPackId(), h.getAction(), h.getActor(), h.getOccurredAt(), h.getReason()))
+                .toList();
+    }
+
+    @Transactional
+    public TontinePackDtos.PackView createPack(TontinePackDtos.SavePackRequest request) {
+        validateBasicRequest(request);
+        if (!sessionRepository.existsById(request.tontineSessionId())) {
+            throw new ResourceNotFoundException("Session tontine introuvable : " + request.tontineSessionId());
+        }
+        String code = request.code().trim().toUpperCase();
+        if (packRepository.existsByTontineSessionIdAndCodeIgnoreCase(request.tontineSessionId(), code)) {
+            throw new CustomValidationException("Un pack avec le code « " + code + " » existe déjà pour cette édition.");
+        }
+        LocalDateTime now = LocalDateTime.now(clock);
+        String actor = currentActor();
+
+        TontinePack pack = new TontinePack();
+        pack.setTontineSessionId(request.tontineSessionId());
+        pack.setCode(code);
+        pack.setStatus(TontinePackStatus.DRAFT);
+        pack.setCreatedAt(now);
+        pack.setCreatedBy(actor);
+        pack.setUpdatedAt(now);
+        pack.setUpdatedBy(actor);
+
+        applyCompositionAndPricing(pack, request);
+        TontinePack saved = packRepository.save(pack);
+        recordHistory(saved.getId(), "CREATED", null, summaryJson(saved), actor, now, "Création du pack");
+        return toView(saved, true);
+    }
+
+    @Transactional
+    public TontinePackDtos.PackView updatePack(Long packId, TontinePackDtos.SavePackRequest request) {
+        TontinePack pack = requirePack(packId);
+        if (pack.getStatus() != TontinePackStatus.DRAFT) {
+            throw new CustomValidationException(
+                    "Un pack publié ou fermé est figé (RG-06). Dupliquez-le pour créer une variante.");
+        }
+        validateBasicRequest(request);
+        String oldSummary = summaryJson(pack);
+        LocalDateTime now = LocalDateTime.now(clock);
+        String actor = currentActor();
+
+        pack.setCode(request.code().trim().toUpperCase());
+        pack.setUpdatedAt(now);
+        pack.setUpdatedBy(actor);
+        applyCompositionAndPricing(pack, request);
+
+        TontinePack saved = packRepository.save(pack);
+        recordHistory(saved.getId(), "UPDATED", oldSummary, summaryJson(saved), actor, now, "Mise à jour du brouillon");
+        return toView(saved, true);
+    }
+
+    @Transactional
+    public TontinePackDtos.PackView publishPack(Long packId) {
+        TontinePack pack = requirePack(packId);
+        if (pack.getStatus() != TontinePackStatus.DRAFT) {
+            throw new CustomValidationException("Seul un pack en brouillon peut être publié.");
+        }
+        if (pack.getItems().size() < 2) {
+            throw new CustomValidationException("Un pack doit contenir au moins 2 articles distincts (RG-01).");
+        }
+        // Contrôle marge minimale (CH-15)
+        int minMarginPct = settings.packMinMarginPercent();
+        if (settings.isPackMarginBlocking() && TontineMoney.isPositive(pack.getPackPrice())) {
+            BigDecimal marginPct = pack.getEstimatedMargin()
+                    .multiply(BigDecimal.valueOf(100))
+                    .divide(pack.getPackPrice(), 2, RoundingMode.HALF_UP);
+            if (marginPct.compareTo(BigDecimal.valueOf(minMarginPct)) < 0) {
+                throw new CustomValidationException(
+                        "Publication bloquée (CH-15) : marge prévue " + marginPct + " % inférieure au seuil minimal "
+                                + minMarginPct + " %.");
+            }
+        }
+        LocalDateTime now = LocalDateTime.now(clock);
+        String actor = currentActor();
+        pack.setStatus(TontinePackStatus.PUBLISHED);
+        pack.setPublishedAt(now);
+        pack.setPublishedBy(actor);
+        pack.setUpdatedAt(now);
+        pack.setUpdatedBy(actor);
+        TontinePack saved = packRepository.save(pack);
+        recordHistory(saved.getId(), "PUBLISHED", null, summaryJson(saved), actor, now, "Publication du pack");
+        return toView(saved, true);
+    }
+
+    @Transactional
+    public TontinePackDtos.PackView closePack(Long packId, String reason) {
+        TontinePack pack = requirePack(packId);
+        if (pack.getStatus() != TontinePackStatus.PUBLISHED) {
+            throw new CustomValidationException("Seul un pack publié peut être fermé aux adhésions.");
+        }
+        if (!StringUtils.hasText(reason)) {
+            throw new CustomValidationException("Un motif est obligatoire pour fermer un pack aux adhésions.");
+        }
+        LocalDateTime now = LocalDateTime.now(clock);
+        String actor = currentActor();
+        pack.setStatus(TontinePackStatus.CLOSED_TO_ENROLLMENT);
+        pack.setCloseReason(reason.trim());
+        pack.setUpdatedAt(now);
+        pack.setUpdatedBy(actor);
+        TontinePack saved = packRepository.save(pack);
+        recordHistory(saved.getId(), "CLOSED", null, summaryJson(saved), actor, now, reason.trim());
+        return toView(saved, true);
+    }
+
+    @Transactional
+    public void deleteOrArchivePack(Long packId) {
+        TontinePack pack = requirePack(packId);
+        if (pack.getEnrolledCount() > 0) {
+            throw new CustomValidationException(
+                    "Suppression impossible (RG-08) : " + pack.getEnrolledCount() + " membre(s) inscrit(s) sur ce pack.");
+        }
+        LocalDateTime now = LocalDateTime.now(clock);
+        String actor = currentActor();
+        pack.setStatus(TontinePackStatus.ARCHIVED);
+        pack.setUpdatedAt(now);
+        pack.setUpdatedBy(actor);
+        packRepository.save(pack);
+        recordHistory(pack.getId(), "ARCHIVED", null, summaryJson(pack), actor, now, "Archivage pack sans inscrit");
+    }
+
+    @Transactional
+    public TontinePackDtos.PackView duplicatePack(Long packId, TontinePackDtos.DuplicatePackRequest request) {
+        TontinePack source = requirePack(packId);
+        Long targetSessionId = request != null && request.targetSessionId() != null
+                ? request.targetSessionId()
+                : source.getTontineSessionId();
+        if (!sessionRepository.existsById(targetSessionId)) {
+            throw new ResourceNotFoundException("Session cible introuvable : " + targetSessionId);
+        }
+        String newCode = request != null && StringUtils.hasText(request.newCode())
+                ? request.newCode().trim().toUpperCase()
+                : source.getCode() + "_COPY";
+        if (packRepository.existsByTontineSessionIdAndCodeIgnoreCase(targetSessionId, newCode)) {
+            throw new CustomValidationException("Le code « " + newCode + " » existe déjà sur la session cible.");
+        }
+        LocalDateTime now = LocalDateTime.now(clock);
+        String actor = currentActor();
+
+        TontinePack copy = new TontinePack();
+        copy.setTontineSessionId(targetSessionId);
+        copy.setCode(newCode);
+        copy.setName(request != null && StringUtils.hasText(request.newName())
+                ? request.newName().trim()
+                : source.getName() + " (copie)");
+        copy.setDescription(source.getDescription());
+        copy.setImageObjectKey(source.getImageObjectKey());
+        copy.setScopeAllAgencies(source.isScopeAllAgencies());
+        copy.setAgencyIds(new HashSet<>(source.getAgencyIds()));
+        copy.setRetailValue(source.getRetailValue());
+        copy.setPackPrice(source.getPackPrice());
+        copy.setDiscountAmount(source.getDiscountAmount());
+        copy.setDiscountPercent(source.getDiscountPercent());
+        copy.setAssociatedDailyStake(source.getAssociatedDailyStake());
+        copy.setEstimatedCost(source.getEstimatedCost());
+        copy.setEstimatedMargin(source.getEstimatedMargin());
+        copy.setQuota(source.getQuota());
+        copy.setEnrolledCount(0);
+        copy.setStatus(TontinePackStatus.DRAFT);
+        copy.setCreatedAt(now);
+        copy.setCreatedBy(actor);
+        copy.setUpdatedAt(now);
+        copy.setUpdatedBy(actor);
+
+        for (TontinePackItem item : source.getItems()) {
+            TontinePackItem cloned = new TontinePackItem();
+            cloned.setPack(copy);
+            cloned.setArticleId(item.getArticleId());
+            cloned.setArticleName(item.getArticleName());
+            cloned.setSalePackMode(item.getSalePackMode());
+            cloned.setPackLabel(item.getPackLabel());
+            cloned.setUnitsPerPack(item.getUnitsPerPack());
+            cloned.setQuantity(item.getQuantity());
+            cloned.setTontineUnitPrice(item.getTontineUnitPrice());
+            cloned.setRetailLineAmount(item.getRetailLineAmount());
+            cloned.setAllocatedLineAmount(item.getAllocatedLineAmount());
+            cloned.setEstimatedUnitCost(item.getEstimatedUnitCost());
+            copy.getItems().add(cloned);
+        }
+
+        TontinePack saved = packRepository.save(copy);
+        recordHistory(saved.getId(), "DUPLICATED", null, summaryJson(saved), actor, now,
+                "Dupliqué depuis le pack #" + source.getId());
+        return toView(saved, true);
+    }
+
+    private void applyCompositionAndPricing(TontinePack pack, TontinePackDtos.SavePackRequest request) {
+        pack.setName(request.name().trim());
+        pack.setDescription(StringUtils.hasText(request.description()) ? request.description().trim() : null);
+        pack.setImageObjectKey(StringUtils.hasText(request.imageObjectKey()) ? request.imageObjectKey().trim() : null);
+        boolean allAgencies = request.scopeAllAgencies() == null || Boolean.TRUE.equals(request.scopeAllAgencies());
+        pack.setScopeAllAgencies(allAgencies);
+        pack.setAgencyIds(allAgencies || request.agencyIds() == null
+                ? new HashSet<>()
+                : new HashSet<>(request.agencyIds()));
+        if (!allAgencies && pack.getAgencyIds().isEmpty()) {
+            throw new CustomValidationException("Sélectionnez au moins une agence ou cochez « Toutes les agences ».");
+        }
+        pack.setQuota(request.quota() != null && request.quota() > 0 ? request.quota() : null);
+
+        Long pricingAgency = !allAgencies && pack.getAgencyIds().size() == 1
+                ? pack.getAgencyIds().iterator().next()
+                : null;
+
+        Set<Long> seenArticles = new HashSet<>();
+        List<TontinePackItem> builtItems = new ArrayList<>();
+        List<BigDecimal> retailAmounts = new ArrayList<>();
+        BigDecimal totalRetail = TontineMoney.ZERO;
+        BigDecimal totalCost = TontineMoney.ZERO;
+
+        for (TontinePackDtos.PackItemRequest itemReq : request.items()) {
+            if (itemReq.articleId() == null || !seenArticles.add(itemReq.articleId())) {
+                throw new CustomValidationException(
+                        "Chaque article d'un pack doit être distinct (RG-01).");
+            }
+            int qty = itemReq.quantity() != null ? itemReq.quantity() : 0;
+            if (qty <= 0) {
+                throw new CustomValidationException("La quantité d'un article de pack doit être strictement positive.");
+            }
+            Articles article = articlesRepository.findById(itemReq.articleId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Article introuvable : " + itemReq.articleId()));
+
+            BigDecimal unitPrice = resolveTontineUnitPrice(article, pricingAgency);
+            BigDecimal retailLine = unitPrice.multiply(BigDecimal.valueOf(qty)).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal unitCost = BigDecimal.valueOf(Math.max(0d, article.getPurchasePrice()))
+                    .setScale(2, RoundingMode.HALF_UP);
+
+            TontinePackItem item = new TontinePackItem();
+            item.setPack(pack);
+            item.setArticleId(article.getId());
+            item.setArticleName(article.getName());
+            item.setSalePackMode(StringUtils.hasText(itemReq.salePackMode()) ? itemReq.salePackMode().trim() : "UNIT");
+            item.setPackLabel(StringUtils.hasText(itemReq.packLabel()) ? itemReq.packLabel().trim() : null);
+            item.setUnitsPerPack(itemReq.unitsPerPack() != null && itemReq.unitsPerPack() > 0 ? itemReq.unitsPerPack() : 1);
+            item.setQuantity(qty);
+            item.setTontineUnitPrice(unitPrice);
+            item.setRetailLineAmount(retailLine);
+            item.setEstimatedUnitCost(unitCost);
+
+            builtItems.add(item);
+            retailAmounts.add(retailLine);
+            totalRetail = totalRetail.add(retailLine);
+            totalCost = totalCost.add(unitCost.multiply(BigDecimal.valueOf(qty)));
+        }
+
+        BigDecimal packPrice = request.packPrice().setScale(0, RoundingMode.HALF_UP).setScale(2, RoundingMode.UNNECESSARY);
+        if (packPrice.compareTo(BigDecimal.ZERO) <= 0 || packPrice.compareTo(totalRetail) > 0) {
+            throw new CustomValidationException(
+                    "Le prix du pack (" + packPrice + ") doit être strictement positif et inférieur ou égal à la valeur au détail ("
+                            + totalRetail + ") — RG-03.");
+        }
+
+        List<BigDecimal> allocated = TontinePackAllocator.allocateProrata(retailAmounts, packPrice);
+        for (int i = 0; i < builtItems.size(); i++) {
+            builtItems.get(i).setAllocatedLineAmount(allocated.get(i));
+        }
+
+        pack.getItems().clear();
+        pack.getItems().addAll(builtItems);
+
+        BigDecimal discount = totalRetail.subtract(packPrice).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal discountPct = totalRetail.compareTo(BigDecimal.ZERO) > 0
+                ? discount.multiply(BigDecimal.valueOf(100)).divide(totalRetail, 4, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+
+        pack.setRetailValue(totalRetail.setScale(2, RoundingMode.HALF_UP));
+        pack.setPackPrice(packPrice);
+        pack.setDiscountAmount(discount);
+        pack.setDiscountPercent(discountPct);
+        pack.setEstimatedCost(totalCost.setScale(2, RoundingMode.HALF_UP));
+        pack.setEstimatedMargin(packPrice.subtract(totalCost).setScale(2, RoundingMode.HALF_UP));
+        pack.setAssociatedDailyStake(
+                TontinePackAllocator.computeAssociatedDailyStake(packPrice, settings.packMinDailyStake()));
+    }
+
+    private BigDecimal resolveTontineUnitPrice(Articles article, Long agencyId) {
+        return priceGridService.findPrice(article.getId(), agencyId)
+                .map(TontineArticlePrice::getUnitPrice)
+                .filter(TontineMoney::isPositive)
+                .orElseGet(() -> {
+                    double fallback = article.getCreditSalePrice() > 0 ? article.getCreditSalePrice() : article.getSellingPrice();
+                    return BigDecimal.valueOf(Math.max(0d, fallback)).setScale(2, RoundingMode.HALF_UP);
+                });
+    }
+
+    private static void validateBasicRequest(TontinePackDtos.SavePackRequest request) {
+        if (request == null || request.tontineSessionId() == null) {
+            throw new CustomValidationException("La session tontine est obligatoire.");
+        }
+        if (!StringUtils.hasText(request.code()) || !StringUtils.hasText(request.name())) {
+            throw new CustomValidationException("Le code et le nom du pack sont obligatoires.");
+        }
+        if (request.packPrice() == null || request.packPrice().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new CustomValidationException("Le prix du pack doit être strictement positif.");
+        }
+        if (request.items() == null || request.items().size() < 2) {
+            throw new CustomValidationException("Un pack doit comporter au moins 2 articles distincts (RG-01).");
+        }
+    }
+
+    public TontinePackDtos.PackView toView(TontinePack p, boolean includeFinancials) {
+        List<TontinePackDtos.PackItemView> items = p.getItems().stream()
+                .map(i -> new TontinePackDtos.PackItemView(
+                        i.getId(),
+                        i.getArticleId(),
+                        i.getArticleName(),
+                        i.getSalePackMode(),
+                        i.getPackLabel(),
+                        i.getUnitsPerPack(),
+                        i.getQuantity(),
+                        i.getTontineUnitPrice(),
+                        i.getRetailLineAmount(),
+                        i.getAllocatedLineAmount(),
+                        includeFinancials ? i.getEstimatedUnitCost() : null))
+                .toList();
+        return new TontinePackDtos.PackView(
+                p.getId(),
+                p.getTontineSessionId(),
+                p.getCode(),
+                p.getName(),
+                p.getDescription(),
+                p.getImageObjectKey(),
+                p.isScopeAllAgencies(),
+                p.getAgencyIds() != null ? Set.copyOf(p.getAgencyIds()) : Set.of(),
+                p.getRetailValue(),
+                p.getPackPrice(),
+                p.getDiscountAmount(),
+                p.getDiscountPercent(),
+                p.getAssociatedDailyStake(),
+                includeFinancials ? p.getEstimatedCost() : null,
+                includeFinancials ? p.getEstimatedMargin() : null,
+                p.getQuota(),
+                p.getEnrolledCount(),
+                p.getStatus(),
+                p.getPublishedAt(),
+                p.getPublishedBy(),
+                p.getCloseReason(),
+                items);
+    }
+
+    private TontinePack requirePack(Long packId) {
+        return packRepository.findById(packId)
+                .orElseThrow(() -> new ResourceNotFoundException("Pack tontine introuvable : " + packId));
+    }
+
+    private void recordHistory(Long packId, String action, String oldJson, String newJson,
+                               String actor, LocalDateTime now, String reason) {
+        TontinePackHistory h = new TontinePackHistory();
+        h.setPackId(packId);
+        h.setAction(action);
+        h.setOldJson(oldJson);
+        h.setNewJson(newJson);
+        h.setActor(actor);
+        h.setOccurredAt(now);
+        h.setReason(reason);
+        historyRepository.save(h);
+    }
+
+    private static String summaryJson(TontinePack p) {
+        return "{\"code\":\"" + p.getCode() + "\",\"packPrice\":" + p.getPackPrice()
+                + ",\"retailValue\":" + p.getRetailValue() + ",\"status\":\"" + p.getStatus()
+                + "\",\"items\":" + p.getItems().size() + "}";
+    }
+
+    private static String currentActor() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && StringUtils.hasText(auth.getName()) ? auth.getName() : "System";
+    }
+}

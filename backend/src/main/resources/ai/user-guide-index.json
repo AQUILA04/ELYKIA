@@ -3417,6 +3417,15 @@
     "content": "Doublons de commande et de livraison tontine (Menu Tontines > Doublons)\nQue faire d'une saisie refusée\n\nUne remise refusée signifie souvent que les articles ont déjà été remis une seconde fois au client sur le terrain.\nOuvrez la fiche du membre avec Voir et vérifiez la commande enregistrée.\nRapprochez les articles de la ligne refusée avec le stock tontine du commercial : ces articles manquent dans son stock sans figurer sur une livraison.\nFaites récupérer les articles auprès du client, ou régularisez avec le commercial selon les règles de l'agence."
   },
   {
+    "id": "manager_tontine_packs",
+    "title": "Packs Tontine prédéfinis (2027)",
+    "path": "/user-guide/manager/tontine_packs.html",
+    "roles": [
+      "manager"
+    ],
+    "content": "Packs Tontine prédéfinis (2027)\n\nLes Packs Tontine permettent de proposer aux clients, dès l’adhésion à une édition de tontine, des lots d’articles prédéfinis à tarif avantageux en parallèle de la formule libre.\n\n---\nCatalogue des packs (/tontine/packs)\nDepuis le module Tontine , ouvrez Packs prédéfinis → Catalogue des packs .\nChaque pack regroupe au moins 2 articles distincts valorisés sur la grille tarifaire tontine, avec un prix pack inférieur ou égal à la valeur au détail et une mise journalière associée (plancher 200 FCFA/j).\nUne fois publié , un pack est figé pour l’édition en cours afin de garantir les conditions aux membres déjà inscrits. Pour créer une variante ou préparer l’édition suivante, utilisez Dupliquer .\nLorsqu’un quota est atteint, le pack se ferme automatiquement aux nouvelles adhésions. Un gestionnaire peut également le Fermer manuellement avec un motif.\nLes coûts et marges prévisionnelles ne sont visibles que pour les profils autorisés (ROLE_TONTINE_PACK_MANAGE ou ADMIN).\n\n---\nSuivi de collecte & Prévision des besoins\n Suivi collecte packs (/tontine/packs/tracking) : affiche l’avancement de chaque membre inscrit sur un pack (disponible, projection de fin d’édition, manque prévu) en plaçant les membres En retard en priorité.\n Besoins en articles (/tontine/packs/needs) : compare le besoin maximal et le besoin probable des packs au stock magasin disponible afin de calculer les quantités à acheter.\n Bilan packs (/tontine/packs/dashboard) : compare la formule Packs à la formule libre, totalise les remises accordées et la marge prévisionnelle.\n\n---\nAdhésion sur mobile et dans l’Espace Client\n Application Mobile (hors ligne) : le catalogue des packs publiés de l’agence est synchronisé localement (SQLite v48). Les collectes deux dates (cotisationDate / receivedOn) et les statuts v2 (En attente de préparation, Prête à remettre, Soldée sans livraison) sont pris en charge.\n Espace Client : lors de l’adhésion à une session de tontine, le client peut choisir la Formule libre ou sélectionner un Pack publié (sans jamais exposer les coûts ni les marges internes)."
+  },
+  {
     "id": "navigation_modules",
     "title": "Se repérer : modules et fonctionnalités",
     "path": "/user-guide/navigation_modules.html",
@@ -3542,7 +3551,7 @@
     "content": "Chef de recouvrement — application mobile\nOnglet Retards : prioriser, contrôler et clôturer\nContrôle crédit\n\nLe formulaire rappelle la mise journalière , le montant total du crédit et le montant déjà payé.\nSaisissez l’ avance lue sur le carnet . L’avance déjà enregistrée s’affiche à côté, avec la mention Identique ou Différente .\nLes pastilles vont de 1 à 31 . Touchez le dernier jour coché sur le carnet : les jours du 1 jusqu’à ce numéro passent au vert. La somme des mises se calcule en même temps.\nLe total carnet additionne cette somme et l’avance saisie.\nAjoutez une note si besoin, puis Capturer le contrôle . Le résultat affiche CONFORME lorsque le total carnet correspond au montant payé, sinon ECART .\n\nLorsque la mise journalière n’est pas affichée, saisissez directement le montant lu sur le carnet.\n\nSi ce crédit a déjà un écart qui n’a pas encore été accepté, la carte indique Déjà contrôlé et le montant de l’écart. Le formulaire reprend le montant saisi et le bouton devient Modifier le contrôle . Lorsque l’écart a été accepté ou refusé, ou si le dernier contrôle est CONFORME , un nouveau contrôle peut être saisi."
   },
   {
-    "id": "recovery_manager_mobile__onglet_retards_prioriser_contr_ler_et_cl_turer_c_368",
+    "id": "recovery_manager_mobile__onglet_retards_prioriser_contr_ler_et_cl_turer_c_369",
     "title": "Chef de recouvrement — application mobile — Onglet Retards : prioriser, contrôler et clôturer — Clôture totale ou partielle",
     "path": "/user-guide/recovery-manager/mobile.html",
     "roles": [
@@ -3582,7 +3591,7 @@
     "content": "Le contrôle tontine reste disponible après la clôture de la session. Il ouvre un formulaire par commercial lorsque plusieurs agents ont collecté pour le membre. Dans chaque bloc (le commercial actuel est signalé), cochez les mois à contrôler. Chaque mois n’apparaît que dans le bloc du commercial qui l’a encaissé, ou, s’il est encore à zéro, dans les blocs où vous pouvez encore l’attribuer. Pour chaque mois coché, la mise du mois est affichée avec des pastilles de 1 à 31. Ce montant est celui en vigueur pour ce mois : un mois ancien conserve l’ancienne mise lorsqu’elle a changé. Pour un mois encore à zéro, Collecté par permet de choisir le commercial qui a rempli le carnet, et Mise du mois permet de saisir la mise lue sur le carnet. Chaque mois vide que vous cochez propose ces choix de son côté. Si vous laissez la mise identique, rien de plus n’est enregistré. Si vous la changez, le total des jours cochés se recalcule, et cette mise sera retenue pour ce mois à l’acceptation. Un mois déjà cotisé garde le commercial qui l’a encaissé, sans nouveau choix de commercial, mais Mise du mois reste modifiable : si le carnet indique une autre mise que celle du système (affichée en repère), saisissez-la et le message « Mise corrigée » le confirme. Les montants déjà collectés ne changent pas, seuls les jours et la part société du mois sont recalculés. Sans écart de montant, la correction est appliquée dès l’enregistrement du contrôle ; avec un écart, elle l’est à l’acceptation de l’écart. Si le carnet physique montre aussi des jours pour un autre commercial sur ce même mois, touchez + sur la ligne déjà cotisée : une ligne carnet additionnelle s’ajoute juste en dessous. Choisissez un commercial différent, puis indiquez les jours (ou le montant) lus sur le carnet. La mise reste celle du mois d’origine. Vous pouvez ajouter jusqu’à deux lignes carnet de cette façon, et retirer une ligne additionnelle avec la corbeille avant d’enregistrer. Hors ligne, après la mise à jour de l’application, utilisez Actualiser le pack pour retrouver ces montants et la liste des commerciaux. Touchez le dernier jour coché : le montant du mois se calcule automatiquement.…"
   },
   {
-    "id": "recovery_manager_mobile__onglet_terrain_carnets_cr_dit_et_tontine_contr_l_372",
+    "id": "recovery_manager_mobile__onglet_terrain_carnets_cr_dit_et_tontine_contr_l_373",
     "title": "Chef de recouvrement — application mobile — Onglet Terrain : carnets crédit et tontine — Contrôle d’un carnet tontine (suite 2)",
     "path": "/user-guide/recovery-manager/mobile.html",
     "roles": [
@@ -3992,7 +4001,7 @@
     "content": "Gestion physique du stock (Sorties & Retours)\nServir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie)\n\nChoisissez Crédit sur le sélecteur avant de préparer une sortie de vente.\n\nToutes les demandes de sortie validées par la gestion arrivent dans le menu Stock Commercial > Demandes Sortie (accessible si vous disposez des habilitations requises)."
   },
   {
-    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_414",
+    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_415",
     "title": "Gestion physique du stock (Sorties & Retours) — 1. Servir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie) — A. Contrôle avant remise physique",
     "path": "/user-guide/storekeeper/stock_commercial.html",
     "roles": [
@@ -4002,7 +4011,7 @@
     "content": "Gestion physique du stock (Sorties & Retours)\nServir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie)\nA. Contrôle avant remise physique\nFiltrez la liste des demandes par statut ou par commercial pour localiser la commande à préparer.\nCliquez sur « Voir » pour ouvrir le détail de la demande :\nLa référence s'affiche en haut de la fenêtre.\nVérifiez la liste exacte des articles et les quantités commandées.\nAssurez-vous que le statut est bien Validée .\nSi la sortie ne doit pas être remise, cliquez sur « Annuler » en bas de la fenêtre, puis confirmez. La demande passe au statut Annulée . La marchandise reste au magasin.\nCliquez sur « Télécharger » pour enregistrer la fiche de sortie de cette demande.\nPrélevez les articles en rayon et regroupez-les dans la zone de délivrance."
   },
   {
-    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_415",
+    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_416",
     "title": "Gestion physique du stock (Sorties & Retours) — 1. Servir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie) — B. Remise physique et validation du départ (`Livrer`)",
     "path": "/user-guide/storekeeper/stock_commercial.html",
     "roles": [
@@ -4012,7 +4021,7 @@
     "content": "Gestion physique du stock (Sorties & Retours)\nServir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie)\nB. Remise physique et validation du départ (Livrer)\nSur la liste, une demande Validée propose Livrer et Annuler . Choisissez Annuler puis confirmez si la sortie ne part pas. La demande passe au statut Annulée et le stock du magasin ne change pas.\nProcédez au comptage contradictoire avec le commercial présent au comptoir.\nCliquez sur le bouton bleu « Livrer » .\n Conséquences automatiques :\nLe statut de la demande passe définitivement à Livrée .\nLe stock physique du magasin est automatiquement débité.\nLe stock commercial du destinataire est automatiquement crédité.\nLa date et l'heure précises de livraison sont horodatées.\nCliquez sur l'icône de téléchargement pour imprimer la Fiche de sortie PDF signée par les deux parties."
   },
   {
-    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_416",
+    "id": "storekeeper_stock_commercial__1_servir_et_livrer_une_demande_de_sortie_menu_st_417",
     "title": "Gestion physique du stock (Sorties & Retours) — 1. Servir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie) — C. Vente au comptant",
     "path": "/user-guide/storekeeper/stock_commercial.html",
     "roles": [

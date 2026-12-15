@@ -1,0 +1,218 @@
+package com.optimize.elykia.tontine.web.dto;
+
+import com.optimize.elykia.tontine.domain.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * DTOs API v2 des Packs Tontine (Lots 3.1 & 3.2).
+ * Les champs financiers sensibles ({@code estimatedCost}, {@code estimatedMargin}, {@code estimatedUnitCost})
+ * sont strictement masqués (null) hors {@code ROLE_TONTINE_PACK_MANAGE} (RG-48).
+ */
+public final class TontinePackDtos {
+
+    private TontinePackDtos() {
+    }
+
+    public record PackItemRequest(
+            Long articleId,
+            String salePackMode,
+            String packLabel,
+            Integer unitsPerPack,
+            Integer quantity
+    ) {
+    }
+
+    public record SavePackRequest(
+            Long tontineSessionId,
+            String code,
+            String name,
+            String description,
+            String imageObjectKey,
+            Boolean scopeAllAgencies,
+            Set<Long> agencyIds,
+            BigDecimal packPrice,
+            Integer quota,
+            List<PackItemRequest> items
+    ) {
+    }
+
+    public record ClosePackRequest(String reason) {
+    }
+
+    public record DuplicatePackRequest(Long targetSessionId, String newCode, String newName) {
+    }
+
+    public record ChangeMemberPackRequest(Long newPackId, String reason) {
+    }
+
+    public record DecideRequest(Boolean approve, String note) {
+    }
+
+    public record SubstitutionRequestDto(
+            Long originalArticleId,
+            Long replacementArticleId,
+            Integer quantity,
+            String reason
+    ) {
+    }
+
+    public record PackItemView(
+            Long id,
+            Long articleId,
+            String articleName,
+            String salePackMode,
+            String packLabel,
+            int unitsPerPack,
+            int quantity,
+            BigDecimal tontineUnitPrice,
+            BigDecimal retailLineAmount,
+            BigDecimal allocatedLineAmount,
+            BigDecimal estimatedUnitCost
+    ) {
+    }
+
+    public record PackView(
+            Long id,
+            Long tontineSessionId,
+            String code,
+            String name,
+            String description,
+            String imageObjectKey,
+            boolean scopeAllAgencies,
+            Set<Long> agencyIds,
+            BigDecimal retailValue,
+            BigDecimal packPrice,
+            BigDecimal discountAmount,
+            BigDecimal discountPercent,
+            BigDecimal associatedDailyStake,
+            BigDecimal estimatedCost,
+            BigDecimal estimatedMargin,
+            Integer quota,
+            int enrolledCount,
+            TontinePackStatus status,
+            LocalDateTime publishedAt,
+            String publishedBy,
+            String closeReason,
+            List<PackItemView> items
+    ) {
+    }
+
+    public record PackHistoryView(
+            Long id,
+            Long packId,
+            String action,
+            String actor,
+            LocalDateTime occurredAt,
+            String reason
+    ) {
+    }
+
+    public record MemberPackChangeView(
+            Long id,
+            Long tontineMemberId,
+            Long oldPackId,
+            Long newPackId,
+            String reason,
+            TontinePackChangeStatus status,
+            String requestedBy,
+            String approvedBy,
+            LocalDateTime occurredAt
+    ) {
+    }
+
+    public record MemberProgressRow(
+            Long memberId,
+            Long clientId,
+            String clientName,
+            String clientPhone,
+            String commercialUsername,
+            Long packId,
+            String packCode,
+            String packName,
+            BigDecimal packPrice,
+            BigDecimal availableContribution,
+            BigDecimal projectedBalance,
+            BigDecimal shortfall,
+            int progressPercent,
+            TontinePackProgressStatus status
+    ) {
+    }
+
+    public record NeedArticleRow(
+            LocalDate snapshotDate,
+            Long sessionId,
+            Long agencyId,
+            Long articleId,
+            String articleName,
+            int maxQty,
+            int probableQty,
+            int warehouseAvailable,
+            int commercialTontineStock,
+            int pendingPoQty,
+            int toBuyQty
+    ) {
+    }
+
+    public record PackBreakdownRow(
+            Long packId,
+            String code,
+            String name,
+            TontinePackStatus status,
+            int enrolledCount,
+            Integer quota,
+            BigDecimal packPrice,
+            BigDecimal retailValue,
+            BigDecimal totalCommittedRevenue,
+            BigDecimal totalDiscountGranted,
+            BigDecimal estimatedTotalMargin
+    ) {
+    }
+
+    public record PackDashboardView(
+            Long sessionId,
+            long totalPacks,
+            long publishedPacks,
+            long packEnrolledMembers,
+            long freeFormulaMembers,
+            long reachedCount,
+            long onTrackCount,
+            long behindCount,
+            BigDecimal totalPackCommittedRevenue,
+            BigDecimal totalDiscountGranted,
+            BigDecimal estimatedTotalMargin,
+            List<PackBreakdownRow> packs
+    ) {
+    }
+
+    public record SubstitutionView(
+            Long id,
+            Long deliveryId,
+            Long originalArticleId,
+            Long replacementArticleId,
+            int quantity,
+            String reason,
+            TontinePackSubstitutionStatus status,
+            String requestedBy,
+            String decidedBy,
+            LocalDateTime decidedAt,
+            LocalDateTime createdAt
+    ) {
+    }
+
+    public record PackHandoverSettlementPreview(
+            Long memberId,
+            Long packId,
+            String packName,
+            BigDecimal packPrice,
+            BigDecimal availableContribution,
+            BigDecimal surplusAmount,
+            BigDecimal topupRequired,
+            String surplusPayoutMode
+    ) {
+    }
+}

@@ -88,4 +88,6 @@ public interface TontineSessionRepository extends GenericRepository<TontineSessi
             @Param("kind") TontineSessionKind kind,
             @Param("year") Integer year,
             Pageable pageable);
+
+    Optional<TontineSession> findFirstByStatusOrderByYearDesc(TontineSessionStatus status);
 }
