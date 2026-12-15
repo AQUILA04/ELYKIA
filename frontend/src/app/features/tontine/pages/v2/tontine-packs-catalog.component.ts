@@ -1,16 +1,18 @@
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { Dialog } from '@angular/cdk/dialog';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { NgxPermissionsModule } from 'ngx-permissions';
 import { ElyDataTableComponent, ElyKpiCardComponent, ElyPageHeaderComponent, ElyPillComponent } from '@shared/ui';
 import { AlertService } from '@shared/service/alert.service';
 import { TONTINE_PAGE_STYLES } from '../../tontine-page.styles';
+import { TontinePackCreateDialogComponent } from './tontine-pack-create-dialog.component';
 import { TontinePackStatus, TontinePackV2Service, TontinePackView } from '../../services/tontine-pack-v2.service';
 
 /**
  * Catalogue des Packs Tontine (`/tontine/packs`) — Lot 3.3.
- * Permet de créer un brouillon, publier, fermer avec motif, dupliquer et archiver (0 hex, tokens `--ely-*`).
+ * Permet de créer un brouillon (modale), publier, fermer avec motif, dupliquer et archiver (0 hex, tokens `--ely-*`).
  */
 @Component({
   selector: 'app-tontine-packs-catalog',
@@ -40,10 +42,10 @@ import { TontinePackStatus, TontinePackV2Service, TontinePackView } from '../../
             *ngxPermissionsOnly="['ROLE_TONTINE_PACK_MANAGE', 'ROLE_ADMIN']"
             type="button"
             class="tp-btn tp-btn--primary"
-            (click)="toggleCreateForm()"
+            (click)="openCreateDialog()"
             data-testid="e2e-tp-new-btn"
           >
-            {{ showCreateForm() ? 'Fermer le formulaire' : 'Nouveau pack' }}
+            Nouveau pack
           </button>
           <a class="tp-btn" routerLink="/tontine/packs/tracking">Suivi collecte</a>
           <a class="tp-btn" routerLink="/tontine/packs/needs">Besoins articles</a>
@@ -56,64 +58,6 @@ import { TontinePackStatus, TontinePackV2Service, TontinePackView } from '../../
         <ely-kpi-card label="Publiés" [value]="'' + publishedCount()" icon="check_circle" />
         <ely-kpi-card label="Membres inscrits" [value]="'' + totalEnrolled()" icon="groups" />
       </section>
-
-      @if (showCreateForm()) {
-        <section class="tontine-card" data-testid="e2e-tp-create-form">
-          <h3 class="tp-subtitle">Créer un nouveau pack (brouillon)</h3>
-          <div class="tp-grid">
-            <label class="tp-field">
-              <span>ID Session tontine *</span>
-              <input class="tp-input tp-mono" type="number" min="1" [(ngModel)]="draftSessionId" />
-            </label>
-            <label class="tp-field">
-              <span>Code pack *</span>
-              <input class="tp-input tp-mono" type="text" placeholder="PACK-OR-2027" [(ngModel)]="draftCode" />
-            </label>
-            <label class="tp-field">
-              <span>Nom du pack *</span>
-              <input class="tp-input" type="text" placeholder="Pack Famille Or" [(ngModel)]="draftName" />
-            </label>
-            <label class="tp-field">
-              <span>Prix pack (FCFA) *</span>
-              <input class="tp-input tp-mono" type="number" min="1" [(ngModel)]="draftPackPrice" />
-            </label>
-            <label class="tp-field">
-              <span>Quota (facultatif)</span>
-              <input class="tp-input tp-mono" type="number" min="1" [(ngModel)]="draftQuota" />
-            </label>
-            <label class="tp-field">
-              <span>Description</span>
-              <input class="tp-input" type="text" [(ngModel)]="draftDescription" />
-            </label>
-          </div>
-          <div class="tp-items">
-            <div class="tp-toolbar">
-              <strong class="tp-muted">Articles du pack (minimum 2 articles distincts — RG-01)</strong>
-              <button type="button" class="tp-btn" (click)="addDraftItem()">+ Ajouter une ligne</button>
-            </div>
-            @for (line of draftItems; track $index) {
-              <div class="tp-toolbar">
-                <label class="tp-field">
-                  <span>ID Article #{{ $index + 1 }}</span>
-                  <input class="tp-input tp-mono" type="number" min="1" [(ngModel)]="line.articleId" />
-                </label>
-                <label class="tp-field">
-                  <span>Quantité</span>
-                  <input class="tp-input tp-mono" type="number" min="1" [(ngModel)]="line.quantity" />
-                </label>
-                @if (draftItems.length > 2) {
-                  <button type="button" class="tp-btn tp-btn--warn" (click)="removeDraftItem($index)">Retirer</button>
-                }
-              </div>
-            }
-          </div>
-          <div class="tp-toolbar">
-            <button type="button" class="tp-btn tp-btn--primary" [disabled]="saving()" (click)="submitCreate()" data-testid="e2e-tp-create-submit">
-              {{ saving() ? 'Création…' : 'Créer le brouillon' }}
-            </button>
-          </div>
-        </section>
-      }
 
       <section class="tontine-card">
         <div class="tp-toolbar">
@@ -199,9 +143,6 @@ import { TontinePackStatus, TontinePackV2Service, TontinePackView } from '../../
     TONTINE_PAGE_STYLES,
     `
       .tp-actions, .tp-toolbar, .tp-row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
-      .tp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
-      .tp-items { display: flex; flex-direction: column; gap: 8px; }
-      .tp-subtitle { margin: 0; font-size: 15px; font-weight: 700; color: var(--ely-color-primary); }
       .tp-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--ely-text-muted); }
       .tp-input {
         padding: 7px 10px;
@@ -232,24 +173,11 @@ import { TontinePackStatus, TontinePackV2Service, TontinePackView } from '../../
 export class TontinePacksCatalogComponent implements OnInit {
   private readonly service = inject(TontinePackV2Service);
   private readonly alerts = inject(AlertService);
+  private readonly dialog = inject(Dialog);
 
   readonly packs = signal<TontinePackView[]>([]);
   readonly statusFilter = signal<TontinePackStatus | null>(null);
   readonly loading = signal(false);
-  readonly showCreateForm = signal(false);
-  readonly saving = signal(false);
-
-  draftSessionId: number | null = null;
-  draftCode = '';
-  draftName = '';
-  draftDescription = '';
-  draftPackPrice: number | null = null;
-  draftQuota: number | null = null;
-  draftItems: Array<{ articleId: number | null; quantity: number }> = [
-    { articleId: null, quantity: 1 },
-    { articleId: null, quantity: 1 },
-  ];
-
   ngOnInit(): void {
     this.load();
   }
@@ -262,54 +190,17 @@ export class TontinePacksCatalogComponent implements OnInit {
     return this.packs().reduce((acc, p) => acc + (p.enrolledCount || 0), 0);
   }
 
-  toggleCreateForm(): void {
-    this.showCreateForm.set(!this.showCreateForm());
-  }
-
-  addDraftItem(): void {
-    this.draftItems.push({ articleId: null, quantity: 1 });
-  }
-
-  removeDraftItem(index: number): void {
-    if (this.draftItems.length > 2) {
-      this.draftItems.splice(index, 1);
-    }
-  }
-
-  submitCreate(): void {
-    const validItems = this.draftItems
-      .filter((i) => i.articleId != null && i.articleId > 0 && i.quantity > 0)
-      .map((i) => ({ articleId: Number(i.articleId), quantity: Number(i.quantity) }));
-    if (!this.draftSessionId || !this.draftCode.trim() || !this.draftName.trim() || !this.draftPackPrice || validItems.length < 2) {
-      this.alerts.showWarning('Renseignez la session, le code, le nom, le prix et au moins 2 articles distincts.');
-      return;
-    }
-    this.saving.set(true);
-    this.service.createPack({
-      tontineSessionId: Number(this.draftSessionId),
-      code: this.draftCode.trim(),
-      name: this.draftName.trim(),
-      description: this.draftDescription.trim() || null,
-      scopeAllAgencies: true,
-      packPrice: Number(this.draftPackPrice),
-      quota: this.draftQuota ? Number(this.draftQuota) : null,
-      items: validItems,
-    }).subscribe({
-      next: (created) => {
-        this.saving.set(false);
-        this.showCreateForm.set(false);
-        this.draftCode = '';
-        this.draftName = '';
-        this.draftDescription = '';
-        this.draftPackPrice = null;
-        this.draftQuota = null;
+  openCreateDialog(): void {
+    const ref = this.dialog.open<TontinePackView | undefined>(TontinePackCreateDialogComponent, {
+      backdropClass: 'elykia-alert-dialog-backdrop',
+      panelClass: 'elykia-alert-dialog-panel',
+      restoreFocus: true,
+    });
+    ref.closed.subscribe((created) => {
+      if (created) {
         this.alerts.showSuccess(`Pack « ${created.name} » créé en brouillon.`);
         this.load();
-      },
-      error: (err) => {
-        this.saving.set(false);
-        this.alerts.showError(err?.error?.message || 'Impossible de créer le pack.');
-      },
+      }
     });
   }
 

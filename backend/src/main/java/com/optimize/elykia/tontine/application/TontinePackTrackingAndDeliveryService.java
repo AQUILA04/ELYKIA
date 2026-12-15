@@ -397,10 +397,20 @@ public class TontinePackTrackingAndDeliveryService {
         return toSubView(substitutionRepository.save(sub));
     }
 
-    public List<TontinePackDtos.SubstitutionView> listPendingSubstitutions() {
+    /** Substitutions en attente, limitées à l'agence de l'appelant lorsqu'il en a une. */
+    public List<TontinePackDtos.SubstitutionView> listPendingSubstitutions(Long callerAgencyId) {
         return substitutionRepository.findByStatusOrderByCreatedAtDesc(TontinePackSubstitutionStatus.PENDING).stream()
+                .filter(s -> callerAgencyId == null || deliveryInAgency(s.getDeliveryId(), callerAgencyId))
                 .map(this::toSubView)
                 .toList();
+    }
+
+    private boolean deliveryInAgency(Long deliveryId, Long agencyId) {
+        return deliveryRepository.findById(deliveryId)
+                .map(d -> d.getTontineMember() == null || d.getTontineMember().getClient() == null
+                        || d.getTontineMember().getClient().getAgencyId() == null
+                        || agencyId.equals(d.getTontineMember().getClient().getAgencyId()))
+                .orElse(false);
     }
 
     private static boolean isAlreadyDeliveredOrSettled(TontineMember member) {

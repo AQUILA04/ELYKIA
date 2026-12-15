@@ -180,8 +180,10 @@ public class TontinePackEnrollmentService {
                 .toList();
     }
 
-    public List<TontinePackDtos.MemberPackChangeView> listPendingChanges() {
+    /** Demandes en attente, limitées à l'agence de l'appelant lorsqu'il en a une (RG agence). */
+    public List<TontinePackDtos.MemberPackChangeView> listPendingChanges(Long callerAgencyId) {
         return packHistoryRepository.findByStatusOrderByOccurredAtDesc(TontinePackChangeStatus.PENDING_APPROVAL).stream()
+                .filter(h -> callerAgencyId == null || memberInAgency(h.getTontineMemberId(), callerAgencyId))
                 .map(this::toView)
                 .toList();
     }
@@ -246,6 +248,13 @@ public class TontinePackEnrollmentService {
             member.setPackChosenAt(null);
         }
         memberRepository.save(member);
+    }
+
+    private boolean memberInAgency(Long memberId, Long agencyId) {
+        return memberRepository.findById(memberId)
+                .map(m -> m.getClient() == null || m.getClient().getAgencyId() == null
+                        || agencyId.equals(m.getClient().getAgencyId()))
+                .orElse(false);
     }
 
     private static void assertMemberEligibleForPackChange(TontineMember member) {

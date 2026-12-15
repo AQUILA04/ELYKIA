@@ -63,53 +63,50 @@ export class TontinePackRepository {
     if (!db) {
       throw new Error('Database not initialized.');
     }
-    await db.execute('BEGIN TRANSACTION;');
-    try {
-      await db.run('DELETE FROM tontine_pack_items', []);
-      await db.run('DELETE FROM tontine_packs', []);
-      for (const pack of packs) {
-        await db.run(
-          `INSERT OR REPLACE INTO tontine_packs
-           (id, tontineSessionId, code, name, description, retailValue, packPrice, discountAmount, associatedDailyStake, quota, enrolledCount, status, syncedAt)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
+    // Une seule transaction atomique gérée par le plugin (executeSet) : un échec laisse l'ancien catalogue intact.
+    const set: Array<{ statement: string; values: unknown[] }> = [
+      { statement: 'DELETE FROM tontine_pack_items', values: [] },
+      { statement: 'DELETE FROM tontine_packs', values: [] },
+    ];
+    for (const pack of packs) {
+      set.push({
+        statement: `INSERT OR REPLACE INTO tontine_packs
+         (id, tontineSessionId, code, name, description, retailValue, packPrice, discountAmount, associatedDailyStake, quota, enrolledCount, status, syncedAt)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        values: [
+          pack.id,
+          pack.tontineSessionId,
+          pack.code,
+          pack.name,
+          pack.description ?? null,
+          pack.retailValue,
+          pack.packPrice,
+          pack.discountAmount,
+          pack.associatedDailyStake,
+          pack.quota ?? null,
+          pack.enrolledCount ?? 0,
+          pack.status || 'PUBLISHED',
+          syncedAt,
+        ],
+      });
+      for (const item of pack.items ?? []) {
+        set.push({
+          statement: `INSERT OR REPLACE INTO tontine_pack_items
+           (id, packId, articleId, articleName, quantity, tontineUnitPrice, retailLineAmount, allocatedLineAmount)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          values: [
+            item.id,
             pack.id,
-            pack.tontineSessionId,
-            pack.code,
-            pack.name,
-            pack.description ?? null,
-            pack.retailValue,
-            pack.packPrice,
-            pack.discountAmount,
-            pack.associatedDailyStake,
-            pack.quota ?? null,
-            pack.enrolledCount ?? 0,
-            pack.status || 'PUBLISHED',
-            syncedAt,
+            item.articleId,
+            item.articleName,
+            item.quantity,
+            item.tontineUnitPrice,
+            item.retailLineAmount,
+            item.allocatedLineAmount,
           ],
-        );
-        for (const item of pack.items ?? []) {
-          await db.run(
-            `INSERT OR REPLACE INTO tontine_pack_items
-             (id, packId, articleId, articleName, quantity, tontineUnitPrice, retailLineAmount, allocatedLineAmount)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-            [
-              item.id,
-              pack.id,
-              item.articleId,
-              item.articleName,
-              item.quantity,
-              item.tontineUnitPrice,
-              item.retailLineAmount,
-              item.allocatedLineAmount,
-            ],
-          );
-        }
+        });
       }
-      await db.execute('COMMIT;');
-    } catch (error) {
-      await db.execute('ROLLBACK;');
-      throw error;
     }
+    await db.executeSet(set, true);
   }
 }

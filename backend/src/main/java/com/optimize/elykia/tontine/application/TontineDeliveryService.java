@@ -561,7 +561,7 @@ public class TontineDeliveryService {
         delivery.setRemainingBalance(reliquat);
         if (delivery.getTontinePackId() != null) {
             delivery.setSurplusAmount(reliquat);
-            delivery.setSurplusPayoutMode("ACCOUNT");
+            delivery.setSurplusPayoutMode(resolvePackSurplusMode());
         }
 
         // 1. Consommation stock continu + création vente TONTINE dans la même transaction (K9, K10).
@@ -798,6 +798,13 @@ public class TontineDeliveryService {
      * Renseigne les métadonnées pack (tontinePackId, valeur détail, remise, tontinePackItemId, allocatedLineAmount)
      * sur la commande/livraison lorsqu'un membre est inscrit en formule Pack (RG-37, RG-42).
      */
+    /** Mode de restitution du surplus paramétré (ACCOUNT par défaut ; CASH = traité ultérieurement au guichet). */
+    private String resolvePackSurplusMode() {
+        String raw = parameterService.getValue(TontineSettings.PACK_SURPLUS_MODE);
+        String mode = raw != null ? raw.trim().toUpperCase() : "";
+        return "CASH".equals(mode) ? "CASH" : "ACCOUNT";
+    }
+
     private void attachPackMetadataIfApplicable(TontineMember member, TontineDelivery delivery) {
         if (member.getTontinePackId() == null || tontinePackRepository == null) {
             return;

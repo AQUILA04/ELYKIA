@@ -143,7 +143,7 @@ public class TontineV2PackController {
     @GetMapping("/changes/pending")
     @PreAuthorize(APPROVE)
     public ResponseEntity<Response> pendingChanges() {
-        return ResponseEntity.ok(ResponseUtil.successResponse(enrollmentService.listPendingChanges()));
+        return ResponseEntity.ok(ResponseUtil.successResponse(enrollmentService.listPendingChanges(AgencyContext.getCurrentAgencyId())));
     }
 
     @PostMapping("/changes/{historyId}/decide")
@@ -220,7 +220,7 @@ public class TontineV2PackController {
     @GetMapping("/substitutions/pending")
     @PreAuthorize(APPROVE)
     public ResponseEntity<Response> pendingSubstitutions() {
-        return ResponseEntity.ok(ResponseUtil.successResponse(trackingService.listPendingSubstitutions()));
+        return ResponseEntity.ok(ResponseUtil.successResponse(trackingService.listPendingSubstitutions(AgencyContext.getCurrentAgencyId())));
     }
 
     @PostMapping("/substitutions/{substitutionId}/decide")
