@@ -43,6 +43,7 @@ describe('OrderEditPage', () => {
         getByMemberAndCommercial: () => Promise.resolve((options.deliveries ?? [order]).map(d => ({ ...d, items: d.items.map((i: any) => ({ ...i })) }))),
         getServerId: () => Promise.resolve(null)
       } as any,
+      { findByIds: () => Promise.resolve([]) } as any,
       writeService as any,
       feedback as any,
       { forMember: () => Promise.resolve({ ceiling: options.ceiling ?? 1_000_000, projected: 0, available: 0 }) } as any,

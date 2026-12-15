@@ -9,6 +9,12 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [1.73.9] — 2026-12-15
+
+### Fixed
+
+- **Modification d'une commande tontine —** une ligne déjà sur la commande, au même article et au même conditionnement, dont le prix envoyé est celui déjà enregistré, est acceptée. Le contrôle du catalogue, de l'historique et des lots reste en place pour une ligne nouvelle ou un prix modifié. L'écart avec le catalogue actuel est recalculé.
+
 ## Backend — [1.73.7] — 2026-12-14
 
 ### Fixed
@@ -21,6 +27,18 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Guide utilisateur (index IA) —** l'index de l'assistant reprend la nouvelle précision sur le stock tontine du récapitulatif de remise (mobile). Aucun changement de code.
+
+## Frontend — [2.75.4] — 2026-12-15
+
+### Added
+
+- **Modifier la commande tontine —** **Appliquer les prix du catalogue** propose le prix actuel de chaque ligne. La confirmation montre l'ancien et le nouveau prix. La commande n'est enregistrée qu'avec **Enregistrer**.
+
+## Mobile — [2.58.7] — 2026-12-15
+
+### Added
+
+- **Modifier la commande —** **Appliquer les prix du catalogue** aligne les lignes sur le catalogue enregistré sur le téléphone. La confirmation le précise. Rien n'est envoyé avant **Enregistrer**.
 
 ## Mobile — [2.58.6] — 2026-12-14
 

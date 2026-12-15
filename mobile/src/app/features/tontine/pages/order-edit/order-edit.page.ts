@@ -10,6 +10,8 @@ import { TontineMemberRepository } from 'src/app/core/repositories/tontine-membe
 import { TontineCollectionRepository } from 'src/app/core/repositories/tontine-collection.repository';
 import { ClientRepository } from 'src/app/core/repositories/client.repository';
 import { TontineDeliveryRepository } from 'src/app/core/repositories/tontine-delivery.repository';
+import { ArticleRepository } from 'src/app/core/repositories/article.repository';
+import { saleOffersFromArticle } from 'src/app/core/utils/article-sale-offers';
 import { TontineWriteService } from 'src/app/core/services/tontine-write.service';
 import { DailyConsentGuardService } from 'src/app/features/daily-consent/daily-consent-guard.service';
 import { DailyConsentCancelledError } from 'src/app/core/daily-consent/daily-consent.errors';
@@ -80,6 +82,9 @@ export class OrderEditPage implements OnInit {
   private commercialUsername = '';
   private sessionId: string | null = null;
   private originalSignature = '';
+  /** Prix catalogue du téléphone, par article, pour le bouton d'alignement. */
+  private catalogByArticle = new Map<string, number>();
+  catalogDrift: { name: string; from: number; to: number }[] = [];
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -91,6 +96,7 @@ export class OrderEditPage implements OnInit {
     private readonly collectionRepo: TontineCollectionRepository,
     private readonly clientRepo: ClientRepository,
     private readonly deliveryRepo: TontineDeliveryRepository,
+    private readonly articleRepo: ArticleRepository,
     private readonly tontineWriteService: TontineWriteService,
     private readonly feedback: FeedbackService,
     private readonly ceilingService: TontineOrderCeilingService,
@@ -340,6 +346,7 @@ export class OrderEditPage implements OnInit {
         return;
       }
       this.originalSignature = this.signature(this.lines);
+      await this.refreshCatalogDrift();
       this.plannedDate = normalizePlannedDate(this.delivery.plannedDeliveryDate);
       this.originalPlannedDate = this.plannedDate;
 
@@ -351,6 +358,73 @@ export class OrderEditPage implements OnInit {
     } finally {
       this.loading = false;
     }
+  }
+
+  get catalogPricesCurrent(): boolean {
+    return this.catalogDrift.length === 0;
+  }
+
+  async applyCatalogPrices(): Promise<void> {
+    if (this.catalogPricesCurrent || this.saving) {
+      return;
+    }
+    const confirmed = await this.feedback.confirm(
+      'Prix du catalogue enregistré sur ce téléphone. Rien n\'est envoyé tant que vous n\'enregistrez pas.',
+      {
+        title: 'Appliquer les prix du catalogue',
+        confirmText: 'Appliquer',
+        details: this.catalogDrift.map(change =>
+          `${change.name} : ${this.formatCurrency(change.from)} → ${this.formatCurrency(change.to)}`)
+      }
+    );
+    if (!confirmed) {
+      return;
+    }
+    this.lines = this.lines.map(line => {
+      const next = this.catalogByArticle.get(String(line.articleId) + '|' + this.offerKey(line));
+      if (next == null || Math.abs(next - (line.unitPrice || 0)) < 0.02) {
+        return line;
+      }
+      const packs = line.salePackMode && line.salePackMode !== 'UNIT' && (line.packCount || 0) > 0
+        ? (line.packCount || 1)
+        : line.quantity;
+      return { ...line, unitPrice: next, totalPrice: next * packs };
+    });
+    this.catalogDrift = [];
+  }
+
+  private async refreshCatalogDrift(): Promise<void> {
+    const ids = this.lines.map(line => String(line.articleId));
+    const articles = await this.articleRepo.findByIds(ids);
+    this.catalogByArticle.clear();
+    const drift: { name: string; from: number; to: number }[] = [];
+    for (const line of this.lines) {
+      const article = articles.find(row => String(row.id) === String(line.articleId));
+      if (!article) {
+        continue;
+      }
+      const offers = saleOffersFromArticle(article);
+      const mode = line.salePackMode || 'UNIT';
+      const units = line.unitsPerPack || 1;
+      const offer = offers.find(row => row.mode === mode && (row.unitsPerPack || 1) === units)
+        ?? offers.find(row => row.mode === mode);
+      if (!offer || offer.salePrice <= 0) {
+        continue;
+      }
+      this.catalogByArticle.set(String(line.articleId) + '|' + this.offerKey(line), offer.salePrice);
+      if (Math.abs(offer.salePrice - (line.unitPrice || 0)) >= 0.02) {
+        drift.push({
+          name: line.articleName || article.name || 'Article',
+          from: line.unitPrice || 0,
+          to: offer.salePrice
+        });
+      }
+    }
+    this.catalogDrift = drift;
+  }
+
+  private offerKey(line: EditLine): string {
+    return `${line.salePackMode || 'UNIT'}:${line.unitsPerPack || 1}`;
   }
 
   private signature(lines: EditLine[]): string {
