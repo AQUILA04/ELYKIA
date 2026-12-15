@@ -269,4 +269,26 @@ public class UserPermissionConstant {
     public static final String TONTINE_SETTLE_MEMBER = "ROLE_TONTINE_SETTLE_MEMBER";
     /** Régler les paramètres du module Tontine. */
     public static final String TONTINE_SETTINGS = "ROLE_TONTINE_SETTINGS";
+
+    // Personnel & Paie (Étape 4 — Lots 4.1 à 4.3)
+    /** Consulter l'annuaire du personnel et les fiches employés. */
+    public static final String STAFF_VIEW = "ROLE_STAFF_VIEW";
+    /** Créer et modifier les fiches personnel, documents et contrats brouillons. */
+    public static final String STAFF_MANAGE = "ROLE_STAFF_MANAGE";
+    /** Valider, renouveler, amender ou résilier un contrat du personnel. */
+    public static final String STAFF_CONTRACT_DECIDE = "ROLE_STAFF_CONTRACT_DECIDE";
+    /** Suspendre ou réactiver un membre du personnel (révocation immédiate de session). */
+    public static final String STAFF_SUSPEND = "ROLE_STAFF_SUSPEND";
+    /** Configurer les barèmes de commissions, primes et règles de paie. */
+    public static final String PAYROLL_SETTINGS = "ROLE_PAYROLL_SETTINGS";
+    /** Préparer une campagne de paie, saisir avances, prêts et retenues. */
+    public static final String PAYROLL_PREPARE = "ROLE_PAYROLL_PREPARE";
+    /** Valider et figer une campagne de paie (double contrôle préparateur != valideur). */
+    public static final String PAYROLL_VALIDATE = "ROLE_PAYROLL_VALIDATE";
+    /** Décaisser les bulletins de paie et solder les sorties personnel. */
+    public static final String PAYROLL_PAY = "ROLE_PAYROLL_PAY";
+    /** Auditer les campagnes, barèmes et historiques de rémunération. */
+    public static final String PAYROLL_AUDIT = "ROLE_PAYROLL_AUDIT";
+    /** Consulter sa propre fiche personnel et ses propres gains/bulletins (self-service). */
+    public static final String STAFF_SELF_VIEW = "ROLE_STAFF_SELF_VIEW";
 }

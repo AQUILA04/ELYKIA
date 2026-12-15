@@ -1,0 +1,187 @@
+export type StaffStatus = 'ACTIVE' | 'SUSPENDED' | 'ON_LEAVE' | 'EXITED';
+export type StaffPaymentMode = 'CASH' | 'MOBILE_MONEY' | 'BANK_TRANSFER';
+export type StaffRemunerationMode = 'FIXED_ONLY' | 'VARIABLE_ONLY' | 'FIXED_PLUS_VARIABLE' | 'STIPEND';
+export type StaffContractStatus = 'DRAFT' | 'PENDING_VALIDATION' | 'ACTIVE' | 'SUSPENDED' | 'EXPIRED' | 'TERMINATED' | 'RENEWED';
+export type PayrollScaleStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
+export type PayrollActivityType = 'CREDIT_RECOVERY' | 'TONTINE_COLLECTION' | 'CASH_SALE' | 'CREDIT_SALE' | 'FIXED_BONUS';
+export type PayrollRunStatus = 'DRAFT' | 'PREPARED' | 'VALIDATED' | 'PARTIALLY_PAID' | 'PAID' | 'CLOSED';
+
+export interface StaffJobRoleRef {
+  code: string;
+  label: string;
+  category: string;
+}
+
+export interface StaffContractTypeRef {
+  code: string;
+  label: string;
+  requiresEndDate: boolean;
+  defaultNoticeDays: number;
+}
+
+export interface StaffReferences {
+  jobRoles: StaffJobRoleRef[];
+  contractTypes: StaffContractTypeRef[];
+}
+
+export interface StaffMember {
+  id: number;
+  matricule: string;
+  promoterId?: number | null;
+  userId?: number | null;
+  agencyId?: number | null;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  phoneNumber?: string | null;
+  email?: string | null;
+  jobRoleCode: string;
+  hireDate?: string | null;
+  status: StaffStatus;
+  preferredPaymentMode: StaffPaymentMode;
+  mobileMoneyNumber?: string | null;
+  suspensionReason?: string | null;
+  notes?: string | null;
+}
+
+export interface StaffContract {
+  id: number;
+  contractNumber: string;
+  staffMemberId: number;
+  agencyId?: number | null;
+  contractTypeCode: string;
+  jobRoleCode: string;
+  remunerationMode: StaffRemunerationMode;
+  baseSalary: number;
+  currency: string;
+  startDate: string;
+  endDate?: string | null;
+  probationEndDate?: string | null;
+  status: StaffContractStatus;
+  validatedBy?: string | null;
+}
+
+export interface StaffWritePayload {
+  matricule?: string;
+  agencyId?: number | null;
+  firstName: string;
+  lastName: string;
+  phoneNumber?: string;
+  email?: string;
+  jobRoleCode: string;
+  hireDate?: string;
+  preferredPaymentMode?: StaffPaymentMode;
+  mobileMoneyNumber?: string;
+  notes?: string;
+}
+
+export interface ContractCreatePayload {
+  contractTypeCode: string;
+  jobRoleCode: string;
+  remunerationMode: StaffRemunerationMode;
+  baseSalary: number;
+  startDate: string;
+  endDate?: string | null;
+  probationEndDate?: string | null;
+  notes?: string;
+}
+
+export interface PayrollScaleRule {
+  id?: number;
+  activityType: PayrollActivityType;
+  calcMode: 'PERCENTAGE' | 'FLAT_PER_OP' | 'TIERED';
+  ratePercent: number;
+  flatAmount: number;
+  minThreshold: number;
+  maxCap?: number | null;
+}
+
+export interface PayrollRoleScale {
+  id: number;
+  code: string;
+  name: string;
+  jobRoleCode: string;
+  agencyId?: number | null;
+  effectiveFrom: string;
+  effectiveTo?: string | null;
+  status: PayrollScaleStatus;
+  rules: PayrollScaleRule[];
+}
+
+export interface SimulationResult {
+  scaleCode: string;
+  scaleName: string;
+  lines: Array<{
+    activityType: PayrollActivityType;
+    baseAmount: number;
+    appliedRate: number;
+    earnedAmount: number;
+  }>;
+  totalEarned: number;
+}
+
+export interface PayrollDailyEarning {
+  id: number;
+  staffMemberId: number;
+  businessDate: string;
+  grossVariable: number;
+  adjustmentsTotal: number;
+  netVariable: number;
+  status: 'PROVISIONAL' | 'FROZEN';
+}
+
+export interface PayrollSalaryAdvance {
+  id: number;
+  staffMemberId: number;
+  payrollMonth: string;
+  amount: number;
+  reason?: string | null;
+  status: string;
+  requestedBy: string;
+}
+
+export interface PayrollRun {
+  id: number;
+  reference: string;
+  agencyId?: number | null;
+  payrollMonth: string;
+  status: PayrollRunStatus;
+  staffCount: number;
+  totalGross: number;
+  totalDeductions: number;
+  totalNet: number;
+  totalPaid: number;
+  preparedBy: string;
+  validatedBy?: string | null;
+}
+
+export interface PayrollPayslip {
+  id: number;
+  payrollRunId: number;
+  staffMemberId: number;
+  payrollMonth: string;
+  matricule: string;
+  staffFullName: string;
+  jobRoleCode: string;
+  authenticityCode: string;
+  baseSalaryProrated: number;
+  variableEarnings: number;
+  grossTotal: number;
+  deductionsTotal: number;
+  carriedOverDeductions: number;
+  netPayable: number;
+  paidAmount: number;
+  paymentStatus: 'UNPAID' | 'PARTIAL' | 'PAID';
+}
+
+export interface MyRemunerationView {
+  staffMemberId: number;
+  matricule: string;
+  fullName: string;
+  payrollMonth: string;
+  baseSalary: number;
+  variableEarningsMtd: number;
+  dailyEarnings: PayrollDailyEarning[];
+  advances: PayrollSalaryAdvance[];
+  payslips: PayrollPayslip[];
+}

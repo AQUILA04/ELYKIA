@@ -1,19 +1,19 @@
 .commercial-page {
-  --navy: var(--brand-primary, #003366);
-  --navy-dark: var(--brand-primary-dark, #002244);
-  --navy-pale: var(--brand-primary-pale, #e8eef6);
-  --navy-xpale: var(--brand-primary-xpale, #f0f4f9);
-  --bg-page: #f2f4f8;
-  --bg-white: #ffffff;
-  --border: #dde3ec;
-  --text-muted: #6b7a99;
-  --text-light: #9aacc4;
-  --green: #1d8a3c;
-  --orange: #c75000;
-  --kpi-cyan: var(--brand-secondary, #0095c8);
+  --navy: var(--brand-primary, var(--ely-primary));
+  --navy-dark: var(--brand-primary-dark, var(--ely-primary-dark));
+  --navy-pale: var(--brand-primary-pale, var(--ely-surface-subtle));
+  --navy-xpale: var(--brand-primary-xpale, var(--ely-surface-subtle));
+  --bg-page: var(--ely-surface-page);
+  --bg-white: var(--ely-surface-card);
+  --border: var(--ely-border-subtle);
+  --text-muted: var(--ely-text-muted);
+  --text-light: var(--ely-text-muted);
+  --green: var(--ely-success);
+  --orange: var(--ely-warning);
+  --kpi-cyan: var(--brand-secondary, var(--ely-accent));
   --radius: 12px;
   --radius-sm: 8px;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--ely-font-sans);
 }
 
 @keyframes commercialFadeUp {
@@ -70,7 +70,7 @@
 }
 .commercial-page .breadcrumb-link svg { width: 16px; height: 16px; }
 .commercial-page .date-display {
-  font-family: 'DM Mono', ui-monospace, monospace;
+  font-family: var(--ely-font-mono);
   font-size: 12px;
   color: var(--text-light);
 }
@@ -120,7 +120,7 @@
 .commercial-page .btn-primary {
   border: none;
   background: var(--navy);
-  color: #fff;
+  color: var(--ely-surface-card);
   padding: 8px 14px;
 }
 .commercial-page .btn-refresh svg,
@@ -131,7 +131,7 @@
   color: var(--navy);
   padding: 6px 10px;
 }
-.commercial-page .btn-detail.btn-danger { color: #b91c1c; border-color: #fecaca; }
+.commercial-page .btn-detail.btn-danger { color: var(--ely-danger); border-color: var(--ely-surface-subtle); }
 .commercial-page .btn-ghost {
   border: 1px solid var(--border);
   background: var(--bg-white);
@@ -168,7 +168,7 @@
 .commercial-page .kpi-delai::before { background: var(--orange); }
 .commercial-page .kpi-label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
 .commercial-page .kpi-value {
-  font-family: 'DM Mono', ui-monospace, monospace;
+  font-family: var(--ely-font-mono);
   font-size: 24px;
   font-weight: 700;
   margin-top: 4px;
@@ -206,7 +206,7 @@
   padding: 8px 10px;
   font-size: 14px;
   color: var(--navy-dark);
-  background: #fff;
+  background: var(--ely-surface-card);
   min-width: 220px;
 }
 .commercial-page .result-count { margin-left: auto; font-size: 13px; color: var(--text-muted); }
@@ -262,7 +262,7 @@
 .commercial-page .avatar-fallback.avatar-lg { width: 72px; height: 72px; font-size: 20px; }
 .commercial-page .muted { color: var(--text-muted); }
 .commercial-page .username {
-  font-family: 'DM Mono', ui-monospace, monospace;
+  font-family: var(--ely-font-mono);
   font-weight: 700;
   color: var(--navy);
 }
@@ -282,9 +282,9 @@
 }
 .commercial-page .form-actions { display: flex; gap: 8px; margin-top: 14px; }
 .commercial-page .notice {
-  background: #fff7ed;
-  border: 1px solid #fed7aa;
-  color: #9a3412;
+  background: var(--ely-surface-subtle);
+  border: 1px solid var(--ely-surface-subtle);
+  color: var(--ely-warning);
   border-radius: var(--radius-sm);
   padding: 12px 14px;
   margin-bottom: 14px;

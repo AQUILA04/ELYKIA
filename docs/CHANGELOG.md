@@ -9,6 +9,32 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [2.40.0] — 2026-12-15
+
+### Added
+
+- **Étape 4 — Personnel & Paie (nouveau 21ᵉ module Spring Modulith `payroll` + enrichissement `organization` & `securities`, migrations Flyway `V116`–`V121`).**
+  - **Annuaire personnel, contrats & alertes (`Lot 4.1`, `V116`–`V117`)** : tables `staff_job_role_ref`, `staff_contract_type_ref`, `staff_member` (backfill 1:1 depuis `promoter`), `staff_document`, `staff_change_history`, `staff_contract` (contrainte `EXCLUDE USING gist` anti-chevauchement), `staff_contract_amendment` et `staff_alert_log` ; durcissement `UserDetailsImpl.isEnabled()` + révocation immédiate des `RefreshToken` sur `UserService.setActive(id, false)` (`RG-05`) ; `StaffDirectoryService`, `StaffContractLifecycleService`, `StaffContractAlertScheduler` (J-30/J-15/J-7/J0 idempotent, `Clock` injectée) et `/api/v2/staff/**`.
+  - **21ᵉ module Modulith `payroll` — Barèmes & gains quotidiens (`Lot 4.2`, `V118`–`V119`)** : module `CLOSED` avec interface `api`, tables `payroll_role_scale`, `payroll_scale_rule`, `payroll_contract_rate_override`, `payroll_scale_history`, `payroll_daily_earning`, `payroll_daily_earning_line`, `payroll_earning_adjustment` (`RG-22`) et `payroll_earning_dispute` (`RG-31`) ; `CommissionScaleService` (résolution agence/global + simulateur) et `DailyEarningsCalculator`.
+  - **Retenues, campagnes de paie, bulletins & solde de tout compte (`Lot 4.3`, `V120`–`V121`)** : `DebtSettlementMode.SALARY_DEDUCTION` + `DebtService.settleFromPayroll`, natures `TreasuryMovementNature.PAYROLL_ADVANCE` / `PAYROLL_LOAN` / `PAYROLL_SALARY_PAYMENT` (`REQUIRES_FUNDS`), tables `payroll_salary_advance` (plafond 50 %), `payroll_staff_loan` + échéancier, `payroll_deduction_item`, `payroll_run` (`UNIQUE NULLS NOT DISTINCT`), `payroll_payslip` (code `ELY-PAY-*`), `payroll_payment` et `staff_exit_settlement` (checklist 6 points) ; double contrôle `preparedBy != validatedBy` (`CH-22 = B`), gel des gains à la validation et self-service `/api/v2/payroll/my-remuneration` (`RG-28`).
+  - **Catalogue IA & Guide** : 6 tables personnel non sensibles ajoutées à `schema-catalog.json` (tables salariales `payroll_*` exclues conformément au plan §7), chapitre `personnel_paie.md` ajouté et index RAG `user-guide-index.json` régénéré.
+
+## Frontend — [3.25.0] — 2026-12-15
+
+### Added
+
+- **Écrans Personnel & Paie (100 % standalone Angular 21, `--ely-*`, 0 hex) & fin migration tokens `equipe`/`debt`.**
+  - Nouvelle feature lazy-loaded `features/staff/` (`/equipe/personnel`, `/equipe/contracts`, `/equipe/remuneration/scales`, `/equipe/payroll`, `/my-profile`, `/my-remuneration`), `StaffPayrollApiService` et registre `app-modules.registry.ts`.
+  - Migration à `0 hex / 0 font-family` des features `commercial`, `gestion`, `locality`, `recruitment` et `debt` (cliquet `design-tokens-baseline.json` abaissé à `2969 hex / 507 font-family`).
+
+## Mobile — [3.9.0] — 2026-12-15
+
+### Added
+
+- **SQLite `v49` — Miroir local-first Personnel & Paie.**
+  - 6 tables locales ajoutées dans `MigrationService.migrateToV49` et `DatabaseService.createTables()` (`payroll_remuneration_summary_copy`, `payroll_daily_earning_copy`, `payroll_deduction_preview_copy`, `payroll_active_scale_copy`, `payroll_advance_request_local`, `payroll_payslip_copy`).
+  - `PayrollMirrorRepository` transactionnel, filtré par `commercialUsername`, avec estimateur local de commissions hors ligne (`CH-11 = B`).
+
 ## Backend — [2.39.0] — 2026-12-15
 
 ### Added

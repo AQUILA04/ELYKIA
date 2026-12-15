@@ -36,13 +36,20 @@ public class UserDetailsImpl implements UserDetails {
 
   private Collection<? extends GrantedAuthority> authorities;
 
+  private boolean enabled = true;
+
   public UserDetailsImpl(Long id, String username, String email, String password,
       Collection<? extends GrantedAuthority> authorities, String profil) {
-    this(id, username, email, password, authorities, profil, null);
+    this(id, username, email, password, authorities, profil, null, true);
   }
 
   public UserDetailsImpl(Long id, String username, String email, String password,
       Collection<? extends GrantedAuthority> authorities, String profil, Long agencyId) {
+    this(id, username, email, password, authorities, profil, agencyId, true);
+  }
+
+  public UserDetailsImpl(Long id, String username, String email, String password,
+      Collection<? extends GrantedAuthority> authorities, String profil, Long agencyId, boolean enabled) {
     this.id = id;
     this.username = username;
     this.email = email;
@@ -50,6 +57,7 @@ public class UserDetailsImpl implements UserDetails {
     this.authorities = authorities;
     this.profil = profil;
     this.agencyId = agencyId;
+    this.enabled = enabled;
   }
 
   public static UserDetailsImpl build(User user) {
@@ -58,8 +66,15 @@ public class UserDetailsImpl implements UserDetails {
                                .collect(Collectors.toList());
 
     Long agencyId = null;
+    boolean active = true;
     if (user.getUserAccount() != null) {
       agencyId = user.getUserAccount().getCurrentAgencyId();
+      if (Boolean.FALSE.equals(user.getUserAccount().getActive())) {
+        active = false;
+      }
+    }
+    if (user.getState() != null && user.getState() != com.optimize.common.entities.enums.State.ENABLED) {
+      active = false;
     }
 
     return new UserDetailsImpl(user.getId(),
@@ -68,7 +83,8 @@ public class UserDetailsImpl implements UserDetails {
                                user.getPassword(),
                                authorities,
                                user.getProfilName(),
-                               agencyId);
+                               agencyId,
+                               active);
   }
 
   @Override
@@ -111,7 +127,7 @@ public class UserDetailsImpl implements UserDetails {
 
   @Override
   public boolean isEnabled() {
-    return true;
+    return enabled;
   }
 
   @Override

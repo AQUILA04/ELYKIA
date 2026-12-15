@@ -1,20 +1,20 @@
 .debt-page {
-  --navy: var(--brand-primary, #003366);
-  --navy-dark: var(--brand-primary-dark, #002244);
-  --navy-pale: var(--brand-primary-pale, #e8eef6);
-  --navy-xpale: var(--brand-primary-xpale, #f0f4f9);
-  --bg-page: #f2f4f8;
-  --bg-white: #ffffff;
-  --border: #dde3ec;
-  --text-muted: #6b7a99;
-  --text-light: #9aacc4;
-  --green: #1d8a3c;
-  --green-pale: #e6f5eb;
-  --orange: #c75000;
-  --orange-pale: #fff3e6;
-  --red: #b91c1c;
-  --red-pale: #fef2f2;
-  --kpi-cyan: var(--brand-secondary, #0095c8);
+  --navy: var(--brand-primary, var(--ely-primary));
+  --navy-dark: var(--brand-primary-dark, var(--ely-primary-dark));
+  --navy-pale: var(--brand-primary-pale, var(--ely-surface-subtle));
+  --navy-xpale: var(--brand-primary-xpale, var(--ely-surface-subtle));
+  --bg-page: var(--ely-surface-page);
+  --bg-white: var(--ely-surface-card);
+  --border: var(--ely-border-subtle);
+  --text-muted: var(--ely-text-muted);
+  --text-light: var(--ely-text-muted);
+  --green: var(--ely-success);
+  --green-pale: var(--ely-success-soft);
+  --orange: var(--ely-warning);
+  --orange-pale: var(--ely-surface-subtle);
+  --red: var(--ely-danger);
+  --red-pale: var(--ely-surface-subtle);
+  --kpi-cyan: var(--brand-secondary, var(--ely-accent));
   --shadow-sm: 0 1px 3px rgba(0, 51, 102, 0.08);
   --radius: 12px;
   --radius-sm: 8px;
@@ -39,7 +39,7 @@
   height: calc(100vh - 80px);
   padding: 0;
   overflow: hidden;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--ely-font-sans);
   background-color: var(--bg-page);
 }
 
@@ -76,7 +76,7 @@
 .debt-page .breadcrumb-link svg { width: 16px; height: 16px; }
 
 .debt-page .date-display {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 11px;
   color: var(--text-light);
 }
@@ -101,11 +101,11 @@
   letter-spacing: .1em;
   text-transform: uppercase;
   color: var(--text-light);
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
 }
 
 .debt-page .last-update {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 11px;
   color: var(--text-light);
 }
@@ -156,7 +156,7 @@
   padding: 0 14px;
   border: none;
   border-radius: var(--radius-sm);
-  font-family: inherit;
+  font-family: var(--ely-font-sans);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -178,7 +178,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: transparent;
-  font-family: inherit;
+  font-family: var(--ely-font-sans);
   font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
@@ -226,7 +226,7 @@
   margin-bottom: 8px;
 }
 .debt-page .kpi-value {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 22px;
   font-weight: 700;
   line-height: 1.2;
@@ -285,7 +285,7 @@
   border: 1px solid var(--border);
   background: var(--bg-white);
   color: var(--navy);
-  font-family: inherit;
+  font-family: var(--ely-font-sans);
   font-size: 13px;
   font-weight: 500;
   outline: none;
@@ -336,7 +336,7 @@
 .debt-page .col-select { width: 44px; text-align: center; }
 .debt-page .col-ref,
 .debt-page .col-amount {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 12px;
 }
 .debt-page .col-ref { color: var(--text-muted); }
@@ -354,7 +354,7 @@
   text-transform: uppercase;
 }
 .debt-page .status-open { background: var(--orange-pale); color: var(--orange); }
-.debt-page .status-partial { background: #e8f6ff; color: #00658a; }
+.debt-page .status-partial { background: var(--ely-info-soft); color: var(--ely-accent-dark); }
 .debt-page .status-settled { background: var(--green-pale); color: var(--green); }
 .debt-page .status-cancelled { background: var(--red-pale); color: var(--red); }
 
@@ -364,7 +364,7 @@
   min-height: 32px;
   padding: 5px 10px;
   border-radius: var(--radius-sm);
-  font-family: inherit;
+  font-family: var(--ely-font-sans);
   font-size: 12px;
   font-weight: 600;
   background: var(--navy-xpale);
@@ -434,7 +434,7 @@
 }
 .debt-page .debt-modal-lead strong {
   color: var(--navy);
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
 }
 .debt-page .modal-actions {
   display: flex;

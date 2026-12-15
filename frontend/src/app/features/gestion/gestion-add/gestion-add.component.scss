@@ -20,7 +20,7 @@
   .form-header h1 {
     text-align: center;
     margin: 0;
-    color: #003366; /* Bleu foncé */
+    color: var(--ely-primary); /* Bleu foncé */
   }
   
   .form-group {
@@ -32,13 +32,13 @@
   .form-group label {
     font-weight: bold;
     margin-bottom: 5px; /* Marge en bas du label */
-    color: #003366; /* Bleu foncé */
+    color: var(--ely-primary); /* Bleu foncé */
   }
   
   .form-group .form-control {
     padding: 8px;
     font-size: 16px;
-    border: 1px solid #ccc;
+    border: 1px solid var(--ely-border-subtle);
     border-radius: 4px;
     box-sizing: border-box;
     color: black;
@@ -65,12 +65,12 @@
   }
   
   .btn-cancel {
-    background-color: #c90a17;
+    background-color: var(--ely-danger);
     color: white;
   }
   
   .btn-submit {
-    background-color: #003366; 
+    background-color: var(--ely-primary); 
     color: white;
   }
   

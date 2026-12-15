@@ -47,6 +47,8 @@ export const NON_MODULE_ROUTE_PREFIXES: readonly string[] = [
   '/ai-chat',
   '/user/change-password',
   '/modules',
+  '/my-profile',
+  '/my-remuneration',
 ];
 
 /**
@@ -829,6 +831,7 @@ export const APP_MODULES: readonly AppModule[] = [
       '/gestion',
       '/locality',
       '/recruitment',
+      '/equipe',
     ],
     sections: [
       {
@@ -865,8 +868,29 @@ export const APP_MODULES: readonly AppModule[] = [
         ],
       },
       {
-        title: 'Ressources humaines',
+        title: 'Ressources humaines & Paie',
         items: [
+          {
+            id: 'equipe.annuaire-personnel',
+            label: 'Annuaire Personnel & Contrats',
+            icon: 'groups',
+            route: '/equipe/personnel',
+            permissions: ['ROLE_STAFF_VIEW', 'ROLE_STAFF_MANAGE', 'ROLE_ADMIN'],
+          },
+          {
+            id: 'equipe.baremes-paie',
+            label: 'Barèmes de commissions',
+            icon: 'tune',
+            route: '/equipe/remuneration/scales',
+            permissions: ['ROLE_PAYROLL_SETTINGS', 'ROLE_PAYROLL_AUDIT', 'ROLE_ADMIN'],
+          },
+          {
+            id: 'equipe.campagnes-paie',
+            label: 'Campagnes de paie',
+            icon: 'payments',
+            route: '/equipe/payroll',
+            permissions: ['ROLE_PAYROLL_PREPARE', 'ROLE_PAYROLL_VALIDATE', 'ROLE_PAYROLL_PAY', 'ROLE_ADMIN'],
+          },
           {
             id: 'equipe.recrutement',
             label: 'Recrutement',

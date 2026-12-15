@@ -480,6 +480,48 @@ public class DebtService {
         return DebtMapper.toSettlementDto(saved);
     }
 
+    /**
+     * Règle une dette ouverte par retenue sur salaire (appelé par le module payroll lors de la validation de paie).
+     */
+    @Transactional
+    public DebtSettlementDto settleFromPayroll(Long debtId, double amount, String note, LocalDateTime performedAt) {
+        if (debtId == null || amount <= 0D) {
+            throw new CustomValidationException("Dette et montant positif requis pour une retenue sur salaire.");
+        }
+        DebtDocument debt = debtDocumentRepository.findById(debtId)
+                .orElseThrow(() -> new CustomValidationException("Dette introuvable: " + debtId));
+        if (debt.getDebtType() == DebtType.CASH_SURPLUS) {
+            throw new CustomValidationException("Un avoir ne se règle pas par retenue sur salaire.");
+        }
+        if (debt.getStatus() == DebtStatus.CANCELLED || debt.getStatus() == DebtStatus.SETTLED) {
+            throw new CustomValidationException("La dette " + debt.getReference() + " n'est plus ouverte.");
+        }
+        double apply = Math.min(safe(debt.getRemainingAmount()), ceil(amount));
+        if (apply <= 0D) {
+            throw new CustomValidationException("Aucun solde restant à imputer sur la dette " + debt.getReference() + ".");
+        }
+        debt.setPaidAmount(safe(debt.getPaidAmount()) + apply);
+        debt.refreshRemainingAndStatus();
+        debtDocumentRepository.save(debt);
+
+        DebtSettlement settlement = new DebtSettlement();
+        settlement.setReference(nextSettlementReference());
+        settlement.setSettlementMode(DebtSettlementMode.SALARY_DEDUCTION);
+        settlement.setAmount(apply);
+        settlement.setNote(note);
+        settlement.setPerformedBy(currentUsername());
+        settlement.setPerformedAt(performedAt);
+
+        DebtAllocation allocation = new DebtAllocation();
+        allocation.setDebtDocument(debt);
+        allocation.setAmount(apply);
+        settlement.addAllocation(allocation);
+
+        DebtSettlement saved = debtSettlementRepository.save(settlement);
+        log.info("[DebtService] Retenue salaire {} debt={} amount={}", saved.getReference(), debt.getReference(), apply);
+        return DebtMapper.toSettlementDto(saved);
+    }
+
     private DebtDocumentDto createCashDebtForDay(String commercialUsername, LocalDate day) {
         if (day == null) {
             throw new CustomValidationException("La date du jour est obligatoire.");

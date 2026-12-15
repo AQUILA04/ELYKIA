@@ -393,6 +393,58 @@ export const APP_ROUTES: Routes = [
           },
         },
       },
+
+      // Personnel & Paie (Module Équipe — Étape 4)
+      {
+        path: 'equipe',
+        loadChildren: () =>
+          import('@features/staff/staff.routes').then((m) => m.STAFF_ROUTES),
+        canActivate: [NgxPermissionsGuard],
+        data: {
+          permissions: {
+            only: [
+              'ROLE_STAFF_VIEW',
+              'ROLE_STAFF_MANAGE',
+              'ROLE_PAYROLL_SETTINGS',
+              'ROLE_PAYROLL_PREPARE',
+              'ROLE_PAYROLL_VALIDATE',
+              'ROLE_PAYROLL_PAY',
+              'ROLE_PAYROLL_AUDIT',
+              'ROLE_ADMIN',
+              'ROLE_ROOT',
+            ],
+            redirectTo: '/home',
+          },
+        },
+      },
+      {
+        path: 'my-profile',
+        loadComponent: () =>
+          import('@features/staff/pages/my-remuneration/my-remuneration.component').then(
+            (m) => m.MyRemunerationComponent,
+          ),
+        canActivate: [NgxPermissionsGuard],
+        data: {
+          permissions: {
+            only: ['ROLE_STAFF_SELF_VIEW', 'ROLE_STAFF_VIEW', 'ROLE_ADMIN', 'ROLE_ROOT'],
+            redirectTo: '/home',
+          },
+        },
+      },
+      {
+        path: 'my-remuneration',
+        loadComponent: () =>
+          import('@features/staff/pages/my-remuneration/my-remuneration.component').then(
+            (m) => m.MyRemunerationComponent,
+          ),
+        canActivate: [NgxPermissionsGuard],
+        data: {
+          permissions: {
+            only: ['ROLE_STAFF_SELF_VIEW', 'ROLE_STAFF_VIEW', 'ROLE_ADMIN', 'ROLE_ROOT'],
+            redirectTo: '/home',
+          },
+        },
+      },
     ],
   },
 ];
