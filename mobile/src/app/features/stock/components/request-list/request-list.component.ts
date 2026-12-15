@@ -1,5 +1,7 @@
 import { Component, Input, Output, EventEmitter } from '@angular/core';
-import { StockRequest } from '../../models/stock-request.model';
+import { Router } from '@angular/router';
+import { LinkedTontineOrder, StockRequest } from '../../models/stock-request.model';
+import { StockApiService } from '../../services/stock-api.service';
 
 @Component({
   selector: 'app-request-list',
@@ -14,6 +16,62 @@ export class RequestListComponent {
   @Input() cancellingId: number | null = null;
   @Output() operationTap = new EventEmitter<StockRequest>();
   @Output() cancelTap = new EventEmitter<StockRequest>();
+
+  linkedOrdersRequest: StockRequest | null = null;
+  linkedOrders: LinkedTontineOrder[] = [];
+  linkedOrdersLoading = false;
+
+  constructor(
+    private router: Router,
+    private stockApi: StockApiService
+  ) {}
+
+  linkedOrderBadge(count: number | undefined): string {
+    const value = count || 0;
+    return value > 1 ? `${value} commandes liées` : `${value} commande liée`;
+  }
+
+  linkedOrderStatusLabel(status: string | null | undefined): string {
+    switch (status) {
+      case 'PENDING': return 'En attente';
+      case 'VALIDATED': return 'Validée';
+      case 'DELIVERED': return 'Livrée';
+      case 'SESSION_INPROGRESS': return 'Session en cours';
+      case 'CANCELLED': return 'Annulée';
+      default: return status || '—';
+    }
+  }
+
+  openLinkedOrders(event: Event, request: StockRequest): void {
+    event.stopPropagation();
+    this.linkedOrdersRequest = request;
+    this.linkedOrders = [];
+    this.linkedOrdersLoading = true;
+    this.stockApi.getTontineLinkedOrders(request.id).subscribe({
+      next: orders => {
+        this.linkedOrders = orders || [];
+        this.linkedOrdersLoading = false;
+      },
+      error: () => {
+        this.linkedOrders = [];
+        this.linkedOrdersLoading = false;
+      }
+    });
+  }
+
+  closeLinkedOrders(): void {
+    this.linkedOrdersRequest = null;
+    this.linkedOrders = [];
+    this.linkedOrdersLoading = false;
+  }
+
+  openLinkedOrder(order: LinkedTontineOrder): void {
+    if (!order.memberId) {
+      return;
+    }
+    this.closeLinkedOrders();
+    this.router.navigate(['/tontine/member-detail', order.memberId]);
+  }
 
   onOperationTap(request: StockRequest): void {
     this.operationTap.emit(request);

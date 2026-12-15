@@ -7,7 +7,8 @@ import {
   StockRequest,
   StockRequestItemPayload,
   StockRequestCreateDto,
-  CreateStockRequestPayload
+  CreateStockRequestPayload,
+  LinkedTontineOrder
 } from '../models/stock-request.model';
 import {
   StockReturn,
@@ -124,6 +125,10 @@ export class StockApiService {
 
   getTontineRequestById(id: number): Observable<StockTontineRequest> {
     return this.http.get<StockTontineRequest>(`${this.baseUrl}/api/v1/stock-tontine-request/${id}`);
+  }
+
+  getTontineLinkedOrders(id: number): Observable<LinkedTontineOrder[]> {
+    return this.http.get<LinkedTontineOrder[]>(`${this.baseUrl}/api/v1/stock-tontine-request/${id}/linked-orders`);
   }
 
   getTontineReturnById(id: number): Observable<StockTontineReturn> {

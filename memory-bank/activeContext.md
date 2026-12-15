@@ -4,7 +4,9 @@ Arrêt au **2026-12-15** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.75.6** — Backend **1.73.11** — Mobile **2.58.9** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.75.7** — Backend **1.73.13** — Mobile **2.58.11** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Commandes liées au détail tontine** (2026-12-15, Backend 1.73.13, Frontend 2.75.7, Mobile 2.58.11). `GET /stock-tontine-request/{id}` renvoyait l'entité sans les liens `stock_tontine_request_delivery` : le détail web lisait `linkedOrderReferences`, rempli seulement pour le stock crédit. La liste tontine avait le nombre via `attachLinkedDeliveries`, pas le détail. Le détail et `GET /{id}/linked-orders` renvoient référence, client, statut et date prévue. La liste ne porte que `linkedOrderCount` (un `COUNT` groupé). Versions au-dessus de la PR #368 (1.73.12 / 2.58.10) pour éviter le choc.
 
 - **Non planifié, toutes les commandes** (2026-12-15, Backend 1.73.11, Frontend 2.75.6, Mobile 2.58.9). La liste « Membres concernés » en mode non planifié ne garde plus seulement le manque magasin : toute commande OPEN sans date y figure. Le manque est au moins la quantité des commandes sans demande active (`gapAtLeastUnlinked`). Les commandes déjà liées ne sont pas reliées une seconde fois. Mobile « sans date » : PENDING/VALIDATED, date vide, y compris non synchronisées.
 

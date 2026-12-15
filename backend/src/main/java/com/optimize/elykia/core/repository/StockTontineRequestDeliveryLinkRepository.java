@@ -42,6 +42,26 @@ public interface StockTontineRequestDeliveryLinkRepository
             @Param("stockRequestIds") Collection<Long> stockRequestIds);
 
     @Query("""
+            SELECT l.stockTontineRequest.id, COUNT(l.id)
+            FROM StockTontineRequestDeliveryLink l
+            WHERE l.stockTontineRequest.id IN :stockRequestIds
+              AND l.state <> 'DELETED'
+            GROUP BY l.stockTontineRequest.id
+            """)
+    List<Object[]> countByStockRequestIds(@Param("stockRequestIds") Collection<Long> stockRequestIds);
+
+    @Query("""
+            SELECT l FROM StockTontineRequestDeliveryLink l
+            JOIN FETCH l.delivery d
+            JOIN FETCH d.tontineMember m
+            JOIN FETCH m.client
+            WHERE l.stockTontineRequest.id = :stockRequestId
+              AND l.state <> 'DELETED'
+            ORDER BY d.reference
+            """)
+    List<StockTontineRequestDeliveryLink> findLinkedOrders(@Param("stockRequestId") Long stockRequestId);
+
+    @Query("""
             SELECT CASE WHEN COUNT(l) > 0 THEN true ELSE false END
             FROM StockTontineRequestDeliveryLink l
             JOIN l.stockTontineRequest sr

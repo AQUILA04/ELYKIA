@@ -158,6 +158,12 @@
                 <span class="linked-orders" *ngIf="req.cashSaleReference">
                   Vente comptant {{ req.cashSaleReference }}
                 </span>
+                <button type="button" class="btn-detail"
+                        *ngIf="channel === 'tontine' && (req.linkedOrderCount || 0) > 0"
+                        (click)="openLinkedOrders(req)"
+                        [attr.data-testid]="'e2e-linked-orders-' + req.id">
+                  <span class="status-badge status-validated">{{ linkedOrderBadge(req.linkedOrderCount) }}</span>
+                </button>
               </td>
               <td><span class="col-date">{{ req.requestDate | date:'dd/MM/yyyy' }}</span></td>
               <td><span class="col-date">{{ (req.deliveryDate | date:'dd/MM/yyyy') || '—' }}</span></td>
@@ -220,7 +226,7 @@
 </div>
 
 <!-- Modal Détails -->
-<div class="stock-modal-overlay" *ngIf="selectedRequest || detailsLoading" (click)="closeDetails()">
+<div class="stock-modal-overlay stock-request-page" *ngIf="selectedRequest || detailsLoading" (click)="closeDetails()">
   <div class="stock-modal" role="dialog" (click)="$event.stopPropagation()">
     <div class="stock-modal-header">
       <div class="modal-heading">
@@ -247,7 +253,36 @@
           <p *ngIf="selectedRequest.cashSaleReference">
             <strong>Vente comptant :</strong> {{ selectedRequest.cashSaleReference }}
           </p>
-          <p *ngIf="selectedRequest.linkedOrderReferences?.length">
+          <ng-container *ngIf="channel === 'tontine' && selectedRequest.linkedOrders?.length">
+            <h4>Commandes liées</h4>
+            <table class="modal-table">
+              <thead>
+                <tr>
+                  <th>Référence</th>
+                  <th>Client</th>
+                  <th>Statut</th>
+                  <th>Date prévue</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let order of selectedRequest.linkedOrders">
+                  <td>
+                    <button type="button" class="btn-detail" (click)="openLinkedOrder(order)">
+                      {{ order.reference }}
+                    </button>
+                  </td>
+                  <td>{{ order.clientName || '—' }}</td>
+                  <td>
+                    <span class="status-badge" [ngClass]="linkedOrderStatusClass(order.status)">
+                      {{ linkedOrderStatusLabel(order.status) }}
+                    </span>
+                  </td>
+                  <td>{{ (order.plannedDeliveryDate | date:'dd/MM/yyyy') || '—' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </ng-container>
+          <p *ngIf="channel !== 'tontine' && selectedRequest.linkedOrderReferences?.length">
             <strong>Commandes liées :</strong> {{ selectedRequest.linkedOrderReferences!.join(', ') }}
           </p>
         </div>
@@ -322,6 +357,60 @@
           {{ exportSelectionLoading ? 'Téléchargement…' : 'Télécharger' }}
         </button>
         <button type="button" class="btn-primary" (click)="closeDetails()">Fermer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="stock-modal-overlay stock-request-page" *ngIf="linkedOrdersRequest" (click)="closeLinkedOrders()">
+  <div class="stock-modal" role="dialog" (click)="$event.stopPropagation()">
+    <div class="stock-modal-header">
+      <div class="modal-heading">
+        <p class="modal-kicker">Commandes liées</p>
+        <h3>{{ linkedOrdersRequest.reference || '…' }}</h3>
+      </div>
+      <button type="button" class="modal-close" (click)="closeLinkedOrders()" aria-label="Fermer">&times;</button>
+    </div>
+    <div class="stock-modal-body">
+      <div *ngIf="linkedOrdersLoading" class="table-loading">
+        <div class="empty-state">
+          <div class="empty-icon">⏳</div>
+          <div class="empty-title">Chargement des commandes…</div>
+        </div>
+      </div>
+      <table class="modal-table" *ngIf="!linkedOrdersLoading">
+        <thead>
+          <tr>
+            <th>Référence</th>
+            <th>Client</th>
+            <th>Statut</th>
+            <th>Date prévue</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let order of linkedOrders">
+            <td>
+              <button type="button" class="btn-detail" (click)="openLinkedOrder(order)">
+                {{ order.reference }}
+              </button>
+            </td>
+            <td>{{ order.clientName || '—' }}</td>
+            <td>
+              <span class="status-badge" [ngClass]="linkedOrderStatusClass(order.status)">
+                {{ linkedOrderStatusLabel(order.status) }}
+              </span>
+            </td>
+            <td>{{ (order.plannedDeliveryDate | date:'dd/MM/yyyy') || '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="empty-state" *ngIf="!linkedOrdersLoading && linkedOrders.length === 0">
+        <div class="empty-title">Aucune commande liée</div>
+      </div>
+    </div>
+    <div class="stock-modal-footer">
+      <div class="modal-footer-group modal-footer-end">
+        <button type="button" class="btn-primary" (click)="closeLinkedOrders()">Fermer</button>
       </div>
     </div>
   </div>

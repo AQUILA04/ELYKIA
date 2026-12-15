@@ -26,6 +26,17 @@ export interface StockRequest {
   totalPurchasePrice?: number;
   items?: StockOperationLineItem[];
   updatedAt?: string;
+  linkedOrderCount?: number;
+  linkedOrders?: LinkedTontineOrder[];
+}
+
+export interface LinkedTontineOrder {
+  deliveryId: number;
+  memberId?: number | null;
+  reference: string;
+  clientName?: string | null;
+  status?: string | null;
+  plannedDeliveryDate?: string | null;
 }
 
 export interface StockRequestItemPayload {

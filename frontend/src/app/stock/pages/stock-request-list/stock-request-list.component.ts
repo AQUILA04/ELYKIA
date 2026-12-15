@@ -7,7 +7,7 @@ import { AuthService } from '../../../auth/service/auth.service';
 import { UserService } from '../../../user/service/user.service';
 import { FeatureFlagService, FeatureFlags } from 'src/app/shared/service/feature-flag.service';
 import { UserProfile } from '../../../shared/models/user-profile.enum';
-import { StockRequest, StockRequestItem, StockRequestListItem } from '../../models/stock-request.model';
+import { LinkedTontineOrder, StockRequest, StockRequestItem, StockRequestListItem } from '../../models/stock-request.model';
 import { StockListFilter, StockRequestKpis, StockRequestService } from '../../services/stock-request.service';
 import { StockTontineRequestService } from '../../../stock-tontine/services/stock-tontine-request.service';
 import { StockChannel } from '../../models/stock-channel';
@@ -71,6 +71,9 @@ export class StockRequestListComponent implements OnInit, OnDestroy {
   selectedRequest: StockRequest | null = null;
   detailReference: string | null = null;
   detailsLoading = false;
+  linkedOrdersRequest: StockRequestListItem | null = null;
+  linkedOrders: LinkedTontineOrder[] = [];
+  linkedOrdersLoading = false;
 
   selectedPeriod: StockPeriodKey = 'WEEK';
   previousMonths: MonthOption[] = [];
@@ -441,6 +444,65 @@ export class StockRequestListComponent implements OnInit, OnDestroy {
         });
       }
     });
+  }
+
+  linkedOrderBadge(count: number | undefined): string {
+    const value = count || 0;
+    return value > 1 ? `${value} commandes liées` : `${value} commande liée`;
+  }
+
+  linkedOrderStatusLabel(status: string | null | undefined): string {
+    switch (status) {
+      case 'PENDING': return 'En attente';
+      case 'VALIDATED': return 'Validée';
+      case 'DELIVERED': return 'Livrée';
+      case 'SESSION_INPROGRESS': return 'Session en cours';
+      case 'CANCELLED': return 'Annulée';
+      default: return status || '—';
+    }
+  }
+
+  linkedOrderStatusClass(status: string | null | undefined): string {
+    switch (status) {
+      case 'VALIDATED': return 'status-validated';
+      case 'DELIVERED': return 'status-delivered';
+      case 'CANCELLED': return 'status-cancelled';
+      default: return 'status-pending';
+    }
+  }
+
+  openLinkedOrders(request: StockRequestListItem): void {
+    if (!request.id) {
+      return;
+    }
+    this.linkedOrdersRequest = request;
+    this.linkedOrders = [];
+    this.linkedOrdersLoading = true;
+    this.tontineRequestService.getLinkedOrders(request.id).subscribe({
+      next: orders => {
+        this.linkedOrders = orders || [];
+        this.linkedOrdersLoading = false;
+      },
+      error: () => {
+        this.linkedOrdersLoading = false;
+        this.toastr.error('Les commandes liées n\'ont pas pu être chargées', 'Erreur');
+      }
+    });
+  }
+
+  closeLinkedOrders(): void {
+    this.linkedOrdersRequest = null;
+    this.linkedOrders = [];
+    this.linkedOrdersLoading = false;
+  }
+
+  openLinkedOrder(order: LinkedTontineOrder): void {
+    if (!order.memberId) {
+      return;
+    }
+    this.closeLinkedOrders();
+    this.closeDetails();
+    this.router.navigate(['/tontine/member', order.memberId]);
   }
 
   showDetails(request: StockRequestListItem): void {

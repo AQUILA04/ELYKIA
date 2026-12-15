@@ -33,7 +33,11 @@ import com.optimize.elykia.core.util.UserProfilConstant;
 import com.optimize.elykia.core.util.ArticleSortOrder;
 import com.optimize.elykia.core.util.StockRequestDeliveryPricing;
 import com.optimize.common.entities.exception.ResourceNotFoundException;
+import com.optimize.elykia.core.dto.stock.LinkedTontineOrderDto;
 import com.optimize.elykia.core.dto.stock.StockTontineRequestListDto;
+import com.optimize.elykia.core.entity.tontine.TontineMember;
+import com.optimize.elykia.core.enumaration.TontineDeliveryOrderStatus;
+import com.optimize.elykia.client.entity.Client;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -482,8 +486,29 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
 
     @Override
     public StockTontineRequest getById(Long id) {
-        return ((StockTontineRequestRepository) getRepository()).findByIdWithItems(id)
+        StockTontineRequest request = ((StockTontineRequestRepository) getRepository()).findByIdWithItems(id)
                 .orElseThrow(() -> new ResourceNotFoundException("resource.not.found"));
+        List<LinkedTontineOrderDto> orders = linkedOrders(id);
+        request.setLinkedOrders(orders);
+        request.setLinkedOrderReferences(orders.stream().map(LinkedTontineOrderDto::getReference).toList());
+        return request;
+    }
+
+    public List<LinkedTontineOrderDto> linkedOrders(Long id) {
+        if (deliveryLinkRepository == null || id == null) {
+            return List.of();
+        }
+        if (((StockTontineRequestRepository) getRepository()).findById(id).isEmpty()) {
+            throw new ResourceNotFoundException("resource.not.found");
+        }
+        List<LinkedTontineOrderDto> orders = new ArrayList<>();
+        for (StockTontineRequestDeliveryLink link : deliveryLinkRepository.findLinkedOrders(id)) {
+            if (link.getDelivery() == null) {
+                continue;
+            }
+            orders.add(toLinkedOrder(link.getDelivery()));
+        }
+        return orders;
     }
 
     private StockTontineRequest getByIdForDelivery(Long id) {
@@ -533,19 +558,36 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
             return;
         }
         List<Long> ids = rows.stream().map(StockTontineRequestListDto::getId).toList();
-        Map<Long, List<String>> refs = new java.util.HashMap<>();
-        for (StockTontineRequestDeliveryLink link : deliveryLinkRepository.findByStockRequestIds(ids)) {
-            if (link.getDelivery() == null || link.getStockTontineRequest() == null) {
-                continue;
-            }
-            TontineDelivery delivery = link.getDelivery();
-            String label = delivery.getReference() != null && !delivery.getReference().isBlank()
-                    ? delivery.getReference()
-                    : "LIV-" + delivery.getId();
-            refs.computeIfAbsent(link.getStockTontineRequest().getId(), id -> new ArrayList<>()).add(label);
+        Map<Long, Integer> counts = new HashMap<>();
+        for (Object[] row : deliveryLinkRepository.countByStockRequestIds(ids)) {
+            counts.put((Long) row[0], ((Number) row[1]).intValue());
         }
-        refs.values().forEach(list -> list.sort(String::compareTo));
-        rows.forEach(dto -> dto.setLinkedOrderReferences(refs.getOrDefault(dto.getId(), List.of())));
+        rows.forEach(dto -> dto.setLinkedOrderCount(counts.getOrDefault(dto.getId(), 0)));
+    }
+
+    private static LinkedTontineOrderDto toLinkedOrder(TontineDelivery delivery) {
+        TontineMember member = delivery.getTontineMember();
+        Client client = member == null ? null : member.getClient();
+        String name = client == null ? "" : joinName(client.getFirstname(), client.getLastname());
+        String reference = delivery.getReference() != null && !delivery.getReference().isBlank()
+                ? delivery.getReference()
+                : "LIV-" + delivery.getId();
+        String status = delivery.getOrderStatus() == TontineDeliveryOrderStatus.CANCELLED
+                ? TontineDeliveryOrderStatus.CANCELLED.name()
+                : (member == null || member.getDeliveryStatus() == null ? "" : member.getDeliveryStatus().name());
+        return new LinkedTontineOrderDto(
+                delivery.getId(),
+                member == null ? null : member.getId(),
+                reference,
+                name,
+                status,
+                delivery.getPlannedDeliveryDate());
+    }
+
+    private static String joinName(String firstname, String lastname) {
+        String first = firstname == null ? "" : firstname.trim();
+        String last = lastname == null ? "" : lastname.trim();
+        return (first + " " + last).trim();
     }
 
     public com.optimize.elykia.core.dto.stock.StockRequestKpiDto getKpis(String collector, LocalDate startDate, LocalDate endDate) {

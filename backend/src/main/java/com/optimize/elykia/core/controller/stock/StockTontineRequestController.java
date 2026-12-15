@@ -161,6 +161,12 @@ public class StockTontineRequestController {
         return ResponseEntity.ok(service.getById(id));
     }
 
+    @GetMapping("/{id}/linked-orders")
+    public ResponseEntity<List<com.optimize.elykia.core.dto.stock.LinkedTontineOrderDto>> linkedOrders(
+            @PathVariable Long id) {
+        return ResponseEntity.ok(service.linkedOrders(id));
+    }
+
     @GetMapping("/{id}/items")
     public ResponseEntity<List<StockTontineRequestItem>> getItems(@PathVariable Long id) {
         return ResponseEntity.ok(service.getItemsById(id));

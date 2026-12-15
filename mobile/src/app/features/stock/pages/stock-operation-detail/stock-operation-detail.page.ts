@@ -1,8 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlertController, ToastController } from '@ionic/angular';
-import { StockOperationLineItem } from '../../models/stock-request.model';
-import { StockRequest } from '../../models/stock-request.model';
+import { LinkedTontineOrder, StockOperationLineItem, StockRequest } from '../../models/stock-request.model';
 import { StockReturn } from '../../models/stock-return.model';
 import { StockApiService } from '../../services/stock-api.service';
 import { StockOperationContext, StockOperationKind } from '../stock-operation-create/stock-operation-create.page';
@@ -26,6 +25,7 @@ export class StockOperationDetailPage implements OnInit {
 
   operation!: StockOperation;
   items: StockOperationLineItem[] = [];
+  linkedOrders: LinkedTontineOrder[] = [];
 
   constructor(
     private route: ActivatedRoute,
@@ -79,6 +79,7 @@ export class StockOperationDetailPage implements OnInit {
         next: (operation) => {
           this.operation = operation;
           this.items = Array.isArray(operation.items) ? operation.items : [];
+          this.linkedOrders = operation.linkedOrders || [];
         },
         error: () => {
           this.router.navigate(['/tabs/stock']);
@@ -115,6 +116,24 @@ export class StockOperationDetailPage implements OnInit {
 
   goBack(): void {
     this.router.navigate(['/tabs/stock']);
+  }
+
+  openLinkedOrder(order: LinkedTontineOrder): void {
+    if (!order.memberId) {
+      return;
+    }
+    this.router.navigate(['/tontine/member-detail', order.memberId]);
+  }
+
+  linkedOrderStatusLabel(status: string | null | undefined): string {
+    switch (status) {
+      case 'PENDING': return 'En attente';
+      case 'VALIDATED': return 'Validée';
+      case 'DELIVERED': return 'Livrée';
+      case 'SESSION_INPROGRESS': return 'Session en cours';
+      case 'CANCELLED': return 'Annulée';
+      default: return status || '—';
+    }
   }
 
   get isRequest(): boolean {

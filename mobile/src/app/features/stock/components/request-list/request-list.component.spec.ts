@@ -1,9 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { IonicModule } from '@ionic/angular';
 import { By } from '@angular/platform-browser';
+import { Router } from '@angular/router';
+import { of } from 'rxjs';
 
 import { RequestListComponent } from './request-list.component';
 import { StockRequest } from '../../models/stock-request.model';
+import { StockApiService } from '../../services/stock-api.service';
 
 describe('RequestListComponent', () => {
   let component: RequestListComponent;
@@ -12,7 +15,11 @@ describe('RequestListComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [RequestListComponent],
-      imports: [IonicModule.forRoot()]
+      imports: [IonicModule.forRoot()],
+      providers: [
+        { provide: Router, useValue: { navigate: () => Promise.resolve(true) } },
+        { provide: StockApiService, useValue: { getTontineLinkedOrders: () => of([]) } }
+      ]
     }).compileComponents();
 
     fixture = TestBed.createComponent(RequestListComponent);

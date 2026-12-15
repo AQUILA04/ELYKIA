@@ -9,7 +9,15 @@ import com.optimize.elykia.core.entity.article.Articles;
 import com.optimize.elykia.core.entity.stock.StockTontineRequest;
 import com.optimize.elykia.core.entity.stock.StockTontineRequestItem;
 import com.optimize.elykia.core.enumaration.StockRequestStatus;
+import com.optimize.elykia.core.dto.stock.LinkedTontineOrderDto;
+import com.optimize.elykia.core.entity.stock.StockTontineRequestDeliveryLink;
+import com.optimize.elykia.core.entity.tontine.TontineDelivery;
+import com.optimize.elykia.core.entity.tontine.TontineMember;
+import com.optimize.elykia.core.enumaration.TontineDeliveryOrderStatus;
+import com.optimize.elykia.core.enumaration.TontineMemberDeliveryStatus;
+import com.optimize.elykia.core.repository.StockTontineRequestDeliveryLinkRepository;
 import com.optimize.elykia.core.repository.StockTontineRequestRepository;
+import com.optimize.elykia.client.entity.Client;
 import com.optimize.elykia.core.service.accounting.AccountingDayService;
 import com.optimize.elykia.core.service.report.PdfHtmlRenderer;
 import com.optimize.elykia.core.service.store.ArticlesService;
@@ -22,6 +30,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.thymeleaf.TemplateEngine;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -37,6 +46,8 @@ class StockTontineRequestServiceTest {
 
     @Mock
     private StockTontineRequestRepository repository;
+    @Mock
+    private StockTontineRequestDeliveryLinkRepository deliveryLinkRepository;
     @Mock
     private UserService userService;
     @Mock
@@ -179,6 +190,56 @@ class StockTontineRequestServiceTest {
 
         assertEquals(StockRequestStatus.CANCELLED, request.getStatus());
         verify(repository).saveAndFlush(request);
+    }
+
+    @Test
+    void getByIdReturnsTheLinkedOrdersMissingFromTheEntity() {
+        service.setDeliveryLinkRepository(deliveryLinkRepository);
+        StockTontineRequest request = request(4L, StockRequestStatus.VALIDATED);
+        when(repository.findByIdWithItems(4L)).thenReturn(Optional.of(request));
+        when(repository.findById(4L)).thenReturn(Optional.of(request));
+        when(deliveryLinkRepository.findLinkedOrders(4L)).thenReturn(List.of(link()));
+
+        StockTontineRequest loaded = service.getById(4L);
+
+        assertEquals(List.of("LIV-12"), loaded.getLinkedOrderReferences());
+        LinkedTontineOrderDto order = loaded.getLinkedOrders().get(0);
+        assertEquals(12L, order.getDeliveryId());
+        assertEquals(8L, order.getMemberId());
+        assertEquals("Awa Koffi", order.getClientName());
+        assertEquals("PENDING", order.getStatus());
+        assertEquals(LocalDate.of(2026, 12, 20), order.getPlannedDeliveryDate());
+    }
+
+    @Test
+    void linkedOrdersMarksACancelledOrder() {
+        service.setDeliveryLinkRepository(deliveryLinkRepository);
+        StockTontineRequest request = request(4L, StockRequestStatus.VALIDATED);
+        when(repository.findById(4L)).thenReturn(Optional.of(request));
+        StockTontineRequestDeliveryLink link = link();
+        link.getDelivery().setOrderStatus(TontineDeliveryOrderStatus.CANCELLED);
+        when(deliveryLinkRepository.findLinkedOrders(4L)).thenReturn(List.of(link));
+
+        assertEquals("CANCELLED", service.linkedOrders(4L).get(0).getStatus());
+    }
+
+    private static StockTontineRequestDeliveryLink link() {
+        Client client = new Client();
+        client.setFirstname("Awa");
+        client.setLastname("Koffi");
+        TontineMember member = new TontineMember();
+        member.setId(8L);
+        member.setClient(client);
+        member.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
+        TontineDelivery delivery = new TontineDelivery();
+        delivery.setId(12L);
+        delivery.setReference("LIV-12");
+        delivery.setTontineMember(member);
+        delivery.setOrderStatus(TontineDeliveryOrderStatus.OPEN);
+        delivery.setPlannedDeliveryDate(LocalDate.of(2026, 12, 20));
+        StockTontineRequestDeliveryLink link = new StockTontineRequestDeliveryLink();
+        link.setDelivery(delivery);
+        return link;
     }
 
     private Articles article(Long id, String name, String type, String marque, String model,
