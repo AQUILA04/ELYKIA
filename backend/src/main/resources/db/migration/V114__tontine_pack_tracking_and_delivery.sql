@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS public.tontine_pack_need_snapshot (
     pending_po_qty           INTEGER NOT NULL DEFAULT 0,
     to_buy_qty               INTEGER NOT NULL DEFAULT 0,
     computed_at              TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uq_tontine_pack_need_snapshot UNIQUE (snapshot_date, session_id, agency_id, article_id)
+    CONSTRAINT uq_tontine_pack_need_snapshot UNIQUE NULLS NOT DISTINCT (snapshot_date, session_id, agency_id, article_id)
 );
 
 CREATE INDEX IF NOT EXISTS idx_tontine_pack_need_snapshot_lookup

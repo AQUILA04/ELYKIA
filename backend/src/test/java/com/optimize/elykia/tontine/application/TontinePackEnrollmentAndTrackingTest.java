@@ -1,5 +1,6 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.common.entities.enums.State;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.elykia.client.entity.Client;
 import com.optimize.elykia.inventory.domain.Articles;
@@ -18,6 +19,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -110,7 +112,7 @@ class TontinePackEnrollmentAndTrackingTest {
     }
 
     @Test
-    void changeMemberPack_createsPendingApprovalOutOfDeadline() {
+    void changeMemberPack_createsPendingApprovalOutOfDeadline_andBlocksSecondPending() {
         TontineSession session = new TontineSession();
         session.setId(1L);
         TontineMember member = new TontineMember();
@@ -128,24 +130,57 @@ class TontinePackEnrollmentAndTrackingTest {
         target.setScopeAllAgencies(true);
 
         when(memberRepository.findById(12L)).thenReturn(Optional.of(member));
-        when(packRepository.findByIdForUpdate(8L)).thenReturn(Optional.of(target));
+        when(packHistoryRepository.existsByTontineMemberIdAndStatus(12L, TontinePackChangeStatus.PENDING_APPROVAL))
+                .thenReturn(false, true);
+        when(packRepository.findById(8L)).thenReturn(Optional.of(target));
         when(settings.packMinDailyStake()).thenReturn(new BigDecimal("200"));
         when(settings.packSelectionDeadlineDays()).thenReturn(30);
         when(packHistoryRepository.save(any(TontineMemberPackHistory.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        TontinePackDtos.MemberPackChangeView view = enrollmentService.changeMemberPack(12L, 8L, "Besoin modifié", false);
-
+        TontinePackDtos.MemberPackChangeView view = enrollmentService.changeMemberPack(12L, 8L, "Besoin modifié", false, null);
         assertEquals(TontinePackChangeStatus.PENDING_APPROVAL, view.status());
         assertEquals(7L, member.getTontinePackId());
+
+        // Seconde demande concurrente refusée
+        assertThrows(CustomValidationException.class,
+                () -> enrollmentService.changeMemberPack(12L, 8L, "Doublon", false, null));
     }
 
     @Test
-    void decideSubstitution_preservesAllocatedLineAmount() {
+    void decidePackChange_rejectsWhenMemberReceivedDeliveryOrPackChanged() {
+        TontineMemberPackHistory history = new TontineMemberPackHistory();
+        history.setId(55L);
+        history.setTontineMemberId(12L);
+        history.setOldPackId(7L);
+        history.setNewPackId(8L);
+        history.setStatus(TontinePackChangeStatus.PENDING_APPROVAL);
+
+        TontineMember member = new TontineMember();
+        member.setId(12L);
+        member.setTontinePackId(7L);
+        member.setDelivery(new TontineDelivery());
+
+        when(packHistoryRepository.findById(55L)).thenReturn(Optional.of(history));
+        when(memberRepository.findById(12L)).thenReturn(Optional.of(member));
+
+        assertThrows(CustomValidationException.class,
+                () -> enrollmentService.decidePackChange(55L, true, "OK", null));
+
+        // Sans livraison mais pack courant modifié entre-temps
+        member.setDelivery(null);
+        member.setTontinePackId(9L);
+        assertThrows(CustomValidationException.class,
+                () -> enrollmentService.decidePackChange(55L, true, "OK", null));
+    }
+
+    @Test
+    void decideSubstitution_updatesLinePricingAndPreservesAllocatedAmount_andRejectsDelivered() {
         TontinePackSubstitutionRequest sub = new TontinePackSubstitutionRequest();
         sub.setId(3L);
         sub.setDeliveryId(40L);
         sub.setOriginalArticleId(100L);
         sub.setReplacementArticleId(200L);
+        sub.setQuantity(2);
         sub.setStatus(TontinePackSubstitutionStatus.PENDING);
 
         Articles orig = new Articles();
@@ -154,13 +189,19 @@ class TontinePackEnrollmentAndTrackingTest {
         Articles repl = new Articles();
         repl.setId(200L);
         repl.setName("Riz B");
+        repl.setStockQuantity(10);
+        repl.setReservedQuantity(0);
 
+        TontineMember member = new TontineMember();
+        member.setDeliveryStatus(TontineMemberDeliveryStatus.VALIDATED);
         TontineDeliveryItem item = new TontineDeliveryItem();
         item.setArticles(orig);
         item.setArticleName("Riz A");
+        item.setQuantity(2);
         item.setAllocatedLineAmount(new BigDecimal("18000.00"));
         TontineDelivery delivery = new TontineDelivery();
         delivery.setId(40L);
+        delivery.setTontineMember(member);
         delivery.addItem(item);
 
         when(substitutionRepository.findById(3L)).thenReturn(Optional.of(sub));
@@ -168,11 +209,58 @@ class TontinePackEnrollmentAndTrackingTest {
         when(articlesRepository.findById(200L)).thenReturn(Optional.of(repl));
         when(substitutionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        TontinePackDtos.SubstitutionView result = trackingService.decideSubstitution(3L, true);
+        TontinePackDtos.SubstitutionView result = trackingService.decideSubstitution(3L, true, null);
 
         assertEquals(TontinePackSubstitutionStatus.APPROVED, result.status());
         assertEquals(200L, item.getArticles().getId());
         assertEquals(100L, item.getSubstitutedFromArticleId());
         assertEquals(new BigDecimal("18000.00"), item.getAllocatedLineAmount());
+        assertEquals(new BigDecimal("18000.00"), item.getTotalPrice());
+        assertEquals(new BigDecimal("9000.00"), item.getUnitPrice());
+        assertEquals(18000.0d, item.getSaleLine().getLineAmount());
+
+        // Refus si livraison déjà DELIVERED
+        sub.setStatus(TontinePackSubstitutionStatus.PENDING);
+        member.setDeliveryStatus(TontineMemberDeliveryStatus.DELIVERED);
+        assertThrows(CustomValidationException.class,
+                () -> trackingService.decideSubstitution(3L, true, null));
+    }
+
+    @Test
+    void computeNeedsReadOnly_excludesAlreadyDeliveredMembersAndDoesNotPersist() {
+        TontinePack pack = new TontinePack();
+        pack.setId(7L);
+        pack.setPackPrice(new BigDecimal("20000"));
+        TontinePackItem pi = new TontinePackItem();
+        pi.setArticleId(100L);
+        pi.setArticleName("Riz");
+        pi.setQuantity(2);
+        pi.setUnitsPerPack(1);
+        pack.getItems().add(pi);
+
+        TontineMember active = new TontineMember();
+        active.setTontinePackId(7L);
+        active.setAvailableContribution(new BigDecimal("20000"));
+        active.setDeliveryStatus(TontineMemberDeliveryStatus.SESSION_INPROGRESS);
+
+        TontineMember delivered = new TontineMember();
+        delivered.setTontinePackId(7L);
+        delivered.setDeliveryStatus(TontineMemberDeliveryStatus.DELIVERED);
+
+        Articles art = new Articles();
+        art.setId(100L);
+        art.setStockQuantity(1);
+        art.setReservedQuantity(0);
+
+        when(packRepository.findByTontineSessionIdOrderByPackPriceAsc(1L)).thenReturn(List.of(pack));
+        when(memberRepository.findByTontineSessionIdAndState(1L, State.ENABLED)).thenReturn(List.of(active, delivered));
+        when(projectedBalanceCalculator.projectExact(active)).thenReturn(new BigDecimal("20000"));
+        when(articlesRepository.findAllById(any())).thenReturn(List.of(art));
+
+        List<TontinePackDtos.NeedArticleRow> rows = trackingService.computeNeedsReadOnly(1L, null);
+        assertEquals(1, rows.size());
+        assertEquals(2, rows.get(0).maxQty());
+        assertEquals(1, rows.get(0).toBuyQty());
+        verify(needSnapshotRepository, never()).save(any());
     }
 }

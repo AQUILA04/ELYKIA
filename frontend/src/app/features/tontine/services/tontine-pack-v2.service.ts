@@ -177,6 +177,13 @@ export class TontinePackV2Service {
     return this.http.get<ApiEnvelope<TontineNeedArticleRow[]>>(`${this.baseUrl}/needs`, { params }).pipe(map((r) => r.data ?? []));
   }
 
+  refreshNeeds(sessionId?: number | null, agencyId?: number | null): Observable<TontineNeedArticleRow[]> {
+    let params = new HttpParams();
+    if (sessionId) params = params.set('sessionId', String(sessionId));
+    if (agencyId) params = params.set('agencyId', String(agencyId));
+    return this.http.post<ApiEnvelope<TontineNeedArticleRow[]>>(`${this.baseUrl}/needs/refresh`, {}, { params }).pipe(map((r) => r.data ?? []));
+  }
+
   getDashboard(sessionId?: number | null): Observable<TontinePackDashboardView> {
     let params = new HttpParams();
     if (sessionId) params = params.set('sessionId', String(sessionId));

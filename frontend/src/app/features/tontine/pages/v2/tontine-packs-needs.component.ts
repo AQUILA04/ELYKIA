@@ -24,7 +24,7 @@ import { TontineNeedArticleRow, TontinePackV2Service } from '../../services/tont
       >
         <div header-actions class="tp-actions">
           <a class="tp-btn" routerLink="/tontine/packs">Catalogue packs</a>
-          <button type="button" class="tp-btn tp-btn--primary" (click)="load()" [disabled]="loading()">
+          <button type="button" class="tp-btn tp-btn--primary" (click)="refresh()" [disabled]="loading()">
             {{ loading() ? 'Calcul…' : 'Recalculer' }}
           </button>
         </div>
@@ -106,9 +106,24 @@ export class TontinePacksNeedsComponent implements OnInit {
         this.rows.set(list);
         this.loading.set(false);
       },
-      error: () => {
+      error: (err) => {
         this.loading.set(false);
-        this.alerts.showError('Impossible de calculer les besoins en articles.');
+        this.alerts.showError(err?.error?.message || 'Impossible de charger les besoins en articles.');
+      },
+    });
+  }
+
+  refresh(): void {
+    this.loading.set(true);
+    this.service.refreshNeeds().subscribe({
+      next: (list) => {
+        this.rows.set(list);
+        this.loading.set(false);
+        this.alerts.showSuccess('Instantané des besoins recalculé.');
+      },
+      error: (err) => {
+        this.loading.set(false);
+        this.alerts.showError(err?.error?.message || 'Impossible de recalculer les besoins en articles.');
       },
     });
   }

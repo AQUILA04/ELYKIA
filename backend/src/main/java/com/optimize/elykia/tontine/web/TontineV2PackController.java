@@ -1,7 +1,9 @@
 package com.optimize.elykia.tontine.web;
 
+import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.util.Response;
 import com.optimize.common.entities.util.ResponseUtil;
+import com.optimize.common.securities.security.agency.AgencyContext;
 import com.optimize.elykia.tontine.application.TontinePackCatalogService;
 import com.optimize.elykia.tontine.application.TontinePackEnrollmentService;
 import com.optimize.elykia.tontine.application.TontinePackTrackingAndDeliveryService;
@@ -17,7 +19,8 @@ import org.springframework.web.bind.annotation.*;
 
 /**
  * API REST v2 des Packs Tontine (`/api/v2/tontine/packs/**`) — Lots 3.1 & 3.2.
- * Masquage strict des coûts et marges prévisionnelles hors {@code ROLE_TONTINE_PACK_MANAGE} / {@code ROLE_ADMIN} (RG-48).
+ * Masquage strict des coûts et marges prévisionnelles hors {@code ROLE_TONTINE_PACK_MANAGE} / {@code ROLE_ADMIN} (RG-48),
+ * cloisonnement strict par agence via {@link AgencyContext} et séparation lecture / écriture.
  */
 @RestController
 @RequestMapping("/api/v2/tontine/packs")
@@ -27,6 +30,10 @@ public class TontineV2PackController {
     private static final String VIEW = "hasAnyAuthority('ROLE_TONTINE','ROLE_CONSULT_TONTINE','ROLE_EDIT_TONTINE',"
             + "'ROLE_TONTINE_COLLECT','ROLE_TONTINE_ORDER_CREATE','ROLE_TONTINE_ORDER_VALIDATE',"
             + "'ROLE_TONTINE_DELIVER','ROLE_TONTINE_SESSION_MANAGE','ROLE_TONTINE_PACK_MANAGE','ROLE_ADMIN')";
+    private static final String WRITE_MEMBER = "hasAnyAuthority('ROLE_EDIT_TONTINE','ROLE_TONTINE_COLLECT',"
+            + "'ROLE_TONTINE_PACK_MANAGE','ROLE_TONTINE_PACK_CHANGE_APPROVE','ROLE_ADMIN')";
+    private static final String SUBSTITUTION_REQUEST = "hasAnyAuthority('ROLE_STOREKEEPER','ROLE_STOREKEEPER_MANAGER',"
+            + "'ROLE_TONTINE_ORDER_VALIDATE','ROLE_TONTINE_PACK_MANAGE','ROLE_ADMIN')";
     private static final String MANAGE = "hasAnyAuthority('ROLE_TONTINE_PACK_MANAGE','ROLE_ADMIN')";
     private static final String APPROVE = "hasAnyAuthority('ROLE_TONTINE_PACK_CHANGE_APPROVE','ROLE_ADMIN')";
 
@@ -50,8 +57,9 @@ public class TontineV2PackController {
     public ResponseEntity<Response> listPublished(
             @RequestParam(required = false) Long sessionId,
             @RequestParam(required = false) Long agencyId) {
+        Long scopedAgency = resolveScopedAgency(agencyId);
         return ResponseEntity.ok(ResponseUtil.successResponse(
-                catalogService.listPublishedForAgency(sessionId, agencyId)));
+                catalogService.listPublishedForAgency(sessionId, scopedAgency)));
     }
 
     @GetMapping("/{id}")
@@ -111,7 +119,7 @@ public class TontineV2PackController {
     }
 
     @PostMapping("/members/{memberId}/change")
-    @PreAuthorize(VIEW)
+    @PreAuthorize(WRITE_MEMBER)
     public ResponseEntity<Response> changeMemberPack(
             @PathVariable Long memberId,
             @RequestBody TontinePackDtos.ChangeMemberPackRequest request,
@@ -121,13 +129,15 @@ public class TontineV2PackController {
                         memberId,
                         request != null ? request.newPackId() : null,
                         request != null ? request.reason() : null,
-                        canApproveChanges(auth))));
+                        canApproveChanges(auth),
+                        AgencyContext.getCurrentAgencyId())));
     }
 
     @GetMapping("/members/{memberId}/history")
     @PreAuthorize(VIEW)
     public ResponseEntity<Response> memberHistory(@PathVariable Long memberId) {
-        return ResponseEntity.ok(ResponseUtil.successResponse(enrollmentService.listMemberHistory(memberId)));
+        return ResponseEntity.ok(ResponseUtil.successResponse(
+                enrollmentService.listMemberHistory(memberId, AgencyContext.getCurrentAgencyId())));
     }
 
     @GetMapping("/changes/pending")
@@ -144,7 +154,8 @@ public class TontineV2PackController {
                 enrollmentService.decidePackChange(
                         historyId,
                         request != null && Boolean.TRUE.equals(request.approve()),
-                        request != null ? request.note() : null)));
+                        request != null ? request.note() : null,
+                        AgencyContext.getCurrentAgencyId())));
     }
 
     @GetMapping("/tracking")
@@ -154,17 +165,31 @@ public class TontineV2PackController {
             @RequestParam(required = false) Long agencyId,
             @RequestParam(required = false) String commercialUsername,
             @RequestParam(required = false) Long packId) {
+        Long scopedAgency = resolveScopedAgency(agencyId);
         return ResponseEntity.ok(ResponseUtil.successResponse(
-                trackingService.listMemberProgress(sessionId, agencyId, commercialUsername, packId)));
+                trackingService.listMemberProgress(sessionId, scopedAgency, commercialUsername, packId)));
     }
 
+    /** Lecture seule des besoins par article (n'écrit aucun instantané en base). */
     @GetMapping("/needs")
     @PreAuthorize(VIEW)
     public ResponseEntity<Response> needs(
             @RequestParam(required = false) Long sessionId,
             @RequestParam(required = false) Long agencyId) {
+        Long scopedAgency = resolveScopedAgency(agencyId);
         return ResponseEntity.ok(ResponseUtil.successResponse(
-                trackingService.computeAndSaveNeeds(sessionId, agencyId)));
+                trackingService.computeNeedsReadOnly(sessionId, scopedAgency)));
+    }
+
+    /** Recalcul et persistance de l'instantané quotidien des besoins (écriture réservée au gestionnaire). */
+    @PostMapping("/needs/refresh")
+    @PreAuthorize(MANAGE)
+    public ResponseEntity<Response> refreshNeeds(
+            @RequestParam(required = false) Long sessionId,
+            @RequestParam(required = false) Long agencyId) {
+        Long scopedAgency = resolveScopedAgency(agencyId);
+        return ResponseEntity.ok(ResponseUtil.successResponse(
+                trackingService.computeAndSaveNeeds(sessionId, scopedAgency)));
     }
 
     @GetMapping("/dashboard")
@@ -172,22 +197,23 @@ public class TontineV2PackController {
     public ResponseEntity<Response> dashboard(
             @RequestParam(required = false) Long sessionId, Authentication auth) {
         return ResponseEntity.ok(ResponseUtil.successResponse(
-                trackingService.buildDashboard(sessionId, canSeeFinancials(auth))));
+                trackingService.buildDashboard(sessionId, AgencyContext.getCurrentAgencyId(), canSeeFinancials(auth))));
     }
 
     @GetMapping("/members/{memberId}/handover-preview")
     @PreAuthorize(VIEW)
     public ResponseEntity<Response> handoverPreview(@PathVariable Long memberId) {
         return ResponseEntity.ok(ResponseUtil.successResponse(
-                trackingService.previewHandoverSettlement(memberId)));
+                trackingService.previewHandoverSettlement(memberId, AgencyContext.getCurrentAgencyId())));
     }
 
     @PostMapping("/deliveries/{deliveryId}/substitutions")
-    @PreAuthorize(VIEW)
+    @PreAuthorize(SUBSTITUTION_REQUEST)
     public ResponseEntity<Response> requestSubstitution(
             @PathVariable Long deliveryId, @RequestBody TontinePackDtos.SubstitutionRequestDto request) {
         return new ResponseEntity<>(
-                ResponseUtil.successResponse(trackingService.requestSubstitution(deliveryId, request)),
+                ResponseUtil.successResponse(
+                        trackingService.requestSubstitution(deliveryId, request, AgencyContext.getCurrentAgencyId())),
                 HttpStatus.CREATED);
     }
 
@@ -203,7 +229,20 @@ public class TontineV2PackController {
             @PathVariable Long substitutionId, @RequestBody TontinePackDtos.DecideRequest request) {
         return ResponseEntity.ok(ResponseUtil.successResponse(
                 trackingService.decideSubstitution(
-                        substitutionId, request != null && Boolean.TRUE.equals(request.approve()))));
+                        substitutionId,
+                        request != null && Boolean.TRUE.equals(request.approve()),
+                        AgencyContext.getCurrentAgencyId())));
+    }
+
+    private static Long resolveScopedAgency(Long requestedAgencyId) {
+        Long current = AgencyContext.getCurrentAgencyId();
+        if (current != null) {
+            if (requestedAgencyId != null && !current.equals(requestedAgencyId)) {
+                throw new CustomValidationException("Accès refusé : agence non autorisée.");
+            }
+            return current;
+        }
+        return requestedAgencyId;
     }
 
     private static boolean canSeeFinancials(Authentication auth) {

@@ -44,6 +44,10 @@ export class DatabaseService {
     private financialWriteGuard: FinancialWriteGuardService
   ) { }
 
+  getDb(): SQLiteDBConnection | null {
+    return this.db;
+  }
+
   async initializeDatabase(): Promise<void> {
     try {
       await this.initializeDatabaseOnce();
@@ -599,6 +603,10 @@ export class DatabaseService {
             societyShareStatus TEXT,
             societyShareLocked INTEGER DEFAULT 0,
             societyShareComputed REAL,
+            tontinePackId INTEGER,
+            formulaType TEXT DEFAULT 'FREE',
+            packName TEXT,
+            packPrice REAL,
             FOREIGN KEY(tontineSessionId) REFERENCES tontine_sessions(id)
             -- IMPORTANT:
             -- On ne met plus de contrainte FOREIGN KEY(clientId) ici, car l'ID du client
@@ -640,7 +648,9 @@ export class DatabaseService {
             confirmedAmount REAL,
             societyShareAmount REAL DEFAULT 0 CHECK(TYPEOF(societyShareAmount) IN ('integer', 'real') OR societyShareAmount IS NULL),
             contributionMonth TEXT,
-            advanceToNextMonth BOOLEAN DEFAULT 0
+            advanceToNextMonth BOOLEAN DEFAULT 0,
+            cotisationDate TEXT,
+            receivedOn TEXT
             -- IMPORTANT:
             -- Pas de contrainte FOREIGN KEY(tontineMemberId) ici pour éviter les erreurs
             -- lors du passage de l'ID membre de tontine local à l'ID serveur pendant la synchro.
@@ -668,9 +678,42 @@ export class DatabaseService {
             declaredSocietyShare REAL,
             societyShareReference TEXT,
             societyShareComment TEXT,
+            tontinePackId INTEGER,
+            packName TEXT,
+            packPrice REAL,
+            surplusAmount REAL,
+            topupAmount REAL,
             FOREIGN KEY(tontineMemberId) REFERENCES tontine_members(id)
             -- IMPORTANT:
             -- Pas de contrainte FOREIGN KEY(tontineMemberId) ici non plus, même raison que ci-dessus.
+        );
+
+        -- Tables des packs tontine publiés hors ligne (v48)
+        CREATE TABLE IF NOT EXISTS tontine_packs (
+            id INTEGER PRIMARY KEY,
+            tontineSessionId INTEGER NOT NULL,
+            code TEXT NOT NULL,
+            name TEXT NOT NULL,
+            description TEXT,
+            retailValue REAL NOT NULL DEFAULT 0,
+            packPrice REAL NOT NULL DEFAULT 0,
+            discountAmount REAL NOT NULL DEFAULT 0,
+            associatedDailyStake REAL NOT NULL DEFAULT 200,
+            quota INTEGER,
+            enrolledCount INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'PUBLISHED',
+            syncedAt TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS tontine_pack_items (
+            id INTEGER PRIMARY KEY,
+            packId INTEGER NOT NULL,
+            articleId INTEGER NOT NULL,
+            articleName TEXT NOT NULL,
+            quantity INTEGER NOT NULL DEFAULT 1,
+            tontineUnitPrice REAL NOT NULL DEFAULT 0,
+            retailLineAmount REAL NOT NULL DEFAULT 0,
+            allocatedLineAmount REAL NOT NULL DEFAULT 0
         );
 
         -- Parts société saisies hors ligne sur la fiche membre (envoyées à la synchronisation)

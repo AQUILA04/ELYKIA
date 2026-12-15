@@ -10,4 +10,8 @@ public interface TontineMemberPackHistoryRepository extends JpaRepository<Tontin
     List<TontineMemberPackHistory> findByTontineMemberIdOrderByOccurredAtDesc(Long tontineMemberId);
 
     List<TontineMemberPackHistory> findByStatusOrderByOccurredAtDesc(TontinePackChangeStatus status);
+
+    boolean existsByTontineMemberIdAndStatus(Long tontineMemberId, TontinePackChangeStatus status);
+
+    boolean existsByNewPackIdAndStatus(Long newPackId, TontinePackChangeStatus status);
 }
