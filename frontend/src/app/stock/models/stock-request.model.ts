@@ -35,6 +35,7 @@ export interface StockRequestListItem {
   deliveryDate?: string;
   status?: StockRequestStatus;
   linkedOrderReferences?: string[];
+  linkedOrderCount?: number;
   cashSaleReference?: string;
 }
 
@@ -56,7 +57,17 @@ export interface StockRequest {
   year?: number;
   note?: string;
   linkedOrderReferences?: string[];
+  linkedOrders?: LinkedTontineOrder[];
   cashSaleReference?: string;
+}
+
+export interface LinkedTontineOrder {
+  deliveryId: number;
+  memberId?: number | null;
+  reference: string;
+  clientName?: string | null;
+  status?: string | null;
+  plannedDeliveryDate?: string | null;
 }
 
 export interface StockRequestCreateDto {

@@ -9,6 +9,12 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [1.73.13] — 2026-12-15
+
+### Fixed
+
+- **Détail d'une demande de sortie tontine —** les commandes liées (référence, client, statut, date prévue) sont renvoyées avec la demande. La liste indique seulement leur nombre, en une requête pour la page. Le détail d'une commande se lit par `GET /api/v1/stock-tontine-request/{id}/linked-orders`.
+
 ## Backend — [1.73.12] — 2026-12-15
 
 ### Fixed
@@ -45,6 +51,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Guide utilisateur (index IA) —** l'index de l'assistant reprend la nouvelle précision sur le stock tontine du récapitulatif de remise (mobile). Aucun changement de code.
+
+## Mobile — [2.58.11] — 2026-12-15
+
+### Added
+
+- **Sorties tontine —** le badge **Commandes liées** ouvre la liste des commandes. Une commande ouvre la fiche du membre. Le détail de la demande montre la même liste.
 
 ## Mobile — [2.58.10] — 2026-12-15
 
@@ -107,6 +119,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Annulation d'une commande tontine dont la sortie est livrée —** l'annulation n'est plus refusée quand la demande de sortie liée est déjà **Livrée**. La commande passe à **Annulée** et son lien avec la demande est retiré (elle n'apparaît plus dans **Commandes liées**). La demande livrée garde ses articles, quantités, montants, parts et son statut. Aucun retour de stock automatique : le retour des articles reste une demande de retour. Une demande **En attente** ou **Validée** est toujours annulée, ou allégée de cette commande.
+
+## Frontend — [2.75.7] — 2026-12-15
+
+### Added
+
+- **Demandes de sortie tontine —** un badge **Commandes liées** affiche le nombre. Il ouvre la liste (référence, client, statut, date prévue). La référence ouvre la fiche du membre. La fenêtre **Voir** montre la même liste.
 
 ## Frontend — [2.75.6] — 2026-12-15
 

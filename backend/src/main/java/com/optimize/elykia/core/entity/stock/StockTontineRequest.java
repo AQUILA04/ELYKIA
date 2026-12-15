@@ -1,6 +1,7 @@
 package com.optimize.elykia.core.entity.stock;
 
 import com.optimize.common.entities.entity.Auditable;
+import com.optimize.elykia.core.dto.stock.LinkedTontineOrderDto;
 import com.optimize.elykia.core.enumaration.StockRequestStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -8,7 +9,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 @Entity
@@ -46,6 +49,14 @@ public class StockTontineRequest extends Auditable<String> {
 
     @OneToMany(mappedBy = "stockTontineRequest", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<StockTontineRequestItem> items = new HashSet<>();
+
+    /** Rempli à la lecture du détail. Absent de la table. */
+    @Transient
+    private List<String> linkedOrderReferences = new ArrayList<>();
+
+    /** Rempli à la lecture du détail. Absent de la table. */
+    @Transient
+    private List<LinkedTontineOrderDto> linkedOrders = new ArrayList<>();
 
     public void addItem(StockTontineRequestItem item) {
         items.add(item);

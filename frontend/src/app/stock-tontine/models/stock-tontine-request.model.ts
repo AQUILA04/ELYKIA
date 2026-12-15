@@ -31,6 +31,7 @@ export interface StockTontineRequestListItem {
   validationDate?: string;
   deliveryDate?: string;
   status?: StockRequestStatus;
+  linkedOrderCount?: number;
 }
 
 export interface StockTontineRequest {

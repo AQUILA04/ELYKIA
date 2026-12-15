@@ -19,6 +19,7 @@ public class StockTontineRequestListDto {
     private LocalDate deliveryDate;
     private StockRequestStatus status;
     private List<String> linkedOrderReferences = new ArrayList<>();
+    private int linkedOrderCount;
 
     public StockTontineRequestListDto(
             Long id,
