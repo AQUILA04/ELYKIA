@@ -66,6 +66,15 @@ public final class TontineStockGapCalculator {
     public record Allocation(long articleId, int quantity, double unitPrice, double lineAmount, List<SliceAllocation> slices) {
     }
 
+    /**
+     * Le manque déjà calculé, relevé à la quantité des commandes sans demande de stock.
+     * Une commande déjà liée ne compte pas une seconde fois : si le manque courant la couvre,
+     * il reste tel quel.
+     */
+    public static int gapAtLeastUnlinked(int currentGap, int unlinkedQuantity) {
+        return Math.max(Math.max(0, currentGap), Math.max(0, unlinkedQuantity));
+    }
+
     public static int gap(int need, int available, int promisedBefore, int inTransit) {
         int free = Math.max(0, Math.max(0, available) - Math.max(0, promisedBefore));
         return Math.max(0, Math.max(0, need) - free - Math.max(0, inTransit));
@@ -370,6 +379,52 @@ public final class TontineStockGapCalculator {
             return new ShortOrder(deliveryId, reference, memberId, memberName, commercial, status, planned,
                     articles.size(), List.copyOf(articles));
         }
+    }
+
+    /**
+     * Jour sans date : toutes les commandes ouvertes. Sans demande de stock, chaque article
+     * est un manque. Avec une demande, on garde le manque magasin, même s'il est nul.
+     */
+    public static List<ShortOrder> unplannedOrders(List<ShortOrder> warehouseShort, List<OrderArticleLine> lines,
+                                                    Set<Long> withActiveRequest) {
+        Map<Long, ShortOrder> shortByDelivery = new LinkedHashMap<>();
+        if (warehouseShort != null) {
+            for (ShortOrder order : warehouseShort) {
+                shortByDelivery.put(order.deliveryId(), order);
+            }
+        }
+        Map<Long, List<OrderArticleLine>> byDelivery = new LinkedHashMap<>();
+        if (lines != null) {
+            for (OrderArticleLine line : lines) {
+                if (line != null && line.quantity() > 0) {
+                    byDelivery.computeIfAbsent(line.deliveryId(), id -> new ArrayList<>()).add(line);
+                }
+            }
+        }
+        Set<Long> linked = withActiveRequest == null ? Set.of() : withActiveRequest;
+        List<ShortOrder> result = new ArrayList<>();
+        for (List<OrderArticleLine> group : byDelivery.values()) {
+            OrderArticleLine first = group.get(0);
+            if (!linked.contains(first.deliveryId())) {
+                result.add(asOrder(first, group, true));
+            } else if (shortByDelivery.containsKey(first.deliveryId())) {
+                result.add(shortByDelivery.get(first.deliveryId()));
+            } else {
+                result.add(asOrder(first, List.of(), false));
+            }
+        }
+        return result;
+    }
+
+    private static ShortOrder asOrder(OrderArticleLine first, List<OrderArticleLine> group, boolean allMissing) {
+        List<ShortArticle> articles = new ArrayList<>();
+        if (allMissing) {
+            for (OrderArticleLine line : group) {
+                articles.add(new ShortArticle(line.articleId(), line.articleName(), line.quantity(), line.quantity()));
+            }
+        }
+        return new ShortOrder(first.deliveryId(), first.reference(), first.memberId(), first.memberName(),
+                first.commercial(), first.status(), first.planned(), articles.size(), List.copyOf(articles));
     }
 
     public static int warehouseShortage(int toShip, int warehouseAvailable) {

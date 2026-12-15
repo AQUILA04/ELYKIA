@@ -142,7 +142,8 @@
         <button type="button" class="gap-btn" (click)="downloadMembers('excel')" [disabled]="exporting !== null">Excel des membres</button>
       </div>
     </div>
-    <p class="gap-lead">Un membre apparaît dès qu'au moins un article de sa commande manque au magasin pour la date et les filtres choisis.</p>
+    <p class="gap-lead" *ngIf="!unplanned">Un membre apparaît dès qu'au moins un article de sa commande manque au magasin pour la date et les filtres choisis.</p>
+    <p class="gap-lead" *ngIf="unplanned">Toutes les commandes ouvertes sans date prévue. Celles qui n'ont pas encore de demande de stock comptent dans le manque, pour pouvoir être préparées.</p>
     <p class="gap-note" *ngIf="members.truncated">Le calcul est limité. Affinez la date ou le commercial.</p>
     <div class="gap-scroll">
     <table class="gap-table members-table">

@@ -246,7 +246,7 @@ Dans le menu latéral gauche, cliquez sur **Tontines** puis sur **Livraison**. C
 ### Préparer une date (Menu Tontines > Pilotage livraisons)
 
 1. Ouvrez **Tontines**, puis **Pilotage livraisons**, puis **Préparer une date**.
-2. Choisissez le jour de livraison, ou cochez **Non planifié** pour les commandes sans date.
+2. Choisissez le jour de livraison, ou cochez **Non planifié** pour toutes les commandes ouvertes sans date, qu'elles aient déjà une demande de stock ou non. Celles qui n'en ont pas encore entrent dans le manque, pour pouvoir être préparées.
 3. Laissez **En attente** et **Validé** cochés, ou n'en gardez qu'un.
 4. Le tableau montre le **Besoin**, le **Disponible** déjà chez vous, le **Promis avant** (jours précédents pas encore remis), l'**En route** (demandes pas encore sorties du magasin) et le **Manque**.
 5. Cliquez sur **Créer la demande de sortie du manque**, puis confirmez. La demande ne contient que le manque. Elle part en validation, puis en sortie magasin.
