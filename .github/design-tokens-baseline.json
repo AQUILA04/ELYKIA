@@ -120,8 +120,8 @@
       "hex": 0
     },
     "commercial": {
-      "fontFamily": 4,
-      "hex": 56
+      "fontFamily": 0,
+      "hex": 0
     },
     "company-settings": {
       "fontFamily": 1,
@@ -148,8 +148,8 @@
       "hex": 6
     },
     "debt": {
-      "fontFamily": 12,
-      "hex": 41
+      "fontFamily": 0,
+      "hex": 0
     },
     "deposit": {
       "fontFamily": 0,
@@ -165,7 +165,7 @@
     },
     "gestion": {
       "fontFamily": 0,
-      "hex": 20
+      "hex": 0
     },
     "history": {
       "fontFamily": 0,
@@ -180,8 +180,8 @@
       "hex": 9
     },
     "locality": {
-      "fontFamily": 13,
-      "hex": 31
+      "fontFamily": 0,
+      "hex": 0
     },
     "mobile-money-config": {
       "fontFamily": 0,
@@ -212,8 +212,8 @@
       "hex": 24
     },
     "recruitment": {
-      "fontFamily": 9,
-      "hex": 31
+      "fontFamily": 0,
+      "hex": 0
     },
     "report": {
       "fontFamily": 39,
@@ -224,6 +224,10 @@
       "hex": 0
     },
     "security": {
+      "fontFamily": 0,
+      "hex": 0
+    },
+    "staff": {
       "fontFamily": 0,
       "hex": 0
     },
@@ -249,7 +253,7 @@
     }
   },
   "totals": {
-    "fontFamily": 545,
-    "hex": 3148
+    "fontFamily": 507,
+    "hex": 2969
   }
 }

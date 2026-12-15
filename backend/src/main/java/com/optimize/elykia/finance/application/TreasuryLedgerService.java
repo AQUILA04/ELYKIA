@@ -54,7 +54,10 @@ public class TreasuryLedgerService implements TreasuryPosting {
             TreasuryMovementNature.BANK_DEPOSIT,
             TreasuryMovementNature.BANK_WITHDRAWAL,
             TreasuryMovementNature.CREDIT_BALANCE_REFUND,
-            TreasuryMovementNature.TONTINE_SURPLUS_REFUND);
+            TreasuryMovementNature.TONTINE_SURPLUS_REFUND,
+            TreasuryMovementNature.PAYROLL_ADVANCE,
+            TreasuryMovementNature.PAYROLL_LOAN,
+            TreasuryMovementNature.PAYROLL_SALARY_PAYMENT);
     static final String ATTENTION = "Le guichet dépasse le plafond d'espèces : faites une remise au gestionnaire.";
 
     private static final SortWhitelist SORT = SortWhitelist.of("businessDate", "recordedAt", "amount", "nature");

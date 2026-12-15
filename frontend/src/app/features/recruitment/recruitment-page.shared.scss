@@ -1,20 +1,20 @@
 .recruitment-page {
-  --navy: var(--brand-primary, #003366);
-  --navy-dark: var(--brand-primary-dark, #002244);
-  --navy-pale: var(--brand-primary-pale, #e8eef6);
-  --navy-xpale: var(--brand-primary-xpale, #f0f4f9);
-  --bg-page: #f2f4f8;
-  --bg-white: #ffffff;
-  --border: #dde3ec;
-  --text-muted: #6b7a99;
-  --text-light: #9aacc4;
-  --green: #1d8a3c;
-  --green-pale: #e6f5eb;
-  --orange: #c75000;
-  --orange-pale: #fff3e6;
-  --red: #b91c1c;
-  --red-pale: #fef2f2;
-  --kpi-cyan: var(--brand-secondary, #0095c8);
+  --navy: var(--brand-primary, var(--ely-primary));
+  --navy-dark: var(--brand-primary-dark, var(--ely-primary-dark));
+  --navy-pale: var(--brand-primary-pale, var(--ely-surface-subtle));
+  --navy-xpale: var(--brand-primary-xpale, var(--ely-surface-subtle));
+  --bg-page: var(--ely-surface-page);
+  --bg-white: var(--ely-surface-card);
+  --border: var(--ely-border-subtle);
+  --text-muted: var(--ely-text-muted);
+  --text-light: var(--ely-text-muted);
+  --green: var(--ely-success);
+  --green-pale: var(--ely-success-soft);
+  --orange: var(--ely-warning);
+  --orange-pale: var(--ely-surface-subtle);
+  --red: var(--ely-danger);
+  --red-pale: var(--ely-surface-subtle);
+  --kpi-cyan: var(--brand-secondary, var(--ely-accent));
   --shadow-sm: 0 1px 3px rgba(0, 51, 102, 0.08);
   --radius: 12px;
   --radius-sm: 8px;
@@ -22,7 +22,7 @@
   padding: 28px 24px 60px;
   max-width: 1200px;
   margin: 80px auto 0;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--ely-font-sans);
   background: var(--bg-page);
   min-height: calc(100vh - 80px);
 }
@@ -58,7 +58,7 @@
 .recruitment-page .breadcrumb-link svg { width: 16px; height: 16px; }
 
 .recruitment-page .date-display {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 11px;
   color: var(--text-light);
 }
@@ -84,11 +84,11 @@
   letter-spacing: .1em;
   text-transform: uppercase;
   color: var(--text-light);
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
 }
 
 .recruitment-page .last-update {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 11px;
   color: var(--text-light);
 }
@@ -154,7 +154,7 @@
 .recruitment-page .btn-refresh,
 .recruitment-page .btn-primary {
   background: var(--navy);
-  color: #fff;
+  color: var(--ely-surface-card);
   border-color: var(--navy);
 }
 .recruitment-page .btn-refresh:hover,
@@ -217,7 +217,7 @@
 }
 
 .recruitment-page .kpi-value {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 24px;
   font-weight: 700;
   line-height: 1.2;
@@ -259,10 +259,10 @@
   height: 36px;
   padding: 0 12px;
   font-size: 13px;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--ely-font-sans);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: #fff;
+  background: var(--ely-surface-card);
   color: var(--navy);
 }
 .recruitment-page .filter-select:focus {
@@ -332,7 +332,7 @@
 }
 
 .recruitment-page .col-date {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 12px;
   color: var(--text-muted);
 }
@@ -358,34 +358,34 @@
 }
 .recruitment-page .btn-detail:hover {
   background: var(--navy);
-  color: #fff;
+  color: var(--ely-surface-card);
 }
 .recruitment-page .btn-detail.btn-success {
   color: var(--green);
-  border-color: #bbf7d0;
+  border-color: var(--ely-success-soft);
   background: var(--green-pale);
 }
 .recruitment-page .btn-detail.btn-success:hover {
   background: var(--green);
-  color: #fff;
+  color: var(--ely-surface-card);
 }
 .recruitment-page .btn-detail.btn-warn {
   color: var(--orange);
-  border-color: #fed7aa;
+  border-color: var(--ely-surface-subtle);
   background: var(--orange-pale);
 }
 .recruitment-page .btn-detail.btn-warn:hover {
   background: var(--orange);
-  color: #fff;
+  color: var(--ely-surface-card);
 }
 .recruitment-page .btn-detail.btn-danger {
   color: var(--red);
-  border-color: #fca5a5;
+  border-color: var(--ely-surface-subtle);
   background: var(--red-pale);
 }
 .recruitment-page .btn-detail.btn-danger:hover {
   background: var(--red);
-  color: #fff;
+  color: var(--ely-surface-card);
 }
 
 .recruitment-page .status-badge {
@@ -502,8 +502,8 @@
 .recruitment-page .field-input {
   padding: 10px 12px;
   font-size: 14px;
-  font-family: 'Inter', sans-serif;
-  color: #1e293b;
+  font-family: var(--ely-font-sans);
+  color: var(--ely-text-primary);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--bg-white);
@@ -527,7 +527,7 @@
 }
 
 .recruitment-page .field-mono {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
 }
 
 .recruitment-page .field-error {
@@ -560,7 +560,7 @@
   gap: 20px;
   flex-wrap: wrap;
   padding: 20px 22px;
-  background: linear-gradient(135deg, var(--navy-xpale) 0%, #fff 60%);
+  background: linear-gradient(135deg, var(--navy-xpale) 0%, var(--ely-surface-card) 60%);
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
@@ -596,7 +596,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: linear-gradient(145deg, var(--navy) 0%, #1a5080 100%);
+  background: linear-gradient(145deg, var(--navy) 0%, var(--ely-primary-hover) 100%);
   color: rgba(255, 255, 255, 0.9);
   font-size: 12px;
   font-weight: 600;
@@ -618,7 +618,7 @@
   justify-content: center;
   gap: 6px;
   background: rgba(0, 51, 102, 0.58);
-  color: #fff;
+  color: var(--ely-surface-card);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: .04em;
@@ -667,7 +667,7 @@
 .recruitment-page .btn-image-remove {
   align-self: flex-start;
   padding: 6px 12px;
-  border: 1px solid #fca5a5;
+  border: 1px solid var(--ely-surface-subtle);
   border-radius: var(--radius-sm);
   background: var(--red-pale);
   color: var(--red);
@@ -677,7 +677,7 @@
 }
 .recruitment-page .btn-image-remove:hover {
   background: var(--red);
-  color: #fff;
+  color: var(--ely-surface-card);
 }
 
 .recruitment-page .form-actions {

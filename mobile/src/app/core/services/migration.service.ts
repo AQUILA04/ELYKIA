@@ -193,6 +193,9 @@ export class MigrationService {
       case 48:
         await this.migrateToV48(db);
         break;
+      case 49:
+        await this.migrateToV49(db);
+        break;
       default:
         console.log(`No migration needed for version ${version}`);
     }
@@ -1223,6 +1226,82 @@ export class MigrationService {
       );
     `);
     await this.log.log('Migration to v48 successful.');
+  }
+
+  /**
+   * v49 : Miroir local-first Personnel & Paie (résumé mensuel, gains quotidiens,
+   * retenues prévues, barème actif, demandes d'avance hors ligne, bulletins).
+   */
+  private async migrateToV49(db: SQLiteDBConnection): Promise<void> {
+    await this.log.log('Running migration to v49: Payroll local-first mirror tables...');
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS payroll_remuneration_summary_copy (
+        commercialUsername TEXT NOT NULL,
+        payrollMonth TEXT NOT NULL,
+        staffMemberId INTEGER,
+        matricule TEXT,
+        fullName TEXT,
+        baseSalary REAL NOT NULL DEFAULT 0,
+        variableEarningsMtd REAL NOT NULL DEFAULT 0,
+        syncedAt TEXT,
+        PRIMARY KEY (commercialUsername, payrollMonth)
+      );
+      CREATE TABLE IF NOT EXISTS payroll_daily_earning_copy (
+        id INTEGER PRIMARY KEY,
+        commercialUsername TEXT NOT NULL,
+        businessDate TEXT NOT NULL,
+        grossVariable REAL NOT NULL DEFAULT 0,
+        adjustmentsTotal REAL NOT NULL DEFAULT 0,
+        netVariable REAL NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'PROVISIONAL',
+        syncedAt TEXT
+      );
+      CREATE TABLE IF NOT EXISTS payroll_deduction_preview_copy (
+        id INTEGER PRIMARY KEY,
+        commercialUsername TEXT NOT NULL,
+        payrollMonth TEXT NOT NULL,
+        deductionType TEXT NOT NULL,
+        label TEXT NOT NULL,
+        amount REAL NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'PENDING',
+        syncedAt TEXT
+      );
+      CREATE TABLE IF NOT EXISTS payroll_active_scale_copy (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        commercialUsername TEXT NOT NULL,
+        scaleCode TEXT NOT NULL,
+        activityType TEXT NOT NULL,
+        calcMode TEXT NOT NULL DEFAULT 'PERCENTAGE',
+        ratePercent REAL NOT NULL DEFAULT 0,
+        flatAmount REAL NOT NULL DEFAULT 0,
+        minThreshold REAL NOT NULL DEFAULT 0,
+        maxCap REAL,
+        syncedAt TEXT
+      );
+      CREATE TABLE IF NOT EXISTS payroll_advance_request_local (
+        localId TEXT PRIMARY KEY,
+        commercialUsername TEXT NOT NULL,
+        payrollMonth TEXT NOT NULL,
+        amount REAL NOT NULL,
+        reason TEXT,
+        syncStatus TEXT NOT NULL DEFAULT 'PENDING',
+        createdAt TEXT NOT NULL,
+        lastError TEXT
+      );
+      CREATE TABLE IF NOT EXISTS payroll_payslip_copy (
+        id INTEGER PRIMARY KEY,
+        commercialUsername TEXT NOT NULL,
+        payrollMonth TEXT NOT NULL,
+        grossTotal REAL NOT NULL DEFAULT 0,
+        deductionsTotal REAL NOT NULL DEFAULT 0,
+        netPayable REAL NOT NULL DEFAULT 0,
+        paidAmount REAL NOT NULL DEFAULT 0,
+        paymentStatus TEXT NOT NULL DEFAULT 'UNPAID',
+        authenticityCode TEXT,
+        syncedAt TEXT
+      );
+    `);
+    await this.log.log('Migration to v49 successful.');
   }
 
   private async migrateToV39(db: SQLiteDBConnection): Promise<void> {

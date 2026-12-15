@@ -1,0 +1,156 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { environment } from '@env/environment';
+import {
+  ContractCreatePayload,
+  MyRemunerationView,
+  PayrollActivityType,
+  PayrollDailyEarning,
+  PayrollPayslip,
+  PayrollRoleScale,
+  PayrollRun,
+  PayrollSalaryAdvance,
+  PayrollScaleRule,
+  SimulationResult,
+  StaffContract,
+  StaffMember,
+  StaffPaymentMode,
+  StaffReferences,
+  StaffStatus,
+  StaffWritePayload,
+} from '../models/staff-payroll.models';
+
+@Injectable({ providedIn: 'root' })
+export class StaffPayrollApiService {
+  private readonly http = inject(HttpClient);
+  private readonly staffBase = `${environment.apiUrl}/v2/staff`;
+  private readonly payrollBase = `${environment.apiUrl}/v2/payroll`;
+
+  getReferences(): Observable<StaffReferences> {
+    return this.http.get<StaffReferences>(`${this.staffBase}/references`);
+  }
+
+  listStaff(filters?: { status?: StaffStatus; jobRoleCode?: string; search?: string }): Observable<StaffMember[]> {
+    let params = new HttpParams();
+    if (filters?.status) params = params.set('status', filters.status);
+    if (filters?.jobRoleCode) params = params.set('jobRoleCode', filters.jobRoleCode);
+    if (filters?.search?.trim()) params = params.set('search', filters.search.trim());
+    return this.http.get<StaffMember[]>(this.staffBase, { params });
+  }
+
+  createStaff(payload: StaffWritePayload): Observable<StaffMember> {
+    return this.http.post<StaffMember>(this.staffBase, payload);
+  }
+
+  suspendStaff(id: number, reason: string): Observable<StaffMember> {
+    return this.http.post<StaffMember>(`${this.staffBase}/${id}/suspend`, { reason });
+  }
+
+  reactivateStaff(id: number, reason?: string): Observable<StaffMember> {
+    return this.http.post<StaffMember>(`${this.staffBase}/${id}/reactivate`, { reason });
+  }
+
+  listContracts(staffMemberId?: number): Observable<StaffContract[]> {
+    let params = new HttpParams();
+    if (staffMemberId != null) params = params.set('staffMemberId', staffMemberId);
+    return this.http.get<StaffContract[]>(`${this.staffBase}/contracts`, { params });
+  }
+
+  createContract(staffMemberId: number, payload: ContractCreatePayload): Observable<StaffContract> {
+    return this.http.post<StaffContract>(`${this.staffBase}/${staffMemberId}/contracts`, payload);
+  }
+
+  validateContract(contractId: number): Observable<StaffContract> {
+    return this.http.post<StaffContract>(`${this.staffBase}/contracts/${contractId}/validate`, {});
+  }
+
+  // ─── Payroll Scales ────────────────────────────────────────────────────────
+  listScales(): Observable<PayrollRoleScale[]> {
+    return this.http.get<PayrollRoleScale[]>(`${this.payrollBase}/scales`);
+  }
+
+  createScale(payload: {
+    code: string;
+    name: string;
+    jobRoleCode: string;
+    effectiveFrom: string;
+    rules: PayrollScaleRule[];
+  }): Observable<PayrollRoleScale> {
+    return this.http.post<PayrollRoleScale>(`${this.payrollBase}/scales`, payload);
+  }
+
+  activateScale(id: number): Observable<PayrollRoleScale> {
+    return this.http.post<PayrollRoleScale>(`${this.payrollBase}/scales/${id}/activate`, {});
+  }
+
+  simulateScale(payload: {
+    scaleId?: number;
+    jobRoleCode?: string;
+    volumes: Partial<Record<PayrollActivityType, number>>;
+  }): Observable<SimulationResult> {
+    return this.http.post<SimulationResult>(`${this.payrollBase}/scales/simulate`, payload);
+  }
+
+  // ─── Daily Earnings & Advances ─────────────────────────────────────────────
+  listDailyEarnings(from?: string, to?: string): Observable<PayrollDailyEarning[]> {
+    let params = new HttpParams();
+    if (from) params = params.set('from', from);
+    if (to) params = params.set('to', to);
+    return this.http.get<PayrollDailyEarning[]>(`${this.payrollBase}/daily-earnings`, { params });
+  }
+
+  listAdvances(month?: string): Observable<PayrollSalaryAdvance[]> {
+    let params = new HttpParams();
+    if (month) params = params.set('month', month);
+    return this.http.get<PayrollSalaryAdvance[]>(`${this.payrollBase}/advances`, { params });
+  }
+
+  decideAdvance(id: number, approved: boolean): Observable<PayrollSalaryAdvance> {
+    return this.http.post<PayrollSalaryAdvance>(`${this.payrollBase}/advances/${id}/decide`, { approved });
+  }
+
+  disburseAdvance(id: number): Observable<PayrollSalaryAdvance> {
+    return this.http.post<PayrollSalaryAdvance>(`${this.payrollBase}/advances/${id}/disburse`, {});
+  }
+
+  // ─── Payroll Runs & Payslips ───────────────────────────────────────────────
+  listRuns(): Observable<PayrollRun[]> {
+    return this.http.get<PayrollRun[]>(`${this.payrollBase}/runs`);
+  }
+
+  prepareRun(payrollMonth: string, notes?: string): Observable<PayrollRun> {
+    return this.http.post<PayrollRun>(`${this.payrollBase}/runs/prepare`, { payrollMonth, notes });
+  }
+
+  validateRun(runId: number): Observable<PayrollRun> {
+    return this.http.post<PayrollRun>(`${this.payrollBase}/runs/${runId}/validate`, {});
+  }
+
+  listPayslips(runId: number): Observable<PayrollPayslip[]> {
+    return this.http.get<PayrollPayslip[]>(`${this.payrollBase}/runs/${runId}/payslips`);
+  }
+
+  payPayslip(payslipId: number, paymentMode: StaffPaymentMode, amount?: number): Observable<unknown> {
+    return this.http.post(`${this.payrollBase}/payslips/${payslipId}/pay`, { paymentMode, amount });
+  }
+
+  // ─── Self-Service (RG-28) ──────────────────────────────────────────────────
+  getMyProfile(): Observable<{ member: StaffMember; activeContract: StaffContract | null }> {
+    return this.http.get<{ member: StaffMember; activeContract: StaffContract | null }>(`${this.staffBase}/my-profile`);
+  }
+
+  getMyRemuneration(month?: string): Observable<MyRemunerationView> {
+    let params = new HttpParams();
+    if (month) params = params.set('month', month);
+    return this.http.get<MyRemunerationView>(`${this.payrollBase}/my-remuneration`, { params });
+  }
+
+  requestMyAdvance(payrollMonth: string, amount: number, reason: string): Observable<PayrollSalaryAdvance> {
+    return this.http.post<PayrollSalaryAdvance>(`${this.payrollBase}/my-remuneration/advances`, {
+      payrollMonth,
+      amount,
+      reason,
+    });
+  }
+}

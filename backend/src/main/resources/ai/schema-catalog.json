@@ -7807,6 +7807,93 @@
           "description": "Quantité à acheter"
         }
       ]
+    },
+    {
+      "name": "staff_member",
+      "description": "Annuaire unifie du personnel (1:1 avec promoter, sans donnees salariales confidentielles).",
+      "columns": [
+        "id",
+        "matricule",
+        "promoter_id",
+        "user_id",
+        "agency_id",
+        "full_name",
+        "job_role_code",
+        "hire_date",
+        "status",
+        "preferred_payment_mode",
+        "suspended_at",
+        "exited_at"
+      ]
+    },
+    {
+      "name": "staff_contract",
+      "description": "Contrats du personnel (type, poste, dates, statut; sans exposition salariale IA).",
+      "columns": [
+        "id",
+        "contract_number",
+        "staff_member_id",
+        "agency_id",
+        "contract_type_code",
+        "job_role_code",
+        "remuneration_mode",
+        "start_date",
+        "end_date",
+        "probation_end_date",
+        "status"
+      ]
+    },
+    {
+      "name": "staff_contract_amendment",
+      "description": "Avenants versionnes des contrats du personnel.",
+      "columns": [
+        "id",
+        "staff_contract_id",
+        "amendment_number",
+        "effective_date",
+        "reason",
+        "new_job_role_code",
+        "new_end_date",
+        "status"
+      ]
+    },
+    {
+      "name": "staff_document",
+      "description": "Pieces justificatives du personnel et dates d expiration.",
+      "columns": [
+        "id",
+        "staff_member_id",
+        "document_type",
+        "title",
+        "expires_on"
+      ]
+    },
+    {
+      "name": "staff_change_history",
+      "description": "Journal immuable des modifications de fiche et de statut du personnel.",
+      "columns": [
+        "id",
+        "staff_member_id",
+        "event_type",
+        "field_name",
+        "old_value",
+        "new_value",
+        "performed_by",
+        "occurred_at"
+      ]
+    },
+    {
+      "name": "staff_alert_log",
+      "description": "Journal idempotent des alertes d echeance de contrat et periode d essai (J-30/J-15/J-7/J0).",
+      "columns": [
+        "id",
+        "staff_contract_id",
+        "staff_member_id",
+        "alert_type",
+        "threshold_days",
+        "target_date",
+        "sent_at"
+      ]
     }
   ],
   "views": [

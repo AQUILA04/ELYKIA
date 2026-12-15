@@ -12,7 +12,7 @@
     }
   
     h1 {
-      color: #003366;
+      color: var(--ely-primary);
       position: -webkit-sticky; /* For Safari */
       position: sticky;
       top: 0;
@@ -32,11 +32,11 @@
       justify-content: space-between;
       align-items: center;
       padding: 10px;
-      border-bottom: 1px solid #ddd;
+      border-bottom: 1px solid var(--ely-border-subtle);
   
       .details-label {
         font-weight: bold;
-        color: #003366;
+        color: var(--ely-primary);
         width: 150px; /* Ajustez la largeur pour aligner les deux-points */
         text-align: left;
         position: relative;
@@ -51,7 +51,7 @@
   
       .details-value {
         flex: 1;
-        color: #333;
+        color: var(--ely-text-primary);
         text-align: right;
         margin-left: 10px;
       }
