@@ -14,4 +14,8 @@ public interface PayrollDeductionItemRepository extends JpaRepository<PayrollDed
     List<PayrollDeductionItem> findByPayrollMonthOrderByPriorityOrderAscIdAsc(String payrollMonth);
 
     List<PayrollDeductionItem> findByAgencyIdAndPayrollMonthOrderByPriorityOrderAscIdAsc(Long agencyId, String payrollMonth);
+
+    /** Retenues en attente jusqu'au mois donné inclus (reports des mois précédents compris). */
+    List<PayrollDeductionItem> findByStaffMemberIdAndPayrollMonthLessThanEqualAndStatusOrderByPayrollMonthAscPriorityOrderAscIdAsc(
+            Long staffMemberId, String payrollMonth, PayrollDeductionStatus status);
 }

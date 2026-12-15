@@ -54,7 +54,7 @@ public class PayrollV2Controller {
     private static final String AUDIT =
             "hasAnyAuthority('ROLE_PAYROLL_AUDIT','ROLE_PAYROLL_PREPARE','ROLE_PAYROLL_VALIDATE','ROLE_ADMIN','ROLE_ROOT')";
     private static final String SELF =
-            "hasAnyAuthority('ROLE_STAFF_SELF_VIEW','ROLE_PAYROLL_PREPARE','ROLE_ADMIN','ROLE_ROOT')";
+            "hasAnyAuthority('ROLE_STAFF_SELF_VIEW','ROLE_ADMIN','ROLE_ROOT')";
 
     private final CommissionScaleService commissionScaleService;
     private final DailyEarningsCalculator dailyEarningsCalculator;
@@ -72,9 +72,9 @@ public class PayrollV2Controller {
 
     @PostMapping("/my-remuneration/advances")
     @PreAuthorize(SELF)
-    public ResponseEntity<PayrollSalaryAdvance> requestMyAdvance(@RequestBody MyAdvanceRequest body) {
-        return ResponseEntity.ok(deductionService.requestMyAdvance(
-                body.payrollMonth(), body.amount(), body.reason()));
+    public ResponseEntity<PayrollRunService.MyAdvanceView> requestMyAdvance(@RequestBody MyAdvanceRequest body) {
+        return ResponseEntity.ok(PayrollRunService.MyAdvanceView.of(deductionService.requestMyAdvance(
+                body.payrollMonth(), body.amount(), body.reason())));
     }
 
     @GetMapping("/my-remuneration/disputes")
@@ -205,8 +205,10 @@ public class PayrollV2Controller {
 
     @PostMapping("/advances/{id}/disburse")
     @PreAuthorize(PAY)
-    public ResponseEntity<PayrollSalaryAdvance> disburseAdvance(@PathVariable Long id) {
-        return ResponseEntity.ok(deductionService.disburseAdvance(id));
+    public ResponseEntity<PayrollSalaryAdvance> disburseAdvance(
+            @PathVariable Long id,
+            @RequestBody(required = false) DisburseRequest body) {
+        return ResponseEntity.ok(deductionService.disburseAdvance(id, body != null ? body.paymentMode() : null));
     }
 
     @GetMapping("/loans")
@@ -256,6 +258,12 @@ public class PayrollV2Controller {
     @PreAuthorize(VALIDATE)
     public ResponseEntity<PayrollRun> validateRun(@PathVariable Long runId) {
         return ResponseEntity.ok(payrollRunService.validate(runId));
+    }
+
+    @PostMapping("/runs/{runId}/refresh")
+    @PreAuthorize(PREPARE)
+    public ResponseEntity<PayrollRun> refreshRun(@PathVariable Long runId) {
+        return ResponseEntity.ok(payrollRunService.refresh(runId));
     }
 
     @GetMapping("/runs/{runId}/payslips")
@@ -314,14 +322,17 @@ public class PayrollV2Controller {
 
     @PostMapping("/exit-settlements/{id}/pay")
     @PreAuthorize(PAY)
-    public ResponseEntity<StaffExitSettlement> payExitSettlement(@PathVariable Long id) {
-        return ResponseEntity.ok(exitSettlementService.markPaid(id));
+    public ResponseEntity<StaffExitSettlement> payExitSettlement(
+            @PathVariable Long id,
+            @RequestBody(required = false) DisburseRequest body) {
+        return ResponseEntity.ok(exitSettlementService.markPaid(id, body != null ? body.paymentMode() : null));
     }
 
     public record MyAdvanceRequest(String payrollMonth, BigDecimal amount, String reason) {}
     public record CreateAdvanceRequest(Long staffMemberId, String payrollMonth, BigDecimal amount, String reason) {}
     public record OpenDisputeRequest(Long dailyEarningId, String reason, BigDecimal expectedAmount) {}
     public record ResolveDisputeRequest(boolean approved, String resolutionNote, BigDecimal adjustmentAmount) {}
+    public record DisburseRequest(StaffPaymentMode paymentMode) {}
     public record DecideBooleanRequest(boolean approved) {}
     public record PrepareRunRequest(Long agencyId, String payrollMonth, String notes) {}
     public record PayPayslipRequest(StaffPaymentMode paymentMode, BigDecimal amount, String externalReference, String notes) {}

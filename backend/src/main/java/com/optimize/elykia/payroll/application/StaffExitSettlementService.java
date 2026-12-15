@@ -5,8 +5,10 @@ import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.exception.ResourceNotFoundException;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.security.services.UserService;
+import com.optimize.elykia.finance.domain.TreasuryMovementNature;
 import com.optimize.elykia.organization.application.StaffDirectoryService;
 import com.optimize.elykia.organization.domain.StaffMember;
+import com.optimize.elykia.organization.domain.StaffPaymentMode;
 import com.optimize.elykia.payroll.domain.StaffExitSettlement;
 import com.optimize.elykia.payroll.domain.StaffExitSettlementStatus;
 import com.optimize.elykia.payroll.infrastructure.persistence.StaffExitSettlementRepository;
@@ -30,6 +32,7 @@ public class StaffExitSettlementService {
     private final StaffExitSettlementRepository settlementRepository;
     private final StaffDirectoryService staffDirectoryService;
     private final UserService userService;
+    private final PayrollTreasuryGateway treasuryGateway;
     private final Clock clock;
 
     public List<StaffExitSettlement> list(Long agencyId) {
@@ -115,13 +118,23 @@ public class StaffExitSettlementService {
     }
 
     @Transactional
-    public StaffExitSettlement markPaid(Long id) {
-        StaffExitSettlement s = getById(id);
+    public StaffExitSettlement markPaid(Long id, StaffPaymentMode paymentMode) {
+        StaffExitSettlement locked = settlementRepository.lockById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Solde de tout compte introuvable."));
+        staffDirectoryService.assertAgencyAccess(locked.getAgencyId());
+        StaffExitSettlement s = locked;
         if (s.getStatus() != StaffExitSettlementStatus.VALIDATED) {
             throw new CustomValidationException("Le solde de tout compte doit être validé avant paiement.");
         }
+        String actor = currentUsername();
+        if (s.getNetExitAmount() != null && s.getNetExitAmount().signum() > 0) {
+            treasuryGateway.disburse(
+                    s.getAgencyId(), paymentMode, s.getNetExitAmount(), TreasuryMovementNature.PAYROLL_SALARY_PAYMENT,
+                    "PAYROLL_EXIT", "payroll-exit-" + s.getId(), "EXIT-" + s.getId(),
+                    "Solde de tout compte #" + s.getId(), actor, LocalDate.now(clock));
+        }
         s.setStatus(StaffExitSettlementStatus.PAID);
-        s.setPaidBy(currentUsername());
+        s.setPaidBy(actor);
         s.setPaidAt(LocalDateTime.now(clock));
         return settlementRepository.save(s);
     }
@@ -140,15 +153,11 @@ public class StaffExitSettlementService {
     }
 
     private String currentUsername() {
-        try {
-            User u = userService.getCurrentUser();
-            if (u != null && StringUtils.hasText(u.getUsername())) {
-                return u.getUsername();
-            }
-        } catch (Exception ignored) {
-            // fallback
+        User u = userService.getCurrentUser();
+        if (u == null || !StringUtils.hasText(u.getUsername())) {
+            throw new CustomValidationException("Utilisateur non identifié : opération de paie refusée.");
         }
-        return "System";
+        return u.getUsername();
     }
 
     public record ExitSettlementCommand(

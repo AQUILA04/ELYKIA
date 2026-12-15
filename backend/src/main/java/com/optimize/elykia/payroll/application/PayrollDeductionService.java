@@ -5,9 +5,11 @@ import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.exception.ResourceNotFoundException;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.security.services.UserService;
+import com.optimize.elykia.finance.domain.TreasuryMovementNature;
 import com.optimize.elykia.organization.application.StaffDirectoryService;
 import com.optimize.elykia.organization.domain.StaffContract;
 import com.optimize.elykia.organization.domain.StaffMember;
+import com.optimize.elykia.organization.domain.StaffPaymentMode;
 import com.optimize.elykia.payroll.domain.PayrollAdvanceStatus;
 import com.optimize.elykia.payroll.domain.PayrollDeductionItem;
 import com.optimize.elykia.payroll.domain.PayrollDeductionStatus;
@@ -28,6 +30,7 @@ import org.springframework.util.StringUtils;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.List;
@@ -44,6 +47,7 @@ public class PayrollDeductionService {
     private final PayrollDeductionItemRepository deductionRepository;
     private final StaffDirectoryService staffDirectoryService;
     private final UserService userService;
+    private final PayrollTreasuryGateway treasuryGateway;
     private final Clock clock;
 
     public List<PayrollSalaryAdvance> listAdvances(Long agencyId, String payrollMonth) {
@@ -58,6 +62,7 @@ public class PayrollDeductionService {
     @Transactional
     public PayrollSalaryAdvance requestAdvance(Long staffMemberId, String payrollMonth, BigDecimal amount, String reason) {
         StaffMember member = staffDirectoryService.getById(staffMemberId);
+        assertNotSelf(member, "Vous ne pouvez pas saisir une avance à votre propre nom : utilisez l'espace self-service.");
         return createAdvanceInternal(member, payrollMonth, amount, reason);
     }
 
@@ -73,20 +78,23 @@ public class PayrollDeductionService {
         }
         String month = resolveMonth(payrollMonth);
         StaffContract activeContract = staffDirectoryService.getActiveContract(member.getId());
-        if (activeContract != null && activeContract.getBaseSalary() != null && activeContract.getBaseSalary().signum() > 0) {
-            BigDecimal maxAllowed = activeContract.getBaseSalary()
-                    .multiply(DEFAULT_ADVANCE_CAP_RATIO)
-                    .setScale(2, RoundingMode.HALF_UP);
-            BigDecimal existingTotal = advanceRepository
-                    .findByStaffMemberIdAndPayrollMonthAndStatusIn(member.getId(), month,
-                            List.of(PayrollAdvanceStatus.REQUESTED, PayrollAdvanceStatus.APPROVED, PayrollAdvanceStatus.DISBURSED))
-                    .stream()
-                    .map(PayrollSalaryAdvance::getAmount)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-            if (existingTotal.add(amount).compareTo(maxAllowed) > 0) {
-                throw new CustomValidationException(
-                        "Le cumul des avances (" + existingTotal.add(amount) + ") dépasse le plafond de 50 % du salaire de base (" + maxAllowed + ").");
-            }
+        if (activeContract == null || activeContract.getBaseSalary() == null || activeContract.getBaseSalary().signum() <= 0) {
+            // Sans salaire de base, le plafond de 50 % ne peut pas être calculé : on refuse plutôt que de l'ignorer.
+            throw new CustomValidationException(
+                    "Aucun contrat actif avec salaire de base : le plafond d'avance ne peut pas être vérifié.");
+        }
+        BigDecimal maxAllowed = activeContract.getBaseSalary()
+                .multiply(DEFAULT_ADVANCE_CAP_RATIO)
+                .setScale(2, RoundingMode.HALF_UP);
+        BigDecimal existingTotal = advanceRepository
+                .findByStaffMemberIdAndPayrollMonthAndStatusIn(member.getId(), month,
+                        List.of(PayrollAdvanceStatus.REQUESTED, PayrollAdvanceStatus.APPROVED, PayrollAdvanceStatus.DISBURSED))
+                .stream()
+                .map(PayrollSalaryAdvance::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (existingTotal.add(amount).compareTo(maxAllowed) > 0) {
+            throw new CustomValidationException(
+                    "Le cumul des avances (" + existingTotal.add(amount) + ") dépasse le plafond de 50 % du salaire de base (" + maxAllowed + ").");
         }
 
         PayrollSalaryAdvance adv = new PayrollSalaryAdvance();
@@ -103,12 +111,14 @@ public class PayrollDeductionService {
 
     @Transactional
     public PayrollSalaryAdvance decideAdvance(Long advanceId, boolean approved) {
-        PayrollSalaryAdvance adv = advanceRepository.findById(advanceId)
+        PayrollSalaryAdvance adv = advanceRepository.lockById(advanceId)
                 .orElseThrow(() -> new ResourceNotFoundException("Avance sur salaire introuvable."));
         staffDirectoryService.assertAgencyAccess(adv.getAgencyId());
         if (adv.getStatus() != PayrollAdvanceStatus.REQUESTED) {
             throw new CustomValidationException("Cette avance a déjà été statuée.");
         }
+        assertNotSelf(staffDirectoryService.getById(adv.getStaffMemberId()),
+                "Vous ne pouvez pas statuer sur votre propre avance.");
         adv.setStatus(approved ? PayrollAdvanceStatus.APPROVED : PayrollAdvanceStatus.REJECTED);
         adv.setDecidedBy(currentUsername());
         adv.setDecidedAt(LocalDateTime.now(clock));
@@ -116,13 +126,20 @@ public class PayrollDeductionService {
     }
 
     @Transactional
-    public PayrollSalaryAdvance disburseAdvance(Long advanceId) {
-        PayrollSalaryAdvance adv = advanceRepository.findById(advanceId)
+    public PayrollSalaryAdvance disburseAdvance(Long advanceId, StaffPaymentMode paymentMode) {
+        PayrollSalaryAdvance adv = advanceRepository.lockById(advanceId)
                 .orElseThrow(() -> new ResourceNotFoundException("Avance sur salaire introuvable."));
         staffDirectoryService.assertAgencyAccess(adv.getAgencyId());
         if (adv.getStatus() != PayrollAdvanceStatus.APPROVED) {
             throw new CustomValidationException("Seule une avance approuvée peut être décaissée.");
         }
+        assertNotSelf(staffDirectoryService.getById(adv.getStaffMemberId()),
+                "Vous ne pouvez pas décaisser votre propre avance.");
+        // Sortie de trésorerie avec contrôle des fonds ; en cas d'échec le statut reste « approuvée ».
+        treasuryGateway.disburse(
+                adv.getAgencyId(), paymentMode, adv.getAmount(), TreasuryMovementNature.PAYROLL_ADVANCE,
+                "PAYROLL_ADVANCE", "payroll-advance-" + adv.getId(), "ADV-" + adv.getId(),
+                "Avance sur salaire " + adv.getPayrollMonth(), currentUsername(), LocalDate.now(clock));
         adv.setStatus(PayrollAdvanceStatus.DISBURSED);
         adv.setDisbursedAt(LocalDateTime.now(clock));
         return advanceRepository.save(adv);
@@ -133,7 +150,7 @@ public class PayrollDeductionService {
         if (scopedAgency != null) {
             return loanRepository.findByAgencyIdOrderByIdDesc(scopedAgency);
         }
-        return loanRepository.findAll();
+        return loanRepository.findTop500ByOrderByIdDesc();
     }
 
     @Transactional
@@ -143,6 +160,19 @@ public class PayrollDeductionService {
             throw new CustomValidationException("Collaborateur, montant positif et nombre d'échéances sont obligatoires.");
         }
         StaffMember member = staffDirectoryService.getById(cmd.staffMemberId());
+        assertNotSelf(member, "Vous ne pouvez pas accorder un prêt à votre propre nom.");
+        StaffContract contract = staffDirectoryService.getActiveContract(member.getId());
+        if (contract == null || contract.getBaseSalary() == null || contract.getBaseSalary().signum() <= 0) {
+            throw new CustomValidationException(
+                    "Aucun contrat actif avec salaire de base : la capacité de remboursement ne peut pas être vérifiée.");
+        }
+        BigDecimal maxInstallment = contract.getBaseSalary().multiply(DEFAULT_ADVANCE_CAP_RATIO).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal installmentEstimate = cmd.principalAmount()
+                .divide(BigDecimal.valueOf(cmd.installmentsCount()), 2, RoundingMode.UP);
+        if (installmentEstimate.compareTo(maxInstallment) > 0) {
+            throw new CustomValidationException("L'échéance mensuelle (" + installmentEstimate
+                    + ") dépasse 50 % du salaire de base (" + maxInstallment + ") : allongez le nombre d'échéances.");
+        }
         YearMonth startMonth = YearMonth.parse(resolveMonth(cmd.firstRepaymentMonth()));
 
         PayrollStaffLoan loan = new PayrollStaffLoan();
@@ -174,7 +204,12 @@ public class PayrollDeductionService {
             inst.setStatus(PayrollInstallmentStatus.PENDING);
             loan.addInstallment(inst);
         }
-        return loanRepository.save(loan);
+        PayrollStaffLoan saved = loanRepository.save(loan);
+        treasuryGateway.disburse(
+                saved.getAgencyId(), cmd.paymentMode(), saved.getPrincipalAmount(), TreasuryMovementNature.PAYROLL_LOAN,
+                "PAYROLL_LOAN", "payroll-loan-" + saved.getId(), "LOAN-" + saved.getId(),
+                "Prêt personnel " + member.getFullName(), currentUsername(), LocalDate.now(clock));
+        return saved;
     }
 
     public List<PayrollDeductionItem> listDeductions(Long agencyId, String payrollMonth) {
@@ -207,7 +242,7 @@ public class PayrollDeductionService {
         return deductionRepository.save(item);
     }
 
-    private int defaultPriority(PayrollDeductionType type) {
+    static int defaultPriority(PayrollDeductionType type) {
         return switch (type) {
             case SALARY_ADVANCE -> 10;
             case STAFF_LOAN -> 20;
@@ -226,15 +261,19 @@ public class PayrollDeductionService {
     }
 
     private String currentUsername() {
-        try {
-            User u = userService.getCurrentUser();
-            if (u != null && StringUtils.hasText(u.getUsername())) {
-                return u.getUsername();
-            }
-        } catch (Exception ignored) {
-            // fallback
+        User u = userService.getCurrentUser();
+        if (u == null || !StringUtils.hasText(u.getUsername())) {
+            throw new CustomValidationException("Utilisateur non identifié : opération de paie refusée.");
         }
-        return "System";
+        return u.getUsername();
+    }
+
+    /** Séparation des tâches : on ne traite pas sa propre rémunération. */
+    private void assertNotSelf(StaffMember member, String message) {
+        User me = userService.getCurrentUser();
+        if (member != null && member.getUserId() != null && me != null && member.getUserId().equals(me.getId())) {
+            throw new CustomValidationException(message);
+        }
     }
 
     public record LoanCreateCommand(
@@ -242,7 +281,8 @@ public class PayrollDeductionService {
             BigDecimal principalAmount,
             int installmentsCount,
             String firstRepaymentMonth,
-            String reason
+            String reason,
+            StaffPaymentMode paymentMode
     ) {}
 
     public record DeductionCreateCommand(

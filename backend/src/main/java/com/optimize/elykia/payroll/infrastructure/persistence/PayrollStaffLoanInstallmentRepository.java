@@ -15,9 +15,9 @@ public interface PayrollStaffLoanInstallmentRepository extends JpaRepository<Pay
             JOIN i.loan l
             WHERE l.staffMemberId = :staffMemberId
               AND l.status = com.optimize.elykia.payroll.domain.PayrollLoanStatus.ACTIVE
-              AND i.dueMonth = :dueMonth
+              AND i.dueMonth <= :dueMonth
               AND i.status = :status
-            ORDER BY i.installmentNumber ASC
+            ORDER BY i.dueMonth ASC, i.installmentNumber ASC
             """)
     List<PayrollStaffLoanInstallment> findDueForMemberAndMonth(
             @Param("staffMemberId") Long staffMemberId,
