@@ -1,20 +1,20 @@
 .cash-deposit-modal {
-  --navy: var(--brand-primary, #003366);
-  --navy-dark: var(--brand-primary-dark, #002244);
-  --navy-pale: var(--brand-primary-pale, #e8eef6);
-  --navy-xpale: var(--brand-primary-xpale, #f0f4f9);
-  --border: #dde3ec;
-  --text-muted: #6b7a99;
-  --text-light: #9aacc4;
-  --green: #1d8a3c;
-  --green-pale: #e6f5eb;
-  --orange: #c75000;
-  --orange-pale: #fff3e6;
-  --kpi-cyan: var(--brand-secondary, #0095c8);
-  --cyan-pale: #e6f4fa;
+  --navy: var(--brand-primary, var(--ely-color-primary));
+  --navy-dark: var(--brand-primary-dark, var(--ely-color-primary-hover));
+  --navy-pale: var(--brand-primary-pale, var(--ely-border));
+  --navy-xpale: var(--brand-primary-xpale, var(--ely-surface-page));
+  --border: var(--ely-border);
+  --text-muted: var(--ely-text-subtle);
+  --text-light: var(--ely-text-subtle);
+  --green: var(--ely-status-ok);
+  --green-pale: var(--ely-status-ok-bg);
+  --orange: var(--ely-status-late);
+  --orange-pale: var(--ely-status-late-bg);
+  --kpi-cyan: var(--brand-secondary, var(--ely-color-accent));
+  --cyan-pale: var(--ely-color-accent-subtle);
   --radius: 12px;
   --radius-sm: 8px;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--ely-font-sans);
   display: flex;
   flex-direction: column;
   max-height: 90vh;
@@ -27,7 +27,7 @@
   gap: 16px;
   padding: 20px 24px;
   background: linear-gradient(135deg, var(--navy) 0%, var(--navy-dark) 100%);
-  color: #fff;
+  color: var(--ely-surface-card);
 }
 
 .cash-deposit-modal .header-surtitle {
@@ -37,7 +37,7 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.65);
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   margin-bottom: 6px;
 }
 
@@ -47,7 +47,7 @@
   font-size: 22px;
   font-weight: 800;
   line-height: 1.1;
-  color: #fff;
+  color: var(--ely-surface-card);
 }
 
 .cash-deposit-modal .modal-subtitle {
@@ -63,7 +63,7 @@
   border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: var(--radius-sm);
   background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  color: var(--ely-surface-card);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -88,7 +88,7 @@
 .cash-deposit-modal .modal-body {
   padding: 20px 24px !important;
   margin: 0 !important;
-  background: #f8f9fb;
+  background: var(--ely-surface-page);
   overflow-y: auto;
 }
 
@@ -96,7 +96,7 @@
   display: flex;
   align-items: stretch;
   gap: 0;
-  background: #fff;
+  background: var(--ely-surface-card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 16px 20px;
@@ -133,11 +133,11 @@
 .cash-deposit-modal .info-value {
   font-size: 15px;
   font-weight: 700;
-  color: #1a2b4a;
+  color: var(--ely-text);
 }
 
 .cash-deposit-modal .mono {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
 }
 
 .cash-deposit-modal .kpi-strip {
@@ -149,7 +149,7 @@
 
 .cash-deposit-modal .kpi-card {
   position: relative;
-  background: #fff;
+  background: var(--ely-surface-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   padding: 14px 16px 14px 20px;
@@ -167,7 +167,7 @@
   &.kpi-credit::before { background: var(--kpi-cyan); }
   &.kpi-tontine::before { background: var(--green); }
   &.kpi-balance::before { background: var(--orange); }
-  &.kpi-catchup::before { background: #7c3aed; }
+  &.kpi-catchup::before { background: var(--ely-color-primary); }
 }
 
 .cash-deposit-modal .kpi-label {
@@ -181,14 +181,14 @@
 }
 
 .cash-deposit-modal .kpi-value {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 16px;
   font-weight: 700;
   color: var(--navy);
 }
 
 .cash-deposit-modal .section-card {
-  background: #fff;
+  background: var(--ely-surface-card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 18px 20px;
@@ -254,7 +254,7 @@
   &:focus-within {
     border-color: var(--navy);
     box-shadow: 0 0 0 3px rgba(0, 51, 102, 0.1);
-    background: #fff;
+    background: var(--ely-surface-card);
   }
 
   input {
@@ -262,7 +262,7 @@
     border: none;
     background: transparent;
     padding: 10px 12px;
-    font-family: 'DM Mono', monospace;
+    font-family: var(--ely-font-mono);
     font-size: 15px;
     font-weight: 600;
     color: var(--navy);
@@ -283,7 +283,7 @@
   font-weight: 600;
   color: var(--text-light);
   border-left: 1px solid var(--border);
-  background: #fff;
+  background: var(--ely-surface-card);
   align-self: stretch;
   display: flex;
   align-items: center;
@@ -320,21 +320,21 @@
 }
 
 .cash-deposit-modal .alert-error {
-  background: #fdecea;
-  color: #b42318;
-  border: 1px solid #f5c2c0;
+  background: var(--ely-status-late-bg);
+  color: var(--ely-status-late);
+  border: 1px solid var(--ely-status-late-bg);
 }
 
 .cash-deposit-modal .alert-warning {
   background: var(--orange-pale);
   color: var(--orange);
-  border: 1px solid #f5d4b3;
+  border: 1px solid var(--ely-status-late-bg);
 }
 
 .cash-deposit-modal .alert-info {
-  background: #e8f4fd;
-  color: #0b5394;
-  border: 1px solid #b6d4f0;
+  background: var(--ely-color-accent-subtle);
+  color: var(--ely-color-primary);
+  border: 1px solid var(--ely-border-strong);
 }
 
 .cash-deposit-modal .modal-footer {
@@ -342,7 +342,7 @@
   justify-content: flex-end;
   gap: 10px;
   padding: 16px 24px;
-  background: #fff;
+  background: var(--ely-surface-card);
   border-top: 1px solid var(--border);
 }
 
@@ -353,7 +353,7 @@
   gap: 8px;
   padding: 10px 18px;
   border-radius: var(--radius-sm);
-  font-family: 'Inter', sans-serif;
+  font-family: var(--ely-font-sans);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -384,7 +384,7 @@
 
 .cash-deposit-modal .btn-primary {
   background: var(--navy);
-  color: #fff;
+  color: var(--ely-surface-card);
   box-shadow: 0 2px 6px rgba(0, 51, 102, 0.2);
 
   &:hover:not(:disabled) {
@@ -420,7 +420,7 @@
   width: 16px;
   height: 16px;
   border: 2px solid rgba(255, 255, 255, 0.35);
-  border-top-color: #fff;
+  border-top-color: var(--ely-surface-card);
   border-radius: 50%;
   animation: cash-deposit-spin 0.8s linear infinite;
 }

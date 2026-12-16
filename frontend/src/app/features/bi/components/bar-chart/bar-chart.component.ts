@@ -1,3 +1,4 @@
+import { CommonModule } from '@angular/common';
 import { Component, Input, OnInit, ViewChild } from '@angular/core';
 import { ChartConfiguration, ChartData, ChartType } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
@@ -6,7 +7,8 @@ import { BaseChartDirective } from 'ng2-charts';
   selector: 'app-bar-chart',
   templateUrl: './bar-chart.component.html',
   styleUrls: ['./bar-chart.component.scss'],
-  standalone: false
+  standalone: true,
+  imports: [CommonModule, BaseChartDirective],
 })
 export class BarChartComponent implements OnInit {
   @Input() chartData!: ChartData<'bar'>;

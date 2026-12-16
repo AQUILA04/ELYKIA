@@ -1,21 +1,21 @@
 /* Aligné sur client-list / credit-late */
 
 .monthly-reports-page {
-  --navy: var(--brand-primary, #003366);
-  --navy-dark: var(--brand-primary-dark, #002244);
-  --navy-pale: var(--brand-primary-pale, #e8eef6);
-  --navy-xpale: var(--brand-primary-xpale, #f0f4f9);
-  --bg-page: #f2f4f8;
-  --bg-white: #ffffff;
-  --border: #dde3ec;
-  --border-dark: #c5cfe0;
-  --text-muted: #6b7a99;
-  --text-light: #9aacc4;
-  --green: #1d8a3c;
-  --green-pale: #e6f5eb;
-  --orange: #c75000;
-  --orange-pale: #fff3e6;
-  --kpi-cyan: var(--brand-secondary, #0095c8);
+  --navy: var(--brand-primary, var(--ely-color-primary));
+  --navy-dark: var(--brand-primary-dark, var(--ely-color-primary-hover));
+  --navy-pale: var(--brand-primary-pale, var(--ely-border));
+  --navy-xpale: var(--brand-primary-xpale, var(--ely-surface-page));
+  --bg-page: var(--ely-surface-page);
+  --bg-white: var(--ely-surface-card);
+  --border: var(--ely-border);
+  --border-dark: var(--ely-border-strong);
+  --text-muted: var(--ely-text-subtle);
+  --text-light: var(--ely-text-subtle);
+  --green: var(--ely-status-ok);
+  --green-pale: var(--ely-status-ok-bg);
+  --orange: var(--ely-status-late);
+  --orange-pale: var(--ely-status-late-bg);
+  --kpi-cyan: var(--brand-secondary, var(--ely-color-accent));
   --shadow-sm: 0 1px 3px rgba(0, 51, 102, 0.08);
   --shadow-md: 0 4px 16px rgba(0, 51, 102, 0.10);
   --radius: 12px;
@@ -37,7 +37,7 @@
   padding: 28px 24px 60px;
   max-width: 1200px;
   margin: 80px auto 0;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--ely-font-sans);
   background-color: var(--bg-page);
   min-height: 100vh;
 }
@@ -63,7 +63,7 @@
 .monthly-reports-page .breadcrumb-link svg { width: 16px; height: 16px; }
 
 .monthly-reports-page .date-display {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 11px;
   color: var(--text-light);
 }
@@ -90,11 +90,11 @@
   letter-spacing: .1em;
   text-transform: uppercase;
   color: var(--text-light);
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
 }
 
 .monthly-reports-page .last-update {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 11px;
   color: var(--text-light);
 }
@@ -152,7 +152,7 @@
   color: white;
   border: none;
   border-radius: var(--radius-sm);
-  font-family: 'Inter', sans-serif;
+  font-family: var(--ely-font-sans);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -215,7 +215,7 @@
 }
 
 .monthly-reports-page .kpi-value {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 24px;
   font-weight: 700;
   line-height: 1;
@@ -276,7 +276,7 @@
   color: white;
   border: none;
   border-radius: var(--radius-sm);
-  font-family: 'Inter', sans-serif;
+  font-family: var(--ely-font-sans);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -335,7 +335,7 @@
   background: transparent;
   cursor: pointer;
   text-align: left;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--ely-font-sans);
   transition: background .12s;
 }
 .monthly-reports-page .year-header:hover,
@@ -430,7 +430,7 @@
 }
 
 .monthly-reports-page .col-ref {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 12px;
   color: var(--text-muted);
 }
@@ -456,7 +456,7 @@
 .monthly-reports-page .badge-commercial {
   background: var(--green-pale);
   color: var(--green);
-  border: 1px solid #b8e6c8;
+  border: 1px solid var(--ely-status-ok-bg);
 }
 
 .monthly-reports-page .btn-detail {
@@ -465,7 +465,7 @@
   gap: 5px;
   padding: 5px 12px;
   border-radius: var(--radius-sm);
-  font-family: 'Inter', sans-serif;
+  font-family: var(--ely-font-sans);
   font-size: 12px;
   font-weight: 500;
   background: var(--navy-xpale);

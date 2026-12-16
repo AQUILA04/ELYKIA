@@ -1,3 +1,6 @@
+import { CommonModule } from '@angular/common';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Component, Input } from '@angular/core';
 import { KpiCardData } from '../../types/bi.types';
 
@@ -5,7 +8,8 @@ import { KpiCardData } from '../../types/bi.types';
   selector: 'app-bi-kpi-card',
   templateUrl: './bi-kpi-card.component.html',
   styleUrls: ['./bi-kpi-card.component.scss'],
-  standalone: false
+  standalone: true,
+  imports: [CommonModule, MatIconModule, MatProgressSpinnerModule],
 })
 export class BiKpiCardComponent {
   @Input() data!: KpiCardData;

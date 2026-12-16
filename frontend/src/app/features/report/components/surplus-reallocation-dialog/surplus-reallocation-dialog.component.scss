@@ -1,16 +1,16 @@
 .surplus-reallocation-dialog-panel {
-  --navy: var(--brand-primary, #003366);
-  --navy-dark: var(--brand-primary-dark, #002244);
-  --navy-pale: var(--brand-primary-pale, #e8eef6);
-  --navy-xpale: var(--brand-primary-xpale, #f0f4f9);
-  --bg-page: #f2f4f8;
-  --bg-white: #ffffff;
-  --border: #dde3ec;
-  --text-muted: #6b7a99;
-  --text-light: #9aacc4;
-  --green: #1d8a3c;
-  --orange: #c75000;
-  --kpi-cyan: var(--brand-secondary, #0095c8);
+  --navy: var(--brand-primary, var(--ely-color-primary));
+  --navy-dark: var(--brand-primary-dark, var(--ely-color-primary-hover));
+  --navy-pale: var(--brand-primary-pale, var(--ely-border));
+  --navy-xpale: var(--brand-primary-xpale, var(--ely-surface-page));
+  --bg-page: var(--ely-surface-page);
+  --bg-white: var(--ely-surface-card);
+  --border: var(--ely-border);
+  --text-muted: var(--ely-text-subtle);
+  --text-light: var(--ely-text-subtle);
+  --green: var(--ely-status-ok);
+  --orange: var(--ely-status-late);
+  --kpi-cyan: var(--brand-secondary, var(--ely-color-accent));
   --radius: 12px;
   --radius-sm: 8px;
   --shadow-sm: 0 1px 3px rgba(0, 51, 102, 0.08);
@@ -24,12 +24,12 @@
 }
 
 .surplus-reallocation-dialog {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  color: #333;
+  font-family: var(--ely-font-sans);
+  color: var(--ely-text);
   display: flex;
   flex-direction: column;
   max-height: 88vh;
-  background: var(--bg-page, #f2f4f8);
+  background: var(--bg-page, var(--ely-surface-page));
 }
 
 .surplus-reallocation-dialog .dialog-header {
@@ -38,8 +38,8 @@
   justify-content: space-between;
   gap: 16px;
   padding: 20px 24px 16px;
-  background: var(--bg-white, #fff);
-  border-bottom: 1px solid var(--border, #dde3ec);
+  background: var(--bg-white, var(--ely-surface-card));
+  border-bottom: 1px solid var(--border, var(--ely-border));
 }
 
 .surplus-reallocation-dialog .dialog-surtitle {
@@ -48,7 +48,7 @@
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--text-light, #9aacc4);
+  color: var(--text-light, var(--ely-text-subtle));
 }
 
 .surplus-reallocation-dialog .dialog-title {
@@ -57,13 +57,13 @@
   font-size: 20px;
   font-weight: 800;
   line-height: 1.2;
-  color: var(--navy, #003366);
+  color: var(--navy, var(--ely-color-primary));
 }
 
 .surplus-reallocation-dialog .dialog-subtitle {
   margin: 8px 0 0;
   font-size: 13px;
-  color: var(--text-muted, #6b7a99);
+  color: var(--text-muted, var(--ely-text-subtle));
   max-width: 46rem;
 }
 
@@ -71,18 +71,18 @@
   flex-shrink: 0;
   width: 44px;
   height: 44px;
-  border: 1px solid var(--border, #dde3ec);
+  border: 1px solid var(--border, var(--ely-border));
   border-radius: var(--radius-sm, 8px);
-  background: var(--bg-white, #fff);
-  color: var(--text-muted, #6b7a99);
+  background: var(--bg-white, var(--ely-surface-card));
+  color: var(--text-muted, var(--ely-text-subtle));
   font-size: 22px;
   line-height: 1;
   cursor: pointer;
 }
 
 .surplus-reallocation-dialog .btn-close:hover {
-  background: var(--navy-xpale, #f0f4f9);
-  color: var(--navy, #003366);
+  background: var(--navy-xpale, var(--ely-surface-page));
+  color: var(--navy, var(--ely-color-primary));
 }
 
 .surplus-reallocation-dialog .dialog-body {
@@ -100,8 +100,8 @@
 
 .surplus-reallocation-dialog .kpi-card {
   position: relative;
-  background: var(--bg-white, #fff);
-  border: 1px solid var(--border, #dde3ec);
+  background: var(--bg-white, var(--ely-surface-card));
+  border: 1px solid var(--border, var(--ely-border));
   border-radius: var(--radius-sm, 8px);
   box-shadow: var(--shadow-sm);
   padding: 12px 14px 12px 16px;
@@ -120,21 +120,21 @@
   width: 4px;
 }
 
-.surplus-reallocation-dialog .kpi-total::before { background: var(--navy, #003366); }
-.surplus-reallocation-dialog .kpi-amount::before { background: var(--kpi-cyan, #0095c8); }
-.surplus-reallocation-dialog .kpi-green::before { background: var(--green, #1d8a3c); }
-.surplus-reallocation-dialog .kpi-delai::before { background: var(--orange, #c75000); }
+.surplus-reallocation-dialog .kpi-total::before { background: var(--navy, var(--ely-color-primary)); }
+.surplus-reallocation-dialog .kpi-amount::before { background: var(--kpi-cyan, var(--ely-color-accent)); }
+.surplus-reallocation-dialog .kpi-green::before { background: var(--green, var(--ely-status-ok)); }
+.surplus-reallocation-dialog .kpi-delai::before { background: var(--orange, var(--ely-status-late)); }
 
 .surplus-reallocation-dialog .kpi-label {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--text-light, #9aacc4);
+  color: var(--text-light, var(--ely-text-subtle));
 }
 
 .surplus-reallocation-dialog .kpi-value {
-  font-family: 'DM Mono', ui-monospace, monospace;
+  font-family: var(--ely-font-mono);
   font-size: 20px;
   font-weight: 700;
   line-height: 1.1;
@@ -144,18 +144,18 @@
 .surplus-reallocation-dialog .kpi-value small {
   font-size: 11px;
   font-weight: 500;
-  color: var(--text-muted, #6b7a99);
+  color: var(--text-muted, var(--ely-text-subtle));
 }
 
-.surplus-reallocation-dialog .kpi-total .kpi-value { color: var(--navy, #003366); }
-.surplus-reallocation-dialog .kpi-amount .kpi-value { color: var(--kpi-cyan, #0095c8); }
-.surplus-reallocation-dialog .kpi-green .kpi-value { color: var(--green, #1d8a3c); }
-.surplus-reallocation-dialog .kpi-delai .kpi-value { color: var(--orange, #c75000); }
+.surplus-reallocation-dialog .kpi-total .kpi-value { color: var(--navy, var(--ely-color-primary)); }
+.surplus-reallocation-dialog .kpi-amount .kpi-value { color: var(--kpi-cyan, var(--ely-color-accent)); }
+.surplus-reallocation-dialog .kpi-green .kpi-value { color: var(--green, var(--ely-status-ok)); }
+.surplus-reallocation-dialog .kpi-delai .kpi-value { color: var(--orange, var(--ely-status-late)); }
 
 .surplus-reallocation-dialog .source-line {
   margin: 0 0 12px;
   font-size: 13px;
-  color: var(--text-muted, #6b7a99);
+  color: var(--text-muted, var(--ely-text-subtle));
 }
 
 .surplus-reallocation-dialog .option-row {
@@ -166,7 +166,7 @@
   margin: 0;
   font-size: 14px;
   font-weight: 600;
-  color: var(--navy, #003366);
+  color: var(--navy, var(--ely-color-primary));
   cursor: pointer;
 }
 
@@ -174,7 +174,7 @@
 .surplus-reallocation-dialog .priority-check input {
   width: 18px;
   height: 18px;
-  accent-color: var(--navy, #003366);
+  accent-color: var(--navy, var(--ely-color-primary));
 }
 
 .surplus-reallocation-dialog .priority-check {
@@ -190,12 +190,12 @@
 .surplus-reallocation-dialog .option-help {
   margin: 0 0 12px;
   font-size: 13px;
-  color: var(--text-muted, #6b7a99);
+  color: var(--text-muted, var(--ely-text-subtle));
 }
 
 .surplus-reallocation-dialog .table-card {
-  background: var(--bg-white, #fff);
-  border: 1px solid var(--border, #dde3ec);
+  background: var(--bg-white, var(--ely-surface-card));
+  border: 1px solid var(--border, var(--ely-border));
   border-radius: var(--radius, 12px);
   box-shadow: var(--shadow-sm);
   overflow: hidden;
@@ -222,9 +222,9 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--navy, #003366);
-  background: var(--navy-xpale, #f0f4f9);
-  border-bottom: 2px solid var(--navy-pale, #e8eef6);
+  color: var(--navy, var(--ely-color-primary));
+  background: var(--navy-xpale, var(--ely-surface-page));
+  border-bottom: 2px solid var(--navy-pale, var(--ely-border));
 }
 
 .surplus-reallocation-dialog .data-table th.col-amount,
@@ -235,29 +235,29 @@
 .surplus-reallocation-dialog .data-table td {
   padding: 8px 14px;
   font-size: 13px;
-  border-bottom: 1px solid var(--border, #dde3ec);
+  border-bottom: 1px solid var(--border, var(--ely-border));
   vertical-align: middle;
 }
 
 .surplus-reallocation-dialog .data-table tbody tr:hover td,
 .surplus-reallocation-dialog .priority-row td {
-  background: var(--navy-xpale, #f0f4f9);
+  background: var(--navy-xpale, var(--ely-surface-page));
 }
 
 .surplus-reallocation-dialog .mono {
-  font-family: 'DM Mono', ui-monospace, monospace;
+  font-family: var(--ely-font-mono);
   font-variant-numeric: tabular-nums;
 }
 
 .surplus-reallocation-dialog .allocated-detail {
   font-size: 12px;
-  color: var(--green, #1d8a3c);
+  color: var(--green, var(--ely-status-ok));
   font-weight: 600;
 }
 
 .surplus-reallocation-dialog .allocated-total {
   font-weight: 700;
-  color: var(--navy, #003366);
+  color: var(--navy, var(--ely-color-primary));
 }
 
 .surplus-reallocation-dialog .before-badge {
@@ -265,8 +265,8 @@
   margin-left: 8px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--ely-status-warn-bg);
+  color: var(--ely-status-warn);
   font-size: 11px;
   font-weight: 700;
 }
@@ -278,15 +278,15 @@
 .surplus-reallocation-dialog .empty-state {
   text-align: center;
   padding: 32px 20px;
-  background: var(--bg-white, #fff);
-  border: 1px dashed var(--border, #dde3ec);
+  background: var(--bg-white, var(--ely-surface-card));
+  border: 1px dashed var(--border, var(--ely-border));
   border-radius: var(--radius, 12px);
 }
 
 .surplus-reallocation-dialog .empty-title {
   font-size: 15px;
   font-weight: 600;
-  color: var(--navy, #003366);
+  color: var(--navy, var(--ely-color-primary));
   margin-bottom: 12px;
 }
 
@@ -295,8 +295,8 @@
   justify-content: flex-end;
   gap: 10px;
   padding: 14px 24px;
-  background: var(--bg-white, #fff);
-  border-top: 1px solid var(--border, #dde3ec);
+  background: var(--bg-white, var(--ely-surface-card));
+  border-top: 1px solid var(--border, var(--ely-border));
 }
 
 .surplus-reallocation-dialog .btn-primary,
@@ -312,18 +312,18 @@
 
 .surplus-reallocation-dialog .btn-primary {
   border: none;
-  background: var(--navy, #003366);
-  color: #fff;
+  background: var(--navy, var(--ely-color-primary));
+  color: var(--ely-surface-card);
 }
 
 .surplus-reallocation-dialog .btn-primary:hover:not(:disabled) {
-  background: var(--navy-dark, #002244);
+  background: var(--navy-dark, var(--ely-color-primary-hover));
 }
 
 .surplus-reallocation-dialog .btn-secondary {
-  border: 1px solid var(--border, #dde3ec);
-  background: var(--bg-white, #fff);
-  color: var(--navy, #003366);
+  border: 1px solid var(--border, var(--ely-border));
+  background: var(--bg-white, var(--ely-surface-card));
+  color: var(--navy, var(--ely-color-primary));
 }
 
 .surplus-reallocation-dialog .btn-primary:disabled,

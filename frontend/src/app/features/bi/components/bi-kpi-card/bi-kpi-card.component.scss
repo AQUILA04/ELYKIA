@@ -14,23 +14,23 @@
 
   // Couleurs
   &--primary {
-    border-left: 4px solid #2563EB;
+    border-left: 4px solid var(--ely-color-primary);
   }
 
   &--success {
-    border-left: 4px solid #10B981;
+    border-left: 4px solid var(--ely-status-ok);
   }
 
   &--warning {
-    border-left: 4px solid #F59E0B;
+    border-left: 4px solid var(--ely-status-warn);
   }
 
   &--danger {
-    border-left: 4px solid #EF4444;
+    border-left: 4px solid var(--ely-status-late);
   }
 
   &--info {
-    border-left: 4px solid #6366F1;
+    border-left: 4px solid var(--ely-color-accent);
   }
 
   // Loading
@@ -57,14 +57,14 @@
 
   &__title {
     font-size: 14px;
-    color: #64748B;
+    color: var(--ely-text-subtle);
     font-weight: 500;
     text-transform: uppercase;
     letter-spacing: 0.5px;
   }
 
   &__icon {
-    color: #64748B;
+    color: var(--ely-text-subtle);
     font-size: 20px;
     width: 20px;
     height: 20px;
@@ -74,14 +74,14 @@
   &__value {
     font-size: 32px;
     font-weight: 700;
-    color: #1E293B;
+    color: var(--ely-text);
     line-height: 1.2;
   }
 
   // Subtitle
   &__subtitle {
     font-size: 12px;
-    color: #64748B;
+    color: var(--ely-text-subtle);
     margin-top: -4px;
   }
 
@@ -97,11 +97,11 @@
 
   .evolution {
     &--positive {
-      color: #10B981;
+      color: var(--ely-status-ok);
     }
 
     &--negative {
-      color: #EF4444;
+      color: var(--ely-status-late);
     }
 
     &__icon {

@@ -18,4 +18,18 @@ public interface PayrollDailyEarningRepository extends JpaRepository<PayrollDail
             Long agencyId, LocalDate from, LocalDate to);
 
     List<PayrollDailyEarning> findByBusinessDateBetweenOrderByBusinessDateDesc(LocalDate from, LocalDate to);
+
+    /** Coût variable agrégé par commercial : [commercialUsername, nombre de jours, somme netVariable]. */
+    @org.springframework.data.jpa.repository.Query("""
+            SELECT e.commercialUsername, COUNT(e), COALESCE(SUM(e.netVariable), 0)
+            FROM PayrollDailyEarning e
+            WHERE e.businessDate BETWEEN :from AND :to
+              AND e.commercialUsername IS NOT NULL
+              AND (:agencyId IS NULL OR e.agencyId = :agencyId)
+            GROUP BY e.commercialUsername
+            """)
+    List<Object[]> sumVariableByCommercial(
+            @org.springframework.data.repository.query.Param("from") LocalDate from,
+            @org.springframework.data.repository.query.Param("to") LocalDate to,
+            @org.springframework.data.repository.query.Param("agencyId") Long agencyId);
 }

@@ -6,7 +6,7 @@
     height: 48px;
     border-radius: 12px;
     background: var(--navy);
-    color: #ffffff;
+    color: var(--ely-surface-card);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -58,7 +58,7 @@
 
   .eq-term--due { background: var(--navy-pale); .eq-value, .kpi-label { color: var(--navy); } }
   .eq-term--late { background: var(--orange-pale); .eq-value, .kpi-label { color: var(--orange); } }
-  .eq-term--ok { background: var(--green-pale); .eq-value, .kpi-label { color: #166534; } }
+  .eq-term--ok { background: var(--green-pale); .eq-value, .kpi-label { color: var(--ely-status-ok); } }
 
   .eq-op {
     align-self: center;
@@ -92,7 +92,7 @@
       align-items: baseline;
       gap: 12px;
       padding: 9px 0;
-      border-top: 1px solid #eef1f6;
+      border-top: 1px solid var(--ely-surface-page);
       font-size: 13px;
     }
 
@@ -112,7 +112,7 @@
   }
 
   .dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
-  .dot-due { background: #b9c9ef; }
+  .dot-due { background: var(--ely-border-strong); }
   .dot-paid { background: var(--navy); }
 
   .trend {
@@ -146,7 +146,7 @@
     border-radius: 3px 3px 0 0;
   }
 
-  .bar-due { background: #b9c9ef; }
+  .bar-due { background: var(--ely-border-strong); }
   .bar-paid { background: var(--navy); }
   .bar-late { background: var(--orange); }
 
@@ -176,7 +176,7 @@
     margin-bottom: 8px;
 
     .paid { background: var(--navy); }
-    .rest { background: #e9883f; }
+    .rest { background: var(--ely-status-warn); }
   }
 
   .yearly-note {

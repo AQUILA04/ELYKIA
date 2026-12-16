@@ -1,3 +1,20 @@
+import { MatTableModule } from '@angular/material/table';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { MatIconModule } from '@angular/material/icon';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatNativeDateModule } from '@angular/material/core';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { BiKpiCardComponent } from '../../components/bi-kpi-card/bi-kpi-card.component';
+import { LineChartComponent } from '../../components/line-chart/line-chart.component';
+import { BarChartComponent } from '../../components/bar-chart/bar-chart.component';
+import { getBiChartPalette } from '../../utils/bi-theme-palette.util';
 import { Component, OnInit } from '@angular/core';
 import { ChartData } from 'chart.js';
 import { BiSalesService } from '../../services/bi-sales.service';
@@ -16,7 +33,8 @@ import {
   selector: 'app-bi-sales-dashboard',
   templateUrl: './bi-sales-dashboard.component.html',
   styleUrls: ['./bi-sales-dashboard.component.scss'],
-  standalone: false
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterModule, MatIconModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatMenuModule, MatProgressSpinnerModule, MatTableModule, BiKpiCardComponent, LineChartComponent, BarChartComponent],
 })
 export class BiSalesDashboardComponent implements OnInit {
   loading: boolean = false;
@@ -278,7 +296,7 @@ export class BiSalesDashboardComponent implements OnInit {
         {
           label: 'Chiffre d\'affaires',
           data: this.salesTrends.map(t => t.totalAmount),
-          borderColor: '#2563EB',
+          borderColor: getBiChartPalette().primary,
           backgroundColor: 'rgba(37, 99, 235, 0.1)',
           tension: 0.4,
           fill: true
@@ -286,7 +304,7 @@ export class BiSalesDashboardComponent implements OnInit {
         {
           label: 'Marge',
           data: this.salesTrends.map(t => t.totalProfit),
-          borderColor: '#10B981',
+          borderColor: getBiChartPalette().ok,
           backgroundColor: 'rgba(16, 185, 129, 0.1)',
           tension: 0.4,
           fill: true
@@ -308,7 +326,7 @@ export class BiSalesDashboardComponent implements OnInit {
       datasets: [{
         label: 'Chiffre d\'affaires',
         data: top10.map(c => c.totalSalesAmount),
-        backgroundColor: '#2563EB'
+        backgroundColor: getBiChartPalette().primary
       }]
     };
   }
@@ -326,7 +344,7 @@ export class BiSalesDashboardComponent implements OnInit {
       datasets: [{
         label: 'Chiffre d\'affaires',
         data: top10.map(a => a.totalRevenue),
-        backgroundColor: '#10B981'
+        backgroundColor: getBiChartPalette().ok
       }]
     };
   }

@@ -1,3 +1,14 @@
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { MatIconModule } from '@angular/material/icon';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatNativeDateModule } from '@angular/material/core';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { BiKpiCardComponent } from '../../components/bi-kpi-card/bi-kpi-card.component';
 import { Component, OnInit } from '@angular/core';
 import { BiService } from '../../services/bi.service';
 import { DashboardOverview, KpiCardData, PeriodType } from '../../types/bi.types';
@@ -6,7 +17,8 @@ import { DashboardOverview, KpiCardData, PeriodType } from '../../types/bi.types
   selector: 'app-bi-dashboard',
   templateUrl: './bi-dashboard.component.html',
   styleUrls: ['./bi-dashboard.component.scss'],
-  standalone: false
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterModule, MatIconModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatDatepickerModule, MatNativeDateModule, MatProgressSpinnerModule, BiKpiCardComponent],
 })
 export class BiDashboardComponent implements OnInit {
   loading: boolean = false;

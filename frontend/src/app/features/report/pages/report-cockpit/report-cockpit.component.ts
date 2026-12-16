@@ -1,3 +1,9 @@
+import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
+import { ElyEmptyStateComponent, ElyPageHeaderComponent } from '@shared/ui';
+import { ReportUiModule } from '@shared/report-ui/report-ui.module';
+import { ReportFilterBarComponent } from '../../components/report-filter-bar/report-filter-bar.component';
+import { TeamPortfolioComponent } from '../../components/team-portfolio/team-portfolio.component';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, merge, of } from 'rxjs';
@@ -40,7 +46,8 @@ import { AgentOption } from '../../components/report-filter-bar/report-filter-ba
     styleUrls: ['./report-cockpit.component.scss'],
     encapsulation: ViewEncapsulation.None,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    standalone: false
+    standalone: true,
+    imports: [CommonModule, RouterModule, ElyPageHeaderComponent, ElyEmptyStateComponent, ReportUiModule, ReportFilterBarComponent, TeamPortfolioComponent],
 })
 export class ReportCockpitComponent implements OnInit, OnDestroy {
     filters!: ReportFilters;

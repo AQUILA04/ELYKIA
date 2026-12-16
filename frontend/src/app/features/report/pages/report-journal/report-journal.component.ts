@@ -1,3 +1,7 @@
+import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
+import { ReportUiModule } from '@shared/report-ui/report-ui.module';
+import { ReportFilterBarComponent } from '../../components/report-filter-bar/report-filter-bar.component';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, forkJoin, merge, of } from 'rxjs';
@@ -23,7 +27,8 @@ const PAGE_SIZE = 25;
     styleUrls: ['./report-journal.component.scss'],
     encapsulation: ViewEncapsulation.None,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    standalone: false
+    standalone: true,
+    imports: [CommonModule, RouterModule, ReportUiModule, ReportFilterBarComponent],
 })
 export class ReportJournalComponent implements OnInit, OnDestroy {
     filters!: ReportFilters;

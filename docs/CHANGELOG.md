@@ -9,6 +9,40 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [2.41.1] — 2026-12-17
+
+### Fixed (revue PR #370 — Pilotage)
+- **Rentabilité des agents** : ventes, marge et recouvrements calculés à la source sur la période demandée ; les instantanés `commercial_performance` hebdomadaires et mensuels se chevauchaient et étaient additionnés.
+- **Périmètre agence** : un commercial sans commission sur la période reste classé.
+- **Taux de renouvellement** : `renouvelés / (renouvelés + dormants)`, sans les clients créés dans le cycle.
+
+## Frontend — [3.26.1] — 2026-12-17
+
+### Fixed (revue PR #370 — Pilotage)
+- Style des boutons Material rétabli sur `/report`.
+- Tableaux de bord BI (vue globale, ventes, recouvrements, stock) de nouveau réservés à `ROLE_REPORT`.
+- `/bi/insights` : un refus d'accès ou une panne s'affiche, au lieu d'un écran vide ou d'un « Aucune donnée ».
+- Graphique des retards : la tranche la plus grave reprend un rouge foncé.
+
+## Backend — [2.41.0] — 2026-12-16
+
+### Added
+
+- **Étape 5 — Pilotage & Rapports (`reporting` & `bi`, Lot 5.1).**
+  - **API Paie en lecture seule (`payroll :: api`)** : ajout de `PayrollReportingApi` et `PayrollReportingService` (`ledger`, `outstanding`, `variableCostByCommercial`), exposés aux modules `reporting` et `bi` (vérifié par `ModularityTests`), avec cloisonnement strict par agence.
+  - **Insights Pilotage (`GET /api/v1/pilotage/insights/**`)** : `PilotageInsightsService` et `PilotageInsightsController` exposant les compteurs Clients 2027 (`Actifs`/`Dormants`/`Archivés`/`En attente` + taux de renouvellement par commercial, `RG-39`), la synthèse Packs Tontine sans double comptage (`RG-44`/`RG-45`, masquage financier `RG-48`), l'échéancier des contrats (`horizonDays`), le livre de paie consolidé et l'encours avances/prêts (accès restreint aux permissions paie/personnel).
+  - **Rentabilité des agents (`GET /api/v1/bi/agents/profitability`)** : `BiAgentProfitabilityService` et `BiAgentProfitabilityController` classant les agents par contribution nette (ventes, recouvrements et marge générée vs coût variable de rémunération, ratio marge/coût, `RG-51`/`RG-52`/`PU-19`).
+
+## Frontend — [3.26.0] — 2026-12-16
+
+### Changed & Added
+
+- **Étape 5 — Migration complète du module `pilotage` (`Lot 5.2`, `514 hex / 39 font` → `0 / 0`).**
+  - **`features/bi/` (`123 hex / 0 font` → `0/0`)** : suppression de `BiModule`/`BiRoutingModule`, passage 100 % standalone (`BI_ROUTES`, `loadComponent`), résolution dynamique des palettes Chart.js depuis les tokens `--ely-*` via `getComputedStyle` (`bi-theme-palette.util.ts`).
+  - **`features/report/` (`391 hex / 39 font` → `0/0`)** : suppression de `ReportModule`/`ReportRoutingModule`, passage 100 % standalone (`REPORT_ROUTES`, `loadComponent`) et migration intégrale aux tokens `--ely-*`.
+  - **Nouvel écran `/bi/insights` (`BiInsightsDashboardComponent`)** : synthèses Clients 2027, Packs Tontine, Masse salariale & Contrats, et classement Rentabilité des agents, raccordé au registre `app-modules.registry.ts` et au service `PilotageInsightsApiService`.
+  - **Baseline CI** : `.github/design-tokens-baseline.json` abaissé à `2455 hex / 468 font-family` (module `pilotage` à `0 / 0`).
+
 ## Backend — [Unreleased] — 2026-12-15
 
 ### Fixed (revue PR #366 — Personnel & Paie)

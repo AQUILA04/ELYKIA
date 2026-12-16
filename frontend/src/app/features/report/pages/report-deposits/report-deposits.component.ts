@@ -1,3 +1,8 @@
+import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
+import { ReportUiModule } from '@shared/report-ui/report-ui.module';
+import { ReportFilterBarComponent } from '../../components/report-filter-bar/report-filter-bar.component';
+import { CashPeriodRemittanceTabComponent } from '../../components/cash-period-remittance-tab/cash-period-remittance-tab.component';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
@@ -33,7 +38,8 @@ const PAGE_SIZE = 20;
     styleUrls: ['./report-deposits.component.scss'],
     encapsulation: ViewEncapsulation.None,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    standalone: false
+    standalone: true,
+    imports: [CommonModule, RouterModule, ReportUiModule, ReportFilterBarComponent, CashPeriodRemittanceTabComponent],
 })
 export class ReportDepositsComponent implements OnInit, OnDestroy {
     filters!: ReportFilters;

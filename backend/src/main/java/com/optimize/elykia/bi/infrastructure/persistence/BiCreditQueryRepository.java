@@ -167,4 +167,50 @@ public interface BiCreditQueryRepository extends Repository<Credit, Long> {
         @Param("startDate") LocalDate startDate,
         @Param("endDate") LocalDate endDate
     );
+
+    /**
+     * Ventes et marge par commercial sur la période, calculées à la source : [username, ventes, marge].
+     * L'agence est celle de la vente, à défaut celle du client.
+     */
+    @Query(value = """
+        SELECT
+            LOWER(COALESCE(c.commercial_username, c.collector)),
+            COALESCE(SUM(c.total_amount), 0),
+            COALESCE(SUM(c.total_amount - c.total_purchase), 0)
+        FROM credit c
+        LEFT JOIN client cl ON cl.id = c.client_id
+        WHERE c.accounting_date BETWEEN :startDate AND :endDate
+        AND c.type = 'CREDIT'
+        AND c.client_type = 'CLIENT'
+        AND c.state <> 'DELETED'
+        AND COALESCE(c.commercial_username, c.collector) IS NOT NULL
+        AND (CAST(:agencyId AS bigint) IS NULL OR COALESCE(c.agency_id, cl.agency_id) = CAST(:agencyId AS bigint))
+        GROUP BY LOWER(COALESCE(c.commercial_username, c.collector))
+        """, nativeQuery = true)
+    List<Object[]> sumSalesByAgent(
+        @Param("startDate") LocalDate startDate,
+        @Param("endDate") LocalDate endDate,
+        @Param("agencyId") Long agencyId
+    );
+
+    /** Recouvrements par commercial sur la période (journée comptable) : [username, montant]. */
+    @Query(value = """
+        SELECT
+            LOWER(COALESCE(ct.commercial_username, ct.collector)),
+            COALESCE(SUM(ct.amount), 0)
+        FROM credit_timeline ct
+        JOIN credit c ON c.id = ct.credit_id
+        LEFT JOIN client cl ON cl.id = c.client_id
+        WHERE ct.accounting_date BETWEEN :startDate AND :endDate
+        AND ct.state <> 'DELETED'
+        AND c.client_type = 'CLIENT'
+        AND COALESCE(ct.commercial_username, ct.collector) IS NOT NULL
+        AND (CAST(:agencyId AS bigint) IS NULL OR COALESCE(c.agency_id, cl.agency_id) = CAST(:agencyId AS bigint))
+        GROUP BY LOWER(COALESCE(ct.commercial_username, ct.collector))
+        """, nativeQuery = true)
+    List<Object[]> sumCollectionsByAgent(
+        @Param("startDate") LocalDate startDate,
+        @Param("endDate") LocalDate endDate,
+        @Param("agencyId") Long agencyId
+    );
 }

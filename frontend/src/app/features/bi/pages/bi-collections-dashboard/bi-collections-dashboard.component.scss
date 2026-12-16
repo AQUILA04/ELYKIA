@@ -1,6 +1,6 @@
 .collections-dashboard {
   padding: 24px;
-  background: #F8FAFC;
+  background: var(--ely-surface-page);
   min-height: calc(100vh - 64px);
   margin-top: 50px;
 
@@ -11,13 +11,13 @@
   &__title {
     font-size: 28px;
     font-weight: 700;
-    color: #1E293B;
+    color: var(--ely-text);
     margin: 0 0 8px 0;
   }
 
   &__subtitle {
     font-size: 14px;
-    color: #64748B;
+    color: var(--ely-text-subtle);
     margin: 0;
   }
 
@@ -43,7 +43,7 @@
     .filter-label {
       font-size: 14px;
       font-weight: 600;
-      color: #1E293B;
+      color: var(--ely-text);
       margin-right: 8px;
     }
 
@@ -56,23 +56,23 @@
     .period-btn {
       padding: 8px 16px;
       border-radius: 6px;
-      border: 1px solid #E2E8F0;
+      border: 1px solid var(--ely-border);
       background: white;
-      color: #64748B;
+      color: var(--ely-text-subtle);
       font-size: 14px;
       font-weight: 500;
       cursor: pointer;
       transition: all 0.2s ease;
 
       &:hover {
-        border-color: #2563EB;
-        color: #2563EB;
+        border-color: var(--ely-color-primary);
+        color: var(--ely-color-primary);
       }
 
       &.active {
-        background: #2563EB;
+        background: var(--ely-color-primary);
         color: white;
-        border-color: #2563EB;
+        border-color: var(--ely-color-primary);
       }
     }
 
@@ -110,13 +110,13 @@
       font-size: 64px;
       width: 64px;
       height: 64px;
-      color: #EF4444;
+      color: var(--ely-status-late);
       margin-bottom: 16px;
     }
 
     h3 {
       font-size: 18px;
-      color: #1E293B;
+      color: var(--ely-text);
       margin: 0 0 16px 0;
     }
   }
@@ -138,7 +138,7 @@
   .section-title {
     font-size: 18px;
     font-weight: 600;
-    color: #1E293B;
+    color: var(--ely-text);
     margin: 0;
   }
 
@@ -158,7 +158,7 @@
 
   .no-data {
     text-align: center;
-    color: #64748B;
+    color: var(--ely-text-subtle);
     padding: 60px 0;
     font-size: 14px;
   }
@@ -169,19 +169,19 @@
   font-size: 13px;
 
   th {
-    background: #F8FAFC;
+    background: var(--ely-surface-page);
     font-weight: 600;
-    color: #1E293B;
+    color: var(--ely-text);
     padding: 12px 16px;
   }
 
   td {
     padding: 12px 16px;
-    color: #64748B;
+    color: var(--ely-text-subtle);
   }
 
   tr:hover {
-    background: #F8FAFC;
+    background: var(--ely-surface-page);
   }
 }
 
@@ -220,18 +220,18 @@
   font-size: 13px;
 
   th {
-    background: #F8FAFC;
+    background: var(--ely-surface-page);
     font-weight: 600;
-    color: #1E293B;
+    color: var(--ely-text);
     padding: 12px 16px;
   }
 
   td {
     padding: 12px 16px;
-    color: #64748B;
+    color: var(--ely-text-subtle);
   }
 
   tr:hover {
-    background: #F8FAFC;
+    background: var(--ely-surface-page);
   }
 }

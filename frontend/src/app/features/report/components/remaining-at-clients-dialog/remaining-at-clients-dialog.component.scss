@@ -1,16 +1,16 @@
 .remaining-at-clients-dialog-panel {
-  --navy: var(--brand-primary, #003366);
-  --navy-dark: var(--brand-primary-dark, #002244);
-  --navy-pale: var(--brand-primary-pale, #e8eef6);
-  --navy-xpale: var(--brand-primary-xpale, #f0f4f9);
-  --bg-page: #f2f4f8;
-  --bg-white: #ffffff;
-  --border: #dde3ec;
-  --text-muted: #6b7a99;
-  --text-light: #9aacc4;
-  --green: #1d8a3c;
-  --orange: #c75000;
-  --kpi-cyan: var(--brand-secondary, #0095c8);
+  --navy: var(--brand-primary, var(--ely-color-primary));
+  --navy-dark: var(--brand-primary-dark, var(--ely-color-primary-hover));
+  --navy-pale: var(--brand-primary-pale, var(--ely-border));
+  --navy-xpale: var(--brand-primary-xpale, var(--ely-surface-page));
+  --bg-page: var(--ely-surface-page);
+  --bg-white: var(--ely-surface-card);
+  --border: var(--ely-border);
+  --text-muted: var(--ely-text-subtle);
+  --text-light: var(--ely-text-subtle);
+  --green: var(--ely-status-ok);
+  --orange: var(--ely-status-late);
+  --kpi-cyan: var(--brand-secondary, var(--ely-color-accent));
   --radius: 12px;
   --radius-sm: 8px;
   --shadow-sm: 0 1px 3px rgba(0, 51, 102, 0.08);
@@ -24,12 +24,12 @@
 }
 
 .remaining-at-clients-dialog {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  color: #333;
+  font-family: var(--ely-font-sans);
+  color: var(--ely-text);
   display: flex;
   flex-direction: column;
   max-height: 85vh;
-  background: var(--bg-page, #f2f4f8);
+  background: var(--bg-page, var(--ely-surface-page));
 }
 
 .remaining-at-clients-dialog .dialog-header {
@@ -38,8 +38,8 @@
   justify-content: space-between;
   gap: 16px;
   padding: 20px 24px 16px;
-  background: var(--bg-white, #fff);
-  border-bottom: 1px solid var(--border, #dde3ec);
+  background: var(--bg-white, var(--ely-surface-card));
+  border-bottom: 1px solid var(--border, var(--ely-border));
 }
 
 .remaining-at-clients-dialog .dialog-surtitle {
@@ -48,7 +48,7 @@
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--text-light, #9aacc4);
+  color: var(--text-light, var(--ely-text-subtle));
 }
 
 .remaining-at-clients-dialog .dialog-title {
@@ -57,13 +57,13 @@
   font-size: 20px;
   font-weight: 800;
   line-height: 1.2;
-  color: var(--navy, #003366);
+  color: var(--navy, var(--ely-color-primary));
 }
 
 .remaining-at-clients-dialog .dialog-subtitle {
   margin: 8px 0 0;
   font-size: 13px;
-  color: var(--text-muted, #6b7a99);
+  color: var(--text-muted, var(--ely-text-subtle));
   max-width: 52rem;
 }
 
@@ -71,18 +71,18 @@
   flex-shrink: 0;
   width: 36px;
   height: 36px;
-  border: 1px solid var(--border, #dde3ec);
+  border: 1px solid var(--border, var(--ely-border));
   border-radius: var(--radius-sm, 8px);
-  background: var(--bg-white, #fff);
-  color: var(--text-muted, #6b7a99);
+  background: var(--bg-white, var(--ely-surface-card));
+  color: var(--text-muted, var(--ely-text-subtle));
   font-size: 22px;
   line-height: 1;
   cursor: pointer;
 }
 
 .remaining-at-clients-dialog .btn-close:hover {
-  background: var(--navy-xpale, #f0f4f9);
-  color: var(--navy, #003366);
+  background: var(--navy-xpale, var(--ely-surface-page));
+  color: var(--navy, var(--ely-color-primary));
 }
 
 .remaining-at-clients-dialog .dialog-body {
@@ -100,8 +100,8 @@
 
 .remaining-at-clients-dialog .kpi-card {
   position: relative;
-  background: var(--bg-white, #fff);
-  border: 1px solid var(--border, #dde3ec);
+  background: var(--bg-white, var(--ely-surface-card));
+  border: 1px solid var(--border, var(--ely-border));
   border-radius: var(--radius-sm, 8px);
   box-shadow: var(--shadow-sm);
   padding: 12px 14px 12px 16px;
@@ -120,20 +120,20 @@
   width: 4px;
 }
 
-.remaining-at-clients-dialog .kpi-total::before { background: var(--navy, #003366); }
-.remaining-at-clients-dialog .kpi-amount::before { background: var(--kpi-cyan, #0095c8); }
-.remaining-at-clients-dialog .kpi-delai::before { background: var(--orange, #c75000); }
+.remaining-at-clients-dialog .kpi-total::before { background: var(--navy, var(--ely-color-primary)); }
+.remaining-at-clients-dialog .kpi-amount::before { background: var(--kpi-cyan, var(--ely-color-accent)); }
+.remaining-at-clients-dialog .kpi-delai::before { background: var(--orange, var(--ely-status-late)); }
 
 .remaining-at-clients-dialog .kpi-label {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--text-light, #9aacc4);
+  color: var(--text-light, var(--ely-text-subtle));
 }
 
 .remaining-at-clients-dialog .kpi-value {
-  font-family: 'DM Mono', ui-monospace, monospace;
+  font-family: var(--ely-font-mono);
   font-size: 20px;
   font-weight: 700;
   line-height: 1.1;
@@ -142,16 +142,16 @@
 .remaining-at-clients-dialog .kpi-value small {
   font-size: 11px;
   font-weight: 500;
-  color: var(--text-muted, #6b7a99);
+  color: var(--text-muted, var(--ely-text-subtle));
 }
 
-.remaining-at-clients-dialog .kpi-total .kpi-value { color: var(--navy, #003366); }
-.remaining-at-clients-dialog .kpi-amount .kpi-value { color: var(--kpi-cyan, #0095c8); }
-.remaining-at-clients-dialog .kpi-delai .kpi-value { color: var(--orange, #c75000); }
+.remaining-at-clients-dialog .kpi-total .kpi-value { color: var(--navy, var(--ely-color-primary)); }
+.remaining-at-clients-dialog .kpi-amount .kpi-value { color: var(--kpi-cyan, var(--ely-color-accent)); }
+.remaining-at-clients-dialog .kpi-delai .kpi-value { color: var(--orange, var(--ely-status-late)); }
 
 .remaining-at-clients-dialog .table-card {
-  background: var(--bg-white, #fff);
-  border: 1px solid var(--border, #dde3ec);
+  background: var(--bg-white, var(--ely-surface-card));
+  border: 1px solid var(--border, var(--ely-border));
   border-radius: var(--radius, 12px);
   box-shadow: var(--shadow-sm);
   overflow: hidden;
@@ -162,18 +162,18 @@
   align-items: center;
   gap: 12px;
   padding: 10px 16px;
-  border-bottom: 1px solid var(--border, #dde3ec);
-  background: var(--navy-xpale, #f0f4f9);
+  border-bottom: 1px solid var(--border, var(--ely-border));
+  background: var(--navy-xpale, var(--ely-surface-page));
 }
 
 .remaining-at-clients-dialog .result-count {
   margin-left: auto;
   font-size: 13px;
-  color: var(--text-muted, #6b7a99);
+  color: var(--text-muted, var(--ely-text-subtle));
 }
 
 .remaining-at-clients-dialog .result-count strong {
-  color: var(--navy, #003366);
+  color: var(--navy, var(--ely-color-primary));
 }
 
 .remaining-at-clients-dialog .table-wrapper {
@@ -197,9 +197,9 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--navy, #003366);
-  background: var(--navy-xpale, #f0f4f9);
-  border-bottom: 2px solid var(--navy-pale, #e8eef6);
+  color: var(--navy, var(--ely-color-primary));
+  background: var(--navy-xpale, var(--ely-surface-page));
+  border-bottom: 2px solid var(--navy-pale, var(--ely-border));
 }
 
 .remaining-at-clients-dialog .data-table th.col-amount,
@@ -210,12 +210,12 @@
 .remaining-at-clients-dialog .data-table td {
   padding: 12px 14px;
   font-size: 13px;
-  border-bottom: 1px solid var(--border, #dde3ec);
+  border-bottom: 1px solid var(--border, var(--ely-border));
   vertical-align: middle;
 }
 
 .remaining-at-clients-dialog .data-table tbody tr:hover td {
-  background: var(--navy-xpale, #f0f4f9);
+  background: var(--navy-xpale, var(--ely-surface-page));
 }
 
 .remaining-at-clients-dialog .ref-link {
@@ -224,8 +224,8 @@
   padding: 0;
   margin: 0;
   font: inherit;
-  font-family: 'DM Mono', ui-monospace, monospace;
-  color: var(--navy, #003366);
+  font-family: var(--ely-font-mono);
+  color: var(--navy, var(--ely-color-primary));
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -233,16 +233,16 @@
 }
 
 .remaining-at-clients-dialog .ref-link:hover {
-  color: var(--kpi-cyan, #0095c8);
+  color: var(--kpi-cyan, var(--ely-color-accent));
 }
 
 .remaining-at-clients-dialog .mono {
-  font-family: 'DM Mono', ui-monospace, monospace;
+  font-family: var(--ely-font-mono);
   font-variant-numeric: tabular-nums;
 }
 
 .remaining-at-clients-dialog .remaining {
-  color: var(--orange, #c75000);
+  color: var(--orange, var(--ely-status-late));
   font-weight: 600;
 }
 
@@ -255,27 +255,27 @@
   text-align: center;
   padding: 12px;
   font-size: 13px;
-  color: var(--text-muted, #6b7a99);
+  color: var(--text-muted, var(--ely-text-subtle));
 }
 
 .remaining-at-clients-dialog .empty-state {
   text-align: center;
   padding: 40px 20px;
-  background: var(--bg-white, #fff);
-  border: 1px dashed var(--border, #dde3ec);
+  background: var(--bg-white, var(--ely-surface-card));
+  border: 1px dashed var(--border, var(--ely-border));
   border-radius: var(--radius, 12px);
 }
 
 .remaining-at-clients-dialog .empty-title {
   font-size: 15px;
   font-weight: 600;
-  color: var(--navy, #003366);
+  color: var(--navy, var(--ely-color-primary));
   margin-bottom: 4px;
 }
 
 .remaining-at-clients-dialog .empty-sub {
   font-size: 13px;
-  color: var(--text-muted, #6b7a99);
+  color: var(--text-muted, var(--ely-text-subtle));
   margin-bottom: 12px;
 }
 
@@ -284,16 +284,16 @@
   justify-content: flex-end;
   gap: 10px;
   padding: 14px 24px;
-  background: var(--bg-white, #fff);
-  border-top: 1px solid var(--border, #dde3ec);
+  background: var(--bg-white, var(--ely-surface-card));
+  border-top: 1px solid var(--border, var(--ely-border));
 }
 
 .remaining-at-clients-dialog .btn-primary,
 .remaining-at-clients-dialog .btn-download {
   border: none;
   border-radius: var(--radius-sm, 8px);
-  background: var(--navy, #003366);
-  color: #fff;
+  background: var(--navy, var(--ely-color-primary));
+  color: var(--ely-surface-card);
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -303,7 +303,7 @@
 
 .remaining-at-clients-dialog .btn-primary:hover,
 .remaining-at-clients-dialog .btn-download:hover:not(:disabled) {
-  background: var(--navy-dark, #002244);
+  background: var(--navy-dark, var(--ely-color-primary-hover));
 }
 
 .remaining-at-clients-dialog .btn-download:disabled {

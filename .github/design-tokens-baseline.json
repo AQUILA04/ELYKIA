@@ -101,7 +101,7 @@
     },
     "bi": {
       "fontFamily": 0,
-      "hex": 123
+      "hex": 0
     },
     "carnet-ecart": {
       "fontFamily": 5,
@@ -216,8 +216,8 @@
       "hex": 0
     },
     "report": {
-      "fontFamily": 39,
-      "hex": 391
+      "fontFamily": 0,
+      "hex": 0
     },
     "sale": {
       "fontFamily": 0,
@@ -253,7 +253,7 @@
     }
   },
   "totals": {
-    "fontFamily": 507,
-    "hex": 2969
+    "fontFamily": 468,
+    "hex": 2455
   }
 }

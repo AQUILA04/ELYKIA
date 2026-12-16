@@ -466,4 +466,22 @@ public interface ClientRepository extends GenericRepository<Client, Long> {
     long countByStateAndCreatedDateGreaterThanEqual(State state, java.time.LocalDateTime since);
 
     long countByStateAndCreditInProgressTrue(State state);
+
+    /**
+     * Compteurs de pilotage par agence / commercial / statut d'activation :
+     * [agencyId, commercialUsername, activationStatus, total, renouvelés depuis {@code renewedSince}].
+     * Seuls les clients (hors promoteurs) non supprimés sont comptés.
+     */
+    @Query("""
+            SELECT c.agencyId, c.commercialUsername, c.activationStatus, COUNT(c),
+                   SUM(CASE WHEN c.lastRenewedAt >= :renewedSince THEN 1 ELSE 0 END)
+            FROM Client c
+            WHERE c.state <> com.optimize.common.entities.enums.State.DELETED
+              AND c.clientType = com.optimize.elykia.client.enumeration.ClientType.CLIENT
+              AND (:agencyId IS NULL OR c.agencyId = :agencyId)
+            GROUP BY c.agencyId, c.commercialUsername, c.activationStatus
+            """)
+    List<Object[]> countByActivationStatusGrouped(
+            @Param("agencyId") Long agencyId,
+            @Param("renewedSince") java.time.LocalDateTime renewedSince);
 }
