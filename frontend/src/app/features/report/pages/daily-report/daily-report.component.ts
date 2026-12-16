@@ -1,3 +1,19 @@
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { NgxPermissionsModule } from 'ngx-permissions';
+import { MatCardModule } from '@angular/material/card';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatNativeDateModule } from '@angular/material/core';
+import { MatExpansionModule } from '@angular/material/expansion';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatPaginatorModule } from '@angular/material/paginator';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { CashPeriodRemittanceTabComponent } from '../../components/cash-period-remittance-tab/cash-period-remittance-tab.component';
+import { RecoveryManagerReportTabComponent } from '../../components/recovery-manager-report-tab/recovery-manager-report-tab.component';
 import { Component, OnInit } from '@angular/core';
 import { FormControl, FormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -42,7 +58,8 @@ import { catchError } from 'rxjs/operators';
     templateUrl: './daily-report.component.html',
     styleUrls: ['./daily-report.component.scss'],
     providers: [DatePipe],
-    standalone: false
+    standalone: true,
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterModule, NgxPermissionsModule, MatCardModule, MatDatepickerModule, MatNativeDateModule, MatExpansionModule, MatFormFieldModule, MatIconModule, MatInputModule, MatPaginatorModule, MatProgressSpinnerModule, MatTooltipModule, CashPeriodRemittanceTabComponent, RecoveryManagerReportTabComponent],
 })
 export class DailyReportComponent implements OnInit {
     reports: DailyCommercialReport[] = [];

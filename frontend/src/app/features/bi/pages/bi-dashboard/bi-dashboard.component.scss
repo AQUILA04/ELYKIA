@@ -1,6 +1,6 @@
 .bi-dashboard {
   padding: 24px;
-  background: #F8FAFC;
+  background: var(--ely-surface-page);
   min-height: calc(100vh - 64px);
   margin-top: 50px;
 
@@ -12,13 +12,13 @@
   &__title {
     font-size: 28px;
     font-weight: 700;
-    color: #1E293B;
+    color: var(--ely-text);
     margin: 0 0 8px 0;
   }
 
   &__subtitle {
     font-size: 14px;
-    color: #64748B;
+    color: var(--ely-text-subtle);
     margin: 0;
   }
 
@@ -33,23 +33,23 @@
     .period-button {
       padding: 8px 16px;
       border-radius: 6px;
-      border: 1px solid #E2E8F0;
+      border: 1px solid var(--ely-border);
       background: white;
-      color: #64748B;
+      color: var(--ely-text-subtle);
       font-size: 14px;
       font-weight: 500;
       cursor: pointer;
       transition: all 0.2s ease;
 
       &:hover {
-        border-color: #2563EB;
-        color: #2563EB;
+        border-color: var(--ely-color-primary);
+        color: var(--ely-color-primary);
       }
 
       &--active {
-        background: #2563EB;
+        background: var(--ely-color-primary);
         color: white;
-        border-color: #2563EB;
+        border-color: var(--ely-color-primary);
       }
     }
 
@@ -84,9 +84,9 @@
       border-radius: 8px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
       text-decoration: none;
-      color: #1E293B;
+      color: var(--ely-text);
       transition: all 0.3s ease;
-      border-left: 4px solid #2563EB;
+      border-left: 4px solid var(--ely-color-primary);
 
       &:hover {
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
@@ -94,7 +94,7 @@
       }
 
       mat-icon {
-        color: #2563EB;
+        color: var(--ely-color-primary);
         font-size: 28px;
         width: 28px;
         height: 28px;
@@ -104,7 +104,7 @@
           font-size: 20px;
           width: 20px;
           height: 20px;
-          color: #64748B;
+          color: var(--ely-text-subtle);
         }
       }
 
@@ -124,7 +124,7 @@
   &__section-title {
     font-size: 20px;
     font-weight: 600;
-    color: #1E293B;
+    color: var(--ely-text);
     margin: 0 0 16px 0;
   }
 
@@ -146,19 +146,19 @@
     border-left: 4px solid;
 
     &--info {
-      border-left-color: #6366F1;
+      border-left-color: var(--ely-color-accent);
     }
 
     &--warning {
-      border-left-color: #F59E0B;
+      border-left-color: var(--ely-status-warn);
     }
 
     &--error {
-      border-left-color: #EF4444;
+      border-left-color: var(--ely-status-late);
     }
 
     &--success {
-      border-left-color: #10B981;
+      border-left-color: var(--ely-status-ok);
     }
 
     &__icon {
@@ -172,23 +172,23 @@
       font-size: 16px;
 
       &--info {
-        background: #EEF2FF;
-        color: #6366F1;
+        background: var(--ely-color-accent-subtle);
+        color: var(--ely-color-accent);
       }
 
       &--warning {
-        background: #FEF3C7;
-        color: #F59E0B;
+        background: var(--ely-status-warn-bg);
+        color: var(--ely-status-warn);
       }
 
       &--error {
-        background: #FEE2E2;
-        color: #EF4444;
+        background: var(--ely-status-late-bg);
+        color: var(--ely-status-late);
       }
 
       &--success {
-        background: #D1FAE5;
-        color: #10B981;
+        background: var(--ely-status-ok-bg);
+        color: var(--ely-status-ok);
       }
     }
 
@@ -199,20 +199,20 @@
     &__title {
       font-size: 14px;
       font-weight: 600;
-      color: #1E293B;
+      color: var(--ely-text);
       margin: 0 0 4px 0;
     }
 
     &__message {
       font-size: 13px;
-      color: #64748B;
+      color: var(--ely-text-subtle);
       margin: 0;
     }
 
     &__action {
       margin-top: 8px;
       font-size: 13px;
-      color: #2563EB;
+      color: var(--ely-color-primary);
       text-decoration: none;
       font-weight: 500;
       cursor: pointer;
@@ -241,20 +241,20 @@
 
     &-icon {
       font-size: 48px;
-      color: #EF4444;
+      color: var(--ely-status-late);
       margin-bottom: 16px;
     }
 
     &-title {
       font-size: 20px;
       font-weight: 600;
-      color: #1E293B;
+      color: var(--ely-text);
       margin: 0 0 8px 0;
     }
 
     &-message {
       font-size: 14px;
-      color: #64748B;
+      color: var(--ely-text-subtle);
       margin: 0 0 16px 0;
     }
   }

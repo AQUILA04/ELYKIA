@@ -1,3 +1,6 @@
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { MatIconModule } from '@angular/material/icon';
 import { Component, OnInit } from '@angular/core';
 import { CashPeriodRemittanceService } from '../../service/cash-period-remittance.service';
 import { CashPeriodRemittance, CashPeriodRemittanceSummary } from '../../models/cash-period-remittance.model';
@@ -10,7 +13,8 @@ import { MatSnackBar } from '@angular/material/snack-bar';
     selector: 'app-cash-period-remittance-tab',
     templateUrl: './cash-period-remittance-tab.component.html',
     styleUrls: ['./cash-period-remittance-tab.component.scss'],
-    standalone: false
+    standalone: true,
+    imports: [CommonModule, FormsModule, MatIconModule],
 })
 export class CashPeriodRemittanceTabComponent implements OnInit {
     private static readonly APPROVISIONNEMENT_TYPE = 'Approvisionnement';

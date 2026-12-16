@@ -15,4 +15,14 @@ public interface PayrollStaffLoanRepository extends JpaRepository<PayrollStaffLo
     List<PayrollStaffLoan> findByStaffMemberIdOrderByIdDesc(Long staffMemberId);
 
     List<PayrollStaffLoan> findTop500ByOrderByIdDesc();
+
+    /** Prêts d'un statut donné, filtre agence optionnel. */
+    @org.springframework.data.jpa.repository.Query("""
+            SELECT l FROM PayrollStaffLoan l
+            WHERE l.status = :status
+              AND (:agencyId IS NULL OR l.agencyId = :agencyId)
+            """)
+    List<PayrollStaffLoan> findByStatusAndAgency(
+            @org.springframework.data.repository.query.Param("status") PayrollLoanStatus status,
+            @org.springframework.data.repository.query.Param("agencyId") Long agencyId);
 }

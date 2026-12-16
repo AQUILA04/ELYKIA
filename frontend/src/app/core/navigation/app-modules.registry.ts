@@ -928,6 +928,13 @@ export const APP_MODULES: readonly AppModule[] = [
             permissions: ['ROLE_REPORT'],
           },
           {
+            id: 'pilotage.insights',
+            label: 'Synthèses 2027 & Rentabilité',
+            icon: 'leaderboard',
+            route: '/bi/insights',
+            permissions: ['ROLE_REPORT', 'ROLE_ADMIN', 'ROLE_GESTIONNAIRE', 'ROLE_PAYROLL_AUDIT'],
+          },
+          {
             id: 'pilotage.rapports-mensuels',
             label: 'Rapports mensuels',
             icon: 'calendar_month',

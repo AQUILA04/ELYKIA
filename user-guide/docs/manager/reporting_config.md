@@ -398,3 +398,15 @@ Ces archives servent à rapprocher une annulation de collectes avec l'argent dé
 Pour le rapprochement, comparez **Déjà versé** et **À verser après** sur le jour concerné. Le montant déjà remis en caisse ne change pas. L'écart entre les deux est le montant à expliquer avec la caisse. Le rapport journalier du commercial, sur la même date, affiche les montants après annulation.
 
 <!-- CAPTURE À INSÉRER : détail d'une annulation avec les volets Lignes, Membres et Jours à rapprocher -->
+
+---
+
+## 7. Synthèses Pilotage 2027 & Rentabilité des agents
+
+Dans le module **Pilotage & Rapports**, la fonctionnalité **Synthèses 2027 & Rentabilité** (`/bi/insights`) rassemble quatre vues consolidées, cloisonnées automatiquement sur votre agence :
+
+1. **Clients 2027** : compteurs des clients **Actifs** (ventilation des renouvellements du cycle), **Dormants**, **Archivés** et **En attente**, avec le taux de renouvellement global et par commercial.
+2. **Packs Tontine** : nombre de packs publiés, répartition des membres pack vs formule libre, avancement (atteints, en bonne voie, en retard), chiffre d'affaires et remises accordées, sans double comptage. La marge estimée n'est affichée que pour les profils habilités.
+3. **Masse salariale & Contrats** *(accès réservé aux profils paie et personnel)* : livre de paie consolidé du mois choisi (brut, retenues, net à payer, déjà réglé, reste à régler), encours des avances et prêts actifs, et échéancier des contrats (fins de contrat et fins de période d'essai sur l'horizon choisi).
+4. **Rentabilité des agents** *(accès réservé aux profils paie)* : classement des commerciaux sur la période sélectionnée rapprochant ventes, recouvrements et marge générée du coût variable de rémunération (contribution nette et ratio marge / coût).
+

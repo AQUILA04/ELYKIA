@@ -1,1 +1,2 @@
-export * from './bi.module';
+export * from './bi.routes';
+export * from './services/pilotage-insights.service';

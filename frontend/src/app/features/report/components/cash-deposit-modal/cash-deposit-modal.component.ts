@@ -1,3 +1,7 @@
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { MatDialogModule } from '@angular/material/dialog';
+import { BilletageModule } from '@features/cash-desk/billetage/billetage.module';
 import { Component, Inject, OnInit, ViewEncapsulation } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { CashDepositService } from '../../service/cash-deposit.service';
@@ -10,7 +14,8 @@ export type AllocationField = 'credit' | 'tontine' | 'newBalance' | 'catchup';
     templateUrl: './cash-deposit-modal.component.html',
     styleUrls: ['./cash-deposit-modal.component.scss'],
     encapsulation: ViewEncapsulation.None,
-    standalone: false
+    standalone: true,
+    imports: [CommonModule, FormsModule, MatDialogModule, BilletageModule],
 })
 export class CashDepositModalComponent implements OnInit {
 

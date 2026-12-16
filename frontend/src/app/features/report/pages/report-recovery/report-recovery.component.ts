@@ -1,3 +1,9 @@
+import { NgSelectModule } from '@ng-select/ng-select';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { ReportUiModule } from '@shared/report-ui/report-ui.module';
+import { ReportFilterBarComponent } from '../../components/report-filter-bar/report-filter-bar.component';
 import { AfterViewInit, Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject } from 'rxjs';
@@ -49,7 +55,8 @@ export interface TrendBar {
     templateUrl: './report-recovery.component.html',
     styleUrls: ['./report-recovery.component.scss'],
     encapsulation: ViewEncapsulation.None,
-    standalone: false
+    standalone: true,
+    imports: [CommonModule, NgSelectModule, FormsModule, RouterModule, ReportUiModule, ReportFilterBarComponent],
 })
 export class ReportRecoveryComponent extends RecoveryManagerReportTabComponent implements OnInit, AfterViewInit, OnDestroy {
     filters!: ReportFilters;

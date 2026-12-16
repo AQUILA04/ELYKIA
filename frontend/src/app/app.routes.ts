@@ -140,11 +140,11 @@ export const APP_ROUTES: Routes = [
       // BI Dashboard
       {
         path: 'bi',
-        loadChildren: () => import('@features/bi/bi.module').then((m) => m.BiModule),
+        loadChildren: () => import('@features/bi/bi.routes').then((m) => m.BI_ROUTES),
         canActivate: [NgxPermissionsGuard],
         data: {
           permissions: {
-            only: ['ROLE_REPORT'],
+            only: ['ROLE_REPORT', 'ROLE_ADMIN', 'ROLE_GESTIONNAIRE', 'ROLE_PAYROLL_AUDIT'],
             redirectTo: '/home',
           },
         },
@@ -325,7 +325,7 @@ export const APP_ROUTES: Routes = [
       {
         path: 'report',
         loadChildren: () =>
-          import('@features/report/report.module').then((m) => m.ReportModule),
+          import('@features/report/report.routes').then((m) => m.REPORT_ROUTES),
       },
       {
         path: 'expense',

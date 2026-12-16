@@ -1,3 +1,5 @@
+import { CommonModule } from '@angular/common';
+import { MatDialogModule } from '@angular/material/dialog';
 import { Component, ElementRef, Inject, OnDestroy, OnInit, ViewChild, ViewEncapsulation } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Router } from '@angular/router';
@@ -18,7 +20,8 @@ export interface RemainingAtClientsDialogData {
   templateUrl: './remaining-at-clients-dialog.component.html',
   styleUrls: ['./remaining-at-clients-dialog.component.scss'],
   encapsulation: ViewEncapsulation.None,
-  standalone: false
+  standalone: true,
+  imports: [CommonModule, MatDialogModule],
 })
 export class RemainingAtClientsDialogComponent implements OnInit, OnDestroy {
   @ViewChild('scrollSentinel') scrollSentinel?: ElementRef<HTMLElement>;

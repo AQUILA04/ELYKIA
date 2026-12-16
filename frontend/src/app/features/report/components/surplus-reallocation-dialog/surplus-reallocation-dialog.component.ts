@@ -1,3 +1,6 @@
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { MatDialogModule } from '@angular/material/dialog';
 import { Component, Inject, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Subscription } from 'rxjs';
@@ -15,7 +18,8 @@ export interface SurplusReallocationDialogData {
   templateUrl: './surplus-reallocation-dialog.component.html',
   styleUrls: ['./surplus-reallocation-dialog.component.scss'],
   encapsulation: ViewEncapsulation.None,
-  standalone: false
+  standalone: true,
+  imports: [CommonModule, FormsModule, MatDialogModule],
 })
 export class SurplusReallocationDialogComponent implements OnInit, OnDestroy {
   includeNewBalance = false;

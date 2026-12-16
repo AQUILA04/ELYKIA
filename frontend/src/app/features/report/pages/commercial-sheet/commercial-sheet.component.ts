@@ -1,3 +1,8 @@
+import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
+import { ReportUiModule } from '@shared/report-ui/report-ui.module';
+import { ReportFilterBarComponent } from '../../components/report-filter-bar/report-filter-bar.component';
+import { CommercialYearlyComponent } from '../../components/commercial-yearly/commercial-yearly.component';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
@@ -34,7 +39,8 @@ interface TrendBar {
     styleUrls: ['./commercial-sheet.component.scss'],
     encapsulation: ViewEncapsulation.None,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    standalone: false
+    standalone: true,
+    imports: [CommonModule, RouterModule, ReportUiModule, ReportFilterBarComponent, CommercialYearlyComponent],
 })
 export class CommercialSheetComponent implements OnInit, OnDestroy {
     username = '';

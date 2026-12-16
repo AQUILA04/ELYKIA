@@ -1,3 +1,5 @@
+import { CommonModule } from '@angular/common';
+import { ReportUiModule } from '@shared/report-ui/report-ui.module';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnChanges, OnDestroy } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { Subject, forkJoin, of } from 'rxjs';
@@ -15,7 +17,8 @@ import { RemainingAtClientsDialogComponent } from '../remaining-at-clients-dialo
     selector: 'app-commercial-yearly',
     templateUrl: './commercial-yearly.component.html',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    standalone: false
+    standalone: true,
+    imports: [CommonModule, ReportUiModule],
 })
 export class CommercialYearlyComponent implements OnChanges, OnDestroy {
     @Input({ required: true }) commercial!: string;

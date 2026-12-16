@@ -1,3 +1,7 @@
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { ReportUiModule } from '@shared/report-ui/report-ui.module';
 import { AfterViewInit, Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -23,7 +27,8 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
     templateUrl: './report-remittance.component.html',
     styleUrls: ['./report-remittance.component.scss'],
     encapsulation: ViewEncapsulation.None,
-    standalone: false
+    standalone: true,
+    imports: [CommonModule, FormsModule, RouterModule, ReportUiModule],
 })
 export class ReportRemittanceComponent extends CashPeriodRemittanceTabComponent implements OnInit, AfterViewInit, OnDestroy {
     currentDate = new Date();

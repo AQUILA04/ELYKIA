@@ -1,3 +1,4 @@
+import { CommonModule } from '@angular/common';
 import { Component, Input, OnInit, ViewChild } from '@angular/core';
 import { ChartConfiguration, ChartData, ChartType } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
@@ -6,7 +7,8 @@ import { BaseChartDirective } from 'ng2-charts';
   selector: 'app-donut-chart',
   templateUrl: './donut-chart.component.html',
   styleUrls: ['./donut-chart.component.scss'],
-  standalone: false
+  standalone: true,
+  imports: [CommonModule, BaseChartDirective],
 })
 export class DonutChartComponent implements OnInit {
   @Input() chartData!: ChartData<'doughnut'>;

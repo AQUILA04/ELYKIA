@@ -29,4 +29,14 @@ public interface PayrollSalaryAdvanceRepository extends JpaRepository<PayrollSal
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT a FROM PayrollSalaryAdvance a WHERE a.id = :id")
     Optional<PayrollSalaryAdvance> lockById(@Param("id") Long id);
+
+    /** Encours des avances (statuts donnés), filtre agence optionnel. */
+    @Query("""
+            SELECT a FROM PayrollSalaryAdvance a
+            WHERE a.status IN :statuses
+              AND (:agencyId IS NULL OR a.agencyId = :agencyId)
+            """)
+    List<PayrollSalaryAdvance> findOutstanding(
+            @Param("statuses") java.util.Collection<PayrollAdvanceStatus> statuses,
+            @Param("agencyId") Long agencyId);
 }

@@ -37,9 +37,9 @@
   .btn-row--surplus {
     border: none;
     background: var(--amber);
-    color: #ffffff;
+    color: var(--ely-surface-card);
 
-    &:hover { background: #6e4800; color: #ffffff; }
+    &:hover { background: var(--ely-status-warn); color: var(--ely-surface-card); }
   }
 
   @media (max-width: 1100px) {

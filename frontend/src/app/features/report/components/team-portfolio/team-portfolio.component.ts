@@ -1,3 +1,5 @@
+import { CommonModule } from '@angular/common';
+import { ReportUiModule } from '@shared/report-ui/report-ui.module';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import { TeamYearlySummary } from '../../models/commercial-cockpit.model';
 import { CommercialCockpitService } from '../../service/commercial-cockpit.service';
@@ -10,7 +12,8 @@ import { CommercialCockpitService } from '../../service/commercial-cockpit.servi
     selector: 'app-team-portfolio',
     templateUrl: './team-portfolio.component.html',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    standalone: false
+    standalone: true,
+    imports: [CommonModule, ReportUiModule],
 })
 export class TeamPortfolioComponent implements OnInit {
     @Input({ required: true }) year!: number;

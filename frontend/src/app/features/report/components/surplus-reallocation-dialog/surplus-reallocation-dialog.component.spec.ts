@@ -57,8 +57,7 @@ describe('SurplusReallocationDialogComponent', () => {
         service.reallocateSurplus.mockReturnValue(of({ ...preview, id: 1, totalReallocated: 300 }));
 
         await TestBed.configureTestingModule({
-            declarations: [SurplusReallocationDialogComponent],
-            imports: [CommonModule, FormsModule],
+            imports: [SurplusReallocationDialogComponent, CommonModule, FormsModule],
             providers: [
                 { provide: CashDepositService, useValue: service },
                 { provide: MatDialogRef, useValue: { close: vi.fn() } },

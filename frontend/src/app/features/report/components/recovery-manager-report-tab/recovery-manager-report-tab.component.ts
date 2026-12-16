@@ -1,3 +1,8 @@
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { MatIconModule } from '@angular/material/icon';
+import { MatPaginatorModule } from '@angular/material/paginator';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Component, Input, OnInit, OnChanges, SimpleChanges } from '@angular/core';
 import { RecoveryManagerService } from '@features/sale/api/recovery-manager.service';
 import {
@@ -13,7 +18,8 @@ import { UserProfile } from '@shared/models/user-profile.enum';
   selector: 'app-recovery-manager-report-tab',
   templateUrl: './recovery-manager-report-tab.component.html',
   styleUrls: ['./recovery-manager-report-tab.component.scss'],
-  standalone: false
+  standalone: true,
+  imports: [CommonModule, FormsModule, MatIconModule, MatPaginatorModule, MatProgressSpinnerModule],
 })
 export class RecoveryManagerReportTabComponent implements OnInit, OnChanges {
   @Input() startDate: string = '';

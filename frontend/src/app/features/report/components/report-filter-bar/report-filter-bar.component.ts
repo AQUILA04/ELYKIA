@@ -1,3 +1,6 @@
+import { NgSelectModule } from '@ng-select/ng-select';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 import { PeriodPreset, ReportFilters, presetRange } from '../../models/report-period';
 
@@ -11,7 +14,8 @@ export interface AgentOption {
     templateUrl: './report-filter-bar.component.html',
     styleUrls: ['./report-filter-bar.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    standalone: false
+    standalone: true,
+    imports: [CommonModule, NgSelectModule, FormsModule],
 })
 export class ReportFilterBarComponent implements OnChanges {
     @Input({ required: true }) filters!: ReportFilters;

@@ -14,7 +14,8 @@
                 "tontine",
                 "carnet",
                 "customer :: api",
-                "commercialstock :: api"
+                "commercialstock :: api",
+                "payroll :: api"
         }
 )
 package com.optimize.elykia.reporting;

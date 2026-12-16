@@ -25,4 +25,6 @@ public interface PayrollRunRepository extends JpaRepository<PayrollRun, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT r FROM PayrollRun r WHERE r.id = :id")
     Optional<PayrollRun> lockById(@Param("id") Long id);
+
+    List<PayrollRun> findByPayrollMonthOrderByIdDesc(String payrollMonth);
 }

@@ -1,0 +1,229 @@
+.ely-page {
+  padding: 20px 24px;
+  font-family: var(--ely-font-sans);
+  color: var(--ely-text);
+}
+
+.insights-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.ely-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--ely-radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  border: 1px solid var(--ely-border);
+  font-family: var(--ely-font-sans);
+
+  &--primary {
+    background: var(--ely-color-primary);
+    color: var(--ely-color-on-primary);
+    border-color: var(--ely-color-primary);
+
+    &:hover {
+      background: var(--ely-color-primary-hover);
+    }
+  }
+
+  &--ghost {
+    background: var(--ely-surface-card);
+    color: var(--ely-text);
+
+    &:hover {
+      background: var(--ely-color-primary-surface);
+    }
+  }
+}
+
+.insights-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--ely-border);
+  padding-bottom: 10px;
+}
+
+.insights-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--ely-radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ely-text-muted);
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  font-family: var(--ely-font-sans);
+
+  &:hover {
+    background: var(--ely-color-primary-surface);
+    color: var(--ely-text);
+  }
+
+  &--active {
+    background: var(--ely-color-primary-subtle);
+    color: var(--ely-color-primary);
+    border-color: var(--ely-color-primary);
+  }
+}
+
+.insights-loading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px;
+  color: var(--ely-text-subtle);
+}
+
+.insights-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.insights-kpi {
+  background: var(--ely-surface-card);
+  border: 1px solid var(--ely-border);
+  border-radius: var(--ely-radius-md);
+  padding: 16px 18px;
+  box-shadow: var(--ely-shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-left: 4px solid var(--ely-color-primary);
+
+  &--ok {
+    border-left-color: var(--ely-status-ok);
+  }
+
+  &--warn {
+    border-left-color: var(--ely-status-warn);
+  }
+
+  &--muted {
+    border-left-color: var(--ely-text-subtle);
+  }
+
+  &--info {
+    border-left-color: var(--ely-status-info);
+  }
+
+  &__label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--ely-text-subtle);
+  }
+
+  &__value {
+    font-size: 22px;
+    font-weight: 700;
+    font-family: var(--ely-font-mono);
+    color: var(--ely-text);
+  }
+
+  &__sub {
+    font-size: 12px;
+    color: var(--ely-text-muted);
+  }
+}
+
+.insights-toolbar {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.insights-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ely-text-subtle);
+
+  input {
+    padding: 7px 10px;
+    border-radius: var(--ely-radius-sm);
+    border: 1px solid var(--ely-border-strong);
+    background: var(--ely-surface-card);
+    color: var(--ely-text);
+    font-family: var(--ely-font-sans);
+  }
+}
+
+.insights-notice {
+  background: var(--ely-status-warn-bg);
+  color: var(--ely-status-warn);
+  border: 1px solid var(--ely-border);
+  border-radius: var(--ely-radius-md);
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+.insights-card {
+  background: var(--ely-surface-card);
+  border: 1px solid var(--ely-border);
+  border-radius: var(--ely-radius-md);
+  padding: 18px;
+  box-shadow: var(--ely-shadow-sm);
+
+  &__title {
+    margin: 0 0 14px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ely-text);
+  }
+}
+
+.insights-table-wrap {
+  overflow-x: auto;
+}
+
+.insights-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+
+  th,
+  td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--ely-border);
+    text-align: left;
+  }
+
+  th {
+    font-size: 11px;
+    text-transform: uppercase;
+    color: var(--ely-text-subtle);
+    background: var(--ely-surface-page);
+  }
+
+  .num {
+    text-align: right;
+  }
+
+  .mono {
+    font-family: var(--ely-font-mono);
+  }
+
+  .empty {
+    text-align: center;
+    color: var(--ely-text-subtle);
+    padding: 20px;
+  }
+}

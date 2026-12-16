@@ -1,3 +1,10 @@
+import { MatTableModule } from '@angular/material/table';
+import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
+import { MatIconModule } from '@angular/material/icon';
+import { MatButtonModule } from '@angular/material/button';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { BiKpiCardComponent } from '../../components/bi-kpi-card/bi-kpi-card.component';
 import { Component, OnInit } from '@angular/core';
 import { BiStockService } from '../../services/bi-stock.service';
 import { BiService } from '../../services/bi.service';
@@ -7,7 +14,8 @@ import { StockMetrics, StockAlert, KpiCardData } from '../../types/bi.types';
   selector: 'app-bi-stock-dashboard',
   templateUrl: './bi-stock-dashboard.component.html',
   styleUrls: ['./bi-stock-dashboard.component.scss'],
-  standalone: false
+  standalone: true,
+  imports: [CommonModule, RouterModule, MatIconModule, MatButtonModule, MatProgressSpinnerModule, MatTableModule, BiKpiCardComponent],
 })
 export class BiStockDashboardComponent implements OnInit {
   loading: boolean = false;

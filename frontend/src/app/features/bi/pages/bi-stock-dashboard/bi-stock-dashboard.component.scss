@@ -1,6 +1,6 @@
 .stock-dashboard {
   padding: 24px;
-  background: #F8FAFC;
+  background: var(--ely-surface-page);
   min-height: calc(100vh - 64px);
   margin-top: 50px;
 
@@ -11,13 +11,13 @@
   &__title {
     font-size: 28px;
     font-weight: 700;
-    color: #1E293B;
+    color: var(--ely-text);
     margin: 0 0 8px 0;
   }
 
   &__subtitle {
     font-size: 14px;
-    color: #64748B;
+    color: var(--ely-text-subtle);
     margin: 0;
   }
 
@@ -50,13 +50,13 @@
       font-size: 64px;
       width: 64px;
       height: 64px;
-      color: #EF4444;
+      color: var(--ely-status-late);
       margin-bottom: 16px;
     }
 
     h3 {
       font-size: 18px;
-      color: #1E293B;
+      color: var(--ely-text);
       margin: 0 0 16px 0;
     }
   }
@@ -78,7 +78,7 @@
   .section-title {
     font-size: 18px;
     font-weight: 600;
-    color: #1E293B;
+    color: var(--ely-text);
     margin: 0;
   }
 
@@ -98,7 +98,7 @@
 
   .no-data {
     text-align: center;
-    color: #64748B;
+    color: var(--ely-text-subtle);
     padding: 60px 0;
     font-size: 14px;
   }
@@ -111,13 +111,13 @@
   font-weight: 600;
 
   &--danger {
-    background: #FEE2E2;
-    color: #EF4444;
+    background: var(--ely-status-late-bg);
+    color: var(--ely-status-late);
   }
 
   &--warning {
-    background: #FEF3C7;
-    color: #F59E0B;
+    background: var(--ely-status-warn-bg);
+    color: var(--ely-status-warn);
   }
 }
 
@@ -126,23 +126,23 @@
   font-size: 13px;
 
   th {
-    background: #F8FAFC;
+    background: var(--ely-surface-page);
     font-weight: 600;
-    color: #1E293B;
+    color: var(--ely-text);
     padding: 12px 16px;
   }
 
   td {
     padding: 12px 16px;
-    color: #64748B;
+    color: var(--ely-text-subtle);
   }
 
   tr:hover {
-    background: #F8FAFC;
+    background: var(--ely-surface-page);
   }
 
   .text-danger {
-    color: #EF4444;
+    color: var(--ely-status-late);
     font-weight: 600;
   }
 
@@ -154,23 +154,23 @@
     font-weight: 600;
 
     &.critical {
-      background: #FEE2E2;
-      color: #991B1B;
+      background: var(--ely-status-late-bg);
+      color: var(--ely-status-late);
     }
 
     &.high {
-      background: #FEE2E2;
-      color: #EF4444;
+      background: var(--ely-status-late-bg);
+      color: var(--ely-status-late);
     }
 
     &.medium {
-      background: #FEF3C7;
-      color: #F59E0B;
+      background: var(--ely-status-warn-bg);
+      color: var(--ely-status-warn);
     }
 
     &.low {
-      background: #DBEAFE;
-      color: #2563EB;
+      background: var(--ely-color-primary-subtle);
+      color: var(--ely-color-primary);
     }
   }
 }

@@ -1,0 +1,336 @@
+<div class="ely-page">
+  <ely-page-header
+    title="Synthèses Pilotage 2027"
+    surtitle="Pilotage & Rapports · BI"
+    icon="leaderboard"
+    subtitle="Clients 2027, packs tontine, masse salariale, échéancier contrats et rentabilité par agent"
+  >
+    <ng-container elyHeaderActions>
+      <div class="insights-actions">
+        <a class="ely-btn ely-btn--ghost" routerLink="/bi/dashboard">
+          <mat-icon>insights</mat-icon>
+          <span>Vue BI globale</span>
+        </a>
+        <button type="button" class="ely-btn ely-btn--primary" (click)="loadAll()">
+          <mat-icon>refresh</mat-icon>
+          <span>Actualiser</span>
+        </button>
+      </div>
+    </ng-container>
+  </ely-page-header>
+
+  <div class="insights-tabs" role="tablist">
+    <button
+      type="button"
+      class="insights-tab"
+      [class.insights-tab--active]="activeTab() === 'clients'"
+      (click)="selectTab('clients')"
+    >
+      <mat-icon>people</mat-icon>
+      <span>Clients 2027</span>
+    </button>
+    <button
+      type="button"
+      class="insights-tab"
+      [class.insights-tab--active]="activeTab() === 'packs'"
+      (click)="selectTab('packs')"
+    >
+      <mat-icon>inventory_2</mat-icon>
+      <span>Packs Tontine</span>
+    </button>
+    <button
+      type="button"
+      class="insights-tab"
+      [class.insights-tab--active]="activeTab() === 'payroll'"
+      (click)="selectTab('payroll')"
+    >
+      <mat-icon>payments</mat-icon>
+      <span>Masse salariale & Contrats</span>
+    </button>
+    <button
+      type="button"
+      class="insights-tab"
+      [class.insights-tab--active]="activeTab() === 'profitability'"
+      (click)="selectTab('profitability')"
+    >
+      <mat-icon>leaderboard</mat-icon>
+      <span>Rentabilité agents</span>
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="insights-loading">
+      <mat-spinner diameter="36"></mat-spinner>
+      <span>Chargement des indicateurs…</span>
+    </div>
+  }
+
+  @if (activeTab() === 'clients') {
+    @if (clientsInsights(); as ci) {
+      <div class="insights-kpi-grid">
+        <div class="insights-kpi insights-kpi--ok">
+          <span class="insights-kpi__label">Clients actifs (RG-39)</span>
+          <strong class="insights-kpi__value">{{ ci.global.active | number }}</strong>
+          <span class="insights-kpi__sub">{{ ci.global.renewedThisCycle | number }} renouvelés ce cycle</span>
+        </div>
+        <div class="insights-kpi insights-kpi--warn">
+          <span class="insights-kpi__label">Clients dormants</span>
+          <strong class="insights-kpi__value">{{ ci.global.dormant | number }}</strong>
+          <span class="insights-kpi__sub">À renouveler sur le terrain</span>
+        </div>
+        <div class="insights-kpi insights-kpi--muted">
+          <span class="insights-kpi__label">Clients archivés</span>
+          <strong class="insights-kpi__value">{{ ci.global.archived | number }}</strong>
+          <span class="insights-kpi__sub">Hors portefeuille actif</span>
+        </div>
+        <div class="insights-kpi insights-kpi--info">
+          <span class="insights-kpi__label">Taux de renouvellement</span>
+          <strong class="insights-kpi__value">{{ ci.global.renewalRatePercent | number: '1.1-1' }} %</strong>
+          <span class="insights-kpi__sub">Total suivi : {{ ci.global.total | number }}</span>
+        </div>
+      </div>
+
+      <div class="insights-card">
+        <h3 class="insights-card__title">Répartition par commercial</h3>
+        <div class="insights-table-wrap">
+          <table class="insights-table">
+            <thead>
+              <tr>
+                <th>Commercial</th>
+                <th class="num">Actifs</th>
+                <th class="num">Dormants</th>
+                <th class="num">Archivés</th>
+                <th class="num">En attente</th>
+                <th class="num">Renouvelés</th>
+                <th class="num">Taux</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of ci.perCommercial; track row.commercialUsername) {
+                <tr>
+                  <td>{{ row.commercialUsername }}</td>
+                  <td class="num">{{ row.active | number }}</td>
+                  <td class="num">{{ row.dormant | number }}</td>
+                  <td class="num">{{ row.archived | number }}</td>
+                  <td class="num">{{ row.pending | number }}</td>
+                  <td class="num">{{ row.renewedThisCycle | number }}</td>
+                  <td class="num">{{ row.renewalRatePercent | number: '1.1-1' }} %</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7" class="empty">Aucune donnée client disponible.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  }
+
+  @if (activeTab() === 'packs') {
+    @if (packSummary(); as ps) {
+      <div class="insights-kpi-grid">
+        <div class="insights-kpi insights-kpi--info">
+          <span class="insights-kpi__label">Packs publiés / total</span>
+          <strong class="insights-kpi__value">{{ ps.publishedPacks }} / {{ ps.totalPacks }}</strong>
+          <span class="insights-kpi__sub">{{ ps.packEnrolledMembers }} membres pack · {{ ps.freeFormulaMembers }} libres</span>
+        </div>
+        <div class="insights-kpi insights-kpi--ok">
+          <span class="insights-kpi__label">CA packs estimé</span>
+          <strong class="insights-kpi__value">{{ ps.totalPackCommittedRevenue | number: '1.0-0' }} FCFA</strong>
+          <span class="insights-kpi__sub">Remises : {{ ps.totalDiscountGranted | number: '1.0-0' }} FCFA</span>
+        </div>
+        <div class="insights-kpi insights-kpi--warn">
+          <span class="insights-kpi__label">Avancement membres</span>
+          <strong class="insights-kpi__value">{{ ps.reachedCount }} atteints</strong>
+          <span class="insights-kpi__sub">{{ ps.onTrackCount }} en bonne voie · {{ ps.behindCount }} en retard</span>
+        </div>
+        @if (ps.estimatedTotalMargin !== null) {
+          <div class="insights-kpi insights-kpi--ok">
+            <span class="insights-kpi__label">Marge estimée (RG-48)</span>
+            <strong class="insights-kpi__value">{{ ps.estimatedTotalMargin | number: '1.0-0' }} FCFA</strong>
+            <span class="insights-kpi__sub">Sans double comptage</span>
+          </div>
+        }
+      </div>
+
+      <div class="insights-card">
+        <h3 class="insights-card__title">Détail par pack</h3>
+        <div class="insights-table-wrap">
+          <table class="insights-table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Pack</th>
+                <th>Statut</th>
+                <th class="num">Inscrits</th>
+                <th class="num">Prix pack</th>
+                <th class="num">CA</th>
+                @if (ps.estimatedTotalMargin !== null) {
+                  <th class="num">Marge</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of ps.packs; track p.packId) {
+                <tr>
+                  <td class="mono">{{ p.code }}</td>
+                  <td>{{ p.name }}</td>
+                  <td>{{ p.status }}</td>
+                  <td class="num">{{ p.enrolledCount }}@if (p.quota) { / {{ p.quota }} }</td>
+                  <td class="num">{{ p.packPrice | number: '1.0-0' }} FCFA</td>
+                  <td class="num">{{ p.totalCommittedRevenue | number: '1.0-0' }} FCFA</td>
+                  @if (ps.estimatedTotalMargin !== null) {
+                    <td class="num">{{ p.estimatedTotalMargin | number: '1.0-0' }} FCFA</td>
+                  }
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7" class="empty">Aucun pack configuré pour la session active.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  }
+
+  @if (activeTab() === 'payroll') {
+    <div class="insights-toolbar">
+      <label class="insights-field">
+        <span>Mois de paie</span>
+        <input type="month" [(ngModel)]="selectedMonth" (change)="loadStaffAndPayroll()" />
+      </label>
+      <label class="insights-field">
+        <span>Horizon contrats (jours)</span>
+        <input type="number" min="1" max="365" [(ngModel)]="horizonDays" (change)="loadStaffAndPayroll()" />
+      </label>
+    </div>
+
+    @if (payrollForbidden()) {
+      <div class="insights-notice">
+        Accès restreint : les données de masse salariale nécessitent une permission d'audit ou de gestion de la paie.
+      </div>
+    } @else {
+      @if (payrollLedger(); as pl) {
+        <div class="insights-kpi-grid">
+          <div class="insights-kpi insights-kpi--info">
+            <span class="insights-kpi__label">Brut consolidé ({{ pl.payrollMonth }})</span>
+            <strong class="insights-kpi__value">{{ pl.totalGross | number: '1.0-0' }} FCFA</strong>
+            <span class="insights-kpi__sub">{{ pl.runCount }} campagne(s) · {{ pl.staffCount }} collaborateur(s)</span>
+          </div>
+          <div class="insights-kpi insights-kpi--ok">
+            <span class="insights-kpi__label">Net à payer</span>
+            <strong class="insights-kpi__value">{{ pl.totalNet | number: '1.0-0' }} FCFA</strong>
+            <span class="insights-kpi__sub">Retenues : {{ pl.totalDeductions | number: '1.0-0' }} FCFA</span>
+          </div>
+          <div class="insights-kpi insights-kpi--warn">
+            <span class="insights-kpi__label">Reste à régler</span>
+            <strong class="insights-kpi__value">{{ pl.remainingToPay | number: '1.0-0' }} FCFA</strong>
+            <span class="insights-kpi__sub">Déjà payé : {{ pl.totalPaid | number: '1.0-0' }} FCFA</span>
+          </div>
+          @if (payrollOutstanding(); as po) {
+            <div class="insights-kpi insights-kpi--muted">
+              <span class="insights-kpi__label">Encours avances & prêts</span>
+              <strong class="insights-kpi__value">{{ po.totalOutstanding | number: '1.0-0' }} FCFA</strong>
+              <span class="insights-kpi__sub">{{ po.advancesCount }} avance(s) · {{ po.loansCount }} prêt(s)</span>
+            </div>
+          }
+        </div>
+      }
+    }
+
+    @if (!staffForbidden()) {
+      <div class="insights-card">
+        <h3 class="insights-card__title">Échéancier des contrats (prochains {{ horizonDays }} jours)</h3>
+        <div class="insights-table-wrap">
+          <table class="insights-table">
+            <thead>
+              <tr>
+                <th>Contrat</th>
+                <th>Collaborateur</th>
+                <th>Échéance</th>
+                <th>Date</th>
+                <th class="num">Jours restants</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of contracts(); track c.contractId + '-' + c.kind) {
+                <tr>
+                  <td class="mono">{{ c.contractNumber }}</td>
+                  <td>{{ c.staffFullName }}</td>
+                  <td>{{ c.kind === 'PROBATION_END' ? "Fin d'essai" : 'Fin de contrat' }}</td>
+                  <td class="mono">{{ c.dueDate }}</td>
+                  <td class="num">{{ c.daysLeft }} j</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="empty">Aucune échéance contractuelle sur l'horizon sélectionné.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  }
+
+  @if (activeTab() === 'profitability') {
+    <div class="insights-toolbar">
+      <label class="insights-field">
+        <span>Du</span>
+        <input type="date" [(ngModel)]="startDate" (change)="loadProfitability()" />
+      </label>
+      <label class="insights-field">
+        <span>Au</span>
+        <input type="date" [(ngModel)]="endDate" (change)="loadProfitability()" />
+      </label>
+    </div>
+
+    @if (payrollForbidden()) {
+      <div class="insights-notice">
+        Accès restreint : le classement de rentabilité des agents nécessite une permission paie.
+      </div>
+    } @else {
+      <div class="insights-card">
+        <h3 class="insights-card__title">Classement rentabilité des agents (RG-51 / RG-52)</h3>
+        <div class="insights-table-wrap">
+          <table class="insights-table">
+            <thead>
+              <tr>
+                <th class="num">#</th>
+                <th>Commercial</th>
+                <th class="num">Ventes</th>
+                <th class="num">Recouvré</th>
+                <th class="num">Marge générée</th>
+                <th class="num">Coût variable</th>
+                <th class="num">Contribution nette</th>
+                <th class="num">Ratio marge / coût</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (a of profitability(); track a.commercialUsername) {
+                <tr>
+                  <td class="num mono">{{ a.rank }}</td>
+                  <td>{{ a.commercialUsername }}</td>
+                  <td class="num">{{ a.salesAmount | number: '1.0-0' }} FCFA</td>
+                  <td class="num">{{ a.collectedAmount | number: '1.0-0' }} FCFA</td>
+                  <td class="num">{{ a.generatedMargin | number: '1.0-0' }} FCFA</td>
+                  <td class="num">{{ a.variableCost | number: '1.0-0' }} FCFA</td>
+                  <td class="num">{{ a.netContribution | number: '1.0-0' }} FCFA</td>
+                  <td class="num mono">{{ a.marginToCostRatio !== null ? (a.marginToCostRatio | number: '1.2-2') + 'x' : '—' }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="8" class="empty">Aucune donnée de rentabilité sur la période choisie.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  }
+</div>

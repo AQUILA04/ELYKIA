@@ -1,3 +1,8 @@
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { MonthlyReportService } from '../../service/monthly-report.service';
 
@@ -31,7 +36,8 @@ const MONTH_LABELS = [
   templateUrl: './monthly-reports.component.html',
   styleUrls: ['./monthly-reports.component.scss'],
   encapsulation: ViewEncapsulation.None,
-  standalone: false
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterModule, MatIconModule, MatProgressSpinnerModule],
 })
 export class MonthlyReportsComponent implements OnInit, OnDestroy {
   tree: MonthlyReportYearNode[] = [];

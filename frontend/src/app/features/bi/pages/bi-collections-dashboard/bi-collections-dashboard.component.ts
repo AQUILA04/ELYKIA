@@ -1,3 +1,18 @@
+import { MatTableModule } from '@angular/material/table';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { MatIconModule } from '@angular/material/icon';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatNativeDateModule } from '@angular/material/core';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { BiKpiCardComponent } from '../../components/bi-kpi-card/bi-kpi-card.component';
+import { LineChartComponent } from '../../components/line-chart/line-chart.component';
+import { BarChartComponent } from '../../components/bar-chart/bar-chart.component';
+import { getBiChartPalette } from '../../utils/bi-theme-palette.util';
 import { Component, OnInit } from '@angular/core';
 import { ChartData } from 'chart.js';
 import { BiCollectionsService } from '../../services/bi-collections.service';
@@ -14,7 +29,8 @@ import {
   selector: 'app-bi-collections-dashboard',
   templateUrl: './bi-collections-dashboard.component.html',
   styleUrls: ['./bi-collections-dashboard.component.scss'],
-  standalone: false
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterModule, MatIconModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatDatepickerModule, MatNativeDateModule, MatProgressSpinnerModule, MatTableModule, BiKpiCardComponent, LineChartComponent, BarChartComponent],
 })
 export class BiCollectionsDashboardComponent implements OnInit {
   loading: boolean = false;
@@ -190,7 +206,7 @@ export class BiCollectionsDashboardComponent implements OnInit {
         {
           label: 'Collecté',
           data: this.collectionTrends.map(t => t.collected),
-          borderColor: '#10B981',
+          borderColor: getBiChartPalette().ok,
           backgroundColor: 'rgba(16, 185, 129, 0.1)',
           tension: 0.4,
           fill: true
@@ -198,7 +214,7 @@ export class BiCollectionsDashboardComponent implements OnInit {
         {
           label: 'Attendu',
           data: this.collectionTrends.map(t => t.expected),
-          borderColor: '#64748B',
+          borderColor: getBiChartPalette().muted,
           backgroundColor: 'rgba(100, 116, 139, 0.1)',
           tension: 0.4,
           fill: false,
@@ -216,7 +232,7 @@ export class BiCollectionsDashboardComponent implements OnInit {
       datasets: [{
         label: 'Nombre de crédits',
         data: this.overdueAnalysis.map(a => a.creditsCount),
-        backgroundColor: ['#10B981', '#F59E0B', '#EF4444', '#991B1B']
+        backgroundColor: (() => { const p = getBiChartPalette(); return [p.ok, p.warn, p.late, p.primary]; })()
       }]
     };
   }

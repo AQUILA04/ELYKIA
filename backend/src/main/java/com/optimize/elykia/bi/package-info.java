@@ -10,7 +10,8 @@
                 "inventory",
                 "finance",
                 "sale",
-                "tontine"
+                "tontine",
+                "payroll :: api"
         }
 )
 package com.optimize.elykia.bi;
