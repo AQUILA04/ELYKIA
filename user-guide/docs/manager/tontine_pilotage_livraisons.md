@@ -41,14 +41,14 @@ Le bouton **Vue** change l'affichage.
 2. Indiquez le jour de livraison, ou cochez **Non planifié** pour les commandes sans date.
 3. Choisissez un commercial, ou tous les commerciaux. Sur un compte commercial, le tableau reste le sien.
 4. Cochez **En attente**, **Validé**, ou les deux. Les deux sont cochés au départ.
-5. Le tableau indique, par article : **Besoin**, **Disponible** (déjà chez le commercial), **Promis avant** (commandes des jours d'avant, pas encore remises), **En route** (demandes créées ou validées, pas encore sorties du magasin) et **Manque**.
+5. Le tableau indique, par article : **Besoin**, **Disponible** (déjà chez le commercial), **Promis avant** (commandes des jours d'avant, pas encore remises), **En attente**, **Validées**, **Total manque** et **À demander**. Une demande ouverte depuis au moins sept jours est mise en évidence dans le récapitulatif.
 
-Le manque est ce qu'il reste à demander une fois le stock libre et les demandes en route retirés du besoin. Une demande déjà sortie du magasin n'est pas recomptée : la marchandise est déjà dans le disponible.
+Le total manque est ce que le commercial n'a pas encore dans son stock. Les demandes en attente ou validées ne sont pas retirées de ce total. La quantité à demander est le reste : total manque moins en attente moins validées. Une demande déjà sortie du magasin n'est pas recomptée : la marchandise est déjà dans le disponible.
 
 Le jour **Non planifié** passe après les jours datés : le stock encore libre sert d'abord les dates prévues.
 
 6. **PDF** et **Excel** téléchargent le tableau.
-7. **Créer la demande de sortie du manque** n'envoie que les unités manquantes. Confirmez. Le bouton reste inactif pendant la création, et un second passage indique qu'il n'y a plus de manque : la demande créée est déjà en route. Elle suit ensuite la validation, puis la sortie magasin.
+7. **Créer la demande de sortie du manque** ouvre un récapitulatif : par article, total manque, en attente, validées et quantité qui sera demandée, puis la liste des demandes en attente ou validées (référence, statut, date, ancienneté). Un article à zéro au magasin porte la mention **Rupture magasin**. Confirmez. Le bouton reste inactif pendant la création. Elle suit ensuite la validation, puis la sortie magasin.
 8. **Membres concernés** liste chaque commande dont au moins un article manque au magasin : référence, membre, commercial, date prévue, statut et nombre d'articles manquants. Ouvrez la référence pour voir les articles (quantité commandée, quantité manquante) et cliquez sur **Modifier la commande**. **PDF des membres** et **Excel des membres** téléchargent toute la liste, pas seulement la page affichée.
 
 La demande est créée pour le commercial affiché. Elle ne contient que le manque.

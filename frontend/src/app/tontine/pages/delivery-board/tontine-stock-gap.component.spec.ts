@@ -32,7 +32,8 @@ describe('TontineStockGapComponent', () => {
       ['gap', 'warehouse', 'shortMembers', 'downloadMembers', 'downloadGap', 'downloadWarehouse', 'create']);
     gap.gap.and.returnValue(of({
       date: '2026-12-14', unplanned: false, commercial: null, statuses: ['PENDING', 'VALIDATED'],
-      year: 2026, truncated: false, totalGap: 0, lines: []
+      year: 2026, truncated: false, totalGap: 0, totalRequestable: 0, lines: [],
+      openRequests: [], openRequestMessage: ''
     }));
     gap.shortMembers.and.returnValue(of(members));
     component = new TontineStockGapComponent(

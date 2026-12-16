@@ -831,8 +831,8 @@ Dans le menu latéral gauche, cliquez sur **Tontines** puis sur **Livraison**. C
 1. Ouvrez **Tontines**, puis **Pilotage livraisons**, puis **Préparer une date**.
 2. Choisissez le jour de livraison, ou cochez **Non planifié** pour les commandes sans date.
 3. Laissez **En attente** et **Validé** cochés, ou n'en gardez qu'un.
-4. Le tableau montre le **Besoin**, le **Disponible** déjà chez vous, le **Promis avant** (jours précédents pas encore remis), l'**En route** (demandes pas encore sorties du magasin) et le **Manque**.
-5. Cliquez sur **Créer la demande de sortie du manque**, puis confirmez. La demande ne contient que le manque. Elle part en validation, puis en sortie magasin.
+4. Le tableau montre le **Besoin**, le **Disponible** déjà chez vous, le **Promis avant** (jours précédents pas encore remis), les quantités **En attente** et **Validées**, le **Total manque** et la quantité **À demander**.
+5. Le total manque est ce qui n'est pas encore dans votre stock. Il ne retire pas les demandes en attente ou validées. Cliquez sur **Créer la demande de sortie du manque** : un récapitulatif indique, par article, le total manque, l'en attente, les validées et la quantité qui sera demandée (le reste). Il liste aussi les demandes encore ouvertes, avec leur ancienneté. Faites-vous livrer ces demandes, sinon il manquera des articles à la livraison. Une mention **Rupture magasin** signale un article à zéro au magasin. Confirmez. La demande part en validation, puis en sortie magasin.
 6. **PDF** et **Excel** téléchargent le tableau.
 7. **Membres concernés** liste les commandes dont au moins un article manque au magasin. Cliquez la référence pour voir l'article, la quantité commandée et la quantité manquante, puis **Modifier la commande**. **PDF des membres** et **Excel des membres** téléchargent cette liste.
 
@@ -1291,6 +1291,8 @@ Sur votre écran d'accueil, touchez la case **Stock** :
    * Choisissez les articles et les quantités dont vous avez besoin pour votre tournée.
    * Touchez **Envoyer la demande**.
    * Votre demande s'affiche avec le statut **En attente**. Quand le magasinier prépare le carton, elle passe au statut **Validé**, et dès qu'il vous remet physiquement les articles, elle passe au statut **Livré** et votre stock mobile augmente automatiquement !
+   * Une demande tontine **En attente** ou **Validée** indique depuis combien de jours elle attend. Au-delà de sept jours, le nombre de jours est mis en évidence : faites-vous livrer cette demande, ou annulez-la si elle n'a plus lieu d'être.
+   * Touchez **Voir les détails** : pour une demande tontine, **Couverture des commandes** indique, par article, la quantité de la demande, celle des commandes liées, ce qui reste non couvert et le stock du magasin. **Rupture** signale un article à zéro au magasin.
 4. **Annuler une demande faite par erreur** :
    * Tant que votre demande est au statut **En attente**, un bouton rouge **« Annuler la demande »** vous permet de la supprimer avant que le magasinier ne commence à préparer le matériel.
 

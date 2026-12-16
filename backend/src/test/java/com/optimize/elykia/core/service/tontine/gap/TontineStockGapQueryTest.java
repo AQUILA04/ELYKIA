@@ -52,7 +52,7 @@ class TontineStockGapQueryTest {
         List<Agg> unlinked = query.need(null, true, "", List.of("VALIDATED"), true, 10);
         List<Agg> promised = query.promisedBefore(day, false, "COM1", List.of("PENDING"));
         List<Agg> stock = query.stock(2026, "COM1");
-        List<Agg> coming = query.inTransit("");
+        List<TontineStockGapQuery.StatusQty> coming = query.openByStatus("");
         assertEquals(10, need.get(0).quantity());
         assertEquals("YADAH", unlinked.get(0).articleName());
         assertEquals(0, promised.get(0).quantity());

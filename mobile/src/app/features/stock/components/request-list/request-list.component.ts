@@ -26,6 +26,18 @@ export class RequestListComponent {
     private stockApi: StockApiService
   ) {}
 
+  requestAge(request: StockRequest): number {
+    const raw = request.requestDate || request.createdAt;
+    if (!raw) {
+      return 0;
+    }
+    const start = new Date(raw);
+    const today = new Date();
+    const utc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())
+      - Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
+    return Math.max(0, Math.round(utc / 86400000));
+  }
+
   linkedOrderBadge(count: number | undefined): string {
     const value = count || 0;
     return value > 1 ? `${value} commandes liées` : `${value} commande liée`;

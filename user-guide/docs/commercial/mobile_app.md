@@ -403,6 +403,8 @@ Sur votre écran d'accueil, touchez la case **Stock** :
    * Choisissez les articles et les quantités dont vous avez besoin pour votre tournée.
    * Touchez **Envoyer la demande**.
    * Votre demande s'affiche avec le statut **En attente**. Quand le magasinier prépare le carton, elle passe au statut **Validé**, et dès qu'il vous remet physiquement les articles, elle passe au statut **Livré** et votre stock mobile augmente automatiquement !
+   * Une demande tontine **En attente** ou **Validée** indique depuis combien de jours elle attend. Au-delà de sept jours, le nombre de jours est mis en évidence : faites-vous livrer cette demande, ou annulez-la si elle n'a plus lieu d'être.
+   * Touchez **Voir les détails** : pour une demande tontine, **Couverture des commandes** indique, par article, la quantité de la demande, celle des commandes liées, ce qui reste non couvert et le stock du magasin. **Rupture** signale un article à zéro au magasin.
 4. **Annuler une demande faite par erreur** :
    * Tant que votre demande est au statut **En attente**, un bouton rouge **« Annuler la demande »** vous permet de la supprimer avant que le magasinier ne commence à préparer le matériel.
 

@@ -46,16 +46,18 @@ public class TontineStockGapExportService {
         }
         html.append("</p><table><thead><tr>")
                 .append("<th>Commercial</th><th>Article</th><th>Besoin</th><th>Disponible</th>")
-                .append("<th>Promis avant</th><th>En route</th><th>Manque</th>")
+                .append("<th>Promis avant</th><th>En attente</th><th>Validées</th><th>Total manque</th><th>À demander</th>")
                 .append("</tr></thead><tbody>");
         for (TontineStockGapLineDto line : gap.lines()) {
             html.append("<tr><td>").append(esc(line.commercial())).append("</td><td>")
                     .append(esc(line.articleName())).append("</td>")
                     .append(num(line.need())).append(num(line.available()))
-                    .append(num(line.promisedBefore())).append(num(line.inTransit())).append(num(line.gap()))
+                    .append(num(line.promisedBefore())).append(num(line.pending())).append(num(line.validated()))
+                    .append(num(line.gap())).append(num(line.requestable()))
                     .append("</tr>");
         }
-        html.append("</tbody></table><p>Manque total : ").append(gap.totalGap()).append(" unités.</p></body></html>");
+        html.append("</tbody></table><p>Total manque : ").append(gap.totalGap())
+                .append(" unités. À demander : ").append(gap.totalRequestable()).append(" unités.</p></body></html>");
         return pdfHtmlRenderer.htmlToPdf(html.toString(), "Préparer une date", PdfHtmlRenderer.FooterStyle.MODERN);
     }
 
@@ -82,7 +84,8 @@ public class TontineStockGapExportService {
         try (SXSSFWorkbook workbook = new SXSSFWorkbook(100)) {
             workbook.setCompressTempFiles(true);
             Sheet sheet = workbook.createSheet("Manque");
-            header(sheet, "Commercial", "Article", "Besoin", "Disponible", "Promis avant", "En route", "Manque");
+            header(sheet, "Commercial", "Article", "Besoin", "Disponible", "Promis avant",
+                    "En attente", "Validées", "Total manque", "A demander");
             int rowIndex = 1;
             for (TontineStockGapLineDto line : gap.lines()) {
                 Row row = sheet.createRow(rowIndex++);
@@ -91,8 +94,10 @@ public class TontineStockGapExportService {
                 row.createCell(2).setCellValue(line.need());
                 row.createCell(3).setCellValue(line.available());
                 row.createCell(4).setCellValue(line.promisedBefore());
-                row.createCell(5).setCellValue(line.inTransit());
-                row.createCell(6).setCellValue(line.gap());
+                row.createCell(5).setCellValue(line.pending());
+                row.createCell(6).setCellValue(line.validated());
+                row.createCell(7).setCellValue(line.gap());
+                row.createCell(8).setCellValue(line.requestable());
             }
             workbook.write(out);
             workbook.dispose();

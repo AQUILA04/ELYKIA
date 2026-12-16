@@ -2012,13 +2012,13 @@
 <li>Indiquez le jour de livraison, ou cochez <strong>Non planifié</strong> pour les commandes sans date.</li>
 <li>Choisissez un commercial, ou tous les commerciaux. Sur un compte commercial, le tableau reste le sien.</li>
 <li>Cochez <strong>En attente</strong>, <strong>Validé</strong>, ou les deux. Les deux sont cochés au départ.</li>
-<li>Le tableau indique, par article : <strong>Besoin</strong>, <strong>Disponible</strong> (déjà chez le commercial), <strong>Promis avant</strong> (commandes des jours d'avant, pas encore remises), <strong>En route</strong> (demandes créées ou validées, pas encore sorties du magasin) et <strong>Manque</strong>.</li>
+<li>Le tableau indique, par article : <strong>Besoin</strong>, <strong>Disponible</strong> (déjà chez le commercial), <strong>Promis avant</strong> (commandes des jours d'avant, pas encore remises), <strong>En attente</strong>, <strong>Validées</strong>, <strong>Total manque</strong> et <strong>À demander</strong>. Une demande ouverte depuis au moins sept jours est mise en évidence dans le récapitulatif.</li>
 </ol>
-<p>Le manque est ce qu'il reste à demander une fois le stock libre et les demandes en route retirés du besoin. Une demande déjà sortie du magasin n'est pas recomptée : la marchandise est déjà dans le disponible.</p>
+<p>Le total manque est ce que le commercial n'a pas encore dans son stock. Les demandes en attente ou validées ne sont pas retirées de ce total. La quantité à demander est le reste : total manque moins en attente moins validées. Une demande déjà sortie du magasin n'est pas recomptée : la marchandise est déjà dans le disponible.</p>
 <p>Le jour <strong>Non planifié</strong> passe après les jours datés : le stock encore libre sert d'abord les dates prévues.</p>
 <ol>
 <li><strong>PDF</strong> et <strong>Excel</strong> téléchargent le tableau.</li>
-<li><strong>Créer la demande de sortie du manque</strong> n'envoie que les unités manquantes. Confirmez. Le bouton reste inactif pendant la création, et un second passage indique qu'il n'y a plus de manque : la demande créée est déjà en route. Elle suit ensuite la validation, puis la sortie magasin.</li>
+<li><strong>Créer la demande de sortie du manque</strong> ouvre un récapitulatif : par article, total manque, en attente, validées et quantité qui sera demandée, puis la liste des demandes en attente ou validées (référence, statut, date, ancienneté). Un article à zéro au magasin porte la mention <strong>Rupture magasin</strong>. Confirmez. Le bouton reste inactif pendant la création. Elle suit ensuite la validation, puis la sortie magasin.</li>
 <li><strong>Membres concernés</strong> liste chaque commande dont au moins un article manque au magasin : référence, membre, commercial, date prévue, statut et nombre d'articles manquants. Ouvrez la référence pour voir les articles (quantité commandée, quantité manquante) et cliquez sur <strong>Modifier la commande</strong>. <strong>PDF des membres</strong> et <strong>Excel des membres</strong> téléchargent toute la liste, pas seulement la page affichée.</li>
 </ol>
 <p>La demande est créée pour le commercial affiché. Elle ne contient que le manque.</p>

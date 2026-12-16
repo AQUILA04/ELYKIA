@@ -12,7 +12,7 @@ import java.util.List;
 
 /**
  * Agrégats du manque, bornés par date (ou non planifié) et commercial.
- * Une requête par grandeur : besoin, promis avant, stock, en route, lignes à répartir.
+ * Une requête par grandeur : besoin, promis avant, stock, demandes ouvertes, lignes à répartir.
  * Les index de V058 couvrent ces filtres (voir le commentaire de la migration).
  */
 @Repository
@@ -84,15 +84,41 @@ public class TontineStockGapQuery {
               AND (:commercial = '' OR commercial = :commercial)
             """;
 
-    private static final String IN_TRANSIT = """
-            SELECT r.collector AS commercial, i.article_id AS article_id, SUM(i.quantity) AS qty
+    private static final String OPEN_BY_STATUS = """
+            SELECT r.collector AS commercial, i.article_id AS article_id, r.status AS request_status,
+                   SUM(i.quantity) AS qty
             FROM stock_tontine_request_item i
             JOIN stock_tontine_request r ON r.id = i.stock_tontine_request_id
             WHERE r.visibility = 'ENABLED'
               AND i.visibility = 'ENABLED'
               AND r.status IN ('CREATED', 'VALIDATED')
               AND (:commercial = '' OR r.collector = :commercial)
-            GROUP BY r.collector, i.article_id
+            GROUP BY r.collector, i.article_id, r.status
+            """;
+
+    private static final String OPEN_REQUESTS = """
+            SELECT r.id AS id, r.reference AS reference, r.status AS request_status,
+                   r.request_date AS request_date, r.collector AS commercial
+            FROM stock_tontine_request r
+            WHERE r.visibility = 'ENABLED'
+              AND r.status IN ('CREATED', 'VALIDATED')
+              AND (:commercial = '' OR r.collector = :commercial)
+            ORDER BY r.request_date NULLS LAST, r.id
+            LIMIT 200
+            """;
+
+    private static final String LINKED_ORDER_QTY = """
+            SELECT di.article_id AS article_id,
+                   MAX(di.article_name) AS article_name,
+                   SUM(di.quantity) AS qty
+            FROM stock_tontine_request_delivery link
+            JOIN tontine_delivery d ON d.id = link.tontine_delivery_id
+            JOIN tontine_delivery_item di ON di.delivery_id = d.id
+            WHERE link.stock_tontine_request_id = :requestId
+              AND link.visibility = 'ENABLED'
+              AND d.visibility = 'ENABLED'
+              AND d.order_status = 'OPEN'
+            GROUP BY di.article_id
             """;
 
     private static final String CONTRIBUTIONS = """
@@ -211,8 +237,28 @@ public class TontineStockGapQuery {
                 .addValue("commercial", commercial == null ? "" : commercial));
     }
 
-    public List<Agg> inTransit(String commercial) {
-        return aggs(IN_TRANSIT, new MapSqlParameterSource("commercial", commercial == null ? "" : commercial));
+    public List<StatusQty> openByStatus(String commercial) {
+        MapSqlParameterSource params = new MapSqlParameterSource("commercial", commercial == null ? "" : commercial);
+        return jdbc.query(OPEN_BY_STATUS, params, (rs, row) -> new StatusQty(
+                rs.getString("commercial"),
+                rs.getLong("article_id"),
+                rs.getString("request_status"),
+                asInt(rs.getObject("qty"))));
+    }
+
+    public List<OpenRequest> openRequests(String commercial) {
+        MapSqlParameterSource params = new MapSqlParameterSource("commercial", commercial == null ? "" : commercial);
+        return jdbc.query(OPEN_REQUESTS, params, (rs, row) -> new OpenRequest(
+                rs.getLong("id"),
+                rs.getString("reference"),
+                rs.getString("request_status"),
+                rs.getDate("request_date") == null ? null : rs.getDate("request_date").toLocalDate(),
+                rs.getString("commercial")));
+    }
+
+    public List<ArticleQty> linkedOrderQuantities(long requestId) {
+        return jdbc.query(LINKED_ORDER_QTY, new MapSqlParameterSource("requestId", requestId),
+                (rs, row) -> new ArticleQty(rs.getLong("article_id"), rs.getString("article_name"), asInt(rs.getObject("qty"))));
     }
 
     public List<TontineStockGapCalculator.Contribution> contributions(LocalDate day, boolean unplanned,
@@ -318,6 +364,12 @@ public class TontineStockGapQuery {
     }
 
     public record Agg(String commercial, long articleId, String articleName, int quantity) {
+    }
+
+    public record StatusQty(String commercial, long articleId, String status, int quantity) {
+    }
+
+    public record OpenRequest(long id, String reference, String status, LocalDate requestDate, String commercial) {
     }
 
     public record ArticleQty(long articleId, String articleName, int quantity) {

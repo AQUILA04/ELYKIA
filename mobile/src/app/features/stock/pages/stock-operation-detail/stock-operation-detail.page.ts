@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlertController, ToastController } from '@ionic/angular';
-import { LinkedTontineOrder, StockOperationLineItem, StockRequest } from '../../models/stock-request.model';
+import { LinkedTontineOrder, StockOperationLineItem, StockRequest, TontineRequestCoverage } from '../../models/stock-request.model';
 import { StockReturn } from '../../models/stock-return.model';
 import { StockApiService } from '../../services/stock-api.service';
 import { StockOperationContext, StockOperationKind } from '../stock-operation-create/stock-operation-create.page';
@@ -24,6 +24,13 @@ export class StockOperationDetailPage implements OnInit {
   cancelLabel = 'Annuler la demande';
 
   operation!: StockOperation;
+
+  get coverage(): TontineRequestCoverage[] {
+    if (!this.isRequest) {
+      return [];
+    }
+    return (this.operation as StockRequest).coverage || [];
+  }
   items: StockOperationLineItem[] = [];
   linkedOrders: LinkedTontineOrder[] = [];
 

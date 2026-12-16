@@ -7,6 +7,13 @@ public record TontineStockGapLineDto(
         int need,
         int available,
         int promisedBefore,
-        int inTransit,
-        int gap) {
+        int pending,
+        int validated,
+        int gap,
+        int requestable,
+        int warehouseAvailable) {
+
+    public boolean warehouseStockout() {
+        return warehouseAvailable <= 0;
+    }
 }

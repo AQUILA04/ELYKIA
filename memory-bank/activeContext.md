@@ -4,7 +4,9 @@ Arrêt au **2026-12-15** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.75.7** — Backend **1.73.13** — Mobile **2.58.11** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.75.8** — Backend **1.73.14** — Mobile **2.58.12** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Manque tontine sans « en route »** (2026-12-16, Backend 1.73.14, Frontend 2.75.8, Mobile 2.58.12). `TontineStockGapCalculator.gap` ne retire plus les demandes CREATED/VALIDATED. Elles sont `pending` et `validated`. La création utilise `requestable` = max(0, gap − pending − validated). Le stock physique reste réservé aux dates antérieures (`promisedBefore`) : une unité ne couvre qu'une date. Le détail compare la quantité des commandes liées à celle de la demande (`uncoveredAgainstRequest`), même si les parts ont été retirées au remplacement des lignes. Ancienneté mise en évidence à partir de 7 jours.
 
 - **Commandes liées au détail tontine** (2026-12-15, Backend 1.73.13, Frontend 2.75.7, Mobile 2.58.11). `GET /stock-tontine-request/{id}` renvoyait l'entité sans les liens `stock_tontine_request_delivery` : le détail web lisait `linkedOrderReferences`, rempli seulement pour le stock crédit. La liste tontine avait le nombre via `attachLinkedDeliveries`, pas le détail. Le détail et `GET /{id}/linked-orders` renvoient référence, client, statut et date prévue. La liste ne porte que `linkedOrderCount` (un `COUNT` groupé).
 

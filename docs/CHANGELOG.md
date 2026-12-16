@@ -9,6 +9,12 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [1.73.14] — 2026-12-16
+
+### Changed
+
+- **Manque tontine —** le total manque est le besoin non couvert par le stock du commercial (après les dates antérieures). Les demandes en attente et validées ne sont plus retirées de ce total : elles sont renvoyées à part. La quantité créée est le reste : total manque moins en attente moins validées. Le récapitulatif liste ces demandes (référence, statut, date, ancienneté). Le détail d'une demande indique, par article, ce qui reste non couvert sur les commandes liées et le stock magasin.
+
 ## Backend — [1.73.13] — 2026-12-15
 
 ### Fixed
@@ -51,6 +57,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Guide utilisateur (index IA) —** l'index de l'assistant reprend la nouvelle précision sur le stock tontine du récapitulatif de remise (mobile). Aucun changement de code.
+
+## Mobile — [2.58.12] — 2026-12-16
+
+### Changed
+
+- **Demandes de sortie tontine —** une demande en attente ou validée indique son ancienneté. Le détail montre, par article, la couverture des commandes liées, le reste non couvert et le stock magasin.
 
 ## Mobile — [2.58.11] — 2026-12-15
 
@@ -119,6 +131,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Annulation d'une commande tontine dont la sortie est livrée —** l'annulation n'est plus refusée quand la demande de sortie liée est déjà **Livrée**. La commande passe à **Annulée** et son lien avec la demande est retiré (elle n'apparaît plus dans **Commandes liées**). La demande livrée garde ses articles, quantités, montants, parts et son statut. Aucun retour de stock automatique : le retour des articles reste une demande de retour. Une demande **En attente** ou **Validée** est toujours annulée, ou allégée de cette commande.
+
+## Frontend — [2.75.8] — 2026-12-16
+
+### Changed
+
+- **Préparer une date —** le tableau sépare en attente, validées, total manque et quantité à demander. La confirmation récapitule ces quantités, les demandes encore ouvertes et les ruptures magasin. Le détail d'une demande tontine montre la couverture des commandes liées. La liste indique l'ancienneté des demandes en attente ou validées.
 
 ## Frontend — [2.75.7] — 2026-12-15
 
