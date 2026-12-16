@@ -446,17 +446,6 @@ export class StockRequestListComponent implements OnInit, OnDestroy {
     });
   }
 
-  requestAge(request: { requestDate?: string | null; status?: string }): number {
-    if (!request.requestDate) {
-      return 0;
-    }
-    const start = new Date(request.requestDate);
-    const today = new Date();
-    const utc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())
-      - Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
-    return Math.max(0, Math.round(utc / 86400000));
-  }
-
   linkedOrderBadge(count: number | undefined): string {
     const value = count || 0;
     return value > 1 ? `${value} commandes liées` : `${value} commande liée`;

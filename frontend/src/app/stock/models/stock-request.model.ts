@@ -37,6 +37,7 @@ export interface StockRequestListItem {
   linkedOrderReferences?: string[];
   linkedOrderCount?: number;
   cashSaleReference?: string;
+  ageDays?: number;
 }
 
 export interface StockRequest {

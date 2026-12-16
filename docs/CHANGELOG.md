@@ -13,7 +13,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ### Changed
 
-- **Manque tontine —** le total manque est le besoin non couvert par le stock du commercial (après les dates antérieures). Les demandes en attente et validées ne sont plus retirées de ce total : elles sont renvoyées à part. La quantité créée est le reste : total manque moins en attente moins validées. Le récapitulatif liste ces demandes (référence, statut, date, ancienneté). Le détail d'une demande indique, par article, ce qui reste non couvert sur les commandes liées et le stock magasin.
+- **Manque tontine —** le total manque est le besoin non couvert par le stock du commercial (après les dates antérieures). Les demandes en attente et validées ne sont plus retirées de ce total : elles sont renvoyées à part. La quantité créée est le reste : total manque moins en attente moins validées. Le récapitulatif liste ces demandes (référence, statut, date, ancienneté). L'ancienneté d'une demande encore ouverte est calculée avec la liste. Le détail d'une demande indique, par article, ce qui reste non couvert sur les commandes liées et le stock magasin.
 
 ## Backend — [1.73.13] — 2026-12-15
 

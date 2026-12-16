@@ -49,8 +49,8 @@
       </div>
       <div class="info-row" *ngIf="context === 'TONTINE' && (request.status === 'CREATED' || request.status === 'VALIDATED')">
         <ion-icon name="time-outline"></ion-icon>
-        <span class="status-badge" [ngClass]="requestAge(request) >= 7 ? 'status-pending' : 'status-validated'">
-          Depuis {{ requestAge(request) }} jours
+        <span class="status-badge" [ngClass]="(request.ageDays || 0) >= 7 ? 'status-pending' : 'status-validated'">
+          Depuis {{ request.ageDays || 0 }} jours
         </span>
       </div>
       
