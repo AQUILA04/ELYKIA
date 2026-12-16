@@ -95,6 +95,49 @@
     <app-stock-lots-table [articleId]="article.id" [fifoEnabled]="fifoEnabled"></app-stock-lots-table>
   </div>
 
+  <div class="card section-panel" *ngxPermissionsOnly="['ROLE_VIEW_ARTICLE_RESERVATIONS']">
+    <div class="panel-title">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="2" y="3" width="12" height="10" rx="1" />
+        <path d="M2 7h12" />
+      </svg>
+      Réservations
+    </div>
+    <div class="lots-summary">
+      <span class="lots-summary__label">Total réservé</span>
+      <span class="lots-summary__value">{{ reservedTotal }}</span>
+    </div>
+    <div class="table-wrap" *ngIf="reservations.length">
+      <table>
+        <thead>
+          <tr>
+            <th>Quantité</th>
+            <th>Origine</th>
+            <th>Commercial</th>
+            <th>Client</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let line of reservations">
+            <td class="col-qty">{{ line.quantity }}</td>
+            <td>
+              <span class="source-badge">{{ line.sourceLabel }}</span>
+              <a *ngIf="reservationLink(line) as link" [routerLink]="link">{{ line.reference }}</a>
+              <span *ngIf="!reservationLink(line)">{{ line.reference || 'Sans origine retrouvée' }}</span>
+            </td>
+            <td>{{ line.commercial || '—' }}</td>
+            <td>{{ line.clientName || '—' }}</td>
+            <td>{{ line.reservedAt ? (line.reservedAt | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="empty-state" *ngIf="reservations.length === 0">
+      <p>Aucune réservation en cours</p>
+    </div>
+  </div>
+
   <!-- =================== HISTORIQUE DES PRIX =================== -->
   <div class="card section-panel price-history-panel" *ngIf="isGestionnaire || canViewCreditPrice">
     <div class="panel-title">

@@ -21,7 +21,10 @@ import com.optimize.elykia.core.repository.CommercialMonthlyStockItemRepository;
 import com.optimize.elykia.core.repository.CommercialMonthlyStockRepository;
 import com.optimize.elykia.core.repository.StockRequestRepository;
 import com.optimize.elykia.core.repository.StockReturnRepository;
+import com.optimize.elykia.core.entity.article.ArticleWarehouseReservation;
+import com.optimize.elykia.core.entity.sale.Credit;
 import com.optimize.elykia.core.service.store.ArticlesService;
+import com.optimize.elykia.core.service.store.WarehouseReservationSource;
 import com.optimize.elykia.core.service.store.InventoryWarehouseGuard;
 import com.optimize.elykia.core.service.accounting.AccountingDayService;
 import com.optimize.elykia.core.util.UserPermissionConstant;
@@ -576,6 +579,21 @@ public class StockRequestService extends GenericService<StockRequest, Long> {
         return response;
     }
 
+    private static WarehouseReservationSource cashSaleReservation(Credit credit) {
+        if (credit == null || credit.getId() == null) {
+            return null;
+        }
+        String clientName = credit.getClient() == null ? null : credit.getClient().getFullName();
+        String clientType = credit.getClientType() == null ? null : credit.getClientType().name();
+        return new WarehouseReservationSource(
+                ArticleWarehouseReservation.CASH_SALE,
+                credit.getId(),
+                credit.getReference(),
+                credit.getCollector(),
+                clientName,
+                clientType);
+    }
+
     private PartialDeliveryResponseDTO deliverCashSaleRequest(StockRequest request, User currentUser) {
         String saleRef = request.getCredit() != null ? request.getCredit().getReference() : request.getReference();
         request.setCashSaleReference(saleRef);
@@ -620,6 +638,7 @@ public class StockRequestService extends GenericService<StockRequest, Long> {
             article.makeRelease(quantity);
             article.releaseReservation(quantity);
             articlesService.update(article);
+            articlesService.forgetWarehouseReservation(article, quantity, cashSaleReservation(request.getCredit()));
             deliveredItemDTOs.add(new PartialDeliveryResponseDTO.DeliveredItemDTO(
                     item.getItemName(), quantity, item.getUnitPrice()));
         }

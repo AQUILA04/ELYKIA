@@ -4,7 +4,9 @@ Arrêt au **2026-12-15** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.75.9** — Backend **1.73.15** — Mobile **2.58.13** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.75.10** — Backend **1.73.16** — Mobile **2.58.13** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Réservations article** (2026-12-16, Backend 1.73.16, Frontend 2.75.10). `articles.reserved_quantity` reste le compteur. `article_warehouse_reservation` garde l'origine (vente comptant en attente de sortie). Le détail article affiche le bloc Réservations. Une réserve déjà en place sans vente ouverte reste « antérieure ». Pas de fiche article sur le mobile.
 
 - **Manque tontine sans « en route »** (2026-12-16, Backend 1.73.15, Frontend 2.75.9, Mobile 2.58.13). `TontineStockGapCalculator.gap` ne retire plus les demandes CREATED/VALIDATED. Elles sont `pending` et `validated`. La création utilise `requestable` = max(0, gap − pending − validated). Le stock physique reste réservé aux dates antérieures (`promisedBefore`) : une unité ne couvre qu'une date. Le détail compare la quantité des commandes liées à celle de la demande (`uncoveredAgainstRequest`), même si les parts ont été retirées au remplacement des lignes. Ancienneté mise en évidence à partir de 7 jours.
 

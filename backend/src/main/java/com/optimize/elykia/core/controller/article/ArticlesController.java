@@ -26,6 +26,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import com.optimize.elykia.core.util.UserPermissionConstant;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -81,6 +82,14 @@ public class ArticlesController {
         Articles article = articlesService.getReadableArticle(id);
         articlePhotoService.attachArticleUrls(article);
         return new ResponseEntity<Response>(ResponseUtil.successResponse(article), HttpStatus.OK);
+    }
+
+    @GetMapping(value = "{id}/reservations")
+    @PreAuthorize("hasAuthority('" + UserPermissionConstant.VIEW_ARTICLE_RESERVATIONS + "')")
+    public ResponseEntity<Response> reservations(@PathVariable Long id) {
+        return new ResponseEntity<>(
+                ResponseUtil.successResponse(articlesService.reservations(id)),
+                HttpStatus.OK);
     }
 
     @GetMapping(value = "{id}/sale-offers")

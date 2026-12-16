@@ -47,6 +47,7 @@ Accessible depuis le menu latéral gauche **Articles** (si vous ne voyez pas ce 
 * **Filtre par Type** : Isolez une catégorie d'articles spécifique (ex: Électroménager, Textile, Téléphonie, etc.).
 * **Fiche détaillée de l'article** :
   * Cliquez sur **« Voir »** pour afficher la fiche complète.
+  * Le bloc **Réservations** montre le total réservé et, ligne par ligne, la quantité, l'origine, le commercial, le client et la date. Une référence de vente comptant ouvre cette vente. **Réservation antérieure** signifie que la quantité était déjà réservée sans origine enregistrée.
   * Consultez l'historique chronologique de tous les mouvements de stock ayant affecté cet article (réceptions fournisseurs, sorties vers commerciaux, retours au magasin).
 * **Photo** : la liste affiche une miniature à côté du nom lorsqu'une photo est disponible.
 

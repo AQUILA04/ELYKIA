@@ -7,6 +7,7 @@ import com.optimize.common.securities.service.ParameterService;
 import com.optimize.elykia.core.config.CacheNames;
 import com.optimize.elykia.core.dto.ArticlePriceHistoryDto;
 import com.optimize.elykia.core.dto.ArticleStateHistoryDto;
+import com.optimize.elykia.core.dto.ArticleReservationsDto;
 import com.optimize.elykia.core.dto.ArticlesDto;
 import com.optimize.elykia.core.dto.StockEntryDto;
 import com.optimize.elykia.core.dto.StockValuesDto;
@@ -78,6 +79,7 @@ public class ArticlesService extends GenericService<Articles, Long> {
     private final StockValuationFacade stockValuationFacade;
     private final ArticlePackagingPricingService articlePackagingPricingService;
     private final ArticleSalePackRepository articleSalePackRepository;
+    private ArticleWarehouseReservationBook reservationBook;
     private final ParameterService parameterService;
     private final ApplicationEventPublisher eventPublisher;
     private BusinessMetricsPublisher metricsPublisher;
@@ -91,6 +93,11 @@ public class ArticlesService extends GenericService<Articles, Long> {
     @org.springframework.beans.factory.annotation.Autowired
     public void setInventoryWarehouseGuard(InventoryWarehouseGuard inventoryWarehouseGuard) {
         this.inventoryWarehouseGuard = inventoryWarehouseGuard;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setReservationBook(ArticleWarehouseReservationBook reservationBook) {
+        this.reservationBook = reservationBook;
     }
 
     private void assertWarehouseStockMutable() {
@@ -540,6 +547,10 @@ public class ArticlesService extends GenericService<Articles, Long> {
     }
 
     public void reserveWarehouseQuantity(Long articleId, int quantity) {
+        reserveWarehouseQuantity(articleId, quantity, null);
+    }
+
+    public void reserveWarehouseQuantity(Long articleId, int quantity, WarehouseReservationSource source) {
         if (quantity <= 0) {
             return;
         }
@@ -551,15 +562,42 @@ public class ArticlesService extends GenericService<Articles, Long> {
         }
         article.addReservation(quantity);
         update(article);
+        if (reservationBook != null) {
+            reservationBook.hold(article, quantity, source);
+        }
     }
 
     public void releaseWarehouseReservation(Long articleId, int quantity) {
+        releaseWarehouseReservation(articleId, quantity, null);
+    }
+
+    public void releaseWarehouseReservation(Long articleId, int quantity, WarehouseReservationSource source) {
         if (quantity <= 0) {
             return;
         }
         Articles article = lockById(articleId);
         article.releaseReservation(quantity);
         update(article);
+        if (reservationBook != null) {
+            reservationBook.release(article, quantity, source);
+        }
+    }
+
+    /** Le compteur a déjà été diminué sur l'article verrouillé. On retire seulement l'origine. */
+    public void forgetWarehouseReservation(Articles article, int quantity, WarehouseReservationSource source) {
+        if (reservationBook != null && quantity > 0) {
+            reservationBook.release(article, quantity, source);
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public ArticleReservationsDto reservations(Long articleId) {
+        Articles article = getById(articleId);
+        if (reservationBook == null) {
+            int reserved = article.getReservedQuantity() == null ? 0 : article.getReservedQuantity();
+            return new ArticleReservationsDto(articleId, reserved, List.of());
+        }
+        return reservationBook.list(article);
     }
 
     public Page<Articles> getOutOfStock(Pageable pageable) {

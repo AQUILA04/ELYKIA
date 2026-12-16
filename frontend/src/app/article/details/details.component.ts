@@ -5,7 +5,8 @@ import {
   Article,
   ArticleHistoryItem,
   ArticleStateHistoryItem,
-  ArticlePriceHistoryItem
+  ArticlePriceHistoryItem,
+  ArticleReservationLine
 } from '../service/item.service';
 import { TokenStorageService } from 'src/app/shared/service/token-storage.service';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -17,7 +18,10 @@ import { StockFifoFeatureService } from 'src/app/stock/services/stock-fifo-featu
 @Component({
   selector: 'app-details',
   templateUrl: './details.component.html',
-  styleUrls: ['./details.component.scss'],
+  styleUrls: [
+    './details.component.scss',
+    './components/stock-lots-table/stock-lots-table.component.scss'
+  ],
   standalone: false
 })
 export class DetailComponent implements OnInit {
@@ -28,6 +32,8 @@ export class DetailComponent implements OnInit {
   articlePriceHistory: ArticlePriceHistoryItem[] = [];
   fifoEnabled = false;
   fifoStockValue: number | null = null;
+  reservations: ArticleReservationLine[] = [];
+  reservedTotal = 0;
 
   // Permissions
   isGestionnaire: boolean = false;
@@ -82,6 +88,27 @@ export class DetailComponent implements OnInit {
     }
   }
 
+  loadReservations(articleId: number): void {
+    this.itemService.getReservations(articleId).subscribe({
+      next: (data) => {
+        const body = data?.data;
+        this.reservedTotal = body?.reservedTotal ?? 0;
+        this.reservations = body?.lines ?? [];
+      },
+      error: () => {
+        this.reservedTotal = 0;
+        this.reservations = [];
+      }
+    });
+  }
+
+  reservationLink(line: ArticleReservationLine): string[] | null {
+    if (!line.attributable || !line.sourceId || line.sourceType !== 'CASH_SALE') {
+      return null;
+    }
+    return ['/credit/view', String(line.sourceId), line.clientType || 'CLIENT'];
+  }
+
   loadArticle(articleId: number): void {
     this.spinner.show();
     this.itemService.getArticleById(articleId).subscribe({
@@ -90,6 +117,7 @@ export class DetailComponent implements OnInit {
         this.article = data?.data;
         this.isLoading = false;
         this.loadFifoStockValue(articleId);
+        this.loadReservations(articleId);
       },
       error: (error) => {
         this.spinner.hide();
