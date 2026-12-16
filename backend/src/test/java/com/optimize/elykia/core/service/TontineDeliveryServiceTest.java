@@ -288,11 +288,12 @@ class TontineDeliveryServiceTest {
         when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
         when(deliveryReferenceService.resolveReference(any(), any())).thenReturn("TNT-PLAN");
         when(deliveryRepository.save(any(TontineDelivery.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        createDeliveryDto.setPlannedDeliveryDate(java.time.LocalDate.of(2026, 12, 15));
+        java.time.LocalDate tomorrow = java.time.LocalDate.now(java.time.ZoneId.of("Africa/Lome")).plusDays(1);
+        createDeliveryDto.setPlannedDeliveryDate(tomorrow);
 
         TontineDeliveryDto result = tontineDeliveryService.createDelivery(createDeliveryDto);
 
-        assertEquals(java.time.LocalDate.of(2026, 12, 15), result.getPlannedDeliveryDate());
+        assertEquals(tomorrow, result.getPlannedDeliveryDate());
     }
 
     @Test

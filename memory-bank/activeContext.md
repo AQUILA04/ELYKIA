@@ -4,7 +4,9 @@ Arrêt au **2026-12-15** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.75.7** — Backend **1.73.13** — Mobile **2.58.11** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.75.8** — Backend **1.73.14** — Mobile **2.58.12** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Feuille de tournée : reliquat** (2026-12-16, Mobile 2.58.12). `generateRouteSheetHtml` n'imprimait que `amountDue` (`Reste a payer`), jamais le solde net ni `refundableBalance`. Le reçu passe par `buildTontineOrderBalanceLines` (`computeTontineOrderBalance` + `tontineOrderBalanceLabels`). La fiche réutilise cette fonction, avec `availableContribution` déjà chargé sur le membre. Exemple Monique : solde 24 000, commande 24 100 → reste 100 F, pas de reliquat.
 
 - **Commandes liées au détail tontine** (2026-12-15, Backend 1.73.13, Frontend 2.75.7, Mobile 2.58.11). `GET /stock-tontine-request/{id}` renvoyait l'entité sans les liens `stock_tontine_request_delivery` : le détail web lisait `linkedOrderReferences`, rempli seulement pour le stock crédit. La liste tontine avait le nombre via `attachLinkedDeliveries`, pas le détail. Le détail et `GET /{id}/linked-orders` renvoient référence, client, statut et date prévue. La liste ne porte que `linkedOrderCount` (un `COUNT` groupé).
 
