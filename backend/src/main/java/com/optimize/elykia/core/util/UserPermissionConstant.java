@@ -13,6 +13,7 @@ public class UserPermissionConstant {
 
     public static final String EDIT_ARTICLE = "ROLE_EDIT_ARTICLE";
     public static final String CONSULT_ARTICLE = "ROLE_CONSULT_ARTICLE";
+    public static final String VIEW_ARTICLE_RESERVATIONS = "ROLE_VIEW_ARTICLE_RESERVATIONS";
     public static final String DEL_ARTICLE = "ROLE_DEL_ARTICLE";
 
     public static final String EDIT_CLIENT = "ROLE_EDIT_CLIENT";

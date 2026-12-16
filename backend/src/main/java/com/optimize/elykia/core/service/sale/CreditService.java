@@ -27,6 +27,7 @@ import com.optimize.elykia.core.service.stock.CommercialStockMovementService;
 import com.optimize.elykia.core.enumaration.CommercialStockMovementType;
 import com.optimize.elykia.core.service.adhesion.AdhesionService;
 import com.optimize.elykia.core.service.store.ArticlesService;
+import com.optimize.elykia.core.service.store.WarehouseReservationSource;
 import com.optimize.elykia.core.service.accounting.DailyAccountancyService;
 import com.optimize.elykia.core.service.bi.BiAggregationService;
 import com.optimize.elykia.core.service.stock.StockMovementService;
@@ -796,8 +797,23 @@ public class CreditService extends GenericService<Credit, Long> {
         }
         credit.getArticles().forEach(line -> {
             int quantity = line.getQuantity() == null ? 0 : line.getQuantity();
-            articlesService.reserveWarehouseQuantity(line.getArticlesId(), quantity);
+            articlesService.reserveWarehouseQuantity(line.getArticlesId(), quantity, warehouseSource(credit));
         });
+    }
+
+    private static WarehouseReservationSource warehouseSource(Credit credit) {
+        String clientName = null;
+        String clientType = credit.getClientType() == null ? null : credit.getClientType().name();
+        if (credit.getClient() != null) {
+            clientName = credit.getClient().getFullName();
+        }
+        return new WarehouseReservationSource(
+                com.optimize.elykia.core.entity.article.ArticleWarehouseReservation.CASH_SALE,
+                credit.getId(),
+                credit.getReference(),
+                credit.getCollector(),
+                clientName,
+                clientType);
     }
 
     private void releaseWarehouseReservation(Credit credit) {
@@ -806,7 +822,7 @@ public class CreditService extends GenericService<Credit, Long> {
         }
         credit.getArticles().forEach(line -> {
             int quantity = line.getQuantity() == null ? 0 : line.getQuantity();
-            articlesService.releaseWarehouseReservation(line.getArticlesId(), quantity);
+            articlesService.releaseWarehouseReservation(line.getArticlesId(), quantity, warehouseSource(credit));
         });
     }
 

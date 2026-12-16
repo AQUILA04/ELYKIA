@@ -9,6 +9,12 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [1.73.16] — 2026-12-16
+
+### Added
+
+- **Réservations d'article —** `GET /api/v1/articles/{id}/reservations` liste, pour le stock magasin, chaque quantité encore réservée : vente comptant (référence, commercial, client, date) ou réserve antérieure sans origine. Le compteur réservé ne change pas. Droit `ROLE_VIEW_ARTICLE_RESERVATIONS` (gestionnaire, magasinier, secrétaire, admin, super admin).
+
 ## Backend — [1.73.15] — 2026-12-16
 
 ### Changed
@@ -143,6 +149,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Annulation d'une commande tontine dont la sortie est livrée —** l'annulation n'est plus refusée quand la demande de sortie liée est déjà **Livrée**. La commande passe à **Annulée** et son lien avec la demande est retiré (elle n'apparaît plus dans **Commandes liées**). La demande livrée garde ses articles, quantités, montants, parts et son statut. Aucun retour de stock automatique : le retour des articles reste une demande de retour. Une demande **En attente** ou **Validée** est toujours annulée, ou allégée de cette commande.
+
+## Frontend — [2.75.10] — 2026-12-16
+
+### Added
+
+- **Fiche article —** le bloc Réservations affiche le total réservé et chaque origine (quantité, type, référence, commercial, client, date). La référence d'une vente comptant ouvre cette vente.
 
 ## Frontend — [2.75.9] — 2026-12-16
 
