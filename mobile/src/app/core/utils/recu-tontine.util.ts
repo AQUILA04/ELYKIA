@@ -131,6 +131,33 @@ function itemLines(item: TontineReceiptItem, showUnitPrice: boolean): ReceiptLin
   return lines;
 }
 
+/**
+ * Bloc des montants du reçu : solde net, montant de la commande, puis soit le reste à payer,
+ * soit le reliquat à restituer. Même fonction pour le reçu et la fiche de tournée.
+ */
+export function buildTontineOrderBalanceLines(
+  netContribution: number | null | undefined,
+  orderTotal: number,
+  delivered: boolean
+): ReceiptLine[] {
+  const hasBalance = netContribution !== null && netContribution !== undefined;
+  if (!hasBalance) {
+    return [{ text: padRow('TOTAL', `${formatAmount(orderTotal)} F`) }];
+  }
+  const balance = computeTontineOrderBalance(netContribution, orderTotal);
+  const raw = tontineOrderBalanceLabels(delivered);
+  const label = (value: string) => toAscii(value);
+  const dueTitle = balance.amountDue > 0 ? raw.due : raw.refundable;
+  const last = balance.amountDue > 0 ? balance.amountDue : balance.refundableBalance;
+  return [
+    { text: padRow(label(raw.net), `${formatAmount(balance.netContribution)} F`) },
+    { text: padRow(label(raw.total), `${formatAmount(balance.orderTotal)} F`) },
+    { text: '-'.repeat(COLS) },
+    { text: center(label(dueTitle).toUpperCase(), COLS) },
+    { text: center(`${formatAmount(last)} F`, COLS) }
+  ];
+}
+
 export function buildTontineReceiptLines(model: TontineReceiptModel): ReceiptLine[] {
   const double = '='.repeat(COLS);
   const single = '-'.repeat(COLS);
@@ -178,22 +205,7 @@ export function buildTontineReceiptLines(model: TontineReceiptModel): ReceiptLin
   push(text(padRow('Total articles', String(totalQty))), text(double));
 
   // Montants
-  const hasBalance = model.netContribution !== null && model.netContribution !== undefined;
-  if (!hasBalance) {
-    push(text(padRow('TOTAL', `${formatAmount(model.totalAmount)} F`)));
-  } else {
-    const balance = computeTontineOrderBalance(model.netContribution, model.totalAmount);
-    const raw = tontineOrderBalanceLabels(model.delivered);
-    const label = (value: string) => toAscii(value);
-    push(
-      text(padRow(label(raw.net), `${formatAmount(balance.netContribution)} F`)),
-      text(padRow(label(raw.total), `${formatAmount(balance.orderTotal)} F`)),
-      text(single)
-    );
-    const dueTitle = balance.amountDue > 0 ? raw.due : raw.refundable;
-    const last = balance.amountDue > 0 ? balance.amountDue : balance.refundableBalance;
-    push(text(center(label(dueTitle).toUpperCase(), COLS)), text(center(`${formatAmount(last)} F`, COLS)));
-  }
+  push(...buildTontineOrderBalanceLines(model.netContribution, model.totalAmount, model.delivered));
   push(text(double));
 
   // Pied de page
