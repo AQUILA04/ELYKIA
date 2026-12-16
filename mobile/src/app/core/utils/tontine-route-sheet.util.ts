@@ -1,6 +1,7 @@
 import type { PlannedDeliveryRange } from '../repositories/tontine-member.repository.extensions';
 import type { TontineDelivery, TontineDeliveryItem, TontineMemberView } from '../../models/tontine.model';
 import { computeTontineOrderBalance } from './tontine-order-balance.util';
+import { buildTontineOrderBalanceLines } from './recu-tontine.util';
 import { getTontineDeliveryStatusLabel } from './tontine-delivery-status.util';
 import { formatPlannedDate, normalizePlannedDate } from './tontine-planned-date.util';
 
@@ -23,7 +24,8 @@ export interface TontineRouteSheetStop {
   reference: string;
   status: string;
   totalAmount: number;
-  amountDue: number;
+  /** Solde net cotisé du membre, le même que sur le reçu de commande. */
+  netContribution: number;
   lines: Array<{ articleName: string; quantity: number }>;
 }
 
@@ -70,7 +72,7 @@ export function buildRouteSheetStops(
       reference: order.reference || '',
       status: getTontineDeliveryStatusLabel(order.status),
       totalAmount: order.totalAmount || 0,
-      amountDue: computeTontineOrderBalance(member.availableContribution, order.totalAmount).amountDue,
+      netContribution: member.availableContribution ?? 0,
       lines: (order.items || []).map(tontineOrderLine)
     });
   }
@@ -97,9 +99,17 @@ function amount(value: number): string {
  * Une commande par page, avec son en-tête : chaque feuillet se découpe et se colle dans le carnet
  * du membre. Les totaux de la tournée sont sur une dernière page, à part.
  */
+function balanceHtml(netContribution: number, orderTotal: number): string {
+  return buildTontineOrderBalanceLines(netContribution, orderTotal, false)
+    .map(line => `<pre>${escapeHtml(line.text) || ' '}</pre>`)
+    .join('');
+}
+
 export function generateRouteSheetHtml(sheet: TontineRouteSheet): string {
-  const total = sheet.stops.reduce((sum, stop) => sum + stop.totalAmount, 0);
-  const due = sheet.stops.reduce((sum, stop) => sum + stop.amountDue, 0);
+  const balances = sheet.stops.map(stop => computeTontineOrderBalance(stop.netContribution, stop.totalAmount));
+  const total = balances.reduce((sum, balance) => sum + balance.orderTotal, 0);
+  const due = balances.reduce((sum, balance) => sum + balance.amountDue, 0);
+  const refund = balances.reduce((sum, balance) => sum + balance.refundableBalance, 0);
   const printedAt = `${sheet.printedAt.toLocaleDateString('fr-FR')} ${sheet.printedAt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
   const header = `
         <div class="header">AMENOUVEVE-YAVEH<br>COMMANDE TONTINE</div>
@@ -117,8 +127,7 @@ export function generateRouteSheetHtml(sheet: TontineRouteSheet): string {
             ? stop.lines.map(line => `<div class="row"><span>${escapeHtml(line.articleName)}</span><span class="value">x ${line.quantity}</span></div>`).join('')
             : '<div>Articles non disponibles sur ce telephone</div>'}
         </div>
-        <div class="row"><span>Montant:</span><span class="value">${amount(stop.totalAmount)}</span></div>
-        <div class="row"><span>Reste a payer:</span><span class="value">${amount(stop.amountDue)}</span></div>
+        <div class="balance">${balanceHtml(stop.netContribution, stop.totalAmount)}</div>
         <div class="check">[&nbsp;&nbsp;] Remis</div>
       </div>`).join('');
 
@@ -140,6 +149,8 @@ export function generateRouteSheetHtml(sheet: TontineRouteSheet): string {
         .row .value { white-space: nowrap; padding-left: 6px; text-align: right; }
         .name { font-size: 13px; }
         .lines { margin: 6px 0; padding-left: 6px; }
+        .balance { margin-top: 6px; }
+        .balance pre { font-family: 'Courier New', Courier, monospace; font-weight: bold; font-size: 11px; white-space: pre; line-height: 1.3; }
         .check { font-size: 12px; margin-top: 8px; }
         .totals { border: 2px solid #000; padding: 4px 5px; margin-top: 8px; }
       </style>
@@ -155,6 +166,7 @@ export function generateRouteSheetHtml(sheet: TontineRouteSheet): string {
           <div class="row"><span>Commandes:</span><span class="value">${sheet.stops.length}</span></div>
           <div class="row"><span>Montant:</span><span class="value">${amount(total)}</span></div>
           <div class="row"><span>Reste a payer:</span><span class="value">${amount(due)}</span></div>
+          <div class="row"><span>Reliquat:</span><span class="value">${amount(refund)}</span></div>
         </div>
       </div>
     </body>

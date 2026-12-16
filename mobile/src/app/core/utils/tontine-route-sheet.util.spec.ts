@@ -27,12 +27,40 @@ describe('feuille de tournée tontine', () => {
     expect(buildRouteSheetStops(members, orders, { missing: true })[0].plannedDeliveryDate).toBeNull();
   });
 
-  it('calcule le reste à payer sur le solde du membre', () => {
+  it('garde le solde net du membre pour le même calcul que le reçu', () => {
     const [due] = buildRouteSheetStops([member('1', 'Ama', 'Bè', 600)], [order('1', null, 1000)]);
-    const [none] = buildRouteSheetStops([member('1', 'Ama', 'Bè', 1500)], [order('1', null, 1000)]);
+    const [refund] = buildRouteSheetStops([member('1', 'Ama', 'Bè', 1500)], [order('1', null, 1000)]);
 
-    expect(due.amountDue).toBe(400);
-    expect(none.amountDue).toBe(0);
+    expect(due.netContribution).toBe(600);
+    expect(due.totalAmount).toBe(1000);
+    expect(refund.netContribution).toBe(1500);
+  });
+
+  it('imprime le bloc du reçu : reste à payer ou reliquat', () => {
+    const due = generateRouteSheetHtml({
+      commercialName: 'COM005',
+      criteria: [],
+      printedAt: new Date('2026-12-15T05:36:00'),
+      stops: buildRouteSheetStops([member('1', 'Monique', 'Agoe', 24000)], [order('1', '2026-12-15', 24100)])
+    });
+    const refund = generateRouteSheetHtml({
+      commercialName: 'COM005',
+      criteria: [],
+      printedAt: new Date('2026-12-15T05:36:00'),
+      stops: buildRouteSheetStops([member('1', 'Awa', 'Agoe', 42000)], [order('1', '2026-12-15', 42000)])
+    });
+
+    expect(due).toContain('Solde net cotise');
+    expect(due).toContain('24 000 F');
+    expect(due).toContain('Montant de la commande');
+    expect(due).toContain('24 100 F');
+    expect(due).toContain('RESTE A PAYER');
+    expect(due).toContain('100 F');
+    expect(due).not.toContain('RELIQUAT A RESTITUER');
+
+    expect(refund).toContain('RELIQUAT A RESTITUER');
+    expect(refund).toContain('0 F');
+    expect(refund).not.toContain('RESTE A PAYER');
   });
 
   it('imprime le pack commandé avec son nombre de packs', () => {
