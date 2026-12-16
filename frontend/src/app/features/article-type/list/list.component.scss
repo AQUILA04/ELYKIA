@@ -1,20 +1,20 @@
 /* Aligné sur client-list */
 
 .article-type-page {
-  --navy: var(--brand-primary, #003366);
-  --navy-dark: var(--brand-primary-dark, #002244);
-  --navy-pale: var(--brand-primary-pale, #e8eef6);
-  --navy-xpale: var(--brand-primary-xpale, #f0f4f9);
-  --bg-page: #f2f4f8;
-  --bg-white: #ffffff;
-  --border: #dde3ec;
-  --text-muted: #6b7a99;
-  --text-light: #9aacc4;
-  --green: #1d8a3c;
-  --orange: #c75000;
-  --red: #b91c1c;
-  --red-pale: #fef2f2;
-  --kpi-cyan: var(--brand-secondary, #0095c8);
+  --navy: var(--brand-primary, var(--ely-color-primary-hover));
+  --navy-dark: var(--brand-primary-dark, var(--ely-color-primary-hover));
+  --navy-pale: var(--brand-primary-pale, var(--ely-border));
+  --navy-xpale: var(--brand-primary-xpale, var(--ely-color-primary-surface));
+  --bg-page: var(--ely-surface-page);
+  --bg-white: var(--ely-surface-card);
+  --border: var(--ely-border);
+  --text-muted: var(--ely-color-accent);
+  --text-light: var(--ely-color-accent);
+  --green: var(--ely-status-ok);
+  --orange: var(--ely-status-late);
+  --red: var(--ely-status-late);
+  --red-pale: var(--ely-status-warn-bg);
+  --kpi-cyan: var(--brand-secondary, var(--ely-color-accent));
   --shadow-sm: 0 1px 3px rgba(0, 51, 102, 0.08);
   --radius: 12px;
   --radius-sm: 8px;
@@ -39,7 +39,7 @@
   height: calc(100vh - 80px);
   padding: 0;
   overflow: hidden;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--ely-font-sans);
   background-color: var(--bg-page);
 }
 
@@ -77,7 +77,7 @@
 .article-type-page .breadcrumb-link svg { width: 16px; height: 16px; }
 
 .article-type-page .date-display {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 11px;
   color: var(--text-light);
 }
@@ -103,11 +103,11 @@
   letter-spacing: .1em;
   text-transform: uppercase;
   color: var(--text-light);
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
 }
 
 .article-type-page .last-update {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 11px;
   color: var(--text-light);
 }
@@ -205,7 +205,7 @@
 }
 
 .article-type-page .kpi-value {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 20px;
   font-weight: 700;
   line-height: 1.2;
@@ -266,7 +266,7 @@
   height: 32px;
   padding: 0 10px;
   font-size: 13px;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--ely-font-sans);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: white;
@@ -368,7 +368,7 @@
 .article-type-page .data-table tbody tr:hover td { background: var(--navy-xpale); }
 
 .article-type-page .col-ref {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 11px;
   color: var(--text-muted);
 }
@@ -379,7 +379,7 @@
 }
 
 .article-type-page .col-code {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 12px;
 }
 
@@ -410,7 +410,7 @@
 .article-type-page .btn-detail svg { width: 12px; height: 12px; }
 .article-type-page .btn-detail.btn-danger {
   color: var(--red);
-  border-color: #fca5a5;
+  border-color: var(--ely-status-warn);
   background: var(--red-pale);
 }
 .article-type-page .btn-detail.btn-danger:hover {

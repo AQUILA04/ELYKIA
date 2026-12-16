@@ -22,9 +22,11 @@ import {
   DEFAULT_LOGO_FALLBACK_URL,
 } from '@core/services/company-branding.service';
 import {
+  DEFAULT_PRIMARY_HEX,
   getContrastRatio,
   isValidHexColor,
   MIN_WCAG_AA_CONTRAST,
+  WHITE_HEX,
 } from '@core/utils/color-palette.util';
 import { AlertService } from '@shared/service/alert.service';
 
@@ -144,7 +146,7 @@ export class CompanySettingsPageComponent implements OnInit, OnDestroy {
     const navText = this.form.get('sidebarTextColor')?.value;
 
     if (isValidHexColor(primary)) {
-      const ratio = getContrastRatio(primary, '#ffffff');
+      const ratio = getContrastRatio(primary, WHITE_HEX);
       if (ratio < MIN_WCAG_AA_CONTRAST) {
         warnings.push(
           `Contraste insuffisant sur la couleur primaire avec le blanc (${ratio.toFixed(2)}:1, minimum requis : ${MIN_WCAG_AA_CONTRAST}:1).`,
@@ -414,7 +416,7 @@ export class CompanySettingsPageComponent implements OnInit, OnDestroy {
 
   getColorValue(controlName: ColorFieldConfig['controlName']): string {
     const val = this.form?.get(controlName)?.value;
-    return isValidHexColor(val) ? val : '#0a2472';
+    return isValidHexColor(val) ? val : DEFAULT_PRIMARY_HEX;
   }
 
   onPreviewLogoError(event: Event): void {

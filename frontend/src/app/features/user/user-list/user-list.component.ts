@@ -1,3 +1,8 @@
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { MatPaginatorModule } from '@angular/material/paginator';
+import { NgxPermissionsModule } from 'ngx-permissions';
 import { Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { User, UserService } from '../service/user.service';
 import { PageEvent } from '@angular/material/paginator';
@@ -16,7 +21,8 @@ interface UserListState {
   templateUrl: './user-list.component.html',
   styleUrls: ['./user-list.component.scss'],
   encapsulation: ViewEncapsulation.None,
-  standalone: false
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterModule, MatPaginatorModule, NgxPermissionsModule],
 })
 export class UserListComponent implements OnInit, OnDestroy {
   private readonly STATE_KEY = 'userListState';

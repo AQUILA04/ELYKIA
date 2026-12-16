@@ -1,16 +1,16 @@
 :host {
   // Common theme variables
-  --navy: var(--brand-primary, #003366);
-  --navy-dark: var(--brand-primary-dark, #002244);
-  --navy-pale: var(--brand-primary-pale, #e6f0fa);
-  --navy-xpale: var(--brand-primary-xpale, #f4f8fc);
-  --border: #e0e6ed;
-  --border-dark: #c0cddb;
-  --bg-page: #f8fafd;
-  --text-main: #1a2b3c;
-  --text-body: #334155;
-  --text-muted: #64748b;
-  --text-light: #94a3b8;
+  --navy: var(--brand-primary, var(--ely-color-primary-hover));
+  --navy-dark: var(--brand-primary-dark, var(--ely-color-primary-hover));
+  --navy-pale: var(--brand-primary-pale, var(--ely-color-primary-subtle));
+  --navy-xpale: var(--brand-primary-xpale, var(--ely-surface-page));
+  --border: var(--ely-border);
+  --border-dark: var(--ely-color-accent);
+  --bg-page: var(--ely-surface-page);
+  --text-main: var(--ely-color-primary-hover);
+  --text-body: var(--ely-color-primary);
+  --text-muted: var(--ely-color-primary);
+  --text-light: var(--ely-color-accent);
   --radius-sm: 8px;
   --radius: 12px;
   --radius-lg: 16px;
@@ -19,16 +19,16 @@
   --shadow-lg: 0 8px 24px rgba(0, 51, 102, 0.08);
 
   // Status colors
-  --green: #1d8a3c;
-  --green-pale: #e8f5ec;
-  --red: #dc2626;
-  --red-pale: #fef2f2;
-  --orange: #ea580c;
-  --orange-pale: #fff7ed;
-  --blue-badge: #002fff;
-  --blue-pale: #ebf0ff;
-  --cyan: #0075a2;
-  --cyan-pale: #e6f6fc;
+  --green: var(--ely-status-ok);
+  --green-pale: var(--ely-border);
+  --red: var(--ely-status-late);
+  --red-pale: var(--ely-status-warn-bg);
+  --orange: var(--ely-status-late);
+  --orange-pale: var(--ely-surface-page);
+  --blue-badge: var(--ely-color-primary);
+  --blue-pale: var(--ely-color-primary-surface);
+  --cyan: var(--ely-color-accent);
+  --cyan-pale: var(--ely-color-primary-subtle);
 }
 
 .main-container {
@@ -36,7 +36,7 @@
   padding-top: 80px;
   background-color: var(--bg-page);
   min-height: 100vh;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--ely-font-sans);
   color: var(--text-body);
 }
 
@@ -60,12 +60,12 @@
   }
 
   .btn-secondary {
-    background: #e9ecef;
-    color: #333;
+    background: var(--ely-border);
+    color: var(--ely-text);
     border: none;
     padding: 9px 18px;
     border-radius: var(--radius-sm);
-    font-family: 'Inter', sans-serif;
+    font-family: var(--ely-font-sans);
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
@@ -75,7 +75,7 @@
     gap: 5px;
 
     &:hover {
-      background: #dde2e6;
+      background: var(--ely-border);
     }
 
     mat-icon {
@@ -92,7 +92,7 @@
 
   &.alert-warning {
     background-color: var(--orange-pale);
-    border-color: #ffeaa7;
+    border-color: var(--ely-status-warn);
     color: var(--orange);
   }
 
@@ -205,7 +205,7 @@
       padding: 4px 0;
 
       .lbl { color: var(--text-muted); }
-      .val { font-weight: 600; color: var(--navy); font-family: 'DM Mono', monospace; }
+      .val { font-weight: 600; color: var(--navy); font-family: var(--ely-font-mono); }
 
       .val.text-danger { color: var(--red); }
       .val.text-success { color: var(--green); }
@@ -294,19 +294,19 @@
     &.btn-success {
       background: var(--green);
       color: white;
-      &:hover { background: #156d2f; }
+      &:hover { background: var(--ely-status-ok); }
     }
 
     &.btn-warning {
       background: var(--orange);
       color: white;
-      &:hover { background: #c2410c; }
+      &:hover { background: var(--ely-status-late); }
     }
 
     &.btn-info {
       background: var(--cyan);
       color: white;
-      &:hover { background: #005f83; }
+      &:hover { background: var(--ely-color-primary); }
     }
   }
 }
@@ -374,7 +374,7 @@
       border: none;
 
       &.btn-primary { background: var(--navy); color: white; }
-      &.btn-secondary { background: #e9ecef; color: #333; }
+      &.btn-secondary { background: var(--ely-border); color: var(--ely-text); }
     }
   }
 }
@@ -417,28 +417,28 @@
     top: 60px; // Position below the app header
     background-color: white;
     padding: 15px 0;
-    border-bottom: 1px solid #dee2e6;
+    border-bottom: 1px solid var(--ely-border);
     z-index: 100;
     margin-bottom: 20px;
 
     h1 {
-      color: #003366;
+      color: var(--ely-color-primary-hover);
       font-size: 1.8rem;
       font-weight: 600;
       margin: 0;
     }
 
     .btn-secondary {
-      background-color: #6c757d;
-      border-color: #6c757d;
+      background-color: var(--ely-text-subtle);
+      border-color: var(--ely-text-subtle);
       color: white;
       display: flex;
       align-items: center;
       gap: 5px;
 
       &:hover {
-        background-color: #5a6268;
-        border-color: #545b62;
+        background-color: var(--ely-text-muted);
+        border-color: var(--ely-text-muted);
       }
 
       mat-icon {
@@ -452,30 +452,30 @@
   }
 
   .reconciliation-form {
-    background-color: #f8f9fa;
-    border: 1px solid #dee2e6;
+    background-color: var(--ely-surface-page);
+    border: 1px solid var(--ely-border);
     border-radius: 8px;
     box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 
     h3 {
-      color: #003366;
+      color: var(--ely-color-primary-hover);
       font-size: 1.4rem;
       font-weight: 600;
       margin-bottom: 20px;
-      border-bottom: 2px solid #003366;
+      border-bottom: 2px solid var(--ely-color-primary-hover);
       padding-bottom: 10px;
     }
   }
 
   .debt-actions, .surplus-actions {
     padding: 20px;
-    background-color: #fff;
+    background-color: var(--ely-surface-card);
     border-radius: 6px;
-    border: 1px solid #e9ecef;
+    border: 1px solid var(--ely-border);
     margin-bottom: 15px;
 
     h4 {
-      color: #495057;
+      color: var(--ely-text-muted);
       font-size: 1.1rem;
       font-weight: 600;
       margin-bottom: 15px;
@@ -501,43 +501,43 @@
       }
 
       &.btn-primary {
-        background-color: #007bff;
-        border-color: #007bff;
+        background-color: var(--ely-color-accent);
+        border-color: var(--ely-color-accent);
 
         &:hover {
-          background-color: #0056b3;
-          border-color: #004085;
+          background-color: var(--ely-color-primary);
+          border-color: var(--ely-color-primary);
         }
       }
 
       &.btn-success {
-        background-color: #28a745;
-        border-color: #28a745;
+        background-color: var(--ely-status-ok);
+        border-color: var(--ely-status-ok);
 
         &:hover {
-          background-color: #1e7e34;
-          border-color: #1c7430;
+          background-color: var(--ely-status-ok);
+          border-color: var(--ely-status-ok);
         }
       }
 
       &.btn-warning {
-        background-color: #ffc107;
-        border-color: #ffc107;
-        color: #212529;
+        background-color: var(--ely-status-warn);
+        border-color: var(--ely-status-warn);
+        color: var(--ely-text);
 
         &:hover {
-          background-color: #e0a800;
-          border-color: #d39e00;
+          background-color: var(--ely-status-warn);
+          border-color: var(--ely-status-warn);
         }
       }
 
       &.btn-info {
-        background-color: #17a2b8;
-        border-color: #17a2b8;
+        background-color: var(--ely-color-accent);
+        border-color: var(--ely-color-accent);
 
         &:hover {
-          background-color: #117a8b;
-          border-color: #10707f;
+          background-color: var(--ely-color-primary);
+          border-color: var(--ely-color-primary);
         }
       }
 
@@ -556,7 +556,7 @@
     margin-top: 20px;
 
     h5 {
-      color: #495057;
+      color: var(--ely-text-muted);
       font-weight: 600;
       margin-bottom: 15px;
     }
@@ -571,19 +571,19 @@
   .form-group {
     label {
       font-weight: 600;
-      color: #495057;
+      color: var(--ely-text-muted);
       margin-bottom: 8px;
       display: block;
     }
 
     textarea {
-      border: 1px solid #ced4da;
+      border: 1px solid var(--ely-border);
       border-radius: 4px;
       padding: 8px 12px;
       font-size: 0.9rem;
 
       &:focus {
-        border-color: #007bff;
+        border-color: var(--ely-color-accent);
         box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
       }
     }
@@ -598,7 +598,7 @@
 
     .form-check-label {
       font-weight: 500;
-      color: #495057;
+      color: var(--ely-text-muted);
     }
   }
 
@@ -608,15 +608,15 @@
     padding: 12px 16px;
 
     &.alert-warning {
-      background-color: #fff3cd;
-      border-color: #ffeaa7;
-      color: #856404;
+      background-color: var(--ely-status-warn-bg);
+      border-color: var(--ely-status-warn);
+      color: var(--ely-status-late);
     }
 
     &.alert-info {
-      background-color: #d1ecf1;
-      border-color: #bee5eb;
-      color: #0c5460;
+      background-color: var(--ely-color-primary-subtle);
+      border-color: var(--ely-color-accent);
+      color: var(--ely-color-primary);
     }
   }
 

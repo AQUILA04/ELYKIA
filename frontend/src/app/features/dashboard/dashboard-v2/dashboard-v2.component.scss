@@ -1,17 +1,17 @@
 .dashboard-v2-page {
-  --navy: var(--brand-primary, #003366);
-  --bg-page: #f2f4f8;
-  --bg-white: #ffffff;
-  --border: #dde3ec;
-  --text-muted: #6b7a99;
-  --text-light: #9aacc4;
+  --navy: var(--brand-primary, var(--ely-color-primary-hover));
+  --bg-page: var(--ely-surface-page);
+  --bg-white: var(--ely-surface-card);
+  --border: var(--ely-border);
+  --text-muted: var(--ely-color-accent);
+  --text-light: var(--ely-color-accent);
   --radius: 12px;
   --shadow-sm: 0 1px 3px rgba(0, 51, 102, 0.08);
 
   padding: 28px 24px 60px;
   max-width: 1320px;
   margin: 80px auto 0;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--ely-font-sans);
   background-color: var(--bg-page);
   min-height: 100vh;
 }
@@ -47,7 +47,7 @@
 .breadcrumb-link svg { width: 16px; height: 16px; }
 
 .date-display {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 12px;
   color: var(--text-light);
 }
@@ -154,7 +154,7 @@
   padding: 0 12px 0 14px;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--ely-surface-card);
   color: var(--navy);
   font-family: inherit;
   font-size: 13px;
@@ -163,7 +163,7 @@
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
   &:hover {
-    border-color: #b8c5d9;
+    border-color: var(--ely-color-accent);
   }
 
   &:focus-visible {
@@ -203,7 +203,7 @@
 
 .btn-refresh {
   border: 1px solid var(--border);
-  background: #fff;
+  background: var(--ely-surface-card);
   color: var(--navy);
   border-radius: 8px;
   height: 40px;
@@ -214,8 +214,8 @@
   font-family: inherit;
 
   &:hover {
-    border-color: #b8c5d9;
-    background: #f7f9fc;
+    border-color: var(--ely-color-accent);
+    background: var(--ely-surface-page);
   }
 }
 
@@ -243,9 +243,9 @@
 }
 
 .error-banner {
-  background: #fef2f2;
-  border: 1px solid #fca5a5;
-  color: #b91c1c;
+  background: var(--ely-status-warn-bg);
+  border: 1px solid var(--ely-status-warn);
+  color: var(--ely-status-late);
   padding: 12px 16px;
   border-radius: 8px;
   margin-bottom: 16px;

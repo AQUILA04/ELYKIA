@@ -1,18 +1,18 @@
 .inventory-history-page {
-  --navy: var(--brand-primary, #003366);
-  --navy-dark: var(--brand-primary-dark, #002244);
-  --navy-pale: var(--brand-primary-pale, #e8eef6);
-  --navy-xpale: var(--brand-primary-xpale, #f0f4f9);
-  --bg-page: #f2f4f8;
-  --bg-white: #ffffff;
-  --border: #dde3ec;
-  --text-muted: #6b7a99;
-  --text-light: #9aacc4;
-  --green: #1d8a3c;
-  --orange: #c75000;
+  --navy: var(--brand-primary, var(--ely-color-primary-hover));
+  --navy-dark: var(--brand-primary-dark, var(--ely-color-primary-hover));
+  --navy-pale: var(--brand-primary-pale, var(--ely-border));
+  --navy-xpale: var(--brand-primary-xpale, var(--ely-color-primary-surface));
+  --bg-page: var(--ely-surface-page);
+  --bg-white: var(--ely-surface-card);
+  --border: var(--ely-border);
+  --text-muted: var(--ely-color-accent);
+  --text-light: var(--ely-color-accent);
+  --green: var(--ely-status-ok);
+  --orange: var(--ely-status-late);
   --radius: 12px;
   --radius-sm: 8px;
-  font-family: Inter, sans-serif;
+  font-family: var(--ely-font-sans);
 }
 
 @keyframes inventoryHistoryFadeUp {
@@ -52,7 +52,7 @@
 
 .inventory-history-page .date-display {
   margin-left: auto;
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 12px;
   color: var(--text-light);
 }
@@ -168,7 +168,7 @@
 .inventory-history-page .btn-primary {
   border: none;
   background: var(--navy);
-  color: #fff;
+  color: var(--ely-surface-card);
 }
 
 .inventory-history-page .btn-detail {
@@ -228,11 +228,11 @@
 }
 
 .inventory-history-page .status-completed,
-.inventory-history-page .status-reconciled { background: #e6f6ec; color: var(--green); }
-.inventory-history-page .status-in_progress { background: #fff4e8; color: var(--orange); }
+.inventory-history-page .status-reconciled { background: var(--ely-status-ok-bg); color: var(--green); }
+.inventory-history-page .status-in_progress { background: var(--ely-status-warn-bg); color: var(--orange); }
 .inventory-history-page .status-draft,
 .inventory-history-page .status-suspended { background: var(--navy-pale); color: var(--navy); }
-.inventory-history-page .status-cancelled { background: #fdecec; color: var(--red); }
+.inventory-history-page .status-cancelled { background: var(--ely-status-late-bg); color: var(--red); }
 
 .inventory-history-page .loading-state,
 .inventory-history-page .empty-state {

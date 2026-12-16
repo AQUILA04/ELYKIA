@@ -9,6 +9,8 @@ import {
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 export const MIN_WCAG_AA_CONTRAST = 4.5;
+export const WHITE_HEX = '#ffffff';
+export const DEFAULT_PRIMARY_HEX = '#0a2472';
 
 export interface RgbColor {
   r: number;

@@ -42,7 +42,7 @@ export class SalesEvolutionChartComponent implements OnChanges {
         {
           label: 'Crédits',
           data: this.points.map(p => p.sales),
-          borderColor: '#003366',
+          borderColor: 'var(--ely-color-primary-hover)',
           backgroundColor: 'rgba(0, 51, 102, 0.08)',
           tension: 0.35,
           fill: true
@@ -50,7 +50,7 @@ export class SalesEvolutionChartComponent implements OnChanges {
         {
           label: 'Recouvrements',
           data: this.points.map(p => p.collections),
-          borderColor: '#0095c8',
+          borderColor: 'var(--ely-color-accent)',
           backgroundColor: 'rgba(0, 149, 200, 0.08)',
           tension: 0.35,
           fill: true

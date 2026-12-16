@@ -7,17 +7,17 @@
 }
 
 .conversation-sidebar {
-  --navy: var(--brand-primary, #003366);
-  --navy-pale: var(--brand-primary-pale, #e8eef6);
-  --border: #dde3ec;
-  --text-muted: #6b7a99;
+  --navy: var(--brand-primary, var(--ely-color-primary-hover));
+  --navy-pale: var(--brand-primary-pale, var(--ely-border));
+  --border: var(--ely-border);
+  --text-muted: var(--ely-color-accent);
 
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
   height: 100%;
-  background: #fff;
+  background: var(--ely-surface-card);
   border-right: 1px solid var(--border);
   min-width: 0;
   width: 100%;
@@ -44,7 +44,7 @@
   gap: 0.25rem;
   border: none;
   background: var(--navy);
-  color: #fff;
+  color: var(--ely-surface-card);
   border-radius: 8px;
   padding: 0.35rem 0.65rem;
   font-size: 0.8rem;
@@ -87,7 +87,7 @@
   &:hover,
   &.active {
     background: var(--navy-pale);
-    border-color: #c5d4ea;
+    border-color: var(--ely-color-accent);
   }
 
   &.active .session-title {
@@ -99,7 +99,7 @@
 .session-title {
   grid-column: 1;
   font-size: 0.85rem;
-  color: #1a2b44;
+  color: var(--ely-color-primary-hover);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -130,7 +130,7 @@
   }
 
   &:hover {
-    color: #c75000;
+    color: var(--ely-status-late);
     background: rgba(199, 80, 0, 0.08);
   }
 
@@ -157,7 +157,7 @@
     width: 40px;
     height: 40px;
     margin-bottom: 0.5rem;
-    color: #9aacc4;
+    color: var(--ely-color-accent);
   }
 
   .hint {

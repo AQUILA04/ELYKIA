@@ -1,16 +1,16 @@
 :host {
-  --tour-navy: #003366;
-  --tour-navy-dark: #002244;
-  --tour-text: #1a2133;
-  --tour-muted: #5b6478;
-  --tour-border: #dde3ec;
+  --tour-navy: var(--ely-color-primary-hover);
+  --tour-navy-dark: var(--ely-color-primary-hover);
+  --tour-text: var(--ely-color-primary-hover);
+  --tour-muted: var(--ely-color-primary);
+  --tour-border: var(--ely-border);
 }
 
 .tour-layer {
   position: fixed;
   inset: 0;
   z-index: 2000;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--ely-font-sans);
 }
 
 .tour-backdrop {
@@ -28,7 +28,7 @@
   position: fixed;
   border-radius: 12px;
   box-shadow: 0 0 0 9999px rgba(10, 20, 40, 0.55);
-  outline: 2px solid #ffffff;
+  outline: 2px solid var(--ely-surface-card);
   pointer-events: none;
   transition: top .2s ease, left .2s ease, width .2s ease, height .2s ease;
 }
@@ -36,7 +36,7 @@
 .tour-popover {
   position: fixed;
   width: min(360px, calc(100vw - 32px));
-  background: #ffffff;
+  background: var(--ely-surface-card);
   border: 1px solid var(--tour-border);
   border-radius: 12px;
   box-shadow: 0 12px 40px rgba(0, 34, 68, 0.25);
@@ -55,7 +55,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 11px;
   letter-spacing: .06em;
   text-transform: uppercase;
@@ -125,7 +125,7 @@
 
 .tour-btn--ghost {
   border: 1px solid var(--tour-border);
-  background: #ffffff;
+  background: var(--ely-surface-card);
   color: var(--tour-text);
 
   &:disabled { opacity: .45; cursor: default; }
@@ -134,8 +134,8 @@
 .tour-btn--primary {
   border: none;
   background: var(--tour-navy);
-  color: #ffffff;
+  color: var(--ely-surface-card);
 
   &:hover { background: var(--tour-navy-dark); }
-  &:focus-visible { outline: 3px solid #8fb3e0; outline-offset: 2px; }
+  &:focus-visible { outline: 3px solid var(--ely-color-accent); outline-offset: 2px; }
 }

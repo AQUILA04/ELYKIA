@@ -1,16 +1,16 @@
 /* Formulaire article — design aligné */
 
 .article-form-page {
-  --navy: var(--brand-primary, #003366);
-  --navy-dark: var(--brand-primary-dark, #002244);
-  --navy-pale: var(--brand-primary-pale, #e8eef6);
-  --navy-xpale: var(--brand-primary-xpale, #f0f4f9);
-  --bg-page: #f2f4f8;
-  --bg-white: #ffffff;
-  --border: #dde3ec;
-  --text-muted: #6b7a99;
-  --text-light: #9aacc4;
-  --red: #b91c1c;
+  --navy: var(--brand-primary, var(--ely-color-primary-hover));
+  --navy-dark: var(--brand-primary-dark, var(--ely-color-primary-hover));
+  --navy-pale: var(--brand-primary-pale, var(--ely-border));
+  --navy-xpale: var(--brand-primary-xpale, var(--ely-color-primary-surface));
+  --bg-page: var(--ely-surface-page);
+  --bg-white: var(--ely-surface-card);
+  --border: var(--ely-border);
+  --text-muted: var(--ely-color-accent);
+  --text-light: var(--ely-color-accent);
+  --red: var(--ely-status-late);
   --shadow-sm: 0 1px 3px rgba(0, 51, 102, 0.08);
   --radius: 12px;
   --radius-sm: 8px;
@@ -20,7 +20,7 @@
   padding: 28px 24px 60px;
   max-width: 900px;
   margin: 80px auto 0;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--ely-font-sans);
   background-color: var(--bg-page);
   min-height: 100vh;
 }
@@ -56,7 +56,7 @@
   letter-spacing: .1em;
   text-transform: uppercase;
   color: var(--text-light);
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
 }
 
 .article-form-page .header-card-main { margin-bottom: 6px; }
@@ -119,8 +119,8 @@
 .article-form-page .field-input {
   padding: 10px 12px;
   font-size: 14px;
-  font-family: 'Inter', sans-serif;
-  color: #333;
+  font-family: var(--ely-font-sans);
+  color: var(--ely-text);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--bg-white);
@@ -135,7 +135,7 @@
 }
 
 .article-form-page .field-mono {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
 }
 
 .article-form-page .field-error {
@@ -146,11 +146,11 @@
 .article-form-page .form-hint {
   margin-top: 16px;
   padding: 12px 14px;
-  background: #fff8e6;
-  border: 1px solid #fde68a;
+  background: var(--ely-status-warn-bg);
+  border: 1px solid var(--ely-status-warn);
   border-radius: var(--radius-sm);
   font-size: 13px;
-  color: #92400e;
+  color: var(--ely-status-late);
 }
 
 .article-form-page .form-actions {

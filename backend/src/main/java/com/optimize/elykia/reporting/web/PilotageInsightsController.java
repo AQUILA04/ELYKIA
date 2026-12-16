@@ -4,6 +4,7 @@ import com.optimize.common.entities.util.Response;
 import com.optimize.common.entities.util.ResponseUtil;
 import com.optimize.elykia.payroll.api.PayrollReportingApi;
 import com.optimize.elykia.reporting.application.PilotageInsightsService;
+import com.optimize.elykia.reporting.application.YearEndClosureReadinessService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -17,7 +18,8 @@ import java.time.Clock;
 import java.time.YearMonth;
 
 /**
- * Indicateurs transverses du module Pilotage (lecture seule) : clients 2027, packs tontine, personnel et paie.
+ * Indicateurs transverses du module Pilotage (lecture seule) : clients 2027, packs tontine, personnel, paie
+ * et synthèse de préparation à la clôture d'exercice annuel (Lot 6.3).
  * Les données de paie exigent les permissions paie (confidentialité) ; tout est cloisonné par agence.
  */
 @RestController
@@ -34,6 +36,7 @@ public class PilotageInsightsController {
 
     private final PilotageInsightsService insightsService;
     private final PayrollReportingApi payrollReportingApi;
+    private final YearEndClosureReadinessService yearEndClosureReadinessService;
     private final Clock clock;
 
     @GetMapping("/clients")
@@ -71,6 +74,12 @@ public class PilotageInsightsController {
     @PreAuthorize(PAYROLL)
     public ResponseEntity<Response> outstanding(@RequestParam(required = false) Long agencyId) {
         return ResponseEntity.ok(ResponseUtil.successResponse(payrollReportingApi.outstanding(agencyId)));
+    }
+
+    @GetMapping("/year-end-readiness")
+    @PreAuthorize(PAYROLL)
+    public ResponseEntity<Response> yearEndReadiness(@RequestParam(required = false) Long agencyId) {
+        return ResponseEntity.ok(ResponseUtil.successResponse(yearEndClosureReadinessService.snapshot(agencyId)));
     }
 
     private static boolean canSeeFinancials(Authentication auth) {

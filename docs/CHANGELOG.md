@@ -9,6 +9,22 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [2.42.0] — 2026-12-16
+
+### Added
+
+- **Étape 6 — Raccordement clôture d'exercice annuel (Lot 6.3, `.cursor/plans/year_end_closure.plan.md`).**
+  - **Synthèse de préparation à la clôture (`GET /api/v1/pilotage/insights/year-end-readiness`)** : `YearEndClosureReadinessService` (cloisonné par agence, accès restreint aux profils paie/admin) agrégeant les 4 points d'interface de la migration 2027 : dettes du personnel & encours avances/prêts paie (`CH-19`), avoirs commerciaux (`CommercialCreditBalanceRepository.sumBalanceByAgency`, `RG-40`), soldes comptes clients incluant surplus/reliquats de packs tontine (`AccountRepository.sumActiveAccountsBalanceByAgency`, `CH-06 A`), et compteurs clients archivés isolés de l'historique comptable figé (`RG-09`).
+
+## Frontend — [3.27.0] — 2026-12-16
+
+### Changed & Added
+
+- **Étape 6 — Migration complète du module `admin` & écrans actifs résiduels (Lot 6.1, `2455 hex / 468 font` → `1744 hex / 364 font`).**
+  - **Module `admin` 100 % standalone & `--ely-*` (`0 hex / 0 font-family`)** : suppression de `UserModule`/`UserRoutingModule`, `SecurityModule`/`SecurityRoutingModule`, `CustomerActivityAuditModule`/`CustomerActivityAuditRoutingModule`, `ParametersModule`/`ParametersRoutingModule` ; nouvelles routes lazy `USER_ROUTES`, `SECURITY_ROUTES`, `CUSTOMER_ACTIVITY_AUDIT_ROUTES`, `PARAMETERS_ROUTES` ; épuration complète de `features/company-settings/` (`WHITE_HEX`/`DEFAULT_PRIMARY_HEX` centralisés dans `color-palette.util.ts`).
+  - **Fiche utilisateur (`RG-05`)** : affichage du lien direct vers le dossier personnel (`/equipe/personnel`) et du statut RH (`Actif`, `Suspendu`, `Sorti`, `En congé`) dans `UserDetailsComponent`.
+  - **Écrans actifs résiduels & briques partagées à `0 hex / 0 font-family`** : `carnet-ecart`, `cash-desk`, `article`, `article-type`, `inventory`, `notifications`, `ai-chat`, `dashboard`, `dashboard-chart`, `auth`, `license`, `shared/components`, `shared/report-ui`. Les seuls compteurs résiduels de `.github/design-tokens-baseline.json` correspondent au code `@Deprecated(forRemoval = true)` réservé au Lot 6.2 post-production.
+
 ## Backend — [2.41.1] — 2026-12-17
 
 ### Fixed (revue PR #370 — Pilotage)

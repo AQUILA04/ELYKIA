@@ -28,7 +28,7 @@ export class StockStatusChartComponent implements OnChanges {
       labels: ['En stock', 'Faible stock', 'Rupture'],
       datasets: [{
         data: [donut.inStock, donut.lowStock, donut.outOfStock],
-        backgroundColor: ['#003366', '#0095c8', '#dc2626'],
+        backgroundColor: ['var(--ely-color-primary-hover)', 'var(--ely-color-accent)', 'var(--ely-status-late)'],
         borderWidth: 0
       }]
     };

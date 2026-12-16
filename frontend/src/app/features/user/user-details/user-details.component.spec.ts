@@ -33,7 +33,8 @@ describe('UserDetailsComponent', () => {
         permissionService.getAllList.mockReturnValue(of({ data: [] }));
 
         await TestBed.configureTestingModule({
-            declarations: [UserDetailsComponent],
+      imports: [UserDetailsComponent],
+            
             schemas: [NO_ERRORS_SCHEMA],
             providers: [
                 { provide: UserService, useValue: userService },

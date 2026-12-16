@@ -1,20 +1,20 @@
 .activity-audit-page {
-  --navy: var(--brand-primary, #003366);
-  --navy-dark: var(--brand-primary-dark, #002244);
-  --navy-pale: var(--brand-primary-pale, #e8eef6);
-  --navy-xpale: var(--brand-primary-xpale, #f0f4f9);
-  --bg-page: #f2f4f8;
-  --bg-white: #ffffff;
-  --border: #dde3ec;
-  --text-muted: #6b7a99;
-  --text-light: #9aacc4;
-  --green: #1d8a3c;
-  --orange: #c75000;
-  --kpi-cyan: var(--brand-secondary, #0095c8);
-  --danger: #b91c1c;
+  --navy: var(--brand-primary, var(--ely-color-primary-hover));
+  --navy-dark: var(--brand-primary-dark, var(--ely-color-primary-hover));
+  --navy-pale: var(--brand-primary-pale, var(--ely-border));
+  --navy-xpale: var(--brand-primary-xpale, var(--ely-color-primary-surface));
+  --bg-page: var(--ely-surface-page);
+  --bg-white: var(--ely-surface-card);
+  --border: var(--ely-border);
+  --text-muted: var(--ely-color-accent);
+  --text-light: var(--ely-color-accent);
+  --green: var(--ely-status-ok);
+  --orange: var(--ely-status-late);
+  --kpi-cyan: var(--brand-secondary, var(--ely-color-accent));
+  --danger: var(--ely-status-late);
   --radius: 12px;
   --radius-sm: 8px;
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--ely-font-sans);
   background: var(--bg-page);
   min-height: 100%;
   padding: 20px 24px 40px;
@@ -35,7 +35,7 @@
 }
 
 .activity-audit-page .date-display {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   color: var(--text-muted);
   font-size: 12px;
 }
@@ -114,7 +114,7 @@
 .activity-audit-page .btn-primary,
 .activity-audit-page .btn-download {
   background: var(--navy);
-  color: #fff;
+  color: var(--ely-surface-card);
   border-color: var(--navy);
 }
 
@@ -162,7 +162,7 @@
 .activity-audit-page .kpi-value {
   font-size: 24px;
   font-weight: 800;
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   color: var(--navy);
 }
 
@@ -280,12 +280,12 @@
 }
 
 .activity-audit-page .row-danger {
-  background: #fff5f5;
+  background: var(--ely-status-warn-bg);
   box-shadow: inset 3px 0 0 var(--danger);
 }
 
 .activity-audit-page .mono {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 12px;
 }
 
@@ -309,17 +309,17 @@
 }
 
 .activity-audit-page .chip[data-cat='ERROR'] {
-  background: #fee2e2;
+  background: var(--ely-status-warn-bg);
   color: var(--danger);
 }
 
 .activity-audit-page .chip[data-cat='AUTH'] {
-  background: #e0f2fe;
-  color: #0369a1;
+  background: var(--ely-color-primary-subtle);
+  color: var(--ely-color-accent);
 }
 
 .activity-audit-page .chip[data-cat='BUSINESS'] {
-  background: #dcfce7;
+  background: var(--ely-status-ok-bg);
   color: var(--green);
 }
 
@@ -430,7 +430,7 @@
   padding: 12px;
   background: var(--navy-xpale);
   border-radius: var(--radius-sm);
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 11px;
   white-space: pre-wrap;
   word-break: break-word;

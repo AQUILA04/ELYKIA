@@ -41,7 +41,7 @@ table {
 }
 
 thead th {
-  background: #f8fafc;
+  background: var(--ely-surface-page);
   padding: 9px 10px;
   text-align: left;
   font-size: 10px;
@@ -73,7 +73,7 @@ tbody td {
 
 .col-price,
 .col-value {
-  font-family: monospace;
+  font-family: var(--ely-font-mono);
   font-weight: 600;
 }
 

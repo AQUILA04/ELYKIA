@@ -1,3 +1,10 @@
+import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
+import { MatIconModule } from '@angular/material/icon';
+import { MatPaginatorModule } from '@angular/material/paginator';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatButtonModule } from '@angular/material/button';
+import { SharedComponentsModule } from '@shared/components/shared-components.module';
 import { Component, OnInit, ViewChild } from '@angular/core';
 import { MatPaginator, PageEvent } from '@angular/material/paginator';
 import { MatDialog } from '@angular/material/dialog';
@@ -19,7 +26,8 @@ import { AlertService } from '@shared/service/alert.service';
   selector: 'app-parameter-list',
   templateUrl: './parameter-list.component.html',
   styleUrls: ['./parameter-list.component.scss'],
-  standalone: false
+  standalone: true,
+  imports: [CommonModule, RouterModule, MatIconModule, MatPaginatorModule, MatTooltipModule, MatButtonModule, SharedComponentsModule],
 })
 export class ParameterListComponent implements OnInit {
   parameters: Parameter[] = [];

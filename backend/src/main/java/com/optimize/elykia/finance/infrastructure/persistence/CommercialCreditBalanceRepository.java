@@ -19,4 +19,11 @@ public interface CommercialCreditBalanceRepository extends JpaRepository<Commerc
     Optional<CommercialCreditBalance> findByAgencyIdAndCommercialUsername(Long agencyId, String commercialUsername);
 
     List<CommercialCreditBalance> findByAgencyIdOrderByCommercialUsernameAsc(Long agencyId);
+
+    @org.springframework.data.jpa.repository.Query("""
+            SELECT COALESCE(SUM(b.balance), 0)
+            FROM CommercialCreditBalance b
+            WHERE (:agencyId IS NULL OR b.agencyId = :agencyId)
+            """)
+    java.math.BigDecimal sumBalanceByAgency(@org.springframework.data.repository.query.Param("agencyId") Long agencyId);
 }

@@ -1,16 +1,16 @@
 .billetage {
-  --navy: var(--brand-primary, #003366);
-  --navy-dark: var(--brand-primary-dark, #002244);
-  --navy-pale: var(--brand-primary-pale, #e8eef6);
-  --navy-xpale: var(--brand-primary-xpale, #f0f4f9);
-  --border: #dde3ec;
-  --text-muted: #6b7a99;
-  --text-light: #9aacc4;
-  --kpi-cyan: var(--brand-secondary, #0095c8);
-  --cyan-pale: #e6f4fa;
+  --navy: var(--brand-primary, var(--ely-color-primary-hover));
+  --navy-dark: var(--brand-primary-dark, var(--ely-color-primary-hover));
+  --navy-pale: var(--brand-primary-pale, var(--ely-border));
+  --navy-xpale: var(--brand-primary-xpale, var(--ely-color-primary-surface));
+  --border: var(--ely-border);
+  --text-muted: var(--ely-color-accent);
+  --text-light: var(--ely-color-accent);
+  --kpi-cyan: var(--brand-secondary, var(--ely-color-accent));
+  --cyan-pale: var(--ely-color-primary-subtle);
   --radius: 12px;
   --radius-sm: 8px;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--ely-font-sans);
 }
 
 .billetage--compact {
@@ -68,7 +68,7 @@
   border-radius: 6px;
   font-size: 11px;
   font-weight: 800;
-  color: #fff;
+  color: var(--ely-surface-card);
 
   &--bill {
     background: var(--navy);
@@ -117,7 +117,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fff;
+  background: var(--ely-surface-card);
   border: 1px solid var(--border);
   border-radius: 6px;
   overflow: hidden;
@@ -161,7 +161,7 @@
   width: 100%;
   border: 1px solid var(--border);
   border-radius: 6px;
-  background: #fff;
+  background: var(--ely-surface-card);
   overflow: hidden;
   transition: border-color 0.18s, box-shadow 0.18s;
 
@@ -176,7 +176,7 @@
     border: none;
     background: transparent;
     padding: 8px 8px;
-    font-family: 'DM Mono', monospace;
+    font-family: var(--ely-font-mono);
     font-size: 14px;
     font-weight: 600;
     color: var(--navy);
@@ -217,7 +217,7 @@
 }
 
 .mono {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
 }
 
 .billetage-footer {
@@ -257,10 +257,10 @@
   gap: 6px;
   padding: 10px 18px;
   background: var(--navy);
-  color: #fff;
+  color: var(--ely-surface-card);
   border: none;
   border-radius: var(--radius-sm);
-  font-family: 'Inter', sans-serif;
+  font-family: var(--ely-font-sans);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;

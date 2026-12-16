@@ -38,7 +38,7 @@
   display: flex;
   justify-content: flex-end;
   margin-top: 20px;
-  color: #003366;
+  color: var(--ely-color-primary-hover);
 }
 
 // Styles pour le récapitulatif (existants conservés)
@@ -68,7 +68,7 @@
   }
 
   .status-surplus {
-    color: #003366;
+    color: var(--ely-color-primary-hover);
   }
 
   .status-manquant {
@@ -83,9 +83,9 @@
   gap: 10px;
   margin-bottom: 20px;
   padding: 16px;
-  background-color: #f8f9fa;
+  background-color: var(--ely-surface-page);
   border-radius: 8px;
-  border: 1px solid #e0e0e0;
+  border: 1px solid var(--ely-border);
   width: 100%;
   max-width: 100%;
 }
@@ -105,7 +105,7 @@
 
 .clear-search-btn {
   flex-shrink: 0;
-  color: #003366;
+  color: var(--ely-color-primary-hover);
 
   &:hover {
     background-color: rgba(0, 51, 102, 0.04);
@@ -115,7 +115,7 @@
 // Styles pour l'affichage groupé (existants conservés)
 .group-container {
   margin-bottom: 30px;
-  border: 1px solid #e0e0e0;
+  border: 1px solid var(--ely-border);
   border-radius: 8px;
   overflow: hidden;
   width: 100%;
@@ -138,13 +138,13 @@
 }
 
 .group-title {
-  background-color: #003366;
+  background-color: var(--ely-color-primary-hover);
   color: white;
   margin: 0;
   padding: 16px 20px;
   font-size: 1.1em;
   font-weight: bold;
-  border-bottom: 1px solid #e0e0e0;
+  border-bottom: 1px solid var(--ely-border);
 }
 
 // NOUVEAUX styles pour les multiplicateurs
@@ -165,11 +165,11 @@
   line-height: 1 !important;
 
   &.zero-multiplier {
-    background-color: #f5f5f5 !important;
-    color: #666 !important;
+    background-color: var(--ely-surface-page) !important;
+    color: var(--ely-text-subtle) !important;
 
     &:hover {
-      background-color: #e0e0e0 !important;
+      background-color: var(--ely-border) !important;
     }
   }
 
@@ -180,8 +180,8 @@
 
   &:not(.zero-multiplier):not(.selected) {
     background-color: white !important;
-    color: #003366 !important;
-    border: 1px solid #003366 !important;
+    color: var(--ely-color-primary-hover) !important;
+    border: 1px solid var(--ely-color-primary-hover) !important;
 
     &:hover {
       background-color: rgba(0, 51, 102, 0.04) !important;
@@ -195,13 +195,13 @@
   align-items: center;
   margin-top: 8px;
   padding: 4px 8px;
-  background-color: #e8f5e8;
+  background-color: var(--ely-border);
   border-radius: 4px;
   font-size: 12px;
 
   .amount-label {
     font-weight: bold;
-    color: #333;
+    color: var(--ely-text);
     margin-bottom: 2px;
   }
 
@@ -223,20 +223,20 @@
 // Style pour les lignes avec sélection
 .row-with-selection {
   background-color: rgba(0, 51, 102, 0.02);
-  border-left: 3px solid #003366;
+  border-left: 3px solid var(--ely-color-primary-hover);
 }
 
 // NOUVEAU : Styles pour le récapitulatif des sélections
 .selection-summary {
   margin: 20px 0;
   padding: 16px;
-  background-color: #f8f9fa;
+  background-color: var(--ely-surface-page);
   border-radius: 8px;
-  border: 1px solid #e0e0e0;
+  border: 1px solid var(--ely-border);
 
   h5 {
     margin: 0 0 12px 0;
-    color: #003366;
+    color: var(--ely-color-primary-hover);
     font-weight: bold;
   }
 
@@ -253,14 +253,14 @@
 
       .stat-label {
         font-size: 12px;
-        color: #666;
+        color: var(--ely-text-subtle);
         margin-bottom: 4px;
       }
 
       .stat-value {
         font-size: 14px;
         font-weight: bold;
-        color: #003366;
+        color: var(--ely-color-primary-hover);
       }
     }
   }
@@ -280,7 +280,7 @@ mat-error {
 }
 
 .status-warning {
-  color: #003366;
+  color: var(--ely-color-primary-hover);
   font-weight: 600;
 }
 
@@ -304,7 +304,7 @@ mat-error {
   .button-container {
     width: 100%;
     justify-content: center;
-    color: #003366;
+    color: var(--ely-color-primary-hover);
   }
 
   // Adaptations pour la recherche sur mobile

@@ -69,7 +69,7 @@ export class DashboardChartComponent implements OnInit {
         offsetY: -20,
         style: {
           fontSize: '12px',
-          colors: ['#304758']
+          colors: ['var(--ely-color-primary)']
         }
       },
       xaxis: {
@@ -88,8 +88,8 @@ export class DashboardChartComponent implements OnInit {
           fill: {
             type: 'gradient',
             gradient: {
-              colorFrom: '#D8E3F0',
-              colorTo: '#BED1E6',
+              colorFrom: 'var(--ely-color-primary-subtle)',
+              colorTo: 'var(--ely-color-accent)',
               stops: [0, 100],
               opacityFrom: 0.4,
               opacityTo: 0.5
@@ -132,14 +132,14 @@ export class DashboardChartComponent implements OnInit {
         text: '',
         align: 'center',
         style: {
-          color: '#444'
+          color: 'var(--ely-text-muted)'
         }
       },
       stroke: {
         show: true,
         curve: 'smooth',
         width: 2,
-        colors: ['#77B6EA']
+        colors: ['var(--ely-color-accent)']
       }
     };
     
@@ -161,7 +161,7 @@ export class DashboardChartComponent implements OnInit {
         show: true,
         curve: 'smooth',
         lineCap: 'butt',
-        colors: ['#FF4560'],
+        colors: ['var(--ely-status-late)'],
         width: 3,
         dashArray: 0
       },

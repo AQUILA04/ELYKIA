@@ -118,8 +118,8 @@ export const APP_ROUTES: Routes = [
       {
         path: 'audit',
         loadChildren: () =>
-          import('@features/customer-activity-audit/customer-activity-audit.module').then(
-            (m) => m.CustomerActivityAuditModule,
+          import('@features/customer-activity-audit/customer-activity-audit.routes').then(
+            (m) => m.CUSTOMER_ACTIVITY_AUDIT_ROUTES,
           ),
         canActivate: [NgxPermissionsGuard],
         data: {
@@ -270,7 +270,7 @@ export const APP_ROUTES: Routes = [
       {
         path: 'user',
         loadChildren: () =>
-          import('@features/user/user.module').then((m) => m.UserModule),
+          import('@features/user/user.routes').then((m) => m.USER_ROUTES),
       },
       {
         path: 'commercial',
@@ -353,13 +353,13 @@ export const APP_ROUTES: Routes = [
       {
         path: 'security',
         loadChildren: () =>
-          import('@features/security/security.module').then((m) => m.SecurityModule),
+          import('@features/security/security.routes').then((m) => m.SECURITY_ROUTES),
       },
       {
         path: 'parameters',
         loadChildren: () =>
-          import('@features/parameters/parameters.module').then(
-            (m) => m.ParametersModule,
+          import('@features/parameters/parameters.routes').then(
+            (m) => m.PARAMETERS_ROUTES,
           ),
       },
       {
