@@ -15,6 +15,7 @@ import { BarChartComponent } from '../../components/bar-chart/bar-chart.componen
 import { getBiChartPalette } from '../../utils/bi-theme-palette.util';
 import { Component, OnInit } from '@angular/core';
 import { ChartData } from 'chart.js';
+import { color } from 'chart.js/helpers';
 import { BiCollectionsService } from '../../services/bi-collections.service';
 import { BiService } from '../../services/bi.service';
 import { 
@@ -232,7 +233,7 @@ export class BiCollectionsDashboardComponent implements OnInit {
       datasets: [{
         label: 'Nombre de crédits',
         data: this.overdueAnalysis.map(a => a.creditsCount),
-        backgroundColor: (() => { const p = getBiChartPalette(); return [p.ok, p.warn, p.late, p.primary]; })()
+        backgroundColor: (() => { const p = getBiChartPalette(); return [p.ok, p.warn, p.late, color(p.late).darken(0.35).rgbString()]; })()
       }]
     };
   }

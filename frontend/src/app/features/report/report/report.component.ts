@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
@@ -17,7 +18,7 @@ import { AlertService } from '@shared/service/alert.service';
   templateUrl: './report.component.html',
   styleUrls: ['./report.component.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, MatFormFieldModule, MatIconModule, MatSelectModule, SharedComponentsModule, NgxPermissionsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, SharedComponentsModule, NgxPermissionsModule],
 })
 export class ReportComponent implements OnInit {
     rapports: any[] = [];

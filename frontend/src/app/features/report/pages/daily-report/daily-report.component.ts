@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { NgxPermissionsModule } from 'ngx-permissions';
+import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
@@ -59,7 +60,7 @@ import { catchError } from 'rxjs/operators';
     styleUrls: ['./daily-report.component.scss'],
     providers: [DatePipe],
     standalone: true,
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterModule, NgxPermissionsModule, MatCardModule, MatDatepickerModule, MatNativeDateModule, MatExpansionModule, MatFormFieldModule, MatIconModule, MatInputModule, MatPaginatorModule, MatProgressSpinnerModule, MatTooltipModule, CashPeriodRemittanceTabComponent, RecoveryManagerReportTabComponent],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterModule, NgxPermissionsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatNativeDateModule, MatExpansionModule, MatFormFieldModule, MatIconModule, MatInputModule, MatPaginatorModule, MatProgressSpinnerModule, MatTooltipModule, CashPeriodRemittanceTabComponent, RecoveryManagerReportTabComponent],
 })
 export class DailyReportComponent implements OnInit {
     reports: DailyCommercialReport[] = [];

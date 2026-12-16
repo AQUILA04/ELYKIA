@@ -66,6 +66,11 @@
   }
 
   @if (activeTab() === 'clients') {
+    @if (failures().clients; as failure) {
+      <div class="insights-notice" role="alert">
+        {{ failureMessage(failure, 'les indicateurs clients') }}
+      </div>
+    }
     @if (clientsInsights(); as ci) {
       <div class="insights-kpi-grid">
         <div class="insights-kpi insights-kpi--ok">
@@ -129,6 +134,11 @@
   }
 
   @if (activeTab() === 'packs') {
+    @if (failures().packs; as failure) {
+      <div class="insights-notice" role="alert">
+        {{ failureMessage(failure, 'la synthèse des packs') }}
+      </div>
+    }
     @if (packSummary(); as ps) {
       <div class="insights-kpi-grid">
         <div class="insights-kpi insights-kpi--info">
@@ -209,40 +219,50 @@
       </label>
     </div>
 
-    @if (payrollForbidden()) {
-      <div class="insights-notice">
-        Accès restreint : les données de masse salariale nécessitent une permission d'audit ou de gestion de la paie.
+    @if (failures().ledger; as failure) {
+      <div class="insights-notice" role="alert">
+        {{ failureMessage(failure, 'la masse salariale') }}
       </div>
-    } @else {
-      @if (payrollLedger(); as pl) {
-        <div class="insights-kpi-grid">
-          <div class="insights-kpi insights-kpi--info">
-            <span class="insights-kpi__label">Brut consolidé ({{ pl.payrollMonth }})</span>
-            <strong class="insights-kpi__value">{{ pl.totalGross | number: '1.0-0' }} FCFA</strong>
-            <span class="insights-kpi__sub">{{ pl.runCount }} campagne(s) · {{ pl.staffCount }} collaborateur(s)</span>
-          </div>
-          <div class="insights-kpi insights-kpi--ok">
-            <span class="insights-kpi__label">Net à payer</span>
-            <strong class="insights-kpi__value">{{ pl.totalNet | number: '1.0-0' }} FCFA</strong>
-            <span class="insights-kpi__sub">Retenues : {{ pl.totalDeductions | number: '1.0-0' }} FCFA</span>
-          </div>
-          <div class="insights-kpi insights-kpi--warn">
-            <span class="insights-kpi__label">Reste à régler</span>
-            <strong class="insights-kpi__value">{{ pl.remainingToPay | number: '1.0-0' }} FCFA</strong>
-            <span class="insights-kpi__sub">Déjà payé : {{ pl.totalPaid | number: '1.0-0' }} FCFA</span>
-          </div>
-          @if (payrollOutstanding(); as po) {
-            <div class="insights-kpi insights-kpi--muted">
-              <span class="insights-kpi__label">Encours avances & prêts</span>
-              <strong class="insights-kpi__value">{{ po.totalOutstanding | number: '1.0-0' }} FCFA</strong>
-              <span class="insights-kpi__sub">{{ po.advancesCount }} avance(s) · {{ po.loansCount }} prêt(s)</span>
-            </div>
-          }
-        </div>
-      }
+    }
+    @if (failures().outstanding; as failure) {
+      <div class="insights-notice" role="alert">
+        {{ failureMessage(failure, 'les encours avances et prêts') }}
+      </div>
     }
 
-    @if (!staffForbidden()) {
+    @if (payrollLedger(); as pl) {
+      <div class="insights-kpi-grid">
+        <div class="insights-kpi insights-kpi--info">
+          <span class="insights-kpi__label">Brut consolidé ({{ pl.payrollMonth }})</span>
+          <strong class="insights-kpi__value">{{ pl.totalGross | number: '1.0-0' }} FCFA</strong>
+          <span class="insights-kpi__sub">{{ pl.runCount }} campagne(s) · {{ pl.staffCount }} collaborateur(s)</span>
+        </div>
+        <div class="insights-kpi insights-kpi--ok">
+          <span class="insights-kpi__label">Net à payer</span>
+          <strong class="insights-kpi__value">{{ pl.totalNet | number: '1.0-0' }} FCFA</strong>
+          <span class="insights-kpi__sub">Retenues : {{ pl.totalDeductions | number: '1.0-0' }} FCFA</span>
+        </div>
+        <div class="insights-kpi insights-kpi--warn">
+          <span class="insights-kpi__label">Reste à régler</span>
+          <strong class="insights-kpi__value">{{ pl.remainingToPay | number: '1.0-0' }} FCFA</strong>
+          <span class="insights-kpi__sub">Déjà payé : {{ pl.totalPaid | number: '1.0-0' }} FCFA</span>
+        </div>
+        @if (payrollOutstanding(); as po) {
+          <div class="insights-kpi insights-kpi--muted">
+            <span class="insights-kpi__label">Encours avances & prêts</span>
+            <strong class="insights-kpi__value">{{ po.totalOutstanding | number: '1.0-0' }} FCFA</strong>
+            <span class="insights-kpi__sub">{{ po.advancesCount }} avance(s) · {{ po.loansCount }} prêt(s)</span>
+          </div>
+        }
+      </div>
+    }
+
+    @if (failures().contracts; as failure) {
+      <div class="insights-notice" role="alert">
+        {{ failureMessage(failure, 'l’échéancier des contrats') }}
+      </div>
+    }
+    @if (!failures().contracts) {
       <div class="insights-card">
         <h3 class="insights-card__title">Échéancier des contrats (prochains {{ horizonDays }} jours)</h3>
         <div class="insights-table-wrap">
@@ -289,11 +309,12 @@
       </label>
     </div>
 
-    @if (payrollForbidden()) {
-      <div class="insights-notice">
-        Accès restreint : le classement de rentabilité des agents nécessite une permission paie.
+    @if (failures().profitability; as failure) {
+      <div class="insights-notice" role="alert">
+        {{ failureMessage(failure, 'le classement de rentabilité') }}
       </div>
-    } @else {
+    }
+    @if (!failures().profitability) {
       <div class="insights-card">
         <h3 class="insights-card__title">Classement rentabilité des agents (RG-51 / RG-52)</h3>
         <div class="insights-table-wrap">

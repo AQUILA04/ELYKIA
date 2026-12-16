@@ -1,4 +1,10 @@
 import { Routes } from '@angular/router';
+import { NgxPermissionsGuard } from 'ngx-permissions';
+
+/** Le module `/bi` est ouvert aux profils des synthèses ; les tableaux de bord restent réservés au reporting. */
+const reportOnly = {
+  permissions: { only: ['ROLE_REPORT'], redirectTo: '/home' },
+};
 
 export const BI_ROUTES: Routes = [
   {
@@ -12,7 +18,8 @@ export const BI_ROUTES: Routes = [
       import('./pages/bi-dashboard/bi-dashboard.component').then(
         (m) => m.BiDashboardComponent,
       ),
-    data: { title: 'Dashboard BI' },
+    canActivate: [NgxPermissionsGuard],
+    data: { title: 'Dashboard BI', ...reportOnly },
   },
   {
     path: 'sales',
@@ -20,7 +27,8 @@ export const BI_ROUTES: Routes = [
       import('./pages/bi-sales-dashboard/bi-sales-dashboard.component').then(
         (m) => m.BiSalesDashboardComponent,
       ),
-    data: { title: 'Analyse des Ventes' },
+    canActivate: [NgxPermissionsGuard],
+    data: { title: 'Analyse des Ventes', ...reportOnly },
   },
   {
     path: 'collections',
@@ -28,7 +36,8 @@ export const BI_ROUTES: Routes = [
       import('./pages/bi-collections-dashboard/bi-collections-dashboard.component').then(
         (m) => m.BiCollectionsDashboardComponent,
       ),
-    data: { title: 'Analyse des Recouvrements' },
+    canActivate: [NgxPermissionsGuard],
+    data: { title: 'Analyse des Recouvrements', ...reportOnly },
   },
   {
     path: 'stock',
@@ -36,7 +45,8 @@ export const BI_ROUTES: Routes = [
       import('./pages/bi-stock-dashboard/bi-stock-dashboard.component').then(
         (m) => m.BiStockDashboardComponent,
       ),
-    data: { title: 'Analyse du Stock' },
+    canActivate: [NgxPermissionsGuard],
+    data: { title: 'Analyse du Stock', ...reportOnly },
   },
   {
     path: 'insights',

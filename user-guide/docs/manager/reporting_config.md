@@ -405,7 +405,7 @@ Pour le rapprochement, comparez **Déjà versé** et **À verser après** sur le
 
 Dans le module **Pilotage & Rapports**, la fonctionnalité **Synthèses 2027 & Rentabilité** (`/bi/insights`) rassemble quatre vues consolidées, cloisonnées automatiquement sur votre agence :
 
-1. **Clients 2027** : compteurs des clients **Actifs** (ventilation des renouvellements du cycle), **Dormants**, **Archivés** et **En attente**, avec le taux de renouvellement global et par commercial.
+1. **Clients 2027** : compteurs des clients **Actifs** (ventilation des renouvellements du cycle), **Dormants**, **Archivés** et **En attente**, avec le taux de renouvellement global et par commercial (clients renouvelés rapportés aux anciens clients, renouvelés et dormants ; les nouveaux clients de l'année ne comptent pas).
 2. **Packs Tontine** : nombre de packs publiés, répartition des membres pack vs formule libre, avancement (atteints, en bonne voie, en retard), chiffre d'affaires et remises accordées, sans double comptage. La marge estimée n'est affichée que pour les profils habilités.
 3. **Masse salariale & Contrats** *(accès réservé aux profils paie et personnel)* : livre de paie consolidé du mois choisi (brut, retenues, net à payer, déjà réglé, reste à régler), encours des avances et prêts actifs, et échéancier des contrats (fins de contrat et fins de période d'essai sur l'horizon choisi).
 4. **Rentabilité des agents** *(accès réservé aux profils paie)* : classement des commerciaux sur la période sélectionnée rapprochant ventes, recouvrements et marge générée du coût variable de rémunération (contribution nette et ratio marge / coût).

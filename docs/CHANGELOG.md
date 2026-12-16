@@ -9,6 +9,21 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [2.41.1] — 2026-12-17
+
+### Fixed (revue PR #370 — Pilotage)
+- **Rentabilité des agents** : ventes, marge et recouvrements calculés à la source sur la période demandée ; les instantanés `commercial_performance` hebdomadaires et mensuels se chevauchaient et étaient additionnés.
+- **Périmètre agence** : un commercial sans commission sur la période reste classé.
+- **Taux de renouvellement** : `renouvelés / (renouvelés + dormants)`, sans les clients créés dans le cycle.
+
+## Frontend — [3.26.1] — 2026-12-17
+
+### Fixed (revue PR #370 — Pilotage)
+- Style des boutons Material rétabli sur `/report`.
+- Tableaux de bord BI (vue globale, ventes, recouvrements, stock) de nouveau réservés à `ROLE_REPORT`.
+- `/bi/insights` : un refus d'accès ou une panne s'affiche, au lieu d'un écran vide ou d'un « Aucune donnée ».
+- Graphique des retards : la tranche la plus grave reprend un rouge foncé.
+
 ## Backend — [2.41.0] — 2026-12-16
 
 ### Added

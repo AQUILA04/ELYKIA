@@ -2,8 +2,7 @@ package com.optimize.elykia.bi.application;
 
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.securities.security.agency.AgencyContext;
-import com.optimize.elykia.bi.domain.CommercialPerformance;
-import com.optimize.elykia.bi.infrastructure.persistence.CommercialPerformanceRepository;
+import com.optimize.elykia.bi.infrastructure.persistence.BiCreditQueryRepository;
 import com.optimize.elykia.payroll.api.PayrollReportingApi;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,7 +23,7 @@ import static org.mockito.Mockito.when;
 class BiAgentProfitabilityServiceTest {
 
     @Mock
-    private CommercialPerformanceRepository performanceRepository;
+    private BiCreditQueryRepository creditQueryRepository;
     @Mock
     private PayrollReportingApi payrollReportingApi;
 
@@ -33,7 +32,7 @@ class BiAgentProfitabilityServiceTest {
     @BeforeEach
     void setUp() {
         AgencyContext.clear();
-        service = new BiAgentProfitabilityService(performanceRepository, payrollReportingApi);
+        service = new BiAgentProfitabilityService(creditQueryRepository, payrollReportingApi);
     }
 
     @AfterEach
@@ -46,21 +45,15 @@ class BiAgentProfitabilityServiceTest {
         LocalDate from = LocalDate.of(2026, 12, 1);
         LocalDate to = LocalDate.of(2026, 12, 15);
 
-        CommercialPerformance p1 = new CommercialPerformance();
-        p1.setCommercialUsername("kofi");
-        p1.setTotalSalesAmount(500000.0);
-        p1.setTotalCollected(450000.0);
-        p1.setTotalProfit(120000.0);
-
-        CommercialPerformance p2 = new CommercialPerformance();
-        p2.setCommercialUsername("ama");
-        p2.setTotalSalesAmount(800000.0);
-        p2.setTotalCollected(700000.0);
-        p2.setTotalProfit(200000.0);
-
-        when(performanceRepository.findTopPerformersByPeriod(from, to)).thenReturn(List.of(p1, p2));
+        when(creditQueryRepository.sumSalesByAgent(from, to, null)).thenReturn(List.of(
+                new Object[]{"kofi", 500000.0, 120000.0},
+                new Object[]{"ama", 800000.0, 200000.0}));
+        when(creditQueryRepository.sumCollectionsByAgent(from, to, null)).thenReturn(List.of(
+                new Object[]{"kofi", 450000.0},
+                new Object[]{"ama", 700000.0}));
         when(payrollReportingApi.variableCostByCommercial(from, to, null)).thenReturn(List.of(
-                new PayrollReportingApi.AgentVariableCost("kofi", 10, new BigDecimal("30000.00")),
+                new PayrollReportingApi.AgentVariableCost("Kofi", 6, new BigDecimal("20000.00")),
+                new PayrollReportingApi.AgentVariableCost("kofi", 4, new BigDecimal("10000.00")),
                 new PayrollReportingApi.AgentVariableCost("ama", 12, new BigDecimal("50000.00"))
         ));
 
@@ -68,33 +61,29 @@ class BiAgentProfitabilityServiceTest {
         assertThat(ranking).hasSize(2);
         assertThat(ranking.get(0).rank()).isEqualTo(1);
         assertThat(ranking.get(0).commercialUsername()).isEqualTo("ama");
+        assertThat(ranking.get(0).salesAmount()).isEqualByComparingTo("800000.00");
+        assertThat(ranking.get(0).collectedAmount()).isEqualByComparingTo("700000.00");
         assertThat(ranking.get(0).netContribution()).isEqualByComparingTo("150000.00");
         assertThat(ranking.get(0).marginToCostRatio()).isEqualByComparingTo("4.00");
-        assertThat(ranking.get(1).rank()).isEqualTo(2);
         assertThat(ranking.get(1).commercialUsername()).isEqualTo("kofi");
+        assertThat(ranking.get(1).variableCost()).isEqualByComparingTo("30000.00");
         assertThat(ranking.get(1).netContribution()).isEqualByComparingTo("90000.00");
     }
 
     @Test
-    void rankingRespectsAgencyScopeAndValidatesDates() {
+    void agencyScopeKeepsSellersWithoutVariablePayAndValidatesDates() {
         LocalDate from = LocalDate.of(2026, 12, 1);
         LocalDate to = LocalDate.of(2026, 12, 15);
 
-        CommercialPerformance p1 = new CommercialPerformance();
-        p1.setCommercialUsername("kofi");
-        p1.setTotalProfit(100000.0);
-        CommercialPerformance pOther = new CommercialPerformance();
-        pOther.setCommercialUsername("other_agency_user");
-        pOther.setTotalProfit(900000.0);
-
-        when(performanceRepository.findTopPerformersByPeriod(from, to)).thenReturn(List.of(p1, pOther));
-        when(payrollReportingApi.variableCostByCommercial(from, to, 10L)).thenReturn(List.of(
-                new PayrollReportingApi.AgentVariableCost("kofi", 5, new BigDecimal("20000.00"))
-        ));
+        when(creditQueryRepository.sumSalesByAgent(from, to, 10L)).thenReturn(List.<Object[]>of(
+                new Object[]{"sans_commission", 300000.0, 90000.0}));
+        when(creditQueryRepository.sumCollectionsByAgent(from, to, 10L)).thenReturn(List.of());
+        when(payrollReportingApi.variableCostByCommercial(from, to, 10L)).thenReturn(List.of());
 
         List<BiAgentProfitabilityService.AgentProfitability> scoped = service.ranking(from, to, 10L);
         assertThat(scoped).extracting(BiAgentProfitabilityService.AgentProfitability::commercialUsername)
-                .containsExactly("kofi");
+                .containsExactly("sans_commission");
+        assertThat(scoped.get(0).marginToCostRatio()).isNull();
 
         assertThatThrownBy(() -> service.ranking(to, from, null))
                 .isInstanceOf(CustomValidationException.class);

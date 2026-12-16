@@ -2,8 +2,7 @@ package com.optimize.elykia.bi.application;
 
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.securities.security.agency.AgencyContext;
-import com.optimize.elykia.bi.domain.CommercialPerformance;
-import com.optimize.elykia.bi.infrastructure.persistence.CommercialPerformanceRepository;
+import com.optimize.elykia.bi.infrastructure.persistence.BiCreditQueryRepository;
 import com.optimize.elykia.payroll.api.PayrollReportingApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -12,11 +11,14 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Rentabilité par agent (RG-51, RG-52, PU-19) : ventes, recouvrements et marge générés sur la période,
@@ -30,42 +32,37 @@ import java.util.Map;
 @Transactional(readOnly = true)
 public class BiAgentProfitabilityService {
 
-    private final CommercialPerformanceRepository performanceRepository;
+    private final BiCreditQueryRepository creditQueryRepository;
     private final PayrollReportingApi payrollReportingApi;
 
     public List<AgentProfitability> ranking(LocalDate from, LocalDate to, Long agencyId) {
         if (from == null || to == null || to.isBefore(from)) {
             throw new CustomValidationException("La période est invalide.");
         }
-        Map<String, double[]> performance = new LinkedHashMap<>(); // [ventes, recouvré, marge]
-        for (CommercialPerformance p : performanceRepository.findTopPerformersByPeriod(from, to)) {
-            String key = key(p);
-            if (key == null) {
-                continue;
-            }
-            double[] acc = performance.computeIfAbsent(key, k -> new double[3]);
-            acc[0] += nz(p.getTotalSalesAmount());
-            acc[1] += nz(p.getTotalCollected());
-            acc[2] += nz(p.getTotalProfit());
-        }
-        Map<String, PayrollReportingApi.AgentVariableCost> costs = new HashMap<>();
+        // La lecture paie passe en premier : elle refuse l'accès à une autre agence que la sienne.
+        Map<String, BigDecimal> costs = new HashMap<>();
         for (PayrollReportingApi.AgentVariableCost c : payrollReportingApi.variableCostByCommercial(from, to, agencyId)) {
-            costs.put(c.commercialUsername().toLowerCase(), c);
+            costs.merge(c.commercialUsername().toLowerCase(), c.variableCost(), BigDecimal::add);
         }
+        Long currentAgency = AgencyContext.getCurrentAgencyId();
+        Long scope = currentAgency != null ? currentAgency : agencyId;
 
-        // Les performances stockées ne portent pas l'agence : en périmètre agence, on ne retient que les
-        // commerciaux de cette agence (ceux qui ont une rémunération variable dans son périmètre).
-        boolean agencyScoped = agencyId != null || AgencyContext.getCurrentAgencyId() != null;
-        if (agencyScoped) {
-            performance.keySet().retainAll(costs.keySet());
+        // Calcul à la source : les instantanés commercial_performance (hebdo et mensuels) se chevauchent.
+        Map<String, double[]> performance = new LinkedHashMap<>(); // [ventes, recouvré, marge]
+        for (Object[] row : creditQueryRepository.sumSalesByAgent(from, to, scope)) {
+            double[] acc = performance.computeIfAbsent((String) row[0], k -> new double[3]);
+            acc[0] += nz(row[1]);
+            acc[2] += nz(row[2]);
         }
-        java.util.Set<String> keys = new java.util.LinkedHashSet<>(performance.keySet());
+        for (Object[] row : creditQueryRepository.sumCollectionsByAgent(from, to, scope)) {
+            performance.computeIfAbsent((String) row[0], k -> new double[3])[1] += nz(row[1]);
+        }
+        Set<String> keys = new LinkedHashSet<>(performance.keySet());
         keys.addAll(costs.keySet());
 
         List<AgentProfitability> rows = keys.stream().map(k -> {
             double[] perf = performance.getOrDefault(k, new double[3]);
-            PayrollReportingApi.AgentVariableCost cost = costs.get(k);
-            BigDecimal variableCost = cost == null ? BigDecimal.ZERO : cost.variableCost();
+            BigDecimal variableCost = costs.getOrDefault(k, BigDecimal.ZERO);
             BigDecimal margin = money(perf[2]);
             BigDecimal contribution = margin.subtract(variableCost);
             BigDecimal ratio = variableCost.signum() == 0
@@ -75,7 +72,7 @@ public class BiAgentProfitabilityService {
                     contribution, ratio);
         }).sorted(Comparator.comparing(AgentProfitability::netContribution).reversed()).toList();
 
-        java.util.ArrayList<AgentProfitability> ranked = new java.util.ArrayList<>(rows.size());
+        List<AgentProfitability> ranked = new ArrayList<>(rows.size());
         for (int i = 0; i < rows.size(); i++) {
             AgentProfitability r = rows.get(i);
             ranked.add(new AgentProfitability(i + 1, r.commercialUsername(), r.salesAmount(), r.collectedAmount(),
@@ -84,13 +81,8 @@ public class BiAgentProfitabilityService {
         return ranked;
     }
 
-    private static String key(CommercialPerformance p) {
-        String v = p.getCommercialUsername() != null ? p.getCommercialUsername() : p.getCollector();
-        return v == null ? null : v.toLowerCase();
-    }
-
-    private static double nz(Double v) {
-        return v == null ? 0.0 : v;
+    private static double nz(Object v) {
+        return v == null ? 0.0 : ((Number) v).doubleValue();
     }
 
     private static BigDecimal money(double v) {

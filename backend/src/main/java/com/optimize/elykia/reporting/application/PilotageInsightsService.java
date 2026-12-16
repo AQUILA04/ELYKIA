@@ -126,7 +126,8 @@ public class PilotageInsightsService {
         long archived = value(map, ClientActivationStatus.ARCHIVED, 0);
         long pending = value(map, ClientActivationStatus.PENDING, 0);
         long renewed = value(map, ClientActivationStatus.ACTIVE, 1);
-        long eligible = active + dormant;
+        // Seuls les anciens clients sont éligibles : les créations du cycle (actives, non renouvelées) sont exclues.
+        long eligible = renewed + dormant;
         double rate = eligible == 0 ? 0.0 : Math.round(renewed * 10000.0 / eligible) / 100.0;
         return new CommercialClientStatus(label, active, dormant, archived, pending, active + dormant + archived + pending,
                 renewed, rate);

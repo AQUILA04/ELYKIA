@@ -1,16 +1,17 @@
 # Contexte actif
 
-Arrêt au **2026-12-16** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
+Arrêt au **2026-12-17** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
 
 ## Versions en tête
 
-- Frontend **3.26.0** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.41.0** (`1.63.0` sur `main`, Flyway `V121`, 21 modules Modulith) — Mobile **3.9.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2, SQLite `v49`) — Espace client **0.22.0** (2026-12-16).
+- Frontend **3.26.1** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.41.1** (`1.63.0` sur `main`, Flyway `V121`, 21 modules Modulith) — Mobile **3.9.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2, SQLite `v49`) — Espace client **0.22.0** (2026-12-16).
 
 ## Travail en cours
 
 - **Étape 5 — Pilotage & Rapports (`pilotage`, 2026-12-16, branche `feat/pilotage-etape5`, Backend `2.41.0`, Frontend `3.26.0`)** :
   - **Backend (`2.41.0`, Lot 5.1)** : ajout de `"payroll :: api"` aux `allowedDependencies` de `reporting` et `bi` (`PayrollReportingApi` + `PayrollReportingService`, vérifié par `ModularityTests`), `PilotageInsightsService`/`PilotageInsightsController` (`/api/v1/pilotage/insights/{clients,packs,staff/contracts,payroll/ledger,payroll/outstanding}`, cloisonnement agence + confidentialité paie), `BiAgentProfitabilityService`/`BiAgentProfitabilityController` (`/api/v1/bi/agents/profitability`, `RG-51`/`RG-52`/`PU-19`).
   - **Frontend (`3.26.0`, Lot 5.2)** : migration complète 100 % standalone Angular 21 + `--ely-*` (`514 hex / 39 font` → `0 / 0`) de `features/report/` (`REPORT_ROUTES`) et `features/bi/` (`BI_ROUTES`, palette Chart.js lue via `getComputedStyle` dans `bi-theme-palette.util.ts`), nouvel écran `/bi/insights` (`BiInsightsDashboardComponent` + `PilotageInsightsApiService`, raccordé dans `app-modules.registry.ts`), baseline CI abaissée (`2455 hex / 468 font-family`), guide utilisateur (`manager/reporting_config.md`) et index RAG régénéré.
+  - **Revue PR #370 (2026-12-17, Backend `2.41.1`, Frontend `3.26.1`)** : la rentabilité agents lit les ventes/encaissements à la source (`BiCreditQueryRepository`), jamais `commercial_performance` (instantanés hebdo + mensuels qui se chevauchent).
 
 - **Étape 4 — Personnel & Paie (Module `equipe` + 21ᵉ module Modulith `payroll`, 2026-12-15, branche `feat/staff-payroll-etape4`, Backend `2.40.0`, Frontend `3.25.0`, Mobile `3.9.0`, Flyway `V116`–`V121`, SQLite `v49`)** :
   - **Backend (`2.40.0`, `V116`–`V121`)** : annuaire unifié `staff_member` (backfill 1:1 `promoter`), contrats anti-chevauchement `staff_contract` + avenants + alertes idempotentes J-30/J-15/J-7/J0 (`StaffContractAlertScheduler`), durcissement `UserDetailsImpl.isEnabled()` & révocation immédiate des `RefreshToken` sur `UserService.setActive(id, false)` (`RG-05`), nouveau 21ᵉ module Modulith `CLOSED` `payroll` (`CommissionScaleService` + simulateur, `DailyEarningsCalculator` `PROVISIONAL`/`FROZEN`, `PayrollDeductionService` avances 50 % + prêts + retenues, `PayrollRunService` prorata + double contrôle `CH-22 = B` + `DebtSettlementMode.SALARY_DEDUCTION`, `StaffExitSettlementService` checklist 6 points), natures `TreasuryMovementNature.PAYROLL_*` (`REQUIRES_FUNDS`), contrôleurs `/api/v2/staff/**` et `/api/v2/payroll/**` (self-service `RG-28`).

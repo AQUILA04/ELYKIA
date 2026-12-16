@@ -77,7 +77,8 @@ class PilotageInsightsServiceTest {
         assertThat(insights.global().renewedThisCycle()).isEqualTo(55);
         assertThat(insights.perCommercial()).hasSize(2);
         assertThat(insights.perCommercial().getFirst().commercialUsername()).isEqualTo("kofi");
-        assertThat(insights.perCommercial().getFirst().renewalRatePercent()).isEqualTo(40.0);
+        // 40 renouvelés / (40 renouvelés + 20 dormants) : les créations du cycle ne comptent pas.
+        assertThat(insights.perCommercial().getFirst().renewalRatePercent()).isEqualTo(66.67);
     }
 
     @Test
