@@ -17,6 +17,7 @@ import com.optimize.elykia.core.service.tontine.BusinessCalendar;
 import com.optimize.elykia.core.service.tontine.gap.TontineStockGapCalculator.Contribution;
 import com.optimize.elykia.core.service.tontine.gap.TontineStockGapQuery.Agg;
 import com.optimize.elykia.core.service.tontine.gap.TontineStockGapQuery.ArticleQty;
+import com.optimize.elykia.core.service.tontine.gap.TontineStockGapQuery.StatusQty;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -74,29 +75,29 @@ class TontineStockGapServiceTest {
         assertEquals(DAY, dto.date());
         assertEquals("COM1", dto.commercial());
         assertEquals(2026, dto.year());
-        assertEquals(7, dto.totalGap());
-        assertEquals(7, dto.lines().get(0).gap());
+        assertEquals(9, dto.totalGap());
+        assertEquals(7, dto.totalRequestable());
+        assertEquals(9, dto.lines().get(0).gap());
+        assertEquals(7, dto.lines().get(0).requestable());
         assertEquals(3, dto.lines().get(0).promisedBefore());
-        assertEquals(2, dto.lines().get(0).inTransit());
+        assertEquals(2, dto.lines().get(0).pending());
         assertEquals(List.of("PENDING", "VALIDATED"), dto.statuses());
     }
 
     @Test
-    void gapRisesToTheQuantityWithoutAnActiveRequest() {
+    void pendingRequestsDoNotHideTheStockGap() {
         when(userService.getCurrentUser()).thenReturn(null);
         when(query.need(any(), anyBoolean(), any(), any(), eq(false), anyInt())).thenReturn(List.of(
-                new Agg("COM1", 1, "YADAH", 10)));
-        when(query.need(any(), anyBoolean(), any(), any(), eq(true), anyInt())).thenReturn(List.of(
                 new Agg("COM1", 1, "YADAH", 10)));
         when(query.promisedBefore(any(), anyBoolean(), any(), any())).thenReturn(List.of(
                 new Agg("COM1", 1, null, 3)));
         when(query.stock(anyInt(), any())).thenReturn(List.of(new Agg("COM1", 1, null, 4)));
-        when(query.inTransit(any())).thenReturn(List.of(new Agg("COM1", 1, null, 2)));
+        when(query.openByStatus(any())).thenReturn(List.of(new StatusQty("COM1", 1, "CREATED", 2)));
 
         TontineStockGapDto dto = service.gap(DAY, false, "COM1", "PENDING");
 
-        assertEquals(10, dto.totalGap());
-        assertEquals(10, dto.lines().get(0).gap());
+        assertEquals(9, dto.totalGap());
+        assertEquals(7, dto.totalRequestable());
     }
 
     @Test
@@ -141,7 +142,7 @@ class TontineStockGapServiceTest {
                 new Agg("COM1", 3, "  ", 5)));
         when(query.promisedBefore(any(), anyBoolean(), any(), any())).thenReturn(List.of());
         when(query.stock(anyInt(), any())).thenReturn(List.of());
-        when(query.inTransit(any())).thenReturn(List.of());
+        when(query.openByStatus(any())).thenReturn(List.of());
         when(query.warehouse(any())).thenReturn(List.of(
                 new ArticleQty(1, "YADAH", 3),
                 new ArticleQty(2, "Sel", 9),
@@ -221,11 +222,12 @@ class TontineStockGapServiceTest {
     private void stubAggregates(int need, int available, int promised, int inTransit, String name) {
         when(query.need(any(), anyBoolean(), any(), any(), eq(false), anyInt())).thenReturn(List.of(
                 new Agg("COM1", 1, name, need)));
-        when(query.need(any(), anyBoolean(), any(), any(), eq(true), anyInt())).thenReturn(List.of());
         when(query.promisedBefore(any(), anyBoolean(), any(), any())).thenReturn(List.of(
                 new Agg("COM1", 1, null, promised)));
         when(query.stock(anyInt(), any())).thenReturn(List.of(new Agg("COM1", 1, null, available)));
-        when(query.inTransit(any())).thenReturn(List.of(new Agg("COM1", 1, null, inTransit)));
+        when(query.openByStatus(any())).thenReturn(inTransit <= 0
+                ? List.of()
+                : List.of(new StatusQty("COM1", 1, "CREATED", inTransit)));
     }
 
     private static User promoter(String username) {

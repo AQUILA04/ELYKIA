@@ -37,6 +37,7 @@ export interface StockRequestListItem {
   linkedOrderReferences?: string[];
   linkedOrderCount?: number;
   cashSaleReference?: string;
+  ageDays?: number;
 }
 
 export interface StockRequest {
@@ -58,7 +59,17 @@ export interface StockRequest {
   note?: string;
   linkedOrderReferences?: string[];
   linkedOrders?: LinkedTontineOrder[];
+  coverage?: TontineRequestCoverage[];
   cashSaleReference?: string;
+}
+
+export interface TontineRequestCoverage {
+  articleId: number;
+  articleName: string;
+  requested: number;
+  onLinkedOrders: number;
+  uncovered: number;
+  warehouseAvailable: number;
 }
 
 export interface LinkedTontineOrder {

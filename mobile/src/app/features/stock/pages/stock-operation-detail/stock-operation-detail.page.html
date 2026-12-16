@@ -73,6 +73,25 @@
       </div>
     </div>
 
+    <ng-container *ngIf="isRequest && context === 'TONTINE' && coverage.length">
+      <div class="articles-header">
+        <h3>Couverture des commandes</h3>
+      </div>
+      <div class="articles-card">
+        <div class="item-row" *ngFor="let row of coverage">
+          <div class="item-info">
+            <div class="item-name">{{ row.articleName }}</div>
+            <div class="item-sku">Commandes {{ row.onLinkedOrders }} · demande {{ row.requested }}</div>
+          </div>
+          <div class="item-meta">
+            <div class="qty-badge">reste {{ row.uncovered }}</div>
+            <div class="unit-price">Magasin {{ row.warehouseAvailable }}</div>
+            <span class="status-badge status-pending" *ngIf="row.warehouseAvailable <= 0 && row.onLinkedOrders > 0">Rupture</span>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
     <ng-container *ngIf="isRequest && context === 'TONTINE' && linkedOrders.length">
       <div class="articles-header">
         <h3>Commandes liées ({{ linkedOrders.length }})</h3>

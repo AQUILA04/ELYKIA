@@ -3,8 +3,9 @@
     <h1>{{ mode === 'warehouse' ? 'Manques magasin' : 'Préparer une date' }}</h1>
   </header>
   <p class="gap-lead" *ngIf="mode === 'prepare'">
-    Besoin des commandes du jour, stock déjà chez le commercial, quantités promises aux dates
-    d'avant et demandes pas encore sorties du magasin. Le manque est ce qu'il reste à demander.
+    Besoin des commandes du jour, stock déjà chez le commercial et quantités promises aux dates
+    d'avant. Le total manque est ce qui n'est pas encore dans ce stock. Les demandes en attente
+    ou validées sont affichées à part : elles ne réduisent pas ce total.
   </p>
   <p class="gap-lead" *ngIf="mode === 'warehouse'">
     D'abord ce qui est déjà demandé et pas encore sorti. Ensuite, à part, ce qui pourrait arriver :
@@ -45,7 +46,7 @@
   <table class="gap-table">
     <colgroup>
       <col class="c-text"><col class="c-text">
-      <col class="c-num"><col class="c-num"><col class="c-num"><col class="c-num"><col class="c-num">
+      <col class="c-num"><col class="c-num"><col class="c-num"><col class="c-num"><col class="c-num"><col class="c-num"><col class="c-num">
     </colgroup>
     <thead>
       <tr>
@@ -54,22 +55,29 @@
         <th class="num">Besoin</th>
         <th class="num">Disponible</th>
         <th class="num">Promis avant</th>
-        <th class="num">En route</th>
-        <th class="num">Manque</th>
+        <th class="num">En attente</th>
+        <th class="num">Validées</th>
+        <th class="num">Total manque</th>
+        <th class="num">À demander</th>
       </tr>
     </thead>
     <tbody>
       <tr *ngFor="let line of report.lines">
         <td data-label="Commercial">{{ line.commercial }}</td>
-        <td data-label="Article">{{ line.articleName }}</td>
+        <td data-label="Article">
+          {{ line.articleName }}
+          <span class="gap-missing" *ngIf="line.warehouseAvailable <= 0"> · Rupture magasin</span>
+        </td>
         <td class="num" data-label="Besoin">{{ line.need | number }}</td>
         <td class="num" data-label="Disponible">{{ line.available | number }}</td>
         <td class="num" data-label="Promis avant">{{ line.promisedBefore | number }}</td>
-        <td class="num" data-label="En route">{{ line.inTransit | number }}</td>
-        <td class="num gap-missing" data-label="Manque">{{ line.gap | number }}</td>
+        <td class="num" data-label="En attente">{{ line.pending | number }}</td>
+        <td class="num" data-label="Validées">{{ line.validated | number }}</td>
+        <td class="num gap-missing" data-label="Total manque">{{ line.gap | number }}</td>
+        <td class="num" data-label="À demander">{{ line.requestable | number }}</td>
       </tr>
       <tr *ngIf="report.lines.length === 0">
-        <td colspan="7">Aucune commande pour ce jour.</td>
+        <td colspan="9">Aucune commande pour ce jour.</td>
       </tr>
     </tbody>
   </table>
@@ -214,13 +222,55 @@
     <ng-container *ngxPermissionsOnly="['ROLE_ORDER_STOCK_REQUEST']">
     <p *ngIf="!confirming">
       <button type="button" class="gap-btn gap-btn-primary" data-testid="e2e-stock-gap-create"
-              [disabled]="saving || !report || report.totalGap <= 0" (click)="askCreate()">
+              [disabled]="saving || !report || report.totalRequestable <= 0" (click)="askCreate()">
         Créer la demande de sortie du manque
       </button>
-      <span class="gap-note" *ngIf="report">{{ report.totalGap | number }} unités à demander.</span>
+      <span class="gap-note" *ngIf="report">{{ report.totalRequestable | number }} unités à demander (total manque {{ report.totalGap | number }}).</span>
     </p>
-    <div *ngIf="confirming" class="gap-confirm" role="dialog" aria-label="Confirmer la demande de sortie">
-      <p>Créer la demande avec seulement le manque ({{ report?.totalGap | number }} unités) ? Elle part ensuite en validation, puis en sortie magasin.</p>
+    <div *ngIf="confirming && report" class="gap-confirm" role="dialog" aria-label="Confirmer la demande de sortie">
+      <p>La demande ne reprend que le reste au-delà des demandes en attente et validées. Elle part ensuite en validation, puis en sortie magasin.</p>
+      <table class="gap-table">
+        <thead>
+          <tr>
+            <th>Article</th>
+            <th class="num">Total manque</th>
+            <th class="num">En attente</th>
+            <th class="num">Validées</th>
+            <th class="num">À demander</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let line of linesToAsk">
+            <td>
+              {{ line.articleName }}
+              <span class="gap-missing" *ngIf="line.warehouseAvailable <= 0"> · Rupture magasin</span>
+            </td>
+            <td class="num">{{ line.gap | number }}</td>
+            <td class="num">{{ line.pending | number }}</td>
+            <td class="num">{{ line.validated | number }}</td>
+            <td class="num">{{ line.requestable | number }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p *ngIf="report.openRequestMessage">{{ report.openRequestMessage }}</p>
+      <table class="gap-table" *ngIf="report.openRequests.length">
+        <thead>
+          <tr>
+            <th>Demande</th>
+            <th>Statut</th>
+            <th>Date</th>
+            <th class="num">Ancienneté</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let open of report.openRequests">
+            <td>{{ open.reference }}</td>
+            <td>{{ openStatus(open.status) }}</td>
+            <td>{{ (open.requestDate | date:'dd/MM/yyyy') || '—' }}</td>
+            <td class="num" [class.gap-missing]="open.stale">{{ open.ageDays }} jours</td>
+          </tr>
+        </tbody>
+      </table>
       <button type="button" class="gap-btn gap-btn-primary" [disabled]="saving" (click)="create()">
         {{ saving ? 'Création…' : 'Confirmer' }}
       </button>

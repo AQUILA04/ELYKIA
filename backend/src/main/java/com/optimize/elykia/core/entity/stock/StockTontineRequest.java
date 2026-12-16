@@ -2,6 +2,7 @@ package com.optimize.elykia.core.entity.stock;
 
 import com.optimize.common.entities.entity.Auditable;
 import com.optimize.elykia.core.dto.stock.LinkedTontineOrderDto;
+import com.optimize.elykia.core.dto.stock.TontineRequestCoverageDto;
 import com.optimize.elykia.core.enumaration.StockRequestStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -57,6 +58,10 @@ public class StockTontineRequest extends Auditable<String> {
     /** Rempli à la lecture du détail. Absent de la table. */
     @Transient
     private List<LinkedTontineOrderDto> linkedOrders = new ArrayList<>();
+
+    /** Écart entre les commandes liées et cette demande. Absent de la table. */
+    @Transient
+    private List<TontineRequestCoverageDto> coverage = new ArrayList<>();
 
     public void addItem(StockTontineRequestItem item) {
         items.add(item);

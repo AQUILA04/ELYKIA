@@ -27,7 +27,18 @@ export interface StockRequest {
   items?: StockOperationLineItem[];
   updatedAt?: string;
   linkedOrderCount?: number;
+  ageDays?: number;
   linkedOrders?: LinkedTontineOrder[];
+  coverage?: TontineRequestCoverage[];
+}
+
+export interface TontineRequestCoverage {
+  articleId: number;
+  articleName: string;
+  requested: number;
+  onLinkedOrders: number;
+  uncovered: number;
+  warehouseAvailable: number;
 }
 
 export interface LinkedTontineOrder {

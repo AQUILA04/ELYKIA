@@ -251,8 +251,8 @@ Dans le menu latéral gauche, cliquez sur **Tontines** puis sur **Livraison**. C
 1. Ouvrez **Tontines**, puis **Pilotage livraisons**, puis **Préparer une date**.
 2. Choisissez le jour de livraison, ou cochez **Non planifié** pour toutes les commandes ouvertes sans date, qu'elles aient déjà une demande de stock ou non. Celles qui n'en ont pas encore entrent dans le manque, pour pouvoir être préparées.
 3. Laissez **En attente** et **Validé** cochés, ou n'en gardez qu'un.
-4. Le tableau montre le **Besoin**, le **Disponible** déjà chez vous, le **Promis avant** (jours précédents pas encore remis), l'**En route** (demandes pas encore sorties du magasin) et le **Manque**.
-5. Cliquez sur **Créer la demande de sortie du manque**, puis confirmez. La demande ne contient que le manque. Elle part en validation, puis en sortie magasin.
+4. Le tableau montre le **Besoin**, le **Disponible** déjà chez vous, le **Promis avant** (jours précédents pas encore remis), les quantités **En attente** et **Validées**, le **Total manque** et la quantité **À demander**.
+5. Le total manque est ce qui n'est pas encore dans votre stock. Il ne retire pas les demandes en attente ou validées. Cliquez sur **Créer la demande de sortie du manque** : un récapitulatif indique, par article, le total manque, l'en attente, les validées et la quantité qui sera demandée (le reste). Il liste aussi les demandes encore ouvertes, avec leur ancienneté. Faites-vous livrer ces demandes, sinon il manquera des articles à la livraison. Une mention **Rupture magasin** signale un article à zéro au magasin. Confirmez. La demande part en validation, puis en sortie magasin.
 6. **PDF** et **Excel** téléchargent le tableau.
 7. **Membres concernés** liste les commandes dont au moins un article manque au magasin. Cliquez la référence pour voir l'article, la quantité commandée et la quantité manquante, puis **Modifier la commande**. **PDF des membres** et **Excel des membres** téléchargent cette liste.
 

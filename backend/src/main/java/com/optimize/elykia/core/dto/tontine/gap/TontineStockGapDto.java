@@ -11,5 +11,8 @@ public record TontineStockGapDto(
         int year,
         boolean truncated,
         int totalGap,
-        List<TontineStockGapLineDto> lines) {
+        int totalRequestable,
+        List<TontineStockGapLineDto> lines,
+        List<TontineOpenRequestDto> openRequests,
+        String openRequestMessage) {
 }

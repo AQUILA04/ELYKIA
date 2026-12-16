@@ -3,6 +3,7 @@ package com.optimize.elykia.core.service.tontine.gap;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.security.services.UserService;
+import com.optimize.elykia.core.dto.tontine.gap.TontineOpenRequestDto;
 import com.optimize.elykia.core.dto.tontine.gap.TontineStockGapCreatedDto;
 import com.optimize.elykia.core.dto.tontine.gap.TontineStockGapDto;
 import com.optimize.elykia.core.dto.tontine.gap.TontineStockGapLineDto;
@@ -27,6 +28,7 @@ import com.optimize.elykia.core.service.tontine.gap.TontineStockGapCalculator.Sh
 import com.optimize.elykia.core.service.tontine.gap.TontineStockGapCalculator.Report;
 import com.optimize.elykia.core.service.tontine.gap.TontineStockGapQuery.Agg;
 import com.optimize.elykia.core.service.tontine.gap.TontineStockGapQuery.ArticleQty;
+import com.optimize.elykia.core.service.tontine.gap.TontineStockGapQuery.StatusQty;
 import com.optimize.elykia.core.util.TontineStockRequestSlices;
 import com.optimize.elykia.core.util.TontineStockRequestSlices.Draft;
 import com.optimize.elykia.core.util.TontineStockRequestSlices.SourceDraft;
@@ -38,6 +40,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -67,8 +70,11 @@ public class TontineStockGapService {
     public TontineStockGapDto gap(LocalDate date, boolean unplanned, String commercial, String statuses) {
         Scope scope = scope(date, unplanned, commercial, statuses);
         Report report = report(scope, false);
+        List<TontineStockGapLineDto> lines = toLines(report);
+        int requestable = lines.stream().mapToInt(TontineStockGapLineDto::requestable).sum();
+        List<TontineOpenRequestDto> open = openRequests(scope.commercial);
         return new TontineStockGapDto(scope.date, scope.unplanned, scope.commercialLabel, scope.statusList,
-                scope.year, report.truncated(), report.totalGap(), toLines(report));
+                scope.year, report.truncated(), report.totalGap(), requestable, lines, open, openMessage(open));
     }
 
     @Transactional(readOnly = true)
@@ -159,13 +165,16 @@ public class TontineStockGapService {
         }
         Map<String, Map<Long, Integer>> byCommercial = new LinkedHashMap<>();
         for (Line line : report.lines()) {
-            if (line.gap() <= 0) {
+            int quantity = TontineStockGapCalculator.requestable(line.gap(), line.pending(), line.validated());
+            if (quantity <= 0) {
                 continue;
             }
-            byCommercial.computeIfAbsent(line.commercial(), key -> new LinkedHashMap<>()).put(line.articleId(), line.gap());
+            byCommercial.computeIfAbsent(line.commercial(), key -> new LinkedHashMap<>()).put(line.articleId(), quantity);
         }
         if (byCommercial.isEmpty()) {
-            throw new CustomValidationException("Aucun manque à demander pour ce jour.");
+            throw new CustomValidationException(report.totalGap() > 0
+                    ? "Aucun reste à demander : faites-vous livrer les demandes en attente ou validées, sinon il manquera des articles à la livraison."
+                    : "Aucun manque à demander pour ce jour.");
         }
         List<TontineStockGapCreatedDto> created = new ArrayList<>();
         for (Map.Entry<String, Map<Long, Integer>> entry : byCommercial.entrySet()) {
@@ -239,31 +248,25 @@ public class TontineStockGapService {
                 onlyUnlinked, TontineStockGapCalculator.MAX_ROWS + 1);
         Map<String, Agg> promised = indexAgg(query.promisedBefore(scope.date, scope.unplanned, scope.commercial, scope.statuses));
         Map<String, Agg> stock = indexAgg(query.stock(scope.year, scope.commercial));
-        Map<String, Agg> coming = indexAgg(query.inTransit(scope.commercial));
+        Map<String, Integer> pending = new HashMap<>();
+        Map<String, Integer> validated = new HashMap<>();
+        List<StatusQty> openQty = query.openByStatus(scope.commercial);
+        for (StatusQty row : openQty == null ? List.<StatusQty>of() : openQty) {
+            String key = key(row.commercial(), row.articleId());
+            if (TontineStockGapCalculator.countsAsPending(row.status())) {
+                pending.merge(key, row.quantity(), Integer::sum);
+            } else if (TontineStockGapCalculator.countsAsValidated(row.status())) {
+                validated.merge(key, row.quantity(), Integer::sum);
+            }
+        }
         List<Line> rows = new ArrayList<>();
         for (Agg row : need) {
             String key = key(row.commercial(), row.articleId());
             rows.add(new Line(row.commercial(), row.articleId(), row.articleName() == null ? "" : row.articleName(),
-                    row.quantity(), qty(stock, key), qty(promised, key), qty(coming, key), 0));
+                    row.quantity(), qty(stock, key), qty(promised, key),
+                    pending.getOrDefault(key, 0), validated.getOrDefault(key, 0), 0));
         }
-        Report report = TontineStockGapCalculator.fromAggregates(rows);
-        if (onlyUnlinked) {
-            return report;
-        }
-        Map<String, Integer> unlinked = new HashMap<>();
-        for (Agg row : query.need(scope.date, scope.unplanned, scope.commercial, scope.statuses,
-                true, TontineStockGapCalculator.MAX_ROWS + 1)) {
-            unlinked.put(key(row.commercial(), row.articleId()), row.quantity());
-        }
-        List<Line> raised = new ArrayList<>();
-        for (Line line : report.lines()) {
-            int floor = unlinked.getOrDefault(key(line.commercial(), line.articleId()), 0);
-            raised.add(new Line(line.commercial(), line.articleId(), line.articleName(),
-                    line.need(), line.available(), line.promisedBefore(), line.inTransit(),
-                    TontineStockGapCalculator.gapAtLeastUnlinked(line.gap(), floor)));
-        }
-        int total = raised.stream().mapToInt(Line::gap).sum();
-        return new Report(List.copyOf(raised), report.truncated(), total);
+        return TontineStockGapCalculator.fromAggregates(rows);
     }
 
     private Scope scope(LocalDate date, boolean unplanned, String commercial, String statuses) {
@@ -300,13 +303,46 @@ public class TontineStockGapService {
         return text.length() > 255 ? text.substring(0, 255) : text;
     }
 
-    private static List<TontineStockGapLineDto> toLines(Report report) {
+    private List<TontineStockGapLineDto> toLines(Report report) {
+        Set<Long> ids = new LinkedHashSet<>();
+        for (Line line : report.lines()) {
+            ids.add(line.articleId());
+        }
+        Map<Long, Integer> warehouse = new HashMap<>();
+        List<ArticleQty> stockRows = ids.isEmpty() ? List.of() : query.warehouse(ids);
+        for (ArticleQty row : stockRows == null ? List.<ArticleQty>of() : stockRows) {
+            warehouse.put(row.articleId(), row.quantity());
+        }
         List<TontineStockGapLineDto> lines = new ArrayList<>();
         for (Line line : report.lines()) {
+            int ask = TontineStockGapCalculator.requestable(line.gap(), line.pending(), line.validated());
             lines.add(new TontineStockGapLineDto(line.commercial(), line.articleId(), line.articleName(),
-                    line.need(), line.available(), line.promisedBefore(), line.inTransit(), line.gap()));
+                    line.need(), line.available(), line.promisedBefore(), line.pending(), line.validated(),
+                    line.gap(), ask, warehouse.getOrDefault(line.articleId(), 0)));
         }
         return lines;
+    }
+
+    private List<TontineOpenRequestDto> openRequests(String commercial) {
+        LocalDate today = calendar.today();
+        List<TontineOpenRequestDto> rows = new ArrayList<>();
+        List<TontineStockGapQuery.OpenRequest> found = query.openRequests(commercial);
+        for (TontineStockGapQuery.OpenRequest row : found == null ? List.<TontineStockGapQuery.OpenRequest>of() : found) {
+            int age = row.requestDate() == null || today == null
+                    ? 0
+                    : (int) Math.max(0, ChronoUnit.DAYS.between(row.requestDate(), today));
+            rows.add(new TontineOpenRequestDto(row.id(),
+                    row.reference() == null || row.reference().isBlank() ? "TRQ-" + row.id() : row.reference(),
+                    row.status(), row.requestDate(), age, TontineStockGapCalculator.staleOpenRequest(age)));
+        }
+        return rows;
+    }
+
+    private static String openMessage(List<TontineOpenRequestDto> open) {
+        if (open == null || open.isEmpty()) {
+            return "";
+        }
+        return "Ces demandes sont encore en attente ou validées. Faites-vous les livrer, sinon il manquera des articles à la livraison.";
     }
 
     private BuiltShortMembers buildShortMembers(Scope scope) {

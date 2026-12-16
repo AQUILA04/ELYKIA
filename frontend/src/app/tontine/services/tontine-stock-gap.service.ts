@@ -16,8 +16,21 @@ export interface StockGapLine {
   need: number;
   available: number;
   promisedBefore: number;
-  inTransit: number;
+  pending: number;
+  validated: number;
   gap: number;
+  requestable: number;
+  warehouseAvailable: number;
+  warehouseStockout?: boolean;
+}
+
+export interface OpenStockRequest {
+  id: number;
+  reference: string;
+  status: string;
+  requestDate: string | null;
+  ageDays: number;
+  stale: boolean;
 }
 
 export interface StockGapReport {
@@ -28,7 +41,10 @@ export interface StockGapReport {
   year: number;
   truncated: boolean;
   totalGap: number;
+  totalRequestable: number;
   lines: StockGapLine[];
+  openRequests: OpenStockRequest[];
+  openRequestMessage: string;
 }
 
 export interface WarehouseGapLine {

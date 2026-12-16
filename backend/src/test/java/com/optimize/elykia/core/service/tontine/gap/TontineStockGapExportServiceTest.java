@@ -37,8 +37,9 @@ class TontineStockGapExportServiceTest {
         TontineStockGapExportService export = new TontineStockGapExportService(gapService, pdfHtmlRenderer);
         LocalDate day = LocalDate.of(2026, 12, 14);
         when(gapService.gap(eq(day), eq(false), eq("COM1"), eq("PENDING"))).thenReturn(new TontineStockGapDto(
-                day, false, "COM1", List.of("PENDING"), 2026, true, 7, List.of(
-                new TontineStockGapLineDto("COM1", 1, "YADAH <b>", 10, 4, 3, 2, 7))));
+                day, false, "COM1", List.of("PENDING"), 2026, true, 9, 7, List.of(
+                new TontineStockGapLineDto("COM1", 1, "YADAH <b>", 10, 4, 3, 2, 0, 9, 7, 0)),
+                List.of(), ""));
         when(gapService.warehouse(eq(null), eq(true), eq(null))).thenReturn(new TontineWarehouseGapDto(
                 null, true, List.of("PENDING", "VALIDATED"), false, List.of(), List.of(
                 new TontineWarehouseGapLineDto(2, "Sel", 4, 1, 3))));
@@ -57,7 +58,8 @@ class TontineStockGapExportServiceTest {
         export.warehouseExcel(null, true, null, warehouseOut);
         try (XSSFWorkbook workbook = new XSSFWorkbook(new ByteArrayInputStream(gapOut.toByteArray()))) {
             assertEquals("YADAH <b>", workbook.getSheetAt(0).getRow(1).getCell(1).getStringCellValue());
-            assertEquals(7, (int) workbook.getSheetAt(0).getRow(1).getCell(6).getNumericCellValue());
+            assertEquals(9, (int) workbook.getSheetAt(0).getRow(1).getCell(7).getNumericCellValue());
+            assertEquals(7, (int) workbook.getSheetAt(0).getRow(1).getCell(8).getNumericCellValue());
         }
         try (XSSFWorkbook workbook = new XSSFWorkbook(new ByteArrayInputStream(warehouseOut.toByteArray()))) {
             assertEquals(2, workbook.getNumberOfSheets());

@@ -13,15 +13,18 @@ import java.util.Set;
 /**
  * Manque de stock tontine pour une date de livraison (ou le jour « Non planifié »).
  *
- * <p>manque = max(0, besoin − max(0, disponible − promis aux dates antérieures) − en route).
- * Le disponible est le stock déjà chez le commercial. Les demandes livrées sont déjà dans ce
- * stock : elles ne comptent pas en route. Le jour « Non planifié » passe en dernier : tout
- * ce qui a une date lui est promis avant. Une date réelle ne prend avant elle que les dates
- * strictement antérieures (le non planifié n'est pas antérieur).
+ * <p>Total manque = max(0, besoin − max(0, disponible − promis aux dates antérieures)).
+ * Le disponible est le stock déjà chez le commercial. Les demandes créées ou validées,
+ * pas encore livrées, ne sont pas retirées de ce total : elles sont affichées à part.
+ * La quantité d'une nouvelle demande est max(0, total manque − en attente − validées).
+ * Le jour « Non planifié » passe en dernier : tout ce qui a une date lui est promis avant.
+ * Une date réelle ne prend avant elle que les dates strictement antérieures.
  */
 public final class TontineStockGapCalculator {
 
     public static final int MAX_ROWS = 2000;
+    /** Une demande créée ou validée depuis au moins ce nombre de jours est mise en évidence. */
+    public static final int STALE_OPEN_REQUEST_DAYS = 7;
     public static final Set<String> DEFAULT_STATUSES = Set.of("PENDING", "VALIDATED");
 
     private TontineStockGapCalculator() {
@@ -50,7 +53,8 @@ public final class TontineStockGapCalculator {
             int need,
             int available,
             int promisedBefore,
-            int inTransit,
+            int pending,
+            int validated,
             int gap) {
     }
 
@@ -75,14 +79,36 @@ public final class TontineStockGapCalculator {
         return Math.max(Math.max(0, currentGap), Math.max(0, unlinkedQuantity));
     }
 
-    public static int gap(int need, int available, int promisedBefore, int inTransit) {
+    /** Ce que le commercial n'a pas encore dans son stock. Les demandes pas livrées ne sont pas retirées. */
+    public static int gap(int need, int available, int promisedBefore) {
         int free = Math.max(0, Math.max(0, available) - Math.max(0, promisedBefore));
-        return Math.max(0, Math.max(0, need) - free - Math.max(0, inTransit));
+        return Math.max(0, Math.max(0, need) - free);
     }
 
-    /** Seules les demandes pas encore sorties du magasin. Une demande livrée est déjà dans le stock. */
-    public static boolean countsAsInTransit(String requestStatus) {
-        return "CREATED".equals(requestStatus) || "VALIDATED".equals(requestStatus);
+    /** Reste à mettre sur une nouvelle demande, une fois les demandes en attente et validées retirées. */
+    /**
+     * Écart entre les commandes encore ouvertes liées à la demande et la quantité de la demande.
+     * Une commande agrandie après livraison reste visible : les parts supprimées avec les anciennes
+     * lignes ne font pas disparaître le supplément.
+     */
+    public static int uncoveredAgainstRequest(int onLinkedOrders, int requested) {
+        return Math.max(0, Math.max(0, onLinkedOrders) - Math.max(0, requested));
+    }
+
+    public static int requestable(int totalGap, int pending, int validated) {
+        return Math.max(0, Math.max(0, totalGap) - Math.max(0, pending) - Math.max(0, validated));
+    }
+
+    public static boolean staleOpenRequest(int ageDays) {
+        return ageDays >= STALE_OPEN_REQUEST_DAYS;
+    }
+
+    public static boolean countsAsPending(String requestStatus) {
+        return "CREATED".equals(requestStatus);
+    }
+
+    public static boolean countsAsValidated(String requestStatus) {
+        return "VALIDATED".equals(requestStatus);
     }
 
     public static Set<String> normalizeStatuses(String raw) {
@@ -106,7 +132,7 @@ public final class TontineStockGapCalculator {
 
     /**
      * @param onlyWithoutActiveRequest besoin limité aux commandes sans demande active
-     *                                 (alerte préventive). Le promis-avant et l'en route restent globaux.
+     *                                 (alerte préventive). Le promis-avant reste global.
      */
     public static Report compute(List<Slice> orders, List<Stock> stocks, List<Transit> transits,
                                  LocalDate day, boolean unplanned, String commercial,
@@ -145,18 +171,21 @@ public final class TontineStockGapCalculator {
             }
             onHand.merge(new Key(stock.commercial, stock.articleId), Math.max(0, stock.available), Integer::sum);
         }
-        Map<Key, Integer> coming = new HashMap<>();
+        Map<Key, Integer> pending = new HashMap<>();
+        Map<Key, Integer> validated = new HashMap<>();
         for (Transit transit : transits) {
-            if (transit == null || !countsAsInTransit(transit.requestStatus) || transit.quantity <= 0) {
-                continue;
-            }
-            if (blank(transit.commercial) == null) {
+            if (transit == null || transit.quantity <= 0 || blank(transit.commercial) == null) {
                 continue;
             }
             if (wanted != null && !wanted.equals(transit.commercial)) {
                 continue;
             }
-            coming.merge(new Key(transit.commercial, transit.articleId), transit.quantity, Integer::sum);
+            Key key = new Key(transit.commercial, transit.articleId);
+            if (countsAsPending(transit.requestStatus)) {
+                pending.merge(key, transit.quantity, Integer::sum);
+            } else if (countsAsValidated(transit.requestStatus)) {
+                validated.merge(key, transit.quantity, Integer::sum);
+            }
         }
         List<Line> lines = new ArrayList<>();
         int total = 0;
@@ -165,10 +194,12 @@ public final class TontineStockGapCalculator {
             int needed = entry.getValue().quantity;
             int available = onHand.getOrDefault(key, 0);
             int before = promised.getOrDefault(key, 0);
-            int inTransit = coming.getOrDefault(key, 0);
-            int missing = gap(needed, available, before, inTransit);
+            int waiting = pending.getOrDefault(key, 0);
+            int checked = validated.getOrDefault(key, 0);
+            int missing = gap(needed, available, before);
             total += missing;
-            lines.add(new Line(key.commercial, key.articleId, entry.getValue().name, needed, available, before, inTransit, missing));
+            lines.add(new Line(key.commercial, key.articleId, entry.getValue().name,
+                    needed, available, before, waiting, checked, missing));
         }
         lines.sort(Comparator.comparing(Line::commercial, Comparator.nullsLast(String::compareTo))
                 .thenComparing(Line::articleName, Comparator.nullsLast(String::compareToIgnoreCase))
@@ -191,10 +222,10 @@ public final class TontineStockGapCalculator {
                 if (line == null || line.need <= 0 || line.commercial == null || line.commercial.isBlank()) {
                     continue;
                 }
-                int missing = gap(line.need, line.available, line.promisedBefore, line.inTransit);
+                int missing = gap(line.need, line.available, line.promisedBefore);
                 lines.add(new Line(line.commercial.trim(), line.articleId, line.articleName == null ? "" : line.articleName,
                         line.need, Math.max(0, line.available), Math.max(0, line.promisedBefore),
-                        Math.max(0, line.inTransit), missing));
+                        Math.max(0, line.pending), Math.max(0, line.validated), missing));
             }
         }
         lines.sort(Comparator.comparing(Line::commercial, Comparator.nullsLast(String::compareTo))
@@ -246,13 +277,13 @@ public final class TontineStockGapCalculator {
     }
 
     /**
-     * Répartit la couverture (stock libre du jour + en route) sur les lignes dans l'ordre reçu.
-     * Le reste de chaque ligne est le manque de ce membre. L'ordre est celui des commandes
-     * (identifiant croissant), le même que la création de la demande.
+     * Répartit le stock libre du jour sur les lignes dans l'ordre reçu.
+     * Les demandes pas encore livrées ne couvrent pas le membre : le total manque non plus.
+     * L'ordre est celui des commandes (identifiant croissant).
      */
-    public static List<MemberShare> attributeShortage(int available, int promisedBefore, int inTransit,
+    public static List<MemberShare> attributeShortage(int available, int promisedBefore,
                                                       List<MemberLine> linesInOrder) {
-        int cover = Math.max(0, Math.max(0, available) - Math.max(0, promisedBefore)) + Math.max(0, inTransit);
+        int cover = Math.max(0, Math.max(0, available) - Math.max(0, promisedBefore));
         List<MemberShare> shares = new ArrayList<>();
         if (linesInOrder == null) {
             return shares;

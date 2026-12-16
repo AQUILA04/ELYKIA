@@ -179,10 +179,24 @@ export class TontineStockGapComponent implements OnInit {
   }
 
   askCreate(): void {
-    if (this.saving || !this.report || this.report.totalGap <= 0) {
+    if (this.saving || !this.report || this.report.totalRequestable <= 0) {
       return;
     }
     this.confirming = true;
+  }
+
+  get linesToAsk() {
+    return (this.report?.lines || []).filter(line => line.gap > 0 || line.pending > 0 || line.validated > 0);
+  }
+
+  openStatus(status: string): string {
+    if (status === 'CREATED') {
+      return 'En attente';
+    }
+    if (status === 'VALIDATED') {
+      return 'Validée';
+    }
+    return status;
   }
 
   cancelCreate(): void {

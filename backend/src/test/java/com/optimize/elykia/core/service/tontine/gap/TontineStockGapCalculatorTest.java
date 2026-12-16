@@ -17,8 +17,9 @@ class TontineStockGapCalculatorTest {
     private static final LocalDate BEFORE = LocalDate.of(2026, 12, 13);
 
     @Test
-    void exampleTenMinusOneMinusTwoIsSeven() {
-        assertEquals(7, TontineStockGapCalculator.gap(10, 4, 3, 2));
+    void exampleTenMinusOneIsNineAndThePendingDoesNotReduceIt() {
+        assertEquals(9, TontineStockGapCalculator.gap(10, 4, 3));
+        assertEquals(7, TontineStockGapCalculator.requestable(9, 2, 0));
 
         TontineStockGapCalculator.Report report = TontineStockGapCalculator.compute(
                 List.of(
@@ -33,16 +34,41 @@ class TontineStockGapCalculatorTest {
         assertEquals(10, line.need());
         assertEquals(4, line.available());
         assertEquals(3, line.promisedBefore());
-        assertEquals(2, line.inTransit());
-        assertEquals(7, line.gap());
-        assertEquals(7, report.totalGap());
+        assertEquals(2, line.pending());
+        assertEquals(0, line.validated());
+        assertEquals(9, line.gap());
+        assertEquals(9, report.totalGap());
+    }
+
+    @Test
+    void bonitaStaysShortWhenHundredsAreStillPending() {
+        assertEquals(112, TontineStockGapCalculator.gap(112, 0, 0));
+        assertEquals(0, TontineStockGapCalculator.requestable(112, 366, 0));
+
+        TontineStockGapCalculator.Report report = TontineStockGapCalculator.compute(
+                List.of(slice("COM005", 112, "Bonita", "PENDING", DAY, 112, false)),
+                List.of(new TontineStockGapCalculator.Stock("COM005", 112, 0)),
+                List.of(new TontineStockGapCalculator.Transit("COM005", 112, "CREATED", 366)),
+                DAY, false, "COM005", Set.of("PENDING", "VALIDATED"), false);
+
+        TontineStockGapCalculator.Line line = report.lines().get(0);
+        assertEquals(112, line.gap());
+        assertEquals(366, line.pending());
+        assertEquals(0, TontineStockGapCalculator.requestable(line.gap(), line.pending(), line.validated()));
+    }
+
+    @Test
+    void addedQuantityStaysUncoveredAfterADeliveredRequest() {
+        assertEquals(4, TontineStockGapCalculator.uncoveredAgainstRequest(14, 10));
+        assertEquals(0, TontineStockGapCalculator.uncoveredAgainstRequest(10, 10));
     }
 
     @Test
     void deliveredRequestIsNotAddedOnTopOfStock() {
-        assertFalse(TontineStockGapCalculator.countsAsInTransit("DELIVERED"));
-        assertTrue(TontineStockGapCalculator.countsAsInTransit("VALIDATED"));
-        assertTrue(TontineStockGapCalculator.countsAsInTransit("CREATED"));
+        assertFalse(TontineStockGapCalculator.countsAsPending("DELIVERED"));
+        assertFalse(TontineStockGapCalculator.countsAsValidated("DELIVERED"));
+        assertTrue(TontineStockGapCalculator.countsAsValidated("VALIDATED"));
+        assertTrue(TontineStockGapCalculator.countsAsPending("CREATED"));
 
         TontineStockGapCalculator.Report report = TontineStockGapCalculator.compute(
                 List.of(slice("COM1", 1, "YADAH", "PENDING", DAY, 10, false)),
@@ -53,10 +79,11 @@ class TontineStockGapCalculatorTest {
                 DAY, false, null, Set.of("PENDING", "VALIDATED"), false);
 
         TontineStockGapCalculator.Line line = report.lines().get(0);
-        assertEquals(2, line.inTransit());
-        // 10 − max(0, 4 − 0) − 2 = 4. Les 9 unités déjà livrées ne sont pas retirées une seconde fois
-        // (sinon l'en route vaudrait 11 et le manque tomberait à 0).
-        assertEquals(4, line.gap());
+        assertEquals(0, line.pending());
+        assertEquals(2, line.validated());
+        // 10 − max(0, 4 − 0) = 6. Les 9 déjà livrées et les 2 validées ne réduisent pas le total manque.
+        assertEquals(6, line.gap());
+        assertEquals(4, TontineStockGapCalculator.requestable(line.gap(), line.pending(), line.validated()));
     }
 
     @Test
@@ -123,8 +150,9 @@ class TontineStockGapCalculatorTest {
     @Test
     void aggregatesUseTheSameFormula() {
         TontineStockGapCalculator.Report report = TontineStockGapCalculator.fromAggregates(List.of(
-                new TontineStockGapCalculator.Line("COM1", 1, "YADAH", 10, 4, 3, 2, 0)));
-        assertEquals(7, report.lines().get(0).gap());
+                new TontineStockGapCalculator.Line("COM1", 1, "YADAH", 10, 4, 3, 2, 0, 0)));
+        assertEquals(9, report.lines().get(0).gap());
+        assertEquals(2, report.lines().get(0).pending());
     }
 
     @Test
@@ -149,17 +177,17 @@ class TontineStockGapCalculatorTest {
     @Test
     void shortageIsAttributedToLaterOrdersFirstCovered() {
         List<TontineStockGapCalculator.MemberShare> shares = TontineStockGapCalculator.attributeShortage(
-                4, 3, 2,
+                4, 3,
                 List.of(
                         new TontineStockGapCalculator.MemberLine(10, 1, "LIV-A", 1, "Awa", "COM1", "PENDING",
                                 LocalDate.of(2026, 12, 14), 4),
                         new TontineStockGapCalculator.MemberLine(11, 2, "LIV-B", 2, "Kofi", "COM1", "VALIDATED",
                                 LocalDate.of(2026, 12, 14), 6)));
         assertEquals(2, shares.size());
-        assertEquals(1, shares.get(0).uncovered());
+        assertEquals(3, shares.get(0).uncovered());
         assertEquals("LIV-A", shares.get(0).line().reference());
         assertEquals(6, shares.get(1).uncovered());
-        assertEquals(7, shares.stream().mapToInt(TontineStockGapCalculator.MemberShare::uncovered).sum());
+        assertEquals(9, shares.stream().mapToInt(TontineStockGapCalculator.MemberShare::uncovered).sum());
     }
 
     @Test

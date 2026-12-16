@@ -165,7 +165,13 @@
                   <span class="status-badge status-validated">{{ linkedOrderBadge(req.linkedOrderCount) }}</span>
                 </button>
               </td>
-              <td><span class="col-date">{{ req.requestDate | date:'dd/MM/yyyy' }}</span></td>
+              <td>
+                <span class="col-date">{{ req.requestDate | date:'dd/MM/yyyy' }}</span>
+                <span class="status-badge" [ngClass]="(req.ageDays || 0) >= 7 ? 'status-pending' : 'status-validated'"
+                      *ngIf="channel === 'tontine' && (req.status === 'CREATED' || req.status === 'VALIDATED')">
+                  {{ req.ageDays || 0 }} jours
+                </span>
+              </td>
               <td><span class="col-date">{{ (req.deliveryDate | date:'dd/MM/yyyy') || '—' }}</span></td>
               <td>{{ req.collector }}</td>
               <td>
@@ -293,6 +299,32 @@
         </div>
       </div>
 
+      <ng-container *ngIf="channel === 'tontine' && selectedRequest.coverage?.length">
+        <h4>Couverture des commandes liées</h4>
+        <table class="modal-table">
+          <thead>
+            <tr>
+              <th>Article</th>
+              <th>Sur la demande</th>
+              <th>Sur les commandes</th>
+              <th>Non couvert</th>
+              <th>Stock magasin</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of selectedRequest.coverage">
+              <td>{{ row.articleName }}</td>
+              <td>{{ row.requested | number }}</td>
+              <td>{{ row.onLinkedOrders | number }}</td>
+              <td>{{ row.uncovered | number }}</td>
+              <td>
+                {{ row.warehouseAvailable | number }}
+                <span class="status-badge status-cancelled" *ngIf="row.warehouseAvailable <= 0 && row.onLinkedOrders > 0">Rupture</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </ng-container>
       <h4>Articles de la demande</h4>
       <table class="modal-table">
         <thead>

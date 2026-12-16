@@ -34,6 +34,9 @@ import com.optimize.elykia.core.util.ArticleSortOrder;
 import com.optimize.elykia.core.util.StockRequestDeliveryPricing;
 import com.optimize.common.entities.exception.ResourceNotFoundException;
 import com.optimize.elykia.core.dto.stock.LinkedTontineOrderDto;
+import com.optimize.elykia.core.dto.stock.TontineRequestCoverageDto;
+import com.optimize.elykia.core.service.tontine.gap.TontineStockGapCalculator;
+import com.optimize.elykia.core.service.tontine.gap.TontineStockGapQuery;
 import com.optimize.elykia.core.dto.stock.StockTontineRequestListDto;
 import com.optimize.elykia.core.entity.tontine.TontineMember;
 import com.optimize.elykia.core.enumaration.TontineDeliveryOrderStatus;
@@ -75,6 +78,7 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
     private final PdfHtmlRenderer pdfHtmlRenderer;
     private InventoryWarehouseGuard inventoryWarehouseGuard;
     private StockTontineRequestDeliveryLinkRepository deliveryLinkRepository;
+    private TontineStockGapQuery stockGapQuery;
     private com.optimize.elykia.core.service.tontine.TontineStockLayerService tontineStockLayerService;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -91,6 +95,11 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setDeliveryLinkRepository(StockTontineRequestDeliveryLinkRepository deliveryLinkRepository) {
         this.deliveryLinkRepository = deliveryLinkRepository;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setStockGapQuery(TontineStockGapQuery stockGapQuery) {
+        this.stockGapQuery = stockGapQuery;
     }
 
     private void assertWarehouseStockMutable() {
@@ -491,7 +500,54 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
         List<LinkedTontineOrderDto> orders = linkedOrders(id);
         request.setLinkedOrders(orders);
         request.setLinkedOrderReferences(orders.stream().map(LinkedTontineOrderDto::getReference).toList());
+        request.setCoverage(coverage(request));
         return request;
+    }
+
+    private List<TontineRequestCoverageDto> coverage(StockTontineRequest request) {
+        if (stockGapQuery == null || request.getId() == null) {
+            return List.of();
+        }
+        Map<Long, Integer> requested = new HashMap<>();
+        Map<Long, String> names = new HashMap<>();
+        if (request.getItems() != null) {
+            for (StockTontineRequestItem item : request.getItems()) {
+                if (item.getArticle() == null || item.getArticle().getId() == null) {
+                    continue;
+                }
+                long articleId = item.getArticle().getId();
+                requested.merge(articleId, item.getQuantity() == null ? 0 : item.getQuantity(), Integer::sum);
+                if (item.getItemName() != null && !item.getItemName().isBlank()) {
+                    names.putIfAbsent(articleId, item.getItemName());
+                }
+            }
+        }
+        Map<Long, TontineStockGapQuery.ArticleQty> ordered = new HashMap<>();
+        for (TontineStockGapQuery.ArticleQty row : stockGapQuery.linkedOrderQuantities(request.getId())) {
+            ordered.put(row.articleId(), row);
+            if (row.articleName() != null && !row.articleName().isBlank()) {
+                names.putIfAbsent(row.articleId(), row.articleName());
+            }
+        }
+        java.util.Set<Long> ids = new java.util.LinkedHashSet<>();
+        ids.addAll(requested.keySet());
+        ids.addAll(ordered.keySet());
+        Map<Long, Integer> warehouse = new HashMap<>();
+        for (TontineStockGapQuery.ArticleQty row : stockGapQuery.warehouse(ids)) {
+            warehouse.put(row.articleId(), row.quantity());
+        }
+        List<TontineRequestCoverageDto> rows = new ArrayList<>();
+        for (Long articleId : ids) {
+            int onOrders = ordered.containsKey(articleId) ? ordered.get(articleId).quantity() : 0;
+            int asked = requested.getOrDefault(articleId, 0);
+            rows.add(new TontineRequestCoverageDto(articleId,
+                    names.getOrDefault(articleId, "Article " + articleId),
+                    asked, onOrders,
+                    TontineStockGapCalculator.uncoveredAgainstRequest(onOrders, asked),
+                    warehouse.getOrDefault(articleId, 0)));
+        }
+        rows.sort(java.util.Comparator.comparing(TontineRequestCoverageDto::articleName, String.CASE_INSENSITIVE_ORDER));
+        return rows;
     }
 
     public List<LinkedTontineOrderDto> linkedOrders(Long id) {
