@@ -22,9 +22,15 @@
       rows="2"
       placeholder="Posez votre question…"
     ></textarea>
-    <button type="button" class="btn-send" (click)="onSubmit()" [disabled]="disabled || !message.trim()" aria-label="Envoyer">
-      <mat-icon>send</mat-icon>
-    </button>
+    @if (streaming) {
+      <button type="button" class="btn-send btn-stop" (click)="stop.emit()" aria-label="Arrêter la génération" title="Arrêter">
+        <mat-icon>stop</mat-icon>
+      </button>
+    } @else {
+      <button type="button" class="btn-send" (click)="onSubmit()" [disabled]="disabled || !message.trim()" aria-label="Envoyer">
+        <mat-icon>send</mat-icon>
+      </button>
+    }
   </div>
   <div class="footer-hints">
     <p class="input-hint">Entrée pour envoyer · Maj+Entrée pour une nouvelle ligne</p>

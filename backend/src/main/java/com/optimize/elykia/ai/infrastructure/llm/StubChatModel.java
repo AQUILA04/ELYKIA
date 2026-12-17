@@ -6,12 +6,15 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
+import reactor.core.publisher.Flux;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
 /**
  * Modèle déterministe pour dev/CI sans Ollama ni clé API cloud.
+ * Supporte {@link #call(Prompt)} et {@link #stream(Prompt)} (découpage par mots).
  */
 public class StubChatModel implements ChatModel {
 
@@ -21,6 +24,16 @@ public class StubChatModel implements ChatModel {
         String systemText = extractSystemText(prompt);
         String reply = buildReply(systemText, userText);
         return new ChatResponse(List.of(new Generation(new AssistantMessage(reply))));
+    }
+
+    @Override
+    public Flux<ChatResponse> stream(Prompt prompt) {
+        String userText = extractUserText(prompt);
+        String systemText = extractSystemText(prompt);
+        String reply = buildReply(systemText, userText);
+        List<String> tokens = Arrays.stream(reply.split("(?<=\\s)")).toList();
+        return Flux.fromIterable(tokens)
+                .map(token -> new ChatResponse(List.of(new Generation(new AssistantMessage(token)))));
     }
 
     private String extractUserText(Prompt prompt) {
@@ -43,17 +56,17 @@ public class StubChatModel implements ChatModel {
         String lower = userText.toLowerCase(Locale.FRENCH);
         if (systemText.contains("CLASSIFY_INTENT")) {
             if (lower.contains("comment") || lower.contains("où ") || lower.contains("ou ") || lower.contains("faire")) {
-                return "HOW_TO";
+                return "{\"intent\":\"HOW_TO\",\"domains\":[],\"clarificationQuestion\":null}";
             }
-            return "DATA";
+            return "{\"intent\":\"DATA\",\"domains\":[\"credit\",\"recouvrement\"],\"clarificationQuestion\":null}";
         }
         if (systemText.contains("GENERATE_SQL")) {
             if (lower.contains("recouvrement") || lower.contains("mise")) {
                 return """
-                        SELECT collector, SUM(amount) AS montant_recouvre
+                        SELECT commercial_username, SUM(amount) AS montant_recouvre
                         FROM credit_timeline
                         WHERE date_reg >= CURRENT_DATE - INTERVAL '7 days'
-                        GROUP BY collector
+                        GROUP BY commercial_username
                         ORDER BY montant_recouvre DESC
                         LIMIT 5
                         """;
@@ -67,7 +80,7 @@ public class StubChatModel implements ChatModel {
         }
         if (systemText.contains("FORMAT_ANSWER") || systemText.contains("HOW_TO")) {
             return "Voici les informations demandées basées sur les données disponibles. "
-                    + "(Réponse stub — connectez Ollama pour des réponses enrichies.)";
+                    + "(Réponse stub — configurez un fournisseur LLM dans l'administration pour des réponses enrichies.)";
         }
         if (systemText.contains("FIX_SQL")) {
             return """
@@ -77,6 +90,6 @@ public class StubChatModel implements ChatModel {
                     LIMIT 1
                     """;
         }
-        return "Réponse stub Elykia IA.";
+        return "Réponse stub Elykia IA. Configurez un fournisseur LLM dans l'administration.";
     }
 }

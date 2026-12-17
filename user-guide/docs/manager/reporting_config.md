@@ -252,7 +252,26 @@ Vous pouvez poser vos questions courantes en français tel que vous le feriez av
 * **Transparence pour audit** : Pour les utilisateurs habilités, un bouton permet d'afficher la formule de calcul ou la requête d'interrogation générée en arrière-plan, garantissant l'exactitude des chiffres avancés.
 * **Onglet Statistiques** : Permet de consulter les métriques d'utilisation de l'assistant (nombre de questions posées, temps de réponse, thématiques les plus sollicitées).
 
-### E. Assistant momentanément indisponible
+### E. Ce que l'assistant peut consulter
+L'assistant ne voit que les données auxquelles votre profil a droit :
+
+* **Commercial** : uniquement ses propres clients, ventes, encaissements et membres de tontine.
+* **Profils rattachés à une agence** : uniquement les données de leur agence.
+* **Données de ressources humaines et de paie** : réservées aux profils habilités.
+* **Mots de passe, jetons et clés** : jamais accessibles, quel que soit le profil.
+
+Une question hors de ce périmètre renvoie un résultat vide ou un message invitant à la reformuler.
+
+### F. Fournisseurs du modèle d'IA (administrateurs)
+Dans Elykia IA, l'onglet **Fournisseurs LLM** permet de choisir le fournisseur actif, son modèle et sa clé API.
+
+1. Ouvrez l'onglet **Fournisseurs LLM**.
+2. Modifiez le fournisseur souhaité, puis enregistrez.
+3. Activez-le : le changement s'applique aux questions suivantes.
+
+Si vous modifiez l'adresse (URL) d'un fournisseur dont la clé est déjà enregistrée, **ressaisissez la clé API** (ou effacez-la) : sinon l'enregistrement est refusé.
+
+### G. Assistant momentanément indisponible
 Si l'assistant répond qu'un **problème de facturation** l'empêche de répondre :
 1. Votre question reste affichée et enregistrée dans la discussion.
 2. Copiez-la depuis la discussion.

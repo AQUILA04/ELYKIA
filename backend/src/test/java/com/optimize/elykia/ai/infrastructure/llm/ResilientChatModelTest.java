@@ -148,4 +148,25 @@ class ResilientChatModelTest {
     private static ClientException permissionDenied(String message) {
         return new ClientException(403, "PERMISSION_DENIED", message);
     }
+
+    @org.junit.jupiter.api.Test
+    void streamIsNotReplayedOnceTextHasBeenEmitted() {
+        var delegate = org.mockito.Mockito.mock(org.springframework.ai.chat.model.ChatModel.class);
+        var subscriptions = new java.util.concurrent.atomic.AtomicInteger();
+        var chunk = new org.springframework.ai.chat.model.ChatResponse(java.util.List.of());
+        org.mockito.Mockito.when(delegate.stream(org.mockito.ArgumentMatchers.any(
+                        org.springframework.ai.chat.prompt.Prompt.class)))
+                .thenReturn(reactor.core.publisher.Flux.defer(() -> {
+                    subscriptions.incrementAndGet();
+                    return reactor.core.publisher.Flux.concat(reactor.core.publisher.Flux.just(chunk),
+                            reactor.core.publisher.Flux.error(
+                                    new org.springframework.ai.retry.TransientAiException("coupure")));
+                }));
+        var model = new ResilientChatModel(delegate,
+                new com.optimize.elykia.ai.infrastructure.config.AiProperties.Retry());
+
+        org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class,
+                () -> model.stream(new org.springframework.ai.chat.prompt.Prompt("ping")).collectList().block());
+        org.junit.jupiter.api.Assertions.assertEquals(1, subscriptions.get());
+    }
 }

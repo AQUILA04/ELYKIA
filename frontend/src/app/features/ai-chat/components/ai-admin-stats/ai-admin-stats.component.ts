@@ -1,4 +1,8 @@
+import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { finalize } from 'rxjs';
 import { AiChatService } from '../../services/ai-chat.service';
 import { AiAdminStats } from '../../models/ai-admin.models';
@@ -7,7 +11,8 @@ import { AiAdminStats } from '../../models/ai-admin.models';
   selector: 'app-ai-admin-stats',
   templateUrl: './ai-admin-stats.component.html',
   styleUrls: ['./ai-admin-stats.component.scss'],
-  standalone: false
+  standalone: true,
+  imports: [CommonModule, FormsModule, MatIconModule, MatProgressSpinnerModule],
 })
 export class AiAdminStatsComponent implements OnInit {
   stats: AiAdminStats | null = null;

@@ -1,3 +1,4 @@
+import { CommonModule } from '@angular/common';
 import {
   AfterViewChecked,
   Component,
@@ -9,13 +10,16 @@ import {
   SimpleChanges,
   ViewChild,
 } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ChatMessage } from '../../models/ai-chat.models';
 
 @Component({
   selector: 'app-chat-message-list',
   templateUrl: './chat-message-list.component.html',
   styleUrls: ['./chat-message-list.component.scss'],
-  standalone: false
+  standalone: true,
+  imports: [CommonModule, MatIconModule, MatProgressSpinnerModule],
 })
 export class ChatMessageListComponent implements OnChanges, AfterViewChecked {
   @Input() messages: ChatMessage[] = [];

@@ -1156,7 +1156,7 @@
           "type": "bigint"
         },
         {
-          "name": "session_id",
+          "name": "tontine_session_id",
           "type": "bigint"
         },
         {
@@ -1293,14 +1293,14 @@
       "synonyms": [
         "collecte tontine"
       ],
-      "rowLevelFilter": "collector",
+      "rowLevelFilter": "commercial_username",
       "columns": [
         {
           "name": "id",
           "type": "bigint"
         },
         {
-          "name": "member_id",
+          "name": "tontine_member_id",
           "type": "bigint"
         },
         {
@@ -1313,7 +1313,7 @@
           "description": "Complément encaissé à la remise pour couvrir la commande"
         },
         {
-          "name": "collector",
+          "name": "commercial_username",
           "type": "varchar"
         },
         {
@@ -3046,7 +3046,7 @@
       "description": "Agrégation BI ventes journalières",
       "columns": [
         {
-          "name": "date",
+          "name": "sale_date",
           "type": "date"
         },
         {
@@ -3054,7 +3054,7 @@
           "type": "varchar"
         },
         {
-          "name": "total_amount",
+          "name": "total_sales",
           "type": "double"
         },
         {
@@ -3068,7 +3068,7 @@
       "description": "Agrégation BI recouvrement journalier",
       "columns": [
         {
-          "name": "date",
+          "name": "collection_date",
           "type": "date"
         },
         {
@@ -4872,16 +4872,6 @@
           "name": "reserved_quantity",
           "type": "integer",
           "description": "Quantité réservée par des demandes validées ou ventes comptant en attente de retrait (Réservé)"
-        },
-        {
-          "name": "available_quantity",
-          "type": "integer",
-          "description": "Quantité disponible libre = GREATEST(0, on_hand_quantity - reserved_quantity) (Disponible)"
-        },
-        {
-          "name": "shortage_quantity",
-          "type": "integer",
-          "description": "Manquant réservé en attente d'approvisionnement (Option A : réservé > en stock)"
         }
       ],
       "relations": [
@@ -4927,39 +4917,14 @@
           "description": "CASH_SALE, COMMERCIAL_STOCK_REQUEST, TRANSFER, CUSTOMER_ORDER (commande client acceptée)"
         },
         {
-          "name": "source_reference_type",
-          "type": "varchar",
-          "description": "Type d'entité source"
-        },
-        {
-          "name": "source_reference_id",
+          "name": "reference_id",
           "type": "bigint",
           "description": "ID de l'entité source"
         },
         {
-          "name": "commercial_username",
-          "type": "varchar",
-          "description": "Commercial bénéficiaire (si applicable)"
-        },
-        {
-          "name": "reserved_quantity",
+          "name": "quantity_reserved",
           "type": "integer",
           "description": "Quantité réservée initiale"
-        },
-        {
-          "name": "allocated_quantity",
-          "type": "integer",
-          "description": "Quantité physiquement couverte par le stock en main"
-        },
-        {
-          "name": "delivered_quantity",
-          "type": "integer",
-          "description": "Quantité déjà livrée"
-        },
-        {
-          "name": "remaining_quantity",
-          "type": "integer",
-          "description": "Quantité restant à livrer"
         },
         {
           "name": "status",
@@ -5020,17 +4985,12 @@
           "description": "Variation signée du stock physique en main"
         },
         {
-          "name": "reserved_delta",
-          "type": "integer",
-          "description": "Variation signée du stock réservé"
-        },
-        {
-          "name": "balance_on_hand_after",
+          "name": "on_hand_after",
           "type": "integer",
           "description": "Solde physique après mouvement"
         },
         {
-          "name": "balance_reserved_after",
+          "name": "reserved_after",
           "type": "integer",
           "description": "Solde réservé après mouvement"
         },
@@ -5040,17 +5000,12 @@
           "description": "Coût unitaire d'achat du lot"
         },
         {
-          "name": "commercial_username",
-          "type": "varchar",
-          "description": "Commercial associé (sortie/retour)"
-        },
-        {
           "name": "occurred_at",
           "type": "timestamp",
           "description": "Date/heure du mouvement"
         },
         {
-          "name": "accounting_date",
+          "name": "operation_date",
           "type": "date",
           "description": "Date comptable"
         }
@@ -5093,7 +5048,7 @@
           "description": "Agence expéditrice"
         },
         {
-          "name": "destination_agency_id",
+          "name": "target_agency_id",
           "type": "bigint",
           "description": "Agence destinataire"
         },
@@ -5120,7 +5075,7 @@
           "refColumn": "id"
         },
         {
-          "column": "destination_agency_id",
+          "column": "target_agency_id",
           "refTable": "agency",
           "refColumn": "id"
         }
@@ -5146,17 +5101,17 @@
           "description": "FK articles"
         },
         {
-          "name": "requested_quantity",
+          "name": "quantity_requested",
           "type": "integer",
           "description": "Quantité demandée"
         },
         {
-          "name": "shipped_quantity",
+          "name": "quantity_shipped",
           "type": "integer",
           "description": "Quantité expédiée"
         },
         {
-          "name": "received_quantity",
+          "name": "quantity_received",
           "type": "integer",
           "description": "Quantité reçue"
         }
@@ -5215,17 +5170,12 @@
           "description": "Demande parente si cette demande est un reliquat généré après livraison partielle"
         },
         {
-          "name": "legacy_source_type",
-          "type": "varchar",
-          "description": "CREDIT_STOCK_REQUEST ou TONTINE_STOCK_REQUEST (compatibilité)"
-        },
-        {
-          "name": "validated_at",
+          "name": "validation_date",
           "type": "timestamp",
           "description": "Date de validation (déclenche la réservation magasin)"
         },
         {
-          "name": "delivered_at",
+          "name": "delivery_date",
           "type": "timestamp",
           "description": "Date de livraison physique"
         },
@@ -5275,27 +5225,17 @@
           "description": "FK articles"
         },
         {
-          "name": "requested_quantity",
+          "name": "quantity_requested",
           "type": "integer",
           "description": "Quantité demandée"
         },
         {
-          "name": "validated_quantity",
-          "type": "integer",
-          "description": "Quantité validée et réservée"
-        },
-        {
-          "name": "delivered_quantity",
+          "name": "quantity_delivered",
           "type": "integer",
           "description": "Quantité effectivement livrée"
         },
         {
-          "name": "remaining_quantity",
-          "type": "integer",
-          "description": "Reliquat non livré"
-        },
-        {
-          "name": "unit_price",
+          "name": "unit_sale_price",
           "type": "double",
           "description": "Prix unitaire"
         },
@@ -5358,7 +5298,7 @@
           "description": "CREATED, RECEIVED, REJECTED, CANCELLED"
         },
         {
-          "name": "received_at",
+          "name": "received_date",
           "type": "timestamp",
           "description": "Date de réception en magasin"
         },
@@ -5409,11 +5349,6 @@
           "name": "quantity",
           "type": "integer",
           "description": "Quantité retournée"
-        },
-        {
-          "name": "origin_warehouse_lot_id",
-          "type": "bigint",
-          "description": "Lot magasin FIFO d'origine réintégré"
         },
         {
           "name": "quantity_good",
@@ -7264,7 +7199,7 @@
           "description": "Identifiant"
         },
         {
-          "name": "session_id",
+          "name": "tontine_session_id",
           "type": "bigint",
           "description": "Session tontine concernée"
         },
@@ -7274,14 +7209,9 @@
           "description": "Agence"
         },
         {
-          "name": "action",
+          "name": "action_type",
           "type": "varchar",
           "description": "CLOSE, EXTEND ou REOPEN"
-        },
-        {
-          "name": "automatic",
-          "type": "boolean",
-          "description": "Vrai si déclenchée automatiquement par le scheduler"
         },
         {
           "name": "warning_count",

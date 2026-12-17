@@ -7,12 +7,16 @@ import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
- * Aligne l'auto-config Spring AI sur {@code elykia.ai.provider} pour que les starters cloud
- * (OpenAI, DeepSeek, Anthropic, …) ne s'initialisent pas sans clé API lorsque le provider
- * n'est pas sélectionné.
+ * Configure l'auto-configuration Spring AI 2.1 :
+ * - désactive l'auto-config mono-provider {@code spring.ai.model.chat} car les 6 providers
+ *   sont gérés dynamiquement à chaud par {@code AiChatModelRegistry} / {@code RoutingChatModel}
+ *   depuis {@code ai_provider_config},
+ * - active l'auto-config d'embeddings selon {@code elykia.ai.help.embedding-provider},
+ * - confie la création des schémas JDBC (Session Memory & PGVector) à Flyway ({@code V125}).
  */
 public class AiProviderEnvironmentPostProcessor implements EnvironmentPostProcessor, Ordered {
 
@@ -24,33 +28,46 @@ public class AiProviderEnvironmentPostProcessor implements EnvironmentPostProces
         Map<String, Object> properties = new HashMap<>();
         disableOptionalModelTypes(properties);
 
+        // ChatModels are instantiated lazily and routed dynamically via RoutingChatModel.
+        properties.put("spring.ai.model.chat", NONE);
+
+        // Schemas are managed strictly by Flyway (V125).
+        properties.put("spring.ai.session.repository.jdbc.initialize-schema", "never");
+        properties.put("spring.ai.vectorstore.pgvector.initialize-schema", false);
+        properties.put("spring.ai.vectorstore.pgvector.schema-validation", false);
+
         if (!Boolean.parseBoolean(environment.getProperty("elykia.ai.enabled", "false"))) {
-            properties.put("spring.ai.model.chat", NONE);
+            properties.put("spring.ai.model.embedding", NONE);
+            properties.put("spring.ai.model.embedding.text", NONE);
             addPropertySource(environment, properties);
             return;
         }
 
-        String provider = environment.getProperty("elykia.ai.provider", "stub");
-        properties.put("spring.ai.model.chat", resolveChatModel(provider));
-
         boolean embeddingSearch = Boolean.parseBoolean(
                 environment.getProperty("elykia.ai.help.embedding-search-enabled", "false"));
-        properties.put("spring.ai.model.embedding", embeddingSearch ? "ollama" : NONE);
+        String embeddingProvider = environment.getProperty("elykia.ai.help.embedding-provider", "gemini")
+                .trim().toLowerCase(Locale.ROOT);
 
-        if ("ollama".equals(provider) || embeddingSearch) {
-            properties.put("spring.ai.ollama.enabled", true);
+        if (embeddingSearch) {
+            String springEmbedding = resolveEmbeddingModel(embeddingProvider);
+            properties.put("spring.ai.model.embedding", springEmbedding);
+            properties.put("spring.ai.model.embedding.text", springEmbedding);
+            if ("ollama".equals(embeddingProvider)) {
+                properties.put("spring.ai.ollama.enabled", true);
+            }
+        } else {
+            properties.put("spring.ai.model.embedding", NONE);
+            properties.put("spring.ai.model.embedding.text", NONE);
         }
 
         addPropertySource(environment, properties);
     }
 
-    private static String resolveChatModel(String provider) {
+    private static String resolveEmbeddingModel(String provider) {
         return switch (provider) {
             case "ollama" -> "ollama";
-            case "anthropic" -> "anthropic";
             case "openai" -> "openai";
-            case "gemini" -> "google-genai";
-            case "deepseek" -> "deepseek";
+            case "gemini", "google-genai" -> "google-genai";
             default -> NONE;
         };
     }
@@ -61,7 +78,6 @@ public class AiProviderEnvironmentPostProcessor implements EnvironmentPostProces
         properties.put("spring.ai.model.image", NONE);
         properties.put("spring.ai.model.moderation", NONE);
         properties.put("spring.ai.model.embedding.multimodal", NONE);
-        properties.put("spring.ai.model.embedding.text", NONE);
     }
 
     private static void addPropertySource(ConfigurableEnvironment environment, Map<String, Object> properties) {
@@ -70,7 +86,6 @@ public class AiProviderEnvironmentPostProcessor implements EnvironmentPostProces
 
     @Override
     public int getOrder() {
-        // Après le chargement de application.yml (elykia.ai.provider doit être lu).
         return Ordered.LOWEST_PRECEDENCE;
     }
 }

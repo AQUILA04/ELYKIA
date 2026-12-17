@@ -1,19 +1,50 @@
+import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit } from '@angular/core';
+import { RouterModule } from '@angular/router';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { NgxPermissionsModule } from 'ngx-permissions';
 import { finalize, Subject, takeUntil } from 'rxjs';
 import { AlertService } from '@shared/service/alert.service';
 import { AiPermissions } from '@shared/constants/ai-permission.constant';
+import { AiAdminStatsComponent } from '../../components/ai-admin-stats/ai-admin-stats.component';
+import { AiProvidersAdminComponent } from '../../components/ai-providers-admin/ai-providers-admin.component';
+import { ChatInputComponent } from '../../components/chat-input/chat-input.component';
+import { ChatMessageListComponent } from '../../components/chat-message-list/chat-message-list.component';
+import { ConversationSidebarComponent } from '../../components/conversation-sidebar/conversation-sidebar.component';
 import { AiChatService } from '../../services/ai-chat.service';
 import {
   AiChatResponse,
+  AiStreamEvent,
   ChatMessage,
   ConversationSummary,
 } from '../../models/ai-chat.models';
+
+const STATUS_LABELS: Record<string, string> = {
+  CLASSIFYING: 'Analyse de votre question…',
+  THINKING: 'Réflexion en cours…',
+  QUERYING_DATA: 'Interrogation des données…',
+  SEARCHING_GUIDE: 'Recherche dans le guide utilisateur…',
+  FORMATTING: 'Rédaction de la réponse…',
+};
 
 @Component({
   selector: 'app-ai-chat-page',
   templateUrl: './ai-chat-page.component.html',
   styleUrls: ['./ai-chat-page.component.scss'],
-  standalone: false
+  standalone: true,
+  imports: [
+    CommonModule,
+    RouterModule,
+    MatIconModule,
+    MatProgressSpinnerModule,
+    NgxPermissionsModule,
+    ConversationSidebarComponent,
+    ChatMessageListComponent,
+    ChatInputComponent,
+    AiAdminStatsComponent,
+    AiProvidersAdminComponent,
+  ],
 })
 export class AiChatPageComponent implements OnInit, OnDestroy {
   conversations: ConversationSummary[] = [];
@@ -23,12 +54,16 @@ export class AiChatPageComponent implements OnInit, OnDestroy {
   loadingSessions = false;
   loadingMessages = false;
   sending = false;
+  streamingEnabled = true;
+  statusBanner = '';
   showSql = false;
   providerLabel = '';
-  activeTab: 'chat' | 'stats' = 'chat';
+  activeTab: 'chat' | 'stats' | 'providers' = 'chat';
   readonly aiPermissions = AiPermissions;
+  readonly adminProviderPermissions = ['ROLE_ADMIN', 'ROLE_SUPER_ADMIN'];
 
   private readonly destroy$ = new Subject<void>();
+  private activeAbortController: AbortController | null = null;
 
   constructor(
     private readonly aiChatService: AiChatService,
@@ -42,6 +77,7 @@ export class AiChatPageComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.activeAbortController?.abort();
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -82,7 +118,8 @@ export class AiChatPageComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (health) => {
           this.providerLabel = `${health.provider} · ${health.model}`;
-          this.showSql = health.provider !== 'openai';
+          this.showSql = Boolean(health.exposeSql);
+          this.streamingEnabled = health.streamingEnabled !== false;
         },
         error: () => (this.providerLabel = ''),
       });
@@ -164,32 +201,123 @@ export class AiChatPageComponent implements OnInit, OnDestroy {
     this.sendToConversation(this.activeConversationId, text);
   }
 
+  onStopGeneration(): void {
+    this.activeAbortController?.abort();
+    this.activeAbortController = null;
+    this.sending = false;
+    this.statusBanner = '';
+  }
+
   onSuggestionSelected(text: string): void {
     this.onSendMessage(text);
   }
 
   private sendToConversation(conversationId: string, text: string): void {
-    const userMessage: ChatMessage = {
-      role: 'user',
-      content: text,
-    };
+    const userMessage: ChatMessage = { role: 'user', content: text };
     this.messages = [...this.messages, userMessage];
     this.sending = true;
+    this.statusBanner = STATUS_LABELS['CLASSIFYING'];
+
+    if (!this.streamingEnabled) {
+      this.aiChatService
+        .sendMessage(conversationId, text)
+        .pipe(
+          takeUntil(this.destroy$),
+          finalize(() => {
+            this.sending = false;
+            this.statusBanner = '';
+          })
+        )
+        .subscribe({
+          next: (response) => {
+            this.appendAssistantMessage(response);
+            this.refreshSessionList(conversationId);
+          },
+          error: (err) => {
+            userMessage.error = true;
+            this.messages = [...this.messages];
+            this.handleError("Erreur lors de l'envoi", err);
+          },
+        });
+      return;
+    }
+
+    const draft: ChatMessage = {
+      role: 'assistant',
+      content: '',
+      streaming: true,
+      metadata: {},
+    };
+    this.messages = [...this.messages, draft];
+    this.activeAbortController = new AbortController();
 
     this.aiChatService
-      .sendMessage(conversationId, text)
+      .sendMessageStream(conversationId, text, this.activeAbortController.signal)
       .pipe(
         takeUntil(this.destroy$),
-        finalize(() => (this.sending = false))
+        finalize(() => {
+          draft.streaming = false;
+          this.sending = false;
+          this.statusBanner = '';
+          this.activeAbortController = null;
+          this.messages = [...this.messages];
+        })
       )
       .subscribe({
-        next: (response) => {
-          this.appendAssistantMessage(response);
-          this.refreshSessionList(conversationId);
+        next: (event: AiStreamEvent) => {
+          switch (event.type) {
+            case 'status':
+              this.statusBanner = STATUS_LABELS[event.step] ?? 'Traitement en cours…';
+              break;
+            case 'data':
+              draft.intent = 'DATA';
+              draft.metadata = {
+                ...draft.metadata,
+                rowCount: event.rowCount,
+                columns: event.columns,
+                preview: event.preview,
+                sql: event.sql,
+              };
+              break;
+            case 'sources':
+              draft.intent = draft.intent || 'HOW_TO';
+              draft.metadata = { ...draft.metadata, sources: event.sources };
+              break;
+            case 'token':
+              draft.content += event.text;
+              break;
+            case 'done':
+              draft.intent = event.response.intent;
+              if (!draft.content && event.response.reply) {
+                draft.content = event.response.reply;
+              }
+              draft.metadata = {
+                rowCount: event.response.rowCount,
+                columns: event.response.columns,
+                preview: event.response.preview,
+                sources: event.response.sources,
+                suggestions: event.response.suggestions,
+                sql: event.response.sql,
+              };
+              this.refreshSessionList(conversationId);
+              break;
+            case 'error':
+              draft.error = true;
+              draft.content = draft.content || event.message;
+              this.alertService.showError(event.message, 'Elykia IA');
+              break;
+          }
+          this.messages = [...this.messages];
         },
         error: (err) => {
-          this.messages = this.messages.filter((m) => m !== userMessage);
-          this.handleError('Erreur lors de l\'envoi', err);
+          if (!draft.content) {
+            this.messages = this.messages.filter((m) => m !== draft);
+          } else {
+            draft.error = true;
+          }
+          userMessage.error = true;
+          this.messages = [...this.messages];
+          this.handleError("Erreur lors de l'envoi", err);
         },
       });
   }
@@ -225,7 +353,8 @@ export class AiChatPageComponent implements OnInit, OnDestroy {
 
   private handleError(title: string, err: unknown): void {
     const message =
-      (err as { error?: { message?: string } })?.error?.message ||
+      (err as { error?: { message?: string }; message?: string })?.error?.message ||
+      (err as { message?: string })?.message ||
       'Une erreur est survenue. Réessayez plus tard.';
     this.alertService.showError(message, title);
   }

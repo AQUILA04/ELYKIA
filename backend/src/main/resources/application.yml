@@ -9,6 +9,7 @@ spring:
       - org.springframework.boot.security.oauth2.server.authorization.autoconfigure.servlet.OAuth2AuthorizationServerJwtAutoConfiguration
       - org.springframework.boot.security.oauth2.server.resource.autoconfigure.OAuth2ResourceServerAutoConfiguration
       - org.springframework.boot.security.oauth2.server.resource.autoconfigure.web.OAuth2ResourceServerWebSecurityAutoConfiguration
+      - org.springframework.ai.vectorstore.pgvector.autoconfigure.PgVectorStoreAutoConfiguration
   ai:
     # Auto-config Spring AI pilotée par elykia.ai.provider (AiProviderEnvironmentPostProcessor).
     # Par défaut : aucun modèle cloud (stub Elykia) — pas de clé API requise.
@@ -20,25 +21,33 @@ spring:
       audio:
         speech: none
         transcription: none
+    chat:
+      observations:
+        include-prompt: false
+        include-completion: false
+        log-prompt: false
+        log-completion: false
     ollama:
       enabled: false
-      base-url: http://localhost:11434
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
       chat:
         options:
-          model: qwen2.5-coder:7b
+          model: ${OLLAMA_CHAT_MODEL:qwen2.5-coder:7b}
           temperature: 0.1
+      embedding:
+        options:
+          model: ${OLLAMA_EMBEDDING_MODEL:nomic-embed-text}
     anthropic:
       api-key: ${ANTHROPIC_API_KEY:}
       chat:
         options:
-          model: claude-sonnet-4-20250514
-          temperature: 0.1
+          model: ${ANTHROPIC_CHAT_MODEL:claude-sonnet-4-20250514}
           max-tokens: 4096
     openai:
       api-key: ${OPENAI_API_KEY:}
       chat:
         options:
-          model: gpt-4o
+          model: ${OPENAI_CHAT_MODEL:gpt-4o}
           temperature: 0.1
           max-tokens: 4096
     google:
@@ -48,14 +57,21 @@ spring:
         location: ${GOOGLE_CLOUD_LOCATION:global}
         chat:
           options:
-            model: gemini-2.5-flash
+            model: ${ELYKIA_AI_MODEL:gemini-2.5-flash}
             temperature: 0.1
             max-output-tokens: 4096
+        embedding:
+          api-key: ${GEMINI_API_KEY:}
+          project-id: ${GOOGLE_CLOUD_PROJECT:}
+          location: ${GOOGLE_CLOUD_LOCATION:global}
+          text:
+            options:
+              model: ${GEMINI_EMBEDDING_MODEL:text-embedding-004}
     deepseek:
       api-key: ${DEEPSEEK_API_KEY:}
       chat:
         options:
-          model: deepseek-chat
+          model: ${DEEPSEEK_CHAT_MODEL:deepseek-chat}
           temperature: 0.1
           max-tokens: 4096
 
@@ -587,7 +603,7 @@ app:
       init-data[15]:
         key: CREDIT_SALE_PRICE_SOURCE
         value: LAYER_FIFO
-        description: "Ventes à crédit sur stock commercial continu. LAYER_FIFO : le prix de vente est celui porté par la couche FIFO (figé à la sortie magasin ou au dernier réalignement). CATALOG : la vente applique le prix catalogue courant. Le coût d'achat de la couche FIFO n'est jamais modifié."
+        description: "Vente à crédit sur stock commercial. LAYER_FIFO : prix de la couche FIFO (figé à la sortie magasin ou au dernier réalignement). CATALOG : prix catalogue courant. Le coût d'achat FIFO n'est jamais modifié."
       init-data[16]:
         key: UI_NAVIGATION_V2
         value: false
@@ -747,23 +763,30 @@ elykia:
       retention-days: ${CUSTOMER_ACTIVITY_LOG_RETENTION_DAYS:180}
   ai:
     enabled: true
-    provider: stub
-    model: qwen2.5-coder:7b
+    provider: ${ELYKIA_AI_PROVIDER:stub}
+    model: ${ELYKIA_AI_MODEL:gemini-2.5-flash}
+    encryption-key: ${ELYKIA_AI_ENCRYPTION_KEY:}
     max-tokens: 4096
+    max-concurrent-calls: ${ELYKIA_AI_MAX_CONCURRENT_CALLS:10}
+    agentic-mode: ${ELYKIA_AI_AGENTIC_MODE:false}
+    price-input-per-million: ${ELYKIA_AI_PRICE_INPUT_PER_MILLION:0}
+    price-output-per-million: ${ELYKIA_AI_PRICE_OUTPUT_PER_MILLION:0}
+    session-memory-enabled: ${ELYKIA_AI_SESSION_MEMORY_ENABLED:true}
     rate-limit-per-user-per-minute: 15
     rate-limit-per-user-per-day: 20
     rate-limit-per-user-per-week: 120
     conversation:
       max-history-messages: 20
       retention-days: 90
-    # Throttles fournisseur (Vertex AI 429 / RESOURCE_EXHAUSTED) : réessais avant de rendre un 503.
     retry:
       max-attempts: 3
       initial-backoff-ms: 1000
       backoff-multiplier: 2.0
       max-backoff-ms: 5000
+      jitter-ms: 250
     sql:
       max-rows: 500
+      max-rows-for-formatting: 20
       timeout-seconds: 10
       max-retries: 2
       expose-sql-to-user: false
@@ -772,8 +795,11 @@ elykia:
     help:
       user-guide-index-path: classpath:ai/user-guide-index.json
       top-k-chunks: 5
-      embedding-search-enabled: false
-      embedding-model: nomic-embed-text
+      similarity-threshold: 0.45
+      embedding-search-enabled: ${ELYKIA_AI_EMBEDDING_SEARCH_ENABLED:false}
+      embedding-provider: ${ELYKIA_AI_EMBEDDING_PROVIDER:gemini}
+      embedding-model: ${GEMINI_EMBEDDING_MODEL:text-embedding-004}
+      embedding-batch-size: 32
   recruitment:
     bucket: ${MINIO_RECRUITMENT_BUCKET:elykia-recruitment}
     max-cv-bytes: 5242880

@@ -1,11 +1,15 @@
+import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ConversationSummary } from '../../models/ai-chat.models';
 
 @Component({
   selector: 'app-conversation-sidebar',
   templateUrl: './conversation-sidebar.component.html',
   styleUrls: ['./conversation-sidebar.component.scss'],
-  standalone: false
+  standalone: true,
+  imports: [CommonModule, MatIconModule, MatProgressSpinnerModule],
 })
 export class ConversationSidebarComponent {
   @Input() conversations: ConversationSummary[] = [];

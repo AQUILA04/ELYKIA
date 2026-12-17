@@ -150,11 +150,11 @@ export const APP_ROUTES: Routes = [
         },
       },
 
-      // Elykia IA
+      // Elykia IA (100% standalone)
       {
         path: 'ai-chat',
         loadChildren: () =>
-          import('@features/ai-chat/ai-chat.module').then((m) => m.AiChatModule),
+          import('@features/ai-chat/ai-chat.routes').then((m) => m.AI_CHAT_ROUTES),
         canActivate: [NgxPermissionsGuard, AiChatGuard],
         data: {
           permissions: {

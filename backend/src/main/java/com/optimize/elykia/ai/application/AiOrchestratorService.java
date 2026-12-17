@@ -1,33 +1,82 @@
 package com.optimize.elykia.ai.application;
 
-
-import com.optimize.elykia.ai.domain.SqlValidationException;
-import com.optimize.elykia.ai.infrastructure.config.AiProperties;
-import com.optimize.elykia.ai.domain.AiUserContext;
-import com.optimize.elykia.ai.web.dto.AiChatResponse;
-import com.optimize.elykia.ai.domain.SqlQueryResult;
+import com.optimize.elykia.ai.application.tools.AiAssistantTools;
+import com.optimize.elykia.ai.domain.AiBillingUnavailableException;
 import com.optimize.elykia.ai.domain.AiIntent;
 import com.optimize.elykia.ai.domain.AiMessageRole;
-import com.optimize.elykia.ai.domain.AiBillingUnavailableException;
+import com.optimize.elykia.ai.domain.AiProviderUnavailableException;
+import com.optimize.elykia.ai.domain.AiUserContext;
+import com.optimize.elykia.ai.domain.SqlQueryResult;
+import com.optimize.elykia.ai.domain.SqlValidationException;
+import com.optimize.elykia.ai.infrastructure.config.AiConfiguration;
+import com.optimize.elykia.ai.infrastructure.config.AiProperties;
+import com.optimize.elykia.ai.infrastructure.llm.AiUsageTracker;
+import com.optimize.elykia.ai.web.dto.AiChatResponse;
+import com.optimize.elykia.ai.web.dto.GuideSourceDto;
 import io.micrometer.core.instrument.Timer;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.metadata.Usage;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.session.advisor.SessionAdvisors;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import reactor.core.publisher.Flux;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
+/**
+ * Orchestrateur principal d'Elykia IA.
+ * <p>
+ * IMPORTANT : volontairement SANS {@code @Transactional} pour ne jamais bloquer
+ * une connexion HikariCP pendant les appels HTTP LLM (chaque écriture BDD ouvre
+ * sa propre transaction courte).
+ */
 @Service
 @ConditionalOnProperty(name = "elykia.ai.enabled", havingValue = "true")
-@RequiredArgsConstructor
 @Slf4j
 public class AiOrchestratorService {
 
     private static final int MAX_CAUSE_DEPTH = 10;
+
+    private static final String AGENT_SYSTEM_PROMPT = """
+            Tu es Elykia IA, l'assistant métier de la plateforme ELYKIA (vente à crédit, recouvrement, tontines, stock magasin & commercial, finance).
+            Réponds toujours en français, de façon concise et professionnelle. Montants en FCFA.
+            Tu disposes des outils :
+            - `searchUserGuide` : pour toute question d'utilisation ou règle métier.
+            - `inspectSchema` : pour découvrir les tables/colonnes autorisées avant d'écrire du SQL.
+            - `executeReadOnlySql` : pour exécuter une requête SELECT PostgreSQL sécurisée.
+            Règles :
+            - N'invente jamais de chiffres ni de procédures.
+            - Si tu retournes des données SQL, l'UI affiche déjà un tableau : donne uniquement une synthèse courte, sans tableau Markdown géant.
+            - Utilise les tables canoniques (`warehouse_stock_position`, `commercial_stock_request`, `credit_timeline`, `commercial_username`).
+            """;
+
+    public interface StreamSink {
+        void onStatus(String step);
+        void onData(SqlQueryResult result, String exposedSql);
+        void onSources(List<GuideSourceDto> sources);
+        void onToken(String text);
+        void onDone(AiChatResponse response);
+        void onError(String message);
+    }
+
+    private static final StreamSink NOOP_SINK = new StreamSink() {
+        @Override public void onStatus(String step) {}
+        @Override public void onData(SqlQueryResult result, String exposedSql) {}
+        @Override public void onSources(List<GuideSourceDto> sources) {}
+        @Override public void onToken(String text) {}
+        @Override public void onDone(AiChatResponse response) {}
+        @Override public void onError(String message) {}
+    };
 
     private final AiUserContextBuilder userContextBuilder;
     private final IntentClassifier intentClassifier;
@@ -36,30 +85,112 @@ public class AiOrchestratorService {
     private final SqlRowLevelFilter sqlRowLevelFilter;
     private final SqlExecutionService sqlExecutionService;
     private final UserGuideRagService userGuideRagService;
+    private final UserGuideAnswerFormatter userGuideAnswerFormatter;
     private final AiConversationService conversationService;
     private final AiProperties aiProperties;
     private final AiMetricsService metricsService;
     private final AiQueryLogService queryLogService;
+    private final AiProviderConfigService providerConfigService;
+    private final ChatClient agentChatClient;
+    private final AiAssistantTools assistantTools;
 
-    @Transactional
+    public AiOrchestratorService(
+            AiUserContextBuilder userContextBuilder,
+            IntentClassifier intentClassifier,
+            SqlGenerationService sqlGenerationService,
+            SqlValidator sqlValidator,
+            SqlRowLevelFilter sqlRowLevelFilter,
+            SqlExecutionService sqlExecutionService,
+            UserGuideRagService userGuideRagService,
+            UserGuideAnswerFormatter userGuideAnswerFormatter,
+            AiConversationService conversationService,
+            AiProperties aiProperties,
+            AiMetricsService metricsService,
+            AiQueryLogService queryLogService,
+            AiProviderConfigService providerConfigService,
+            @Qualifier(AiConfiguration.AGENT_CHAT_CLIENT) ChatClient agentChatClient,
+            AiAssistantTools assistantTools) {
+        this.userContextBuilder = userContextBuilder;
+        this.intentClassifier = intentClassifier;
+        this.sqlGenerationService = sqlGenerationService;
+        this.sqlValidator = sqlValidator;
+        this.sqlRowLevelFilter = sqlRowLevelFilter;
+        this.sqlExecutionService = sqlExecutionService;
+        this.userGuideRagService = userGuideRagService;
+        this.userGuideAnswerFormatter = userGuideAnswerFormatter;
+        this.conversationService = conversationService;
+        this.aiProperties = aiProperties;
+        this.metricsService = metricsService;
+        this.queryLogService = queryLogService;
+        this.providerConfigService = providerConfigService;
+        this.agentChatClient = agentChatClient;
+        this.assistantTools = assistantTools;
+    }
+
     public AiChatResponse process(UUID conversationId, String userMessage) {
         AiUserContext context = userContextBuilder.build();
+        return executeInternal(conversationId, userMessage, context, NOOP_SINK, false);
+    }
+
+    public void processStream(UUID conversationId, String userMessage, AiUserContext context, StreamSink sink) {
+        try {
+            AiChatResponse response = executeInternal(conversationId, userMessage, context, sink, true);
+            sink.onDone(response);
+        } catch (Exception e) {
+            log.warn("AI streaming failed: {}", e.getMessage(), e);
+            // Jamais le message brut : il peut contenir du SQL ou des détails techniques.
+            sink.onError(e instanceof AiProviderUnavailableException
+                    ? e.getMessage()
+                    : "La réponse n'a pas pu être générée. Réessayez ou reformulez votre question.");
+        }
+    }
+
+    private AiChatResponse executeInternal(UUID conversationId, String userMessage,
+                                           AiUserContext context, StreamSink sink, boolean stream) {
+        AiUsageTracker.start();
+        try {
+            return route(conversationId, userMessage, context, sink, stream);
+        } finally {
+            AiUsageTracker.clear();
+        }
+    }
+
+    private AiChatResponse route(UUID conversationId, String userMessage,
+                                 AiUserContext context, StreamSink sink, boolean stream) {
         long startMs = System.currentTimeMillis();
         conversationService.appendMessage(conversationId, context.getUserId(),
                 AiMessageRole.USER, userMessage, null, null);
 
+        if (aiProperties.isAgenticMode()) {
+            return executeAgentic(conversationId, userMessage, context, startMs, sink, stream);
+        }
+
         AiIntent intent = null;
         try {
-            intent = intentClassifier.classify(userMessage);
+            sink.onStatus("CLASSIFYING");
+            IntentClassifier.IntentDecision decision = intentClassifier.decide(userMessage);
+            intent = decision.intent();
             metricsService.recordIntent(intent);
+
             return switch (intent) {
-                case HOW_TO -> processHowTo(conversationId, context, userMessage, startMs);
-                case DATA -> processData(conversationId, context, userMessage, startMs);
+                case HOW_TO -> processHowTo(conversationId, context, userMessage, startMs, sink, stream);
+                case DATA -> processData(conversationId, context, userMessage, decision.domainSet(), startMs, sink, stream);
+                case CLARIFICATION -> processSimpleReply(conversationId, context, userMessage, AiIntent.CLARIFICATION,
+                        decision.clarificationQuestion() != null && !decision.clarificationQuestion().isBlank()
+                                ? decision.clarificationQuestion()
+                                : "Pouvez-vous préciser votre question (période, agence, commercial ou module concerné) ?",
+                        startMs, sink);
+                case OUT_OF_SCOPE -> processSimpleReply(conversationId, context, userMessage, AiIntent.OUT_OF_SCOPE,
+                        "Je suis spécialisé sur la plateforme ELYKIA (ventes à crédit, recouvrement, tontines, stock, finance et guide utilisateur). "
+                                + "Posez-moi une question liée à votre activité.",
+                        startMs, sink);
             };
         } catch (Exception e) {
             AiBillingUnavailableException billing = findBillingDenial(e);
             if (billing != null) {
-                return replyBillingUnavailable(conversationId, context, userMessage, intent, billing, startMs);
+                AiChatResponse reply = replyBillingUnavailable(conversationId, context, userMessage, intent, billing, startMs);
+                sink.onToken(reply.getReply());
+                return reply;
             }
             if (intent == AiIntent.HOW_TO) {
                 long durationMs = System.currentTimeMillis() - startMs;
@@ -71,40 +202,157 @@ public class AiOrchestratorService {
         }
     }
 
-    private AiChatResponse processHowTo(UUID conversationId, AiUserContext context, String userMessage, long startMs) {
-        var answer = userGuideRagService.answer(userMessage);
-        metricsService.recordHelpSourcesHit(answer.sources().size());
+    private AiChatResponse executeAgentic(UUID conversationId, String userMessage, AiUserContext context,
+                                          long startMs, StreamSink sink, boolean stream) {
+        sink.onStatus("THINKING");
+        AiAssistantTools.TurnArtifacts artifacts = new AiAssistantTools.TurnArtifacts();
+        String userPrompt = "Date du jour : " + context.getToday()
+                + " | Profil : " + context.getProfil()
+                + "\n" + userMessage;
+
+        var spec = agentChatClient.prompt()
+                .system(AGENT_SYSTEM_PROMPT)
+                .user(userPrompt)
+                .tools(assistantTools)
+                .toolContext(Map.of(
+                        AiAssistantTools.CTX_USER, context,
+                        AiAssistantTools.CTX_ARTIFACTS, artifacts))
+                .advisors(SessionAdvisors.session(conversationId.toString()));
+
+        StringBuilder replyBuilder = new StringBuilder();
+        try {
+            if (stream) {
+                String text = consumeStream(spec.stream().chatResponse(), sink);
+                replyBuilder.append(text);
+            } else {
+                String text = extractText(spec.call().chatResponse());
+                if (text != null) {
+                    replyBuilder.append(text);
+                }
+            }
+        } catch (Exception e) {
+            AiBillingUnavailableException billing = findBillingDenial(e);
+            if (billing != null) {
+                return replyBillingUnavailable(conversationId, context, userMessage, null, billing, startMs);
+            }
+            throw e;
+        }
+
+        String reply = replyBuilder.toString();
+        AiIntent intent = artifacts.isUsedData() ? AiIntent.DATA : AiIntent.HOW_TO;
+        metricsService.recordIntent(intent);
+
         Map<String, Object> metadata = new HashMap<>();
-        metadata.put("sources", answer.sources());
+        SqlQueryResult sqlResult = artifacts.getLastSqlResult();
+        String exposedSql = aiProperties.getSql().isExposeSqlToUser() ? artifacts.getLastSql() : null;
+        if (sqlResult != null) {
+            metadata.put("rowCount", sqlResult.getRowCount());
+            metadata.put("columns", sqlResult.getColumns());
+            metadata.put("preview", sqlResult.getRows());
+            if (exposedSql != null) {
+                metadata.put("sql", exposedSql);
+            }
+            sink.onData(sqlResult, exposedSql);
+        }
+        if (!artifacts.getSources().isEmpty()) {
+            metadata.put("sources", artifacts.getSources());
+            sink.onSources(artifacts.getSources());
+            metricsService.recordHelpSourcesHit(artifacts.getSources().size());
+        }
+
         conversationService.appendMessage(conversationId, context.getUserId(),
-                AiMessageRole.ASSISTANT, answer.reply(), AiIntent.HOW_TO.name(), metadata);
-        long durationMs = System.currentTimeMillis() - startMs;
+                AiMessageRole.ASSISTANT, reply, intent.name(), metadata.isEmpty() ? null : metadata);
+
+        var usage = buildUsage();
+        metricsService.recordTokenUsage(usage.provider(), usage.model(), usage.promptTokens(), usage.completionTokens());
         queryLogService.logSuccess(context.getUserId(), context.getUsername(), conversationId,
-                userMessage, AiIntent.HOW_TO, null, durationMs, null, answer.sources().size());
+                userMessage, intent, artifacts.getLastSql(), System.currentTimeMillis() - startMs,
+                sqlResult != null ? sqlResult.getRowCount() : null,
+                artifacts.getSources().isEmpty() ? null : artifacts.getSources().size(),
+                usage);
         metricsService.recordQueryStatus("SUCCESS");
+
         return AiChatResponse.builder()
                 .conversationId(conversationId)
-                .reply(answer.reply())
-                .intent(AiIntent.HOW_TO)
-                .sources(answer.sources())
+                .reply(reply)
+                .intent(intent)
+                .rowCount(sqlResult != null ? sqlResult.getRowCount() : null)
+                .columns(sqlResult != null ? sqlResult.getColumns() : null)
+                .preview(sqlResult != null ? sqlResult.getRows() : null)
+                .sources(artifacts.getSources().isEmpty() ? null : artifacts.getSources())
+                .sql(exposedSql)
                 .build();
     }
 
-    private AiChatResponse processData(UUID conversationId, AiUserContext context, String userMessage, long startMs) {
+    private AiChatResponse processSimpleReply(UUID conversationId, AiUserContext context, String userMessage,
+                                              AiIntent intent, String reply, long startMs, StreamSink sink) {
+        sink.onToken(reply);
+        conversationService.appendMessage(conversationId, context.getUserId(),
+                AiMessageRole.ASSISTANT, reply, intent.name(), null);
+        queryLogService.logSuccess(context.getUserId(), context.getUsername(), conversationId,
+                userMessage, intent, null, System.currentTimeMillis() - startMs, null, null,
+                buildUsage());
+        metricsService.recordQueryStatus("SUCCESS");
+        return AiChatResponse.builder()
+                .conversationId(conversationId)
+                .reply(reply)
+                .intent(intent)
+                .build();
+    }
+
+    private AiChatResponse processHowTo(UUID conversationId, AiUserContext context, String userMessage,
+                                        long startMs, StreamSink sink, boolean stream) {
+        sink.onStatus("SEARCHING_GUIDE");
+        List<UserGuideRagService.GuideChunk> matches = userGuideRagService.searchChunks(userMessage, context);
+        List<GuideSourceDto> sources = userGuideRagService.toSources(matches);
+        String docContext = userGuideRagService.buildContextText(matches);
+        sink.onSources(sources);
+        metricsService.recordHelpSourcesHit(sources.size());
+
+        sink.onStatus("FORMATTING");
+        String reply;
+        if (stream) {
+            reply = consumeStream(userGuideAnswerFormatter.stream(userMessage, docContext), sink);
+        } else {
+            reply = userGuideAnswerFormatter.format(userMessage, docContext);
+        }
+
+        Map<String, Object> metadata = new HashMap<>();
+        metadata.put("sources", sources);
+        conversationService.appendMessage(conversationId, context.getUserId(),
+                AiMessageRole.ASSISTANT, reply, AiIntent.HOW_TO.name(), metadata);
+
+        var usage = buildUsage();
+        metricsService.recordTokenUsage(usage.provider(), usage.model(), usage.promptTokens(), usage.completionTokens());
+        queryLogService.logSuccess(context.getUserId(), context.getUsername(), conversationId,
+                userMessage, AiIntent.HOW_TO, null, System.currentTimeMillis() - startMs,
+                null, sources.size(), usage);
+        metricsService.recordQueryStatus("SUCCESS");
+
+        return AiChatResponse.builder()
+                .conversationId(conversationId)
+                .reply(reply)
+                .intent(AiIntent.HOW_TO)
+                .sources(sources)
+                .build();
+    }
+
+    private AiChatResponse processData(UUID conversationId, AiUserContext context, String userMessage,
+                                       Set<String> domains, long startMs, StreamSink sink, boolean stream) {
+        sink.onStatus("QUERYING_DATA");
         Timer.Sample sqlTimer = metricsService.startSqlTimer();
-        String sql = sqlGenerationService.generateSql(userMessage, context);
+        String sql = sqlGenerationService.generateSql(userMessage, context, domains);
         SqlQueryResult result = null;
-        String lastError = null;
+        String lastError;
         int maxRetries = aiProperties.getSql().getMaxRetries();
         boolean sqlSuccess = false;
 
         try {
             for (int attempt = 0; attempt <= maxRetries; attempt++) {
                 try {
-                    sqlValidator.validate(sql);
+                    sqlValidator.validate(sql, context);
                     String securedSql = sqlRowLevelFilter.apply(sql, context);
                     result = sqlExecutionService.execute(securedSql);
-                    sql = securedSql;
                     sqlSuccess = true;
                     break;
                 } catch (SqlValidationException e) {
@@ -127,20 +375,29 @@ public class AiOrchestratorService {
                 throw new SqlValidationException("Impossible d'exécuter la requête.");
             }
 
-            String reply = sqlGenerationService.formatDataAnswer(userMessage, result);
+            String exposedSql = aiProperties.getSql().isExposeSqlToUser() ? sql : null;
+            sink.onData(result, exposedSql);
+            sink.onStatus("FORMATTING");
+
+            String reply = stream
+                    ? consumeStream(sqlGenerationService.streamDataAnswer(userMessage, result), sink)
+                    : sqlGenerationService.formatDataAnswer(userMessage, result);
+
             Map<String, Object> metadata = new HashMap<>();
             metadata.put("rowCount", result.getRowCount());
             metadata.put("columns", result.getColumns());
             metadata.put("preview", result.getRows());
-            if (aiProperties.getSql().isExposeSqlToUser()) {
-                metadata.put("sql", sql);
+            if (exposedSql != null) {
+                metadata.put("sql", exposedSql);
             }
             conversationService.appendMessage(conversationId, context.getUserId(),
                     AiMessageRole.ASSISTANT, reply, AiIntent.DATA.name(), metadata);
 
-            long durationMs = System.currentTimeMillis() - startMs;
+            var usage = buildUsage();
+            metricsService.recordTokenUsage(usage.provider(), usage.model(), usage.promptTokens(), usage.completionTokens());
             queryLogService.logSuccess(context.getUserId(), context.getUsername(), conversationId,
-                    userMessage, AiIntent.DATA, sql, durationMs, result.getRowCount(), null);
+                    userMessage, AiIntent.DATA, sql, System.currentTimeMillis() - startMs,
+                    result.getRowCount(), null, usage);
             metricsService.recordQueryStatus("SUCCESS");
 
             return AiChatResponse.builder()
@@ -150,13 +407,12 @@ public class AiOrchestratorService {
                     .rowCount(result.getRowCount())
                     .columns(result.getColumns())
                     .preview(result.getRows())
-                    .sql(aiProperties.getSql().isExposeSqlToUser() ? sql : null)
+                    .sql(exposedSql)
                     .build();
         } catch (Exception e) {
             if (findBillingDenial(e) == null) {
-                long durationMs = System.currentTimeMillis() - startMs;
                 queryLogService.logFailure(context.getUserId(), context.getUsername(), conversationId,
-                        userMessage, AiIntent.DATA, sql, e.getMessage(), durationMs);
+                        userMessage, AiIntent.DATA, sql, e.getMessage(), System.currentTimeMillis() - startMs);
                 metricsService.recordQueryStatus("REJECTED_SQL");
             }
             throw e;
@@ -165,19 +421,53 @@ public class AiOrchestratorService {
         }
     }
 
-    /**
-     * Le fournisseur refuse l'appel pour facturation : la question est déjà enregistrée,
-     * on y répond par un message clair au lieu d'une erreur qui annulerait la transaction.
-     */
+    private AiQueryLogService.TokenUsage buildUsage() {
+        var active = providerConfigService != null ? providerConfigService.getActiveProvider() : null;
+        String provider = active != null ? active.provider() : aiProperties.getProvider();
+        String model = active != null ? active.model() : aiProperties.getModel();
+        int promptTokens = AiUsageTracker.promptTokens();
+        int completionTokens = AiUsageTracker.completionTokens();
+        BigDecimal cost = BigDecimal.valueOf(promptTokens * aiProperties.getPriceInputPerMillion()
+                        + completionTokens * aiProperties.getPriceOutputPerMillion())
+                .movePointLeft(6)
+                .setScale(6, RoundingMode.HALF_UP);
+        return new AiQueryLogService.TokenUsage(
+                provider, model, promptTokens, completionTokens, promptTokens + completionTokens, cost);
+    }
+
+    /** Diffuse les fragments ; la consommation est comptée sur le dernier relevé de chaque réponse modèle. */
+    private static String consumeStream(Flux<ChatResponse> flux, StreamSink sink) {
+        StringBuilder sb = new StringBuilder();
+        Map<String, Usage> usageByResponse = new HashMap<>();
+        flux.toIterable().forEach(resp -> {
+            if (resp != null && resp.getMetadata() != null && resp.getMetadata().getUsage() != null) {
+                usageByResponse.put(String.valueOf(resp.getMetadata().getId()), resp.getMetadata().getUsage());
+            }
+            String chunk = extractText(resp);
+            if (chunk != null && !chunk.isEmpty()) {
+                sb.append(chunk);
+                sink.onToken(chunk);
+            }
+        });
+        usageByResponse.values().forEach(u -> AiUsageTracker.add(u.getPromptTokens(), u.getCompletionTokens()));
+        return sb.toString();
+    }
+
+    private static String extractText(ChatResponse resp) {
+        if (resp == null || resp.getResult() == null || resp.getResult().getOutput() == null) {
+            return null;
+        }
+        return resp.getResult().getOutput().getText();
+    }
+
     private AiChatResponse replyBillingUnavailable(UUID conversationId, AiUserContext context, String userMessage,
                                                    AiIntent intent, AiBillingUnavailableException billing,
                                                    long startMs) {
         String reply = billing.getMessage();
         conversationService.appendMessage(conversationId, context.getUserId(),
                 AiMessageRole.ASSISTANT, reply, intent != null ? intent.name() : null, null);
-        long durationMs = System.currentTimeMillis() - startMs;
         queryLogService.logProviderFailure(context.getUserId(), context.getUsername(), conversationId,
-                userMessage, intent, rootCauseMessage(billing), durationMs);
+                userMessage, intent, rootCauseMessage(billing), System.currentTimeMillis() - startMs);
         metricsService.recordQueryStatus("BILLING_BLOCKED");
         return AiChatResponse.builder()
                 .conversationId(conversationId)

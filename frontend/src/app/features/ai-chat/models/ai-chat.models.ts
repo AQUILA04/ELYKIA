@@ -23,6 +23,9 @@ export interface ChatMessage {
   intent?: string;
   metadata?: ChatMessageMetadata;
   createdAt?: string;
+  streaming?: boolean;
+  statusLabel?: string;
+  error?: boolean;
 }
 
 export interface ChatMessageMetadata {
@@ -43,7 +46,7 @@ export interface ConversationDetail {
 export interface AiChatResponse {
   conversationId: string;
   reply: string;
-  intent: 'DATA' | 'HOW_TO' | string;
+  intent: 'DATA' | 'HOW_TO' | 'CLARIFICATION' | 'OUT_OF_SCOPE' | string;
   rowCount?: number;
   columns?: string[];
   preview?: Record<string, unknown>[];
@@ -56,5 +59,16 @@ export interface AiHealthStatus {
   enabled: boolean;
   provider: string;
   model: string;
+  exposeSql?: boolean;
+  streamingEnabled?: boolean;
+  agenticMode?: boolean;
   schemaTables: number;
 }
+
+export type AiStreamEvent =
+  | { type: 'status'; step: string }
+  | { type: 'data'; rowCount: number; columns: string[]; preview: Record<string, unknown>[]; sql?: string }
+  | { type: 'sources'; sources: GuideSource[] }
+  | { type: 'token'; text: string }
+  | { type: 'done'; response: AiChatResponse }
+  | { type: 'error'; message: string };

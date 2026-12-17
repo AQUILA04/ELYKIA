@@ -35,6 +35,15 @@
         <mat-icon>insights</mat-icon>
         Statistiques
       </button>
+      <button
+        type="button"
+        *ngxPermissionsOnly="adminProviderPermissions"
+        [class.active]="activeTab === 'providers'"
+        (click)="activeTab = 'providers'"
+        >
+        <mat-icon>tune</mat-icon>
+        Fournisseurs LLM
+      </button>
     </div>
   </div>
 
@@ -53,7 +62,7 @@
           <div class="messages-area">
             <app-chat-message-list
               [messages]="messages"
-              [sending]="sending"
+              [sending]="sending && !streamingEnabled"
               [showSql]="showSql"
               (suggestionSelected)="onSuggestionSelected($event)"
             ></app-chat-message-list>
@@ -63,10 +72,18 @@
             <mat-spinner diameter="36"></mat-spinner>
           </div>
         }
+        @if (statusBanner) {
+          <div class="status-banner" role="status" aria-live="polite">
+            <mat-spinner diameter="14"></mat-spinner>
+            <span>{{ statusBanner }}</span>
+          </div>
+        }
         <app-chat-input
           [disabled]="sending"
+          [streaming]="sending"
           [domains]="domains"
           (send)="onSendMessage($event)"
+          (stop)="onStopGeneration()"
         ></app-chat-input>
       </section>
     </div>
@@ -76,6 +93,14 @@
     <div class="admin-layout a3">
       <ng-container *ngxPermissionsOnly="[aiPermissions.Report]">
         <app-ai-admin-stats></app-ai-admin-stats>
+      </ng-container>
+    </div>
+  }
+
+  @if (activeTab === 'providers') {
+    <div class="admin-layout a3">
+      <ng-container *ngxPermissionsOnly="adminProviderPermissions">
+        <app-ai-providers-admin (providerActivated)="loadHealth()"></app-ai-providers-admin>
       </ng-container>
     </div>
   }

@@ -14,7 +14,7 @@
         },
         {
           "question": "Top 5 commerciaux par ventes ce mois",
-          "sql": "SELECT collector, SUM(total_amount) AS ca FROM credit WHERE date_reg >= date_trunc('month', CURRENT_DATE) AND type = 'CREDIT' GROUP BY collector ORDER BY ca DESC LIMIT 5"
+          "sql": "SELECT commercial_username, SUM(total_amount) AS ca FROM credit WHERE date_reg >= date_trunc('month', CURRENT_DATE) AND type = 'CREDIT' GROUP BY commercial_username ORDER BY ca DESC LIMIT 5"
         }
       ]
     },
@@ -28,7 +28,7 @@
         },
         {
           "question": "Recouvrement du jour par commercial",
-          "sql": "SELECT collector, COALESCE(SUM(amount), 0) AS recouvrement FROM credit_timeline WHERE date_reg = CURRENT_DATE GROUP BY collector ORDER BY recouvrement DESC LIMIT 500"
+          "sql": "SELECT commercial_username, COALESCE(SUM(amount), 0) AS recouvrement FROM credit_timeline WHERE date_reg = CURRENT_DATE GROUP BY commercial_username ORDER BY recouvrement DESC LIMIT 500"
         },
         {
           "question": "Nombre de mises enregistrées cette semaine",
@@ -52,15 +52,15 @@
     },
     {
       "id": "stock",
-      "keywords": ["stock", "article", "inventaire", "demande", "retour"],
+      "keywords": ["stock", "article", "inventaire", "demande", "retour", "magasin"],
       "examples": [
         {
-          "question": "Articles en rupture de stock",
-          "sql": "SELECT name, quantity FROM articles WHERE quantity <= 0 LIMIT 500"
+          "question": "Articles en rupture de stock magasin",
+          "sql": "SELECT a.name, wsp.on_hand_quantity, wsp.reserved_quantity FROM warehouse_stock_position wsp JOIN articles a ON a.id = wsp.article_id WHERE (wsp.on_hand_quantity - wsp.reserved_quantity) <= 0 LIMIT 500"
         },
         {
-          "question": "Demandes de stock en attente",
-          "sql": "SELECT id, commercial_username, status, created_at FROM stock_request WHERE status = 'PENDING' ORDER BY created_at DESC LIMIT 500"
+          "question": "Demandes de stock commerciales en attente",
+          "sql": "SELECT id, commercial_username, activity_type, status, created_at FROM commercial_stock_request WHERE status = 'PENDING' ORDER BY created_at DESC LIMIT 500"
         }
       ]
     },
@@ -70,11 +70,11 @@
       "examples": [
         {
           "question": "Rapports journaliers commerciaux du mois",
-          "sql": "SELECT commercial_username, report_date, total_sales_amount, total_collection_amount FROM daily_commercial_report WHERE report_date >= date_trunc('month', CURRENT_DATE) ORDER BY report_date DESC LIMIT 500"
+          "sql": "SELECT commercial_username, date, credit_sales_amount, collections_amount FROM daily_commercial_report WHERE date >= date_trunc('month', CURRENT_DATE) ORDER BY date DESC LIMIT 500"
         },
         {
-          "question": "CA total des snapshots business du mois",
-          "sql": "SELECT COALESCE(SUM(total_sales), 0) AS ca_mois FROM daily_business_snapshot WHERE snapshot_date >= date_trunc('month', CURRENT_DATE) LIMIT 500"
+          "question": "CA crédit du mois d'après les rapports journaliers",
+          "sql": "SELECT COALESCE(SUM(credit_sales_amount), 0) AS ca_mois FROM daily_commercial_report WHERE date >= date_trunc('month', CURRENT_DATE) LIMIT 500"
         }
       ]
     }

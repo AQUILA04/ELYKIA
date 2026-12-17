@@ -244,3 +244,16 @@ app-conversation-sidebar {
     transform: translateY(0);
   }
 }
+
+.status-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.75rem;
+  margin: 0 1rem 0.25rem;
+  font-size: 0.8rem;
+  color: var(--ely-text-muted);
+  background: var(--ely-surface-subtle);
+  border-radius: var(--ely-radius-pill);
+  align-self: flex-start;
+}

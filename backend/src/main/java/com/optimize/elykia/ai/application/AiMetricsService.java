@@ -47,4 +47,23 @@ public class AiMetricsService {
                 .register(meterRegistry)
                 .increment();
     }
+
+    public void recordTokenUsage(String provider, String model, int promptTokens, int completionTokens) {
+        String p = provider != null ? provider : "unknown";
+        String m = model != null ? model : "unknown";
+        if (promptTokens > 0) {
+            Counter.builder("ai.tokens.prompt")
+                    .tag("provider", p)
+                    .tag("model", m)
+                    .register(meterRegistry)
+                    .increment(promptTokens);
+        }
+        if (completionTokens > 0) {
+            Counter.builder("ai.tokens.completion")
+                    .tag("provider", p)
+                    .tag("model", m)
+                    .register(meterRegistry)
+                    .increment(completionTokens);
+        }
+    }
 }

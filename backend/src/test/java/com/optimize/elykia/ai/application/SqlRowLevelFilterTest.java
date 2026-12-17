@@ -1,60 +1,63 @@
 package com.optimize.elykia.ai.application;
 
-import com.optimize.elykia.ai.infrastructure.config.AiProperties;
 import com.optimize.elykia.ai.domain.AiUserContext;
-import org.junit.jupiter.api.BeforeEach;
+import com.optimize.elykia.ai.domain.SqlValidationException;
+import com.optimize.elykia.ai.infrastructure.config.AiProperties;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-@ExtendWith(MockitoExtension.class)
 class SqlRowLevelFilterTest {
 
-    @Mock
-    private SchemaCatalogService schemaCatalogService;
+    private final SqlRowLevelFilter filter = filter();
 
-    private SqlRowLevelFilter filter;
+    private static SqlRowLevelFilter filter() {
+        SchemaCatalogService catalog = mock(SchemaCatalogService.class);
+        when(catalog.isTableAllowed(anyString(), any())).thenReturn(true);
+        AiSqlSandbox sandbox = mock(AiSqlSandbox.class);
+        Map<String, Set<String>> tables = new LinkedHashMap<>();
+        tables.put("credit", Set.of("id", "collector", "agency_id"));
+        tables.put("expense", Set.of("id", "amount", "agency_id"));
+        when(sandbox.tables()).thenReturn(tables);
+        return new SqlRowLevelFilter(catalog, sandbox, new AiProperties());
+    }
 
-    @BeforeEach
-    void setUp() {
-        AiProperties properties = new AiProperties();
-        properties.getSql().setMaxRows(500);
-        filter = new SqlRowLevelFilter(schemaCatalogService, properties);
+    private static AiUserContext commercial(Long agencyId) {
+        return AiUserContext.builder().username("j'doe").collectorScoped(true)
+                .agencyScoped(true).agencyId(agencyId).build();
     }
 
     @Test
-    void injectsCollectorFilterForPromoter() {
-        when(schemaCatalogService.tablesWithRowLevelFilter()).thenReturn(
-                Map.of("credit_timeline", "collector", "credit", "collector"));
-        AiUserContext ctx = AiUserContext.builder()
-                .username("jdoe")
-                .collectorScoped(true)
-                .today(LocalDate.now())
-                .build();
-        String sql = "SELECT SUM(amount) FROM credit_timeline GROUP BY collector";
-        String result = filter.apply(sql, ctx);
-        assertTrue(result.toLowerCase().contains("collector = 'jdoe'"));
-        assertTrue(result.toLowerCase().contains("limit 500"));
+    void shadowsTablesWithScopedCtesAndCapsRows() {
+        String result = filter.apply("SELECT (SELECT COUNT(*) FROM credit) LIMIT 999999;", commercial(42L));
+
+        assertTrue(result.contains("\"credit\" AS (SELECT * FROM public.credit WHERE (collector = 'j''doe')"
+                + " AND agency_id = 42)"), result);
+        assertTrue(result.contains("\"expense\" AS (SELECT * FROM public.expense WHERE FALSE AND agency_id = 42)"),
+                result);
+        assertTrue(result.endsWith(") AS ai_result LIMIT 500"), result);
     }
 
     @Test
-    void noFilterForAdmin() {
-        AiUserContext ctx = AiUserContext.builder()
-                .username("admin")
-                .collectorScoped(false)
-                .today(LocalDate.now())
-                .build();
-        String sql = "SELECT COUNT(*) FROM credit";
-        String result = filter.apply(sql, ctx);
-        assertFalse(result.contains("collector = 'admin'"));
-        assertTrue(result.toLowerCase().contains("limit 500"));
+    void addsNoScopeForGlobalProfile() {
+        String result = filter.apply("SELECT COUNT(*) FROM credit",
+                AiUserContext.builder().username("admin").build());
+
+        assertFalse(result.startsWith("WITH"), result);
+    }
+
+    @Test
+    void rejectsAgencyScopedUserWithoutAgency() {
+        assertThrows(SqlValidationException.class, () -> filter.apply("SELECT 1", commercial(null)));
     }
 }

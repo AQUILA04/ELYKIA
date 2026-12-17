@@ -1,12 +1,16 @@
 package com.optimize.elykia.ai.application;
 
-import com.optimize.common.entities.exception.CustomValidationException;
+import com.optimize.elykia.ai.domain.AiRateLimitExceededException;
 import com.optimize.elykia.ai.infrastructure.config.AiProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -25,7 +29,8 @@ class AiRateLimiterTest {
         when(aiProperties.getRateLimitPerUserPerMinute()).thenReturn(2);
         when(aiProperties.getRateLimitPerUserPerDay()).thenReturn(10);
         when(aiProperties.getRateLimitPerUserPerWeek()).thenReturn(20);
-        rateLimiter = new AiRateLimiter(aiProperties);
+        Clock fixed = Clock.fixed(Instant.parse("2026-12-17T10:00:00Z"), ZoneOffset.UTC);
+        rateLimiter = new AiRateLimiter(aiProperties, fixed);
     }
 
     @Test
@@ -40,7 +45,7 @@ class AiRateLimiterTest {
     void rejectsWhenMinuteLimitExceeded() {
         rateLimiter.check(7L);
         rateLimiter.check(7L);
-        assertThrows(CustomValidationException.class, () -> rateLimiter.check(7L));
+        assertThrows(AiRateLimitExceededException.class, () -> rateLimiter.check(7L));
     }
 
     @Test
@@ -49,7 +54,7 @@ class AiRateLimiterTest {
         for (int i = 0; i < 10; i++) {
             rateLimiter.check(8L);
         }
-        assertThrows(CustomValidationException.class, () -> rateLimiter.check(8L));
+        assertThrows(AiRateLimitExceededException.class, () -> rateLimiter.check(8L));
     }
 
     @Test
@@ -60,7 +65,7 @@ class AiRateLimiterTest {
         for (int i = 0; i < 5; i++) {
             rateLimiter.check(9L);
         }
-        assertThrows(CustomValidationException.class, () -> rateLimiter.check(9L));
+        assertThrows(AiRateLimitExceededException.class, () -> rateLimiter.check(9L));
     }
 
     @Test
