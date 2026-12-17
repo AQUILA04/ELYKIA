@@ -31,6 +31,24 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - `deploy.sh` : délai du contrôle de santé du backend porté de 90 à 300 secondes (`BACKEND_HEALTH_TIMEOUT`).
 
+## Backend — [2.47.0] — 2026-12-17
+
+Préparation au déploiement multi-instances (lot 1, migration Flyway `V126`).
+
+### Ajouté
+- **Redis optionnel** (`REDIS_ENABLED`, base 2, préfixe `elykia:`) : compteurs de débit (authentification, IA, candidatures) partagés et invalidation des caches entre instances. Sans Redis, chaque instance compte et met en cache pour elle.
+- **Spring Session JDBC** pour la session de `/oauth2/login` (serveur d'autorisation embarqué).
+- Verrou consultatif Postgres autour des initialisations de démarrage (permissions, comptes, licence, paramètres, fournisseurs IA, clients OAuth2).
+
+### Modifié
+- Tous les `@Scheduled` portent un `@SchedulerLock` ; un test échoue sinon.
+- **Fiches de sortie d'articles** : déposées dans MinIO (`item-release/<jour>/`). Les fiches existantes sur disque sont reprises au démarrage. Sans MinIO, leur impression échoue.
+- **Outbox** (photos, justificatifs, rapports, annulations) : le contenu en attente est en base (`file_spool`) au lieu du disque local.
+- Les PDF à la demande sont générés en mémoire.
+
+### Changement de configuration
+- `SECURITY_OAUTH2_JWK_PRIVATE_KEY_PEM` est obligatoire dès que le serveur OAuth2 embarqué est actif, quel que soit le profil. En développement : `SECURITY_OAUTH2_ALLOW_EPHEMERAL_KEY=true`.
+
 ## Backend — [2.46.0] — 2026-12-17
 
 ### Ajouté

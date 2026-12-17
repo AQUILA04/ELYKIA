@@ -87,6 +87,18 @@ spring:
     placeholders:
       project: optimize-elykia-core
 
+  # Redis partagé entre instances (compteurs de débit, invalidation des caches). Voir elykia.redis.
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DATABASE:2}
+      timeout: 500ms
+      connect-timeout: 500ms
+      repositories:
+        enabled: false
+
   task:
     scheduling:
       pool:
@@ -161,6 +173,7 @@ security:
         reuse-refresh-tokens: false
         require-pkce: true
         jwk-private-key-pem: ${SECURITY_OAUTH2_JWK_PRIVATE_KEY_PEM:}
+        allow-ephemeral-key: ${SECURITY_OAUTH2_ALLOW_EPHEMERAL_KEY:false}
         jwk-previous-public-key-pem: ${SECURITY_OAUTH2_JWK_PREVIOUS_PUBLIC_KEY_PEM:}
         jwk-key-id: ${SECURITY_OAUTH2_JWK_KEY_ID:elykia-rsa-primary}
         jwk-previous-key-id: ${SECURITY_OAUTH2_JWK_PREVIOUS_KEY_ID:elykia-rsa-previous}
@@ -734,6 +747,10 @@ logging:
 # Elykia IA — providers : stub | ollama | anthropic | openai | gemini | deepseek
 # Voir backend/docs/AI_ASSISTANT.md pour la configuration détaillée.
 elykia:
+  # Sans Redis (REDIS_ENABLED=false ou serveur injoignable), chaque instance compte et met en cache pour elle.
+  redis:
+    enabled: ${REDIS_ENABLED:false}
+    key-prefix: ${REDIS_KEY_PREFIX:elykia:}
   photos:
     # Durée de validité des URL MinIO signées (photos clients privées).
     presign-expiry-minutes: ${ELYKIA_PHOTOS_PRESIGN_EXPIRY_MINUTES:60}
@@ -806,3 +823,9 @@ elykia:
     max-offer-image-bytes: 2097152
     site:
       max-applications-per-ip-per-hour: 2
+
+management:
+  health:
+    redis:
+      # Redis est optionnel : son absence ne doit pas sortir une instance du service.
+      enabled: false

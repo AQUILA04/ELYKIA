@@ -7,6 +7,7 @@ import com.optimize.elykia.reporting.domain.MonthlyReportRun;
 import com.optimize.elykia.reporting.domain.MonthlyReportFileType;
 import com.optimize.elykia.reporting.infrastructure.persistence.MonthlyReportFileRepository;
 import com.optimize.elykia.reporting.infrastructure.persistence.MonthlyReportRunRepository;
+import com.optimize.elykia.shared.storage.FileSpool;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -15,11 +16,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
@@ -38,6 +36,8 @@ class MonthlyReportPdfPersistenceServiceTest {
     private MonthlyReportOutboxService outboxService;
     @Mock
     private ReportObjectKeyBuilder objectKeyBuilder;
+    @Mock
+    private FileSpool fileSpool;
     @InjectMocks
     private MonthlyReportPdfPersistenceService service;
     @Captor
@@ -70,7 +70,7 @@ class MonthlyReportPdfPersistenceServiceTest {
     }
 
     @Test
-    void persistOrQueuePdf_queuesLocalFileWhenStorageIsUnavailable() throws Exception {
+    void persistOrQueuePdf_queuesSharedCopyWhenStorageIsUnavailable() {
         // Given
         MonthlyReportRun run = run(2026, 8);
         byte[] content = new byte[]{9, 8, 7};
@@ -79,6 +79,7 @@ class MonthlyReportPdfPersistenceServiceTest {
                 .thenReturn("rapport-collector-a.pdf");
         when(storageService.isAvailable()).thenReturn(false);
         when(storageService.getReportsBucket()).thenReturn("monthly-reports");
+        when(fileSpool.put(content)).thenReturn("spool:abc");
 
         // When
         service.persistOrQueuePdf(101L, MonthlyReportFileType.COMMERCIAL, "collector.a", "2026/08/collector-a.pdf", content);
@@ -86,9 +87,7 @@ class MonthlyReportPdfPersistenceServiceTest {
         // Then
         verify(outboxService).enqueue(eq(run), eq(MonthlyReportFileType.COMMERCIAL), eq("collector.a"),
                 eq("monthly-reports"), eq("2026/08/collector-a.pdf"), localFilePathCaptor.capture());
-        Path temporaryPdf = Path.of(localFilePathCaptor.getValue());
-        assertArrayEquals(content, Files.readAllBytes(temporaryPdf));
-        Files.deleteIfExists(temporaryPdf);
+        assertEquals("spool:abc", localFilePathCaptor.getValue());
     }
 
     private MonthlyReportRun run(int year, int month) {

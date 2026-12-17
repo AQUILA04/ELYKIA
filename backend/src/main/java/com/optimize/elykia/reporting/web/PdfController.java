@@ -3,6 +3,7 @@ package com.optimize.elykia.reporting.web;
 import com.lowagie.text.DocumentException;
 import com.optimize.common.entities.util.DateUtils;
 import com.optimize.elykia.finance.application.AccountingDayService;
+import com.optimize.elykia.reporting.application.ItemReleaseStorage;
 import com.optimize.elykia.reporting.application.PdfService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -13,12 +14,12 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.format.annotation.DateTimeFormat;
-import java.io.*;
-import java.nio.file.*;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.time.LocalDate;
-import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -28,130 +29,73 @@ import java.util.zip.ZipOutputStream;
 @Slf4j
 @CrossOrigin
 public class PdfController {
-    private final String baseDir = System.getProperty("user.home") + "/.optimize-elykia-core/item-release/";
     private final AccountingDayService accountingDayService;
     private final PdfService pdfService;
+    private final ItemReleaseStorage itemReleases;
 
     @GetMapping("/list-today-files")
     public List<String> listTodayFiles() {
-        String todayFolder = DateUtils.simpleDateFormat(accountingDayService.getOpenAccountingDate());
-        File dir = new File(baseDir + todayFolder.replaceAll(" ", "-"));
-        if (!dir.exists() || !dir.isDirectory()) return List.of();
-        return List.of(dir.list((d, name) -> name.endsWith(".pdf")));
+        return itemReleases.list(todayFolder());
     }
 
     @GetMapping("/download/{filename}")
-    public ResponseEntity<Resource> downloadFile(@PathVariable String filename) throws IOException {
-        String todayFolder = DateUtils.simpleDateFormat(accountingDayService.getOpenAccountingDate());
-        Path file = Paths.get(baseDir + todayFolder.replaceAll(" ", "-"), filename);
-        if (!Files.exists(file)) return ResponseEntity.notFound().build();
-        InputStreamResource resource = new InputStreamResource(new FileInputStream(file.toFile()));
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + filename)
-                .contentType(MediaType.APPLICATION_PDF)
-                .body(resource);
+    public ResponseEntity<Resource> downloadFile(@PathVariable String filename) {
+        byte[] content = itemReleases.read(todayFolder(), filename);
+        if (content == null) return ResponseEntity.notFound().build();
+        return attachment(filename, MediaType.APPLICATION_PDF, content);
     }
 
     @GetMapping("/list-old-files")
     public List<String> listOldFolders() {
-        try {
-            String todayFolder = DateUtils.simpleDateFormat(accountingDayService.getOpenAccountingDate());
-            String todayFolderName = todayFolder.replaceAll(" ", "-");
-
-            File baseDirectory = new File(baseDir);
-
-            if (!baseDirectory.exists() || !baseDirectory.isDirectory()) {
-                return List.of();
-            }
-
-            File[] files = baseDirectory.listFiles();
-            if (files == null) {
-                return List.of();
-            }
-
-            return Arrays.stream(files)
-                    .filter(File::isDirectory)
-                    .filter(dir -> !dir.getName().equals(todayFolderName))
-                    .map(File::getName)
-                    .collect(Collectors.toList());
-
-        } catch (SecurityException e) {
-            // Gestion des erreurs de permission
-            return List.of();
-        }
+        String today = todayFolder();
+        return itemReleases.days().stream().filter(day -> !day.equals(today)).toList();
     }
 
     @GetMapping("/download-all-today")
     public ResponseEntity<Resource> downloadAllToday() throws IOException {
-        String todayFolder = DateUtils.simpleDateFormat(accountingDayService.getOpenAccountingDate());
-        File dir = new File(baseDir + todayFolder.replaceAll(" ", "-") + File.separator);
-        File[] files = dir.listFiles((d, name) -> name.endsWith(".pdf"));
-        if (files == null || files.length == 0) return ResponseEntity.notFound().build();
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        try (ZipOutputStream zos = new ZipOutputStream(baos)) {
-            for (File pdf : files) {
-                zos.putNextEntry(new ZipEntry(pdf.getName()));
-                Files.copy(pdf.toPath(), zos);
-                zos.closeEntry();
-            }
-        }
-        InputStreamResource resource = new InputStreamResource(new ByteArrayInputStream(baos.toByteArray()));
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=all-today-pdfs.zip")
-                .contentType(MediaType.APPLICATION_OCTET_STREAM)
-                .body(resource);
+        String today = todayFolder();
+        return zip(today, itemReleases.list(today), "all-today-pdfs.zip");
     }
 
     @PostMapping("/download-selected")
     public ResponseEntity<Resource> downloadSelected(@RequestBody List<String> filenames) throws IOException {
-        String todayFolder = DateUtils.simpleDateFormat(accountingDayService.getOpenAccountingDate());
-        File dir = new File(baseDir + todayFolder.replaceAll(" ", "-"));
-        
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        try (ZipOutputStream zos = new ZipOutputStream(baos)) {
-            for (String filename : filenames) {
-                File pdf = new File(dir, filename);
-                if (pdf.exists() && pdf.isFile()) {
-                    zos.putNextEntry(new ZipEntry(filename));
-                    Files.copy(pdf.toPath(), zos);
-                    zos.closeEntry();
-                }
-            }
-        }
-        
-        if (baos.size() == 0) return ResponseEntity.notFound().build();
-        
-        InputStreamResource resource = new InputStreamResource(new ByteArrayInputStream(baos.toByteArray()));
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=selected-pdfs.zip")
-                .contentType(MediaType.APPLICATION_OCTET_STREAM)
-                .body(resource);
+        return zip(todayFolder(), filenames, "selected-pdfs.zip");
     }
 
 
     @GetMapping("/download-by-release-date/{releaseDate}")
     public ResponseEntity<Resource> downloadAllByReleaseDate(@PathVariable String releaseDate) throws IOException {
-        File dir = new File(baseDir + releaseDate + File.separator);
-        log.debug("DOSSIER DE ITEM-RELEASE"+dir.getAbsolutePath());
-        File[] files = dir.listFiles((d, name) -> name.endsWith(".pdf"));
-        log.debug("FICHIER DE ITEM-RELEASE"+files.length);
-        if (files == null || files.length == 0) return ResponseEntity.notFound().build();
+        return zip(releaseDate, itemReleases.list(releaseDate), "SORTIE_ARTICLES_" + releaseDate + ".zip");
+    }
+
+    private String todayFolder() {
+        return DateUtils.simpleDateFormat(accountingDayService.getOpenAccountingDate()).replaceAll(" ", "-");
+    }
+
+    private ResponseEntity<Resource> zip(String day, List<String> filenames, String zipName) throws IOException {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        int entries = 0;
         try (ZipOutputStream zos = new ZipOutputStream(baos)) {
-            log.debug("TRYING ...");
-            for (File pdf : files) {
-                zos.putNextEntry(new ZipEntry(pdf.getName()));
-                Files.copy(pdf.toPath(), zos);
+            for (String filename : filenames) {
+                byte[] content = itemReleases.read(day, filename);
+                if (content == null) continue;
+                zos.putNextEntry(new ZipEntry(filename));
+                zos.write(content);
                 zos.closeEntry();
+                entries++;
             }
         }
-        InputStreamResource resource = new InputStreamResource(new ByteArrayInputStream(baos.toByteArray()));
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=SORTIE_ARTICLES_"+releaseDate+".zip")
-                .contentType(MediaType.APPLICATION_OCTET_STREAM)
-                .body(resource);
+        if (entries == 0) return ResponseEntity.notFound().build();
+        return attachment(zipName, MediaType.APPLICATION_OCTET_STREAM, baos.toByteArray());
     }
-    
+
+    private static ResponseEntity<Resource> attachment(String filename, MediaType type, byte[] content) {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + filename)
+                .contentType(type)
+                .body(new InputStreamResource(new ByteArrayInputStream(content)));
+    }
+
     @GetMapping("/download-reception/{id}")
     public ResponseEntity<Resource> downloadStockReceptionPdf(@PathVariable Long id) throws DocumentException {
         InputStream resource = pdfService.generateStockReceptionPdf(id);

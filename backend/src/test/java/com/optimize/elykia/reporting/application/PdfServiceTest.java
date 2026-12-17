@@ -53,6 +53,8 @@ class PdfServiceTest {
     @Mock
     private PrintOperationDto printOperation;
     @Mock
+    private ItemReleaseStorage itemReleaseStorage;
+    @Mock
     private ItemReleaseSheetDto itemReleaseSheet;
     @Mock
     private StockReceptionDto stockReception;
@@ -196,6 +198,7 @@ class PdfServiceTest {
                 accountingDayService,
                 orderService,
                 inventoryService,
-                stockReceptionService);
+                stockReceptionService,
+                itemReleaseStorage);
     }
 }

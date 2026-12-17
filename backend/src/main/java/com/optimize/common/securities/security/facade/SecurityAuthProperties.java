@@ -99,6 +99,8 @@ public class SecurityAuthProperties {
         private boolean reuseRefreshTokens = false;
         private boolean requirePkce = true;
         private String jwkPrivateKeyPem = "";
+        /** Développement seulement : générer une clé au démarrage quand aucune n'est fournie. */
+        private boolean allowEphemeralKey = false;
         private String jwkPreviousPublicKeyPem = "";
         private String jwkKeyId = "elykia-rsa-primary";
         private String jwkPreviousKeyId = "elykia-rsa-previous";

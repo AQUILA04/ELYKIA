@@ -1,5 +1,6 @@
 package com.optimize.elykia.ai.application;
 
+import com.optimize.common.securities.redis.TestRateLimitStores;
 import com.optimize.elykia.ai.domain.AiRateLimitExceededException;
 import com.optimize.elykia.ai.infrastructure.config.AiProperties;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,7 +31,7 @@ class AiRateLimiterTest {
         when(aiProperties.getRateLimitPerUserPerDay()).thenReturn(10);
         when(aiProperties.getRateLimitPerUserPerWeek()).thenReturn(20);
         Clock fixed = Clock.fixed(Instant.parse("2026-12-17T10:00:00Z"), ZoneOffset.UTC);
-        rateLimiter = new AiRateLimiter(aiProperties, fixed);
+        rateLimiter = new AiRateLimiter(aiProperties, fixed, TestRateLimitStores.local());
     }
 
     @Test

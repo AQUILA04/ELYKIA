@@ -7,6 +7,7 @@ import com.optimize.elykia.organization.infrastructure.persistence.StaffAlertLog
 import com.optimize.elykia.organization.infrastructure.persistence.StaffContractRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +30,7 @@ public class StaffContractAlertScheduler {
     private final Clock clock;
 
     @Scheduled(cron = "0 30 6 * * *")
+    @SchedulerLock(name = "staffContractAlerts", lockAtLeastFor = "PT2M", lockAtMostFor = "PT30M")
     @Transactional
     public int scanAndEmitAlerts() {
         LocalDate today = LocalDate.now(clock);

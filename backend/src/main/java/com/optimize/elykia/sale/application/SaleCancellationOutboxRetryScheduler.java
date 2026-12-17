@@ -4,13 +4,13 @@ import com.optimize.elykia.sale.domain.SaleCancellationOutboxEntry;
 import com.optimize.elykia.shared.domain.MonthlyReportOutboxStatus;
 import com.optimize.elykia.sale.infrastructure.persistence.SaleCancellationOutboxEntryRepository;
 import com.optimize.elykia.finance.application.MonthlyReportStorageService;
+import com.optimize.elykia.shared.storage.FileSpool;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -23,8 +23,10 @@ public class SaleCancellationOutboxRetryScheduler {
 
     private final MonthlyReportStorageService minioStorageService;
     private final SaleCancellationOutboxEntryRepository outboxRepository;
+    private final FileSpool fileSpool;
 
     @Scheduled(fixedDelay = 300_000) // toutes les 5 minutes
+    @SchedulerLock(name = "retrySaleCancellationUploads", lockAtLeastFor = "PT4M", lockAtMostFor = "PT30M")
     public void retryPendingUploads() {
         if (!minioStorageService.isAvailable()) {
             return;
@@ -47,14 +49,14 @@ public class SaleCancellationOutboxRetryScheduler {
                 entry.setLastAttemptAt(LocalDateTime.now());
                 outboxRepository.save(entry);
 
-                byte[] content = Files.readAllBytes(Path.of(entry.getLocalFilePath()));
+                byte[] content = fileSpool.read(entry.getLocalFilePath());
                 minioStorageService.upload(entry.getStorageKey(), content);
 
                 entry.setStatus(MonthlyReportOutboxStatus.DONE);
                 outboxRepository.save(entry);
 
-                // Suppression propre du fichier local après upload réussi
-                Files.deleteIfExists(Path.of(entry.getLocalFilePath()));
+                // Libération du tampon après upload réussi
+                fileSpool.delete(entry.getLocalFilePath());
                 log.info("Upload outbox réussi pour le fichier {}", entry.getStorageKey());
             } catch (Exception e) {
                 log.error("Échec du retry outbox pour {}: {}", entry.getStorageKey(), e.getMessage());

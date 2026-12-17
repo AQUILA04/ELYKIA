@@ -1,5 +1,6 @@
 package com.optimize.elykia.bootstrap.config;
 
+import com.optimize.common.securities.config.ClusterInitLock;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.models.UserPermission;
 import com.optimize.common.securities.security.services.UserService;
@@ -26,6 +27,8 @@ import java.util.stream.Collectors;
 @Slf4j
 public class StorekeeperManagerPermissionsInit implements ApplicationListener<ApplicationReadyEvent> {
 
+    private final ClusterInitLock clusterInitLock;
+
     private static final List<String> MANAGER_PROFILES = List.of(
             "STOREKEEPER_MANAGER", "GESTIONNAIRE", "ADMIN", "SUPER_ADMIN"
     );
@@ -46,17 +49,19 @@ public class StorekeeperManagerPermissionsInit implements ApplicationListener<Ap
 
     @Override
     public void onApplicationEvent(@NonNull ApplicationReadyEvent event) {
-        try {
-            transactionTemplate.executeWithoutResult(status -> {
-                grant(MANAGER_PROFILES, UserPermissionConstant.STOREKEEPER_MANAGER);
-                grant(MANAGER_PROFILES, UserPermissionConstant.INTER_AGENCY_STOCK_TRANSFER);
-                for (String perm : BASE_STOREKEEPER_PERMISSIONS) {
-                    grant(List.of("STOREKEEPER_MANAGER"), perm);
-                }
-            });
-        } catch (Exception exception) {
-            log.warn("Impossible d'accorder les permissions de Chef Magasinier : {}", exception.getMessage());
-        }
+        clusterInitLock.run(() -> {
+            try {
+                transactionTemplate.executeWithoutResult(status -> {
+                    grant(MANAGER_PROFILES, UserPermissionConstant.STOREKEEPER_MANAGER);
+                    grant(MANAGER_PROFILES, UserPermissionConstant.INTER_AGENCY_STOCK_TRANSFER);
+                    for (String perm : BASE_STOREKEEPER_PERMISSIONS) {
+                        grant(List.of("STOREKEEPER_MANAGER"), perm);
+                    }
+                });
+            } catch (Exception exception) {
+                log.warn("Impossible d'accorder les permissions de Chef Magasinier : {}", exception.getMessage());
+            }
+        });
     }
 
     private void grant(List<String> profiles, String permission) {

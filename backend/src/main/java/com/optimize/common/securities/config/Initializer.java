@@ -14,6 +14,8 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 @Slf4j
 public class Initializer implements ApplicationListener<ApplicationReadyEvent> {
+
+    private final ClusterInitLock clusterInitLock;
     private final UserProfilService userProfilService;
     private final UserPermissionService userPermissionService;
     private final UserService userService;
@@ -21,12 +23,14 @@ public class Initializer implements ApplicationListener<ApplicationReadyEvent> {
 
     @Override
     public void onApplicationEvent(ApplicationReadyEvent event) {
-        userProfilService.initProfil();
-        userPermissionService.initPermissions();
-        userProfilService.initProfilesPermissions();
-        userService.initUsers();
-        deploymentLicenceService.initDeploy();
+        clusterInitLock.run(() -> {
+            userProfilService.initProfil();
+            userPermissionService.initPermissions();
+            userProfilService.initProfilesPermissions();
+            userService.initUsers();
+            deploymentLicenceService.initDeploy();
 
-        log.info("*** APPLICATION INITIALIZE SUCCESSFUL {} ***", event.getTimeTaken());
+            log.info("*** APPLICATION INITIALIZE SUCCESSFUL {} ***", event.getTimeTaken());
+        });
     }
 }

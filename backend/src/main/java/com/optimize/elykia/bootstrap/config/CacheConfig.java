@@ -1,6 +1,7 @@
 package com.optimize.elykia.bootstrap.config;
 
 
+import com.optimize.common.securities.redis.SharedRedis;
 import com.optimize.elykia.shared.cache.CacheNames;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import org.springframework.cache.CacheManager;
@@ -16,7 +17,7 @@ import java.util.concurrent.TimeUnit;
 public class CacheConfig {
 
     @Bean
-    public CacheManager cacheManager() {
+    public CacheManager cacheManager(SharedRedis redis) {
         CaffeineCacheManager cacheManager = new CaffeineCacheManager(
                 CacheNames.PROMOTERS,
                 CacheNames.ARTICLES_ENABLED_LIST,
@@ -35,6 +36,8 @@ public class CacheConfig {
         cacheManager.setCaffeine(Caffeine.newBuilder()
                 .maximumSize(500)
                 .expireAfterWrite(5, TimeUnit.MINUTES));
-        return cacheManager;
+        DistributedCacheManager distributed = new DistributedCacheManager(cacheManager, redis);
+        distributed.listen();
+        return distributed;
     }
 }

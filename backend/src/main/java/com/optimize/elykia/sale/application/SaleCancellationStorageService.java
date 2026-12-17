@@ -8,15 +8,11 @@ import com.optimize.elykia.sale.domain.SaleCancellationFileType;
 import com.optimize.elykia.sale.infrastructure.persistence.SaleCancellationFileRepository;
 import com.optimize.elykia.sale.infrastructure.persistence.SaleCancellationOutboxEntryRepository;
 import com.optimize.elykia.finance.application.MonthlyReportStorageService;
+import com.optimize.elykia.shared.storage.FileSpool;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.io.File;
-import java.io.FileOutputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.LocalDateTime;
 
 @Service
@@ -27,9 +23,7 @@ public class SaleCancellationStorageService {
     private final MonthlyReportStorageService minioStorageService;
     private final SaleCancellationFileRepository fileRepository;
     private final SaleCancellationOutboxEntryRepository outboxRepository;
-
-    @Value("${app.cancellation.local-storage-path:./outbox/cancellations}")
-    private String localStoragePath;
+    private final FileSpool fileSpool;
 
     public boolean isMinioAvailable() {
         return minioStorageService.isAvailable();
@@ -64,7 +58,7 @@ public class SaleCancellationStorageService {
         }
 
         if (!uploadedToMinio) {
-            saveLocalAndRecordOutbox(run, fileType, storageKey, fileName, content);
+            spoolAndRecordOutbox(run, fileType, storageKey, fileName, content);
         }
 
         SaleCancellationFile fileRecord = new SaleCancellationFile();
@@ -81,34 +75,25 @@ public class SaleCancellationStorageService {
         return fileRepository.save(fileRecord);
     }
 
-    private void saveLocalAndRecordOutbox(
+    private void spoolAndRecordOutbox(
             SaleCancellationRun run,
             SaleCancellationFileType fileType,
             String storageKey,
             String fileName,
             byte[] content) {
         try {
-            File dir = new File(localStoragePath, "run_" + run.getId());
-            if (!dir.exists()) {
-                dir.mkdirs();
-            }
-            File localFile = new File(dir, fileName);
-            try (FileOutputStream fos = new FileOutputStream(localFile)) {
-                fos.write(content);
-            }
-
             SaleCancellationOutboxEntry outbox = new SaleCancellationOutboxEntry();
             outbox.setRun(run);
             outbox.setFileType(fileType);
             outbox.setStorageKey(storageKey);
-            outbox.setLocalFilePath(localFile.getAbsolutePath());
+            outbox.setLocalFilePath(fileSpool.put(content));
             outbox.setStatus(MonthlyReportOutboxStatus.PENDING);
             outbox.setRetryCount(0);
             outboxRepository.save(outbox);
-            log.info("Fichier d'audit sauvegardé localement en outbox: {}", localFile.getAbsolutePath());
+            log.info("Fichier d'audit mis en attente de dépôt: {}", storageKey);
         } catch (Exception e) {
-            log.error("Erreur critique lors de la sauvegarde locale outbox du fichier {}: {}", fileName, e.getMessage(), e);
-            throw new RuntimeException("Impossible d'archiver le PDF d'audit localement : " + fileName, e);
+            log.error("Erreur critique lors de la mise en attente du fichier {}: {}", fileName, e.getMessage(), e);
+            throw new RuntimeException("Impossible d'archiver le PDF d'audit : " + fileName, e);
         }
     }
 
@@ -122,15 +107,14 @@ public class SaleCancellationStorageService {
             }
         }
 
-        // Fallback local filesystem si le fichier est encore en outbox locale
+        // Pas encore déposé : lecture du tampon, puis d'un ancien fichier local
         try {
-            File dir = new File(localStoragePath, "run_" + file.getRun().getId());
-            File localFile = new File(dir, file.getFileName());
-            if (localFile.exists()) {
-                return Files.readAllBytes(localFile.toPath());
+            var pending = outboxRepository.findFirstByStorageKeyOrderByIdDesc(file.getStorageKey());
+            if (pending.isPresent() && pending.get().getStatus() != MonthlyReportOutboxStatus.DONE) {
+                return fileSpool.read(pending.get().getLocalFilePath());
             }
         } catch (Exception e) {
-            log.error("Erreur lors de la lecture du fallback local pour {}: {}", file.getFileName(), e.getMessage());
+            log.error("Erreur lors de la lecture du fichier en attente {}: {}", file.getFileName(), e.getMessage());
         }
 
         throw new RuntimeException("Fichier d'audit indisponible pour le moment (" + file.getFileName() + ")");

@@ -1,5 +1,8 @@
 package com.optimize.elykia.ai.application;
 
+import com.optimize.common.securities.config.ClusterInitLock;
+import com.optimize.common.securities.redis.SharedRedis;
+import jakarta.annotation.PostConstruct;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.elykia.ai.domain.AiProviderConfig;
 import com.optimize.elykia.ai.infrastructure.config.AiProperties;
@@ -19,6 +22,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.UUID;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -45,7 +49,12 @@ public class AiProviderConfigService {
     public record ResolvedProvider(String provider, String model, String baseUrl,
                                    String apiKey, String projectId, String location) {}
 
-    public record ProviderConfigChangedEvent(String provider) {}
+    /** {@code remote} : changement validé sur une autre instance. */
+    public record ProviderConfigChangedEvent(String provider, boolean remote) {
+        public ProviderConfigChangedEvent(String provider) {
+            this(provider, false);
+        }
+    }
 
     private final AiProviderConfigRepository repository;
     private final AiSecretCipher cipher;
@@ -53,13 +62,21 @@ public class AiProviderConfigService {
     private final Environment environment;
     private final Clock clock;
     private final ApplicationEventPublisher eventPublisher;
+    private final ClusterInitLock clusterInitLock;
+    private final SharedRedis redis;
 
+    private static final String CHANNEL = "ai-provider";
+    private final String instanceId = UUID.randomUUID().toString();
     private final AtomicReference<ResolvedProvider> activeCache = new AtomicReference<>();
     private final AtomicLong cacheGeneration = new AtomicLong();
 
     @EventListener(ApplicationReadyEvent.class)
     @Transactional
     public void seedFromEnvironmentIfMissing() {
+        clusterInitLock.run(this::seedMissingProviders);
+    }
+
+    private void seedMissingProviders() {
         try {
             String defaultProvider = normalize(aiProperties.getProvider());
             if (!SUPPORTED_PROVIDERS.contains(defaultProvider)) {
@@ -210,6 +227,19 @@ public class AiProviderConfigService {
     public void onConfigurationCommitted(ProviderConfigChangedEvent event) {
         cacheGeneration.incrementAndGet();
         activeCache.set(null);
+        if (!event.remote()) {
+            redis.publish(CHANNEL, instanceId + "|" + event.provider());
+        }
+    }
+
+    @PostConstruct
+    void listenToOtherInstances() {
+        redis.subscribe(CHANNEL, message -> {
+            String[] parts = message.split("\\|", 2);
+            if (parts.length == 2 && !instanceId.equals(parts[0])) {
+                eventPublisher.publishEvent(new ProviderConfigChangedEvent(parts[1], true));
+            }
+        });
     }
 
     private void seedIfMissing(String provider, String displayName, String model, String baseUrl,

@@ -56,9 +56,14 @@ public class SecurityAuthConfigurationValidator {
                 throw new IllegalStateException(
                         "Configuration OAuth2 EMBEDDED invalide : SECURITY_OAUTH2_EMBEDDED_ISSUER doit être défini.");
             }
-            if (isProd && !StringUtils.hasText(emb.getJwkPrivateKeyPem())) {
-                throw new IllegalStateException(
-                        "Sécurité prod : SECURITY_OAUTH2_JWK_PRIVATE_KEY_PEM est obligatoire lorsque security.auth.oauth2.provider=EMBEDDED en profil prod.");
+            if (!StringUtils.hasText(emb.getJwkPrivateKeyPem())) {
+                if (isProd || !emb.isAllowEphemeralKey()) {
+                    throw new IllegalStateException(
+                            "SECURITY_OAUTH2_JWK_PRIVATE_KEY_PEM est obligatoire lorsque security.auth.oauth2.provider=EMBEDDED : "
+                                    + "chaque instance signerait sinon avec sa propre clé. En développement sur une seule instance, "
+                                    + "SECURITY_OAUTH2_ALLOW_EPHEMERAL_KEY=true l'autorise.");
+                }
+                log.warn("Clé RSA éphémère autorisée : les jetons ne valent que pour cette instance et jusqu'à son arrêt.");
             }
         }
     }

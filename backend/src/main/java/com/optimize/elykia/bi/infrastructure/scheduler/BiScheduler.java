@@ -39,6 +39,7 @@ public class BiScheduler {
      * Calcule les performances commerciales mensuelles le 1er de chaque mois à 2h
      */
     @Scheduled(cron = "0 0 2 1 * *")
+    @SchedulerLock(name = "calculateMonthlyPerformances", lockAtLeastFor = "PT2M", lockAtMostFor = "PT1H")
     public void calculateMonthlyPerformances() {
         try {
             log.info("Calcul des performances commerciales mensuelles...");
@@ -57,6 +58,7 @@ public class BiScheduler {
      * Calcule les performances hebdomadaires tous les lundis à 3h
      */
     @Scheduled(cron = "0 0 3 * * MON")
+    @SchedulerLock(name = "calculateWeeklyPerformances", lockAtLeastFor = "PT2M", lockAtMostFor = "PT1H")
     public void calculateWeeklyPerformances() {
         try {
             log.info("Calcul des performances commerciales hebdomadaires...");

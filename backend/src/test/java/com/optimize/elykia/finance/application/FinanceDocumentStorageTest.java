@@ -6,8 +6,11 @@ import com.optimize.elykia.client.storage.MinioStorageService;
 import com.optimize.elykia.finance.domain.FinanceDocumentOutboxEntry;
 import com.optimize.elykia.finance.infrastructure.persistence.FinanceDocumentOutboxRepository;
 import com.optimize.elykia.shared.domain.MonthlyReportOutboxStatus;
+import com.optimize.elykia.shared.storage.FileSpool;
+import com.optimize.elykia.shared.storage.TestFileSpools;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.ArgumentCaptor;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,6 +30,8 @@ class FinanceDocumentStorageTest {
     @TempDir
     Path root;
 
+    private final FileSpool spool = TestFileSpools.inMemory();
+
     @Test
     void aTextFileIsRejected() {
         CustomValidationException error = assertThrows(CustomValidationException.class,
@@ -45,7 +50,7 @@ class FinanceDocumentStorageTest {
     }
 
     @Test
-    void aMinioOutageKeepsTheExpenseAndALocalCopy() throws Exception {
+    void aMinioOutageKeepsTheExpenseAndASharedCopy() throws Exception {
         MinioStorageService minio = mock(MinioStorageService.class);
         when(minio.isAvailable()).thenReturn(false);
         FinanceDocumentOutboxRepository outbox = mock(FinanceDocumentOutboxRepository.class);
@@ -55,12 +60,13 @@ class FinanceDocumentStorageTest {
         byte[] content = new byte[] {1, 2, 3};
         storage(minio, outbox).store("finance/expenses/4/9/receipt", new FinanceDocument("recu.jpg", "image/jpeg", content));
 
-        assertTrue(Files.exists(root.resolve("finance/expenses/4/9/receipt")));
-        verify(outbox).save(any(FinanceDocumentOutboxEntry.class));
+        ArgumentCaptor<FinanceDocumentOutboxEntry> saved = ArgumentCaptor.forClass(FinanceDocumentOutboxEntry.class);
+        verify(outbox).save(saved.capture());
+        assertArrayEquals(content, spool.read(saved.getValue().getLocalFilePath()));
     }
 
     @Test
-    void theReceiptOpensFromTheLocalCopy() throws Exception {
+    void aReceiptLeftOnDiskByAnOlderVersionStillOpens() throws Exception {
         Path file = root.resolve("finance/bank-deposits/4/3/slip");
         Files.createDirectories(file.getParent());
         Files.write(file, new byte[] {9, 8});
@@ -80,6 +86,6 @@ class FinanceDocumentStorageTest {
     }
 
     private FinanceDocumentStorage storage(MinioStorageService minio, FinanceDocumentOutboxRepository outbox) {
-        return new FinanceDocumentStorage(minio, mock(MinioProperties.class), outbox, root.toString());
+        return new FinanceDocumentStorage(minio, mock(MinioProperties.class), outbox, spool);
     }
 }

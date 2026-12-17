@@ -1,5 +1,6 @@
 package com.optimize.elykia.bootstrap.config;
 
+import com.optimize.common.securities.config.ClusterInitLock;
 import com.optimize.common.securities.models.Parameter;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.models.UserPermission;
@@ -28,6 +29,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Slf4j
 public class FinancePermissionsInit implements ApplicationListener<ApplicationReadyEvent> {
+
+    private final ClusterInitLock clusterInitLock;
 
     private static final List<String> ALL = List.of(
             UserPermissionConstant.FINANCE_VIEW,
@@ -94,22 +97,24 @@ public class FinancePermissionsInit implements ApplicationListener<ApplicationRe
 
     @Override
     public void onApplicationEvent(@NonNull ApplicationReadyEvent event) {
-        try {
-            transactionTemplate.executeWithoutResult(status -> {
-                ALL.forEach(this::ensure);
-                if (GRANT_VERSION.equals(parameters.getValue(GRANT_MARKER))) {
-                    // Déjà accordées : un retrait fait à la main n'est pas annulé au redémarrage.
-                    return;
-                }
-                grant(List.of("SECRETARY"), SECRETARY);
-                grant(List.of("GESTIONNAIRE", "ADMIN", "SUPER_ADMIN"), MANAGER);
-                grant(List.of("ADMIN", "SUPER_ADMIN"), ADMIN);
-                grant(List.of("CASHIER"), List.of(UserPermissionConstant.FINANCE_VIEW));
-                markGranted();
-            });
-        } catch (Exception exception) {
-            log.warn("Impossible d'accorder les permissions Finance : {}", exception.getMessage());
-        }
+        clusterInitLock.run(() -> {
+            try {
+                transactionTemplate.executeWithoutResult(status -> {
+                    ALL.forEach(this::ensure);
+                    if (GRANT_VERSION.equals(parameters.getValue(GRANT_MARKER))) {
+                        // Déjà accordées : un retrait fait à la main n'est pas annulé au redémarrage.
+                        return;
+                    }
+                    grant(List.of("SECRETARY"), SECRETARY);
+                    grant(List.of("GESTIONNAIRE", "ADMIN", "SUPER_ADMIN"), MANAGER);
+                    grant(List.of("ADMIN", "SUPER_ADMIN"), ADMIN);
+                    grant(List.of("CASHIER"), List.of(UserPermissionConstant.FINANCE_VIEW));
+                    markGranted();
+                });
+            } catch (Exception exception) {
+                log.warn("Impossible d'accorder les permissions Finance : {}", exception.getMessage());
+            }
+        });
     }
 
     private void markGranted() {

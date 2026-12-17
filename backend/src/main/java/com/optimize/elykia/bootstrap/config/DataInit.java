@@ -1,5 +1,6 @@
 package com.optimize.elykia.bootstrap.config;
 
+import com.optimize.common.securities.config.ClusterInitLock;
 import com.optimize.elykia.client.service.ClientService;
 import com.optimize.elykia.organization.application.UserManagement;
 import lombok.RequiredArgsConstructor;
@@ -13,12 +14,16 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 @Slf4j
 public class DataInit implements ApplicationListener<ApplicationReadyEvent> {
+
+    private final ClusterInitLock clusterInitLock;
     private final UserManagement userManagement;
     private final ClientService clientService;
 
     @Override
     public void onApplicationEvent(@NonNull ApplicationReadyEvent event) {
-        clientService.initClient();
-        log.info("APPLICATION INITIALIZED SUCCESSFUL !!!");
+        clusterInitLock.run(() -> {
+            clientService.initClient();
+            log.info("APPLICATION INITIALIZED SUCCESSFUL !!!");
+        });
     }
 }

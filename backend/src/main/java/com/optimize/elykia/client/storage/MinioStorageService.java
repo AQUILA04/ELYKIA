@@ -1,6 +1,7 @@
 package com.optimize.elykia.client.storage;
 
 import java.io.InputStream;
+import java.util.List;
 
 public interface MinioStorageService {
 
@@ -23,4 +24,7 @@ public interface MinioStorageService {
     boolean exists(String objectKey);
 
     boolean isAvailable();
+
+    /** Clés des objets sous le préfixe, sous-dossiers compris. */
+    List<String> listObjectKeys(String bucket, String prefix);
 }

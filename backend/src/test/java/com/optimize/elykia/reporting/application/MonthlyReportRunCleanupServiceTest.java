@@ -6,6 +6,7 @@ import com.optimize.elykia.reporting.domain.MonthlyReportOutboxEntry;
 import com.optimize.elykia.reporting.infrastructure.persistence.MonthlyReportFileRepository;
 import com.optimize.elykia.reporting.infrastructure.persistence.MonthlyReportOutboxEntryRepository;
 import com.optimize.elykia.reporting.infrastructure.persistence.MonthlyReportSnapshotRepository;
+import com.optimize.elykia.shared.storage.FileSpool;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -28,6 +29,8 @@ class MonthlyReportRunCleanupServiceTest {
     private MonthlyReportSnapshotRepository snapshotRepository;
     @Mock
     private MonthlyReportStorageService storageService;
+    @Mock
+    private FileSpool fileSpool;
     @InjectMocks
     private MonthlyReportRunCleanupService service;
 

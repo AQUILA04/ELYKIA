@@ -22,7 +22,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mock.web.MockHttpSession;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
@@ -38,6 +39,8 @@ import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.util.Base64;
 import java.util.Set;
+
+import jakarta.servlet.http.Cookie;
 
 import javax.sql.DataSource;
 import org.springframework.beans.BeansException;
@@ -66,6 +69,7 @@ import org.springframework.test.annotation.DirtiesContext;
         "security.auth.mode=OAUTH2",
         "security.auth.oauth2.provider=EMBEDDED",
         "security.auth.oauth2.embedded.issuer=http://localhost",
+        "security.auth.oauth2.embedded.allow-ephemeral-key=true",
         "security.auth.oauth2.embedded.web-redirect-uris=http://localhost:4200/auth/callback",
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.flyway.enabled=false",
@@ -185,12 +189,14 @@ class SecurityAuthFacadeEmbeddedOAuth2IntegrationTest extends IntegrationTestSup
                         .param("password", "SecretPass123!"))
                 .andExpect(status().is3xxRedirection())
                 .andReturn();
-        MockHttpSession session = (MockHttpSession) loginResult.getRequest().getSession(false);
+        // La session est en base : une autre instance la relirait à partir du seul cookie.
+        Cookie session = loginResult.getResponse().getCookie("SESSION");
         assertThat(session).isNotNull();
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM spring_session", Long.class)).isPositive();
 
         // 5. Requête /oauth2/authorize SANS PKCE -> refusée (400 / redirect error)
         MvcResult noPkce = mockMvc.perform(get("/oauth2/authorize")
-                        .session(session)
+                        .cookie(session)
                         .queryParam("response_type", "code")
                         .queryParam("client_id", "elykia-web")
                         .queryParam("redirect_uri", "http://localhost:4200/auth/callback")
@@ -205,7 +211,7 @@ class SecurityAuthFacadeEmbeddedOAuth2IntegrationTest extends IntegrationTestSup
         String codeChallenge = s256Challenge(codeVerifier);
 
         MvcResult authorizeResult = mockMvc.perform(get("/oauth2/authorize")
-                        .session(session)
+                        .cookie(session)
                         .queryParam("response_type", "code")
                         .queryParam("client_id", "elykia-web")
                         .queryParam("redirect_uri", "http://localhost:4200/auth/callback")
@@ -276,6 +282,8 @@ class SecurityAuthFacadeEmbeddedOAuth2IntegrationTest extends IntegrationTestSup
     }
 
     private static void createOAuth2Tables(JdbcTemplate jdbcTemplate) {
+        new ResourceDatabasePopulator(new ClassPathResource("db/migration/V126__multi_instance_shared_state.sql"))
+                .execute(jdbcTemplate.getDataSource());
         jdbcTemplate.execute("""
                 CREATE TABLE IF NOT EXISTS oauth2_registered_client (
                     id VARCHAR(100) NOT NULL PRIMARY KEY,
