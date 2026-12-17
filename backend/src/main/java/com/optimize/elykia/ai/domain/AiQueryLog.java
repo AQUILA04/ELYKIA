@@ -52,6 +52,24 @@ public class AiQueryLog {
     @Column(name = "row_count")
     private Integer rowCount;
 
+    @Column(length = 40)
+    private String provider;
+
+    @Column(length = 120)
+    private String model;
+
+    @Column(name = "prompt_tokens")
+    private Integer promptTokens;
+
+    @Column(name = "completion_tokens")
+    private Integer completionTokens;
+
+    @Column(name = "total_tokens")
+    private Integer totalTokens;
+
+    @Column(name = "estimated_cost_usd", precision = 12, scale = 6)
+    private java.math.BigDecimal estimatedCostUsd;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 

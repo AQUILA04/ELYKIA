@@ -9,6 +9,31 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [2.43.0] — 2026-12-17
+
+### Ajouté
+- **Elykia IA — modernisation Spring AI 2.1.0 & Spring Boot 4.2.0 (Lots 0 à 5, migration Flyway `V122`)** :
+  - **Administration multi-providers à chaud (`ai_provider_config`)** : table peuplée au premier démarrage depuis les variables d'environnement (sans écraser les modifications ultérieures), clés API chiffrées au repos en **AES-256-GCM** (`AiSecretCipher`, jamais renvoyées en clair), endpoints `GET/PUT /api/v1/ai/admin/providers` et `POST /api/v1/ai/admin/providers/{provider}/activate`, routage dynamique via `AiChatModelRegistry` / `RoutingChatModel`.
+  - **Session Memory Spring AI 2.1** (`spring-ai-starter-model-session-jdbc`, `SessionAdvisors`) persistée sur `ai_session*` avec compaction asynchrone.
+  - **Streaming SSE** (`POST /api/v1/ai/chat/stream`) exécuté sur **Virtual Threads Java 25** avec propagation `SecurityContext` / `AgencyContext` (`status`, `data`, `sources`, `token`, `done`, `error`).
+  - **Architecture agentique optionnelle** (`elykia.ai.agentic-mode=false` par défaut) : `ToolCallingAdvisor`, `SafeGuardAdvisor` et outils `@Tool` (`searchUserGuide`, `inspectSchema`, `executeReadOnlySql`) recevant `AiUserContext` uniquement via `ToolContext`.
+  - **RAG modulaire & PGVector** : `spring-ai-rag` (`VectorStoreDocumentRetriever`), `spring-ai-starter-model-google-genai-embedding` (multi-provider `gemini` | `ollama` | `openai`), indexation batch idempotente SHA-256 (`ai_guide_index_meta` via `JdbcClient`), filtrage strict par rôle/profil utilisateur (`PROMOTER`, `STOREKEEPER`, `GESTIONNAIRE`, `ADMIN`).
+  - **Observabilité & gouvernance** : colonnes `provider`, `model`, `prompt_tokens`, `completion_tokens`, `total_tokens`, `estimated_cost_usd` sur `ai_query_log`, compteurs Micrometer `ai.tokens.*`, `AiConversationRetentionJob` (ShedLock, `retention-days=90`), et réponse HTTP `429 Too Many Requests` (`AiRateLimitExceededException`).
+
+### Modifié
+- **Sécurité SQL & isolation multi-agences** : `SqlValidator` et `SqlRowLevelFilter` réécrits sur l'AST JSqlParser 5.4 (fin des faux positifs `created_at`/`updated_at`, blocage des fonctions PG dangereuses, parenthésage `WHERE` anti-contournement `OR`, cloisonnement `agency_id` + `commercial_username`, plafond `LIMIT`). Masquage des tables RH/paie (`staff_*`, `payroll_*`) aux profils non autorisés et mise à jour de `sql-examples.json` vers les modèles canoniques (`warehouse_stock_position`, `commercial_stock_request`, `commercial_username`).
+- **Modernisation & performance** : retrait de `@Transactional` sur `AiOrchestratorService.process()` (libère les connexions HikariCP pendant les appels LLM), migration de `SqlExecutionService` vers **`JdbcClient`** en transaction `READ ONLY` (`SET LOCAL statement_timeout`), **schema pruning** (8–14 tables pertinentes au lieu de 136), troncature des résultats formatés (20 lignes), `ResilientChatModel` modernisé avec `RetryTemplate`/`RetryPolicy` Spring Framework 7 (backoff + jitter, multi-provider, retry Reactor sur `stream()`) et `Semaphore`, `AiRateLimiter` avec `Clock` injectée et `ReentrantLock`.
+- **Déploiement Contabo** : alignement de `deploy/docker-compose.{prod,test}.yml` sur `google-genai` (fin des variables Vertex AI Spring AI 1) et passage à `pgvector/pgvector:pg15`.
+
+## Frontend — [3.28.0] — 2026-12-17
+
+### Ajouté
+- **Elykia IA (`features/ai-chat/`)** : onglet **Fournisseurs LLM** (`AiProvidersAdminComponent`, réservé `ROLE_ADMIN`/`ROLE_SUPER_ADMIN`, 0 hex / 0 `font-family`) pour configurer modèle/clé API/endpoint et basculer de LLM à chaud ; consommation streaming SSE (`fetch` + `ReadableStream` + `AbortController`) avec bandeau de statut et bouton **Arrêter** ; KPIs tokens consommés et modèle actif dans `AiAdminStatsComponent`.
+
+### Modifié
+- Migration complète de `features/ai-chat/` en **composants standalone Angular 21** (`AI_CHAT_ROUTES`, suppression de `AiChatModule` et `AiChatRoutingModule`).
+- Conservation du message utilisateur en cas d'erreur d'envoi et alignement de `showSql` sur `health.exposeSql`.
+
 ## Frontend — [3.27.1] — 2026-12-17
 
 ### Fixed

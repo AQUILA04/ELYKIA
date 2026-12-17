@@ -13,6 +13,9 @@ public class AiProperties {
     private String provider = "stub";
     private String model = "qwen2.5-coder:7b";
     private int maxTokens = 4096;
+    private int maxConcurrentCalls = 10;
+    private boolean agenticMode = false;
+    private boolean sessionMemoryEnabled = true;
     private int rateLimitPerUserPerMinute = 15;
     private int rateLimitPerUserPerDay = 20;
     private int rateLimitPerUserPerWeek = 120;
@@ -33,6 +36,7 @@ public class AiProperties {
     @Setter
     public static class Sql {
         private int maxRows = 500;
+        private int maxRowsForFormatting = 20;
         private int timeoutSeconds = 10;
         private int maxRetries = 2;
         private boolean exposeSqlToUser = false;
@@ -40,7 +44,7 @@ public class AiProperties {
         private int maxFewShotExamples = 3;
     }
 
-    /** Réessais sur throttle du fournisseur LLM (429 / RESOURCE_EXHAUSTED, UNAVAILABLE, DEADLINE_EXCEEDED). */
+    /** Réessais sur throttle du fournisseur LLM (429 / 503 / 504, RESOURCE_EXHAUSTED, UNAVAILABLE). */
     @Getter
     @Setter
     public static class Retry {
@@ -48,6 +52,7 @@ public class AiProperties {
         private long initialBackoffMs = 1000;
         private double backoffMultiplier = 2.0;
         private long maxBackoffMs = 5000;
+        private long jitterMs = 250;
     }
 
     @Getter
@@ -55,7 +60,11 @@ public class AiProperties {
     public static class Help {
         private String userGuideIndexPath = "classpath:ai/user-guide-index.json";
         private int topKChunks = 5;
+        private double similarityThreshold = 0.45;
         private boolean embeddingSearchEnabled = false;
-        private String embeddingModel = "nomic-embed-text";
+        /** Provider d'embeddings : none | ollama | gemini | openai */
+        private String embeddingProvider = "gemini";
+        private String embeddingModel = "text-embedding-004";
+        private int embeddingBatchSize = 32;
     }
 }

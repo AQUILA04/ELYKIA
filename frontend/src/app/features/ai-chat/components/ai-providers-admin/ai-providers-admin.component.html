@@ -1,0 +1,111 @@
+<div class="providers-admin">
+  <div class="providers-toolbar">
+    <p class="providers-hint">
+      Initialisés depuis les variables d'environnement au premier démarrage. Les clés API sont chiffrées en base (AES-256-GCM) et jamais renvoyées en clair.
+    </p>
+    <button type="button" class="btn-secondary" (click)="loadProviders()" [disabled]="loading">
+      <mat-icon>refresh</mat-icon>
+      Actualiser
+    </button>
+  </div>
+
+  @if (loading) {
+    <div class="providers-loading">
+      <mat-spinner diameter="36"></mat-spinner>
+    </div>
+  } @else {
+    <div class="providers-grid">
+      @for (p of providers; track p.provider) {
+        <article class="provider-card" [class.is-active]="p.active">
+          <header class="provider-card-header">
+            <div>
+              <h3>{{ p.displayName }}</h3>
+              <span class="provider-code">{{ p.provider }}</span>
+            </div>
+            <div class="provider-badges">
+              @if (p.active) {
+                <span class="badge badge-active">Actif</span>
+              } @else if (p.ready) {
+                <span class="badge badge-ready">Prêt</span>
+              } @else {
+                <span class="badge badge-unconfigured">À configurer</span>
+              }
+            </div>
+          </header>
+
+          <div class="provider-fields">
+            <label class="field">
+              <span>Modèle</span>
+              <input type="text" [(ngModel)]="p.model" [disabled]="p.saving || p.provider === 'stub'" />
+            </label>
+
+            @if (needsApiKey(p.provider)) {
+              <label class="field">
+                <span>
+                  Clé API
+                  @if (p.apiKeyConfigured) {
+                    <small class="key-status">({{ p.apiKeyMasked || 'configurée' }})</small>
+                  }
+                </span>
+                <input
+                  type="password"
+                  [(ngModel)]="p.newApiKey"
+                  [disabled]="p.saving"
+                  [placeholder]="p.apiKeyConfigured ? 'Laisser vide pour conserver' : 'Saisir la clé API'"
+                  autocomplete="off"
+                />
+              </label>
+              @if (p.apiKeyConfigured) {
+                <label class="checkbox-field">
+                  <input type="checkbox" [(ngModel)]="p.clearApiKey" [disabled]="p.saving" />
+                  <span>Effacer la clé API enregistrée</span>
+                </label>
+              }
+            }
+
+            @if (needsBaseUrl(p.provider)) {
+              <label class="field">
+                <span>URL de base (optionnel)</span>
+                <input type="url" [(ngModel)]="p.baseUrl" [disabled]="p.saving" placeholder="http://localhost:11434" />
+              </label>
+            }
+
+            @if (needsVertex(p.provider)) {
+              <div class="field-row">
+                <label class="field">
+                  <span>Projet GCP (Vertex AI)</span>
+                  <input type="text" [(ngModel)]="p.projectId" [disabled]="p.saving" />
+                </label>
+                <label class="field">
+                  <span>Région</span>
+                  <input type="text" [(ngModel)]="p.location" [disabled]="p.saving" placeholder="global" />
+                </label>
+              </div>
+            }
+
+            <label class="checkbox-field">
+              <input type="checkbox" [(ngModel)]="p.enabled" [disabled]="p.saving || p.active" />
+              <span>Fournisseur autorisé</span>
+            </label>
+          </div>
+
+          <footer class="provider-card-footer">
+            <button type="button" class="btn-secondary" (click)="save(p)" [disabled]="p.saving || p.activating">
+              <mat-icon>save</mat-icon>
+              {{ p.saving ? 'Enregistrement…' : 'Enregistrer' }}
+            </button>
+            <button
+              type="button"
+              class="btn-primary"
+              (click)="activate(p)"
+              [disabled]="p.active || !p.ready || p.activating || p.saving"
+            >
+              <mat-icon>bolt</mat-icon>
+              {{ p.active ? 'En cours d’utilisation' : p.activating ? 'Activation…' : 'Activer' }}
+            </button>
+          </footer>
+        </article>
+      }
+    </div>
+  }
+</div>

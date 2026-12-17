@@ -38,4 +38,16 @@ public interface AiQueryLogRepository extends JpaRepository<AiQueryLog, UUID> {
             WHERE q.createdAt >= :since AND q.intent = 'DATA' AND q.durationMs IS NOT NULL
             """)
     Double averageDataLatencySince(@Param("since") LocalDateTime since);
+
+    @Query("""
+            SELECT COALESCE(SUM(q.promptTokens), 0),
+                   COALESCE(SUM(q.completionTokens), 0),
+                   COALESCE(SUM(q.totalTokens), 0),
+                   COALESCE(SUM(q.estimatedCostUsd), 0)
+            FROM AiQueryLog q
+            WHERE q.createdAt >= :since
+            """)
+    Object[] sumUsageSince(@Param("since") LocalDateTime since);
+
+    long countByUserIdAndCreatedAtAfter(Long userId, LocalDateTime since);
 }

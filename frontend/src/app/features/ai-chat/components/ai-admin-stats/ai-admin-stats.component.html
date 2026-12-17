@@ -34,6 +34,16 @@
         <span class="kpi-label">SQL rejetés</span>
         <span class="kpi-value">{{ stats.rejectedSql?.length ?? 0 }}</span>
       </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Tokens consommés</span>
+        <span class="kpi-value">{{ (stats.totalTokens ?? 0) | number }}</span>
+      </div>
+      @if (stats.activeProvider) {
+        <div class="kpi-card">
+          <span class="kpi-label">Modèle actif</span>
+          <span class="kpi-value">{{ stats.activeProvider }} · {{ stats.activeModel }}</span>
+        </div>
+      }
     </div>
     <div class="stats-grid">
       <section class="stats-card">

@@ -1,6 +1,6 @@
 package com.optimize.elykia.ai.application;
 
-
+import com.optimize.elykia.ai.domain.AiUserContext;
 import com.optimize.elykia.ai.domain.SqlValidationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,10 +34,30 @@ class SqlValidatorTest {
     }
 
     @Test
+    void acceptsColumnsContainingCreateOrUpdate() {
+        when(schemaCatalogService.isTableAllowed("commercial_stock_request")).thenReturn(true);
+        assertDoesNotThrow(() -> validator.validate(
+                "SELECT id, created_at, updated_at, is_deleted FROM commercial_stock_request LIMIT 10"));
+    }
+
+    @Test
+    void acceptsCteWithAllowedTable() {
+        when(schemaCatalogService.isTableAllowed("credit")).thenReturn(true);
+        assertDoesNotThrow(() -> validator.validate(
+                "WITH recent AS (SELECT id, total_amount FROM credit) SELECT COUNT(*) FROM recent"));
+    }
+
+    @Test
     void rejectsDelete() {
         SqlValidationException ex = assertThrows(SqlValidationException.class,
                 () -> validator.validate("DELETE FROM credit WHERE id = 1"));
-        assertTrue(ex.getMessage().contains("interdit") || ex.getMessage().contains("SELECT"));
+        assertTrue(ex.getMessage().contains("SELECT"));
+    }
+
+    @Test
+    void rejectsForbiddenPgFunction() {
+        assertThrows(SqlValidationException.class,
+                () -> validator.validate("SELECT pg_sleep(5) FROM credit"));
     }
 
     @Test
@@ -46,6 +66,18 @@ class SqlValidatorTest {
         SqlValidationException ex = assertThrows(SqlValidationException.class,
                 () -> validator.validate("SELECT * FROM users"));
         assertTrue(ex.getMessage().contains("non autorisée"));
+    }
+
+    @Test
+    void rejectsStaffTableWithoutHrPermission() {
+        AiUserContext promoter = AiUserContext.builder()
+                .username("jdoe")
+                .profil("PROMOTER")
+                .roles(Set.of("ROLE_AI_CHAT"))
+                .build();
+        when(schemaCatalogService.isTableAllowed("staff_contract", promoter)).thenReturn(false);
+        assertThrows(SqlValidationException.class,
+                () -> validator.validate("SELECT * FROM staff_contract", promoter));
     }
 
     @Test
