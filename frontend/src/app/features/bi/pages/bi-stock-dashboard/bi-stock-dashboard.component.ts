@@ -1,5 +1,6 @@
 import { MatTableModule } from '@angular/material/table';
 import { CommonModule } from '@angular/common';
+import { NgxPermissionsModule } from 'ngx-permissions';
 import { RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -15,7 +16,7 @@ import { StockMetrics, StockAlert, KpiCardData } from '../../types/bi.types';
   templateUrl: './bi-stock-dashboard.component.html',
   styleUrls: ['./bi-stock-dashboard.component.scss'],
   standalone: true,
-  imports: [CommonModule, RouterModule, MatIconModule, MatButtonModule, MatProgressSpinnerModule, MatTableModule, BiKpiCardComponent],
+  imports: [CommonModule, NgxPermissionsModule, RouterModule, MatIconModule, MatButtonModule, MatProgressSpinnerModule, MatTableModule, BiKpiCardComponent],
 })
 export class BiStockDashboardComponent implements OnInit {
   loading: boolean = false;

@@ -23,6 +23,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Added
 
 - Rubrique « Exercice » (Finance & Caisse) : écrans « Clôture de l'exercice » (`/finance/year-end`) et « Calendrier de l'exercice » (`/finance/year-end/settings`).
+## Frontend — [3.27.1] — 2026-12-17
+
+### Fixed
+
+- **Tableaux de bord BI** (général, ventes, stock, recouvrement) : les indicateurs protégés par permission ne s'affichaient pour aucun profil, faute d'import de `NgxPermissionsModule`.
+- **Fiche client, liste des crédits** : les colonnes `P.U.` et `Total` restaient masquées, faute d'import de la directive `*appIfUnitPrice`.
 
 ## Backend — [2.42.0] — 2026-12-16
 

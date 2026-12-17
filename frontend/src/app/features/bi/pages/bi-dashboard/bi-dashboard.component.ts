@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { NgxPermissionsModule } from 'ngx-permissions';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
@@ -18,7 +19,7 @@ import { DashboardOverview, KpiCardData, PeriodType } from '../../types/bi.types
   templateUrl: './bi-dashboard.component.html',
   styleUrls: ['./bi-dashboard.component.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, MatIconModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatDatepickerModule, MatNativeDateModule, MatProgressSpinnerModule, BiKpiCardComponent],
+  imports: [CommonModule, NgxPermissionsModule, FormsModule, RouterModule, MatIconModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatDatepickerModule, MatNativeDateModule, MatProgressSpinnerModule, BiKpiCardComponent],
 })
 export class BiDashboardComponent implements OnInit {
   loading: boolean = false;
