@@ -9,10 +9,10 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
-## Backend — [2.43.0] — 2026-12-17
+## Backend — [2.46.0] — 2026-12-17
 
 ### Ajouté
-- **Elykia IA — modernisation Spring AI 2.1.0 & Spring Boot 4.2.0 (Lots 0 à 5, migration Flyway `V122`)** :
+- **Elykia IA — modernisation Spring AI 2.1.0 & Spring Boot 4.2.0 (Lots 0 à 5, migration Flyway `V125`)** :
   - **Administration multi-providers à chaud (`ai_provider_config`)** : table peuplée au premier démarrage depuis les variables d'environnement (sans écraser les modifications ultérieures), clés API chiffrées au repos en **AES-256-GCM** (`AiSecretCipher`, jamais renvoyées en clair), endpoints `GET/PUT /api/v1/ai/admin/providers` et `POST /api/v1/ai/admin/providers/{provider}/activate`, routage dynamique via `AiChatModelRegistry` / `RoutingChatModel`.
   - **Session Memory Spring AI 2.1** (`spring-ai-starter-model-session-jdbc`, `SessionAdvisors`) persistée sur `ai_session*` avec compaction asynchrone.
   - **Streaming SSE** (`POST /api/v1/ai/chat/stream`) exécuté sur **Virtual Threads Java 25** avec propagation `SecurityContext` / `AgencyContext` (`status`, `data`, `sources`, `token`, `done`, `error`).
@@ -32,7 +32,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **Suivi** : tokens comptés sur tous les appels ; coût estimé à partir de `ELYKIA_AI_PRICE_INPUT_PER_MILLION` / `ELYKIA_AI_PRICE_OUTPUT_PER_MILLION` (0 si non renseignés).
 - **Guide (RAG)** : réindexation sans doublons, tous les rôles de chaque page pris en compte.
 
-## Frontend — [3.28.0] — 2026-12-17
+## Frontend — [3.30.0] — 2026-12-17
 
 ### Ajouté
 - **Elykia IA (`features/ai-chat/`)** : onglet **Fournisseurs LLM** (`AiProvidersAdminComponent`, réservé `ROLE_ADMIN`/`ROLE_SUPER_ADMIN`, 0 hex / 0 `font-family`) pour configurer modèle/clé API/endpoint et basculer de LLM à chaud ; consommation streaming SSE (`fetch` + `ReadableStream` + `AbortController`) avec bandeau de statut et bouton **Arrêter** ; KPIs tokens consommés et modèle actif dans `AiAdminStatsComponent`.
@@ -41,6 +41,53 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - Migration complète de `features/ai-chat/` en **composants standalone Angular 21** (`AI_CHAT_ROUTES`, suppression de `AiChatModule` et `AiChatRoutingModule`).
 - Conservation du message utilisateur en cas d'erreur d'envoi et alignement de `showSql` sur `health.exposeSql`.
 
+## Backend — [2.45.1] — 2026-12-17
+
+### Fixed
+
+- **Ventes comptant en attente de remise à la mise en production —** `V070` reprenait le compteur réservé sans créer de réservation dans le moteur de stock : la livraison ne consommait pas la réservation (et pouvait être refusée faute de disponible), l'annulation ne la libérait pas. `V124` crée ces réservations à partir du compteur déjà repris, sans le modifier ; les ventes les plus anciennes sont servies d'abord et la part non couverte devient un reliquat.
+
+## Frontend — [3.29.0] — 2026-12-17
+
+### Added
+
+- **Fiche article (report de `main`) —** le bloc Réservations affiche le total réservé et chaque origine (quantité, type, référence, commercial, client, date), pour les profils ayant `ROLE_VIEW_ARTICLE_RESERVATIONS`. La référence d'une vente comptant ouvre cette vente.
+
+## Backend — [2.45.0] — 2026-12-17
+
+### Added
+
+- **Réservations d'article (report de `main`, commit `9fdcd3499`) —** `GET /api/v1/articles/{id}/reservations` liste qui détient la quantité réservée au magasin : vente comptant, demande de stock commercial, transfert entre agences, commande client, ou réservation antérieure sans origine. La table `article_warehouse_reservation` (`V060`) est recalculée par le moteur de stock à la fin de chaque transaction qui réserve, libère ou sort du stock, ainsi qu'au démarrage et chaque nuit. Droit `ROLE_VIEW_ARTICLE_RESERVATIONS` (gestionnaire, magasinier, responsable magasin, secrétaire, admin, super admin).
+
+## Backend — [2.44.0] — 2026-12-17
+
+### Added
+
+- **Clôture d'exercice, fin du lot 1.**
+  - Un exercice clos refuse aussi les écritures de ventes, de tontine et de stock datées de cette année : création, suppression et annulation.
+  - Numérotation par exercice et par agence à partir de 2027 : versements `VER-2027-<agence>-000001`, dépenses `DEP-…`, remises au gestionnaire `RG-2027-<agence>-0001` ; migration `V123`.
+
+## Frontend — [3.28.1] — 2026-12-17
+
+### Changed
+
+- Les listes des dépenses et des remises affichent le numéro de pièce.
+
+## Backend — [2.43.0] — 2026-12-17
+
+### Added
+
+- **Clôture d'exercice, lot 1** (`.cursor/plans/year_end_closure.plan.md`), à partir de l'exercice 2027.
+  - API `/api/v2/finance/fiscal-years` : suivi par agence (points automatiques et attestés), clôture et réouverture d'agence puis d'entreprise, dernier jour ouvré, période complémentaire et jours fériés.
+  - Un exercice clos refuse les écritures de caisse de l'année et la réouverture d'un de ses mois.
+  - Permissions `ROLE_YEAR_CLOSE_AGENCY`, `ROLE_YEAR_CLOSE`, `ROLE_YEAR_REOPEN` ; migration `V122`.
+- Report de `V060__article_warehouse_reservation.sql` depuis `main` (script seul, sans le code applicatif). Une base `migration-develop` déjà au-delà de V060 doit l'appliquer une fois avec `spring.flyway.out-of-order=true`.
+
+## Frontend — [3.28.0] — 2026-12-17
+
+### Added
+
+- Rubrique « Exercice » (Finance & Caisse) : écrans « Clôture de l'exercice » (`/finance/year-end`) et « Calendrier de l'exercice » (`/finance/year-end/settings`).
 ## Frontend — [3.27.1] — 2026-12-17
 
 ### Fixed

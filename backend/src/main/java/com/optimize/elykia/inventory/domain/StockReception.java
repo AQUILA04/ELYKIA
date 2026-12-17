@@ -1,5 +1,7 @@
 package com.optimize.elykia.inventory.domain;
 
+import com.optimize.elykia.shared.fiscal.FiscalDated;
+import com.optimize.elykia.shared.fiscal.FiscalDatedListener;
 import com.optimize.common.entities.entity.Auditable;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -16,7 +18,8 @@ import java.util.Set;
 @Getter
 @Setter
 @NoArgsConstructor
-public class    StockReception extends Auditable<String> {
+@EntityListeners(FiscalDatedListener.class)
+public class    StockReception extends Auditable<String> implements FiscalDated {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -84,5 +87,15 @@ public class    StockReception extends Auditable<String> {
     public void removeItem(StockReceptionItem item) {
         items.remove(item);
         item.setStockReception(null);
+    }
+
+    @Override
+    public java.time.LocalDate fiscalDate() {
+        return receptionDate;
+    }
+
+    @Override
+    public Long fiscalAgencyId() {
+        return agencyId;
     }
 }

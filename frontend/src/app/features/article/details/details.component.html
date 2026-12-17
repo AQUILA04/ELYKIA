@@ -105,6 +105,9 @@
           <app-stock-lots-table [articleId]="article.id" [fifoEnabled]="fifoEnabled"></app-stock-lots-table>
         </div>
       }
+      <!-- =================== RÉSERVATIONS MAGASIN =================== -->
+      <app-article-reservations *ngxPermissionsOnly="['ROLE_VIEW_ARTICLE_RESERVATIONS']" [articleId]="article.id">
+      </app-article-reservations>
       <!-- =================== HISTORIQUE DES PRIX =================== -->
       @if (isGestionnaire || canViewCreditPrice) {
         <div class="card section-panel price-history-panel">

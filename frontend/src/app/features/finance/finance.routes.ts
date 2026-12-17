@@ -73,6 +73,18 @@ export const FINANCE_ROUTES: Routes = [
     loadComponent: () => import('./pages/finance-expenses.component').then((m) => m.FinanceExpensesComponent),
   },
   {
+    path: 'year-end',
+    canActivate: [NgxPermissionsGuard],
+    data: view,
+    loadComponent: () => import('./pages/finance-year-end.component').then((m) => m.FinanceYearEndComponent),
+  },
+  {
+    path: 'year-end/settings',
+    canActivate: [NgxPermissionsGuard],
+    data: view,
+    loadComponent: () => import('./pages/finance-year-settings.component').then((m) => m.FinanceYearSettingsComponent),
+  },
+  {
     path: 'month-close',
     canActivate: [NgxPermissionsGuard],
     data: view,

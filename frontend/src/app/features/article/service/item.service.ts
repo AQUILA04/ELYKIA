@@ -25,6 +25,26 @@ export interface ArticleStockKpis {
   outOfStockCount: number;
 }
 
+export interface ArticleReservationLine {
+  id: number;
+  quantity: number;
+  sourceType: string;
+  sourceLabel: string;
+  sourceId?: number | null;
+  reference?: string | null;
+  commercial?: string | null;
+  clientName?: string | null;
+  clientType?: string | null;
+  reservedAt?: string | null;
+  attributable: boolean;
+}
+
+export interface ArticleReservations {
+  articleId: number;
+  reservedTotal: number;
+  lines: ArticleReservationLine[];
+}
+
 export interface Article {
   id: number;
   code?: string;
@@ -206,6 +226,11 @@ export class ItemService {
       // Comportement normal (GET) si pas de recherche
       return this.http.get<any>(this.apiUrl, { headers, params });
     }
+  }
+
+  getReservations(articleId: number): Observable<{ data: ArticleReservations }> {
+    const headers = this.getHeader();
+    return this.http.get<{ data: ArticleReservations }>(`${this.apiUrl}/${articleId}/reservations`, { headers });
   }
 
   getArticle(page: number, size: number): Observable<any> {

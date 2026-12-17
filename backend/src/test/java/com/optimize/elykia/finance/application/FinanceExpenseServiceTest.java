@@ -98,6 +98,7 @@ class FinanceExpenseServiceTest {
 
     private FinanceExpenseService service() {
         return new FinanceExpenseService(expenses, types, treasury, financeDays, parameters, users,
-                org.mockito.Mockito.mock(FinanceDocumentStorage.class));
+                org.mockito.Mockito.mock(FinanceDocumentStorage.class),
+                org.mockito.Mockito.mock(com.optimize.elykia.finance.infrastructure.persistence.FiscalDocumentNumbers.class));
     }
 }

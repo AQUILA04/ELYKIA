@@ -1,6 +1,7 @@
 package com.optimize.elykia.integration;
 
 import com.optimize.common.entities.exception.CustomValidationException;
+import com.optimize.elykia.inventory.application.ArticleWarehouseReservationBook;
 import com.optimize.elykia.inventory.application.FifoStockValuationService;
 import com.optimize.elykia.inventory.application.WarehouseStockService;
 import com.optimize.elykia.inventory.domain.Articles;
@@ -13,6 +14,7 @@ import com.optimize.elykia.inventory.infrastructure.persistence.ArticlesReposito
 import com.optimize.elykia.inventory.infrastructure.persistence.WarehouseStockLedgerEntryRepository;
 import com.optimize.elykia.inventory.infrastructure.persistence.WarehouseStockPositionRepository;
 import com.optimize.elykia.inventory.infrastructure.persistence.WarehouseStockReservationRepository;
+import com.optimize.elykia.inventory.web.dto.ArticleReservationLineDto;
 import com.optimize.elykia.organization.domain.Agency;
 import com.optimize.elykia.organization.infrastructure.persistence.AgencyRepository;
 import jakarta.persistence.EntityManager;
@@ -20,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.support.TransactionSynchronizationUtils;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -44,6 +47,7 @@ class WarehouseStockEngineConsistencyIntegrationTest extends IntegrationTestSupp
     @Autowired private WarehouseStockReservationRepository reservationRepository;
     @Autowired private WarehouseStockLedgerEntryRepository ledgerRepository;
     @Autowired private EntityManager entityManager;
+    @Autowired private ArticleWarehouseReservationBook reservationBook;
 
     @Test
     void entryReservationDeliveryAndAdjustment_keepPositionLotsLedgerAndProjectionAligned() {
@@ -91,6 +95,41 @@ class WarehouseStockEngineConsistencyIntegrationTest extends IntegrationTestSupp
         // Projection Articles = somme des positions des agences
         flushAndClear();
         assertEquals(9, articlesRepository.findById(article.getId()).orElseThrow().getStockQuantity());
+    }
+
+    @Test
+    void reservationOriginsFollowTheReservedCounter() {
+        Agency agency = agency("ORI-IT", "Origines IT");
+        Articles article = article("ORIGINES-IT");
+        engine.enterStockWithFifo(agency.getId(), article.getId(), 10, 100.0, "ENTREE", "STOCK_RECEPTION",
+                11L, "REC-ORI", "fournisseur", "Réception", "mag");
+
+        engine.reserveStock(agency.getId(), article.getId(), WarehouseReservationType.CASH_SALE,
+                901L, "CSH-ORI", "Awa Kofi", 2, true, "caissier");
+        engine.reserveStock(agency.getId(), article.getId(), WarehouseReservationType.COMMERCIAL_STOCK_REQUEST,
+                902L, "REQ-ORI", "COM005", 5, false, "chef");
+        assertOrigins(article.getId(), 7, "CSH-ORI:2", "REQ-ORI:5");
+
+        // Livraison : la position baisse avant la clôture de la réservation, les lignes restent justes
+        engine.releaseStockWithFifo(agency.getId(), article.getId(), 3, 3, "SORTIE", "STOCK_REQUEST",
+                902L, "REQ-ORI", "COM005", "Livraison", "mag");
+        engine.fulfillReservations(WarehouseReservationType.COMMERCIAL_STOCK_REQUEST, 902L, article.getId(), 3, "mag");
+        assertOrigins(article.getId(), 2, "CSH-ORI:2");
+
+        engine.releaseReservationsForReference(WarehouseReservationType.CASH_SALE, 901L, "caissier");
+        assertOrigins(article.getId(), 0);
+    }
+
+    /** La transaction de test est annulée : on déclenche le recalcul prévu avant le commit. */
+    private void assertOrigins(Long articleId, int reserved, String... expected) {
+        TransactionSynchronizationUtils.triggerBeforeCommit(false);
+        flushAndClear();
+        var view = reservationBook.list(articleId);
+        assertEquals(reserved, view.reservedTotal());
+        assertEquals(java.util.List.of(expected), view.lines().stream()
+                .map(line -> line.reference() + ":" + line.quantity())
+                .toList());
+        assertEquals(reserved, view.lines().stream().mapToInt(ArticleReservationLineDto::quantity).sum());
     }
 
     private void assertAgencyConsistent(Long agencyId, Long articleId, int expectedOnHand) {

@@ -87,6 +87,9 @@ import { FINANCE_PAGE_STYLES } from '../finance-page.styles';
         @for (row of page().content; track row.id) {
           <section class="finance-card">
             <strong>{{ row.typeName }}</strong>
+            @if (row.documentNumber) {
+              <span class="finance-code">{{ row.documentNumber }}</span>
+            }
             <p>{{ row.expenseDate }} — {{ row.beneficiary }} — {{ fcfa(row.amount) }} — {{ row.status === 'PAID' ? 'Payée' : 'Annulée' }}</p>
             <p class="finance-muted">{{ row.description }}</p>
             @if (row.receiptStored) {

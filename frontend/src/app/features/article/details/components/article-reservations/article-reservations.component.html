@@ -1,0 +1,54 @@
+<div class="panel-title">
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+    <rect x="2" y="3" width="12" height="10" rx="1" />
+    <path d="M2 7h12" />
+  </svg>
+  Réservations
+</div>
+
+@if (loading) {
+  <p class="state">Chargement des réservations…</p>
+} @else if (failed) {
+  <p class="state state--error" role="alert">Impossible de charger les réservations.</p>
+} @else {
+  <div class="summary">
+    <span class="summary__label">Total réservé</span>
+    <span class="summary__value">{{ reservedTotal }}</span>
+  </div>
+
+  @if (reservations.length) {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Quantité</th>
+            <th>Origine</th>
+            <th>Commercial</th>
+            <th>Client</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (line of reservations; track line.id) {
+            <tr>
+              <td class="qty">{{ line.quantity }}</td>
+              <td>
+                <span class="source-badge">{{ line.sourceLabel }}</span>
+                @if (saleLink(line); as link) {
+                  <a [routerLink]="link">{{ line.reference || 'Voir la vente' }}</a>
+                } @else {
+                  <span>{{ line.reference || (line.attributable ? '—' : 'Sans origine retrouvée') }}</span>
+                }
+              </td>
+              <td>{{ line.commercial || '—' }}</td>
+              <td>{{ line.clientName || '—' }}</td>
+              <td>{{ line.reservedAt ? (line.reservedAt | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="state">Aucune réservation en cours</p>
+  }
+}

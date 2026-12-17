@@ -14,5 +14,6 @@ public record ManagerRemittanceView(
         String status,
         boolean declaredByManager,
         String submittedBy,
-        String receivedBy) {
+        String receivedBy,
+        String documentNumber) {
 }

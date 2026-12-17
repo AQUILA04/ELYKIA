@@ -31,6 +31,9 @@ public interface WarehouseStockPositionRepository extends JpaRepository<Warehous
     @Query("SELECT COALESCE(SUM(p.reservedQuantity), 0) FROM WarehouseStockPosition p WHERE p.articleId = :articleId")
     Integer sumReservedByArticleId(@Param("articleId") Long articleId);
 
+    @Query("SELECT DISTINCT p.articleId FROM WarehouseStockPosition p WHERE p.reservedQuantity > 0")
+    List<Long> findArticleIdsWithReservedStock();
+
     @Query("SELECT COALESCE(SUM(CASE WHEN p.onHandQuantity > p.reservedQuantity THEN p.onHandQuantity - p.reservedQuantity ELSE 0 END), 0) "
             + "FROM WarehouseStockPosition p WHERE p.articleId = :articleId")
     Integer sumAvailableByArticleId(@Param("articleId") Long articleId);

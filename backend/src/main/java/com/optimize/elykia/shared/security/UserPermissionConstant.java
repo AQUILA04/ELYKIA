@@ -13,6 +13,7 @@ public class UserPermissionConstant {
 
     public static final String EDIT_ARTICLE = "ROLE_EDIT_ARTICLE";
     public static final String CONSULT_ARTICLE = "ROLE_CONSULT_ARTICLE";
+    public static final String VIEW_ARTICLE_RESERVATIONS = "ROLE_VIEW_ARTICLE_RESERVATIONS";
     public static final String DEL_ARTICLE = "ROLE_DEL_ARTICLE";
 
     public static final String EDIT_CLIENT = "ROLE_EDIT_CLIENT";
@@ -245,6 +246,11 @@ public class UserPermissionConstant {
     public static final String FINANCE_MONTH_CLOSE = "ROLE_FINANCE_MONTH_CLOSE";
     /** Régler les paramètres Finance et les types de dépense. */
     public static final String FINANCE_SETTINGS = "ROLE_FINANCE_SETTINGS";
+
+    // Clôture d'exercice (plan year_end_closure §9)
+    public static final String YEAR_CLOSE_AGENCY = "ROLE_YEAR_CLOSE_AGENCY";
+    public static final String YEAR_CLOSE = "ROLE_YEAR_CLOSE";
+    public static final String YEAR_REOPEN = "ROLE_YEAR_REOPEN";
 
     // Refonte Tontine (plan tontine_redesign §6)
     /** Créer, modifier ou prolonger une session tontine. */

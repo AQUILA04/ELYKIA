@@ -1,5 +1,7 @@
 package com.optimize.elykia.sale.domain;
 
+import com.optimize.elykia.shared.fiscal.FiscalDated;
+import com.optimize.elykia.shared.fiscal.FiscalDatedListener;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.optimize.common.entities.entity.BaseEntity;
 import com.optimize.common.entities.enums.State;
@@ -15,7 +17,8 @@ import java.util.Objects;
 @Entity
 @Getter
 @Setter
-public class CreditTimeline extends BaseEntity<String> {
+@EntityListeners(FiscalDatedListener.class)
+public class CreditTimeline extends BaseEntity<String> implements FiscalDated {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -126,5 +129,15 @@ public class CreditTimeline extends BaseEntity<String> {
 
     public LocalDate getCreationDate() {
         return createdDate.toLocalDate();
+    }
+
+    @Override
+    public java.time.LocalDate fiscalDate() {
+        return accountingDate;
+    }
+
+    @Override
+    public boolean fiscalCancelled() {
+        return com.optimize.common.entities.enums.State.DELETED.equals(getState());
     }
 }

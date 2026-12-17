@@ -16,7 +16,7 @@ import java.util.Map;
  *   sont gérés dynamiquement à chaud par {@code AiChatModelRegistry} / {@code RoutingChatModel}
  *   depuis {@code ai_provider_config},
  * - active l'auto-config d'embeddings selon {@code elykia.ai.help.embedding-provider},
- * - confie la création des schémas JDBC (Session Memory & PGVector) à Flyway ({@code V122}).
+ * - confie la création des schémas JDBC (Session Memory & PGVector) à Flyway ({@code V125}).
  */
 public class AiProviderEnvironmentPostProcessor implements EnvironmentPostProcessor, Ordered {
 
@@ -31,7 +31,7 @@ public class AiProviderEnvironmentPostProcessor implements EnvironmentPostProces
         // ChatModels are instantiated lazily and routed dynamically via RoutingChatModel.
         properties.put("spring.ai.model.chat", NONE);
 
-        // Schemas are managed strictly by Flyway (V122).
+        // Schemas are managed strictly by Flyway (V125).
         properties.put("spring.ai.session.repository.jdbc.initialize-schema", "never");
         properties.put("spring.ai.vectorstore.pgvector.initialize-schema", false);
         properties.put("spring.ai.vectorstore.pgvector.schema-validation", false);
