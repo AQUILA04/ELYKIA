@@ -9,6 +9,18 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Docs & Infra — 2026-12-17
+
+### Ajouté
+- **Préparation automatique du serveur au déploiement (`deploy/pre-deploy.sh`)**, appelée par `deploy.sh` en test puis au promote en prod :
+  - `ELYKIA_AI_ENCRYPTION_KEY` générée dans le `.env` si elle manque (jamais remplacée ni affichée) ;
+  - `POSTGRES_IMAGE` (`pgvector`) choisie selon la Debian de la base existante ;
+  - sauvegarde de la base avant une nouvelle version du backend (arrêt du déploiement en cas d'échec) ;
+  - arrêt si `JWT_SECRET` est vide, avertissement sans accès Gemini.
+
+### Modifié
+- `deploy.sh` : délai du contrôle de santé du backend porté de 90 à 300 secondes (`BACKEND_HEALTH_TIMEOUT`).
+
 ## Backend — [2.46.0] — 2026-12-17
 
 ### Ajouté
