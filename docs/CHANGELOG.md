@@ -9,6 +9,21 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [2.43.0] — 2026-12-17
+
+### Added
+
+- **Clôture d'exercice, lot 1** (`.cursor/plans/year_end_closure.plan.md`), à partir de l'exercice 2027.
+  - API `/api/v2/finance/fiscal-years` : suivi par agence (points automatiques et attestés), clôture et réouverture d'agence puis d'entreprise, dernier jour ouvré, période complémentaire et jours fériés.
+  - Un exercice clos refuse les écritures de caisse de l'année et la réouverture d'un de ses mois.
+  - Permissions `ROLE_YEAR_CLOSE_AGENCY`, `ROLE_YEAR_CLOSE`, `ROLE_YEAR_REOPEN` ; migration `V122`.
+- Report de `V060__article_warehouse_reservation.sql` depuis `main` (script seul, sans le code applicatif). Une base `migration-develop` déjà au-delà de V060 doit l'appliquer une fois avec `spring.flyway.out-of-order=true`.
+
+## Frontend — [3.28.0] — 2026-12-17
+
+### Added
+
+- Rubrique « Exercice » (Finance & Caisse) : écrans « Clôture de l'exercice » (`/finance/year-end`) et « Calendrier de l'exercice » (`/finance/year-end/settings`).
 ## Frontend — [3.27.1] — 2026-12-17
 
 ### Fixed

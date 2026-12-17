@@ -24,6 +24,7 @@ class FinanceDayServiceTest {
     @Mock private FinanceDayRegularizationRepository regularizations;
     @Mock private FinanceMonthClosureRepository months;
     @Mock private UserService users;
+    @Mock private FiscalYearGuard fiscalYears;
 
     @Test
     void aClosedMonthBlocksEvenARegularization() {
@@ -36,6 +37,6 @@ class FinanceDayServiceTest {
     }
 
     private FinanceDayService service() {
-        return new FinanceDayService(days, regularizations, months, users);
+        return new FinanceDayService(days, regularizations, months, users, fiscalYears);
     }
 }

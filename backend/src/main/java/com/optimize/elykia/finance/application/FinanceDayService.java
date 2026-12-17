@@ -25,16 +25,19 @@ public class FinanceDayService {
     private final FinanceDayRegularizationRepository regularizations;
     private final FinanceMonthClosureRepository months;
     private final UserService users;
+    private final FiscalYearGuard fiscalYears;
 
     public FinanceDayService(
             FinanceDayRepository days,
             FinanceDayRegularizationRepository regularizations,
             FinanceMonthClosureRepository months,
-            UserService users) {
+            UserService users,
+            FiscalYearGuard fiscalYears) {
         this.days = days;
         this.regularizations = regularizations;
         this.months = months;
         this.users = users;
+        this.fiscalYears = fiscalYears;
     }
 
     /**
@@ -46,6 +49,7 @@ public class FinanceDayService {
         if (agencyId == null || businessDate == null) {
             throw new CustomValidationException("Agence et date sont obligatoires.");
         }
+        fiscalYears.ensureWritable(agencyId, businessDate);
         if (months.existsByAgencyIdAndMonthStartAndStatus(
                 agencyId, businessDate.withDayOfMonth(1), FinanceMonthStatus.CLOSED)) {
             throw new CustomValidationException("Ce mois de caisse est clos.");
@@ -70,6 +74,9 @@ public class FinanceDayService {
     @Transactional(readOnly = true)
     public boolean isOpen(Long agencyId, LocalDate businessDate) {
         if (agencyId == null || businessDate == null) {
+            return false;
+        }
+        if (!fiscalYears.isWritable(agencyId, businessDate)) {
             return false;
         }
         if (months.existsByAgencyIdAndMonthStartAndStatus(

@@ -5983,6 +5983,210 @@
       ]
     },
     {
+      "name": "article_warehouse_reservation",
+      "description": "Origine des quantités réservées au magasin. CASH_SALE = vente comptant non livrée. UNATTRIBUTED = réserve déjà en place, sans origine.",
+      "synonyms": [
+        "réservation article",
+        "stock réservé"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "description": "Identifiant"
+        },
+        {
+          "name": "article_id",
+          "type": "bigint",
+          "description": "Article réservé"
+        },
+        {
+          "name": "quantity",
+          "type": "integer",
+          "description": "Quantité encore réservée"
+        },
+        {
+          "name": "source_type",
+          "type": "varchar",
+          "description": "CASH_SALE ou UNATTRIBUTED"
+        },
+        {
+          "name": "source_id",
+          "type": "bigint",
+          "description": "Identifiant de la vente comptant"
+        },
+        {
+          "name": "reference",
+          "type": "varchar",
+          "description": "Référence de la vente"
+        },
+        {
+          "name": "commercial",
+          "type": "varchar",
+          "description": "Commercial"
+        },
+        {
+          "name": "client_name",
+          "type": "varchar",
+          "description": "Client"
+        },
+        {
+          "name": "reserved_at",
+          "type": "timestamp",
+          "description": "Date de la réservation"
+        }
+      ],
+      "relations": [
+        {
+          "column": "article_id",
+          "refTable": "articles",
+          "refColumn": "id"
+        }
+      ]
+    },
+    {
+      "name": "fiscal_year",
+      "description": "Exercice annuel de l'entreprise. closed_at renseigné : exercice clos.",
+      "synonyms": [
+        "exercice",
+        "clôture annuelle"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "description": "Identifiant"
+        },
+        {
+          "name": "fiscal_year",
+          "type": "integer",
+          "description": "Année"
+        },
+        {
+          "name": "complementary_end",
+          "type": "date",
+          "description": "Fin de la période complémentaire"
+        },
+        {
+          "name": "closed_by",
+          "type": "varchar",
+          "description": "Clos par"
+        },
+        {
+          "name": "closed_at",
+          "type": "timestamp",
+          "description": "Date de clôture"
+        },
+        {
+          "name": "reopen_reason",
+          "type": "varchar",
+          "description": "Motif de réouverture"
+        }
+      ]
+    },
+    {
+      "name": "fiscal_year_agency_closure",
+      "description": "Clôture de l'exercice par une agence. closed_at renseigné : agence close.",
+      "synonyms": [
+        "clôture d'agence"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "description": "Identifiant"
+        },
+        {
+          "name": "fiscal_year",
+          "type": "integer",
+          "description": "Année"
+        },
+        {
+          "name": "agency_id",
+          "type": "bigint",
+          "description": "Agence"
+        },
+        {
+          "name": "closed_by",
+          "type": "varchar",
+          "description": "Close par"
+        },
+        {
+          "name": "closed_at",
+          "type": "timestamp",
+          "description": "Date de clôture"
+        },
+        {
+          "name": "reopen_reason",
+          "type": "varchar",
+          "description": "Motif de réouverture"
+        }
+      ]
+    },
+    {
+      "name": "fiscal_year_check",
+      "description": "Point de préparation de la clôture attesté pour une agence.",
+      "synonyms": [
+        "checklist de clôture"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "description": "Identifiant"
+        },
+        {
+          "name": "fiscal_year",
+          "type": "integer",
+          "description": "Année"
+        },
+        {
+          "name": "agency_id",
+          "type": "bigint",
+          "description": "Agence"
+        },
+        {
+          "name": "code",
+          "type": "varchar",
+          "description": "Point attesté"
+        },
+        {
+          "name": "confirmed_by",
+          "type": "varchar",
+          "description": "Attesté par"
+        },
+        {
+          "name": "confirmed_at",
+          "type": "timestamp",
+          "description": "Date de l'attestation"
+        }
+      ]
+    },
+    {
+      "name": "non_working_day",
+      "description": "Jour férié, non ouvré en plus des dimanches.",
+      "synonyms": [
+        "jour férié"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "description": "Identifiant"
+        },
+        {
+          "name": "off_date",
+          "type": "date",
+          "description": "Date"
+        },
+        {
+          "name": "label",
+          "type": "varchar",
+          "description": "Nom"
+        }
+      ]
+    },
+    {
       "name": "finance_day_sheet",
       "description": "Récapitulatif signé par le commercial en fin de journée",
       "synonyms": [

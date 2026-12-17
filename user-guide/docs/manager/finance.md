@@ -294,3 +294,18 @@ Les anciens écrans « Crédit » et « Commandes » sont remplacés. Les ancien
 4. Cliquez sur **Clôturer le mois**. Une fois le mois clos, aucune saisie de ce mois n'est acceptée.
 5. **Télécharger le PDF** et **Télécharger Excel** reprennent le statut, le solde banque, le solde du relevé et la liste des points.
 6. Pour rouvrir le mois, indiquez le motif puis cliquez sur **Rouvrir**.
+
+## Clôture de l'exercice
+
+La clôture annuelle s'applique à partir de l'exercice **2027**. Ouvrez **Finance & Caisse > Exercice > Clôture de l'exercice**.
+
+1. Avant décembre, saisissez les jours fériés dans **Calendrier de l'exercice** : ils fixent le dernier jour ouvré de l'année. Les dimanches sont déjà non ouvrés.
+2. À partir du 1er décembre, traitez les points de chaque agence et cliquez sur **Confirmer** pour ceux qui se vérifient à la main (session tontine, inventaire du dernier jour ouvré, avoirs des commerciaux, crédits de plus de 90 jours, commandes en attente, relevés bancaires).
+3. Une fois l'année terminée, l'agence peut être close : les douze mois clos, aucun écart sans décision, aucune remise en attente et tous les points bloquants confirmés. Cliquez sur **Clôturer l'agence**.
+4. Quand toutes les agences sont closes, cliquez sur **Clôturer l'exercice**, depuis la vue de toute l'entreprise.
+
+La période complémentaire, du 1er au 15 janvier par défaut, sert à finir les rapprochements. Sa date de fin se règle dans **Calendrier de l'exercice**.
+
+Une fois l'exercice clos, aucune écriture de caisse de l'année n'est acceptée et ses mois ne peuvent plus être rouverts. Une personne autorisée peut rouvrir l'entreprise, puis une agence, en indiquant un motif.
+
+La clôture et la réouverture sont réservées au gestionnaire et à l'administrateur. La clôture d'une agence peut être déléguée au secrétariat.
