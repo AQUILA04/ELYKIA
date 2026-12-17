@@ -39,6 +39,12 @@ ENV_FILE="$STACK_DIR/.env"
 RELEASES_DIR="$STACK_DIR/releases"
 mkdir -p "$RELEASES_DIR"
 
+# Prépare le serveur (secrets, image PostgreSQL, sauvegarde). Doit rester avant le
+# chargement du .env : une variable déjà exportée, même vide, masquerait la valeur écrite.
+if [[ -f "$ROOT_DIR/pre-deploy.sh" ]]; then
+  bash "$ROOT_DIR/pre-deploy.sh" "$ENV" "$BACKEND_ARG"
+fi
+
 # Load stack-specific .env if present (do not fail if absent)
 if [[ -f "$ENV_FILE" ]]; then
   # shellcheck disable=SC1090
@@ -194,7 +200,7 @@ probe_backend_health() {
 
 wait_for_backend_health() {
   local initial_delay="${BACKEND_HEALTH_INITIAL_DELAY:-10}"
-  local timeout="${BACKEND_HEALTH_TIMEOUT:-90}"
+  local timeout="${BACKEND_HEALTH_TIMEOUT:-300}"
   local interval="${BACKEND_HEALTH_INTERVAL:-3}"
   local port="${SERVER_PORT:-8080}"
   local cid elapsed=0 status restarts health_body

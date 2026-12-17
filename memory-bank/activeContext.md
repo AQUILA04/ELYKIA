@@ -8,6 +8,7 @@ Arrêt au **2026-12-17** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Travail en cours
 
+- **Pré-déploiement serveur (2026-12-17, branche `feat/deploy-pre-deploy`)** : `deploy/pre-deploy.sh` appelé par `deploy.sh` (clé IA, image `pgvector`, sauvegarde, contrôle des secrets), santé backend 300 s. Test et prod sur le même VPS : `/opt/elykia/deploy` est partagé.
 - **Elykia IA — interface de discussion (2026-12-17, branche `feat/elykia-ia-chat-ux` empilée sur `feat/elykia-ia-spring-ai-2`, Frontend `3.31.0`)** : lots 1 et 2 de la modernisation (`marked`, `app-data-result`, `utils/` testés, historique groupé avec recherche). PR à ouvrir après la fusion de la PR #378. Lot 3 (graphiques, avis, renommage) non fait.
 
 - **Elykia IA — modernisation Spring AI 2.1.0 & Spring Boot 4.2.0 (Lots 0 à 5, 2026-12-17, branche `feat/elykia-ia-spring-ai-2`, Backend `2.46.0`, Frontend `3.30.0`, Flyway `V125`)** :

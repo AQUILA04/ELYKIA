@@ -4,7 +4,7 @@ set -euo pipefail
 
 elykia_stack_dir() {
   local env="${1:?env required}"
-  echo "/opt/elykia/$env"
+  echo "${ELYKIA_ROOT:-/opt/elykia}/$env"
 }
 
 elykia_stack_env_file() {
