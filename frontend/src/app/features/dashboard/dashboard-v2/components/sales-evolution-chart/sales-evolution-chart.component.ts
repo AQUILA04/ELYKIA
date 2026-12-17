@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 import { ChartConfiguration, ChartData } from 'chart.js';
+import { getBiChartPalette } from '@features/bi/utils/bi-theme-palette.util';
 import { ChartTrendPoint } from '../../dashboard-v2.service';
 
 @Component({
@@ -36,13 +37,15 @@ export class SalesEvolutionChartComponent implements OnChanges {
   }
 
   ngOnChanges(): void {
+    // Chart.js dessine sur un canvas : les variables CSS doivent être résolues avant.
+    const palette = getBiChartPalette();
     this.chartData = {
       labels: this.points.map(p => p.label),
       datasets: [
         {
           label: 'Crédits',
           data: this.points.map(p => p.sales),
-          borderColor: '#003366',
+          borderColor: palette.primary,
           backgroundColor: 'rgba(0, 51, 102, 0.08)',
           tension: 0.35,
           fill: true
@@ -50,7 +53,7 @@ export class SalesEvolutionChartComponent implements OnChanges {
         {
           label: 'Recouvrements',
           data: this.points.map(p => p.collections),
-          borderColor: '#0095c8',
+          borderColor: palette.accent,
           backgroundColor: 'rgba(0, 149, 200, 0.08)',
           tension: 0.35,
           fill: true

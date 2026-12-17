@@ -30,11 +30,11 @@
 
 .username {
   font-weight: bold; 
-  color: #003366; 
+  color: var(--ely-color-primary-hover); 
 }
 
 .action-button {
-  background-color: #003366; 
+  background-color: var(--ely-color-primary-hover); 
   color: white;
   border: none;
   padding: 8px 16px;
@@ -45,7 +45,7 @@
 }
 
 .action-button:disabled {
-  background-color: #c0c0c0; 
+  background-color: var(--ely-border-strong); 
   cursor: not-allowed;
 }
 

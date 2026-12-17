@@ -4,9 +4,14 @@ Arrêt au **2026-12-17** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **3.26.1** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.41.1** (`1.63.0` sur `main`, Flyway `V121`, 21 modules Modulith) — Mobile **3.9.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2, SQLite `v49`) — Espace client **0.22.0** (2026-12-16).
+- Frontend **3.27.0** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.42.0** (`1.63.0` sur `main`, Flyway `V121`, 21 modules Modulith) — Mobile **3.9.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2, SQLite `v49`) — Espace client **0.22.0** (2026-12-16).
 
 ## Travail en cours
+
+- **Étape 6 — Administration (`admin`), écrans actifs résiduels & raccordement clôture annuelle (Lots 6.1 & 6.3, 2026-12-16, branche `feat/admin-etape6`, Backend `2.42.0`, Frontend `3.27.0`)** :
+  - **Frontend (`3.27.0`, Lot 6.1)** : migration 100 % standalone Angular 21 + `--ely-*` (`0 hex / 0 font-family`) du module `admin` (`USER_ROUTES`, `SECURITY_ROUTES`, `CUSTOMER_ACTIVITY_AUDIT_ROUTES`, `PARAMETERS_ROUTES`, `company-settings`) avec affichage du lien dossier personnel + statut RH `RG-05` dans `UserDetailsComponent`, et migration `--ely-*` (`0 hex / 0 font-family`) des 13 dossiers actifs résiduels (`carnet-ecart`, `cash-desk`, `article`, `article-type`, `inventory`, `notifications`, `ai-chat`, `dashboard`, `dashboard-chart`, `auth`, `license`, `shared/components`, `shared/report-ui`). Baseline CI abaissée à `1744 hex / 364 font-family` (les seuls compteurs restants appartiennent aux modules `@Deprecated(forRemoval = true)` du Lot 6.2 post-production).
+  - **Backend (`2.42.0`, Lot 6.3)** : `YearEndClosureReadinessService` et endpoint `GET /api/v1/pilotage/insights/year-end-readiness` (cloisonné par agence, permissions paie/admin) vérifiant les 4 raccordements avec `.cursor/plans/year_end_closure.plan.md` (`CH-19`, `RG-40`, `CH-06 A`, `RG-09`), documentés en §16 du plan de clôture annuelle.
+  - **Lot 6.2** : suppression groupée du code `@Deprecated(forRemoval = true)` volontairement différée après mise en production et observation conformément au plan.
 
 - **Étape 5 — Pilotage & Rapports (`pilotage`, 2026-12-16, branche `feat/pilotage-etape5`, Backend `2.41.0`, Frontend `3.26.0`)** :
   - **Backend (`2.41.0`, Lot 5.1)** : ajout de `"payroll :: api"` aux `allowedDependencies` de `reporting` et `bi` (`PayrollReportingApi` + `PayrollReportingService`, vérifié par `ModularityTests`), `PilotageInsightsService`/`PilotageInsightsController` (`/api/v1/pilotage/insights/{clients,packs,staff/contracts,payroll/ledger,payroll/outstanding}`, cloisonnement agence + confidentialité paie), `BiAgentProfitabilityService`/`BiAgentProfitabilityController` (`/api/v1/bi/agents/profitability`, `RG-51`/`RG-52`/`PU-19`).

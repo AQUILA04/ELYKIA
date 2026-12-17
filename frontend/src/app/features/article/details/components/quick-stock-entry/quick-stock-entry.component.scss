@@ -233,7 +233,7 @@
 
     &.btn-primary {
         background: var(--ad-navy);
-        color: #fff;
+        color: var(--ely-surface-card);
 
         &:not(:disabled):hover {
             background: var(--ad-navy-mid);

@@ -6,6 +6,7 @@
 export interface BiChartPalette {
   primary: string;
   accent: string;
+  primarySubtle: string;
   ok: string;
   warn: string;
   late: string;
@@ -26,6 +27,7 @@ export function getBiChartPalette(): BiChartPalette {
   return {
     primary: readToken('--ely-color-primary', 'rgb(10, 36, 114)'),
     accent: readToken('--ely-color-accent', 'rgb(21, 101, 192)'),
+    primarySubtle: readToken('--ely-color-primary-subtle', 'rgb(232, 237, 248)'),
     ok: readToken('--ely-status-ok', 'rgb(46, 125, 50)'),
     warn: readToken('--ely-status-warn', 'rgb(146, 96, 10)'),
     late: readToken('--ely-status-late', 'rgb(181, 72, 0)'),

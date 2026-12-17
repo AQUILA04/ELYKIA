@@ -1,6 +1,6 @@
 /* ============================================================
    login.component.scss
-   Design : fond clair texturé, card navy #003366 moderne,
+   Design : fond clair texturé, card navy var(--ely-color-primary-hover) moderne,
    palette projet (aucun violet).
    ============================================================ */
 
@@ -13,7 +13,7 @@
 body, html {
   width: 100%;
   height: 100%;
-  font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  font-family: var(--ely-font-sans);
 }
 
 /* ── PAGE : fond clair avec motif de points subtil ─────────── */
@@ -23,7 +23,7 @@ body, html {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--brand-bg, #eef2f8);
+  background-color: var(--brand-bg, var(--ely-color-primary-surface));
   background-image:
     linear-gradient(rgba(var(--brand-primary-rgb, 0, 51, 102), 0.04) 1px, transparent 1px),
     linear-gradient(90deg, rgba(var(--brand-primary-rgb, 0, 51, 102), 0.04) 1px, transparent 1px);
@@ -104,7 +104,7 @@ body, html {
     max-height: 84px;
     margin: 0 auto 16px;
     padding: 8px 14px;
-    background: #ffffff;
+    background: var(--ely-surface-card);
     border-radius: 16px;
     border: 1px solid rgba(var(--brand-primary-rgb, 0, 51, 102), 0.1);
     box-shadow: 0 8px 24px rgba(var(--brand-primary-rgb, 0, 51, 102), 0.12);
@@ -125,7 +125,7 @@ body, html {
     width: 72px;
     height: 72px;
     margin: 0 auto 18px;
-    background: var(--brand-primary, #003366);
+    background: var(--brand-primary, var(--ely-color-primary-hover));
     border-radius: 20px;
     display: flex;
     align-items: center;
@@ -133,7 +133,7 @@ body, html {
     box-shadow:
       0 8px 24px rgba(var(--brand-primary-rgb, 0, 51, 102), 0.25),
       0 2px 6px rgba(var(--brand-primary-rgb, 0, 51, 102), 0.15);
-    color: var(--brand-primary-contrast, #ffffff);
+    color: var(--brand-primary-contrast, var(--ely-surface-card));
     transition: transform 0.3s ease, box-shadow 0.3s ease;
 
     &:hover {
@@ -147,7 +147,7 @@ body, html {
   .brand-name {
     font-size: 18px;
     font-weight: 800;
-    color: var(--brand-primary, #003366);
+    color: var(--brand-primary, var(--ely-color-primary-hover));
     letter-spacing: 1.5px;
     text-transform: uppercase;
     margin-bottom: 5px;
@@ -155,7 +155,7 @@ body, html {
 
   .brand-tagline {
     font-size: 13px;
-    color: #6b7a99;
+    color: var(--ely-text-subtle);
     font-weight: 500;
     letter-spacing: 0.3px;
   }
@@ -163,7 +163,7 @@ body, html {
 
 /* ── LOGIN CARD ─────────────────────────────────────────────── */
 .login-card {
-  background: #ffffff;
+  background: var(--ely-surface-card);
   border-radius: 20px;
   padding: 40px 40px 36px;
   box-shadow:
@@ -171,7 +171,7 @@ body, html {
     0 12px 32px rgba(var(--brand-primary-rgb, 0, 51, 102), 0.10),
     0 32px 60px rgba(var(--brand-primary-rgb, 0, 51, 102), 0.08);
   border: 1px solid rgba(var(--brand-primary-rgb, 0, 51, 102), 0.08);
-  border-top: 3px solid var(--brand-primary, #003366);
+  border-top: 3px solid var(--brand-primary, var(--ely-color-primary-hover));
 }
 
 /* ── EN-TÊTE DE LA CARD ─────────────────────────────────────── */
@@ -181,14 +181,14 @@ body, html {
   h2 {
     font-size: 24px;
     font-weight: 800;
-    color: var(--brand-primary, #003366);
+    color: var(--brand-primary, var(--ely-color-primary-hover));
     margin-bottom: 5px;
     letter-spacing: -0.3px;
   }
 
   p {
     font-size: 14px;
-    color: #6b7a99;
+    color: var(--ely-text-subtle);
     font-weight: 400;
   }
 }
@@ -203,12 +203,12 @@ body, html {
     gap: 7px;
     font-size: 13px;
     font-weight: 600;
-    color: #334155;
+    color: var(--ely-color-primary);
     margin-bottom: 8px;
     letter-spacing: 0.02em;
 
     svg {
-      color: var(--brand-primary, #003366);
+      color: var(--brand-primary, var(--ely-color-primary-hover));
       flex-shrink: 0;
     }
   }
@@ -218,26 +218,26 @@ body, html {
     padding: 13px 16px;
     font-size: 14px;
     font-family: inherit;
-    border: 1.5px solid #dde3ec;
+    border: 1.5px solid var(--ely-border);
     border-radius: 10px;
-    background: #f8fafd;
-    color: #1e293b;
+    background: var(--ely-surface-page);
+    color: var(--ely-color-primary-hover);
     transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
 
     &::placeholder {
-      color: #9aacc4;
+      color: var(--ely-text-subtle);
       font-weight: 400;
     }
 
     &:focus {
       outline: none;
-      border-color: var(--brand-primary, #003366);
-      background: #ffffff;
+      border-color: var(--brand-primary, var(--ely-color-primary-hover));
+      background: var(--ely-surface-card);
       box-shadow: 0 0 0 3px rgba(var(--brand-primary-rgb, 0, 51, 102), 0.10);
     }
 
     &:disabled {
-      background: #f0f4f9;
+      background: var(--ely-color-primary-surface);
       cursor: not-allowed;
       opacity: 0.7;
     }
@@ -248,7 +248,7 @@ mat-error {
   display: flex;
   align-items: center;
   gap: 5px;
-  color: #b91c1c;
+  color: var(--ely-status-late);
   font-size: 12px;
   font-weight: 500;
   margin-top: 5px;
@@ -267,27 +267,27 @@ mat-error {
     align-items: center;
     gap: 7px;
     cursor: pointer;
-    color: #475569;
+    color: var(--ely-color-primary);
     user-select: none;
 
     input[type="checkbox"] {
       width: 16px;
       height: 16px;
       cursor: pointer;
-      accent-color: var(--brand-primary, #003366);
+      accent-color: var(--brand-primary, var(--ely-color-primary-hover));
       border-radius: 4px;
     }
   }
 
   .forgot-link {
-    color: var(--brand-primary, #003366);
+    color: var(--brand-primary, var(--ely-color-primary-hover));
     text-decoration: none;
     font-weight: 600;
     font-size: 13px;
     transition: color 0.2s ease, text-decoration 0.2s ease;
 
     &:hover {
-      color: var(--brand-primary-dark, #002244);
+      color: var(--brand-primary-dark, var(--ely-color-primary-hover));
       text-decoration: underline;
     }
   }
@@ -300,8 +300,8 @@ mat-error {
   font-size: 15px;
   font-weight: 700;
   font-family: inherit;
-  color: var(--brand-primary-contrast, #ffffff);
-  background: var(--brand-primary, #003366);
+  color: var(--brand-primary-contrast, var(--ely-surface-card));
+  background: var(--brand-primary, var(--ely-color-primary-hover));
   border: none;
   border-radius: 10px;
   cursor: pointer;
@@ -314,7 +314,7 @@ mat-error {
     0 1px 3px rgba(var(--brand-primary-rgb, 0, 51, 102), 0.2);
 
   &:hover:not(:disabled) {
-    background: var(--brand-primary-dark, #002244);
+    background: var(--brand-primary-dark, var(--ely-color-primary-hover));
     transform: translateY(-2px);
     box-shadow:
       0 8px 20px rgba(var(--brand-primary-rgb, 0, 51, 102), 0.35),
@@ -361,20 +361,20 @@ mat-error {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  background: #fef2f2;
-  border: 1px solid #fca5a5;
-  border-left: 3px solid #b91c1c;
+  background: var(--ely-status-late-bg);
+  border: 1px solid var(--ely-status-late);
+  border-left: 3px solid var(--ely-status-late);
   border-radius: 10px;
   padding: 13px 14px;
   margin-top: 18px;
-  color: #991b1b;
+  color: var(--ely-status-late);
   font-size: 13px;
   font-weight: 500;
   line-height: 1.5;
 
   svg {
     flex-shrink: 0;
-    color: #b91c1c;
+    color: var(--ely-status-late);
     margin-top: 1px;
   }
 }
@@ -385,7 +385,7 @@ mat-error {
   margin-top: 24px;
 
   p {
-    color: #9aacc4;
+    color: var(--ely-text-subtle);
     font-size: 12px;
     font-weight: 400;
     letter-spacing: 0.02em;

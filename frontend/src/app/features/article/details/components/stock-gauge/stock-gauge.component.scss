@@ -89,7 +89,7 @@
 
     &.st-low {
         background: var(--ad-amber-bg);
-        color: #b45309;
+        color: var(--ely-status-late);
         border: 1px solid rgba(245, 158, 11, .3);
     }
 
@@ -125,7 +125,7 @@
         font-variant-numeric: tabular-nums;
 
         &.t-warn {
-            color: #b45309;
+            color: var(--ely-status-late);
         }
     }
 }

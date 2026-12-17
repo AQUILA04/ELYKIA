@@ -1,4 +1,4 @@
-<ngx-spinner bdColor="rgba(51,51,51,0.8)" size="medium" color="#fff" type="ball-scale-multiple"></ngx-spinner>
+<ngx-spinner bdColor="rgba(51,51,51,0.8)" size="medium" color="var(--ely-surface-card)" type="ball-scale-multiple"></ngx-spinner>
 <div class="container">
   <div class="header-fixed">
     <div class="d-flex justify-content-center">
@@ -65,10 +65,10 @@
             <td>
               <div style="display: flex; justify-content: flex-end;">
                 <button mat-icon-button matTooltip="Modifier" (click)="editParameter(param)" [attr.data-testid]="'e2e-parameter-edit-' + param.key">
-                  <mat-icon style="color: #003366;">edit</mat-icon>
+                  <mat-icon style="color: var(--ely-color-primary-hover);">edit</mat-icon>
                 </button>
                 <button mat-icon-button matTooltip="Supprimer" (click)="deleteParameter(param.id)">
-                  <mat-icon style="color: #c90a17;">delete</mat-icon>
+                  <mat-icon style="color: var(--ely-status-late);">delete</mat-icon>
                 </button>
               </div>
             </td>

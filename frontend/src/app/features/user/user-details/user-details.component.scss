@@ -1,21 +1,21 @@
 /* Fiche utilisateur — design aligné liste / client-details */
 
 .user-details-page {
-  --navy: var(--brand-primary, #003366);
-  --navy-dark: var(--brand-primary-dark, #002244);
-  --navy-pale: var(--brand-primary-pale, #e8eef6);
-  --navy-xpale: var(--brand-primary-xpale, #f0f4f9);
-  --bg-page: #f2f4f8;
-  --bg-white: #ffffff;
-  --border: #dde3ec;
-  --text-muted: #6b7a99;
-  --text-light: #9aacc4;
-  --green: #1d8a3c;
-  --green-pale: #e6f5eb;
-  --orange: #c75000;
-  --orange-pale: #fff3e6;
-  --red: #b91c1c;
-  --red-pale: #fef2f2;
+  --navy: var(--brand-primary, var(--ely-color-primary-hover));
+  --navy-dark: var(--brand-primary-dark, var(--ely-color-primary-hover));
+  --navy-pale: var(--brand-primary-pale, var(--ely-border));
+  --navy-xpale: var(--brand-primary-xpale, var(--ely-color-primary-surface));
+  --bg-page: var(--ely-surface-page);
+  --bg-white: var(--ely-surface-card);
+  --border: var(--ely-border);
+  --text-muted: var(--ely-text-subtle);
+  --text-light: var(--ely-text-subtle);
+  --green: var(--ely-status-ok);
+  --green-pale: var(--ely-status-ok-bg);
+  --orange: var(--ely-status-late);
+  --orange-pale: var(--ely-status-late-bg);
+  --red: var(--ely-status-late);
+  --red-pale: var(--ely-status-late-bg);
   --shadow-sm: 0 1px 3px rgba(0, 51, 102, 0.08);
   --radius: 12px;
   --radius-sm: 8px;
@@ -30,7 +30,7 @@
   height: calc(100vh - var(--app-header-offset));
   padding: 0;
   overflow: hidden;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--ely-font-sans);
   background: var(--bg-page);
 }
 
@@ -84,7 +84,7 @@
 .user-details-page .breadcrumb-link svg { width: 16px; height: 16px; }
 
 .user-details-page .date-display {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 11px;
   color: var(--text-light);
 }
@@ -112,7 +112,7 @@
   letter-spacing: .1em;
   text-transform: uppercase;
   color: var(--text-light);
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   margin-bottom: 4px;
 }
 
@@ -136,7 +136,7 @@
 }
 
 .user-details-page .mono {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 12px;
 }
 
@@ -165,8 +165,8 @@
   border: 1px solid rgba(199, 80, 0, .25);
 }
 .user-details-page .chip-warn {
-  background: #fff4e5;
-  color: #b45309;
+  background: var(--ely-status-late-bg);
+  color: var(--ely-status-late);
   border: 1px solid rgba(180, 83, 9, .25);
 }
 

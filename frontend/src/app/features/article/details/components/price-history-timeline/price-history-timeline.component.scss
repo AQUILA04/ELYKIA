@@ -24,9 +24,9 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--ad-amber, #f59e0b);
-  border: 2px solid #fff;
-  box-shadow: 0 0 0 1.5px var(--ad-amber, #f59e0b);
+  background: var(--ad-amber, var(--ely-status-warn));
+  border: 2px solid var(--ely-surface-card);
+  box-shadow: 0 0 0 1.5px var(--ad-amber, var(--ely-status-warn));
   flex-shrink: 0;
   z-index: 1;
 }

@@ -1,9 +1,9 @@
 .admin-stats {
-  --navy: var(--brand-primary, #003366);
-  --navy-pale: var(--brand-primary-pale, #e8eef6);
-  --border: #dde3ec;
-  --text-muted: #6b7a99;
-  --bg-page: #f2f4f8;
+  --navy: var(--brand-primary, var(--ely-color-primary-hover));
+  --navy-pale: var(--brand-primary-pale, var(--ely-border));
+  --border: var(--ely-border);
+  --text-muted: var(--ely-text-subtle);
+  --bg-page: var(--ely-surface-page);
 
   padding: 1rem;
   background: var(--bg-page);
@@ -28,7 +28,7 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 0.35rem 0.5rem;
-      background: #fff;
+      background: var(--ely-surface-card);
     }
   }
 }
@@ -38,7 +38,7 @@
   align-items: center;
   gap: 0.25rem;
   border: 1px solid var(--border);
-  background: #fff;
+  background: var(--ely-surface-card);
   color: var(--navy);
   border-radius: 8px;
   padding: 0.35rem 0.65rem;
@@ -55,7 +55,7 @@
 }
 
 .kpi-card {
-  background: #fff;
+  background: var(--ely-surface-card);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 0.85rem 1rem;
@@ -81,7 +81,7 @@
 }
 
 .stats-card {
-  background: #fff;
+  background: var(--ely-surface-card);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 1rem;
@@ -108,7 +108,7 @@
     justify-content: space-between;
     gap: 0.5rem;
     padding: 0.4rem 0;
-    border-bottom: 1px solid #edf1f7;
+    border-bottom: 1px solid var(--ely-color-primary-surface);
     font-size: 0.85rem;
   }
 }
@@ -133,7 +133,7 @@
     th,
     td {
       padding: 0.45rem 0.55rem;
-      border-bottom: 1px solid #edf1f7;
+      border-bottom: 1px solid var(--ely-color-primary-surface);
       text-align: left;
       vertical-align: top;
     }
@@ -146,7 +146,7 @@
 }
 
 .error-cell {
-  color: #c75000;
+  color: var(--ely-status-late);
   max-width: 280px;
 }
 

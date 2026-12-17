@@ -18,7 +18,7 @@ Ce guide accompagne les administrateurs de l’application. Les écrans d’admi
 |---|---|---|
 | Entreprise & Charte | Entreprise & Charte graphique | Configurer le nom de l’entreprise, le logo et la palette de couleurs de la plateforme. |
 | Audit | Journal espace client | Analyser les connexions, parcours, paiements et erreurs de l’espace client. |
-| Utilisateurs | Liste des utilisateurs | Créer, consulter, modifier, activer ou désactiver et supprimer les comptes. |
+| Utilisateurs | Liste des utilisateurs | Créer, consulter, modifier, activer ou désactiver et supprimer les comptes ; la fiche utilisateur affiche le lien direct vers le **dossier personnel** (`/equipe/personnel`) ainsi que le statut RH (`Actif`, `Suspendu`, `Sorti`). |
 | Sécurité > Profils | Liste des Profils | Créer, modifier ou supprimer les profils d’utilisateur. |
 | Sécurité > Permissions | Liste des Permissions | Créer ou supprimer les permissions. |
 

@@ -1,4 +1,10 @@
-import { Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { NgxPermissionsModule } from 'ngx-permissions';
+import { SharedComponentsModule } from '@shared/components/shared-components.module';
+import { Component, OnDestroy, OnInit, ViewEncapsulation, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { User, UserService } from '../service/user.service';
 import { UserAuthorizedDevice, UserDeviceService } from '../service/user-device.service';
@@ -7,18 +13,24 @@ import { TokenStorageService } from '@shared/service/token-storage.service';
 import { PermissionService } from '@features/security/services/permission.service';
 import { FeatureFlagService, FeatureFlags } from '@shared/service/feature-flag.service';
 import { MOBILE_DEVICE_RESTRICTION_PARAMETER_KEY, ParameterService } from '@features/parameters/parameter.service';
-import { firstValueFrom } from 'rxjs';
+import { StaffMember, StaffPayrollApiService } from '@features/staff';
+import { Subscription, catchError, firstValueFrom, of } from 'rxjs';
 
 @Component({
   selector: 'app-user-details',
   templateUrl: './user-details.component.html',
   styleUrls: ['./user-details.component.scss'],
   encapsulation: ViewEncapsulation.None,
-  standalone: false
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterModule, MatProgressSpinnerModule, NgxPermissionsModule, SharedComponentsModule],
 })
 export class UserDetailsComponent implements OnInit, OnDestroy {
+  private readonly staffPayrollApi = inject(StaffPayrollApiService, { optional: true });
+
   userId?: number;
   user: User | null = null;
+  linkedStaffMember: StaffMember | null = null;
+  private staffLookup?: Subscription;
   isLoading = true;
   assignedPermissions: string[] = [];
   allPermissions: string[] = [];
@@ -68,6 +80,7 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.staffLookup?.unsubscribe();
     if (this.dateIntervalId) {
       clearInterval(this.dateIntervalId);
     }
@@ -87,6 +100,42 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
 
   getStatusLabel(): string {
     return this.isUserActive() ? 'Actif' : 'Inactif';
+  }
+
+  getStaffStatusLabel(): string {
+    switch (this.linkedStaffMember?.status) {
+      case 'SUSPENDED':
+        return 'Personnel suspendu (RG-05)';
+      case 'EXITED':
+        return 'Personnel sorti (RG-05)';
+      case 'ON_LEAVE':
+        return 'Personnel en congé';
+      default:
+        return 'Personnel actif';
+    }
+  }
+
+  getStaffStatusClass(): string {
+    switch (this.linkedStaffMember?.status) {
+      case 'SUSPENDED':
+      case 'ON_LEAVE':
+        return 'chip-warn';
+      case 'EXITED':
+        return 'chip-inactive';
+      default:
+        return 'chip-active';
+    }
+  }
+
+  private loadLinkedStaffMember(userId: number): void {
+    this.staffLookup?.unsubscribe();
+    this.linkedStaffMember = null;
+    this.staffLookup = this.staffPayrollApi
+      ?.findStaffByUserId(userId)
+      .pipe(catchError(() => of(null)))
+      .subscribe((member) => {
+        this.linkedStaffMember = member;
+      });
   }
 
   toggleActive(): void {
@@ -117,6 +166,7 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
 
   loadUserDetails(userId: number): void {
     this.isLoading = true;
+    this.loadLinkedStaffMember(userId);
     this.userService.getUserById(userId).subscribe({
       next: (res) => {
         this.user = res.data;

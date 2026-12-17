@@ -76,6 +76,14 @@ public class StaffV2Controller {
         return ResponseEntity.ok(staffDirectoryService.search(agencyId, status, jobRoleCode, search));
     }
 
+    @GetMapping("/by-user/{userId}")
+    @PreAuthorize(VIEW)
+    public ResponseEntity<StaffMember> getByUser(@PathVariable Long userId) {
+        return staffDirectoryService.findByUser(userId)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
+    }
+
     @GetMapping("/{id}")
     @PreAuthorize(VIEW)
     public ResponseEntity<StaffMember> get(@PathVariable Long id) {

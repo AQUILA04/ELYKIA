@@ -1,3 +1,10 @@
+import { CommonModule } from '@angular/common';
+import { ReactiveFormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatButtonModule } from '@angular/material/button';
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -8,7 +15,8 @@ import { PermissionService, UserPermission } from '../../services/permission.ser
     selector: 'app-permission-form',
     templateUrl: './permission-form.component.html',
     styleUrls: ['./permission-form.component.scss'],
-    standalone: false
+    standalone: true,
+  imports: [CommonModule, ReactiveFormsModule, RouterModule, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule],
 })
 export class PermissionFormComponent implements OnInit {
     permissionForm!: FormGroup;
