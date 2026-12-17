@@ -9,6 +9,12 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [2.44.1] — 2026-12-17
+
+### Fixed
+
+- **Ventes comptant en attente de remise à la mise en production —** `V070` reprenait le compteur réservé sans créer de réservation dans le moteur de stock : la livraison ne consommait pas la réservation (et pouvait être refusée faute de disponible), l'annulation ne la libérait pas. `V124` crée ces réservations à partir du compteur déjà repris, sans le modifier ; les ventes les plus anciennes sont servies d'abord et la part non couverte devient un reliquat.
+
 ## Frontend — [3.29.0] — 2026-12-17
 
 ### Added
