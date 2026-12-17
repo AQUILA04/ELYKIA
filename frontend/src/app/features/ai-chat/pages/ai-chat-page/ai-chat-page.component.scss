@@ -19,118 +19,70 @@
   box-sizing: border-box;
 }
 
-.breadcrumb-bar {
+.page-bar {
   display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.82rem;
-  color: var(--text-muted);
-  margin-bottom: 0.5rem;
   flex-shrink: 0;
-
-  .breadcrumb-link {
-    color: var(--navy);
-    text-decoration: none;
-    font-weight: 600;
-
-    &:hover {
-      text-decoration: underline;
-    }
-  }
-}
-
-.page-header-card {
-  background: var(--ely-surface-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 0.75rem 1rem;
-  margin-bottom: 0.75rem;
-  box-shadow: 0 1px 3px rgba(0, 51, 102, 0.05);
-  flex-shrink: 0;
-}
-
-.header-card-main {
-  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.title-group {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-
-  .page-icon {
-    color: var(--navy);
-    font-size: 28px;
-    width: 28px;
-    height: 28px;
-  }
-}
-
-.header-surtitle {
-  margin: 0;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--text-light);
+  gap: 0.75rem;
+  margin-bottom: 0.6rem;
 }
 
 .page-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   margin: 0;
   padding: 0;
-  font-size: 20px;
+  font-size: 1.15rem;
   font-weight: 800;
-  line-height: 1;
   color: var(--navy);
-}
-
-.page-subtitle {
-  margin: 0.35rem 0 0;
-  color: var(--text-muted);
-  font-size: 0.85rem;
 }
 
 .provider-badge {
+  margin-left: auto;
   font-size: 0.75rem;
-  color: var(--navy);
-  background: var(--navy-pale);
-  border-radius: 999px;
-  padding: 0.25rem 0.65rem;
+  color: var(--text-muted);
   white-space: nowrap;
+
+  &::before {
+    content: '';
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 0.4rem;
+    border-radius: 50%;
+    background: var(--ely-status-ok);
+  }
 }
 
 .page-tabs {
   display: flex;
-  gap: 0.5rem;
-  margin-top: 0.55rem;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--ely-radius-pill);
+  background: var(--ely-surface-card);
 
   button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    border: 1px solid var(--border);
-    background: var(--bg-page);
+    padding: 0.25rem 0.8rem;
+    border: none;
+    border-radius: var(--ely-radius-pill);
+    background: transparent;
     color: var(--text-muted);
-    border-radius: 999px;
-    padding: 0.3rem 0.7rem;
     font-size: 0.8rem;
     font-weight: 600;
     cursor: pointer;
 
     &.active {
       background: var(--navy);
-      border-color: var(--navy);
-      color: var(--ely-surface-card);
-    }
-
-    mat-icon {
-      font-size: 16px;
-      width: 16px;
-      height: 16px;
+      color: var(--ely-color-on-primary);
     }
   }
+}
+
+.history-toggle,
+.history-backdrop {
+  display: none;
 }
 
 .admin-layout {
@@ -142,6 +94,7 @@
 }
 
 .chat-layout {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(240px, 280px) 1fr;
   flex: 1;
@@ -160,7 +113,7 @@
   min-height: 0;
   height: 100%;
   overflow: hidden;
-  background: var(--bg-page);
+  background: var(--ely-surface-card);
 }
 
 .messages-area {
@@ -200,60 +153,49 @@ app-conversation-sidebar {
 
 @media (max-width: 900px) {
   .ai-chat-page {
-    height: calc(100dvh - 60px);
-    max-height: calc(100dvh - 60px);
     padding: 0.5rem 0.75rem 0.65rem;
+  }
+
+  .history-toggle {
+    display: inline-flex;
+    padding: 0.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--ely-radius-sm);
+    background: var(--ely-surface-card);
+    color: var(--navy);
+    cursor: pointer;
+  }
+
+  .provider-badge {
+    display: none;
   }
 
   .chat-layout {
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(140px, 28%) 1fr;
   }
 
+  // Historique en tiroir par-dessus la discussion.
   app-conversation-sidebar {
-    max-height: 160px;
-    border-bottom: 1px solid var(--border);
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 3;
+    width: min(300px, 85%);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 0.2s ease, visibility 0.2s;
   }
 
-  .page-subtitle {
-    display: none;
+  .history-open app-conversation-sidebar {
+    transform: none;
+    visibility: visible;
+    box-shadow: var(--ely-shadow-md);
   }
-}
 
-.a1,
-.a2,
-.a3 {
-  animation: fadeUp 0.35s ease both;
-}
-
-.a2 {
-  animation-delay: 0.05s;
-}
-
-.a3 {
-  animation-delay: 0.1s;
-}
-
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
+  .history-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: rgba(var(--ely-color-primary-rgb), 0.25);
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.status-banner {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.35rem 0.75rem;
-  margin: 0 1rem 0.25rem;
-  font-size: 0.8rem;
-  color: var(--ely-text-muted);
-  background: var(--ely-surface-subtle);
-  border-radius: var(--ely-radius-pill);
-  align-self: flex-start;
 }

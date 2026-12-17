@@ -1,47 +1,43 @@
-<aside class="conversation-sidebar">
-  <div class="sidebar-header">
-    <h2>Discussions</h2>
-    <button type="button" class="btn-new" (click)="onNew()" [disabled]="loading">
-      <mat-icon>add</mat-icon>
-      Nouvelle
-    </button>
-  </div>
+<aside class="conversation-sidebar" aria-label="Discussions">
+  <button type="button" class="btn-new" (click)="onNew()" [disabled]="loading">
+    <mat-icon>add</mat-icon>Nouvelle discussion
+  </button>
 
-  @if (!loading && conversations.length > 0) {
+  @if (loading && conversations.length === 0) {
+    <div class="sidebar-loading"><mat-spinner diameter="32"></mat-spinner></div>
+  } @else if (conversations.length === 0) {
+    <p class="empty">Aucune discussion pour le moment.</p>
+  } @else {
+    <input
+      type="search"
+      class="search"
+      placeholder="Rechercher…"
+      aria-label="Rechercher une discussion"
+      [value]="search"
+      (input)="search = $any($event.target).value"
+    />
     <div class="sidebar-list">
-      @for (session of conversations; track session) {
-        <button
-          type="button"
-          class="session-item"
-          [class.active]="session.id === activeId"
-          (click)="onSelect(session.id)"
-          >
-          <span class="session-title">{{ session.title || 'Discussion' }}</span>
-          <span class="session-date">{{ formatDate(session.updatedAt) }}</span>
-          <button
-            type="button"
-            class="btn-delete"
-            aria-label="Supprimer"
-            (click)="onDelete($event, session.id)"
+      @for (group of groups; track group.label) {
+        <p class="group-label">{{ group.label }}</p>
+        @for (session of group.items; track session.id) {
+          <div class="session-item" [class.active]="session.id === activeId">
+            <button
+              type="button"
+              class="session-title"
+              [title]="formatDate(session.updatedAt)"
+              [attr.aria-current]="session.id === activeId ? 'true' : null"
+              (click)="onSelect(session.id)"
             >
-            <mat-icon>delete_outline</mat-icon>
-          </button>
-        </button>
+              {{ session.title || 'Discussion' }}
+            </button>
+            <button type="button" class="btn-delete" aria-label="Supprimer la discussion" (click)="onDelete(session.id)">
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+          </div>
+        }
+      } @empty {
+        <p class="empty">Aucune discussion ne correspond.</p>
       }
-    </div>
-  }
-
-  @if (!loading && conversations.length === 0) {
-    <div class="sidebar-empty">
-      <mat-icon>forum</mat-icon>
-      <p>Aucune discussion pour le moment.</p>
-      <p class="hint">Démarrez une nouvelle conversation pour poser vos questions.</p>
-    </div>
-  }
-
-  @if (loading) {
-    <div class="sidebar-loading">
-      <mat-spinner diameter="32"></mat-spinner>
     </div>
   }
 </aside>

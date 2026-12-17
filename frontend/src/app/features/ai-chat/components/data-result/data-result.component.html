@@ -1,0 +1,37 @@
+@if (expanded) {
+  <div class="backdrop" (click)="collapse()" aria-hidden="true"></div>
+}
+<div class="card" [class.expanded]="expanded">
+  <header>
+    <span>{{ summary }}</span>
+    <span class="tools">
+      <button type="button" (click)="copy()">
+        <mat-icon>content_copy</mat-icon>{{ copied ? 'Copié' : 'Copier' }}
+      </button>
+      <button type="button" (click)="exportCsv()"><mat-icon>download</mat-icon>Exporter CSV</button>
+      <button type="button" (click)="expanded = !expanded">
+        <mat-icon>{{ expanded ? 'close_fullscreen' : 'open_in_full' }}</mat-icon>{{ expanded ? 'Réduire' : 'Agrandir' }}
+      </button>
+    </span>
+  </header>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          @for (column of columns; track column) {
+            <th scope="col" [class.num]="isNumeric(column)">{{ label(column) }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows; track $index) {
+          <tr>
+            @for (column of columns; track column) {
+              <td [class.num]="isNumeric(column)">{{ format(column, row[column]) }}</td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
