@@ -127,8 +127,9 @@ class TontineDeliveredCancellationServiceTest {
                 eq(3L), eq(77L), eq("T-1"), eq(null), eq(null), eq(null), eq(10L), eq("LIV-1"),
                 eq("COM1"), eq(9L), eq("Riz"), eq(TontineStockMovementType.TONTINE_DELIVERY_CANCEL),
                 eq(0), eq(2), eq(2));
-        verify(clientAccountService).recordMovement(
-                fixture.client, -1500.0, "TONTINE_DELIVERY_DEPOSIT_REVERSAL", fixture.delivery);
+        verify(clientAccountService).recordUnlinkedMovement(
+                fixture.client, -1500.0, "TONTINE_DELIVERY_DEPOSIT_REVERSAL LIV-1");
+        verify(clientAccountService, never()).recordMovement(any(), anyDouble(), anyString(), any());
         verify(collectionRepository).detachFromDelivery(10L);
         verify(clientService).updateTontineStatus(1L, Boolean.TRUE);
         verify(sessionRepository, never()).save(any());
@@ -165,7 +166,7 @@ class TontineDeliveredCancellationServiceTest {
         assertEquals(TontineSessionStatus.CLOSED, fixture.session.getStatus());
         verify(sessionRepository).save(fixture.session);
         assertEquals(TontineMemberDeliveryStatus.PENDING, fixture.member.getDeliveryStatus());
-        verify(clientAccountService, never()).recordMovement(any(), anyDouble(), anyString(), any());
+        verify(clientAccountService, never()).recordUnlinkedMovement(any(), anyDouble(), anyString());
     }
 
     @Test

@@ -13,7 +13,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ### Added
 
-- **Annulation d'une livraison tontine déjà remise —** `POST /api/v1/tontines/deliveries/{id}/cancel-delivered`, droit `ROLE_CANCEL_TONTINE_DELIVERY` (administrateur et super administrateur). La livraison passe au statut annulé et garde l'auteur, l'heure et le motif. La vente créée à la remise est annulée, son encaissement est retiré du rapport journalier du jour de la remise, les articles reviennent au stock tontine du commercial, et le reliquat versé sur le compte du client est retiré si le solde le couvre encore. Les cotisations déjà encaissées restent. Une demande de sortie déjà livrée, ou le reliquat encore ouvert après une sortie partielle, n'est pas annulée : seul le lien avec la livraison est retiré. Si la remise avait terminé la session, celle-ci redevient clôturée. Un versement déjà remis à la caisse n'est pas repris. Une seconde annulation est refusée. Une commande pas encore remise continue de passer par l'annulation de commande existante.
+- **Annulation d'une livraison tontine déjà remise —** `POST /api/v1/tontines/deliveries/{id}/cancel-delivered`, droit `ROLE_CANCEL_TONTINE_DELIVERY` (administrateur et super administrateur). La livraison passe au statut annulé et garde l'auteur, l'heure et le motif. La vente créée à la remise est annulée, son encaissement est retiré du rapport journalier du jour de la remise, les articles reviennent au stock tontine du commercial, et le reliquat versé sur le compte du client est retiré si le solde le couvre encore. Le versement d'origine reste lié à la livraison. Le retrait est une ligne à part, sans second lien, parce que le compte n'accepte qu'un mouvement par livraison. Les cotisations déjà encaissées restent. Une demande de sortie déjà livrée, ou le reliquat encore ouvert après une sortie partielle, n'est pas annulée : seul le lien avec la livraison est retiré. Si la remise avait terminé la session, celle-ci redevient clôturée. Un versement déjà remis à la caisse n'est pas repris. Une seconde annulation est refusée. Une commande pas encore remise continue de passer par l'annulation de commande existante. Une nouvelle livraison, puis sa remise, peuvent suivre pour le même membre.
 
 ## Backend — [1.73.16] — 2026-12-16
 
@@ -80,7 +80,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ### Added
 
-- **Fiche membre tontine —** un administrateur peut annuler une livraison déjà remise. Le motif est demandé. L'annulation se fait en ligne lorsque la livraison est déjà sur le serveur. Une remise pas encore envoyée est retirée du téléphone pour ne pas partir à la synchronisation.
+- **Fiche membre tontine —** un administrateur peut annuler une livraison déjà remise. Le motif est demandé. L'annulation se fait en ligne lorsque la livraison est déjà sur le serveur. Une remise pas encore envoyée est retirée du téléphone pour ne pas partir à la synchronisation. Au chargement des membres, une remise déjà synchronisée dont le serveur n'a plus de commande ouverte passe à annulée sur le téléphone, pour qu'une nouvelle livraison puisse être saisie.
 
 ## Mobile — [2.58.13] — 2026-12-16
 

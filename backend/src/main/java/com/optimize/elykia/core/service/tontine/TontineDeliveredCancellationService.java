@@ -323,8 +323,18 @@ public class TontineDeliveredCancellationService {
         Account account = accountOf(member);
         account.setAccountBalance(amount(account.getAccountBalance()) - remainder);
         accountService.update(account);
-        clientAccountService.recordMovement(
-                member.getClient(), -remainder, "TONTINE_DELIVERY_DEPOSIT_REVERSAL", delivery);
+        // uk1nxg7rnqtgkbc6rissq5wxq6x : un seul mouvement par livraison. Le versement
+        // d'origine reste lié. Le retrait est une seconde ligne, sans ce lien, qui cite
+        // la livraison dans son libellé. Plusieurs NULL sont admis par l'unicité Postgres.
+        clientAccountService.recordUnlinkedMovement(
+                member.getClient(), -remainder, remainderReversalLabel(delivery));
+    }
+
+    static String remainderReversalLabel(TontineDelivery delivery) {
+        String reference = StringUtils.hasText(delivery.getReference())
+                ? delivery.getReference().trim()
+                : "id " + delivery.getId();
+        return "TONTINE_DELIVERY_DEPOSIT_REVERSAL " + reference;
     }
 
     private void detachCollections(TontineDelivery delivery) {

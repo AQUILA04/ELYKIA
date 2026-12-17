@@ -2526,6 +2526,27 @@ export class DatabaseService {
     return result.values || [];
   }
 
+  /**
+   * Le serveur a annulé la remise : la fiche n'a plus de commande ouverte.
+   * On retire la remise locale déjà synchronisée, pas une saisie encore en attente d'envoi.
+   */
+  async cancelSyncedDeliveriesForMembers(memberIds: string[]): Promise<void> {
+    if (!this.db || !memberIds.length) {
+      return;
+    }
+    const placeholders = memberIds.map(() => '?').join(',');
+    await this.execute(
+      `UPDATE tontine_deliveries
+       SET status = 'CANCELLED', needsDeliverSync = 0, isSync = 1, isLocal = 0
+       WHERE tontineMemberId IN (${placeholders})
+         AND UPPER(COALESCE(status, '')) = 'DELIVERED'
+         AND COALESCE(needsDeliverSync, 0) = 0
+         AND COALESCE(needsItemsSync, 0) = 0
+         AND COALESCE(isSync, 0) = 1`,
+      memberIds
+    );
+  }
+
   async saveTontineDeliveries(deliveries: any[]): Promise<void> {
     if (!this.db) throw new Error('Database not initialized.');
     deliveries = deliveries.filter(d => hasPersistableTontineDeliveryId(d?.id));

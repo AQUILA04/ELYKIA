@@ -58,6 +58,7 @@ describe('OnlineListRefreshService', () => {
       'getUnsyncedCollectionsTotals',
       'getUnsyncedLocalCollectionIds',
       'saveTontineMembers',
+      'cancelSyncedDeliveriesForMembers',
       'saveTontineDeliveries',
       'saveTontineCollections',
       'saveTontineStocks'
@@ -65,6 +66,7 @@ describe('OnlineListRefreshService', () => {
     databaseService.getUnsyncedCollectionsTotals.and.resolveTo([]);
     databaseService.getUnsyncedLocalCollectionIds.and.resolveTo([]);
     databaseService.saveTontineMembers.and.resolveTo();
+    databaseService.cancelSyncedDeliveriesForMembers.and.resolveTo();
     databaseService.saveTontineDeliveries.and.resolveTo();
     articleRepository.findByIds.and.resolveTo([]);
     articleRepository.saveAll.and.resolveTo();

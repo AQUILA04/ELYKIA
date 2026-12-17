@@ -16,7 +16,7 @@ import { TontineStockRepositoryExtensions } from '../repositories/tontine-stock.
 import { TontineMemberRepository } from '../repositories/tontine-member.repository';
 import { TontineMemberAmountHistoryRepository } from '../repositories/tontine-member-amount-history.repository';
 import { mapApiCollectionToLocal, mapApiMemberToLocal, shouldSkipPulledCollection } from './tontine-allocation.mapper';
-import { hasPersistableTontineDeliveryId, resolvePulledTontineDeliveryStatus } from '../utils/tontine-delivery-status.util';
+import { hasPersistableTontineDeliveryId, memberIdsWithoutOpenServerDelivery, resolvePulledTontineDeliveryStatus } from '../utils/tontine-delivery-status.util';
 import { SyncOrchestratorService } from './sync/sync-orchestrator.service';
 import { DataCleanerService } from './sync/data-cleaner.service';
 import { ConnectivityService } from './connectivity.service';
@@ -356,6 +356,8 @@ export class TontineService {
 
                         // Save current batch immediately
                         return from(this.dbService.saveTontineMembers(mappedMembers)).pipe(
+                            switchMap(() => from(this.dbService.cancelSyncedDeliveriesForMembers(
+                                memberIdsWithoutOpenServerDelivery(members)))),
                             switchMap(() => {
                                 if (deliveries.length > 0) {
                                     return from(this.dbService.saveTontineDeliveries(deliveries));

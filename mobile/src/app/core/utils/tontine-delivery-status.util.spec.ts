@@ -7,6 +7,7 @@ import {
   getTontineDeliveryStatusLabel,
   hasPersistableTontineDeliveryId,
   isTontineDeliveryOrder,
+  memberIdsWithoutOpenServerDelivery,
   pickMemberTontineDelivery,
   resolveMemberDeliveryStatus,
   resolvePulledTontineDeliveryStatus,
@@ -151,5 +152,13 @@ describe('tontine-delivery-status.util', () => {
     expect(resolveMemberDeliveryStatus('PENDING')).toBe('PENDING');
     expect(resolveMemberDeliveryStatus('DELIVERED')).toBe('DELIVERED');
     expect(resolveMemberDeliveryStatus('VALIDATED')).toBe('VALIDATED');
+  });
+
+  it('marks a synced handover for local cancellation when the server no longer has an open order', () => {
+    expect(memberIdsWithoutOpenServerDelivery([
+      { id: 8, delivery: null, deliveryStatus: 'PENDING' },
+      { id: 9, delivery: { id: 3 }, deliveryStatus: 'VALIDATED' },
+      { id: 10, delivery: null, deliveryStatus: 'DELIVERED' }
+    ])).toEqual(['8']);
   });
 });

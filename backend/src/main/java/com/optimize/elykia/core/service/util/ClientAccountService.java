@@ -28,6 +28,20 @@ public class ClientAccountService extends GenericService<ClientAccountMovement, 
         create(movement);
     }
 
+    /**
+     * Mouvement sans livraison liée. La colonne {@code tontine_delivery_id} est unique :
+     * le versement de reliquat occupe déjà ce lien, le retrait ne peut pas le reprendre.
+     */
+    public ClientAccountMovement recordUnlinkedMovement(Client client, Double amount, String movementType) {
+        ClientAccountMovement movement = new ClientAccountMovement();
+        movement.setClient(client);
+        movement.setAmount(amount);
+        movement.setMovementType(movementType);
+        movement.setCreationDate(LocalDate.now());
+        movement.setTontineDelivery(null);
+        return create(movement);
+    }
+
     @Override
     public ClientAccountMovementRepository getRepository() {
         return (ClientAccountMovementRepository) repository;

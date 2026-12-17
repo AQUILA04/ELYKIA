@@ -9,7 +9,7 @@ import { DatabaseService } from '../database.service';
 import { LoggerService } from '../logger.service';
 import { TontineDeliveryItemsHydrator } from './tontine-delivery-items-hydrator.service';
 import { mapApiCollectionToLocal, mapApiMemberToLocal, shouldSkipPulledCollection } from '../tontine-allocation.mapper';
-import { hasPersistableTontineDeliveryId, resolvePulledTontineDeliveryStatus } from '../../utils/tontine-delivery-status.util';
+import { hasPersistableTontineDeliveryId, memberIdsWithoutOpenServerDelivery, resolvePulledTontineDeliveryStatus } from '../../utils/tontine-delivery-status.util';
 import {
   ISequentialSyncManager,
   SyncOptions,
@@ -251,6 +251,8 @@ export class SequentialSyncManager implements ISequentialSyncManager {
 
                   // Sauvegarder les membres et deliveries
                   return from(this.dbService.saveTontineMembers(mappedMembers)).pipe(
+                    switchMap(() => from(this.dbService.cancelSyncedDeliveriesForMembers(
+                      memberIdsWithoutOpenServerDelivery(members)))),
                     switchMap(() => {
                       if (deliveries.length > 0) {
                         return from(this.dbService.saveTontineDeliveries(deliveries));
