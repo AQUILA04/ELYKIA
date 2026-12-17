@@ -1,3 +1,4 @@
+import { ActivatedRoute } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -377,6 +378,8 @@ export class StaffDirectoryComponent implements OnInit {
   readonly contracts = signal<StaffContract[]>([]);
   readonly contractTarget = signal<StaffMember | null>(null);
 
+  private readonly route = inject(ActivatedRoute, { optional: true });
+
   searchTerm = '';
   statusFilter: StaffStatus | '' = '';
 
@@ -391,6 +394,7 @@ export class StaffDirectoryComponent implements OnInit {
   contractStartDate = new Date().toISOString().slice(0, 10);
 
   ngOnInit(): void {
+    this.searchTerm = this.route?.snapshot.queryParamMap.get('search') ?? '';
     this.api.getReferences().subscribe({
       next: (refs) => this.references.set(refs),
       error: () => {},

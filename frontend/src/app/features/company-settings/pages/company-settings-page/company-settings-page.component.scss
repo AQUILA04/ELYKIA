@@ -4,7 +4,7 @@
   --navy-pale: var(--brand-primary-pale, var(--ely-border));
   --navy-xpale: var(--brand-primary-xpale, var(--ely-color-primary-surface));
   --kpi-cyan: var(--brand-secondary, var(--ely-color-accent));
-  --accent: var(--brand-accent, var(--ely-status-ok-bg));
+  --accent: var(--brand-accent, var(--ely-color-accent));
   --border: var(--ely-border);
   --text-dark: var(--ely-color-primary-hover);
   --text-mid: var(--ely-color-primary);
@@ -46,7 +46,7 @@
     font-size: 16px;
     width: 16px;
     height: 16px;
-    color: var(--ely-color-accent);
+    color: var(--ely-text-subtle);
   }
 
   .bc-current {
@@ -178,7 +178,7 @@
 .btn-outline {
   background: var(--surface);
   color: var(--navy);
-  border-color: var(--ely-color-primary-subtle);
+  border-color: var(--ely-border-strong);
 
   &:hover:not(:disabled) {
     background: var(--navy-xpale);
@@ -187,14 +187,14 @@
 }
 
 .btn-danger-outline {
-  background: var(--ely-status-warn-bg);
+  background: var(--ely-status-late-bg);
   color: var(--ely-status-late);
   border-color: var(--ely-status-late-bg);
   padding: 6px 12px;
   font-size: 12.5px;
 
   &:hover:not(:disabled) {
-    background: var(--ely-status-warn-bg);
+    background: var(--ely-status-late-bg);
   }
 }
 
@@ -281,7 +281,7 @@
   &.kpi-green {
     border-left-color: var(--accent);
     .kpi-icon {
-      background: var(--brand-accent-pale, var(--ely-color-primary-subtle));
+      background: var(--brand-accent-pale, var(--ely-status-ok-bg));
       color: var(--brand-accent-dark, var(--ely-status-ok));
     }
   }
@@ -446,7 +446,7 @@
     width: 100%;
     padding: 9px 12px;
     border-radius: 8px;
-    border: 1px solid var(--ely-color-primary-subtle);
+    border: 1px solid var(--ely-border-strong);
     font-size: 13.5px;
     color: var(--text-dark);
     background: var(--ely-surface-card);
@@ -588,7 +588,7 @@
   height: 36px;
   padding: 2px;
   border-radius: 8px;
-  border: 1px solid var(--ely-color-primary-subtle);
+  border: 1px solid var(--ely-border-strong);
   background: var(--ely-surface-card);
   cursor: pointer;
   flex-shrink: 0;
@@ -598,7 +598,7 @@
   flex: 1;
   padding: 7px 10px;
   border-radius: 8px;
-  border: 1px solid var(--ely-color-primary-subtle);
+  border: 1px solid var(--ely-border-strong);
   font-family: var(--ely-font-mono);
   font-size: 13px;
   font-weight: 600;
@@ -664,7 +664,7 @@
 }
 
 .logo-dropzone {
-  border: 2px dashed var(--ely-color-primary-subtle);
+  border: 2px dashed var(--ely-border-strong);
   border-radius: 12px;
   padding: 20px 16px;
   text-align: center;

@@ -10,14 +10,17 @@ import { AlertService } from '@shared/service/alert.service';
 import { TokenStorageService } from '@shared/service/token-storage.service';
 import { PermissionService } from '@features/security/services/permission.service';
 import { FeatureFlagService, FeatureFlags } from '@shared/service/feature-flag.service';
+import { StaffPayrollApiService } from '@features/staff';
 import { ParameterService } from '@features/parameters/parameter.service';
 
 describe('UserDetailsComponent', () => {
     let component: UserDetailsComponent;
+    const findStaffByUserId = vi.fn();
     let fixture: ComponentFixture<UserDetailsComponent>;
     let featureFlagService: MockedObject<Pick<FeatureFlagService, 'isFeatureEnabled'>>;
 
     beforeEach(async () => {
+        findStaffByUserId.mockReset().mockReturnValue(of({ userId: 1, matricule: 'EMP-1', status: 'ACTIVE' }));
         featureFlagService = {
             isFeatureEnabled: vi.fn().mockName("FeatureFlagService.isFeatureEnabled")
         };
@@ -38,6 +41,7 @@ describe('UserDetailsComponent', () => {
             schemas: [NO_ERRORS_SCHEMA],
             providers: [
                 { provide: UserService, useValue: userService },
+                { provide: StaffPayrollApiService, useValue: { findStaffByUserId } },
                 { provide: UserDeviceService, useValue: {
                         listDevices: vi.fn().mockName("UserDeviceService.listDevices")
                     } },
@@ -78,5 +82,15 @@ describe('UserDetailsComponent', () => {
         featureFlagService.isFeatureEnabled.mockImplementation((flag: FeatureFlags) => flag !== FeatureFlags.MobileDeviceManagement);
         fixture.detectChanges();
         expect(component.mobileDeviceManagementEnabled).toBe(false);
+    });
+
+    it('should replace the staff badge when another user is loaded', () => {
+        fixture.detectChanges();
+        expect(findStaffByUserId).toHaveBeenCalledWith(1);
+        expect(component.linkedStaffMember?.matricule).toBe('EMP-1');
+
+        findStaffByUserId.mockReturnValue(of(null));
+        component.loadUserDetails(2);
+        expect(component.linkedStaffMember).toBeNull();
     });
 });

@@ -38,7 +38,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--text-muted, var(--ely-color-accent));
+  color: var(--text-muted, var(--ely-text-subtle));
   margin-bottom: 6px;
 }
 
@@ -53,7 +53,7 @@
 .kpi-subtitle {
   margin-top: 6px;
   font-size: 12px;
-  color: var(--text-muted, var(--ely-color-accent));
+  color: var(--text-muted, var(--ely-text-subtle));
   line-height: 1.4;
 }
 

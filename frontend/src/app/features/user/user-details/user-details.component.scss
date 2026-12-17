@@ -8,14 +8,14 @@
   --bg-page: var(--ely-surface-page);
   --bg-white: var(--ely-surface-card);
   --border: var(--ely-border);
-  --text-muted: var(--ely-color-accent);
-  --text-light: var(--ely-color-accent);
+  --text-muted: var(--ely-text-subtle);
+  --text-light: var(--ely-text-subtle);
   --green: var(--ely-status-ok);
-  --green-pale: var(--ely-border);
+  --green-pale: var(--ely-status-ok-bg);
   --orange: var(--ely-status-late);
-  --orange-pale: var(--ely-status-warn-bg);
+  --orange-pale: var(--ely-status-late-bg);
   --red: var(--ely-status-late);
-  --red-pale: var(--ely-status-warn-bg);
+  --red-pale: var(--ely-status-late-bg);
   --shadow-sm: 0 1px 3px rgba(0, 51, 102, 0.08);
   --radius: 12px;
   --radius-sm: 8px;
@@ -165,7 +165,7 @@
   border: 1px solid rgba(199, 80, 0, .25);
 }
 .user-details-page .chip-warn {
-  background: var(--ely-status-warn-bg);
+  background: var(--ely-status-late-bg);
   color: var(--ely-status-late);
   border: 1px solid rgba(180, 83, 9, .25);
 }

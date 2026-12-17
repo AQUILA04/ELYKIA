@@ -4,12 +4,12 @@
   --navy-pale: var(--brand-primary-pale, var(--ely-border));
   --navy-xpale: var(--brand-primary-xpale, var(--ely-color-primary-surface));
   --border: var(--ely-border);
-  --text-muted: var(--ely-color-accent);
-  --text-light: var(--ely-color-accent);
+  --text-muted: var(--ely-text-subtle);
+  --text-light: var(--ely-text-subtle);
   --green: var(--ely-status-ok);
-  --green-pale: var(--ely-border);
+  --green-pale: var(--ely-status-ok-bg);
   --red: var(--ely-status-late);
-  --red-pale: var(--ely-status-warn-bg);
+  --red-pale: var(--ely-status-late-bg);
   --radius: 12px;
   --radius-sm: 8px;
   --panel-height: 380px;

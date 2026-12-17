@@ -29,6 +29,7 @@ import org.springframework.util.StringUtils;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.List;
 import java.util.Objects;
 
@@ -67,6 +68,14 @@ public class StaffDirectoryService {
                 .orElseThrow(() -> new ResourceNotFoundException("Collaborateur introuvable."));
         assertAgencyAccess(member.getAgencyId());
         return member;
+    }
+
+    /** Fiche liée à un compte utilisateur, limitée à l'agence courante. */
+    public Optional<StaffMember> findByUser(Long userId) {
+        Long agency = resolveAgencyScope(null);
+        return staffMemberRepository.findByUserId(userId)
+                .filter(m -> m.getState() != State.DELETED)
+                .filter(m -> agency == null || agency.equals(m.getAgencyId()));
     }
 
     public StaffMember getMyProfile() {

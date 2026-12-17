@@ -6,8 +6,8 @@
   --bg-page: var(--ely-surface-page);
   --bg-white: var(--ely-surface-card);
   --border: var(--ely-border);
-  --text-muted: var(--ely-color-accent);
-  --text-light: var(--ely-color-accent);
+  --text-muted: var(--ely-text-subtle);
+  --text-light: var(--ely-text-subtle);
   --green: var(--ely-status-ok);
   --orange: var(--ely-status-late);
   --radius: 12px;
@@ -229,7 +229,7 @@
 
 .inventory-history-page .status-completed,
 .inventory-history-page .status-reconciled { background: var(--ely-status-ok-bg); color: var(--green); }
-.inventory-history-page .status-in_progress { background: var(--ely-status-warn-bg); color: var(--orange); }
+.inventory-history-page .status-in_progress { background: var(--ely-status-late-bg); color: var(--orange); }
 .inventory-history-page .status-draft,
 .inventory-history-page .status-suspended { background: var(--navy-pale); color: var(--navy); }
 .inventory-history-page .status-cancelled { background: var(--ely-status-late-bg); color: var(--red); }

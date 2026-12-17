@@ -6,8 +6,8 @@
   --bg-page: var(--ely-surface-page);
   --bg-white: var(--ely-surface-card);
   --border: var(--ely-border);
-  --text-muted: var(--ely-color-accent);
-  --text-light: var(--ely-color-accent);
+  --text-muted: var(--ely-text-subtle);
+  --text-light: var(--ely-text-subtle);
   --green: var(--ely-status-ok);
   --orange: var(--ely-status-late);
   --kpi-cyan: var(--brand-secondary, var(--ely-color-accent));
@@ -261,7 +261,7 @@
   margin-left: 8px;
   padding: 2px 6px;
   border-radius: 4px;
-  background: var(--ely-status-warn-bg);
+  background: var(--ely-status-late-bg);
   color: var(--orange);
   font-size: 11px;
   font-weight: 600;
@@ -275,9 +275,9 @@
 }
 
 .inventory-trajectory-page .error-banner {
-  background: var(--ely-status-warn-bg);
+  background: var(--ely-status-late-bg);
   color: var(--orange);
-  border: 1px solid var(--ely-status-warn);
+  border: 1px solid var(--ely-status-late);
   border-radius: var(--radius-sm);
   padding: 12px 14px;
   margin-bottom: 14px;

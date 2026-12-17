@@ -26,7 +26,7 @@
   p {
     margin: 4px 0 0;
     font-size: 13px;
-    color: var(--ely-color-accent);
+    color: var(--ely-text-subtle);
   }
 }
 
@@ -129,7 +129,7 @@
 .panel-header p {
   margin: 4px 0 0;
   font-size: 12px;
-  color: var(--ely-color-accent);
+  color: var(--ely-text-subtle);
 }
 
 .data-table {
@@ -141,7 +141,7 @@
     font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--ely-color-accent);
+    color: var(--ely-text-subtle);
     padding: 8px 0;
     border-bottom: 1px solid var(--ely-color-primary-surface);
   }
@@ -157,7 +157,7 @@
 .col-index {
   width: 48px;
   font-family: var(--ely-font-mono);
-  color: var(--ely-color-accent);
+  color: var(--ely-text-subtle);
 }
 
 .col-name {
@@ -174,15 +174,15 @@
   font-family: var(--ely-font-mono);
 }
 
-.qty-danger { background: var(--ely-status-warn-bg); color: var(--ely-status-late); }
-.qty-warning { background: var(--ely-status-warn-bg); color: var(--ely-status-late); }
-.qty-success { background: var(--ely-border); color: var(--ely-status-ok); }
+.qty-danger { background: var(--ely-status-late-bg); color: var(--ely-status-late); }
+.qty-warning { background: var(--ely-status-late-bg); color: var(--ely-status-late); }
+.qty-success { background: var(--ely-status-ok-bg); color: var(--ely-status-ok); }
 
 .panel-loading,
 .panel-empty {
   padding: 28px 0;
   text-align: center;
-  color: var(--ely-color-accent);
+  color: var(--ely-text-subtle);
   font-size: 13px;
 }
 

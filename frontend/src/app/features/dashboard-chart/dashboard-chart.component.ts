@@ -13,6 +13,7 @@ import {
   ApexStroke,
   NgApexchartsModule
 } from 'ng-apexcharts';
+import { getBiChartPalette } from '@features/bi/utils/bi-theme-palette.util';
 import { TokenStorageService } from '@shared/service/token-storage.service';
 
 export type ChartOptions = {
@@ -42,6 +43,8 @@ export class DashboardChartComponent implements OnInit {
     private tokenStorage : TokenStorageService
   ) {
     this.tokenStorage.checkConnectedUser();
+    // ApexCharts convertit les couleurs en hexadécimal : il lui faut des valeurs résolues.
+    const palette = getBiChartPalette();
     this.chartOptions = {
       series: [
         {
@@ -69,7 +72,7 @@ export class DashboardChartComponent implements OnInit {
         offsetY: -20,
         style: {
           fontSize: '12px',
-          colors: ['var(--ely-color-primary)']
+          colors: [palette.primary]
         }
       },
       xaxis: {
@@ -88,8 +91,8 @@ export class DashboardChartComponent implements OnInit {
           fill: {
             type: 'gradient',
             gradient: {
-              colorFrom: 'var(--ely-color-primary-subtle)',
-              colorTo: 'var(--ely-color-accent)',
+              colorFrom: palette.primarySubtle,
+              colorTo: palette.accent,
               stops: [0, 100],
               opacityFrom: 0.4,
               opacityTo: 0.5
@@ -132,14 +135,14 @@ export class DashboardChartComponent implements OnInit {
         text: '',
         align: 'center',
         style: {
-          color: 'var(--ely-text-muted)'
+          color: palette.muted
         }
       },
       stroke: {
         show: true,
         curve: 'smooth',
         width: 2,
-        colors: ['var(--ely-color-accent)']
+        colors: [palette.accent]
       }
     };
     
@@ -161,7 +164,7 @@ export class DashboardChartComponent implements OnInit {
         show: true,
         curve: 'smooth',
         lineCap: 'butt',
-        colors: ['var(--ely-status-late)'],
+        colors: [palette.late],
         width: 3,
         dashArray: 0
       },

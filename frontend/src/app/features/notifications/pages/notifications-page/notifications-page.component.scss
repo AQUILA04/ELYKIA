@@ -12,8 +12,8 @@
   --bg-page: var(--ely-surface-page);
   --bg-white: var(--ely-surface-card);
   --border: var(--ely-border);
-  --text-muted: var(--ely-color-accent);
-  --text-light: var(--ely-color-accent);
+  --text-muted: var(--ely-text-subtle);
+  --text-light: var(--ely-text-subtle);
   --green: var(--ely-status-ok);
   --orange: var(--ely-status-late);
   --kpi-cyan: var(--brand-secondary, var(--ely-color-accent));
@@ -389,17 +389,17 @@
 .notifications-page .type-pill[data-type='TONTINE_PAYMENT_DECLARATION'] {
   color: var(--green);
   border-color: var(--ely-status-ok-bg);
-  background: var(--ely-border);
+  background: var(--ely-status-ok-bg);
 }
 .notifications-page .type-pill[data-type='CUSTOMER_ORDER'] {
   color: var(--kpi-cyan);
-  border-color: var(--ely-color-accent);
+  border-color: var(--ely-border-strong);
   background: var(--ely-color-primary-subtle);
 }
 .notifications-page .type-pill[data-type='TONTINE_CATCHUP'] {
   color: var(--orange);
-  border-color: var(--ely-status-warn);
-  background: var(--ely-status-warn-bg);
+  border-color: var(--ely-status-late);
+  background: var(--ely-status-late-bg);
 }
 
 @media (max-width: 900px) {

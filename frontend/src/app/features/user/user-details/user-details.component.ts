@@ -14,7 +14,7 @@ import { PermissionService } from '@features/security/services/permission.servic
 import { FeatureFlagService, FeatureFlags } from '@shared/service/feature-flag.service';
 import { MOBILE_DEVICE_RESTRICTION_PARAMETER_KEY, ParameterService } from '@features/parameters/parameter.service';
 import { StaffMember, StaffPayrollApiService } from '@features/staff';
-import { catchError, firstValueFrom, of } from 'rxjs';
+import { Subscription, catchError, firstValueFrom, of } from 'rxjs';
 
 @Component({
   selector: 'app-user-details',
@@ -30,6 +30,7 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
   userId?: number;
   user: User | null = null;
   linkedStaffMember: StaffMember | null = null;
+  private staffLookup?: Subscription;
   isLoading = true;
   assignedPermissions: string[] = [];
   allPermissions: string[] = [];
@@ -79,6 +80,7 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.staffLookup?.unsubscribe();
     if (this.dateIntervalId) {
       clearInterval(this.dateIntervalId);
     }
@@ -126,15 +128,13 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
   }
 
   private loadLinkedStaffMember(userId: number): void {
-    if (!this.staffPayrollApi) {
-      this.linkedStaffMember = null;
-      return;
-    }
-    this.staffPayrollApi
-      .listStaff()
-      .pipe(catchError(() => of([] as StaffMember[])))
-      .subscribe((members) => {
-        this.linkedStaffMember = members.find((m) => m.userId === userId) ?? null;
+    this.staffLookup?.unsubscribe();
+    this.linkedStaffMember = null;
+    this.staffLookup = this.staffPayrollApi
+      ?.findStaffByUserId(userId)
+      .pipe(catchError(() => of(null)))
+      .subscribe((member) => {
+        this.linkedStaffMember = member;
       });
   }
 

@@ -414,6 +414,8 @@ export class CompanySettingsPageComponent implements OnInit, OnDestroy {
     });
   }
 
+  readonly defaultPrimaryHex = DEFAULT_PRIMARY_HEX;
+
   getColorValue(controlName: ColorFieldConfig['controlName']): string {
     const val = this.form?.get(controlName)?.value;
     return isValidHexColor(val) ? val : DEFAULT_PRIMARY_HEX;

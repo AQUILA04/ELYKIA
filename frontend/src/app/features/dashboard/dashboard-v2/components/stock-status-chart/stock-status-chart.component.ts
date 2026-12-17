@@ -1,5 +1,6 @@
 import { Component, Input, OnChanges } from '@angular/core';
 import { ChartConfiguration, ChartData } from 'chart.js';
+import { getBiChartPalette } from '@features/bi/utils/bi-theme-palette.util';
 import { DashboardV2StockKpi } from '../../dashboard-v2.service';
 
 @Component({
@@ -23,12 +24,14 @@ export class StockStatusChartComponent implements OnChanges {
   };
 
   ngOnChanges(): void {
+    // Chart.js dessine sur un canvas : les variables CSS doivent être résolues avant.
+    const palette = getBiChartPalette();
     const donut = this.stock?.donut ?? { inStock: 0, lowStock: 0, outOfStock: 0 };
     this.chartData = {
       labels: ['En stock', 'Faible stock', 'Rupture'],
       datasets: [{
         data: [donut.inStock, donut.lowStock, donut.outOfStock],
-        backgroundColor: ['var(--ely-color-primary-hover)', 'var(--ely-color-accent)', 'var(--ely-status-late)'],
+        backgroundColor: [palette.primary, palette.accent, palette.late],
         borderWidth: 0
       }]
     };

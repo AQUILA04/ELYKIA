@@ -5,12 +5,12 @@
   --navy-pale: var(--brand-primary-pale, var(--ely-color-primary-subtle));
   --navy-xpale: var(--brand-primary-xpale, var(--ely-surface-page));
   --border: var(--ely-border);
-  --border-dark: var(--ely-color-accent);
+  --border-dark: var(--ely-border-strong);
   --bg-page: var(--ely-surface-page);
   --text-main: var(--ely-color-primary-hover);
   --text-body: var(--ely-color-primary);
   --text-muted: var(--ely-color-primary);
-  --text-light: var(--ely-color-accent);
+  --text-light: var(--ely-text-subtle);
   --radius-sm: 8px;
   --radius: 12px;
   --radius-lg: 16px;
@@ -20,9 +20,9 @@
 
   // Status colors
   --green: var(--ely-status-ok);
-  --green-pale: var(--ely-border);
+  --green-pale: var(--ely-status-ok-bg);
   --red: var(--ely-status-late);
-  --red-pale: var(--ely-status-warn-bg);
+  --red-pale: var(--ely-status-late-bg);
   --orange: var(--ely-status-late);
   --orange-pale: var(--ely-surface-page);
   --blue-badge: var(--ely-color-primary);
@@ -615,7 +615,7 @@
 
     &.alert-info {
       background-color: var(--ely-color-primary-subtle);
-      border-color: var(--ely-color-accent);
+      border-color: var(--ely-border-strong);
       color: var(--ely-color-primary);
     }
   }

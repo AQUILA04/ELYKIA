@@ -7,7 +7,7 @@
   --navy: var(--brand-primary, var(--ely-color-primary-hover));
   --navy-pale: var(--brand-primary-pale, var(--ely-border));
   --border: var(--ely-border);
-  --text-muted: var(--ely-color-accent);
+  --text-muted: var(--ely-text-subtle);
 
   border-top: 1px solid var(--border);
   background: var(--ely-surface-card);
@@ -23,7 +23,7 @@
 }
 
 .domain-chip {
-  border: 1px solid var(--ely-color-accent);
+  border: 1px solid var(--ely-border-strong);
   background: var(--navy-pale);
   color: var(--navy);
   border-radius: 999px;
@@ -56,7 +56,7 @@
 
     &:focus {
       outline: none;
-      border-color: var(--ely-color-accent);
+      border-color: var(--ely-border-strong);
       box-shadow: 0 0 0 3px rgba(0, 51, 102, 0.08);
     }
 

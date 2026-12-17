@@ -11,14 +11,14 @@
   --bg-page: var(--ely-surface-page);
   --bg-white: var(--ely-surface-card);
   --border: var(--ely-border);
-  --text-muted: var(--ely-color-accent);
-  --text-light: var(--ely-color-accent);
+  --text-muted: var(--ely-text-subtle);
+  --text-light: var(--ely-text-subtle);
   --green: var(--ely-status-ok);
-  --green-pale: var(--ely-border);
+  --green-pale: var(--ely-status-ok-bg);
   --orange: var(--ely-status-late);
-  --orange-pale: var(--ely-status-warn-bg);
+  --orange-pale: var(--ely-status-late-bg);
   --red: var(--ely-status-late);
-  --red-pale: var(--ely-status-warn-bg);
+  --red-pale: var(--ely-status-late-bg);
   --kpi-cyan: var(--brand-secondary, var(--ely-color-accent));
   --shadow-sm: 0 1px 3px rgba(0, 51, 102, 0.08);
   --radius: 12px;
@@ -377,7 +377,7 @@
 .article-page .status-deleted {
   background: var(--red-pale);
   color: var(--red);
-  border: 1px solid var(--ely-status-warn);
+  border: 1px solid var(--ely-status-late);
 }
 .article-page .status-inprogress {
   background: var(--navy-xpale);
@@ -405,7 +405,7 @@
 .article-page .btn-detail svg { width: 12px; height: 12px; }
 .article-page .btn-detail.btn-danger {
   color: var(--red);
-  border-color: var(--ely-status-warn);
+  border-color: var(--ely-status-late);
   background: var(--red-pale);
 }
 .article-page .btn-detail.btn-danger:hover {

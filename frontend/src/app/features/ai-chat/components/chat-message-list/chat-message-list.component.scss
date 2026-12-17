@@ -11,7 +11,7 @@
   --navy: var(--brand-primary, var(--ely-color-primary-hover));
   --navy-pale: var(--brand-primary-pale, var(--ely-border));
   --border: var(--ely-border);
-  --text-muted: var(--ely-color-accent);
+  --text-muted: var(--ely-text-subtle);
   --bg-page: var(--ely-surface-page);
 
   flex: 1 1 auto;
@@ -223,7 +223,7 @@
 }
 
 .chip {
-  border: 1px solid var(--ely-color-accent);
+  border: 1px solid var(--ely-border-strong);
   background: var(--navy-pale);
   color: var(--navy);
   border-radius: 999px;

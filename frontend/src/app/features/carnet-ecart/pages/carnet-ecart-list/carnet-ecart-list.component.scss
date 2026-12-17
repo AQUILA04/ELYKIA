@@ -6,12 +6,12 @@
   --bg-page: var(--ely-surface-page);
   --bg-white: var(--ely-surface-card);
   --border: var(--ely-border);
-  --text-muted: var(--ely-color-accent);
-  --text-light: var(--ely-color-accent);
+  --text-muted: var(--ely-text-subtle);
+  --text-light: var(--ely-text-subtle);
   --green: var(--ely-status-ok);
   --orange: var(--ely-status-late);
   --red: var(--ely-status-late);
-  --red-pale: var(--ely-status-warn-bg);
+  --red-pale: var(--ely-status-late-bg);
   --kpi-cyan: var(--brand-secondary, var(--ely-color-accent));
   --shadow-sm: 0 1px 3px rgba(0, 51, 102, 0.08);
   --radius: 12px;
@@ -291,7 +291,7 @@
 }
 .carnet-ecart-page .btn-detail.btn-danger {
   color: var(--red);
-  border-color: var(--ely-status-warn);
+  border-color: var(--ely-status-late);
   background: var(--red-pale);
 }
 .carnet-ecart-page .month-row td { background: var(--navy-xpale); }
@@ -316,7 +316,7 @@
   background: var(--navy-pale);
   color: var(--navy);
 }
-.carnet-ecart-page .status-ok { background: var(--ely-color-primary-subtle); color: var(--ely-status-ok); }
+.carnet-ecart-page .status-ok { background: var(--ely-status-ok-bg); color: var(--ely-status-ok); }
 .carnet-ecart-page .status-warn { background: var(--ely-status-warn); color: var(--ely-status-late); }
 .carnet-ecart-page .empty-state { text-align: center; padding: 40px 16px; }
 .carnet-ecart-page .empty-icon { font-size: 36px; opacity: .45; margin-bottom: 8px; }
@@ -324,7 +324,7 @@
 .carnet-ecart-page .empty-title { font-size: 15px; font-weight: 600; color: var(--navy); }
 .carnet-ecart-page .empty-sub { font-size: 13px; color: var(--text-muted); }
 .carnet-ecart-page .banner { margin-bottom: 12px; padding: 12px 16px; border-radius: var(--radius-sm); font-size: 13px; }
-.carnet-ecart-page .banner-ok { background: var(--ely-border); color: var(--ely-status-ok); }
+.carnet-ecart-page .banner-ok { background: var(--ely-status-ok-bg); color: var(--ely-status-ok); }
 .carnet-ecart-page .banner-error { background: var(--red-pale); color: var(--red); }
 
 .carnet-ecart-page .dialog-backdrop {
