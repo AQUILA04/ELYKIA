@@ -751,6 +751,25 @@ export const APP_MODULES: readonly AppModule[] = [
         ],
       },
       {
+        title: 'Exercice',
+        items: [
+          {
+            id: 'finance.exercice',
+            label: 'Clôture de l’exercice',
+            icon: 'event_available',
+            route: '/finance/year-end',
+            permissions: ['ROLE_FINANCE_VIEW'],
+          },
+          {
+            id: 'finance.exercice-parametres',
+            label: 'Calendrier de l’exercice',
+            icon: 'edit_calendar',
+            route: '/finance/year-end/settings',
+            permissions: ['ROLE_YEAR_CLOSE'],
+          },
+        ],
+      },
+      {
         title: 'Caisse & Journée',
         items: [
           {

@@ -156,6 +156,7 @@ class FinanceMonthClosureServiceTest {
     private FinanceMonthClosureService service() {
         return new FinanceMonthClosureService(
                 months, days, commercialDays, gaps, remittances, expenses, accounts, movements, pdf, users,
-                com.optimize.elykia.shared.time.FixedClocks.at(TODAY));
+                com.optimize.elykia.shared.time.FixedClocks.at(TODAY),
+                org.mockito.Mockito.mock(FiscalYearGuard.class));
     }
 }

@@ -246,6 +246,11 @@ public class UserPermissionConstant {
     /** Régler les paramètres Finance et les types de dépense. */
     public static final String FINANCE_SETTINGS = "ROLE_FINANCE_SETTINGS";
 
+    // Clôture d'exercice (plan year_end_closure §9)
+    public static final String YEAR_CLOSE_AGENCY = "ROLE_YEAR_CLOSE_AGENCY";
+    public static final String YEAR_CLOSE = "ROLE_YEAR_CLOSE";
+    public static final String YEAR_REOPEN = "ROLE_YEAR_REOPEN";
+
     // Refonte Tontine (plan tontine_redesign §6)
     /** Créer, modifier ou prolonger une session tontine. */
     public static final String TONTINE_SESSION_MANAGE = "ROLE_TONTINE_SESSION_MANAGE";
