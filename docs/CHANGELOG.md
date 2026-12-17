@@ -48,6 +48,7 @@ Préparation au déploiement multi-instances (lot 1, migration Flyway `V126`).
 
 ### Changement de configuration
 - `SECURITY_OAUTH2_JWK_PRIVATE_KEY_PEM` est obligatoire dès que le serveur OAuth2 embarqué est actif, quel que soit le profil. En développement : `SECURITY_OAUTH2_ALLOW_EPHEMERAL_KEY=true`.
+- Report de `V061__cancel_delivered_tontine_delivery.sql` depuis `main` (script seul, sans le code applicatif). Une base `migration-develop` déjà au-delà de V061 doit l'appliquer une fois avec `spring.flyway.out-of-order=true`.
 
 ## Backend — [2.46.0] — 2026-12-17
 
