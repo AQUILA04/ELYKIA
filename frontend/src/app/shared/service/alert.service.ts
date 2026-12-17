@@ -149,6 +149,37 @@ export class AlertService {
     return this.showConfirmation('Confimation de suppression', text, 'Supprimer', 'Annuler');
   }
 
+  /** Confirmation avec un motif obligatoire. `null` si l'utilisateur ferme la fenêtre. */
+  showReasonConfirmation(title: string, text: string, confirmButtonText: string = 'Confirmer'): Promise<string | null> {
+    return Swal.fire({
+      icon: 'warning',
+      title: '<span style="font-size: 22px; font-weight: 600; color: #333;">' + title + '</span>',
+      html: '<span style="font-size: 16px; color: #555;">' + text + '</span>',
+      input: 'textarea',
+      inputPlaceholder: 'Motif',
+      inputAttributes: { 'aria-label': 'Motif' },
+      showCancelButton: true,
+      confirmButtonText: confirmButtonText,
+      cancelButtonText: 'Non',
+      buttonsStyling: false,
+      customClass: {
+        popup: 'custom-swal-popup',
+        title: 'custom-swal-title',
+        htmlContainer: 'custom-swal-html-container',
+        confirmButton: 'custom-swal-confirm-button btn btn-danger',
+        cancelButton: 'custom-swal-cancel-button btn btn-outline-secondary'
+      },
+      reverseButtons: true,
+      focusCancel: true,
+      inputValidator: (value) => {
+        if (!value || !value.trim()) {
+          return 'Indiquez le motif.';
+        }
+        return null;
+      }
+    }).then(result => result.isConfirmed && result.value ? String(result.value).trim() : null);
+  }
+
   showDefaultSucces(message: string): void {
     this.showSuccess(message, 'Opération réussie');
   }

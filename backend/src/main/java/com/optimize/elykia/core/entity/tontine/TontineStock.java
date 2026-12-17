@@ -88,6 +88,20 @@ public class TontineStock extends BaseEntity<String> {
         this.availableQuantity -= quantity;
         this.distributedQuantity += quantity;
     }
+
+    /**
+     * Inverse {@link #removeQuantity(Integer)} : les unités remises au membre redeviennent
+     * disponibles. Le total sorti du magasin ne change pas.
+     */
+    public void restoreDeliveredQuantity(int quantity) {
+        if (quantity <= 0) {
+            return;
+        }
+        int available = this.availableQuantity == null ? 0 : this.availableQuantity;
+        int distributed = this.distributedQuantity == null ? 0 : this.distributedQuantity;
+        this.availableQuantity = available + quantity;
+        this.distributedQuantity = Math.max(0, distributed - quantity);
+    }
     
     public void returnQuantity(Integer quantity) {
         if (this.availableQuantity < quantity) {

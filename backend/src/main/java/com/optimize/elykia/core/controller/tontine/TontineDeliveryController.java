@@ -3,6 +3,7 @@ package com.optimize.elykia.core.controller.tontine;
 import com.optimize.common.entities.util.Response;
 import com.optimize.common.entities.util.ResponseUtil;
 import com.optimize.elykia.core.dto.BulkCountResult;
+import com.optimize.elykia.core.dto.CancelDeliveredTontineDeliveryDto;
 import com.optimize.elykia.core.dto.CreateDeliveryDto;
 import com.optimize.elykia.core.dto.ValidateTontineDeliveriesDto;
 import com.optimize.elykia.core.dto.ChangePlannedDeliveryDateDto;
@@ -11,6 +12,7 @@ import com.optimize.elykia.core.service.tontine.TontinePlannedDeliveryDateServic
 import com.optimize.elykia.core.dto.ElasticSearchWrapper;
 import com.optimize.elykia.core.dto.TontineDeliveryDto;
 import com.optimize.elykia.core.enumaration.TontineDeliveryConflictOutcome;
+import com.optimize.elykia.core.service.tontine.TontineDeliveredCancellationService;
 import com.optimize.elykia.core.service.tontine.TontineDeliveryService;
 import com.optimize.elykia.core.service.tontine.TontineDeliveryWebService;
 import com.optimize.elykia.core.service.tontine.TontineOrderReceiptPdfService;
@@ -48,6 +50,7 @@ import java.util.List;
 public class TontineDeliveryController {
 
     private final TontineDeliveryService deliveryService;
+    private final TontineDeliveredCancellationService deliveredCancellationService;
     private final TontineDeliveryWebService deliveryWebService;
     private final TontineOrderReceiptPdfService orderReceiptPdfService;
     private final TontineStockReservationService stockReservationService;
@@ -185,6 +188,19 @@ public class TontineDeliveryController {
                 : "Commande mise à jour. " + stockRequestNotice;
         return new ResponseEntity<>(
                 ResponseUtil.successResponse(delivery, message),
+                HttpStatus.OK);
+    }
+
+    @PostMapping("/{deliveryId}/cancel-delivered")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CANCEL_TONTINE_DELIVERY + "', '"
+            + UserPermissionConstant.ADMIN + "')")
+    @Operation(summary = "Annuler une livraison tontine déjà remise, ventes et rapport journalier compris")
+    public ResponseEntity<Response> cancelDelivered(
+            @PathVariable Long deliveryId,
+            @RequestBody @Valid CancelDeliveredTontineDeliveryDto dto) {
+        var delivery = deliveredCancellationService.cancel(deliveryId, dto.getReason());
+        return new ResponseEntity<>(
+                ResponseUtil.successResponse(deliveryService.toDto(delivery), "Livraison annulée"),
                 HttpStatus.OK);
     }
 

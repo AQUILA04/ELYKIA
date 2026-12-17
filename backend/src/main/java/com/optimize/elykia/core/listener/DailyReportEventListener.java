@@ -430,6 +430,48 @@ public class DailyReportEventListener {
                                                 + ")");
         }
 
+        /**
+         * Retire la livraison du rapport du jour de la remise. Le type de journal reste
+         * {@code TONTINE_DELIVERY} (contrainte SQL) : le montant est négatif et le libellé
+         * dit qu'il s'agit d'une annulation. Un versement déjà remis n'est pas repris.
+         */
+        @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+        @Transactional(propagation = Propagation.REQUIRES_NEW)
+        public void handleTontineDeliveryCancelled(TontineDeliveryCancelledEvent event) {
+                LocalDate reportDate = event.getOperationDate() != null ? event.getOperationDate() : LocalDate.now();
+                log.info("Processing TontineDeliveryCancelledEvent for collector: {} on date: {}",
+                                event.getCollector(), reportDate);
+                DailyCommercialReport report = getOrCreateReport(event.getCollector(), reportDate);
+                int currentCount = report.getTontineDeliveriesCount() != null ? report.getTontineDeliveriesCount() : 0;
+                double currentAmount = report.getTontineDeliveriesAmount() != null
+                                ? report.getTontineDeliveriesAmount() : 0.0;
+                double amount = event.getAmount() != null ? event.getAmount() : 0.0;
+                report.setTontineDeliveriesCount(Math.max(0, currentCount - 1));
+                report.setTontineDeliveriesAmount(Math.max(0.0, currentAmount - amount));
+                reportPersistence.save(report);
+
+                double deposited = report.getTotalAmountDeposited() != null ? report.getTotalAmountDeposited() : 0.0;
+                String description = "Annulation livraison tontine (Client: "
+                                + (event.getClientName() != null ? event.getClientName() : "N/A")
+                                + ", Ref: "
+                                + (event.getReference() != null ? event.getReference() : "N/A")
+                                + ", Motif: "
+                                + (event.getReason() != null ? event.getReason() : "N/A")
+                                + ")";
+                if (deposited > 0.0) {
+                        description += " Un versement était déjà enregistré ce jour-là : il n'est pas repris.";
+                }
+                dailyOperationService.logOperation(
+                                event.getCollector(),
+                                com.optimize.elykia.core.enumaration.OperationType.TONTINE_DELIVERY,
+                                -amount,
+                                "Annulation livraison tontine",
+                                description,
+                                0.0,
+                                0.0,
+                                reportDate);
+        }
+
         @EventListener
         @Transactional(propagation = Propagation.REQUIRES_NEW)
         public void handleAdhesionCash(com.optimize.elykia.core.event.AdhesionCashEvent event) {

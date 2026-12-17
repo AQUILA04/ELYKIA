@@ -143,6 +143,13 @@
           Annuler la commande
         </button>
       </ng-container>
+      <ng-container *ngxPermissionsOnly="['ROLE_CANCEL_TONTINE_DELIVERY', 'ROLE_ADMIN']">
+        <button class="btn-warn" type="button" (click)="onCancelDelivered()"
+                *ngIf="canCancelDelivered"
+                data-testid="e2e-tontine-cancel-delivered-btn">
+          Annuler la livraison
+        </button>
+      </ng-container>
     </div>
   </div>
 

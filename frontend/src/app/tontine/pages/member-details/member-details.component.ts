@@ -329,6 +329,13 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
     return this.hasOpenOrder && this.member?.deliveryStatus !== TontineMemberDeliveryStatus.DELIVERED;
   }
 
+  /** Remise déjà faite : l'administrateur peut l'annuler pour qu'une autre livraison soit saisie. */
+  get canCancelDelivered(): boolean {
+    return this.deliveryLoaded
+      && this.member?.delivery?.id != null
+      && this.member?.deliveryStatus === TontineMemberDeliveryStatus.DELIVERED;
+  }
+
   private loadCollections(memberId: number): void {
     this.loadingCollections = true;
     this.tontineService.getCollections(memberId, 0, 500).pipe(
@@ -1067,6 +1074,27 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
         this.loadMemberDetails(this.member!.id);
       },
       error: (err) => this.showError(err?.message || 'La commande n\'a pas pu être annulée.')
+    });
+  }
+
+  async onCancelDelivered(): Promise<void> {
+    if (!this.canCancelDelivered || !this.member?.delivery?.id) {
+      return;
+    }
+    const reason = await this.alertService.showReasonConfirmation(
+      'Annuler la livraison',
+      'La livraison sera annulée, ainsi que la vente qu\'elle a créée. Les articles reviennent au stock tontine du commercial. Le reliquat versé sur le compte du client est retiré. Les cotisations déjà encaissées restent. Le rapport du jour de la remise est corrigé. Une nouvelle livraison pourra ensuite être saisie.',
+      'Annuler la livraison'
+    );
+    if (!reason) {
+      return;
+    }
+    this.deliveryService.cancelDelivered(this.member.delivery.id, reason).pipe(takeUntil(this.destroy$)).subscribe({
+      next: () => {
+        this.showSuccess('Livraison annulée. Le commercial peut en saisir une nouvelle.');
+        this.loadMemberDetails(this.member!.id);
+      },
+      error: (err) => this.showError(err?.message || 'La livraison n\'a pas pu être annulée.')
     });
   }
 

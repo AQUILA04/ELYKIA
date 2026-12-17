@@ -567,6 +567,14 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         return roles.includes('ROLE_CANCEL_TONTINE_ORDER') || roles.includes('ROLE_ADMIN');
     }
 
+    canCancelDelivered(): boolean {
+        if (!this.vm.delivery || normalizeTontineStatus(this.vm.delivery.status) !== 'DELIVERED') {
+            return false;
+        }
+        const roles = this.authRoles;
+        return roles.includes('ROLE_CANCEL_TONTINE_DELIVERY') || roles.includes('ROLE_ADMIN');
+    }
+
     private authRoles: string[] = [];
 
     /** Libellé exact du menu, ou null si la session n'ouvre ni la commande ni la remise. */
@@ -628,6 +636,68 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             await this.feedback.error(error, {
                 title: 'Annulation impossible',
                 fallback: 'La commande n\'a pas pu être annulée.'
+            });
+        }
+    }
+
+    async cancelDelivered(): Promise<void> {
+        if (!this.canCancelDelivered() || !this.vm.delivery || !this.vm.member) {
+            return;
+        }
+        const alert = await this.alertCtrl.create({
+            header: 'Annuler la livraison',
+            message: 'La livraison et la vente qu\'elle a créée seront annulées. Les articles reviennent dans votre stock tontine. Les cotisations déjà encaissées restent. Indiquez le motif.',
+            cssClass: 'elyk-alert',
+            inputs: [
+                { name: 'reason', type: 'textarea', placeholder: 'Motif' }
+            ],
+            buttons: [
+                { text: 'Non', role: 'cancel' },
+                {
+                    text: 'Annuler la livraison',
+                    role: 'destructive',
+                    handler: (data) => {
+                        const reason = String(data?.reason || '').trim();
+                        if (!reason) {
+                            void this.feedback.error('Indiquez le motif.', { title: 'Motif manquant' });
+                            return false;
+                        }
+                        void this.performCancelDelivered(reason);
+                        return true;
+                    }
+                }
+            ]
+        });
+        await alert.present();
+    }
+
+    private async performCancelDelivered(reason: string): Promise<void> {
+        if (!this.vm.delivery || !this.vm.member) {
+            return;
+        }
+        const loading = await this.loadingCtrl.create({ message: 'Annulation…', backdropDismiss: false });
+        await loading.present();
+        try {
+            const where = await this.tontineWriteService.cancelDeliveredOrder(this.vm.delivery, reason);
+            await this.memberRepo.saveAll([{
+                ...this.vm.member,
+                deliveryStatus: 'PENDING'
+            }]);
+            await loading.dismiss();
+            await this.feedback.success(
+                where === 'server'
+                    ? 'La livraison et la vente sont annulées. Une nouvelle livraison peut être saisie.'
+                    : 'Cette livraison n\'était pas encore envoyée. Elle ne partira pas.',
+                { title: 'Livraison annulée' }
+            );
+            await this.loadMemberData();
+        } catch (error) {
+            if (await this.loadingCtrl.getTop()) {
+                await loading.dismiss();
+            }
+            await this.feedback.error(error, {
+                title: 'Annulation impossible',
+                fallback: 'La livraison n\'a pas pu être annulée.'
             });
         }
     }

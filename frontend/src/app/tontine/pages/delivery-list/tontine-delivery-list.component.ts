@@ -307,6 +307,33 @@ export class TontineDeliveryListComponent implements OnInit, OnDestroy {
     this.router.navigate(['/tontine/member', memberId]);
   }
 
+  async cancelDelivered(delivery: TontineDeliveryListItem): Promise<void> {
+    if (!delivery?.id || delivery.deliveryStatus !== TontineMemberDeliveryStatus.DELIVERED || this.actionBusy) {
+      return;
+    }
+    const reason = await this.alertService.showReasonConfirmation(
+      'Annuler la livraison',
+      'La livraison de ' + (delivery.clientFirstname || '') + ' ' + (delivery.clientLastname || '')
+        + ' sera annulée, ainsi que la vente qu\'elle a créée. Les articles reviennent au stock tontine du commercial et le rapport du jour de la remise est corrigé. Une nouvelle livraison pourra ensuite être saisie.',
+      'Annuler la livraison'
+    );
+    if (!reason) {
+      return;
+    }
+    this.actionBusy = true;
+    this.deliveryService.cancelDelivered(delivery.id, reason).subscribe({
+      next: () => {
+        this.actionBusy = false;
+        this.alertService.toastSuccess('Livraison annulée.');
+        this.loadData();
+      },
+      error: (err) => {
+        this.actionBusy = false;
+        this.alertService.showError(err?.message || 'La livraison n\'a pas pu être annulée.');
+      }
+    });
+  }
+
   openVerifyReceipt(): void {
     this.dialog.open(TontineReceiptVerifyDialogComponent, {
       width: '480px'

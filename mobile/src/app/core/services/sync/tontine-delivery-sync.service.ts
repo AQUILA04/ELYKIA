@@ -152,6 +152,21 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
         return this.normalizeSyncResponse(response.data);
     }
 
+    async postCancelDelivered(serverDeliveryId: string, reason: string): Promise<TontineDeliverySyncResponse> {
+        const headers = this.getAuthHeaders();
+        const response = await firstValueFrom(
+            this.http.post<ApiResponse<TontineDeliverySyncResponse>>(
+                `${this.baseUrl}/api/v1/tontines/deliveries/${serverDeliveryId}/cancel-delivered`,
+                { reason },
+                { headers }
+            )
+        );
+        if (!response?.data) {
+            throw new Error(response?.message || 'La livraison n\'a pas pu être annulée');
+        }
+        return this.normalizeSyncResponse(response.data);
+    }
+
     async postMarkDelivered(serverDeliveryId: string): Promise<TontineDeliverySyncResponse> {
         const headers = this.getAuthHeaders();
         const response = await firstValueFrom(
