@@ -122,6 +122,7 @@ class FinanceRemittanceServiceTest {
 
     private FinanceRemittanceService service() {
         return new FinanceRemittanceService(
-                sessions, remittances, depositPayments, expenses, registerPayments, treasury, financeDays, users);
+                sessions, remittances, depositPayments, expenses, registerPayments, treasury, financeDays, users,
+                org.mockito.Mockito.mock(com.optimize.elykia.finance.infrastructure.persistence.FiscalDocumentNumbers.class));
     }
 }

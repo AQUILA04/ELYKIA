@@ -15,11 +15,25 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Fiche article (report de `main`) —** le bloc Réservations affiche le total réservé et chaque origine (quantité, type, référence, commercial, client, date), pour les profils ayant `ROLE_VIEW_ARTICLE_RESERVATIONS`. La référence d'une vente comptant ouvre cette vente.
 
-## Backend — [2.44.0] — 2026-12-17
+## Backend — [2.45.0] — 2026-12-17
 
 ### Added
 
 - **Réservations d'article (report de `main`, commit `9fdcd3499`) —** `GET /api/v1/articles/{id}/reservations` liste qui détient la quantité réservée au magasin : vente comptant, demande de stock commercial, transfert entre agences, commande client, ou réservation antérieure sans origine. La table `article_warehouse_reservation` (`V060`) est recalculée par le moteur de stock à la fin de chaque transaction qui réserve, libère ou sort du stock, ainsi qu'au démarrage et chaque nuit. Droit `ROLE_VIEW_ARTICLE_RESERVATIONS` (gestionnaire, magasinier, responsable magasin, secrétaire, admin, super admin).
+
+## Backend — [2.44.0] — 2026-12-17
+
+### Added
+
+- **Clôture d'exercice, fin du lot 1.**
+  - Un exercice clos refuse aussi les écritures de ventes, de tontine et de stock datées de cette année : création, suppression et annulation.
+  - Numérotation par exercice et par agence à partir de 2027 : versements `VER-2027-<agence>-000001`, dépenses `DEP-…`, remises au gestionnaire `RG-2027-<agence>-0001` ; migration `V123`.
+
+## Frontend — [3.28.1] — 2026-12-17
+
+### Changed
+
+- Les listes des dépenses et des remises affichent le numéro de pièce.
 
 ## Backend — [2.43.0] — 2026-12-17
 

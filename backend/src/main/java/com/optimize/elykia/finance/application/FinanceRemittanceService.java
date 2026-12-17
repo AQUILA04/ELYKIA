@@ -1,5 +1,6 @@
 package com.optimize.elykia.finance.application;
 
+import com.optimize.elykia.finance.infrastructure.persistence.FiscalDocumentNumbers;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.security.agency.AgencyContext;
@@ -58,6 +59,7 @@ public class FinanceRemittanceService implements DepositRemittanceGuard {
     private final TreasuryLedgerService treasury;
     private final FinanceDayService financeDays;
     private final UserService users;
+    private final FiscalDocumentNumbers documentNumbers;
 
     public FinanceRemittanceService(
             FinanceSessionRemittanceRepository sessions,
@@ -67,7 +69,8 @@ public class FinanceRemittanceService implements DepositRemittanceGuard {
             CashRegisterPaymentRepository registerPayments,
             TreasuryLedgerService treasury,
             FinanceDayService financeDays,
-            UserService users) {
+            UserService users,
+            FiscalDocumentNumbers documentNumbers) {
         this.sessions = sessions;
         this.remittances = remittances;
         this.depositPayments = depositPayments;
@@ -76,6 +79,7 @@ public class FinanceRemittanceService implements DepositRemittanceGuard {
         this.treasury = treasury;
         this.financeDays = financeDays;
         this.users = users;
+        this.documentNumbers = documentNumbers;
     }
 
     public FinanceSessionRemittance openFromClosedSession(CashSalesRegisterSession session) {
@@ -169,6 +173,7 @@ public class FinanceRemittanceService implements DepositRemittanceGuard {
         FinanceManagerRemittance remittance = baseRemittance(agencyId, period, due, counted, note, currentUsername());
         remittance.setStatus(RemittanceStatus.PENDING);
         remittance.setDeclaredByManager(false);
+        documentNumbers.next("RG", agencyId, today, 4).ifPresent(remittance::setDocumentNumber);
         return toView(remittances.save(remittance));
     }
 
@@ -215,6 +220,7 @@ public class FinanceRemittanceService implements DepositRemittanceGuard {
         financeDays.ensureWritable(agencyId, today);
         FinanceManagerRemittance remittance = baseRemittance(agencyId, period, due, counted, note, remitter);
         remittance.setDeclaredByManager(true);
+        documentNumbers.next("RG", agencyId, today, 4).ifPresent(remittance::setDocumentNumber);
         remittance.setStatus(RemittanceStatus.RECEIVED);
         remittance.setRecountedAmount(counted);
         remittance.setReceivedBy(actor);
@@ -389,7 +395,7 @@ public class FinanceRemittanceService implements DepositRemittanceGuard {
                 remittance.getId(), remittance.getPeriodStart(), remittance.getPeriodEnd(),
                 remittance.getCalculatedAmount(), remittance.getCountedAmount(), remittance.getRecountedAmount(),
                 remittance.getGapNote(), remittance.getStatus().name(), remittance.isDeclaredByManager(),
-                remittance.getSubmittedBy(), remittance.getReceivedBy());
+                remittance.getSubmittedBy(), remittance.getReceivedBy(), remittance.getDocumentNumber());
     }
 
     private static Pageable withDefaultSort(Pageable pageable) {
