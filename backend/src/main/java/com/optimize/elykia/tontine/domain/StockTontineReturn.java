@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.domain;
 
+import com.optimize.elykia.shared.fiscal.FiscalDated;
+import com.optimize.elykia.shared.fiscal.FiscalDatedListener;
 import com.optimize.common.entities.entity.Auditable;
 import com.optimize.elykia.sale.domain.StockReturnStatus;
 import jakarta.persistence.*;
@@ -19,7 +21,8 @@ import java.util.Set;
 @Getter
 @Setter
 @NoArgsConstructor
-public class StockTontineReturn extends Auditable<String> {
+@EntityListeners(FiscalDatedListener.class)
+public class StockTontineReturn extends Auditable<String> implements FiscalDated {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -67,5 +70,15 @@ public class StockTontineReturn extends Auditable<String> {
     public void addItem(StockTontineReturnItem item) {
         items.add(item);
         item.setStockTontineReturn(this);
+    }
+
+    @Override
+    public java.time.LocalDate fiscalDate() {
+        return returnDate;
+    }
+
+    @Override
+    public Long fiscalAgencyId() {
+        return agencyId;
     }
 }

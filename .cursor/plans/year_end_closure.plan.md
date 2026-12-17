@@ -16,7 +16,7 @@ depends_on: .cursor/plans/finance_redesign.plan.md
 >
 > **Règle de transition.** Comme pour les autres refontes : tout mécanisme remplacé est marqué `@Deprecated(forRemoval = true)` dès que son remplaçant existe, puis supprimé en bloc dans une itération de nettoyage.
 
-> **Décision du 2026-12-17** : la version n'est pas déployée avant la fin 2026. La clôture 2026 (§13) est abandonnée ; le premier exercice est 2027. Écrans codés directement sur le design system, sans maquettes. Lot 1 livré sur `feat/fiscal-year-closure` (hors numérotation annuelle).
+> **Décision du 2026-12-17** : la version n'est pas déployée avant la fin 2026. La clôture 2026 (§13) est abandonnée ; le premier exercice est 2027. Écrans codés directement sur le design system, sans maquettes. Lot 1 livré sur `feat/fiscal-year-closure` (hors numérotation annuelle). Fin du lot 1 sur `feat/fiscal-year-lot1-garde` (garde ventes, tontine, stock ; numérotation). Déploiement au plus tard le 15 janvier 2027, reprise de l'activité après le 20.
 
 ## Sommaire
 

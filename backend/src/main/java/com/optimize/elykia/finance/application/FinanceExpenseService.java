@@ -1,5 +1,6 @@
 package com.optimize.elykia.finance.application;
 
+import com.optimize.elykia.finance.infrastructure.persistence.FiscalDocumentNumbers;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.security.agency.AgencyContext;
@@ -44,6 +45,7 @@ public class FinanceExpenseService {
     private final ParameterService parameters;
     private final UserService users;
     private final FinanceDocumentStorage documents;
+    private final FiscalDocumentNumbers documentNumbers;
 
     public FinanceExpenseService(
             ExpenseRepository expenses,
@@ -52,7 +54,8 @@ public class FinanceExpenseService {
             FinanceDayService financeDays,
             ParameterService parameters,
             UserService users,
-            FinanceDocumentStorage documents) {
+            FinanceDocumentStorage documents,
+            FiscalDocumentNumbers documentNumbers) {
         this.expenses = expenses;
         this.types = types;
         this.treasury = treasury;
@@ -60,6 +63,7 @@ public class FinanceExpenseService {
         this.parameters = parameters;
         this.users = users;
         this.documents = documents;
+        this.documentNumbers = documentNumbers;
     }
 
     @Transactional(readOnly = true)
@@ -127,6 +131,7 @@ public class FinanceExpenseService {
         expense.setPaidFromAccountId(accountId);
         expense.setPaidFromKind(kind.name());
         expense.setReceiptReference(blank(request.receiptReference()));
+        documentNumbers.next("DEP", agencyId, date, 6).ifPresent(expense::setDocumentNumber);
         expenses.saveAndFlush(expense);
         TreasuryMovement movement = treasury.post(
                 agencyId, accountId, null, amount, TreasuryMovementNature.EXPENSE_PAYMENT,
@@ -273,7 +278,8 @@ public class FinanceExpenseService {
                 expense.getReceiptReference(),
                 expense.getRemittanceId(),
                 StringUtils.hasText(expense.getReceiptObjectKey()),
-                warning);
+                warning,
+                expense.getDocumentNumber());
     }
 
     private static ExpenseTypeView typeView(ExpenseType type) {

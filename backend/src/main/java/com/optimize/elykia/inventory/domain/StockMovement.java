@@ -1,5 +1,7 @@
 package com.optimize.elykia.inventory.domain;
 
+import com.optimize.elykia.shared.fiscal.FiscalDated;
+import com.optimize.elykia.shared.fiscal.FiscalDatedListener;
 import com.optimize.common.entities.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -20,7 +22,8 @@ import java.time.LocalDateTime;
 @ToString
 @NoArgsConstructor
 @Table(name = "stock_movement")
-public class StockMovement extends BaseEntity<String> {
+@EntityListeners(FiscalDatedListener.class)
+public class StockMovement extends BaseEntity<String> implements FiscalDated {
     
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -57,4 +60,14 @@ public class StockMovement extends BaseEntity<String> {
     
     @Column(name = "unit_cost")
     private Double unitCost; // Coût unitaire au moment du mouvement
+
+    @Override
+    public java.time.LocalDate fiscalDate() {
+        return movementDate == null ? null : movementDate.toLocalDate();
+    }
+
+    @Override
+    public boolean fiscalCancelled() {
+        return com.optimize.common.entities.enums.State.DELETED.equals(getState());
+    }
 }

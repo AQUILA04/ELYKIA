@@ -152,7 +152,12 @@ import { FINANCE_PAGE_STYLES } from '../finance-page.styles';
             <tbody>
               @for (row of page().content; track row.id) {
                 <tr>
-                  <td>{{ row.periodStart }} → {{ row.periodEnd }}</td>
+                  <td>
+                    {{ row.periodStart }} → {{ row.periodEnd }}
+                    @if (row.documentNumber) {
+                      <div class="finance-code">{{ row.documentNumber }}</div>
+                    }
+                  </td>
                   <td>{{ row.status === 'RECEIVED' ? (row.declaredByManager ? 'Déclarée reçue' : 'Reçue') : 'En attente' }}</td>
                   <td class="finance-num">{{ fcfa(row.calculatedAmount) }}</td>
                   <td class="finance-num">{{ fcfa(row.countedAmount) }}</td>
