@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { CreditService } from '@features/sale/api/credit-api.service';
+import { SharedComponentsModule } from '@shared/components/shared-components.module';
 
 @Component({
   selector: 'app-client-credit-list',
@@ -19,6 +20,7 @@ import { CreditService } from '@features/sale/api/credit-api.service';
     MatProgressSpinnerModule,
     MatIconModule,
     MatButtonModule,
+    SharedComponentsModule,
   ],
 })
 export class ClientCreditListComponent {

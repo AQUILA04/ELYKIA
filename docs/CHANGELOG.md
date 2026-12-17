@@ -9,6 +9,13 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Frontend — [3.27.1] — 2026-12-17
+
+### Fixed
+
+- **Tableaux de bord BI** (général, ventes, stock, recouvrement) : les indicateurs protégés par permission ne s'affichaient pour aucun profil, faute d'import de `NgxPermissionsModule`.
+- **Fiche client, liste des crédits** : les colonnes `P.U.` et `Total` restaient masquées, faute d'import de la directive `*appIfUnitPrice`.
+
 ## Backend — [2.42.0] — 2026-12-16
 
 ### Added

@@ -1,5 +1,6 @@
 import { MatTableModule } from '@angular/material/table';
 import { CommonModule } from '@angular/common';
+import { NgxPermissionsModule } from 'ngx-permissions';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
@@ -31,7 +32,7 @@ import {
   templateUrl: './bi-collections-dashboard.component.html',
   styleUrls: ['./bi-collections-dashboard.component.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, MatIconModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatDatepickerModule, MatNativeDateModule, MatProgressSpinnerModule, MatTableModule, BiKpiCardComponent, LineChartComponent, BarChartComponent],
+  imports: [CommonModule, NgxPermissionsModule, FormsModule, RouterModule, MatIconModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatDatepickerModule, MatNativeDateModule, MatProgressSpinnerModule, MatTableModule, BiKpiCardComponent, LineChartComponent, BarChartComponent],
 })
 export class BiCollectionsDashboardComponent implements OnInit {
   loading: boolean = false;
