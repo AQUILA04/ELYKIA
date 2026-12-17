@@ -30,6 +30,7 @@ describe('SequentialSyncManager', () => {
   beforeEach(() => {
     const dbServiceSpy = jasmine.createSpyObj('DatabaseService', [
       'saveTontineMembers',
+      'cancelSyncedDeliveriesForMembers',
       'saveTontineDeliveries',
       'saveTontineCollections',
       'saveTontineStocks',
@@ -101,6 +102,7 @@ describe('SequentialSyncManager', () => {
       };
 
       dbService.saveTontineMembers.and.returnValue(Promise.resolve());
+      dbService.cancelSyncedDeliveriesForMembers.and.returnValue(Promise.resolve());
       dbService.saveTontineDeliveries.and.returnValue(Promise.resolve());
 
       let result: any;
@@ -150,6 +152,7 @@ describe('SequentialSyncManager', () => {
       };
 
       dbService.saveTontineMembers.and.returnValue(Promise.resolve());
+      dbService.cancelSyncedDeliveriesForMembers.and.returnValue(Promise.resolve());
       dbService.saveTontineDeliveries.and.returnValue(Promise.resolve());
 
       let result: any;
@@ -196,6 +199,7 @@ describe('SequentialSyncManager', () => {
 
       dbService.getUnsyncedCollectionsTotals.and.returnValue(Promise.resolve(unsyncedTotals));
       dbService.saveTontineMembers.and.returnValue(Promise.resolve());
+      dbService.cancelSyncedDeliveriesForMembers.and.returnValue(Promise.resolve());
 
       service.syncMembers(sessionId, defaultOptions).subscribe({ error: fail });
       flushMicrotasks();
@@ -212,6 +216,7 @@ describe('SequentialSyncManager', () => {
       const sessionId = 'session-123';
 
       dbService.saveTontineMembers.and.returnValue(Promise.resolve());
+      dbService.cancelSyncedDeliveriesForMembers.and.returnValue(Promise.resolve());
 
       let concurrentError: any;
       service.syncMembers(sessionId, defaultOptions).subscribe();
@@ -312,6 +317,7 @@ describe('SequentialSyncManager', () => {
       };
 
       dbService.saveTontineMembers.and.returnValue(Promise.resolve());
+      dbService.cancelSyncedDeliveriesForMembers.and.returnValue(Promise.resolve());
       dbService.saveTontineDeliveries.and.returnValue(Promise.resolve());
 
       service.syncMembers(sessionId, defaultOptions).subscribe({ error: fail });
@@ -350,6 +356,7 @@ describe('SequentialSyncManager', () => {
       };
 
       dbService.saveTontineMembers.and.returnValue(Promise.resolve());
+      dbService.cancelSyncedDeliveriesForMembers.and.returnValue(Promise.resolve());
       dbService.saveTontineDeliveries.and.returnValue(Promise.resolve());
 
       service.syncMembers(sessionId, defaultOptions).subscribe({ error: fail });

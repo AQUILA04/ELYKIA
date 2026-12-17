@@ -1,10 +1,12 @@
 # Contexte actif
 
-Arrêt au **2026-12-15** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
+Arrêt au **2026-12-17** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
 
 ## Versions en tête
 
-- Frontend **2.75.10** — Backend **1.73.16** — Mobile **2.58.13** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.76.0** — Backend **1.74.0** — Mobile **2.59.0** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Annulation d'une livraison tontine déjà remise** (2026-12-17, Backend 1.74.0, Frontend 2.76.0, Mobile 2.59.0). `POST /api/v1/tontines/deliveries/{id}/cancel-delivered`, droit `ROLE_CANCEL_TONTINE_DELIVERY` (admin, super admin). La ligne reste au statut annulé (qui, quand, motif). La vente tontine créée à la remise est annulée, son encaissement quitte le rapport du jour de la remise, le stock tontine du commercial est restauré, le reliquat du compte est repris s'il y est encore. Le versement d'origine reste le seul mouvement lié à la livraison (`UNIQUE (tontine_delivery_id)`). Le retrait est une ligne sans ce lien, qui cite la référence. Les cotisations restent. Les demandes de sortie (y compris un reliquat ouvert) ne sont pas annulées : le lien est retiré. Session terminée parce que tout le monde était livré : elle repasse clôturée. Un versement déjà fait n'est pas repris. `TontineMember.getDelivery()` ignore une ligne annulée et retient la commande ouverte la plus récente. Au chargement des membres, le téléphone annule la remise locale déjà synchronisée si le serveur n'a plus de commande ouverte.
 
 - **Réservations article** (2026-12-16, Backend 1.73.16, Frontend 2.75.10). `articles.reserved_quantity` reste le compteur. `article_warehouse_reservation` garde l'origine (vente comptant en attente de sortie). Le détail article affiche le bloc Réservations. Une réserve déjà en place sans vente ouverte reste « antérieure ». Pas de fiche article sur le mobile.
 

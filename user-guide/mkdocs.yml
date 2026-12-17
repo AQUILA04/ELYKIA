@@ -57,6 +57,7 @@ nav:
     - Annulation d'un versement: admin/cash_deposit_cancellation.md
     - Date d'adhésion tontine: admin/tontine_adhesion_date.md
     - Annulation des collectes d'un commercial: admin/tontine_annulation_commercial.md
+    - Annuler une livraison tontine: admin/tontine_delivery_cancellation.md
 
 markdown_extensions:
   - admonition

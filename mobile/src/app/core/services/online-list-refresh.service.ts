@@ -42,7 +42,7 @@ import { DatabaseService } from './database.service';
 import { Page } from '../repositories/repository.interface';
 import { LoggerService } from './logger.service';
 import { mapApiCollectionToLocal, mapApiMemberToLocal, shouldSkipPulledCollection } from './tontine-allocation.mapper';
-import { hasPersistableTontineDeliveryId, resolvePulledTontineDeliveryStatus } from '../utils/tontine-delivery-status.util';
+import { hasPersistableTontineDeliveryId, memberIdsWithoutOpenServerDelivery, resolvePulledTontineDeliveryStatus } from '../utils/tontine-delivery-status.util';
 
 @Injectable({
   providedIn: 'root'
@@ -281,6 +281,8 @@ export class OnlineListRefreshService {
       if (mappedMembers.length > 0) {
         await this.databaseService.saveTontineMembers(mappedMembers);
       }
+      await this.databaseService.cancelSyncedDeliveriesForMembers(
+        memberIdsWithoutOpenServerDelivery(members));
       if (deliveries.length > 0) {
         await this.databaseService.saveTontineDeliveries(deliveries);
       }

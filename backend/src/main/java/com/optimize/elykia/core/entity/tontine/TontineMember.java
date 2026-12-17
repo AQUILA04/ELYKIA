@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import com.optimize.common.entities.entity.BaseEntity;
 import com.optimize.elykia.client.entity.Client;
+import com.optimize.elykia.core.enumaration.TontineDeliveryOrderStatus;
 import com.optimize.elykia.core.enumaration.TontineMemberDeliveryStatus;
 import com.optimize.elykia.core.enumaration.TontineMemberFrequency;
 import com.optimize.elykia.core.enumaration.TontineMemberRegistrationSource;
@@ -18,6 +19,7 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 @Entity
@@ -60,8 +62,19 @@ public class TontineMember extends BaseEntity<String> implements CarnetVerifiabl
     @Setter(AccessLevel.NONE)
     private List<TontineDelivery> delivery = new ArrayList<>();
 
+    /**
+     * Commande ouverte du membre. La collection est déjà filtrée sur {@code OPEN}.
+     * Si une ligne annulée est encore en mémoire à côté de la nouvelle, c'est la plus
+     * récente qui compte : {@code get(0)} suivrait l'ordre d'insertion, donc l'ancienne.
+     */
     public TontineDelivery getDelivery() {
-        return delivery == null || delivery.isEmpty() ? null : delivery.get(0);
+        if (delivery == null || delivery.isEmpty()) {
+            return null;
+        }
+        return delivery.stream()
+                .filter(item -> item.getOrderStatus() != TontineDeliveryOrderStatus.CANCELLED)
+                .max(Comparator.comparingLong(item -> item.getId() == null ? Long.MIN_VALUE : item.getId()))
+                .orElse(null);
     }
 
     public void setDelivery(TontineDelivery value) {

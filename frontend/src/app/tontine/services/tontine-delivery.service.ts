@@ -179,6 +179,15 @@ export class TontineDeliveryService {
       .pipe(catchError(this.handleError));
   }
 
+  cancelDelivered(deliveryId: number, reason: string): Observable<ApiResponse<TontineDelivery>> {
+    const headers = this.getHeaders();
+    return this.http.post<ApiResponse<TontineDelivery>>(
+      `${this.apiUrl}/${deliveryId}/cancel-delivered`,
+      { reason },
+      { headers }
+    ).pipe(catchError(this.handleError));
+  }
+
   markDeliveryAsDelivered(deliveryId: number): Observable<ApiResponse<TontineDelivery>> {
     const headers = this.getHeaders();
     return this.http.patch<ApiResponse<TontineDelivery>>(`${this.apiUrl}/${deliveryId}/deliver`, {}, { headers })

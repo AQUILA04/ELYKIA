@@ -163,7 +163,7 @@ public class TontineOrderReceiptPdfService {
         String clientName = client != null && StringUtils.hasText(client.getFullName())
                 ? client.getFullName().trim()
                 : (doc.getClientFirstname() + " " + doc.getClientLastname()).trim();
-        return TontineOrderReceiptVerificationDto.builder()
+        TontineOrderReceiptVerificationDto verification = TontineOrderReceiptVerificationDto.builder()
                 .found(true)
                 .authenticityCode(doc.getAuthenticityCode())
                 .reference(doc.getReference())
@@ -175,6 +175,12 @@ public class TontineOrderReceiptPdfService {
                 .totalAmount(doc.getTotalAmount())
                 .lines(doc.getLines())
                 .build();
+        if (delivery.getOrderStatus() == com.optimize.elykia.core.enumaration.TontineDeliveryOrderStatus.CANCELLED) {
+            verification.setMessage(
+                    "Ce reçu est authentique. Cette livraison a été annulée : elle n'est plus en vigueur. "
+                            + "Le détail ci-dessous est celui de la livraison annulée.");
+        }
+        return verification;
     }
 
     private void assertCanRead(TontineDelivery delivery) {

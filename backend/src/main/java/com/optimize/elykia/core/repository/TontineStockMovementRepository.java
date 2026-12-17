@@ -12,6 +12,9 @@ public interface TontineStockMovementRepository extends GenericRepository<Tontin
 
     List<TontineStockMovement> findByCreditIdOrderByOperationDateDesc(Long creditId);
 
+    List<TontineStockMovement> findByTontineDeliveryIdAndMovementTypeOrderByIdAsc(
+            Long tontineDeliveryId, TontineStockMovementType movementType);
+
     List<TontineStockMovement> findByCollectorOrderByOperationDateDesc(String collector);
 
     List<TontineStockMovement> findByCollectorAndMovementTypeOrderByOperationDateDesc(

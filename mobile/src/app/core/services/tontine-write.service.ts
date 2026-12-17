@@ -112,6 +112,37 @@ export class TontineWriteService {
     }
   }
 
+  /**
+   * Annule une remise déjà faite. En ligne si le serveur a la livraison.
+   * Sans identifiant serveur, la remise n'a pas encore créé de vente : elle est
+   * seulement retirée du téléphone pour ne pas partir à la synchronisation.
+   */
+  async cancelDeliveredOrder(delivery: TontineDelivery, reason: string): Promise<'server' | 'local'> {
+    const serverId = /^\d+$/.test(delivery.id)
+      ? delivery.id
+      : await this.deliveryRepository.getServerId(delivery.id, 'tontine-delivery');
+    const fields = {
+      status: 'CANCELLED' as const,
+      deliveryDate: delivery.deliveryDate,
+      needsDeliverSync: false,
+      isSync: true,
+      isLocal: false
+    };
+    if (serverId) {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        throw new Error('Cette annulation se fait en ligne. Reconnectez le téléphone.');
+      }
+      await this.deliverySyncService.postCancelDelivered(serverId, reason);
+      await this.deliveryRepository.updateDeliveryStatusFields(serverId, fields);
+      if (delivery.id !== serverId) {
+        await this.deliveryRepository.updateDeliveryStatusFields(delivery.id, fields);
+      }
+      return 'server';
+    }
+    await this.deliveryRepository.updateDeliveryStatusFields(delivery.id, fields);
+    return 'local';
+  }
+
   async cancelUndeliveredOrder(delivery: TontineDelivery): Promise<void> {
     const serverId = /^\d+$/.test(delivery.id)
       ? delivery.id

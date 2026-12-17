@@ -4,6 +4,7 @@ import com.optimize.elykia.core.entity.report.DailyCommercialReport;
 import com.optimize.elykia.core.enumaration.OperationType;
 import com.optimize.elykia.core.event.TontineCollectionCancelledEvent;
 import com.optimize.elykia.core.event.TontineCollectionEvent;
+import com.optimize.elykia.core.event.TontineDeliveryCancelledEvent;
 import com.optimize.elykia.core.repository.DailyCommercialReportRepository;
 import com.optimize.elykia.core.service.report.DailyCommercialReportPersistence;
 import com.optimize.elykia.core.service.report.DailyOperationService;
@@ -120,6 +121,27 @@ class DailyReportEventListenerTontineTest {
                 eq("Annulation Collecte Tontine"), any(), eq(0.0), eq(0.0), eq(operationDate));
         verify(repository, never()).findByDateAndCommercialUsername(any(), any());
         verify(reportPersistence, never()).save(any());
+    }
+
+    @Test
+    void handleTontineDeliveryCancelled_decrementsTheReportOfTheHandoverDay() {
+        LocalDate day = LocalDate.of(2026, 12, 10);
+        DailyCommercialReport report = report("COM1", day, 0.0, 0, 0.0);
+        report.setTontineDeliveriesCount(2);
+        report.setTontineDeliveriesAmount(12000.0);
+        report.setTotalAmountDeposited(12000.0);
+        when(repository.findByDateAndCommercialUsername(day, "COM1")).thenReturn(Optional.of(report));
+        when(reportPersistence.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        listener.handleTontineDeliveryCancelled(new TontineDeliveryCancelledEvent(
+                this, 5000.0, "COM1", "Awa Koffi", "LIV-1", "Mauvais panier", day));
+
+        assertEquals(1, report.getTontineDeliveriesCount());
+        assertEquals(7000.0, report.getTontineDeliveriesAmount());
+        assertEquals(12000.0, report.getTotalAmountDeposited());
+        verify(dailyOperationService).logOperation(
+                eq("COM1"), eq(OperationType.TONTINE_DELIVERY), eq(-5000.0),
+                eq("Annulation livraison tontine"), any(), eq(0.0), eq(0.0), eq(day));
     }
 
     private static DailyCommercialReport report(String commercial, LocalDate date,

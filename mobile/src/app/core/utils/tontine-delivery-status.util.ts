@@ -168,6 +168,26 @@ export function pickMemberTontineDelivery<T extends { id?: unknown; status?: str
   return { ...chosen.delivery, status: chosen.status as T['status'] };
 }
 
+/**
+ * Membres dont le serveur n'a plus de commande ouverte. Leur remise locale déjà
+ * synchronisée doit passer à annulée, sinon elle reste « livrée » sur le téléphone
+ * et empêche d'en saisir une nouvelle.
+ * Une remise pas encore envoyée (pas de livraison serveur, mais le membre est encore
+ * livré côté serveur) n'est pas dans cette liste.
+ */
+export function memberIdsWithoutOpenServerDelivery(
+  members: Array<{ id?: unknown; delivery?: { id?: unknown } | null; deliveryStatus?: string | null }> | null | undefined
+): string[] {
+  if (!members?.length) {
+    return [];
+  }
+  return members
+    .filter(member => !hasPersistableTontineDeliveryId(member.delivery?.id)
+      && normalizeTontineStatus(member.deliveryStatus) !== 'DELIVERED')
+    .map(member => String(member.id))
+    .filter(id => hasPersistableTontineDeliveryId(id));
+}
+
 export function resolveMemberDeliveryStatus(
   deliveryStatus: TontineDeliveryStatus
 ): 'PENDING' | 'VALIDATED' | 'DELIVERED' {
