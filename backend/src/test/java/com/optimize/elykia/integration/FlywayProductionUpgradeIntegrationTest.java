@@ -102,6 +102,91 @@ class FlywayProductionUpgradeIntegrationTest extends IntegrationTestSupport {
         }
     }
 
+    /**
+     * Ventes comptant payées mais pas encore remises à la mise en production : leur quantité est dans
+     * {@code articles.reserved_quantity}, il leur faut une réservation moteur pour être livrées ou annulées.
+     */
+    @Test
+    void pendingCashSalesKeepAnEngineReservationAfterUpgrade() throws SQLException {
+        String url = freshDatabase("flyway_pending_cash_sales");
+        flyway(url, "60").migrate();
+        seedPendingCashSales(url);
+
+        flyway(url, null).migrate();
+
+        try (Connection connection = connect(url);
+             Statement statement = connection.createStatement()) {
+            assertThat(rows(statement, """
+                    SELECT reference_id, article_id, quantity_requested, quantity_reserved, shortage_quantity, status
+                    FROM warehouse_stock_reservation
+                    WHERE reservation_type = 'CASH_SALE'
+                    ORDER BY reference_id, article_id
+                    """)).containsExactly(
+                    "990101|990001|2|2|0|ACTIVE",
+                    "990102|990001|1|1|0|ACTIVE",
+                    "990103|990002|3|1|2|PARTIALLY_RESERVED",
+                    "990104|990002|1|0|1|BACKORDERED",
+                    "990105|990003|2|2|0|ACTIVE");
+            // Le compteur repris n'est pas compté deux fois ; le reste de l'article 990003 reste sans origine.
+            assertThat(rows(statement, """
+                    SELECT article_id, reserved_quantity FROM warehouse_stock_position
+                    WHERE article_id BETWEEN 990001 AND 990003 ORDER BY article_id
+                    """)).containsExactly("990001|3", "990002|1", "990003|5");
+        }
+    }
+
+    private static java.util.List<String> rows(Statement statement, String sql) throws SQLException {
+        java.util.List<String> rows = new java.util.ArrayList<>();
+        try (ResultSet rs = statement.executeQuery(sql)) {
+            int columns = rs.getMetaData().getColumnCount();
+            while (rs.next()) {
+                java.util.List<String> values = new java.util.ArrayList<>();
+                for (int column = 1; column <= columns; column++) {
+                    values.add(rs.getString(column));
+                }
+                rows.add(String.join("|", values));
+            }
+        }
+        return rows;
+    }
+
+    private static void seedPendingCashSales(String url) throws SQLException {
+        try (Connection connection = connect(url);
+             Statement statement = connection.createStatement()) {
+            statement.execute("""
+                    INSERT INTO articles (id, reg_user_id, date_reg, visibility, name, marque, model, type,
+                                          purchase_price, selling_price, credit_sale_price, stock_quantity,
+                                          reserved_quantity)
+                    SELECT article.id, 'flyway-test', now(), 'ENABLED', article.name, 'Elykia', 'M', 'PACK',
+                           100, 150, 180, article.stock, article.reserved
+                    FROM (VALUES (990001, 'Riz', 10, 3), (990002, 'Huile', 1, 4), (990003, 'Sucre', 10, 5))
+                             AS article(id, name, stock, reserved)
+                    """);
+            // 990106 : déjà remise ; 990107 : annulée. Aucune des deux ne réserve.
+            statement.execute("""
+                    INSERT INTO credit (id, reg_user_id, date_reg, visibility, reference, collector, type, status,
+                                        client_type, pending_warehouse_delivery)
+                    SELECT sale.id, 'flyway-test', TIMESTAMP '2026-12-01' + sale.day * INTERVAL '1 day', 'ENABLED',
+                           'CSH-' || sale.id, 'commercial.prod', 'CASH', sale.status, 'CLIENT', sale.pending
+                    FROM (VALUES (990101, 1, 'VALIDATED', true), (990102, 2, 'VALIDATED', true),
+                                 (990103, 3, 'VALIDATED', true), (990104, 4, 'VALIDATED', true),
+                                 (990105, 5, 'VALIDATED', true), (990106, 6, 'VALIDATED', false),
+                                 (990107, 7, 'CANCELLED', true)) AS sale(id, day, status, pending)
+                    """);
+            // La vente 990101 porte deux lignes du même article : une seule réservation.
+            statement.execute("""
+                    INSERT INTO credit_articles (id, reg_user_id, date_reg, visibility, credit_id, articles_id,
+                                                 quantity)
+                    SELECT line.id, 'flyway-test', now(), 'ENABLED', line.credit_id, line.article_id, line.quantity
+                    FROM (VALUES (990201, 990101, 990001, 1), (990202, 990101, 990001, 1),
+                                 (990203, 990102, 990001, 1), (990204, 990103, 990002, 3),
+                                 (990205, 990104, 990002, 1), (990206, 990105, 990003, 2),
+                                 (990207, 990106, 990003, 1), (990208, 990107, 990003, 1))
+                             AS line(id, credit_id, article_id, quantity)
+                    """);
+        }
+    }
+
     @Test
     void productionScriptsKeepTheirChecksums() throws SQLException {
         Flyway flyway = flyway(freshDatabase("flyway_checksums"), null);

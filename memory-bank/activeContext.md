@@ -4,11 +4,11 @@ Arrêt au **2026-12-17** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **3.29.0** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.45.0** (`1.63.0` sur `main`, Flyway `V123`, 21 modules Modulith) — Mobile **3.9.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2, SQLite `v49`) — Espace client **0.22.0** (2026-12-16).
+- Frontend **3.29.0** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.45.1** (`1.63.0` sur `main`, Flyway `V124`, 21 modules Modulith) — Mobile **3.9.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2, SQLite `v49`) — Espace client **0.22.0** (2026-12-16).
 
 ## Travail en cours
 
-- **Réservations d'article (report de `main` `9fdcd3499`, 2026-12-17, branche `feat/article-reservations-migration`, Backend `2.45.0`, Frontend `3.29.0`)** : `article_warehouse_reservation` (`V060`) recalculée par `ArticleWarehouseReservationBook` avant commit ; `GET /api/v1/articles/{id}/reservations` ; bloc sur la fiche article. **Point ouvert** : une vente comptant en attente de remise au moment de la migration n'a pas de réservation moteur (`V070` ne reprend que le compteur), sa livraison ou son annulation ne libère pas le stock réservé.
+- **Réservations d'article (report de `main` `9fdcd3499`, 2026-12-17, branche `feat/article-reservations-migration`, Backend `2.45.0`, Frontend `3.29.0`)** : `article_warehouse_reservation` (`V060`) recalculée par `ArticleWarehouseReservationBook` avant commit ; `GET /api/v1/articles/{id}/reservations` ; bloc sur la fiche article. Les ventes comptant en attente à la bascule reçoivent leur réservation moteur par `V124` (Backend `2.45.1`).
 - **Clôture d'exercice, fin du lot 1 (2026-12-17, `feat/fiscal-year-lot1-garde`, Backend `2.44.0`, Frontend `3.28.1`, Flyway `V123`)** : garde étendue aux ventes, à la tontine et au stock (`FiscalDatedListener`), numérotation annuelle `VER`/`DEP`/`RG`. **Échéance** : déploiement de la migration au plus tard le **15 janvier 2027** ; activité 2027 après le 20 janvier.
 
 - **Clôture d'exercice, lot 1 (2026-12-17, branche `feat/fiscal-year-closure` depuis `migration-develop`, Backend `2.43.0`, Frontend `3.28.0`, Flyway `V122`)** : la clôture 2026 est abandonnée, premier exercice 2027. Socle `finance` (`FiscalYearService`, `FiscalYearGuard` sur les écritures de caisse) et écrans `/finance/year-end` et `/finance/year-end/settings`, codés sans maquettes sur le design system. Lots suivants : voir `.cursor/plans/year_end_closure.plan.md`. La garde ne couvre pas encore les écritures de ventes, tontine et stock.
