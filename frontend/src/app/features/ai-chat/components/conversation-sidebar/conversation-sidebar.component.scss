@@ -7,47 +7,28 @@
 }
 
 .conversation-sidebar {
-  --navy: var(--brand-primary, var(--ely-color-primary-hover));
-  --navy-pale: var(--brand-primary-pale, var(--ely-border));
-  --border: var(--ely-border);
-  --text-muted: var(--ely-text-subtle);
-
   display: flex;
-  flex-direction: column;
   flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.5rem;
   min-height: 0;
   height: 100%;
-  background: var(--ely-surface-card);
-  border-right: 1px solid var(--border);
-  min-width: 0;
   width: 100%;
-}
-
-.sidebar-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1rem 1rem 0.75rem;
-  border-bottom: 1px solid var(--border);
-
-  h2 {
-    margin: 0;
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: var(--navy);
-  }
+  padding: 0.75rem;
+  border-right: 1px solid var(--ely-border);
+  background: var(--ely-surface-card);
 }
 
 .btn-new {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.55rem;
   border: none;
-  background: var(--navy);
-  color: var(--ely-surface-card);
-  border-radius: 8px;
-  padding: 0.35rem 0.65rem;
-  font-size: 0.8rem;
+  border-radius: var(--ely-radius-sm);
+  background: var(--ely-color-primary);
+  color: var(--ely-color-on-primary);
   font-weight: 600;
   cursor: pointer;
 
@@ -63,75 +44,86 @@
   }
 }
 
+.search {
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--ely-border);
+  border-radius: var(--ely-radius-sm);
+  font: inherit;
+  font-size: 0.83rem;
+}
+
 .sidebar-list {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding: 0.5rem;
+}
+
+.group-label {
+  margin: 0.75rem 0 0.25rem 0.5rem;
+  font-family: var(--ely-font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ely-text-subtle);
 }
 
 .session-item {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-rows: auto auto;
-  gap: 0.15rem 0.5rem;
-  width: 100%;
-  text-align: left;
-  border: 1px solid transparent;
-  background: transparent;
-  border-radius: 10px;
-  padding: 0.65rem 0.75rem;
-  margin-bottom: 0.35rem;
-  cursor: pointer;
-  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: var(--ely-radius-sm);
 
-  &:hover,
+  &:hover {
+    background: var(--ely-color-primary-surface);
+  }
+
   &.active {
-    background: var(--navy-pale);
-    border-color: var(--ely-border-strong);
+    background: var(--ely-color-primary-subtle);
+    box-shadow: inset 3px 0 var(--ely-color-primary);
   }
 
   &.active .session-title {
-    color: var(--navy);
+    color: var(--ely-color-primary);
     font-weight: 700;
   }
 }
 
 .session-title {
-  grid-column: 1;
-  font-size: 0.85rem;
-  color: var(--ely-color-primary-hover);
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.65rem;
+  border: none;
+  background: transparent;
+  text-align: left;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.session-date {
-  grid-column: 1;
-  font-size: 0.72rem;
-  color: var(--text-muted);
+  font-size: 0.85rem;
+  color: var(--ely-text-muted);
+  cursor: pointer;
 }
 
 .btn-delete {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  align-self: center;
+  display: flex;
+  padding: 0.25rem;
   border: none;
   background: transparent;
-  color: var(--text-muted);
-  padding: 0.15rem;
-  border-radius: 6px;
+  color: var(--ely-text-subtle);
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.15s;
 
   .session-item:hover &,
-  .session-item.active & {
+  .session-item.active &,
+  &:focus-visible {
+    opacity: 1;
+  }
+
+  // Pas de survol sur écran tactile : le bouton reste visible.
+  @media (hover: none) {
     opacity: 1;
   }
 
   &:hover {
     color: var(--ely-status-late);
-    background: rgba(199, 80, 0, 0.08);
   }
 
   mat-icon {
@@ -141,27 +133,14 @@
   }
 }
 
-.sidebar-empty,
+.empty {
+  margin: 0.5rem;
+  font-size: 0.82rem;
+  color: var(--ely-text-subtle);
+}
+
 .sidebar-loading {
-  flex: 1;
   display: flex;
-  flex-direction: column;
-  align-items: center;
   justify-content: center;
   padding: 1.5rem;
-  text-align: center;
-  color: var(--text-muted);
-
-  mat-icon {
-    font-size: 40px;
-    width: 40px;
-    height: 40px;
-    margin-bottom: 0.5rem;
-    color: var(--ely-text-subtle);
-  }
-
-  .hint {
-    font-size: 0.8rem;
-    margin-top: 0.25rem;
-  }
 }

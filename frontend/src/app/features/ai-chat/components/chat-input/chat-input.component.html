@@ -1,39 +1,23 @@
 <div class="chat-input">
-  @if (domains.length) {
-    <div class="domain-chips">
-      @for (domain of domains; track domain) {
-        <button
-          type="button"
-          class="domain-chip"
-          (click)="useDomain(domain)"
-          [disabled]="disabled"
-          >
-          {{ domain }}
-        </button>
-      }
-    </div>
-  }
-
-  <div class="input-row">
+  <div class="box">
     <textarea
+      #box
       [(ngModel)]="message"
+      (input)="resize()"
       (keydown)="onKeydown($event)"
-      [disabled]="disabled"
-      rows="2"
+      rows="1"
+      aria-label="Votre question"
       placeholder="Posez votre question…"
     ></textarea>
     @if (streaming) {
-      <button type="button" class="btn-send btn-stop" (click)="stop.emit()" aria-label="Arrêter la génération" title="Arrêter">
+      <button type="button" class="btn-send" (click)="stop.emit()" aria-label="Arrêter la génération" title="Arrêter">
         <mat-icon>stop</mat-icon>
       </button>
     } @else {
       <button type="button" class="btn-send" (click)="onSubmit()" [disabled]="disabled || !message.trim()" aria-label="Envoyer">
-        <mat-icon>send</mat-icon>
+        <mat-icon>arrow_upward</mat-icon>
       </button>
     }
   </div>
-  <div class="footer-hints">
-    <p class="input-hint">Entrée pour envoyer · Maj+Entrée pour une nouvelle ligne</p>
-    <p class="ai-disclaimer">L'IA peut faire des erreurs. Veuillez vérifier les informations importantes.</p>
-  </div>
+  <p class="hint">Entrée pour envoyer · Maj+Entrée pour une nouvelle ligne · L'IA peut se tromper, vérifiez les informations importantes.</p>
 </div>
