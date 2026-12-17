@@ -26,6 +26,7 @@ import { PriceHistoryTimelineComponent } from './details/components/price-histor
 import { QuickStockEntryComponent } from './details/components/quick-stock-entry/quick-stock-entry.component';
 import { MovementListDialogComponent } from './details/components/movement-list-dialog/movement-list-dialog.component';
 import { StockLotsTableComponent } from './details/components/stock-lots-table/stock-lots-table.component';
+import { ArticleReservationsComponent } from './details/components/article-reservations/article-reservations.component';
 
 @NgModule({
   declarations: [
@@ -58,7 +59,8 @@ import { StockLotsTableComponent } from './details/components/stock-lots-table/s
     MatIconModule,
     MatTooltipModule,
     MatPaginatorModule,
-    MatCheckboxModule
+    MatCheckboxModule,
+    ArticleReservationsComponent
   ]
 })
 export class ArticleModule {}

@@ -1,0 +1,114 @@
+:host {
+  display: block;
+  padding: 24px 24px 20px;
+  background: var(--ely-surface-card);
+  border: 1px solid var(--ely-border);
+  border-radius: var(--ely-radius-lg);
+  box-shadow: var(--ely-shadow-sm);
+}
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ely-border);
+  color: var(--ely-text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--ely-border);
+  border-radius: var(--ely-radius-md);
+  background: var(--ely-color-primary-surface);
+
+  &__label {
+    color: var(--ely-text-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  &__value {
+    color: var(--ely-color-primary);
+    font-size: 14px;
+    font-weight: 700;
+  }
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--ely-border);
+  border-radius: var(--ely-radius-md);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--ely-border);
+  background: var(--ely-surface-page);
+  color: var(--ely-text-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+td {
+  padding: 8px 10px;
+  color: var(--ely-text-muted);
+  font-size: 12px;
+  vertical-align: middle;
+}
+
+tbody tr + tr {
+  border-top: 1px solid var(--ely-border);
+}
+
+.qty {
+  color: var(--ely-text);
+  font-weight: 700;
+}
+
+.source-badge {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 2px 7px;
+  border-radius: var(--ely-radius-sm);
+  background: var(--ely-status-info-bg);
+  color: var(--ely-status-info);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+a {
+  color: var(--ely-color-primary);
+}
+
+.state {
+  margin: 0;
+  padding: 16px 0;
+  color: var(--ely-text-muted);
+  font-size: 13px;
+  text-align: center;
+
+  &--error {
+    color: var(--ely-status-late);
+  }
+}

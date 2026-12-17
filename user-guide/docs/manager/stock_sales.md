@@ -29,6 +29,8 @@ Le catalogue centralise les articles commercialisables, leurs grilles tarifaires
   * **Point de commande (Seuil d'alerte)** : Quantité minimale en deçà de laquelle l'article bascule en alerte orange *Rupture imminente*.
   * **Niveau de stock optimal** : Quantité cible recommandée en magasin.
 
+Sur la fiche d'un article, le bloc **Réservations** indique le total réservé, puis chaque origine : quantité, type, référence, commercial, client et date. L'origine peut être une vente comptant, une demande de stock commercial, un transfert entre agences ou une commande client. Une référence de vente comptant ouvre cette vente. Une ligne **Réservation antérieure** est une quantité déjà réservée dont l'origine n'a pas pu être retrouvée.
+
 ---
 
 ## 2. Entrées Fournisseurs & Historique des Réceptions

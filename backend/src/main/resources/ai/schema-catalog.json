@@ -8108,6 +8108,25 @@
         "target_date",
         "sent_at"
       ]
+    },
+    {
+      "name": "article_warehouse_reservation",
+      "description": "Origine des quantités réservées au magasin (somme des lignes quantity > 0 d'un article = articles.reserved_quantity). UNATTRIBUTED = réserve déjà en place, sans opération ouverte connue.",
+      "synonyms": ["réservation article", "stock réservé"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "article_id", "type": "bigint", "description": "Article réservé" },
+        { "name": "quantity", "type": "integer", "description": "Quantité encore réservée" },
+        { "name": "source_type", "type": "varchar", "description": "CASH_SALE, COMMERCIAL_STOCK_REQUEST, TRANSFER, CUSTOMER_ORDER ou UNATTRIBUTED" },
+        { "name": "source_id", "type": "bigint", "description": "Identifiant de la vente, demande, transfert ou commande" },
+        { "name": "reference", "type": "varchar", "description": "Référence de l'opération" },
+        { "name": "commercial", "type": "varchar", "description": "Commercial ou auteur de la vente" },
+        { "name": "client_name", "type": "varchar", "description": "Client" },
+        { "name": "reserved_at", "type": "timestamp", "description": "Date de la réservation" }
+      ],
+      "relations": [
+        { "column": "article_id", "refTable": "articles", "refColumn": "id" }
+      ]
     }
   ],
   "views": [

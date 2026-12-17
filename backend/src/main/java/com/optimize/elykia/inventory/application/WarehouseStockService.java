@@ -30,7 +30,8 @@ import java.util.*;
  * - Positions {@link WarehouseStockPosition} ({@code onHandQuantity}, {@code reservedQuantity}, {@code availableQuantity})
  * - Réservations Option A {@link WarehouseStockReservation} + ré-allocation FIFO automatique à la réception
  * - Grand livre magasin unifié {@link WarehouseStockLedgerEntry}
- * Ne lit ni n'écrit jamais les compteurs dépréciés {@code Articles.stockQuantity} / {@code reservedQuantity}.
+ * Ne lit ni n'écrit jamais les compteurs dépréciés {@code Articles.stockQuantity} / {@code reservedQuantity} ;
+ * leur origine ({@code article_warehouse_reservation}) suit via {@link ArticleWarehouseReservationBook}.
  */
 @Service
 @Transactional
@@ -65,6 +66,13 @@ public class WarehouseStockService implements WarehouseStockPort {
     @Autowired
     public void setCommercialStockPort(ObjectProvider<WarehouseCommercialStockPort> commercialStockPort) {
         this.commercialStockPort = commercialStockPort;
+    }
+
+    private ArticleWarehouseReservationBook reservationBook;
+
+    @Autowired
+    public void setReservationBook(ArticleWarehouseReservationBook reservationBook) {
+        this.reservationBook = reservationBook;
     }
 
     /**
@@ -242,6 +250,9 @@ public class WarehouseStockService implements WarehouseStockPort {
     private void persistPosition(WarehouseStockPosition pos) {
         positionRepository.saveAndFlush(pos);
         articlesRepository.refreshStockProjection(pos.getArticleId());
+        if (reservationBook != null) {
+            reservationBook.touch(pos.getArticleId());
+        }
     }
 
     /**
@@ -468,6 +479,9 @@ public class WarehouseStockService implements WarehouseStockPort {
             entry.setOccurredAt(LocalDateTime.now(ZoneOffset.UTC));
             ledgerRepository.save(entry);
         }
+        if (reservationBook != null) {
+            reservationBook.closeUntracked(reservationType, referenceId, null);
+        }
     }
 
     /**
@@ -518,6 +532,12 @@ public class WarehouseStockService implements WarehouseStockPort {
             }
             res.markFulfilled();
             reservationRepository.save(res);
+            if (reservationBook != null) {
+                reservationBook.touch(articleId);
+            }
+        }
+        if (reservationBook != null) {
+            reservationBook.closeUntracked(reservationType, referenceId, articleId);
         }
     }
 
