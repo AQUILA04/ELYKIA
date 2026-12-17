@@ -1,54 +1,23 @@
 <div class="main-container ai-chat-page a1">
-  <div class="breadcrumb-bar">
-    <a class="breadcrumb-link" routerLink="/home">Tableau de bord</a>
-    <span class="breadcrumb-sep">/</span>
-    <span>Elykia IA</span>
-  </div>
-
-  <div class="page-header-card a2">
-    <div class="header-card-main">
-      <div class="title-group">
-        <mat-icon class="page-icon">auto_awesome</mat-icon>
-        <div>
-          <p class="header-surtitle">Assistant intelligent</p>
-          <h1 class="page-title">Elykia IA</h1>
-        </div>
-      </div>
-      @if (providerLabel) {
-        <span class="provider-badge">{{ providerLabel }}</span>
-      }
-    </div>
-    <p class="page-subtitle">
-      Interrogez vos données en langage naturel ou demandez de l'aide sur l'utilisation de l'application.
-    </p>
+  <header class="page-bar">
+    @if (activeTab === 'chat') {
+      <button type="button" class="history-toggle" (click)="historyOpen = !historyOpen" [attr.aria-expanded]="historyOpen" aria-label="Afficher les discussions">
+        <mat-icon>menu</mat-icon>
+      </button>
+    }
+    <h1 class="page-title"><mat-icon>auto_awesome</mat-icon>Elykia IA</h1>
     <div class="page-tabs">
-      <button type="button" [class.active]="activeTab === 'chat'" (click)="activeTab = 'chat'">
-        <mat-icon>forum</mat-icon>
-        Discussion
-      </button>
-      <button
-        type="button"
-        *ngxPermissionsOnly="[aiPermissions.Report]"
-        [class.active]="activeTab === 'stats'"
-        (click)="activeTab = 'stats'"
-        >
-        <mat-icon>insights</mat-icon>
-        Statistiques
-      </button>
-      <button
-        type="button"
-        *ngxPermissionsOnly="adminProviderPermissions"
-        [class.active]="activeTab === 'providers'"
-        (click)="activeTab = 'providers'"
-        >
-        <mat-icon>tune</mat-icon>
-        Fournisseurs LLM
-      </button>
+      <button type="button" [class.active]="activeTab === 'chat'" (click)="activeTab = 'chat'">Discussion</button>
+      <button type="button" *ngxPermissionsOnly="[aiPermissions.Report]" [class.active]="activeTab === 'stats'" (click)="activeTab = 'stats'">Statistiques</button>
+      <button type="button" *ngxPermissionsOnly="adminProviderPermissions" [class.active]="activeTab === 'providers'" (click)="activeTab = 'providers'">Fournisseurs</button>
     </div>
-  </div>
+    @if (providerLabel) {
+      <span class="provider-badge">{{ providerLabel }}</span>
+    }
+  </header>
 
   @if (activeTab === 'chat') {
-    <div class="chat-layout a3">
+    <div class="chat-layout" [class.history-open]="historyOpen">
       <app-conversation-sidebar
         [conversations]="conversations"
         [activeId]="activeConversationId"
@@ -57,12 +26,16 @@
         (newConversation)="onNewConversation()"
         (deleteConversation)="onDeleteConversation($event)"
       ></app-conversation-sidebar>
+      @if (historyOpen) {
+        <div class="history-backdrop" (click)="historyOpen = false" aria-hidden="true"></div>
+      }
       <section class="chat-main">
         @if (!loadingMessages) {
           <div class="messages-area">
             <app-chat-message-list
               [messages]="messages"
-              [sending]="sending && !streamingEnabled"
+              [sending]="sending"
+              [statusLabel]="statusBanner"
               [showSql]="showSql"
               (suggestionSelected)="onSuggestionSelected($event)"
             ></app-chat-message-list>
@@ -72,16 +45,9 @@
             <mat-spinner diameter="36"></mat-spinner>
           </div>
         }
-        @if (statusBanner) {
-          <div class="status-banner" role="status" aria-live="polite">
-            <mat-spinner diameter="14"></mat-spinner>
-            <span>{{ statusBanner }}</span>
-          </div>
-        }
         <app-chat-input
           [disabled]="sending"
           [streaming]="sending"
-          [domains]="domains"
           (send)="onSendMessage($event)"
           (stop)="onStopGeneration()"
         ></app-chat-input>
@@ -90,7 +56,7 @@
   }
 
   @if (activeTab === 'stats') {
-    <div class="admin-layout a3">
+    <div class="admin-layout">
       <ng-container *ngxPermissionsOnly="[aiPermissions.Report]">
         <app-ai-admin-stats></app-ai-admin-stats>
       </ng-container>
@@ -98,7 +64,7 @@
   }
 
   @if (activeTab === 'providers') {
-    <div class="admin-layout a3">
+    <div class="admin-layout">
       <ng-container *ngxPermissionsOnly="adminProviderPermissions">
         <app-ai-providers-admin (providerActivated)="loadHealth()"></app-ai-providers-admin>
       </ng-container>

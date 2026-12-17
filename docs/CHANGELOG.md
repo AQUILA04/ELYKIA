@@ -9,6 +9,16 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Frontend — [3.31.0] — 2026-12-17
+
+### Modifié
+- **Elykia IA — interface de discussion** : en-tête compact ; réponses mises en forme (Markdown, sans lien ni image) ; défilement respecté pendant la rédaction ; saisie qui s'agrandit ; exemples cliquables à la place des puces techniques.
+- **Résultats** : en-têtes en français, montants en FCFA, dates formatées, copie, export CSV et agrandissement.
+- **Discussions** : classement par date, recherche, tiroir sur téléphone.
+
+### Corrigé
+- Les échecs sont visibles dans la discussion, avec **Réessayer** ; le bouton de suppression n'est plus imbriqué dans un autre bouton.
+
 ## Docs & Infra — 2026-12-17
 
 ### Ajouté

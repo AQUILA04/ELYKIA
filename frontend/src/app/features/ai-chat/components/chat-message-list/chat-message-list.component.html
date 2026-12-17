@@ -1,96 +1,108 @@
-<div class="message-list" #messageList>
-  @if (messages.length === 0 && !sending) {
-    <div class="welcome">
-      <div class="welcome-icon">
-        <mat-icon>auto_awesome</mat-icon>
+<div class="message-list" #messageList (scroll)="onScroll()">
+  <div class="thread">
+    @if (messages.length === 0 && !sending) {
+      <div class="welcome">
+        <h2>Que voulez-vous savoir ?</h2>
+        <p>Cliquez sur un exemple ou écrivez votre question.</p>
+        <div class="examples">
+          @for (example of examples; track example.question) {
+            <button type="button" (click)="onSuggestion(example.question)">
+              <small>{{ example.module }}</small>
+              {{ example.question }}
+            </button>
+          }
+        </div>
       </div>
-      <h3>Bienvenue sur Elykia IA</h3>
-      <p>Posez une question sur vos données ou demandez comment utiliser l'application.</p>
-      <ul>
-        <li>« Quel est le CA crédit de la semaine ? »</li>
-        <li>« Comment enregistrer une mise sur un crédit ? »</li>
-      </ul>
-    </div>
-  }
+    }
 
-  @for (message of messages; track message) {
-    <article
-      class="message"
-      [class.user]="isUser(message.role)"
-      [class.assistant]="!isUser(message.role)"
-      >
-      <div class="bubble">
-        <p class="message-text">{{ message.content }}</p>
-        @if (!isUser(message.role) && isDataIntent(message) && message.metadata?.preview?.length) {
-          <div class="data-preview">
-            <div class="preview-header">
-              <mat-icon>table_chart</mat-icon>
-              <span>{{ message.metadata?.rowCount ?? message.metadata?.preview?.length }} ligne(s)</span>
+    @for (message of messages; track message; let index = $index, last = $last) {
+      @if (isUser(message.role)) {
+        <article class="message">
+          <p class="question">{{ message.content }}</p>
+          @if (message.error && last) {
+            <div class="error-box" role="alert">
+              <span>Votre question n'a pas reçu de réponse.</span>
+              <button type="button" (click)="retry(index)" [disabled]="sending">Réessayer</button>
             </div>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    @for (col of getPreviewColumns(message); track col) {
-                      <th>{{ col }}</th>
-                    }
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (row of message.metadata?.preview; track row) {
-                    <tr>
-                      @for (col of getPreviewColumns(message); track col) {
-                        <td>{{ row[col] }}</td>
-                      }
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          </div>
-        }
-        @if (!isUser(message.role) && isHowToIntent(message) && message.metadata?.sources?.length) {
-          <div class="guide-sources">
-            <p class="sources-label">Sources du guide</p>
-            @for (source of message.metadata?.sources; track source) {
-              <a
-                [href]="source.url"
-                target="_blank"
-                rel="noopener"
-                >
-                <mat-icon>menu_book</mat-icon>
-                {{ source.title }}
-              </a>
-            }
-          </div>
-        }
-        @if (showSql && message.metadata?.sql) {
-          <details class="sql-block">
-            <summary>Voir la requête SQL</summary>
-            <pre>{{ message.metadata?.sql }}</pre>
-          </details>
-        }
-        @if (!isUser(message.role) && message.metadata?.suggestions?.length) {
-          <div class="suggestions">
-            @for (suggestion of message.metadata?.suggestions; track suggestion) {
-              <button
-                type="button"
-                class="chip"
-                (click)="onSuggestion(suggestion)"
-                >
-                {{ suggestion }}
-              </button>
-            }
-          </div>
-        }
-      </div>
-    </article>
-  }
+          }
+        </article>
+      } @else {
+        <article class="message">
+          <p class="author"><mat-icon>auto_awesome</mat-icon>Elykia IA</p>
+          @if (message.content) {
+            <div class="markdown" [innerHTML]="message.content | aiMarkdown"></div>
+          } @else if (message.streaming) {
+            <p class="pending" role="status" aria-live="polite">
+              <mat-spinner diameter="16"></mat-spinner>{{ statusLabel || 'Elykia IA réfléchit…' }}
+            </p>
+          } @else if (!message.error) {
+            <p class="pending">Génération arrêtée.</p>
+          }
 
-  @if (sending) {
-    <div class="typing">
-      <mat-spinner diameter="24"></mat-spinner>
-      <span>Elykia IA réfléchit…</span>
-    </div>
-  }
+          @if (message.metadata?.preview?.length) {
+            <app-data-result
+              [columns]="getPreviewColumns(message)"
+              [rows]="message.metadata?.preview ?? []"
+              [rowCount]="message.metadata?.rowCount"
+            ></app-data-result>
+          }
+          @if (message.metadata?.sources?.length) {
+            <div class="guide-sources">
+              <p class="sources-label">Sources du guide</p>
+              @for (source of message.metadata?.sources; track $index) {
+                <a [href]="source.url" target="_blank" rel="noopener">
+                  <mat-icon>menu_book</mat-icon>{{ source.title }}
+                </a>
+              }
+            </div>
+          }
+          @if (message.error) {
+            <div class="error-box" role="alert">
+              <span>La réponse n'a pas pu être générée en entier.</span>
+              <button type="button" (click)="retry(index)" [disabled]="sending">Réessayer</button>
+            </div>
+          }
+
+          @if (!message.streaming) {
+            <div class="actions">
+              @if (message.content) {
+                <button type="button" (click)="copy(message, index)">
+                  <mat-icon>content_copy</mat-icon>{{ copiedIndex === index ? 'Copié' : 'Copier la réponse' }}
+                </button>
+              }
+              @if (last && !message.error && questionFor(index)) {
+                <button type="button" (click)="retry(index)" [disabled]="sending">
+                  <mat-icon>refresh</mat-icon>Régénérer
+                </button>
+              }
+            </div>
+          }
+          @if (showSql && message.metadata?.sql) {
+            <details class="sql-block">
+              <summary>Voir la requête SQL</summary>
+              <pre>{{ message.metadata?.sql }}</pre>
+            </details>
+          }
+          @if (message.metadata?.suggestions?.length) {
+            <div class="suggestions">
+              @for (suggestion of message.metadata?.suggestions; track $index) {
+                <button type="button" class="chip" (click)="onSuggestion(suggestion)">{{ suggestion }}</button>
+              }
+            </div>
+          }
+        </article>
+      }
+    }
+
+    @if (sending && (!messages.length || isUser(messages[messages.length - 1].role))) {
+      <p class="pending" role="status">
+        <mat-spinner diameter="16"></mat-spinner>{{ statusLabel || 'Elykia IA réfléchit…' }}
+      </p>
+    }
+  </div>
 </div>
+@if (!atBottom) {
+  <button type="button" class="jump" (click)="jumpToBottom()" aria-label="Aller à la fin de la discussion">
+    <mat-icon>arrow_downward</mat-icon>
+  </button>
+}

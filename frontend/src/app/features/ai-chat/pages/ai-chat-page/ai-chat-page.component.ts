@@ -49,7 +49,7 @@ const STATUS_LABELS: Record<string, string> = {
 export class AiChatPageComponent implements OnInit, OnDestroy {
   conversations: ConversationSummary[] = [];
   messages: ChatMessage[] = [];
-  domains: string[] = [];
+  historyOpen = false;
   activeConversationId: string | null = null;
   loadingSessions = false;
   loadingMessages = false;
@@ -72,7 +72,6 @@ export class AiChatPageComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.loadSessions();
-    this.loadDomains();
     this.loadHealth();
   }
 
@@ -101,16 +100,6 @@ export class AiChatPageComponent implements OnInit, OnDestroy {
       });
   }
 
-  loadDomains(): void {
-    this.aiChatService
-      .getDomains()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (domains) => (this.domains = domains),
-        error: () => (this.domains = []),
-      });
-  }
-
   loadHealth(): void {
     this.aiChatService
       .getHealth()
@@ -126,6 +115,7 @@ export class AiChatPageComponent implements OnInit, OnDestroy {
   }
 
   onNewConversation(): void {
+    this.historyOpen = false;
     this.aiChatService
       .createConversation()
       .pipe(takeUntil(this.destroy$))
@@ -140,6 +130,7 @@ export class AiChatPageComponent implements OnInit, OnDestroy {
   }
 
   selectConversation(id: string): void {
+    this.historyOpen = false;
     if (this.activeConversationId === id && this.messages.length > 0) {
       return;
     }

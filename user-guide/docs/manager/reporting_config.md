@@ -232,25 +232,33 @@ L'application intègre un assistant d'intelligence artificielle conversationnell
 
 ### A. Accès et présentation
 * **Accès au module** : Menu latéral **Elykia IA** (icône intelligence artificielle). Si vous ne voyez pas ce menu, vous ne disposez pas des habilitations requises pour votre profil.
-* **Bandeau de statut** : Affiche en bas de page l'état de fonctionnement du moteur IA.
+* **En haut de l'écran** : les onglets (**Discussion**, et selon vos droits **Statistiques** et **Fournisseurs**) et, à droite, le modèle d'IA actif.
+* **À l'ouverture** : des exemples de questions sont proposés. Cliquez sur l'un d'eux pour l'envoyer.
 
-### B. Organisation des discussions
-* **Volet latéral des sessions** : Retrouvez l'historique complet de vos conversations antérieures, automatiquement renommées en fonction du sujet abordé.
-* **Bouton « Nouvelle discussion »** : Ouvre un fil de dialogue vierge.
-* **Suppression de session** : Permet de purger les discussions devenues obsolètes via l'icône corbeille.
+### B. Retrouver ses discussions
+* **Volet des discussions** : elles sont classées en **Aujourd'hui**, **7 derniers jours** et **Plus anciennes**, et renommées selon le sujet abordé.
+* **Rechercher** : saisissez un mot du titre dans **Rechercher…**.
+* **Nouvelle discussion** : ouvre un fil vierge.
+* **Supprimer** : icône corbeille à côté de la discussion, puis confirmez.
+* **Sur téléphone** : ouvrez le volet avec le bouton ☰ en haut à gauche.
 
 ### C. Interroger l'IA en langage naturel
-Vous pouvez poser vos questions courantes en français tel que vous le feriez avec un analyste d'exploitation :
+Posez vos questions en français, comme à un analyste :
 * *« Quel est le montant total des impayés de plus de 15 jours sur l'agence ? »*
 * *« Donne-moi le top 5 des articles les plus vendus le mois dernier. »*
 * *« Quel commercial a réalisé le plus fort taux de recouvrement cette semaine ? »*
 * *« Combien de membres sont inscrits à la session de tontine active ? »*
 * *« Quels sont les articles dont le stock en magasin est sous le seuil d'alerte ? »*
 
-### D. Réponses structurées et transparence
-* **Tableaux de données clairs** : Les résultats chiffrés sont restitués sous forme de tableaux lisibles et directement exploitables.
-* **Transparence pour audit** : Pour les utilisateurs habilités, un bouton permet d'afficher la formule de calcul ou la requête d'interrogation générée en arrière-plan, garantissant l'exactitude des chiffres avancés.
-* **Onglet Statistiques** : Permet de consulter les métriques d'utilisation de l'assistant (nombre de questions posées, temps de réponse, thématiques les plus sollicitées).
+**Entrée** envoie la question, **Maj+Entrée** ajoute une ligne. Le bouton d'arrêt interrompt la réponse en cours. Vous pouvez remonter dans la discussion pendant qu'elle s'écrit ; la flèche vers le bas ramène à la fin.
+
+### D. Exploiter les réponses
+* **Tableaux** : les montants sont en FCFA et les dates au format jour/mois/année.
+* **Copier**, **Exporter CSV** (ouvrable dans un tableur) et **Agrandir** se trouvent au-dessus de chaque tableau. Si la mention « Aperçu de … sur … » apparaît, la copie et l'export ne contiennent que les lignes affichées.
+* **Sous la réponse** : **Copier la réponse** ou **Régénérer** (repose la même question).
+* **En cas d'échec** : le message est signalé dans la discussion, avec un bouton **Réessayer**.
+* **Requête utilisée** : pour les utilisateurs habilités, **Voir la requête SQL** montre la requête exécutée.
+* **Onglet Statistiques** : métriques d'utilisation (nombre de questions, temps de réponse, thématiques les plus sollicitées).
 
 ### E. Ce que l'assistant peut consulter
 L'assistant ne voit que les données auxquelles votre profil a droit :
@@ -263,9 +271,9 @@ L'assistant ne voit que les données auxquelles votre profil a droit :
 Une question hors de ce périmètre renvoie un résultat vide ou un message invitant à la reformuler.
 
 ### F. Fournisseurs du modèle d'IA (administrateurs)
-Dans Elykia IA, l'onglet **Fournisseurs LLM** permet de choisir le fournisseur actif, son modèle et sa clé API.
+Dans Elykia IA, l'onglet **Fournisseurs** permet de choisir le fournisseur actif, son modèle et sa clé API.
 
-1. Ouvrez l'onglet **Fournisseurs LLM**.
+1. Ouvrez l'onglet **Fournisseurs**.
 2. Modifiez le fournisseur souhaité, puis enregistrez.
 3. Activez-le : le changement s'applique aux questions suivantes.
 
