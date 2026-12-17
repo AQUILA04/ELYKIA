@@ -5983,6 +5983,68 @@
       ]
     },
     {
+      "name": "article_warehouse_reservation",
+      "description": "Origine des quantités réservées au magasin. CASH_SALE = vente comptant non livrée. UNATTRIBUTED = réserve déjà en place, sans origine.",
+      "synonyms": [
+        "réservation article",
+        "stock réservé"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "description": "Identifiant"
+        },
+        {
+          "name": "article_id",
+          "type": "bigint",
+          "description": "Article réservé"
+        },
+        {
+          "name": "quantity",
+          "type": "integer",
+          "description": "Quantité encore réservée"
+        },
+        {
+          "name": "source_type",
+          "type": "varchar",
+          "description": "CASH_SALE ou UNATTRIBUTED"
+        },
+        {
+          "name": "source_id",
+          "type": "bigint",
+          "description": "Identifiant de la vente comptant"
+        },
+        {
+          "name": "reference",
+          "type": "varchar",
+          "description": "Référence de la vente"
+        },
+        {
+          "name": "commercial",
+          "type": "varchar",
+          "description": "Commercial"
+        },
+        {
+          "name": "client_name",
+          "type": "varchar",
+          "description": "Client"
+        },
+        {
+          "name": "reserved_at",
+          "type": "timestamp",
+          "description": "Date de la réservation"
+        }
+      ],
+      "relations": [
+        {
+          "column": "article_id",
+          "refTable": "articles",
+          "refColumn": "id"
+        }
+      ]
+    },
+    {
       "name": "fiscal_year",
       "description": "Exercice annuel de l'entreprise. closed_at renseigné : exercice clos.",
       "synonyms": [
