@@ -306,6 +306,10 @@ La clôture annuelle s'applique à partir de l'exercice **2027**. Ouvrez **Finan
 
 La période complémentaire, du 1er au 15 janvier par défaut, sert à finir les rapprochements. Sa date de fin se règle dans **Calendrier de l'exercice**.
 
-Une fois l'exercice clos, aucune écriture de caisse de l'année n'est acceptée et ses mois ne peuvent plus être rouverts. Une personne autorisée peut rouvrir l'entreprise, puis une agence, en indiquant un motif.
+Une fois l'exercice clos, aucune écriture de caisse, de vente, de tontine ou de stock datée de l'année n'est acceptée et ses mois ne peuvent plus être rouverts. Une personne autorisée peut rouvrir l'entreprise, puis une agence, en indiquant un motif.
 
 La clôture et la réouverture sont réservées au gestionnaire et à l'administrateur. La clôture d'une agence peut être déléguée au secrétariat.
+
+### Numéros des pièces
+
+À partir de 2027, les versements (`VER`), les dépenses (`DEP`) et les remises au gestionnaire (`RG`) portent l'année, le code de l'agence et un numéro qui repart à 1 chaque 1er janvier, par exemple `VER-2027-LC-000001`. Les pièces déjà émises gardent leur numéro.

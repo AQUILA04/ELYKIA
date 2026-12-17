@@ -1,5 +1,7 @@
 package com.optimize.elykia.sale.domain;
 
+import com.optimize.elykia.shared.fiscal.FiscalDated;
+import com.optimize.elykia.shared.fiscal.FiscalDatedListener;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.optimize.common.entities.entity.BaseEntity;
 import com.optimize.common.entities.exception.ApplicationException;
@@ -39,7 +41,8 @@ import java.util.concurrent.ThreadLocalRandom;
 @Setter
 @ToString
 @NoArgsConstructor
-public class Credit extends BaseEntity<String> implements CarnetVerifiable {
+@EntityListeners(FiscalDatedListener.class)
+public class Credit extends BaseEntity<String> implements CarnetVerifiable, FiscalDated {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -904,5 +907,20 @@ public class Credit extends BaseEntity<String> implements CarnetVerifiable {
             this.remainingDaysCount = 0;
             this.expectedEndDate = this.beginDate;
         }
+    }
+
+    @Override
+    public java.time.LocalDate fiscalDate() {
+        return accountingDate != null ? accountingDate : beginDate;
+    }
+
+    @Override
+    public Long fiscalAgencyId() {
+        return agencyId;
+    }
+
+    @Override
+    public boolean fiscalCancelled() {
+        return com.optimize.common.entities.enums.State.DELETED.equals(getState());
     }
 }

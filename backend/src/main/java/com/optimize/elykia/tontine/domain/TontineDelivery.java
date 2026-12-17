@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.domain;
 
+import com.optimize.elykia.shared.fiscal.FiscalDated;
+import com.optimize.elykia.shared.fiscal.FiscalDatedListener;
 import java.math.BigDecimal;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
@@ -19,7 +21,8 @@ import java.util.List;
 @Setter
 @NoArgsConstructor
 @Table(name = "tontine_delivery")
-public class TontineDelivery extends BaseEntity<String> {
+@EntityListeners(FiscalDatedListener.class)
+public class TontineDelivery extends BaseEntity<String> implements FiscalDated {
     
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -113,5 +116,15 @@ public class TontineDelivery extends BaseEntity<String> {
     public void removeItem(TontineDeliveryItem item) {
         items.remove(item);
         item.setDelivery(null);
+    }
+
+    @Override
+    public java.time.LocalDate fiscalDate() {
+        return deliveryDate == null ? null : deliveryDate.toLocalDate();
+    }
+
+    @Override
+    public boolean fiscalCancelled() {
+        return com.optimize.common.entities.enums.State.DELETED.equals(getState());
     }
 }

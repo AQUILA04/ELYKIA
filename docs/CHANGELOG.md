@@ -9,6 +9,20 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [2.44.0] — 2026-12-17
+
+### Added
+
+- **Clôture d'exercice, fin du lot 1.**
+  - Un exercice clos refuse aussi les écritures de ventes, de tontine et de stock datées de cette année : création, suppression et annulation.
+  - Numérotation par exercice et par agence à partir de 2027 : versements `VER-2027-<agence>-000001`, dépenses `DEP-…`, remises au gestionnaire `RG-2027-<agence>-0001` ; migration `V123`.
+
+## Frontend — [3.28.1] — 2026-12-17
+
+### Changed
+
+- Les listes des dépenses et des remises affichent le numéro de pièce.
+
 ## Backend — [2.43.0] — 2026-12-17
 
 ### Added

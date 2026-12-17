@@ -28,6 +28,9 @@ public class FinanceManagerRemittance {
     @Column(name = "agency_id", nullable = false)
     private Long agencyId;
 
+    @jakarta.persistence.Column(name = "document_number", length = 80)
+    private String documentNumber;
+
     @Column(name = "period_start", nullable = false)
     private LocalDate periodStart;
 

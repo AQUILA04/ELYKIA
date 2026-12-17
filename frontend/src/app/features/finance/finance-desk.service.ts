@@ -437,6 +437,7 @@ export interface ManagerRemittance {
   declaredByManager: boolean;
   submittedBy: string;
   receivedBy: string | null;
+  documentNumber?: string | null;
 }
 
 export interface SubmitRemittancePayload {
@@ -558,6 +559,7 @@ export interface PaidExpense {
   remittanceId: number | null;
   receiptStored: boolean;
   budgetWarning: string | null;
+  documentNumber?: string | null;
 }
 
 export interface PayExpensePayload {

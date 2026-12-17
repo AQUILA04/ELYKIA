@@ -27,6 +27,9 @@ public class Expense extends Auditable<String> {
     @Column(name = "agency_id")
     private Long agencyId;
 
+    @jakarta.persistence.Column(name = "document_number", length = 80)
+    private String documentNumber;
+
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "expense_type_id", nullable = false)
