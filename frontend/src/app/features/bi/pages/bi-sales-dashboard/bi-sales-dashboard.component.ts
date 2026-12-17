@@ -1,5 +1,6 @@
 import { MatTableModule } from '@angular/material/table';
 import { CommonModule } from '@angular/common';
+import { NgxPermissionsModule } from 'ngx-permissions';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
@@ -34,7 +35,7 @@ import {
   templateUrl: './bi-sales-dashboard.component.html',
   styleUrls: ['./bi-sales-dashboard.component.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, MatIconModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatMenuModule, MatProgressSpinnerModule, MatTableModule, BiKpiCardComponent, LineChartComponent, BarChartComponent],
+  imports: [CommonModule, NgxPermissionsModule, FormsModule, RouterModule, MatIconModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatMenuModule, MatProgressSpinnerModule, MatTableModule, BiKpiCardComponent, LineChartComponent, BarChartComponent],
 })
 export class BiSalesDashboardComponent implements OnInit {
   loading: boolean = false;
