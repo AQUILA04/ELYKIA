@@ -91,4 +91,16 @@ public interface AccountRepository extends GenericRepository<Account, Long> {
             WHERE a.state <> :deletedState AND a.status = :activeStatus
             """)
     double sumActiveAccountsBalance(@Param("deletedState") State deletedState, @Param("activeStatus") AccountStatus activeStatus);
+
+    @Query("""
+            SELECT COALESCE(SUM(a.accountBalance), 0) FROM Account a
+            JOIN a.client c
+            WHERE a.state <> :deletedState
+              AND a.status = :activeStatus
+              AND (:agencyId IS NULL OR c.agencyId = :agencyId)
+            """)
+    double sumActiveAccountsBalanceByAgency(
+            @Param("deletedState") State deletedState,
+            @Param("activeStatus") AccountStatus activeStatus,
+            @Param("agencyId") Long agencyId);
 }

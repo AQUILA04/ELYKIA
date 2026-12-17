@@ -29,8 +29,8 @@
       "hex": 3
     },
     "shared/components": {
-      "fontFamily": 4,
-      "hex": 62
+      "fontFamily": 0,
+      "hex": 0
     },
     "shared/constants": {
       "fontFamily": 0,
@@ -57,8 +57,8 @@
       "hex": 0
     },
     "shared/report-ui": {
-      "fontFamily": 5,
-      "hex": 23
+      "fontFamily": 0,
+      "hex": 0
     },
     "shared/service": {
       "fontFamily": 0,
@@ -84,32 +84,32 @@
       "hex": 2
     },
     "ai-chat": {
-      "fontFamily": 1,
-      "hex": 53
+      "fontFamily": 0,
+      "hex": 0
     },
     "article": {
-      "fontFamily": 15,
-      "hex": 48
+      "fontFamily": 0,
+      "hex": 0
     },
     "article-type": {
-      "fontFamily": 14,
-      "hex": 27
+      "fontFamily": 0,
+      "hex": 0
     },
     "auth": {
-      "fontFamily": 1,
-      "hex": 35
+      "fontFamily": 0,
+      "hex": 0
     },
     "bi": {
       "fontFamily": 0,
       "hex": 0
     },
     "carnet-ecart": {
-      "fontFamily": 5,
-      "hex": 31
+      "fontFamily": 0,
+      "hex": 0
     },
     "cash-desk": {
-      "fontFamily": 4,
-      "hex": 51
+      "fontFamily": 0,
+      "hex": 0
     },
     "client": {
       "fontFamily": 0,
@@ -124,28 +124,28 @@
       "hex": 0
     },
     "company-settings": {
-      "fontFamily": 1,
-      "hex": 51
+      "fontFamily": 0,
+      "hex": 0
     },
     "credit": {
       "fontFamily": 143,
       "hex": 518
     },
     "customer-activity-audit": {
-      "fontFamily": 5,
-      "hex": 19
+      "fontFamily": 0,
+      "hex": 0
     },
     "customer-payments": {
       "fontFamily": 0,
       "hex": 0
     },
     "dashboard": {
-      "fontFamily": 7,
-      "hex": 116
+      "fontFamily": 0,
+      "hex": 0
     },
     "dashboard-chart": {
       "fontFamily": 0,
-      "hex": 6
+      "hex": 0
     },
     "debt": {
       "fontFamily": 0,
@@ -172,12 +172,12 @@
       "hex": 32
     },
     "inventory": {
-      "fontFamily": 28,
-      "hex": 166
+      "fontFamily": 0,
+      "hex": 0
     },
     "license": {
       "fontFamily": 0,
-      "hex": 9
+      "hex": 0
     },
     "locality": {
       "fontFamily": 0,
@@ -192,8 +192,8 @@
       "hex": 0
     },
     "notifications": {
-      "fontFamily": 8,
-      "hex": 20
+      "fontFamily": 0,
+      "hex": 0
     },
     "operation": {
       "fontFamily": 0,
@@ -209,7 +209,7 @@
     },
     "parameters": {
       "fontFamily": 0,
-      "hex": 24
+      "hex": 0
     },
     "recruitment": {
       "fontFamily": 0,
@@ -248,12 +248,12 @@
       "hex": 0
     },
     "user": {
-      "fontFamily": 15,
-      "hex": 55
+      "fontFamily": 0,
+      "hex": 0
     }
   },
   "totals": {
-    "fontFamily": 468,
-    "hex": 2455
+    "fontFamily": 364,
+    "hex": 1744
   }
 }

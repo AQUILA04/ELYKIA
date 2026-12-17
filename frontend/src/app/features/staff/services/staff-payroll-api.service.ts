@@ -39,6 +39,10 @@ export class StaffPayrollApiService {
     return this.http.get<StaffMember[]>(this.staffBase, { params });
   }
 
+  findStaffByUserId(userId: number): Observable<StaffMember | null> {
+    return this.http.get<StaffMember | null>(`${this.staffBase}/by-user/${userId}`);
+  }
+
   createStaff(payload: StaffWritePayload): Observable<StaffMember> {
     return this.http.post<StaffMember>(this.staffBase, payload);
   }

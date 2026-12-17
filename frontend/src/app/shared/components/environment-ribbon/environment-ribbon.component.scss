@@ -16,9 +16,9 @@
   display: block;
   width: 190px;
   padding: 8px 0;
-  background: #dc2626;
-  color: #ffffff;
-  font-family: 'Roboto', Arial, sans-serif;
+  background: var(--ely-status-late);
+  color: var(--ely-surface-card);
+  font-family: var(--ely-font-sans);
   font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.12em;

@@ -308,7 +308,7 @@
                     class="hex-text-input"
                     [formControlName]="field.controlName"
                     maxlength="7"
-                    placeholder="#0a2472"
+                    [placeholder]="defaultPrimaryHex"
                   />
                 </div>
                 @if (form.get(field.controlName)?.invalid && form.get(field.controlName)?.touched) {

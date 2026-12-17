@@ -25,7 +25,7 @@
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    border: 2px solid #fff;
+    border: 2px solid var(--ely-surface-card);
     box-shadow: 0 0 0 1.5px currentColor;
     flex-shrink: 0;
     z-index: 1;
@@ -136,7 +136,7 @@
 
 .a-value--mono {
     color: var(--ad-text-muted);
-    font-family: monospace;
+    font-family: var(--ely-font-mono);
 }
 
 .empty-state {

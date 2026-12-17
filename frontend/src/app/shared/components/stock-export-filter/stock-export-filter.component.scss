@@ -2,7 +2,7 @@
     user-select: none;
 
     &:hover {
-        background-color: #e9ecef !important;
+        background-color: var(--ely-border) !important;
     }
 }
 
@@ -18,12 +18,12 @@
     transition: all 0.2s;
 
     &.btn-download {
-        background-color: #003366;
+        background-color: var(--ely-color-primary-hover);
         color: white;
         box-shadow: 0 4px 6px rgba(0, 51, 102, 0.1);
 
         &:hover {
-            background-color: #004080;
+            background-color: var(--ely-color-primary);
             box-shadow: 0 6px 12px rgba(0, 51, 102, 0.2);
         }
 

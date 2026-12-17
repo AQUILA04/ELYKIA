@@ -13,7 +13,7 @@ label {
 }
 
 .text-danger {
-  color: #dc3545;
+  color: var(--ely-status-late);
   font-size: 12px;
   margin-top: 5px;
 }
@@ -31,18 +31,18 @@ label {
 }
 
 .btn-primary {
-  background-color: #003366;
+  background-color: var(--ely-color-primary-hover);
   color: white;
   &:disabled {
-    background-color: #ccc;
+    background-color: var(--ely-border);
     cursor: not-allowed;
   }
   &:hover {
-    background-color: #002244;
+    background-color: var(--ely-color-primary-hover);
   }
 }
 
 .btn-secondary {
-  background-color: #6c757d;
+  background-color: var(--ely-text-subtle);
   color: white;
 }

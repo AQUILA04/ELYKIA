@@ -1,7 +1,7 @@
 h1 {
     text-align: center;
     margin-bottom: 20px;
-    color: #003366;
+    color: var(--ely-color-primary-hover);
   }
   
   .container {
@@ -20,7 +20,7 @@ h1 {
   
   .refresh-button, .add {
     color: white;
-    background-color: #003366;
+    background-color: var(--ely-color-primary-hover);
     border: none; 
     border-radius: 4px; 
     padding: 8px 16px; 
@@ -44,8 +44,8 @@ h1 {
     margin-top: 20px;
   
     thead {
-      background-color: #ddd;
-      color: #003366; 
+      background-color: var(--ely-border);
+      color: var(--ely-color-primary-hover); 
       text-align: center;
   
       th {
@@ -57,16 +57,16 @@ h1 {
     tbody {
       tr {
         &:nth-child(even) {
-          background-color: #f2f2f2;
+          background-color: var(--ely-surface-page);
         }
   
         &:hover {
-          background-color: #ddd;
+          background-color: var(--ely-border);
         }
   
         td {
           padding: 12px;
-          border-bottom: 1px solid #ddd;
+          border-bottom: 1px solid var(--ely-border);
           vertical-align: middle; 
           text-align: center; 
   
@@ -81,7 +81,7 @@ h1 {
   
             &:nth-child(3) { 
               background-color: transparent;
-              color: #f44336; 
+              color: var(--ely-status-late); 
             }
           }
         }

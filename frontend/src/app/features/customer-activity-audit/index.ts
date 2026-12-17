@@ -1,1 +1,1 @@
-export * from './customer-activity-audit.module';
+export * from './customer-activity-audit.routes';

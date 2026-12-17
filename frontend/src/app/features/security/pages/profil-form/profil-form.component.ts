@@ -1,3 +1,11 @@
+import { CommonModule } from '@angular/common';
+import { ReactiveFormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatButtonModule } from '@angular/material/button';
+import { SharedComponentsModule } from '@shared/components/shared-components.module';
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -9,7 +17,8 @@ import { PermissionService } from '../../services/permission.service';
     selector: 'app-profil-form',
     templateUrl: './profil-form.component.html',
     styleUrls: ['./profil-form.component.scss'],
-    standalone: false
+    standalone: true,
+    imports: [CommonModule, ReactiveFormsModule, RouterModule, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule, SharedComponentsModule],
 })
 export class ProfilFormComponent implements OnInit {
     profilForm!: FormGroup;

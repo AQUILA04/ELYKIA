@@ -2,7 +2,7 @@
   margin-top: 30px;
   padding-top: 35px;
   .summary-card {
-    background-color: #ffffff; /* Utilisez vos couleurs préférées ici */
+    background-color: var(--ely-surface-card); /* Utilisez vos couleurs préférées ici */
     border-radius: 8px; /* Réduit le rayon des bords arrondis */
     padding: 10px; /* Réduit l'espace à l'intérieur de la carte */
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1); /* Réduit l'intensité de l'ombre */
@@ -23,7 +23,7 @@
       align-items: center;
 
       .icon {
-        background-color: #e7e7e7;
+        background-color: var(--ely-border);
         width: 40px; /* Réduit la taille de l'icône */
         height: 40px; /* Réduit la taille de l'icône */
         display: flex;
@@ -33,7 +33,7 @@
         margin-right: 8px; /* Réduit l'espacement entre l'icône et le texte */
 
         span {
-          color: #ffffff;
+          color: var(--ely-surface-card);
           font-size: 18px; /* Réduit la taille du texte de l'icône */
         }
       }
@@ -56,7 +56,7 @@
 
         .card-subtitle {
           font-size: 0.7rem; /* Réduit la taille du sous-titre */
-          color: #6c757d;
+          color: var(--ely-text-subtle);
           margin-top: 2px; /* Réduit l'espacement entre les textes */
         }
       }
@@ -77,7 +77,7 @@
 h1 {
   text-align: center;
   margin-bottom: 20px;
-  color: #003366;
+  color: var(--ely-color-primary-hover);
 }
 
 .container {
@@ -96,7 +96,7 @@ h1 {
 
 .refresh-button, .add {
   color: white;
-  background-color: #003366;
+  background-color: var(--ely-color-primary-hover);
   border: none; 
   border-radius: 4px; 
   padding: 8px 16px; 
@@ -126,8 +126,8 @@ h1 {
   margin-top: 8px;
 
   thead {
-    background-color: #ddd;
-    color: #003366;
+    background-color: var(--ely-border);
+    color: var(--ely-color-primary-hover);
     text-align: center;
 
     th {
@@ -139,17 +139,17 @@ h1 {
   tbody {
     tr {
       &:nth-child(even) {
-        background-color: #f2f2f2;
+        background-color: var(--ely-surface-page);
       }
 
       &:hover {
-        background-color: #ddd;
+        background-color: var(--ely-border);
       }
 
       td {
         padding: 6px; /* Réduit l'espacement interne des cellules */
         font-size: 0.8rem; /* Réduit la taille du texte dans les cellules */
-        border-bottom: 1px solid #ddd;
+        border-bottom: 1px solid var(--ely-border);
         vertical-align: middle;
         text-align: center;
 
@@ -164,7 +164,7 @@ h1 {
 
           &:nth-child(3) { 
             background-color: transparent;
-            color: #f44336; 
+            color: var(--ely-status-late); 
           }
         }
       }
@@ -186,7 +186,7 @@ h1 {
 }
 
 .badge-blue {
-  background-color: #003366;
+  background-color: var(--ely-color-primary-hover);
   color: white;
 }
 

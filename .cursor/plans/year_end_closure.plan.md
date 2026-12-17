@@ -522,3 +522,15 @@ L'exercice 2026 est tenu dans l'**ancien modèle** Finance ; la bascule vers le 
 ### 15.2 Questions
 
 Aucune.
+
+---
+
+## 16. Raccordement Migration 2027 (Lot 6.3)
+
+Les 4 interfaces issues de la migration 2027 sont désormais exposées en lecture seule par `YearEndClosureReadinessService` (`GET /api/v1/pilotage/insights/year-end-readiness`, accès restreint aux profils paie/admin, cloisonné par agence) afin d'alimenter directement le bilan de clôture §6.1 et les à-nouveaux §7.2 :
+
+1. **Dettes du personnel & reliquats paie (`CH-19`)** : agrégation des dettes ouvertes (`DebtDocumentRepository.sumOpenDebtRemaining()`, y compris dettes post-sortie) et des encours d'avances sur salaire + prêts au personnel (`PayrollReportingApi.outstanding(agencyId)`).
+2. **Avoirs commerciaux (`RG-40`)** : somme des soldes ouverts (`CommercialCreditBalanceRepository.sumBalanceByAgency(agencyId)`), imputables sur les dettes en fin d'exercice et restituables en fin de contrat (`CreditBalanceService.refund(..., "DEPARTURE")`).
+3. **Soldes comptes clients (`CH-06 A`)** : somme des comptes clients actifs (`AccountRepository.sumActiveAccountsBalanceByAgency(...)`), incluant les surplus et reliquats de packs tontine crédités au compte client.
+4. **Clients archivés (`RG-09`)** : compteurs `ACTIVE` / `DORMANT` / `ARCHIVED` fournis par `PilotageInsightsService.clientStatusInsights(agencyId)` ; les fiches archivées sont exclues des opérations nouvelles sans altérer ni supprimer l'historique comptable figé de l'exercice clos.
+

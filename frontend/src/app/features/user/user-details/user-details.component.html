@@ -33,6 +33,16 @@
               <span class="status-chip" [ngClass]="isUserActive() ? 'chip-active' : 'chip-inactive'">
                 {{ getStatusLabel() }}
               </span>
+              @if (linkedStaffMember) {
+                <span class="status-chip" [ngClass]="getStaffStatusClass()">
+                  {{ getStaffStatusLabel() }}
+                </span>
+                <a routerLink="/equipe/personnel"
+                   [queryParams]="{ search: linkedStaffMember.matricule }"
+                   class="status-chip chip-active">
+                  Dossier personnel ({{ linkedStaffMember.matricule }})
+                </a>
+              }
               @if (user.mustChangePassword) {
                 <span class="status-chip chip-warn">
                   Changement mot de passe requis

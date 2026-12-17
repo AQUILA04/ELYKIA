@@ -1,23 +1,23 @@
 /* Aligné sur client-list — section actions inventaire dédiée */
 
 .inventory-page {
-  --navy: var(--brand-primary, #003366);
-  --navy-dark: var(--brand-primary-dark, #002244);
-  --navy-pale: var(--brand-primary-pale, #e8eef6);
-  --navy-xpale: var(--brand-primary-xpale, #f0f4f9);
-  --bg-page: #f2f4f8;
-  --bg-white: #ffffff;
-  --border: #dde3ec;
-  --border-dark: #c5cfe0;
-  --text-muted: #6b7a99;
-  --text-light: #9aacc4;
-  --green: #1d8a3c;
-  --green-pale: #e6f5eb;
-  --orange: #c75000;
-  --orange-pale: #fff3e6;
-  --red: #b91c1c;
-  --red-pale: #fef2f2;
-  --kpi-cyan: var(--brand-secondary, #0095c8);
+  --navy: var(--brand-primary, var(--ely-color-primary-hover));
+  --navy-dark: var(--brand-primary-dark, var(--ely-color-primary-hover));
+  --navy-pale: var(--brand-primary-pale, var(--ely-border));
+  --navy-xpale: var(--brand-primary-xpale, var(--ely-color-primary-surface));
+  --bg-page: var(--ely-surface-page);
+  --bg-white: var(--ely-surface-card);
+  --border: var(--ely-border);
+  --border-dark: var(--ely-border-strong);
+  --text-muted: var(--ely-text-subtle);
+  --text-light: var(--ely-text-subtle);
+  --green: var(--ely-status-ok);
+  --green-pale: var(--ely-status-ok-bg);
+  --orange: var(--ely-status-late);
+  --orange-pale: var(--ely-status-late-bg);
+  --red: var(--ely-status-late);
+  --red-pale: var(--ely-status-late-bg);
+  --kpi-cyan: var(--brand-secondary, var(--ely-color-accent));
   --shadow-sm: 0 1px 3px rgba(0, 51, 102, 0.08);
   --radius: 12px;
   --radius-sm: 8px;
@@ -43,7 +43,7 @@
   height: calc(100vh - 80px);
   padding: 0;
   overflow: hidden;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--ely-font-sans);
   background-color: var(--bg-page);
 }
 
@@ -81,7 +81,7 @@
 .inventory-page .breadcrumb-link svg { width: 16px; height: 16px; }
 
 .inventory-page .date-display {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 11px;
   color: var(--text-light);
 }
@@ -107,11 +107,11 @@
   letter-spacing: .1em;
   text-transform: uppercase;
   color: var(--text-light);
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
 }
 
 .inventory-page .last-update {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 11px;
   color: var(--text-light);
 }
@@ -206,7 +206,7 @@
 }
 
 .inventory-page .kpi-value {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 20px;
   font-weight: 700;
   line-height: 1.2;
@@ -323,7 +323,7 @@
 .inventory-page .status-cancelled {
   background: var(--red-pale);
   color: var(--red);
-  border: 1px solid #fca5a5;
+  border: 1px solid var(--ely-status-late);
 }
 .inventory-page .status-suspended {
   background: var(--navy-pale);
@@ -367,7 +367,7 @@
   gap: 7px;
   padding: 9px 14px;
   border-radius: var(--radius-sm);
-  font-family: 'Inter', sans-serif;
+  font-family: var(--ely-font-sans);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -428,7 +428,7 @@
 .inventory-page .btn-inv-danger {
   background: var(--red-pale);
   color: var(--red);
-  border-color: #fca5a5;
+  border-color: var(--ely-status-late);
 }
 .inventory-page .btn-inv-danger:hover:not(:disabled) {
   background: var(--red);
@@ -481,7 +481,7 @@
   height: 32px;
   padding: 0 10px;
   font-size: 13px;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--ely-font-sans);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: white;
@@ -578,7 +578,7 @@
 .inventory-page .data-table tbody tr:hover td { background: var(--navy-xpale); }
 
 .inventory-page .col-ref {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-size: 11px;
   color: var(--text-muted);
 }
@@ -589,7 +589,7 @@
 }
 
 .inventory-page .col-qty {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--ely-font-mono);
   font-weight: 700;
   color: var(--navy);
 }
@@ -621,7 +621,7 @@
 .inventory-page .btn-detail svg { width: 12px; height: 12px; }
 .inventory-page .btn-detail.btn-danger {
   color: var(--red);
-  border-color: #fca5a5;
+  border-color: var(--ely-status-late);
   background: var(--red-pale);
 }
 .inventory-page .btn-detail.btn-danger:hover:not(:disabled) {

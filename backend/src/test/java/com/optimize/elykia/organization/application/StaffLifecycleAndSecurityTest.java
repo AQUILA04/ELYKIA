@@ -4,6 +4,7 @@ import com.optimize.common.entities.enums.State;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.models.UserAccount;
+import com.optimize.common.securities.security.agency.AgencyContext;
 import com.optimize.common.securities.security.services.UserDetailsImpl;
 import com.optimize.common.securities.security.services.UserService;
 import com.optimize.elykia.organization.domain.StaffAlertType;
@@ -92,6 +93,24 @@ class StaffLifecycleAndSecurityTest {
 
         user.setState(State.DISABLED);
         assertFalse(UserDetailsImpl.build(user).isEnabled());
+    }
+
+    @Test
+    void findByUserIsScopedToTheCurrentAgency() {
+        StaffMember member = new StaffMember();
+        member.setUserId(99L);
+        member.setAgencyId(2L);
+        member.setState(State.ENABLED);
+        when(staffMemberRepository.findByUserId(99L)).thenReturn(Optional.of(member));
+
+        try {
+            AgencyContext.setCurrentAgencyId(2L);
+            assertTrue(directoryService.findByUser(99L).isPresent());
+            AgencyContext.setCurrentAgencyId(3L);
+            assertTrue(directoryService.findByUser(99L).isEmpty());
+        } finally {
+            AgencyContext.clear();
+        }
     }
 
     @Test

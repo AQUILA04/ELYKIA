@@ -1,3 +1,7 @@
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { MatPaginatorModule } from '@angular/material/paginator';
 import { Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { PageEvent } from '@angular/material/paginator';
 import { Router } from '@angular/router';
@@ -23,7 +27,8 @@ import {
   templateUrl: './activity-log-list.component.html',
   styleUrls: ['./activity-log-list.component.scss'],
   encapsulation: ViewEncapsulation.None,
-  standalone: false,
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterModule, MatPaginatorModule],
 })
 export class ActivityLogListComponent implements OnInit, OnDestroy {
   rows: CustomerActivityLog[] = [];

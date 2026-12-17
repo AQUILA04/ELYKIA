@@ -1,3 +1,10 @@
+import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
+import { MatTableModule } from '@angular/material/table';
+import { MatPaginatorModule } from '@angular/material/paginator';
+import { MatIconModule } from '@angular/material/icon';
+import { MatButtonModule } from '@angular/material/button';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Component, OnInit, ViewChild } from '@angular/core';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatTableDataSource } from '@angular/material/table';
@@ -9,7 +16,8 @@ import { AlertService } from '@shared/service/alert.service';
     selector: 'app-profil-list',
     templateUrl: './profil-list.component.html',
     styleUrls: ['./profil-list.component.scss'],
-    standalone: false
+    standalone: true,
+    imports: [CommonModule, RouterModule, MatTableModule, MatPaginatorModule, MatIconModule, MatButtonModule, MatTooltipModule],
 })
 export class ProfilListComponent implements OnInit {
     displayedColumns: string[] = ['name', 'description', 'actions'];

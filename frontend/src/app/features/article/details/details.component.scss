@@ -118,7 +118,7 @@
   &.chip-seasonal {
     background: var(--ad-amber-bg);
     border-color: rgba(245, 158, 11, .3);
-    color: #b45309;
+    color: var(--ely-status-late);
   }
 }
 
@@ -163,7 +163,7 @@
   width: 100%;
   padding: 9px 16px;
   border-radius: var(--ad-radius-sm);
-  font-family: 'Inter', 'Roboto', sans-serif;
+  font-family: var(--ely-font-sans);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -178,7 +178,7 @@
 
   &.btn-primary {
     background: var(--ad-navy);
-    color: #fff;
+    color: var(--ely-surface-card);
 
     &:hover {
       background: var(--ad-navy-mid);
@@ -186,7 +186,7 @@
   }
 
   &.btn-outline {
-    background: #fff;
+    background: var(--ely-surface-card);
     color: var(--ad-navy);
     border: 1px solid var(--ad-navy);
 
@@ -212,7 +212,7 @@
     border: 1px solid rgba(229, 57, 53, .25);
 
     &:hover {
-      background: #ffcdd2;
+      background: var(--ely-status-late-bg);
     }
   }
 
@@ -296,7 +296,7 @@
 }
 
 .k-warn {
-  color: #b45309;
+  color: var(--ely-status-late);
 }
 
 .k-bad {
