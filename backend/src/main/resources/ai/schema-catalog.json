@@ -6850,6 +6850,11 @@
       ],
       "columns": [
         {
+          "name": "document_number",
+          "type": "varchar",
+          "description": "Numéro de pièce de l'exercice"
+        },
+        {
           "name": "id",
           "type": "bigint",
           "description": "Identifiant"
@@ -7123,6 +7128,11 @@
         "sortie de caisse"
       ],
       "columns": [
+        {
+          "name": "document_number",
+          "type": "varchar",
+          "description": "Numéro de pièce de l'exercice"
+        },
         {
           "name": "id",
           "type": "bigint",

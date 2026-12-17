@@ -1,5 +1,6 @@
 package com.optimize.elykia.finance.application;
 
+import com.optimize.elykia.finance.infrastructure.persistence.FiscalDocumentNumbers;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.security.agency.AgencyContext;
@@ -83,6 +84,7 @@ public class FinanceDepositService {
     private final TreasuryPosting treasury;
     private final DepositRemittanceGuard remittances;
     private final CreditBalanceService credits;
+    private final FiscalDocumentNumbers documentNumbers;
 
     public FinanceDepositService(
             FinanceDepositRepository deposits,
@@ -97,7 +99,8 @@ public class FinanceDepositService {
             UserService users,
             TreasuryPosting treasury,
             DepositRemittanceGuard remittances,
-            CreditBalanceService credits) {
+            CreditBalanceService credits,
+            FiscalDocumentNumbers documentNumbers) {
         this.deposits = deposits;
         this.allocations = allocations;
         this.cancellations = cancellations;
@@ -111,6 +114,7 @@ public class FinanceDepositService {
         this.treasury = treasury;
         this.remittances = remittances;
         this.credits = credits;
+        this.documentNumbers = documentNumbers;
     }
 
     @Transactional(readOnly = true)
@@ -200,7 +204,9 @@ public class FinanceDepositService {
             deposit.getAllocations().add(allocation);
         }
         deposits.saveAndFlush(deposit);
-        deposit.setReceiptNumber(String.format("VRS-%08d", deposit.getId()));
+        Long depositId = deposit.getId();
+        deposit.setReceiptNumber(documentNumbers.next("VER", agencyId, today, 6)
+                .orElseGet(() -> String.format("VRS-%08d", depositId)));
         deposits.save(deposit);
         treasury.postDeposit(deposit);
         if (proposal.surplus().signum() > 0) {

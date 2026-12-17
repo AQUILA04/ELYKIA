@@ -1,5 +1,7 @@
 package com.optimize.elykia.sale.domain;
 
+import com.optimize.elykia.shared.fiscal.FiscalDated;
+import com.optimize.elykia.shared.fiscal.FiscalDatedListener;
 import com.optimize.common.entities.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -15,7 +17,8 @@ import java.time.LocalDateTime;
 @ToString
 @NoArgsConstructor
 @Table(name = "credit_payment_event")
-public class CreditPaymentEvent extends BaseEntity<String> {
+@EntityListeners(FiscalDatedListener.class)
+public class CreditPaymentEvent extends BaseEntity<String> implements FiscalDated {
     
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -39,4 +42,14 @@ public class CreditPaymentEvent extends BaseEntity<String> {
     
     @Column(name = "payment_method")
     private String paymentMethod; // CASH, MOBILE_MONEY, etc.
+
+    @Override
+    public java.time.LocalDate fiscalDate() {
+        return paymentDate == null ? null : paymentDate.toLocalDate();
+    }
+
+    @Override
+    public boolean fiscalCancelled() {
+        return com.optimize.common.entities.enums.State.DELETED.equals(getState());
+    }
 }

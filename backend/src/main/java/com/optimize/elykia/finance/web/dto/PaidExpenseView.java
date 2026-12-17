@@ -15,5 +15,6 @@ public record PaidExpenseView(
         String receiptReference,
         Long remittanceId,
         boolean receiptStored,
-        String budgetWarning) {
+        String budgetWarning,
+        String documentNumber) {
 }

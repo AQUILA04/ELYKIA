@@ -8,6 +8,8 @@ Arrêt au **2026-12-17** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Travail en cours
 
+- **Clôture d'exercice, fin du lot 1 (2026-12-17, `feat/fiscal-year-lot1-garde`, Backend `2.44.0`, Frontend `3.28.1`, Flyway `V123`)** : garde étendue aux ventes, à la tontine et au stock (`FiscalDatedListener`), numérotation annuelle `VER`/`DEP`/`RG`. **Échéance** : déploiement de la migration au plus tard le **15 janvier 2027** ; activité 2027 après le 20 janvier.
+
 - **Clôture d'exercice, lot 1 (2026-12-17, branche `feat/fiscal-year-closure` depuis `migration-develop`, Backend `2.43.0`, Frontend `3.28.0`, Flyway `V122`)** : la clôture 2026 est abandonnée, premier exercice 2027. Socle `finance` (`FiscalYearService`, `FiscalYearGuard` sur les écritures de caisse) et écrans `/finance/year-end` et `/finance/year-end/settings`, codés sans maquettes sur le design system. Lots suivants : voir `.cursor/plans/year_end_closure.plan.md`. La garde ne couvre pas encore les écritures de ventes, tontine et stock.
 
 - **Étape 6 — Administration (`admin`), écrans actifs résiduels & raccordement clôture annuelle (Lots 6.1 & 6.3, 2026-12-16, branche `feat/admin-etape6`, Backend `2.42.0`, Frontend `3.27.0`)** :
