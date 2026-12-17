@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Service RAG du guide utilisateur ELYKIA :
@@ -165,7 +166,12 @@ public class UserGuideRagService {
 
             if (!allowedRoles.isEmpty()) {
                 FilterExpressionBuilder fb = new FilterExpressionBuilder();
-                builder.filterExpression(fb.in("primaryRole", allowedRoles.toArray()).build());
+                FilterExpressionBuilder.Op filter = null;
+                for (String role : allowedRoles) {
+                    FilterExpressionBuilder.Op matches = fb.eq(roleKey(role), true);
+                    filter = filter == null ? matches : fb.or(filter, matches);
+                }
+                builder.filterExpression(filter.build());
             }
 
             List<Document> docs = builder.build().retrieve(new Query(question));
@@ -174,7 +180,7 @@ public class UserGuideRagService {
                             doc.getId(),
                             String.valueOf(doc.getMetadata().getOrDefault("title", "Guide")),
                             String.valueOf(doc.getMetadata().getOrDefault("path", "")),
-                            List.of(String.valueOf(doc.getMetadata().getOrDefault("primaryRole", "all"))),
+                            rolesOf(doc.getMetadata()),
                             doc.getText()))
                     .limit(topK)
                     .toList();
@@ -199,7 +205,8 @@ public class UserGuideRagService {
                     .optional()
                     .orElse(null);
 
-            if (sha256.equals(existingSha)) {
+            String version = sha256Hex(("v2:" + sha256).getBytes(StandardCharsets.UTF_8));
+            if (version.equals(existingSha)) {
                 log.info("PGVector guide index already up to date (sha256={}).", sha256.substring(0, 12));
                 return;
             }
@@ -207,18 +214,24 @@ public class UserGuideRagService {
             int batchSize = Math.max(1, aiProperties.getHelp().getEmbeddingBatchSize());
             List<Document> batch = new ArrayList<>(batchSize);
             int total = 0;
+            List<String> ids = new ArrayList<>(loaded.size());
             for (GuideChunk chunk : loaded) {
                 Map<String, Object> metadata = new LinkedHashMap<>();
                 metadata.put("chunkId", chunk.id());
                 metadata.put("title", chunk.title() != null ? chunk.title() : "");
                 metadata.put("path", chunk.path() != null ? chunk.path() : "");
-                String primaryRole = (chunk.roles() != null && !chunk.roles().isEmpty())
-                        ? chunk.roles().get(0).toLowerCase(Locale.ROOT)
-                        : "all";
-                metadata.put("primaryRole", primaryRole);
+                if (chunk.roles() == null || chunk.roles().isEmpty()) {
+                    metadata.put(roleKey("all"), true);
+                } else {
+                    chunk.roles().forEach(role -> metadata.put(roleKey(role), true));
+                }
+                // Identifiant stable : une réindexation met à jour au lieu de dupliquer.
+                String documentId = UUID.nameUUIDFromBytes(
+                        (chunk.id() + "|" + chunk.path()).getBytes(StandardCharsets.UTF_8)).toString();
+                ids.add(documentId);
                 String text = (chunk.title() != null ? chunk.title() + "\n" : "")
                         + (chunk.content() != null ? chunk.content() : "");
-                batch.add(new Document(text, metadata));
+                batch.add(new Document(documentId, text, metadata));
                 if (batch.size() >= batchSize) {
                     vectorStore.add(batch);
                     total += batch.size();
@@ -229,6 +242,10 @@ public class UserGuideRagService {
                 vectorStore.add(batch);
                 total += batch.size();
             }
+
+            jdbcClient.sql("DELETE FROM ai_guide_vector_store WHERE id::text NOT IN (:ids)")
+                    .param("ids", ids)
+                    .update();
 
             jdbcClient.sql("""
                     INSERT INTO ai_guide_index_meta (id, content_sha256, embedding_provider, embedding_model, chunk_count, indexed_at)
@@ -241,7 +258,7 @@ public class UserGuideRagService {
                         indexed_at = EXCLUDED.indexed_at
                     """)
                     .param("id", META_ID)
-                    .param("sha", sha256)
+                    .param("sha", version)
                     .param("provider", provider)
                     .param("model", model)
                     .param("count", total)
@@ -252,6 +269,17 @@ public class UserGuideRagService {
         } catch (Exception e) {
             log.warn("Failed to sync guide chunks to PGVector (keyword fallback remains active): {}", e.getMessage());
         }
+    }
+
+    private static String roleKey(String role) {
+        return "role_" + role.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "_");
+    }
+
+    private static List<String> rolesOf(Map<String, Object> metadata) {
+        return metadata.keySet().stream()
+                .filter(key -> key.startsWith("role_"))
+                .map(key -> key.substring("role_".length()))
+                .toList();
     }
 
     private List<GuideChunk> keywordSearch(String question, List<GuideChunk> eligible, int topK) {

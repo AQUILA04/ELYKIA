@@ -4,11 +4,13 @@ import com.optimize.elykia.ai.application.tools.AiAssistantTools;
 import com.optimize.elykia.ai.domain.AiBillingUnavailableException;
 import com.optimize.elykia.ai.domain.AiIntent;
 import com.optimize.elykia.ai.domain.AiMessageRole;
+import com.optimize.elykia.ai.domain.AiProviderUnavailableException;
 import com.optimize.elykia.ai.domain.AiUserContext;
 import com.optimize.elykia.ai.domain.SqlQueryResult;
 import com.optimize.elykia.ai.domain.SqlValidationException;
 import com.optimize.elykia.ai.infrastructure.config.AiConfiguration;
 import com.optimize.elykia.ai.infrastructure.config.AiProperties;
+import com.optimize.elykia.ai.infrastructure.llm.AiUsageTracker;
 import com.optimize.elykia.ai.web.dto.AiChatResponse;
 import com.optimize.elykia.ai.web.dto.GuideSourceDto;
 import io.micrometer.core.instrument.Timer;
@@ -24,12 +26,12 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Orchestrateur principal d'Elykia IA.
@@ -136,12 +138,25 @@ public class AiOrchestratorService {
             sink.onDone(response);
         } catch (Exception e) {
             log.warn("AI streaming failed: {}", e.getMessage(), e);
-            sink.onError(e.getMessage() != null ? e.getMessage() : "Erreur lors de la génération de la réponse.");
+            // Jamais le message brut : il peut contenir du SQL ou des détails techniques.
+            sink.onError(e instanceof AiProviderUnavailableException
+                    ? e.getMessage()
+                    : "La réponse n'a pas pu être générée. Réessayez ou reformulez votre question.");
         }
     }
 
     private AiChatResponse executeInternal(UUID conversationId, String userMessage,
                                            AiUserContext context, StreamSink sink, boolean stream) {
+        AiUsageTracker.start();
+        try {
+            return route(conversationId, userMessage, context, sink, stream);
+        } finally {
+            AiUsageTracker.clear();
+        }
+    }
+
+    private AiChatResponse route(UUID conversationId, String userMessage,
+                                 AiUserContext context, StreamSink sink, boolean stream) {
         long startMs = System.currentTimeMillis();
         conversationService.appendMessage(conversationId, context.getUserId(),
                 AiMessageRole.USER, userMessage, null, null);
@@ -205,23 +220,12 @@ public class AiOrchestratorService {
                 .advisors(SessionAdvisors.session(conversationId.toString()));
 
         StringBuilder replyBuilder = new StringBuilder();
-        AtomicInteger promptTokens = new AtomicInteger();
-        AtomicInteger completionTokens = new AtomicInteger();
-
         try {
             if (stream) {
-                spec.stream().chatResponse().toIterable().forEach(resp -> {
-                    extractUsage(resp, promptTokens, completionTokens);
-                    String chunk = extractText(resp);
-                    if (chunk != null && !chunk.isEmpty()) {
-                        replyBuilder.append(chunk);
-                        sink.onToken(chunk);
-                    }
-                });
+                String text = consumeStream(spec.stream().chatResponse(), sink);
+                replyBuilder.append(text);
             } else {
-                ChatResponse resp = spec.call().chatResponse();
-                extractUsage(resp, promptTokens, completionTokens);
-                String text = extractText(resp);
+                String text = extractText(spec.call().chatResponse());
                 if (text != null) {
                     replyBuilder.append(text);
                 }
@@ -259,7 +263,7 @@ public class AiOrchestratorService {
         conversationService.appendMessage(conversationId, context.getUserId(),
                 AiMessageRole.ASSISTANT, reply, intent.name(), metadata.isEmpty() ? null : metadata);
 
-        var usage = buildUsage(promptTokens.get(), completionTokens.get());
+        var usage = buildUsage();
         metricsService.recordTokenUsage(usage.provider(), usage.model(), usage.promptTokens(), usage.completionTokens());
         queryLogService.logSuccess(context.getUserId(), context.getUsername(), conversationId,
                 userMessage, intent, artifacts.getLastSql(), System.currentTimeMillis() - startMs,
@@ -287,7 +291,7 @@ public class AiOrchestratorService {
                 AiMessageRole.ASSISTANT, reply, intent.name(), null);
         queryLogService.logSuccess(context.getUserId(), context.getUsername(), conversationId,
                 userMessage, intent, null, System.currentTimeMillis() - startMs, null, null,
-                buildUsage(0, 0));
+                buildUsage());
         metricsService.recordQueryStatus("SUCCESS");
         return AiChatResponse.builder()
                 .conversationId(conversationId)
@@ -307,10 +311,8 @@ public class AiOrchestratorService {
 
         sink.onStatus("FORMATTING");
         String reply;
-        AtomicInteger promptTokens = new AtomicInteger();
-        AtomicInteger completionTokens = new AtomicInteger();
         if (stream) {
-            reply = consumeStream(userGuideAnswerFormatter.stream(userMessage, docContext), sink, promptTokens, completionTokens);
+            reply = consumeStream(userGuideAnswerFormatter.stream(userMessage, docContext), sink);
         } else {
             reply = userGuideAnswerFormatter.format(userMessage, docContext);
         }
@@ -320,7 +322,7 @@ public class AiOrchestratorService {
         conversationService.appendMessage(conversationId, context.getUserId(),
                 AiMessageRole.ASSISTANT, reply, AiIntent.HOW_TO.name(), metadata);
 
-        var usage = buildUsage(promptTokens.get(), completionTokens.get());
+        var usage = buildUsage();
         metricsService.recordTokenUsage(usage.provider(), usage.model(), usage.promptTokens(), usage.completionTokens());
         queryLogService.logSuccess(context.getUserId(), context.getUsername(), conversationId,
                 userMessage, AiIntent.HOW_TO, null, System.currentTimeMillis() - startMs,
@@ -351,7 +353,6 @@ public class AiOrchestratorService {
                     sqlValidator.validate(sql, context);
                     String securedSql = sqlRowLevelFilter.apply(sql, context);
                     result = sqlExecutionService.execute(securedSql);
-                    sql = securedSql;
                     sqlSuccess = true;
                     break;
                 } catch (SqlValidationException e) {
@@ -378,10 +379,8 @@ public class AiOrchestratorService {
             sink.onData(result, exposedSql);
             sink.onStatus("FORMATTING");
 
-            AtomicInteger promptTokens = new AtomicInteger();
-            AtomicInteger completionTokens = new AtomicInteger();
             String reply = stream
-                    ? consumeStream(sqlGenerationService.streamDataAnswer(userMessage, result), sink, promptTokens, completionTokens)
+                    ? consumeStream(sqlGenerationService.streamDataAnswer(userMessage, result), sink)
                     : sqlGenerationService.formatDataAnswer(userMessage, result);
 
             Map<String, Object> metadata = new HashMap<>();
@@ -394,7 +393,7 @@ public class AiOrchestratorService {
             conversationService.appendMessage(conversationId, context.getUserId(),
                     AiMessageRole.ASSISTANT, reply, AiIntent.DATA.name(), metadata);
 
-            var usage = buildUsage(promptTokens.get(), completionTokens.get());
+            var usage = buildUsage();
             metricsService.recordTokenUsage(usage.provider(), usage.model(), usage.promptTokens(), usage.completionTokens());
             queryLogService.logSuccess(context.getUserId(), context.getUsername(), conversationId,
                     userMessage, AiIntent.DATA, sql, System.currentTimeMillis() - startMs,
@@ -422,25 +421,35 @@ public class AiOrchestratorService {
         }
     }
 
-    private AiQueryLogService.TokenUsage buildUsage(int promptTokens, int completionTokens) {
+    private AiQueryLogService.TokenUsage buildUsage() {
         var active = providerConfigService != null ? providerConfigService.getActiveProvider() : null;
         String provider = active != null ? active.provider() : aiProperties.getProvider();
         String model = active != null ? active.model() : aiProperties.getModel();
+        int promptTokens = AiUsageTracker.promptTokens();
+        int completionTokens = AiUsageTracker.completionTokens();
+        BigDecimal cost = BigDecimal.valueOf(promptTokens * aiProperties.getPriceInputPerMillion()
+                        + completionTokens * aiProperties.getPriceOutputPerMillion())
+                .movePointLeft(6)
+                .setScale(6, RoundingMode.HALF_UP);
         return new AiQueryLogService.TokenUsage(
-                provider, model, promptTokens, completionTokens, promptTokens + completionTokens, BigDecimal.ZERO);
+                provider, model, promptTokens, completionTokens, promptTokens + completionTokens, cost);
     }
 
-    private static String consumeStream(Flux<ChatResponse> flux, StreamSink sink,
-                                        AtomicInteger promptTokens, AtomicInteger completionTokens) {
+    /** Diffuse les fragments ; la consommation est comptée sur le dernier relevé de chaque réponse modèle. */
+    private static String consumeStream(Flux<ChatResponse> flux, StreamSink sink) {
         StringBuilder sb = new StringBuilder();
+        Map<String, Usage> usageByResponse = new HashMap<>();
         flux.toIterable().forEach(resp -> {
-            extractUsage(resp, promptTokens, completionTokens);
+            if (resp != null && resp.getMetadata() != null && resp.getMetadata().getUsage() != null) {
+                usageByResponse.put(String.valueOf(resp.getMetadata().getId()), resp.getMetadata().getUsage());
+            }
             String chunk = extractText(resp);
             if (chunk != null && !chunk.isEmpty()) {
                 sb.append(chunk);
                 sink.onToken(chunk);
             }
         });
+        usageByResponse.values().forEach(u -> AiUsageTracker.add(u.getPromptTokens(), u.getCompletionTokens()));
         return sb.toString();
     }
 
@@ -449,19 +458,6 @@ public class AiOrchestratorService {
             return null;
         }
         return resp.getResult().getOutput().getText();
-    }
-
-    private static void extractUsage(ChatResponse resp, AtomicInteger promptTokens, AtomicInteger completionTokens) {
-        if (resp == null || resp.getMetadata() == null || resp.getMetadata().getUsage() == null) {
-            return;
-        }
-        Usage usage = resp.getMetadata().getUsage();
-        if (usage.getPromptTokens() != null && usage.getPromptTokens() > 0) {
-            promptTokens.set(usage.getPromptTokens());
-        }
-        if (usage.getCompletionTokens() != null && usage.getCompletionTokens() > 0) {
-            completionTokens.set(usage.getCompletionTokens());
-        }
     }
 
     private AiChatResponse replyBillingUnavailable(UUID conversationId, AiUserContext context, String userMessage,

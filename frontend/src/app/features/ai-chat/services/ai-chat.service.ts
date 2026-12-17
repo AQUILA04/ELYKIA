@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { firstValueFrom, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '@env/environment';
 import { TokenStorageService } from '@shared/service/token-storage.service';
@@ -62,22 +62,31 @@ export class AiChatService {
 
   sendMessageStream(conversationId: string, message: string, signal?: AbortSignal): Observable<AiStreamEvent> {
     return new Observable<AiStreamEvent>((observer) => {
-      const token = this.tokenStorage.getToken();
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-        Accept: 'text/event-stream',
+      const post = () => {
+        const token = this.tokenStorage.getToken();
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream',
+        };
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`;
+        }
+        return fetch(`${this.apiUrl}/chat/stream`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ conversationId, message }),
+          signal,
+        });
       };
-      if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-      }
 
-      fetch(`${this.apiUrl}/chat/stream`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ conversationId, message }),
-        signal,
-      })
-        .then(async (response) => {
+      post()
+        .then(async (first) => {
+          let response = first;
+          if (response.status === 401) {
+            // fetch contourne l'intercepteur : un appel HttpClient rafraîchit la session, puis on rejoue.
+            await firstValueFrom(this.getHealth());
+            response = await post();
+          }
           if (!response.ok || !response.body) {
             let errMsg = `Erreur serveur (${response.status})`;
             try {

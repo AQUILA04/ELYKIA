@@ -22,6 +22,7 @@ import java.time.Duration;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Décore un {@link ChatModel} pour absorber les throttles et pannes transitoires
@@ -85,7 +86,7 @@ public class ResilientChatModel implements ChatModel {
     public ChatResponse call(Prompt prompt) {
         acquirePermit();
         try {
-            return retryTemplate.execute(() -> {
+            ChatResponse response = retryTemplate.execute(() -> {
                 try {
                     return delegate.call(prompt);
                 } catch (RuntimeException e) {
@@ -100,6 +101,8 @@ public class ResilientChatModel implements ChatModel {
                     throw e;
                 }
             });
+            recordUsage(response);
+            return response;
         } catch (RetryException ex) {
             Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
             if (cause instanceof AiBillingUnavailableException billing) {
@@ -122,11 +125,14 @@ public class ResilientChatModel implements ChatModel {
     @Override
     public Flux<ChatResponse> stream(Prompt prompt) {
         long maxRetries = Math.max(0, retryConfig.getMaxAttempts() - 1L);
+        // Après le premier fragment, un réessai répéterait le texte déjà affiché : on n'en fait plus.
+        AtomicBoolean emitted = new AtomicBoolean();
         return Flux.defer(() -> delegate.stream(prompt))
+                .doOnNext(response -> emitted.set(true))
                 .retryWhen(Retry.backoff(maxRetries, Duration.ofMillis(Math.max(1, retryConfig.getInitialBackoffMs())))
                         .maxBackoff(Duration.ofMillis(Math.max(1, retryConfig.getMaxBackoffMs())))
                         .jitter(0.25)
-                        .filter(err -> !isBillingDenial(err) && isRetryable(err))
+                        .filter(err -> !emitted.get() && isRetryable(err))
                         .onRetryExhaustedThrow((spec, signal) ->
                                 new AiProviderUnavailableException(UNAVAILABLE_MESSAGE, signal.failure())))
                 .onErrorMap(ResilientChatModel::isBillingDenial,
@@ -136,6 +142,13 @@ public class ResilientChatModel implements ChatModel {
     @Override
     public ChatOptions getOptions() {
         return delegate.getOptions();
+    }
+
+    private static void recordUsage(ChatResponse response) {
+        if (response != null && response.getMetadata() != null && response.getMetadata().getUsage() != null) {
+            AiUsageTracker.add(response.getMetadata().getUsage().getPromptTokens(),
+                    response.getMetadata().getUsage().getCompletionTokens());
+        }
     }
 
     private void acquirePermit() {

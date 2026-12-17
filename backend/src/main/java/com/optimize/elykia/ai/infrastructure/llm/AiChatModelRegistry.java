@@ -21,7 +21,7 @@ import org.springframework.ai.ollama.api.OllamaChatOptions;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.context.event.EventListener;
+import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
@@ -61,7 +61,7 @@ public class AiChatModelRegistry {
         return configService.getActiveProvider();
     }
 
-    @EventListener
+    @TransactionalEventListener(fallbackExecution = true)
     public void onProviderChanged(ProviderConfigChangedEvent event) {
         log.info("Invalidating cached ChatModels after update to provider: {}", event.provider());
         cache.clear();

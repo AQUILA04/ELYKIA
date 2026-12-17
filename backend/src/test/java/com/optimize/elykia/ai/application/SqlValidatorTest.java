@@ -42,7 +42,7 @@ class SqlValidatorTest {
 
     @Test
     void acceptsCteWithAllowedTable() {
-        when(schemaCatalogService.isTableAllowed("credit")).thenReturn(true);
+        org.mockito.Mockito.lenient().when(schemaCatalogService.isTableAllowed("credit")).thenReturn(true);
         assertDoesNotThrow(() -> validator.validate(
                 "WITH recent AS (SELECT id, total_amount FROM credit) SELECT COUNT(*) FROM recent"));
     }
@@ -84,5 +84,42 @@ class SqlValidatorTest {
     void rejectsMultiStatement() {
         assertThrows(SqlValidationException.class,
                 () -> validator.validate("SELECT 1; DROP TABLE credit"));
+    }
+
+    @Test
+    void rejectsFunctionsOutsideTheAllowList() {
+        for (String sql : new String[]{
+                "SELECT query_to_xml_and_xmlschema('select 1', true, true, '')",
+                "SELECT database_to_xml(true, true, '')",
+                "SELECT \"pg_read_file\"('/etc/passwd')",
+                "SELECT \"query_to_xml\"('select 1', true, true, '')",
+                "SELECT pg_catalog.lower('x')",
+                "SELECT set_config('role', 'none', true)",
+                "SELECT repeat('a', 100000000)",
+                "SELECT (SELECT dblink('x', 'y'))"}) {
+            assertThrows(SqlValidationException.class, () -> validator.validate(sql), sql);
+        }
+    }
+
+    @Test
+    void rejectsCommentsQualifiedNamesAndEscapedLiterals() {
+        for (String sql : new String[]{
+                "SELECT lower/**/('x')",
+                "SELECT 1 -- x",
+                "SELECT * FROM public.credit",
+                "SELECT * FROM \"public\" . credit",
+                "SELECT E'a'",
+                "SELECT U&\"d\\0061ta\" FROM credit",
+                "SELECT $$x$$",
+                "SELECT * FROM credit FOR UPDATE"}) {
+            assertThrows(SqlValidationException.class, () -> validator.validate(sql), sql);
+        }
+    }
+
+    @Test
+    void rejectsCteNamedAfterATable() {
+        when(schemaCatalogService.isTableAllowed("users")).thenReturn(false);
+        assertThrows(SqlValidationException.class,
+                () -> validator.validate("WITH users AS (SELECT * FROM users) SELECT * FROM users"));
     }
 }

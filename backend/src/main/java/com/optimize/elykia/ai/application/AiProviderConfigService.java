@@ -15,12 +15,15 @@ import org.springframework.context.event.EventListener;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -52,6 +55,7 @@ public class AiProviderConfigService {
     private final ApplicationEventPublisher eventPublisher;
 
     private final AtomicReference<ResolvedProvider> activeCache = new AtomicReference<>();
+    private final AtomicLong cacheGeneration = new AtomicLong();
 
     @EventListener(ApplicationReadyEvent.class)
     @Transactional
@@ -124,11 +128,15 @@ public class AiProviderConfigService {
         if (cached != null) {
             return cached;
         }
+        long generation = cacheGeneration.get();
         try {
             ResolvedProvider resolved = repository.findByActiveTrue()
                     .map(this::toResolved)
                     .orElseGet(this::fallbackFromEnvironment);
-            activeCache.set(resolved);
+            // Une configuration lue avant un commit concurrent ne doit pas être remise en cache.
+            if (generation == cacheGeneration.get()) {
+                activeCache.set(resolved);
+            }
             return resolved;
         } catch (Exception e) {
             log.debug("Falling back to env provider config: {}", e.getMessage());
@@ -145,6 +153,12 @@ public class AiProviderConfigService {
         AiProviderConfig entity = repository.findById(key)
                 .orElseThrow(() -> new CustomValidationException("Configuration introuvable pour : " + key));
 
+        boolean urlChanged = !Objects.equals(entity.getBaseUrl(), trimToNull(request.getBaseUrl()));
+        if (urlChanged && hasText(entity.getApiKeyEncrypted())
+                && !hasText(request.getApiKey()) && !request.isClearApiKey()) {
+            throw new CustomValidationException(
+                    "L'URL change : ressaisissez la clé API pour qu'elle ne soit pas envoyée à une autre adresse.");
+        }
         entity.setModel(request.getModel().trim());
         entity.setEnabled(request.isEnabled());
         entity.setBaseUrl(trimToNull(request.getBaseUrl()));
@@ -159,7 +173,6 @@ public class AiProviderConfigService {
         entity.setUpdatedBy(updatedBy);
 
         AiProviderConfig saved = repository.save(entity);
-        activeCache.set(null);
         eventPublisher.publishEvent(new ProviderConfigChangedEvent(key));
         return toDto(saved);
     }
@@ -189,9 +202,14 @@ public class AiProviderConfigService {
         target.setUpdatedBy(updatedBy);
         AiProviderConfig saved = repository.save(target);
 
-        activeCache.set(null);
         eventPublisher.publishEvent(new ProviderConfigChangedEvent(key));
         return toDto(saved);
+    }
+
+    @TransactionalEventListener(fallbackExecution = true)
+    public void onConfigurationCommitted(ProviderConfigChangedEvent event) {
+        cacheGeneration.incrementAndGet();
+        activeCache.set(null);
     }
 
     private void seedIfMissing(String provider, String displayName, String model, String baseUrl,

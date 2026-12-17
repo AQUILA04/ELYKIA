@@ -98,7 +98,7 @@ public class AiAssistantTools {
             SqlQueryResult result = sqlExecutionService.execute(secured);
             TurnArtifacts artifacts = getArtifacts(toolContext);
             if (artifacts != null) {
-                artifacts.recordSql(secured, result);
+                artifacts.recordSql(sql, result);
             }
             List<Map<String, Object>> rows = result.getRows() != null ? result.getRows() : List.of();
             List<Map<String, Object>> sample = rows.size() > 20 ? rows.subList(0, 20) : rows;

@@ -14,6 +14,9 @@ public class AiProperties {
     private String model = "qwen2.5-coder:7b";
     private int maxTokens = 4096;
     private int maxConcurrentCalls = 10;
+    /** Tarifs du modèle actif en USD par million de tokens ; 0 = coût non estimé. */
+    private double priceInputPerMillion;
+    private double priceOutputPerMillion;
     private boolean agenticMode = false;
     private boolean sessionMemoryEnabled = true;
     private int rateLimitPerUserPerMinute = 15;

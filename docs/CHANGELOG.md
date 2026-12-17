@@ -21,9 +21,16 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
   - **Observabilité & gouvernance** : colonnes `provider`, `model`, `prompt_tokens`, `completion_tokens`, `total_tokens`, `estimated_cost_usd` sur `ai_query_log`, compteurs Micrometer `ai.tokens.*`, `AiConversationRetentionJob` (ShedLock, `retention-days=90`), et réponse HTTP `429 Too Many Requests` (`AiRateLimitExceededException`).
 
 ### Modifié
-- **Sécurité SQL & isolation multi-agences** : `SqlValidator` et `SqlRowLevelFilter` réécrits sur l'AST JSqlParser 5.4 (fin des faux positifs `created_at`/`updated_at`, blocage des fonctions PG dangereuses, parenthésage `WHERE` anti-contournement `OR`, cloisonnement `agency_id` + `commercial_username`, plafond `LIMIT`). Masquage des tables RH/paie (`staff_*`, `payroll_*`) aux profils non autorisés et mise à jour de `sql-examples.json` vers les modèles canoniques (`warehouse_stock_position`, `commercial_stock_request`, `commercial_username`).
+- **Sécurité SQL & isolation multi-agences** : le SQL généré s'exécute en lecture seule sous un rôle PostgreSQL restreint (`elykia_ai_reader`, `SELECT` sur les seules tables du catalogue) ; `SqlValidator` n'accepte que des `SELECT` avec une liste blanche de fonctions ; `SqlRowLevelFilter` remplace chaque table sensible par sa vue filtrée (agence, commercial, tontine), quelle que soit la forme de la requête, avec plafond `LIMIT`. Tables RH/paie vides pour les profils non autorisés. Catalogue de schéma réaligné sur les colonnes réelles et mise à jour de `sql-examples.json` vers les modèles canoniques (`warehouse_stock_position`, `commercial_stock_request`, `commercial_username`).
 - **Modernisation & performance** : retrait de `@Transactional` sur `AiOrchestratorService.process()` (libère les connexions HikariCP pendant les appels LLM), migration de `SqlExecutionService` vers **`JdbcClient`** en transaction `READ ONLY` (`SET LOCAL statement_timeout`), **schema pruning** (8–14 tables pertinentes au lieu de 136), troncature des résultats formatés (20 lignes), `ResilientChatModel` modernisé avec `RetryTemplate`/`RetryPolicy` Spring Framework 7 (backoff + jitter, multi-provider, retry Reactor sur `stream()`) et `Semaphore`, `AiRateLimiter` avec `Clock` injectée et `ReentrantLock`.
-- **Déploiement Contabo** : alignement de `deploy/docker-compose.{prod,test}.yml` sur `google-genai` (fin des variables Vertex AI Spring AI 1) et passage à `pgvector/pgvector:pg15`.
+- **Déploiement Contabo** : alignement de `deploy/docker-compose.{prod,test}.yml` sur `google-genai` (fin des variables Vertex AI Spring AI 1) et passage à `pgvector/pgvector:pg15-trixie` (même Debian que `postgres:15`, surchargeable par `POSTGRES_IMAGE`), transmission de `ELYKIA_AI_ENCRYPTION_KEY` et des variables IA, modèle par défaut `gemini-3.8-flash` conservé.
+
+### Corrigé
+- **Démarrage** : l'application ne s'arrête plus sans identifiants Google quand la recherche sémantique est désactivée ; description du paramètre `CREDIT_SALE_PRICE_SOURCE` ramenée sous 255 caractères (insertion impossible sur une base neuve).
+- **Streaming** : la réponse se termine proprement (dispatch asynchrone autorisé), sans texte répété après une coupure ni détail technique envoyé au navigateur ; session rafraîchie sur `401`.
+- **Fournisseurs** : cache vidé après validation de la transaction ; clé API à ressaisir si l'URL change.
+- **Suivi** : tokens comptés sur tous les appels ; coût estimé à partir de `ELYKIA_AI_PRICE_INPUT_PER_MILLION` / `ELYKIA_AI_PRICE_OUTPUT_PER_MILLION` (0 si non renseignés).
+- **Guide (RAG)** : réindexation sans doublons, tous les rôles de chaque page pris en compte.
 
 ## Frontend — [3.28.0] — 2026-12-17
 

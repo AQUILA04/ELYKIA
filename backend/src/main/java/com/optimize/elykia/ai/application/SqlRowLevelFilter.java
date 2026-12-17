@@ -4,174 +4,156 @@ import com.optimize.elykia.ai.domain.AiUserContext;
 import com.optimize.elykia.ai.domain.SqlValidationException;
 import com.optimize.elykia.ai.infrastructure.config.AiProperties;
 import lombok.RequiredArgsConstructor;
-import net.sf.jsqlparser.JSQLParserException;
-import net.sf.jsqlparser.expression.Expression;
-import net.sf.jsqlparser.expression.LongValue;
-import net.sf.jsqlparser.expression.Parenthesis;
-import net.sf.jsqlparser.expression.StringValue;
-import net.sf.jsqlparser.expression.operators.conditional.AndExpression;
-import net.sf.jsqlparser.expression.operators.relational.EqualsTo;
-import net.sf.jsqlparser.parser.CCJSqlParserUtil;
-import net.sf.jsqlparser.schema.Column;
-import net.sf.jsqlparser.schema.Table;
-import net.sf.jsqlparser.statement.Statement;
-import net.sf.jsqlparser.statement.select.FromItem;
-import net.sf.jsqlparser.statement.select.Join;
-import net.sf.jsqlparser.statement.select.Limit;
-import net.sf.jsqlparser.statement.select.ParenthesedSelect;
-import net.sf.jsqlparser.statement.select.PlainSelect;
-import net.sf.jsqlparser.statement.select.Select;
-import net.sf.jsqlparser.statement.select.SetOperationList;
-import net.sf.jsqlparser.statement.select.WithItem;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * Applique le cloisonnement RLS (commercial + agence) et le plafond {@code LIMIT}
- * directement sur l'AST JSqlParser 5.4 (parenthésage systématique pour bloquer les
- * contournements {@code OR}, support CTE, sous-requêtes {@code FROM}/{@code JOIN} et {@code UNION}).
+ * Cloisonnement des données sans réécrire la requête du modèle : chaque table restreinte est
+ * masquée par une CTE du même nom, limitée au périmètre de l'utilisateur. Toute lecture non
+ * qualifiée (sous-requête, jointure, CTE, UNION…) résout donc la CTE filtrée ; les noms
+ * qualifiés sont refusés par {@link SqlValidator}.
  */
 @Component
 @RequiredArgsConstructor
 public class SqlRowLevelFilter {
 
+    /** Référentiels sans donnée propre à un commercial. Toute autre table sans règle est vide pour lui. */
+    private static final Set<String> COMMERCIAL_REFERENCE_TABLES = Set.of(
+            "agency", "articles", "article_type", "article_category", "locality",
+            "tontine_session", "tontine_pack", "tontine_article_price", "tontine_pack_agency");
+
+    private static final List<String> OWNER_COLUMNS = List.of("commercial_username", "collector", "holder_username");
+
+    private static final List<String> CLIENT_OWNER_COLUMNS = List.of(
+            "collector", "tontine_collector", "agency_collector", "recovery_collector",
+            "commercial_username", "credit_commercial_username", "tontine_commercial_username",
+            "agency_commercial_username", "recovery_commercial_username");
+
     private final SchemaCatalogService schemaCatalogService;
+    private final AiSqlSandbox sandbox;
     private final AiProperties aiProperties;
 
+    /** Entoure la requête (déjà validée) des CTE de périmètre et du plafond de lignes. */
     public String apply(String sql, AiUserContext context) {
-        String trimmed = sql.trim();
-        if (trimmed.endsWith(";")) {
-            trimmed = trimmed.substring(0, trimmed.length() - 1).trim();
+        String query = sql.trim();
+        if (query.endsWith(";")) {
+            query = query.substring(0, query.length() - 1).trim();
         }
-        try {
-            Statement statement = CCJSqlParserUtil.parse(trimmed);
-            if (!(statement instanceof Select select)) {
-                throw new SqlValidationException("Seules les requêtes SELECT sont autorisées.");
-            }
-            Map<String, String> collectorFilters = context.isCollectorScoped()
-                    ? schemaCatalogService.tablesWithRowLevelFilter()
-                    : Map.of();
-            Set<String> agencyTables = context.isAgencyScoped()
-                    ? schemaCatalogService.tablesWithAgencyFilter()
-                    : Set.of();
-
-            if (context.isAgencyScoped() && context.getAgencyId() == null) {
-                throw new SqlValidationException("Aucune agence active n'est associée à votre session.");
-            }
-
-            rewriteSelect(select, context, collectorFilters, agencyTables);
-            enforceMaxLimit(select, Math.max(1, aiProperties.getSql().getMaxRows()));
-            return select.toString();
-        } catch (JSQLParserException e) {
-            throw new SqlValidationException("SQL invalide lors du filtrage de sécurité : " + e.getMessage());
+        if (context.isAgencyScoped() && context.getAgencyId() == null) {
+            throw new SqlValidationException("Aucune agence active n'est associée à votre session.");
         }
+        Map<String, Set<String>> tables = sandbox.tables();
+        List<String> scopes = new ArrayList<>();
+        tables.forEach((table, columns) -> {
+            String condition = condition(table, columns, tables, context);
+            if (condition != null) {
+                scopes.add("\"" + table + "\" AS (SELECT * FROM public." + table + " WHERE " + condition + ")");
+            }
+        });
+        String with = scopes.isEmpty() ? "" : "WITH " + String.join(",\n", scopes) + "\n";
+        return with + "SELECT * FROM (\n" + query + "\n) AS ai_result LIMIT "
+                + Math.max(1, aiProperties.getSql().getMaxRows());
     }
 
-    private void rewriteSelect(Select select, AiUserContext context,
-                               Map<String, String> collectorFilters, Set<String> agencyTables) {
-        if (select.getWithItemsList() != null) {
-            for (WithItem<?> withItem : select.getWithItemsList()) {
-                if (withItem.getSelect() != null) {
-                    rewriteSelect(withItem.getSelect(), context, collectorFilters, agencyTables);
-                }
+    /** Condition de périmètre d'une table, ou {@code null} si elle est lisible sans restriction. */
+    private String condition(String table, Set<String> columns, Map<String, Set<String>> tables,
+                             AiUserContext context) {
+        if (!schemaCatalogService.isTableAllowed(table, context)) {
+            return "FALSE";
+        }
+        List<String> parts = new ArrayList<>();
+        if (context.isCollectorScoped()) {
+            String owner = ownerCondition(table, columns, tables, context.getUsername());
+            if (owner != null) {
+                parts.add(owner);
             }
         }
-        if (select instanceof PlainSelect plainSelect) {
-            rewritePlainSelect(plainSelect, context, collectorFilters, agencyTables);
-        } else if (select instanceof SetOperationList setOp && setOp.getSelects() != null) {
-            for (Select branch : setOp.getSelects()) {
-                rewriteSelect(branch, context, collectorFilters, agencyTables);
+        if (context.isAgencyScoped()) {
+            String agency = agencyCondition(columns, tables, context.getAgencyId());
+            if (agency != null) {
+                parts.add(agency);
             }
-        } else if (select instanceof ParenthesedSelect parenthesed && parenthesed.getSelect() != null) {
-            rewriteSelect(parenthesed.getSelect(), context, collectorFilters, agencyTables);
         }
+        return parts.isEmpty() ? null : String.join(" AND ", parts);
     }
 
-    private void rewritePlainSelect(PlainSelect plainSelect, AiUserContext context,
-                                    Map<String, String> collectorFilters, Set<String> agencyTables) {
-        List<Table> tablesInScope = new ArrayList<>();
-        collectFromItem(plainSelect.getFromItem(), tablesInScope, context, collectorFilters, agencyTables);
-        if (plainSelect.getJoins() != null) {
-            for (Join join : plainSelect.getJoins()) {
-                collectFromItem(join.getFromItem(), tablesInScope, context, collectorFilters, agencyTables);
+    private String ownerCondition(String table, Set<String> columns, Map<String, Set<String>> tables,
+                                  String username) {
+        String user = "'" + username.replace("'", "''") + "'";
+        if ("client".equals(table)) {
+            return anyEquals(CLIENT_OWNER_COLUMNS, columns, user);
+        }
+        String direct = anyEquals(OWNER_COLUMNS, columns, user);
+        if (direct != null) {
+            return direct;
+        }
+        if ("tontine_member".equals(table)) {
+            List<String> parts = new ArrayList<>();
+            if (tables.containsKey("client")) {
+                parts.add("client_id IN (" + ownedIds("client", tables, username) + ")");
+            }
+            if (tables.containsKey("tontine_member_commercial_assignment")) {
+                parts.add("id IN (SELECT tontine_member_id FROM public.tontine_member_commercial_assignment"
+                        + " WHERE commercial_username = " + user + " AND status = 'ACTIVE')");
+            }
+            return parts.isEmpty() ? "FALSE" : "(" + String.join(" OR ", parts) + ")";
+        }
+        if (COMMERCIAL_REFERENCE_TABLES.contains(table)) {
+            return null;
+        }
+        for (Map.Entry<String, String> parent : Map.of(
+                "credit_id", "credit", "tontine_member_id", "tontine_member", "client_id", "client").entrySet()) {
+            if (columns.contains(parent.getKey()) && tables.containsKey(parent.getValue())) {
+                return parent.getKey() + " IN (" + ownedIds(parent.getValue(), tables, username) + ")";
             }
         }
-
-        List<Expression> predicates = new ArrayList<>();
-        for (Table table : tablesInScope) {
-            String rawName = normalizeTableName(table);
-            Table qualifier = table.getAlias() != null && table.getAlias().getName() != null
-                    ? new Table(table.getAlias().getName())
-                    : new Table(table.getName());
-
-            if (context.isCollectorScoped()) {
-                String collectorCol = collectorFilters.get(rawName);
-                if (collectorCol != null && !collectorCol.isBlank()) {
-                    EqualsTo eq = new EqualsTo();
-                    eq.setLeftExpression(new Column(qualifier, collectorCol));
-                    eq.setRightExpression(new StringValue(context.getUsername()));
-                    predicates.add(eq);
-                }
-            }
-            if (context.isAgencyScoped() && agencyTables.contains(rawName)) {
-                EqualsTo eq = new EqualsTo();
-                eq.setLeftExpression(new Column(qualifier, "agency_id"));
-                eq.setRightExpression(new LongValue(context.getAgencyId()));
-                predicates.add(eq);
-            }
-        }
-
-        if (predicates.isEmpty()) {
-            return;
-        }
-        Expression combined = predicates.get(0);
-        for (int i = 1; i < predicates.size(); i++) {
-            combined = new AndExpression(combined, predicates.get(i));
-        }
-        Expression existingWhere = plainSelect.getWhere();
-        if (existingWhere == null) {
-            plainSelect.setWhere(combined);
-        } else {
-            Parenthesis wrapped = new Parenthesis();
-            wrapped.add(existingWhere);
-            plainSelect.setWhere(new AndExpression(wrapped, combined));
-        }
+        return "FALSE";
     }
 
-    private void collectFromItem(FromItem fromItem, List<Table> out, AiUserContext context,
-                                 Map<String, String> collectorFilters, Set<String> agencyTables) {
-        if (fromItem instanceof Table table) {
-            out.add(table);
-        } else if (fromItem instanceof ParenthesedSelect sub && sub.getSelect() != null) {
-            rewriteSelect(sub.getSelect(), context, collectorFilters, agencyTables);
-        }
+    private String ownedIds(String parent, Map<String, Set<String>> tables, String username) {
+        return "SELECT id FROM public." + parent + " WHERE "
+                + ownerCondition(parent, tables.get(parent), tables, username);
     }
 
-    private static String normalizeTableName(Table table) {
-        String name = table.getName() != null ? table.getName().replace("\"", "").toLowerCase(Locale.ROOT) : "";
-        int dot = name.lastIndexOf('.');
-        return dot >= 0 ? name.substring(dot + 1) : name;
+    private static String agencyCondition(Set<String> columns, Map<String, Set<String>> tables, Long agencyId) {
+        if (columns.contains("agency_id")) {
+            return "agency_id = " + agencyId.longValue();
+        }
+        if (columns.contains("source_agency_id") && columns.contains("target_agency_id")) {
+            return "(source_agency_id = " + agencyId.longValue() + " OR target_agency_id = " + agencyId.longValue() + ")";
+        }
+        if (columns.contains("transfer_id") && tables.containsKey("warehouse_stock_transfer")) {
+            return viaParent("transfer_id", "warehouse_stock_transfer", tables, agencyId);
+        }
+        if (columns.contains("credit_id") && tables.containsKey("credit")) {
+            return viaParent("credit_id", "credit", tables, agencyId);
+        }
+        if (columns.contains("tontine_member_id") && tables.containsKey("tontine_member")) {
+            return viaParent("tontine_member_id", "tontine_member", tables, agencyId);
+        }
+        if (columns.contains("client_id") && tables.containsKey("client")) {
+            return viaParent("client_id", "client", tables, agencyId);
+        }
+        return null;
     }
 
-    private static void enforceMaxLimit(Select select, int maxRows) {
-        Limit limit = select.getLimit();
-        if (limit == null || limit.getRowCount() == null) {
-            Limit enforced = new Limit();
-            enforced.setRowCount(new LongValue(maxRows));
-            select.setLimit(enforced);
-            return;
+    private static String viaParent(String column, String parent, Map<String, Set<String>> tables, Long agencyId) {
+        String condition = agencyCondition(tables.get(parent), tables, agencyId);
+        if (condition == null) {
+            return null;
         }
-        if (limit.getRowCount() instanceof LongValue lv) {
-            if (lv.getValue() > maxRows || lv.getValue() <= 0) {
-                limit.setRowCount(new LongValue(maxRows));
-            }
-        } else {
-            limit.setRowCount(new LongValue(maxRows));
-        }
+        return column + " IN (SELECT id FROM public." + parent + " WHERE " + condition + ")";
+    }
+
+    private static String anyEquals(List<String> candidates, Set<String> columns, String value) {
+        List<String> parts = candidates.stream()
+                .filter(columns::contains)
+                .map(column -> column + " = " + value)
+                .toList();
+        return parts.isEmpty() ? null : "(" + String.join(" OR ", parts) + ")";
     }
 }

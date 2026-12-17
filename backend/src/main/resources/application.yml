@@ -603,7 +603,7 @@ app:
       init-data[15]:
         key: CREDIT_SALE_PRICE_SOURCE
         value: LAYER_FIFO
-        description: "Ventes à crédit sur stock commercial continu. LAYER_FIFO : le prix de vente est celui porté par la couche FIFO (figé à la sortie magasin ou au dernier réalignement). CATALOG : la vente applique le prix catalogue courant. Le coût d'achat de la couche FIFO n'est jamais modifié."
+        description: "Vente à crédit sur stock commercial. LAYER_FIFO : prix de la couche FIFO (figé à la sortie magasin ou au dernier réalignement). CATALOG : prix catalogue courant. Le coût d'achat FIFO n'est jamais modifié."
       init-data[16]:
         key: UI_NAVIGATION_V2
         value: false
@@ -769,6 +769,8 @@ elykia:
     max-tokens: 4096
     max-concurrent-calls: ${ELYKIA_AI_MAX_CONCURRENT_CALLS:10}
     agentic-mode: ${ELYKIA_AI_AGENTIC_MODE:false}
+    price-input-per-million: ${ELYKIA_AI_PRICE_INPUT_PER_MILLION:0}
+    price-output-per-million: ${ELYKIA_AI_PRICE_OUTPUT_PER_MILLION:0}
     session-memory-enabled: ${ELYKIA_AI_SESSION_MEMORY_ENABLED:true}
     rate-limit-per-user-per-minute: 15
     rate-limit-per-user-per-day: 20

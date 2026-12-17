@@ -19,7 +19,8 @@ import java.util.Map;
  * Exécute les requêtes SQL IA en lecture seule stricte via {@link JdbcClient} (Spring Framework 7 / Boot 4) :
  * - instance {@link JdbcClient} dédiée (ne mute aucun bean singleton partagé),
  * - transaction courte {@code readOnly = true} ({@code REQUIRES_NEW}),
- * - {@code SET LOCAL default_transaction_read_only = on} et {@code statement_timeout} PostgreSQL.
+ * - transaction PostgreSQL {@code READ ONLY}, {@code statement_timeout} et rôle restreint
+ *   {@link AiSqlSandbox#ROLE}.
  */
 @Service
 @Slf4j
@@ -28,10 +29,13 @@ public class SqlExecutionService {
     private final JdbcClient readOnlyJdbcClient;
     private final TransactionTemplate readOnlyTxTemplate;
     private final AiProperties aiProperties;
+    private final AiSqlSandbox sandbox;
 
     public SqlExecutionService(DataSource dataSource,
                                PlatformTransactionManager transactionManager,
-                               AiProperties aiProperties) {
+                               AiProperties aiProperties,
+                               AiSqlSandbox sandbox) {
+        this.sandbox = sandbox;
         this.readOnlyJdbcClient = JdbcClient.create(dataSource);
         this.aiProperties = aiProperties;
         this.readOnlyTxTemplate = new TransactionTemplate(transactionManager);
@@ -43,10 +47,12 @@ public class SqlExecutionService {
         int timeoutSeconds = Math.max(1, aiProperties.getSql().getTimeoutSeconds());
         int maxRows = Math.max(1, aiProperties.getSql().getMaxRows());
         int timeoutMs = timeoutSeconds * 1000;
+        sandbox.tables(); // rôle et droits prêts, sinon échec fermé
 
         List<Map<String, Object>> rows = readOnlyTxTemplate.execute(status -> {
-            readOnlyJdbcClient.sql("SET LOCAL default_transaction_read_only = on").update();
+            readOnlyJdbcClient.sql("SET TRANSACTION READ ONLY").update();
             readOnlyJdbcClient.sql("SET LOCAL statement_timeout = '" + timeoutMs + "ms'").update();
+            readOnlyJdbcClient.sql("SET LOCAL ROLE " + AiSqlSandbox.ROLE).update();
             return readOnlyJdbcClient.sql(sql).query().listOfRows();
         });
 

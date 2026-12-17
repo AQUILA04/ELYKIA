@@ -1,1 +1,3 @@
 org.springframework.boot.EnvironmentPostProcessor=com.optimize.elykia.ai.infrastructure.config.AiProviderEnvironmentPostProcessor
+
+org.springframework.boot.autoconfigure.AutoConfigurationImportFilter=com.optimize.elykia.ai.infrastructure.config.AiAutoConfigurationFilter
