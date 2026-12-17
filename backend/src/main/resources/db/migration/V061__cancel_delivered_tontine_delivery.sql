@@ -1,7 +1,6 @@
 -- Annulation d'une livraison tontine déjà remise.
 -- Le mouvement de retour au stock du commercial a son propre type.
--- Le journal du rapport réutilise TONTINE_DELIVERY avec un montant négatif
--- (la contrainte daily_operation_log_type_check ne change pas).
+-- Le journal du rapport réutilise le type de livraison existant, avec un montant négatif.
 
 ALTER TABLE public.tontine_stock_movement DROP CONSTRAINT IF EXISTS tontine_stock_movement_movement_type_check;
 ALTER TABLE public.tontine_stock_movement
