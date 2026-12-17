@@ -56,6 +56,7 @@ public class FinanceMonthClosureService {
     private final PdfHtmlRenderer pdf;
     private final UserService users;
     private final java.time.Clock clock;
+    private final FiscalYearGuard fiscalYears;
 
     public FinanceMonthClosureService(
             FinanceMonthClosureRepository months,
@@ -68,7 +69,8 @@ public class FinanceMonthClosureService {
             TreasuryMovementRepository movements,
             PdfHtmlRenderer pdf,
             UserService users,
-            java.time.Clock clock) {
+            java.time.Clock clock,
+            FiscalYearGuard fiscalYears) {
         this.months = months;
         this.days = days;
         this.commercialDays = commercialDays;
@@ -80,6 +82,7 @@ public class FinanceMonthClosureService {
         this.pdf = pdf;
         this.users = users;
         this.clock = clock;
+        this.fiscalYears = fiscalYears;
     }
 
     @Transactional(readOnly = true)
@@ -129,6 +132,7 @@ public class FinanceMonthClosureService {
         }
         YearMonth period = period(month);
         Long agencyId = requireAgency();
+        fiscalYears.ensureWritable(agencyId, period.atDay(1));
         FinanceMonthClosure closure = months.findByAgencyIdAndMonthStart(agencyId, period.atDay(1))
                 .orElseThrow(() -> new CustomValidationException("Ce mois n'est pas clos."));
         if (closure.getStatus() != FinanceMonthStatus.CLOSED) {
