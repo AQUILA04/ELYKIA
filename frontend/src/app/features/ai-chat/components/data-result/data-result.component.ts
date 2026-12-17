@@ -36,10 +36,14 @@ export class DataResultComponent {
       this.columns.map((c) => columnLabel(c)).join('\t'),
       ...this.rows.map((row) => this.columns.map((c) => formatCell(c, row[c])).join('\t')),
     ];
-    navigator.clipboard?.writeText(lines.join('\n')).then(() => {
-      this.copied = true;
-      setTimeout(() => (this.copied = false), 2000);
-    });
+    navigator.clipboard
+      ?.writeText(lines.join('\n'))
+      .then(() => {
+        this.copied = true;
+        setTimeout(() => (this.copied = false), 2000);
+      })
+      // Copie refusée par le navigateur : le bouton reste inchangé.
+      .catch(() => (this.copied = false));
   }
 
   exportCsv(): void {

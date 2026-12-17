@@ -109,10 +109,14 @@ export class ChatMessageListComponent implements OnChanges, AfterViewChecked {
   }
 
   copy(message: ChatMessage, index: number): void {
-    navigator.clipboard?.writeText(message.content).then(() => {
-      this.copiedIndex = index;
-      setTimeout(() => (this.copiedIndex = null), 2000);
-    });
+    navigator.clipboard
+      ?.writeText(message.content)
+      .then(() => {
+        this.copiedIndex = index;
+        setTimeout(() => (this.copiedIndex = null), 2000);
+      })
+      // Copie refusée par le navigateur : le bouton reste inchangé.
+      .catch(() => (this.copiedIndex = null));
   }
 
   onSuggestion(text: string): void {
