@@ -9,6 +9,18 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Frontend — [3.29.0] — 2026-12-17
+
+### Added
+
+- **Fiche article (report de `main`) —** le bloc Réservations affiche le total réservé et chaque origine (quantité, type, référence, commercial, client, date), pour les profils ayant `ROLE_VIEW_ARTICLE_RESERVATIONS`. La référence d'une vente comptant ouvre cette vente.
+
+## Backend — [2.44.0] — 2026-12-17
+
+### Added
+
+- **Réservations d'article (report de `main`, commit `9fdcd3499`) —** `GET /api/v1/articles/{id}/reservations` liste qui détient la quantité réservée au magasin : vente comptant, demande de stock commercial, transfert entre agences, commande client, ou réservation antérieure sans origine. La table `article_warehouse_reservation` (`V060`) est recalculée par le moteur de stock à la fin de chaque transaction qui réserve, libère ou sort du stock, ainsi qu'au démarrage et chaque nuit. Droit `ROLE_VIEW_ARTICLE_RESERVATIONS` (gestionnaire, magasinier, responsable magasin, secrétaire, admin, super admin).
+
 ## Frontend — [3.27.1] — 2026-12-17
 
 ### Fixed

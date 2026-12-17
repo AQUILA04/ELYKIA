@@ -13,6 +13,8 @@ import com.optimize.elykia.inventory.application.ArticlePhotoService;
 import com.optimize.elykia.inventory.domain.ArticlePhotoView;
 import com.optimize.elykia.inventory.application.ArticleStockTrajectoryService;
 import com.optimize.elykia.inventory.application.ArticlesService;
+import com.optimize.elykia.inventory.application.ArticleWarehouseReservationBook;
+import com.optimize.elykia.shared.security.UserPermissionConstant;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -44,6 +46,7 @@ public class ArticlesController {
     private final ArticlesService articlesService;
     private final ArticleStockTrajectoryService trajectoryService;
     private final ArticlePhotoService articlePhotoService;
+    private final ArticleWarehouseReservationBook reservationBook;
 
     @PostMapping
     public ResponseEntity<Response> createArticle(@RequestBody @Valid ArticlesDto dto) {
@@ -78,6 +81,12 @@ public class ArticlesController {
         Articles article = articlesService.getReadableArticle(id);
         articlePhotoService.attachArticleUrls(article);
         return new ResponseEntity<Response>(ResponseUtil.successResponse(article), HttpStatus.OK);
+    }
+
+    @GetMapping(value = "{id}/reservations")
+    @PreAuthorize("hasAuthority('" + UserPermissionConstant.VIEW_ARTICLE_RESERVATIONS + "')")
+    public ResponseEntity<Response> reservations(@PathVariable Long id) {
+        return new ResponseEntity<>(ResponseUtil.successResponse(reservationBook.list(id)), HttpStatus.OK);
     }
 
     @PostMapping(value = "/{id}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

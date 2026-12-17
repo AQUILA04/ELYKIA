@@ -30,6 +30,12 @@ public class StockPositionMetricsService {
     private final WarehouseStockPositionRepository positionRepository;
     private final WarehouseStockLedgerEntryRepository ledgerRepository;
     private final ArticlesRepository articlesRepository;
+    private ArticleWarehouseReservationBook reservationBook;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setReservationBook(ArticleWarehouseReservationBook reservationBook) {
+        this.reservationBook = reservationBook;
+    }
 
     /** @return nombre de positions recalculées */
     @Transactional
@@ -56,6 +62,9 @@ public class StockPositionMetricsService {
         positionRepository.saveAll(positions);
         // Projection historique (somme des agences) remise d'aplomb au passage
         articlesRepository.refreshAllStockProjections();
+        if (reservationBook != null) {
+            reservationBook.syncAll();
+        }
         return positions.size();
     }
 
