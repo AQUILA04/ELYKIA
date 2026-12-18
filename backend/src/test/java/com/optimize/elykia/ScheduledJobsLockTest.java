@@ -1,5 +1,6 @@
 package com.optimize.elykia;
 
+import com.optimize.common.securities.config.RunOnEveryInstance;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
@@ -31,9 +32,10 @@ class ScheduledJobsLockTest {
     void everyScheduledMethodIsLocked() {
         assertThat(scheduledMethods()).isNotEmpty();
         assertThat(scheduledMethods())
-                .filteredOn(method -> !method.isAnnotatedWith(SchedulerLock.class))
+                .filteredOn(method -> !method.isAnnotatedWith(SchedulerLock.class)
+                        && !method.isAnnotatedWith(RunOnEveryInstance.class))
                 .extracting(JavaMethod::getFullName)
-                .as("@Scheduled sans @SchedulerLock")
+                .as("@Scheduled sans @SchedulerLock ni @RunOnEveryInstance")
                 .isEmpty();
     }
 

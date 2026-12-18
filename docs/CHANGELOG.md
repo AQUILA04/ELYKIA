@@ -31,6 +31,15 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - `deploy.sh` : délai du contrôle de santé du backend porté de 90 à 300 secondes (`BACKEND_HEALTH_TIMEOUT`).
 
+## Backend — [2.47.1] — 2026-12-18
+
+Corrections issues du lot 1 (multi-instances).
+
+### Corrigé
+- **Amorçage local** : le profil `CASHIER` n'avait pas d'entrée dans `security.config.profil-permissions`, ce qui faisait échouer le démarrage. L'entrée est ajoutée ; un profil sans entrée est désormais ignoré avec un avertissement, et un test vérifie que chaque profil déclaré a ses permissions.
+- **Jauges Prometheus du stock** : `MetricsScheduler` n'avait pas de verrou utile (les jauges sont locales à chaque instance). Il tourne désormais sur chaque instance, aussi au démarrage, via `@RunOnEveryInstance` ; le test `ScheduledJobsLockTest` accepte cette annotation en plus de `@SchedulerLock`.
+- **Mauvais mot de passe** sur `/api/auth/signin` : réponse **401** « Identifiants invalides » au lieu de 500.
+
 ## Backend — [2.47.0] — 2026-12-17
 
 Préparation au déploiement multi-instances (lot 1, migration Flyway `V126`).
