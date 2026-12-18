@@ -239,9 +239,11 @@ public class CreditService extends GenericService<Credit, Long> {
     }
 
     /**
-     * Enregistre un recouvrement pour une vente comptant ou une vente de tontine.
+     * Enregistre l'encaissement initial d'une vente comptant ou d'une vente de tontine.
      * Doit rester dans la TX de création : {@code makeDailyStake} (REQUIRES_NEW) ne voit pas
      * encore le crédit non commit et lève {@code resource.not.found}.
+     * La vente comptant entre dans le rapport journalier. La remise tontine non :
+     * l'argent a déjà été compté en collectes.
      */
     private void filledRecovery(Credit credit) {
         var timeline = new CreditTimelineDto();

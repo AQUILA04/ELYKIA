@@ -19,6 +19,7 @@ import com.optimize.elykia.core.entity.sale.CreditTimeline;
 import com.optimize.elykia.core.entity.accounting.DailyAccountancy;
 import com.optimize.elykia.core.enumaration.CreditPurpose;
 import com.optimize.elykia.core.enumaration.CreditStatus;
+import com.optimize.elykia.core.enumaration.OperationType;
 import com.optimize.elykia.core.enumaration.SolvencyStatus;
 import com.optimize.elykia.core.event.CreditCollectionCancelledEvent;
 import com.optimize.elykia.core.event.CreditCollectionEvent;
@@ -204,14 +205,19 @@ public class CreditTimelineService extends GenericService<CreditTimeline, Long> 
     }
 
     /**
-     * Recouvrement initial (vente comptant / livraison tontine) dans la transaction appelante.
+     * Encaissement initial (vente comptant ou remise tontine) dans la transaction appelante.
      * Utilise le {@link Credit} déjà géré — ne recharge pas via {@code getById}, car le crédit
      * n'est pas encore visible dans une TX {@code REQUIRES_NEW} tant que la création n'est pas commitée.
+     * <p>
+     * La vente comptant est un vrai recouvrement de caisse. La remise tontine solde la vente
+     * et garde sa ligne de timeline, mais ne publie pas {@link CreditCollectionEvent} :
+     * le montant de la commande n'est pas une espèce nouvelle à verser.
      */
     public void recordInitialSaleRecovery(Credit credit, CreditTimelineDto dto) {
         CreditTimeline creditTimeline = creditMapper.toCreditTimeline(dto);
         creditTimeline.setCredit(credit);
-        dailyStakeFactor(credit, creditTimeline);
+        boolean countsInDailyReport = credit == null || credit.getType() != OperationType.TONTINE;
+        dailyStakeFactor(credit, creditTimeline, countsInDailyReport);
     }
 
     /**

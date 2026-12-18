@@ -463,6 +463,8 @@ Au milieu de l'écran, un grand encadré bleu clair calcule automatiquement la s
 
 $$\text{Montant total à verser} = \text{Recouvrements} + \text{Avances} + \text{Tontine} + \text{Monnaie conservée} - \text{Avoirs utilisés}$$
 
+La remise d'une commande tontine n'est pas un recouvrement. Elle figure dans l'onglet **Livraisons** et n'augmente pas ce total : les espèces ont déjà été comptées dans les cotisations.
+
 Ce montant correspond très exactement aux espèces physiques que le caissier va compter dans vos mains. Aucun litige possible !
 
 ### C. Imprimer le ticket de clôture

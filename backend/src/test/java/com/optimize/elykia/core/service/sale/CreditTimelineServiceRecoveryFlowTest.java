@@ -15,6 +15,7 @@ import com.optimize.elykia.core.entity.sale.Credit;
 import com.optimize.elykia.core.entity.sale.CreditTimeline;
 import com.optimize.elykia.core.enumaration.CreditStatus;
 import com.optimize.elykia.core.enumaration.OperationType;
+import com.optimize.elykia.core.event.CreditCollectionEvent;
 import com.optimize.elykia.core.mapper.CreditMapper;
 import com.optimize.elykia.core.repository.CreditRepository;
 import com.optimize.elykia.core.repository.CreditTimelineRepository;
@@ -390,6 +391,50 @@ class CreditTimelineServiceRecoveryFlowTest {
         verify(repository).save(any(CreditTimeline.class));
         assertEquals(cashSale, mapped.getCredit());
         assertEquals(CreditStatus.SETTLED, cashSale.getStatus());
+        verify(eventPublisher).publishEvent(any(CreditCollectionEvent.class));
+    }
+
+    @Test
+    void recordInitialSaleRecovery_keepsTontineSaleSettledWithoutDailyReportEvent() {
+        Credit handover = new Credit();
+        handover.setId(44L);
+        handover.setCollector("COM011");
+        handover.setDailyStake(9050.0);
+        handover.setTotalAmount(9050.0);
+        handover.setTotalAmountPaid(9050.0);
+        handover.setTotalAmountRemaining(0.0);
+        handover.setRemainingDaysCount(0);
+        handover.setStatus(CreditStatus.SETTLED);
+        handover.setType(OperationType.TONTINE);
+        handover.setReference("TC2629843320");
+        handover.setBeginDate(LocalDate.of(2026, 12, 17));
+        handover.setExpectedEndDate(LocalDate.of(2026, 12, 17));
+        Client client = new Client();
+        client.setFirstname("KAFUI");
+        client.setLastname("KAFUI");
+        handover.setClient(client);
+
+        CreditTimelineDto dto = new CreditTimelineDto();
+        dto.setCreditId(44L);
+        dto.setCollector("COM011");
+        dto.setAmount(9050.0);
+        dto.setNormalStake(false);
+
+        CreditTimeline mapped = new CreditTimeline();
+        mapped.setAmount(9050.0);
+        mapped.setNormalStake(false);
+        when(creditMapper.toCreditTimeline(dto)).thenReturn(mapped);
+        when(dailyAccountancyService.getByCollectorOrCreateNew("COM011")).thenReturn(new DailyAccountancy());
+        when(creditService.update(any(Credit.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(repository.save(any(CreditTimeline.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.recordInitialSaleRecovery(handover, dto);
+
+        assertEquals(CreditStatus.SETTLED, handover.getStatus());
+        assertEquals(0.0, handover.getTotalAmountRemaining());
+        assertEquals(handover, mapped.getCredit());
+        verify(repository).save(mapped);
+        verify(eventPublisher, never()).publishEvent(any(CreditCollectionEvent.class));
     }
 
     @Test
