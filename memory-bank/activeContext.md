@@ -4,9 +4,11 @@ Arrêt au **2026-12-17** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **3.31.0** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.46.0** (`1.63.0` sur `main`, Flyway `V125`, 21 modules Modulith) — Mobile **3.9.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2, SQLite `v49`) — Espace client **0.22.0** (2026-12-16).
+- Frontend **3.31.0** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.46.1** (`1.63.0` sur `main`, Flyway `V125`, 21 modules Modulith) — Mobile **3.9.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2, SQLite `v49`) — Espace client **0.22.0** (2026-12-16).
 
 ## Travail en cours
+
+- **Plan de déploiement multi-serveurs (approuvé 2026-12-17)** : Docker Swarm, de 1 à n serveurs, sans Eureka ni Spring Cloud Gateway. Lot 0 (sécurité, branche `fix/public-endpoints-authorization`, Backend `2.46.1`) : `/api/parameters` et les opérations éditeur de licence ne sont plus anonymes. `main` utilise la librairie `common-security-service` : à corriger séparément.
 
 - **Pré-déploiement serveur (2026-12-17, branche `feat/deploy-pre-deploy`)** : `deploy/pre-deploy.sh` appelé par `deploy.sh` (clé IA, image `pgvector`, sauvegarde, contrôle des secrets), santé backend 300 s. Test et prod sur le même VPS : `/opt/elykia/deploy` est partagé.
 - **Elykia IA — interface de discussion (2026-12-17, branche `feat/elykia-ia-chat-ux` empilée sur `feat/elykia-ia-spring-ai-2`, Frontend `3.31.0`)** : lots 1 et 2 de la modernisation (`marked`, `app-data-result`, `utils/` testés, historique groupé avec recherche). PR à ouvrir après la fusion de la PR #378. Lot 3 (graphiques, avis, renommage) non fait.

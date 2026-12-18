@@ -175,6 +175,8 @@ security:
         customer-post-logout-redirect-uris: ${SECURITY_OAUTH2_CUSTOMER_POST_LOGOUT_URIS:com.optimize.elykia.customer://auth/logout,http://localhost:8100/auth}
         scopes: ${SECURITY_OAUTH2_SCOPES:openid profile email}
   licence:
+    # En-tête X-Vendor-Key exigé par /api/licences/{create,deploy,initialize}. Vide = fermé.
+    vendor-key: ${SECURITY_LICENCE_VENDOR_KEY:}
     prod:
       active: 2
       society: "AMENOUVEVE-YAVEH"

@@ -57,6 +57,9 @@ public class WebSecurityConfig {
     @Autowired
     private SecurityAuthFacade securityAuthFacade;
 
+    @Value(value = "${security.licence.vendor-key:}")
+    private String licenceVendorKey;
+
     @Bean
     public UnifiedBearerAuthenticationFilter unifiedBearerAuthenticationFilter() {
         return new UnifiedBearerAuthenticationFilter(securityAuthFacade);
@@ -131,12 +134,23 @@ public class WebSecurityConfig {
                                         "/actuator/**",
                                         "/api/v1/customer/app/release/**",
                                         "/api/v1/mobile/app/release/**",
-                                        "/api/licences/**",
-                                        "/api/parameters/**",
+                                        "/api/licences/renew",
+                                        "/api/licences/validate",
                                         "/api/customer/auth/**",
                                         "/api/v1/paygate/callbacks",
                                         "/swagger-ui.html").permitAll()
-                                .requestMatchers("/api/test/**").permitAll()
+                                // Lecture booléenne utilisée avant connexion (web, espace client).
+                                .requestMatchers(HttpMethod.GET, "/api/parameters/enabled/**").permitAll()
+                                .requestMatchers(HttpMethod.GET, "/api/parameters/**")
+                                        .access(ParameterAccess.staff())
+                                .requestMatchers("/api/parameters/**")
+                                        .access(ParameterAccess.supervisor())
+                                // Opérations de l'éditeur, possibles sans session (licence expirée).
+                                .requestMatchers(
+                                        "/api/licences/create",
+                                        "/api/licences/deploy",
+                                        "/api/licences/initialize")
+                                        .access(new VendorKeyAuthorizationManager(licenceVendorKey))
                                 .anyRequest().authenticated()
                 );
 

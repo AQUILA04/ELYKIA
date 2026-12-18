@@ -9,6 +9,14 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [2.46.1] — 2026-12-17
+
+### Sécurité
+- **Paramètres** : `/api/parameters` n'est plus ouvert sans connexion. Lecture réservée aux utilisateurs connectés (hors comptes clients), écriture au gestionnaire et aux administrateurs. `GET /api/parameters/enabled/{key}` reste public.
+- **Licences** : `create`, `deploy` et `initialize` exigent l'en-tête `X-Vendor-Key` (`SECURITY_LICENCE_VENDOR_KEY`) ; sans clé configurée elles sont fermées. `renew` et `validate` restent publics, avec limitation des tentatives.
+- **`/api/test`** : contrôleur supprimé.
+- **Actuator** : Traefik (test et prod) ne publie plus que `/api/actuator/health` ; les métriques restent sur le réseau Docker.
+
 ## Frontend — [3.31.0] — 2026-12-17
 
 ### Modifié
