@@ -160,16 +160,10 @@ public class TontineDeliveryService {
     public TontineDeliveryDto distributeTontineDelivery(CreateDeliveryDto dto) {
         // Même verrou que la remise d'une commande : deux livraisons directes concurrentes
         // attendent, puis la seconde voit le membre déjà remis et s'arrête avant l'insert.
+        // Ce contrôle passe avant celui de la session : la première remise peut l'avoir
+        // terminée (tout le monde est livré). Le second appel doit rester un refus de doublon,
+        // pas « la session n'est plus clôturée ».
         TontineMember member = lockMember(dto.getTontineMemberId());
-
-        requireSessionStatus(member, TontineSessionStatus.CLOSED,
-                "La livraison directe n'est possible qu'une fois la session clôturée.");
-        LocalDate today = businessToday();
-        if (dto.getPlannedDeliveryDate() == null) {
-            dto.setPlannedDeliveryDate(today);
-        } else {
-            TontineDeliveryDates.requireHandoverDay(dto.getPlannedDeliveryDate(), today);
-        }
 
         Optional<TontineDelivery> existing = deliveryRepository.findByTontineMemberId(member.getId());
         if (existing.isPresent()) {
@@ -183,6 +177,15 @@ public class TontineDeliveryService {
                     : TontineDeliveryConflictReason.ORDER_ALREADY_PENDING;
             throw rejectSecondRecord(member, current,
                     incomingOf(member, TontineDeliveryConflictOperation.DIRECT_DELIVERY, dto), reason);
+        }
+
+        requireSessionStatus(member, TontineSessionStatus.CLOSED,
+                "La livraison directe n'est possible qu'une fois la session clôturée.");
+        LocalDate today = businessToday();
+        if (dto.getPlannedDeliveryDate() == null) {
+            dto.setPlannedDeliveryDate(today);
+        } else {
+            TontineDeliveryDates.requireHandoverDay(dto.getPlannedDeliveryDate(), today);
         }
 
         TontineSocietyShareAdjustmentDto adjustment = applySocietyShareAdjustment(member, dto);

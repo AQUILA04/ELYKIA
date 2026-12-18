@@ -135,6 +135,8 @@ class TontineDeliveryServiceTest {
         lenient().when(projectedBalanceCalculator.project(any())).thenReturn(1_000_000d);
         // La remise verrouille le membre avant de relire la livraison. Les tests unitaires
         // ne simulent pas l'attente : ils renvoient la ligne déjà construite.
+        lenient().when(deliveryRepository.findByTontineMemberId(org.mockito.ArgumentMatchers.anyLong()))
+                .thenReturn(Optional.empty());
         lenient().when(deliveryRepository.findMemberIdById(org.mockito.ArgumentMatchers.anyLong())).thenReturn(List.of(1L));
         lenient().when(memberRepository.lockById(org.mockito.ArgumentMatchers.anyLong())).thenReturn(List.of(1L));
         lenient().when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
@@ -458,6 +460,23 @@ class TontineDeliveryServiceTest {
                 eq(TontineDeliveryConflictOutcome.REJECTED), eq(TontineDeliveryConflictReason.ORDER_ALREADY_PENDING));
         verifyNoInteractions(creditService);
         verify(deliveryRepository, never()).save(any());
+    }
+
+    @Test
+    void distributeTontineDelivery_rejectsASecondDirectDeliveryEvenWhenTheSessionHasEnded() {
+        mockSession.setStatus(TontineSessionStatus.ENDED);
+        TontineDelivery delivered = existingDelivery(20L, "LIV-A", 50_000.0);
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.DELIVERED);
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
+        when(deliveryRepository.findByTontineMemberId(1L)).thenReturn(Optional.of(delivered));
+        when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
+        createDeliveryDto.setReference("LIV-B");
+
+        TontineDeliveryDuplicateException ex = assertThrows(TontineDeliveryDuplicateException.class,
+                () -> tontineDeliveryService.distributeTontineDelivery(createDeliveryDto));
+
+        assertEquals(TontineDeliveryConflictReason.ALREADY_DELIVERED, ex.getReason());
+        verifyNoInteractions(creditService);
     }
 
     @Test
