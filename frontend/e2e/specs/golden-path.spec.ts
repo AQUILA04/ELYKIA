@@ -638,6 +638,8 @@ test.describe.serial('Golden path — prérequis métier', () => {
       testArticle.id,
       testArticle.name ?? testArticle.label,
     );
+    // La date de livraison prévue est obligatoire à la création de la commande.
+    await page.locator('#planned-delivery-date').fill(new Date().toISOString().split('T')[0]);
     await expect(page.getByTestId('e2e-tontine-delivery-submit')).toBeEnabled({ timeout: 10_000 });
     await page.getByTestId('e2e-tontine-delivery-submit').click();
 
