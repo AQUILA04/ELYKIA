@@ -158,17 +158,12 @@ public class TontineDeliveryService {
     }
 
     public TontineDeliveryDto distributeTontineDelivery(CreateDeliveryDto dto) {
-        TontineMember member = memberRepository.findById(dto.getTontineMemberId())
-                .orElseThrow(() -> new ResourceNotFoundException("Membre de tontine non trouvé"));
-
-        requireSessionStatus(member, TontineSessionStatus.CLOSED,
-                "La livraison directe n'est possible qu'une fois la session clôturée.");
-        LocalDate today = businessToday();
-        if (dto.getPlannedDeliveryDate() == null) {
-            dto.setPlannedDeliveryDate(today);
-        } else {
-            TontineDeliveryDates.requireHandoverDay(dto.getPlannedDeliveryDate(), today);
-        }
+        // Même verrou que la remise d'une commande : deux livraisons directes concurrentes
+        // attendent, puis la seconde voit le membre déjà remis et s'arrête avant l'insert.
+        // Ce contrôle passe avant celui de la session : la première remise peut l'avoir
+        // terminée (tout le monde est livré). Le second appel doit rester un refus de doublon,
+        // pas « la session n'est plus clôturée ».
+        TontineMember member = lockMember(dto.getTontineMemberId());
 
         Optional<TontineDelivery> existing = deliveryRepository.findByTontineMemberId(member.getId());
         if (existing.isPresent()) {
@@ -182,6 +177,15 @@ public class TontineDeliveryService {
                     : TontineDeliveryConflictReason.ORDER_ALREADY_PENDING;
             throw rejectSecondRecord(member, current,
                     incomingOf(member, TontineDeliveryConflictOperation.DIRECT_DELIVERY, dto), reason);
+        }
+
+        requireSessionStatus(member, TontineSessionStatus.CLOSED,
+                "La livraison directe n'est possible qu'une fois la session clôturée.");
+        LocalDate today = businessToday();
+        if (dto.getPlannedDeliveryDate() == null) {
+            dto.setPlannedDeliveryDate(today);
+        } else {
+            TontineDeliveryDates.requireHandoverDay(dto.getPlannedDeliveryDate(), today);
         }
 
         TontineSocietyShareAdjustmentDto adjustment = applySocietyShareAdjustment(member, dto);
@@ -484,6 +488,39 @@ public class TontineDeliveryService {
                 .orElseThrow(() -> new ResourceNotFoundException("Livraison non trouvée"));
     }
 
+    /**
+     * Verrouille le membre, puis relit la livraison.
+     * Le verrou est pris avant toute lecture du membre : une instance déjà en session
+     * garderait le statut d'avant l'attente, et la seconde remise créerait une vente.
+     */
+    private TontineDelivery lockedDelivery(Long deliveryId) {
+        TontineMember member = lockMember(memberIdOf(deliveryId));
+        TontineDelivery delivery = deliveryRepository.findById(deliveryId)
+                .orElseThrow(() -> new ResourceNotFoundException("Livraison non trouvée"));
+        delivery.setTontineMember(member);
+        return delivery;
+    }
+
+    private Long memberIdOf(Long deliveryId) {
+        java.util.List<Number> ids = deliveryRepository.findMemberIdById(deliveryId);
+        if (ids == null || ids.isEmpty() || ids.get(0) == null) {
+            throw new ResourceNotFoundException("Livraison non trouvée");
+        }
+        return ids.get(0).longValue();
+    }
+
+    private TontineMember lockMember(Long memberId) {
+        if (memberId == null) {
+            throw new ResourceNotFoundException("Membre de tontine non trouvé");
+        }
+        java.util.List<Number> locked = memberRepository.lockById(memberId);
+        if (locked == null || locked.isEmpty()) {
+            throw new ResourceNotFoundException("Membre de tontine non trouvé");
+        }
+        return memberRepository.findById(memberId)
+                .orElseThrow(() -> new ResourceNotFoundException("Membre de tontine non trouvé"));
+    }
+
     private List<Long> distinctIds(List<Long> deliveryIds) {
         if (deliveryIds == null || deliveryIds.isEmpty()) {
             throw new CustomValidationException("Au moins une livraison est requise.");
@@ -515,9 +552,17 @@ public class TontineDeliveryService {
 
     @Transactional
     public TontineDeliveryDto deliverDelivery(Long deliveryId) {
-        TontineDelivery delivery = deliveryRepository.findById(deliveryId)
-                .orElseThrow(() -> new ResourceNotFoundException("Livraison non trouvée"));
+        // Le contrôle « déjà remis » et les écritures (vente, stock, encaissement, rapport)
+        // doivent voir le même état. Sans verrou, deux transactions lisent PENDING, puis
+        // chacune crée une vente. Le reliquat positif bute ensuite sur l'unicité du mouvement
+        // de compte (erreur SQL). Le reliquat nul n'écrit pas ce mouvement : les deux passent.
+        TontineDelivery delivery = lockedDelivery(deliveryId);
         TontineMember member = delivery.getTontineMember();
+
+        if (delivery.getOrderStatus() == TontineDeliveryOrderStatus.CANCELLED) {
+            throw new CustomValidationException(
+                    "Cette livraison est annulée. Enregistrez une nouvelle commande pour la remettre.");
+        }
 
         // Deux téléphones peuvent remettre la même commande : la seconde remise ne doit ni recréer
         // le crédit tontine ni reverser le reliquat sur le compte client.

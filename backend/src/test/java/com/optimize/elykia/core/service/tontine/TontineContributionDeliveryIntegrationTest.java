@@ -599,13 +599,20 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
     }
 
     private TontineSession persistActiveSession(int year) {
-        TontineSession session = new TontineSession();
-        session.setYear(year);
-        session.setStartDate(LocalDate.of(year, 1, 1));
-        session.setEndDate(LocalDate.of(year, 12, 31));
-        session.setStatus(TontineSessionStatus.ACTIVE);
-        session.setTotalRevenue(0.0);
-        return sessionRepository.saveAndFlush(session);
+        return sessionRepository.findByYear(year)
+                .map(existing -> {
+                    existing.setStatus(TontineSessionStatus.ACTIVE);
+                    return sessionRepository.saveAndFlush(existing);
+                })
+                .orElseGet(() -> {
+                    TontineSession session = new TontineSession();
+                    session.setYear(year);
+                    session.setStartDate(LocalDate.of(year, 1, 1));
+                    session.setEndDate(LocalDate.of(year, 12, 31));
+                    session.setStatus(TontineSessionStatus.ACTIVE);
+                    session.setTotalRevenue(0.0);
+                    return sessionRepository.saveAndFlush(session);
+                });
     }
 
     private TontineMember persistMember(TontineSession session, Client client) {

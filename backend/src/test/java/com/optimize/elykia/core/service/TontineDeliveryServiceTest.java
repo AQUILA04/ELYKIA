@@ -133,6 +133,13 @@ class TontineDeliveryServiceTest {
         createDeliveryDto.setPlannedDeliveryDate(LocalDate.now());
         createDeliveryDto.setItems(Collections.singletonList(itemDto));
         lenient().when(projectedBalanceCalculator.project(any())).thenReturn(1_000_000d);
+        // La remise verrouille le membre avant de relire la livraison. Les tests unitaires
+        // ne simulent pas l'attente : ils renvoient la ligne déjà construite.
+        lenient().when(deliveryRepository.findByTontineMemberId(org.mockito.ArgumentMatchers.anyLong()))
+                .thenReturn(Optional.empty());
+        lenient().when(deliveryRepository.findMemberIdById(org.mockito.ArgumentMatchers.anyLong())).thenReturn(List.of(1L));
+        lenient().when(memberRepository.lockById(org.mockito.ArgumentMatchers.anyLong())).thenReturn(List.of(1L));
+        lenient().when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
     }
 
     private void givenRegularUser() {
@@ -456,6 +463,23 @@ class TontineDeliveryServiceTest {
     }
 
     @Test
+    void distributeTontineDelivery_rejectsASecondDirectDeliveryEvenWhenTheSessionHasEnded() {
+        mockSession.setStatus(TontineSessionStatus.ENDED);
+        TontineDelivery delivered = existingDelivery(20L, "LIV-A", 50_000.0);
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.DELIVERED);
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
+        when(deliveryRepository.findByTontineMemberId(1L)).thenReturn(Optional.of(delivered));
+        when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
+        createDeliveryDto.setReference("LIV-B");
+
+        TontineDeliveryDuplicateException ex = assertThrows(TontineDeliveryDuplicateException.class,
+                () -> tontineDeliveryService.distributeTontineDelivery(createDeliveryDto));
+
+        assertEquals(TontineDeliveryConflictReason.ALREADY_DELIVERED, ex.getReason());
+        verifyNoInteractions(creditService);
+    }
+
+    @Test
     void distributeTontineDelivery_rejectsASecondDirectDeliveryOfADeliveredMember() {
         mockSession.setStatus(TontineSessionStatus.CLOSED);
         TontineDelivery delivered = existingDelivery(20L, "LIV-A", 50_000.0);
@@ -506,6 +530,24 @@ class TontineDeliveryServiceTest {
         verifyNoInteractions(creditService, accountService, clientAccountService);
         verify(deliveryRepository, never()).save(any());
         verify(memberRepository, never()).save(any());
+        verify(memberRepository).lockById(1L);
+    }
+
+    @Test
+    void deliverDelivery_rejectsACancelledDeliveryBeforeAnySale() {
+        mockSession.setStatus(TontineSessionStatus.CLOSED);
+        TontineDelivery cancelled = existingDelivery(10L, "LIV-A", 30_000.0);
+        cancelled.setOrderStatus(com.optimize.elykia.core.enumaration.TontineDeliveryOrderStatus.CANCELLED);
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
+        when(deliveryRepository.findById(10L)).thenReturn(Optional.of(cancelled));
+
+        CustomValidationException ex = assertThrows(CustomValidationException.class,
+                () -> tontineDeliveryService.deliverDelivery(10L));
+
+        assertTrue(ex.getMessage().contains("annulée"));
+        verifyNoInteractions(creditService, accountService, clientAccountService);
+        verify(deliveryRepository, never()).save(any());
+        verify(conflictService, never()).record(any(), any(), any(), any(), any());
     }
 
     @Test

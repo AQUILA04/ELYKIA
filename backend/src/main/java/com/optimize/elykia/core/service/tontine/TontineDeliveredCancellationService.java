@@ -98,8 +98,22 @@ public class TontineDeliveredCancellationService {
     public TontineDelivery cancel(Long deliveryId, String reason) {
         String motif = requireReason(reason);
         User user = requireAdministrator();
+        // Même ligne que la remise : l'annulation attend qu'une remise en cours soit commitée,
+        // puis lit le statut réel. Une remise qui attend ce verrou verra ensuite l'annulation.
+        java.util.List<Number> memberIds = deliveryRepository.findMemberIdById(deliveryId);
+        if (memberIds == null || memberIds.isEmpty() || memberIds.get(0) == null) {
+            throw new ResourceNotFoundException("Livraison non trouvée");
+        }
+        Long memberId = memberIds.get(0).longValue();
+        java.util.List<Number> locked = memberRepository.lockById(memberId);
+        if (locked == null || locked.isEmpty()) {
+            throw new ResourceNotFoundException("Membre de tontine non trouvé");
+        }
+        TontineMember lockedMember = memberRepository.findById(memberId)
+                .orElseThrow(() -> new ResourceNotFoundException("Membre de tontine non trouvé"));
         TontineDelivery delivery = deliveryRepository.findById(deliveryId)
                 .orElseThrow(() -> new ResourceNotFoundException("Livraison non trouvée"));
+        delivery.setTontineMember(lockedMember);
         if (delivery.getOrderStatus() == TontineDeliveryOrderStatus.CANCELLED) {
             throw new CustomValidationException("Cette livraison est déjà annulée.");
         }

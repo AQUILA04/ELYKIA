@@ -24,6 +24,13 @@ import java.util.Optional;
 @Repository
 public interface TontineDeliveryRepository extends JpaRepository<TontineDelivery, Long>, JpaSpecificationExecutor<TontineDelivery> {
 
+    /**
+     * Identifiant du membre, sans charger l'entité. La remise verrouille ensuite
+     * la ligne du membre : charger le membre avant ce verrou garderait un statut périmé.
+     */
+    @Query(value = "SELECT tontine_member_id FROM tontine_delivery WHERE id = :id", nativeQuery = true)
+    List<Number> findMemberIdById(@Param("id") Long id);
+
     @Query("""
             SELECT d FROM TontineDelivery d LEFT JOIN FETCH d.items
             WHERE d.tontineMember.id = :memberId

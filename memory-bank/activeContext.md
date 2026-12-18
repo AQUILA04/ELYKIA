@@ -4,7 +4,9 @@ Arrêt au **2026-12-18** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.76.0** — Backend **1.74.1** — Mobile **2.59.0** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.76.0** — Backend **1.74.2** — Mobile **2.59.0** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Remise tontine concurrente** (2026-12-18, Backend 1.74.2). `deliverDelivery` et `distributeTontineDelivery` verrouillent la ligne `tontine_member` (`SELECT id … FOR UPDATE`) avant de lire le statut. La seconde remise, y compris reliquat 0, refuse en 409 sans vente ni stock ni rapport. La livraison directe reconnaît le doublon avant le contrôle de session : la première remise a pu terminer la session. L'annulation d'une remise prend le même verrou. `POST …/cancel-delivered` annule toutes les ventes liées par les mouvements `TONTINE_DELIVERY` de la livraison : sur le doublon de production (livraison 662, TC268844218), il annulerait aussi TC268843140. Le nettoyage de la seule vente en trop n'est pas fait par cette livraison.
 
 - **Remise tontine hors du rapport de caisse** (2026-12-18, Backend 1.74.1). `CreditTimelineService.recordInitialSaleRecovery` ne publie plus `CreditCollectionEvent` pour une vente de type tontine. La vente reste soldée et la timeline reste. La vente comptant publie toujours. L'annulation d'une remise (`TontineDeliveredCancellationService`) ne retire un recouvrement du rapport que si le journal le compte encore, une seule fois. Le téléphone ne reçoit plus ces timelines dans `credit-timelines`. Script non exécuté : `db/business/fix_tontine_handover_false_credit_collection.sql` (COM011 le 17 décembre, 9 050 ; COM015 le 8 décembre, 24 000 et 4 800). Le recouvrement crédit de 1 000 de COM015 reste.
 

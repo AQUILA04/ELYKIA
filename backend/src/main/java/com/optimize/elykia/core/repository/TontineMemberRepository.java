@@ -137,6 +137,14 @@ public interface TontineMemberRepository extends GenericRepository<TontineMember
         @Query("SELECT tm FROM TontineMember tm WHERE tm.id = :id")
         java.util.Optional<TontineMember> findByIdForUpdate(@Param("id") Long id);
 
+        /**
+         * Verrou de ligne sur {@code tontine_member} seulement.
+         * Un {@code SELECT} de l'entité verrouillerait aussi la session et le client,
+         * chargés en eager, et sérialiserait toutes les remises de la session.
+         */
+        @Query(value = "SELECT id FROM tontine_member WHERE id = :id FOR UPDATE", nativeQuery = true)
+        List<Number> lockById(@Param("id") Long id);
+
         Page<TontineMember> findByDeliveryStatus(TontineMemberDeliveryStatus status, Pageable pageable);
 
         @Query("SELECT SUM(tm.societyShare) FROM TontineMember tm WHERE tm.tontineSession.id = :sessionId AND tm.state = :state")
