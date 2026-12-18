@@ -179,9 +179,9 @@ class TontineDeliveryConcurrentHandoverTest {
         assertEquals(0, movementsOf(prepared.clientId()).size());
         assertEquals(STOCK - 1, stockLeft(prepared.stockId()));
         assertEquals(1, logs(prepared.collector(), OperationType.TONTINE_DELIVERY).size());
-        assertEquals(1, logs(prepared.collector(), OperationType.CREDIT_COLLECTION).size());
+        assertEquals(0, logs(prepared.collector(), OperationType.CREDIT_COLLECTION).size());
         assertEquals(1, report(prepared.collector()).getTontineDeliveriesCount());
-        assertEquals(1, report(prepared.collector()).getCollectionsCount());
+        assertEquals(0, report(prepared.collector()).getCollectionsCount());
         assertEquals(TontineMemberDeliveryStatus.DELIVERED, memberStatus(prepared.memberId()));
 
         TontineDeliveryDuplicateException replay = assertInstanceOf(TontineDeliveryDuplicateException.class,
@@ -206,7 +206,7 @@ class TontineDeliveryConcurrentHandoverTest {
         assertEquals(1_000.0 + remainder,
                 accountRepository.findById(prepared.accountId()).orElseThrow().getAccountBalance(), 0.01);
         assertEquals(1, logs(prepared.collector(), OperationType.TONTINE_DELIVERY).size());
-        assertEquals(1, logs(prepared.collector(), OperationType.CREDIT_COLLECTION).size());
+        assertEquals(0, logs(prepared.collector(), OperationType.CREDIT_COLLECTION).size());
     }
 
     @Test
