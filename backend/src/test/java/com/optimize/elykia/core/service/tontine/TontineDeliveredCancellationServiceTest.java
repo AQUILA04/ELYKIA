@@ -28,6 +28,7 @@ import com.optimize.elykia.core.event.CreditCollectionCancelledEvent;
 import com.optimize.elykia.core.event.TontineDeliveryCancelledEvent;
 import com.optimize.elykia.core.repository.CreditRepository;
 import com.optimize.elykia.core.repository.CreditTimelineRepository;
+import com.optimize.elykia.core.repository.DailyOperationLogRepository;
 import com.optimize.elykia.core.repository.StockTontineRequestDeliveryLinkRepository;
 import com.optimize.elykia.core.repository.TontineCollectionRepository;
 import com.optimize.elykia.core.repository.TontineDeliveryRepository;
@@ -59,6 +60,7 @@ import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -82,6 +84,7 @@ class TontineDeliveredCancellationServiceTest {
     @Mock private ClientService clientService;
     @Mock private UserService userService;
     @Mock private ApplicationEventPublisher eventPublisher;
+    @Mock private DailyOperationLogRepository operationLogRepository;
 
     private TontineDeliveredCancellationService service;
 
@@ -91,7 +94,12 @@ class TontineDeliveredCancellationServiceTest {
                 deliveryRepository, memberRepository, sessionRepository, collectionRepository,
                 stockMovementRepository, stockRepository, stockMovementService, creditRepository,
                 creditTimelineRepository, deliveryLinkRepository, accountService, clientAccountService,
-                clientService, userService, eventPublisher);
+                clientService, userService, eventPublisher, operationLogRepository);
+        lenient().when(operationLogRepository.countEnabledContaining(eq(OperationType.CREDIT_COLLECTION), anyString()))
+                .thenReturn(1L);
+        lenient().when(operationLogRepository.countEnabledContaining(
+                        eq(OperationType.CREDIT_COLLECTION_CANCEL), anyString()))
+                .thenReturn(0L);
     }
 
     @Test
@@ -147,6 +155,58 @@ class TontineDeliveredCancellationServiceTest {
         assertEquals("COM1", deliveryEvent.getCollector());
         assertEquals(LocalDate.of(2026, 12, 10), deliveryEvent.getOperationDate());
         assertEquals("Mauvais panier", deliveryEvent.getReason());
+    }
+
+    @Test
+    void cancelDelivered_doesNotReverseARecoveryTheHandoverNoLongerAdds() {
+        when(userService.getCurrentUser()).thenReturn(user("ADMIN"));
+        when(operationLogRepository.countEnabledContaining(eq(OperationType.CREDIT_COLLECTION), anyString()))
+                .thenReturn(0L);
+        Fixture fixture = deliveredFixture(TontineSessionStatus.CLOSED, 8000.0, 0.0);
+        lockFixture(fixture, 10L);
+        when(deliveryRepository.findById(10L)).thenReturn(Optional.of(fixture.delivery));
+        when(stockMovementRepository.findByTontineDeliveryIdAndMovementTypeOrderByIdAsc(
+                10L, TontineStockMovementType.TONTINE_DELIVERY)).thenReturn(List.of(fixture.movement));
+        when(creditRepository.findById(77L)).thenReturn(Optional.of(fixture.sale));
+        when(creditTimelineRepository.findByCreditIdAndState(77L, State.ENABLED)).thenReturn(List.of(fixture.timeline));
+        when(stockRepository.findById(3L)).thenReturn(Optional.of(fixture.stock));
+        when(stockRepository.save(fixture.stock)).thenReturn(fixture.stock);
+        when(deliveryLinkRepository.findByDeliveryId(10L)).thenReturn(List.of());
+        when(creditRepository.hasCreditInProgressForPurpose(anyLong(), any())).thenReturn(false);
+
+        service.cancel(10L, "Mauvais panier");
+
+        ArgumentCaptor<ApplicationEvent> events = ArgumentCaptor.forClass(ApplicationEvent.class);
+        verify(eventPublisher, times(1)).publishEvent(events.capture());
+        assertTrue(events.getValue() instanceof TontineDeliveryCancelledEvent);
+        assertEquals(State.DELETED, fixture.timeline.getState());
+        assertEquals(CreditStatus.CANCELLED, fixture.sale.getStatus());
+    }
+
+    @Test
+    void cancelDelivered_doesNotReverseARecoveryAlreadyReversed() {
+        when(userService.getCurrentUser()).thenReturn(user("ADMIN"));
+        when(operationLogRepository.countEnabledContaining(eq(OperationType.CREDIT_COLLECTION), anyString()))
+                .thenReturn(1L);
+        when(operationLogRepository.countEnabledContaining(eq(OperationType.CREDIT_COLLECTION_CANCEL), anyString()))
+                .thenReturn(1L);
+        Fixture fixture = deliveredFixture(TontineSessionStatus.CLOSED, 8000.0, 0.0);
+        lockFixture(fixture, 10L);
+        when(deliveryRepository.findById(10L)).thenReturn(Optional.of(fixture.delivery));
+        when(stockMovementRepository.findByTontineDeliveryIdAndMovementTypeOrderByIdAsc(
+                10L, TontineStockMovementType.TONTINE_DELIVERY)).thenReturn(List.of(fixture.movement));
+        when(creditRepository.findById(77L)).thenReturn(Optional.of(fixture.sale));
+        when(creditTimelineRepository.findByCreditIdAndState(77L, State.ENABLED)).thenReturn(List.of(fixture.timeline));
+        when(stockRepository.findById(3L)).thenReturn(Optional.of(fixture.stock));
+        when(stockRepository.save(fixture.stock)).thenReturn(fixture.stock);
+        when(deliveryLinkRepository.findByDeliveryId(10L)).thenReturn(List.of());
+        when(creditRepository.hasCreditInProgressForPurpose(anyLong(), any())).thenReturn(false);
+
+        service.cancel(10L, "Déjà corrigé");
+
+        ArgumentCaptor<ApplicationEvent> events = ArgumentCaptor.forClass(ApplicationEvent.class);
+        verify(eventPublisher, times(1)).publishEvent(events.capture());
+        assertTrue(events.getValue() instanceof TontineDeliveryCancelledEvent);
     }
 
     @Test

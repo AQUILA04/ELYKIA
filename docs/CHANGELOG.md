@@ -9,11 +9,17 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
-## Backend — [1.74.1] — 2026-12-18
+## Backend — [1.74.2] — 2026-12-18
 
 ### Fixed
 
 - **Remise tontine en double —** deux remises simultanées de la même livraison pouvaient toutes les deux aboutir quand le reliquat était nul (aucune ligne de compte à refuser). La seconde s'arrête maintenant avant toute vente, sortie de stock, encaissement ou ligne de rapport, avec le refus déjà prévu pour une livraison déjà remise. Une livraison directe concurrente suit la même règle, y compris quand la première a terminé la session. Une livraison annulée ne peut plus être remise : il faut une nouvelle commande.
+
+## Backend — [1.74.1] — 2026-12-18
+
+### Fixed
+
+- **Rapport journalier, remise tontine —** la remise d'une commande tontine ne compte plus comme un recouvrement et n'augmente plus le montant à verser. La vente reste soldée, avec sa ligne d'encaissement. Une vente comptant continue d'entrer dans les recouvrements. Les cotisations tontine ne changent pas. L'annulation d'une remise déjà faite retire un recouvrement du rapport seulement s'il y figure encore, et ne le retire pas une seconde fois. Un script préparé, non exécuté, extourne les lignes déjà écrites dont la vente est de type tontine (`db/business/fix_tontine_handover_false_credit_collection.sql`) : COM011 le 17 décembre (9 050) et COM015 le 8 décembre (24 000 et 4 800). Le recouvrement crédit de 1 000 du même jour n'en fait pas partie.
 
 ## Backend — [1.74.0] — 2026-12-17
 

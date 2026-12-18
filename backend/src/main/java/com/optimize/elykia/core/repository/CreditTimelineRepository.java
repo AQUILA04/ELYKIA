@@ -129,6 +129,7 @@ public interface CreditTimelineRepository extends GenericRepository<CreditTimeli
             "LEFT JOIN c.client cl " +
             "WHERE ct.collector = :collector " +
             "AND ct.state = com.optimize.common.entities.enums.State.ENABLED " +
+            "AND (c.type IS NULL OR c.type <> com.optimize.elykia.core.enumaration.OperationType.TONTINE) " +
             "AND ct.createdDate >= :dateFrom " +
             "AND ct.createdDate <= :dateTo")
     List<CreditTimelineMobileDto> findMobileDtosByCollectorAndDateRange(
