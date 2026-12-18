@@ -43,6 +43,8 @@ services:
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-elykia_test}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET required}
+      # Clé éditeur des opérations de licence (en-tête X-Vendor-Key). Vide = fermées.
+      SECURITY_LICENCE_VENDOR_KEY: ${SECURITY_LICENCE_VENDOR_KEY:-}
       # Façade d'authentification (JWT | HYBRID | OAUTH2) + fournisseur (EXTERNAL | EMBEDDED)
       SECURITY_AUTH_MODE: ${SECURITY_AUTH_MODE:-JWT}
       SECURITY_OAUTH2_PROVIDER: ${SECURITY_OAUTH2_PROVIDER:-EXTERNAL}
@@ -145,6 +147,15 @@ services:
       - "traefik.http.routers.elykia-test-backend.middlewares=elykia-test-strip-api"
       - "traefik.http.middlewares.elykia-test-strip-api.stripprefix.prefixes=/api"
       - "traefik.http.services.elykia-test-backend.loadbalancer.server.port=${SERVER_PORT:-8080}"
+      # Actuator : seul /health est public (application mobile). Le reste (métriques) reste
+      # joignable sur le réseau Docker pour Prometheus, pas depuis Internet.
+      - "traefik.http.routers.elykia-test-actuator.rule=Host(`${APP_HOSTNAME:-elykia-test.amenouveve-yaveh.com}`) && PathPrefix(`/api/actuator`) && !PathPrefix(`/api/actuator/health`)"
+      - "traefik.http.routers.elykia-test-actuator.entrypoints=websecure"
+      - "traefik.http.routers.elykia-test-actuator.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.elykia-test-actuator.priority=20"
+      - "traefik.http.routers.elykia-test-actuator.service=elykia-test-backend"
+      - "traefik.http.routers.elykia-test-actuator.middlewares=elykia-test-actuator-deny"
+      - "traefik.http.middlewares.elykia-test-actuator-deny.ipallowlist.sourcerange=127.0.0.1/32"
 
   frontend:
     image: ${FRONTEND_IMAGE:?FRONTEND_IMAGE required}

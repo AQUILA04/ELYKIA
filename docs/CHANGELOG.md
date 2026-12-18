@@ -9,6 +9,33 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [2.47.0] — 2026-12-17
+
+Préparation au déploiement multi-instances (lot 1, migration Flyway `V126`).
+
+### Ajouté
+- **Redis optionnel** (`REDIS_ENABLED`, base 2, préfixe `elykia:`) : compteurs de débit (authentification, IA, candidatures) partagés et invalidation des caches entre instances. Sans Redis, chaque instance compte et met en cache pour elle.
+- **Spring Session JDBC** pour la session de `/oauth2/login` (serveur d'autorisation embarqué).
+- Verrou consultatif Postgres autour des initialisations de démarrage (permissions, comptes, licence, paramètres, fournisseurs IA, clients OAuth2).
+
+### Modifié
+- Tous les `@Scheduled` portent un `@SchedulerLock` ; un test échoue sinon.
+- **Fiches de sortie d'articles** : déposées dans MinIO (`item-release/<jour>/`). Les fiches existantes sur disque sont reprises au démarrage. Sans MinIO, leur impression échoue.
+- **Outbox** (photos, justificatifs, rapports, annulations) : le contenu en attente est en base (`file_spool`) au lieu du disque local.
+- Les PDF à la demande sont générés en mémoire.
+
+### Changement de configuration
+- `SECURITY_OAUTH2_JWK_PRIVATE_KEY_PEM` est obligatoire dès que le serveur OAuth2 embarqué est actif, quel que soit le profil. En développement : `SECURITY_OAUTH2_ALLOW_EPHEMERAL_KEY=true`.
+- Report de `V061__cancel_delivered_tontine_delivery.sql` depuis `main` (script seul, sans le code applicatif). Une base `migration-develop` déjà au-delà de V061 doit l'appliquer une fois avec `spring.flyway.out-of-order=true`.
+
+## Backend — [2.46.1] — 2026-12-17
+
+### Sécurité
+- **Paramètres** : `/api/parameters` n'est plus ouvert sans connexion. Lecture réservée aux utilisateurs connectés (hors comptes clients), écriture au gestionnaire et aux administrateurs. `GET /api/parameters/enabled/{key}` reste public.
+- **Licences** : `create`, `deploy` et `initialize` exigent l'en-tête `X-Vendor-Key` (`SECURITY_LICENCE_VENDOR_KEY`) ; sans clé configurée elles sont fermées. `renew` et `validate` restent publics, avec limitation des tentatives.
+- **`/api/test`** : contrôleur supprimé.
+- **Actuator** : Traefik (test et prod) ne publie plus que `/api/actuator/health` ; les métriques restent sur le réseau Docker.
+
 ## Frontend — [3.31.0] — 2026-12-17
 
 ### Modifié
@@ -30,25 +57,6 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ### Modifié
 - `deploy.sh` : délai du contrôle de santé du backend porté de 90 à 300 secondes (`BACKEND_HEALTH_TIMEOUT`).
-
-## Backend — [2.47.0] — 2026-12-17
-
-Préparation au déploiement multi-instances (lot 1, migration Flyway `V126`).
-
-### Ajouté
-- **Redis optionnel** (`REDIS_ENABLED`, base 2, préfixe `elykia:`) : compteurs de débit (authentification, IA, candidatures) partagés et invalidation des caches entre instances. Sans Redis, chaque instance compte et met en cache pour elle.
-- **Spring Session JDBC** pour la session de `/oauth2/login` (serveur d'autorisation embarqué).
-- Verrou consultatif Postgres autour des initialisations de démarrage (permissions, comptes, licence, paramètres, fournisseurs IA, clients OAuth2).
-
-### Modifié
-- Tous les `@Scheduled` portent un `@SchedulerLock` ; un test échoue sinon.
-- **Fiches de sortie d'articles** : déposées dans MinIO (`item-release/<jour>/`). Les fiches existantes sur disque sont reprises au démarrage. Sans MinIO, leur impression échoue.
-- **Outbox** (photos, justificatifs, rapports, annulations) : le contenu en attente est en base (`file_spool`) au lieu du disque local.
-- Les PDF à la demande sont générés en mémoire.
-
-### Changement de configuration
-- `SECURITY_OAUTH2_JWK_PRIVATE_KEY_PEM` est obligatoire dès que le serveur OAuth2 embarqué est actif, quel que soit le profil. En développement : `SECURITY_OAUTH2_ALLOW_EPHEMERAL_KEY=true`.
-- Report de `V061__cancel_delivered_tontine_delivery.sql` depuis `main` (script seul, sans le code applicatif). Une base `migration-develop` déjà au-delà de V061 doit l'appliquer une fois avec `spring.flyway.out-of-order=true`.
 
 ## Backend — [2.46.0] — 2026-12-17
 
