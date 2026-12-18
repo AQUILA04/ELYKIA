@@ -1,5 +1,6 @@
 package com.optimize.elykia.bootstrap.config;
 
+import com.optimize.common.securities.config.ClusterInitLock;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.models.UserPermission;
 import com.optimize.common.securities.security.services.UserService;
@@ -27,6 +28,8 @@ import java.util.stream.Collectors;
 @Slf4j
 public class SaleWorkflowPermissionsInit implements ApplicationListener<ApplicationReadyEvent> {
 
+    private final ClusterInitLock clusterInitLock;
+
     private static final List<String> MANAGERS = List.of("GESTIONNAIRE", "ADMIN", "SUPER_ADMIN");
     private static final List<String> REQUESTERS = List.of("CASHIER", "SECRETARY", "GESTIONNAIRE", "ADMIN", "SUPER_ADMIN");
     private static final List<String> RECOVERY = List.of("RECOVERY_MANAGER", "GESTIONNAIRE", "ADMIN", "SUPER_ADMIN");
@@ -36,20 +39,22 @@ public class SaleWorkflowPermissionsInit implements ApplicationListener<Applicat
 
     @Override
     public void onApplicationEvent(@NonNull ApplicationReadyEvent event) {
-        try {
-            transactionTemplate.executeWithoutResult(status -> {
-                grant(MANAGERS, UserPermissionConstant.CASH_SALE_DISCOUNT);
-                grant(MANAGERS, UserPermissionConstant.SALE_CANCEL_APPROVE);
-                grant(MANAGERS, UserPermissionConstant.SALE_SETTINGS);
-                grant(REQUESTERS, UserPermissionConstant.SALE_CANCEL_REQUEST);
-                grant(RECOVERY, UserPermissionConstant.RECOVERY_PROMISE);
-                grant(MANAGERS, UserPermissionConstant.SALE_DAY_CLOSE);
-                grant(List.of("ADMIN", "SUPER_ADMIN"), UserPermissionConstant.SALE_DAY_REOPEN);
-                grant(List.of("ADMIN", "SUPER_ADMIN"), UserPermissionConstant.SALE_DAY_REGULARIZE);
-            });
-        } catch (Exception exception) {
-            log.warn("Impossible d'accorder les permissions de vente : {}", exception.getMessage());
-        }
+        clusterInitLock.run(() -> {
+            try {
+                transactionTemplate.executeWithoutResult(status -> {
+                    grant(MANAGERS, UserPermissionConstant.CASH_SALE_DISCOUNT);
+                    grant(MANAGERS, UserPermissionConstant.SALE_CANCEL_APPROVE);
+                    grant(MANAGERS, UserPermissionConstant.SALE_SETTINGS);
+                    grant(REQUESTERS, UserPermissionConstant.SALE_CANCEL_REQUEST);
+                    grant(RECOVERY, UserPermissionConstant.RECOVERY_PROMISE);
+                    grant(MANAGERS, UserPermissionConstant.SALE_DAY_CLOSE);
+                    grant(List.of("ADMIN", "SUPER_ADMIN"), UserPermissionConstant.SALE_DAY_REOPEN);
+                    grant(List.of("ADMIN", "SUPER_ADMIN"), UserPermissionConstant.SALE_DAY_REGULARIZE);
+                });
+            } catch (Exception exception) {
+                log.warn("Impossible d'accorder les permissions de vente : {}", exception.getMessage());
+            }
+        });
     }
 
     private void grant(List<String> profiles, String permission) {

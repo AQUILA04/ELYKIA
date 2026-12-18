@@ -1,5 +1,6 @@
 package com.optimize.common.securities.security.oauth2;
 
+import com.optimize.common.securities.config.ClusterInitLock;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
 import com.optimize.common.securities.security.facade.AuthSource;
@@ -354,8 +355,9 @@ public class EmbeddedOAuth2AuthorizationServerConfig {
     @Bean
     public ApplicationRunner embeddedOAuth2ClientRegistrar(
             RegisteredClientRepository repository,
-            SecurityAuthProperties properties) {
-        return args -> {
+            SecurityAuthProperties properties,
+            ClusterInitLock clusterInitLock) {
+        return args -> clusterInitLock.run(() -> {
             var embedded = properties.getOauth2().getEmbedded();
             upsertPublicPkceClient(
                     repository,
@@ -386,7 +388,7 @@ public class EmbeddedOAuth2AuthorizationServerConfig {
             );
             log.info("Registered embedded OAuth 2.1 PKCE public clients: web={}, mobile={}, customer={}",
                     embedded.getWebClientId(), embedded.getMobileClientId(), embedded.getCustomerClientId());
-        };
+        });
     }
 
     @Bean

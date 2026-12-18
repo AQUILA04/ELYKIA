@@ -2,6 +2,7 @@ package com.optimize.elykia.client.storage;
 
 import com.optimize.common.entities.exception.ApplicationException;
 import io.minio.*;
+import io.minio.messages.Item;
 import io.minio.messages.ListAllMyBucketsResult.Bucket;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Service;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -175,6 +177,21 @@ public class MinioStorageServiceImpl implements MinioStorageService {
             } catch (Exception e2) {
                 return false;
             }
+        }
+    }
+
+    @Override
+    public List<String> listObjectKeys(String bucket, String prefix) {
+        try {
+            List<String> keys = new ArrayList<>();
+            for (Result<Item> result : minioClient.listObjects(
+                    ListObjectsArgs.builder().bucket(bucket).prefix(prefix).recursive(true).build())) {
+                keys.add(result.get().objectName());
+            }
+            return keys;
+        } catch (Exception e) {
+            log.error("Erreur lors du listage MinIO: bucket={}, prefix={}", bucket, prefix, e);
+            throw new ApplicationException("Service de stockage MinIO indisponible");
         }
     }
 

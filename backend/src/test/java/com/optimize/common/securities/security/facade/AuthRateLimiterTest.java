@@ -1,6 +1,7 @@
 package com.optimize.common.securities.security.facade;
 
 import com.optimize.common.securities.exception.RateLimitExceededException;
+import com.optimize.common.securities.redis.TestRateLimitStores;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -15,7 +16,7 @@ class AuthRateLimiterTest {
         props.getRateLimit().setMaxAttempts(3);
         props.getRateLimit().setWindowSeconds(60);
 
-        AuthRateLimiter limiter = new AuthRateLimiter(props);
+        AuthRateLimiter limiter = new AuthRateLimiter(props, TestRateLimitStores.local());
 
         limiter.recordFailure("signin", "10.0.0.1", "admin");
         limiter.recordFailure("signin", "10.0.0.1", "admin");

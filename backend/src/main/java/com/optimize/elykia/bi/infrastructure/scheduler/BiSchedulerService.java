@@ -3,6 +3,7 @@ package com.optimize.elykia.bi.infrastructure.scheduler;
 import com.optimize.elykia.bi.application.BiAggregationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -24,6 +25,7 @@ public class BiSchedulerService {
      * Runs daily at 2:00 AM
      */
     @Scheduled(cron = "0 0 2 * * ?") // Every day at 2:00 AM
+    @SchedulerLock(name = "refreshDailyBiAggregations", lockAtLeastFor = "PT2M", lockAtMostFor = "PT1H")
     public void refreshDailyAggregations() {
         try {
             long startTime = System.currentTimeMillis();
@@ -49,6 +51,7 @@ public class BiSchedulerService {
      * Runs on the 1st of each month at 2:00 AM
      */
     @Scheduled(cron = "0 0 2 1 * ?") // First day of month at 2:00 AM
+    @SchedulerLock(name = "calculateMonthlyCommercialPerformance", lockAtLeastFor = "PT2M", lockAtMostFor = "PT1H")
     public void calculateMonthlyPerformance() {
         try {
             long startTime = System.currentTimeMillis();
@@ -76,6 +79,7 @@ public class BiSchedulerService {
      * Runs daily at 2:30 AM (30 minutes after daily refresh)
      */
     @Scheduled(cron = "0 30 2 * * ?") // Every day at 2:30 AM
+    @SchedulerLock(name = "createPortfolioSnapshot", lockAtLeastFor = "PT2M", lockAtMostFor = "PT1H")
     public void createPortfolioSnapshot() {
         try {
             long startTime = System.currentTimeMillis();
@@ -104,6 +108,7 @@ public class BiSchedulerService {
      * Runs every hour to verify schedulers are functioning
      */
     @Scheduled(cron = "0 0 * * * ?") // Every hour
+    @SchedulerLock(name = "biSchedulerHealthCheck", lockAtLeastFor = "PT2M", lockAtMostFor = "PT10M")
     public void healthCheck() {
         log.debug("BI Scheduler health check - Running normally");
     }

@@ -3,13 +3,13 @@ package com.optimize.elykia.client.outbox;
 import com.optimize.elykia.client.enumeration.PhotoType;
 import com.optimize.elykia.client.service.ClientService;
 import com.optimize.elykia.client.storage.MinioStorageService;
+import com.optimize.elykia.shared.storage.FileSpool;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -21,8 +21,10 @@ public class PhotoOutboxRetryScheduler {
     private final MinioStorageService minioStorageService;
     private final PhotoOutboxRepository outboxRepository;
     private final ClientService clientService;
+    private final FileSpool fileSpool;
 
     @Scheduled(fixedDelay = 300_000)
+    @SchedulerLock(name = "retryPendingPhotos", lockAtLeastFor = "PT4M", lockAtMostFor = "PT30M")
     public void retryPendingPhotos() {
         if (!minioStorageService.isAvailable()) {
             log.debug("MinIO indisponible, report de la tentative outbox");
@@ -38,10 +40,10 @@ public class PhotoOutboxRetryScheduler {
                 entry.setStatus(OutboxStatus.IN_PROGRESS);
                 outboxRepository.save(entry);
 
-                byte[] bytes = Files.readAllBytes(Path.of(entry.getLocalFilePath()));
+                byte[] bytes = fileSpool.read(entry.getLocalFilePath());
                 clientService.uploadPhotoWithThumb(entry.getClientId(), bytes, entry.getPhotoType());
 
-                Files.deleteIfExists(Path.of(entry.getLocalFilePath()));
+                fileSpool.delete(entry.getLocalFilePath());
                 entry.setStatus(OutboxStatus.DONE);
                 outboxRepository.save(entry);
 

@@ -4,13 +4,13 @@ import com.optimize.elykia.finance.application.MonthlyReportStorageService;
 import com.optimize.elykia.reporting.domain.MonthlyReportOutboxEntry;
 import com.optimize.elykia.shared.domain.MonthlyReportOutboxStatus;
 import com.optimize.elykia.reporting.infrastructure.persistence.MonthlyReportOutboxEntryRepository;
+import com.optimize.elykia.shared.storage.FileSpool;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 
 @Component
@@ -23,8 +23,10 @@ public class MonthlyReportOutboxRetryScheduler {
     private final MonthlyReportStorageService storageService;
     private final MonthlyReportOutboxEntryRepository outboxRepository;
     private final MonthlyReportOutboxService outboxService;
+    private final FileSpool fileSpool;
 
     @Scheduled(fixedDelay = 300_000)
+    @SchedulerLock(name = "retryMonthlyReportUploads", lockAtLeastFor = "PT4M", lockAtMostFor = "PT30M")
     public void retryPendingUploads() {
         log.info("Début retry outbox rapports mensuels");
 
@@ -61,10 +63,10 @@ public class MonthlyReportOutboxRetryScheduler {
                         entry.getFileType(),
                         entry.getStorageKey());
 
-                byte[] content = Files.readAllBytes(Path.of(entry.getLocalFilePath()));
+                byte[] content = fileSpool.read(entry.getLocalFilePath());
                 storageService.upload(entry.getStorageKey(), content);
                 outboxService.markDone(entry, extractFilename(entry.getStorageKey()));
-                Files.deleteIfExists(Path.of(entry.getLocalFilePath()));
+                fileSpool.delete(entry.getLocalFilePath());
 
                 successCount++;
                 log.info(

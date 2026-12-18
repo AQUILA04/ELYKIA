@@ -6,14 +6,12 @@ import com.optimize.elykia.client.storage.MinioStorageService;
 import com.optimize.elykia.finance.domain.FinanceDocumentOutboxEntry;
 import com.optimize.elykia.finance.infrastructure.persistence.FinanceDocumentOutboxRepository;
 import com.optimize.elykia.shared.domain.MonthlyReportOutboxStatus;
+import com.optimize.elykia.shared.storage.FileSpool;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -27,17 +25,17 @@ public class FinanceDocumentStorage {
     private final MinioStorageService storage;
     private final MinioProperties properties;
     private final FinanceDocumentOutboxRepository outbox;
-    private final Path localRoot;
+    private final FileSpool fileSpool;
 
     public FinanceDocumentStorage(
             MinioStorageService storage,
             MinioProperties properties,
             FinanceDocumentOutboxRepository outbox,
-            @Value("${finance.documents.local-path:./outbox/finance-documents}") String localRoot) {
+            FileSpool fileSpool) {
         this.storage = storage;
         this.properties = properties;
         this.outbox = outbox;
-        this.localRoot = Path.of(localRoot).toAbsolutePath().normalize();
+        this.fileSpool = fileSpool;
     }
 
     public void requireSupported(FinanceDocument document) {
@@ -86,11 +84,11 @@ public class FinanceDocumentStorage {
 
     private void dispatch(FinanceDocumentOutboxEntry entry) {
         try {
-            byte[] data = Files.readAllBytes(Path.of(entry.getLocalFilePath()));
+            byte[] data = fileSpool.read(entry.getLocalFilePath());
             if (!upload(entry.getObjectKey(), data, entry.getContentType())) {
                 throw new IOException("dépôt refusé");
             }
-            Files.deleteIfExists(Path.of(entry.getLocalFilePath()));
+            fileSpool.delete(entry.getLocalFilePath());
             entry.setStatus(MonthlyReportOutboxStatus.DONE);
             entry.setErrorMessage(null);
             entry.setLastAttemptAt(LocalDateTime.now());
@@ -121,17 +119,18 @@ public class FinanceDocumentStorage {
     }
 
     private void keepLocal(String objectKey, String contentType, byte[] content) {
-        Path target = localPath(objectKey);
-        try {
-            Files.createDirectories(target.getParent());
-            Files.write(target, content);
-        } catch (IOException ex) {
-            throw new CustomValidationException("Le justificatif n'a pas pu être enregistré.");
-        }
         FinanceDocumentOutboxEntry entry = outbox.findByObjectKey(objectKey).orElseGet(FinanceDocumentOutboxEntry::new);
         entry.setObjectKey(objectKey);
+        String previous = entry.getLocalFilePath();
         entry.setContentType(contentType);
-        entry.setLocalFilePath(target.toString());
+        entry.setLocalFilePath(fileSpool.put(content));
+        if (previous != null) {
+            try {
+                fileSpool.delete(previous);
+            } catch (IOException ex) {
+                log.warn("Ancien tampon de {} non supprimé : {}", objectKey, ex.getMessage());
+            }
+        }
         entry.setStatus(MonthlyReportOutboxStatus.PENDING);
         entry.setRetryCount(0);
         entry.setErrorMessage(null);
@@ -144,7 +143,7 @@ public class FinanceDocumentStorage {
             throw new CustomValidationException("Le justificatif est introuvable.");
         }
         try {
-            byte[] data = Files.readAllBytes(Path.of(entry.getLocalFilePath()));
+            byte[] data = fileSpool.read(entry.getLocalFilePath());
             if (data.length == 0) {
                 throw new IOException("fichier vide");
             }
@@ -152,14 +151,6 @@ public class FinanceDocumentStorage {
         } catch (IOException ex) {
             throw new CustomValidationException("Le justificatif est introuvable.");
         }
-    }
-
-    private Path localPath(String objectKey) {
-        Path target = localRoot.resolve(objectKey).normalize();
-        if (!target.startsWith(localRoot)) {
-            throw new CustomValidationException("Le justificatif n'a pas pu être enregistré.");
-        }
-        return target;
     }
 
     static String normalize(String contentType) {

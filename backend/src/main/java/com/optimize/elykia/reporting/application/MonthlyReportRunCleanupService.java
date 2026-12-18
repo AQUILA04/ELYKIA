@@ -6,12 +6,11 @@ import com.optimize.elykia.reporting.domain.MonthlyReportOutboxEntry;
 import com.optimize.elykia.reporting.infrastructure.persistence.MonthlyReportFileRepository;
 import com.optimize.elykia.reporting.infrastructure.persistence.MonthlyReportOutboxEntryRepository;
 import com.optimize.elykia.reporting.infrastructure.persistence.MonthlyReportSnapshotRepository;
+import com.optimize.elykia.shared.storage.FileSpool;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 
 @Service
@@ -23,6 +22,7 @@ public class MonthlyReportRunCleanupService {
     private final MonthlyReportOutboxEntryRepository outboxRepository;
     private final MonthlyReportSnapshotRepository snapshotRepository;
     private final MonthlyReportStorageService storageService;
+    private final FileSpool fileSpool;
 
     public void purgePreviousArtifacts(Long runId) {
         log.info("Purge des artefacts existants pour le run mensuel id={}", runId);
@@ -67,7 +67,7 @@ public class MonthlyReportRunCleanupService {
             return;
         }
         try {
-            Files.deleteIfExists(Path.of(localFilePath));
+            fileSpool.delete(localFilePath);
         } catch (Exception exception) {
             log.warn("Impossible de supprimer le fichier local {}: {}", localFilePath, exception.getMessage());
         }

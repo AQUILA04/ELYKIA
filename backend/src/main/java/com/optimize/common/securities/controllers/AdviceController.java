@@ -26,6 +26,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.orm.jpa.JpaSystemException;
 import org.springframework.security.authentication.InsufficientAuthenticationException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -89,6 +90,19 @@ public class AdviceController extends CommonAdviceController {
                         "code", RateLimitExceededException.ERROR_CODE,
                         "message", ex.getMessage(),
                         "retryAfterSeconds", ex.getRetryAfterSeconds()));
+    }
+
+    /** Échec d'authentification (mauvais identifiants, compte verrouillé) : 401, sans détail sur la cause. */
+    @ExceptionHandler(AuthenticationException.class)
+    protected ResponseEntity<Response> handleSpringAuthenticationException(
+            AuthenticationException ex, WebRequest request) {
+        log.warn("Authentification refusée : {}", ex.getClass().getSimpleName());
+        String message = ex instanceof InsufficientAuthenticationException
+                ? this.messageSource.getMessage(ex.getMessage())
+                : "Identifiants invalides";
+        return new ResponseEntity<>(ResponseUtil
+                .errorResponse(HttpStatus.UNAUTHORIZED, message),
+                HttpStatus.UNAUTHORIZED);
     }
 
     @ExceptionHandler(value

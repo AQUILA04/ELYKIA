@@ -1,5 +1,6 @@
 package com.optimize.elykia.bootstrap.config;
 
+import com.optimize.common.securities.config.ClusterInitLock;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.models.UserPermission;
 import com.optimize.common.securities.security.services.UserService;
@@ -26,6 +27,8 @@ import java.util.stream.Collectors;
 @Slf4j
 public class DebtManagementPermissionsInit implements ApplicationListener<ApplicationReadyEvent> {
 
+    private final ClusterInitLock clusterInitLock;
+
     private static final List<String> TARGET_PROFILES = List.of("GESTIONNAIRE", "ADMIN", "SUPER_ADMIN");
 
     private final UserService userService;
@@ -33,11 +36,13 @@ public class DebtManagementPermissionsInit implements ApplicationListener<Applic
 
     @Override
     public void onApplicationEvent(@NonNull ApplicationReadyEvent event) {
-        try {
-            transactionTemplate.executeWithoutResult(status -> grantMissingPermissions());
-        } catch (Exception exception) {
-            log.warn("Impossible d'accorder ROLE_DEBT_MANAGEMENT: {}", exception.getMessage());
-        }
+        clusterInitLock.run(() -> {
+            try {
+                transactionTemplate.executeWithoutResult(status -> grantMissingPermissions());
+            } catch (Exception exception) {
+                log.warn("Impossible d'accorder ROLE_DEBT_MANAGEMENT: {}", exception.getMessage());
+            }
+        });
     }
 
     private void grantMissingPermissions() {

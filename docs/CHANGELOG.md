@@ -9,6 +9,34 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [2.47.1] — 2026-12-18
+
+Corrections issues du lot 1 (multi-instances).
+
+### Corrigé
+- **Amorçage local** : le profil `CASHIER` n'avait pas d'entrée dans `security.config.profil-permissions`, ce qui faisait échouer le démarrage. L'entrée est ajoutée ; un profil sans entrée est désormais ignoré avec un avertissement, et un test vérifie que chaque profil déclaré a ses permissions.
+- **Jauges Prometheus du stock** : `MetricsScheduler` n'avait pas de verrou utile (les jauges sont locales à chaque instance). Il tourne désormais sur chaque instance, aussi au démarrage, via `@RunOnEveryInstance` ; le test `ScheduledJobsLockTest` accepte cette annotation en plus de `@SchedulerLock`.
+- **Mauvais mot de passe** sur `/api/auth/signin` : réponse **401** « Identifiants invalides » au lieu de 500.
+
+## Backend — [2.47.0] — 2026-12-17
+
+Préparation au déploiement multi-instances (lot 1, migration Flyway `V126`).
+
+### Ajouté
+- **Redis optionnel** (`REDIS_ENABLED`, base 2, préfixe `elykia:`) : compteurs de débit (authentification, IA, candidatures) partagés et invalidation des caches entre instances. Sans Redis, chaque instance compte et met en cache pour elle.
+- **Spring Session JDBC** pour la session de `/oauth2/login` (serveur d'autorisation embarqué).
+- Verrou consultatif Postgres autour des initialisations de démarrage (permissions, comptes, licence, paramètres, fournisseurs IA, clients OAuth2).
+
+### Modifié
+- Tous les `@Scheduled` portent un `@SchedulerLock` ; un test échoue sinon.
+- **Fiches de sortie d'articles** : déposées dans MinIO (`item-release/<jour>/`). Les fiches existantes sur disque sont reprises au démarrage. Sans MinIO, leur impression échoue.
+- **Outbox** (photos, justificatifs, rapports, annulations) : le contenu en attente est en base (`file_spool`) au lieu du disque local.
+- Les PDF à la demande sont générés en mémoire.
+
+### Changement de configuration
+- `SECURITY_OAUTH2_JWK_PRIVATE_KEY_PEM` est obligatoire dès que le serveur OAuth2 embarqué est actif, quel que soit le profil. En développement : `SECURITY_OAUTH2_ALLOW_EPHEMERAL_KEY=true`.
+- Report de `V061__cancel_delivered_tontine_delivery.sql` depuis `main` (script seul, sans le code applicatif). Une base `migration-develop` déjà au-delà de V061 doit l'appliquer une fois avec `spring.flyway.out-of-order=true`.
+
 ## Backend — [2.46.1] — 2026-12-17
 
 ### Sécurité

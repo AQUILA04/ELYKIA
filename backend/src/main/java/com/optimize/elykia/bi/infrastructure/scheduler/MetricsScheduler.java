@@ -3,7 +3,9 @@ package com.optimize.elykia.bi.infrastructure.scheduler;
 import com.optimize.elykia.inventory.application.ArticlesService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
+import com.optimize.common.securities.config.RunOnEveryInstance;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -14,11 +16,18 @@ public class MetricsScheduler {
 
     private final ArticlesService articlesService;
 
+    /** Évite des gauges vides sur une instance fraîchement démarrée jusqu'au prochain quart d'heure. */
+    @EventListener(ApplicationReadyEvent.class)
+    public void onStartup() {
+        updateStockMetricsGauges();
+    }
+
     /**
      * Met à jour les gauges Prometheus toutes les 15 minutes (réduit la charge CPU continue).
+     * Sans verrou : Prometheus lit chaque instance, et les gauges sont locales à l'instance.
      */
     @Scheduled(cron = "0 */15 * * * *")
-    @SchedulerLock(name = "updateStockMetricsGauges", lockAtLeastFor = "PT30S", lockAtMostFor = "PT10M")
+    @RunOnEveryInstance
     public void updateStockMetricsGauges() {
         long start = System.currentTimeMillis();
         try {

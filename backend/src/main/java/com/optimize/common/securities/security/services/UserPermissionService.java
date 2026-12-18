@@ -33,8 +33,12 @@ public class UserPermissionService extends GenericService<UserPermission, Long> 
             String[] profils = profileProperties.getProfiles().split(",");
             for (String profil : profils) {
                 log.info("Initializing permissions for profile: {}", profil.trim());
-                permissions = profileProperties.getProfilPermissions().get(profil.trim()).split(",");
-                addPermissions(permissions);
+                String profilPermissions = profileProperties.getProfilPermissions().get(profil.trim());
+                if (profilPermissions == null || profilPermissions.isBlank()) {
+                    log.warn("Aucune entrée security.config.profil-permissions pour le profil {} : ignoré", profil.trim());
+                    continue;
+                }
+                addPermissions(profilPermissions.split(","));
             }
         }
     }

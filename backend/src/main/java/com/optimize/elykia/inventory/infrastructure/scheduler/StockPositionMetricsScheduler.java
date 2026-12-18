@@ -1,5 +1,6 @@
 package com.optimize.elykia.inventory.infrastructure.scheduler;
 
+import com.optimize.common.securities.config.ClusterInitLock;
 import com.optimize.elykia.inventory.application.StockPositionMetricsService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Component;
 public class StockPositionMetricsScheduler {
 
     private final StockPositionMetricsService metricsService;
+    private final ClusterInitLock clusterInitLock;
 
     @Scheduled(cron = "0 30 0 * * *")
     @SchedulerLock(name = "recomputeStockPositionMetrics", lockAtLeastFor = "PT1M", lockAtMostFor = "PT30M")
@@ -28,7 +30,7 @@ public class StockPositionMetricsScheduler {
 
     @EventListener(ApplicationReadyEvent.class)
     public void onStartup() {
-        run("démarrage");
+        clusterInitLock.run(() -> run("démarrage"));
     }
 
     private void run(String trigger) {

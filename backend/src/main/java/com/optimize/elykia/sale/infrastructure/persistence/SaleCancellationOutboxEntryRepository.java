@@ -13,4 +13,6 @@ public interface SaleCancellationOutboxEntryRepository extends GenericRepository
     List<SaleCancellationOutboxEntry> findByStatusInAndRetryCountLessThan(
             List<MonthlyReportOutboxStatus> statuses,
             int maxRetries);
+
+    java.util.Optional<SaleCancellationOutboxEntry> findFirstByStorageKeyOrderByIdDesc(String storageKey);
 }

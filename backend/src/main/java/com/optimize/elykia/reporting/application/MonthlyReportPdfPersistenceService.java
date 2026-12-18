@@ -7,14 +7,12 @@ import com.optimize.elykia.reporting.domain.MonthlyReportRun;
 import com.optimize.elykia.reporting.domain.MonthlyReportFileType;
 import com.optimize.elykia.reporting.infrastructure.persistence.MonthlyReportFileRepository;
 import com.optimize.elykia.reporting.infrastructure.persistence.MonthlyReportRunRepository;
+import com.optimize.elykia.shared.storage.FileSpool;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.nio.file.Files;
-import java.nio.file.Path;
 
 @Service
 @RequiredArgsConstructor
@@ -26,6 +24,7 @@ public class MonthlyReportPdfPersistenceService {
     private final MonthlyReportStorageService storageService;
     private final MonthlyReportOutboxService outboxService;
     private final ReportObjectKeyBuilder objectKeyBuilder;
+    private final FileSpool fileSpool;
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void persistOrQueuePdf(
@@ -50,10 +49,8 @@ public class MonthlyReportPdfPersistenceService {
                 return;
             }
 
-            Path temp = Files.createTempFile("monthly-report-", ".pdf");
-            Files.write(temp, content);
             outboxService.enqueue(
-                    run, fileType, commercialUsername, storageService.getReportsBucket(), objectKey, temp.toString());
+                    run, fileType, commercialUsername, storageService.getReportsBucket(), objectKey, fileSpool.put(content));
         } catch (Exception e) {
             log.error("Erreur génération stockage rapport mensuel", e);
             throw new RuntimeException(e);

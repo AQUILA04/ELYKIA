@@ -2,7 +2,6 @@ package com.optimize.elykia.reporting.application;
 
 import com.optimize.elykia.shared.pdf.UnitPriceVisibility;
 import com.lowagie.text.DocumentException;
-import com.optimize.common.entities.exception.ApplicationException;
 import com.optimize.common.entities.exception.ResourceNotFoundException;
 import com.optimize.common.entities.util.DateUtils;
 import com.optimize.elykia.client.enumeration.ClientType;
@@ -21,7 +20,6 @@ import com.optimize.elykia.sale.application.OrderService;
 import com.optimize.elykia.finance.application.AccountingDayService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.thymeleaf.TemplateEngine;
@@ -49,9 +47,7 @@ public class PdfService implements com.optimize.elykia.tontine.api.TontineHtmlPd
     private final OrderService orderService;
     private final InventoryService inventoryService;
     private final StockReceptionService stockReceptionService;
-    
-    @Value(value = "${app.folder}")
-    private String folder;
+    private final ItemReleaseStorage itemReleaseStorage;
 
     public InputStream generateRestockNeededPdf() throws DocumentException {
         List<RestockNeededDto> data = orderService.getRestockNeededReportData();
@@ -70,29 +66,16 @@ public class PdfService implements com.optimize.elykia.tontine.api.TontineHtmlPd
 
 
     public InputStream generatePdfFromHtml(String html, String username) throws DocumentException {
-        File fileDir = new File(this.folder);
-        if(!fileDir.exists() && fileDir.mkdir() ){
-            System.out.println("Dossier créer");
+        return new ByteArrayInputStream(renderPdf(html));
+    }
 
-        }else {
-            System.out.println("Dossier existe deja");
-        }
-        String filename = fileDir.getAbsolutePath()+ "/" + username + "_" + DateUtils.currentDateFormat() + ".pdf";
-        try (OutputStream outputStream = new FileOutputStream(filename)) {
-            ITextRenderer renderer = new ITextRenderer();
-            renderer.setDocumentFromString(html);
-            renderer.layout();
-            renderer.createPDF(outputStream);
-        }catch (IOException ioException) {
-            log.error("Erreur lors de la génération du fichier PDF: {}", ioException.getMessage());
-            throw new RuntimeException("Erreur lors de la génération du fichier PDF: "+ ioException.getMessage());
-        }
-        try {
-            return new FileInputStream(new File(filename));
-        } catch (IOException ex) {
-            log.debug("Erreur downloading generated files: {}", ex.getMessage());
-            throw new RuntimeException("error.downloading.generated.files");
-        }
+    private byte[] renderPdf(String html) throws DocumentException {
+        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+        ITextRenderer renderer = new ITextRenderer();
+        renderer.setDocumentFromString(html);
+        renderer.layout();
+        renderer.createPDF(outputStream);
+        return outputStream.toByteArray();
     }
 
     public String generateHtmlFromTemplate(PrintOperationDto operationDto) {
@@ -165,9 +148,9 @@ public class PdfService implements com.optimize.elykia.tontine.api.TontineHtmlPd
     }
 
     /**
-     * Génère un PDF de fiche de sortie d'articles et le sauvegarde dans un dossier spécifique
+     * Génère un PDF de fiche de sortie d'articles et le dépose dans le stockage partagé
      * @param collector le nom du collecteur
-     * @return le chemin du fichier sauvegardé
+     * @return la clé de l'objet déposé
      * @throws DocumentException en cas d'erreur lors de la génération du PDF
      */
     @Transactional
@@ -185,38 +168,11 @@ public class PdfService implements com.optimize.elykia.tontine.api.TontineHtmlPd
             filename = "FICHE_SORTIE_ARTICLES_" + collector + "_" + dateFormat + ".pdf";
         }
 
-        // Création du chemin du dossier de destination
-        String userHome = System.getProperty("user.home");
-        File outputFile = getFile(userHome, dateFormat, filename);
-
-        try (OutputStream outputStream = new FileOutputStream(outputFile)) {
-            ITextRenderer renderer = new ITextRenderer();
-            renderer.setDocumentFromString(html);
-            renderer.layout();
-            renderer.createPDF(outputStream);
-            log.info("PDF sauvegardé avec succès: {}", outputFile.getAbsolutePath());
-            return outputFile.getAbsolutePath();
-        } catch (IOException ioException) {
-            log.error("Erreur lors de la génération du fichier PDF: {}", ioException.getMessage());
-            throw new RuntimeException("Erreur lors de la génération du fichier PDF: "+ ioException.getMessage());
-        }
+        String key = itemReleaseStorage.save(dateFormat, filename, renderPdf(html));
+        log.info("PDF sauvegardé avec succès: {}", key);
+        return key;
     }
 
-    private static File getFile(String userHome, String todayFolder, String filename) {
-        File directory = new File(userHome + "/.optimize-elykia-core/item-release/" + todayFolder.replace(" ", "-"));
-
-        // Création des dossiers s'ils n'existent pas
-        if (!directory.exists()) {
-            boolean created = directory.mkdirs();
-            if (!created) {
-                throw new ApplicationException("Impossible de créer le dossier de destination: " + directory.getAbsolutePath());
-            }
-        }
-
-        // Chemin complet du fichier
-        File outputFile = new File(directory, filename);
-        return outputFile;
-    }
     @Transactional
     public String generateItemReleasePDfForCurrentDate() {
         LocalDate now = accountingDayService.getOpenAccountingDate();

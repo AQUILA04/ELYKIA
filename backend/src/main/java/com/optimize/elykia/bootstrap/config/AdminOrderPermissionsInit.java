@@ -1,5 +1,6 @@
 package com.optimize.elykia.bootstrap.config;
 
+import com.optimize.common.securities.config.ClusterInitLock;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.models.UserPermission;
 import com.optimize.common.securities.security.services.UserService;
@@ -25,6 +26,8 @@ import java.util.stream.Collectors;
 @Slf4j
 public class AdminOrderPermissionsInit implements ApplicationListener<ApplicationReadyEvent> {
 
+    private final ClusterInitLock clusterInitLock;
+
     private static final List<String> TARGET_PROFILES = List.of("ADMIN", "SUPER_ADMIN");
     private static final List<String> ORDER_PERMISSIONS = List.of(
             UserPermissionConstant.CONSULT_ORDER,
@@ -36,11 +39,13 @@ public class AdminOrderPermissionsInit implements ApplicationListener<Applicatio
 
     @Override
     public void onApplicationEvent(@NonNull ApplicationReadyEvent event) {
-        try {
-            transactionTemplate.executeWithoutResult(status -> grantMissingPermissions());
-        } catch (Exception exception) {
-            log.warn("Impossible d'aligner les permissions commandes ADMIN/SUPER_ADMIN: {}", exception.getMessage());
-        }
+        clusterInitLock.run(() -> {
+            try {
+                transactionTemplate.executeWithoutResult(status -> grantMissingPermissions());
+            } catch (Exception exception) {
+                log.warn("Impossible d'aligner les permissions commandes ADMIN/SUPER_ADMIN: {}", exception.getMessage());
+            }
+        });
     }
 
     private void grantMissingPermissions() {

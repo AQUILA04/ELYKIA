@@ -38,7 +38,7 @@ class FlywayProductionUpgradeIntegrationTest extends IntegrationTestSupport {
     private static final String PRODUCTION_VERSION = "51";
     /** Scripts de main (plage V052–V061) reportés à l'identique dans la migration ; à compléter à chaque report. */
     private static final java.util.Set<Integer> MAIN_SCRIPTS_IN_RESERVED_RANGE =
-            java.util.Set.of(52, 53, 54, 55, 56, 57, 58, 59, 60);
+            java.util.Set.of(52, 53, 54, 55, 56, 57, 58, 59, 60, 61);
 
     /**
      * Sommes de contrôle Flyway des scripts {@code V046}–{@code V051} de {@code main}

@@ -87,6 +87,18 @@ spring:
     placeholders:
       project: optimize-elykia-core
 
+  # Redis partagé entre instances (compteurs de débit, invalidation des caches). Voir elykia.redis.
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DATABASE:2}
+      timeout: 500ms
+      connect-timeout: 500ms
+      repositories:
+        enabled: false
+
   task:
     scheduling:
       pool:
@@ -161,6 +173,7 @@ security:
         reuse-refresh-tokens: false
         require-pkce: true
         jwk-private-key-pem: ${SECURITY_OAUTH2_JWK_PRIVATE_KEY_PEM:}
+        allow-ephemeral-key: ${SECURITY_OAUTH2_ALLOW_EPHEMERAL_KEY:false}
         jwk-previous-public-key-pem: ${SECURITY_OAUTH2_JWK_PREVIOUS_PUBLIC_KEY_PEM:}
         jwk-key-id: ${SECURITY_OAUTH2_JWK_KEY_ID:elykia-rsa-primary}
         jwk-previous-key-id: ${SECURITY_OAUTH2_JWK_PREVIOUS_KEY_ID:elykia-rsa-previous}
@@ -215,6 +228,7 @@ security:
         ROLE_DEL_LOCALITY,ROLE_CONSULT_DASHBOARD,ROLE_STOREKEEPER_DASHBOARD,ROLE_RATTRAPAGE,ROLE_CONSULT_ORDER,ROLE_EDIT_ORDER,ROLE_STOCK_MANAGEMENT,ROLE_ASSIGN_CLIENT_COLLECTOR,ROLE_ASSIGN_CREDIT_COLLECTOR,
         ROLE_KPI_FINANCIER_VENTE,ROLE_KPI_FINANCIER_RETARD,ROLE_KPI_FINANCIER_ECHEANCE,ROLE_KPI_FINANCIER_DASHBOARD,ROLE_KPI_FINANCIER_RAPPORT_JOURNALIER,ROLE_KPI_FINANCIER_TONTINE,ROLE_KPI_FINANCIER_TONTINE_COLLECTE,ROLE_KPI_FINANCIER_TONTINE_LIVRAISON,ROLE_KPI_FINANCIER_TRANSFERT_VENTE,ROLE_KPI_FINANCIER_BI_DASHBOARD,ROLE_KPI_FINANCIER_BI_VENTES,ROLE_KPI_FINANCIER_BI_RECOUVREMENT,ROLE_KPI_FINANCIER_BI_STOCK,ROLE_KPI_FINANCIER_DEPENSE,ROLE_FINANCE_VIEW,ROLE_FINANCE_VIEW_AGENCY,ROLE_FINANCE_DEPOSIT_RECEIVE,ROLE_FINANCE_DEPOSIT_CANCEL,ROLE_FINANCE_SESSION_REMITTANCE_RECEIVE,ROLE_FINANCE_EXPENSE_PAY,ROLE_FINANCE_REMITTANCE_SUBMIT,ROLE_FINANCE_CASH_COUNT,ROLE_TONTINE_COLLECT,ROLE_TONTINE_ORDER_CREATE,ROLE_STAFF_VIEW,ROLE_STAFF_SELF_VIEW,ROLE_VIEW_ARTICLE_RESERVATIONS
       RECOVERY_MANAGER: ROLE_RECOVERY_MANAGER,ROLE_CONSULT_CREDIT,ROLE_CONSULT_TONTINE,ROLE_CONSULT_DASHBOARD,ROLE_CONSULT_CLIENT,ROLE_EDIT_CLIENT,ROLE_ASSIGN_CLIENT_COLLECTOR,ROLE_ASSIGN_CREDIT_COLLECTOR,ROLE_TONTINE_CARNET_VERIFY,ROLE_TONTINE_COLLECT,ROLE_TONTINE_ORDER_CREATE,ROLE_STAFF_SELF_VIEW
+      CASHIER: ROLE_STAFF_SELF_VIEW
       CLIENT: ROLE_CLIENT
     users:
       accounts:
@@ -736,6 +750,10 @@ logging:
 # Elykia IA — providers : stub | ollama | anthropic | openai | gemini | deepseek
 # Voir backend/docs/AI_ASSISTANT.md pour la configuration détaillée.
 elykia:
+  # Sans Redis (REDIS_ENABLED=false ou serveur injoignable), chaque instance compte et met en cache pour elle.
+  redis:
+    enabled: ${REDIS_ENABLED:false}
+    key-prefix: ${REDIS_KEY_PREFIX:elykia:}
   photos:
     # Durée de validité des URL MinIO signées (photos clients privées).
     presign-expiry-minutes: ${ELYKIA_PHOTOS_PRESIGN_EXPIRY_MINUTES:60}
@@ -808,3 +826,9 @@ elykia:
     max-offer-image-bytes: 2097152
     site:
       max-applications-per-ip-per-hour: 2
+
+management:
+  health:
+    redis:
+      # Redis est optionnel : son absence ne doit pas sortir une instance du service.
+      enabled: false

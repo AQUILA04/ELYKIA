@@ -1,5 +1,6 @@
 package com.optimize.elykia.bootstrap.config;
 
+import com.optimize.common.securities.config.ClusterInitLock;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.models.UserPermission;
 import com.optimize.common.securities.security.services.UserService;
@@ -26,6 +27,8 @@ import java.util.stream.Collectors;
 @Slf4j
 public class CashRegisterPermissionsInit implements ApplicationListener<ApplicationReadyEvent> {
 
+    private final ClusterInitLock clusterInitLock;
+
     private static final List<String> SALE_PROFILES = List.of("CASHIER", "SECRETARY", "GESTIONNAIRE", "ADMIN", "SUPER_ADMIN");
     private static final List<String> MANAGE_PROFILES = List.of("CASHIER", "GESTIONNAIRE", "ADMIN", "SUPER_ADMIN");
 
@@ -34,14 +37,16 @@ public class CashRegisterPermissionsInit implements ApplicationListener<Applicat
 
     @Override
     public void onApplicationEvent(@NonNull ApplicationReadyEvent event) {
-        try {
-            transactionTemplate.executeWithoutResult(status -> {
-                grant(SALE_PROFILES, UserPermissionConstant.CASH_REGISTER_SALE);
-                grant(MANAGE_PROFILES, UserPermissionConstant.CASH_REGISTER_MANAGE);
-            });
-        } catch (Exception exception) {
-            log.warn("Impossible d'accorder les permissions de caisse : {}", exception.getMessage());
-        }
+        clusterInitLock.run(() -> {
+            try {
+                transactionTemplate.executeWithoutResult(status -> {
+                    grant(SALE_PROFILES, UserPermissionConstant.CASH_REGISTER_SALE);
+                    grant(MANAGE_PROFILES, UserPermissionConstant.CASH_REGISTER_MANAGE);
+                });
+            } catch (Exception exception) {
+                log.warn("Impossible d'accorder les permissions de caisse : {}", exception.getMessage());
+            }
+        });
     }
 
     private void grant(List<String> profiles, String permission) {
