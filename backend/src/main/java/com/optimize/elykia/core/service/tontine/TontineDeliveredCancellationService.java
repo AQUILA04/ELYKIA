@@ -30,6 +30,7 @@ import com.optimize.elykia.core.event.CreditCollectionCancelledEvent;
 import com.optimize.elykia.core.event.TontineDeliveryCancelledEvent;
 import com.optimize.elykia.core.repository.CreditRepository;
 import com.optimize.elykia.core.repository.CreditTimelineRepository;
+import com.optimize.elykia.core.repository.DailyOperationLogRepository;
 import com.optimize.elykia.core.repository.StockTontineRequestDeliveryLinkRepository;
 import com.optimize.elykia.core.repository.TontineCollectionRepository;
 import com.optimize.elykia.core.repository.TontineDeliveryRepository;
@@ -62,8 +63,10 @@ import java.util.Set;
  * <p>
  * La remise crée une vente de type tontine (soldée, encaissée le jour même),
  * sort les unités du stock tontine du commercial, verse le reliquat sur le
- * compte du client, passe le membre à livré et incrémente le rapport journalier.
- * Cette annulation défait chacun de ces effets. Les cotisations déjà encaissées
+ * compte du client, passe le membre à livré et compte la livraison dans le rapport.
+ * Cette annulation défait ces effets. Le montant de la commande n'est plus un
+ * recouvrement de caisse : on ne le retire du rapport que s'il y figure encore
+ * (remises enregistrées avant le correctif). Les cotisations déjà encaissées
  * restent. Le stock magasin et les demandes de sortie ne sont pas réintégrés :
  * les articles reviennent au commercial, qui peut saisir une nouvelle livraison.
  */
@@ -89,6 +92,7 @@ public class TontineDeliveredCancellationService {
     private final ClientService clientService;
     private final UserService userService;
     private final ApplicationEventPublisher eventPublisher;
+    private final DailyOperationLogRepository operationLogRepository;
 
     @Transactional
     public TontineDelivery cancel(Long deliveryId, String reason) {
@@ -207,7 +211,7 @@ public class TontineDeliveredCancellationService {
             double used = amount(timeline.getReliquatUsedAmount());
             timeline.setState(State.DELETED);
             creditTimelineRepository.save(timeline);
-            if (eventPublisher != null) {
+            if (eventPublisher != null && dailyReportStillCounts(timeline)) {
                 String ref = (sale.getReference() != null ? sale.getReference() : "N/A")
                         + " | Client : "
                         + (sale.getClient() != null ? sale.getClient().getFullName() : "N/A");
@@ -432,6 +436,21 @@ public class TontineDeliveredCancellationService {
             return null;
         }
         return member.getClient().getAccount();
+    }
+
+    /**
+     * Une remise récente ne crée plus de recouvrement dans le rapport. On ne retire
+     * un montant que si le journal le compte encore, et une seule fois.
+     */
+    private boolean dailyReportStillCounts(CreditTimeline timeline) {
+        if (operationLogRepository == null || timeline == null || !StringUtils.hasText(timeline.getReference())) {
+            return false;
+        }
+        String marker = "Rec: " + timeline.getReference().trim();
+        long added = operationLogRepository.countEnabledContaining(OperationType.CREDIT_COLLECTION, marker);
+        long reversed = operationLogRepository.countEnabledContaining(
+                OperationType.CREDIT_COLLECTION_CANCEL, marker);
+        return added > reversed;
     }
 
     private static LocalDate handoverDay(TontineDelivery delivery) {

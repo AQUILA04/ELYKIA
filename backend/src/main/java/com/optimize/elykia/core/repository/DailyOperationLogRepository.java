@@ -63,4 +63,16 @@ public interface DailyOperationLogRepository extends GenericRepository<DailyOper
         List<Object[]> sumByTypeForCommercial(@Param("startDate") LocalDate startDate,
                         @Param("endDate") LocalDate endDate,
                         @Param("commercialUsername") String commercialUsername);
+
+        /**
+         * Lignes de journal dont la description cite exactement ce marqueur
+         * (ex. {@code Rec: REC-202612-19c0182f}). {@code LOCATE} évite les jokers LIKE.
+         */
+        @Query("""
+                        SELECT COUNT(o) FROM DailyOperationLog o
+                        WHERE o.type = :type
+                          AND o.state = com.optimize.common.entities.enums.State.ENABLED
+                          AND LOCATE(:marker, COALESCE(o.description, '')) > 0
+                        """)
+        long countEnabledContaining(@Param("type") OperationType type, @Param("marker") String marker);
 }
