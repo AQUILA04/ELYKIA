@@ -98,6 +98,7 @@ class TontineDeliveredCancellationServiceTest {
     void cancelDelivered_reversesSaleStockAccountAndMarksTheDelivery() {
         when(userService.getCurrentUser()).thenReturn(user("ADMIN"));
         Fixture fixture = deliveredFixture(TontineSessionStatus.CLOSED, 8000.0, 1500.0);
+        lockFixture(fixture, 10L);
         when(deliveryRepository.findById(10L)).thenReturn(Optional.of(fixture.delivery));
         when(stockMovementRepository.findByTontineDeliveryIdAndMovementTypeOrderByIdAsc(
                 10L, TontineStockMovementType.TONTINE_DELIVERY)).thenReturn(List.of(fixture.movement));
@@ -152,6 +153,7 @@ class TontineDeliveredCancellationServiceTest {
     void cancelDelivered_reopensAnEndedSessionSoANewHandoverIsPossible() {
         when(userService.getCurrentUser()).thenReturn(user("SUPER_ADMIN"));
         Fixture fixture = deliveredFixture(TontineSessionStatus.ENDED, 5000.0, 0.0);
+        lockFixture(fixture, 10L);
         when(deliveryRepository.findById(10L)).thenReturn(Optional.of(fixture.delivery));
         when(stockMovementRepository.findByTontineDeliveryIdAndMovementTypeOrderByIdAsc(
                 10L, TontineStockMovementType.TONTINE_DELIVERY)).thenReturn(List.of(fixture.movement));
@@ -173,6 +175,7 @@ class TontineDeliveredCancellationServiceTest {
     void cancelDelivered_refusesWhenTheRemainderWasAlreadySpent() {
         when(userService.getCurrentUser()).thenReturn(user("ADMIN"));
         Fixture fixture = deliveredFixture(TontineSessionStatus.CLOSED, 100.0, 1500.0);
+        lockFixture(fixture, 10L);
         when(deliveryRepository.findById(10L)).thenReturn(Optional.of(fixture.delivery));
         when(stockMovementRepository.findByTontineDeliveryIdAndMovementTypeOrderByIdAsc(
                 10L, TontineStockMovementType.TONTINE_DELIVERY)).thenReturn(List.of(fixture.movement));
@@ -191,14 +194,16 @@ class TontineDeliveredCancellationServiceTest {
         when(userService.getCurrentUser()).thenReturn(user("ADMIN"));
         Fixture cancelled = deliveredFixture(TontineSessionStatus.CLOSED, 8000.0, 0.0);
         cancelled.delivery.setOrderStatus(TontineDeliveryOrderStatus.CANCELLED);
+        lockFixture(cancelled, 10L);
         when(deliveryRepository.findById(10L)).thenReturn(Optional.of(cancelled.delivery));
         assertTrue(assertThrows(CustomValidationException.class, () -> service.cancel(10L, "Encore"))
                 .getMessage().contains("déjà annulée"));
 
         Fixture pending = deliveredFixture(TontineSessionStatus.CLOSED, 8000.0, 0.0);
         pending.member.setDeliveryStatus(TontineMemberDeliveryStatus.VALIDATED);
-        when(deliveryRepository.findById(11L)).thenReturn(Optional.of(pending.delivery));
         pending.delivery.setId(11L);
+        lockFixture(pending, 11L);
+        when(deliveryRepository.findById(11L)).thenReturn(Optional.of(pending.delivery));
         assertTrue(assertThrows(CustomValidationException.class, () -> service.cancel(11L, "Trop tôt"))
                 .getMessage().contains("pas encore été remise"));
     }
@@ -209,12 +214,15 @@ class TontineDeliveredCancellationServiceTest {
         assertTrue(assertThrows(CustomValidationException.class, () -> service.cancel(10L, "Motif"))
                 .getMessage().contains("droit"));
         verify(deliveryRepository, never()).findById(any());
+        verify(deliveryRepository, never()).findMemberIdById(any());
+        verify(memberRepository, never()).lockById(any());
     }
 
     @Test
     void cancelDelivered_stopsWhenTheSaleCannotBeFound() {
         when(userService.getCurrentUser()).thenReturn(user("ADMIN"));
         Fixture fixture = deliveredFixture(TontineSessionStatus.CLOSED, 8000.0, 0.0);
+        lockFixture(fixture, 10L);
         when(deliveryRepository.findById(10L)).thenReturn(Optional.of(fixture.delivery));
         when(stockMovementRepository.findByTontineDeliveryIdAndMovementTypeOrderByIdAsc(
                 10L, TontineStockMovementType.TONTINE_DELIVERY)).thenReturn(List.of());
@@ -224,6 +232,64 @@ class TontineDeliveredCancellationServiceTest {
         assertTrue(assertThrows(CustomValidationException.class, () -> service.cancel(10L, "Introuvable"))
                 .getMessage().contains("introuvable"));
         verify(stockRepository, never()).save(any());
+    }
+
+    @Test
+    void cancelDelivered_cancelsEverySaleTiedToTheDeliveryMovements() {
+        when(userService.getCurrentUser()).thenReturn(user("ADMIN"));
+        Fixture fixture = deliveredFixture(TontineSessionStatus.CLOSED, 8000.0, 0.0);
+        lockFixture(fixture, 10L);
+        when(deliveryRepository.findById(10L)).thenReturn(Optional.of(fixture.delivery));
+
+        Credit duplicate = new Credit();
+        duplicate.setId(78L);
+        duplicate.setType(OperationType.TONTINE);
+        duplicate.setStatus(CreditStatus.SETTLED);
+        duplicate.setState(State.ENABLED);
+        duplicate.setTotalAmount(5000.0);
+        duplicate.setReference("T-2");
+        duplicate.setCollector("COM1");
+        duplicate.setClient(fixture.client);
+        duplicate.setBeginDate(LocalDate.of(2026, 12, 10));
+
+        TontineStockMovement second = new TontineStockMovement();
+        second.setId(6L);
+        second.setTontineStockId(3L);
+        second.setCreditId(78L);
+        second.setCreditReference("T-2");
+        second.setQuantityMoved(2);
+        second.setCollector("COM1");
+        second.setArticleId(9L);
+        second.setMovementType(TontineStockMovementType.TONTINE_DELIVERY);
+
+        when(stockMovementRepository.findByTontineDeliveryIdAndMovementTypeOrderByIdAsc(
+                10L, TontineStockMovementType.TONTINE_DELIVERY)).thenReturn(List.of(fixture.movement, second));
+        when(creditRepository.findById(77L)).thenReturn(Optional.of(fixture.sale));
+        when(creditRepository.findById(78L)).thenReturn(Optional.of(duplicate));
+        when(creditTimelineRepository.findByCreditIdAndState(77L, State.ENABLED)).thenReturn(List.of());
+        when(creditTimelineRepository.findByCreditIdAndState(78L, State.ENABLED)).thenReturn(List.of());
+        when(stockRepository.findById(3L)).thenReturn(Optional.of(fixture.stock));
+        when(stockRepository.save(fixture.stock)).thenReturn(fixture.stock);
+        when(deliveryLinkRepository.findByDeliveryId(10L)).thenReturn(List.of());
+        when(creditRepository.hasCreditInProgressForPurpose(anyLong(), any())).thenReturn(false);
+
+        service.cancel(10L, "Doublon de remise");
+
+        assertEquals(CreditStatus.CANCELLED, fixture.sale.getStatus());
+        assertEquals(State.DELETED, fixture.sale.getState());
+        assertEquals(CreditStatus.CANCELLED, duplicate.getStatus());
+        assertEquals(State.DELETED, duplicate.getState());
+        assertEquals(4, fixture.stock.getAvailableQuantity());
+        verify(stockMovementService, times(2)).record(
+                eq(3L), any(), any(), eq(null), eq(null), eq(null), eq(10L), eq("LIV-1"),
+                eq("COM1"), eq(9L), eq("Riz"), eq(TontineStockMovementType.TONTINE_DELIVERY_CANCEL),
+                any(), eq(2), any());
+    }
+
+    private void lockFixture(Fixture fixture, long deliveryId) {
+        when(deliveryRepository.findMemberIdById(deliveryId)).thenReturn(List.of(fixture.member.getId()));
+        when(memberRepository.lockById(fixture.member.getId())).thenReturn(List.of(fixture.member.getId()));
+        when(memberRepository.findById(fixture.member.getId())).thenReturn(Optional.of(fixture.member));
     }
 
     private static User user(String profile) {
