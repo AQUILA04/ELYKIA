@@ -35,6 +35,7 @@ import com.optimize.elykia.core.service.tontine.TontineStockService;
 import com.optimize.elykia.core.util.CreditArticleUnitPricePolicy;
 import com.optimize.elykia.core.util.CommercialMonthlyStockCashSalePricing;
 import com.optimize.elykia.core.util.ClientReliquatNetRemaining;
+import com.optimize.elykia.core.util.TontineDeliveryCommercial;
 import com.optimize.elykia.core.util.UserProfilConstant;
 import com.optimize.elykia.core.monitoring.BusinessMetricsPublisher;
 import lombok.SneakyThrows;
@@ -257,11 +258,13 @@ public class CreditService extends GenericService<Credit, Long> {
     @Transactional
     public void createTontineCredit(TontineDelivery delivery) {
         Credit credit = Credit.buildFromDelivery(delivery);
+        String commercial = TontineDeliveryCommercial.require(delivery);
+        credit.setCollector(commercial);
         String baseReference = generateReference(
                 String.valueOf(delivery.getTontineMember().getClient().getId()),
                 ClientType.CLIENT);
         credit.setReference("T" + baseReference);
-        tontineStockService.validateTontineStockAvailability(credit.getArticles(), credit.getCollector());
+        tontineStockService.validateTontineStockAvailability(credit.getArticles(), commercial);
         credit.start();
         credit = super.create(credit);
         this.marginAndBIAggregationOperation(credit);
@@ -270,7 +273,7 @@ public class CreditService extends GenericService<Credit, Long> {
         credit.getArticles().forEach(creditArticlesService::create);
         tontineStockService.deductTontineStockForDelivery(
                 credit.getArticles(),
-                credit.getCollector(),
+                commercial,
                 credit.getId(),
                 credit.getReference(),
                 delivery);
