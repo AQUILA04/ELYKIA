@@ -26,6 +26,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Fixed
 
 - **Demande de sortie tontine en double —** `POST /api/v1/stock-tontine-request/create` accepte une clé client facultative (`clientRequestId`, migration `V062`). Un second envoi avec la même clé renvoie la demande déjà créée. Sans cette clé, une demande manuelle identique (mêmes articles et quantités) encore **Créée** ou **Validée**, créée depuis moins de cinq minutes pour le même commercial, est refusée avec la référence existante. Une demande **Annulée** ou **Refusée** ne bloque pas. Les créations depuis les commandes et le manque magasin ne passent pas par ce contrôle. Les livraisons cibles sont verrouillées avant le contrôle de lien actif. La référence `TRQ-…` reprend l'identifiant déjà attribué par la séquence, sans `max(id) + 1`.
+- Les tests de date de livraison d'une commande tontine utilisent une date relative au jour métier, au lieu d'une date fixe devenue passée.
 
 ## Backend — [1.74.2] — 2026-12-18
 

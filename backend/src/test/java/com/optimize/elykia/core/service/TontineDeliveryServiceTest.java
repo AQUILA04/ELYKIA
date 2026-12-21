@@ -21,6 +21,7 @@ import com.optimize.elykia.core.repository.TontineDeliveryRepository;
 import com.optimize.elykia.core.repository.TontineMemberRepository;
 import com.optimize.elykia.core.repository.TontineSessionRepository;
 import com.optimize.elykia.core.service.sale.CreditService;
+import com.optimize.elykia.core.service.tontine.BusinessCalendar;
 import com.optimize.elykia.core.service.tontine.TontineDeliveryReferenceService;
 import com.optimize.elykia.core.service.tontine.TontineDeliveryService;
 import com.optimize.elykia.core.service.tontine.allocation.TontineProjectedBalanceCalculator;
@@ -42,6 +43,7 @@ import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -314,16 +316,18 @@ class TontineDeliveryServiceTest {
         when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
         when(deliveryRepository.save(any(TontineDelivery.class))).thenAnswer(invocation -> invocation.getArgument(0));
         createDeliveryDto.setReference("LIV-B");
-        createDeliveryDto.setPlannedDeliveryDate(java.time.LocalDate.of(2026, 12, 20));
+        LocalDate firstPlanned = businessToday().plusDays(1);
+        LocalDate laterPlanned = businessToday().plusDays(10);
+        createDeliveryDto.setPlannedDeliveryDate(firstPlanned);
 
         tontineDeliveryService.createDelivery(createDeliveryDto);
-        assertEquals(java.time.LocalDate.of(2026, 12, 20), current.getPlannedDeliveryDate());
+        assertEquals(firstPlanned, current.getPlannedDeliveryDate());
 
         createDeliveryDto.setReference("LIV-C");
-        createDeliveryDto.setPlannedDeliveryDate(java.time.LocalDate.of(2026, 12, 31));
+        createDeliveryDto.setPlannedDeliveryDate(laterPlanned);
         tontineDeliveryService.createDelivery(createDeliveryDto);
         // Une date déjà prévue n'est pas écrasée par une seconde saisie.
-        assertEquals(java.time.LocalDate.of(2026, 12, 20), current.getPlannedDeliveryDate());
+        assertEquals(firstPlanned, current.getPlannedDeliveryDate());
     }
 
     @Test
@@ -952,7 +956,8 @@ class TontineDeliveryServiceTest {
         delivery.setId(11L);
         delivery.setTontineMember(mockMember);
         delivery.setItems(new ArrayList<>());
-        delivery.setPlannedDeliveryDate(java.time.LocalDate.of(2026, 12, 1));
+        LocalDate keptDate = businessToday().plusDays(2);
+        delivery.setPlannedDeliveryDate(keptDate);
         mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.PENDING);
         when(deliveryRepository.findById(11L)).thenReturn(Optional.of(delivery));
         when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
@@ -964,7 +969,7 @@ class TontineDeliveryServiceTest {
 
         // Appel sans date (ancien mobile) : la date existante reste.
         tontineDeliveryService.replaceItems(11L, List.of(item));
-        assertEquals(java.time.LocalDate.of(2026, 12, 1), delivery.getPlannedDeliveryDate());
+        assertEquals(keptDate, delivery.getPlannedDeliveryDate());
 
         LocalDate future = LocalDate.now().plusDays(4);
         tontineDeliveryService.replaceItems(11L, List.of(item), true, future);
@@ -974,5 +979,9 @@ class TontineDeliveryServiceTest {
                 () -> tontineDeliveryService.replaceItems(11L, List.of(item), true, null));
         assertThrows(CustomValidationException.class,
                 () -> tontineDeliveryService.replaceItems(11L, List.of(item), true, LocalDate.now().minusDays(1)));
+    }
+
+    private static LocalDate businessToday() {
+        return LocalDate.now(ZoneId.of(BusinessCalendar.DEFAULT_ZONE));
     }
 }
