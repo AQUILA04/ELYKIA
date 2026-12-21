@@ -4,7 +4,9 @@ Arrêt au **2026-12-21** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.76.1** — Backend **1.74.3** — Mobile **2.59.1** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.76.1** — Backend **1.74.4** — Mobile **2.59.1** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Remise tontine : stock du commercial tontine** (2026-12-21, Backend 1.74.4). `Credit.buildFromDelivery` et `createTontineCredit` prenaient `client.collector`. Le contrôle et la sortie de `tontine_stock` lisaient donc le commercial crédit. Si celui-ci n'avait pas de stock, la remise était refusée (COM011 / livraison 734). S'il en avait, le stock du mauvais commercial était décompté. Résolution : `delivery.commercialUsername`, puis `client.tontineCollector`, puis `client.collector` seulement si les deux premiers sont vides. La vente tontine créée porte ce commercial. L'annulation avec mouvements remet la ligne réellement sortie ; sans mouvement, le repli cherche d'abord le stock du commercial tontine. Les ventes déjà en base ne sont pas réécrites.
 
 - **Demande de sortie tontine en double** (2026-12-21, Backend 1.74.3, Frontend 2.76.1, Mobile 2.59.1). `POST /stock-tontine-request/create` accepte `clientRequestId` (`V062`, index unique partiel). Un second envoi avec la même clé renvoie la demande déjà créée. Sans clé, une demande manuelle identique encore Créée ou Validée, créée depuis moins de cinq minutes, est refusée en citant la référence. Annulée et Refusée ne bloquent pas. Les créations depuis les commandes et le manque restent hors de ce contrôle. Les livraisons sont verrouillées (`FOR UPDATE`, ordre d'id) avant le contrôle de lien. La référence TRQ reprend l'id IDENTITY, sans `max(id)+1`.
 

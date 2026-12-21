@@ -21,6 +21,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Demande de sortie tontine en double —** le formulaire, le tableau de bord stock et la page de création envoient une clé d'envoi conservée en cas d'échec. Un nouvel essai reprend la même demande au lieu d'en créer une seconde. La clé est tirée du générateur cryptographique du téléphone.
 
+## Backend — [1.74.4] — 2026-12-21
+
+### Fixed
+
+- **Remise tontine : stock du commercial tontine —** le contrôle et la sortie de stock d'une remise lisaient le commercial crédit du client (`client.collector`). Quand ce commercial n'avait pas de stock tontine, la remise était refusée alors que le commercial de la commande en avait. Quand il en avait, la remise sortait le stock du mauvais commercial. La remise, la vente tontine créée et le repli d'annulation sans mouvement de stock utilisent désormais le commercial de la livraison, puis le commercial tontine du client, et seulement ensuite le commercial crédit. Les ventes tontine déjà enregistrées gardent le commercial inscrit à leur création. L'annulation d'une remise qui a un mouvement de stock remet les unités sur la ligne réellement sortie.
+
 ## Backend — [1.74.3] — 2026-12-21
 
 ### Fixed

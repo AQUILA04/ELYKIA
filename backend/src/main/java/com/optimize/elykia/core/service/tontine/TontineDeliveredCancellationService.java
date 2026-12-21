@@ -41,6 +41,7 @@ import com.optimize.elykia.core.repository.TontineStockRepository;
 import com.optimize.elykia.core.service.sale.CreditTimelineService;
 import com.optimize.elykia.core.service.stock.TontineStockMovementService;
 import com.optimize.elykia.core.service.util.ClientAccountService;
+import com.optimize.elykia.core.util.TontineDeliveryCommercial;
 import com.optimize.elykia.core.util.UserPermissionConstant;
 import com.optimize.elykia.core.util.UserProfilConstant;
 import lombok.RequiredArgsConstructor;
@@ -274,6 +275,7 @@ public class TontineDeliveredCancellationService {
 
     private void restoreStockFromSaleLines(List<Credit> sales, TontineDelivery delivery) {
         int year = handoverDay(delivery).getYear();
+        String tontineCommercial = TontineDeliveryCommercial.of(delivery);
         for (Credit sale : sales) {
             if (sale.getArticles() == null) {
                 continue;
@@ -282,13 +284,33 @@ public class TontineDeliveredCancellationService {
                 if (line.getArticlesId() == null || line.getQuantity() == null || line.getQuantity() <= 0) {
                     continue;
                 }
-                TontineStock stock = stockRepository
-                        .findByArticleIdAndCommercialAndYear(line.getArticlesId(), sale.getCollector(), year)
-                        .orElseThrow(() -> new CustomValidationException(
-                                "Le stock tontine sorti pour cette livraison est introuvable. Annulation interrompue."));
+                TontineStock stock = findStockForSaleLine(line.getArticlesId(), tontineCommercial, sale.getCollector(), year);
                 putBack(stock, line.getQuantity(), sale.getId(), sale.getReference(), delivery);
             }
         }
+    }
+
+    /**
+     * Remises sans mouvement : le stock du commercial tontine d'abord.
+     * Une vente ancienne a pu sortir le stock du commercial crédit : on le reprend
+     * seulement si la ligne du commercial tontine n'existe pas.
+     */
+    private TontineStock findStockForSaleLine(Long articleId, String tontineCommercial, String saleCollector, int year) {
+        if (StringUtils.hasText(tontineCommercial)) {
+            var tontineStock = stockRepository.findByArticleIdAndCommercialAndYear(articleId, tontineCommercial, year);
+            if (tontineStock.isPresent()) {
+                return tontineStock.get();
+            }
+        }
+        if (StringUtils.hasText(saleCollector)
+                && (tontineCommercial == null || !saleCollector.equalsIgnoreCase(tontineCommercial))) {
+            var saleStock = stockRepository.findByArticleIdAndCommercialAndYear(articleId, saleCollector, year);
+            if (saleStock.isPresent()) {
+                return saleStock.get();
+            }
+        }
+        throw new CustomValidationException(
+                "Le stock tontine sorti pour cette livraison est introuvable. Annulation interrompue.");
     }
 
     private void putBack(TontineStock stock, int quantity, Long creditId, String creditReference,

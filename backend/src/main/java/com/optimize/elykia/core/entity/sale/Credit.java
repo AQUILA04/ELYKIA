@@ -17,6 +17,7 @@ import com.optimize.elykia.core.enumaration.SolvencyStatus;
 import com.optimize.elykia.core.service.carnet.CarnetVerifiable;
 import com.optimize.elykia.core.util.CreditArticleUnitPricePolicy;
 import com.optimize.elykia.core.util.MoneyUtil;
+import com.optimize.elykia.core.util.TontineDeliveryCommercial;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -625,8 +626,8 @@ public class Credit extends BaseEntity<String> implements CarnetVerifiable {
         // 13. updatable = false
         credit.setUpdatable(false);
         credit.setClient(delivery.getTontineMember().getClient());
-        // 17. collector = delivery.getTontineMember().getClient().getCollector()
-        credit.setCollector(delivery.getTontineMember().getClient().getCollector());
+        // 17. collector = commercial tontine de la livraison, pas le commercial crédit du client
+        credit.setCollector(TontineDeliveryCommercial.require(delivery));
         // Set CreditArticles from TontineDeliveryItems
         final Credit finalCredit = credit;
         Set<CreditArticles> creditArticles = delivery.getItems().stream()
