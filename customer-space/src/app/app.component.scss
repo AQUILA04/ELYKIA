@@ -77,11 +77,11 @@ ion-split-pane {
 
 .desktop-menu {
   --width: var(--elyk-sidebar-width, 264px);
-  --background: var(--elyk-navy);
+  --background: var(--elyk-sidebar-bg, var(--elyk-navy));
   border: none;
   max-width: var(--elyk-sidebar-width, 264px);
 }
 
 #main-content {
-  background: var(--elyk-cream);
+  background: var(--elyk-page-bg, var(--elyk-cream));
 }

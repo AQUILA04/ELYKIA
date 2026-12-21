@@ -42,6 +42,12 @@ def shell_exports(data: dict) -> str:
         "MOBILE_ICONS": data["mobileIcons"],
         "SUPPORT_EMAIL": data.get("supportEmail", ""),
         "LICENCE_SOCIETY": data.get("licenceSociety", data["companyName"]),
+        "PRIMARY_COLOR": data.get("primaryColor", ""),
+        "SECONDARY_COLOR": data.get("secondaryColor", ""),
+        "ACCENT_COLOR": data.get("accentColor", ""),
+        "SIDEBAR_BG_COLOR": data.get("sidebarBgColor", ""),
+        "SIDEBAR_TEXT_COLOR": data.get("sidebarTextColor", ""),
+        "BACKGROUND_COLOR": data.get("backgroundColor", ""),
     }
     lines = []
     for key, value in mapping.items():

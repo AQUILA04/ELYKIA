@@ -82,6 +82,28 @@ public class TontinePackCatalogService {
                 .toList();
     }
 
+    /**
+     * Vitrine publique : packs publiés de la session active, sans filtre d'agence,
+     * sans coût, marge, quota ni prix.
+     */
+    public List<TontinePackDtos.ShowcasePackView> listPublishedShowcase() {
+        Long sessionId = sessionRepository.findFirstByStatusOrderByYearDesc(TontineSessionStatus.ACTIVE)
+                .map(TontineSession::getId)
+                .orElse(null);
+        if (sessionId == null) {
+            return List.of();
+        }
+        return packRepository.findByTontineSessionIdAndStatusOrderByPackPriceAsc(
+                        sessionId, TontinePackStatus.PUBLISHED)
+                .stream()
+                .map(p -> new TontinePackDtos.ShowcasePackView(
+                        p.getId(),
+                        p.getName(),
+                        p.getDescription(),
+                        p.getImageObjectKey()))
+                .toList();
+    }
+
     public TontinePackDtos.PackView getPack(Long packId, boolean includeFinancials) {
         TontinePack pack = requirePack(packId);
         return toView(pack, includeFinancials);

@@ -14,6 +14,14 @@
   </div>
 
   <ng-container *ngIf="!isLoading() && dashboard() && !loadError()">
+    <section class="promo" *ngIf="promoSlide() as slide" data-testid="e2e-dashboard-promo">
+      <img *ngIf="slide.image" [src]="slide.image" [alt]="slide.title" class="promo__image" />
+      <div class="promo__copy">
+        <h2>{{ slide.title }}</h2>
+        <p>{{ slide.text }}</p>
+      </div>
+    </section>
+
     <div class="banner" *ngIf="dashboard()!.activationStatus === 'PENDING'" data-testid="e2e-dashboard-pending">
       <ion-icon name="hourglass-outline"></ion-icon>
       <div>
@@ -36,10 +44,14 @@
 
     <ng-container *ngIf="dashboard()!.activationStatus !== 'PENDING'; else pendingOnly">
       <div class="elyk-kpi-row" data-testid="e2e-dashboard-kpis">
-        <app-elyk-kpi-card label="Crédit total" [value]="fmt(dashboard()!.totalCreditAmount)" icon="wallet-outline"></app-elyk-kpi-card>
-        <app-elyk-kpi-card label="Déjà payé" [value]="fmt(dashboard()!.totalPaidAmount)" icon="checkmark-circle-outline" variant="success"></app-elyk-kpi-card>
-        <app-elyk-kpi-card label="Restant" [value]="fmt(dashboard()!.totalRemainingAmount)" icon="hourglass-outline" variant="gold"></app-elyk-kpi-card>
-        <app-elyk-kpi-card label="Prochaine échéance" [value]="fmt(dashboard()!.nextPaymentAmount)" [hint]="formattedNextDate()" icon="calendar-outline"></app-elyk-kpi-card>
+        <app-elyk-kpi-card label="Achats" [value]="fmt(dashboard()!.totalCreditAmount)" icon="bag-handle-outline"></app-elyk-kpi-card>
+        <app-elyk-kpi-card label="Crédit restant" [value]="fmt(dashboard()!.totalRemainingAmount)" icon="hourglass-outline" variant="gold"></app-elyk-kpi-card>
+        <app-elyk-kpi-card
+          label="Dernière activité"
+          [value]="lastActivityLabel()"
+          [hint]="lastActivityHint()"
+          icon="time-outline">
+        </app-elyk-kpi-card>
       </div>
 
       <div class="elyk-desktop-grid elyk-desktop-grid--sidebar" style="margin-top:24px;">
@@ -55,7 +67,8 @@
         </app-credit-progress-card>
 
         <aside class="desk-card elyk-aside-sticky" data-testid="e2e-dashboard-quick-actions">
-          <h2 style="margin:0 0 14px;font-size:16px;">Actions rapides</h2>
+          <h2 style="margin:0 0 14px;font-size:16px;">Payer mon crédit</h2>
+          <p class="desk-muted" style="margin-bottom:14px;">Réglez la prochaine échéance de votre crédit en cours.</p>
           <div class="qa-list">
             <a class="qa-btn" [class.qa-btn--disabled]="!canPayNext()" [routerLink]="canPayNext() ? ['/payment', dashboard()!.nextPaymentCreditId] : null" [queryParams]="paymentQueryParams()" data-testid="e2e-dashboard-pay-btn">
               <ion-icon name="cash-outline"></ion-icon><span>Payer</span>

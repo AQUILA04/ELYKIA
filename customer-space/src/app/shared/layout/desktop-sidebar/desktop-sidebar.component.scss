@@ -8,8 +8,8 @@
   flex-direction: column;
   height: 100%;
   width: var(--elyk-sidebar-width, 264px);
-  background: var(--elyk-navy);
-  color: #fff;
+  background: var(--elyk-sidebar-bg, var(--elyk-navy));
+  color: var(--elyk-sidebar-text, #fff);
   padding: 28px 20px 20px;
   box-sizing: border-box;
 }

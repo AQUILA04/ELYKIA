@@ -125,4 +125,38 @@ class TontinePackCatalogServiceTest {
 
         assertThrows(CustomValidationException.class, () -> service.deleteOrArchivePack(5L));
     }
+
+    @Test
+    void listPublishedShowcase_returnsPublicFieldsOnly() {
+        com.optimize.elykia.tontine.domain.TontineSession session = new com.optimize.elykia.tontine.domain.TontineSession();
+        session.setId(7L);
+        when(sessionRepository.findFirstByStatusOrderByYearDesc(
+                com.optimize.elykia.tontine.domain.TontineSessionStatus.ACTIVE))
+                .thenReturn(Optional.of(session));
+
+        TontinePack pack = new TontinePack();
+        pack.setId(3L);
+        pack.setName("Pack Famille");
+        pack.setDescription("Pour la maison");
+        pack.setImageObjectKey("packs/famille.jpg");
+        pack.setEstimatedCost(new BigDecimal("12000"));
+        pack.setEstimatedMargin(new BigDecimal("3000"));
+        pack.setPackPrice(new BigDecimal("27000"));
+        when(packRepository.findByTontineSessionIdAndStatusOrderByPackPriceAsc(7L, TontinePackStatus.PUBLISHED))
+                .thenReturn(List.of(pack));
+
+        var showcase = service.listPublishedShowcase();
+        assertEquals(1, showcase.size());
+        assertEquals("Pack Famille", showcase.get(0).name());
+        assertEquals("Pour la maison", showcase.get(0).description());
+        assertEquals("packs/famille.jpg", showcase.get(0).imageObjectKey());
+    }
+
+    @Test
+    void listPublishedShowcase_emptyWhenNoActiveSession() {
+        when(sessionRepository.findFirstByStatusOrderByYearDesc(
+                com.optimize.elykia.tontine.domain.TontineSessionStatus.ACTIVE))
+                .thenReturn(Optional.empty());
+        assertTrue(service.listPublishedShowcase().isEmpty());
+    }
 }

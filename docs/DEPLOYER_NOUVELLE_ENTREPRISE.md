@@ -2,7 +2,7 @@
 
 Une entreprise = une installation (stack Docker + base Postgres + profil entreprise). Les agences restent des sites internes. On ne fork pas le dépôt.
 
-Le pack d'identité vit dans `deploy/companies/<slug>/company.json`. Le pack livré est `amenouveve-yaveh`. Il fixe le nom launcher des APK, les domaines, l'e-mail support et les packs d'icônes. La charte (couleurs, logos, textes d'écran) se règle ensuite sans code depuis **Administration › Entreprise & Charte**.
+Le pack d'identité vit dans `deploy/companies/<slug>/company.json`. Le pack livré est `amenouveve-yaveh`. Il fixe le nom launcher des APK, les domaines, l'e-mail support, les packs d'icônes, les couleurs de départ et les visuels de l’espace client (`customerSpace` : carrousel, cartes marketing, horaires d’aide). Au premier démarrage, si `COMPANY_SLUG` désigne ce pack et que **Entreprise & Charte** a encore la palette ELYKIA non personnalisée, le backend applique les couleurs du pack. Une charte déjà personnalisée n’est jamais écrasée. **Réinitialiser la charte** restaure les couleurs du pack, pas le navy ELYKIA. Les visuels sont copiés dans le build web de l’espace client selon `COMPANY_SLUG`. La charte (couleurs, logos, textes d’écran) se règle ensuite sans code depuis **Administration › Entreprise & Charte**.
 
 ## 0. Pack, licence, DNS, APK, site, guide
 

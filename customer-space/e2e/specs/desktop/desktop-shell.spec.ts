@@ -7,6 +7,7 @@ test.describe('Desktop shell @desktop', () => {
     await expect(page.getByTestId('e2e-auth-desktop')).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('.auth-desktop__hero')).toBeVisible();
     await expect(page.getByTestId('e2e-auth-phone-input')).toBeVisible();
+    await expect(page.getByText('+228')).toBeVisible();
     await expect(page.locator('app-elyk-decor-header')).toHaveCount(0);
   });
 
@@ -15,6 +16,7 @@ test.describe('Desktop shell @desktop', () => {
     await page.goto('/dashboard');
 
     await expect(page.getByTestId('e2e-desktop-sidebar')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('e2e-desktop-topbar')).toBeVisible();
     await expect(page.getByTestId('e2e-dashboard-desktop')).toBeVisible();
     await expect(page.getByTestId('e2e-dashboard-kpis')).toBeVisible();
     await expect(page.getByTestId('e2e-dashboard-credit-card')).toBeVisible();
