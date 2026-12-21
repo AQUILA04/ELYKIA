@@ -1,0 +1,143 @@
+name: ELYKIA CD Website
+
+# Deploys only the website image after ELYKIA CI Website succeeds.
+#   main    → TEST
+#   prod/** → PROD
+# Promote copies the TEST website image to PROD.
+
+on:
+  workflow_run:
+    workflows: ["ELYKIA CI Website"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: promote or infra
+        type: choice
+        required: true
+        default: promote
+        options:
+          - promote
+          - infra
+      sha:
+        description: Commit SHA for infra deploy
+        required: false
+        default: ''
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  deploy:
+    if: |
+      (github.event_name == 'workflow_run'
+        && github.event.workflow_run.conclusion == 'success'
+        && (github.event.workflow_run.head_branch == 'main'
+            || startsWith(github.event.workflow_run.head_branch, 'prod/')))
+      || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: elykia-website-${{ ((github.event_name == 'workflow_run' && startsWith(github.event.workflow_run.head_branch, 'prod/')) || github.event.inputs.action == 'promote' || (github.event.inputs.action == 'infra' && startsWith(github.ref, 'refs/heads/prod/'))) && 'prod' || 'test' }}
+      cancel-in-progress: false
+    environment: ${{ ((github.event_name == 'workflow_run' && startsWith(github.event.workflow_run.head_branch, 'prod/')) || github.event.inputs.action == 'promote' || (github.event.inputs.action == 'infra' && startsWith(github.ref, 'refs/heads/prod/'))) && 'prod' || 'test' }}
+    name: Deploy website
+    steps:
+      - name: Resolve target and image
+        id: ctx
+        run: |
+          set -euo pipefail
+          REPO_LOWER=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')
+          EVENT='${{ github.event_name }}'
+          ACTION='${{ github.event.inputs.action }}'
+          if [ "$EVENT" = "workflow_run" ]; then
+            BRANCH='${{ github.event.workflow_run.head_branch }}'
+            SHA='${{ github.event.workflow_run.head_sha }}'
+            if [ "$BRANCH" = "main" ]; then TARGET=test; else TARGET=prod; fi
+            IMAGE="ghcr.io/${REPO_LOWER}-website:${SHA}"
+            echo "mode=ci" >> "$GITHUB_OUTPUT"
+          elif [ "$ACTION" = "promote" ]; then
+            TARGET=prod
+            IMAGE=""
+            SHA=""
+            echo "mode=promote" >> "$GITHUB_OUTPUT"
+          else
+            BRANCH='${{ github.ref_name }}'
+            SHA='${{ github.event.inputs.sha }}'
+            if [ -z "$SHA" ]; then SHA='${{ github.sha }}'; fi
+            if [ "$BRANCH" = "main" ]; then TARGET=test
+            elif [[ "$BRANCH" == prod/* ]]; then TARGET=prod
+            else
+              echo "Infra deploy is only allowed from main or prod/**" >&2
+              exit 1
+            fi
+            IMAGE=""
+            echo "mode=infra" >> "$GITHUB_OUTPUT"
+          fi
+          echo "target=$TARGET" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare SSH key
+        run: |
+          echo "$SSH_PRIVATE_KEY" > private_key
+          chmod 600 private_key
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Fetch website image for promote or infra
+        id: fetch
+        if: steps.ctx.outputs.mode != 'ci'
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.ctx.outputs.mode }}" = "promote" ]; then
+            ssh -o StrictHostKeyChecking=no -i private_key ${{ secrets.TEST_SERVER_USER }}@${{ secrets.TEST_SERVER_HOST }} \
+              "grep '^WEBSITE_IMAGE=' /opt/elykia/test/.env | cut -d= -f2-" > website.txt
+          else
+            if [ "${{ steps.ctx.outputs.target }}" = "prod" ]; then
+              HOST='${{ secrets.PROD_SERVER_HOST }}'
+              USER='${{ secrets.PROD_SERVER_USER }}'
+              ENV_PATH='/opt/elykia/prod/.env'
+            else
+              HOST='${{ secrets.TEST_SERVER_HOST }}'
+              USER='${{ secrets.TEST_SERVER_USER }}'
+              ENV_PATH='/opt/elykia/test/.env'
+            fi
+            ssh -o StrictHostKeyChecking=no -i private_key "$USER@$HOST" \
+              "grep '^WEBSITE_IMAGE=' $ENV_PATH | cut -d= -f2-" > website.txt
+          fi
+          IMAGE=$(cat website.txt)
+          if [ -z "$IMAGE" ]; then
+            echo "Could not resolve WEBSITE_IMAGE" >&2
+            exit 2
+          fi
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy website
+        run: |
+          set -euo pipefail
+          TARGET='${{ steps.ctx.outputs.target }}'
+          MODE='${{ steps.ctx.outputs.mode }}'
+          if [ "$MODE" = "ci" ]; then
+            IMAGE='${{ steps.ctx.outputs.image }}'
+          else
+            IMAGE='${{ steps.fetch.outputs.image }}'
+          fi
+          if [ "$TARGET" = "prod" ]; then
+            USER='${{ secrets.PROD_SERVER_USER }}'
+            HOST='${{ secrets.PROD_SERVER_HOST }}'
+            DEPLOY_PATH='${{ secrets.PROD_DEPLOY_PATH }}'
+          else
+            USER='${{ secrets.TEST_SERVER_USER }}'
+            HOST='${{ secrets.TEST_SERVER_HOST }}'
+            DEPLOY_PATH='${{ secrets.TEST_DEPLOY_PATH }}'
+          fi
+          echo "Deploying website $IMAGE to $TARGET"
+          ssh -o StrictHostKeyChecking=no -i private_key "$USER@$HOST" \
+            "export GHCR_USERNAME='${{ secrets.GHCR_USERNAME }}' GHCR_TOKEN='${{ secrets.GHCR_TOKEN }}' \
+             && cd $DEPLOY_PATH \
+             && ./deploy/deploy-website.sh $TARGET '$IMAGE'"
+
+      - name: Cleanup SSH key
+        if: always()
+        run: rm -f private_key website.txt

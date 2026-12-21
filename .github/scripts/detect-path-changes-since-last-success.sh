@@ -8,7 +8,7 @@
 # Required env:
 #   GH_TOKEN       — GitHub token with actions:read
 #   REPO           — owner/name
-#   WORKFLOW_FILE  — e.g. ci.yml
+#   WORKFLOW_FILE  — e.g. ci-backend.yml
 #   JOB_NAME       — exact job name that must have conclusion=success (e.g. build-frontend).
 #                    If empty, any successful workflow run on the branch is accepted.
 #   HEAD_SHA       — commit being evaluated
@@ -69,7 +69,7 @@ find_last_job_sha() {
       echo "$run_sha"
       return 0
     done < <(gh api "/repos/${REPO}/actions/workflows/${WORKFLOW_FILE}/runs?status=completed&per_page=30&page=${page}" \
-      --jq '.workflow_runs[] | select(.conclusion == "success") | [.id, .head_sha, .head_branch] | @tsv')
+      --jq '.workflow_runs[] | select(.conclusion == "success") | [.id, .head_sha, .head_branch] | @tsv' 2>/dev/null || true)
     page=$((page + 1))
   done
   return 1

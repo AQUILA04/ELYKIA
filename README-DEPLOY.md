@@ -2,6 +2,10 @@
 
 Ce document explique comment déployer l'application ELYKIA (Frontend + Backend + Base de données) en utilisant les images Docker hébergées sur GitHub Container Registry (GHCR).
 
+Les pipelines GitHub sont séparés par stack (`ci-detect.yml` puis un CI et un CD par livrable). Un déploiement automatisé frontend ou backend appelle `deploy.sh --only frontend|backend` et laisse l'autre image en place. Détail : [`README.md`](README.md) (Pipelines CI/CD) et [`deploy/EXPLOITATION.md`](deploy/EXPLOITATION.md).
+
+L'image frontend CI copie le bundle déjà compilé (`frontend/dist/`). Un `docker build` local dans `frontend/` exige donc un `npm run build -- --configuration production` préalable.
+
 ## Prérequis
 
 *   Docker et Docker Compose installés (voir `README-DOCKER-INSTALL.md`).

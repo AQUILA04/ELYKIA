@@ -1,0 +1,209 @@
+name: ELYKIA CD Backend
+
+# Deploys only the backend image after ELYKIA CI Backend succeeds.
+#   main    → TEST
+#   prod/** → PROD
+# Promote reads BACKEND_IMAGE from TEST and leaves the PROD frontend image in place.
+# Infra dispatch refreshes deploy scripts and recreates backend with the image already on the server.
+
+on:
+  workflow_run:
+    workflows: ["ELYKIA CI Backend"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: promote, infra, or stop_test
+        type: choice
+        required: true
+        default: promote
+        options:
+          - promote
+          - infra
+          - stop_test
+      sha:
+        description: Commit SHA for infra deploy
+        required: false
+        default: ''
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  deploy:
+    if: |
+      (github.event_name == 'workflow_run'
+        && github.event.workflow_run.conclusion == 'success'
+        && (github.event.workflow_run.head_branch == 'main'
+            || startsWith(github.event.workflow_run.head_branch, 'prod/')))
+      || (github.event_name == 'workflow_dispatch'
+        && (github.event.inputs.action == 'infra' || github.event.inputs.action == 'promote'))
+    runs-on: ubuntu-latest
+    concurrency:
+      group: elykia-admin-${{ ((github.event_name == 'workflow_run' && startsWith(github.event.workflow_run.head_branch, 'prod/')) || github.event.inputs.action == 'promote' || (github.event.inputs.action == 'infra' && startsWith(github.ref, 'refs/heads/prod/'))) && 'prod' || 'test' }}
+      cancel-in-progress: false
+    environment: ${{ ((github.event_name == 'workflow_run' && startsWith(github.event.workflow_run.head_branch, 'prod/')) || github.event.inputs.action == 'promote' || (github.event.inputs.action == 'infra' && startsWith(github.ref, 'refs/heads/prod/'))) && 'prod' || 'test' }}
+    name: Deploy backend
+    steps:
+      - name: Resolve target and image
+        id: ctx
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          REPO_LOWER=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')
+          EVENT='${{ github.event_name }}'
+          ACTION='${{ github.event.inputs.action }}'
+          if [ "$EVENT" = "workflow_run" ]; then
+            BRANCH='${{ github.event.workflow_run.head_branch }}'
+            SHA='${{ github.event.workflow_run.head_sha }}'
+            if [ "$BRANCH" = "main" ]; then TARGET=test; else TARGET=prod; fi
+            IMAGE="ghcr.io/${REPO_LOWER}-backend:${SHA}"
+            echo "mode=ci" >> "$GITHUB_OUTPUT"
+          elif [ "$ACTION" = "promote" ]; then
+            TARGET=prod
+            IMAGE=""
+            SHA=""
+            echo "mode=promote" >> "$GITHUB_OUTPUT"
+          else
+            BRANCH='${{ github.ref_name }}'
+            SHA='${{ github.event.inputs.sha }}'
+            if [ -z "$SHA" ]; then SHA='${{ github.sha }}'; fi
+            if [ "$BRANCH" = "main" ]; then TARGET=test
+            elif [[ "$BRANCH" == prod/* ]]; then TARGET=prod
+            else
+              echo "Infra deploy is only allowed from main or prod/**" >&2
+              exit 1
+            fi
+            IMAGE=""
+            echo "mode=infra" >> "$GITHUB_OUTPUT"
+          fi
+          echo "target=$TARGET" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+          echo "branch=${BRANCH:-}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ steps.ctx.outputs.sha || github.sha }}
+          fetch-depth: 0
+
+      - name: Detect deploy script changes
+        id: detect
+        if: steps.ctx.outputs.mode != 'promote'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          WORKFLOW_FILE: cd-backend.yml
+          JOB_NAME: Deploy backend
+          HEAD_SHA: ${{ steps.ctx.outputs.sha }}
+          HEAD_BRANCH: ${{ steps.ctx.outputs.branch }}
+        run: |
+          set -euo pipefail
+          chmod +x .github/scripts/cd-detect-deploy-changes.sh
+          RESULT=$(.github/scripts/cd-detect-deploy-changes.sh \
+            'deploy/deploy.sh' 'deploy/rollback.sh' 'deploy/pre-deploy.sh' \
+            'deploy/docker-compose.test.yml' 'deploy/docker-compose.prod.yml' \
+            'deploy/fix-backend-bind-mounts.sh' 'deploy/update-deploy.sh')
+          echo "force_update=$RESULT" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare SSH key
+        run: |
+          echo "$SSH_PRIVATE_KEY" > private_key
+          chmod 600 private_key
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Fetch images for promote or infra
+        id: fetch
+        if: steps.ctx.outputs.mode != 'ci'
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.ctx.outputs.mode }}" = "promote" ]; then
+            ssh -o StrictHostKeyChecking=no -i private_key ${{ secrets.TEST_SERVER_USER }}@${{ secrets.TEST_SERVER_HOST }} \
+              "grep '^BACKEND_IMAGE=' /opt/elykia/test/releases/test_current.txt | cut -d= -f2-" > backend.txt
+            IMAGE=$(cat backend.txt)
+          else
+            if [ "${{ steps.ctx.outputs.target }}" = "prod" ]; then
+              HOST='${{ secrets.PROD_SERVER_HOST }}'
+              USER='${{ secrets.PROD_SERVER_USER }}'
+              ENV_PATH='/opt/elykia/prod/.env'
+            else
+              HOST='${{ secrets.TEST_SERVER_HOST }}'
+              USER='${{ secrets.TEST_SERVER_USER }}'
+              ENV_PATH='/opt/elykia/test/.env'
+            fi
+            ssh -o StrictHostKeyChecking=no -i private_key "$USER@$HOST" \
+              "grep '^BACKEND_IMAGE=' $ENV_PATH | cut -d= -f2-" > backend.txt
+            IMAGE=$(cat backend.txt)
+          fi
+          if [ -z "$IMAGE" ]; then
+            echo "Could not resolve BACKEND_IMAGE" >&2
+            exit 2
+          fi
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy backend
+        run: |
+          set -euo pipefail
+          TARGET='${{ steps.ctx.outputs.target }}'
+          MODE='${{ steps.ctx.outputs.mode }}'
+          if [ "$MODE" = "ci" ]; then
+            IMAGE='${{ steps.ctx.outputs.image }}'
+          else
+            IMAGE='${{ steps.fetch.outputs.image }}'
+          fi
+          FORCE=""
+          if [ "$MODE" = "infra" ] || [ "${{ steps.detect.outputs.force_update }}" = "true" ]; then
+            FORCE="-fu"
+          fi
+          if [ "$TARGET" = "prod" ]; then
+            USER='${{ secrets.PROD_SERVER_USER }}'
+            HOST='${{ secrets.PROD_SERVER_HOST }}'
+            DEPLOY_PATH='${{ secrets.PROD_DEPLOY_PATH }}'
+          else
+            USER='${{ secrets.TEST_SERVER_USER }}'
+            HOST='${{ secrets.TEST_SERVER_HOST }}'
+            DEPLOY_PATH='${{ secrets.TEST_DEPLOY_PATH }}'
+          fi
+          echo "Deploying backend $IMAGE to $TARGET"
+          ssh -o StrictHostKeyChecking=no -i private_key "$USER@$HOST" \
+            "export GHCR_USERNAME='${{ secrets.GHCR_USERNAME }}' GHCR_TOKEN='${{ secrets.GHCR_TOKEN }}' \
+             && cd $DEPLOY_PATH \
+             && ./deploy/deploy.sh $FORCE --only backend $TARGET '' '$IMAGE'"
+
+      - name: Cleanup SSH key
+        if: always()
+        run: rm -f private_key backend.txt
+
+  stop-test:
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.action == 'stop_test'
+    runs-on: ubuntu-latest
+    name: Stop test stack
+    environment: test
+    steps:
+      - name: Prepare SSH key
+        run: |
+          echo "$SSH_PRIVATE_KEY" > private_key
+          chmod 600 private_key
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Stop test stack
+        env:
+          TEST_USER: ${{ secrets.TEST_SERVER_USER }}
+          TEST_HOST: ${{ secrets.TEST_SERVER_HOST }}
+          TEST_PATH: ${{ secrets.TEST_DEPLOY_PATH }}
+        run: |
+          set -euo pipefail
+          ssh -o StrictHostKeyChecking=no -i private_key "$TEST_USER@$TEST_HOST" \
+            "cd '$TEST_PATH/deploy' \
+             && docker compose -f docker-compose.test.yml --project-name elykia-test --env-file /opt/elykia/test/.env down \
+             && { [ ! -f docker-compose.customer-space-test.yml ] \
+                  || CUSTOMER_SPACE_IMAGE=unused docker compose -f docker-compose.customer-space-test.yml --project-name customer-space-test --env-file /opt/elykia/test/.env down; }"
+
+      - name: Cleanup
+        if: always()
+        run: rm -f private_key

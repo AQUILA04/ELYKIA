@@ -18,6 +18,14 @@ STACK_DIR="/opt/elykia/$ENV"
 ENV_FILE="$STACK_DIR/.env"
 RELEASES_DIR="$STACK_DIR/releases"
 
+LOCK_FILE="$STACK_DIR/deploy.lock"
+mkdir -p "$STACK_DIR"
+exec 9>"$LOCK_FILE"
+if ! flock -w 900 9; then
+  echo "Error: could not acquire deploy lock $LOCK_FILE" >&2
+  exit 1
+fi
+
 if [ ! -d "$RELEASES_DIR" ]; then
   echo "Releases directory not found: $RELEASES_DIR" >&2
   echo "Expected release metadata from deploy.sh (not under deploy/releases/)." >&2

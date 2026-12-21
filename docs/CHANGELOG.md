@@ -9,6 +9,21 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Docs & Infra — 2026-12-21
+
+### Ajouté
+- **CI/CD par stack** : `ci-detect.yml` analyse les chemins modifiés et ne lance que les CI concernées (`ci-backend`, `ci-frontend`, `ci-mobile`, `ci-customer-space`, `ci-website`). Chaque CI réussi sur `main` ou `prod/**` déclenche uniquement son CD. L’espace client a deux CD parallèles après le même CI : web (`cd-customer-space-web.yml`) et APK (`cd-customer-space-apk.yml`). Chaque CD a son promote TEST → PROD.
+- `deploy.sh --only frontend|backend` : un déploiement ne recrée que le service demandé ; un verrou `flock` sérialise frontend et backend sur le même environnement.
+
+### Modifié
+- Les images GHCR sont déployées par le SHA du CI qui vient de réussir, sans parcourir l’historique GHCR.
+- Le frontend CI compile le bundle une fois ; l’image nginx copie `dist/`.
+- Les E2E web partent après un CD TEST frontend ou backend. Play Store écoute le CD APK espace client.
+- `migration-develop` lance les CI (PR et push) sans CD.
+
+### Supprimé
+- Workflows groupés `ci.yml`, `cd.yml`, `build-mobile-apk.yml` et `build-customer-space-apk.yml`.
+
 ## Backend — [2.47.1] — 2026-12-18
 
 Corrections issues du lot 1 (multi-instances).
@@ -44,6 +59,11 @@ Préparation au déploiement multi-instances (lot 1, migration Flyway `V126`).
 - **Licences** : `create`, `deploy` et `initialize` exigent l'en-tête `X-Vendor-Key` (`SECURITY_LICENCE_VENDOR_KEY`) ; sans clé configurée elles sont fermées. `renew` et `validate` restent publics, avec limitation des tentatives.
 - **`/api/test`** : contrôleur supprimé.
 - **Actuator** : Traefik (test et prod) ne publie plus que `/api/actuator/health` ; les métriques restent sur le réseau Docker.
+
+## Frontend — [3.31.1] — 2026-12-21
+
+### Modifié
+- **Image Docker** : le bundle de production est compilé une fois dans le CI frontend ; l’image nginx copie `dist/optimize-elykia-ui` au lieu de relancer `npm ci` et `ng build`.
 
 ## Frontend — [3.31.0] — 2026-12-17
 

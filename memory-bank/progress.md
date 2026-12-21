@@ -12,7 +12,7 @@
 - Mobile terrain local-first (commercial et chef de recouvrement, SQLite `v47` avec règles de validation en cache et renouvellement hors ligne prioritaire), synchro, sauvegarde locale, contrôle de version APK au login.
 - Espace client Android et web : achats, catalogue, panier, tontine, Mobile Money, OTP, pages confidentialité et suppression de compte.
 - Elykia IA branchée (`/ai-chat`, API `api/v1/ai`), catalogue de schéma (122 tables) et index du guide (421 chunks). Fournisseur cloud optionnel.
-- CI images, CD test/prod Contabo, E2E web après le test, APK mobile et espace client, gitleaks.
+- CI/CD par stack (`ci-detect` + CI/CD dédiés), CD TEST/PROD Contabo, E2E web après CD frontend ou backend TEST, APK mobile et espace client (web et APK découplés), gitleaks.
 - Guide utilisateur par profil, servi dans l’admin (`frontend/src/user-guide/`) et indexé pour l’IA.
 
 ## Points d’attention (pas une liste de bugs ouverts)

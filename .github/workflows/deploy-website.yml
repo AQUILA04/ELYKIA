@@ -4,8 +4,9 @@ name: Deploy website from main
 # amenouveve-yaveh.com). Uses the last website image published from main.
 # Does not deploy the frontend or the backend.
 #
-# The automatic path stays in cd.yml: ELYKIA CD Pipeline deploys the site to
-# prod only after a successful CI run on a prod/** branch.
+# The automatic path stays in cd-website.yml: ELYKIA CD Website deploys the
+# site after a successful website CI on main (TEST) or prod/** (PROD).
+# Promote TEST → PROD is the workflow_dispatch of cd-website.yml.
 
 on:
   workflow_dispatch:

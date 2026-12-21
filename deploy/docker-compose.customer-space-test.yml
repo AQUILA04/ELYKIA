@@ -1,6 +1,6 @@
 # CUSTOMER-SPACE WEB — TEST stack — project name: customer-space-test
 # Domain: clients-test.amenouveve-yaveh.com (shared Traefik, Cloudflare DNS-01)
-# Deploy: deploy/deploy-customer-space.sh test <image>  (CI: build-customer-space-apk.yml)
+# Deploy: deploy/deploy-customer-space.sh test <image>  (CD: cd-customer-space-web.yml)
 # Stop:   docker compose -f docker-compose.customer-space-test.yml --project-name customer-space-test \
 #           --env-file /opt/elykia/test/.env down
 services:

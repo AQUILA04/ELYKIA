@@ -1,0 +1,112 @@
+name: ELYKIA CI Website
+
+# Dispatched by ci-detect.yml when website paths changed.
+# CD Website listens to this workflow on main / prod/**.
+
+on:
+  pull_request:
+    branches: [ main, develop, migration-develop, 'release/**' ]
+    paths:
+      - 'website/**'
+      - '.github/workflows/ci-website.yml'
+      - '.github/workflows/ci-detect.yml'
+      - 'deploy/deploy-website.sh'
+      - '.github/scripts/detect-ci-stacks.sh'
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit SHA to build
+        required: false
+        default: ''
+      source_event:
+        description: pull_request or push
+        required: false
+        default: push
+      base_sha:
+        description: PR base SHA
+        required: false
+        default: ''
+      head_ref:
+        description: Branch or PR head ref
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: ci-website-${{ inputs.head_ref || github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || inputs.source_event == 'pull_request' }}
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  build-website:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve SHA
+        id: rev
+        run: |
+          SHA='${{ inputs.sha }}'
+          if [ -z "$SHA" ]; then SHA='${{ github.event.pull_request.head.sha || github.sha }}'; fi
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          if [ '${{ github.event_name }}' = 'pull_request' ]; then
+            echo "source_event=pull_request" >> "$GITHUB_OUTPUT"
+          else
+            echo "source_event=${{ inputs.source_event || 'push' }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ steps.rev.outputs.sha }}
+          fetch-depth: 1
+
+      - name: Set lowercase image name
+        run: |
+          echo "IMAGE_NAME_LOWER=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to the Container registry
+        if: steps.rev.outputs.source_event != 'pull_request'
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata (tags, labels) for Docke
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_LOWER }}-website
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v7
+        with:
+          context: ./website
+          push: ${{ steps.rev.outputs.source_event != 'pull_request' }}
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_LOWER }}-website:${{ steps.rev.outputs.sha }}
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_LOWER }}-website:latest
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=website
+          cache-to: type=gha,mode=max,scope=website
+
+  ci-success:
+    needs: [build-website]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require website build success
+        run: |
+          if [ "${{ needs.build-website.result }}" != "success" ]; then
+            echo "::error::build-website ended with ${{ needs.build-website.result }}"
+            exit 1
+          fi
+          echo "Website CI succeeded"

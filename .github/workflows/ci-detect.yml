@@ -1,0 +1,142 @@
+name: ELYKIA CI Detect
+
+# Pre-analysis: inspect changed paths and dispatch only the matching stack CIs.
+# On push, CIs are workflow_dispatch-only so a frontend-only change neve
+# starts backend / mobile / customer-space / website pipelines.
+# On pull_request, each CI also listens with path filters so GitHub can
+# attach the checks to the PR. Detect does not dispatch on pull_request.
+#
+# Push window is last successful stack CI .. HEAD (not last push only).
+# PR window is the pull request base..head diff.
+#
+# CD runs only on main (TEST) and prod/** (PROD). Other branches, including
+# migration-develop, get CI only. A deploy/ change with no app rebuild still
+# dispatches the matching infra CD on those deploy branches.
+
+on:
+  push:
+    branches: [ main, develop, migration-develop, 'release/**', 'prod/**' ]
+  pull_request:
+    branches: [ main, develop, migration-develop, 'release/**' ]
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ci-detect-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.detect.outputs.backend }}
+      frontend: ${{ steps.detect.outputs.frontend }}
+      mobile: ${{ steps.detect.outputs.mobile }}
+      customer_space: ${{ steps.detect.outputs.customer_space }}
+      website: ${{ steps.detect.outputs.website }}
+      deploy_admin: ${{ steps.detect.outputs.deploy_admin }}
+      deploy_customer_space: ${{ steps.detect.outputs.deploy_customer_space }}
+      deploy_website: ${{ steps.detect.outputs.deploy_website }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Detect stacks
+        id: detect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          HEAD_BRANCH: ${{ github.head_ref || github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          chmod +x .github/scripts/detect-ci-stacks.sh .github/scripts/detect-path-changes-since-last-success.sh
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            .github/scripts/detect-ci-stacks.sh pr "$BASE_SHA" "$HEAD_SHA" | tee /tmp/detect.out
+          else
+            .github/scripts/detect-ci-stacks.sh push | tee /tmp/detect.out
+          fi
+          grep -E '^(backend|frontend|mobile|customer_space|website|deploy_admin|deploy_customer_space|deploy_website)=' /tmp/detect.out >> "$GITHUB_OUTPUT"
+
+      - name: Dispatch matching CIs
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          DISPATCH_REF: ${{ github.head_ref || github.ref_name }}
+          BACKEND: ${{ steps.detect.outputs.backend }}
+          FRONTEND: ${{ steps.detect.outputs.frontend }}
+          MOBILE: ${{ steps.detect.outputs.mobile }}
+          CUSTOMER_SPACE: ${{ steps.detect.outputs.customer_space }}
+          WEBSITE: ${{ steps.detect.outputs.website }}
+        run: |
+          set -euo pipefail
+          SOURCE_EVENT="$EVENT_NAME"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            SOURCE_EVENT="push"
+          fi
+          dispatch_ci() {
+            local flag="$1"
+            local workflow="$2"
+            if [ "$flag" != "true" ]; then
+              echo "Skip $workflow"
+              return 0
+            fi
+            echo "Dispatch $workflow sha=$HEAD_SHA ref=$DISPATCH_REF event=$SOURCE_EVENT"
+            gh workflow run "$workflow" --ref "$DISPATCH_REF" \
+              -f sha="$HEAD_SHA" \
+              -f source_event="$SOURCE_EVENT" \
+              -f base_sha="${BASE_SHA:-}" \
+              -f head_ref="$DISPATCH_REF"
+          }
+          dispatch_ci "$BACKEND" ci-backend.yml
+          dispatch_ci "$FRONTEND" ci-frontend.yml
+          dispatch_ci "$MOBILE" ci-mobile.yml
+          dispatch_ci "$CUSTOMER_SPACE" ci-customer-space.yml
+          dispatch_ci "$WEBSITE" ci-website.yml
+
+      - name: Dispatch infra CD when only deploy scripts changed
+        if: github.event_name == 'push' && (github.ref_name == 'main' || startsWith(github.ref_name, 'prod/'))
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.sha }}
+          DISPATCH_REF: ${{ github.ref_name }}
+          BACKEND: ${{ steps.detect.outputs.backend }}
+          FRONTEND: ${{ steps.detect.outputs.frontend }}
+          WEBSITE: ${{ steps.detect.outputs.website }}
+          CUSTOMER_SPACE: ${{ steps.detect.outputs.customer_space }}
+          DEPLOY_ADMIN: ${{ steps.detect.outputs.deploy_admin }}
+          DEPLOY_CUSTOMER_SPACE: ${{ steps.detect.outputs.deploy_customer_space }}
+          DEPLOY_WEBSITE: ${{ steps.detect.outputs.deploy_website }}
+        run: |
+          set -euo pipefail
+          dispatch_infra() {
+            local workflow="$1"
+            echo "Dispatch infra $workflow sha=$HEAD_SHA ref=$DISPATCH_REF"
+            gh workflow run "$workflow" --ref "$DISPATCH_REF" \
+              -f action=infra \
+              -f sha="$HEAD_SHA"
+          }
+          # App CI, when dispatched, will start the matching CD after success.
+          # Infra-only deploys skip CI and refresh the running stack.
+          if [ "$DEPLOY_ADMIN" = "true" ] && [ "$BACKEND" != "true" ]; then
+            dispatch_infra cd-backend.yml
+          fi
+          if [ "$DEPLOY_ADMIN" = "true" ] && [ "$FRONTEND" != "true" ]; then
+            dispatch_infra cd-frontend.yml
+          fi
+          if [ "$DEPLOY_CUSTOMER_SPACE" = "true" ] && [ "$CUSTOMER_SPACE" != "true" ]; then
+            dispatch_infra cd-customer-space-web.yml
+          fi
+          if [ "$DEPLOY_WEBSITE" = "true" ] && [ "$WEBSITE" != "true" ]; then
+            dispatch_infra cd-website.yml
+          fi

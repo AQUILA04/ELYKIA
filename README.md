@@ -158,17 +158,25 @@ $env:E2E_SKIP_WEB_SERVER="1"; npm run test:e2e:golden
 
 ### CI
 
-Le workflow **ELYKIA QA — E2E Web** (`.github/workflows/e2e.yml`) s'exécute après un déploiement TEST réussi, en parallèle du build APK mobile.
+Le workflow **ELYKIA QA — E2E Web** (`.github/workflows/e2e.yml`) s'exécute après un déploiement TEST frontend ou backend réussi, en parallèle du CD APK mobile.
 
 ## Pipelines CI/CD
 
 | Workflow | Déclencheur | Rôle |
 |----------|-------------|------|
-| `ci.yml` | Push / PR sur `main`, `develop`, `release/**` | Build images Docker frontend/backend (gate de déploiement) |
-| `ci-mobile.yml` | Push / PR sur `main`, `develop`, `release/**` | CI mobile (E2E + APK debug, n'empêche pas le CD) |
-| `cd.yml` | Après CI deploy réussi | Déploiement TEST (`main`) ou PROD (`prod/**`) |
-| `e2e.yml` | Après CD TEST réussi | Tests E2E Playwright (smoke + golden path) |
-| `build-mobile-apk.yml` | Après CD + ci-mobile réussis | Build APK Android signé |
+| `ci-detect.yml` | Push / PR (`main`, `develop`, `migration-develop`, `release/**`, push `prod/**`) | Pré-analyse des chemins ; lance uniquement les CI des stacks touchées |
+| `ci-backend.yml` | Detect (push) ou PR si `backend/` change | Tests backend + image GHCR |
+| `ci-frontend.yml` | Detect (push) ou PR si `frontend/` ou `user-guide/` change | Tests frontend + image GHCR |
+| `ci-mobile.yml` | Detect (push) ou PR si `mobile/` change | CI mobile (E2E + APK debug) |
+| `ci-customer-space.yml` | Detect (push) ou PR si `customer-space/` change | CI espace client |
+| `ci-website.yml` | Detect (push) ou PR si `website/` change | Image du site vitrine |
+| `cd-backend.yml` / `cd-frontend.yml` / `cd-website.yml` | CI de la même stack réussi | Déploiement TEST (`main`) ou PROD (`prod/**`) ; promote manuel |
+| `cd-customer-space-web.yml` | CI customer-space réussi | Déploiement web `clients[-test]` |
+| `cd-customer-space-apk.yml` | CI customer-space réussi | APK signé MinIO, indépendant du web |
+| `cd-mobile.yml` | CI mobile réussi | APK signé MinIO |
+| `e2e.yml` | Après CD TEST frontend ou backend | Tests E2E Playwright (smoke + golden path) |
+
+`migration-develop` : CI seulement, pas de CD.
 
 Voir [`README-DEPLOY.md`](README-DEPLOY.md) pour le déploiement serveur.
 
