@@ -8,6 +8,7 @@ import com.optimize.elykia.core.dto.CreateStockRequestFromDeliveriesDto;
 import com.optimize.elykia.core.dto.PartialDeliveryResponseDTO;
 import com.optimize.elykia.core.dto.PendingOrderStockPreviewDto;
 import com.optimize.elykia.core.service.stock.StockExportService;
+import com.optimize.elykia.core.service.stock.StockTontineRequestManualCreateService;
 import com.optimize.elykia.core.service.stock.StockTontineRequestService;
 import com.optimize.elykia.core.dto.tontine.gap.TontineStockGapCreatedDto;
 import com.optimize.elykia.core.service.tontine.TontineDeliveryStockRequestService;
@@ -36,13 +37,14 @@ import org.springframework.http.MediaType;
 public class StockTontineRequestController {
 
     private final StockTontineRequestService service;
+    private final StockTontineRequestManualCreateService manualCreateService;
     private final StockExportService stockExportService;
     private final TontineDeliveryStockRequestService deliveryStockRequestService;
     private final TontineStockGapService stockGapService;
 
     @PostMapping("/create")
     public ResponseEntity<StockTontineRequest> createRequest(@RequestBody StockTontineRequest request) {
-        return ResponseEntity.ok(service.save(request));
+        return ResponseEntity.ok(manualCreateService.create(request));
     }
 
     @PostMapping("/from-deliveries/preview")

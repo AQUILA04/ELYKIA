@@ -18,6 +18,7 @@ import { StockRequestFormComponent } from '../components/request-form/stock-requ
 import { CreateStockReturnPayload } from '../models/stock-return.model';
 import { StockReturnFormComponent } from '../components/return-form/stock-return-form.component';
 import { LoggerService } from '../../../core/services/logger.service';
+import { createClientRequestId } from '../utils/client-request-id.util';
 
 /** Active content tab on the dashboard. */
 export type DashboardTab = 'requests' | 'returns';
@@ -47,6 +48,8 @@ export class StockDashboardComponent implements OnInit, OnDestroy, ViewWillEnter
 
   cancellingId: number | null = null;
   currentContext: OperationalContext = 'STANDARD';
+  /** Conservé après un échec réseau pour qu'un nouvel essai réutilise la même clé. */
+  pendingTontineClientRequestId: string | null = null;
 
   /** ── Search & Filters ── */
   searchQuery: string = '';
@@ -267,8 +270,13 @@ export class StockDashboardComponent implements OnInit, OnDestroy, ViewWillEnter
   }
 
   onCreateTontineRequestSubmit(payload: CreateTontineRequestPayload) {
-    this.stockApiService.createTontineRequest(payload).subscribe({
+    const clientRequestId = this.pendingTontineClientRequestId
+      ?? payload.clientRequestId
+      ?? createClientRequestId();
+    this.pendingTontineClientRequestId = clientRequestId;
+    this.stockApiService.createTontineRequest({ ...payload, clientRequestId }).subscribe({
       next: async () => {
+        this.pendingTontineClientRequestId = null;
         await this.log.log('Tontine stock request created successfully');
         this.stockStateService.setContext('TONTINE'); // Refresh list
       },

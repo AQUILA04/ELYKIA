@@ -56,6 +56,13 @@ public interface TontineDeliveryRepository extends JpaRepository<TontineDelivery
             """)
     List<TontineDelivery> findAllWithItemsByIdIn(@Param("ids") Collection<Long> ids);
 
+    /**
+     * Verrou de ligne sur {@code tontine_delivery} seulement, dans l'ordre des identifiants
+     * pour éviter les interblocages. À prendre avant de tester un lien de demande actif.
+     */
+    @Query(value = "SELECT id FROM tontine_delivery WHERE id IN (:ids) ORDER BY id FOR UPDATE", nativeQuery = true)
+    List<Number> lockByIdsOrdered(@Param("ids") Collection<Long> ids);
+
     boolean existsByTontineMemberId(Long memberId);
 
     /**

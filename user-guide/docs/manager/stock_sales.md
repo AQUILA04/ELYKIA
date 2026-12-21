@@ -82,6 +82,7 @@ Le réapprovisionnement suit un flux rigoureux en 3 étapes : **Création $\righ
 1. **Étape 1 : Création (Statut « Créée »)** :
    * Le commercial (ou le gestionnaire) soumet une demande via le bouton **« Nouvelle demande »** en sélectionnant le commercial destinataire, les articles et les quantités voulues.
    * La demande est en attente d'approbation hiérarchique. Le créateur ou le gestionnaire peut encore la **Modifier** ou l'**Annuler**.
+   * Pour une demande **Tontine** saisie à la main, un second envoi identique dans les cinq minutes est refusé tant que la première est encore **Créée** ou **Validée**. Le message cite la référence déjà créée. Après **Annuler** ou **Refuser**, une nouvelle demande identique peut être enregistrée. Un nouvel essai après une coupure réseau ne crée pas une seconde demande.
 2. **Étape 2 : Validation gestionnaire (Statut « Validée »)** :
    * Le gestionnaire contrôle la disponibilité physique en magasin et les encours du commercial, puis clique sur le bouton vert **« Valider »**.
    * La demande passe à l'état **Validée**. La marchandise est alors réservée au magasin.

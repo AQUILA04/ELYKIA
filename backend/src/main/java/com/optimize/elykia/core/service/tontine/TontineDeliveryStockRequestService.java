@@ -53,6 +53,7 @@ public class TontineDeliveryStockRequestService {
     }
 
     public List<StockTontineRequest> create(List<Long> deliveryIds) {
+        lockDeliveries(deliveryIds);
         return createFor(loadEligible(deliveryIds, true));
     }
 
@@ -78,6 +79,9 @@ public class TontineDeliveryStockRequestService {
 
     public List<StockTontineRequest> createFromFiltered(LocalDateTime dateFrom, LocalDateTime dateTo,
             LocalDate plannedFrom, LocalDate plannedTo, String commercial, String search) {
+        List<Long> matched = deliveryWebService.findOpenIdsForStockRequest(
+                dateFrom, dateTo, plannedFrom, plannedTo, commercial, search);
+        lockDeliveries(matched);
         List<TontineDelivery> deliveries = loadEligibleFiltered(dateFrom, dateTo, plannedFrom, plannedTo, commercial, search);
         if (deliveries.isEmpty()) {
             throw new CustomValidationException(
@@ -88,12 +92,28 @@ public class TontineDeliveryStockRequestService {
 
     public List<StockTontineRequest> createFromPending(LocalDateTime dateFrom, LocalDateTime dateTo,
             LocalDate plannedFrom, LocalDate plannedTo, String commercial, String search) {
+        List<Long> pendingIds = deliveryWebService.findPending(dateFrom, dateTo, plannedFrom, plannedTo, commercial, search)
+                .stream()
+                .map(TontineDelivery::getId)
+                .toList();
+        lockDeliveries(pendingIds);
         List<TontineDelivery> deliveries = loadEligiblePending(dateFrom, dateTo, plannedFrom, plannedTo, commercial, search);
         if (deliveries.isEmpty()) {
             throw new CustomValidationException(
                     "Aucune livraison en attente éligible pour une demande de stock.");
         }
         return createFor(deliveries);
+    }
+
+    private void lockDeliveries(Collection<Long> deliveryIds) {
+        if (deliveryIds == null || deliveryIds.isEmpty()) {
+            return;
+        }
+        List<Long> ordered = deliveryIds.stream().filter(id -> id != null).distinct().sorted().toList();
+        if (ordered.isEmpty()) {
+            return;
+        }
+        deliveryRepository.lockByIdsOrdered(ordered);
     }
 
     private PendingOrderStockPreviewDto previewOf(List<PendingOrderStockPreviewDto.Group> groups) {

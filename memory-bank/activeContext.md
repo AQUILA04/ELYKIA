@@ -1,10 +1,12 @@
 # Contexte actif
 
-Arrêt au **2026-12-18** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
+Arrêt au **2026-12-21** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
 
 ## Versions en tête
 
-- Frontend **2.76.0** — Backend **1.74.2** — Mobile **2.59.0** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.76.1** — Backend **1.74.3** — Mobile **2.59.1** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Demande de sortie tontine en double** (2026-12-21, Backend 1.74.3, Frontend 2.76.1, Mobile 2.59.1). `POST /stock-tontine-request/create` accepte `clientRequestId` (`V062`, index unique partiel). Un second envoi avec la même clé renvoie la demande déjà créée. Sans clé, une demande manuelle identique encore Créée ou Validée, créée depuis moins de cinq minutes, est refusée en citant la référence. Annulée et Refusée ne bloquent pas. Les créations depuis les commandes et le manque restent hors de ce contrôle. Les livraisons sont verrouillées (`FOR UPDATE`, ordre d'id) avant le contrôle de lien. La référence TRQ reprend l'id IDENTITY, sans `max(id)+1`.
 
 - **Remise tontine concurrente** (2026-12-18, Backend 1.74.2). `deliverDelivery` et `distributeTontineDelivery` verrouillent la ligne `tontine_member` (`SELECT id … FOR UPDATE`) avant de lire le statut. La seconde remise, y compris reliquat 0, refuse en 409 sans vente ni stock ni rapport. La livraison directe reconnaît le doublon avant le contrôle de session : la première remise a pu terminer la session. L'annulation d'une remise prend le même verrou. `POST …/cancel-delivered` annule toutes les ventes liées par les mouvements `TONTINE_DELIVERY` de la livraison : sur le doublon de production (livraison 662, TC268844218), il annulerait aussi TC268843140. Le nettoyage de la seule vente en trop n'est pas fait par cette livraison.
 

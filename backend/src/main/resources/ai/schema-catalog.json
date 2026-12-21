@@ -1219,6 +1219,30 @@
       ]
     },
     {
+      "name": "stock_tontine_request",
+      "description": "Demande de sortie de stock tontine du magasin vers un commercial",
+      "synonyms": [
+        "demande stock tontine",
+        "sortie stock tontine",
+        "TRQ"
+      ],
+      "rowLevelFilter": "collector",
+      "columns": [
+        { "name": "id", "type": "bigint" },
+        { "name": "reference", "type": "varchar" },
+        { "name": "client_request_id", "type": "varchar", "description": "Clé d'idempotence de la création manuelle. Vide pour les anciens clients." },
+        { "name": "collector", "type": "varchar", "synonyms": ["commercial"] },
+        { "name": "note", "type": "varchar" },
+        { "name": "request_date", "type": "date" },
+        { "name": "validation_date", "type": "date" },
+        { "name": "delivery_date", "type": "date" },
+        { "name": "accounting_date", "type": "date" },
+        { "name": "total_sale_price", "type": "double" },
+        { "name": "total_purchase_price", "type": "double" },
+        { "name": "status", "type": "varchar", "description": "CREATED, VALIDATED, DELIVERED, CANCELLED, REFUSED" }
+      ]
+    },
+    {
       "name": "stock_tontine_request_delivery",
       "description": "Lien entre une demande de sortie de stock tontine et une ou plusieurs commandes de livraison",
       "synonyms": [

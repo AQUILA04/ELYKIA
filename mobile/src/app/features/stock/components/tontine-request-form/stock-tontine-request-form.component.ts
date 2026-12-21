@@ -3,6 +3,7 @@ import { ModalController } from '@ionic/angular';
 import { CreateTontineRequestPayload, TontineRequestItemPayload } from '../../models/stock-tontine-request.model';
 import { ArticleService } from '../../../../core/services/article.service';
 import { Article } from '../../../../models/article.model';
+import { createClientRequestId } from '../../utils/client-request-id.util';
 
 @Component({
   selector: 'app-stock-tontine-request-form',
@@ -17,6 +18,7 @@ export class StockTontineRequestFormComponent {
 
   items: TontineRequestItemPayload[] = [];
   availableArticles: Article[] = [];
+  clientRequestId = createClientRequestId();
 
   // Note: Client and Contract references do not exist on StockTontineRequest entity
   // as per backend code inspection. We are omitting them to ensure alignment with
@@ -97,7 +99,8 @@ export class StockTontineRequestFormComponent {
     if (!this.isValid || this.isSubmitting) return;
 
     const payload: CreateTontineRequestPayload = {
-      items: this.items
+      items: this.items,
+      clientRequestId: this.clientRequestId
     };
 
     this.formSubmit.emit(payload);

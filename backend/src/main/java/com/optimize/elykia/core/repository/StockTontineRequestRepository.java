@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -31,6 +32,32 @@ public interface StockTontineRequestRepository extends GenericRepository<StockTo
 
     @Query("SELECT max(s.id) FROM StockTontineRequest s")
     Long findMaxId();
+
+    @Query("SELECT DISTINCT s FROM StockTontineRequest s "
+            + "LEFT JOIN FETCH s.items i "
+            + "LEFT JOIN FETCH i.article "
+            + "WHERE s.clientRequestId = :clientRequestId")
+    Optional<StockTontineRequest> findByClientRequestIdWithItems(@Param("clientRequestId") String clientRequestId);
+
+    /**
+     * Demandes manuelles encore ouvertes d'un commercial, créées depuis {@code since}.
+     * Une demande liée à au moins une commande (from-deliveries / manque) est exclue.
+     */
+    @Query("SELECT DISTINCT s FROM StockTontineRequest s "
+            + "LEFT JOIN FETCH s.items i "
+            + "LEFT JOIN FETCH i.article "
+            + "WHERE s.collector = :collector "
+            + "AND s.status IN :statuses "
+            + "AND s.createdDate >= :since "
+            + "AND NOT EXISTS ("
+            + "  SELECT 1 FROM StockTontineRequestDeliveryLink l "
+            + "  WHERE l.stockTontineRequest = s "
+            + "  AND l.state <> com.optimize.common.entities.enums.State.DELETED"
+            + ")")
+    List<StockTontineRequest> findRecentManualOpenByCollector(
+            @Param("collector") String collector,
+            @Param("statuses") Collection<StockRequestStatus> statuses,
+            @Param("since") LocalDateTime since);
 
     @Query("SELECT new com.optimize.elykia.core.dto.StockRequestExportDTO(" +
             "CONCAT(COALESCE(i.itemName, CONCAT(a.type, ': ', a.marque, ' ', a.model, ' ', a.name)), " +
