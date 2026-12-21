@@ -15,6 +15,7 @@ describe('CartPage', () => {
   const article = { id: 'art-1', name: 'TV', category: 'X', creditSalePrice: 10000, available: true };
 
   beforeEach(async () => {
+    sessionStorage.clear();
     await TestBed.configureTestingModule({
       imports: [CartPage, IonicModule.forRoot(), RouterTestingModule],
       providers: [
@@ -37,6 +38,8 @@ describe('CartPage', () => {
     cart.add(article);
     fixture = TestBed.createComponent(CartPage);
   });
+
+  afterEach(() => sessionStorage.clear());
 
   it('shows cart lines and submits order', async () => {
     fixture.detectChanges();
