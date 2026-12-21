@@ -48,8 +48,19 @@ describe('StockTontineRequestFormComponent', () => {
     component.onSubmit();
 
     expect(component.formSubmit.emit).toHaveBeenCalledWith({
-      items: [{ article: { id: 12 }, quantity: 5 }]
+      items: [{ article: { id: 12 }, quantity: 5 }],
+      clientRequestId: component.clientRequestId
     });
+  });
+
+  it('keeps the same clientRequestId across retries until a new form instance', () => {
+    const first = component.clientRequestId;
+    component.items[0].article.id = 12;
+    component.items[0].quantity = 5;
+    component.onSubmit();
+    component.onSubmit();
+    expect(component.clientRequestId).toBe(first);
+    expect(first).toMatch(/^[0-9a-f-]{36}$/i);
   });
 
   it('should emit formCancel when onCancel is called', () => {

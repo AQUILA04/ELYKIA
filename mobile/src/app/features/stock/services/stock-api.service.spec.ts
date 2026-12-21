@@ -88,4 +88,21 @@ describe('StockApiService', () => {
       req.flush({ id: 2, status: 'CREATED' });
     });
   });
+
+  describe('createTontineRequest', () => {
+    it('POST /api/v1/stock-tontine-request/create includes clientRequestId', () => {
+      const payload = {
+        items: [{ article: { id: 7 }, quantity: 3 }],
+        clientRequestId: '11111111-2222-4333-8444-555555555555'
+      };
+
+      service.createTontineRequest(payload).subscribe();
+
+      const req = httpMock.expectOne(`${environment.apiUrl}/api/v1/stock-tontine-request/create`);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body.clientRequestId).toBe(payload.clientRequestId);
+      expect(req.request.body.collector).toBe('commercial1');
+      req.flush({ id: 3, status: 'CREATED' });
+    });
+  });
 });

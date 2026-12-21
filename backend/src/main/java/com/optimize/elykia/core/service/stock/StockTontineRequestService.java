@@ -131,8 +131,9 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
     }
 
     public StockTontineRequest save(StockTontineRequest request) {
+        boolean creating = request.getId() == null;
         // Si c'est une création (ID null)
-        if (request.getId() == null) {
+        if (creating) {
             request.setStatus(StockRequestStatus.CREATED);
             request.setRequestDate(LocalDate.now());
 
@@ -140,18 +141,6 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
             if (request.getCollector() == null) {
                 request.setCollector(userService.getCurrentUser().getUsername());
             }
-
-            // Génération de la référence
-            Long maxId = ((StockTontineRequestRepository) getRepository()).findMaxId();
-            long nextId = (maxId != null ? maxId : 0) + 1;
-
-            LocalDate nowRef = LocalDate.now();
-            String year = String.format("%04d", nowRef.getYear());
-            String month = String.format("%02d", nowRef.getMonthValue());
-            String hexId = String.format("%08X", nextId);
-
-            String reference = "TRQ-" + year + "-" + month + "-" + hexId;
-            request.setReference(reference);
 
             double totalSale = 0;
             double totalPurchase = 0;
@@ -190,7 +179,32 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
             request.setTotalPurchasePrice(totalPurchase);
         }
 
-        return super.create(request);
+        StockTontineRequest saved = super.create(request);
+        if (creating) {
+            return assignReferenceFromId(saved);
+        }
+        return saved;
+    }
+
+    /**
+     * Référence dérivée de l'identifiant IDENTITY déjà attribué par PostgreSQL
+     * ({@code stock_tontine_request_id_seq}). On n'appelle pas {@code nextval} :
+     * Hibernate consomme déjà la séquence à l'insert.
+     */
+    private StockTontineRequest assignReferenceFromId(StockTontineRequest request) {
+        if (request.getId() == null) {
+            throw new CustomValidationException("Impossible d'attribuer une référence à la demande de stock tontine.");
+        }
+        request.setReference(referenceFor(request.getId()));
+        return update(request);
+    }
+
+    static String referenceFor(long id) {
+        LocalDate nowRef = LocalDate.now();
+        String year = String.format("%04d", nowRef.getYear());
+        String month = String.format("%02d", nowRef.getMonthValue());
+        String hexId = String.format("%08X", id);
+        return "TRQ-" + year + "-" + month + "-" + hexId;
     }
 
     public StockTontineRequest validate(Long id) {
@@ -398,14 +412,6 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
             pendingRequest.setValidationDate(LocalDate.now());
             pendingRequest.setStatus(StockRequestStatus.VALIDATED);
 
-            Long maxId = ((StockTontineRequestRepository) getRepository()).findMaxId();
-            long nextId = (maxId != null ? maxId : 0) + 1;
-            LocalDate nowRef = LocalDate.now();
-            String year = String.format("%04d", nowRef.getYear());
-            String month = String.format("%02d", nowRef.getMonthValue());
-            String hexId = String.format("%08X", nextId);
-            pendingRequest.setReference("TRQ-" + year + "-" + month + "-" + hexId);
-
             double pendTotalSale = 0.0;
             double pendTotalPurchase = 0.0;
             
@@ -417,7 +423,7 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
             pendingRequest.setTotalSalePrice(pendTotalSale);
             pendingRequest.setTotalPurchasePrice(pendTotalPurchase);
 
-            StockTontineRequest savedPending = update(pendingRequest);
+            StockTontineRequest savedPending = assignReferenceFromId(update(pendingRequest));
             copyDeliveryLinks(request, savedPending);
             response.setPendingRequestId(savedPending.getId());
             response.setPendingRequestReference(savedPending.getReference());

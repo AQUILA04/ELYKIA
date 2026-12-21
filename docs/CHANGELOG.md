@@ -9,6 +9,25 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Frontend — [2.76.1] — 2026-12-21
+
+### Fixed
+
+- **Demande de sortie tontine en double —** le formulaire de création tontine conserve la même clé d'envoi tant que l'enregistrement n'a pas abouti. Un nouvel essai après une coupure réseau ne crée pas une seconde demande. Le canal crédit n'envoie pas cette clé. La clé est tirée du générateur cryptographique du navigateur.
+
+## Mobile — [2.59.1] — 2026-12-21
+
+### Fixed
+
+- **Demande de sortie tontine en double —** le formulaire, le tableau de bord stock et la page de création envoient une clé d'envoi conservée en cas d'échec. Un nouvel essai reprend la même demande au lieu d'en créer une seconde. La clé est tirée du générateur cryptographique du téléphone.
+
+## Backend — [1.74.3] — 2026-12-21
+
+### Fixed
+
+- **Demande de sortie tontine en double —** `POST /api/v1/stock-tontine-request/create` accepte une clé client facultative (`clientRequestId`, migration `V062`). Un second envoi avec la même clé renvoie la demande déjà créée. Sans cette clé, une demande manuelle identique (mêmes articles et quantités) encore **Créée** ou **Validée**, créée depuis moins de cinq minutes pour le même commercial, est refusée avec la référence existante. Une demande **Annulée** ou **Refusée** ne bloque pas. Les créations depuis les commandes et le manque magasin ne passent pas par ce contrôle. Les livraisons cibles sont verrouillées avant le contrôle de lien actif. La référence `TRQ-…` reprend l'identifiant déjà attribué par la séquence, sans `max(id) + 1`.
+- Les tests de date de livraison d'une commande tontine utilisent une date relative au jour métier, au lieu d'une date fixe devenue passée.
+
 ## Backend — [1.74.2] — 2026-12-18
 
 ### Fixed

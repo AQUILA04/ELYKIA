@@ -8,6 +8,7 @@ import { StockRequestItemPayload } from '../../models/stock-request.model';
 import { CreateTontineRequestPayload } from '../../models/stock-tontine-request.model';
 import { CreateTontineReturnPayload } from '../../models/stock-tontine-return.model';
 import { StockApiService } from '../../services/stock-api.service';
+import { createClientRequestId } from '../../utils/client-request-id.util';
 
 export type StockOperationKind = 'request' | 'return';
 export type StockOperationContext = 'STANDARD' | 'TONTINE';
@@ -36,6 +37,7 @@ export class StockOperationCreatePage implements OnInit {
   demandeur = '';
   comment = '';
   lineItems: StockCreateLineItem[] = [];
+  tontineClientRequestId?: string;
 
   constructor(
     private route: ActivatedRoute,
@@ -60,6 +62,9 @@ export class StockOperationCreatePage implements OnInit {
 
     const today = new Date();
     this.requestDate = today.toISOString().split('T')[0];
+    if (this.kind === 'request' && this.context === 'TONTINE') {
+      this.tontineClientRequestId = createClientRequestId();
+    }
   }
 
   get isValid(): boolean {
@@ -152,6 +157,7 @@ export class StockOperationCreatePage implements OnInit {
     }));
 
     const onSuccess = async () => {
+      this.tontineClientRequestId = undefined;
       await this.showToast('Opération créée avec succès.', 'success');
       this.router.navigate([this.listBackUrl]);
     };
@@ -172,9 +178,13 @@ export class StockOperationCreatePage implements OnInit {
     }
 
     if (this.kind === 'request' && this.context === 'TONTINE') {
+      if (!this.tontineClientRequestId) {
+        this.tontineClientRequestId = createClientRequestId();
+      }
       const payload: CreateTontineRequestPayload = {
         items,
-        requestDate: this.showRequestDate ? this.requestDate : undefined
+        requestDate: this.showRequestDate ? this.requestDate : undefined,
+        clientRequestId: this.tontineClientRequestId
       };
       this.stockApiService.createTontineRequest(payload).subscribe({ next: onSuccess, error: onError });
       return;

@@ -19,6 +19,8 @@ Sous le titre de **Demandes Sortie**, **Stock** et **Retours**, le sélecteur **
 4. Cliquez sur **« Enregistrer »**.
 5. Sur la liste, cliquez sur **« Voir »** : la référence s'affiche en haut, avec les articles et les quantités. **« Télécharger »** enregistre la fiche de cette demande.
 
+Pour une demande **Tontine** saisie à la main : si le réseau coupe pendant l'enregistrement, renvoyez la même demande. Elle n'est pas créée une seconde fois. Si une demande identique (mêmes articles et mêmes quantités) est encore **En attente** ou **Validée** et a été créée il y a moins de cinq minutes, l'enregistrement est refusé et le message indique la référence déjà créée. Une demande **Annulée** ou **Refusée** n'empêche pas d'en créer une nouvelle. Une quantité différente, ou d'autres articles, restent possibles.
+
 ### B. Cycle de vie de la demande
 * **Statut En attente (Créée)** :
   * La demande est enregistrée et transmise pour arbitrage.

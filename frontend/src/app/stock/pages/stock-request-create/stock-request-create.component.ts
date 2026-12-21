@@ -13,6 +13,7 @@ import { FeatureFlagService, FeatureFlags } from 'src/app/shared/service/feature
 import { StockChannel } from '../../models/stock-channel';
 import { StockChannelService } from '../../services/stock-channel.service';
 import { StockTontineRequestService } from '../../../stock-tontine/services/stock-tontine-request.service';
+import { createClientRequestId } from '../../utils/client-request-id.util';
 
 @Component({
   selector: 'app-stock-request-create',
@@ -33,6 +34,8 @@ export class StockRequestCreateComponent implements OnInit {
   isEditMode = false;
   requestId?: number;
   channel: StockChannel = 'credit';
+  /** Conservé tant que la création tontine n'a pas abouti, pour qu'un nouvel essai réutilise la même clé. */
+  tontineClientRequestId?: string;
 
   constructor(
     private fb: FormBuilder,
@@ -59,6 +62,7 @@ export class StockRequestCreateComponent implements OnInit {
       const editing = !!this.route.snapshot.paramMap.get('id');
       const next = this.stockChannel.resolve(params.get('channel'));
       this.channel = editing ? 'credit' : next;
+      this.ensureTontineClientRequestId();
       if (params.get('channel') !== this.channel) {
         this.router.navigate([], {
           relativeTo: this.route,
@@ -159,7 +163,7 @@ export class StockRequestCreateComponent implements OnInit {
       quantity: item.quantity
     }));
 
-    const request = {
+    const request: any = {
       collector: formValue.collector,
       items: items
     };
@@ -172,6 +176,8 @@ export class StockRequestCreateComponent implements OnInit {
         error: (error: any) => this.failWrite(error, 'Erreur lors de la modification de la demande')
       });
     } else if (this.channel === 'tontine') {
+      this.ensureTontineClientRequestId();
+      request.clientRequestId = this.tontineClientRequestId;
       this.tontineRequestService.create(request).subscribe({
         next: () => this.finishTontineWrite(),
         error: (error: any) => this.failWrite(error, 'Erreur lors de la création de la demande')
@@ -202,9 +208,16 @@ export class StockRequestCreateComponent implements OnInit {
   }
 
   private finishTontineWrite(): void {
+    this.tontineClientRequestId = undefined;
     this.toastr.success('Demande créée avec succès');
     this.spinner.hide();
     this.router.navigate(['/stock/request'], { queryParams: { channel: 'tontine' } });
+  }
+
+  private ensureTontineClientRequestId(): void {
+    if (this.channel === 'tontine' && !this.isEditMode && !this.tontineClientRequestId) {
+      this.tontineClientRequestId = createClientRequestId();
+    }
   }
 
   private failWrite(error: any, failure: string): void {

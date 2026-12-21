@@ -27,6 +27,13 @@ public class StockTontineRequest extends Auditable<String> {
     @Column(unique = true)
     private String reference;
 
+    /**
+     * Clé d'idempotence fournie par le client à la création manuelle.
+     * Unique lorsqu'elle est renseignée ; les anciens clients peuvent l'omettre.
+     */
+    @Column(name = "client_request_id", length = 64, unique = true)
+    private String clientRequestId;
+
     private String collector; // Le commercial
 
     private String note;

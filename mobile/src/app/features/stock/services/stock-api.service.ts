@@ -96,7 +96,8 @@ export class StockApiService {
     const body: CreateTontineRequestPayload = {
       ...payload,
       collector: payload.collector ?? this.currentCollector(),
-      items: payload.items
+      items: payload.items,
+      clientRequestId: payload.clientRequestId
     };
     return this.http.post<StockTontineRequest>(`${this.baseUrl}/api/v1/stock-tontine-request/create`, body);
   }

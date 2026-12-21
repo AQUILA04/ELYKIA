@@ -4,7 +4,7 @@
 
 ## En place
 
-- Cycle agence : référentiels, stock commercial et tontine, crédits, comptant avec remise magasin, caisse, rapport journalier, BI, commandes.
+- Cycle agence : référentiels, stock commercial et tontine, crédits, comptant avec remise magasin, caisse, rapport journalier, BI, commandes. Une demande de sortie tontine saisie à la main n'est plus créée deux fois par un double envoi ou un nouvel essai réseau.
 - Tontine : adhésion, collectes, session, livraison plafonnée, écarts de carnet, annulation des collectes d’un commercial (admin), ancien portefeuille. Commande : date de livraison obligatoire, remise seulement ce jour-là (Africa/Lome), complément de solde seulement à la remise, annulation d'une commande non remise. Deux remises simultanées de la même livraison ne créent plus qu'une vente, y compris si le reliquat est nul. Un administrateur peut annuler une remise déjà faite (vente, stock du commercial, reliquat du compte, livraisons du jour) : s'il y a deux ventes sur la même livraison, les deux sont annulées. La remise n'entre pas dans les recouvrements ni dans le montant à verser. Sur la fiche membre mobile, **Commande de tontine** (session ouverte) et **Livraison Fin d’Année** (session clôturée) ne s’appuient que sur la livraison en cours de cette membre.
 - Mobile terrain local-first (commercial et chef de recouvrement), synchro, sauvegarde locale, contrôle de version APK au login.
 - Espace client Android et web : achats, catalogue, panier, tontine, Mobile Money, OTP, pages confidentialité et suppression de compte.

@@ -85,9 +85,12 @@ class StockTontineRequestServiceTest {
         request.addItem(item);
         when(userService.getCurrentUser()).thenReturn(currentUser);
         when(currentUser.getUsername()).thenReturn("collecteur.tontine");
-        when(repository.findMaxId()).thenReturn(15L);
         when(articlesService.getById(7L)).thenReturn(managedArticle);
-        when(repository.save(request)).thenReturn(request);
+        when(repository.save(request)).thenAnswer(invocation -> {
+            request.setId(16L);
+            return request;
+        });
+        when(repository.saveAndFlush(request)).thenReturn(request);
 
         // When
         StockTontineRequest saved = service.save(request);
