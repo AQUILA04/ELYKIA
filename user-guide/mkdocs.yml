@@ -1,4 +1,4 @@
-site_name: Guide Utilisateur AMENOUVEVE-YAVEH
+site_name: Guide Utilisateur {{COMPANY_NAME}}
 theme:
   name: material
   language: fr

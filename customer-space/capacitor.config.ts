@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.optimize.elykia.customer',
-  appName: 'ELYKIA Client',
+  appName: 'Amenouveve-yaveh',
   webDir: 'www',
   plugins: {
     Geolocation: {

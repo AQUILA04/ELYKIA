@@ -1,5 +1,6 @@
 package com.optimize.elykia.reporting.application;
 
+import com.optimize.elykia.shared.pdf.PdfDocumentIdentity;
 import com.optimize.elykia.shared.pdf.UnitPriceVisibility;
 import com.lowagie.text.DocumentException;
 import com.optimize.common.entities.exception.ResourceNotFoundException;
@@ -84,7 +85,9 @@ public class PdfService implements com.optimize.elykia.tontine.api.TontineHtmlPd
         }
         Context context = new Context();
         UnitPriceVisibility.apply(context);
+        PdfDocumentIdentity.applyTo(context, "Opération journalière");
         context.setVariable("operation", operationDto);
+        context.setVariable("companyName", PdfDocumentIdentity.current().companyName());
         return templateEngine.process("daily-operation-print", context);
     }
 
@@ -94,7 +97,9 @@ public class PdfService implements com.optimize.elykia.tontine.api.TontineHtmlPd
         }
         Context context = new Context();
         UnitPriceVisibility.apply(context);
+        PdfDocumentIdentity.applyTo(context, "Fiche de sortie d'articles");
         context.setVariable("item", dto);
+        context.setVariable("companyName", PdfDocumentIdentity.current().companyName());
         return templateEngine.process("item-release-sheet", context);
     }
     
@@ -102,7 +107,8 @@ public class PdfService implements com.optimize.elykia.tontine.api.TontineHtmlPd
         Context context = new Context();
         UnitPriceVisibility.apply(context);
         context.setVariable("reception", dto);
-        context.setVariable("companyName", "AMENOUVEVE - YAVEH");
+        PdfDocumentIdentity.applyTo(context, "Fiche de réception de stock");
+        context.setVariable("companyName", PdfDocumentIdentity.current().companyName());
         context.setVariable("generationDate",
                 LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
         return templateEngine.process("stock-reception-sheet", context);
@@ -115,7 +121,8 @@ public class PdfService implements com.optimize.elykia.tontine.api.TontineHtmlPd
         Context context = new Context();
         UnitPriceVisibility.apply(context);
         context.setVariable("daily", dto);
-        context.setVariable("companyName", "AMENOUVEVE - YAVEH");
+        PdfDocumentIdentity.applyTo(context, "Entrées de stock du jour");
+        context.setVariable("companyName", PdfDocumentIdentity.current().companyName());
         context.setVariable("generationDate",
                 LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
         return templateEngine.process("stock-receptions-daily-sheet", context);
@@ -228,6 +235,7 @@ public class PdfService implements com.optimize.elykia.tontine.api.TontineHtmlPd
         }
         Context context = new Context();
         UnitPriceVisibility.apply(context);
+        PdfDocumentIdentity.applyTo(context, "Fiche de contrôle d'inventaire");
         context.setVariable("inventory", dto);
         return templateEngine.process("inventory-control-sheet", context);
     }

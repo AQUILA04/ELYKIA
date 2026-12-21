@@ -50,7 +50,10 @@ describe('computeRecoveryReceiptBalances', () => {
 });
 
 describe('PrintingService tontine order ticket', () => {
-    const service = new PrintingService({ cashSnapshot: false } as any);
+    const service = new PrintingService(
+        { cashSnapshot: false } as any,
+        { displayName: () => 'AMENOUVEVE-YAVEH' } as any,
+    );
     const order = (overrides: Partial<PrintableTontineOrder> = {}): PrintableTontineOrder => ({
         reference: 'LIV-1',
         status: 'PENDING',

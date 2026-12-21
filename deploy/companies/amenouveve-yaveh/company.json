@@ -1,0 +1,19 @@
+{
+  "slug": "amenouveve-yaveh",
+  "companyName": "AMENOUVEVE-YAVEH",
+  "shortName": "Amenouveve-yaveh",
+  "apkLabelCustomer": "Amenouveve-yaveh",
+  "apkLabelMobile": "Amenouveve-yaveh",
+  "iconBackground": "#0a2472",
+  "adminHost": "elykia.amenouveve-yaveh.com",
+  "adminHostTest": "elykia-test.amenouveve-yaveh.com",
+  "customerHost": "clients.amenouveve-yaveh.com",
+  "customerHostTest": "clients-test.amenouveve-yaveh.com",
+  "websiteHost": "www.amenouveve-yaveh.com",
+  "websiteName": "Aménouvévé-Yaveh",
+  "supportEmail": "support@optimizesolux.com",
+  "customerEmailDomain": "amenouveve-yaveh.com",
+  "customerIcons": "customer-space/resources/android-icons",
+  "mobileIcons": "mobile/resources/android-icons",
+  "licenceSociety": "AMENOUVEVE-YAVEH"
+}

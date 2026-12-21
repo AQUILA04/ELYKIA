@@ -74,7 +74,7 @@ else
   pass "post-build check rejects bundle with another URL"
 fi
 
-APK_WORKFLOW="$ROOT/.github/workflows/build-customer-space-apk.yml"
+APK_WORKFLOW="$ROOT/.github/workflows/cd-customer-space-apk.yml"
 if grep -qF 'api-url: ${{ secrets.TEST_API_URL }}' "$APK_WORKFLOW" \
   && grep -qF 'api-url: ${{ secrets.PROD_API_URL }}' "$APK_WORKFLOW"; then
   pass "APK jobs pass TEST_API_URL / PROD_API_URL"
@@ -183,8 +183,8 @@ else
   pass "Play workflow stays on the internal track"
 fi
 grep -q 'release-format: aab' "$PLAY_WORKFLOW" || fail "Play workflow must build an aab"
-grep -q 'ELYKIA Customer Space APK Build' "$PLAY_WORKFLOW" \
-  || fail "Play workflow must trigger from the customer-space APK workflow"
+grep -q 'ELYKIA CD Customer Space APK' "$PLAY_WORKFLOW" \
+  || fail "Play workflow must trigger from the customer-space APK CD workflow"
 grep -q 'com.optimize.elykia.customer' "$PLAY_WORKFLOW" \
   || fail "Play workflow package name"
 pass "publish-customer-space-play.yml"

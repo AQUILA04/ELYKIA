@@ -159,7 +159,7 @@
         <div class="receipt-modal-body">
           <div id="print-receipt-content" class="receipt-paper">
             <div class="receipt-header">
-              <h1 class="company-name">AMENOUVEVE-YAVEH</h1>
+              <h1 class="company-name">{{ companyDisplayName }}</h1>
               <p class="company-details">REÇU DE DISTRIBUTION</p>
             </div>
             <hr class="receipt-divider">
@@ -234,7 +234,7 @@
               @if (receiptData.saleType === 'CREDIT') {
                 <p>Payez régulièrement vos mises</p>
               }
-              <strong>!!!AMENOUVEVE-YAHVE!!!</strong>
+              <strong>!!!{{ companyDisplayName }}!!!</strong>
             </div>
           </div>
         </div>

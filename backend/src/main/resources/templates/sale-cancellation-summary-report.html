@@ -170,7 +170,7 @@
 </table>
 
 <div class="footer">
-    AMENOUVEVE - YAVEH, TOKOIN HÔPITAL — Rapport d'audit global ELYKIA certifié conforme
+    <span th:text="${pdfCompanyName}">Entreprise</span><span th:if="${pdfCompanyAddress}">, <span th:text="${pdfCompanyAddress}"></span></span> — Rapport d'audit global certifié conforme
 </div>
 </body>
 </html>

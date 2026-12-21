@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { Observable, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -20,6 +20,7 @@ import { getWebBaseUrl } from 'src/app/core/utils/web-base-url.util';
 import { AuthService } from 'src/app/core/services/auth.service';
 import { MobileOAuth2PkceService } from 'src/app/core/services/mobile-oauth2-pkce.service';
 import { resolveEnvironmentLabel } from 'src/app/core/utils/environment-label.util';
+import { CompanyBrandingService } from 'src/app/core/services/company-branding.service';
 
 @Component({
   selector: 'app-login',
@@ -28,6 +29,7 @@ import { resolveEnvironmentLabel } from 'src/app/core/utils/environment-label.ut
   standalone: false
 })
 export class LoginPage implements OnInit, OnDestroy, ViewWillEnter {
+  readonly branding = inject(CompanyBrandingService);
 
   username!: string;
   password!: string;

@@ -1,6 +1,6 @@
 # CUSTOMER-SPACE WEB — PROD stack — project name: customer-space-prod
 # Domain: clients.amenouveve-yaveh.com (shared Traefik, Cloudflare DNS-01)
-# Deploy: deploy/deploy-customer-space.sh prod <image>  (CI: build-customer-space-apk.yml)
+# Deploy: deploy/deploy-customer-space.sh prod <image>  (CD: cd-customer-space-web.yml)
 # Stop:   docker compose -f docker-compose.customer-space-prod.yml --project-name customer-space-prod \
 #           --env-file /opt/elykia/prod/.env down
 services:

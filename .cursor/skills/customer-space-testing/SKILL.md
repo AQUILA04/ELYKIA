@@ -71,7 +71,7 @@ cd customer-space && npm run test:e2e:smoke   # tag @smoke
 
 ## CI
 
-Workflow découplé [`.github/workflows/ci-customer-space.yml`](../../.github/workflows/ci-customer-space.yml) — **n'intègre pas** `ci.yml` ; un échec customer-space ne bloque pas le CD.
+Workflow découplé [`.github/workflows/ci-customer-space.yml`](../../.github/workflows/ci-customer-space.yml). Après succès, `cd-customer-space-web.yml` et `cd-customer-space-apk.yml` partent en parallèle. Un échec customer-space ne bloque pas les autres stacks.
 
 ## Checklist avant livraison
 

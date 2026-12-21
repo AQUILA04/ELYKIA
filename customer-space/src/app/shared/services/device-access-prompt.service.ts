@@ -2,8 +2,9 @@ import { Injectable, inject } from '@angular/core';
 import { AlertController } from '@ionic/angular';
 import { Capacitor } from '@capacitor/core';
 import { DeviceSettings } from '../plugins/device-settings.plugin';
+import { CustomerBrandingService } from './customer-branding.service';
 import {
-  DEVICE_ACCESS_COPY,
+  deviceAccessCopy,
   DeviceAccessPrompter,
   DevicePermissionKind,
   isDeviceAccessDismissed,
@@ -32,6 +33,11 @@ export class DeviceSettingsGateway {
 export class DeviceAccessPromptService implements DeviceAccessPrompter {
   private readonly alertController = inject(AlertController);
   private readonly settings = inject(DeviceSettingsGateway);
+  private readonly branding = inject(CustomerBrandingService);
+
+  private copy() {
+    return deviceAccessCopy(this.branding.displayName());
+  }
 
   /** true si une fenêtre a été affichée (ne pas recopier le message sur le formulaire). */
   async presentIfNeeded(error: unknown): Promise<boolean> {
@@ -53,7 +59,7 @@ export class DeviceAccessPromptService implements DeviceAccessPrompter {
   confirmPermissionRequest(kind: DevicePermissionKind): Promise<boolean> {
     return this.presentChoice({
       header: 'Autorisation requise',
-      message: DEVICE_ACCESS_COPY[kind].request,
+      message: this.copy()[kind].request,
       dismissLabel: 'Plus tard',
       primaryLabel: 'Autoriser',
     }).then((choice) => choice === 'primary');
@@ -62,7 +68,7 @@ export class DeviceAccessPromptService implements DeviceAccessPrompter {
   async askOpenAppSettings(kind: DevicePermissionKind): Promise<void> {
     const choice = await this.presentChoice({
       header: 'Autorisation requise',
-      message: DEVICE_ACCESS_COPY[kind].settings,
+      message: this.copy()[kind].settings,
       dismissLabel: 'Plus tard',
       primaryLabel: Capacitor.getPlatform() === 'web' ? undefined : 'Ouvrir les paramètres',
     });
@@ -75,7 +81,7 @@ export class DeviceAccessPromptService implements DeviceAccessPrompter {
     const android = Capacitor.getPlatform() === 'android';
     const choice = await this.presentChoice({
       header: 'Activez le GPS',
-      message: android ? DEVICE_ACCESS_COPY.gps.android : DEVICE_ACCESS_COPY.gps.other,
+      message: android ? this.copy().gps.android : this.copy().gps.other,
       dismissLabel: android ? 'Plus tard' : 'Compris',
       primaryLabel: android ? 'Activer le GPS' : undefined,
     });

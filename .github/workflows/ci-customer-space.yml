@@ -1,89 +1,89 @@
 name: ELYKIA CI Customer Space Pipeline
 
-# Customer-space CI is decoupled from the deploy gate (ci.yml).
-# A customer-space failure does not block CD.
-#
-# Path detection:
-#   pull_request → dorny/paths-filter vs PR base
-#   push → since last successful build-customer-space job (not last push only).
+# Dispatched by ci-detect.yml when customer-space paths changed.
+# After success on main / prod/**, two CDs start in parallel:
+#   - ELYKIA CD Customer Space Web
+#   - ELYKIA CD Customer Space APK
+# A customer-space failure does not block backend / frontend / website CD.
 
 on:
-  push:
-    branches: [ main, develop, 'release/**', 'prod/**' ]
   pull_request:
-    branches: [ main, develop, 'release/**' ]
+    branches: [ main, develop, migration-develop, 'release/**' ]
+    paths:
+      - 'customer-space/**'
+      - '.github/workflows/ci-customer-space.yml'
+      - '.github/workflows/ci-detect.yml'
+      - '.github/workflows/cd-customer-space-web.yml'
+      - '.github/workflows/cd-customer-space-apk.yml'
+      - '.github/actions/build-customer-space-apk/**'
+      - '.github/workflows/android-config-customer-space/**'
+      - '.github/scripts/validate-customer-space-pipeline.sh'
+      - '.github/scripts/detect-ci-stacks.sh'
+      - 'deploy/deploy-customer-space.sh'
+      - 'deploy/docker-compose.customer-space-test.yml'
+      - 'deploy/docker-compose.customer-space-prod.yml'
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit SHA to build
+        required: false
+        default: ''
+      source_event:
+        description: pull_request or push
+        required: false
+        default: push
+      base_sha:
+        description: PR base SHA
+        required: false
+        default: ''
+      head_ref:
+        description: Branch or PR head ref
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-customer-space-${{ inputs.head_ref || github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || inputs.source_event == 'pull_request' }}
 
 jobs:
-  changes:
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      contents: read
-    outputs:
-      customer_space: ${{ steps.filter.outputs.customer_space || steps.push.outputs.customer_space }}
-    steps:
-    - uses: actions/checkout@v6
-      with:
-        fetch-depth: 0
-
-    - uses: dorny/paths-filter@v4
-      id: filter
-      if: github.event_name == 'pull_request'
-      with:
-        filters: |
-          customer_space:
-            - 'customer-space/**'
-            - '.github/workflows/ci-customer-space.yml'
-            - '.github/workflows/build-customer-space-apk.yml'
-            - '.github/actions/build-customer-space-apk/**'
-            - '.github/workflows/android-config-customer-space/**'
-            - '.github/scripts/publish-customer-space-apk.sh'
-            - '.github/scripts/validate-customer-space-pipeline.sh'
-            - '.github/scripts/install-customer-space-app-update-plugin.sh'
-            - '.github/scripts/apply-customer-space-android-icons.sh'
-            - '.github/scripts/verify-customer-space-api-url.sh'
-            - 'deploy/deploy-customer-space.sh'
-            - 'deploy/docker-compose.customer-space-*.yml'
-
-    - name: Detect customer-space changes since last successful build
-      id: push
-      if: github.event_name == 'push'
-      env:
-        GH_TOKEN: ${{ github.token }}
-        REPO: ${{ github.repository }}
-        WORKFLOW_FILE: ci-customer-space.yml
-        HEAD_SHA: ${{ github.sha }}
-        HEAD_BRANCH: ${{ github.ref_name }}
-        JOB_NAME: build-customer-space
-      run: |
-        set -euo pipefail
-        chmod +x .github/scripts/detect-path-changes-since-last-success.sh
-        result=$(.github/scripts/detect-path-changes-since-last-success.sh \
-          'customer-space/**' \
-          '.github/workflows/ci-customer-space.yml' \
-          '.github/workflows/build-customer-space-apk.yml' \
-          '.github/actions/build-customer-space-apk/**' \
-          '.github/workflows/android-config-customer-space/**' \
-          '.github/scripts/publish-customer-space-apk.sh' \
-          '.github/scripts/validate-customer-space-pipeline.sh' \
-          '.github/scripts/install-customer-space-app-update-plugin.sh' \
-          '.github/scripts/apply-customer-space-android-icons.sh' \
-          '.github/scripts/verify-customer-space-api-url.sh' \
-          'deploy/deploy-customer-space.sh' \
-          'deploy/docker-compose.customer-space-*.yml')
-        echo "customer_space=$result" >> "$GITHUB_OUTPUT"
-
   test-customer-space:
-    needs: changes
-    if: ${{ needs.changes.outputs.customer_space == 'true' }}
     # ubuntu-latest est passé à 26.04 ; Playwright 1.60 n'y installe pas Chromium.
     runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: ./customer-space
     steps:
+    - name: Resolve SHA
+      id: rev
+      working-directory: .
+      env:
+        INPUT_SHA: ${{ inputs.sha }}
+        INPUT_SOURCE_EVENT: ${{ inputs.source_event }}
+        INPUT_BASE_SHA: ${{ inputs.base_sha }}
+        EVENT_NAME: ${{ github.event_name }}
+        PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        FALLBACK_SHA: ${{ github.sha }}
+      run: |
+        SHA="$INPUT_SHA"
+        if [ -z "$SHA" ]; then
+          if [ -n "$PR_HEAD_SHA" ]; then SHA="$PR_HEAD_SHA"; else SHA="$FALLBACK_SHA"; fi
+        fi
+        echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+        if [ "$EVENT_NAME" = "pull_request" ]; then
+          echo "source_event=pull_request" >> "$GITHUB_OUTPUT"
+        else
+          echo "source_event=${INPUT_SOURCE_EVENT:-push}" >> "$GITHUB_OUTPUT"
+        fi
+
     - name: Checkout code
       uses: actions/checkout@v6
+      with:
+        ref: ${{ steps.rev.outputs.sha }}
+        fetch-depth: 1
 
     - name: Setup Node.js
       uses: actions/setup-node@v6
@@ -100,6 +100,12 @@ jobs:
 
     - name: Run unit tests
       run: npm run test:unit
+
+    - name: Cache Playwright browsers
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-customer-space-${{ runner.os }}-${{ hashFiles('customer-space/package-lock.json') }}
 
     - name: Install Playwright Browsers
       run: npx playwright install --with-deps chromium
@@ -118,16 +124,35 @@ jobs:
         retention-days: 14
 
   build-customer-space:
-    needs: changes
-    if: ${{ needs.changes.outputs.customer_space == 'true' }}
     # ubuntu-latest est passé à 26.04 ; Playwright 1.60 n'y installe pas Chromium.
     runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: ./customer-space
     steps:
+    - name: Resolve SHA
+      id: rev
+      working-directory: .
+      env:
+        INPUT_SHA: ${{ inputs.sha }}
+        INPUT_SOURCE_EVENT: ${{ inputs.source_event }}
+        INPUT_BASE_SHA: ${{ inputs.base_sha }}
+        EVENT_NAME: ${{ github.event_name }}
+        PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        FALLBACK_SHA: ${{ github.sha }}
+      run: |
+        SHA="$INPUT_SHA"
+        if [ -z "$SHA" ]; then
+          if [ -n "$PR_HEAD_SHA" ]; then SHA="$PR_HEAD_SHA"; else SHA="$FALLBACK_SHA"; fi
+        fi
+        echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
     - name: Checkout code
       uses: actions/checkout@v6
+      with:
+        ref: ${{ steps.rev.outputs.sha }}
+        fetch-depth: 1
 
     - name: Validate APK pipeline scripts
       working-directory: .
@@ -151,7 +176,6 @@ jobs:
     - name: Setup Android SDK
       uses: android-actions/setup-android@v3
       with:
-        # Le paquet historique "tools" n'existe plus (cmdline-tools 16+/20+) → "Failed to find package 'tools'"
         packages: 'platform-tools'
 
     - name: Accept Android SDK licenses
@@ -164,6 +188,12 @@ jobs:
     - name: Prepare environment files
       run: node scripts/ensure-firebase-config.mjs && node scripts/sync-app-version.mjs
 
+    - name: Cache Playwright browsers
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-customer-space-${{ runner.os }}-${{ hashFiles('customer-space/package-lock.json') }}
+
     - name: Install Playwright Browsers
       run: npx playwright install --with-deps chromium
 
@@ -172,10 +202,14 @@ jobs:
       env:
         CI: true
 
-    # Prefer lockfile-local CLIs (@angular/cli + @capacitor/cli from npm ci).
-    # Unpinned `npm install -g @ionic/cli` can 404 on @types/node@* (latest).
     - name: Build Ionic app
       run: npm run build -- --configuration=production
+
+    - name: Apply company launcher name
+      working-directory: .
+      run: |
+        chmod +x .github/scripts/apply-company-android-identity.sh
+        .github/scripts/apply-company-android-identity.sh customer config
 
     - name: Add Android platform
       run: ./node_modules/.bin/cap add android
@@ -191,7 +225,6 @@ jobs:
           python3 -m json.tool android/app/google-services.json > /dev/null
         else
           echo "WARN: CUSTOMER_SPACE_GOOGLE_SERVICES_JSON is empty — skipping google-services.json"
-          echo "(debug APK without native Google Services plugin; set the secret for Firebase-enabled builds)"
           rm -f android/app/google-services.json
         fi
 
@@ -206,7 +239,7 @@ jobs:
         cp ../.github/workflows/android-config-customer-space/network_security_config.xml android/app/src/main/res/xml/network_security_config.xml
         cp ../.github/workflows/android-config-customer-space/file_paths.xml android/app/src/main/res/xml/file_paths.xml
         ../.github/scripts/install-customer-space-app-update-plugin.sh android
-        ../.github/scripts/apply-customer-space-android-icons.sh android
+        ../.github/scripts/apply-company-android-identity.sh customer android
         if [ -f android/app/google-services.json ]; then
           ../.github/scripts/configure-android-firebase.sh android
         else
@@ -228,7 +261,6 @@ jobs:
         fi
         echo "org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m" >> gradle.properties
         echo "org.gradle.daemon=false" >> gradle.properties
-        # Maven Central peut répondre 429 : 3 tentatives, --refresh-dependencies dès la 2e.
         bash "$GITHUB_WORKSPACE/.github/scripts/gradle-with-retry.sh" assembleDebug --stacktrace
 
     - name: Extract App Version and Rename APK
@@ -236,25 +268,49 @@ jobs:
         VERSION=$(node -p "require('./package.json').version")
         echo "Detected version: $VERSION"
         echo "APP_VERSION=$VERSION" >> $GITHUB_ENV
-        mv android/app/build/outputs/apk/debug/app-debug.apk android/app/build/outputs/apk/debug/elykia-customer-dev-v$VERSION.apk
+        mv android/app/build/outputs/apk/debug/app-debug.apk android/app/build/outputs/apk/debug/amenouveve-yaveh-customer-dev-v$VERSION.apk
 
     - name: Upload APK as artifact
       uses: actions/upload-artifact@v6
       with:
-        name: elykia-customer-dev-v${{ env.APP_VERSION }}.apk
-        path: customer-space/android/app/build/outputs/apk/debug/elykia-customer-dev-v${{ env.APP_VERSION }}.apk
-        retention-days: ${{ github.ref == 'refs/heads/main' && 90 || 10 }}
+        name: amenouveve-yaveh-customer-dev-v${{ env.APP_VERSION }}.apk
+        path: customer-space/android/app/build/outputs/apk/debug/amenouveve-yaveh-customer-dev-v${{ env.APP_VERSION }}.apk
+        retention-days: ${{ inputs.head_ref == 'main' && 90 || 10 }}
 
-  build-customer-space-prod:
-    needs: [changes, test-customer-space]
-    if: ${{ needs.changes.outputs.customer_space == 'true' && github.event_name == 'push' }}
+  publish-web-image:
+    permissions:
+      contents: read
+      packages: write
+    needs: [test-customer-space]
+    if: ${{ github.event_name != 'pull_request' && inputs.source_event != 'pull_request' }}
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: ./customer-space
     steps:
+    - name: Resolve SHA
+      id: rev
+      working-directory: .
+      env:
+        INPUT_SHA: ${{ inputs.sha }}
+        INPUT_SOURCE_EVENT: ${{ inputs.source_event }}
+        INPUT_BASE_SHA: ${{ inputs.base_sha }}
+        EVENT_NAME: ${{ github.event_name }}
+        PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        FALLBACK_SHA: ${{ github.sha }}
+      run: |
+        SHA="$INPUT_SHA"
+        if [ -z "$SHA" ]; then
+          if [ -n "$PR_HEAD_SHA" ]; then SHA="$PR_HEAD_SHA"; else SHA="$FALLBACK_SHA"; fi
+        fi
+        echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
     - name: Checkout code
       uses: actions/checkout@v6
+      with:
+        ref: ${{ steps.rev.outputs.sha }}
+        fetch-depth: 1
 
     - name: Setup Node.js
       uses: actions/setup-node@v6
@@ -276,4 +332,65 @@ jobs:
       run: node scripts/apply-firebase-config.mjs --profile prod
 
     - name: Production build
-      run: npm run build -- --configuration=production
+      run: |
+        npm run build -- --configuration=production
+        grep -q '__CUSTOMER_SPACE_API_URL__' www/assets/env.js \
+          || { echo "www/assets/env.js must keep the runtime placeholder" >&2; exit 1; }
+
+    - name: Set lowercase image name
+      working-directory: .
+      run: |
+        echo "IMAGE_NAME_LOWER=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+    - name: Log in to the Container registry
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Build and push web image
+      uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+      with:
+        context: ./customer-space
+        push: true
+        tags: |
+          ghcr.io/${{ env.IMAGE_NAME_LOWER }}-customer-space:${{ steps.rev.outputs.sha }}
+          ghcr.io/${{ env.IMAGE_NAME_LOWER }}-customer-space:latest
+        cache-from: type=gha,scope=customer-space-web
+        cache-to: type=gha,mode=max,scope=customer-space-web
+
+  ci-success:
+    needs: [test-customer-space, build-customer-space, publish-web-image]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require customer-space jobs
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_SOURCE_EVENT: ${{ inputs.source_event }}
+        run: |
+          check() {
+            local result="$1"
+            local name="$2"
+            local required="$3"
+            if [ "$required" = "true" ] && [ "$result" != "success" ]; then
+              echo "::error::$name ended with $result"
+              exit 1
+            fi
+            if [ "$result" = "failure" ] || [ "$result" = "cancelled" ]; then
+              echo "::error::$name ended with $result"
+              exit 1
+            fi
+          }
+          check "${{ needs.test-customer-space.result }}" "test-customer-space" "true"
+          check "${{ needs.build-customer-space.result }}" "build-customer-space" "true"
+          PUBLISH_REQUIRED="false"
+          if [ "$EVENT_NAME" != "pull_request" ] && [ "$INPUT_SOURCE_EVENT" != "pull_request" ]; then
+            PUBLISH_REQUIRED="true"
+          fi
+          check "${{ needs.publish-web-image.result }}" "publish-web-image" "$PUBLISH_REQUIRED"
+          echo "Customer-space CI succeeded"

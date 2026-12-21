@@ -134,7 +134,7 @@ class PdfServiceTest {
         assertEquals("<html>reception</html>", html);
         Context context = contextCaptor.getValue();
         assertEquals(stockReception, context.getVariable("reception"));
-        assertEquals("AMENOUVEVE - YAVEH", context.getVariable("companyName"));
+        assertEquals("AMENOUVEVE-YAVEH", context.getVariable("companyName"));
         assertTrue(context.getVariable("generationDate").toString().matches("\\d{2}/\\d{2}/\\d{4} \\d{2}:\\d{2}"));
     }
 
@@ -164,7 +164,7 @@ class PdfServiceTest {
         assertTrue(exception.getMessage().contains("Aucune donnée"));
         assertEquals("<html>daily</html>", html);
         assertEquals(daily, contextCaptor.getValue().getVariable("daily"));
-        assertEquals("AMENOUVEVE - YAVEH", contextCaptor.getValue().getVariable("companyName"));
+        assertEquals("AMENOUVEVE-YAVEH", contextCaptor.getValue().getVariable("companyName"));
     }
 
     @Test
@@ -187,6 +187,7 @@ class PdfServiceTest {
         assertTrue(exception.getMessage().contains("Aucune donnée"));
         assertEquals("<html>inventory</html>", html);
         assertEquals(populatedInventory, contextCaptor.getValue().getVariable("inventory"));
+        assertEquals("AMENOUVEVE-YAVEH", contextCaptor.getValue().getVariable("pdfCompanyName"));
     }
 
     private PdfService service() {

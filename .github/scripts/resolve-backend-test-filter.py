@@ -88,7 +88,10 @@ def evaluate(changed_files):
     backend_files = [
         f for f in changed_files
         if f.startswith("backend/")
-        or f in (".github/workflows/ci.yml", ".github/scripts/resolve-backend-test-filter.py")
+        or f in (
+            ".github/workflows/ci-backend.yml",
+            ".github/scripts/resolve-backend-test-filter.py",
+        )
     ]
     dockerfile_changed = any(
         f in ("backend/Dockerfile", "backend/docker-entrypoint.sh")

@@ -1,7 +1,7 @@
 name: ELYKIA Customer Space Play Store
 
 # Publishes the prod customer-space build to the Play internal testing track.
-# This workflow is isolated from build-customer-space-apk.yml: a failure here
+# This workflow is isolated from cd-customer-space-apk.yml: a failure here
 # does not fail the APK, MinIO publish, or web deploy.
 #
 # Trigger: a completed customer-space APK workflow whose job
@@ -18,7 +18,7 @@ name: ELYKIA Customer Space Play Store
 
 on:
   workflow_run:
-    workflows: ["ELYKIA Customer Space APK Build"]
+    workflows: ["ELYKIA CD Customer Space APK"]
     types: [completed]
   workflow_dispatch:
     inputs:
@@ -50,8 +50,6 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          sudo apt-get update -y && sudo apt-get install -y jq
-
           is_sha() {
             [[ "$1" =~ ^[0-9a-fA-F]{7,40}$ ]]
           }

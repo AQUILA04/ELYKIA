@@ -22,6 +22,7 @@ describe('CatalogPage', () => {
   const topTypes = [{ type: 'TV', label: 'TV', totalQuantitySold: 10 }];
 
   beforeEach(async () => {
+    sessionStorage.clear();
     await TestBed.configureTestingModule({
       imports: [CatalogPage, IonicModule.forRoot(), RouterTestingModule],
       providers: [
@@ -37,6 +38,8 @@ describe('CatalogPage', () => {
     }).compileComponents();
     fixture = TestBed.createComponent(CatalogPage);
   });
+
+  afterEach(() => sessionStorage.clear());
 
   it('loads articles and adds to cart', () => {
     fixture.detectChanges();

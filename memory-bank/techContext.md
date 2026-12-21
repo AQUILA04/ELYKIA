@@ -51,18 +51,18 @@ Workflows `.github/workflows/` :
 
 | Fichier | Rôle |
 |---------|------|
-| `ci.yml` | Images Docker frontend, backend, website. Porte d’entrée du CD. Push/PR sur `main`, `develop`, `release/**` ; push aussi sur `prod/**` |
-| `ci-mobile.yml`, `ci-customer-space.yml` | CI mobile et espace client, **ne bloquent pas** le CD |
-| `cd.yml` | Après CI verte : `main` → test, `prod/**` → prod. Promotion manuelle test → prod |
-| `e2e.yml` | Playwright après un déploiement TEST |
-| `build-mobile-apk.yml`, `build-customer-space-apk.yml` | APK signés après CD + CI dédiée |
+| `ci-detect.yml` | Pré-analyse des chemins ; dispatch des CI concernées. Push/PR sur `main`, `develop`, `migration-develop`, `release/**` ; push aussi sur `prod/**` |
+| `ci-backend.yml`, `ci-frontend.yml`, `ci-website.yml`, `ci-mobile.yml`, `ci-customer-space.yml` | Un CI par stack. `migration-develop` : CI seulement |
+| `cd-backend.yml`, `cd-frontend.yml`, `cd-website.yml`, `cd-mobile.yml` | Après le CI de **cette** stack : `main` → test, `prod/**` → prod. Promote manuel par stack |
+| `cd-customer-space-web.yml`, `cd-customer-space-apk.yml` | Deux CD parallèles après le CI customer-space (web et APK) |
+| `e2e.yml` | Playwright après un déploiement TEST frontend ou backend |
 | `publish-customer-space-play.yml` | Publication Play de l’espace client |
 | `deploy-website.yml`, `deploy-landing-page.yml` | Site et landing |
 | `gitleaks.yml` | Scan des secrets |
 
 Builds Android (CI mobile et espace client, APK release) : `.github/actions/setup-gradle-resilient` (cache Gradle, miroir Google de Maven Central) puis `.github/scripts/gradle-with-retry.sh`. Un nouveau build Gradle en CI doit passer par les deux (Maven Central répond souvent 429).
 
-Images GHCR. Le CD résout la dernière image réellement publiée par composant (un commit qui ne touche que `deploy/` ne reconstruit pas les images). Détail : en-tête de `cd.yml`, `README-DEPLOY.md`, `deploy/EXPLOITATION.md`.
+Images GHCR taguées par SHA du CI. Un CD ne déploie que l’image de sa stack (`deploy.sh --only frontend|backend`). Un commit qui ne touche que `deploy/` relance un CD infra sans rebuild. Détail : `README.md`, `deploy/EXPLOITATION.md`.
 
 ## Environnements
 

@@ -1,14 +1,7 @@
-# Stage 1: Build the Angular application
-FROM node:22-bookworm-slim AS build
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci
-COPY . .
-RUN npm run build -- --configuration production
-
-# Stage 2: Serve the application with Nginx
+# Production bundle is built in CI (`npm run build`) so the image only
+# packages nginx + the already compiled dist/.
 FROM nginx:alpine
-COPY --from=build /app/dist/optimize-elykia-ui /usr/share/nginx/html
+COPY dist/optimize-elykia-ui /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 # Entrypoint script: interpolates env.js with runtime environment variables

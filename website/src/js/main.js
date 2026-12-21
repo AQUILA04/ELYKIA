@@ -32,6 +32,23 @@
   if (navOverlay) navOverlay.addEventListener('click', closeMenu);
   navLinks.forEach(link => link.addEventListener('click', closeMenu));
 
+  const companyName = String(window.ELYKIA_COMPANY_NAME || '').trim();
+  if (companyName && companyName !== 'Aménouvévé-Yaveh') {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) {
+      nodes.push(walker.currentNode);
+    }
+    nodes.forEach((node) => {
+      if (node.nodeValue && node.nodeValue.includes('Aménouvévé-Yaveh')) {
+        node.nodeValue = node.nodeValue.split('Aménouvévé-Yaveh').join(companyName);
+      }
+    });
+    if (document.title.includes('Aménouvévé-Yaveh')) {
+      document.title = document.title.split('Aménouvévé-Yaveh').join(companyName);
+    }
+  }
+
   // ── Customer-space links (base URL from js/config.js) ──────
   const customerSpaceBase = String(window.ELYKIA_CUSTOMER_SPACE_URL || '').replace(/\/+$/, '');
   if (/^https?:\/\/[^\s'"<>]+$/.test(customerSpaceBase)) {

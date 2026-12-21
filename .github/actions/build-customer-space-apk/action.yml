@@ -47,6 +47,10 @@ inputs:
     description: apk (default, MinIO) or aab (Play App Bundle). MinIO publish runs only for apk.
     required: false
     default: apk
+  company-slug:
+    description: Company pack under deploy/companies (APK label, icons, file name)
+    required: false
+    default: amenouveve-yaveh
 
 runs:
   using: composite
@@ -122,6 +126,14 @@ runs:
       run: |
         .github/scripts/verify-customer-space-api-url.sh post-build customer-space/www "$API_URL"
 
+    - name: Apply company launcher name
+      shell: bash
+      env:
+        COMPANY_SLUG: ${{ inputs.company-slug }}
+      run: |
+        chmod +x .github/scripts/apply-company-android-identity.sh
+        .github/scripts/apply-company-android-identity.sh customer config
+
     - name: Add Android platform
       shell: bash
       run: |
@@ -152,7 +164,7 @@ runs:
         ../.github/scripts/patch-android-status-bar-styles.sh android/app/src/main/res/values/styles.xml
         ../.github/scripts/sync-android-version.sh android
         ../.github/scripts/install-customer-space-app-update-plugin.sh android
-        ../.github/scripts/apply-customer-space-android-icons.sh android
+        COMPANY_SLUG='${{ inputs.company-slug }}' ../.github/scripts/apply-company-android-identity.sh customer android
         ../.github/scripts/configure-android-firebase.sh android
 
     - name: Prepare Android keystore
@@ -219,20 +231,22 @@ runs:
           echo "Could not detect app version" >&2
           exit 1
         fi
-        echo "Detected version: $VERSION"
+        eval "$(python3 .github/scripts/load-company-pack.py '${{ inputs.company-slug }}' --shell)"
+        BASENAME="${COMPANY_SLUG}-customer-${TARGET}-v${VERSION}"
+        echo "Detected version: $VERSION slug=$COMPANY_SLUG"
         echo "app_version=$VERSION" >> "$GITHUB_OUTPUT"
         if [ "$RELEASE_FORMAT" = "aab" ]; then
           bash .github/scripts/resolve-release-aab.sh \
             "customer-space/android/app/build/outputs/bundle/release" \
-            "elykia-customer-${TARGET}-v${VERSION}.aab" | tee /tmp/aab-resolve.log
+            "${BASENAME}.aab" | tee /tmp/aab-resolve.log
           ARTIFACT_PATH=$(grep '^AAB_PATH=' /tmp/aab-resolve.log | cut -d= -f2-)
-          echo "artifact_name=elykia-customer-${TARGET}-v${VERSION}.aab" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=${BASENAME}.aab" >> "$GITHUB_OUTPUT"
         else
           bash .github/scripts/resolve-release-apk.sh \
             "customer-space/android/app/build/outputs/apk/release" \
-            "elykia-customer-${TARGET}-v${VERSION}.apk" | tee /tmp/apk-resolve.log
+            "${BASENAME}.apk" | tee /tmp/apk-resolve.log
           ARTIFACT_PATH=$(grep '^APK_PATH=' /tmp/apk-resolve.log | cut -d= -f2-)
-          echo "artifact_name=elykia-customer-${TARGET}-v${VERSION}.apk" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=${BASENAME}.apk" >> "$GITHUB_OUTPUT"
         fi
         echo "apk_path=$ARTIFACT_PATH" >> "$GITHUB_OUTPUT"
 
@@ -251,6 +265,7 @@ runs:
         MINIO_ACCESS_KEY: ${{ inputs.minio-access-key }}
         MINIO_SECRET_KEY: ${{ inputs.minio-secret-key }}
         MINIO_CUSTOMER_SPACE_RELEASES_BUCKET: ${{ inputs.minio-customer-space-releases-bucket }}
+        COMPANY_SLUG: ${{ inputs.company-slug }}
       run: |
         set -euo pipefail
         chmod +x .github/scripts/publish-customer-space-apk.sh

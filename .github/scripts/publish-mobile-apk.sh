@@ -36,7 +36,8 @@ if [[ -z "${MAJOR:-}" || -z "${MINOR:-}" || -z "${PATCH:-}" ]]; then
 fi
 VERSION_CODE=$((MAJOR * 10000 + MINOR * 100 + PATCH))
 
-APK_BASENAME="elykia-mobile-${TARGET}-v${VERSION}.apk"
+COMPANY_SLUG="${COMPANY_SLUG:-amenouveve-yaveh}"
+APK_BASENAME="${COMPANY_SLUG}-mobile-${TARGET}-v${VERSION}.apk"
 APK_OBJECT_KEY="${TARGET}/releases/${VERSION}/${APK_BASENAME}"
 MANIFEST_OBJECT_KEY="${TARGET}/manifest.json"
 MC_ALIAS="elykia-release"

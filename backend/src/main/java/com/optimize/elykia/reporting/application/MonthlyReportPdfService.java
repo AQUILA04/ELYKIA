@@ -1,5 +1,6 @@
 package com.optimize.elykia.reporting.application;
 
+import com.optimize.elykia.shared.pdf.PdfDocumentIdentity;
 import com.optimize.elykia.shared.pdf.UnitPriceVisibility;
 
 import com.itextpdf.html2pdf.HtmlConverter;
@@ -18,7 +19,6 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class MonthlyReportPdfService {
 
-    private static final String COMPANY_NAME = "AMENOUVEVE - YAVEH";
     private static final DateTimeFormatter GENERATION_FORMAT =
             DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
@@ -45,7 +45,8 @@ public class MonthlyReportPdfService {
         Context context = new Context();
         UnitPriceVisibility.apply(context);
         context.setVariable("snapshot", snapshot);
-        context.setVariable("companyName", COMPANY_NAME);
+        PdfDocumentIdentity.applyTo(context, "Rapport mensuel");
+        context.setVariable("companyName", PdfDocumentIdentity.current().companyName());
         context.setVariable("generationDate", LocalDateTime.now().format(GENERATION_FORMAT));
         return context;
     }

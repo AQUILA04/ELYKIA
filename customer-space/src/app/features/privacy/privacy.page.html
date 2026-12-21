@@ -2,7 +2,7 @@
   <app-elyk-page-header
     eyebrow="ESPACE CLIENT"
     title="Règles de confidentialité"
-    subtitle="Comment Elykia utilise vos informations"
+    [subtitle]="'Comment ' + companyName + ' utilise vos informations'"
     [showBack]="true"
     (back)="goBack()">
   </app-elyk-page-header>
@@ -12,7 +12,7 @@
       <p class="privacy-updated">Dernière mise à jour : 6 octobre 2026</p>
 
       <p>
-        Elykia est l’espace client d’AMENOUVEVE-YAVEH. L’application permet de s’inscrire,
+        L’Espace Client de {{ companyName }} permet de s’inscrire,
         de se connecter, de suivre ses achats, ses paiements et sa tontine.
       </p>
 
@@ -42,7 +42,7 @@
 
       <h2>Partage</h2>
       <p>
-        Les données sont accessibles aux équipes d’AMENOUVEVE-YAVEH qui gèrent les comptes clients.
+        Les données sont accessibles aux équipes de {{ companyName }} qui gèrent les comptes clients.
         Le code SMS est transmis par notre prestataire d’envoi de messages. Les diagnostics techniques
         passent par Google Firebase. Nous ne vendons pas vos données.
       </p>

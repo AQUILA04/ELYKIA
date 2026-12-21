@@ -1,7 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
 import { ElykPageHeaderComponent } from '../../shared/ui';
+import { CustomerBrandingService } from '../../shared/services/customer-branding.service';
 
 /** Règles de confidentialité — page publique (Play Console et navigateur). */
 @Component({
@@ -12,9 +13,16 @@ import { ElykPageHeaderComponent } from '../../shared/ui';
   styleUrls: ['./privacy.page.scss'],
 })
 export class PrivacyPage {
-  readonly supportEmail = 'support@optimizesolux.com';
+  readonly branding = inject(CustomerBrandingService);
+  private readonly router = inject(Router);
 
-  constructor(private router: Router) {}
+  get companyName(): string {
+    return this.branding.displayName();
+  }
+
+  get supportEmail(): string {
+    return this.branding.supportEmail();
+  }
 
   goBack(): void {
     void this.router.navigate(['/auth']);

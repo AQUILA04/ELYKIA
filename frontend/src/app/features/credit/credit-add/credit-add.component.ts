@@ -16,6 +16,7 @@ import { ToastrService } from 'ngx-toastr';
 import { saveAs } from 'file-saver';
 import { FeatureFlagService, FeatureFlags } from '@shared/service/feature-flag.service';
 import { UnitPriceVisibilityService } from '@shared/service/unit-price-visibility.service';
+import { CompanyBrandingService } from '@core/services/company-branding.service';
 import { ArticleSelectorComponent } from '@shared/components/article-selector/article-selector.component';
 import { ClientSelectComponent } from '@shared/components/client-select/client-select.component';
 
@@ -49,6 +50,10 @@ export class CreditAddComponent implements OnInit, OnDestroy {
 
   get useLazyArticleLoading(): boolean {
     return this.saleType === 'CASH';
+  }
+
+  get companyDisplayName(): string {
+    return this.companyBranding.displayName();
   }
 
   get clientSelectCommercial(): string | null {
@@ -89,7 +94,8 @@ export class CreditAddComponent implements OnInit, OnDestroy {
     private commercialStockService: CommercialStockService,
     private toastr: ToastrService,
     private featureFlagService: FeatureFlagService,
-    private unitPriceVisibility: UnitPriceVisibilityService
+    private unitPriceVisibility: UnitPriceVisibilityService,
+    private companyBranding: CompanyBrandingService
   ) {
     this.tokenStorage.checkConnectedUser();
     this.creditForm = this.formBuilder.group({
@@ -667,7 +673,7 @@ export class CreditAddComponent implements OnInit, OnDestroy {
         <body>
           <div class="receipt-paper">
             <div class="header">
-              AMENOUVEVE-YAVEH<br>
+              ${this.companyDisplayName}<br>
               RECU DE DISTRIBUTION
             </div>
             <p style="text-align:center;">----------------------------</p>
@@ -742,7 +748,7 @@ export class CreditAddComponent implements OnInit, OnDestroy {
             <div class="footer">
               <p>Merci pour votre confiance!</p>
               ${this.receiptData.saleType === 'CREDIT' ? '<p>Payez régulièrement vos mises</p>' : ''}
-              <strong>!!!AMENOUVEVE-YAHVE!!!</strong>
+              <strong>!!!${this.companyDisplayName}!!!</strong>
               <p>${uniqueId}</p>
             </div>
           </div>
@@ -846,7 +852,7 @@ export class CreditAddComponent implements OnInit, OnDestroy {
         <body>
           <div class="receipt-paper">
             <div class="header">
-              AMENOUVEVE-YAVEH<br>
+              ${this.companyDisplayName}<br>
               REÇU DE VENTE
             </div>
             <div class="separator"></div>
@@ -918,7 +924,7 @@ export class CreditAddComponent implements OnInit, OnDestroy {
             <div class="footer">
               <p>Merci pour votre confiance!</p>
               ${this.receiptData.saleType === 'CREDIT' ? '<p>Payez régulièrement vos mises</p>' : ''}
-              <strong>!!!AMENOUVEVE-YAHVE!!!</strong>
+              <strong>!!!${this.companyDisplayName}!!!</strong>
               <p style="font-size: 10px; color: #999; margin-top: 10px;">${uniqueId}</p>
             </div>
           </div>

@@ -18,7 +18,7 @@ import { environment } from '../../../environments/environment';
 import { INVALID_TOGO_PHONE_MESSAGE, toUsername } from '../../shared/utils/phone-normalizer';
 import { togoMobilePhoneValidator } from '../../shared/utils/togo-phone.validator';
 import { FeatureFlagService } from '../../shared/services/feature-flag.service';
-import { APP_UNAVAILABLE_MESSAGE } from '../../shared/constants/app-availability';
+import { appUnavailableMessage } from '../../shared/constants/app-availability';
 import { isE2eMode } from '../../shared/utils/e2e';
 import { DEFAULT_POST_LOGIN_URL, readReturnUrlFromLocation } from '../../shared/utils/return-url';
 import {
@@ -45,7 +45,7 @@ import {
 import { captureRegistrationLocation } from '../../shared/utils/registration-location';
 import { DeviceAccessPromptService } from '../../shared/services/device-access-prompt.service';
 import { isReturningVisitor } from '../../shared/utils/prior-visit';
-import { REGISTER_CONSENT_LEAD } from './customer-terms';
+import { registerConsentLead } from './customer-terms';
 import {
   pickProfilPhotoWithFaceValidation,
   shouldUseHtmlFilePickerForPhoto,
@@ -87,9 +87,13 @@ export class AuthPage implements ViewWillEnter, OnDestroy {
   isLoading = false;
   error = '';
   appUnavailable = false;
-  readonly appUnavailableMessage = APP_UNAVAILABLE_MESSAGE;
+  get appUnavailableMessage(): string {
+    return appUnavailableMessage(this.branding.displayName());
+  }
   readonly phoneHint = PHONE_HINT;
-  readonly consentLead = REGISTER_CONSENT_LEAD;
+  get consentLead(): string {
+    return registerConsentLead(this.branding.displayName());
+  }
   termsAccepted = false;
   termsOpen = false;
   appVersion = environment.version;

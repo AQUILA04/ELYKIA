@@ -7,6 +7,7 @@ import {
   PrintingService
 } from '../../../core/services/printing.service';
 import { PdfService } from '../../../core/services/pdf.service';
+import { CompanyBrandingService } from '../../../core/services/company-branding.service';
 
 @Component({
   selector: 'app-order-receipt-modal',
@@ -22,7 +23,8 @@ export class OrderReceiptModalComponent {
     private loadingController: LoadingController,
     private toastController: ToastController,
     private printingService: PrintingService,
-    private pdfService: PdfService
+    private pdfService: PdfService,
+    readonly branding: CompanyBrandingService,
   ) {}
 
   get clientDisplayName(): string {

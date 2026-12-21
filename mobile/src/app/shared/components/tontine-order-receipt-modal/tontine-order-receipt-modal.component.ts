@@ -2,6 +2,7 @@ import { Component, ElementRef, Input, ViewChild } from '@angular/core';
 import { ModalController } from '@ionic/angular';
 import { PrintableTontineOrder, PrintingService } from '../../../core/services/printing.service';
 import { ReceiptOutputService } from '../../../core/services/receipt-output.service';
+import { CompanyBrandingService } from '../../../core/services/company-branding.service';
 import { getTontineDeliveryStatusLabel } from '../../../core/utils/tontine-delivery-status.util';
 import {
   TontineOrderBalance,
@@ -27,7 +28,8 @@ export class TontineOrderReceiptModalComponent {
   constructor(
     private modalCtrl: ModalController,
     private printingService: PrintingService,
-    private receiptOutput: ReceiptOutputService
+    private receiptOutput: ReceiptOutputService,
+    readonly branding: CompanyBrandingService,
   ) {}
 
   get statusLabel(): string {

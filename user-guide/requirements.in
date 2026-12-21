@@ -1,0 +1,4 @@
+# Direct MkDocs dependencies for the user-guide CI build.
+# Lock with hashes (Linux / CPython 3.12) into requirements.txt.
+mkdocs==1.6.1
+mkdocs-material==9.8.3

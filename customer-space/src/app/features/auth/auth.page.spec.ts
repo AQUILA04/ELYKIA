@@ -8,7 +8,7 @@ import { CustomerSessionService } from '../../shared/services/customer-session.s
 import { FeatureFlagService } from '../../shared/services/feature-flag.service';
 import { LayoutService } from '../../shared/layout/layout.service';
 import { UserJournalService } from '../../core/telemetry/user-journal.service';
-import { APP_UNAVAILABLE_MESSAGE } from '../../shared/constants/app-availability';
+import { appUnavailableMessage } from '../../shared/constants/app-availability';
 import { INVALID_TOGO_PHONE_MESSAGE } from '../../shared/utils/phone-normalizer';
 import { IonicModule } from '@ionic/angular';
 
@@ -86,7 +86,7 @@ describe('AuthPage', () => {
     expect(fixture.nativeElement.querySelector('app-elyk-overlap-card')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('app-elyk-outlined-field')).toBeTruthy();
     expect(fixture.nativeElement.textContent).toContain('AMENOUVEVE-YAVEH');
-    expect(fixture.nativeElement.textContent).toContain('Elykia');
+    expect(fixture.nativeElement.textContent).toContain('Amenouveve-yaveh');
     expect(fixture.nativeElement.textContent).toContain('Espace Client');
     expect(fixture.nativeElement.textContent).toContain('Bienvenue');
     expect(fixture.nativeElement.textContent).toContain('Connectez-vous à votre espace');
@@ -146,7 +146,7 @@ describe('AuthPage', () => {
 
     expect(api.checkPhone).not.toHaveBeenCalled();
     expect(fixture.componentInstance.appUnavailable).toBeTrue();
-    expect(fixture.componentInstance.appUnavailableMessage).toBe(APP_UNAVAILABLE_MESSAGE);
+    expect(fixture.componentInstance.appUnavailableMessage).toBe(appUnavailableMessage('AMENOUVEVE-YAVEH'));
     expect(fixture.componentInstance.step).toBe('phone');
   });
 

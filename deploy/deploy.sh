@@ -2,27 +2,62 @@
 set -euo pipefail
 
 # Usage:
-# deploy.sh <env> [frontend_image] [backend_image]
+# deploy.sh [--force-update | -fu] [--only frontend|backend|all] <env> [frontend_image] [backend_image]
 # env = test|prod
 # Exemple: ./deploy.sh test ghcr.io/OWNER/ELYKIA-frontend:1.2.3 ghcr.io/OWNER/ELYKIA-backend:1.2.3
-# Vous pouvez aussi omettre les images si elles sont définies dans deploy/.env
+# Frontend seul : ./deploy.sh --only frontend test ghcr.io/OWNER/ELYKIA-frontend:sha
+# Backend seul  : ./deploy.sh --only backend test '' ghcr.io/OWNER/ELYKIA-backend:sha
+# Vous pouvez aussi omettre les images si elles sont définies dans /opt/elykia/<env>/.env
+
+usage() {
+  echo "Usage: $0 [--force-update | -fu] [--only frontend|backend|all] <env> [frontend_image] [backend_image]" >&2
+}
 
 if [ "$#" -lt 1 ]; then
-  echo "Usage: $0 [--force-update | -fu] <env> [frontend_image] [backend_image]" >&2
+  usage
   exit 2
 fi
 
-if [[ "$1" == "--force-update" || "$1" == "-fu" ]]; then
+FORCE_UPDATE=false
+ONLY="all"
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --force-update|-fu)
+      FORCE_UPDATE=true
+      shift
+      ;;
+    --only)
+      ONLY="${2:-}"
+      if [[ "$ONLY" != "frontend" && "$ONLY" != "backend" && "$ONLY" != "all" ]]; then
+        echo "Error: --only must be frontend, backend or all" >&2
+        exit 2
+      fi
+      shift 2
+      ;;
+    --only=*)
+      ONLY="${1#--only=}"
+      if [[ "$ONLY" != "frontend" && "$ONLY" != "backend" && "$ONLY" != "all" ]]; then
+        echo "Error: --only must be frontend, backend or all" >&2
+        exit 2
+      fi
+      shift
+      ;;
+    *)
+      break
+      ;;
+  esac
+done
+
+if [ "$#" -lt 1 ]; then
+  usage
+  exit 2
+fi
+
+if [ "$FORCE_UPDATE" = "true" ]; then
     echo "Force update requested. Updating deploy scripts..."
     curl -sSL https://raw.githubusercontent.com/AQUILA04/ELYKIA/main/deploy/update-deploy.sh | bash
-    shift
-    if [ "$#" -lt 1 ]; then
-      echo "Error: Missing environment argument after force-update." >&2
-      echo "Usage: $0 [--force-update | -fu] <env> [frontend_image] [backend_image]" >&2
-      exit 2
-    fi
     echo "Re-executing updated deploy.sh..."
-    exec /opt/elykia/deploy/deploy.sh "$@"
+    exec /opt/elykia/deploy/deploy.sh --only "$ONLY" "$@"
 fi
 
 ENV="$1"
@@ -38,6 +73,14 @@ STACK_DIR="/opt/elykia/$ENV"
 ENV_FILE="$STACK_DIR/.env"
 RELEASES_DIR="$STACK_DIR/releases"
 mkdir -p "$RELEASES_DIR"
+
+# Frontend and backend share the same compose project: serialize deploys.
+LOCK_FILE="$STACK_DIR/deploy.lock"
+exec 9>"$LOCK_FILE"
+if ! flock -w 900 9; then
+  echo "Error: could not acquire deploy lock $LOCK_FILE" >&2
+  exit 1
+fi
 
 # Prépare le serveur (secrets, image PostgreSQL, sauvegarde). Doit rester avant le
 # chargement du .env : une variable déjà exportée, même vide, masquerait la valeur écrite.
@@ -151,6 +194,7 @@ echo "FRONTEND_IMAGE=$FRONTEND_IMAGE" > "$RELEASE_FILE"
 echo "BACKEND_IMAGE=$BACKEND_IMAGE" >> "$RELEASE_FILE"
 echo "TIMESTAMP=$TIMESTAMP" >> "$RELEASE_FILE"
 
+echo "DEPLOY scope: --only $ONLY"
 echo "Pulling images..."
 # If GHCR credentials are provided in the environment, attempt to login so private images can be pulled
 if [ -n "${GHCR_USERNAME:-}" ] && [ -n "${GHCR_TOKEN:-}" ]; then
@@ -158,11 +202,25 @@ if [ -n "${GHCR_USERNAME:-}" ] && [ -n "${GHCR_TOKEN:-}" ]; then
   echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USERNAME" --password-stdin
 fi
 
-docker compose \
-  -f "$COMPOSE_FILE" \
-  --project-name "elykia-$ENV" \
-  --env-file "$ENV_FILE" \
-  pull
+if [[ "$ONLY" == "frontend" ]]; then
+  docker compose \
+    -f "$COMPOSE_FILE" \
+    --project-name "elykia-$ENV" \
+    --env-file "$ENV_FILE" \
+    pull frontend
+elif [[ "$ONLY" == "backend" ]]; then
+  docker compose \
+    -f "$COMPOSE_FILE" \
+    --project-name "elykia-$ENV" \
+    --env-file "$ENV_FILE" \
+    pull backend
+else
+  docker compose \
+    -f "$COMPOSE_FILE" \
+    --project-name "elykia-$ENV" \
+    --env-file "$ENV_FILE" \
+    pull
+fi
 
 # Host logs/photos must match image user app (UID 999). Alpine leftovers (100:101)
 # crash-loop Logback after CD and Traefik then serves the SPA on /api.
@@ -248,11 +306,35 @@ wait_for_backend_health() {
 }
 
 echo "Starting services..."
-docker compose \
-  -f "$COMPOSE_FILE" \
-  --project-name "elykia-$ENV" \
-  --env-file "$ENV_FILE" \
-  up -d
+if [[ "$ONLY" == "frontend" ]]; then
+  docker compose \
+    -f "$COMPOSE_FILE" \
+    --project-name "elykia-$ENV" \
+    --env-file "$ENV_FILE" \
+    up -d --no-deps frontend
+elif [[ "$ONLY" == "backend" ]]; then
+  docker compose \
+    -f "$COMPOSE_FILE" \
+    --project-name "elykia-$ENV" \
+    --env-file "$ENV_FILE" \
+    up -d --no-deps backend
+else
+  docker compose \
+    -f "$COMPOSE_FILE" \
+    --project-name "elykia-$ENV" \
+    --env-file "$ENV_FILE" \
+    up -d
+fi
+
+if [[ "$ONLY" == "frontend" ]]; then
+  echo "Frontend-only deploy: skipping backend health check."
+  echo "Deployment finished. Latest release metadata:"
+  tail -n +1 "$RELEASE_FILE"
+  echo "Touching current pointer"
+  ln -sfn "$RELEASE_FILE" "$CURRENT_LINK"
+  echo "Done"
+  exit 0
+fi
 
 if ! wait_for_backend_health; then
   echo "============================================================" >&2
@@ -271,6 +353,9 @@ if ! wait_for_backend_health; then
     echo "============================================================" >&2
     echo "TRIGGERING AUTOMATIC ROLLBACK to $PREVIOUS_RELEASE_FILE" >&2
     echo "============================================================" >&2
+    # rollback.sh takes the same flock; release it first to avoid a nested wait.
+    flock -u 9 || true
+    exec 9>&-
     if bash "$ROOT_DIR/rollback.sh" "$ENV" "$PREVIOUS_RELEASE_FILE"; then
       if wait_for_backend_health; then
         echo "Automatic rollback succeeded and previous backend is UP." >&2

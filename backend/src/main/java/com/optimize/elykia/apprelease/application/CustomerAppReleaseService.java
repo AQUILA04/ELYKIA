@@ -81,7 +81,7 @@ public class CustomerAppReleaseService {
 
         return AppReleaseDownloadDto.builder()
                 .apkStream(minioStorageService.openObjectStream(bucket, apkKey))
-                .filename("elykia-customer-" + releaseChannel() + "-v" + manifest.getVersion() + ".apk")
+                .filename(filenameOf(manifest))
                 .sizeBytes(sizeBytes)
                 .sha256(manifest.getSha256())
                 .build();
@@ -99,8 +99,13 @@ public class CustomerAppReleaseService {
     }
 
     public String getLatestApkFilename() {
-        MobileAppReleaseManifestDto manifest = loadManifest();
-        return "elykia-customer-" + releaseChannel() + "-v" + manifest.getVersion() + ".apk";
+        return filenameOf(loadManifest());
+    }
+
+    private static String filenameOf(MobileAppReleaseManifestDto manifest) {
+        String key = manifest.getApkObjectKey();
+        int slash = key.lastIndexOf('/');
+        return slash >= 0 ? key.substring(slash + 1) : key;
     }
 
     public String getLatestApkSha256() {

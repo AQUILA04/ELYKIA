@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="fr">
 <head>
     <meta charset="UTF-8"/>
-    <title>Fiche de Réception de Stock - AMENOUVEVE - YAVEH</title>
+    <title th:text="'Fiche de Réception de Stock - ' + ${companyName}">Fiche de Réception de Stock</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -90,7 +90,7 @@
     </style>
 </head>
 <body>
-<div class="company-name" th:text="${companyName}">AMENOUVEVE - YAVEH</div>
+<div class="company-name" th:text="${companyName}">Entreprise</div>
 <h1>Fiche de Réception de Stock</h1>
 
 <div class="header-info">

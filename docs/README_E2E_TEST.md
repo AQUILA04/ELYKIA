@@ -202,10 +202,10 @@ Workflow : [`.github/workflows/e2e.yml`](../.github/workflows/e2e.yml) — **ELY
 
 | Propriété | Valeur |
 |-----------|--------|
-| Déclencheur | `workflow_run` après succès du **CD Pipeline** (déploiement TEST sur `main`) |
-| Parallèle avec | `build-mobile-apk.yml` (APK mobile) |
+| Déclencheur | `workflow_run` après succès du **CD Frontend** ou du **CD Backend** (déploiement TEST sur `main`) |
+| Parallèle avec | `cd-mobile.yml` (APK mobile) |
 | Exécution manuelle | `workflow_dispatch` |
-| Condition | Changements `frontend/` ou `backend/` dans le CI associé |
+| Condition | CD TEST frontend ou backend réussi |
 | Infrastructure | PostgreSQL service + backend JAR + seed articles V14 + Playwright Chromium |
 | Seed données | `.github/scripts/seed-e2e-articles.sh` (INSERT depuis `db/legacy/V14__insert_articles.sql`) |
 | Artefacts | Rapport HTML Playwright + logs backend (14 jours) |
@@ -213,8 +213,8 @@ Workflow : [`.github/workflows/e2e.yml`](../.github/workflows/e2e.yml) — **ELY
 Pipeline global :
 
 ```
-CI (build) → CD (deploy TEST) → ┬→ build-mobile-apk.yml
-                                 └→ e2e.yml (smoke + golden path)
+CI stack → CD TEST de cette stack → e2e.yml (smoke + golden path, après frontend ou backend)
+                                 └→ cd-mobile.yml (APK, indépendant)
 ```
 
 ## Rapports et débogage

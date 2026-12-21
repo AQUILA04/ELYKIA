@@ -18,32 +18,37 @@ export interface DeviceAccessPrompter {
   askEnableGps(): Promise<void>;
 }
 
-export const DEVICE_ACCESS_COPY = {
-  location: {
-    request:
-      "Pour finaliser votre inscription, Elykia a besoin d'accéder à votre position. Autorisez la localisation pour cette application.",
-    settings:
-      "La localisation n'est pas autorisée pour Elykia. Ouvrez les paramètres de l'application, activez la localisation, puis réessayez.",
-  },
-  camera: {
-    request:
-      "Pour ajouter votre photo, Elykia a besoin de l'appareil photo. Autorisez l'appareil photo pour cette application.",
-    settings:
-      "L'appareil photo n'est pas autorisé pour Elykia. Ouvrez les paramètres de l'application, activez l'appareil photo, puis réessayez.",
-  },
-  photos: {
-    request:
-      "Pour joindre votre justificatif, Elykia a besoin de l'appareil photo ou de vos photos. Autorisez cet accès pour cette application.",
-    settings:
-      "L'accès aux photos n'est pas autorisé pour Elykia. Ouvrez les paramètres de l'application, activez l'appareil photo ou les photos, puis réessayez.",
-  },
-  gps: {
-    android:
-      'Le GPS de votre téléphone est désactivé. Activez-le pour finaliser votre inscription.',
-    other:
-      'La localisation de votre appareil est désactivée. Activez-la, puis réessayez.',
-  },
-} as const;
+export function deviceAccessCopy(appName: string) {
+  const name = appName.trim() || 'cette application';
+  return {
+    location: {
+      request:
+        `Pour finaliser votre inscription, ${name} a besoin d'accéder à votre position. Autorisez la localisation pour cette application.`,
+      settings:
+        `La localisation n'est pas autorisée pour ${name}. Ouvrez les paramètres de l'application, activez la localisation, puis réessayez.`,
+    },
+    camera: {
+      request:
+        `Pour ajouter votre photo, ${name} a besoin de l'appareil photo. Autorisez l'appareil photo pour cette application.`,
+      settings:
+        `L'appareil photo n'est pas autorisé pour ${name}. Ouvrez les paramètres de l'application, activez l'appareil photo, puis réessayez.`,
+    },
+    photos: {
+      request:
+        `Pour joindre votre justificatif, ${name} a besoin de l'appareil photo ou de vos photos. Autorisez cet accès pour cette application.`,
+      settings:
+        `L'accès aux photos n'est pas autorisé pour ${name}. Ouvrez les paramètres de l'application, activez l'appareil photo ou les photos, puis réessayez.`,
+    },
+    gps: {
+      android:
+        'Le GPS de votre téléphone est désactivé. Activez-le pour finaliser votre inscription.',
+      other:
+        'La localisation de votre appareil est désactivée. Activez-la, puis réessayez.',
+    },
+  };
+}
+
+export const DEVICE_ACCESS_COPY = deviceAccessCopy('cette application');
 
 /** L'utilisateur a fermé la fenêtre : ne pas afficher le message sur le formulaire. */
 export class DeviceAccessDismissedError extends Error {

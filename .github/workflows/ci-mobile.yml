@@ -1,66 +1,76 @@
 name: ELYKIA CI Mobile Pipeline
 
-# Mobile CI is decoupled from the deploy gate (ci.yml).
-# A mobile failure does not block CD; build-mobile-apk.yml waits for both CD and this workflow.
-#
-# Path detection:
-#   pull_request → dorny/paths-filter vs PR base
-#   push → since last successful build-mobile job (not last push only).
+# Dispatched by ci-detect.yml when mobile paths changed.
+# CD Mobile (release APK) listens to this workflow on main / prod/**.
+# A mobile failure does not block backend / frontend / website CD.
 
 on:
-  push:
-    branches: [ main, develop, 'release/**', 'prod/**' ]
   pull_request:
-    branches: [ main, develop, 'release/**' ]
+    branches: [ main, develop, migration-develop, 'release/**' ]
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/ci-mobile.yml'
+      - '.github/workflows/ci-detect.yml'
+      - '.github/workflows/cd-mobile.yml'
+      - '.github/workflows/android-config/**'
+      - '.github/actions/build-mobile-apk/**'
+      - '.github/actions/setup-gradle-resilient/**'
+      - '.github/scripts/validate-mobile-pipeline.sh'
+      - '.github/scripts/detect-ci-stacks.sh'
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit SHA to build
+        required: false
+        default: ''
+      source_event:
+        description: pull_request or push
+        required: false
+        default: push
+      base_sha:
+        description: PR base SHA
+        required: false
+        default: ''
+      head_ref:
+        description: Branch or PR head ref
+        required: false
+        default: ''
+
+concurrency:
+  group: ci-mobile-${{ inputs.head_ref || github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || inputs.source_event == 'pull_request' }}
 
 jobs:
-  changes:
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      contents: read
-    outputs:
-      mobile: ${{ steps.filter.outputs.mobile || steps.push.outputs.mobile }}
-    steps:
-    - uses: actions/checkout@v6
-      with:
-        fetch-depth: 0
-
-    - uses: dorny/paths-filter@v4
-      id: filter
-      if: github.event_name == 'pull_request'
-      with:
-        filters: |
-          mobile:
-            - 'mobile/**'
-
-    - name: Detect mobile changes since last successful build
-      id: push
-      if: github.event_name == 'push'
-      env:
-        GH_TOKEN: ${{ github.token }}
-        REPO: ${{ github.repository }}
-        WORKFLOW_FILE: ci-mobile.yml
-        HEAD_SHA: ${{ github.sha }}
-        HEAD_BRANCH: ${{ github.ref_name }}
-        JOB_NAME: build-mobile
-      run: |
-        set -euo pipefail
-        chmod +x .github/scripts/detect-path-changes-since-last-success.sh
-        result=$(.github/scripts/detect-path-changes-since-last-success.sh 'mobile/**')
-        echo "mobile=$result" >> "$GITHUB_OUTPUT"
-
   build-mobile:
-    needs: changes
-    if: ${{ needs.changes.outputs.mobile == 'true' }}
     # ubuntu-latest est passé à 26.04 ; Playwright 1.59 n'y installe pas Chromium.
     runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: ./mobile
     steps:
+    - name: Resolve SHA
+      id: rev
+      working-directory: .
+      env:
+        INPUT_SHA: ${{ inputs.sha }}
+        INPUT_SOURCE_EVENT: ${{ inputs.source_event }}
+        INPUT_BASE_SHA: ${{ inputs.base_sha }}
+        EVENT_NAME: ${{ github.event_name }}
+        PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        FALLBACK_SHA: ${{ github.sha }}
+      run: |
+        SHA="$INPUT_SHA"
+        if [ -z "$SHA" ]; then
+          if [ -n "$PR_HEAD_SHA" ]; then SHA="$PR_HEAD_SHA"; else SHA="$FALLBACK_SHA"; fi
+        fi
+        echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
     - name: Checkout code
       uses: actions/checkout@v6
+      with:
+        ref: ${{ steps.rev.outputs.sha }}
+        fetch-depth: 1
 
     - name: Validate APK pipeline scripts
       working-directory: .
@@ -84,7 +94,6 @@ jobs:
     - name: Setup Android SDK
       uses: android-actions/setup-android@v3
       with:
-        # Le paquet historique "tools" n'existe plus (cmdline-tools 16+) → "Failed to find package 'tools'"
         packages: 'platform-tools'
 
     - name: Accept Android SDK licenses
@@ -98,6 +107,12 @@ jobs:
     - name: Run unit tests (Vitest)
       run: npm run test:ci
 
+    - name: Cache Playwright browsers
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-mobile-${{ runner.os }}-${{ hashFiles('mobile/package-lock.json') }}
+
     - name: Install Playwright Browsers
       run: npx playwright install --with-deps chromium
 
@@ -106,10 +121,14 @@ jobs:
       env:
         CI: true
 
-    # Prefer lockfile-local CLIs (@angular/cli + @capacitor/cli from npm ci).
-    # Unpinned `npm install -g @ionic/cli` can 404 on @types/node@* (latest).
     - name: Build Ionic app
       run: npm run build -- --configuration=production
+
+    - name: Apply company launcher name
+      working-directory: .
+      run: |
+        chmod +x .github/scripts/apply-company-android-identity.sh
+        .github/scripts/apply-company-android-identity.sh mobile config
 
     - name: Add Android platform
       run: |
@@ -123,49 +142,18 @@ jobs:
       run: |
         ../.github/scripts/configure-android-firebase.sh android
 
-    - name: Debug google-services.json
-      run: |
-        cat android/app/google-services.json
-        python3 -m json.tool android/app/google-services.json
-
     - name: Sync Capacitor
       run: |
         npx cap sync android
 
-    - name: Prepare Android Configuration
-      run: |
-        echo "=== Preparing Android configuration files ==="
-        mkdir -p android/app/src/main/res/xml
-        echo "Configuration files ready for post-sync copy"
-
     - name: Final Capacitor Sync
       run: |
-        echo "=== Final sync after configuration ==="
         npx cap sync android
-
-        echo "=== Capacitor sync completed, now re-applying our configurations ==="
-
-        echo "Re-copying AndroidManifest.xml (simplified version) after sync..."
         cp .github/workflows/android-config/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
-
-        echo "Re-copying config.xml after sync..."
         cp .github/workflows/android-config/config.xml android/app/src/main/res/xml/config.xml
-
-        echo "Re-copying network_security_config.xml after sync..."
         cp .github/workflows/android-config/network_security_config.xml android/app/src/main/res/xml/network_security_config.xml
-
-        echo "Re-copying file_paths.xml after sync..."
         cp .github/workflows/android-config/file_paths.xml android/app/src/main/res/xml/file_paths.xml
-
-        echo "=== Final verification after re-copy ==="
-        echo "Checking permissions count:"
-        grep -c "uses-permission" android/app/src/main/AndroidManifest.xml || echo "No permissions found!"
-
-        echo "Checking application tag:"
-        grep -A 5 "usesCleartextTraffic" android/app/src/main/AndroidManifest.xml || echo "No cleartext traffic config found!"
-
-        echo "Applying ELYKIA launcher icons..."
-        ../.github/scripts/apply-mobile-android-icons.sh android
+        ../.github/scripts/apply-company-android-identity.sh mobile android
 
     - name: Setup Gradle (cache + miroir Maven Central)
       uses: ./.github/actions/setup-gradle-resilient
@@ -183,7 +171,6 @@ jobs:
         fi
         echo "org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m" >> gradle.properties
         echo "org.gradle.daemon=false" >> gradle.properties
-        # Maven Central peut répondre 429 : 3 tentatives, --refresh-dependencies dès la 2e.
         bash "$GITHUB_WORKSPACE/.github/scripts/gradle-with-retry.sh" assembleDebug --stacktrace
 
     - name: Extract App Version and Rename APK
@@ -191,11 +178,24 @@ jobs:
         VERSION=$(grep "version:" src/environments/environment.ts | sed "s/.*version: '\([^']*\)'.*/\1/")
         echo "Detected version: $VERSION"
         echo "APP_VERSION=$VERSION" >> $GITHUB_ENV
-        mv android/app/build/outputs/apk/debug/app-debug.apk android/app/build/outputs/apk/debug/elykia-mobile-dev-v$VERSION.apk
+        mv android/app/build/outputs/apk/debug/app-debug.apk android/app/build/outputs/apk/debug/amenouveve-yaveh-mobile-dev-v$VERSION.apk
 
     - name: Upload APK as artifact
       uses: actions/upload-artifact@v6
       with:
-        name: elykia-mobile-dev-v${{ env.APP_VERSION }}.apk
-        path: mobile/android/app/build/outputs/apk/debug/elykia-mobile-dev-v${{ env.APP_VERSION }}.apk
-        retention-days: ${{ github.ref == 'refs/heads/main' && 90 || 10 }}
+        name: amenouveve-yaveh-mobile-dev-v${{ env.APP_VERSION }}.apk
+        path: mobile/android/app/build/outputs/apk/debug/amenouveve-yaveh-mobile-dev-v${{ env.APP_VERSION }}.apk
+        retention-days: ${{ inputs.head_ref == 'main' && 90 || 10 }}
+
+  ci-success:
+    needs: [build-mobile]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require mobile build success
+        run: |
+          if [ "${{ needs.build-mobile.result }}" != "success" ]; then
+            echo "::error::build-mobile ended with ${{ needs.build-mobile.result }}"
+            exit 1
+          fi
+          echo "Mobile CI succeeded"

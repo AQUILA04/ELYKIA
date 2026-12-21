@@ -6,7 +6,7 @@ name: Secret scan
 on:
   pull_request:
   push:
-    branches: [main, develop, 'release/**', 'prod/**']
+    branches: [main, develop, migration-develop, 'release/**', 'prod/**']
 
 jobs:
   gitleaks:

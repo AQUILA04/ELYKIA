@@ -86,7 +86,9 @@ public class MobileAppReleaseService {
 
     public String getLatestApkFilename() {
         MobileAppReleaseManifestDto manifest = loadManifest();
-        return "elykia-mobile-" + releaseChannel() + "-v" + manifest.getVersion() + ".apk";
+        String key = manifest.getApkObjectKey();
+        int slash = key.lastIndexOf('/');
+        return slash >= 0 ? key.substring(slash + 1) : key;
     }
 
     public String getLatestApkSha256() {

@@ -38,7 +38,12 @@ export class CustomerBrandingService {
 
   readonly shortName = computed<string>(() => {
     const short = this.state().shortName?.trim();
-    return short || 'Elykia';
+    return short || this.displayName();
+  });
+
+  readonly supportEmail = computed<string>(() => {
+    const email = this.state().email?.trim();
+    return email || 'support@optimizesolux.com';
   });
 
   readonly customLogoUrl = computed<string | null>(() => {
@@ -110,7 +115,7 @@ export class CustomerBrandingService {
     }
 
     if (this.document) {
-      const label = profile.shortName?.trim() || profile.companyName?.trim() || 'ELYKIA';
+      const label = profile.shortName?.trim() || profile.companyName?.trim() || 'Espace Client';
       this.document.title = `${label} — Espace Client`;
     }
 

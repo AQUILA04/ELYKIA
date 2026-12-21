@@ -6,7 +6,7 @@ import { resolveRuntimeApiUrl } from './runtime-env';
 export const environment = {
   production: true,
   apiUrl: resolveRuntimeApiUrl('https://elykia.amenouveve-yaveh.com/api'),
-  appName: 'ELYKIA Espace Client',
+  appName: 'Espace Client',
   version: APP_VERSION,
   firebase: firebaseConfig,
   remoteConfigEnabled: true,

@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.optimize.elykia',
-  appName: 'Elykia-mobile',
+  appName: 'Amenouveve-yaveh',
   webDir: 'www',
   server: {
     // Permettre les requêtes HTTP en cleartext

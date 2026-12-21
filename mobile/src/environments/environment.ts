@@ -5,10 +5,10 @@
 export const environment = {
   production: false,
   apiUrl: 'http://192.168.1.72:8081',//ip local
-  appName: 'Elykia',
+  appName: 'Amenouveve-yaveh',
   /** Libellé bandeau (DEV/TEST/…). Masqué si prod. */
   envName: 'Dev',
-  version: '3.9.0'
+  version: '3.9.1'
 };
 
 /*

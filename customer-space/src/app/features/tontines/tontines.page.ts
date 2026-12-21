@@ -12,6 +12,7 @@ import { CustomerTabBarComponent } from '../../shared/layout/customer-tab-bar/cu
 import { ElykPageHeaderComponent } from '../../shared/ui';
 
 import { LayoutService } from '../../shared/layout/layout.service';
+import { CustomerBrandingService } from '../../shared/services/customer-branding.service';
 import { TontinesDesktopComponent } from './desktop/tontines-desktop.component';
 @Component({
   selector: 'app-tontines',
@@ -23,6 +24,7 @@ import { TontinesDesktopComponent } from './desktop/tontines-desktop.component';
 })
 export class TontinesPage implements ViewWillEnter {
   readonly layout = inject(LayoutService);
+  readonly branding = inject(CustomerBrandingService);
   tontines: CustomerTontineContributionSummary[] = [];
   session: CustomerTontineSession | null = null;
   isLoading = true;

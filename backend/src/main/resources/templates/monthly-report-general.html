@@ -7,7 +7,7 @@
 </head>
 <body>
 <div class="header">
-    <h1 th:text="${companyName}">AMENOUVEVE - YAVEH</h1>
+    <h1 th:text="${companyName}">Entreprise</h1>
     <h2>Rapport Mensuel Global</h2>
     <div class="info">
         <p>
@@ -185,7 +185,7 @@
 
 <div class="footer">
     <p>Document généré le <span th:text="${generationDate}"></span></p>
-    <p>&copy; ELYKIA - Tous droits réservés</p>
+    <p>&copy; <span th:text="${companyName}">Entreprise</span> - Tous droits réservés</p>
 </div>
 </body>
 </html>

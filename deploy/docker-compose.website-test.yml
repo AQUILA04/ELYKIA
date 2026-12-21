@@ -9,6 +9,7 @@ services:
     environment:
       ELYKIA_API_BASE: ${ELYKIA_API_BASE:-https://elykia-test.amenouveve-yaveh.com/api}
       CUSTOMER_SPACE_URL: ${CUSTOMER_SPACE_URL:-https://clients-test.amenouveve-yaveh.com}
+      COMPANY_NAME: ${COMPANY_NAME:-Aménouvévé-Yaveh}
     networks:
       - traefik-public
     labels:

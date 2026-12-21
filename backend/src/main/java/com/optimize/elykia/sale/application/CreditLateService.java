@@ -1,5 +1,6 @@
 package com.optimize.elykia.sale.application;
 
+import com.optimize.elykia.shared.pdf.PdfDocumentIdentity;
 import com.optimize.elykia.shared.pdf.UnitPriceVisibility;
 
 import com.optimize.elykia.sale.web.dto.CreditLateDTO;
@@ -217,6 +218,8 @@ public class CreditLateService {
 
         Context context = new Context();
         UnitPriceVisibility.apply(context);
+        PdfDocumentIdentity.applyTo(context, "Rapport des crédits en retard");
+        context.setVariable("companyName", PdfDocumentIdentity.current().companyName());
         context.setVariable("creditsByQuarter", creditsByQuarter);
         context.setVariable("creditsEmpty", credits.isEmpty());
         context.setVariable("collectorName", collector != null && !collector.isBlank() ? collector : "Tous");

@@ -1,15 +1,15 @@
 name: ELYKIA QA — E2E Web
 
-# Tests E2E Playwright (web admin) après un déploiement CD réussi.
-# S'exécute en parallèle du pipeline APK mobile (build-mobile-apk.yml).
+# Tests E2E Playwright (web admin) après un déploiement TEST frontend ou backend.
+# S'exécute en parallèle du CD APK mobile.
 #
 # Déclenchement :
-#   - workflow_run : CD Pipeline terminé avec succès (déploiement TEST sur main)
+#   - workflow_run : CD Frontend ou CD Backend terminé avec succès (TEST sur main)
 #   - workflow_dispatch : exécution manuelle
 
 on:
   workflow_run:
-    workflows: ["ELYKIA CD Pipeline"]
+    workflows: ["ELYKIA CD Frontend", "ELYKIA CD Backend"]
     types: [completed]
   workflow_dispatch:
 
@@ -32,47 +32,45 @@ jobs:
         id: ctx
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          WORKFLOW_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
           set -euo pipefail
 
-          if [ '${{ github.event_name }}' = 'workflow_dispatch' ]; then
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             echo "Manual dispatch → run E2E on test target"
             echo "target=test" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          sudo apt-get update -y && sudo apt-get install -y jq
-          CD_RUN_ID='${{ github.event.workflow_run.id }}'
-          jobs_json=$(curl -sf -H "Authorization: Bearer $GITHUB_TOKEN" \
-            "https://api.github.com/repos/${{ github.repository }}/actions/runs/${CD_RUN_ID}/jobs")
-
-          test_conclusion=$(echo "$jobs_json" | jq -r \
-            '.jobs[] | select(.name=="Deploy to TEST after CI") | .conclusion' | head -n1 || true)
-
-          if [ "$test_conclusion" = "success" ]; then
+          BRANCH="$WORKFLOW_HEAD_BRANCH"
+          if [ "$BRANCH" = "main" ]; then
             echo "CD test deploy detected → run E2E"
             echo "target=test" >> "$GITHUB_OUTPUT"
           else
             echo "target=" >> "$GITHUB_OUTPUT"
-            echo "No TEST deploy job succeeded in CD run $CD_RUN_ID" >&2
+            echo "No TEST deploy: CD ran on branch $BRANCH" >&2
           fi
 
       - name: Resolve CI commit
         id: build_sha
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          FALLBACK_SHA: ${{ github.sha }}
+          WORKFLOW_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
 
-          if [ '${{ github.event_name }}' = 'workflow_dispatch' ]; then
-            SHA='${{ github.sha }}'
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            SHA="$FALLBACK_SHA"
             echo "Manual run on commit: $SHA"
             echo "build_sha=$SHA" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
           # Use the CD run's head_sha (same commit that triggered the upstream CI → CD).
-          # Do NOT walk recent ci.yml runs: per_page + conclusion filters can resolve to an
-          # ancient success (e.g. a pre-fix SHA with duplicate YAML keys) and break E2E.
-          SHA='${{ github.event.workflow_run.head_sha }}'
+          # Use the CD commit only: walking older CI runs can resolve to an ancient SHA.
+          SHA="$WORKFLOW_HEAD_SHA"
           if [ -z "$SHA" ]; then
             echo "Could not resolve CD head_sha for E2E" >&2
             exit 2
@@ -85,35 +83,16 @@ jobs:
         id: web
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          sudo apt-get update -y && sudo apt-get install -y jq
-
-          if [ '${{ github.event_name }}' = 'workflow_dispatch' ]; then
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             echo "web_changed=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          HEAD_SHA='${{ steps.build_sha.outputs.build_sha }}'
-          RUNS=$(curl -sf -H "Authorization: Bearer $GITHUB_TOKEN" \
-            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/ci.yml/runs?head_sha=${HEAD_SHA}&status=completed&per_page=5")
-          CI_RUN_ID=$(echo "$RUNS" | jq -r '[.workflow_runs[] | select(.conclusion=="success")][0].id // empty')
-
-          if [ -z "$CI_RUN_ID" ]; then
-            echo "web_changed=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          jobs_json=$(curl -sf -H "Authorization: Bearer $GITHUB_TOKEN" \
-            "https://api.github.com/repos/${{ github.repository }}/actions/runs/${CI_RUN_ID}/jobs")
-          frontend=$(echo "$jobs_json" | jq -r '.jobs[] | select(.name=="build-frontend") | .conclusion' | head -n1 || true)
-          backend=$(echo "$jobs_json" | jq -r '.jobs[] | select(.name=="build-backend") | .conclusion' | head -n1 || true)
-
-          if [ "$frontend" = "success" ] || [ "$backend" = "success" ]; then
-            echo "web_changed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "web_changed=false" >> "$GITHUB_OUTPUT"
-          fi
+          # Frontend or backend TEST CD succeeded: the admin stack changed.
+          echo "web_changed=true" >> "$GITHUB_OUTPUT"
 
   e2e-web:
     needs: prepare

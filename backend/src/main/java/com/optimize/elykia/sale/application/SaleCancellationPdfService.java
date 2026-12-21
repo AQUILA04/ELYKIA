@@ -1,5 +1,6 @@
 package com.optimize.elykia.sale.application;
 
+import com.optimize.elykia.shared.pdf.PdfDocumentIdentity;
 import com.optimize.elykia.shared.pdf.UnitPriceVisibility;
 
 import com.optimize.elykia.sale.domain.Credit;
@@ -33,6 +34,7 @@ public class SaleCancellationPdfService {
         try {
             Context context = new Context();
             UnitPriceVisibility.apply(context, credit.getType());
+            PdfDocumentIdentity.applyTo(context, "Audit d'annulation");
             context.setVariable("creditReference", credit.getReference());
             context.setVariable("saleDate", credit.getBeginDate() != null ? credit.getBeginDate().format(DATE_FORMATTER) : "—");
             context.setVariable("clientFullName", credit.getClient() != null ? credit.getClient().getFullName() : "—");
@@ -74,6 +76,7 @@ public class SaleCancellationPdfService {
         try {
             Context context = new Context();
             UnitPriceVisibility.apply(context);
+            PdfDocumentIdentity.applyTo(context, "Rapport d'audit des annulations");
             context.setVariable("commercialUsername", run.getCommercialUsername());
             context.setVariable("period", run.getStartDate().format(DATE_FORMATTER) + " au " + run.getEndDate().format(DATE_FORMATTER));
             context.setVariable("adminUsername", run.getTriggeredBy());

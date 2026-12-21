@@ -22,6 +22,7 @@ import localeFrExtra from '@angular/common/locales/extra/fr';
 import { PdfService } from '../../../core/services/pdf.service';
 import { computeRecoveryReceiptBalances } from '../../../core/services/printing.service';
 import { LoggerService } from '../../../core/services/logger.service';
+import { CompanyBrandingService } from '../../../core/services/company-branding.service';
 
 registerLocaleData(localeFr, 'fr-FR', localeFrExtra);
 
@@ -52,7 +53,8 @@ export class RecoverySummaryModalComponent implements OnInit {
     private modalController: ModalController,
     private loadingController: LoadingController,
     private pdfService: PdfService,
-    private log: LoggerService
+    private log: LoggerService,
+    readonly branding: CompanyBrandingService,
   ) { }
 
   ngOnInit() {

@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { UnitPriceVisibilityService } from './unit-price-visibility.service';
+import { CompanyBrandingService } from './company-branding.service';
 import { getTontineDeliveryStatusLabel } from '../utils/tontine-delivery-status.util';
 import { computeTontineOrderBalance, tontineOrderBalanceLabels } from '../utils/tontine-order-balance.util';
 import { formatPlannedDate } from '../utils/tontine-planned-date.util';
@@ -252,7 +253,14 @@ function formatReceiptAmount(value: number | null | undefined): string {
 })
 export class PrintingService {
 
-  constructor(private unitPriceVisibility: UnitPriceVisibilityService) { }
+  constructor(
+    private unitPriceVisibility: UnitPriceVisibilityService,
+    private branding: CompanyBrandingService,
+  ) { }
+
+  private companyName(): string {
+    return this.branding.displayName();
+  }
 
   async printReceipt(printableDistribution: PrintableDistribution): Promise<void> {
     const qrDataUrl = await this.buildReceiptQrDataUrl(printableDistribution);
@@ -331,7 +339,7 @@ export class PrintingService {
       <body>
 
         <div class="header">
-          AMENOUVEVE-YAVEH<br>
+          ${this.companyName()}<br>
           RECU DE RECOUVREMENT
         </div><br>
         <p>--------------------------</p>
@@ -404,7 +412,7 @@ export class PrintingService {
 
         <div class="footer">
           <p>Merci pour votre fidelite!</p>
-          <p>AMENOUVEVE-YAVEH,</p>
+          <p>${this.companyName()},</p>
           <p>votre partenaire de confiance.</p>
                   ${uniqueId}<br>
         </div>
@@ -469,7 +477,7 @@ export class PrintingService {
       </head>
       <body>
         <div class="header">
-          <div class="shop">AMENOUVEVE-YAVEH</div>
+          <div class="shop">${this.companyName()}</div>
           RECU D'ACHAT (Credit)
         </div>
         <div class="separator"></div>
@@ -516,7 +524,7 @@ export class PrintingService {
         <div class="footer">
           <p>Merci pour votre confiance!</p>
           <p>Payez regulierement vos mises</p>
-          <p>AMENOUVEVE-YAVEH</p>
+          <p>${this.companyName()}</p>
           <p>${uniqueId}</p>
         </div>
       </body>
@@ -598,7 +606,7 @@ export class PrintingService {
       <body>
 
         <div class="header">
-          AMENOUVEVE-YAVEH<br>
+          ${this.companyName()}<br>
           RECU TONTINE
         </div>
         <div style="text-align: center; font-size: 7px;">
@@ -749,7 +757,7 @@ export class PrintingService {
       <body>
 
         <div class="header">
-          AMENOUVEVE-YAVEH<br>
+          ${this.companyName()}<br>
           RECU DE LIVRAISON<br>
           TONTINE FIN D'ANNEE
         </div>
@@ -891,7 +899,7 @@ export class PrintingService {
       </head>
       <body>
         <div class="header">
-          AMENOUVEVE-YAVEH<br>
+          ${this.companyName()}<br>
           RECU DE COMMANDE
         </div>
         <p>----------------------------</p>
@@ -950,7 +958,7 @@ export class PrintingService {
         <div class="separator"></div>
         <div class="footer">
           <p>Merci pour votre confiance!</p>
-          !!!AMENOUVEVE-YAHVE!!!<br>
+          !!!${this.companyName()}!!!<br>
           <p>${uniqueId}</p>
         </div>
       </body>
@@ -1039,7 +1047,7 @@ export class PrintingService {
       </head>
       <body>
         <div class="header">
-          <div class="shop">AMENOUVEVE-YAVEH</div>
+          <div class="shop">${this.companyName()}</div>
           RECU DE COMMANDE TONTINE
         </div>
         <div class="separator"></div>

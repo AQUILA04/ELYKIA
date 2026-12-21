@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="fr">
 <head>
     <meta charset="UTF-8"/>
-    <title>Entrées de stock du jour - AMENOUVEVE - YAVEH</title>
+    <title th:text="'Entrées de stock du jour - ' + ${companyName}">Entrées de stock du jour</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -90,7 +90,7 @@
     </style>
 </head>
 <body>
-<div class="company-name" th:text="${companyName}">AMENOUVEVE - YAVEH</div>
+<div class="company-name" th:text="${companyName}">Entreprise</div>
 <h1>Entrées de stock du jour</h1>
 
 <div class="header-info">

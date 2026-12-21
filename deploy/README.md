@@ -74,7 +74,7 @@ graph TD
 - `setup-rclone.sh` - Installation de rclone et déploiement de `rclone.conf` (une seule fois, depuis `RCLONE_CONF`).
 - `db_backup_upload.sh` - Compression et upload du backup prod vers Google Drive (après le cron du soir).
 - `db_restore_from_drive.sh` - Reprise d'activité : télécharge le dernier backup prod depuis Drive et restaure via `import-db.sh`.
-- `deploy.sh` - Script pour déployer une paire d'images (frontend/backend) et enregistrer la release.
+- `deploy.sh` - Script pour déployer frontend et/ou backend (`--only frontend|backend`) et enregistrer la release.
 - `redeploy-stack.sh` - Relance en une commande toutes les stacks d'un environnement (principale, espace client web, site) avec les images déjà enregistrées dans `/opt/elykia/<env>/.env`.
 - `rollback.sh` - Script pour revenir à une release précédente.
 - `import-db.sh` - Script pour importer un dump SQL dans le container Postgres.
@@ -144,13 +144,17 @@ Une fois le serveur configuré, le déploiement se fait via le script `deploy.sh
 
 # Déployer l'environnement de production
 ./deploy.sh prod ghcr.io/OWNER/ELYKIA-frontend:TAG ghcr.io/OWNER/ELYKIA-backend:TAG
+
+# Déployer un seul service (l'autre image reste celle du .env)
+./deploy.sh --only frontend prod ghcr.io/OWNER/ELYKIA-frontend:TAG
+./deploy.sh --only backend prod '' ghcr.io/OWNER/ELYKIA-backend:TAG
 ```
 
 > **Astuce :** Vous pouvez ajouter l'option `-fu` (ou `--force-update`) en tout premier paramètre pour forcer la mise à jour des scripts de déploiement (le dossier `deploy` complet) depuis GitHub avant de lancer le déploiement :
 > `./deploy.sh -fu prod ghcr.io/OWNER/ELYKIA-frontend:TAG ghcr.io/OWNER/ELYKIA-backend:TAG`
 
 ### Relancer tout un environnement (sans nouvelle image)
-La promotion test → prod arrête la stack test (principale + espace client web). Pour tout relancer en une commande, avec les images déjà enregistrées dans `/opt/elykia/<env>/.env` :
+Un promote d’une seule stack n’arrête plus TEST. Après un arrêt manuel (`cd-backend.yml`, action `stop_test`), relancer tout l’environnement en une commande, avec les images déjà enregistrées dans `/opt/elykia/<env>/.env` :
 
 ```bash
 /opt/elykia/deploy/redeploy-stack.sh test
@@ -341,7 +345,7 @@ La version web de l'espace client est servie par une image nginx (`ghcr.io/<owne
 | **Test** | `https://clients-test.amenouveve-yaveh.com` | `docker-compose.customer-space-test.yml` | `customer-space-test` |
 | **Prod** | `https://clients.amenouveve-yaveh.com` | `docker-compose.customer-space-prod.yml` | `customer-space-prod` |
 
-- **Pipeline** : `build-customer-space-apk.yml` construit l'image web (même commit que l'APK) puis déploie via `deploy-customer-space.sh <env> <image>`. La promotion prod réutilise l'image du SHA promu.
+- **Pipeline** : le CI customer-space publie l'image web ; `cd-customer-space-web.yml` la déploie via `deploy-customer-space.sh <env> <image>`. L'APK part dans `cd-customer-space-apk.yml`, en parallèle. La promotion web prod réutilise l'image TEST.
 - **Play Console** (confidentialité et suppression de compte) : voir `customer-space/docs/PLAY_CONSOLE_ACCOUNT_DELETION.md`. URLs prod : `https://clients.amenouveve-yaveh.com/confidentialite` et `https://clients.amenouveve-yaveh.com/suppression-compte`.
 - **URL d'API** : injectée au démarrage du conteneur dans `assets/env.js`. Priorité : secret CI `TEST_API_URL` / `PROD_API_URL` → `CUSTOMER_SPACE_API_URL` du `.env` → `API_URL` du `.env`. La valeur doit inclure `/api` (ex. `https://elykia-test.amenouveve-yaveh.com/api`).
 - **CORS** : `deploy.sh` ajoute automatiquement `https://${CUSTOMER_SPACE_HOSTNAME}` (défaut `clients[-test]…`) à `SECURITY_ALLOWED_ORIGINS` dans `/opt/elykia/<env>/.env`.
@@ -363,6 +367,9 @@ Le certificat est émis par le Traefik partagé (`certresolver=letsencrypt`, DNS
 ---
 
 ## CI / GitHub Actions — secrets nécessaires
+
+Les pipelines sont séparés par stack : `ci-detect.yml` lance uniquement les CI des chemins touchés ; chaque CI réussi sur `main` (TEST) ou `prod/**` (PROD) déclenche son CD. L’espace client a deux CD parallèles (web et APK). Le promote se fait par livrable. `migration-develop` : CI seulement.
+
 Pour l'intégration continue, configurez ces secrets dans GitHub :
 
 **Secrets globaux :**
