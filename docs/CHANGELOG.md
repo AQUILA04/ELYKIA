@@ -13,13 +13,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ### Fixed
 
-- **Demande de sortie tontine en double —** le formulaire de création tontine conserve la même clé d'envoi tant que l'enregistrement n'a pas abouti. Un nouvel essai après une coupure réseau ne crée pas une seconde demande. Le canal crédit n'envoie pas cette clé.
+- **Demande de sortie tontine en double —** le formulaire de création tontine conserve la même clé d'envoi tant que l'enregistrement n'a pas abouti. Un nouvel essai après une coupure réseau ne crée pas une seconde demande. Le canal crédit n'envoie pas cette clé. La clé est tirée du générateur cryptographique du navigateur.
 
 ## Mobile — [2.59.1] — 2026-12-21
 
 ### Fixed
 
-- **Demande de sortie tontine en double —** le formulaire, le tableau de bord stock et la page de création envoient une clé d'envoi conservée en cas d'échec. Un nouvel essai reprend la même demande au lieu d'en créer une seconde.
+- **Demande de sortie tontine en double —** le formulaire, le tableau de bord stock et la page de création envoient une clé d'envoi conservée en cas d'échec. Un nouvel essai reprend la même demande au lieu d'en créer une seconde. La clé est tirée du générateur cryptographique du téléphone.
 
 ## Backend — [1.74.3] — 2026-12-21
 

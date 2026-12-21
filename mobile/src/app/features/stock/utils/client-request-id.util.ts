@@ -1,19 +1,30 @@
-/** UUID v4 pour l'idempotence d'une création. Repli si `crypto.randomUUID` est absent. */
+const UUID_BYTE_COUNT = 16;
+
+function formatUuidV4(source: Uint8Array): string {
+  const copy = new Uint8Array(source);
+  copy[6] = (copy[6] & 0x0f) | 0x40;
+  copy[8] = (copy[8] & 0x3f) | 0x80;
+  const parts: string[] = [];
+  for (let index = 0; index < copy.length; index++) {
+    parts.push(copy[index].toString(16).padStart(2, '0'));
+  }
+  return [
+    parts.slice(0, 4).join(''),
+    parts.slice(4, 6).join(''),
+    parts.slice(6, 8).join(''),
+    parts.slice(8, 10).join(''),
+    parts.slice(10, 16).join('')
+  ].join('-');
+}
+
+/** Identifiant d'envoi d'une demande tontine. Utilise le générateur cryptographique du navigateur. */
 export function createClientRequestId(): string {
-  const cryptoObj = globalThis.crypto;
-  if (cryptoObj && typeof cryptoObj.randomUUID === 'function') {
-    return cryptoObj.randomUUID();
+  const deviceCrypto = globalThis.crypto;
+  if (deviceCrypto?.randomUUID) {
+    return deviceCrypto.randomUUID();
   }
-  const bytes = new Uint8Array(16);
-  if (cryptoObj && typeof cryptoObj.getRandomValues === 'function') {
-    cryptoObj.getRandomValues(bytes);
-  } else {
-    for (let i = 0; i < bytes.length; i++) {
-      bytes[i] = Math.floor(Math.random() * 256);
-    }
+  if (!deviceCrypto?.getRandomValues) {
+    throw new Error('Le téléphone ne peut pas générer un identifiant de demande.');
   }
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  return formatUuidV4(deviceCrypto.getRandomValues(new Uint8Array(UUID_BYTE_COUNT)));
 }
