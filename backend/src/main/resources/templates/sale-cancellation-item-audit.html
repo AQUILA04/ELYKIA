@@ -29,7 +29,7 @@
 </head>
 <body>
 <div class="header">
-    <h1>ELYKIA — FICHE D'AUDIT D'ANNULATION DE VENTE</h1>
+    <h1><span th:text="${pdfCompanyName}">Entreprise</span> — FICHE D'AUDIT D'ANNULATION DE VENTE</h1>
     <h2>PIÈCE JUSTIFICATIVE DE RÉVERSION DE STOCK ET COMPTABLE</h2>
 </div>
 
@@ -141,7 +141,7 @@
             <div>Nom : <span th:text="${commercialUsername}"></span></div>
         </td>
         <td style="text-align: right;">
-            <div class="sign-title">Visa Administrateur ELYKIA :</div>
+            <div class="sign-title">Visa Administrateur :</div>
             <div>Validé par : <span th:text="${adminUsername}"></span></div>
         </td>
     </tr>
@@ -149,7 +149,7 @@
 </table>
 
 <div class="footer">
-    AMENOUVEVE - YAVEH, TOKOIN HÔPITAL — Document d'audit d'annulation officiel généré par ELYKIA
+    <span th:text="${pdfCompanyName}">Entreprise</span><span th:if="${pdfCompanyAddress}">, <span th:text="${pdfCompanyAddress}"></span></span> — Document d'audit d'annulation officiel
 </div>
 </body>
 </html>

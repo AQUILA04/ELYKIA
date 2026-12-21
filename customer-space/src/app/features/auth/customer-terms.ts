@@ -1,7 +1,16 @@
 /** Textes de l'étape d'acceptation avant l'envoi du SMS d'inscription. */
 
-export const REGISTER_CONSENT_LEAD =
-  "Ce numéro n'est pas encore associé à un client d'AMENOUVEVE-YAVEH.";
+export function deCompany(companyName: string): string {
+  const name = companyName.trim();
+  return /^[aeiouyhàâäéèêëïîôùûü]/i.test(name) ? `d'${name}` : `de ${name}`;
+}
+
+export function registerConsentLead(companyName: string): string {
+  return `Ce numéro n'est pas encore associé à un client ${deCompany(companyName)}.`;
+}
+
+/** @deprecated use registerConsentLead(companyName) */
+export const REGISTER_CONSENT_LEAD = registerConsentLead('AMENOUVEVE-YAVEH');
 
 export const REGISTER_CONSENT_BODY =
   "Si vous souhaitez vous enregistrer en tant que client, lisez les conditions d'utilisation, cochez la case pour les accepter, puis appuyez sur Continuer. Un code de vérification vous sera envoyé par SMS seulement après cette acceptation.";
@@ -18,9 +27,10 @@ export interface CustomerTermsSection {
  * Un titre par ligne, puis le paragraphe, blocs séparés par une ligne vide.
  * Un seul littéral : une liste d'objets identiques est comptée comme du code dupliqué.
  */
-export const CUSTOMER_TERMS_TEXT = `
+export function customerTermsText(companyName: string): string {
+  return `
 Objet
-Ces conditions décrivent l'usage de l'Espace Client Elykia, proposé par AMENOUVEVE-YAVEH. En cochant la case, vous demandez l'ouverture d'un compte client et vous acceptez les engagements qui suivent. Vous ne pourrez pas invoquer le fait de ne pas les avoir lues pour vous en dégager.
+Ces conditions décrivent l'usage de l'Espace Client, proposé par ${companyName}. En cochant la case, vous demandez l'ouverture d'un compte client et vous acceptez les engagements qui suivent. Vous ne pourrez pas invoquer le fait de ne pas les avoir lues pour vous en dégager.
 
 Qui peut créer un compte
 L'inscription est réservée aux personnes majeures (18 ans ou plus). Vous utilisez un numéro de téléphone mobile togolais, vérifié par un code reçu par SMS, puis vous choisissez un code PIN personnel.
@@ -38,10 +48,10 @@ Paiement des échéances
 Vous vous engagez à payer régulièrement chaque échéance, à la date prévue par le contrat de vos achats, jusqu'au paiement complet des sommes dues. Un retard, un paiement partiel ou un défaut de paiement ne vous libère pas du solde restant.
 
 Préjudice financier
-Vous vous engagez à ne pas causer de dommage financier à AMENOUVEVE-YAVEH. Il vous est interdit d'obtenir un bien ou un crédit au moyen d'informations fausses, de céder ou de détourner un bien dont le crédit n'est pas soldé lorsque le contrat l'interdit, et d'organiser ou de faciliter volontairement un défaut de paiement.
+Vous vous engagez à ne pas causer de dommage financier à ${companyName}. Il vous est interdit d'obtenir un bien ou un crédit au moyen d'informations fausses, de céder ou de détourner un bien dont le crédit n'est pas soldé lorsque le contrat l'interdit, et d'organiser ou de faciliter volontairement un défaut de paiement.
 
 En cas de manquement
-Si vous ne respectez pas ces engagements, AMENOUVEVE-YAVEH peut refuser de nouveaux achats, suspendre l'accès à votre espace, exiger le paiement des sommes dues et exercer les recours utiles pour en obtenir le recouvrement et la réparation du préjudice subi.
+Si vous ne respectez pas ces engagements, ${companyName} peut refuser de nouveaux achats, suspendre l'accès à votre espace, exiger le paiement des sommes dues et exercer les recours utiles pour en obtenir le recouvrement et la réparation du préjudice subi.
 
 Informations demandées
 La création du compte demande votre identité, votre adresse, votre zone, votre occupation et une photo de profil où votre visage est visible. Ces éléments constituent votre dossier client.
@@ -53,17 +63,20 @@ Code PIN
 Votre code PIN est confidentiel. Ne le communiquez à personne. Il protège l'accès à votre espace.
 
 Validation par l'agence
-L'envoi du formulaire ne rend pas le compte immédiatement actif. AMENOUVEVE-YAVEH examine le dossier. Vous êtes informé lorsque le compte est validé.
+L'envoi du formulaire ne rend pas le compte immédiatement actif. ${companyName} examine le dossier. Vous êtes informé lorsque le compte est validé.
 
 Utilisation des informations
 Les informations servent à vous identifier, à gérer vos achats, vos crédits et votre tontine, à vous adresser les messages liés à votre compte et à sécuriser la connexion.
 
 Correction ou fermeture
-Pour corriger une information ou fermer votre compte, adressez-vous à votre agence AMENOUVEVE-YAVEH.
+Pour corriger une information ou fermer votre compte, adressez-vous à votre agence ${companyName}.
 
 Évolution
-AMENOUVEVE-YAVEH peut mettre à jour ces conditions. La version que vous acceptez au moment de l'inscription est celle qui s'applique à la création de votre compte.
+${companyName} peut mettre à jour ces conditions. La version que vous acceptez au moment de l'inscription est celle qui s'applique à la création de votre compte.
 `.trim();
+}
+
+export const CUSTOMER_TERMS_TEXT = customerTermsText('AMENOUVEVE-YAVEH');
 
 export function parseCustomerTerms(source: string = CUSTOMER_TERMS_TEXT): CustomerTermsSection[] {
   return source.split(/\n\s*\n/).map((block) => {

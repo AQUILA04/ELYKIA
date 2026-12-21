@@ -1,5 +1,6 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.shared.pdf.PdfDocumentIdentity;
 import com.optimize.elykia.shared.pdf.UnitPriceVisibility;
 
 import com.itextpdf.html2pdf.HtmlConverter;
@@ -18,7 +19,6 @@ import java.util.List;
 @RequiredArgsConstructor
 public class TontineCollectionResetPdfService {
 
-    private static final String COMPANY_NAME = "AMENOUVEVE - YAVEH";
     private static final DateTimeFormatter GENERATION_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final TemplateEngine templateEngine;
@@ -32,7 +32,8 @@ public class TontineCollectionResetPdfService {
 
         Context context = new Context();
         UnitPriceVisibility.apply(context);
-        context.setVariable("companyName", COMPANY_NAME);
+        PdfDocumentIdentity.applyTo(context, "Archive des collectes tontine");
+        context.setVariable("companyName", PdfDocumentIdentity.current().companyName());
         context.setVariable("generationDate", LocalDateTime.now().format(GENERATION_FORMAT));
         context.setVariable("sessionYear", sessionYear);
         context.setVariable("commercial", commercial);

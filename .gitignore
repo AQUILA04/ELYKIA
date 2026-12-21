@@ -73,6 +73,7 @@ android/**
 /deploy/test
 /deploy/prod
 /deploy/tools
+user-guide/.generated/
 
 # Secrets — jamais versionnés
 .env

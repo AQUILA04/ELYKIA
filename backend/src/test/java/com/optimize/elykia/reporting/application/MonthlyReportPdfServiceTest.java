@@ -44,7 +44,7 @@ class MonthlyReportPdfServiceTest {
             assertArrayEquals(new byte[0], pdf);
             Context context = contextCaptor.getValue();
             assertEquals(snapshot, context.getVariable("snapshot"));
-            assertEquals("AMENOUVEVE - YAVEH", context.getVariable("companyName"));
+            assertEquals("AMENOUVEVE-YAVEH", context.getVariable("companyName"));
             assertTrue(context.getVariable("generationDate").toString().matches("\\d{2}/\\d{2}/\\d{4} \\d{2}:\\d{2}"));
             converter.verify(() -> HtmlConverter.convertToPdf(eq("<html>general</html>"), any(OutputStream.class)));
         }
@@ -70,7 +70,7 @@ class MonthlyReportPdfServiceTest {
             Context context = contextCaptor.getValue();
             assertEquals(snapshot, context.getVariable("snapshot"));
             assertEquals(timeline, context.getVariable("timeline"));
-            assertEquals("AMENOUVEVE - YAVEH", context.getVariable("companyName"));
+            assertEquals("AMENOUVEVE-YAVEH", context.getVariable("companyName"));
             converter.verify(() -> HtmlConverter.convertToPdf(eq("<html>commercial</html>"), any(OutputStream.class)));
         }
     }

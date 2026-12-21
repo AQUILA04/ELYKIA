@@ -80,6 +80,7 @@ class RecoveryManagerReportPdfServiceTest {
             assertEquals("01/08/2026", context.getVariable("startDate"));
             assertEquals("31/08/2026", context.getVariable("endDate"));
             assertEquals("manager.a", context.getVariable("recoveryManagerUsername"));
+            assertEquals("AMENOUVEVE-YAVEH", context.getVariable("pdfCompanyName"));
             @SuppressWarnings("unchecked")
             List<RecoveryManagerReportPdfService.OperationPdfRow> rows =
                     (List<RecoveryManagerReportPdfService.OperationPdfRow>) context.getVariable("operations");

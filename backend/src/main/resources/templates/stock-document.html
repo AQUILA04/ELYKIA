@@ -73,7 +73,7 @@
             <div th:if="${pdfCompanyLogoDataUri == null}" class="logo" th:text="${pdfCompanyInitial ?: 'E'}">E</div>
         </td>
         <td>
-            <div class="brand-name" th:text="${pdfCompanyName}">AMENOUVEVE-YAVEH</div>
+            <div class="brand-name" th:text="${pdfCompanyName}">Entreprise</div>
             <div class="brand-sub">
                 <span th:if="${pdfCompanyAddress != null and !#strings.isEmpty(pdfCompanyAddress)}" th:text="${pdfCompanyAddress}">TOKOIN HÔPITAL</span>
                 <span th:if="${pdfCompanyPhoneDisplay != null and !#strings.isEmpty(pdfCompanyPhoneDisplay)}"> · Tél. <span th:text="${pdfCompanyPhoneDisplay}">96 18 68 22</span></span>

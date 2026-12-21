@@ -8,12 +8,43 @@ Run from repo root:
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = Path(__file__).resolve().parent / "docs"
 OUT = ROOT / "backend" / "src" / "main" / "resources" / "ai" / "user-guide-index.json"
+DEFAULT_SLUG = "amenouveve-yaveh"
+
+
+def company_replacements() -> dict[str, str]:
+    slug = os.environ.get("COMPANY_SLUG", DEFAULT_SLUG)
+    pack_path = ROOT / "deploy" / "companies" / slug / "company.json"
+    if not pack_path.is_file():
+        return {
+            "{{COMPANY_NAME}}": "AMENOUVEVE-YAVEH",
+            "{{COMPANY_SHORT_NAME}}": "Amenouveve-yaveh",
+            "{{APK_LABEL}}": "Amenouveve-yaveh",
+            "{{CUSTOMER_HOST}}": "clients.amenouveve-yaveh.com",
+            "{{WEBSITE_NAME}}": "Aménouvévé-Yaveh",
+            "{{SUPPORT_EMAIL}}": "support@optimizesolux.com",
+        }
+    pack = json.loads(pack_path.read_text(encoding="utf-8"))
+    return {
+        "{{COMPANY_NAME}}": pack["companyName"],
+        "{{COMPANY_SHORT_NAME}}": pack.get("shortName") or pack["companyName"],
+        "{{APK_LABEL}}": pack.get("apkLabelCustomer") or pack.get("shortName") or pack["companyName"],
+        "{{CUSTOMER_HOST}}": pack.get("customerHost") or "",
+        "{{WEBSITE_NAME}}": pack.get("websiteName") or pack.get("shortName") or pack["companyName"],
+        "{{SUPPORT_EMAIL}}": pack.get("supportEmail") or "",
+    }
+
+
+def apply_company_tokens(text: str) -> str:
+    for token, value in company_replacements().items():
+        text = text.replace(token, value)
+    return text
 
 SKIP_DIR_NAMES = {"print_versions"}
 # Legacy / duplicate entry points superseded by profile guides
@@ -184,7 +215,7 @@ def build_index() -> list[dict]:
 
     for path in iter_doc_files():
         rel = path.relative_to(DOCS)
-        raw = path.read_text(encoding="utf-8")
+        raw = apply_company_tokens(path.read_text(encoding="utf-8"))
         page_title_match = re.search(r"(?m)^#\s+(.+)$", raw)
         page_title = page_title_match.group(1).strip() if page_title_match else rel.stem
         roles = roles_for(rel)

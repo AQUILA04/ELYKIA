@@ -39,7 +39,7 @@ describe('AccountDeletionPage', () => {
   it('builds a mailto link with a ready-to-send message', () => {
     const href = fixture.componentInstance.mailtoHref;
     expect(href.startsWith('mailto:support@optimizesolux.com')).toBeTrue();
-    expect(href).toContain(encodeURIComponent('Demande de suppression de compte Elykia'));
+    expect(href).toContain(encodeURIComponent('Demande de suppression de compte AMENOUVEVE-YAVEH'));
     const button = fixture.nativeElement.querySelector('[data-testid="e2e-account-deletion-mailto"]');
     expect(button).toBeTruthy();
   });

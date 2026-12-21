@@ -10,8 +10,8 @@
 - Refonte vente, lots 1 à 9 puis corrections de revue (`migration/sale-redesign-maquettes`, Backend 2.26.0, Frontend 3.13.0, Mobile 3.4.0 ; remise magasin caisse, remise par ligne, Flooz / Mixx by Yas, contrat v2, retours réservés, commandes prêtes) : stock continu, point de vente, registre `/sales`, file À traiter, balance âgée, promesses, clôture du jour, historique des échecs de synchronisation, statut **Refusée** sur le téléphone. Le stock mensuel et l'ancienne table de litige restent en base, dépréciés, jusqu'à la migration des données en production.
 - Tontine : adhésion multi-sessions (`ANNUAL` + `EXTRA`), collectes, session, livraison plafonnée, écarts de carnet, annulation des collectes d’un commercial (admin), ancien portefeuille et relais de carnet. Sur la fiche membre mobile, **Commande de tontine** (session ouverte) et **Livraison Fin d’Année** (session clôturée) ne s’appuient que sur la livraison en cours de cette membre.
 - Mobile terrain local-first (commercial et chef de recouvrement, SQLite `v47` avec règles de validation en cache et renouvellement hors ligne prioritaire), synchro, sauvegarde locale, contrôle de version APK au login.
-- Espace client Android et web : achats, catalogue, panier, tontine, Mobile Money, OTP, pages confidentialité et suppression de compte.
-- Elykia IA branchée (`/ai-chat`, API `api/v1/ai`), catalogue de schéma (122 tables) et index du guide (421 chunks). Fournisseur cloud optionnel.
+- Espace client Android et web : achats, catalogue, panier, tontine, Mobile Money, OTP, pages confidentialité et suppression de compte. Branding entreprise (nom, textes, APK launcher Amenouveve-yaveh pour le pack actuel).
+- Elykia IA branchée (`/ai-chat`, API `api/v1/ai`), catalogue de schéma (122 tables) et index du guide (433 chunks). Fournisseur cloud optionnel.
 - CI/CD par stack (`ci-detect` + CI/CD dédiés), CD TEST/PROD Contabo, E2E web après CD frontend ou backend TEST, APK mobile et espace client (web et APK découplés), gitleaks.
 - Guide utilisateur par profil, servi dans l’admin (`frontend/src/user-guide/`) et indexé pour l’IA.
 

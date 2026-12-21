@@ -1,7 +1,9 @@
-import { Component, input, output } from '@angular/core';
+import { Component, inject, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
+import { CustomerBrandingService } from '../../shared/services/customer-branding.service';
 import {
+  customerTermsText,
   parseCustomerTerms,
   REGISTER_CONSENT_BACK,
   REGISTER_CONSENT_BODY,
@@ -16,6 +18,8 @@ import {
   styleUrls: ['./auth-register-consent.component.scss'],
 })
 export class AuthRegisterConsentComponent {
+  private readonly branding = inject(CustomerBrandingService);
+
   readonly termsOpen = input(false);
   readonly termsAccepted = input(false);
   readonly isLoading = input(false);
@@ -28,7 +32,10 @@ export class AuthRegisterConsentComponent {
 
   readonly consentBody = REGISTER_CONSENT_BODY;
   readonly consentBack = REGISTER_CONSENT_BACK;
-  readonly termsSections = parseCustomerTerms();
+
+  get termsSections() {
+    return parseCustomerTerms(customerTermsText(this.branding.displayName()));
+  }
 
   onTermsCheckbox(event: Event): void {
     const checked = (event as CustomEvent<{ checked?: boolean }>).detail?.checked === true;

@@ -83,7 +83,7 @@ public class DailyReportPdfService {
 
         return DailyReportExportPdfDto.builder()
                 .title(DOCUMENT_TITLE)
-                .companyName(PdfDocumentIdentity.COMPANY_NAME)
+                .companyName(PdfDocumentIdentity.current().companyName())
                 .startDate(startDate.format(DAY))
                 .endDate(endDate.format(DAY))
                 .periodLabel(periodLabel(startDate, endDate))

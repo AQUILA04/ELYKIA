@@ -65,6 +65,7 @@ import { DeviceAuthInterceptor } from './core/interceptors/device-auth.intercept
 import { SecurityContextInterceptor } from './core/interceptors/security-context.interceptor';
 import { metaReducers } from './store/meta-reducers';
 import { LOCAL_DATA_CLEANUP_PROVIDERS } from './core/local-data-cleanup/local-data-cleanup.providers';
+import { CompanyBrandingService } from './core/services/company-branding.service';
 
 // Register French locale data
 registerLocaleData(localeFr, 'fr-FR', localeFrExtra);
@@ -111,6 +112,10 @@ registerLocaleData(localeFr, 'fr-FR', localeFrExtra);
     provideAppInitializer(() => {
       const storage = inject(Storage);
       return storage.create();
+    }),
+    provideAppInitializer(() => {
+      const branding = inject(CompanyBrandingService);
+      return branding.init();
     }),
     {
       // Le plus extérieur : un 401 avalé ne doit pas retomber dans le timeout.

@@ -21,7 +21,7 @@ export interface CustomerCompanyBranding {
 
 export const DEFAULT_CUSTOMER_COMPANY_BRANDING: CustomerCompanyBranding = {
   companyName: 'AMENOUVEVE-YAVEH',
-  shortName: 'Elykia',
+  shortName: 'Amenouveve-yaveh',
   tagline: 'Espace Client',
   address: null,
   phone: null,

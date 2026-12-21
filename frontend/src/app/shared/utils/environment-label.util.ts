@@ -16,9 +16,6 @@ export function resolveEnvironmentLabel(options: {
   const api = (options.apiUrl || '').trim().toLowerCase();
   const haystack = `${host} ${api}`;
 
-  if (looksLikeProd(haystack) && !looksLikeNonProd(haystack)) {
-    return null;
-  }
   if (haystack.includes('formation')) {
     return 'FORMATION';
   }
@@ -65,12 +62,5 @@ function looksLikeNonProd(haystack: string): boolean {
     /192\.168\.|10\.\d+\.|172\.(1[6-9]|2\d|3[0-1])\./.test(haystack) ||
     haystack.includes('formation') ||
     haystack.includes('uat')
-  );
-}
-
-function looksLikeProd(haystack: string): boolean {
-  return (
-    haystack.includes('elykia.amenouveve-yaveh.com') ||
-    (haystack.includes('amenouveve-yaveh.com') && !haystack.includes('-test'))
   );
 }

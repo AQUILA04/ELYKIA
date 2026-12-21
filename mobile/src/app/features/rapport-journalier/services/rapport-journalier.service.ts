@@ -10,6 +10,7 @@ import { Commercial } from 'src/app/models/commercial.model';
 import { Store } from '@ngrx/store';
 import { selectAuthUser } from '../../../store/auth/auth.selectors';
 import { deliveriesOfDay, openOrdersOfDay } from '../../../core/utils/tontine-report-filters.util';
+import { CompanyBrandingService } from '../../../core/services/company-branding.service';
 
 export interface DailyReportData {
   date: string;
@@ -115,7 +116,8 @@ export class RapportJournalierService {
   private commercialUsername: string | undefined;
 
   constructor(private databaseService: DatabaseService,
-    private store: Store
+    private store: Store,
+    private branding: CompanyBrandingService,
   ) {
     this.store.select(selectAuthUser).subscribe(user => {
       this.commercialUsername = user?.username;
@@ -891,7 +893,7 @@ export class RapportJournalierService {
           <!-- Pied de page -->
           <div class="footer">
             <p>Document généré le ${new Date().toLocaleString('fr-FR')}</p>
-            <p>© ELYKIA - Tous droits réservés</p>
+            <p>© ${this.branding.displayName()} - Tous droits réservés</p>
           </div>
         </div>
       </body>
@@ -1031,7 +1033,7 @@ export class RapportJournalierService {
       </head>
       <body>
         <div class="header">
-          <h3>AMENOUVEVE-YAVEH</h3><br>
+          <h3>${this.branding.displayName()}</h3><br>
           <p>******RAPPORT JOURNALIER*****</p>
         </div>
         <p>-----------------------------</p>

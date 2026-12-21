@@ -10,6 +10,7 @@ import { RmCarnetVerificationQueueService } from './rm-carnet-verification-queue
 import { RmCreditCarnetVerificationQueueService } from './rm-credit-carnet-verification-queue.service';
 import { RmCollectorAssignQueueService } from './rm-collector-assign-queue.service';
 import { buildRmDailyJournal, buildRmDailyJournalHtml } from './rm-daily-journal.util';
+import { CompanyBrandingService } from '../company-branding.service';
 
 @Injectable({ providedIn: 'root' })
 export class RmDailyJournalService {
@@ -23,7 +24,8 @@ export class RmDailyJournalService {
     private readonly tontineFieldControlQueue: RmTontineFieldControlQueueService,
     private readonly carnetQueue: RmCarnetVerificationQueueService,
     private readonly creditCarnetQueue: RmCreditCarnetVerificationQueueService,
-    private readonly assignQueue: RmCollectorAssignQueueService
+    private readonly assignQueue: RmCollectorAssignQueueService,
+    private readonly branding: CompanyBrandingService,
   ) {}
 
   /**
@@ -49,7 +51,11 @@ export class RmDailyJournalService {
     );
     const filename = this.pdfReport.generateFilename(now);
     const pdfBase64 = await this.pdfReport.generatePDF(
-      buildRmDailyJournalHtml(journal, this.auth.currentUser?.username || 'Chef de recouvrement'),
+      buildRmDailyJournalHtml(
+        journal,
+        this.auth.currentUser?.username || 'Chef de recouvrement',
+        this.branding.displayName(),
+      ),
       filename
     );
     await this.pdfReport.savePDFToExternalStorage(pdfBase64, filename);

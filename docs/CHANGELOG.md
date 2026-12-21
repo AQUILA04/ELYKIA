@@ -14,15 +14,22 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Ajouté
 - **CI/CD par stack** : `ci-detect.yml` analyse les chemins modifiés et ne lance que les CI concernées (`ci-backend`, `ci-frontend`, `ci-mobile`, `ci-customer-space`, `ci-website`). Chaque CI réussi sur `main` ou `prod/**` déclenche uniquement son CD. L’espace client a deux CD parallèles après le même CI : web (`cd-customer-space-web.yml`) et APK (`cd-customer-space-apk.yml`). Chaque CD a son promote TEST → PROD.
 - `deploy.sh --only frontend|backend` : un déploiement ne recrée que le service demandé ; un verrou `flock` sérialise frontend et backend sur le même environnement.
+- **Pack entreprise** `deploy/companies/<slug>/company.json` (Amenouveve livré). Les APK MinIO s’appellent `{slug}-customer|mobile-{test|prod}-v{version}.apk`. Le CI frontend régénère le guide MkDocs depuis le pack (`COMPANY_SLUG`, défaut `amenouveve-yaveh`) ; l’index RAG substitue `{{COMPANY_NAME}}` via `user-guide/apply_company_name.py`. Le site vitrine injecte `COMPANY_NAME` au démarrage du conteneur.
 
 ### Modifié
 - Les images GHCR sont déployées par le SHA du CI qui vient de réussir, sans parcourir l’historique GHCR.
 - Le frontend CI compile le bundle une fois ; l’image nginx copie `dist/`.
 - Les E2E web partent après un CD TEST frontend ou backend. Play Store écoute le CD APK espace client.
 - `migration-develop` lance les CI (PR et push) sans CD.
+- Les workflows CI/CD passent les SHA, branches et inputs par variables d’environnement, épinglent les actions Docker et placent les permissions au niveau des jobs. Le CI frontend installe avec `npm ci --ignore-scripts`.
 
 ### Supprimé
 - Workflows groupés `ci.yml`, `cd.yml`, `build-mobile-apk.yml` et `build-customer-space-apk.yml`.
+
+## Backend — [2.47.2] — 2026-12-21
+
+### Modifié
+- Les PDF restants (réception de stock, rapports mensuels, crédits en retard, archives tontine, audits d’annulation, opération journalière, inventaire, recouvrement terrain, reçu de collecte) prennent le nom d’entreprise depuis `PdfBrandProfileProvider`. Le téléchargement APK sert le nom de fichier du manifest.
 
 ## Backend — [2.47.1] — 2026-12-18
 
@@ -59,6 +66,11 @@ Préparation au déploiement multi-instances (lot 1, migration Flyway `V126`).
 - **Licences** : `create`, `deploy` et `initialize` exigent l'en-tête `X-Vendor-Key` (`SECURITY_LICENCE_VENDOR_KEY`) ; sans clé configurée elles sont fermées. `renew` et `validate` restent publics, avec limitation des tentatives.
 - **`/api/test`** : contrôleur supprimé.
 - **Actuator** : Traefik (test et prod) ne publie plus que `/api/actuator/health` ; les métriques restent sur le réseau Docker.
+
+## Frontend — [3.31.2] — 2026-12-21
+
+### Modifié
+- Les aperçus de reçu crédit et le bandeau d’environnement ne portent plus le nom Amenouveve en dur : le reçu lit la charte entreprise, le bandeau se déduit de l’hôte (`-test`, localhost).
 
 ## Frontend — [3.31.1] — 2026-12-21
 
@@ -267,6 +279,14 @@ Préparation au déploiement multi-instances (lot 1, migration Flyway `V126`).
   - Nouvelle feature lazy-loaded `features/staff/` (`/equipe/personnel`, `/equipe/contracts`, `/equipe/remuneration/scales`, `/equipe/payroll`, `/my-profile`, `/my-remuneration`), `StaffPayrollApiService` et registre `app-modules.registry.ts`.
   - Migration à `0 hex / 0 font-family` des features `commercial`, `gestion`, `locality`, `recruitment` et `debt` (cliquet `design-tokens-baseline.json` abaissé à `2969 hex / 507 font-family`).
 
+## Mobile — [3.9.1] — 2026-12-21
+
+### Modifié
+- L’écran de connexion, les tickets et les rapports journaliers lisent le nom, le logo et le slogan de `/api/public/company/branding`, avec cache local hors ligne. L’APK Android prend le libellé et les icônes du pack entreprise.
+
+### Corrigé
+- Le mock E2E smoke expose `GET /api/v1/tontines/sessions/operational`, pour que le tableau de bord tontine charge les membres seedés (BOBO DIOUF, VITOR NOUHNA).
+
 ## Mobile — [3.9.0] — 2026-12-15
 
 ### Added
@@ -299,6 +319,11 @@ Préparation au déploiement multi-instances (lot 1, migration Flyway `V126`).
 - **SQLite `v48` — Alignement Tontine Lot 9 & Packs Tontine hors ligne.**
   - Collectes deux dates (`cotisationDate`, `receivedOn` sur `tontine_collections`), prise en charge des statuts v2 `ORDER_AWAITING`, `READY` et `SETTLED_NO_DELIVERY` dans `tontine-delivery-status.util.ts`.
   - Tables locales `tontine_packs` & `tontine_pack_items`, colonnes pack sur `tontine_members` / `tontine_deliveries`, et référentiel local-first `TontinePackRepository`.
+
+## Customer-space — [0.22.1] — 2026-12-21
+
+### Modifié
+- CGU, confidentialité, tontine, indisponibilité, permissions appareil et suppression de compte interpolent le nom d’entreprise. L’APK launcher s’appelle **Amenouveve-yaveh** pour le pack actuel. Les fichiers MinIO suivent `{slug}-customer-{canal}-v{version}.apk`.
 
 ## Customer-space — [0.22.0] — 2026-12-15
 

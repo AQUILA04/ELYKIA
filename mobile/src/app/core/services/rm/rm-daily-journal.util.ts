@@ -221,7 +221,7 @@ export function buildRmDailyJournal(
 }
 
 /** Même mise en page que le rapport journalier commercial : HTML local, puis PDF sur le téléphone. */
-export function buildRmDailyJournalHtml(journal: RmDailyJournal, operatorLabel: string): string {
+export function buildRmDailyJournalHtml(journal: RmDailyJournal, operatorLabel: string, companyName = 'Entreprise'): string {
   const formattedDate = journal.journalDate;
   const synced = journal.operations.filter(row => row.status === RM_JOURNAL_STATUS.synced).length;
   const local = journal.operations.filter(row => row.status === RM_JOURNAL_STATUS.local).length;
@@ -278,7 +278,7 @@ export function buildRmDailyJournalHtml(journal: RmDailyJournal, operatorLabel: 
           ${tables}
           <div class="footer">
             <p>Document généré le ${escapeHtml(new Date().toLocaleString('fr-FR'))}</p>
-            <p>© ELYKIA - Tous droits réservés</p>
+            <p>© ${escapeHtml(companyName)} - Tous droits réservés</p>
           </div>
         </div>
       </body>

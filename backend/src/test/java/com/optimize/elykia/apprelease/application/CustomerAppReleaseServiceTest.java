@@ -65,7 +65,7 @@ class CustomerAppReleaseServiceTest {
 
         // Then
         assertSame(stream, download.getApkStream());
-        assertEquals("elykia-customer-prod-v1.8.0.apk", download.getFilename());
+        assertEquals("customer-1.8.0.apk", download.getFilename());
         assertEquals(20_480L, download.getSizeBytes());
         assertEquals("b".repeat(64), download.getSha256());
         verify(minioStorageService, never()).getObjectSize(any(), any());

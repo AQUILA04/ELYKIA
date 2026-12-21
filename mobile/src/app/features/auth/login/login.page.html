@@ -2,10 +2,13 @@
   <div class="login-orbs" aria-hidden="true"></div>
   <div class="login-page-wrapper">
     <header class="login-hero">
-      <div class="app-logo" aria-hidden="true"><span>E</span></div>
-      <p class="elyk-surtitle">AMENOUVEVE-YAVEH</p>
-      <h1>ELYKIA</h1>
-      <p class="login-kicker">L’outil du commercial, au rythme du terrain</p>
+      <div class="app-logo" aria-hidden="true">
+        <img *ngIf="branding.customLogoUrl() as logoUrl" [src]="logoUrl" [alt]="branding.displayName()" />
+        <span *ngIf="!branding.customLogoUrl()">{{ branding.shortName().slice(0, 1) }}</span>
+      </div>
+      <p class="elyk-surtitle">{{ branding.displayName() }}</p>
+      <h1>{{ branding.shortName() }}</h1>
+      <p class="login-kicker">{{ branding.tagline() }}</p>
       <div
         class="login-env-chip"
         *ngIf="envLabel"

@@ -1,5 +1,6 @@
 package com.optimize.elykia.carnet.application;
 
+import com.optimize.elykia.shared.pdf.PdfDocumentIdentity;
 import com.optimize.elykia.shared.pdf.UnitPriceVisibility;
 import com.itextpdf.html2pdf.HtmlConverter;
 import com.optimize.elykia.carnet.web.dto.CommercialRemittanceDto;
@@ -41,6 +42,7 @@ public class RecoveryManagerReportPdfService {
 
         Context context = new Context();
         UnitPriceVisibility.apply(context);
+        PdfDocumentIdentity.applyTo(context, "Rapport de recouvrement terrain");
         context.setVariable("summary", summary);
         context.setVariable("operations", operationsPage.getContent().stream()
                 .map(op -> new OperationPdfRow(

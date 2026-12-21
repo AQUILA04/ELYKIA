@@ -1,8 +1,23 @@
-# Déployer ELYKIA pour une nouvelle entreprise (Charte sans code)
+# Déployer ELYKIA pour une nouvelle entreprise
 
-Ce guide explique comment configurer l'identité visuelle complète d'une nouvelle entreprise dans ELYKIA **sans modifier le code source**, depuis **Administration › Entreprise & Charte** (`/administration/entreprise`, rôle `ROLE_ADMIN`).
+Une entreprise = une installation (stack Docker + base Postgres + profil entreprise). Les agences restent des sites internes. On ne fork pas le dépôt.
 
-## 1. Identité de l'entreprise
+Le pack d'identité vit dans `deploy/companies/<slug>/company.json`. Le pack livré est `amenouveve-yaveh`. Il fixe le nom launcher des APK, les domaines, l'e-mail support et les packs d'icônes. La charte (couleurs, logos, textes d'écran) se règle ensuite sans code depuis **Administration › Entreprise & Charte**.
+
+## 0. Pack, licence, DNS, APK, site, guide
+
+1. Copier `deploy/companies/amenouveve-yaveh/` vers `deploy/companies/<slug>/` et adapter `company.json` (`slug`, `companyName`, `shortName`, `apkLabelCustomer`, `apkLabelMobile`, domaines, `licenceSociety`).
+2. Déposer les icônes launcher (densités `mipmap-*`) dans les dossiers indiqués par `customerIcons` et `mobileIcons`, ou réutiliser les packs existants le temps de la recette.
+3. Licence : `security.licence.prod.society` (et la ligne `deployment.society_name` à la première activation) doit reprendre `licenceSociety`. Le profil `company_profile.company_name` porte le même nom officiel.
+4. DNS et Traefik : `APP_HOSTNAME`, `CUSTOMER_SPACE_HOSTNAME`, site vitrine, CORS `SECURITY_ALLOWED_ORIGINS`. Variables déjà lues par les compose (`deploy/docker-compose.*.yml`, `deploy/docker-compose.customer-space-*.yml`, `deploy/deploy.sh`).
+5. Secrets GitHub de l'environnement (test / prod) : `TEST_API_URL` / `PROD_API_URL`, MinIO, keystore Android, Firebase. Tant que l'`applicationId` reste `com.optimize.elykia.customer` et `com.optimize.elykia`, un projet Firebase commun suffit. Variable `COMPANY_SLUG` (défaut `amenouveve-yaveh`) sur les CD APK.
+6. APK MinIO (hors Play) : `{slug}-customer-{test|prod}-v{version}.apk` et `{slug}-mobile-{test|prod}-v{version}.apk`. Le manifest du canal porte la clé objet ; le téléphone télécharge ce fichier. Buckets inchangés (`elykia-customer-space-releases[-test]`, `elykia-mobile-releases[-test]`).
+7. Site : `ELYKIA_API_BASE`, `CUSTOMER_SPACE_URL`, `COMPANY_NAME` injectés au démarrage du conteneur (`website/docker-entrypoint.sh`).
+8. Guide : `python user-guide/apply_company_name.py` puis `python user-guide/generate_rag_index.py` et `python -m mkdocs build -f user-guide/.generated/mkdocs.yml -d ../../frontend/src/user-guide`. Le nom par défaut est celui du pack Amenouveve.
+
+Le CD lit le pack via `.github/scripts/load-company-pack.py` et applique le nom launcher avant `cap add` (`.github/scripts/apply-company-android-identity.sh`).
+
+## 1. Identité de l'entreprise (charte sans code)
 
 Renseigner dans la carte **Informations de l'entreprise** :
 

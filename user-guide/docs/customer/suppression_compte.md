@@ -4,7 +4,7 @@ Vous pouvez demander la fermeture de votre compte Espace Client et le traitement
 
 ## Depuis l’application
 
-1. Ouvrez l’application **Elykia — Espace Client**.
+1. Ouvrez l’application **{{APK_LABEL}}**.
 2. Allez sur **Mon profil** (icône de profil depuis **Accueil**).
 3. Appuyez sur **Demander la suppression du compte**.
 4. Lisez l’écran, puis appuyez sur **Écrire pour demander la suppression**.
@@ -12,8 +12,8 @@ Vous pouvez demander la fermeture de votre compte Espace Client et le traitement
 
 ## Depuis un navigateur
 
-1. Ouvrez **https://clients.amenouveve-yaveh.com/suppression-compte**.
-2. Appuyez sur **Écrire pour demander la suppression**, ou écrivez à **support@optimizesolux.com** en indiquant « suppression de compte » et votre numéro de téléphone.
+1. Ouvrez **https://{{CUSTOMER_HOST}}/suppression-compte**.
+2. Appuyez sur **Écrire pour demander la suppression**, ou écrivez à **{{SUPPORT_EMAIL}}** en indiquant « suppression de compte » et votre numéro de téléphone.
 
 Sur l’écran de connexion, les liens **Règles de confidentialité** et **Demander la suppression du compte** sont aussi disponibles.
 

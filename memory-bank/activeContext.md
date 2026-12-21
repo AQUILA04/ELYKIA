@@ -4,11 +4,12 @@ Arrêt au **2026-12-21** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **3.31.1** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.47.0** (`1.63.0` sur `main`, Flyway `V126`, 21 modules Modulith) — Mobile **3.9.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2, SQLite `v49`) — Espace client **0.22.0** (2026-12-16).
+- Frontend **3.31.2** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.47.2** (`1.63.0` sur `main`, Flyway `V126`, 21 modules Modulith) — Mobile **3.9.1** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2, SQLite `v49`) — Espace client **0.22.1** (2026-12-21).
 
 ## Travail en cours
 
-- **CI/CD indépendants par stack (2026-12-21, `migration-develop`)** : `ci-detect.yml` ne lance que les CI des chemins touchés. Chaque CI réussi sur `main` / `prod/**` déclenche son CD. Customer-space : CD web et CD APK en parallèle. Promote par livrable. `migration-develop` : CI seulement. Changelog Docs & Infra 2026-12-21.
+- **Branding multi-entreprises (2026-12-21)** : une install par entreprise. Pack `deploy/companies/amenouveve-yaveh/`. Runtime depuis `company_profile` ; APK launcher, icônes et splash figés au build. Distribution MinIO `{slug}-customer|mobile-…apk`. Guide et RAG substitués au build. Plan : `.cursor/plans/branding_multi_entreprises_15e499ad.plan.md`.
+- **CI/CD indépendants par stack (2026-12-21, `migration-develop`)** : `ci-detect.yml` ne lance que les CI des chemins touchés. Chaque CI réussi sur `main` / `prod/**` déclenche son CD. Customer-space : CD web et CD APK en parallèle. Promote par livrable. `migration-develop` : CI seulement. Workflows durcis (env pour SHA/inputs, pin Docker, permissions par job). Mock E2E smoke : session tontine opérationnelle. Changelog Docs & Infra 2026-12-21.
 - **Déploiement multi-serveurs, lot 1 « backend multi-instances » (2026-12-17, branche `feat/multi-instance-backend` depuis `migration-develop`, Backend `2.47.0`, Flyway `V126`)** : PR #385 ouverte vers `migration-develop`. Lot 0 (correctif sécurité, PR #384) déjà fusionné ; Vault, Swarm, Traefik et `deploy/` sont les lots suivants. Au lot 3 : `REDIS_ENABLED`, `REDIS_HOST`, `REDIS_PASSWORD`, `REDIS_KEY_PREFIX` (différent entre test et prod) et la clé RSA dans le compose. Plan : `.cursor/plans/multi_server_deployment.plan.md`.
 - **Plan de déploiement multi-serveurs (approuvé 2026-12-17)** : Docker Swarm, de 1 à n serveurs, sans Eureka ni Spring Cloud Gateway. Lot 0 (sécurité, PR #384, fusionnée, Backend `2.46.1`) : `/api/parameters` et les opérations éditeur de licence ne sont plus anonymes. `main` utilise la librairie `common-security-service` : à corriger séparément.
 - **Pré-déploiement serveur (2026-12-17, branche `feat/deploy-pre-deploy`)** : `deploy/pre-deploy.sh` appelé par `deploy.sh` (clé IA, image `pgvector`, sauvegarde, contrôle des secrets), santé backend 300 s. Test et prod sur le même VPS : `/opt/elykia/deploy` est partagé.

@@ -23,7 +23,7 @@
 </head>
 <body>
     <div class="header">
-        <h1>ELYKIA — Rapport de Recouvrement Terrain</h1>
+        <h1><span th:text="${pdfCompanyName}">Entreprise</span> — Rapport de Recouvrement Terrain</h1>
         <p>Chef de recouvrement : <strong th:text="${recoveryManagerUsername}">—</strong></p>
         <p>Période : du <span th:text="${startDate}">—</span> au <span th:text="${endDate}">—</span></p>
         <p>Généré le <span th:text="${generationDate}">—</span></p>
@@ -94,7 +94,7 @@
     </div>
 
     <div class="footer">
-        Document généré par ELYKIA — <span th:text="${#temporals.format(#temporals.createNow(), 'dd/MM/yyyy HH:mm')}">—</span>
+        Document généré par <span th:text="${pdfCompanyName}">Entreprise</span> — <span th:text="${#temporals.format(#temporals.createNow(), 'dd/MM/yyyy HH:mm')}">—</span>
     </div>
 </body>
 </html>

@@ -7,6 +7,7 @@ import { Client } from '../../models/client.model';
 import { Article } from '../../models/article.model';
 import { Recovery } from '../../models/recovery.model';
 import { computeRecoveryReceiptBalances, formatClientDisplayName } from './printing.service';
+import { CompanyBrandingService } from './company-branding.service';
 
 export interface PrintableDistribution {
   distribution: Distribution;
@@ -36,7 +37,10 @@ export class PrinterService {
   private isBluetoothAvailable = false;
   private connectedPrinter: any = null;
 
-  constructor(private platform: Platform) {
+  constructor(
+    private platform: Platform,
+    private branding: CompanyBrandingService,
+  ) {
     this.checkBluetoothAvailability();
   }
 
@@ -146,7 +150,7 @@ export class PrinterService {
 
     // Header
     commands += '\x1B\x21\x30'; // ESC ! 48 - Double height and width
-    commands += 'ELYKIA COMMERCIAL\n';
+    commands += `${this.branding.displayName()}\n`;
     commands += '\x1B\x21\x00'; // ESC ! 0 - Normal size
     commands += '================================\n';
     commands += 'RECU DE DISTRIBUTION\n';
@@ -289,7 +293,7 @@ export class PrinterService {
       </head>
       <body>
         <div class="header">
-          ELYKIA COMMERCIAL<br>
+          ${this.branding.displayName()}<br>
           REÇU DE DISTRIBUTION
         </div>
 
@@ -439,7 +443,7 @@ export class PrinterService {
       </head>
       <body>
         <div class="header">
-          ELYKIA COMMERCIAL<br>
+          ${this.branding.displayName()}<br>
           REÇU DE RECOUVREMENT
         </div>
 

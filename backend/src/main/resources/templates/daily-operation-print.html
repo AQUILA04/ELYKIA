@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" ></meta>
-    <title>Opération Journalière - AMENOUVEVE - YAVEH</title>
+    <title th:text="'Opération Journalière - ' + ${companyName}">Opération Journalière</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -42,7 +42,7 @@
 <body>
 
 <div class="class-header">
-    <h2 >AMENOUVEVE - YAHVEH</h2>
+    <h2 th:text="${companyName}">Entreprise</h2>
     <br />
     <h2 th:text="'Agent de collecte: ' + ${operation.collector}"></h2>
     <p th:text="'Date: ' + ${operation.currentDate}"></p>

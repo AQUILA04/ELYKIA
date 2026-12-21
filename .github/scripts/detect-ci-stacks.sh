@@ -40,6 +40,7 @@ BACKEND_PATHS=(
 FRONTEND_PATHS=(
   'frontend/**'
   'user-guide/**'
+  'deploy/companies/**'
   '.github/workflows/ci-frontend.yml'
   '.github/scripts/check-frontend-lazy-loading.py'
   '.github/scripts/check-frontend-architecture.py'
@@ -60,6 +61,9 @@ MOBILE_PATHS=(
   '.github/scripts/gradle-with-retry.sh'
   '.github/scripts/configure-android-firebase.sh'
   '.github/scripts/apply-mobile-android-icons.sh'
+  '.github/scripts/apply-company-android-identity.sh'
+  '.github/scripts/load-company-pack.py'
+  'deploy/companies/**'
   "${SHARED_PATHS[@]}"
 )
 
@@ -77,6 +81,9 @@ CUSTOMER_SPACE_PATHS=(
   '.github/scripts/verify-customer-space-api-url.sh'
   'deploy/deploy-customer-space.sh'
   'deploy/docker-compose.customer-space-*.yml'
+  '.github/scripts/apply-company-android-identity.sh'
+  '.github/scripts/load-company-pack.py'
+  'deploy/companies/**'
   "${SHARED_PATHS[@]}"
 )
 
@@ -86,6 +93,7 @@ WEBSITE_PATHS=(
   '.github/workflows/cd-website.yml'
   'deploy/deploy-website.sh'
   'deploy/docker-compose.website-*.yml'
+  'deploy/companies/**'
   "${SHARED_PATHS[@]}"
 )
 

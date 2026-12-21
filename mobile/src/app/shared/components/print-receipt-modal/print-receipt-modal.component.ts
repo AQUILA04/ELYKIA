@@ -8,6 +8,7 @@ import { User } from '../../../models/auth.model';
 import { PrintableDistribution, PrintingService, formatClientDisplayName } from '../../../core/services/printing.service';
 import * as DistributionActions from '../../../store/distribution/distribution.actions';
 import { PdfService } from '../../../core/services/pdf.service';
+import { CompanyBrandingService } from '../../../core/services/company-branding.service';
 
 @Component({
   selector: 'app-print-receipt-modal',
@@ -32,7 +33,8 @@ export class PrintReceiptModalComponent implements OnInit {
     private modalController: ModalController,
     private loadingController: LoadingController,
     private store: Store,
-    private pdfService: PdfService
+    private pdfService: PdfService,
+    readonly branding: CompanyBrandingService,
   ) { }
 
   ngOnInit() {
