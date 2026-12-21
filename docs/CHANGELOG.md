@@ -23,6 +23,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - `migration-develop` lance les CI (PR et push) sans CD.
 - Les workflows CI/CD passent les SHA, branches et inputs par variables d’environnement, épinglent les actions Docker et placent les permissions au niveau des jobs. Le CI frontend installe avec `npm ci --ignore-scripts`.
 - Le CI frontend installe MkDocs depuis `user-guide/requirements.txt` avec versions figées et `--only-binary :all:`. Les jobs APK mobile et espace client refusent un `workflow_run` issu d’un fork.
+- Le CI frontend installe MkDocs en Python 3.12 depuis un `requirements.txt` verrouillé par hash (`--require-hashes`).
 
 ### Supprimé
 - Workflows groupés `ci.yml`, `cd.yml`, `build-mobile-apk.yml` et `build-customer-space-apk.yml`.
