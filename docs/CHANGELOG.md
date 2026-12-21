@@ -22,6 +22,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - Les E2E web partent après un CD TEST frontend ou backend. Play Store écoute le CD APK espace client.
 - `migration-develop` lance les CI (PR et push) sans CD.
 - Les workflows CI/CD passent les SHA, branches et inputs par variables d’environnement, épinglent les actions Docker et placent les permissions au niveau des jobs. Le CI frontend installe avec `npm ci --ignore-scripts`.
+- Le CI frontend installe MkDocs depuis `user-guide/requirements.txt` avec versions figées et `--only-binary :all:`. Les jobs APK mobile et espace client refusent un `workflow_run` issu d’un fork.
 
 ### Supprimé
 - Workflows groupés `ci.yml`, `cd.yml`, `build-mobile-apk.yml` et `build-customer-space-apk.yml`.
@@ -319,6 +320,11 @@ Préparation au déploiement multi-instances (lot 1, migration Flyway `V126`).
 - **SQLite `v48` — Alignement Tontine Lot 9 & Packs Tontine hors ligne.**
   - Collectes deux dates (`cotisationDate`, `receivedOn` sur `tontine_collections`), prise en charge des statuts v2 `ORDER_AWAITING`, `READY` et `SETTLED_NO_DELIVERY` dans `tontine-delivery-status.util.ts`.
   - Tables locales `tontine_packs` & `tontine_pack_items`, colonnes pack sur `tontine_members` / `tontine_deliveries`, et référentiel local-first `TontinePackRepository`.
+
+## Customer-space — [0.22.2] — 2026-12-21
+
+### Corrigé
+- Le smoke d’indisponibilité attend le nom d’entreprise `AMENOUVEVE-YAVEH`, tel qu’affiché à l’écran.
 
 ## Customer-space — [0.22.1] — 2026-12-21
 

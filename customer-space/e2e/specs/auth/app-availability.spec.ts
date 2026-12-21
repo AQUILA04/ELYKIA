@@ -15,7 +15,7 @@ test.describe('Auth availability', () => {
     await page.getByTestId('e2e-auth-phone-submit').click();
 
     await expect(page.getByTestId('e2e-auth-unavailable')).toBeVisible();
-    await expect(page.getByTestId('e2e-auth-unavailable')).toContainText('Amenouveve-Yaveh');
+    await expect(page.getByTestId('e2e-auth-unavailable')).toContainText('AMENOUVEVE-YAVEH');
     await expect(page.getByTestId('e2e-auth-pin-input')).toHaveCount(0);
   });
 });

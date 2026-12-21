@@ -111,7 +111,7 @@ jobs:
         env:
           COMPANY_SLUG: ${{ vars.COMPANY_SLUG || 'amenouveve-yaveh' }}
         run: |
-          python -m pip install --quiet mkdocs mkdocs-material
+          python -m pip install --quiet --only-binary :all: -r user-guide/requirements.txt
           python user-guide/apply_company_name.py --slug "$COMPANY_SLUG"
           python -m mkdocs build -f user-guide/.generated/mkdocs.yml -d ../../frontend/src/user-guide
 
