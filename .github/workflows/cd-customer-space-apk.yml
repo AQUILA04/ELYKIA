@@ -21,15 +21,16 @@ on:
         options:
           - promote
 
-permissions:
-  actions: read
-  contents: read
 
 jobs:
   prepare:
+    permissions:
+      actions: read
+      contents: read
     if: |
       (github.event_name == 'workflow_run'
         && github.event.workflow_run.conclusion == 'success'
+        && github.event.workflow_run.head_repository.full_name == github.repository
         && (github.event.workflow_run.head_branch == 'main'
             || startsWith(github.event.workflow_run.head_branch, 'prod/')))
       || (github.event_name == 'workflow_dispatch' && github.event.inputs.action == 'promote')
@@ -43,10 +44,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_RUN_ID: ${{ github.run_id }}
+          EVENT_NAME: ${{ github.event_name }}
+          WORKFLOW_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          WORKFLOW_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          REPO='${{ github.repository }}'
-          EVENT='${{ github.event_name }}'
+          REPO="$REPOSITORY"
+          EVENT="$EVENT_NAME"
 
           find_last_successful_test_apk_sha() {
             local workflow_file="$1"
@@ -103,8 +108,8 @@ jobs:
             exit 0
           fi
 
-          BRANCH='${{ github.event.workflow_run.head_branch }}'
-          SHA='${{ github.event.workflow_run.head_sha }}'
+          BRANCH="$WORKFLOW_HEAD_BRANCH"
+          SHA="$WORKFLOW_HEAD_SHA"
           if [ "$BRANCH" = "main" ]; then
             TARGET=test
           else
@@ -114,6 +119,9 @@ jobs:
           echo "build_sha=$SHA" >> "$GITHUB_OUTPUT"
 
   build-apk-test:
+    permissions:
+      actions: read
+      contents: read
     needs: prepare
     if: needs.prepare.outputs.target == 'test'
     runs-on: ubuntu-24.04
@@ -122,6 +130,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
+          repository: ${{ github.repository }}
           ref: ${{ needs.prepare.outputs.build_sha }}
 
       - name: Overlay APK pipeline from workflow ref
@@ -149,8 +158,12 @@ jobs:
           minio-access-key: ${{ secrets.TEST_MINIO_ACCESS_KEY }}
           minio-secret-key: ${{ secrets.TEST_MINIO_SECRET_KEY }}
           minio-customer-space-releases-bucket: elykia-customer-space-releases-test
+          company-slug: ${{ vars.COMPANY_SLUG || 'amenouveve-yaveh' }}
 
   build-apk-prod:
+    permissions:
+      actions: read
+      contents: read
     needs: prepare
     if: needs.prepare.outputs.target == 'prod'
     runs-on: ubuntu-24.04
@@ -159,6 +172,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
+          repository: ${{ github.repository }}
           ref: ${{ needs.prepare.outputs.build_sha }}
 
       - name: Overlay APK pipeline from workflow ref
@@ -186,3 +200,4 @@ jobs:
           minio-access-key: ${{ secrets.PROD_MINIO_ACCESS_KEY }}
           minio-secret-key: ${{ secrets.PROD_MINIO_SECRET_KEY }}
           minio-customer-space-releases-bucket: elykia-customer-space-releases
+          company-slug: ${{ vars.COMPANY_SLUG || 'amenouveve-yaveh' }}

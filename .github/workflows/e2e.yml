@@ -32,16 +32,18 @@ jobs:
         id: ctx
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          WORKFLOW_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
           set -euo pipefail
 
-          if [ '${{ github.event_name }}' = 'workflow_dispatch' ]; then
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             echo "Manual dispatch → run E2E on test target"
             echo "target=test" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          BRANCH='${{ github.event.workflow_run.head_branch }}'
+          BRANCH="$WORKFLOW_HEAD_BRANCH"
           if [ "$BRANCH" = "main" ]; then
             echo "CD test deploy detected → run E2E"
             echo "target=test" >> "$GITHUB_OUTPUT"
@@ -52,11 +54,15 @@ jobs:
 
       - name: Resolve CI commit
         id: build_sha
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          FALLBACK_SHA: ${{ github.sha }}
+          WORKFLOW_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
 
-          if [ '${{ github.event_name }}' = 'workflow_dispatch' ]; then
-            SHA='${{ github.sha }}'
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            SHA="$FALLBACK_SHA"
             echo "Manual run on commit: $SHA"
             echo "build_sha=$SHA" >> "$GITHUB_OUTPUT"
             exit 0
@@ -64,7 +70,7 @@ jobs:
 
           # Use the CD run's head_sha (same commit that triggered the upstream CI → CD).
           # Use the CD commit only: walking older CI runs can resolve to an ancient SHA.
-          SHA='${{ github.event.workflow_run.head_sha }}'
+          SHA="$WORKFLOW_HEAD_SHA"
           if [ -z "$SHA" ]; then
             echo "Could not resolve CD head_sha for E2E" >&2
             exit 2
@@ -77,9 +83,10 @@ jobs:
         id: web
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          if [ '${{ github.event_name }}' = 'workflow_dispatch' ]; then
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             echo "web_changed=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi

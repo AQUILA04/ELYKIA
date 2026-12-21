@@ -51,9 +51,19 @@ jobs:
     - name: Resolve SHA
       id: rev
       working-directory: .
+      env:
+        INPUT_SHA: ${{ inputs.sha }}
+        INPUT_SOURCE_EVENT: ${{ inputs.source_event }}
+        INPUT_BASE_SHA: ${{ inputs.base_sha }}
+        EVENT_NAME: ${{ github.event_name }}
+        PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        FALLBACK_SHA: ${{ github.sha }}
       run: |
-        SHA='${{ inputs.sha }}'
-        if [ -z "$SHA" ]; then SHA='${{ github.event.pull_request.head.sha || github.sha }}'; fi
+        SHA="$INPUT_SHA"
+        if [ -z "$SHA" ]; then
+          if [ -n "$PR_HEAD_SHA" ]; then SHA="$PR_HEAD_SHA"; else SHA="$FALLBACK_SHA"; fi
+        fi
         echo "sha=$SHA" >> "$GITHUB_OUTPUT"
 
     - name: Checkout code
@@ -114,6 +124,12 @@ jobs:
     - name: Build Ionic app
       run: npm run build -- --configuration=production
 
+    - name: Apply company launcher name
+      working-directory: .
+      run: |
+        chmod +x .github/scripts/apply-company-android-identity.sh
+        .github/scripts/apply-company-android-identity.sh mobile config
+
     - name: Add Android platform
       run: |
         ./node_modules/.bin/cap add android
@@ -137,7 +153,7 @@ jobs:
         cp .github/workflows/android-config/config.xml android/app/src/main/res/xml/config.xml
         cp .github/workflows/android-config/network_security_config.xml android/app/src/main/res/xml/network_security_config.xml
         cp .github/workflows/android-config/file_paths.xml android/app/src/main/res/xml/file_paths.xml
-        ../.github/scripts/apply-mobile-android-icons.sh android
+        ../.github/scripts/apply-company-android-identity.sh mobile android
 
     - name: Setup Gradle (cache + miroir Maven Central)
       uses: ./.github/actions/setup-gradle-resilient
@@ -162,13 +178,13 @@ jobs:
         VERSION=$(grep "version:" src/environments/environment.ts | sed "s/.*version: '\([^']*\)'.*/\1/")
         echo "Detected version: $VERSION"
         echo "APP_VERSION=$VERSION" >> $GITHUB_ENV
-        mv android/app/build/outputs/apk/debug/app-debug.apk android/app/build/outputs/apk/debug/elykia-mobile-dev-v$VERSION.apk
+        mv android/app/build/outputs/apk/debug/app-debug.apk android/app/build/outputs/apk/debug/amenouveve-yaveh-mobile-dev-v$VERSION.apk
 
     - name: Upload APK as artifact
       uses: actions/upload-artifact@v6
       with:
-        name: elykia-mobile-dev-v${{ env.APP_VERSION }}.apk
-        path: mobile/android/app/build/outputs/apk/debug/elykia-mobile-dev-v${{ env.APP_VERSION }}.apk
+        name: amenouveve-yaveh-mobile-dev-v${{ env.APP_VERSION }}.apk
+        path: mobile/android/app/build/outputs/apk/debug/amenouveve-yaveh-mobile-dev-v${{ env.APP_VERSION }}.apk
         retention-days: ${{ inputs.head_ref == 'main' && 90 || 10 }}
 
   ci-success:

@@ -26,15 +26,16 @@ on:
         required: false
         default: ''
 
-permissions:
-  actions: read
-  contents: read
 
 jobs:
   deploy:
+    permissions:
+      actions: read
+      contents: read
     if: |
       (github.event_name == 'workflow_run'
         && github.event.workflow_run.conclusion == 'success'
+        && github.event.workflow_run.head_repository.full_name == github.repository
         && (github.event.workflow_run.head_branch == 'main'
             || startsWith(github.event.workflow_run.head_branch, 'prod/')))
       || (github.event_name == 'workflow_dispatch'
@@ -50,14 +51,22 @@ jobs:
         id: ctx
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_ACTION: ${{ github.event.inputs.action }}
+          INPUT_SHA: ${{ github.event.inputs.sha }}
+          WORKFLOW_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          WORKFLOW_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          REF_NAME: ${{ github.ref_name }}
+          FALLBACK_SHA: ${{ github.sha }}
+          REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          REPO_LOWER=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')
-          EVENT='${{ github.event_name }}'
-          ACTION='${{ github.event.inputs.action }}'
+          REPO_LOWER=$(echo "$REPOSITORY" | tr '[:upper:]' '[:lower:]')
+          EVENT="$EVENT_NAME"
+          ACTION="$INPUT_ACTION"
           if [ "$EVENT" = "workflow_run" ]; then
-            BRANCH='${{ github.event.workflow_run.head_branch }}'
-            SHA='${{ github.event.workflow_run.head_sha }}'
+            BRANCH="$WORKFLOW_HEAD_BRANCH"
+            SHA="$WORKFLOW_HEAD_SHA"
             if [ "$BRANCH" = "main" ]; then TARGET=test; else TARGET=prod; fi
             IMAGE="ghcr.io/${REPO_LOWER}-backend:${SHA}"
             echo "mode=ci" >> "$GITHUB_OUTPUT"
@@ -67,9 +76,9 @@ jobs:
             SHA=""
             echo "mode=promote" >> "$GITHUB_OUTPUT"
           else
-            BRANCH='${{ github.ref_name }}'
-            SHA='${{ github.event.inputs.sha }}'
-            if [ -z "$SHA" ]; then SHA='${{ github.sha }}'; fi
+            BRANCH="$REF_NAME"
+            SHA="$INPUT_SHA"
+            if [ -z "$SHA" ]; then SHA="$FALLBACK_SHA"; fi
             if [ "$BRANCH" = "main" ]; then TARGET=test
             elif [[ "$BRANCH" == prod/* ]]; then TARGET=prod
             else
@@ -87,6 +96,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v6
         with:
+          repository: ${{ github.repository }}
           ref: ${{ steps.ctx.outputs.sha || github.sha }}
           fetch-depth: 0
 
@@ -179,6 +189,9 @@ jobs:
         run: rm -f private_key backend.txt
 
   stop-test:
+    permissions:
+      actions: read
+      contents: read
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.action == 'stop_test'
     runs-on: ubuntu-latest
     name: Stop test stack

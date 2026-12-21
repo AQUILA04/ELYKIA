@@ -100,6 +100,19 @@ const E2E_TONTINE_DELIVERY_MEMBERS: Array<Record<string, unknown>> = [
   },
 ];
 
+/** CLOSED annual session used by @smoke delivery scenarios (remise / livraison directe). */
+const E2E_TONTINE_SESSION: Record<string, unknown> = {
+  id: 1,
+  year: 2026,
+  name: 'Session 2026',
+  kind: 'ANNUAL',
+  startDate: '2026-02-01',
+  endDate: '2026-11-30',
+  status: 'CLOSED',
+  memberCount: E2E_TONTINE_DELIVERY_MEMBERS.length,
+  totalCollected: 200000,
+};
+
 function findE2eMember(memberId: number): Record<string, unknown> | undefined {
   return E2E_TONTINE_DELIVERY_MEMBERS.find((member) => member.id === memberId);
 }
@@ -304,21 +317,23 @@ export function resolveMockResponse(apiPath: string, method: string): Record<str
     );
   }
 
+  if (pathname === '/api/v1/tontines/sessions/operational' && method === 'GET') {
+    return {
+      status: 'OK',
+      statusCode: 200,
+      message: 'default.message.success',
+      service: 'MOCK-SERVICE',
+      data: [E2E_TONTINE_SESSION],
+    };
+  }
+
   if (pathname === '/api/v1/tontines/sessions/current' && method === 'GET') {
     return {
       status: 'OK',
       statusCode: 200,
       message: 'default.message.success',
       service: 'MOCK-SERVICE',
-      data: {
-        id: 1,
-        year: 2026,
-        startDate: '2026-02-01',
-        endDate: '2026-11-30',
-        status: 'CLOSED',
-        memberCount: E2E_TONTINE_DELIVERY_MEMBERS.length,
-        totalCollected: 200000,
-      },
+      data: E2E_TONTINE_SESSION,
     };
   }
 
