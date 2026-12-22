@@ -46,7 +46,7 @@ jobs:
           cache: maven
 
       - name: Run backend quality gate
-        run: mvn -B verify --file backend/pom.xml
+        run: bash .github/scripts/mvn-ci.sh -B verify --file backend/pom.xml
 
       - name: Publish JaCoCo coverage report
         if: ${{ always() }}

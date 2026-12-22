@@ -2,7 +2,7 @@
   <div class="desktop-sidebar__brand">
     <div
       class="desktop-sidebar__logo-frame"
-      *ngIf="branding.customLogoUrl() && !brandLogoFailed">
+      *ngIf="branding.customLogoUrl() && !brandLogoFailed; else brandMark">
       <img
         [src]="branding.customLogoUrl()"
         [alt]="branding.displayName()"
@@ -10,9 +10,11 @@
         data-testid="e2e-sidebar-brand-logo"
         (error)="brandLogoFailed = true" />
     </div>
+    <ng-template #brandMark>
+      <span class="desktop-sidebar__mark" aria-hidden="true">{{ brandInitial() }}</span>
+    </ng-template>
     <p class="desktop-sidebar__company" data-testid="e2e-sidebar-brand-company">{{ branding.displayName() }}</p>
     <p class="desktop-sidebar__app">{{ branding.shortName() }}</p>
-    <p class="desktop-sidebar__module">Espace Client</p>
   </div>
 
   <nav class="desktop-sidebar__nav" aria-label="Navigation principale">
@@ -37,7 +39,21 @@
         {{ unreadCount() > 9 ? '9+' : unreadCount() }}
       </span>
     </a>
+    <button
+      type="button"
+      class="desktop-sidebar__link desktop-sidebar__logout"
+      data-testid="e2e-nav-logout"
+      (click)="logout()">
+      <ion-icon name="log-out-outline" aria-hidden="true"></ion-icon>
+      <span>Se déconnecter</span>
+    </button>
   </nav>
+
+  <div class="desktop-sidebar__help" *ngIf="branding.supportPhone()" data-testid="e2e-sidebar-help">
+    <ion-icon name="headset-outline" aria-hidden="true"></ion-icon>
+    <strong>Une question ?</strong>
+    <p>Appelez {{ branding.supportPhone() }}</p>
+  </div>
 
   <div class="desktop-sidebar__footer">
     <div class="desktop-sidebar__user" data-testid="e2e-nav-user">
@@ -49,14 +65,6 @@
         <span>{{ phone() }}</span>
       </div>
     </div>
-    <button
-      type="button"
-      class="desktop-sidebar__logout"
-      data-testid="e2e-nav-logout"
-      (click)="logout()">
-      <ion-icon name="log-out-outline" aria-hidden="true"></ion-icon>
-      Se déconnecter
-    </button>
     <p class="desktop-sidebar__version" data-testid="e2e-nav-version">Version {{ appVersion }}</p>
   </div>
 </aside>

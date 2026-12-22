@@ -31,6 +31,7 @@
     </ion-menu>
 
     <div class="ion-page" id="main-content">
+      <app-desktop-topbar *ngIf="layout.isDesktop() && showSidebar()"></app-desktop-topbar>
       <ion-router-outlet></ion-router-outlet>
     </div>
   </ion-split-pane>

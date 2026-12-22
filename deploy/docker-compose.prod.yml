@@ -69,6 +69,7 @@ services:
       SECURITY_OAUTH2_CUSTOMER_REDIRECT_URIS: ${SECURITY_OAUTH2_CUSTOMER_REDIRECT_URIS:-com.optimize.elykia.customer://auth/callback,https://clients.amenouveve-yaveh.com/auth/callback}
       LOGGING_FILE_PATH: /home/app/.optimize-elykia-core/logs
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      COMPANY_SLUG: ${COMPANY_SLUG:-amenouveve-yaveh}
       SPRINGDOC_SWAGGER_UI_DISABLE_SWAGGER_DEFAULT_URL: "true"
       SERVER_PORT: ${SERVER_PORT:-8080}
       LOKI_API_KEY: ${LOKI_API_KEY:-}

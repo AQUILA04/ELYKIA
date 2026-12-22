@@ -93,6 +93,10 @@ export async function mockCustomerApi(page: Page): Promise<void> {
     (window as Window & { __E2E__?: boolean }).__E2E__ = true;
   });
 
+  await page.route('**/api/public/customer/showcase', async (route) => {
+    await route.fulfill(jsonResponse([]));
+  });
+
   await page.route('**/api/public/company/branding', async (route) => {
     await route.fulfill(
       jsonResponse({

@@ -750,6 +750,9 @@ logging:
 # Elykia IA — providers : stub | ollama | anthropic | openai | gemini | deepseek
 # Voir backend/docs/AI_ASSISTANT.md pour la configuration détaillée.
 elykia:
+  company:
+    # Vide = palette ELYKIA. amenouveve-yaveh applique les couleurs du pack si le profil n'a pas été personnalisé.
+    slug: ${COMPANY_SLUG:}
   # Sans Redis (REDIS_ENABLED=false ou serveur injoignable), chaque instance compte et met en cache pour elle.
   redis:
     enabled: ${REDIS_ENABLED:false}

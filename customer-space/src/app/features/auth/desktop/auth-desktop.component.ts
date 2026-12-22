@@ -1,10 +1,12 @@
-import { Component, inject, input, output } from '@angular/core';
+import { Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
 import { AuthStep, CustomerLocality } from '../../../shared/models/customer-auth.model';
 import { ElykLocalityPickerComponent, ElykOutlinedFieldComponent, LegalLinksComponent } from '../../../shared/ui';
 import { CustomerBrandingService } from '../../../shared/services/customer-branding.service';
+import { CustomerCompanyPackService, CompanyPackCard, CompanyPackSlide } from '../../../shared/services/customer-company-pack.service';
+import { CustomerShowcasePack, CustomerShowcaseService } from '../../../shared/services/customer-showcase.service';
 import { AuthRegisterConsentComponent } from '../auth-register-consent.component';
 
 @Component({
@@ -22,9 +24,17 @@ import { AuthRegisterConsentComponent } from '../auth-register-consent.component
   templateUrl: './auth-desktop.component.html',
   styleUrls: ['./auth-desktop.component.scss'],
 })
-export class AuthDesktopComponent {
+export class AuthDesktopComponent implements OnInit {
   readonly branding = inject(CustomerBrandingService);
+  private readonly pack = inject(CustomerCompanyPackService);
+  private readonly showcase = inject(CustomerShowcaseService);
+
   brandLogoFailed = false;
+  readonly slideIndex = signal(0);
+  readonly selectedPackIndex = signal(0);
+  readonly showcaseCards = signal<CompanyPackCard[]>([]);
+  readonly year = new Date().getFullYear();
+
   readonly step = input.required<AuthStep>();
   readonly title = input.required<string>();
   readonly subtitle = input.required<string>();
@@ -72,9 +82,74 @@ export class AuthDesktopComponent {
   readonly termsOpenChange = output<boolean>();
   readonly continueRegistration = output<void>();
 
-  readonly benefits = [
-    { icon: 'cash-outline', title: 'Suivez vos crédits', text: 'Visualisez vos mises et votre progression en temps réel.' },
-    { icon: 'bag-add-outline', title: 'Commandez en ligne', text: 'Parcourez le catalogue et passez commande depuis chez vous.' },
-    { icon: 'albums-outline', title: 'Gérez votre tontine', text: 'Cotisez et suivez votre épargne jusqu’à la livraison.' },
-  ];
+  ngOnInit(): void {
+    this.showcaseCards.set(this.pack.manifest().marketingCards);
+    this.showcase.listPublishedPacks().subscribe((packs) => {
+      if (packs.length > 0) {
+        this.showcaseCards.set(this.toCards(packs));
+      }
+    });
+  }
+
+  slides(): CompanyPackSlide[] {
+    return this.pack.manifest().heroSlides;
+  }
+
+  currentSlide(): CompanyPackSlide | null {
+    const slides = this.slides();
+    if (slides.length === 0) {
+      return null;
+    }
+    return slides[this.slideIndex() % slides.length];
+  }
+
+  supportHours(): string | null {
+    return this.pack.manifest().supportHours;
+  }
+
+  prevSlide(): void {
+    const total = this.slides().length;
+    if (total === 0) {
+      return;
+    }
+    this.slideIndex.set((this.slideIndex() - 1 + total) % total);
+  }
+
+  nextSlide(): void {
+    const total = this.slides().length;
+    if (total === 0) {
+      return;
+    }
+    this.slideIndex.set((this.slideIndex() + 1) % total);
+  }
+
+  goToSlide(index: number): void {
+    this.slideIndex.set(index);
+  }
+
+  selectPack(index: number): void {
+    this.selectedPackIndex.set(index);
+  }
+
+  brandInitial(): string {
+    const name = this.branding.shortName() || this.branding.displayName();
+    return (name.trim().charAt(0) || 'E').toUpperCase();
+  }
+
+  websiteHref(): string | null {
+    const website = this.branding.websiteUrl();
+    if (!website) {
+      return null;
+    }
+    return /^https?:\/\//i.test(website) ? website : `https://${website}`;
+  }
+
+  private toCards(packs: CustomerShowcasePack[]): CompanyPackCard[] {
+    const fallback = this.pack.manifest().marketingCards;
+    return packs.map((pack, index) => ({
+      title: pack.name,
+      subtitle: pack.description?.trim() || fallback[index]?.subtitle || 'Pack tontine',
+      image: pack.imageUrl || fallback[index]?.image || fallback[0]?.image || null,
+    }));
+  }
 }

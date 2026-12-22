@@ -4,7 +4,13 @@
   "shortName": "Amenouveve-yaveh",
   "apkLabelCustomer": "Amenouveve-yaveh",
   "apkLabelMobile": "Amenouveve-yaveh",
-  "iconBackground": "#0a2472",
+  "iconBackground": "#003DA5",
+  "primaryColor": "#003DA5",
+  "secondaryColor": "#1D4ED8",
+  "accentColor": "#F5C518",
+  "sidebarBgColor": "#003DA5",
+  "sidebarTextColor": "#FFFFFF",
+  "backgroundColor": "#F4F6F8",
   "adminHost": "elykia.amenouveve-yaveh.com",
   "adminHostTest": "elykia-test.amenouveve-yaveh.com",
   "customerHost": "clients.amenouveve-yaveh.com",
@@ -15,5 +21,42 @@
   "customerEmailDomain": "amenouveve-yaveh.com",
   "customerIcons": "customer-space/resources/android-icons",
   "mobileIcons": "mobile/resources/android-icons",
-  "licenceSociety": "AMENOUVEVE-YAVEH"
+  "licenceSociety": "AMENOUVEVE-YAVEH",
+  "customerSpace": {
+    "supportHours": "Lomé · Togo",
+    "heroSlides": [
+      {
+        "title": "Avec nous, mangez sans compter !",
+        "text": "Découvrez nos vivres du quotidien et nos lots pour la tontine « Fin d'année Kankpé ».",
+        "image": "hero-vivres.jpg"
+      },
+      {
+        "title": "Une solution simple et sécurisée",
+        "text": "Suivez vos achats, vos cotisations et vos paiements depuis votre espace client.",
+        "image": "hero-tontine.jpg"
+      }
+    ],
+    "marketingCards": [
+      {
+        "title": "Nos Vivres",
+        "subtitle": "Des produits de qualité au meilleur prix",
+        "image": "pack-vivres.jpg"
+      },
+      {
+        "title": "Pack Essentiel",
+        "subtitle": "Le nécessaire pour toute la famille",
+        "image": "pack-essentiel.jpg"
+      },
+      {
+        "title": "Pack Famille",
+        "subtitle": "Plus d'avantages pour votre famille",
+        "image": "pack-famille.jpg"
+      },
+      {
+        "title": "Pack Prestige",
+        "subtitle": "Le choix premium",
+        "image": "pack-prestige.jpg"
+      }
+    ]
+  }
 }

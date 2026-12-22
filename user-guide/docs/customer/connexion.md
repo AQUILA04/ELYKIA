@@ -61,9 +61,12 @@ Si votre numéro n’est pas encore connu et que l’inscription est ouverte :
 ## Sur ordinateur
 
 1. Ouvrez **https://{{CUSTOMER_HOST}}** dans votre navigateur (fenêtre large).
-2. À gauche, un panneau présente **{{COMPANY_NAME}}**, **{{COMPANY_SHORT_NAME}}** et les avantages de l’espace.
-3. À droite, utilisez le formulaire comme sur le téléphone : numéro, puis code PIN ou code SMS. Sur l’écran **Code PIN**, **Code PIN oublié ?** se trouve sous **Se connecter**. Si vous n’êtes pas encore client, l’acceptation des conditions s’affiche avant le SMS. Faites défiler la page si le formulaire d’inscription dépasse l’écran.
-4. Pour une inscription, les champs d’identité s’affichent sur deux colonnes ; choisissez votre photo avec **Choisir une photo** et votre zone avec **Ma zone (Localités)**. Si votre zone n’est pas dans la liste, choisissez **AUTRES (à préciser)**, puis saisissez son nom.
+2. En haut, le logo (ou l’initiale) et le nom **{{COMPANY_NAME}}** s’affichent. Si un site est renseigné, le lien **Retour au site** ouvre ce site.
+3. À gauche, un encadré coloré présente le titre du visuel, le texte, puis la photo. Les flèches et les puces permettent de changer de visuel. En dessous, des cartes montrent les packs tontine ou, à défaut, les offres de l’entreprise. Ces cartes sont en lecture seule : elles ne passent pas de commande.
+4. À droite, la carte **Espace Client** demande le **numéro de téléphone**. L’indicatif **+228** est affiché à côté du champ. Saisissez votre numéro, puis **Continuer**.
+5. Poursuivez comme sur le téléphone : code PIN ou code SMS. Sur l’écran **Code PIN**, **Code PIN oublié ?** se trouve sous **Se connecter**. Si vous n’êtes pas encore client, l’acceptation des conditions s’affiche avant le SMS. Faites défiler la page si le formulaire d’inscription dépasse l’écran.
+6. Pour une inscription, les champs d’identité s’affichent sur deux colonnes ; choisissez votre photo avec **Choisir une photo** et votre zone avec **Ma zone (Localités)**. Si votre zone n’est pas dans la liste, choisissez **AUTRES (à préciser)**, puis saisissez son nom.
+7. Sous le formulaire, l’encadré **Besoin d’aide pour accéder ?** affiche le téléphone d’aide et la ville lorsqu’ils sont renseignés. En bas de page, les liens **Règles de confidentialité** et conditions restent disponibles.
 
 ## Règles de confidentialité
 

@@ -46,6 +46,23 @@ export class CustomerBrandingService {
     return email || 'support@optimizesolux.com';
   });
 
+  readonly tagline = computed<string>(() => this.state().tagline?.trim() || 'Espace Client');
+
+  readonly supportPhone = computed<string | null>(() => {
+    const phone = this.state().phone?.trim();
+    return phone || null;
+  });
+
+  readonly websiteUrl = computed<string | null>(() => {
+    const website = this.state().website?.trim();
+    return website || null;
+  });
+
+  readonly address = computed<string | null>(() => {
+    const address = this.state().address?.trim();
+    return address || null;
+  });
+
   readonly customLogoUrl = computed<string | null>(() => {
     const current = this.state();
     if (!current.hasLogo || !current.logoUrl) {

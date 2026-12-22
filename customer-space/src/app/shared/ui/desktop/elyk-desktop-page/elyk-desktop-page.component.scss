@@ -78,10 +78,10 @@
 
 .elyk-desktop-page__title {
   margin: 0;
-  font-family: 'Playfair Display', serif;
-  font-size: var(--elyk-desktop-text-2xl, 34px);
-  font-weight: 700;
-  line-height: 1.15;
+  font-family: inherit;
+  font-size: var(--elyk-desktop-text-xl, 28px);
+  font-weight: 800;
+  line-height: 1.2;
   color: var(--elyk-navy);
 }
 

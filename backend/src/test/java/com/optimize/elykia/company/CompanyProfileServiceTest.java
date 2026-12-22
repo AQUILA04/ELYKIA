@@ -42,11 +42,15 @@ class CompanyProfileServiceTest {
     @Mock
     private CompanyProfileRepository repository;
 
+    @Mock
+    private com.optimize.elykia.company.application.CompanyPackCatalog companyPackCatalog;
+
     private CompanyProfileService service;
 
     @BeforeEach
     void setUp() {
-        service = new CompanyProfileService(repository);
+        service = new CompanyProfileService(repository, companyPackCatalog);
+        org.mockito.Mockito.lenient().when(companyPackCatalog.currentPackColors()).thenReturn(java.util.Optional.empty());
     }
 
     @Test
@@ -285,5 +289,48 @@ class CompanyProfileServiceTest {
         assertFalse(afterDeleteLogo.hasLogo());
         assertNull(afterDeleteLogo.logoUrl());
         assertEquals(7L, afterDeleteLogo.themeVersion());
+    }
+
+    @Test
+    void applyPackColorsIfUnmodifiedWritesPackPalette() {
+        CompanyProfile existing = CompanyProfile.createDefault();
+        when(repository.findById(CompanyProfile.SINGLETON_ID)).thenReturn(Optional.of(existing));
+        when(repository.save(any(CompanyProfile.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(companyPackCatalog.currentPackColors()).thenReturn(Optional.of(
+                new com.optimize.elykia.company.application.CompanyPackCatalog.PackColors(
+                        "#003DA5", "#1D4ED8", "#F5C518", "#003DA5", "#FFFFFF", "#F4F6F8")));
+
+        assertTrue(service.applyPackColorsIfUnmodified());
+        assertEquals("#003DA5", existing.getPrimaryColor());
+        assertEquals("#F5C518", existing.getAccentColor());
+        assertEquals(2L, existing.getThemeVersion());
+    }
+
+    @Test
+    void applyPackColorsIfUnmodifiedLeavesCustomPaletteUntouched() {
+        CompanyProfile existing = CompanyProfile.createDefault();
+        existing.setPrimaryColor("#991b1b");
+        when(repository.findById(CompanyProfile.SINGLETON_ID)).thenReturn(Optional.of(existing));
+        when(companyPackCatalog.currentPackColors()).thenReturn(Optional.of(
+                new com.optimize.elykia.company.application.CompanyPackCatalog.PackColors(
+                        "#003DA5", "#1D4ED8", "#F5C518", "#003DA5", "#FFFFFF", "#F4F6F8")));
+
+        assertFalse(service.applyPackColorsIfUnmodified());
+        assertEquals("#991b1b", existing.getPrimaryColor());
+    }
+
+    @Test
+    void resetThemeToDefaultsRestoresPackColorsWhenPackIsPresent() {
+        CompanyProfile existing = CompanyProfile.createDefault();
+        existing.setPrimaryColor("#991b1b");
+        when(repository.findById(CompanyProfile.SINGLETON_ID)).thenReturn(Optional.of(existing));
+        when(repository.save(any(CompanyProfile.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(companyPackCatalog.currentPackColors()).thenReturn(Optional.of(
+                new com.optimize.elykia.company.application.CompanyPackCatalog.PackColors(
+                        "#003DA5", "#1D4ED8", "#F5C518", "#003DA5", "#FFFFFF", "#F4F6F8")));
+
+        CompanyProfileDto reset = service.resetThemeToDefaults("admin");
+        assertEquals("#003DA5", reset.primaryColor());
+        assertEquals("#F5C518", reset.accentColor());
     }
 }

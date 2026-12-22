@@ -9,9 +9,15 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Docs & Infra — 2026-12-22
+
+### Ajouté
+- Les builds Maven de CI (`ci-backend`, E2E, `deploy-migration-v4-test`) passent par `.github/scripts/mvn-ci.sh` : miroir Google de Maven Central d’abord, Central en repli, puis jusqu’à 3 tentatives si le téléchargement échoue (429).
+
 ## Docs & Infra — 2026-12-21
 
 ### Ajouté
+- Pack Amenouveve : couleurs maquette, visuels vitrine et cartes marketing dans `deploy/companies/amenouveve-yaveh/`. Le build espace client copie ces fichiers selon `COMPANY_SLUG`.
 - **CI/CD par stack** : `ci-detect.yml` analyse les chemins modifiés et ne lance que les CI concernées (`ci-backend`, `ci-frontend`, `ci-mobile`, `ci-customer-space`, `ci-website`). Chaque CI réussi sur `main` ou `prod/**` déclenche uniquement son CD. L’espace client a deux CD parallèles après le même CI : web (`cd-customer-space-web.yml`) et APK (`cd-customer-space-apk.yml`). Chaque CD a son promote TEST → PROD.
 - `deploy.sh --only frontend|backend` : un déploiement ne recrée que le service demandé ; un verrou `flock` sérialise frontend et backend sur le même environnement.
 - **Pack entreprise** `deploy/companies/<slug>/company.json` (Amenouveve livré). Les APK MinIO s’appellent `{slug}-customer|mobile-{test|prod}-v{version}.apk`. Le CI frontend régénère le guide MkDocs depuis le pack (`COMPANY_SLUG`, défaut `amenouveve-yaveh`) ; l’index RAG substitue `{{COMPANY_NAME}}` via `user-guide/apply_company_name.py`. Le site vitrine injecte `COMPANY_NAME` au démarrage du conteneur.
@@ -27,6 +33,17 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ### Supprimé
 - Workflows groupés `ci.yml`, `cd.yml`, `build-mobile-apk.yml` et `build-customer-space-apk.yml`.
+
+## Backend — [2.48.1] — 2026-12-22
+
+### Corrigé
+- Le chargement des couleurs de pack entreprise utilise le mapper JSON de Spring Boot 4, pour que l’application démarre.
+
+## Backend — [2.48.0] — 2026-12-21
+
+### Ajouté
+- `GET /api/public/customer/showcase` liste les packs tontine publiés (nom, description, visuel) pour la vitrine de connexion de l’espace client, sans coût ni marge.
+- Au démarrage, si `COMPANY_SLUG` désigne un pack et que la charte a encore la palette ELYKIA non personnalisée, les couleurs du pack sont appliquées. **Réinitialiser la charte** restaure alors les couleurs du pack.
 
 ## Backend — [2.47.2] — 2026-12-21
 
@@ -321,6 +338,22 @@ Préparation au déploiement multi-instances (lot 1, migration Flyway `V126`).
 - **SQLite `v48` — Alignement Tontine Lot 9 & Packs Tontine hors ligne.**
   - Collectes deux dates (`cotisationDate`, `receivedOn` sur `tontine_collections`), prise en charge des statuts v2 `ORDER_AWAITING`, `READY` et `SETTLED_NO_DELIVERY` dans `tontine-delivery-status.util.ts`.
   - Tables locales `tontine_packs` & `tontine_pack_items`, colonnes pack sur `tontine_members` / `tontine_deliveries`, et référentiel local-first `TontinePackRepository`.
+
+## Customer-space — [0.23.1] — 2026-12-22
+
+### Modifié
+- La connexion, le menu, la barre haute et l’accueil desktop suivent la même composition moderne pour toutes les entreprises. Les couleurs et les visuels restent ceux de la charte (ELYKIA par défaut, pack entreprise sinon).
+- L’accueil desktop s’intitule **Tableau de bord** et présente le bandeau, les cartes d’offres, les activités et la carte crédit avec **Payer**.
+
+## Customer-space — [0.23.0] — 2026-12-21
+
+### Ajouté
+- Connexion desktop en vitrine : carrousel, cartes packs ou offres de l’entreprise, indicatif **+228**, aide et lien **Retour au site**. Le parcours téléphone → PIN ou SMS reste le même.
+- Coque desktop : barre haute (recherche catalogue, notifications, nom du client) et menu latéral aux couleurs de la charte.
+- Accueil desktop : bandeau visuel, indicateurs **Achats**, **Crédit restant** et **Dernière activité**, carte crédit avec **Payer**.
+
+### Modifié
+- Les couleurs ELYKIA restent le défaut. Un déploiement `amenouveve-yaveh` copie les visuels du pack et, côté serveur, applique les couleurs de la maquette tant que la charte n’a pas été personnalisée.
 
 ## Customer-space — [0.22.3] — 2026-12-21
 

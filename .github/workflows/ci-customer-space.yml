@@ -22,6 +22,7 @@ on:
       - 'deploy/deploy-customer-space.sh'
       - 'deploy/docker-compose.customer-space-test.yml'
       - 'deploy/docker-compose.customer-space-prod.yml'
+      - 'deploy/companies/**'
   workflow_dispatch:
     inputs:
       sha:
@@ -100,6 +101,8 @@ jobs:
 
     - name: Run unit tests
       run: npm run test:unit
+      env:
+        COMPANY_SLUG: amenouveve-yaveh
 
     - name: Cache Playwright browsers
       uses: actions/cache@v4
@@ -114,6 +117,7 @@ jobs:
       run: npm run test:e2e
       env:
         CI: true
+        COMPANY_SLUG: amenouveve-yaveh
 
     - name: Upload Playwright report
       if: always()
@@ -201,8 +205,11 @@ jobs:
       run: npm run test:e2e:smoke
       env:
         CI: true
+        COMPANY_SLUG: amenouveve-yaveh
 
     - name: Build Ionic app
+      env:
+        COMPANY_SLUG: ${{ vars.COMPANY_SLUG || 'amenouveve-yaveh' }}
       run: npm run build -- --configuration=production
 
     - name: Apply company launcher name
@@ -332,6 +339,8 @@ jobs:
       run: node scripts/apply-firebase-config.mjs --profile prod
 
     - name: Production build
+      env:
+        COMPANY_SLUG: ${{ vars.COMPANY_SLUG || 'amenouveve-yaveh' }}
       run: |
         npm run build -- --configuration=production
         grep -q '__CUSTOMER_SPACE_API_URL__' www/assets/env.js \

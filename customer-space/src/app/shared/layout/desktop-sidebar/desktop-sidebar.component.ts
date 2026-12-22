@@ -98,6 +98,11 @@ export class DesktopSidebarComponent implements OnInit, OnDestroy {
     return url === path || url.startsWith(path + '/');
   }
 
+  brandInitial(): string {
+    const name = this.branding.shortName() || this.branding.displayName();
+    return (name.trim().charAt(0) || 'E').toUpperCase();
+  }
+
   logout(): void {
     this.sessionService.clearSession();
     void this.router.navigate(['/auth'], { replaceUrl: true });
