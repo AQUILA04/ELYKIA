@@ -329,6 +329,12 @@ Préparation au déploiement multi-instances (lot 1, migration Flyway `V126`).
   - Collectes deux dates (`cotisationDate`, `receivedOn` sur `tontine_collections`), prise en charge des statuts v2 `ORDER_AWAITING`, `READY` et `SETTLED_NO_DELIVERY` dans `tontine-delivery-status.util.ts`.
   - Tables locales `tontine_packs` & `tontine_pack_items`, colonnes pack sur `tontine_members` / `tontine_deliveries`, et référentiel local-first `TontinePackRepository`.
 
+## Customer-space — [0.23.1] — 2026-12-22
+
+### Modifié
+- La connexion, le menu, la barre haute et l’accueil desktop suivent la même composition moderne pour toutes les entreprises. Les couleurs et les visuels restent ceux de la charte (ELYKIA par défaut, pack entreprise sinon).
+- L’accueil desktop s’intitule **Tableau de bord** et présente le bandeau, les cartes d’offres, les activités et la carte crédit avec **Payer**.
+
 ## Customer-space — [0.23.0] — 2026-12-21
 
 ### Ajouté

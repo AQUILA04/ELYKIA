@@ -27,7 +27,7 @@ Une fois votre compte validé par l’agence, l’Accueil affiche vos crédits e
 
 1. Dans un navigateur large, l’écran de connexion montre les visuels de l’entreprise à gauche et **Espace Client** à droite. L’indicatif **+228** est affiché à côté du numéro. Le détail est dans [Connexion](connexion.md).
 2. Après connexion, le menu à gauche mène à **Accueil**, **Achats**, **Tontine**, **Commander**, **Panier**, **Notifications** et **Profil**. En haut, **Rechercher un produit…** ouvre **Commander**.
-3. Sur **Accueil**, les indicateurs **Achats**, **Crédit restant** et **Dernière activité** résument votre crédit. Le bouton **Payer** sert à régler la prochaine échéance.
+3. Sur **Accueil**, le titre est **Tableau de bord**. Un bandeau présente le visuel de l’entreprise, avec **Commander**. Les indicateurs **Achats**, **Crédit restant** et **Dernière activité** résument votre crédit. Les cartes **Nos produits & services** ouvrent **Commander**. Le bouton **Payer** sert à régler la prochaine échéance.
 
 ## Voir aussi
 

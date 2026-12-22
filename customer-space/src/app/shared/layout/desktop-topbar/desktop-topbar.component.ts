@@ -34,6 +34,10 @@ export class DesktopTopbarComponent implements OnInit, OnDestroy {
     this.subs.unsubscribe();
   }
 
+  userInitial(): string {
+    return (this.displayName().trim().charAt(0) || 'C').toUpperCase();
+  }
+
   submitSearch(): void {
     const q = this.search.trim();
     void this.router.navigate(['/catalog'], q ? { queryParams: { q } } : {});

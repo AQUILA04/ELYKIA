@@ -59,6 +59,8 @@ describe('AuthDesktopComponent', () => {
     expect(el.querySelector('[data-testid="e2e-auth-phone-input"]')).toBeTruthy();
     expect(el.textContent).toContain('+228');
     expect(el.textContent).toContain('Espace Client');
+    expect(el.querySelector('[data-testid="e2e-auth-help"]')).toBeTruthy();
+    expect(el.querySelector('.auth-carousel__copy h1')?.textContent).toContain('Vivres');
   });
 
   it('replaces marketing cards with published packs', () => {

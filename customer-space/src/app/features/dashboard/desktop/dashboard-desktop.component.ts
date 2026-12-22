@@ -5,7 +5,7 @@ import { IonicModule } from '@ionic/angular';
 import { CustomerDashboard } from '../../../shared/models/customer.model';
 import { CreditProgressCardComponent } from '../../../shared/components/credit-progress-card/credit-progress-card.component';
 import { ElykDesktopPageComponent, ElykKpiCardComponent } from '../../../shared/ui';
-import { CompanyPackSlide, CustomerCompanyPackService } from '../../../shared/services/customer-company-pack.service';
+import { CompanyPackCard, CompanyPackSlide, CustomerCompanyPackService } from '../../../shared/services/customer-company-pack.service';
 
 @Component({
   selector: 'app-dashboard-desktop',
@@ -34,6 +34,10 @@ export class DashboardDesktopComponent {
 
   promoSlide(): CompanyPackSlide | null {
     return this.pack.manifest().heroSlides[0] ?? null;
+  }
+
+  offerCards(): CompanyPackCard[] {
+    return this.pack.manifest().marketingCards;
   }
 
   lastActivityLabel(): string {

@@ -507,12 +507,30 @@ body.elyk-desktop {
   ion-button.elyk-btn-outline:hover {
     opacity: 0.92;
   }
+
+  ion-button.elyk-btn-gold,
+  .auth-desktop ion-button.elyk-btn-navy {
+    --background: var(--elyk-gold);
+    --background-activated: var(--elyk-gold);
+    --background-hover: var(--elyk-gold);
+    --color: var(--elyk-navy);
+    --border-radius: 999px;
+    --border-width: 0;
+    --box-shadow: none;
+    font-weight: 800;
+  }
+
+  .elyk-desktop-page__title,
+  .elyk-title-serif {
+    font-family: inherit;
+    font-weight: 800;
+  }
 }
 
 // Desktop shared layout primitives
 .elyk-desktop-shell {
   min-height: 100%;
-  background: var(--elyk-cream);
+  background: var(--elyk-page-bg, var(--elyk-cream));
   padding: 28px 32px 48px;
   box-sizing: border-box;
 }
@@ -550,6 +568,10 @@ body.elyk-desktop {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
+}
+
+.elyk-kpi-row--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .elyk-aside-sticky {

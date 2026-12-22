@@ -261,6 +261,6 @@ ion-button {
 }
 
 :host ::ng-deep ion-content.auth-desktop-scroll {
-  --background: var(--elyk-cream);
+  --background: var(--elyk-page-bg, var(--elyk-cream));
 }
 

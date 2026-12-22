@@ -31,7 +31,9 @@ export class AuthDesktopComponent implements OnInit {
 
   brandLogoFailed = false;
   readonly slideIndex = signal(0);
+  readonly selectedPackIndex = signal(0);
   readonly showcaseCards = signal<CompanyPackCard[]>([]);
+  readonly year = new Date().getFullYear();
 
   readonly step = input.required<AuthStep>();
   readonly title = input.required<string>();
@@ -123,6 +125,15 @@ export class AuthDesktopComponent implements OnInit {
 
   goToSlide(index: number): void {
     this.slideIndex.set(index);
+  }
+
+  selectPack(index: number): void {
+    this.selectedPackIndex.set(index);
+  }
+
+  brandInitial(): string {
+    const name = this.branding.shortName() || this.branding.displayName();
+    return (name.trim().charAt(0) || 'E').toUpperCase();
   }
 
   websiteHref(): string | null {

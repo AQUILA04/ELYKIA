@@ -63,7 +63,7 @@ Si aucun frais de retrait n’est prévu pour votre mise, le paiement direct n�
 ## Sur ordinateur
 
 1. Utilisez le menu à gauche : **Accueil**, **Achats**, **Commander**, **Panier**, **Notifications**, **Profil**. **Adhésions** s'ajoute à ce menu lorsqu'il est ouvert pour vous. En bas du menu, **Se déconnecter** ferme la session.
-2. En haut de l’écran, la recherche **Rechercher un produit…** ouvre **Commander**. La cloche ouvre **Notifications**. Votre nom s’affiche à droite.
-3. Sur **Accueil**, un bandeau présente le visuel de l’entreprise lorsqu’il est disponible. Trois indicateurs suivent : **Achats**, **Crédit restant** et **Dernière activité**. La carte de crédit et le bouton **Payer** restent à droite, avec **Commander**, **Achats** et **Tontine**. **Adhésions**, lorsqu'il est proposé, ouvre vos soldes et plafonds.
+2. En haut de l’écran, la recherche **Rechercher un produit…** ouvre **Commander**. La cloche ouvre **Notifications**. À droite, **Bonjour** suivi de votre nom ouvre **Profil**.
+3. Sur **Accueil**, le titre est **Tableau de bord**. Un bandeau présente le visuel de l’entreprise lorsqu’il est disponible, avec le bouton **Commander**. Trois indicateurs suivent : **Achats**, **Crédit restant** et **Dernière activité**. Les cartes **Nos produits & services** ouvrent **Commander**. La carte de crédit et le bouton **Payer** restent à droite, avec **Commander**, **Achats** et **Tontine**. **Adhésions**, lorsqu'il est proposé, ouvre vos soldes et plafonds.
 4. Sur **Achats**, la liste apparaît en tableau : cliquez une ligne pour le détail. Le panneau de droite propose **Payer une mise** et **Voir le suivi des mises**.
 5. Sur **Commander**, les catégories sont à gauche, les produits au centre (photo et nom lorsqu’ils sont disponibles), et un mini-panier à droite avec le total. Ouvrez **Voir le panier** pour finaliser. Le détail d’un achat liste les articles et les quantités, avec le montant de l’achat.
