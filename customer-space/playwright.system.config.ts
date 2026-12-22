@@ -14,7 +14,10 @@ export default defineConfig({
     baseURL: process.env['E2E_CUSTOMER_BASE_URL'] ?? 'http://localhost:8100',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
+    video: isCI ? 'retain-on-failure' : 'off',
+    launchOptions: process.env['PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH']
+      ? { executablePath: process.env['PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH'] }
+      : undefined,
   },
   projects: [
     {

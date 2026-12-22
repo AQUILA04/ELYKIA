@@ -4,5 +4,5 @@ export const environment = {
   appName: 'Amenouveve-yaveh',
   /** Injecté au build APK (test|prod). prod = pas de bandeau. */
   envName: 'prod',
-  version: '3.9.2'
+  version: '3.9.3'
 };

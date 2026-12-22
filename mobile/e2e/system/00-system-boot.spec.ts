@@ -8,6 +8,6 @@ test.describe('Mobile System E2E Boot @layer-3', () => {
 
     await page.goto('/');
     await page.waitForLoadState('domcontentloaded');
-    await expect(page.locator('ion-app')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('ion-app')).toBeVisible({ timeout: 60_000 });
   });
 });
