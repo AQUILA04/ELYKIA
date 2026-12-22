@@ -1,13 +1,19 @@
 # Contexte actif
 
-Arrêt au **2026-12-21** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
+Arrêt au **2026-12-22** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
 
 ## Versions en tête
 
-- Frontend **3.31.2** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.47.2** (`1.63.0` sur `main`, Flyway `V126`, 21 modules Modulith) — Mobile **3.9.1** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2, SQLite `v49`) — Espace client **0.22.3** (2026-12-21).
+- Frontend **3.32.0** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.48.0** (`1.63.0` sur `main`, Flyway `V128`, 21 modules Modulith) — Mobile **3.9.3** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2, SQLite `v49`) — Espace client **0.23.0** (2026-12-22).
 
 ## Travail en cours
 
+- **Automatisation complète des tests E2E Full-System + OAuth2 `HYBRID`/`EMBEDDED` par défaut (2026-12-22, branche `feat/e2e-full-system-automation`, Backend `2.48.0`, Frontend `3.32.0`, Mobile `3.9.3`, Customer-space `0.23.0`, Flyway `V127`–`V128`)** :
+  - **Authentification par défaut** : `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED` dans `application.yml`, `SecurityAuthProperties`, `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `e2e.yml` et `qa-full-system.yml`.
+  - **Profil `e2e-system` & moteur ACID** : horloge mutable (`/api/e2e-control/clock/**`), stubs OTP/PayGate (`/api/e2e-control/{otp,paygate}/**`) et snapshots ACID multi-domaines (`/api/e2e-control/audit/*`) consommés par `InvariantAsserter` (`before`/`after` sur succès, `assertUnchanged` sur échec/rollback).
+  - **Suite DAG 5 couches vérifiée 100 % verte sur PostgreSQL 15 + MinIO réels** : Layer 0 (28/28), Layer 1 Stock (15/15), Layer 2 Sale/Tontine/Finance (14/14), Layer 3 Downstream Carnet/RM + Payroll (7/7), Mobile (5/5), Customer-Space (5/5), Layer 4 Reporting/BI/IA + Chaîne d'Or complète (10/10) = **84/84 tests verts**.
+  - **Pipeline dédié** : `.github/workflows/qa-full-system.yml` (manuel, `release`, `release/**`, hebdomadaire) sans ralentir les CI/CD existants.
+  - **8 bugs production corrigés au fil des exécutions** : `AdviceController` 403 (`AccessDeniedException`, `TokenRefreshException`), `StaffContractAlertScheduler` (ShedLock void), `ElyPageHeaderComponent` (slot `[header-actions]`), `@JsonIgnore` Stock v2, `V127` (types dépenses cœur), `V128` (`RECEIVED_WITH_DISCREPANCY` + `schema-catalog.json`), `StockValuationSnapshotRepository.deleteByPeriodId` (bulk delete), `StaffMemberRepository.search` (`CAST(:search AS string)` contre `lower(bytea)`), `BiCreditQueryRepository` (`visibility` au lieu de `state`). Plan : `.cursor/plans/e2e_full_system_automation.plan.md`.
 - **Branding multi-entreprises (2026-12-21)** : une install par entreprise. Pack `deploy/companies/amenouveve-yaveh/`. Runtime depuis `company_profile` ; APK launcher, icônes et splash figés au build. Distribution MinIO `{slug}-customer|mobile-…apk`. Guide et RAG substitués au build. Plan : `.cursor/plans/branding_multi_entreprises_15e499ad.plan.md`.
 - **CI/CD indépendants par stack (2026-12-21, `migration-develop`)** : `ci-detect.yml` ne lance que les CI des chemins touchés. Chaque CI réussi sur `main` / `prod/**` déclenche son CD. Customer-space : CD web et CD APK en parallèle. Promote par livrable. `migration-develop` : CI seulement. Workflows durcis (env pour SHA/inputs, pin Docker, permissions par job, fork guard sur les jobs APK). Mock E2E smoke : session tontine opérationnelle. Smoke espace client : nom `AMENOUVEVE-YAVEH`. Tests catalogue/panier isolés du `sessionStorage`. MkDocs CI : Python 3.12 et `user-guide/requirements.txt` verrouillé par hash. Changelog Docs & Infra 2026-12-21.
 - **Déploiement multi-serveurs, lot 1 « backend multi-instances » (2026-12-17, branche `feat/multi-instance-backend` depuis `migration-develop`, Backend `2.47.0`, Flyway `V126`)** : PR #385 ouverte vers `migration-develop`. Lot 0 (correctif sécurité, PR #384) déjà fusionné ; Vault, Swarm, Traefik et `deploy/` sont les lots suivants. Au lot 3 : `REDIS_ENABLED`, `REDIS_HOST`, `REDIS_PASSWORD`, `REDIS_KEY_PREFIX` (différent entre test et prod) et la clé RSA dans le compose. Plan : `.cursor/plans/multi_server_deployment.plan.md`.

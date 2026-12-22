@@ -9,6 +9,51 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Docs & Infra — 2026-12-22
+
+### Ajouté
+- **Pipeline QA Full-System (`.github/workflows/qa-full-system.yml`)** : exécution ordonnée en DAG strict (`Layer 0` → `Layer 1` → `Layer 2` → `Layer 3` Frontend/Mobile/Espace Client → `Layer 4` + Chaîne d'Or complète) sur PostgreSQL 15 + MinIO réels, déclenchable manuellement (`workflow_dispatch`), sur `release`/`release/**` et hebdomadairement, sans ralentir les CI/CD existants.
+- **Seed E2E (`.github/scripts/seed-e2e-articles.sh`)** : rattache automatiquement les comptes terrain seedés (`secret001`, `mag001`, `recov001`, `COM*`) à l'agence `DEFAULT` après `V069` et accorde `ROLE_CASH_REGISTER_MANAGE` au secrétaire de test pour les ventes comptoir.
+- **Documentation** : mise à jour de `docs/README_E2E_TEST.md`, `memory-bank/` et `.cursor/plans/e2e_full_system_automation.plan.md`.
+
+### Modifié
+- **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
+
+## Backend — [2.48.0] — 2026-12-22
+
+### Ajouté
+- **Profil `e2e-system`** : horloge mutable (`/api/e2e-control/clock/**`), stubs OTP/PayGate (`/api/e2e-control/otp/**`, `/api/e2e-control/paygate/**`) et moteur d'audit ACID multi-domaines (`/api/e2e-control/audit/{stock,sale,tontine,finance,payroll,client}`).
+- **Migrations Flyway `V127` & `V128`** : amorçage idempotent des types de dépenses cœur (`Approvisionnement`, `Achat`, `Salaire`) et autorisation du statut `RECEIVED_WITH_DISCREPANCY` dans la contrainte `ck_wst_status` (+ synchronisation `backend/src/main/resources/ai/schema-catalog.json`).
+
+### Modifié
+- **Authentification par défaut `HYBRID` + `EMBEDDED`** dans `application.yml`, `SecurityAuthProperties` et les configurations OAuth2 embarquées.
+
+### Corrigé
+- `AdviceController` : gestion dédiée d'`AccessDeniedException` et `TokenRefreshException` en HTTP `403` (au lieu de `500`).
+- `StaffContractAlertScheduler` : séparation de `scheduledScanAndEmitAlerts()` (`void`, `@SchedulerLock`) et `scanAndEmitAlerts()` (`int`) corrigeant l'erreur ShedLock sur retour primitif.
+- Stock v2 : ajout de `@JsonIgnore` sur les références parentes de `PurchaseOrderLine`, `StockCountLine` et `StockAdjustmentLine` (récursion Jackson infinie), + `StockV2JsonSerializationTest`.
+- `StockValuationSnapshotRepository.deleteByPeriodId` : requête bulk `@Modifying(flushAutomatically = true, clearAutomatically = true)` évitant la violation de contrainte `uq_stock_val_snap_period_article` à la clôture de période.
+- `StaffMemberRepository.search` : cast explicite `CAST(:search AS string)` corrigeant l'erreur PostgreSQL `function lower(bytea) does not exist` lorsque `:search` est null (préparation de paie).
+- `BiCreditQueryRepository` : utilisation de la colonne SQL réelle `visibility` (au lieu de `state`) dans `sumSalesByAgent` et `sumRecoveriesByAgent`.
+
+## Frontend — [3.32.0] — 2026-12-22
+
+### Ajouté
+- **Suite E2E Full-System Playwright (`frontend/e2e/system/`)** : moteur d'assertions ACID `InvariantAsserter` (`before`/`after` sur succès et `assertUnchanged` sur échec) couvrant **Layer 0** (Auth/RBAC/OAuth2, Branding, Org/Staff, Client 2027, Paramètres/Recrutement — 28/28), **Layer 1** (Stock v2 PO/Réceptions, Stock Commercial FIFO, Transferts/Inventaires/Périodes — 15/15), **Layer 2** (Crédit & Recouvrement, Caisse POS, Tontine & Packs RG-37, Finance & Exercice — 14/14), **Layer 3** (Carnet Écarts/RM, Paie v2 — 7/7) et **Layer 4** (Reporting/PDF, BI, Elykia IA, Chaîne d'Or complète cross-modules — 10/10).
+
+### Corrigé
+- `ElyPageHeaderComponent` : ajout de `<ng-content select="[header-actions]" />` restaurant les boutons d'action sur les écrans utilisant le slot.
+
+## Mobile — [3.9.3] — 2026-12-22
+
+### Ajouté
+- **Suite E2E Full-System Playwright (`mobile/e2e/system/`)** : boot shell Ionic, contrat offline/sync commercial (`COM020`, cloisonnement par `commercialUsername`), contrôles terrain RM (`recov001`, offline-pack) et tests RBAC (5/5).
+
+## Customer-space — [0.23.0] — 2026-12-22
+
+### Ajouté
+- **Suite E2E Full-System Playwright (`customer-space/e2e/system/`)** : onboarding complet CheckPhone → OTP réel (`/api/e2e-control/otp/last`) → PIN → Login → Dashboard & PayGate, consultation Tontine/Packs et isolation stricte du JWT client (5/5).
+
 ## Docs & Infra — 2026-12-21
 
 ### Ajouté
