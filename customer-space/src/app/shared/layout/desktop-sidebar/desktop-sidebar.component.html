@@ -14,7 +14,6 @@
       <span class="desktop-sidebar__mark" aria-hidden="true">{{ brandInitial() }}</span>
     </ng-template>
     <p class="desktop-sidebar__company" data-testid="e2e-sidebar-brand-company">{{ branding.displayName() }}</p>
-    <p class="desktop-sidebar__app">{{ branding.shortName() }}</p>
   </div>
 
   <nav class="desktop-sidebar__nav" aria-label="Navigation principale">
@@ -32,39 +31,15 @@
         data-testid="e2e-nav-cart-badge">
         {{ cartCount() }}
       </span>
-      <span
-        *ngIf="item.badge === 'notifications' && unreadCount() > 0"
-        class="desktop-sidebar__badge"
-        data-testid="e2e-nav-notifications-badge">
-        {{ unreadCount() > 9 ? '9+' : unreadCount() }}
-      </span>
     </a>
-    <button
-      type="button"
-      class="desktop-sidebar__link desktop-sidebar__logout"
-      data-testid="e2e-nav-logout"
-      (click)="logout()">
-      <ion-icon name="log-out-outline" aria-hidden="true"></ion-icon>
-      <span>Se déconnecter</span>
-    </button>
   </nav>
 
-  <div class="desktop-sidebar__help" *ngIf="branding.supportPhone()" data-testid="e2e-sidebar-help">
-    <ion-icon name="headset-outline" aria-hidden="true"></ion-icon>
+  <a class="desktop-sidebar__help" routerLink="/support" data-testid="e2e-sidebar-help">
+    <span class="desktop-sidebar__help-icon" aria-hidden="true">
+      <ion-icon name="headset-outline"></ion-icon>
+    </span>
     <strong>Une question ?</strong>
-    <p>Appelez {{ branding.supportPhone() }}</p>
-  </div>
-
-  <div class="desktop-sidebar__footer">
-    <div class="desktop-sidebar__user" data-testid="e2e-nav-user">
-      <div class="desktop-sidebar__avatar" aria-hidden="true">
-        <ion-icon name="person-outline"></ion-icon>
-      </div>
-      <div class="desktop-sidebar__user-meta">
-        <strong>{{ displayName() }}</strong>
-        <span>{{ phone() }}</span>
-      </div>
-    </div>
-    <p class="desktop-sidebar__version" data-testid="e2e-nav-version">Version {{ appVersion }}</p>
-  </div>
+    <p>Notre équipe de support est là pour vous aider.</p>
+    <span class="desktop-sidebar__help-cta">Contacter le support</span>
+  </a>
 </aside>

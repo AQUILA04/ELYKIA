@@ -143,6 +143,11 @@ export class TontineJoinPage implements ViewWillEnter {
     try {
       const sessionId = this.session?.id ? Number(this.session.id) : undefined;
       this.publishedPacks = await firstValueFrom(this.api.getPublishedTontinePacks(sessionId));
+      const requestedPack = Number(this.route.snapshot.queryParamMap.get('packId'));
+      const pack = this.publishedPacks.find((item) => item.id === requestedPack);
+      if (pack) {
+        this.selectPack(pack);
+      }
     } catch {
       this.publishedPacks = [];
     }

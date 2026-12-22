@@ -41,7 +41,7 @@ describe('AppComponent', () => {
       providers: [
         { provide: CustomerSessionService, useValue: sessionMock },
         { provide: UserJournalService, useValue: journal },
-        LayoutService,
+        { provide: LayoutService, useValue: { isDesktop: () => false, refresh: () => undefined } },
       ],
     }).compileComponents();
 

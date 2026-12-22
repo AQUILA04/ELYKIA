@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 import { RouterModule } from '@angular/router';
 import { CustomerApiService } from '../../shared/services/customer-api.service';
-import { CustomerPurchase, OrderStatus } from '../../shared/models/customer.model';
+import { CustomerDashboard, CustomerPurchase, OrderStatus } from '../../shared/models/customer.model';
 import { CustomerTabBarComponent } from '../../shared/layout/customer-tab-bar/customer-tab-bar.component';
 import { ElykPageHeaderComponent } from '../../shared/ui';
 import { creditStatusChipClass, creditStatusLabel } from '../../shared/utils/credit-status-label';
@@ -25,6 +25,7 @@ export class PurchasesPage implements OnInit {
   readonly layout = inject(LayoutService);
   purchases: CustomerPurchase[] = [];
   filtered: CustomerPurchase[] = [];
+  dashboard: CustomerDashboard | null = null;
   isLoading = true;
   statusFilter: StatusFilter = 'ALL';
 
@@ -46,6 +47,17 @@ export class PurchasesPage implements OnInit {
       },
       error: () => { this.isLoading = false; },
     });
+    this.api.getDashboard().subscribe({
+      next: (dashboard) => { this.dashboard = dashboard; },
+      error: () => { this.dashboard = null; },
+    });
+  }
+
+  remainingTotal(): number {
+    if (this.dashboard) {
+      return Math.max(0, this.dashboard.totalRemainingAmount || 0);
+    }
+    return this.purchases.reduce((sum, p) => sum + Math.max(0, p.remainingAmount || 0), 0);
   }
 
   setFilter(value: StatusFilter): void {

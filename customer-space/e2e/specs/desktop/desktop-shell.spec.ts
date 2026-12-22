@@ -13,25 +13,37 @@ test.describe('Desktop shell @desktop', () => {
     await expect(page.locator('app-elyk-decor-header')).toHaveCount(0);
   });
 
-  test('authenticated shell shows sidebar and desktop dashboard', async ({ page }) => {
+  test('authenticated shell shows sidebar and desktop pages', async ({ page }) => {
     await loginAsCustomer(page);
-    await page.goto('/dashboard');
+    await page.goto('/home');
 
     await expect(page.getByTestId('e2e-desktop-sidebar')).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId('e2e-desktop-topbar')).toBeVisible();
-    await expect(page.getByTestId('e2e-dashboard-desktop')).toBeVisible();
+    await expect(page.getByTestId('e2e-desktop-footer')).toBeVisible();
+    await expect(page.getByTestId('e2e-home-desktop')).toBeVisible();
+    await expect(page.getByTestId('e2e-home-glance')).toBeVisible();
+    await expect(page.getByTestId('e2e-customer-tabs')).toHaveCount(0);
+
+    await page.getByTestId('e2e-nav-dashboard').click();
+    await expect(page.getByTestId('e2e-dashboard-desktop')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId('e2e-dashboard-kpis')).toBeVisible();
     await expect(page.getByTestId('e2e-dashboard-credit-card')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Tableau de bord' })).toBeVisible();
-    await expect(page.getByTestId('e2e-customer-tabs')).toHaveCount(0);
 
     await page.getByTestId('e2e-nav-purchases').click();
     await expect(page.getByTestId('e2e-purchases-desktop')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('e2e-purchases-kpis')).toBeVisible();
 
     await page.getByTestId('e2e-nav-catalog').click();
     await expect(page.getByTestId('e2e-catalog-desktop')).toBeVisible({ timeout: 15_000 });
 
     await page.getByTestId('e2e-nav-tontines').click();
     await expect(page.getByTestId('e2e-tontines-desktop')).toBeVisible({ timeout: 15_000 });
+
+    await page.getByTestId('e2e-nav-support').click();
+    await expect(page.getByTestId('e2e-support-desktop')).toBeVisible({ timeout: 15_000 });
+
+    await page.getByTestId('e2e-nav-profile').click();
+    await expect(page.getByTestId('e2e-profile-desktop')).toBeVisible({ timeout: 15_000 });
   });
 });

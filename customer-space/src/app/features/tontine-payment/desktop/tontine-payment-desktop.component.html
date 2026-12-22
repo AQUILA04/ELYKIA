@@ -1,31 +1,28 @@
-
 <ng-container *ngIf="!isSubmitted(); else ok">
   <app-elyk-desktop-page
-    eyebrow="TONTINE"
-    title="Déclarer un paiement"
+    title="Effectuer une cotisation"
     subtitle="Transférez puis déclarez votre cotisation"
     [showBack]="true"
     (back)="back.emit()"
     data-testid="e2e-tontine-payment-desktop">
+    <a slot="actions" routerLink="/tontines" class="back-link">Retour à la tontine</a>
     <div class="elyk-desktop-grid elyk-desktop-grid--sidebar">
-      <div>
+      <div class="desk-card">
         <div class="info-box" *ngIf="expectedAmount() > 0">
           <ion-icon name="information-circle-outline"></ion-icon>
           <p>Montant suggéré : <strong>{{ expectedAmount() | number:'1.0-0' }} FCFA</strong></p>
         </div>
         <ng-container *ngIf="showManual()">
-        <div class="info-box">
-          <ion-icon name="information-circle-outline"></ion-icon>
-          <p>Envoyez sur <strong>{{ depositDestinationNumber() }}</strong></p>
-        </div>
-        <app-mobile-money-recipients-card
-          [recipients]="recipients()"
-          [loading]="recipientsLoading()"
-          [error]="recipientsError()">
-        </app-mobile-money-recipients-card>
+          <div class="info-box">
+            <ion-icon name="information-circle-outline"></ion-icon>
+            <p>Envoyez sur <strong>{{ depositDestinationNumber() }}</strong></p>
+          </div>
+          <app-mobile-money-recipients-card
+            [recipients]="recipients()"
+            [loading]="recipientsLoading()"
+            [error]="recipientsError()">
+          </app-mobile-money-recipients-card>
         </ng-container>
-      </div>
-      <aside class="desk-card elyk-aside-sticky">
         <app-payment-collection
           [amount]="expectedAmount()"
           purpose="TONTINE"
@@ -49,15 +46,34 @@
           <p class="elyk-form-error" *ngIf="error()">{{ error() }}</p>
           <ion-button expand="block" class="elyk-btn-gold" [disabled]="form().invalid || isLoading()" (click)="submit.emit()" data-testid="e2e-tontine-payment-submit">
             <ion-spinner *ngIf="isLoading()" name="crescent"></ion-spinner>
-            <span *ngIf="!isLoading()">Soumettre</span>
+            <span *ngIf="!isLoading()">Valider la cotisation</span>
           </ion-button>
         </form>
+      </div>
+
+      <aside>
+        <section class="impact desk-card" *ngIf="member() as current" data-testid="e2e-tontine-payment-impact">
+          <p class="impact__eyebrow">{{ current.sessionName || ('Tontine ' + current.sessionYear) }}</p>
+          <strong>{{ fmt(current.totalContribution) }}</strong>
+          <p>Solde disponible : {{ fmt(current.availableContribution) }}</p>
+          <p>Mise journalière : {{ fmt(current.dailyStake) }}</p>
+        </section>
+        <section class="desk-card" *ngIf="recentPayments().length" data-testid="e2e-tontine-payment-history">
+          <h2>Derniers versements</h2>
+          <article class="pay-row" *ngFor="let item of recentPayments()">
+            <div>
+              <strong>{{ item.collectionDate | date:'dd MMM yyyy' }}</strong>
+              <p class="desk-muted">{{ item.status }}</p>
+            </div>
+            <span>+ {{ item.amount | number:'1.0-0' }} FCFA</span>
+          </article>
+        </section>
       </aside>
     </div>
   </app-elyk-desktop-page>
 </ng-container>
 <ng-template #ok>
-  <app-elyk-desktop-page eyebrow="TONTINE" title="Paiement soumis" subtitle="En attente de validation">
+  <app-elyk-desktop-page title="Paiement soumis" subtitle="En attente de validation">
     <div class="desk-card success-card">
       <div class="success-icon"><ion-icon name="checkmark-circle-outline"></ion-icon></div>
       <h2>Cotisation déclarée</h2>

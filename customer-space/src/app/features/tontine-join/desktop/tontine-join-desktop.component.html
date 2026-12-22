@@ -19,6 +19,29 @@
 
   <div class="elyk-desktop-grid elyk-desktop-grid--sidebar" *ngIf="!isLoadingSession() && !success()">
     <div class="desk-card">
+      <section *ngIf="publishedPacks().length" data-testid="e2e-tontine-join-packs" style="margin-bottom:20px;">
+        <h3 style="margin:0 0 8px;">Choisir un pack (facultatif)</h3>
+        <p class="desk-muted" style="margin-bottom:12px;">Optez pour un pack prédéfini ou restez en formule libre.</p>
+        <div class="stake-shortcuts">
+          <button
+            type="button"
+            class="desk-chip"
+            [class.desk-chip--active]="selectedPackId() === null"
+            (click)="selectPack.emit(null)"
+            data-testid="e2e-tontine-join-pack-free">
+            Formule libre
+          </button>
+          <button
+            type="button"
+            class="desk-chip"
+            *ngFor="let pack of publishedPacks()"
+            [class.desk-chip--active]="selectedPackId() === pack.id"
+            (click)="selectPack.emit(pack)"
+            [attr.data-testid]="'e2e-tontine-join-pack-' + pack.id">
+            {{ pack.name }} · {{ pack.packPrice | number:'1.0-0' }} F
+          </button>
+        </div>
+      </section>
       <form [formGroup]="stakeForm()">
         <h3 style="margin:0 0 12px;">Mise journalière (FCFA)</h3>
         <div class="stake-shortcuts">

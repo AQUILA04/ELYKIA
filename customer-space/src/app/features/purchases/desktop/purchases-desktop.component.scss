@@ -1,49 +1,77 @@
 :host { display: block; min-height: 100%; }
-.desk-card {
-  background: var(--elyk-white);
-  border-radius: var(--elyk-radius-card);
-  box-shadow: var(--elyk-shadow-soft);
-  padding: 24px;
-}
-.desk-muted { color: var(--elyk-gray-text); font-size: 13px; margin: 0; }
-.desk-actions { display: flex; flex-direction: column; gap: 10px; }
-.desk-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+
+.desk-filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .desk-chip {
   min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--elyk-border);
   background: var(--elyk-white); color: var(--elyk-navy); font-weight: 600; font-size: 13px; cursor: pointer; font-family: inherit;
 }
-.desk-chip--active { background: var(--elyk-navy); color: #fff; border-color: var(--elyk-navy); }
-.banner {
-  display: flex; gap: 12px; align-items: flex-start; padding: 16px; border-radius: 14px; margin-bottom: 20px;
-  background: #FEF3C7; color: #92400E;
+.desk-chip--active { background: var(--elyk-navy-mid, var(--elyk-navy)); color: #fff; border-color: var(--elyk-navy-mid, var(--elyk-navy)); }
+
+.elyk-kpi-row { margin: 8px 0 24px; }
+
+.purchase-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
 }
-.banner ion-icon { font-size: 22px; flex-shrink: 0; }
-.banner strong { display: block; margin-bottom: 4px; }
-.banner p { margin: 0; font-size: 13px; }
-.banner a { color: var(--elyk-gold); font-weight: 700; }
-.qa-list { display: grid; gap: 10px; }
-.qa-btn {
-  display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 16px;
-  border-radius: 12px; background: var(--elyk-gold); color: #fff; text-decoration: none; font-weight: 700; font-size: 14px;
+
+.purchase-card {
+  background: var(--elyk-white);
+  border-radius: 20px;
+  box-shadow: var(--elyk-shadow-soft);
+  padding: 20px;
 }
-.qa-btn--disabled { opacity: 0.45; pointer-events: none; }
-.qa-btn ion-icon { font-size: 20px; }
-.desk-grid-articles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-.desk-article {
-  background: var(--elyk-white); border-radius: 16px; box-shadow: var(--elyk-shadow-soft); padding: 16px; display: flex; flex-direction: column; gap: 8px;
+
+.purchase-card__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--elyk-gray-text);
 }
-.desk-article__thumb {
-  height: 88px; border-radius: 12px; background: var(--elyk-surface-muted); display: flex; align-items: center; justify-content: center; color: var(--elyk-gold); font-size: 32px;
+
+.purchase-card h2 {
+  margin: 8px 0 16px;
+  font-size: 18px;
+  color: var(--elyk-navy);
 }
-.desk-article h3 { margin: 0; font-size: 14px; color: var(--elyk-navy); }
-.desk-article .price { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
-.desk-qty { display: inline-flex; align-items: center; gap: 8px; }
-.desk-qty button {
-  width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--elyk-border); background: #fff; cursor: pointer; font-weight: 700;
+
+.purchase-card__progress {
+  background: var(--elyk-page-bg, var(--elyk-cream));
+  border-radius: 14px;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+
+  div:first-child,
+  div:last-child {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
 }
-.tontine-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.tontine-card-d {
-  display: block; background: var(--elyk-white); border-radius: 16px; box-shadow: var(--elyk-shadow-soft);
-  padding: 20px; text-decoration: none; color: inherit;
+
+.purchase-card__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 16px;
+  gap: 12px;
+
+  a { color: var(--elyk-navy); font-weight: 700; text-decoration: none; }
 }
-.how-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+
+.purchase-card__pay {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--elyk-gold);
+  color: var(--elyk-navy) !important;
+  display: inline-flex;
+  align-items: center;
+}
+
+@media (max-width: 1180px) {
+  .purchase-grid { grid-template-columns: 1fr; }
+}

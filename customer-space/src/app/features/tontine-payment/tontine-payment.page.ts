@@ -6,7 +6,11 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { UserJournalService } from '../../core/telemetry/user-journal.service';
 import { CustomerApiService } from '../../shared/services/customer-api.service';
-import { MobileMoneyRecipient } from '../../shared/models/customer.model';
+import {
+  CustomerTontineContributionDetail,
+  CustomerTontinePayment,
+  MobileMoneyRecipient,
+} from '../../shared/models/customer.model';
 import {
   createMobileMoneyPaymentForm,
   mobileMoneySubmitErrorMessage,
@@ -52,6 +56,8 @@ export class TontinePaymentPage implements OnInit {
   expectedAmount = 0;
   memberId = '';
   showManual = true;
+  member: CustomerTontineContributionDetail | null = null;
+  recentPayments: CustomerTontinePayment[] = [];
 
   constructor(
     private api: CustomerApiService,
@@ -69,6 +75,27 @@ export class TontinePaymentPage implements OnInit {
       this.form.patchValue({ mobileMoneyAmount: this.expectedAmount });
     }
     void this.loadRecipients();
+    void this.loadMemberContext();
+  }
+
+  private async loadMemberContext(): Promise<void> {
+    if (!this.memberId) {
+      return;
+    }
+    try {
+      this.member = await firstValueFrom(this.api.getTontineContributionById(this.memberId));
+      if (this.expectedAmount <= 0 && this.member.dailyStake > 0 && !this.form.value.mobileMoneyAmount) {
+        this.form.patchValue({ mobileMoneyAmount: this.member.dailyStake });
+      }
+    } catch {
+      this.member = null;
+    }
+    try {
+      const page = await firstValueFrom(this.api.getTontinePayments(this.memberId, 0, 5));
+      this.recentPayments = page.items ?? [];
+    } catch {
+      this.recentPayments = [];
+    }
   }
 
   /** Mixx → Moov → numéro agence par défaut si aucune config. */

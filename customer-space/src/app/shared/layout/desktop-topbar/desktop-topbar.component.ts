@@ -21,6 +21,7 @@ export class DesktopTopbarComponent implements OnInit, OnDestroy {
 
   search = '';
   readonly displayName = signal('Client');
+  readonly clientId = signal('');
   readonly unreadCount = signal(0);
   private subs = new Subscription();
 
@@ -38,6 +39,16 @@ export class DesktopTopbarComponent implements OnInit, OnDestroy {
     return (this.displayName().trim().charAt(0) || 'C').toUpperCase();
   }
 
+  firstName(): string {
+    const raw = this.displayName().trim();
+    return raw.split(/\s+/)[0] || 'Client';
+  }
+
+  memberLabel(): string {
+    const id = this.clientId().trim();
+    return id ? `Membre #${id}` : '';
+  }
+
   submitSearch(): void {
     const q = this.search.trim();
     void this.router.navigate(['/catalog'], q ? { queryParams: { q } } : {});
@@ -45,5 +56,6 @@ export class DesktopTopbarComponent implements OnInit, OnDestroy {
 
   private syncSession(): void {
     this.displayName.set(this.session.currentSession?.fullName?.trim() || 'Client');
+    this.clientId.set(this.session.currentSession?.clientId?.trim() || '');
   }
 }

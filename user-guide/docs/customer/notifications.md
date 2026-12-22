@@ -10,7 +10,7 @@ Les notifications vous informent lorsque l’agence traite votre dossier ou vos 
 2. Un chiffre rouge indique le nombre de messages non lus.
 3. La liste affiche les messages les plus récents en premier.
 
-Sur ordinateur, cliquez sur **Notifications** dans le menu à gauche ; le nombre de messages non lus s’affiche à côté.
+Sur ordinateur, cliquez sur la **cloche** en haut à droite ; le nombre de messages non lus s’affiche sur la cloche.
 
 ## Types de messages
 

@@ -1,10 +1,10 @@
-
 import { Component, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
 import {
   CustomerTontineContributionSummary,
+  CustomerTontinePack,
   CustomerTontineSession,
 } from '../../../shared/models/customer.model';
 import { ElykDesktopPageComponent } from '../../../shared/ui';
@@ -19,6 +19,7 @@ import { ElykDesktopPageComponent } from '../../../shared/ui';
 export class TontinesDesktopComponent {
   readonly tontines = input<CustomerTontineContributionSummary[]>([]);
   readonly session = input<CustomerTontineSession | null>(null);
+  readonly packs = input<CustomerTontinePack[]>([]);
   readonly isLoading = input(false);
   readonly hasError = input(false);
   readonly showJoinHero = input(false);
@@ -30,4 +31,13 @@ export class TontinesDesktopComponent {
   readonly retry = output<void>();
   readonly formatFrDate = input<(iso?: string) => string>((s) => s || '—');
   readonly statusLabel = input<(s: string) => string>((s) => s);
+
+  pageTitle(): string {
+    const session = this.session();
+    return session?.name || (session?.year ? `Tontine ${session.year}` : 'Tontine');
+  }
+
+  member(): CustomerTontineContributionSummary | null {
+    return this.tontines()[0] ?? null;
+  }
 }

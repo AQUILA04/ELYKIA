@@ -20,7 +20,7 @@ import { togoMobilePhoneValidator } from '../../shared/utils/togo-phone.validato
 import { FeatureFlagService } from '../../shared/services/feature-flag.service';
 import { appUnavailableMessage } from '../../shared/constants/app-availability';
 import { isE2eMode } from '../../shared/utils/e2e';
-import { DEFAULT_POST_LOGIN_URL, readReturnUrlFromLocation } from '../../shared/utils/return-url';
+import { defaultPostLoginUrl, readReturnUrlFromLocation } from '../../shared/utils/return-url';
 import {
   ElykDecorHeaderComponent,
   ElykLocalityPickerComponent,
@@ -700,7 +700,7 @@ export class AuthPage implements ViewWillEnter, OnDestroy {
     try {
       const res = await firstValueFrom(request);
       this.session.saveSession({ ...res, isAuthenticated: true });
-      await this.router.navigateByUrl(readReturnUrlFromLocation() ?? DEFAULT_POST_LOGIN_URL);
+      await this.router.navigateByUrl(readReturnUrlFromLocation() ?? defaultPostLoginUrl(this.layout.isDesktop()));
     } catch (e: unknown) {
       this.error = this.extractError(e);
       this.journal.track('LOGIN_FAILED', 'AUTH', { reason: this.error });

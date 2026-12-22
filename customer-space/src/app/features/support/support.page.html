@@ -1,0 +1,78 @@
+<ng-container *ngIf="layout.isDesktop(); else mobileView">
+  <app-elyk-desktop-page
+    title="Aide & Support"
+    subtitle="Notre équipe vous accompagne par téléphone, e-mail ou directement en agence."
+    data-testid="e2e-support-desktop">
+    <div class="support-grid">
+      <div>
+        <div class="support-cards">
+          <article class="support-card support-card--brand" data-testid="e2e-support-phone">
+            <ion-icon name="call-outline" aria-hidden="true"></ion-icon>
+            <h2>Service Client Direct</h2>
+            <p *ngIf="pack.manifest().supportHours">{{ pack.manifest().supportHours }}</p>
+            <strong *ngIf="branding.supportPhone()">{{ branding.supportPhone() }}</strong>
+            <strong *ngIf="!branding.supportPhone()">{{ branding.supportEmail() }}</strong>
+          </article>
+          <article class="support-card" data-testid="e2e-support-agency">
+            <ion-icon name="storefront-outline" aria-hidden="true"></ion-icon>
+            <h2>{{ branding.displayName() }}</h2>
+            <p *ngIf="branding.address()">{{ branding.address() }}</p>
+            <p *ngIf="!branding.address()">Rapprochez-vous de votre agence pour un retrait, un paiement ou un règlement sur place.</p>
+          </article>
+        </div>
+
+        <section class="desk-card faq" data-testid="e2e-support-faq">
+          <h2>Questions fréquentes</h2>
+          <article>
+            <h3>Puis-je suivre plusieurs crédits en même temps ?</h3>
+            <p>Oui. Chaque achat apparaît dans Mes achats à crédit, avec le reste à payer et les mises.</p>
+          </article>
+          <article>
+            <h3>Comment déclarer un paiement Mobile Money ?</h3>
+            <p>Ouvrez l'achat ou la tontine, appuyez sur Payer, envoyez le transfert, puis joignez le justificatif.</p>
+          </article>
+          <article>
+            <h3>Où retirer mes vivres de tontine ?</h3>
+            <p>Le retrait se fait à l'agence, selon le calendrier de votre session.</p>
+          </article>
+        </section>
+      </div>
+
+      <aside class="desk-card" data-testid="e2e-support-form">
+        <h2>Envoyer un message à l'équipe</h2>
+        <label>
+          Sujet
+          <select [(ngModel)]="subject" data-testid="e2e-support-subject">
+            <option *ngFor="let item of subjects" [value]="item">{{ item }}</option>
+          </select>
+        </label>
+        <label>
+          Votre message
+          <textarea
+            [(ngModel)]="message"
+            rows="5"
+            placeholder="Décrivez brièvement votre demande…"
+            data-testid="e2e-support-message"></textarea>
+        </label>
+        <a class="support-send" [href]="mailtoHref()" data-testid="e2e-support-send">Envoyer la demande</a>
+      </aside>
+    </div>
+  </app-elyk-desktop-page>
+</ng-container>
+
+<ng-template #mobileView>
+  <ion-content class="page-content" data-testid="e2e-support-page">
+    <app-elyk-page-header
+      eyebrow="ESPACE CLIENT"
+      title="Aide & Support"
+      subtitle="Contactez l'équipe de votre agence">
+    </app-elyk-page-header>
+    <div class="page-inner">
+      <p *ngIf="branding.supportPhone()"><strong>{{ branding.supportPhone() }}</strong></p>
+      <p>{{ branding.supportEmail() }}</p>
+      <p *ngIf="branding.address()">{{ branding.address() }}</p>
+      <a class="support-send" [href]="mailtoHref()">Écrire à l'équipe</a>
+    </div>
+  </ion-content>
+  <app-customer-tab-bar></app-customer-tab-bar>
+</ng-template>

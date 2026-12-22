@@ -17,6 +17,7 @@ import { CustomerBrandingService } from './shared/services/customer-branding.ser
 import { CustomerCompanyPackService } from './shared/services/customer-company-pack.service';
 import { DesktopSidebarComponent } from './shared/layout/desktop-sidebar/desktop-sidebar.component';
 import { DesktopTopbarComponent } from './shared/layout/desktop-topbar/desktop-topbar.component';
+import { DesktopFooterComponent } from './shared/layout/desktop-footer/desktop-footer.component';
 
 function initTelemetry(journal: UserJournalService): () => Promise<void> {
   return () => journal.init();
@@ -44,6 +45,7 @@ function initCompanyPack(pack: CustomerCompanyPackService): () => Promise<void> 
     AppRoutingModule,
     DesktopSidebarComponent,
     DesktopTopbarComponent,
+    DesktopFooterComponent,
   ],
   providers: [
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
