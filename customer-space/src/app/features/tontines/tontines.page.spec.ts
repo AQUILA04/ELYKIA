@@ -4,12 +4,14 @@ import { IonicModule } from '@ionic/angular';
 import { RouterTestingModule } from '@angular/router/testing';
 import { TontinesPage } from './tontines.page';
 import { CustomerApiService } from '../../shared/services/customer-api.service';
+import { LayoutService } from '../../shared/layout/layout.service';
 
 describe('TontinesPage', () => {
   let fixture: ComponentFixture<TontinesPage>;
   let api: {
     getCurrentTontineSession: jasmine.Spy;
     getTontineContributions: jasmine.Spy;
+    getPublishedTontinePacks: jasmine.Spy;
   };
 
   beforeEach(async () => {
@@ -29,11 +31,17 @@ describe('TontinesPage', () => {
       getTontineContributions: jasmine
         .createSpy('getTontineContributions')
         .and.returnValue(of([])),
+      getPublishedTontinePacks: jasmine
+        .createSpy('getPublishedTontinePacks')
+        .and.returnValue(of([])),
     };
 
     await TestBed.configureTestingModule({
       imports: [TontinesPage, IonicModule.forRoot(), RouterTestingModule],
-      providers: [{ provide: CustomerApiService, useValue: api }],
+      providers: [
+        { provide: CustomerApiService, useValue: api },
+        { provide: LayoutService, useValue: { isDesktop: () => false, refresh: () => undefined } },
+      ],
     }).compileComponents();
     fixture = TestBed.createComponent(TontinesPage);
   });

@@ -238,6 +238,11 @@ export async function mockCustomerApi(page: Page): Promise<void> {
       return;
     }
 
+    if (url.includes('/tontine/packs') && method === 'GET') {
+      await route.fulfill(jsonResponse([]));
+      return;
+    }
+
     if (url.endsWith('/tontine/mobile-money-recipients') && method === 'GET') {
       await route.fulfill(jsonResponse({
         collector: 'COM_TONTINE',

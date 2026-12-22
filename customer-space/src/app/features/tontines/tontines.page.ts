@@ -6,6 +6,7 @@ import { forkJoin } from 'rxjs';
 import { CustomerApiService } from '../../shared/services/customer-api.service';
 import {
   CustomerTontineContributionSummary,
+  CustomerTontinePack,
   CustomerTontineSession,
 } from '../../shared/models/customer.model';
 import { CustomerTabBarComponent } from '../../shared/layout/customer-tab-bar/customer-tab-bar.component';
@@ -27,6 +28,7 @@ export class TontinesPage implements ViewWillEnter {
   readonly branding = inject(CustomerBrandingService);
   tontines: CustomerTontineContributionSummary[] = [];
   session: CustomerTontineSession | null = null;
+  packs: CustomerTontinePack[] = [];
   isLoading = true;
   hasError = false;
 
@@ -48,10 +50,23 @@ export class TontinesPage implements ViewWillEnter {
         this.session = session;
         this.tontines = contributions;
         this.isLoading = false;
+        this.loadPacks(session);
       },
       error: () => {
         this.hasError = true;
         this.isLoading = false;
+      },
+    });
+  }
+
+  private loadPacks(session: CustomerTontineSession): void {
+    const sessionId = session.id ? Number(session.id) : undefined;
+    this.api.getPublishedTontinePacks(sessionId).subscribe({
+      next: (packs) => {
+        this.packs = packs ?? [];
+      },
+      error: () => {
+        this.packs = [];
       },
     });
   }

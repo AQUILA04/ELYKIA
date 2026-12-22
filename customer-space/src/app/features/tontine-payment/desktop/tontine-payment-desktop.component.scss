@@ -27,3 +27,21 @@
 }
 .how-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .stake-shortcuts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.back-link { color: var(--elyk-navy-mid, var(--elyk-navy)); font-weight: 700; text-decoration: none; }
+.impact {
+  background: var(--elyk-navy-mid, var(--elyk-navy));
+  color: var(--elyk-white);
+  margin-bottom: 16px;
+}
+.impact__eyebrow { margin: 0 0 8px; font-weight: 700; }
+.impact strong { display: block; font-size: 28px; color: var(--elyk-gold); margin-bottom: 8px; }
+.impact p { margin: 0 0 4px; font-size: 13px; }
+.desk-card h2 { margin: 0 0 12px; font-size: 16px; }
+.pay-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--elyk-border);
+}
+.pay-row span { color: var(--elyk-green); font-weight: 700; }

@@ -80,6 +80,8 @@ Si aucune session n’est disponible, un message vous invite à revenir plus tar
 ## Sur ordinateur
 
 1. Dans le menu de gauche, cliquez sur **Tontine**.
-2. La carte de session et la section **Comment ça marche** s’affichent côte à côte.
-3. Pour rejoindre : choisissez votre mise à gauche ; le **Récapitulatif** à droite rappelle la mise journalière, le montant mensuel approximatif et l’**estimation sur le nombre de mois restants** jusqu’à la fin de la session (à partir de la date du jour, et non sur une année entière).
-4. Sur le détail d’une tontine, les montants s’affichent en cartes ; le **Carnet** liste uniquement vos mois d’épargne ; **Déclarer un paiement** et **Voir la timeline** sont en haut à droite.
+2. Si une session est ouverte et que vous n’êtes pas encore inscrit, la carte de session s’affiche, puis **Les lots disponibles cette année** lorsqu’un pack est publié. **Ajouter ce lot** ouvre l’inscription avec ce pack déjà choisi. **Rejoindre la session** reste disponible en haut à droite.
+3. Pour rejoindre : choisissez un pack ou **Formule libre**, puis votre mise à gauche ; le **Récapitulatif** à droite rappelle la mise journalière, le montant mensuel approximatif et l’**estimation sur le nombre de mois restants** jusqu’à la fin de la session (à partir de la date du jour, et non sur une année entière).
+4. Si vous êtes déjà inscrit, le bandeau rappelle le total cotisé, le solde disponible et la fin prévue. **Faire une cotisation** ouvre **Effectuer une cotisation**.
+5. Sur **Effectuer une cotisation**, déclarez le transfert Mobile Money comme sur le téléphone. À droite, le solde tontine et les **Derniers versements** rappellent vos cotisations déjà enregistrées.
+6. Sur le détail d’une tontine, les montants s’affichent en cartes ; le **Carnet** liste uniquement vos mois d’épargne ; **Déclarer un paiement** et **Voir la timeline** sont en haut à droite.

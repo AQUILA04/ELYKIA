@@ -43,10 +43,8 @@ import { IonicModule } from '@ionic/angular';
       }
       .elyk-kpi__label {
         margin: 0;
-        font-size: 12px;
+        font-size: 13px;
         font-weight: 700;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
         color: var(--elyk-gray-text);
       }
       .elyk-kpi__value {

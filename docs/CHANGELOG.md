@@ -339,6 +339,17 @@ Préparation au déploiement multi-instances (lot 1, migration Flyway `V126`).
   - Collectes deux dates (`cotisationDate`, `receivedOn` sur `tontine_collections`), prise en charge des statuts v2 `ORDER_AWAITING`, `READY` et `SETTLED_NO_DELIVERY` dans `tontine-delivery-status.util.ts`.
   - Tables locales `tontine_packs` & `tontine_pack_items`, colonnes pack sur `tontine_members` / `tontine_deliveries`, et référentiel local-first `TontinePackRepository`.
 
+## Customer-space — [0.24.0] — 2026-12-22
+
+### Ajouté
+- Sur ordinateur, **Accueil** et **Tableau de bord** sont deux écrans distincts. L’accueil présente les visuels, les packs et un aperçu tontine / crédit. Le tableau de bord reprend les indicateurs, les dernières opérations et les actions **Payer** / **Effectuer un versement**.
+- L’écran **Aide & Support** affiche le téléphone, l’adresse et les questions fréquentes de la charte. **Envoyer la demande** ouvre la messagerie du client.
+
+### Modifié
+- Le menu desktop suit la composition des maquettes : **Accueil**, **Tableau de bord**, **Tontine**, **Mes achats à crédit**, **Catalogue & Commander**, **Panier**, **Mon profil**, **Aide & Support**. Les couleurs restent celles de la charte de l’entreprise.
+- **Mes achats à crédit**, **Tontine**, **Effectuer une cotisation**, **Mon profil** et le panier desktop reprennent la disposition des maquettes, avec les montants et parcours déjà servis par l’API (crédit, packs, Mobile Money). Le **Tableau de bord** affiche le visuel du pack à côté de **Voir les lots**.
+- Après connexion sur ordinateur, l’espace s’ouvre sur **Accueil**. Le téléphone conserve **Accueil** mobile.
+
 ## Customer-space — [0.23.1] — 2026-12-22
 
 ### Modifié

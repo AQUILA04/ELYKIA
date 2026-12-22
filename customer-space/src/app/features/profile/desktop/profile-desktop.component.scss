@@ -62,3 +62,58 @@
   font-weight: 600;
 }
 .about-row--link ion-icon { color: var(--elyk-gold); font-size: 20px; }
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.profile-card { text-align: center; }
+
+.desk-card h2 {
+  margin: 0 0 16px;
+  font-size: 16px;
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.info-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--elyk-navy);
+}
+
+.info-grid input {
+  min-height: 44px;
+  border: 1px solid var(--elyk-border);
+  border-radius: 12px;
+  padding: 0 12px;
+  background: var(--elyk-page-bg, var(--elyk-cream));
+  color: var(--elyk-navy);
+  font: inherit;
+}
+
+.logout-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--elyk-red);
+  color: var(--elyk-red);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 1180px) {
+  .profile-grid, .info-grid { grid-template-columns: 1fr; }
+}

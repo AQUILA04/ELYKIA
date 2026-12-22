@@ -90,6 +90,22 @@
   text-decoration: none;
 }
 
+.desktop-topbar__user-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+
+  strong {
+    font-size: 14px;
+  }
+
+  small {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--elyk-gray-text);
+  }
+}
+
 .desktop-topbar__avatar {
   width: 36px;
   height: 36px;

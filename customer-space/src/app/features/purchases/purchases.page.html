@@ -7,6 +7,11 @@
     [statusLabel]="statusLabel.bind(this)"
     [statusChipClass]="statusChipClass.bind(this)"
     [progressPercent]="progressPercent.bind(this)"
+    [remainingTotal]="remainingTotal()"
+    [nextPaymentDate]="dashboard?.nextPaymentDate || ''"
+    [nextPaymentAmount]="dashboard?.nextPaymentAmount || 0"
+    [nextPaymentCreditId]="dashboard?.nextPaymentCreditId || ''"
+    [nextInstallmentNumber]="dashboard?.nextInstallmentNumber || 0"
     (setFilter)="setFilter($any($event))">
   </app-purchases-desktop>
 </ng-container>

@@ -22,8 +22,11 @@
     [estimatedTotal]="sessionEstimate"
     [estimatedMonths]="remainingSessionMonths"
     [monthlyEstimate]="monthlyEstimate"
+    [publishedPacks]="publishedPacks"
+    [selectedPackId]="selectedPackId"
     (back)="goBack()"
     (selectShortcut)="selectShortcut($event)"
+    (selectPack)="selectPack($event)"
     (togglePayment)="toggleInitialPayment($event)"
     (submit)="submit()"
     (goDetail)="goToTontine()">

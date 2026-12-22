@@ -84,4 +84,12 @@ ion-split-pane {
 
 #main-content {
   background: var(--elyk-page-bg, var(--elyk-cream));
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+#main-content ion-router-outlet {
+  flex: 1;
+  min-height: 0;
 }

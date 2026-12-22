@@ -1,0 +1,108 @@
+<div class="home-desktop" data-testid="e2e-home-desktop">
+  <div class="elyk-skeleton-card" *ngIf="isLoading()">
+    <ion-skeleton-text animated style="width:50%;height:18px;"></ion-skeleton-text>
+  </div>
+
+  <div class="empty-state" *ngIf="!isLoading() && loadError()">
+    <ion-icon name="cloud-offline-outline" class="empty-icon"></ion-icon>
+    <p class="empty-title">Impossible de charger l'accueil</p>
+    <ion-button expand="block" class="elyk-btn-gold" (click)="retry.emit()">Réessayer</ion-button>
+  </div>
+
+  <div class="banner" *ngIf="!isLoading() && dashboard()?.activationStatus === 'PENDING'" data-testid="e2e-home-pending">
+    <ion-icon name="hourglass-outline"></ion-icon>
+    <div>
+      <strong>Compte en attente de validation</strong>
+      <p>Complétez votre dossier pour accélérer l'activation.</p>
+      <a routerLink="/onboarding">Compléter mon dossier</a>
+    </div>
+  </div>
+
+  <div
+    class="banner"
+    *ngIf="!isLoading() && (dashboard()?.activationStatus === 'DORMANT' || dashboard()?.activationStatus === 'ARCHIVED')"
+    data-testid="e2e-home-renewal">
+    <ion-icon name="alert-circle-outline"></ion-icon>
+    <div>
+      <strong>{{ dashboard()!.activationStatus === 'ARCHIVED' ? 'Dossier archivé' : 'Mise à jour de votre dossier requise' }}</strong>
+      <p>Votre dossier doit être mis à jour pour 2027 — rapprochez-vous de votre commercial ou de votre agence. Vous pouvez continuer à consulter vos achats et tontines en cours.</p>
+    </div>
+  </div>
+
+  <div class="home-desktop__grid" *ngIf="!isLoading() && dashboard() && !loadError()">
+    <div class="home-desktop__main">
+      <section class="hero" *ngIf="currentSlide() as slide" data-testid="e2e-home-hero">
+        <div class="hero__copy">
+          <h1>{{ slide.title }}</h1>
+          <p>{{ slide.text }}</p>
+          <a class="hero__cta" routerLink="/tontines" data-testid="e2e-home-hero-cta">
+            Découvrir nos packs
+            <ion-icon name="arrow-forward-outline" aria-hidden="true"></ion-icon>
+          </a>
+        </div>
+        <img *ngIf="slide.image" [src]="slide.image" [alt]="slide.title" class="hero__image" />
+        <div class="hero__dots" *ngIf="slides().length > 1">
+          <button
+            type="button"
+            *ngFor="let item of slides(); let i = index"
+            class="hero__dot"
+            [class.hero__dot--active]="slideIndex() === i"
+            [attr.aria-label]="'Visuel ' + (i + 1)"
+            (click)="selectSlide(i)">
+          </button>
+        </div>
+      </section>
+
+      <section class="offers" *ngIf="offerCards().length" data-testid="e2e-home-offers">
+        <div class="offers__head">
+          <h2>Nos produits &amp; packs</h2>
+          <a routerLink="/catalog">Tout voir</a>
+        </div>
+        <div class="offers__grid">
+          <a
+            class="offer-card"
+            *ngFor="let card of offerCards(); let i = index"
+            [routerLink]="i === 0 ? '/catalog' : '/tontines'">
+            <img *ngIf="card.image" [src]="card.image" [alt]="card.title" />
+            <div>
+              <h3>{{ card.title }}</h3>
+              <p>{{ card.subtitle }}</p>
+              <span class="offer-card__go" aria-hidden="true">
+                <ion-icon name="arrow-forward-outline"></ion-icon>
+              </span>
+            </div>
+          </a>
+        </div>
+      </section>
+    </div>
+
+    <aside class="glance" data-testid="e2e-home-glance">
+      <h2>Mon espace en un coup d'œil</h2>
+
+      <article class="glance__card" *ngIf="tontine() as member">
+        <p class="glance__label">{{ member.sessionName || ('Tontine ' + member.sessionYear) }}</p>
+        <strong>{{ fmt(member.totalContribution) }}</strong>
+        <p class="glance__hint">Solde disponible : {{ fmt(member.availableContribution) }}</p>
+      </article>
+
+      <article class="glance__card" *ngIf="dashboard()!.nextPaymentAmount > 0">
+        <p class="glance__label">Prochaine échéance crédit</p>
+        <strong>{{ fmt(dashboard()!.nextPaymentAmount) }}</strong>
+        <p class="glance__hint" *ngIf="nextDate()">Avant le {{ nextDate() }}</p>
+        <a
+          class="glance__pay"
+          [class.glance__pay--disabled]="!canPayNext()"
+          [routerLink]="canPayNext() ? ['/payment', dashboard()!.nextPaymentCreditId] : null"
+          [queryParams]="paymentQueryParams()"
+          data-testid="e2e-home-pay-btn">
+          Payer
+        </a>
+      </article>
+
+      <a class="glance__dash" routerLink="/dashboard" data-testid="e2e-home-dashboard-btn">
+        Accéder au tableau de bord
+        <ion-icon name="arrow-forward-outline" aria-hidden="true"></ion-icon>
+      </a>
+    </aside>
+  </div>
+</div>

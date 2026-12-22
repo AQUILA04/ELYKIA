@@ -8,6 +8,8 @@ Cet écran vous permet de suivre vos crédits, commander des produits et déclar
 2. Sur **Accueil**, consultez votre crédit en cours et les raccourcis **Payer**, **Commander**, **Achats**, **Tontine**.
 3. Lorsque l'accueil affiche **Mes adhésions et plafonds**, appuyez dessus pour voir le solde et le plafond de chaque adhésion active.
 
+Sur ordinateur, **Accueil** présente les visuels et les packs. Le crédit, les opérations et **Payer** sont sur **Tableau de bord**.
+
 ## Mes achats
 
 1. Appuyez sur l’onglet **Achats**.
@@ -62,8 +64,12 @@ Si aucun frais de retrait n’est prévu pour votre mise, le paiement direct n�
 
 ## Sur ordinateur
 
-1. Utilisez le menu à gauche : **Accueil**, **Achats**, **Commander**, **Panier**, **Notifications**, **Profil**. **Adhésions** s'ajoute à ce menu lorsqu'il est ouvert pour vous. En bas du menu, **Se déconnecter** ferme la session.
-2. En haut de l’écran, la recherche **Rechercher un produit…** ouvre **Commander**. La cloche ouvre **Notifications**. À droite, **Bonjour** suivi de votre nom ouvre **Profil**.
-3. Sur **Accueil**, le titre est **Tableau de bord**. Un bandeau présente le visuel de l’entreprise lorsqu’il est disponible, avec le bouton **Commander**. Trois indicateurs suivent : **Achats**, **Crédit restant** et **Dernière activité**. Les cartes **Nos produits & services** ouvrent **Commander**. La carte de crédit et le bouton **Payer** restent à droite, avec **Commander**, **Achats** et **Tontine**. **Adhésions**, lorsqu'il est proposé, ouvre vos soldes et plafonds.
-4. Sur **Achats**, la liste apparaît en tableau : cliquez une ligne pour le détail. Le panneau de droite propose **Payer une mise** et **Voir le suivi des mises**.
-5. Sur **Commander**, les catégories sont à gauche, les produits au centre (photo et nom lorsqu’ils sont disponibles), et un mini-panier à droite avec le total. Ouvrez **Voir le panier** pour finaliser. Le détail d’un achat liste les articles et les quantités, avec le montant de l’achat.
+1. Utilisez le menu à gauche : **Accueil**, **Tableau de bord**, **Tontine**, **Mes achats à crédit**, **Catalogue & Commander**, **Panier**, **Mon profil**, **Aide & Support**. **Adhésions** s'ajoute à ce menu lorsqu'il est ouvert pour vous. En bas du menu, **Contacter le support** ouvre **Aide & Support**. Pour fermer la session, ouvrez **Mon profil** puis **Se déconnecter**.
+2. En haut de l’écran, la recherche **Rechercher un produit, un pack, une commande…** ouvre **Catalogue & Commander**. La cloche ouvre **Notifications**. À droite, **Bonjour** suivi de votre prénom ouvre **Mon profil**.
+3. Sur **Accueil**, le bandeau et les cartes d’offres présentent les produits et packs. À droite, **Payer** règle la prochaine échéance lorsqu’elle est due. **Accéder au tableau de bord** ouvre le suivi détaillé.
+4. Sur **Tableau de bord**, **Payer le crédit** règle la prochaine échéance lorsqu’elle est due. **Commander** ouvre le catalogue.
+5. Sur **Mes achats à crédit**, trois indicateurs rappellent le **Total restant à payer**, la **Prochaine échéance** et la **Prochaine mise**. Chaque carte montre la commande, le déjà réglé, le reste et **Régler une tranche** lorsqu’il reste un montant. **Voir le détail** ouvre les articles et les quantités.
+6. Sur **Catalogue & Commander**, les catégories sont à gauche, les produits au centre (photo et nom lorsqu’ils sont disponibles), et un mini-panier à droite avec le total. Ouvrez **Voir le panier** pour finaliser.
+7. Sur **Mon panier & Validation de commande**, ajustez les quantités, choisissez le type de crédit lorsqu’il est proposé, puis **Confirmer la commande à crédit**.
+8. Sur **Mon profil**, consultez votre nom, votre téléphone et votre numéro de membre. **Se déconnecter** ferme la session.
+9. Sur **Aide & Support**, le téléphone, l’adresse et les questions fréquentes s’affichent. **Envoyer la demande** ouvre votre messagerie vers l’équipe.

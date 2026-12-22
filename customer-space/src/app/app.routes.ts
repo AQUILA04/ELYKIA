@@ -22,6 +22,11 @@ export const routes: Routes = [
       import('./features/account-deletion/account-deletion.page').then(m => m.AccountDeletionPage),
   },
   {
+    path: 'home',
+    canActivate: [CustomerAuthGuard],
+    loadComponent: () => import('./features/home/home.page').then(m => m.HomePage),
+  },
+  {
     path: 'dashboard',
     canActivate: [CustomerAuthGuard],
     loadComponent: () => import('./features/dashboard/dashboard.page').then(m => m.DashboardPage),
@@ -106,6 +111,11 @@ export const routes: Routes = [
     path: 'profile',
     canActivate: [CustomerAuthGuard],
     loadComponent: () => import('./features/profile/profile.page').then(m => m.ProfilePage),
+  },
+  {
+    path: 'support',
+    canActivate: [CustomerAuthGuard],
+    loadComponent: () => import('./features/support/support.page').then(m => m.SupportPage),
   },
   {
     path: 'onboarding',
