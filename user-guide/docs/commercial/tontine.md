@@ -244,7 +244,7 @@ Dans le menu latéral gauche, cliquez sur **Tontines** puis sur **Livraison**. C
 5. **Demande de stock du filtre** reprend toutes les livraisons **En attente** ou **Validée** du filtre (période, date prévue, commercial, recherche), y compris celles des pages suivantes. Les commandes déjà dans une demande de stock sont laissées de côté. La fenêtre indique le nombre de commandes et les quantités. **Tout sélectionner (cette page)** coche seulement la page affichée.
 6. **Date**, sur une livraison en attente ou validée, ouvre le choix de la date de livraison prévue. Seule cette date change : les articles et les montants restent ceux de la commande. La date ne peut pas être dans le passé.
 7. Quand la demande de stock est validée, les commandes liées encore **En attente** passent à **Validée**. La remise au membre se fait toujours avec **Livrer**, sur la fiche du membre.
-8. Sur la fiche du membre, **Date de livraison** fait le même changement, sans ouvrir **Modifier la commande**. Sur le téléphone, ce bouton demande une connexion : hors ligne, un message l'indique.
+8. Sur la fiche du membre, **Date de livraison** fait le même changement, sans ouvrir **Modifier la commande**. Sur le téléphone, ce bouton demande une connexion : hors ligne, un message l'indique. Si le code de consentement du jour n'a pas encore été validé, l'application le demande avant d'enregistrer la date. Si vous fermez cette demande, la date ne change pas.
 
 ### Préparer une date (Menu Tontines > Pilotage livraisons)
 

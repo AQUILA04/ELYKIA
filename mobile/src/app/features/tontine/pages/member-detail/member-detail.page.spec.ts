@@ -1,6 +1,7 @@
 import { of } from 'rxjs';
 import { MemberDetailPage } from './member-detail.page';
 import { TontineOrderEditOutcomeService } from '../order-edit/tontine-order-edit-outcome.service';
+import { DailyConsentCancelledError } from 'src/app/core/daily-consent/daily-consent.errors';
 
 describe('MemberDetailPage delivery menu', () => {
   function create(options?: {
@@ -12,6 +13,7 @@ describe('MemberDetailPage delivery menu', () => {
     stockQuantity?: number | null;
     ceiling?: number;
     replaceError?: unknown;
+    consent?: () => Promise<void>;
   }) {
     const feedback = {
       error: jasmine.createSpy('error').and.resolveTo('ok'),
@@ -33,11 +35,6 @@ describe('MemberDetailPage delivery menu', () => {
       getByArticle: jasmine.createSpy('getByArticle').and.resolveTo(
         options?.stockQuantity === null ? null : { id: 's1', availableQuantity: options?.stockQuantity ?? 10 })
     };
-    const writeService = {
-      replaceDeliveryItems: options?.replaceError
-        ? jasmine.createSpy('replaceDeliveryItems').and.rejectWith(options.replaceError)
-        : jasmine.createSpy('replaceDeliveryItems').and.resolveTo(15000)
-    };
     const loading = {
       present: jasmine.createSpy('present').and.resolveTo(),
       dismiss: jasmine.createSpy('dismiss').and.resolveTo(true)
@@ -53,7 +50,28 @@ describe('MemberDetailPage delivery menu', () => {
           return Promise.reject(new Error('db'));
         }
         return Promise.resolve(options?.deliveries ?? []);
-      })
+      }),
+      setPlannedDeliveryDate: jasmine.createSpy('setPlannedDeliveryDate').and.resolveTo()
+    };
+    const deliverySync = {
+      patchPlannedDeliveryDate: jasmine.createSpy('patchPlannedDeliveryDate').and.resolveTo()
+    };
+    const memberRepo = {
+      findAll: jasmine.createSpy('findAll').and.resolveTo(options?.members ?? [{
+        id: routeId,
+        clientId: 'c1',
+        deliveryStatus: 'SESSION_INPROGRESS'
+      }]),
+      saveAll: jasmine.createSpy('saveAll').and.resolveTo()
+    };
+    const writeService = {
+      replaceDeliveryItems: options?.replaceError
+        ? jasmine.createSpy('replaceDeliveryItems').and.rejectWith(options.replaceError)
+        : jasmine.createSpy('replaceDeliveryItems').and.resolveTo(15000),
+      cancelUndeliveredOrder: jasmine.createSpy('cancelUndeliveredOrder').and.resolveTo()
+    };
+    const consentGuard = {
+      requireDailyConsent: jasmine.createSpy('requireDailyConsent').and.callFake(options?.consent ?? (() => Promise.resolve()))
     };
     const alertCtrl = {
       create: jasmine.createSpy('create').and.resolveTo({ present: () => Promise.resolve() })
@@ -72,29 +90,23 @@ describe('MemberDetailPage delivery menu', () => {
       loadingCtrl as any,
       { select: () => of({ id: 'sess', year: 2026 }), dispatch: jasmine.createSpy('dispatch') } as any,
       { getSession: () => of(null), refreshSessionFromServerIfOnline: () => Promise.resolve(), refreshMemberFromServerIfOnline: () => Promise.resolve(false) } as any,
-      {
-        findAll: jasmine.createSpy('findAll').and.resolveTo(options?.members ?? [{
-          id: routeId,
-          clientId: 'c1',
-          deliveryStatus: 'SESSION_INPROGRESS'
-        }])
-      } as any,
+      memberRepo as any,
       { getByMemberId: jasmine.createSpy('getByMemberId').and.resolveTo([]) } as any,
       { findById: jasmine.createSpy('findById').and.resolveTo(null) } as any,
       deliveryRepo as any,
       {} as any,
       stockRepo as any,
       writeService as any,
+      deliverySync as any,
       {} as any,
-      {} as any,
-      { requireDailyConsent: jasmine.createSpy('requireDailyConsent').and.resolveTo() } as any,
+      consentGuard as any,
       modalCtrl as any,
       feedback as any,
       ceilingService as any,
       orderEditOutcome
     );
     (page as any).commercialUsername = 'com1';
-    return { page, deliveryRepo, modalCtrl, stockRepo, writeService, navCtrl, feedback, loading, orderEditOutcome };
+    return { page, deliveryRepo, deliverySync, memberRepo, modalCtrl, stockRepo, writeService, navCtrl, feedback, loading, orderEditOutcome, consentGuard };
   }
 
   it('shows Commande de tontine while the session is active and the member has no delivery', async () => {
@@ -195,7 +207,7 @@ describe('MemberDetailPage delivery menu', () => {
       await page.markAsDelivered();
 
       expect(navCtrl.navigateForward).toHaveBeenCalledWith(['/tontine/collection-recording'], {
-        queryParams: { memberId: 'm2', amount: 10000, returnToDelivery: true }
+        queryParams: { memberId: 'm2', amount: 10000, returnToDelivery: true, deliveryId: '42' }
       });
       expect((page as any).reopenDeliverRecapOnReturn).toBeTrue();
 
@@ -302,6 +314,91 @@ describe('MemberDetailPage delivery menu', () => {
       expect(page.orderCeiling?.ceiling).toBe(25500);
       expect(page.isDeliveredOrder()).toBeFalse();
       expect(page.ceilingExcess()).toBe(0);
+    });
+
+    it('asks the daily consent before changing the planned date, then saves it', async () => {
+      const { page, deliverySync, deliveryRepo, consentGuard } = create({
+        members: [pendingMember],
+        deliveries: [{ ...pendingOrder, plannedDeliveryDate: '2026-12-21' }]
+      });
+      await page.loadMemberData();
+      const steps: string[] = [];
+      consentGuard.requireDailyConsent.and.callFake(async () => { steps.push('consent'); });
+      deliverySync.patchPlannedDeliveryDate.and.callFake(async () => { steps.push('server'); });
+      deliveryRepo.setPlannedDeliveryDate.and.callFake(async () => { steps.push('local'); });
+
+      await (page as any).savePlannedDate('2026-12-22');
+
+      expect(steps).toEqual(['consent', 'server', 'local']);
+      expect(deliverySync.patchPlannedDeliveryDate).toHaveBeenCalledWith(jasmine.objectContaining({ id: '5' }), '2026-12-22');
+      expect(deliveryRepo.setPlannedDeliveryDate).toHaveBeenCalledWith('5', '2026-12-22');
+      expect(page.vm.delivery?.plannedDeliveryDate).toBe('2026-12-22');
+    });
+
+    it('leaves the planned date unchanged without writing when the daily consent is declined', async () => {
+      const { page, deliverySync, deliveryRepo, feedback } = create({
+        members: [pendingMember],
+        deliveries: [{ ...pendingOrder, plannedDeliveryDate: '2026-12-21' }],
+        consent: () => Promise.reject(new DailyConsentCancelledError())
+      });
+      await page.loadMemberData();
+
+      await (page as any).savePlannedDate('2026-12-22');
+
+      expect(deliverySync.patchPlannedDeliveryDate).not.toHaveBeenCalled();
+      expect(deliveryRepo.setPlannedDeliveryDate).not.toHaveBeenCalled();
+      expect(page.vm.delivery?.plannedDeliveryDate).toBe('2026-12-21');
+      expect(feedback.warning).toHaveBeenCalled();
+      expect(feedback.warning.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ title: 'Date non modifiée' }));
+      expect(page.plannedDateBusy).toBeFalse();
+    });
+
+    it('changes the planned date when the daily consent is already given', async () => {
+      const { page, deliverySync, deliveryRepo, consentGuard, feedback } = create({
+        members: [pendingMember],
+        deliveries: [{ ...pendingOrder, plannedDeliveryDate: '2026-12-21' }]
+      });
+      await page.loadMemberData();
+
+      await (page as any).savePlannedDate('2026-12-22');
+
+      expect(consentGuard.requireDailyConsent).toHaveBeenCalledTimes(1);
+      expect(deliverySync.patchPlannedDeliveryDate).toHaveBeenCalled();
+      expect(deliveryRepo.setPlannedDeliveryDate).toHaveBeenCalledWith('5', '2026-12-22');
+      expect(page.vm.delivery?.plannedDeliveryDate).toBe('2026-12-22');
+      expect(feedback.success).toHaveBeenCalled();
+    });
+
+    it('asks the daily consent before cancelling an undelivered order, then cancels it', async () => {
+      const { page, writeService, memberRepo, consentGuard } = create({
+        members: [pendingMember],
+        deliveries: [pendingOrder]
+      });
+      await page.loadMemberData();
+      page.sessionStatus = 'CLOSED';
+      const steps: string[] = [];
+      consentGuard.requireDailyConsent.and.callFake(async () => { steps.push('consent'); });
+      writeService.cancelUndeliveredOrder.and.callFake(async () => { steps.push('cancel'); });
+
+      await (page as any).performCancelOrder();
+
+      expect(steps).toEqual(['consent', 'cancel']);
+      expect(memberRepo.saveAll).toHaveBeenCalled();
+    });
+
+    it('does not cancel the order when the daily consent is declined', async () => {
+      const { page, writeService, memberRepo, feedback } = create({
+        members: [pendingMember],
+        deliveries: [pendingOrder],
+        consent: () => Promise.reject(new DailyConsentCancelledError())
+      });
+      await page.loadMemberData();
+
+      await (page as any).performCancelOrder();
+
+      expect(writeService.cancelUndeliveredOrder).not.toHaveBeenCalled();
+      expect(memberRepo.saveAll).not.toHaveBeenCalled();
+      expect(feedback.warning.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ title: 'Commande non annulée' }));
     });
 
     it('opens the dedicated edit page instead of editing the order in place', async () => {

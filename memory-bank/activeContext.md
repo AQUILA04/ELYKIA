@@ -1,10 +1,12 @@
 # Contexte actif
 
-Arrêt au **2026-12-21** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
+Arrêt au **2026-12-22** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
 
 ## Versions en tête
 
-- Frontend **2.76.1** — Backend **1.74.4** — Mobile **2.59.1** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.76.1** — Backend **1.74.4** — Mobile **2.59.2** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Date de livraison et consentement du jour** (2026-12-22, Mobile 2.59.2). Sur la fiche membre, `savePlannedDate` envoyait `PATCH …/planned-delivery-date` puis `UPDATE tontine_deliveries SET plannedDeliveryDate`. Sans consentement du jour, `FinancialWriteGuardService` refusait l'écriture locale après le succès serveur, d'où **Date non modifiée**. Le consentement est demandé avant tout envoi, comme **Modifier la commande**. Même demande avant **Annuler la commande**, **Annuler la livraison**, **Réajuster la part société**, le code d'authenticité d'un reçu de commande non synchronisée, et la suppression d'une cotisation locale.
 
 - **Remise tontine : stock du commercial tontine** (2026-12-21, Backend 1.74.4). `Credit.buildFromDelivery` et `createTontineCredit` prenaient `client.collector`. Le contrôle et la sortie de `tontine_stock` lisaient donc le commercial crédit. Si celui-ci n'avait pas de stock, la remise était refusée (COM011 / livraison 734). S'il en avait, le stock du mauvais commercial était décompté. Résolution : `delivery.commercialUsername`, puis `client.tontineCollector`, puis `client.collector` seulement si les deux premiers sont vides. La vente tontine créée porte ce commercial. L'annulation avec mouvements remet la ligne réellement sortie ; sans mouvement, le repli cherche d'abord le stock du commercial tontine. Les ventes déjà en base ne sont pas réécrites.
 
