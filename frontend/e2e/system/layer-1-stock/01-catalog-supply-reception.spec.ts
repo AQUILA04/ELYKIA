@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { InvariantAsserter } from '../assertions/invariant-asserter';
 import { ScenarioSeeder } from '../fixtures/scenario-seeder';
-import { rawApi, signInAs, unwrapData, unwrapList } from '../helpers/api-helper';
+import { ensureFifoEnabled, rawApi, restockWarehouse, signInAs, unwrapData, unwrapList } from '../helpers/api-helper';
 import { API_URL } from '../../fixtures/test-data';
 import { BasePage } from '../pages/base.page';
 
@@ -23,28 +23,7 @@ test.describe('Layer 1 — Catalog, Suppliers, PO & Receptions v2 @layer-1', () 
 
   test.beforeAll(async () => {
     const adminAuth = await signInAs('admin');
-    const statusRes = await rawApi<{ fifoEnabled?: boolean }>('/api/v1/stock/fifo/valuation', {
-      token: adminAuth.token,
-    });
-    const fifoEnabled = statusRes.ok ? unwrapData<{ fifoEnabled?: boolean }>(statusRes.data).fifoEnabled : false;
-    if (!fifoEnabled) {
-      const pRes = await rawApi<{ id: number; key: string; value: string; description?: string }>(
-        '/api/parameters/key/ENABLED_FIFO_STOCK_VALUATION',
-        { token: adminAuth.token },
-      );
-      expect(pRes.ok, `FIFO param lookup failed: ${pRes.status} ${pRes.text}`).toBe(true);
-      const p = unwrapData<{ id: number; key: string; value: string; description?: string }>(pRes.data);
-      if (p.value !== 'true') {
-        const upd = await rawApi(`/api/parameters/${p.id}`, {
-          method: 'PUT',
-          token: adminAuth.token,
-          body: { key: p.key, value: 'true', description: p.description ?? '' },
-        });
-        expect(upd.ok, `FIFO param update failed: ${upd.status} ${upd.text}`).toBe(true);
-      }
-      const act = await rawApi('/api/v1/stock/fifo/activate', { method: 'POST', token: adminAuth.token });
-      expect(act.ok, `FIFO activation failed: ${act.status} ${act.text}`).toBe(true);
-    }
+    await ensureFifoEnabled(adminAuth.token);
   });
 
   async function resolveAgencyAndArticle(token: string): Promise<{ agencyId: number; articleId: number; unitPrice: number }> {

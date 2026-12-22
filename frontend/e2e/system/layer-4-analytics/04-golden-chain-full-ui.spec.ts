@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { InvariantAsserter } from '../assertions/invariant-asserter';
 import {
   createE2eClient,
+  ensureFifoEnabled,
   fetchBinary,
   rawApi,
   signInAs,
@@ -30,25 +31,7 @@ test.describe('Golden Chain — Full Cross-Module E2E (Client -> Stock -> Commer
     const agencies = unwrapList<{ id: number; code?: string }>(agencyRes.data);
     const agencyId = (agencies.find((a) => a.code === 'DEFAULT') ?? agencies[0]!).id;
 
-    const fifoStatus = await rawApi<{ fifoEnabled?: boolean }>('/api/v1/stock/fifo/valuation', { token: adminAuth.token });
-    const fifoEnabled = fifoStatus.ok ? unwrapData<{ fifoEnabled?: boolean }>(fifoStatus.data).fifoEnabled : false;
-    if (!fifoEnabled) {
-      const pRes = await rawApi<{ id: number; key: string; value: string; description?: string }>(
-        '/api/parameters/key/ENABLED_FIFO_STOCK_VALUATION',
-        { token: adminAuth.token },
-      );
-      if (pRes.ok) {
-        const p = unwrapData<{ id: number; key: string; value: string; description?: string }>(pRes.data);
-        if (p.value !== 'true') {
-          await rawApi(`/api/parameters/${p.id}`, {
-            method: 'PUT',
-            token: adminAuth.token,
-            body: { key: p.key, value: 'true', description: p.description ?? '' },
-          });
-        }
-      }
-      await rawApi('/api/v1/stock/fifo/activate', { method: 'POST', token: adminAuth.token });
-    }
+    await ensureFifoEnabled(adminAuth.token);
     await rawApi('/api/v1/accounting-days/open', { token: adminAuth.token });
 
     const artRes = await rawApi(`/api/v1/articles/enabled?agencyId=${agencyId}&size=50`, { token: adminAuth.token });

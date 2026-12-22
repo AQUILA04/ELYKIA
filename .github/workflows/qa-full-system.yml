@@ -91,7 +91,7 @@ jobs:
         if: env.APP_SCOPE == 'all' || env.APP_SCOPE == 'frontend'
         working-directory: frontend
         run: |
-          npm ci
+          npm ci --ignore-scripts
           npm run build:e2e
 
       - name: Upload frontend bundle
@@ -106,7 +106,7 @@ jobs:
         if: env.APP_SCOPE == 'all' || env.APP_SCOPE == 'mobile'
         working-directory: mobile
         run: |
-          npm ci
+          npm ci --ignore-scripts
           npm run build:e2e
 
       - name: Upload mobile bundle
@@ -121,7 +121,7 @@ jobs:
         if: env.APP_SCOPE == 'all' || env.APP_SCOPE == 'customer-space'
         working-directory: customer-space
         run: |
-          npm ci
+          npm ci --ignore-scripts
           npm run build:e2e
 
       - name: Upload customer-space bundle
@@ -218,8 +218,8 @@ jobs:
           E2E_RM_PASSWORD: elykia_e2e_seed
           E2E_ADMIN_PASSWORD: elykia_e2e_seed
         run: |
-          npm ci
-          npx playwright install --with-deps chromium
+          npm ci --ignore-scripts
+          ./node_modules/.bin/playwright install --with-deps chromium
           npm run test:e2e:system:layer0
       - name: Upload report
         if: always()
@@ -299,9 +299,9 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
           bash .github/scripts/seed-e2e-articles.sh
           cd frontend
-          npm ci
-          npx playwright install --with-deps chromium
-          npx playwright test --config=playwright.system.config.ts --project=layer-1 --pass-with-no-tests
+          npm ci --ignore-scripts
+          ./node_modules/.bin/playwright install --with-deps chromium
+          ./node_modules/.bin/playwright test --config=playwright.system.config.ts --project=layer-1 --pass-with-no-tests
       - if: always()
         uses: actions/upload-artifact@v6
         with:
@@ -384,9 +384,9 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
           bash .github/scripts/seed-e2e-articles.sh
           cd frontend
-          npm ci
-          npx playwright install --with-deps chromium
-          npx playwright test --config=playwright.system.config.ts --project="$PROJECT_NAME" --pass-with-no-tests
+          npm ci --ignore-scripts
+          ./node_modules/.bin/playwright install --with-deps chromium
+          ./node_modules/.bin/playwright test --config=playwright.system.config.ts --project="$PROJECT_NAME" --pass-with-no-tests
       - if: always()
         uses: actions/upload-artifact@v6
         with:
@@ -477,10 +477,10 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
           bash .github/scripts/seed-e2e-articles.sh
           cd "$TARGET_APP"
-          npm ci
-          npx playwright install --with-deps chromium
+          npm ci --ignore-scripts
+          ./node_modules/.bin/playwright install --with-deps chromium
           if [ "$TARGET_APP" = "frontend" ]; then
-            npx playwright test --config=playwright.system.config.ts --project=layer-3 --pass-with-no-tests
+            ./node_modules/.bin/playwright test --config=playwright.system.config.ts --project=layer-3 --pass-with-no-tests
           else
             npm run test:e2e:system
           fi
@@ -561,9 +561,9 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
           bash .github/scripts/seed-e2e-articles.sh
           cd frontend
-          npm ci
-          npx playwright install --with-deps chromium
-          npx playwright test --config=playwright.system.config.ts --project=layer-4 --project=golden-chain --pass-with-no-tests
+          npm ci --ignore-scripts
+          ./node_modules/.bin/playwright install --with-deps chromium
+          ./node_modules/.bin/playwright test --config=playwright.system.config.ts --project=layer-4 --project=golden-chain --pass-with-no-tests
       - if: always()
         uses: actions/upload-artifact@v6
         with:

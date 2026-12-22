@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { API_URL, resolveCredentials } from '../../fixtures/test-data';
 
 export interface RawApiResult<T = unknown> {
@@ -99,7 +100,7 @@ export const TINY_PNG_DATA_URL = `data:image/png;base64,${TINY_PNG_BASE64}`;
 /** Generates a valid Togolese 8-digit mobile number starting with 90/91/92/93/96/97/98/99. */
 export function uniqueTogoPhone(seedOffset = 0): string {
   const prefixes = ['90', '91', '92', '93', '96', '97', '98', '99'];
-  const n = Math.floor(Date.now() + seedOffset + Math.random() * 1000);
+  const n = Date.now() + seedOffset + randomInt(0, 1000);
   const prefix = prefixes[Math.abs(n) % prefixes.length]!;
   const rest = String(Math.abs(n) % 1_000_000).padStart(6, '0');
   return `${prefix}${rest}`;
@@ -108,7 +109,7 @@ export function uniqueTogoPhone(seedOffset = 0): string {
 /** Generates a unique alphabetic name (passes client name validator: letters only, no digits). */
 export function uniqueAlphaName(prefix: string): string {
   const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  let seed = Date.now() + Math.floor(Math.random() * 99999);
+  let seed = Date.now() + randomInt(0, 99999);
   let suffix = '';
   for (let i = 0; i < 6; i++) {
     suffix += letters[seed % letters.length];
@@ -119,7 +120,7 @@ export function uniqueAlphaName(prefix: string): string {
 
 /** Generates a compact unique alphanumeric tag for references, codes, and notes. */
 export function uniqueTag(prefix: string): string {
-  return `${prefix}${Date.now().toString(36).slice(-5)}${Math.floor(Math.random() * 1000)}`.toUpperCase();
+  return `${prefix}${Date.now().toString(36).slice(-5)}${randomInt(0, 1000)}`.toUpperCase();
 }
 
 /** Fetches a binary endpoint (PDF / XLSX) with Bearer authentication. */
@@ -163,8 +164,8 @@ export async function createE2eClient(token: string, collector = 'ges003'): Prom
 
   const firstname = uniqueAlphaName('Kofi');
   const lastname = uniqueAlphaName('Elys');
-  const phone = uniqueTogoPhone(Math.floor(Math.random() * 500));
-  const cardID = `TG${Date.now().toString().slice(-7)}${Math.floor(10 + Math.random() * 89)}`;
+  const phone = uniqueTogoPhone(randomInt(0, 500));
+  const cardID = `TG${Date.now().toString().slice(-7)}${randomInt(10, 99)}`;
 
   const res = await rawApi<{ id: number }>('/api/v1/clients', {
     method: 'POST',
@@ -198,3 +199,82 @@ export async function createE2eClient(token: string, collector = 'ges003'): Prom
 }
 
 
+
+/** Enables ENABLED_FIFO_STOCK_VALUATION parameter and activates FIFO stock valuation if needed. */
+export async function ensureFifoEnabled(adminToken: string): Promise<void> {
+  const statusRes = await rawApi<{ fifoEnabled?: boolean }>('/api/v1/stock/fifo/valuation', { token: adminToken });
+  const fifoEnabled = statusRes.ok ? unwrapData<{ fifoEnabled?: boolean }>(statusRes.data).fifoEnabled : false;
+  if (fifoEnabled) return;
+
+  const pRes = await rawApi<{ id: number; key: string; value: string; description?: string }>(
+    '/api/parameters/key/ENABLED_FIFO_STOCK_VALUATION',
+    { token: adminToken },
+  );
+  if (pRes.ok) {
+    const p = unwrapData<{ id: number; key: string; value: string; description?: string }>(pRes.data);
+    if (p.value !== 'true') {
+      const upd = await rawApi(`/api/parameters/${p.id}`, {
+        method: 'PUT',
+        token: adminToken,
+        body: { key: p.key, value: 'true', description: p.description ?? '' },
+      });
+      if (!upd.ok) throw new Error(`FIFO param update failed: ${upd.status} ${upd.text}`);
+    }
+  }
+  const act = await rawApi('/api/v1/stock/fifo/activate', { method: 'POST', token: adminToken });
+  if (!act.ok) throw new Error(`FIFO activation failed: ${act.status} ${act.text}`);
+}
+
+/** Creates a supplier + free reception (submit as gestionnaire, validate as admin) to restock an agency article. */
+export async function restockWarehouse(
+  adminToken: string,
+  agencyId: number,
+  articleId: number,
+  quantity: number,
+  unitPrice: number,
+  tagPrefix = 'RST',
+): Promise<void> {
+  const gesAuth = await signInAs('gestionnaire');
+  const supRes = await rawApi<{ id: number }>('/api/v2/stock/suppliers', {
+    method: 'POST',
+    token: gesAuth.token,
+    body: {
+      code: `SUP-${uniqueTag(tagPrefix)}`,
+      name: `Fournisseur ${tagPrefix} ${uniqueTag('S')}`,
+      defaultLeadTimeDays: 1,
+      active: true,
+    },
+  });
+  if (![200, 201].includes(supRes.status)) {
+    throw new Error(`Supplier create failed: ${supRes.status} ${supRes.text}`);
+  }
+  const supplierId = unwrapData<{ id: number }>(supRes.data).id;
+
+  const recCreate = await rawApi<{ header?: { id: number }; id?: number }>('/api/v2/stock/receptions', {
+    method: 'POST',
+    token: gesAuth.token,
+    body: {
+      agencyId,
+      supplierId,
+      deliveryNoteNumber: `BL-${uniqueTag(tagPrefix)}`,
+      lines: [
+        {
+          articleId,
+          quantityReceived: quantity,
+          quantityRejected: 0,
+          unitPrice: Math.max(50, unitPrice),
+          priceComment: `Réapprovisionnement E2E ${tagPrefix}`,
+        },
+      ],
+    },
+  });
+  if (![200, 201].includes(recCreate.status)) {
+    throw new Error(`Reception create failed: ${recCreate.status} ${recCreate.text}`);
+  }
+  const recPayload = unwrapData<{ header?: { id: number }; id?: number }>(recCreate.data);
+  const recId = recPayload.header?.id ?? recPayload.id!;
+  const sub = await rawApi(`/api/v2/stock/receptions/${recId}/submit`, { method: 'POST', token: gesAuth.token });
+  if (!sub.ok) throw new Error(`Reception submit failed: ${sub.status} ${sub.text}`);
+  const val = await rawApi(`/api/v2/stock/receptions/${recId}/validate`, { method: 'POST', token: adminToken });
+  if (!val.ok) throw new Error(`Reception validate failed: ${val.status} ${val.text}`);
+}

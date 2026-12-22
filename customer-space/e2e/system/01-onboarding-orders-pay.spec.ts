@@ -1,77 +1,5 @@
 import { expect, test } from '@playwright/test';
-
-const API_URL = process.env['E2E_API_URL'] ?? 'http://localhost:8081';
-const ADMIN_PASS = process.env['E2E_ADMIN_PASSWORD'] ?? 'elykia_e2e_seed';
-
-async function adminToken(): Promise<string> {
-  const res = await fetch(`${API_URL}/api/auth/signin`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username: 'ges003', password: ADMIN_PASS }),
-  });
-  const body = (await res.json()) as Record<string, unknown>;
-  const inner = (body['data'] ?? body) as Record<string, unknown>;
-  return String(inner['accessToken'] ?? inner['token']);
-}
-
-async function seedClientWithPhone(token: string): Promise<{ clientId: number; phone: string }> {
-  const rulesRes = await fetch(`${API_URL}/api/v1/clients/validation-rules`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  const rulesBody = (await rulesRes.json()) as { data?: { idCardTypes?: Array<{ code: string; active?: boolean }> } };
-  const cardType = rulesBody.data?.idCardTypes?.find((t) => t.active !== false)?.code ?? 'CNI';
-
-  const locRes = await fetch(`${API_URL}/api/v1/localities/all`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  const locBody = (await locRes.json()) as { data?: Array<{ name: string }> };
-  let quarter = locBody.data?.[0]?.name;
-  if (!quarter) {
-    const cLoc = await fetch(`${API_URL}/api/v1/localities`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: `LOC_CUST_${Date.now().toString().slice(-4)}` }),
-    });
-    const cLocJson = (await cLoc.json()) as { data?: { name?: string }; name?: string };
-    quarter = cLocJson.data?.name ?? cLocJson.name ?? 'Tokoin';
-  }
-
-  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  const randAlpha = (p: string) =>
-    p + Array.from({ length: 5 }, () => letters[Math.floor(Math.random() * letters.length)]).join('');
-  const phone = `92${String(Math.floor(100000 + Math.random() * 899999))}`;
-  const cardID = `TG${Date.now().toString().slice(-7)}${Math.floor(10 + Math.random() * 89)}`;
-  const tinyPng = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-
-  const res = await fetch(`${API_URL}/api/v1/clients`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      firstname: randAlpha('Cust'),
-      lastname: randAlpha('Space'),
-      address: 'Tokoin, Lome',
-      phone,
-      cardID,
-      cardType,
-      dateOfBirth: '1992-06-10',
-      IDDoc: tinyPng,
-      profilPhoto: tinyPng,
-      collector: 'ges003',
-      tontineCollector: 'ges003',
-      quarter,
-      occupation: 'Commercant',
-      clientType: 'CLIENT',
-      phoneVerifiedWithClient: true,
-      source: 'WEB',
-      latitude: 6.1375,
-      longitude: 1.2123,
-    }),
-  });
-  const text = await res.text();
-  expect(res.ok, `seed client failed: ${res.status} ${text}`).toBe(true);
-  const created = JSON.parse(text) as { data?: { id: number }; id?: number };
-  return { clientId: created.data?.id ?? created.id!, phone };
-}
+import { API_URL, gestionnaireToken, seedClientWithPhone } from './helpers/customer-e2e-helper';
 
 test.describe('Layer 3 Customer-Space — OTP Onboarding, PIN Login, Dashboard & PayGate @layer-3', () => {
   test('renders customer-space shell and completes CheckPhone -> Real OTP -> Verify -> Setup PIN -> Login -> Dashboard', async ({
@@ -87,8 +15,8 @@ test.describe('Layer 3 Customer-Space — OTP Onboarding, PIN Login, Dashboard &
     await page.waitForLoadState('domcontentloaded');
     await expect(page.locator('ion-app')).toBeVisible({ timeout: 30_000 });
 
-    const admTok = await adminToken();
-    const { phone } = await seedClientWithPhone(admTok);
+    const gesTok = await gestionnaireToken();
+    const { phone } = await seedClientWithPhone(gesTok, '92');
 
     // 1. Check phone
     const checkRes = await fetch(`${API_URL}/api/customer/auth/check-phone`, {

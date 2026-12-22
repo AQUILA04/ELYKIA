@@ -14,6 +14,71 @@ test.describe('Layer 0 — Organization & Staff @layer-0', () => {
   const invariants = new InvariantAsserter();
   const seeder = new ScenarioSeeder();
 
+  async function resolveStaffRefs(token: string): Promise<{ jobRoleCode: string; contractTypeCode: string }> {
+    const refsRes = await rawApi<{ jobRoles: Array<{ code: string }>; contractTypes: Array<{ code: string }> }>(
+      '/api/v2/staff/references',
+      { token },
+    );
+    expect(refsRes.ok, `staff references failed: ${refsRes.status} ${refsRes.text}`).toBe(true);
+    const refs = unwrapData<{ jobRoles: Array<{ code: string }>; contractTypes: Array<{ code: string }> }>(refsRes.data);
+    return {
+      jobRoleCode: refs.jobRoles?.[0]?.code ?? 'COMMERCIAL',
+      contractTypeCode: refs.contractTypes?.find((c) => c.code === 'CDD')?.code ?? refs.contractTypes?.[0]?.code ?? 'CDD',
+    };
+  }
+
+  async function createStaffMember(
+    token: string,
+    agencyId: number,
+    jobRoleCode: string,
+    firstPrefix: string,
+    lastPrefix: string,
+    phoneOffset: number,
+  ): Promise<{ id: number }> {
+    const staffRes = await rawApi<{ id: number }>('/api/v2/staff', {
+      method: 'POST',
+      token,
+      body: {
+        matricule: `E2E${Date.now().toString().slice(-6)}${phoneOffset}`,
+        agencyId,
+        firstName: uniqueAlphaName(firstPrefix),
+        lastName: uniqueAlphaName(lastPrefix),
+        gender: 'MALE',
+        phoneNumber: uniqueTogoPhone(phoneOffset),
+        jobRoleCode,
+        hireDate: '2026-01-10',
+        preferredPaymentMode: 'CASH',
+      },
+    });
+    expect(staffRes.ok, `staff create failed: ${staffRes.status} ${staffRes.text}`).toBe(true);
+    return unwrapData<{ id: number }>(staffRes.data);
+  }
+
+  async function createContract(
+    token: string,
+    staffId: number,
+    contractTypeCode: string,
+    jobRoleCode: string,
+    startDate: string,
+    endDate: string,
+    notes: string,
+  ) {
+    return rawApi<{ id: number; status?: string }>(`/api/v2/staff/${staffId}/contracts`, {
+      method: 'POST',
+      token,
+      body: {
+        contractTypeCode,
+        jobRoleCode,
+        remunerationMode: 'FIXED_ONLY',
+        baseSalary: 150000,
+        startDate,
+        endDate,
+        noticePeriodDays: 30,
+        notes,
+      },
+    });
+  }
+
   test.describe('Happy Flow (Nominal)', () => {
     test('creates a locality in UI, verifies persistence, and creates staff member + contract with ACID check', async ({
       browser,
@@ -50,56 +115,12 @@ test.describe('Layer 0 — Organization & Staff @layer-0', () => {
       const adminAuth = await signInAs('admin');
       const agencyId = await seeder.resolveDefaultAgencyId((await seeder.seedFoundationContext()).gestionnaire);
 
-      const refsRes = await rawApi<{
-        jobRoles: Array<{ code: string }>;
-        contractTypes: Array<{ code: string }>;
-      }>('/api/v2/staff/references', { token: adminAuth.token });
-      expect(refsRes.ok, `staff references failed: ${refsRes.status} ${refsRes.text}`).toBe(true);
-      const refs = unwrapData<{
-        jobRoles: Array<{ code: string }>;
-        contractTypes: Array<{ code: string }>;
-      }>(refsRes.data);
-      const jobRoleCode = refs.jobRoles?.[0]?.code ?? 'COMMERCIAL';
-      const contractTypeCode =
-        refs.contractTypes?.find((c) => c.code === 'CDD')?.code ??
-        refs.contractTypes?.[0]?.code ??
-        'CDD';
-
-      const staffRes = await rawApi<{ id: number }>('/api/v2/staff', {
-        method: 'POST',
-        token: adminAuth.token,
-        body: {
-          matricule: `E2E${Date.now().toString().slice(-6)}`,
-          agencyId,
-          firstName: uniqueAlphaName('Jean'),
-          lastName: uniqueAlphaName('Koffi'),
-          gender: 'MALE',
-          phoneNumber: uniqueTogoPhone(11),
-          jobRoleCode,
-          hireDate: '2026-01-10',
-          preferredPaymentMode: 'CASH',
-        },
-      });
-      expect(staffRes.ok, `staff create failed: ${staffRes.status} ${staffRes.text}`).toBe(true);
-      const staff = unwrapData<{ id: number }>(staffRes.data);
+      const { jobRoleCode, contractTypeCode } = await resolveStaffRefs(adminAuth.token);
+      const staff = await createStaffMember(adminAuth.token, agencyId, jobRoleCode, 'Jean', 'Koffi', 11);
       expect(staff.id).toBeGreaterThan(0);
 
       const before = await invariants.payroll.snapshot({ staffMemberId: staff.id });
-
-      const contractRes = await rawApi<{ id: number }>(`/api/v2/staff/${staff.id}/contracts`, {
-        method: 'POST',
-        token: adminAuth.token,
-        body: {
-          contractTypeCode,
-          jobRoleCode,
-          remunerationMode: 'FIXED_ONLY',
-          baseSalary: 150000,
-          startDate: '2026-02-01',
-          endDate: '2027-01-31',
-          noticePeriodDays: 30,
-          notes: 'E2E nominal contract',
-        },
-      });
+      const contractRes = await createContract(adminAuth.token, staff.id, contractTypeCode, jobRoleCode, '2026-02-01', '2027-01-31', 'E2E nominal contract');
       expect(contractRes.ok, `contract create failed: ${contractRes.status} ${contractRes.text}`).toBe(true);
 
       const after = await invariants.payroll.snapshot({ staffMemberId: staff.id });
@@ -127,52 +148,9 @@ test.describe('Layer 0 — Organization & Staff @layer-0', () => {
       expect(agencyRes.ok, `agency create failed: ${agencyRes.status} ${agencyRes.text}`).toBe(true);
       const agency = unwrapData<{ id: number }>(agencyRes.data);
 
-      const refsRes = await rawApi<{
-        jobRoles: Array<{ code: string }>;
-        contractTypes: Array<{ code: string }>;
-      }>('/api/v2/staff/references', { token: adminAuth.token });
-      expect(refsRes.ok, `staff references failed: ${refsRes.status} ${refsRes.text}`).toBe(true);
-      const refs = unwrapData<{
-        jobRoles: Array<{ code: string }>;
-        contractTypes: Array<{ code: string }>;
-      }>(refsRes.data);
-      const jobRoleCode = refs.jobRoles?.[0]?.code ?? 'COMMERCIAL';
-      const contractTypeCode =
-        refs.contractTypes?.find((c) => c.code === 'CDD')?.code ??
-        refs.contractTypes?.[0]?.code ??
-        'CDD';
-
-      const staffRes = await rawApi<{ id: number }>('/api/v2/staff', {
-        method: 'POST',
-        token: adminAuth.token,
-        body: {
-          matricule: `ALT${Date.now().toString().slice(-6)}`,
-          agencyId: agency.id,
-          firstName: uniqueAlphaName('Ama'),
-          lastName: uniqueAlphaName('Mensah'),
-          gender: 'FEMALE',
-          phoneNumber: uniqueTogoPhone(33),
-          jobRoleCode,
-          hireDate: '2026-01-01',
-          preferredPaymentMode: 'CASH',
-        },
-      });
-      expect(staffRes.ok).toBe(true);
-      const staff = unwrapData<{ id: number }>(staffRes.data);
-
-      const contractRes = await rawApi<{ id: number }>(`/api/v2/staff/${staff.id}/contracts`, {
-        method: 'POST',
-        token: adminAuth.token,
-        body: {
-          contractTypeCode,
-          jobRoleCode,
-          remunerationMode: 'FIXED_ONLY',
-          baseSalary: 120000,
-          startDate: '2026-01-01',
-          endDate: '2026-12-31',
-          noticePeriodDays: 15,
-        },
-      });
+      const { jobRoleCode, contractTypeCode } = await resolveStaffRefs(adminAuth.token);
+      const staff = await createStaffMember(adminAuth.token, agency.id, jobRoleCode, 'Paul', 'Mensah', 22);
+      const contractRes = await createContract(adminAuth.token, staff.id, contractTypeCode, jobRoleCode, '2026-03-01', '2026-08-31', 'E2E lifecycle contract');
       expect(contractRes.ok).toBe(true);
       const contract = unwrapData<{ id: number }>(contractRes.data);
 
@@ -214,51 +192,9 @@ test.describe('Layer 0 — Organization & Staff @layer-0', () => {
       const adminAuth = await signInAs('admin');
       const agencyId = await seeder.resolveDefaultAgencyId((await seeder.seedFoundationContext()).gestionnaire);
 
-      const refsRes = await rawApi<{
-        jobRoles: Array<{ code: string }>;
-        contractTypes: Array<{ code: string }>;
-      }>('/api/v2/staff/references', { token: adminAuth.token });
-      expect(refsRes.ok, `staff references failed: ${refsRes.status} ${refsRes.text}`).toBe(true);
-      const refs = unwrapData<{
-        jobRoles: Array<{ code: string }>;
-        contractTypes: Array<{ code: string }>;
-      }>(refsRes.data);
-      const jobRoleCode = refs.jobRoles?.[0]?.code ?? 'COMMERCIAL';
-      const contractTypeCode =
-        refs.contractTypes?.find((c) => c.code === 'CDD')?.code ??
-        refs.contractTypes?.[0]?.code ??
-        'CDD';
-
-      const staffRes = await rawApi<{ id: number }>('/api/v2/staff', {
-        method: 'POST',
-        token: adminAuth.token,
-        body: {
-          matricule: `OVL${Date.now().toString().slice(-6)}`,
-          agencyId,
-          firstName: uniqueAlphaName('Kossi'),
-          lastName: uniqueAlphaName('Dossou'),
-          gender: 'MALE',
-          phoneNumber: uniqueTogoPhone(44),
-          jobRoleCode,
-          hireDate: '2026-01-01',
-          preferredPaymentMode: 'CASH',
-        },
-      });
-      expect(staffRes.ok).toBe(true);
-      const staff = unwrapData<{ id: number }>(staffRes.data);
-
-      const c1 = await rawApi<{ id: number }>(`/api/v2/staff/${staff.id}/contracts`, {
-        method: 'POST',
-        token: adminAuth.token,
-        body: {
-          contractTypeCode,
-          jobRoleCode,
-          remunerationMode: 'FIXED_ONLY',
-          baseSalary: 100000,
-          startDate: '2026-03-01',
-          endDate: '2026-12-31',
-        },
-      });
+      const { jobRoleCode, contractTypeCode } = await resolveStaffRefs(adminAuth.token);
+      const staff = await createStaffMember(adminAuth.token, agencyId, jobRoleCode, 'Kodjo', 'Amegah', 33);
+      const c1 = await createContract(adminAuth.token, staff.id, contractTypeCode, jobRoleCode, '2026-01-01', '2026-12-31', 'First active contract');
       expect(c1.ok).toBe(true);
       const c1Data = unwrapData<{ id: number }>(c1.data);
       const val = await rawApi(`/api/v2/staff/contracts/${c1Data.id}/validate`, {

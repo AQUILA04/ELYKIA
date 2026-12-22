@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { InvariantAsserter } from '../assertions/invariant-asserter';
-import { rawApi, signInAs, unwrapData, unwrapList } from '../helpers/api-helper';
+import { ensureFifoEnabled, rawApi, restockWarehouse, signInAs, unwrapData, unwrapList } from '../helpers/api-helper';
 import { API_URL } from '../../fixtures/test-data';
 import { BasePage } from '../pages/base.page';
 
@@ -20,28 +20,7 @@ test.describe('Layer 1 — Commercial Stock Continuous Flow (ACID Cascades) @lay
 
   test.beforeAll(async () => {
     const adminAuth = await signInAs('admin');
-    const statusRes = await rawApi<{ fifoEnabled?: boolean }>('/api/v1/stock/fifo/valuation', {
-      token: adminAuth.token,
-    });
-    const fifoEnabled = statusRes.ok ? unwrapData<{ fifoEnabled?: boolean }>(statusRes.data).fifoEnabled : false;
-    if (!fifoEnabled) {
-      const pRes = await rawApi<{ id: number; key: string; value: string; description?: string }>(
-        '/api/parameters/key/ENABLED_FIFO_STOCK_VALUATION',
-        { token: adminAuth.token },
-      );
-      expect(pRes.ok, `FIFO param lookup failed: ${pRes.status} ${pRes.text}`).toBe(true);
-      const p = unwrapData<{ id: number; key: string; value: string; description?: string }>(pRes.data);
-      if (p.value !== 'true') {
-        const upd = await rawApi(`/api/parameters/${p.id}`, {
-          method: 'PUT',
-          token: adminAuth.token,
-          body: { key: p.key, value: 'true', description: p.description ?? '' },
-        });
-        expect(upd.ok, `FIFO param update failed: ${upd.status} ${upd.text}`).toBe(true);
-      }
-      const act = await rawApi('/api/v1/stock/fifo/activate', { method: 'POST', token: adminAuth.token });
-      expect(act.ok, `FIFO activation failed: ${act.status} ${act.text}`).toBe(true);
-    }
+    await ensureFifoEnabled(adminAuth.token);
   });
 
   async function ensureWarehouseStock(token: string, minQty: number): Promise<{ agencyId: number; articleId: number; unitPrice: number }> {
@@ -57,34 +36,8 @@ test.describe('Layer 1 — Commercial Stock Continuous Flow (ACID Cascades) @lay
 
     const snap = await invariants.stock.snapshot({ agencyId, articleId: art.id });
     if (snap.warehouse.availableQuantity < minQty) {
-      const suffix = `SEED${Date.now().toString().slice(-6)}`;
-      const supRes = await rawApi<{ id: number }>('/api/v2/stock/suppliers', {
-        method: 'POST',
-        token,
-        body: { code: suffix, name: `Supplier ${suffix}`, defaultLeadTimeDays: 3, active: true },
-      });
-      expect(supRes.ok, `seed supplier failed: ${supRes.status} ${supRes.text}`).toBe(true);
-      const supplierId = unwrapData<{ id: number }>(supRes.data).id;
-
-      const qty = minQty + 20;
-      const gesAuth = await signInAs('gestionnaire');
-      const recRes = await rawApi<{ id?: number; header?: { id: number } }>('/api/v2/stock/receptions', {
-        method: 'POST',
-        token: gesAuth.token,
-        body: {
-          agencyId,
-          supplierId,
-          deliveryNoteNumber: `BL-${suffix}`,
-          lines: [{ articleId: art.id, quantityReceived: qty, quantityRejected: 0, unitPrice }],
-        },
-      });
-      expect(recRes.ok, `seed reception failed: ${recRes.status} ${recRes.text}`).toBe(true);
-      const recData = unwrapData<{ id?: number; header?: { id: number } }>(recRes.data);
-      const recId = (recData.header?.id ?? recData.id)!;
-      expect((await rawApi(`/api/v2/stock/receptions/${recId}/submit`, { method: 'POST', token: gesAuth.token })).ok).toBe(true);
-      expect((await rawApi(`/api/v2/stock/receptions/${recId}/validate`, { method: 'POST', token })).ok).toBe(true);
+      await restockWarehouse(token, agencyId, art.id, minQty + 20, unitPrice, 'SEED');
     }
-
     return { agencyId, articleId: art.id, unitPrice };
   }
 

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { InvariantAsserter } from '../assertions/invariant-asserter';
-import { rawApi, signInAs, uniqueTag, unwrapData, unwrapList } from '../helpers/api-helper';
+import { ensureFifoEnabled, rawApi, restockWarehouse, signInAs, uniqueTag, unwrapData, unwrapList } from '../helpers/api-helper';
 import { BasePage } from '../pages/base.page';
 
 interface PosArticle {
@@ -29,54 +29,11 @@ test.describe('Layer 2 — POS Cash Register Sales & Warehouse Delivery (ACID) @
   let unitPrice: number;
 
   async function ensureWarehouseStock(token: string, minQty: number): Promise<void> {
-    const statusRes = await rawApi<{ fifoEnabled?: boolean }>('/api/v1/stock/fifo/valuation', { token });
-    const fifoEnabled = statusRes.ok ? unwrapData<{ fifoEnabled?: boolean }>(statusRes.data).fifoEnabled : false;
-    if (!fifoEnabled) {
-      const pRes = await rawApi<{ id: number; key: string; value: string; description?: string }>(
-        '/api/parameters/key/ENABLED_FIFO_STOCK_VALUATION',
-        { token },
-      );
-      if (pRes.ok) {
-        const p = unwrapData<{ id: number; key: string; value: string; description?: string }>(pRes.data);
-        if (p.value !== 'true') {
-          await rawApi(`/api/parameters/${p.id}`, {
-            method: 'PUT',
-            token,
-            body: { key: p.key, value: 'true', description: p.description ?? '' },
-          });
-        }
-      }
-      await rawApi('/api/v1/stock/fifo/activate', { method: 'POST', token });
-    }
-
+    await ensureFifoEnabled(token);
     const snap = await invariants.stock.snapshot({ agencyId, articleId });
-    if (snap.warehouse.availableQuantity >= minQty) return;
-
-    const gesAuth = await signInAs('gestionnaire');
-    const supRes = await rawApi<{ id: number }>('/api/v2/stock/suppliers', {
-      method: 'POST',
-      token: gesAuth.token,
-      body: { code: `SUP-${uniqueTag('POS')}`, name: `Fournisseur POS ${uniqueTag('P')}`, defaultLeadTimeDays: 1, active: true },
-    });
-    expect([200, 201]).toContain(supRes.status);
-    const supplierId = unwrapData<{ id: number }>(supRes.data).id;
-
-    const recCreate = await rawApi<{ header?: { id: number }; id?: number }>('/api/v2/stock/receptions', {
-      method: 'POST',
-      token: gesAuth.token,
-      body: {
-        agencyId,
-        supplierId,
-        deliveryNoteNumber: `BL-${uniqueTag('POS')}`,
-        lines: [{ articleId, quantityReceived: minQty + 10, quantityRejected: 0, unitPrice: Math.max(50, Math.round(unitPrice * 0.8)), priceComment: 'Réapprovisionnement E2E POS' }],
-      },
-    });
-    expect([200, 201]).toContain(recCreate.status);
-    const recPayload = unwrapData<{ header?: { id: number }; id?: number }>(recCreate.data);
-    const recId = recPayload.header?.id ?? recPayload.id!;
-    const subRes = await rawApi(`/api/v2/stock/receptions/${recId}/submit`, { method: 'POST', token: gesAuth.token });
-    expect(subRes.ok, `reception submit failed (recCreate=${recCreate.status} ${recCreate.text}): ${subRes.status} ${subRes.text}`).toBe(true);
-    expect((await rawApi(`/api/v2/stock/receptions/${recId}/validate`, { method: 'POST', token })).ok).toBe(true);
+    if (snap.warehouse.availableQuantity < minQty) {
+      await restockWarehouse(token, agencyId, articleId, minQty + 10, Math.round(unitPrice * 0.8), 'POS');
+    }
   }
 
   test.beforeAll(async () => {
