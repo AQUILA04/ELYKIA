@@ -445,6 +445,13 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             return;
         }
         this.flow('fiche membre : part société, saisie validée', { memberId: member.id, amount: input.amount });
+        const consented = await this.requestDailyConsentOrWarn(
+            'Le consentement du jour est nécessaire pour enregistrer. La part société reste inchangée.',
+            'Part société non enregistrée'
+        );
+        if (!consented) {
+            return;
+        }
         const loading = await this.loadingCtrl.create({ message: 'Enregistrement...' });
         await loading.present();
         try {
@@ -617,6 +624,13 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         if (!this.vm.delivery || !this.vm.member) {
             return;
         }
+        const consented = await this.requestDailyConsentOrWarn(
+            'Le consentement du jour est nécessaire pour annuler. La commande reste inchangée.',
+            'Commande non annulée'
+        );
+        if (!consented) {
+            return;
+        }
         const loading = await this.loadingCtrl.create({ message: 'Annulation…', backdropDismiss: false });
         await loading.present();
         try {
@@ -673,6 +687,13 @@ export class MemberDetailPage implements OnInit, OnDestroy {
 
     private async performCancelDelivered(reason: string): Promise<void> {
         if (!this.vm.delivery || !this.vm.member) {
+            return;
+        }
+        const consented = await this.requestDailyConsentOrWarn(
+            'Le consentement du jour est nécessaire pour annuler. La livraison reste inchangée.',
+            'Livraison non annulée'
+        );
+        if (!consented) {
             return;
         }
         const loading = await this.loadingCtrl.create({ message: 'Annulation…', backdropDismiss: false });
@@ -968,24 +989,53 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             return;
         }
         this.plannedDateBusy = true;
-        const loading = await this.loadingCtrl.create({ message: 'Enregistrement…', backdropDismiss: false });
-        await loading.present();
         try {
-            await this.deliverySync.patchPlannedDeliveryDate(this.vm.delivery, day);
-            await this.deliveryRepo.setPlannedDeliveryDate(this.vm.delivery.id, day);
-            this.vm.delivery = { ...this.vm.delivery, plannedDeliveryDate: day };
-            await this.feedback.success('Date de livraison mise à jour', { title: 'Date enregistrée' });
-        } catch (error: unknown) {
-            const offline = isNetworkError(error);
-            await this.feedback.error(error, {
-                title: offline ? 'Pas de connexion' : 'Date non modifiée',
-                fallback: offline
-                    ? 'La date de livraison se modifie lorsque le téléphone est connecté. Les articles ne changent pas.'
-                    : 'La date n\'a pas pu être modifiée. La commande reste inchangée.'
-            });
+            // Comme Modifier la commande : le consentement du jour se demande avant tout envoi
+            // serveur ou écriture locale, puis l'opération continue.
+            const consented = await this.requestDailyConsentOrWarn(
+                'Le consentement du jour est nécessaire pour enregistrer. La date reste inchangée.',
+                'Date non modifiée'
+            );
+            if (!consented) {
+                return;
+            }
+            const loading = await this.loadingCtrl.create({ message: 'Enregistrement…', backdropDismiss: false });
+            await loading.present();
+            try {
+                await this.deliverySync.patchPlannedDeliveryDate(this.vm.delivery, day);
+                await this.deliveryRepo.setPlannedDeliveryDate(this.vm.delivery.id, day);
+                this.vm.delivery = { ...this.vm.delivery, plannedDeliveryDate: day };
+                await this.feedback.success('Date de livraison mise à jour', { title: 'Date enregistrée' });
+            } catch (error: unknown) {
+                const offline = isNetworkError(error);
+                await this.feedback.error(error, {
+                    title: offline ? 'Pas de connexion' : 'Date non modifiée',
+                    fallback: offline
+                        ? 'La date de livraison se modifie lorsque le téléphone est connecté. Les articles ne changent pas.'
+                        : 'La date n\'a pas pu être modifiée. La commande reste inchangée.'
+                });
+            } finally {
+                await loading.dismiss();
+            }
         } finally {
             this.plannedDateBusy = false;
-            await loading.dismiss();
+        }
+    }
+
+    /**
+     * Demande le consentement du jour avant une écriture. `false` : l'utilisateur a annulé,
+     * rien ne doit partir au serveur ni être écrit sur le téléphone.
+     */
+    private async requestDailyConsentOrWarn(message: string, title: string): Promise<boolean> {
+        try {
+            await this.dailyConsentGuard.requireDailyConsent();
+            return true;
+        } catch (error: unknown) {
+            if (error instanceof DailyConsentCancelledError) {
+                await this.feedback.warning(message, { title });
+                return false;
+            }
+            throw error;
         }
     }
 
@@ -1154,6 +1204,15 @@ export class MemberDetailPage implements OnInit, OnDestroy {
     async printOrderReceipt(): Promise<void> {
         if (!this.vm.delivery) {
             return;
+        }
+        if (!this.vm.delivery.authenticityCode && !this.vm.delivery.isSync) {
+            const consented = await this.requestDailyConsentOrWarn(
+                'Le consentement du jour est nécessaire pour préparer le reçu. Rien n\'a été imprimé.',
+                'Reçu non préparé'
+            );
+            if (!consented) {
+                return;
+            }
         }
         const code = await this.ensureAuthenticityCode(this.vm.delivery);
         const clientName = this.vm.client?.fullName
@@ -1382,6 +1441,13 @@ export class MemberDetailPage implements OnInit, OnDestroy {
     }
 
     private async performDeleteLocalCollection(collection: TontineCollection): Promise<void> {
+        const consented = await this.requestDailyConsentOrWarn(
+            'Le consentement du jour est nécessaire pour supprimer. La cotisation reste enregistrée.',
+            'Cotisation non supprimée'
+        );
+        if (!consented) {
+            return;
+        }
         const loading = await this.loadingCtrl.create({
             message: 'Suppression en cours...'
         });

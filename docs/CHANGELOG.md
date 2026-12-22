@@ -15,6 +15,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Demande de sortie tontine en double —** le formulaire de création tontine conserve la même clé d'envoi tant que l'enregistrement n'a pas abouti. Un nouvel essai après une coupure réseau ne crée pas une seconde demande. Le canal crédit n'envoie pas cette clé. La clé est tirée du générateur cryptographique du navigateur.
 
+## Mobile — [2.59.2] — 2026-12-22
+
+### Fixed
+
+- **Date de livraison et consentement du jour —** sur la fiche membre, **Date de livraison** demandait le changement au serveur puis écrivait la date sur le téléphone. Sans consentement du jour, cette écriture locale était refusée et le message **Date non modifiée** s'affichait alors que le serveur avait déjà accepté la nouvelle date. Le consentement est maintenant demandé avant tout envoi ; s'il est donné, la date est enregistrée. S'il est annulé, rien n'est envoyé. Le même enchaînement s'applique à **Annuler la commande**, **Annuler la livraison**, **Réajuster la part société**, la préparation du reçu d'une commande pas encore synchronisée, et la suppression d'une cotisation locale.
+
 ## Mobile — [2.59.1] — 2026-12-21
 
 ### Fixed
