@@ -29,6 +29,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Supprimé
 - Workflows groupés `ci.yml`, `cd.yml`, `build-mobile-apk.yml` et `build-customer-space-apk.yml`.
 
+## Backend — [2.48.1] — 2026-12-22
+
+### Corrigé
+- Le chargement des couleurs de pack entreprise utilise le mapper JSON de Spring Boot 4, pour que l’application démarre.
+
 ## Backend — [2.48.0] — 2026-12-21
 
 ### Ajouté
