@@ -9,6 +9,11 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Docs & Infra — 2026-12-22
+
+### Ajouté
+- Les builds Maven de CI (`ci-backend`, E2E, `deploy-migration-v4-test`) passent par `.github/scripts/mvn-ci.sh` : miroir Google de Maven Central d’abord, Central en repli, puis jusqu’à 3 tentatives si le téléchargement échoue (429).
+
 ## Docs & Infra — 2026-12-21
 
 ### Ajouté

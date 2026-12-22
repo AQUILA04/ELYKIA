@@ -62,6 +62,8 @@ Workflows `.github/workflows/` :
 
 Builds Android (CI mobile et espace client, APK release) : `.github/actions/setup-gradle-resilient` (cache Gradle, miroir Google de Maven Central) puis `.github/scripts/gradle-with-retry.sh`. Un nouveau build Gradle en CI doit passer par les deux (Maven Central répond souvent 429).
 
+Builds Maven CI (`ci-backend.yml`, `e2e.yml`, `deploy-migration-v4-test.yml`) : `cache: maven` puis `.github/scripts/mvn-ci.sh` (settings `.github/maven/settings.xml`, miroir Google puis Central, relance seulement si le téléchargement échoue).
+
 Images GHCR taguées par SHA du CI. Un CD ne déploie que l’image de sa stack (`deploy.sh --only frontend|backend`). Un commit qui ne touche que `deploy/` relance un CD infra sans rebuild. Détail : `README.md`, `deploy/EXPLOITATION.md`.
 
 ## Environnements
