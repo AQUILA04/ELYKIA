@@ -17,7 +17,7 @@ import java.util.List;
 @Setter
 public class SecurityAuthProperties {
 
-    private AuthMode mode = AuthMode.JWT;
+    private AuthMode mode = AuthMode.HYBRID;
 
     private CustomerOAuth2Policy customerOauth2Policy = CustomerOAuth2Policy.EMBEDDED_TOKEN_EXCHANGE;
 
@@ -61,7 +61,7 @@ public class SecurityAuthProperties {
     @Getter
     @Setter
     public static class OAuth2Properties {
-        private OAuth2ProviderType provider = OAuth2ProviderType.EXTERNAL;
+        private OAuth2ProviderType provider = OAuth2ProviderType.EMBEDDED;
         private String principalClaim = "preferred_username";
         private List<String> fallbackClaims = new ArrayList<>(List.of("sub", "email"));
         private long clockSkewSeconds = 30L;

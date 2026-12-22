@@ -195,6 +195,7 @@ jobs:
         run: |
           set -euo pipefail
           export JWT_SECRET="$(openssl rand -base64 48 | tr -d '\n')"
+          export SECURITY_OAUTH2_JWK_PRIVATE_KEY_PEM="$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 2>/dev/null)"
           JAR=$(ls backend/target/*.jar | grep -v 'original' | head -n1)
           nohup java -jar "$JAR" --spring.profiles.active=prod,e2e-system > backend-layer0.log 2>&1 &
           echo $! > backend.pid
@@ -287,6 +288,7 @@ jobs:
         run: |
           set -euo pipefail
           export JWT_SECRET="$(openssl rand -base64 48 | tr -d '\n')"
+          export SECURITY_OAUTH2_JWK_PRIVATE_KEY_PEM="$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 2>/dev/null)"
           JAR=$(ls backend/target/*.jar | grep -v 'original' | head -n1)
           nohup java -jar "$JAR" --spring.profiles.active=prod,e2e-system > backend-layer1.log 2>&1 &
           for i in $(seq 1 60); do
@@ -371,6 +373,7 @@ jobs:
         run: |
           set -euo pipefail
           export JWT_SECRET="$(openssl rand -base64 48 | tr -d '\n')"
+          export SECURITY_OAUTH2_JWK_PRIVATE_KEY_PEM="$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 2>/dev/null)"
           JAR=$(ls backend/target/*.jar | grep -v 'original' | head -n1)
           nohup java -jar "$JAR" --spring.profiles.active=prod,e2e-system > "backend-${PROJECT_NAME}.log" 2>&1 &
           for i in $(seq 1 60); do
@@ -463,6 +466,7 @@ jobs:
         run: |
           set -euo pipefail
           export JWT_SECRET="$(openssl rand -base64 48 | tr -d '\n')"
+          export SECURITY_OAUTH2_JWK_PRIVATE_KEY_PEM="$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 2>/dev/null)"
           JAR=$(ls backend/target/*.jar | grep -v 'original' | head -n1)
           nohup java -jar "$JAR" --spring.profiles.active=prod,e2e-system > "backend-layer3-${TARGET_APP}.log" 2>&1 &
           for i in $(seq 1 60); do
@@ -546,6 +550,7 @@ jobs:
         run: |
           set -euo pipefail
           export JWT_SECRET="$(openssl rand -base64 48 | tr -d '\n')"
+          export SECURITY_OAUTH2_JWK_PRIVATE_KEY_PEM="$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 2>/dev/null)"
           JAR=$(ls backend/target/*.jar | grep -v 'original' | head -n1)
           nohup java -jar "$JAR" --spring.profiles.active=prod,e2e-system > backend-layer4.log 2>&1 &
           for i in $(seq 1 60); do

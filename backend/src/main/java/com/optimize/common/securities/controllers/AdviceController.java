@@ -12,6 +12,7 @@ import com.optimize.common.securities.exception.InvalidLicenceException;
 import com.optimize.common.securities.exception.LegacyAuthDisabledException;
 import com.optimize.common.securities.exception.LicenceExpiredException;
 import com.optimize.common.securities.exception.RateLimitExceededException;
+import com.optimize.common.securities.security.jwt.exception.TokenRefreshException;
 import jakarta.annotation.Priority;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.exception.ConstraintViolationException;
@@ -25,6 +26,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.orm.jpa.JpaSystemException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -103,6 +105,32 @@ public class AdviceController extends CommonAdviceController {
         return new ResponseEntity<>(ResponseUtil
                 .errorResponse(HttpStatus.UNAUTHORIZED, message),
                 HttpStatus.UNAUTHORIZED);
+    }
+
+    /** Accès refusé (permission insuffisante, @PreAuthorize, AccessDeniedException) : 403. */
+    @ExceptionHandler(AccessDeniedException.class)
+    protected ResponseEntity<Response> handleAccessDeniedException(
+            AccessDeniedException ex, WebRequest request) {
+        log.warn("Accès refusé : {}", ex.getMessage());
+        String message = (ex.getMessage() != null && !ex.getMessage().isBlank())
+                ? this.messageSource.getMessage(ex.getMessage())
+                : "Accès refusé";
+        return new ResponseEntity<>(ResponseUtil
+                .errorResponse(HttpStatus.FORBIDDEN, message),
+                HttpStatus.FORBIDDEN);
+    }
+
+    /** Jeton de rafraîchissement invalide, expiré ou révoqué : 403. */
+    @ExceptionHandler(TokenRefreshException.class)
+    protected ResponseEntity<Response> handleTokenRefreshException(
+            TokenRefreshException ex, WebRequest request) {
+        log.warn("Refresh token refusé : {}", ex.getMessage());
+        String message = (ex.getMessage() != null && !ex.getMessage().isBlank())
+                ? ex.getMessage()
+                : "Refresh token invalide ou révoqué";
+        return new ResponseEntity<>(ResponseUtil
+                .errorResponse(HttpStatus.FORBIDDEN, message),
+                HttpStatus.FORBIDDEN);
     }
 
     @ExceptionHandler(value

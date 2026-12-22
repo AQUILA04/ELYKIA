@@ -126,8 +126,8 @@ server:
 
 security:
   auth:
-    # Mode de bascule : JWT (défaut rétrocompatible) | HYBRID | OAUTH2
-    mode: ${SECURITY_AUTH_MODE:JWT}
+    # Mode de bascule : JWT | HYBRID (défaut) | OAUTH2
+    mode: ${SECURITY_AUTH_MODE:HYBRID}
     customer-oauth2-policy: ${SECURITY_CUSTOMER_OAUTH2_POLICY:EMBEDDED_TOKEN_EXCHANGE}
     allow-customer-pin-local-jwt: ${SECURITY_ALLOW_CUSTOMER_PIN_LOCAL_JWT:true}
     rotate-legacy-refresh-token: ${SECURITY_ROTATE_LEGACY_REFRESH_TOKEN:true}
@@ -136,8 +136,8 @@ security:
       max-attempts: ${SECURITY_AUTH_RATE_LIMIT_MAX_ATTEMPTS:10}
       window-seconds: ${SECURITY_AUTH_RATE_LIMIT_WINDOW_SECONDS:300}
     oauth2:
-      # Fournisseur actif en mode OAUTH2 / HYBRID : EXTERNAL (Keycloak/OIDC) | EMBEDDED (Spring Auth Server)
-      provider: ${SECURITY_OAUTH2_PROVIDER:EXTERNAL}
+      # Fournisseur actif en mode OAUTH2 / HYBRID : EXTERNAL (Keycloak/OIDC) | EMBEDDED (défaut, Spring Auth Server)
+      provider: ${SECURITY_OAUTH2_PROVIDER:EMBEDDED}
       principal-claim: ${SECURITY_OAUTH2_PRINCIPAL_CLAIM:preferred_username}
       fallback-claims:
         - sub

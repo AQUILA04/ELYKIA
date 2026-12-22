@@ -154,6 +154,8 @@ jobs:
         run: |
           # JwtUtils décode en Base64 — généré ici pour ne pas versionner de secret (gitleaks).
           export JWT_SECRET="$(openssl rand -base64 48 | tr -d '\n')"
+          # Mode par défaut HYBRID + EMBEDDED : clé RSA-2048 éphémère exigée sous le profil prod.
+          export SECURITY_OAUTH2_JWK_PRIVATE_KEY_PEM="$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 2>/dev/null)"
           JAR=$(ls backend/target/*.jar | grep -v 'original' | head -n1)
           # Argument CLI : prioritaire sur application-prod.yml (auto-init sinon false).
           nohup java -jar "$JAR" \
