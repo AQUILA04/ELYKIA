@@ -47,7 +47,8 @@ import static org.mockito.Mockito.when;
         "spring.datasource.hikari.maximum-pool-size=5",
         "spring.datasource.hikari.minimum-idle=0",
         "NOTIFICATION_HUB_ENABLED=false",
-        "JWT_SECRET=dGVzdC1vbmx5LWp3dC1zZWNyZXQtZm9yLWVseWtpYS1haS1lbmQtdG8tZW5kLXRlc3RzLTAxMjM0NTY3ODk="
+        "JWT_SECRET=dGVzdC1vbmx5LWp3dC1zZWNyZXQtZm9yLWVseWtpYS1haS1lbmQtdG8tZW5kLXRlc3RzLTAxMjM0NTY3ODk=",
+        "security.auth.oauth2.embedded.allow-ephemeral-key=true"
 })
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class AiChatEndToEndIntegrationTest {
