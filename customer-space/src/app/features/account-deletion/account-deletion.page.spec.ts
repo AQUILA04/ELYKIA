@@ -25,6 +25,7 @@ describe('AccountDeletionPage', () => {
     }).compileComponents();
 
     session = TestBed.inject(CustomerSessionService);
+    session.clearSession();
     fixture = TestBed.createComponent(AccountDeletionPage);
     fixture.detectChanges();
   });

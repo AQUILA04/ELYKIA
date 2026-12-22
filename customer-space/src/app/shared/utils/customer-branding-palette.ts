@@ -105,7 +105,10 @@ export function isDefaultElykiaPalette(branding: Pick<CustomerCompanyBranding, '
  * generates a cohesive palette when a deployed enterprise customizes its color chart.
  */
 export function buildCustomerBrandCssVariables(
-  branding: Pick<CustomerCompanyBranding, 'primaryColor' | 'secondaryColor' | 'accentColor'>,
+  branding: Pick<
+    CustomerCompanyBranding,
+    'primaryColor' | 'secondaryColor' | 'accentColor' | 'sidebarBgColor' | 'sidebarTextColor' | 'backgroundColor'
+  >,
 ): Record<string, string> {
   if (isDefaultElykiaPalette(branding)) {
     return {
@@ -120,6 +123,9 @@ export function buildCustomerBrandCssVariables(
       '--elyk-gold': '#C9922A',
       '--elyk-gold-light': '#F0C66A',
       '--elyk-gold-soft': '#FBF1DC',
+      '--elyk-sidebar-bg': '#0D1B2A',
+      '--elyk-sidebar-text': '#FFFFFF',
+      '--elyk-page-bg': '#FAF6EE',
       '--ion-color-primary': '#C9922A',
       '--ion-color-primary-shade': '#b38325',
       '--ion-color-primary-tint': '#d09d3f',
@@ -129,6 +135,9 @@ export function buildCustomerBrandCssVariables(
   const primary = normalizeHexColor(branding.primaryColor, '#0a2472');
   const secondary = normalizeHexColor(branding.secondaryColor, '#1565c0');
   const accent = normalizeHexColor(branding.accentColor, '#00c2a8');
+  const sidebarBg = normalizeHexColor(branding.sidebarBgColor, primary);
+  const sidebarText = normalizeHexColor(branding.sidebarTextColor, '#ffffff');
+  const pageBg = normalizeHexColor(branding.backgroundColor, '#f4f6f8');
 
   const deepNavy = darkenHex(primary, 0.32);
   const midNavy = primary;
@@ -150,6 +159,9 @@ export function buildCustomerBrandCssVariables(
     '--elyk-gold': highlight,
     '--elyk-gold-light': highlightLight,
     '--elyk-gold-soft': highlightSoft,
+    '--elyk-sidebar-bg': sidebarBg,
+    '--elyk-sidebar-text': sidebarText,
+    '--elyk-page-bg': pageBg,
     '--ion-color-primary': highlight,
     '--ion-color-primary-shade': highlightShade,
     '--ion-color-primary-tint': highlightTint,

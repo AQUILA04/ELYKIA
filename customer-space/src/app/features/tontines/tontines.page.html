@@ -10,6 +10,7 @@
     [showClosedSession]="showClosedSession"
     [progressPercent]="progressPercent()"
     [daysRemaining]="daysRemaining()"
+    [packs]="packs"
     [formatFrDate]="formatFrDate.bind(this)"
     [statusLabel]="statusLabel.bind(this)"
     (retry)="load()">
@@ -18,13 +19,18 @@
 
 <ng-template #mobileView>
 <ion-content class="page-content tontines-page" data-testid="e2e-tontines-page">
-  <app-elyk-page-header
-    eyebrow="ESPACE TONTINE"
-    title="Mes tontines"
-    subtitle="Épargnez un peu chaque jour, recevez vos vivres en fin d'année">
-  </app-elyk-page-header>
+  <app-mobile-header></app-mobile-header>
 
   <div class="tontines-body">
+    <h1 class="tontines-mobile-title">Tontine</h1>
+    <p class="tontines-mobile-sub">Choisissez votre lot et suivez vos versements jusqu'à la remise.</p>
+    <a
+      *ngIf="tontines[0] as current"
+      class="tontine-pay-cta"
+      [routerLink]="['/tontines', current.memberId, 'payment']"
+      data-testid="e2e-tontine-pay-btn">
+      Faire une cotisation
+    </a>
     <ng-container *ngIf="isLoading">
       <div class="elyk-skeleton-card" data-testid="e2e-tontines-loading">
         <ion-skeleton-text animated class="skeleton-line skeleton-line--title"></ion-skeleton-text>
@@ -116,7 +122,7 @@
       <!-- Bannière membre déjà inscrit -->
       <div
         class="member-banner elyk-animate"
-        *ngIf="showMemberBanner"
+        *ngIf="showMemberBanner && tontines.length === 0"
         data-testid="e2e-tontine-member-banner">
         <div>
           <strong>{{ sessionHeading(session) }}</strong>
@@ -138,14 +144,56 @@
         </p>
       </div>
 
+      <section class="member-progress elyk-animate" *ngIf="tontines[0] as current" data-testid="e2e-tontine-member-progress">
+        <div class="member-progress__head">
+          <strong>{{ contributionHeading(current) }}</strong>
+          <span>{{ progressPercent() }} %</span>
+        </div>
+        <div class="elyk-progress" aria-hidden="true">
+          <div class="elyk-progress__bar" [style.width.%]="progressPercent()"></div>
+        </div>
+        <span class="member-progress__amount">{{ current.totalContribution | number:'1.0-0' }} FCFA</span>
+        <p>Solde disponible : {{ current.availableContribution | number:'1.0-0' }} FCFA · Mise {{ current.dailyStake | number:'1.0-0' }} FCFA/jour</p>
+        <p>Fin prévue : {{ formatFrDate(current.sessionEndDate || session?.endDate) }}</p>
+        <a
+          *ngIf="tontines.length === 1"
+          class="member-progress__detail"
+          [routerLink]="['/tontines', current.memberId]"
+          [attr.data-testid]="'e2e-tontine-row-' + current.memberId">
+          Voir le détail
+        </a>
+      </section>
+
+      <div class="packs-head" *ngIf="packs.length">
+        <h2>Les lots disponibles</h2>
+      </div>
+      <article class="pack-card elyk-animate" *ngFor="let pack of packs" [attr.data-testid]="'e2e-tontine-pack-' + pack.id">
+        <img *ngIf="packImage(pack.name) as src" [src]="src" [alt]="pack.name" class="pack-card__image" />
+        <div class="pack-card__body">
+        <div class="pack-card__top">
+          <h3>{{ pack.name }}</h3>
+          <strong>{{ pack.packPrice | number:'1.0-0' }} FCFA</strong>
+        </div>
+        <p *ngIf="pack.description">{{ pack.description }}</p>
+        <a
+          *ngIf="showJoinHero"
+          class="pack-card__cta"
+          [routerLink]="['/tontines/join']"
+          [queryParams]="{ packId: pack.id }">
+          Ajouter ce lot
+        </a>
+        <span *ngIf="showMemberBanner" class="pack-card__current">Lot proposé cette session</span>
+        </div>
+      </article>
+
       <!-- Liste des tontines -->
-      <div class="elyk-section-head" *ngIf="tontines.length > 0">
+      <div class="elyk-section-head" *ngIf="tontines.length > 1">
         <h2>Vos tontines</h2>
       </div>
 
       <a
         class="tontine-card elyk-animate"
-        *ngFor="let t of tontines"
+        *ngFor="let t of listedTontines()"
         [routerLink]="['/tontines', t.memberId]"
         [attr.data-testid]="'e2e-tontine-row-' + t.memberId">
         <div class="tc-head">
@@ -157,6 +205,7 @@
           <span>Mise : {{ t.dailyStake | number:'1.0-0' }} FCFA/jour</span>
           <span>Solde : {{ t.availableContribution | number:'1.0-0' }} FCFA</span>
         </div>
+        <span class="tc-link">Voir le détail</span>
       </a>
 
       <div

@@ -5,7 +5,7 @@ Vous pouvez demander la fermeture de votre compte Espace Client et le traitement
 ## Depuis l’application
 
 1. Ouvrez l’application **{{APK_LABEL}}**.
-2. Allez sur **Mon profil** (icône de profil depuis **Accueil**).
+2. Allez sur **Profil** (onglet en bas de l’écran, ou icône de profil en haut).
 3. Appuyez sur **Demander la suppression du compte**.
 4. Lisez l’écran, puis appuyez sur **Écrire pour demander la suppression**.
 5. Vérifiez que le numéro de téléphone indiqué est bien le vôtre, puis envoyez le message.

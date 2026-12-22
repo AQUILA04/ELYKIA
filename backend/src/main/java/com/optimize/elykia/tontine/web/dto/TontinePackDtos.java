@@ -76,6 +76,14 @@ public final class TontinePackDtos {
     ) {
     }
 
+    public record ShowcasePackView(
+            Long id,
+            String name,
+            String description,
+            String imageObjectKey
+    ) {
+    }
+
     public record PackView(
             Long id,
             Long tontineSessionId,

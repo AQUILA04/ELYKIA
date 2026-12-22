@@ -7,6 +7,7 @@ import { AppUpdateService } from '../../shared/services/app-update.service';
 import { CustomerNotificationInboxService } from '../../shared/services/customer-notification-inbox.service';
 import { IonicModule, AlertController } from '@ionic/angular';
 import { RouterTestingModule } from '@angular/router/testing';
+import { LayoutService } from '../../shared/layout/layout.service';
 
 describe('DashboardPage', () => {
   let fixture: ComponentFixture<DashboardPage>;
@@ -30,13 +31,15 @@ describe('DashboardPage', () => {
   };
 
   beforeEach(async () => {
-    api = jasmine.createSpyObj('CustomerApiService', ['getDashboard']);
+    api = jasmine.createSpyObj('CustomerApiService', ['getDashboard', 'getUnreadNotificationCount']);
+    api.getUnreadNotificationCount.and.returnValue(of({ count: 0 }));
     api.getDashboard.and.returnValue(of(mockDashboard));
 
     await TestBed.configureTestingModule({
       imports: [DashboardPage, IonicModule.forRoot(), RouterTestingModule],
       providers: [
         { provide: CustomerApiService, useValue: api },
+        { provide: LayoutService, useValue: { isDesktop: () => false, refresh: () => undefined } },
         CustomerSessionService,
         {
           provide: AppUpdateService,

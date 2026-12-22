@@ -5,7 +5,7 @@
 .join-body {
   position: relative;
   z-index: 2;
-  margin-top: -40px;
+  margin-top: 0;
   padding: 0 var(--elyk-space-4) calc(96px + env(safe-area-inset-bottom));
 }
 

@@ -5,8 +5,22 @@
 .catalog-body {
   position: relative;
   z-index: 2;
-  margin-top: -40px;
+  margin-top: 0;
   padding: 0 var(--elyk-space-4) calc(88px + env(safe-area-inset-bottom));
+}
+
+.catalog-mobile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 16px 0;
+
+  h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--elyk-navy);
+  }
 }
 
 .catalog-cart-btn {
@@ -17,7 +31,7 @@
   width: 44px;
   height: 44px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--elyk-navy);
   color: #fff;
   text-decoration: none;
 

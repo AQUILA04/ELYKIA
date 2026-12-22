@@ -1,5 +1,5 @@
 .profile-page {
-  --background: var(--elyk-cream);
+  --background: var(--elyk-gray-bg, #f1f4f8);
 }
 
 .profile-bell {
@@ -11,17 +11,48 @@
 .profile-body {
   position: relative;
   z-index: 2;
-  margin-top: -40px;
-  padding: 0 var(--elyk-space-4) calc(88px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  width: 100%;
+  padding: 16px 16px calc(88px + env(safe-area-inset-bottom));
 }
 
 .profile-card {
   background: var(--elyk-white);
   border-radius: var(--elyk-radius-card);
-  padding: var(--elyk-space-6) var(--elyk-space-5);
-  text-align: center;
+  padding: var(--elyk-space-5);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
   box-shadow: var(--elyk-shadow-soft);
   margin-bottom: var(--elyk-space-4);
+}
+
+.about-card h2 {
+  margin: 0 0 12px;
+  padding: 16px 16px 0;
+  font-size: 16px;
+  color: var(--elyk-navy);
+}
+
+.about-card label {
+  display: block;
+  margin: 0 16px 10px;
+  font-size: 12px;
+  color: var(--elyk-gray-text);
+}
+
+.about-card input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 4px;
+  min-height: 44px;
+  border: 1px solid var(--elyk-border);
+  border-radius: 12px;
+  padding: 0 12px;
+  background: var(--elyk-gray-bg);
+  color: var(--elyk-navy);
 }
 
 .avatar {
@@ -33,7 +64,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 0 auto var(--elyk-space-3);
+  margin: 0;
+  flex-shrink: 0;
 
   ion-icon {
     font-size: 36px;
@@ -61,6 +93,7 @@
   margin-bottom: var(--elyk-space-4);
   box-shadow: var(--elyk-shadow-soft);
   overflow: hidden;
+  padding-bottom: 6px;
 }
 
 .about-row {
@@ -98,9 +131,29 @@ a.about-row {
   box-sizing: border-box;
 }
 
-.logout-btn {
-  --border-radius: var(--elyk-radius-btn);
-  font-weight: 600;
+.profile-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.profile-pill {
   min-height: 48px;
-  text-transform: none;
+  border-radius: 999px;
+  border: 1.5px solid var(--elyk-navy);
+  background: #fff;
+  color: var(--elyk-navy);
+  font-weight: 800;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+}
+
+.profile-pill--danger {
+  border-color: #f0b4b4;
+  color: #c24141;
 }

@@ -1,0 +1,40 @@
+:host {
+  display: block;
+}
+
+.desktop-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  padding: 10px 32px;
+  background: var(--elyk-white);
+  border-top: 3px solid var(--elyk-gold);
+  color: var(--elyk-gray-text);
+  font-size: 12px;
+}
+
+.desktop-footer p {
+  margin: 0;
+}
+
+.desktop-footer nav {
+  display: flex;
+  gap: 16px;
+}
+
+.desktop-footer a {
+  color: var(--elyk-gray-text);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.desktop-footer a:hover {
+  color: var(--elyk-navy);
+}
+
+.desktop-footer__powered {
+  color: var(--elyk-navy-mid, var(--elyk-navy));
+  font-weight: 700;
+}

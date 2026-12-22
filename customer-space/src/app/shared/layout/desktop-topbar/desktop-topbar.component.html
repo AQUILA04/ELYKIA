@@ -1,0 +1,32 @@
+<header class="desktop-topbar" data-testid="e2e-desktop-topbar">
+  <form class="desktop-topbar__search" (ngSubmit)="submitSearch()">
+    <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
+    <input
+      type="search"
+      name="q"
+      [(ngModel)]="search"
+      placeholder="Rechercher un produit, un pack, une commande…"
+      aria-label="Rechercher un produit, un pack, une commande"
+      data-testid="e2e-desktop-search" />
+  </form>
+
+  <div class="desktop-topbar__actions">
+    <a
+      routerLink="/notifications"
+      class="desktop-topbar__bell"
+      aria-label="Notifications"
+      data-testid="e2e-desktop-notifications">
+      <ion-icon name="notifications-outline" aria-hidden="true"></ion-icon>
+      <span *ngIf="unreadCount() > 0" class="desktop-topbar__badge">
+        {{ unreadCount() > 9 ? '9+' : unreadCount() }}
+      </span>
+    </a>
+    <a routerLink="/profile" class="desktop-topbar__user" data-testid="e2e-desktop-user">
+      <span class="desktop-topbar__avatar" aria-hidden="true">{{ userInitial() }}</span>
+      <span class="desktop-topbar__user-meta">
+        <strong>Bonjour, {{ firstName() }}</strong>
+        <small *ngIf="memberLabel()">{{ memberLabel() }}</small>
+      </span>
+    </a>
+  </div>
+</header>

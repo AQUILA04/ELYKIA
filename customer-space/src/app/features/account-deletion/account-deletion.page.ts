@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
-import { ElykPageHeaderComponent } from '../../shared/ui';
+import { MobileHeaderComponent } from '../../shared/layout/mobile-header/mobile-header.component';
 import { CustomerSessionService } from '../../shared/services/customer-session.service';
 import { CustomerBrandingService } from '../../shared/services/customer-branding.service';
 
@@ -9,7 +9,7 @@ import { CustomerBrandingService } from '../../shared/services/customer-branding
 @Component({
   selector: 'app-account-deletion',
   standalone: true,
-  imports: [IonicModule, ElykPageHeaderComponent, RouterLink],
+  imports: [IonicModule, MobileHeaderComponent, RouterLink],
   templateUrl: './account-deletion.page.html',
   styleUrls: ['../privacy/privacy.page.scss'],
 })

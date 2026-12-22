@@ -7,6 +7,7 @@ import { TontineJoinPage } from './tontine-join.page';
 import { CustomerApiService } from '../../shared/services/customer-api.service';
 import { CustomerSessionService } from '../../shared/services/customer-session.service';
 import { LayoutService } from '../../shared/layout/layout.service';
+import { CustomerNotificationInboxService } from '../../shared/services/customer-notification-inbox.service';
 
 describe('TontineJoinPage', () => {
   let fixture: ComponentFixture<TontineJoinPage>;
@@ -75,6 +76,7 @@ describe('TontineJoinPage', () => {
           },
         },
         { provide: LayoutService, useValue: { isDesktop: () => false, refresh: () => undefined } },
+        { provide: CustomerNotificationInboxService, useValue: { unreadCount$: of(0) } },
       ],
     }).compileComponents();
 

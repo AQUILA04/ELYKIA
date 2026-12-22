@@ -10,9 +10,8 @@ import { CustomerNotificationInboxService } from '../../shared/services/customer
 import { CustomerDashboard } from '../../shared/models/customer.model';
 import { AppReleaseInfo } from '../../shared/models/app-release.model';
 import { CreditProgressCardComponent } from '../../shared/components/credit-progress-card/credit-progress-card.component';
-import { NotificationBellComponent } from '../../shared/components/notification-bell/notification-bell.component';
 import { CustomerTabBarComponent } from '../../shared/layout/customer-tab-bar/customer-tab-bar.component';
-import { ElykPageHeaderComponent } from '../../shared/ui';
+import { MobileHeaderComponent } from '../../shared/layout/mobile-header/mobile-header.component';
 import { environment } from '../../../environments/environment';
 import { FeatureFlagService, FeatureFlags } from '../../shared/services/feature-flag.service';
 
@@ -28,9 +27,8 @@ import { DashboardDesktopComponent } from './desktop/dashboard-desktop.component
     IonicModule,
     RouterModule,
     CreditProgressCardComponent,
-    NotificationBellComponent,
     CustomerTabBarComponent,
-    ElykPageHeaderComponent,
+    MobileHeaderComponent,
   ],
   templateUrl: './dashboard.page.html',
   styleUrls: ['./dashboard.page.scss'],

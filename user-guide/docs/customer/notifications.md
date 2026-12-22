@@ -10,7 +10,7 @@ Les notifications vous informent lorsque l’agence traite votre dossier ou vos 
 2. Un chiffre rouge indique le nombre de messages non lus.
 3. La liste affiche les messages les plus récents en premier.
 
-Sur ordinateur, cliquez sur **Notifications** dans le menu à gauche ; le nombre de messages non lus s’affiche à côté.
+Sur ordinateur, cliquez sur la **cloche** en haut à droite ; le nombre de messages non lus s’affiche sur la cloche.
 
 ## Types de messages
 
@@ -26,7 +26,7 @@ Vous pouvez recevoir notamment :
 
 1. Touchez un message : il est marqué comme lu.
 2. L’application ouvre l’écran concerné (Accueil, Achats, Tontine, etc.).
-3. Pour tout marquer comme lu d’un coup, touchez **Tout lu** en haut à droite.
+3. Pour tout marquer comme lu d’un coup, touchez **Tout marquer comme lu**.
 
 ## Astuce
 

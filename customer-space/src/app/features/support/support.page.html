@@ -1,0 +1,116 @@
+<ng-container *ngIf="layout.isDesktop(); else mobileView">
+  <app-elyk-desktop-page
+    title="Aide & Support"
+    subtitle="Notre équipe vous accompagne par téléphone, e-mail ou directement en agence."
+    data-testid="e2e-support-desktop">
+    <div class="support-grid">
+      <div>
+        <div class="support-cards">
+          <article class="support-card support-card--brand" data-testid="e2e-support-phone">
+            <ion-icon name="call-outline" aria-hidden="true"></ion-icon>
+            <h2>Service Client Direct</h2>
+            <p *ngIf="pack.manifest().supportHours">{{ pack.manifest().supportHours }}</p>
+            <a *ngIf="phoneHref() as href" class="support-card__phone" [href]="href">{{ branding.supportPhone() }}</a>
+            <a *ngIf="!branding.supportPhone()" class="support-card__phone" [href]="emailHref()">{{ branding.supportEmail() }}</a>
+            <a *ngIf="branding.supportPhone()" class="support-card__mail" [href]="emailHref()">{{ branding.supportEmail() }}</a>
+          </article>
+          <article class="support-card" data-testid="e2e-support-agency">
+            <ion-icon name="storefront-outline" aria-hidden="true"></ion-icon>
+            <h2>{{ agencyTitle() }}</h2>
+            <p>{{ agencyText() }}</p>
+          </article>
+        </div>
+
+        <section class="desk-card faq" data-testid="e2e-support-faq">
+          <h2>Questions fréquentes</h2>
+          <article *ngFor="let item of faqs">
+            <h3>{{ item.q }}</h3>
+            <p>{{ item.a }}</p>
+          </article>
+        </section>
+      </div>
+
+      <aside class="desk-card support-form" data-testid="e2e-support-form">
+        <h2>Envoyer un message à l'équipe</h2>
+        <label>
+          Sujet
+          <select [(ngModel)]="subject" data-testid="e2e-support-subject">
+            <option *ngFor="let item of subjects" [value]="item">{{ item }}</option>
+          </select>
+        </label>
+        <label>
+          Votre message
+          <textarea
+            [(ngModel)]="message"
+            rows="5"
+            placeholder="Décrivez brièvement votre demande…"
+            data-testid="e2e-support-message"></textarea>
+        </label>
+        <a class="support-send" [href]="mailtoHref()" data-testid="e2e-support-send">
+          Envoyer la demande
+          <ion-icon name="send-outline" aria-hidden="true"></ion-icon>
+        </a>
+      </aside>
+    </div>
+  </app-elyk-desktop-page>
+</ng-container>
+
+<ng-template #mobileView>
+  <ion-content class="page-content support-page" data-testid="e2e-support-page">
+    <app-mobile-header
+      [showBack]="true"
+      [showSearch]="false"
+      title="Aide & Support"
+      (back)="goBack()">
+    </app-mobile-header>
+    <div class="support-mobile">
+      <p class="support-mobile__lead">Notre équipe vous accompagne par téléphone, e-mail ou directement en agence.</p>
+
+      <article class="support-card support-card--brand" data-testid="e2e-support-phone-mobile">
+        <ion-icon name="call-outline" aria-hidden="true"></ion-icon>
+        <h2>Service Client Direct</h2>
+        <p *ngIf="pack.manifest().supportHours">{{ pack.manifest().supportHours }}</p>
+        <a *ngIf="phoneHref() as href" class="support-card__phone" [href]="href">{{ branding.supportPhone() }}</a>
+        <a *ngIf="!branding.supportPhone()" class="support-card__phone" [href]="emailHref()">{{ branding.supportEmail() }}</a>
+        <a *ngIf="branding.supportPhone()" class="support-card__mail" [href]="emailHref()">{{ branding.supportEmail() }}</a>
+      </article>
+
+      <article class="support-card" data-testid="e2e-support-agency-mobile">
+        <ion-icon name="storefront-outline" aria-hidden="true"></ion-icon>
+        <h2>{{ agencyTitle() }}</h2>
+        <p>{{ agencyText() }}</p>
+      </article>
+
+      <section class="support-card faq" data-testid="e2e-support-faq-mobile">
+        <h2>Questions fréquentes</h2>
+        <article *ngFor="let item of faqs">
+          <h3>{{ item.q }}</h3>
+          <p>{{ item.a }}</p>
+        </article>
+      </section>
+
+      <section class="support-card support-form" data-testid="e2e-support-form-mobile">
+        <h2>Envoyer un message à l'équipe</h2>
+        <label>
+          Sujet
+          <select [(ngModel)]="subject" data-testid="e2e-support-subject-mobile">
+            <option *ngFor="let item of subjects" [value]="item">{{ item }}</option>
+          </select>
+        </label>
+        <label>
+          Votre message
+          <textarea
+            [(ngModel)]="message"
+            rows="4"
+            placeholder="Décrivez brièvement votre demande…"
+            data-testid="e2e-support-message-mobile"></textarea>
+        </label>
+        <a class="support-send" [href]="mailtoHref()" data-testid="e2e-support-send-mobile">
+          Envoyer la demande
+          <ion-icon name="send-outline" aria-hidden="true"></ion-icon>
+        </a>
+      </section>
+    </div>
+  </ion-content>
+  <app-customer-tab-bar></app-customer-tab-bar>
+</ng-template>

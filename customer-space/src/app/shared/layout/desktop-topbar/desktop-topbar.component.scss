@@ -1,0 +1,119 @@
+:host {
+  display: block;
+}
+
+.desktop-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 72px;
+  padding: 12px 28px;
+  background: var(--elyk-white);
+  border-bottom: 1px solid var(--elyk-border);
+}
+
+.desktop-topbar__search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  max-width: 520px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--elyk-page-bg, var(--elyk-cream));
+  border: 1px solid var(--elyk-border);
+
+  ion-icon {
+    font-size: 18px;
+    color: var(--elyk-gray-text);
+  }
+
+  input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font: inherit;
+    color: var(--elyk-navy);
+    outline: none;
+  }
+}
+
+.desktop-topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.desktop-topbar__bell {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--elyk-navy);
+  text-decoration: none;
+  background: var(--elyk-page-bg, var(--elyk-cream));
+}
+
+.desktop-topbar__badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--elyk-red);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.desktop-topbar__user {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 999px;
+  background: var(--elyk-page-bg, var(--elyk-cream));
+  color: var(--elyk-navy);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.desktop-topbar__user-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+
+  strong {
+    font-size: 14px;
+  }
+
+  small {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--elyk-gray-text);
+  }
+}
+
+.desktop-topbar__avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--elyk-navy-mid, var(--elyk-navy));
+  color: #fff;
+  font-size: 14px;
+}

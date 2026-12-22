@@ -1,5 +1,11 @@
 .dashboard-page {
-  --background: var(--elyk-cream);
+  --background: var(--elyk-gray-bg, #f1f4f8);
+}
+
+.dash-mobile-title {
+  margin: 16px 16px 0;
+  font-size: 22px;
+  color: var(--elyk-navy);
 }
 
 .dash-header-actions {

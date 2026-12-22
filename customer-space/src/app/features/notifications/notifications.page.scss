@@ -4,7 +4,17 @@
 
 .page-inner {
   padding: 16px;
-  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  padding-bottom: calc(88px + env(safe-area-inset-bottom));
+}
+
+.mark-all {
+  border: 0;
+  background: #fff;
+  color: var(--elyk-navy);
+  border-radius: 999px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-weight: 700;
 }
 
 ion-toolbar {

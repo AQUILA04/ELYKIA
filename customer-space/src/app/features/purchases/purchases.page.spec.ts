@@ -4,6 +4,7 @@ import { PurchasesPage } from './purchases.page';
 import { CustomerApiService } from '../../shared/services/customer-api.service';
 import { IonicModule } from '@ionic/angular';
 import { RouterTestingModule } from '@angular/router/testing';
+import { LayoutService } from '../../shared/layout/layout.service';
 
 describe('PurchasesPage', () => {
   let fixture: ComponentFixture<PurchasesPage>;
@@ -16,7 +17,15 @@ describe('PurchasesPage', () => {
     await TestBed.configureTestingModule({
       imports: [PurchasesPage, IonicModule.forRoot(), RouterTestingModule],
       providers: [
-        { provide: CustomerApiService, useValue: { getPurchases: () => of(mockPurchases) } },
+        {
+          provide: CustomerApiService,
+          useValue: {
+            getPurchases: () => of(mockPurchases),
+            getDashboard: () => of({ totalRemainingAmount: 250, nextPaymentAmount: 50, nextPaymentDate: '2026-06-20' }),
+            getUnreadNotificationCount: () => of({ count: 0 }),
+          },
+        },
+        { provide: LayoutService, useValue: { isDesktop: () => false, refresh: () => undefined } },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(PurchasesPage);
@@ -34,5 +43,19 @@ describe('PurchasesPage', () => {
     const label = fixture.componentInstance.progressLabel(mockPurchases[0]);
     expect(label).toContain('50% remboursé');
     expect(label).toContain('Restant');
+  });
+
+  it('shows the dashboard remaining amount as the credit still due', () => {
+    fixture.detectChanges();
+    expect(fixture.componentInstance.remainingTotal()).toBe(250);
+  });
+
+  it('sums listed remaining amounts when the dashboard remaining is unavailable', () => {
+    fixture.componentInstance.dashboard = null;
+    fixture.componentInstance.purchases = [
+      { ...mockPurchases[0], remainingAmount: 40 },
+      { ...mockPurchases[1], remainingAmount: 60 },
+    ];
+    expect(fixture.componentInstance.remainingTotal()).toBe(100);
   });
 });

@@ -13,13 +13,12 @@
 
 <ng-template #mobileView>
 <ion-content class="page-content purchase-detail-page" data-testid="e2e-purchase-detail-page">
-  <app-elyk-page-header
-    eyebrow="MES ACHATS"
-    title="Détail de l'achat"
-    [subtitle]="purchase?.reference || 'Articles et avancement'"
+  <app-mobile-header
     [showBack]="true"
+    [showSearch]="false"
+    title="Détail du crédit"
     (back)="goBack()">
-  </app-elyk-page-header>
+  </app-mobile-header>
 
   <div class="detail-body elyk-typec-body">
     <div class="elyk-skeleton-card" *ngIf="isLoading">
@@ -33,18 +32,76 @@
           <span class="dc-ref">{{ purchase.reference }}</span>
           <span class="elyk-chip" [ngClass]="statusChipClass" data-testid="e2e-purchase-status">{{ statusLabel }}</span>
         </div>
-        <div class="dc-amount">{{ purchase.totalAmount | number:'1.0-0' }} FCFA</div>
+        <p class="dc-progress-label">{{ purchase.paidInstallmentCount }}/{{ purchase.installmentCount }} mises</p>
+        <p class="dc-progress-label">Reste à payer</p>
+        <div class="dc-amount">{{ purchase.remainingAmount | number:'1.0-0' }} FCFA</div>
+        <div class="installment-grid" *ngIf="installmentCells().length" data-testid="e2e-purchase-installments">
+          <span
+            *ngFor="let cell of installmentCells()"
+            class="installment-cell"
+            [class.installment-cell--paid]="cell.status === 'VALIDE'"
+            [class.installment-cell--pending]="cell.status === 'INITIE' || cell.status === 'RETARD'">
+            {{ cell.n }}
+          </span>
+        </div>
         <div class="elyk-progress" aria-hidden="true">
           <div class="elyk-progress__bar" [style.width.%]="progressPercent"></div>
         </div>
+        <div class="installment-legend">
+          <span><i class="installment-legend__dot installment-legend__dot--paid"></i> Pointées</span>
+          <span><i class="installment-legend__dot installment-legend__dot--pending"></i> À pointer</span>
+          <span><i class="installment-legend__dot"></i> Restantes</span>
+        </div>
         <div class="dc-stats">
-          <span>Payé : {{ purchase.paidAmount | number:'1.0-0' }} F</span>
-          <span>Restant : {{ purchase.remainingAmount | number:'1.0-0' }} F</span>
+          <span>Payé : {{ purchase.paidAmount | number:'1.0-0' }} FCFA</span>
+          <span>Restant : {{ purchase.remainingAmount | number:'1.0-0' }} FCFA</span>
         </div>
       </section>
 
+      <section class="detail-card" *ngIf="canPay" data-testid="e2e-purchase-pay-choices">
+        <p class="dc-progress-label">Reste à payer</p>
+        <div class="dc-amount">{{ purchase.remainingAmount | number:'1.0-0' }} FCFA</div>
+        <p>Mise journalière : {{ purchase.dailyPayment | number:'1.0-0' }} FCFA</p>
+        <div class="pay-chips">
+          <a
+            class="pay-chip"
+            [routerLink]="['/payment', purchase.id]"
+            [queryParams]="payQuery(1)">
+            1 mise · {{ payAmount(1) | number:'1.0-0' }} FCFA
+          </a>
+          <a
+            *ngIf="purchase.remainingAmount > purchase.dailyPayment * 2"
+            class="pay-chip"
+            [routerLink]="['/payment', purchase.id]"
+            [queryParams]="payQuery(3)">
+            3 mises · {{ payAmount(3) | number:'1.0-0' }} FCFA
+          </a>
+          <a
+            *ngIf="purchase.remainingAmount > purchase.dailyPayment * 4"
+            class="pay-chip"
+            [routerLink]="['/payment', purchase.id]"
+            [queryParams]="payQuery(5)">
+            5 mises · {{ payAmount(5) | number:'1.0-0' }} FCFA
+          </a>
+          <a
+            *ngIf="purchase.remainingAmount > purchase.dailyPayment"
+            class="pay-chip"
+            [routerLink]="['/payment', purchase.id]"
+            [queryParams]="settleQuery()">
+            Solder · {{ purchase.remainingAmount | number:'1.0-0' }} FCFA
+          </a>
+        </div>
+        <a
+          class="pay-cta"
+          [routerLink]="['/payment', purchase.id]"
+          [queryParams]="paymentQueryParams"
+          data-testid="e2e-purchase-pay-fab">
+          Payer 1 mise
+        </a>
+      </section>
+
       <div class="elyk-section-head">
-        <h2>Articles</h2>
+        <h2>Articles de la commande</h2>
       </div>
 
       <div class="article-card elyk-animate" *ngFor="let item of purchase.items">
@@ -54,20 +111,17 @@
           <ng-container *appIfNoUnitPrice>Qté {{ item.quantity }}</ng-container>
         </div>
       </div>
+
+      <div class="elyk-section-head" *ngIf="recoveries.length">
+        <h2>Historique des mises</h2>
+      </div>
+      <div class="article-card" *ngFor="let rec of recoveries">
+        <div class="art-name">Mise {{ rec.installmentNumber }} · {{ rec.paymentDate | date:'dd MMM yyyy' }}</div>
+        <div class="art-meta">{{ rec.amount | number:'1.0-0' }} FCFA · {{ rec.status }}</div>
+      </div>
     </ng-container>
   </div>
 </ion-content>
-
-<a
-  *ngIf="canPay"
-  class="elyk-pay-fab elyk-pay-fab--with-footer"
-  [routerLink]="['/payment', purchase!.id]"
-  [queryParams]="paymentQueryParams"
-  data-testid="e2e-purchase-pay-fab"
-  aria-label="Payer une mise">
-  <ion-icon name="cash-outline" aria-hidden="true"></ion-icon>
-  <span>Payer une mise</span>
-</a>
 
 <ion-footer class="detail-footer ion-no-border" *ngIf="!isLoading && purchase">
   <div class="detail-footer-inner">

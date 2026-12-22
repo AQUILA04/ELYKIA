@@ -4,12 +4,15 @@ import { IonicModule } from '@ionic/angular';
 import { RouterTestingModule } from '@angular/router/testing';
 import { TontinesPage } from './tontines.page';
 import { CustomerApiService } from '../../shared/services/customer-api.service';
+import { LayoutService } from '../../shared/layout/layout.service';
 
 describe('TontinesPage', () => {
   let fixture: ComponentFixture<TontinesPage>;
   let api: {
     getCurrentTontineSession: jasmine.Spy;
     getTontineContributions: jasmine.Spy;
+    getPublishedTontinePacks: jasmine.Spy;
+    getUnreadNotificationCount: jasmine.Spy;
   };
 
   beforeEach(async () => {
@@ -29,11 +32,20 @@ describe('TontinesPage', () => {
       getTontineContributions: jasmine
         .createSpy('getTontineContributions')
         .and.returnValue(of([])),
+      getPublishedTontinePacks: jasmine
+        .createSpy('getPublishedTontinePacks')
+        .and.returnValue(of([])),
+      getUnreadNotificationCount: jasmine
+        .createSpy('getUnreadNotificationCount')
+        .and.returnValue(of({ count: 0 })),
     };
 
     await TestBed.configureTestingModule({
       imports: [TontinesPage, IonicModule.forRoot(), RouterTestingModule],
-      providers: [{ provide: CustomerApiService, useValue: api }],
+      providers: [
+        { provide: CustomerApiService, useValue: api },
+        { provide: LayoutService, useValue: { isDesktop: () => false, refresh: () => undefined } },
+      ],
     }).compileComponents();
     fixture = TestBed.createComponent(TontinesPage);
   });
@@ -70,6 +82,10 @@ describe('TontinesPage', () => {
     expect(fixture.componentInstance.tontines.length).toBe(1);
     expect(fixture.componentInstance.showMemberBanner).toBeTrue();
     expect(fixture.componentInstance.showJoinHero).toBeFalse();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="e2e-tontine-member-progress"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="e2e-tontine-member-banner"]')).toBeFalsy();
+    expect(el.querySelector('[data-testid="e2e-tontine-row-1"]')).toBeTruthy();
   });
 
   it('reloads session and contributions on ionViewWillEnter', () => {

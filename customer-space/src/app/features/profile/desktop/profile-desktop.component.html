@@ -1,26 +1,55 @@
-<app-elyk-desktop-page eyebrow="ESPACE CLIENT" title="Mon profil" subtitle="Vos informations et paramètres" data-testid="e2e-profile-desktop">
-  <div class="elyk-desktop-grid elyk-desktop-grid--2">
-    <div class="desk-card" style="text-align:center;">
+<app-elyk-desktop-page
+  title="Mon profil"
+  subtitle="Consultez vos informations et les accès à votre compte."
+  data-testid="e2e-profile-desktop">
+  <button slot="actions" type="button" class="logout-btn" data-testid="e2e-profile-logout" (click)="logout.emit()">Se déconnecter</button>
+
+  <div class="profile-grid">
+    <aside class="desk-card profile-card">
       <div class="avatar"><ion-icon name="person-outline"></ion-icon></div>
       <div class="profile-name" data-testid="e2e-profile-name">{{ session()?.fullName }}</div>
+      <div class="profile-phone" *ngIf="session()?.clientId">Membre #{{ session()?.clientId }}</div>
       <div class="profile-phone" data-testid="e2e-profile-phone">{{ session()?.phone }}</div>
-    </div>
-    <div class="desk-card">
-      <h2 style="margin:0 0 16px;font-size:16px;">Informations</h2>
       <div class="about-row" data-testid="e2e-profile-version">
         <ion-icon name="information-circle-outline"></ion-icon>
         <span>Version {{ appVersion() }}</span>
       </div>
-      <a routerLink="/confidentialite" class="about-row about-row--link" data-testid="e2e-profile-privacy">
-        <ion-icon name="document-text-outline"></ion-icon>
-        <span>Règles de confidentialité</span>
-      </a>
-      <a routerLink="/suppression-compte" class="about-row about-row--link" data-testid="e2e-profile-account-deletion">
-        <ion-icon name="trash-outline"></ion-icon>
-        <span>Demander la suppression du compte</span>
-      </a>
-      <p class="desk-muted" style="margin:16px 0;">Les mises à jour de l'application sont gérées depuis le Play Store ou l'App Store sur mobile.</p>
-      <ion-button expand="block" color="danger" fill="outline" data-testid="e2e-profile-logout" (click)="logout.emit()">Se déconnecter</ion-button>
+    </aside>
+
+    <div>
+      <section class="desk-card">
+        <h2>Informations personnelles</h2>
+        <div class="info-grid">
+          <label>
+            Nom complet
+            <input type="text" [value]="session()?.fullName || ''" readonly />
+          </label>
+          <label>
+            Numéro de téléphone
+            <input type="text" [value]="session()?.phone || ''" readonly />
+          </label>
+          <label>
+            N° membre
+            <input type="text" [value]="session()?.clientId || ''" readonly />
+          </label>
+        </div>
+      </section>
+
+      <section class="desk-card" style="margin-top:16px;">
+        <h2>Compte</h2>
+        <a routerLink="/confidentialite" class="about-row about-row--link" data-testid="e2e-profile-privacy">
+          <ion-icon name="document-text-outline"></ion-icon>
+          <span>Règles de confidentialité</span>
+        </a>
+        <a routerLink="/suppression-compte" class="about-row about-row--link" data-testid="e2e-profile-account-deletion">
+          <ion-icon name="trash-outline"></ion-icon>
+          <span>Demander la suppression du compte</span>
+        </a>
+        <a routerLink="/support" class="about-row about-row--link" data-testid="e2e-profile-support">
+          <ion-icon name="headset-outline"></ion-icon>
+          <span>Aide & Support</span>
+        </a>
+      </section>
     </div>
   </div>
 </app-elyk-desktop-page>

@@ -7,11 +7,12 @@ import { CustomerApiService } from '../../shared/services/customer-api.service';
 import { CustomerNotificationInboxService } from '../../shared/services/customer-notification-inbox.service';
 import { CustomerNotification, CustomerNotificationType } from '../../shared/models/customer.model';
 import { CustomerTabBarComponent } from '../../shared/layout/customer-tab-bar/customer-tab-bar.component';
+import { MobileHeaderComponent } from '../../shared/layout/mobile-header/mobile-header.component';
 
 @Component({
   selector: 'app-notifications',
   standalone: true,
-  imports: [CommonModule, IonicModule, RouterModule, CustomerTabBarComponent],
+  imports: [CommonModule, IonicModule, RouterModule, CustomerTabBarComponent, MobileHeaderComponent],
   templateUrl: './notifications.page.html',
   styleUrls: ['./notifications.page.scss'],
 })
@@ -79,6 +80,10 @@ export class NotificationsPage implements ViewWillEnter {
     if (path) {
       await this.router.navigateByUrl(path);
     }
+  }
+
+  goBack(): void {
+    void this.router.navigate(['/home']);
   }
 
   iconFor(type: CustomerNotificationType): string {

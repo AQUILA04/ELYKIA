@@ -1,22 +1,27 @@
 <ion-tab-bar class="customer-tab-bar" data-testid="e2e-customer-tabs">
-  <ion-tab-button tab="dashboard" routerLink="/dashboard" routerLinkActive="tab-selected" data-testid="e2e-tab-dashboard">
-    <ion-icon name="home-outline"></ion-icon>
+  <ion-tab-button tab="home" routerLink="/home" routerLinkActive="tab-selected" data-testid="e2e-tab-home">
+    <ion-icon class="tab-icon tab-icon--idle" name="home-outline"></ion-icon>
+    <ion-icon class="tab-icon tab-icon--active" name="home"></ion-icon>
     <ion-label>Accueil</ion-label>
   </ion-tab-button>
-  <ion-tab-button tab="purchases" routerLink="/purchases" routerLinkActive="tab-selected" data-testid="e2e-tab-purchases">
-    <ion-icon name="receipt-outline"></ion-icon>
-    <ion-label>Achats</ion-label>
+  <ion-tab-button tab="dashboard" routerLink="/dashboard" routerLinkActive="tab-selected" data-testid="e2e-tab-dashboard">
+    <ion-icon class="tab-icon tab-icon--idle" name="grid-outline"></ion-icon>
+    <ion-icon class="tab-icon tab-icon--active" name="grid"></ion-icon>
+    <ion-label>Tableau</ion-label>
   </ion-tab-button>
   <ion-tab-button tab="tontines" routerLink="/tontines" routerLinkActive="tab-selected" data-testid="e2e-tab-tontines">
-    <ion-icon name="albums-outline"></ion-icon>
+    <ion-icon class="tab-icon tab-icon--idle" name="albums-outline"></ion-icon>
+    <ion-icon class="tab-icon tab-icon--active" name="albums"></ion-icon>
     <ion-label>Tontine</ion-label>
   </ion-tab-button>
-  <ion-tab-button tab="catalog" routerLink="/catalog" routerLinkActive="tab-selected" data-testid="e2e-tab-catalog">
-    <ion-icon name="bag-add-outline"></ion-icon>
-    <ion-label>Commander</ion-label>
+  <ion-tab-button tab="purchases" routerLink="/purchases" routerLinkActive="tab-selected" data-testid="e2e-tab-purchases">
+    <ion-icon class="tab-icon tab-icon--idle" name="card-outline"></ion-icon>
+    <ion-icon class="tab-icon tab-icon--active" name="card"></ion-icon>
+    <ion-label>Crédits</ion-label>
   </ion-tab-button>
   <ion-tab-button tab="profile" routerLink="/profile" routerLinkActive="tab-selected" data-testid="e2e-tab-profile">
-    <ion-icon name="person-outline"></ion-icon>
+    <ion-icon class="tab-icon tab-icon--idle" name="person-outline"></ion-icon>
+    <ion-icon class="tab-icon tab-icon--active" name="person"></ion-icon>
     <ion-label>Profil</ion-label>
   </ion-tab-button>
 </ion-tab-bar>

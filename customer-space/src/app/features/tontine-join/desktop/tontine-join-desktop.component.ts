@@ -6,6 +6,7 @@ import { RouterModule } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
 import {
   CustomerTontineJoinResponse,
+  CustomerTontinePack,
   CustomerTontineSession,
   MobileMoneyRecipient,
 } from '../../../shared/models/customer.model';
@@ -49,8 +50,11 @@ export class TontineJoinDesktopComponent {
   readonly estimatedTotal = input(0);
   readonly estimatedMonths = input(0);
   readonly monthlyEstimate = input(0);
+  readonly publishedPacks = input<CustomerTontinePack[]>([]);
+  readonly selectedPackId = input<number | null>(null);
   readonly back = output<void>();
   readonly selectShortcut = output<number>();
+  readonly selectPack = output<CustomerTontinePack | null>();
   readonly togglePayment = output<boolean>();
   readonly submit = output<void>();
   readonly goDetail = output<void>();

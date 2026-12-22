@@ -7,17 +7,19 @@
     [statusLabel]="statusLabel.bind(this)"
     [statusChipClass]="statusChipClass.bind(this)"
     [progressPercent]="progressPercent.bind(this)"
+    [remainingTotal]="remainingTotal()"
+    [nextPaymentDate]="dashboard?.nextPaymentDate || ''"
+    [nextPaymentAmount]="dashboard?.nextPaymentAmount || 0"
+    [nextPaymentCreditId]="dashboard?.nextPaymentCreditId || ''"
+    [nextInstallmentNumber]="dashboard?.nextInstallmentNumber || 0"
     (setFilter)="setFilter($any($event))">
   </app-purchases-desktop>
 </ng-container>
 
 <ng-template #mobileView>
 <ion-content class="page-content purchases-page" data-testid="e2e-purchases-page">
-  <app-elyk-page-header
-    eyebrow="ESPACE CLIENT"
-    title="Mes achats"
-    subtitle="Suivez vos commandes et vos crédits">
-  </app-elyk-page-header>
+  <app-mobile-header></app-mobile-header>
+  <h1 class="purchases-mobile-title">Mes achats à crédit</h1>
 
   <div class="purchases-body elyk-typec-body">
     <div class="filter-card elyk-animate" data-testid="e2e-purchases-filter">
@@ -50,7 +52,7 @@
             <span class="pc-ref">{{ p.reference }}</span>
             <span class="elyk-chip" [ngClass]="statusChipClass(p.status)">{{ statusLabel(p.status) }}</span>
           </div>
-          <div class="pc-meta-top">{{ p.articleCount }} article(s)</div>
+          <div class="pc-meta-top">{{ p.articleCount }} article{{ p.articleCount > 1 ? 's' : '' }}</div>
           <div class="pc-amount">{{ p.totalAmount | number:'1.0-0' }} FCFA</div>
           <div class="elyk-progress" aria-hidden="true">
             <div class="elyk-progress__bar" [style.width.%]="progressPercent(p)"></div>

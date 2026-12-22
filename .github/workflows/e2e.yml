@@ -136,7 +136,7 @@ jobs:
 
       - name: Build backend package
         working-directory: .
-        run: mvn -B package -DskipTests --file backend/pom.xml
+        run: bash .github/scripts/mvn-ci.sh -B package -DskipTests --file backend/pom.xml
 
       - name: Start backend (Spring Boot)
         working-directory: .

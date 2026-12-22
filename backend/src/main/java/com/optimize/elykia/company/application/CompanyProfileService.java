@@ -43,6 +43,7 @@ public class CompanyProfileService {
     );
 
     private final CompanyProfileRepository repository;
+    private final CompanyPackCatalog companyPackCatalog;
 
     @Transactional(readOnly = true)
     @Cacheable(value = CacheNames.COMPANY_PROFILE, key = "'current'")
@@ -239,12 +240,74 @@ public class CompanyProfileService {
     public CompanyProfileDto resetThemeToDefaults(String actor) {
         CompanyProfile profile = getOrCreateForUpdate();
         profile.resetColorsToDefaults();
+        applyPackColors(profile);
         profile.bumpVersion(actor);
 
         CompanyProfile saved = repository.save(profile);
-        log.info("Company color chart reset to ELYKIA defaults -> themeVersion={} by {}",
+        log.info("Company color chart reset to deployment defaults -> themeVersion={} by {}",
                 saved.getThemeVersion(), saved.getUpdatedBy());
         return CompanyProfileDto.fromEntity(saved);
+    }
+
+    /**
+     * Writes pack colors only when the stored palette is still the unmodified ELYKIA default.
+     * Customized charts from Administration › Entreprise & Charte are left untouched.
+     */
+    @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = CacheNames.COMPANY_PROFILE, allEntries = true),
+            @CacheEvict(value = CacheNames.COMPANY_LOGO, allEntries = true),
+            @CacheEvict(value = CacheNames.COMPANY_LOGO_MARK, allEntries = true)
+    })
+    public boolean applyPackColorsIfUnmodified() {
+        if (companyPackCatalog.currentPackColors().isEmpty()) {
+            return false;
+        }
+        CompanyProfile profile = repository.findById(CompanyProfile.SINGLETON_ID)
+                .orElseGet(() -> repository.save(CompanyProfile.createDefault()));
+        if (!isUnmodifiedElykiaPalette(profile)) {
+            return false;
+        }
+        applyPackColors(profile);
+        profile.bumpVersion("system");
+        repository.save(profile);
+        return true;
+    }
+
+    static boolean isUnmodifiedElykiaPalette(CompanyProfile profile) {
+        String primary = profile.getPrimaryColor() == null ? "" : profile.getPrimaryColor().trim();
+        String secondary = profile.getSecondaryColor() == null ? "" : profile.getSecondaryColor().trim();
+        String accent = profile.getAccentColor() == null ? "" : profile.getAccentColor().trim();
+        boolean current = "#0a2472".equalsIgnoreCase(primary)
+                && "#1565c0".equalsIgnoreCase(secondary)
+                && "#00c2a8".equalsIgnoreCase(accent);
+        boolean legacy = "#003366".equalsIgnoreCase(primary)
+                && "#0095c8".equalsIgnoreCase(secondary)
+                && "#00c2a8".equalsIgnoreCase(accent);
+        return current || legacy;
+    }
+
+    private void applyPackColors(CompanyProfile profile) {
+        companyPackCatalog.currentPackColors().ifPresent(colors -> {
+            if (colors.primaryColor() != null) {
+                profile.setPrimaryColor(colors.primaryColor());
+            }
+            if (colors.secondaryColor() != null) {
+                profile.setSecondaryColor(colors.secondaryColor());
+            }
+            if (colors.accentColor() != null) {
+                profile.setAccentColor(colors.accentColor());
+            }
+            if (colors.sidebarBgColor() != null) {
+                profile.setSidebarBgColor(colors.sidebarBgColor());
+            }
+            if (colors.sidebarTextColor() != null) {
+                profile.setSidebarTextColor(colors.sidebarTextColor());
+            }
+            if (colors.backgroundColor() != null) {
+                profile.setBackgroundColor(colors.backgroundColor());
+            }
+        });
     }
 
     private record ValidatedLogo(byte[] bytes, String contentType, String filename) {

@@ -1,10 +1,9 @@
 <div class="auth-desktop" data-testid="e2e-auth-desktop">
-  <aside class="auth-desktop__hero" aria-hidden="false">
-    <img class="auth-desktop__pattern" src="assets/decor/header-ribbons.png" alt="" />
-    <div class="auth-desktop__hero-inner">
+  <header class="auth-desktop__top">
+    <div class="auth-desktop__brand">
       <div
         class="auth-desktop__logo-frame"
-        *ngIf="branding.customLogoUrl() && !brandLogoFailed">
+        *ngIf="branding.customLogoUrl() && !brandLogoFailed; else brandMark">
         <img
           [src]="branding.customLogoUrl()"
           [alt]="branding.displayName()"
@@ -12,228 +11,327 @@
           data-testid="e2e-brand-logo"
           (error)="brandLogoFailed = true" />
       </div>
+      <ng-template #brandMark>
+        <span class="auth-desktop__mark" aria-hidden="true">{{ brandInitial() }}</span>
+      </ng-template>
       <p class="auth-desktop__company" data-testid="e2e-brand-company">{{ branding.displayName() }}</p>
-      <h1 class="auth-desktop__brand" data-testid="e2e-brand-app">{{ branding.shortName() }}</h1>
-      <p class="auth-desktop__module">Espace Client</p>
-      <ul class="auth-desktop__benefits">
-        <li *ngFor="let b of benefits">
-          <ion-icon [name]="b.icon" aria-hidden="true"></ion-icon>
-          <div>
-            <strong>{{ b.title }}</strong>
-            <p>{{ b.text }}</p>
-          </div>
-        </li>
-      </ul>
+      <span class="auth-desktop__app sr-only" data-testid="e2e-brand-app">{{ branding.shortName() }}</span>
     </div>
-  </aside>
+    <a
+      *ngIf="websiteHref() as href"
+      class="auth-desktop__site"
+      [href]="href"
+      target="_blank"
+      rel="noopener noreferrer"
+      data-testid="e2e-auth-website">
+      <ion-icon name="arrow-back-outline" aria-hidden="true"></ion-icon>
+      Retour au site
+    </a>
+  </header>
 
-  <main class="auth-desktop__panel">
-    <button
-      *ngIf="step() !== 'phone'"
-      type="button"
-      class="auth-desktop__back"
-      aria-label="Retour"
-      (click)="back.emit()">
-      <ion-icon name="arrow-back-outline"></ion-icon>
-      Retour
-    </button>
-
-    <div class="auth-desktop__card">
-      <h2 class="elyk-title-serif auth-desktop__title">{{ title() }}</h2>
-      <p class="elyk-subtitle auth-desktop__subtitle">
-        <ng-container *ngIf="(step() === 'otp' || step() === 'register-otp' || step() === 'reset-otp') && otpReference(); else plainSubtitle">
-          Saisissez le code à 6 chiffres reçu par SMS associé à la référence
-          <strong class="otp-reference" data-testid="e2e-auth-otp-reference">{{ otpReference() }}</strong>
-        </ng-container>
-        <ng-template #plainSubtitle>{{ subtitle() }}</ng-template>
-      </p>
-
-      <form *ngIf="step() === 'phone'" [formGroup]="phoneForm()" (ngSubmit)="submitPhone.emit()">
-        <app-elyk-outlined-field label="Numéro de téléphone" icon="call-outline">
-          <ion-input
-            formControlName="phone"
-            type="tel"
-            inputmode="numeric"
-            placeholder="90 XX XX XX"
-            aria-describedby="auth-desktop-phone-error"
-            data-testid="e2e-auth-phone-input">
-          </ion-input>
-        </app-elyk-outlined-field>
-        <p class="field-error" id="auth-desktop-phone-error" *ngIf="phoneError()" role="alert" data-testid="e2e-auth-phone-error">
-          {{ phoneError() }}
-        </p>
-        <div class="unavailable" *ngIf="appUnavailable()" data-testid="e2e-auth-unavailable">
-          <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
-          <p>{{ appUnavailableMessage() }}</p>
-        </div>
-        <div class="error" *ngIf="error()" role="alert">{{ error() }}</div>
-        <ion-button type="submit" expand="block" class="elyk-btn-navy" [disabled]="phoneForm().invalid || isLoading()" data-testid="e2e-auth-phone-submit">
-          <ion-spinner *ngIf="isLoading()" name="crescent"></ion-spinner>
-          <span *ngIf="!isLoading()">Continuer</span>
-        </ion-button>
-      </form>
-
-      <app-auth-register-consent
-        *ngIf="step() === 'register-consent'"
-        [termsOpen]="termsOpen()"
-        [termsAccepted]="termsAccepted()"
-        [isLoading]="isLoading()"
-        [error]="error()"
-        (toggleTerms)="termsOpenChange.emit(!termsOpen())"
-        (termsAcceptedChange)="termsAcceptedChange.emit($event)"
-        (back)="back.emit()"
-        (continueRegistration)="continueRegistration.emit()">
-      </app-auth-register-consent>
-
-      <form *ngIf="step() === 'pin'" [formGroup]="pinForm()" (ngSubmit)="submitPin.emit()">
-        <app-elyk-outlined-field label="Code PIN" icon="lock-closed-outline">
-          <ion-input formControlName="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" data-testid="e2e-auth-pin-input"></ion-input>
-        </app-elyk-outlined-field>
-        <div class="error" *ngIf="error()" role="alert">{{ error() }}</div>
-        <ion-button type="submit" expand="block" class="elyk-btn-navy" [disabled]="pinForm().invalid || isLoading()" data-testid="e2e-auth-pin-submit">
-          <ion-spinner *ngIf="isLoading()" name="crescent"></ion-spinner>
-          <span *ngIf="!isLoading()">Se connecter</span>
-        </ion-button>
-        <button
-          type="button"
-          class="auth-text-link"
-          [disabled]="isLoading()"
-          (click)="forgotPin.emit()"
-          data-testid="e2e-auth-forgot-pin">
-          Code PIN oublié ?
-        </button>
-      </form>
-
-      <form *ngIf="step() === 'otp' || step() === 'register-otp' || step() === 'reset-otp'" [formGroup]="otpForm()" (ngSubmit)="submitOtp.emit()">
-        <app-elyk-outlined-field label="Code reçu par SMS" icon="chatbubble-ellipses-outline">
-          <ion-input formControlName="otp" type="text" inputmode="numeric" maxlength="6" placeholder="123456" data-testid="e2e-auth-otp-input"></ion-input>
-        </app-elyk-outlined-field>
-        <div class="error" *ngIf="error()" role="alert">{{ error() }}</div>
-        <ion-button type="submit" expand="block" class="elyk-btn-navy" [disabled]="otpForm().invalid || isLoading()" data-testid="e2e-auth-otp-submit">
-          <ion-spinner *ngIf="isLoading()" name="crescent"></ion-spinner>
-          <span *ngIf="!isLoading()">Vérifier</span>
-        </ion-button>
-        <button
-          type="button"
-          class="otp-resend"
-          [disabled]="!canResendOtp()"
-          (click)="resendOtp.emit()"
-          data-testid="e2e-auth-otp-resend">
-          {{ resendLabel() }}
-        </button>
-      </form>
-
-      <form *ngIf="step() === 'setup-pin'" [formGroup]="setupPinForm()" (ngSubmit)="submitSetupPin.emit()">
-        <app-elyk-outlined-field label="Nouveau code PIN" icon="lock-closed-outline">
-          <ion-input formControlName="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" data-testid="e2e-auth-setup-pin-input"></ion-input>
-        </app-elyk-outlined-field>
-        <app-elyk-outlined-field label="Confirmer le PIN" icon="lock-closed-outline">
-          <ion-input formControlName="confirmPin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" data-testid="e2e-auth-setup-pin-confirm"></ion-input>
-        </app-elyk-outlined-field>
-        <div class="error" *ngIf="error()" role="alert">{{ error() }}</div>
-        <ion-button type="submit" expand="block" class="elyk-btn-navy" [disabled]="setupPinForm().invalid || isLoading()" data-testid="e2e-auth-setup-pin-submit">
-          <ion-spinner *ngIf="isLoading()" name="crescent"></ion-spinner>
-          <span *ngIf="!isLoading()">Activer mon compte</span>
-        </ion-button>
-      </form>
-
-      <form *ngIf="step() === 'reset-pin'" [formGroup]="setupPinForm()" (ngSubmit)="submitResetPin.emit()">
-        <app-elyk-outlined-field label="Nouveau code PIN" icon="lock-closed-outline">
-          <ion-input formControlName="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" data-testid="e2e-auth-reset-pin-input"></ion-input>
-        </app-elyk-outlined-field>
-        <app-elyk-outlined-field label="Confirmer le PIN" icon="lock-closed-outline">
-          <ion-input formControlName="confirmPin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" data-testid="e2e-auth-reset-pin-confirm"></ion-input>
-        </app-elyk-outlined-field>
-        <div class="error" *ngIf="error()" role="alert">{{ error() }}</div>
-        <ion-button type="submit" expand="block" class="elyk-btn-navy" [disabled]="setupPinForm().invalid || isLoading()" data-testid="e2e-auth-reset-pin-submit">
-          <ion-spinner *ngIf="isLoading()" name="crescent"></ion-spinner>
-          <span *ngIf="!isLoading()">Enregistrer mon code PIN</span>
-        </ion-button>
-      </form>
-
-      <form
-        *ngIf="step() === 'register-form'"
-        class="auth-desktop__register"
-        [formGroup]="registerForm()"
-        (ngSubmit)="submitRegisterForm.emit()"
-        data-testid="e2e-auth-register-form">
-        <div class="photo-field">
-          <span class="photo-field__label">Photo de profil</span>
-          <div class="photo-capture">
-            <img *ngIf="profilPhotoDataUrl()" [src]="profilPhotoDataUrl()" alt="Aperçu photo de profil" class="photo-preview" />
-            <label class="photo-capture__btn" for="profilPhotoDesktop">
-              {{ profilPhotoDataUrl() ? 'Changer la photo' : 'Choisir une photo' }}
-            </label>
-            <input
-              id="profilPhotoDesktop"
-              class="sr-only"
-              type="file"
-              accept="image/*"
-              (change)="profilPhotoSelected.emit($event)"
-              data-testid="e2e-auth-register-photo" />
+  <div class="auth-desktop__body">
+    <aside class="auth-desktop__hero">
+      <section class="auth-carousel" *ngIf="slides().length; else heroFallback" data-testid="e2e-auth-carousel">
+        <div class="auth-carousel__card">
+          <div class="auth-carousel__copy">
+            <h1>« {{ currentSlide()?.title }} »</h1>
+            <p>{{ currentSlide()?.text }}</p>
+            <div class="auth-carousel__navs">
+              <button
+                type="button"
+                class="auth-carousel__nav"
+                aria-label="Visuel précédent"
+                (click)="prevSlide()">
+                <ion-icon name="chevron-back-outline" aria-hidden="true"></ion-icon>
+              </button>
+              <button
+                type="button"
+                class="auth-carousel__nav"
+                aria-label="Visuel suivant"
+                (click)="nextSlide()">
+                <ion-icon name="chevron-forward-outline" aria-hidden="true"></ion-icon>
+              </button>
+            </div>
+          </div>
+          <div class="auth-carousel__media">
+            <img
+              *ngIf="currentSlide()?.image"
+              [src]="currentSlide()?.image"
+              [alt]="currentSlide()?.title || ''"
+              class="auth-carousel__image" />
+          </div>
+          <div class="auth-carousel__caption">
+            <div>
+              <strong>{{ currentSlide()?.title }}</strong>
+              <p>{{ currentSlide()?.text }}</p>
+            </div>
+            <span *ngIf="supportHours()">{{ supportHours() }}</span>
           </div>
         </div>
+        <div class="auth-carousel__dots" role="tablist" aria-label="Visuels">
+          <button
+            type="button"
+            *ngFor="let slide of slides(); let i = index"
+            class="auth-carousel__dot"
+            [class.auth-carousel__dot--active]="i === slideIndex()"
+            [attr.aria-label]="'Visuel ' + (i + 1)"
+            (click)="goToSlide(i)">
+          </button>
+        </div>
+      </section>
+      <ng-template #heroFallback>
+        <div class="auth-hero-fallback">
+          <p class="auth-hero-fallback__eyebrow">{{ branding.tagline() }}</p>
+          <h1>Suivez vos achats, vos tontines et vos paiements</h1>
+          <p>Connectez-vous avec votre numéro de téléphone pour ouvrir votre espace client.</p>
+        </div>
+      </ng-template>
 
-        <div class="auth-desktop__grid2">
-          <app-elyk-outlined-field label="Prénom" icon="person-outline">
-            <ion-input formControlName="firstname" data-testid="e2e-auth-register-firstname"></ion-input>
-          </app-elyk-outlined-field>
-          <app-elyk-outlined-field label="Nom" icon="person-outline">
-            <ion-input formControlName="lastname" data-testid="e2e-auth-register-lastname"></ion-input>
-          </app-elyk-outlined-field>
-          <app-elyk-outlined-field label="Adresse" icon="home-outline">
-            <ion-input formControlName="address" data-testid="e2e-auth-register-address"></ion-input>
-          </app-elyk-outlined-field>
-          <app-elyk-locality-picker
-            formControlName="quarter"
-            label="Ma zone (Localités)"
-            [localities]="localities()"
-            [loading]="localitiesLoading()"
-            [loadError]="localitiesError()"
-            (retryLoad)="retryLocalities.emit()"
-            (customChange)="localityCustomChange.emit($event)">
-          </app-elyk-locality-picker>
-          <div>
-            <app-elyk-outlined-field label="Date de naissance" icon="calendar-outline">
+      <div class="auth-packs" *ngIf="showcaseCards().length" data-testid="e2e-auth-packs">
+        <button
+          type="button"
+          class="auth-pack"
+          *ngFor="let card of showcaseCards(); let i = index"
+          [class.auth-pack--active]="i === selectedPackIndex()"
+          (click)="selectPack(i)">
+          <img *ngIf="card.image" [src]="card.image" [alt]="card.title" class="auth-pack__image" />
+          <div class="auth-pack__body">
+            <h2>{{ card.title }}</h2>
+            <p>{{ card.subtitle }}</p>
+          </div>
+        </button>
+      </div>
+    </aside>
+
+    <main class="auth-desktop__panel">
+      <button
+        *ngIf="step() !== 'phone'"
+        type="button"
+        class="auth-desktop__back"
+        aria-label="Retour"
+        (click)="back.emit()">
+        <ion-icon name="arrow-back-outline"></ion-icon>
+        Retour
+      </button>
+
+      <div class="auth-desktop__card">
+        <h2 class="auth-desktop__title">{{ step() === 'phone' ? 'Espace Client' : title() }}</h2>
+        <p class="auth-desktop__subtitle">
+          <ng-container *ngIf="(step() === 'otp' || step() === 'register-otp' || step() === 'reset-otp') && otpReference(); else plainSubtitle">
+            Saisissez le code à 6 chiffres reçu par SMS associé à la référence
+            <strong class="otp-reference" data-testid="e2e-auth-otp-reference">{{ otpReference() }}</strong>
+          </ng-container>
+          <ng-template #plainSubtitle>{{ subtitle() }}</ng-template>
+        </p>
+
+        <form *ngIf="step() === 'phone'" [formGroup]="phoneForm()" (ngSubmit)="submitPhone.emit()">
+          <label class="auth-phone-label" for="auth-desktop-phone">Numéro de téléphone</label>
+          <div class="auth-phone">
+            <span class="auth-phone__prefix" aria-hidden="true">+228</span>
+            <app-elyk-outlined-field label="Numéro de téléphone" icon="call-outline">
               <ion-input
-                formControlName="dateOfBirth"
-                type="date"
-                (ionChange)="dateOfBirthChanged.emit()"
-                data-testid="e2e-auth-register-dob">
+                formControlName="phone"
+                type="tel"
+                inputmode="numeric"
+                placeholder="90 XX XX XX"
+                aria-describedby="auth-desktop-phone-error"
+                data-testid="e2e-auth-phone-input">
               </ion-input>
             </app-elyk-outlined-field>
-            <p class="field-error" *ngIf="dateOfBirthError()" role="alert" data-testid="e2e-auth-register-dob-error">
-              {{ dateOfBirthError() }}
-            </p>
           </div>
-          <app-elyk-outlined-field label="Occupation" icon="briefcase-outline">
-            <ion-input formControlName="occupation" data-testid="e2e-auth-register-occupation"></ion-input>
+          <p class="field-error" id="auth-desktop-phone-error" *ngIf="phoneError()" role="alert" data-testid="e2e-auth-phone-error">
+            {{ phoneError() }}
+          </p>
+          <div class="unavailable" *ngIf="appUnavailable()" data-testid="e2e-auth-unavailable">
+            <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
+            <p>{{ appUnavailableMessage() }}</p>
+          </div>
+          <div class="error" *ngIf="error()" role="alert">{{ error() }}</div>
+          <ion-button type="submit" expand="block" class="elyk-btn-gold auth-desktop__cta" [disabled]="phoneForm().invalid || isLoading()" data-testid="e2e-auth-phone-submit">
+            <ion-spinner *ngIf="isLoading()" name="crescent"></ion-spinner>
+            <span *ngIf="!isLoading()">Continuer</span>
+          </ion-button>
+        </form>
+
+        <app-auth-register-consent
+          *ngIf="step() === 'register-consent'"
+          [termsOpen]="termsOpen()"
+          [termsAccepted]="termsAccepted()"
+          [isLoading]="isLoading()"
+          [error]="error()"
+          (toggleTerms)="termsOpenChange.emit(!termsOpen())"
+          (termsAcceptedChange)="termsAcceptedChange.emit($event)"
+          (back)="back.emit()"
+          (continueRegistration)="continueRegistration.emit()">
+        </app-auth-register-consent>
+
+        <form *ngIf="step() === 'pin'" [formGroup]="pinForm()" (ngSubmit)="submitPin.emit()">
+          <app-elyk-outlined-field label="Code PIN" icon="lock-closed-outline">
+            <ion-input formControlName="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" data-testid="e2e-auth-pin-input"></ion-input>
           </app-elyk-outlined-field>
+          <div class="error" *ngIf="error()" role="alert">{{ error() }}</div>
+          <ion-button type="submit" expand="block" class="elyk-btn-gold auth-desktop__cta" [disabled]="pinForm().invalid || isLoading()" data-testid="e2e-auth-pin-submit">
+            <ion-spinner *ngIf="isLoading()" name="crescent"></ion-spinner>
+            <span *ngIf="!isLoading()">Se connecter</span>
+          </ion-button>
+          <button
+            type="button"
+            class="auth-text-link"
+            [disabled]="isLoading()"
+            (click)="forgotPin.emit()"
+            data-testid="e2e-auth-forgot-pin">
+            Code PIN oublié ?
+          </button>
+        </form>
+
+        <form *ngIf="step() === 'otp' || step() === 'register-otp' || step() === 'reset-otp'" [formGroup]="otpForm()" (ngSubmit)="submitOtp.emit()">
+          <app-elyk-outlined-field label="Code reçu par SMS" icon="chatbubble-ellipses-outline">
+            <ion-input formControlName="otp" type="text" inputmode="numeric" maxlength="6" placeholder="123456" data-testid="e2e-auth-otp-input"></ion-input>
+          </app-elyk-outlined-field>
+          <div class="error" *ngIf="error()" role="alert">{{ error() }}</div>
+          <ion-button type="submit" expand="block" class="elyk-btn-gold auth-desktop__cta" [disabled]="otpForm().invalid || isLoading()" data-testid="e2e-auth-otp-submit">
+            <ion-spinner *ngIf="isLoading()" name="crescent"></ion-spinner>
+            <span *ngIf="!isLoading()">Vérifier</span>
+          </ion-button>
+          <button
+            type="button"
+            class="otp-resend"
+            [disabled]="!canResendOtp()"
+            (click)="resendOtp.emit()"
+            data-testid="e2e-auth-otp-resend">
+            {{ resendLabel() }}
+          </button>
+        </form>
+
+        <form *ngIf="step() === 'setup-pin'" [formGroup]="setupPinForm()" (ngSubmit)="submitSetupPin.emit()">
+          <app-elyk-outlined-field label="Nouveau code PIN" icon="lock-closed-outline">
+            <ion-input formControlName="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" data-testid="e2e-auth-setup-pin-input"></ion-input>
+          </app-elyk-outlined-field>
+          <app-elyk-outlined-field label="Confirmer le PIN" icon="lock-closed-outline">
+            <ion-input formControlName="confirmPin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" data-testid="e2e-auth-setup-pin-confirm"></ion-input>
+          </app-elyk-outlined-field>
+          <div class="error" *ngIf="error()" role="alert">{{ error() }}</div>
+          <ion-button type="submit" expand="block" class="elyk-btn-gold auth-desktop__cta" [disabled]="setupPinForm().invalid || isLoading()" data-testid="e2e-auth-setup-pin-submit">
+            <ion-spinner *ngIf="isLoading()" name="crescent"></ion-spinner>
+            <span *ngIf="!isLoading()">Activer mon compte</span>
+          </ion-button>
+        </form>
+
+        <form *ngIf="step() === 'reset-pin'" [formGroup]="setupPinForm()" (ngSubmit)="submitResetPin.emit()">
+          <app-elyk-outlined-field label="Nouveau code PIN" icon="lock-closed-outline">
+            <ion-input formControlName="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" data-testid="e2e-auth-reset-pin-input"></ion-input>
+          </app-elyk-outlined-field>
+          <app-elyk-outlined-field label="Confirmer le PIN" icon="lock-closed-outline">
+            <ion-input formControlName="confirmPin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" data-testid="e2e-auth-reset-pin-confirm"></ion-input>
+          </app-elyk-outlined-field>
+          <div class="error" *ngIf="error()" role="alert">{{ error() }}</div>
+          <ion-button type="submit" expand="block" class="elyk-btn-gold auth-desktop__cta" [disabled]="setupPinForm().invalid || isLoading()" data-testid="e2e-auth-reset-pin-submit">
+            <ion-spinner *ngIf="isLoading()" name="crescent"></ion-spinner>
+            <span *ngIf="!isLoading()">Enregistrer mon code PIN</span>
+          </ion-button>
+        </form>
+
+        <form
+          *ngIf="step() === 'register-form'"
+          class="auth-desktop__register"
+          [formGroup]="registerForm()"
+          (ngSubmit)="submitRegisterForm.emit()"
+          data-testid="e2e-auth-register-form">
+          <div class="photo-field">
+            <span class="photo-field__label">Photo de profil</span>
+            <div class="photo-capture">
+              <img *ngIf="profilPhotoDataUrl()" [src]="profilPhotoDataUrl()" alt="Aperçu photo de profil" class="photo-preview" />
+              <label class="photo-capture__btn" for="profilPhotoDesktop">
+                {{ profilPhotoDataUrl() ? 'Changer la photo' : 'Choisir une photo' }}
+              </label>
+              <input
+                id="profilPhotoDesktop"
+                class="sr-only"
+                type="file"
+                accept="image/*"
+                (change)="profilPhotoSelected.emit($event)"
+                data-testid="e2e-auth-register-photo" />
+            </div>
+          </div>
+
+          <div class="auth-desktop__grid2">
+            <app-elyk-outlined-field label="Prénom" icon="person-outline">
+              <ion-input formControlName="firstname" data-testid="e2e-auth-register-firstname"></ion-input>
+            </app-elyk-outlined-field>
+            <app-elyk-outlined-field label="Nom" icon="person-outline">
+              <ion-input formControlName="lastname" data-testid="e2e-auth-register-lastname"></ion-input>
+            </app-elyk-outlined-field>
+            <app-elyk-outlined-field label="Adresse" icon="home-outline">
+              <ion-input formControlName="address" data-testid="e2e-auth-register-address"></ion-input>
+            </app-elyk-outlined-field>
+            <app-elyk-locality-picker
+              formControlName="quarter"
+              label="Ma zone (Localités)"
+              [localities]="localities()"
+              [loading]="localitiesLoading()"
+              [loadError]="localitiesError()"
+              (retryLoad)="retryLocalities.emit()"
+              (customChange)="localityCustomChange.emit($event)">
+            </app-elyk-locality-picker>
+            <div>
+              <app-elyk-outlined-field label="Date de naissance" icon="calendar-outline">
+                <ion-input
+                  formControlName="dateOfBirth"
+                  type="date"
+                  (ionChange)="dateOfBirthChanged.emit()"
+                  data-testid="e2e-auth-register-dob">
+                </ion-input>
+              </app-elyk-outlined-field>
+              <p class="field-error" *ngIf="dateOfBirthError()" role="alert" data-testid="e2e-auth-register-dob-error">
+                {{ dateOfBirthError() }}
+              </p>
+            </div>
+            <app-elyk-outlined-field label="Occupation" icon="briefcase-outline">
+              <ion-input formControlName="occupation" data-testid="e2e-auth-register-occupation"></ion-input>
+            </app-elyk-outlined-field>
+          </div>
+
+          <div class="error" *ngIf="error()" role="alert">{{ error() }}</div>
+          <ion-button type="submit" expand="block" class="elyk-btn-gold auth-desktop__cta" [disabled]="registerForm().invalid || isLoading()" data-testid="e2e-auth-register-continue">
+            Continuer
+          </ion-button>
+        </form>
+
+        <form *ngIf="step() === 'register-pin'" [formGroup]="registerPinForm()" (ngSubmit)="submitRegisterPin.emit()">
+          <app-elyk-outlined-field label="Nouveau code PIN" icon="lock-closed-outline">
+            <ion-input formControlName="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" data-testid="e2e-auth-register-pin"></ion-input>
+          </app-elyk-outlined-field>
+          <app-elyk-outlined-field label="Confirmer le PIN" icon="lock-closed-outline">
+            <ion-input formControlName="confirmPin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" data-testid="e2e-auth-register-pin-confirm"></ion-input>
+          </app-elyk-outlined-field>
+          <div class="error" *ngIf="error()" role="alert">{{ error() }}</div>
+          <ion-button type="submit" expand="block" class="elyk-btn-gold auth-desktop__cta" [disabled]="registerPinForm().invalid || isLoading()" data-testid="e2e-auth-register-submit">
+            <ion-spinner *ngIf="isLoading()" name="crescent"></ion-spinner>
+            <span *ngIf="!isLoading()">Créer mon compte</span>
+          </ion-button>
+        </form>
+
+        <p class="elyk-page-footer-hint" *ngIf="step() === 'phone'">{{ phoneHint() }}</p>
+        <div class="auth-help" *ngIf="step() === 'phone'" data-testid="e2e-auth-help">
+          <ion-icon name="headset-outline" aria-hidden="true"></ion-icon>
+          <div>
+            <strong>Besoin d’aide pour accéder ?</strong>
+            <p *ngIf="branding.supportPhone()">Appelez {{ branding.supportPhone() }}.</p>
+            <p *ngIf="supportHours() || branding.address()">{{ supportHours() || branding.address() }}</p>
+          </div>
         </div>
+        <p class="auth-legal-note" *ngIf="step() === 'phone'">
+          {{ branding.displayName() }} veille à la stricte confidentialité de vos données personnelles et commerciales.
+        </p>
+        <app-legal-links *ngIf="step() === 'phone'"></app-legal-links>
+        <p class="auth-version" data-testid="e2e-auth-version">Version {{ appVersion() }}</p>
+      </div>
+    </main>
+  </div>
 
-        <div class="error" *ngIf="error()" role="alert">{{ error() }}</div>
-        <ion-button type="submit" expand="block" class="elyk-btn-navy" [disabled]="registerForm().invalid || isLoading()" data-testid="e2e-auth-register-continue">
-          Continuer
-        </ion-button>
-      </form>
-
-      <form *ngIf="step() === 'register-pin'" [formGroup]="registerPinForm()" (ngSubmit)="submitRegisterPin.emit()">
-        <app-elyk-outlined-field label="Nouveau code PIN" icon="lock-closed-outline">
-          <ion-input formControlName="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" data-testid="e2e-auth-register-pin"></ion-input>
-        </app-elyk-outlined-field>
-        <app-elyk-outlined-field label="Confirmer le PIN" icon="lock-closed-outline">
-          <ion-input formControlName="confirmPin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" data-testid="e2e-auth-register-pin-confirm"></ion-input>
-        </app-elyk-outlined-field>
-        <div class="error" *ngIf="error()" role="alert">{{ error() }}</div>
-        <ion-button type="submit" expand="block" class="elyk-btn-navy" [disabled]="registerPinForm().invalid || isLoading()" data-testid="e2e-auth-register-submit">
-          <ion-spinner *ngIf="isLoading()" name="crescent"></ion-spinner>
-          <span *ngIf="!isLoading()">Créer mon compte</span>
-        </ion-button>
-      </form>
-
-      <p class="elyk-page-footer-hint" *ngIf="step() === 'phone'">{{ phoneHint() }}</p>
-      <app-legal-links *ngIf="step() === 'phone'"></app-legal-links>
-      <p class="auth-version" data-testid="e2e-auth-version">Version {{ appVersion() }}</p>
-    </div>
-  </main>
+  <footer class="auth-desktop__footer">
+    <p>© {{ year }} {{ branding.displayName() }}. Tous droits réservés.</p>
+    <app-legal-links></app-legal-links>
+    <p class="auth-powered">Propulsé par Elykia</p>
+  </footer>
 </div>

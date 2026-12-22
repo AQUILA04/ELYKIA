@@ -18,15 +18,14 @@
 
 <ng-template #mobileView>
 <ion-content class="page-content catalog-page" data-testid="e2e-catalog-page">
-  <app-elyk-page-header
-    eyebrow="ESPACE CLIENT"
-    title="Nouvelle commande"
-    subtitle="Choisissez vos produits alimentaires">
-    <a slot="end" class="catalog-cart-btn" routerLink="/cart" data-testid="e2e-catalog-cart-btn" aria-label="Panier">
+  <app-mobile-header [showSearch]="false"></app-mobile-header>
+  <div class="catalog-mobile-head">
+    <h1>Catalogue</h1>
+    <a class="catalog-cart-btn" routerLink="/cart" data-testid="e2e-catalog-cart-btn" aria-label="Panier">
       <ion-icon name="cart-outline" aria-hidden="true"></ion-icon>
       <span class="catalog-cart-badge" *ngIf="cartCount > 0">{{ cartCount }}</span>
     </a>
-  </app-elyk-page-header>
+  </div>
 
   <div class="catalog-body">
     <div class="catalog-toolbar elyk-animate">

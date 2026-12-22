@@ -27,11 +27,7 @@ export class CustomerNotificationInboxService implements OnDestroy {
           return of(0);
         }
         return timer(0, POLL_MS).pipe(
-          switchMap(() =>
-            this.api.getUnreadNotificationCount().pipe(
-              catchError(() => of({ count: 0 })),
-            ),
-          ),
+          switchMap(() => this.readUnreadCount()),
         );
       }),
     ).subscribe((res) => {
@@ -52,9 +48,7 @@ export class CustomerNotificationInboxService implements OnDestroy {
       this.unreadSubject.next(0);
       return;
     }
-    this.api.getUnreadNotificationCount().pipe(
-      catchError(() => of({ count: 0 })),
-    ).subscribe((res) => this.unreadSubject.next(res.count ?? 0));
+    this.readUnreadCount().subscribe((res) => this.unreadSubject.next(res.count ?? 0));
   }
 
   setUnreadCount(count: number): void {
@@ -63,5 +57,14 @@ export class CustomerNotificationInboxService implements OnDestroy {
 
   ngOnDestroy(): void {
     this.pollSub?.unsubscribe();
+  }
+
+  private readUnreadCount() {
+    if (typeof this.api.getUnreadNotificationCount !== 'function') {
+      return of({ count: 0 });
+    }
+    return this.api.getUnreadNotificationCount().pipe(
+      catchError(() => of({ count: 0 })),
+    );
   }
 }

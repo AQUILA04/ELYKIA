@@ -1,14 +1,14 @@
 import { Component, OnDestroy, OnInit , inject} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { CustomerApiService } from '../../shared/services/customer-api.service';
 import { CartService } from '../../shared/services/cart.service';
 import { CustomerArticle, CustomerArticleType } from '../../shared/models/customer.model';
 import { CustomerTabBarComponent } from '../../shared/layout/customer-tab-bar/customer-tab-bar.component';
 import { articleDisplayName } from '../../shared/utils/article-display';
-import { ElykPageHeaderComponent } from '../../shared/ui';
+import { MobileHeaderComponent } from '../../shared/layout/mobile-header/mobile-header.component';
 
 /** Page Catalogue — Type C. */
 import { LayoutService } from '../../shared/layout/layout.service';
@@ -18,12 +18,13 @@ import { IfUnitPriceDirective } from '../../shared/directives/if-unit-price.dire
   selector: 'app-catalog',
   standalone: true,
   imports: [
-    CatalogDesktopComponent, CommonModule, IonicModule, RouterModule, CustomerTabBarComponent, ElykPageHeaderComponent, IfUnitPriceDirective],
+    CatalogDesktopComponent, CommonModule, IonicModule, RouterModule, CustomerTabBarComponent, MobileHeaderComponent, IfUnitPriceDirective],
   templateUrl: './catalog.page.html',
   styleUrls: ['./catalog.page.scss'],
 })
 export class CatalogPage implements OnInit, OnDestroy {
   readonly layout = inject(LayoutService);
+  private readonly route = inject(ActivatedRoute);
   articles: CustomerArticle[] = [];
   topTypes: CustomerArticleType[] = [];
   selectedCategory = '';
@@ -38,6 +39,10 @@ export class CatalogPage implements OnInit, OnDestroy {
   constructor(private api: CustomerApiService, private cart: CartService) {}
 
   ngOnInit(): void {
+    const query = this.route.snapshot.queryParamMap.get('q')?.trim();
+    if (query) {
+      this.searchTerm = query;
+    }
     this.loadArticles();
     this.api.getTopArticleTypes().subscribe({
       next: (types) => { this.topTypes = types; },

@@ -13,6 +13,8 @@ on:
       - '.github/scripts/resolve-backend-test-filter.py'
       - '.github/scripts/check-flyway-versions.py'
       - '.github/scripts/detect-ci-stacks.sh'
+      - '.github/scripts/mvn-ci.sh'
+      - '.github/maven/**'
   workflow_dispatch:
     inputs:
       sha:
@@ -115,13 +117,13 @@ jobs:
 
       - name: Run backend quality gate (full)
         if: steps.scope.outputs.mode == 'full'
-        run: mvn -B -T 1C verify --file backend/pom.xml
+        run: bash .github/scripts/mvn-ci.sh -B -T 1C verify --file backend/pom.xml
 
       - name: Run backend selective module tests (PR)
         if: steps.scope.outputs.mode == 'selective'
         run: |
           echo "Selective Spring Modulith test filter: ${{ steps.scope.outputs.test_filter }}"
-          mvn -B -T 1C test -Djacoco.skip=true -Dsurefire.failIfNoSpecifiedTests=false \
+          bash .github/scripts/mvn-ci.sh -B -T 1C test -Djacoco.skip=true -Dsurefire.failIfNoSpecifiedTests=false \
             -Dtest="${{ steps.scope.outputs.test_filter }}" --file backend/pom.xml
 
       - name: Publish JaCoCo coverage report

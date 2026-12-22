@@ -26,9 +26,11 @@ describe('PurchaseDetailPage', () => {
               dailyPayment: 400,
               status: 'INPROGRESS',
               items: [],
+              recoveries: [],
               paidInstallmentCount: 0,
               installmentCount: 12,
             }),
+            getRecoveries: () => of([]),
           },
         },
       ],
@@ -42,5 +44,19 @@ describe('PurchaseDetailPage', () => {
     expect(fixture.componentInstance.statusLabel).toBe('EN COURS');
     expect(fixture.componentInstance.canPay).toBeTrue();
     expect(fixture.componentInstance.paymentQueryParams).toEqual({ amount: 400, installment: 1 });
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Reste à payer');
+    expect(el.textContent).toContain('400');
+  });
+
+  it('caps multi-mise amounts at the remaining balance', () => {
+    fixture.detectChanges();
+    fixture.componentInstance.purchase = {
+      ...(fixture.componentInstance.purchase as NonNullable<typeof fixture.componentInstance.purchase>),
+      dailyPayment: 100,
+      remainingAmount: 250,
+    };
+    expect(fixture.componentInstance.payAmount(3)).toBe(250);
+    expect(fixture.componentInstance.payAmount(1)).toBe(100);
   });
 });

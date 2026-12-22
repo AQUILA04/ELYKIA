@@ -1,4 +1,10 @@
-import { DEFAULT_POST_LOGIN_URL, readReturnUrlFromLocation, sanitizeReturnUrl } from './return-url';
+import {
+  DEFAULT_DESKTOP_POST_LOGIN_URL,
+  DEFAULT_POST_LOGIN_URL,
+  defaultPostLoginUrl,
+  readReturnUrlFromLocation,
+  sanitizeReturnUrl,
+} from './return-url';
 
 describe('return-url', () => {
   describe('sanitizeReturnUrl', () => {
@@ -46,7 +52,10 @@ describe('return-url', () => {
     it('returns null without returnUrl', () => {
       history.pushState({}, '', '/auth');
       expect(readReturnUrlFromLocation()).toBeNull();
-      expect(DEFAULT_POST_LOGIN_URL).toBe('/dashboard');
+      expect(DEFAULT_POST_LOGIN_URL).toBe('/home');
+      expect(DEFAULT_DESKTOP_POST_LOGIN_URL).toBe('/home');
+      expect(defaultPostLoginUrl(false)).toBe('/home');
+      expect(defaultPostLoginUrl(true)).toBe('/home');
     });
   });
 });

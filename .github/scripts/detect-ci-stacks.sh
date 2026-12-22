@@ -34,6 +34,8 @@ BACKEND_PATHS=(
   '.github/workflows/ci-backend.yml'
   '.github/scripts/resolve-backend-test-filter.py'
   '.github/scripts/check-flyway-versions.py'
+  '.github/scripts/mvn-ci.sh'
+  '.github/maven/**'
   "${SHARED_PATHS[@]}"
 )
 

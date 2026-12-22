@@ -141,6 +141,20 @@ public class CustomerPortalService {
         return packCatalogService.listPublishedForAgency(sessionId, client.getAgencyId());
     }
 
+    /** Vitrine publique avant connexion : nom, description, visuel. Aucun prix ni coût. */
+    public List<com.optimize.elykia.customer.web.dto.CustomerShowcasePackDto> listPublicShowcasePacks() {
+        if (packCatalogService == null) {
+            return List.of();
+        }
+        return packCatalogService.listPublishedShowcase().stream()
+                .map(p -> new com.optimize.elykia.customer.web.dto.CustomerShowcasePackDto(
+                        p.id(),
+                        p.name(),
+                        p.description(),
+                        null))
+                .toList();
+    }
+
     public static final double TONTINE_MIN_DAILY_STAKE = 100.0;
 
     public CustomerDashboardDto getDashboard() {

@@ -1,12 +1,10 @@
-
 <app-elyk-desktop-page
-  eyebrow="ESPACE CLIENT"
-  title="Mon panier"
+  title="Mon panier & Validation de commande"
   subtitle="Vérifiez vos articles avant de commander"
   [showBack]="true"
   (back)="back.emit()"
   data-testid="e2e-cart-desktop">
-  <button *ngIf="lines().length" slot="actions" type="button" class="desk-chip" data-testid="e2e-cart-clear" (click)="clear.emit()">Vider</button>
+  <a slot="actions" routerLink="/catalog" class="back-catalog">Continuer mes achats au catalogue</a>
 
   <div class="empty-state" *ngIf="lines().length === 0" data-testid="e2e-cart-empty">
     <ion-icon name="cart-outline" class="empty-icon"></ion-icon>
@@ -15,41 +13,41 @@
   </div>
 
   <div class="elyk-desktop-grid elyk-desktop-grid--sidebar" *ngIf="lines().length > 0">
-    <div class="elyk-table-wrap">
-      <table class="elyk-table">
-        <thead><tr><th>Article</th><th>Quantité</th><th class="num" *appIfUnitPrice>Prix unit.</th><th class="num" *appIfUnitPrice>Total</th><th></th></tr></thead>
-        <tbody>
-          <tr *ngFor="let line of lines()" [attr.data-testid]="'e2e-cart-line-' + line.article.id">
-            <td>{{ label()(line.article) }}</td>
-            <td>
-              <div class="desk-qty">
-                <button type="button" (click)="decrement.emit(line)">−</button>
-                <span>{{ line.quantity }}</span>
-                <button type="button" (click)="increment.emit(line)">+</button>
-              </div>
-            </td>
-            <td class="num" *appIfUnitPrice>{{ line.article.creditSalePrice | number:'1.0-0' }} F</td>
-            <td class="num" *appIfUnitPrice>{{ lineTotal()(line) | number:'1.0-0' }} F</td>
-            <td><button type="button" class="desk-chip" (click)="remove.emit(line)">Retirer</button></td>
-          </tr>
-        </tbody>
-      </table>
+    <div class="desk-card">
+      <div class="cart-head">
+        <h2>Articles sélectionnés ({{ lines().length }})</h2>
+        <button type="button" class="desk-chip" data-testid="e2e-cart-clear" (click)="clear.emit()">Vider</button>
+      </div>
+      <article class="cart-line" *ngFor="let line of lines()" [attr.data-testid]="'e2e-cart-line-' + line.article.id">
+        <div class="cart-line__thumb">
+          <img *ngIf="line.article.imageUrl" [src]="line.article.imageUrl" [alt]="label()(line.article)" />
+          <ion-icon *ngIf="!line.article.imageUrl" name="cube-outline" aria-hidden="true"></ion-icon>
+        </div>
+        <div class="cart-line__info">
+          <strong>{{ label()(line.article) }}</strong>
+          <span *appIfUnitPrice>{{ line.article.creditSalePrice | number:'1.0-0' }} FCFA</span>
+        </div>
+        <div class="desk-qty">
+          <button type="button" (click)="decrement.emit(line)">−</button>
+          <span>{{ line.quantity }}</span>
+          <button type="button" (click)="increment.emit(line)">+</button>
+        </div>
+        <strong class="cart-line__total" *appIfUnitPrice>{{ lineTotal()(line) | number:'1.0-0' }} FCFA</strong>
+        <button type="button" class="desk-chip" (click)="remove.emit(line)">Retirer</button>
+      </article>
     </div>
+
     <aside class="desk-card elyk-aside-sticky" data-testid="e2e-cart-summary">
-      <h2 style="margin:0 0 12px;font-size:16px;">Résumé de la commande</h2>
-      <div class="summary-row"><span>Sous-total</span><span>{{ totalAmount() | number:'1.0-0' }} FCFA</span></div>
-      <div class="summary-row"><span>Frais de livraison</span><span style="color:#15803d;">Gratuit</span></div>
-      <div class="summary-total" data-testid="e2e-cart-total"><span>Total</span><strong>{{ totalAmount() | number:'1.0-0' }} FCFA</strong></div>
+      <h2>Mode de règlement</h2>
+      <p class="desk-muted">Crédit à la livraison. Votre commande sera validée par l'agence avant livraison.</p>
       <label class="field" *ngIf="purposes().length > 1" data-testid="e2e-cart-purpose">
         Type de crédit
         <select [value]="creditPurpose()" (change)="purposeChange.emit($any($event.target).value)">
           <option *ngFor="let item of purposes()" [value]="item.adhesionType">{{ purposeLabel(item.adhesionType) }} — plafond {{ item.creditCeiling | number:'1.0-0' }} F</option>
         </select>
       </label>
-      <div class="info-box" style="margin-top:16px;">
-        <ion-icon name="information-circle-outline"></ion-icon>
-        <p>Le crédit démarre à la livraison. Votre commande sera validée par l'agence avant livraison.</p>
-      </div>
+      <div class="summary-row"><span>Sous-total articles</span><span>{{ totalAmount() | number:'1.0-0' }} FCFA</span></div>
+      <div class="summary-total" data-testid="e2e-cart-total"><span>Total commande</span><strong>{{ totalAmount() | number:'1.0-0' }} FCFA</strong></div>
       <div class="info-box" *ngIf="renewalRequired()" data-testid="e2e-cart-renewal-banner">
         <ion-icon name="alert-circle-outline"></ion-icon>
         <p>Votre dossier doit être mis à jour pour 2027 — rapprochez-vous de votre commercial ou de votre agence avant de passer une nouvelle commande.</p>
@@ -57,7 +55,7 @@
       <p class="elyk-form-error" *ngIf="error()">{{ error() }}</p>
       <ion-button expand="block" class="elyk-btn-gold" data-testid="e2e-cart-submit" [disabled]="isSubmitting() || renewalRequired()" (click)="submit.emit()">
         <ion-spinner *ngIf="isSubmitting()" name="crescent"></ion-spinner>
-        <span *ngIf="!isSubmitting()">Passer la commande</span>
+        <span *ngIf="!isSubmitting()">Confirmer la commande à crédit</span>
       </ion-button>
     </aside>
   </div>

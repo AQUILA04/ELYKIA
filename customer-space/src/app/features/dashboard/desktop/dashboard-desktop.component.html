@@ -1,7 +1,6 @@
 <app-elyk-desktop-page
-  eyebrow="ESPACE CLIENT"
-  [title]="'Bonjour, ' + displayName()"
-  subtitle="Votre crédit et vos prochaines échéances"
+  title="Tableau de bord"
+  [subtitle]="'Bienvenue sur votre espace client ' + displayName()"
   data-testid="e2e-dashboard-desktop">
   <div *ngIf="isLoading()" class="elyk-skeleton-card">
     <ion-skeleton-text animated style="width:50%;height:18px;"></ion-skeleton-text>
@@ -35,56 +34,99 @@
     </div>
 
     <ng-container *ngIf="dashboard()!.activationStatus !== 'PENDING'; else pendingOnly">
-      <div class="elyk-kpi-row" data-testid="e2e-dashboard-kpis">
-        <app-elyk-kpi-card label="Crédit total" [value]="fmt(dashboard()!.totalCreditAmount)" icon="wallet-outline"></app-elyk-kpi-card>
-        <app-elyk-kpi-card label="Déjà payé" [value]="fmt(dashboard()!.totalPaidAmount)" icon="checkmark-circle-outline" variant="success"></app-elyk-kpi-card>
-        <app-elyk-kpi-card label="Restant" [value]="fmt(dashboard()!.totalRemainingAmount)" icon="hourglass-outline" variant="gold"></app-elyk-kpi-card>
-        <app-elyk-kpi-card label="Prochaine échéance" [value]="fmt(dashboard()!.nextPaymentAmount)" [hint]="formattedNextDate()" icon="calendar-outline"></app-elyk-kpi-card>
+      <div class="dash-top">
+        <div class="elyk-kpi-row elyk-kpi-row--3" data-testid="e2e-dashboard-kpis">
+          <app-elyk-kpi-card
+            label="Mes achats à crédit"
+            [value]="dashboard()!.activeCreditCount + (dashboard()!.activeCreditCount > 1 ? ' en cours' : ' en cours')"
+            [hint]="purchaseHint()"
+            icon="bag-handle-outline">
+          </app-elyk-kpi-card>
+          <app-elyk-kpi-card
+            label="Épargne tontine"
+            [value]="tontine ? fmt(tontine.totalContribution) : '—'"
+            [hint]="tontineHint()"
+            icon="wallet-outline"
+            variant="gold">
+          </app-elyk-kpi-card>
+          <app-elyk-kpi-card
+            label="Dernière activité"
+            [value]="lastActivityLabel()"
+            [hint]="lastActivityHint()"
+            icon="time-outline">
+          </app-elyk-kpi-card>
+        </div>
+
+        <a class="promo" *ngIf="promoSlide() as slide" routerLink="/tontines" data-testid="e2e-dashboard-promo">
+          <div class="promo__copy">
+            <h2>{{ slide.title }}</h2>
+            <p>{{ slide.text }}</p>
+            <span class="promo__cta">Voir les lots</span>
+          </div>
+          <img *ngIf="slide.image" [src]="slide.image" [alt]="slide.title" class="promo__image" />
+        </a>
       </div>
 
-      <div class="elyk-desktop-grid elyk-desktop-grid--sidebar" style="margin-top:24px;">
-        <app-credit-progress-card
-          data-testid="e2e-dashboard-credit-card"
-          [reference]="creditReference()"
-          [totalAmount]="dashboard()!.totalCreditAmount"
-          [paidAmount]="dashboard()!.totalPaidAmount"
-          [remainingAmount]="dashboard()!.totalRemainingAmount"
-          [progressPercent]="dashboard()!.progressPercent"
-          [nextPaymentAmount]="dashboard()!.nextPaymentAmount"
-          [nextPaymentDate]="formattedNextDate()">
-        </app-credit-progress-card>
+      <div class="elyk-desktop-grid elyk-desktop-grid--sidebar">
+        <div>
+          <div class="elyk-section-head">
+            <h2>Mes dernières opérations</h2>
+            <a routerLink="/purchases">Voir tout</a>
+          </div>
+          <div class="elyk-table-wrap" *ngIf="dashboard()!.recentActivities.length > 0" data-testid="e2e-dashboard-activities">
+            <table class="elyk-table">
+              <thead><tr><th>Date</th><th>Produit / opération</th><th>Type</th><th class="num">Montant</th></tr></thead>
+              <tbody>
+                <tr *ngFor="let a of dashboard()!.recentActivities">
+                  <td>{{ a.date | date:'dd/MM/yyyy' }}</td>
+                  <td>{{ a.label }}</td>
+                  <td>{{ activityType(a.type) }}</td>
+                  <td class="num">{{ a.amount | number:'1.0-0' }} FCFA</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="empty-state" *ngIf="dashboard()!.recentActivities.length === 0">
+            <ion-icon name="time-outline" class="empty-icon"></ion-icon>
+            <p class="empty-title">Aucune activité récente</p>
+          </div>
+        </div>
 
-        <aside class="desk-card elyk-aside-sticky" data-testid="e2e-dashboard-quick-actions">
-          <h2 style="margin:0 0 14px;font-size:16px;">Actions rapides</h2>
-          <div class="qa-list">
-            <a class="qa-btn" [class.qa-btn--disabled]="!canPayNext()" [routerLink]="canPayNext() ? ['/payment', dashboard()!.nextPaymentCreditId] : null" [queryParams]="paymentQueryParams()" data-testid="e2e-dashboard-pay-btn">
-              <ion-icon name="cash-outline"></ion-icon><span>Payer</span>
+        <aside class="balance desk-card elyk-aside-sticky" data-testid="e2e-dashboard-quick-actions">
+          <ng-container *ngIf="tontine; else creditAside">
+            <p class="balance__eyebrow">Mon solde tontine</p>
+            <strong class="balance__amount" data-testid="e2e-dashboard-tontine-balance">{{ fmt(tontine.totalContribution) }}</strong>
+            <p class="desk-muted">Solde disponible : {{ fmt(tontine.availableContribution) }}</p>
+            <a
+              class="balance__cta"
+              [routerLink]="['/tontines', tontine.memberId, 'payment']"
+              data-testid="e2e-dashboard-tontine-pay-btn">
+              Effectuer un versement
             </a>
-            <a class="qa-btn" routerLink="/catalog"><ion-icon name="bag-add-outline"></ion-icon><span>Commander</span></a>
-            <a class="qa-btn" routerLink="/purchases"><ion-icon name="receipt-outline"></ion-icon><span>Achats</span></a>
-            <a class="qa-btn" routerLink="/tontines" data-testid="e2e-dashboard-tontine-btn"><ion-icon name="albums-outline"></ion-icon><span>Tontine</span></a>
-            <a *ngIf="showAdhesions()" class="qa-btn" routerLink="/adhesions" data-testid="e2e-dashboard-adhesions-link"><ion-icon name="card-outline"></ion-icon><span>Adhésions</span></a>
+          </ng-container>
+          <ng-template #creditAside>
+            <p class="balance__eyebrow">Crédit restant</p>
+            <strong class="balance__amount">{{ fmt(dashboard()!.totalRemainingAmount) }}</strong>
+            <p class="desk-muted" *ngIf="formattedNextDate()">Prochaine échéance : {{ formattedNextDate() }}</p>
+          </ng-template>
+
+          <div class="qa-list">
+            <a
+              class="qa-btn"
+              [class.qa-btn--disabled]="!canPayNext()"
+              [routerLink]="canPayNext() ? ['/payment', dashboard()!.nextPaymentCreditId] : null"
+              [queryParams]="paymentQueryParams()"
+              data-testid="e2e-dashboard-pay-btn">
+              Payer le crédit
+            </a>
+            <a class="qa-btn qa-btn--ghost" routerLink="/catalog">Commander</a>
+            <a class="qa-btn qa-btn--ghost" routerLink="/tontines" data-testid="e2e-dashboard-tontine-btn">Tontine</a>
+            <a *ngIf="showAdhesions()" class="qa-btn qa-btn--ghost" routerLink="/adhesions" data-testid="e2e-dashboard-adhesions-link">Adhésions</a>
+          </div>
+          <div data-testid="e2e-dashboard-credit-card" class="sr-only">
+            {{ creditReference() }}
           </div>
         </aside>
-      </div>
-
-      <div class="elyk-section-head"><h2>Activités récentes</h2></div>
-      <div class="elyk-table-wrap" *ngIf="dashboard()!.recentActivities.length > 0" data-testid="e2e-dashboard-activities">
-        <table class="elyk-table">
-          <thead><tr><th>Type</th><th>Libellé</th><th>Date</th><th class="num">Montant</th></tr></thead>
-          <tbody>
-            <tr *ngFor="let a of dashboard()!.recentActivities">
-              <td>{{ a.type === 'RECOVERY' ? 'Paiement' : 'Commande' }}</td>
-              <td>{{ a.label }}</td>
-              <td>{{ a.date | date:'dd/MM/yyyy' }}</td>
-              <td class="num">{{ a.amount | number:'1.0-0' }} F</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="empty-state" *ngIf="dashboard()!.recentActivities.length === 0">
-        <ion-icon name="time-outline" class="empty-icon"></ion-icon>
-        <p class="empty-title">Aucune activité récente</p>
       </div>
     </ng-container>
 

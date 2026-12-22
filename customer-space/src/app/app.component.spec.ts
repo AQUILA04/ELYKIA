@@ -41,7 +41,7 @@ describe('AppComponent', () => {
       providers: [
         { provide: CustomerSessionService, useValue: sessionMock },
         { provide: UserJournalService, useValue: journal },
-        LayoutService,
+        { provide: LayoutService, useValue: { isDesktop: () => false, refresh: () => undefined } },
       ],
     }).compileComponents();
 
@@ -66,7 +66,7 @@ describe('AppComponent', () => {
 
     fixture.detectChanges();
     tick(1);
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/dashboard', { replaceUrl: true });
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/home', { replaceUrl: true });
     history.pushState({}, '', '/');
     delete (window as Window & { __E2E__?: boolean }).__E2E__;
   }));

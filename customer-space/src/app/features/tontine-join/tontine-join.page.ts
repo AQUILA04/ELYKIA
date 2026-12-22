@@ -17,7 +17,8 @@ import {
   createMobileMoneyPaymentForm,
   mobileMoneySubmitErrorMessage,
 } from '../../shared/utils/mobile-money-form';
-import { ElykPageHeaderComponent, ElykOutlinedFieldComponent } from '../../shared/ui';
+import { ElykOutlinedFieldComponent } from '../../shared/ui';
+import { MobileHeaderComponent } from '../../shared/layout/mobile-header/mobile-header.component';
 import { MobileMoneyRecipientsCardComponent } from '../../shared/components/mobile-money-recipients-card/mobile-money-recipients-card.component';
 import { PaymentProofPickerComponent } from '../../shared/components/payment-proof-picker/payment-proof-picker.component';
 import { PaymentCollectionComponent } from '../../shared/components/payment-collection/payment-collection.component';
@@ -37,7 +38,7 @@ import { TontineJoinDesktopComponent } from './desktop/tontine-join-desktop.comp
     IonicModule,
     ReactiveFormsModule,
     RouterModule,
-    ElykPageHeaderComponent,
+    MobileHeaderComponent,
     ElykOutlinedFieldComponent,
     MobileMoneyRecipientsCardComponent,
     PaymentProofPickerComponent,
@@ -143,6 +144,11 @@ export class TontineJoinPage implements ViewWillEnter {
     try {
       const sessionId = this.session?.id ? Number(this.session.id) : undefined;
       this.publishedPacks = await firstValueFrom(this.api.getPublishedTontinePacks(sessionId));
+      const requestedPack = Number(this.route.snapshot.queryParamMap.get('packId'));
+      const pack = this.publishedPacks.find((item) => item.id === requestedPack);
+      if (pack) {
+        this.selectPack(pack);
+      }
     } catch {
       this.publishedPacks = [];
     }

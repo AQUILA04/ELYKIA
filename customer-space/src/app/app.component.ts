@@ -7,7 +7,7 @@ import { CustomerBrandingService } from './shared/services/customer-branding.ser
 import { UnitPriceVisibilityService } from './shared/services/unit-price-visibility.service';
 import { LayoutService } from './shared/layout/layout.service';
 import { isE2eMode } from './shared/utils/e2e';
-import { DEFAULT_POST_LOGIN_URL, readReturnUrlFromLocation } from './shared/utils/return-url';
+import { defaultPostLoginUrl, readReturnUrlFromLocation } from './shared/utils/return-url';
 
 @Component({
   selector: 'app-root',
@@ -59,7 +59,7 @@ export class AppComponent implements OnInit, OnDestroy {
       if (!this.session.isAuthenticated) return;
       const path = window.location.pathname.replace(/\/$/, '') || '/';
       if (path === '/' || path === '/auth') {
-        void this.router.navigateByUrl(readReturnUrlFromLocation() ?? DEFAULT_POST_LOGIN_URL, {
+        void this.router.navigateByUrl(readReturnUrlFromLocation() ?? defaultPostLoginUrl(this.layout.isDesktop()), {
           replaceUrl: true,
         });
       }

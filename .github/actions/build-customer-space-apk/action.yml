@@ -116,7 +116,7 @@ runs:
         # @ionic/utils-fs → @types/fs-extra → @types/node@* (latest), which can 404
         # when npm publishes a broken/incomplete @types/node version.
         # E2E (Playwright) runs in ci-customer-space, not during APK packaging.
-        npm run build -- --configuration=production
+        COMPANY_SLUG="${COMPANY_SLUG:-amenouveve-yaveh}" npm run build -- --configuration=production
 
     # Before cap add/sync so the Android assets embed the verified www/.
     - name: Verify API URL in built bundle

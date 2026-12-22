@@ -93,15 +93,19 @@ export async function mockCustomerApi(page: Page): Promise<void> {
     (window as Window & { __E2E__?: boolean }).__E2E__ = true;
   });
 
+  await page.route('**/api/public/customer/showcase', async (route) => {
+    await route.fulfill(jsonResponse([]));
+  });
+
   await page.route('**/api/public/company/branding', async (route) => {
     await route.fulfill(
       jsonResponse({
         companyName: 'AMENOUVEVE-YAVEH',
-        shortName: 'Elykia',
+        shortName: 'Amenouveve-yaveh',
         tagline: 'Gestion Elykia',
-        address: null,
-        phone: null,
-        email: null,
+        address: 'Lomé',
+        phone: '+228 90 00 00 00',
+        email: 'support@optimizesolux.com',
         website: null,
         taxId: null,
         primaryColor: '#003366',
@@ -231,6 +235,11 @@ export async function mockCustomerApi(page: Page): Promise<void> {
 
     if (url.endsWith('/tontine/session/current') && method === 'GET') {
       await route.fulfill(jsonResponse(MOCK_TONTINE_SESSION));
+      return;
+    }
+
+    if (url.includes('/tontine/packs') && method === 'GET') {
+      await route.fulfill(jsonResponse([]));
       return;
     }
 
@@ -449,6 +458,11 @@ export async function mockRegistrationOnboardingFlow(page: Page): Promise<void> 
 
     if (url.includes('/auth/register') && method === 'POST') {
       await route.fulfill(jsonResponse({ ...MOCK_REGISTER_SESSION }));
+      return;
+    }
+
+    if (url.endsWith('/tontine/contributions') && method === 'GET') {
+      await route.fulfill(jsonResponse([]));
       return;
     }
 

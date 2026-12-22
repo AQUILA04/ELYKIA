@@ -1,14 +1,14 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
-import { ElykPageHeaderComponent } from '../../shared/ui';
+import { MobileHeaderComponent } from '../../shared/layout/mobile-header/mobile-header.component';
 import { CustomerBrandingService } from '../../shared/services/customer-branding.service';
 
 /** Règles de confidentialité — page publique (Play Console et navigateur). */
 @Component({
   selector: 'app-privacy',
   standalone: true,
-  imports: [IonicModule, ElykPageHeaderComponent, RouterLink],
+  imports: [IonicModule, MobileHeaderComponent, RouterLink],
   templateUrl: './privacy.page.html',
   styleUrls: ['./privacy.page.scss'],
 })

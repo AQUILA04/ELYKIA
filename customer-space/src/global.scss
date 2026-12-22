@@ -54,6 +54,13 @@ html, body {
   padding-bottom: calc(16px + env(safe-area-inset-bottom));
 }
 
+body:not(.elyk-desktop) {
+  ion-content:has(+ app-customer-tab-bar) .page-inner,
+  ion-content:has(+ app-customer-tab-bar) .onboarding-body {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -243,8 +250,8 @@ ion-title {
 .elyk-typec-body {
   position: relative;
   z-index: 2;
-  margin-top: -40px;
-  padding: 0 var(--elyk-space-4) calc(96px + env(safe-area-inset-bottom));
+  margin-top: 0;
+  padding: 16px var(--elyk-space-4) calc(96px + env(safe-area-inset-bottom));
 }
 
 /** Pied de page formulaire / CTA Type C. */
@@ -455,6 +462,23 @@ body.elyk-desktop {
     overscroll-behavior: contain;
   }
 
+  // Ionic pose l'outlet en absolute; sans ça il recouvre la barre de recherche.
+  #main-content > app-desktop-topbar,
+  #main-content > app-desktop-footer {
+    display: block;
+    position: relative;
+    z-index: 3;
+    flex-shrink: 0;
+  }
+
+  #main-content > ion-router-outlet {
+    position: relative !important;
+    inset: auto !important;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+  }
+
   app-customer-tab-bar,
   .elyk-pay-fab,
   .elyk-sticky-cta {
@@ -507,12 +531,30 @@ body.elyk-desktop {
   ion-button.elyk-btn-outline:hover {
     opacity: 0.92;
   }
+
+  ion-button.elyk-btn-gold,
+  .auth-desktop ion-button.elyk-btn-navy {
+    --background: var(--elyk-gold);
+    --background-activated: var(--elyk-gold);
+    --background-hover: var(--elyk-gold);
+    --color: var(--elyk-navy);
+    --border-radius: 999px;
+    --border-width: 0;
+    --box-shadow: none;
+    font-weight: 800;
+  }
+
+  .elyk-desktop-page__title,
+  .elyk-title-serif {
+    font-family: inherit;
+    font-weight: 800;
+  }
 }
 
 // Desktop shared layout primitives
 .elyk-desktop-shell {
   min-height: 100%;
-  background: var(--elyk-cream);
+  background: var(--elyk-page-bg, var(--elyk-cream));
   padding: 28px 32px 48px;
   box-sizing: border-box;
 }
@@ -550,6 +592,10 @@ body.elyk-desktop {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
+}
+
+.elyk-kpi-row--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .elyk-aside-sticky {
