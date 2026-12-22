@@ -91,3 +91,7 @@ user-guide/.generated/
 backend/src/main/resources/application-local.yml
 backend/src/main/resources/application-francis.yml
 backend/src/main/resources/application-jeff.yml
+
+# Playwright system E2E generated artifacts
+frontend/e2e/.auth/
+**/playwright-report-system/

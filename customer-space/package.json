@@ -18,6 +18,7 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:smoke": "playwright test --grep @smoke",
+    "test:e2e:system": "playwright test --config=playwright.system.config.ts",
     "prestart": "node scripts/ensure-firebase-config.mjs && node scripts/sync-app-version.mjs",
     "prebuild": "node scripts/ensure-firebase-config.mjs && node scripts/sync-app-version.mjs",
     "sync:version": "node scripts/sync-app-version.mjs",

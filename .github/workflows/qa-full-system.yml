@@ -1,0 +1,612 @@
+name: ELYKIA QA — Full System E2E Suite
+
+# Suite E2E fonctionnelle complète (Playwright sur Admin Web, Mobile Terrain SQLite et Espace Client)
+# contre le vrai Backend + PostgreSQL 15 (Flyway réel V000->V126, ddl-auto=none) + MinIO.
+#
+# Déclenchée uniquement manuellement, sur release, push release/** ou chaque dimanche à 02h00 GMT.
+# Ne ralentit pas les CI/CD quotidiens (ci-*.yml, cd-*.yml, e2e.yml).
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_layer:
+        description: Couche cible (all ou une couche précise)
+        required: false
+        default: all
+        type: choice
+        options:
+          - all
+          - layer-0
+          - layer-1
+          - layer-2
+          - layer-3
+          - layer-4
+      app_scope:
+        description: Périmètre applicatif
+        required: false
+        default: all
+        type: choice
+        options:
+          - all
+          - frontend
+          - mobile
+          - customer-space
+      fail_fast:
+        description: Arrêter les couches aval dès qu'une couche amont échoue
+        required: false
+        default: true
+        type: boolean
+  release:
+    types: [published, prereleased]
+  push:
+    branches:
+      - 'release/**'
+  schedule:
+    - cron: '0 2 * * 0'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-full-system-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  TARGET_LAYER: ${{ inputs.target_layer || 'all' }}
+  APP_SCOPE: ${{ inputs.app_scope || 'all' }}
+  FAIL_FAST: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.fail_fast) || 'true' }}
+
+jobs:
+  build-stack:
+    name: Job 0 — Build Backend & Static Clients
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Package backend JAR
+        run: mvn -B package -DskipTests --file backend/pom.xml
+
+      - name: Upload backend JAR
+        uses: actions/upload-artifact@v6
+        with:
+          name: e2e-backend-jar
+          path: backend/target/*.jar
+          retention-days: 1
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Build frontend static bundle
+        if: env.APP_SCOPE == 'all' || env.APP_SCOPE == 'frontend'
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build:e2e
+
+      - name: Upload frontend bundle
+        if: env.APP_SCOPE == 'all' || env.APP_SCOPE == 'frontend'
+        uses: actions/upload-artifact@v6
+        with:
+          name: e2e-frontend-dist
+          path: frontend/dist/optimize-elykia-ui/
+          retention-days: 1
+
+      - name: Build mobile static bundle
+        if: env.APP_SCOPE == 'all' || env.APP_SCOPE == 'mobile'
+        working-directory: mobile
+        run: |
+          npm ci
+          npm run build:e2e
+
+      - name: Upload mobile bundle
+        if: env.APP_SCOPE == 'all' || env.APP_SCOPE == 'mobile'
+        uses: actions/upload-artifact@v6
+        with:
+          name: e2e-mobile-www
+          path: mobile/www/
+          retention-days: 1
+
+      - name: Build customer-space static bundle
+        if: env.APP_SCOPE == 'all' || env.APP_SCOPE == 'customer-space'
+        working-directory: customer-space
+        run: |
+          npm ci
+          npm run build:e2e
+
+      - name: Upload customer-space bundle
+        if: env.APP_SCOPE == 'all' || env.APP_SCOPE == 'customer-space'
+        uses: actions/upload-artifact@v6
+        with:
+          name: e2e-customer-space-www
+          path: customer-space/www/
+          retention-days: 1
+
+  e2e-layer-0-foundation:
+    name: Wave 1 — Layer 0 Foundation (Admin Web)
+    needs: [build-stack]
+    if: (env.TARGET_LAYER == 'all' || env.TARGET_LAYER == 'layer-0') && (env.APP_SCOPE == 'all' || env.APP_SCOPE == 'frontend')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: oec
+          POSTGRES_USER: oec
+          POSTGRES_PASSWORD: elykia_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      minio:
+        image: bitnamilegacy/minio:2025.3.12-debian-12-r1
+        env:
+          MINIO_ROOT_USER: elykia_e2e
+          MINIO_ROOT_PASSWORD: elykia_e2e
+        ports:
+          - 9000:9000
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/download-artifact@v6
+        with:
+          name: e2e-backend-jar
+          path: backend/target/
+      - uses: actions/download-artifact@v6
+        with:
+          name: e2e-frontend-dist
+          path: frontend/dist/optimize-elykia-ui/
+      - name: Start backend (prod,e2e-system) & seed articles
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/oec
+          SPRING_DATASOURCE_USERNAME: oec
+          SPRING_DATASOURCE_PASSWORD: elykia_e2e
+          MINIO_ENDPOINT: http://localhost:9000
+          MINIO_ACCESS_KEY: elykia_e2e
+          MINIO_SECRET_KEY: elykia_e2e
+          LOCAL_SEED_PASSWORD: elykia_e2e_seed
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: oec
+          PGPASSWORD: elykia_e2e
+          PGDATABASE: oec
+        run: |
+          set -euo pipefail
+          export JWT_SECRET="$(openssl rand -base64 48 | tr -d '\n')"
+          JAR=$(ls backend/target/*.jar | grep -v 'original' | head -n1)
+          nohup java -jar "$JAR" --spring.profiles.active=prod,e2e-system > backend-layer0.log 2>&1 &
+          echo $! > backend.pid
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:8081/actuator/health > /dev/null; then break; fi
+            if [ "$i" -eq 60 ]; then tail -n 100 backend-layer0.log; exit 1; fi
+            sleep 5
+          done
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+          bash .github/scripts/seed-e2e-articles.sh
+      - name: Run Playwright Layer 0
+        working-directory: frontend
+        env:
+          CI: 'true'
+          E2E_API_URL: http://localhost:8081
+          E2E_GES003_PASSWORD: elykia_e2e_seed
+          E2E_MAG001_PASSWORD: elykia_e2e_seed
+          E2E_COMMERCIAL_PASSWORD: elykia_e2e_seed
+          E2E_SEC_PASSWORD: elykia_e2e_seed
+          E2E_RM_PASSWORD: elykia_e2e_seed
+          E2E_ADMIN_PASSWORD: elykia_e2e_seed
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run test:e2e:system:layer0
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: qa-report-layer-0
+          path: |
+            frontend/playwright-report-system/
+            frontend/test-results/
+            backend-layer0.log
+          retention-days: 14
+
+  e2e-layer-1-stock:
+    name: Wave 2 — Layer 1 Stock (Admin Web)
+    needs: [build-stack, e2e-layer-0-foundation]
+    if: always() && needs.build-stack.result == 'success' && (env.FAIL_FAST == 'false' || needs.e2e-layer-0-foundation.result == 'success' || needs.e2e-layer-0-foundation.result == 'skipped') && (env.TARGET_LAYER == 'all' || env.TARGET_LAYER == 'layer-1') && (env.APP_SCOPE == 'all' || env.APP_SCOPE == 'frontend')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: oec
+          POSTGRES_USER: oec
+          POSTGRES_PASSWORD: elykia_e2e
+        ports: [5432:5432]
+        options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+      minio:
+        image: bitnamilegacy/minio:2025.3.12-debian-12-r1
+        env:
+          MINIO_ROOT_USER: elykia_e2e
+          MINIO_ROOT_PASSWORD: elykia_e2e
+        ports: [9000:9000]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { java-version: '25', distribution: 'temurin' }
+      - uses: actions/setup-node@v6
+        with: { node-version: '22', cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - uses: actions/download-artifact@v6
+        with: { name: e2e-backend-jar, path: backend/target/ }
+      - uses: actions/download-artifact@v6
+        with: { name: e2e-frontend-dist, path: frontend/dist/optimize-elykia-ui/ }
+      - name: Start backend & run Layer 1
+        env:
+          CI: 'true'
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/oec
+          SPRING_DATASOURCE_USERNAME: oec
+          SPRING_DATASOURCE_PASSWORD: elykia_e2e
+          MINIO_ENDPOINT: http://localhost:9000
+          MINIO_ACCESS_KEY: elykia_e2e
+          MINIO_SECRET_KEY: elykia_e2e
+          LOCAL_SEED_PASSWORD: elykia_e2e_seed
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: oec
+          PGPASSWORD: elykia_e2e
+          PGDATABASE: oec
+          E2E_API_URL: http://localhost:8081
+          E2E_GES003_PASSWORD: elykia_e2e_seed
+          E2E_MAG001_PASSWORD: elykia_e2e_seed
+          E2E_COMMERCIAL_PASSWORD: elykia_e2e_seed
+          E2E_SEC_PASSWORD: elykia_e2e_seed
+          E2E_RM_PASSWORD: elykia_e2e_seed
+          E2E_ADMIN_PASSWORD: elykia_e2e_seed
+        run: |
+          set -euo pipefail
+          export JWT_SECRET="$(openssl rand -base64 48 | tr -d '\n')"
+          JAR=$(ls backend/target/*.jar | grep -v 'original' | head -n1)
+          nohup java -jar "$JAR" --spring.profiles.active=prod,e2e-system > backend-layer1.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:8081/actuator/health > /dev/null; then break; fi
+            if [ "$i" -eq 60 ]; then tail -n 100 backend-layer1.log; exit 1; fi
+            sleep 5
+          done
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+          bash .github/scripts/seed-e2e-articles.sh
+          cd frontend
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test --config=playwright.system.config.ts --project=layer-1 --pass-with-no-tests
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: qa-report-layer-1
+          path: |
+            frontend/playwright-report-system/
+            frontend/test-results/
+            backend-layer1.log
+          retention-days: 14
+
+  e2e-layer-2-operations:
+    name: Wave 3 — Layer 2 ${{ matrix.domain }}
+    needs: [build-stack, e2e-layer-1-stock]
+    if: always() && needs.build-stack.result == 'success' && (env.FAIL_FAST == 'false' || needs.e2e-layer-1-stock.result == 'success' || needs.e2e-layer-1-stock.result == 'skipped') && (env.TARGET_LAYER == 'all' || env.TARGET_LAYER == 'layer-2') && (env.APP_SCOPE == 'all' || env.APP_SCOPE == 'frontend')
+    strategy:
+      fail-fast: false
+      matrix:
+        domain: [layer-2-sale, layer-2-tontine, layer-2-finance]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: oec
+          POSTGRES_USER: oec
+          POSTGRES_PASSWORD: elykia_e2e
+        ports: [5432:5432]
+        options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+      minio:
+        image: bitnamilegacy/minio:2025.3.12-debian-12-r1
+        env:
+          MINIO_ROOT_USER: elykia_e2e
+          MINIO_ROOT_PASSWORD: elykia_e2e
+        ports: [9000:9000]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { java-version: '25', distribution: 'temurin' }
+      - uses: actions/setup-node@v6
+        with: { node-version: '22', cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - uses: actions/download-artifact@v6
+        with: { name: e2e-backend-jar, path: backend/target/ }
+      - uses: actions/download-artifact@v6
+        with: { name: e2e-frontend-dist, path: frontend/dist/optimize-elykia-ui/ }
+      - name: Start backend & run ${{ matrix.domain }}
+        env:
+          CI: 'true'
+          PROJECT_NAME: ${{ matrix.domain }}
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/oec
+          SPRING_DATASOURCE_USERNAME: oec
+          SPRING_DATASOURCE_PASSWORD: elykia_e2e
+          MINIO_ENDPOINT: http://localhost:9000
+          MINIO_ACCESS_KEY: elykia_e2e
+          MINIO_SECRET_KEY: elykia_e2e
+          LOCAL_SEED_PASSWORD: elykia_e2e_seed
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: oec
+          PGPASSWORD: elykia_e2e
+          PGDATABASE: oec
+          E2E_API_URL: http://localhost:8081
+          E2E_GES003_PASSWORD: elykia_e2e_seed
+          E2E_MAG001_PASSWORD: elykia_e2e_seed
+          E2E_COMMERCIAL_PASSWORD: elykia_e2e_seed
+          E2E_SEC_PASSWORD: elykia_e2e_seed
+          E2E_RM_PASSWORD: elykia_e2e_seed
+          E2E_ADMIN_PASSWORD: elykia_e2e_seed
+        run: |
+          set -euo pipefail
+          export JWT_SECRET="$(openssl rand -base64 48 | tr -d '\n')"
+          JAR=$(ls backend/target/*.jar | grep -v 'original' | head -n1)
+          nohup java -jar "$JAR" --spring.profiles.active=prod,e2e-system > "backend-${PROJECT_NAME}.log" 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:8081/actuator/health > /dev/null; then break; fi
+            if [ "$i" -eq 60 ]; then tail -n 100 "backend-${PROJECT_NAME}.log"; exit 1; fi
+            sleep 5
+          done
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+          bash .github/scripts/seed-e2e-articles.sh
+          cd frontend
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test --config=playwright.system.config.ts --project="$PROJECT_NAME" --pass-with-no-tests
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: qa-report-${{ matrix.domain }}
+          path: |
+            frontend/playwright-report-system/
+            frontend/test-results/
+            backend-${{ matrix.domain }}.log
+          retention-days: 14
+
+  e2e-layer-3-apps:
+    name: Wave 4 — Layer 3 ${{ matrix.app }}
+    needs: [build-stack, e2e-layer-2-operations]
+    if: always() && needs.build-stack.result == 'success' && (env.FAIL_FAST == 'false' || needs.e2e-layer-2-operations.result == 'success' || needs.e2e-layer-2-operations.result == 'skipped') && (env.TARGET_LAYER == 'all' || env.TARGET_LAYER == 'layer-3')
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [frontend, mobile, customer-space]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: oec
+          POSTGRES_USER: oec
+          POSTGRES_PASSWORD: elykia_e2e
+        ports: [5432:5432]
+        options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+      minio:
+        image: bitnamilegacy/minio:2025.3.12-debian-12-r1
+        env:
+          MINIO_ROOT_USER: elykia_e2e
+          MINIO_ROOT_PASSWORD: elykia_e2e
+        ports: [9000:9000]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { java-version: '25', distribution: 'temurin' }
+      - uses: actions/setup-node@v6
+        with: { node-version: '22' }
+      - uses: actions/download-artifact@v6
+        with: { name: e2e-backend-jar, path: backend/target/ }
+      - if: matrix.app == 'frontend'
+        uses: actions/download-artifact@v6
+        with: { name: e2e-frontend-dist, path: frontend/dist/optimize-elykia-ui/ }
+      - if: matrix.app == 'mobile'
+        uses: actions/download-artifact@v6
+        with: { name: e2e-mobile-www, path: mobile/www/ }
+      - if: matrix.app == 'customer-space'
+        uses: actions/download-artifact@v6
+        with: { name: e2e-customer-space-www, path: customer-space/www/ }
+      - name: Start backend & run Layer 3 for ${{ matrix.app }}
+        if: env.APP_SCOPE == 'all' || env.APP_SCOPE == matrix.app
+        env:
+          CI: 'true'
+          TARGET_APP: ${{ matrix.app }}
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/oec
+          SPRING_DATASOURCE_USERNAME: oec
+          SPRING_DATASOURCE_PASSWORD: elykia_e2e
+          MINIO_ENDPOINT: http://localhost:9000
+          MINIO_ACCESS_KEY: elykia_e2e
+          MINIO_SECRET_KEY: elykia_e2e
+          LOCAL_SEED_PASSWORD: elykia_e2e_seed
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: oec
+          PGPASSWORD: elykia_e2e
+          PGDATABASE: oec
+          E2E_API_URL: http://localhost:8081
+          E2E_GES003_PASSWORD: elykia_e2e_seed
+          E2E_MAG001_PASSWORD: elykia_e2e_seed
+          E2E_COMMERCIAL_PASSWORD: elykia_e2e_seed
+          E2E_SEC_PASSWORD: elykia_e2e_seed
+          E2E_RM_PASSWORD: elykia_e2e_seed
+          E2E_ADMIN_PASSWORD: elykia_e2e_seed
+        run: |
+          set -euo pipefail
+          export JWT_SECRET="$(openssl rand -base64 48 | tr -d '\n')"
+          JAR=$(ls backend/target/*.jar | grep -v 'original' | head -n1)
+          nohup java -jar "$JAR" --spring.profiles.active=prod,e2e-system > "backend-layer3-${TARGET_APP}.log" 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:8081/actuator/health > /dev/null; then break; fi
+            if [ "$i" -eq 60 ]; then tail -n 100 "backend-layer3-${TARGET_APP}.log"; exit 1; fi
+            sleep 5
+          done
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+          bash .github/scripts/seed-e2e-articles.sh
+          cd "$TARGET_APP"
+          npm ci
+          npx playwright install --with-deps chromium
+          if [ "$TARGET_APP" = "frontend" ]; then
+            npx playwright test --config=playwright.system.config.ts --project=layer-3 --pass-with-no-tests
+          else
+            npm run test:e2e:system
+          fi
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: qa-report-layer-3-${{ matrix.app }}
+          path: |
+            ${{ matrix.app }}/playwright-report-system/
+            ${{ matrix.app }}/test-results/
+            backend-layer3-${{ matrix.app }}.log
+          retention-days: 14
+
+  e2e-layer-4-analytics-golden:
+    name: Wave 5 — Layer 4 Analytics, IA & Golden Chain
+    needs: [build-stack, e2e-layer-3-apps]
+    if: always() && needs.build-stack.result == 'success' && (env.FAIL_FAST == 'false' || needs.e2e-layer-3-apps.result == 'success' || needs.e2e-layer-3-apps.result == 'skipped') && (env.TARGET_LAYER == 'all' || env.TARGET_LAYER == 'layer-4') && (env.APP_SCOPE == 'all' || env.APP_SCOPE == 'frontend')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: oec
+          POSTGRES_USER: oec
+          POSTGRES_PASSWORD: elykia_e2e
+        ports: [5432:5432]
+        options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+      minio:
+        image: bitnamilegacy/minio:2025.3.12-debian-12-r1
+        env:
+          MINIO_ROOT_USER: elykia_e2e
+          MINIO_ROOT_PASSWORD: elykia_e2e
+        ports: [9000:9000]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { java-version: '25', distribution: 'temurin' }
+      - uses: actions/setup-node@v6
+        with: { node-version: '22', cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - uses: actions/download-artifact@v6
+        with: { name: e2e-backend-jar, path: backend/target/ }
+      - uses: actions/download-artifact@v6
+        with: { name: e2e-frontend-dist, path: frontend/dist/optimize-elykia-ui/ }
+      - name: Start backend & run Layer 4 + Golden Chain
+        env:
+          CI: 'true'
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/oec
+          SPRING_DATASOURCE_USERNAME: oec
+          SPRING_DATASOURCE_PASSWORD: elykia_e2e
+          MINIO_ENDPOINT: http://localhost:9000
+          MINIO_ACCESS_KEY: elykia_e2e
+          MINIO_SECRET_KEY: elykia_e2e
+          LOCAL_SEED_PASSWORD: elykia_e2e_seed
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: oec
+          PGPASSWORD: elykia_e2e
+          PGDATABASE: oec
+          E2E_API_URL: http://localhost:8081
+          E2E_GES003_PASSWORD: elykia_e2e_seed
+          E2E_MAG001_PASSWORD: elykia_e2e_seed
+          E2E_COMMERCIAL_PASSWORD: elykia_e2e_seed
+          E2E_SEC_PASSWORD: elykia_e2e_seed
+          E2E_RM_PASSWORD: elykia_e2e_seed
+          E2E_ADMIN_PASSWORD: elykia_e2e_seed
+        run: |
+          set -euo pipefail
+          export JWT_SECRET="$(openssl rand -base64 48 | tr -d '\n')"
+          JAR=$(ls backend/target/*.jar | grep -v 'original' | head -n1)
+          nohup java -jar "$JAR" --spring.profiles.active=prod,e2e-system > backend-layer4.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:8081/actuator/health > /dev/null; then break; fi
+            if [ "$i" -eq 60 ]; then tail -n 100 backend-layer4.log; exit 1; fi
+            sleep 5
+          done
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+          bash .github/scripts/seed-e2e-articles.sh
+          cd frontend
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test --config=playwright.system.config.ts --project=layer-4 --project=golden-chain --pass-with-no-tests
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: qa-report-layer-4
+          path: |
+            frontend/playwright-report-system/
+            frontend/test-results/
+            backend-layer4.log
+          retention-days: 14
+
+  qa-release-gate:
+    name: QA Release Gate — Go / No-Go
+    needs:
+      - build-stack
+      - e2e-layer-0-foundation
+      - e2e-layer-1-stock
+      - e2e-layer-2-operations
+      - e2e-layer-3-apps
+      - e2e-layer-4-analytics-golden
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Publish consolidated Go/No-Go summary
+        env:
+          RES_BUILD: ${{ needs.build-stack.result }}
+          RES_L0: ${{ needs.e2e-layer-0-foundation.result }}
+          RES_L1: ${{ needs.e2e-layer-1-stock.result }}
+          RES_L2: ${{ needs.e2e-layer-2-operations.result }}
+          RES_L3: ${{ needs.e2e-layer-3-apps.result }}
+          RES_L4: ${{ needs.e2e-layer-4-analytics-golden.result }}
+        run: |
+          {
+            echo "## ELYKIA Full System E2E — Release Gate"
+            echo ""
+            echo "| Wave | Result |"
+            echo "|------|--------|"
+            echo "| Job 0 — Build Stack | \`$RES_BUILD\` |"
+            echo "| Wave 1 — Layer 0 Foundation | \`$RES_L0\` |"
+            echo "| Wave 2 — Layer 1 Stock | \`$RES_L1\` |"
+            echo "| Wave 3 — Layer 2 Operations | \`$RES_L2\` |"
+            echo "| Wave 4 — Layer 3 Apps (Web/Mobile/Client) | \`$RES_L3\` |"
+            echo "| Wave 5 — Layer 4 Analytics & Golden Chain | \`$RES_L4\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          for r in "$RES_BUILD" "$RES_L0" "$RES_L1" "$RES_L2" "$RES_L3" "$RES_L4"; do
+            if [ "$r" = "failure" ] || [ "$r" = "cancelled" ]; then
+              echo "::error::QA Release Gate FAILED (status=$r)"
+              exit 1
+            fi
+          done
+          echo "QA Release Gate PASSED"
