@@ -47,15 +47,14 @@ import static org.mockito.Mockito.when;
         "spring.datasource.hikari.maximum-pool-size=5",
         "spring.datasource.hikari.minimum-idle=0",
         "NOTIFICATION_HUB_ENABLED=false",
-        "JWT_SECRET=dGVzdC1vbmx5LWp3dC1zZWNyZXQtZm9yLWVseWtpYS1haS1lbmQtdG8tZW5kLXRlc3RzLTAxMjM0NTY3ODk=",
-        "security.auth.oauth2.embedded.allow-ephemeral-key=true"
+        "JWT_SECRET=dGVzdC1vbmx5LWp3dC1zZWNyZXQtZm9yLWVseWtpYS1haS1lbmQtdG8tZW5kLXRlc3RzLTAxMjM0NTY3ODk="
 })
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class AiChatEndToEndIntegrationTest {
 
     /** Base vierge dédiée : Flyway doit y partir de zéro, comme à une installation. */
     @DynamicPropertySource
-    static void ownDatabase(DynamicPropertyRegistry registry) throws SQLException {
+    static void ownDatabase(DynamicPropertyRegistry registry) throws Exception {
         // Appel explicite plutôt qu'héritage : la base partagée ne doit pas l'emporter.
         IntegrationTestSupport.registerContainerProperties(registry);
         try (Connection connection = DriverManager.getConnection(IntegrationTestSupport.jdbcUrl("elykia_test"), "elykia", "elykia");
@@ -64,6 +63,19 @@ class AiChatEndToEndIntegrationTest {
             statement.execute("CREATE DATABASE elykia_ai_e2e");
         }
         registry.add("spring.datasource.url", () -> IntegrationTestSupport.jdbcUrl("elykia_ai_e2e"));
+        registry.add("security.auth.oauth2.embedded.jwk-private-key-pem", AiChatEndToEndIntegrationTest::generateTestRsaPem);
+    }
+
+    private static String generateTestRsaPem() {
+        try {
+            var gen = java.security.KeyPairGenerator.getInstance("RSA");
+            gen.initialize(2048);
+            String b64 = java.util.Base64.getMimeEncoder(64, "\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII))
+                    .encodeToString(gen.generateKeyPair().getPrivate().getEncoded());
+            return "-----BEGIN PRIVATE KEY-----\n" + b64 + "\n-----END PRIVATE KEY-----\n";
+        } catch (Exception e) {
+            throw new IllegalStateException("Impossible de générer la clé RSA de test", e);
+        }
     }
 
     @LocalServerPort private int port;
