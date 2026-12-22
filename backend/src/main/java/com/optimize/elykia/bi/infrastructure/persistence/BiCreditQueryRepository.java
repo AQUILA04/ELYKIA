@@ -182,7 +182,7 @@ public interface BiCreditQueryRepository extends Repository<Credit, Long> {
         WHERE c.accounting_date BETWEEN :startDate AND :endDate
         AND c.type = 'CREDIT'
         AND c.client_type = 'CLIENT'
-        AND c.state <> 'DELETED'
+        AND c.visibility <> 'DELETED'
         AND COALESCE(c.commercial_username, c.collector) IS NOT NULL
         AND (CAST(:agencyId AS bigint) IS NULL OR COALESCE(c.agency_id, cl.agency_id) = CAST(:agencyId AS bigint))
         GROUP BY LOWER(COALESCE(c.commercial_username, c.collector))
@@ -202,7 +202,7 @@ public interface BiCreditQueryRepository extends Repository<Credit, Long> {
         JOIN credit c ON c.id = ct.credit_id
         LEFT JOIN client cl ON cl.id = c.client_id
         WHERE ct.accounting_date BETWEEN :startDate AND :endDate
-        AND ct.state <> 'DELETED'
+        AND ct.visibility <> 'DELETED'
         AND c.client_type = 'CLIENT'
         AND COALESCE(ct.commercial_username, ct.collector) IS NOT NULL
         AND (CAST(:agencyId AS bigint) IS NULL OR COALESCE(c.agency_id, cl.agency_id) = CAST(:agencyId AS bigint))
