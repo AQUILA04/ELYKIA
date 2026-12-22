@@ -1,8 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
 import { ViewWillEnter } from '@ionic/angular';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, of } from 'rxjs';
 import { LayoutService } from '../../shared/layout/layout.service';
 import { CustomerApiService } from '../../shared/services/customer-api.service';
 import { CustomerSessionService } from '../../shared/services/customer-session.service';
@@ -11,18 +10,18 @@ import {
   CustomerTontineContributionSummary,
 } from '../../shared/models/customer.model';
 import { HomeDesktopComponent } from './desktop/home-desktop.component';
+import { HomeMobileComponent } from './mobile/home-mobile.component';
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule, HomeDesktopComponent],
+  imports: [CommonModule, HomeDesktopComponent, HomeMobileComponent],
   templateUrl: './home.page.html',
 })
 export class HomePage implements ViewWillEnter {
   readonly layout = inject(LayoutService);
   private readonly api = inject(CustomerApiService);
   private readonly session = inject(CustomerSessionService);
-  private readonly router = inject(Router);
 
   dashboard: CustomerDashboard | null = null;
   tontine: CustomerTontineContributionSummary | null = null;
@@ -32,10 +31,6 @@ export class HomePage implements ViewWillEnter {
   paymentQueryParams: Record<string, number> | null = null;
 
   ionViewWillEnter(): void {
-    if (!this.layout.isDesktop()) {
-      void this.router.navigate(['/dashboard'], { replaceUrl: true });
-      return;
-    }
     this.load();
   }
 
@@ -44,7 +39,7 @@ export class HomePage implements ViewWillEnter {
     this.loadError = false;
     forkJoin({
       dashboard: this.api.getDashboard(),
-      tontines: this.api.getTontineContributions(),
+      tontines: this.api.getTontineContributions().pipe(catchError(() => of([]))),
     }).subscribe({
       next: ({ dashboard, tontines }) => {
         this.dashboard = dashboard;

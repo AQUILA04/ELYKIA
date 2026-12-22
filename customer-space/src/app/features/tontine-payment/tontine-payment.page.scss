@@ -1,11 +1,11 @@
 .payment-page {
-  --background: var(--elyk-cream);
+  --background: var(--elyk-gray-bg, #f1f4f8);
 }
 
 .payment-body {
   position: relative;
   z-index: 2;
-  margin-top: -40px;
+  margin-top: 0;
   padding: 0 var(--elyk-space-4) calc(96px + env(safe-area-inset-bottom));
 }
 
@@ -57,7 +57,7 @@
 }
 
 .payment-footer {
-  background: var(--elyk-cream);
+  background: var(--elyk-gray-bg, #f1f4f8);
   box-shadow: 0 -4px 16px rgba(13, 27, 42, 0.06);
 }
 
@@ -103,4 +103,72 @@
 .success-icon ion-icon {
   font-size: 72px;
   color: var(--elyk-green);
+}
+
+.cotisation-impact {
+  background: var(--elyk-navy);
+  color: #fff;
+  border-radius: 20px;
+  padding: 18px;
+  margin: 16px 0 12px;
+
+  strong {
+    display: block;
+    font-size: 26px;
+    margin: 6px 0;
+  }
+
+  p {
+    margin: 0;
+    opacity: 0.86;
+    font-size: 13px;
+  }
+}
+
+.cotisation-impact__label {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+.stake-chip {
+  border: 1px solid var(--elyk-navy);
+  background: #fff;
+  color: var(--elyk-navy);
+  border-radius: 999px;
+  padding: 10px 14px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.recent-payments {
+  background: #fff;
+  border-radius: 16px;
+  padding: 16px;
+  margin-top: 16px;
+
+  h2 {
+    margin: 0 0 12px;
+    font-size: 16px;
+    color: var(--elyk-navy);
+  }
+}
+
+.recent-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid #eef2f7;
+
+  p {
+    margin: 2px 0 0;
+    color: var(--elyk-gray-text);
+    font-size: 12px;
+  }
+
+  span {
+    color: var(--elyk-green);
+    font-weight: 700;
+  }
 }

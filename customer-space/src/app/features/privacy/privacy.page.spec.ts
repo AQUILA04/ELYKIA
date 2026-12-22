@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
 import { PrivacyPage } from './privacy.page';
+import { CustomerSessionService } from '../../shared/services/customer-session.service';
 
 describe('PrivacyPage', () => {
   let fixture: ComponentFixture<PrivacyPage>;
@@ -9,9 +10,10 @@ describe('PrivacyPage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [IonicModule.forRoot(), PrivacyPage],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), CustomerSessionService],
     }).compileComponents();
 
+    TestBed.inject(CustomerSessionService).clearSession();
     fixture = TestBed.createComponent(PrivacyPage);
     fixture.detectChanges();
   });

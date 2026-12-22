@@ -11,13 +11,12 @@
 
 <ng-template #mobileView>
 <ion-content class="page-content detail-page" data-testid="e2e-tontine-detail-page">
-  <app-elyk-page-header
-    eyebrow="ESPACE TONTINE"
-    title="Détail tontine"
-    [subtitle]="detail?.sessionName || (detail?.sessionYear ? ('Session ' + detail?.sessionYear) : 'Votre épargne')"
+  <app-mobile-header
     [showBack]="true"
+    [showSearch]="false"
+    title="Détail tontine"
     (back)="goBack()">
-  </app-elyk-page-header>
+  </app-mobile-header>
 
   <div class="detail-body">
     <div class="elyk-skeleton-card" *ngIf="isLoading" data-testid="e2e-tontine-detail-loading">

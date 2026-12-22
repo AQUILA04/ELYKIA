@@ -15,12 +15,12 @@ Vous pouvez utiliser l’Espace Client de trois façons, avec le même numéro d
 ## Se connecter
 
 1. Ouvrez l’application **{{APK_LABEL}}** ou l’adresse **https://{{CUSTOMER_HOST}}** dans votre navigateur.
-2. Sur l’écran avec **{{COMPANY_NAME}}**, **{{COMPANY_SHORT_NAME}}** et **Espace Client**, le titre est **Bienvenue** la première fois que vous ouvrez l’application ou le site sur cet appareil. Si vous les avez déjà ouverts ici, le titre est **Bon retour !**. Saisissez votre **numéro de téléphone** : un numéro mobile togolais à 8 chiffres (par exemple **90 12 34 56**), avec ou sans **+228**.
+2. Sur l’écran avec **{{COMPANY_NAME}}** et **{{COMPANY_SHORT_NAME}}**, le titre est **Bienvenue** la première fois que vous ouvrez l’application ou le site sur cet appareil. Si vous les avez déjà ouverts ici, le titre est **Bon retour !**. Saisissez votre **numéro de téléphone** : un numéro mobile togolais à 8 chiffres (par exemple **90 12 34 56**), avec ou sans **+228**.
 3. Si le numéro n’est pas valide, le message **Veuillez saisir un numéro togolais valide.** s’affiche sous le champ et le bouton **Continuer** reste inactif : corrigez votre numéro.
 4. Si vous n’avez pas encore de compte, le message **Pas encore de compte ? Saisissez simplement votre numéro de téléphone et laissez-vous guider.** vous indique comment démarrer : saisissez votre numéro puis continuez.
 5. Appuyez sur **Continuer**.
 6. Saisissez votre **code PIN**, puis appuyez sur **Se connecter**.
-7. Votre **tableau de bord** s’affiche. Si vous étiez arrivé par un lien vers une page précise (par exemple le catalogue depuis le bouton **Commander** du site), c’est cette page qui s’ouvre.
+7. Votre **Accueil** s’affiche. Si vous étiez arrivé par un lien vers une page précise (par exemple le catalogue depuis le bouton **Commander** du site), c’est cette page qui s’ouvre.
 
 ## Code PIN oublié
 
@@ -29,7 +29,7 @@ Vous pouvez utiliser l’Espace Client de trois façons, avec le même numéro d
 3. Un **code à 6 chiffres** vous est envoyé par SMS sur ce numéro. L’écran et le SMS indiquent une **référence** (par exemple **Y4GP**) : saisissez le code associé à cette référence, puis appuyez sur **Vérifier**.
 4. Si le code n’arrive pas ou a expiré, appuyez sur **Renvoyer le code** (disponible après environ une minute). Un nouveau SMS part ; **seul le dernier code reçu est valide** — utilisez la nouvelle référence affichée à l’écran.
 5. Choisissez un **nouveau code PIN** (4 à 6 chiffres), saisissez-le une seconde fois dans **Confirmer le PIN**, puis appuyez sur **Enregistrer mon code PIN**.
-6. Votre **tableau de bord** s’affiche. Si vous étiez arrivé par un lien vers une page précise, c’est cette page qui s’ouvre.
+6. Votre **Accueil** s’affiche. Si vous étiez arrivé par un lien vers une page précise, c’est cette page qui s’ouvre.
 
 ## Première activation
 
@@ -57,6 +57,13 @@ Si votre numéro n’est pas encore connu et que l’inscription est ouverte :
     - Si une fenêtre **Autorisation requise** s’affiche, appuyez sur **Autoriser**, puis acceptez l’accès à votre position. Si vous aviez déjà refusé, appuyez sur **Ouvrir les paramètres**, activez la localisation pour l'application, revenez dans l’application et appuyez à nouveau sur **Créer mon compte**.
     - Si le GPS du téléphone est éteint, une fenêtre **Activez le GPS** s’affiche. Appuyez sur **Activer le GPS** : les paramètres de localisation du téléphone s’ouvrent. Activez la localisation, revenez dans l’application, puis appuyez à nouveau sur **Créer mon compte**.
 11. Votre pièce d’identité vous sera demandée ensuite dans **Mon dossier**.
+
+## Sur téléphone
+
+1. En haut, le logo (ou l’initiale), **{{COMPANY_NAME}}** et **{{COMPANY_SHORT_NAME}}**. Si un site est renseigné, **Site** ouvre ce site. Après la saisie du numéro, **Retour** ramène à l’étape précédente.
+2. Sur la première étape, un visuel de l’entreprise s’affiche au-dessus de la carte. Les flèches permettent de changer de visuel lorsqu’il y en a plusieurs.
+3. La carte demande le **numéro de téléphone**, puis **Continuer**. Ensuite, saisissez votre **code PIN** ou le code SMS, comme indiqué plus haut.
+4. Sous le formulaire, **Besoin d’aide pour accéder ?** affiche le téléphone d’aide lorsqu’il est renseigné, sinon l’e-mail. En bas, **Règles de confidentialité** et les conditions restent disponibles.
 
 ## Sur ordinateur
 

@@ -4,7 +4,7 @@ import { IonicModule } from '@ionic/angular';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { CustomerApiService } from '../../shared/services/customer-api.service';
 import { CustomerTontinePayment } from '../../shared/models/customer.model';
-import { ElykPageHeaderComponent } from '../../shared/ui';
+import { MobileHeaderComponent } from '../../shared/layout/mobile-header/mobile-header.component';
 
 import { LayoutService } from '../../shared/layout/layout.service';
 import { TontineTimelineDesktopComponent } from './desktop/tontine-timeline-desktop.component';
@@ -12,7 +12,7 @@ import { TontineTimelineDesktopComponent } from './desktop/tontine-timeline-desk
   selector: 'app-tontine-timeline',
   standalone: true,
   imports: [
-    TontineTimelineDesktopComponent,CommonModule, IonicModule, RouterModule, ElykPageHeaderComponent],
+    TontineTimelineDesktopComponent,CommonModule, IonicModule, RouterModule, MobileHeaderComponent],
   templateUrl: './tontine-timeline.page.html',
   styleUrls: ['./tontine-timeline.page.scss'],
 })

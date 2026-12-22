@@ -50,36 +50,57 @@
 </ng-container>
 
 <ng-template #authMobile>
-<ion-content class="elyk-page-decor" data-testid="e2e-auth-page">
-  <app-elyk-decor-header
-    class="auth-decor"
-    decor="ribbons"
-    [title]="''"
-    [showBack]="step !== 'phone'"
-    (back)="goBack()">
-    <div
-      class="auth-brand"
-      [attr.aria-label]="branding.displayName() + ' · ' + branding.shortName() + ' · Espace Client'">
-      <div
-        class="auth-brand__logo-frame"
-        *ngIf="branding.customLogoUrl() && !brandLogoFailed">
+<ion-content class="auth-mobile" data-testid="e2e-auth-page">
+  <header class="auth-mobile-bar">
+    <div class="auth-mobile-brand">
+      <div class="auth-mobile-logo" *ngIf="branding.customLogoUrl() && !brandLogoFailed; else authMark">
         <img
           [src]="branding.customLogoUrl()"
           [alt]="branding.displayName()"
-          class="auth-brand__logo-img"
           data-testid="e2e-brand-logo"
           (error)="brandLogoFailed = true" />
       </div>
-      <p class="auth-brand__company" data-testid="e2e-brand-company">{{ branding.displayName() }}</p>
-      <p class="auth-brand__app" data-testid="e2e-brand-app">{{ branding.shortName() }}</p>
-      <p class="auth-brand__module">Espace Client</p>
+      <ng-template #authMark>
+        <span class="auth-mobile-mark" aria-hidden="true">{{ brandInitial() }}</span>
+      </ng-template>
+      <div>
+        <strong data-testid="e2e-brand-company">{{ branding.displayName() }}</strong>
+        <span data-testid="e2e-brand-app">{{ branding.shortName() }}</span>
+      </div>
     </div>
-  </app-elyk-decor-header>
+    <button
+      *ngIf="step !== 'phone'"
+      type="button"
+      class="auth-mobile-back"
+      (click)="goBack()">
+      Retour
+    </button>
+    <a
+      *ngIf="step === 'phone' && branding.websiteUrl()"
+      class="auth-mobile-site"
+      [href]="branding.websiteUrl()"
+      target="_blank"
+      rel="noopener">
+      Site
+    </a>
+  </header>
 
-  <div class="elyk-page-decor__body">
-    <app-elyk-overlap-card>
-      <h2 class="elyk-title-serif auth-title">{{ title }}</h2>
-      <p class="elyk-subtitle auth-subtitle">
+  <section class="auth-hero" *ngIf="step === 'phone' && currentAuthSlide() as slide" data-testid="e2e-auth-hero">
+    <div class="auth-hero__copy">
+      <h1>{{ slide.title }}</h1>
+      <p>{{ slide.text }}</p>
+    </div>
+    <img *ngIf="slide.image" [src]="slide.image" [alt]="slide.title" />
+    <div class="auth-hero__nav" *ngIf="pack.manifest().heroSlides.length > 1">
+      <button type="button" (click)="shiftAuthSlide(-1)" aria-label="Visuel précédent">‹</button>
+      <button type="button" (click)="shiftAuthSlide(1)" aria-label="Visuel suivant">›</button>
+    </div>
+  </section>
+
+  <div class="auth-mobile-body">
+    <section class="auth-card">
+      <h2 class="auth-title">{{ title }}</h2>
+      <p class="auth-subtitle">
         <ng-container *ngIf="(step === 'otp' || step === 'register-otp' || step === 'reset-otp') && otpReference; else plainSubtitle">
           Saisissez le code à 6 chiffres reçu par SMS associé à la référence
           <strong class="otp-reference" data-testid="e2e-auth-otp-reference">{{ otpReference }}</strong>
@@ -112,7 +133,7 @@
         <ion-button
           type="submit"
           expand="block"
-          class="elyk-btn-navy"
+          class="elyk-btn-gold"
           [disabled]="phoneForm.invalid || isLoading"
           data-testid="e2e-auth-phone-submit">
           <ion-spinner *ngIf="isLoading" name="crescent"></ion-spinner>
@@ -150,7 +171,7 @@
         <ion-button
           type="submit"
           expand="block"
-          class="elyk-btn-navy"
+          class="elyk-btn-gold"
           [disabled]="pinForm.invalid || isLoading"
           data-testid="e2e-auth-pin-submit">
           <ion-spinner *ngIf="isLoading" name="crescent"></ion-spinner>
@@ -185,7 +206,7 @@
         <ion-button
           type="submit"
           expand="block"
-          class="elyk-btn-navy"
+          class="elyk-btn-gold"
           [disabled]="otpForm.invalid || isLoading"
           data-testid="e2e-auth-otp-submit">
           <ion-spinner *ngIf="isLoading" name="crescent"></ion-spinner>
@@ -230,7 +251,7 @@
         <ion-button
           type="submit"
           expand="block"
-          class="elyk-btn-navy"
+          class="elyk-btn-gold"
           [disabled]="setupPinForm.invalid || isLoading"
           data-testid="e2e-auth-setup-pin-submit">
           <ion-spinner *ngIf="isLoading" name="crescent"></ion-spinner>
@@ -265,7 +286,7 @@
         <ion-button
           type="submit"
           expand="block"
-          class="elyk-btn-navy"
+          class="elyk-btn-gold"
           [disabled]="setupPinForm.invalid || isLoading"
           data-testid="e2e-auth-reset-pin-submit">
           <ion-spinner *ngIf="isLoading" name="crescent"></ion-spinner>
@@ -342,7 +363,7 @@
         <ion-button
           type="submit"
           expand="block"
-          class="elyk-btn-navy"
+          class="elyk-btn-gold"
           [disabled]="registerForm.invalid || isLoading"
           data-testid="e2e-auth-register-continue">
           Continuer
@@ -377,14 +398,23 @@
         <ion-button
           type="submit"
           expand="block"
-          class="elyk-btn-navy"
+          class="elyk-btn-gold"
           [disabled]="registerPinForm.invalid || isLoading"
           data-testid="e2e-auth-register-submit">
           <ion-spinner *ngIf="isLoading" name="crescent"></ion-spinner>
           <span *ngIf="!isLoading">Créer mon compte</span>
         </ion-button>
       </form>
-    </app-elyk-overlap-card>
+    </section>
+
+    <aside class="auth-help" *ngIf="step === 'phone' || step === 'otp' || step === 'reset-otp'">
+      <ion-icon name="headset-outline" aria-hidden="true"></ion-icon>
+      <div>
+        <strong>Besoin d'aide pour accéder ?</strong>
+        <p *ngIf="branding.supportPhone()">Appelez le {{ branding.supportPhone() }} ou passez à votre agence.</p>
+        <p *ngIf="!branding.supportPhone()">Écrivez à {{ branding.supportEmail() }} ou passez à votre agence.</p>
+      </div>
+    </aside>
 
     <p class="elyk-page-footer-hint" *ngIf="step === 'phone'">
       {{ phoneHint }}

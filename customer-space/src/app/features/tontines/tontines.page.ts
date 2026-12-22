@@ -10,22 +10,25 @@ import {
   CustomerTontineSession,
 } from '../../shared/models/customer.model';
 import { CustomerTabBarComponent } from '../../shared/layout/customer-tab-bar/customer-tab-bar.component';
-import { ElykPageHeaderComponent } from '../../shared/ui';
+import { MobileHeaderComponent } from '../../shared/layout/mobile-header/mobile-header.component';
 
 import { LayoutService } from '../../shared/layout/layout.service';
 import { CustomerBrandingService } from '../../shared/services/customer-branding.service';
+import { CustomerCompanyPackService } from '../../shared/services/customer-company-pack.service';
+import { packCardImage } from '../../shared/utils/pack-card-image';
 import { TontinesDesktopComponent } from './desktop/tontines-desktop.component';
 @Component({
   selector: 'app-tontines',
   standalone: true,
   imports: [
-    TontinesDesktopComponent,CommonModule, IonicModule, RouterModule, CustomerTabBarComponent, ElykPageHeaderComponent],
+    TontinesDesktopComponent,CommonModule, IonicModule, RouterModule, CustomerTabBarComponent, MobileHeaderComponent],
   templateUrl: './tontines.page.html',
   styleUrls: ['./tontines.page.scss'],
 })
 export class TontinesPage implements ViewWillEnter {
   readonly layout = inject(LayoutService);
   readonly branding = inject(CustomerBrandingService);
+  private readonly companyPack = inject(CustomerCompanyPackService);
   tontines: CustomerTontineContributionSummary[] = [];
   session: CustomerTontineSession | null = null;
   packs: CustomerTontinePack[] = [];
@@ -121,6 +124,10 @@ export class TontinesPage implements ViewWillEnter {
     return item.sessionName || (item.sessionYear ? `Session ${item.sessionYear}` : 'Session');
   }
 
+  listedTontines(): CustomerTontineContributionSummary[] {
+    return this.tontines.length > 1 ? this.tontines : [];
+  }
+
   formatFrDate(iso?: string): string {
     if (!iso) {
       return '—';
@@ -138,5 +145,9 @@ export class TontinesPage implements ViewWillEnter {
     if (status === 'VALIDATED') return 'Livraison validée';
     if (status === 'DELIVERED') return 'Livrée';
     return status;
+  }
+
+  packImage(name: string): string | null {
+    return packCardImage(name, this.companyPack.manifest().marketingCards);
   }
 }

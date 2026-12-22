@@ -16,7 +16,8 @@ import {
   mobileMoneySubmitErrorMessage,
 } from '../../shared/utils/mobile-money-form';
 import { MobileMoneyRecipientsCardComponent } from '../../shared/components/mobile-money-recipients-card/mobile-money-recipients-card.component';
-import { ElykPageHeaderComponent, ElykOutlinedFieldComponent } from '../../shared/ui';
+import { ElykOutlinedFieldComponent } from '../../shared/ui';
+import { MobileHeaderComponent } from '../../shared/layout/mobile-header/mobile-header.component';
 import { PaymentProofPickerComponent } from '../../shared/components/payment-proof-picker/payment-proof-picker.component';
 import { PaymentCollectionComponent } from '../../shared/components/payment-collection/payment-collection.component';
 
@@ -35,7 +36,7 @@ import { TontinePaymentDesktopComponent } from './desktop/tontine-payment-deskto
     ReactiveFormsModule,
     RouterModule,
     MobileMoneyRecipientsCardComponent,
-    ElykPageHeaderComponent,
+    MobileHeaderComponent,
     ElykOutlinedFieldComponent,
     PaymentProofPickerComponent,
     PaymentCollectionComponent,

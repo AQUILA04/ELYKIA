@@ -26,7 +26,7 @@ Vous pouvez recevoir notamment :
 
 1. Touchez un message : il est marqué comme lu.
 2. L’application ouvre l’écran concerné (Accueil, Achats, Tontine, etc.).
-3. Pour tout marquer comme lu d’un coup, touchez **Tout lu** en haut à droite.
+3. Pour tout marquer comme lu d’un coup, touchez **Tout marquer comme lu**.
 
 ## Astuce
 

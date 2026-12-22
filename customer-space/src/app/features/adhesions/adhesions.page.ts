@@ -5,7 +5,8 @@ import { IonicModule } from '@ionic/angular';
 import { Router } from '@angular/router';
 import { CustomerApiService } from '../../shared/services/customer-api.service';
 import { LayoutService } from '../../shared/layout/layout.service';
-import { ElykDesktopPageComponent, ElykPageHeaderComponent } from '../../shared/ui';
+import { ElykDesktopPageComponent } from '../../shared/ui';
+import { MobileHeaderComponent } from '../../shared/layout/mobile-header/mobile-header.component';
 import {
   AdhesionType,
   CustomerAdhesion,
@@ -16,7 +17,7 @@ import { FeatureFlagService, FeatureFlags } from '../../shared/services/feature-
 @Component({
   selector: 'app-adhesions',
   standalone: true,
-  imports: [CommonModule, FormsModule, IonicModule, ElykPageHeaderComponent, ElykDesktopPageComponent],
+  imports: [CommonModule, FormsModule, IonicModule, MobileHeaderComponent, ElykDesktopPageComponent],
   templateUrl: './adhesions.page.html',
   styleUrls: ['./adhesions.page.scss'],
 })

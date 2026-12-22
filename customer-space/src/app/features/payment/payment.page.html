@@ -23,13 +23,12 @@
 <ng-template #mobileView>
 <ng-container *ngIf="!isSubmitted">
   <ion-content class="page-content payment-page" data-testid="e2e-payment-page">
-    <app-elyk-page-header
-      eyebrow="PAIEMENT"
-      title="Mobile Money"
-      subtitle="Transférez puis déclarez votre mise"
+    <app-mobile-header
       [showBack]="true"
+      [showSearch]="false"
+      title="Paiement crédit"
       (back)="goBack()">
-    </app-elyk-page-header>
+    </app-mobile-header>
 
     <div class="payment-body">
       <div class="info-box elyk-animate" *ngIf="expectedAmount > 0">
@@ -116,11 +115,7 @@
 </ng-container>
 
 <ion-content class="page-content payment-page" *ngIf="isSubmitted" data-testid="e2e-payment-success">
-  <app-elyk-page-header
-    eyebrow="PAIEMENT"
-    title="Paiement soumis"
-    subtitle="En attente de validation par l'agence">
-  </app-elyk-page-header>
+  <app-mobile-header [showSearch]="false" title="Paiement soumis"></app-mobile-header>
   <div class="payment-body success-panel elyk-animate">
     <div class="success-card">
       <div class="success-icon" aria-hidden="true">

@@ -81,6 +81,13 @@
   ul { margin: 0; padding-left: 18px; color: var(--elyk-gray-text); font-size: 13px; }
 }
 
+.pack-card__image {
+  width: 100%;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
 .pack-card__cta,
 .pack-card__current {
   margin-top: auto;

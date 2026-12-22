@@ -23,19 +23,31 @@
 <ng-template #mobileView>
 <ng-container *ngIf="!isSubmitted">
   <ion-content class="page-content payment-page" data-testid="e2e-tontine-payment-page">
-    <app-elyk-page-header
-      eyebrow="ESPACE TONTINE"
-      title="Paiement cotisation"
-      subtitle="Déclarez votre transfert Mobile Money"
+    <app-mobile-header
       [showBack]="true"
+      [showSearch]="false"
+      title="Cotisation tontine"
       (back)="goBack()">
-    </app-elyk-page-header>
+    </app-mobile-header>
 
     <div class="payment-body">
-      <div class="info-box elyk-animate" *ngIf="expectedAmount > 0">
+      <section class="cotisation-impact elyk-animate" *ngIf="member" data-testid="e2e-tontine-payment-impact">
+        <p class="cotisation-impact__label">Votre tontine</p>
+        <strong>{{ member.totalContribution | number:'1.0-0' }} FCFA</strong>
+        <p>Solde disponible {{ member.availableContribution | number:'1.0-0' }} FCFA · Mise {{ member.dailyStake | number:'1.0-0' }} FCFA/jour</p>
+      </section>
+      <div class="info-box elyk-animate" *ngIf="expectedAmount > 0 || (member?.dailyStake || 0) > 0">
         <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
-        <p>Mise journalière attendue : <strong>{{ expectedAmount | number:'1.0-0' }} FCFA</strong></p>
+        <p>Mise journalière : <strong>{{ (expectedAmount || member?.dailyStake || 0) | number:'1.0-0' }} FCFA</strong></p>
       </div>
+      <button
+        type="button"
+        class="stake-chip"
+        *ngIf="(member?.dailyStake || 0) > 0"
+        (click)="form.patchValue({ mobileMoneyAmount: member!.dailyStake })"
+        data-testid="e2e-tontine-payment-stake-chip">
+        1 mise · {{ member!.dailyStake | number:'1.0-0' }} FCFA
+      </button>
 
       <ng-container *ngIf="showManual">
       <div class="info-box elyk-animate" data-testid="e2e-tontine-payment-deposit-hint">
@@ -98,6 +110,16 @@
 
         <p class="form-error" *ngIf="error" data-testid="e2e-tontine-payment-error">{{ error }}</p>
       </form>
+      <section class="recent-payments" *ngIf="recentPayments.length" data-testid="e2e-tontine-payment-recent">
+        <h2>Derniers versements</h2>
+        <div class="recent-row" *ngFor="let payment of recentPayments">
+          <div>
+            <strong>{{ payment.collectionDate | date:'dd MMM yyyy' }}</strong>
+            <p>{{ payment.status }}</p>
+          </div>
+          <span>+ {{ payment.amount | number:'1.0-0' }} FCFA</span>
+        </div>
+      </section>
     </div>
   </ion-content>
 
@@ -117,11 +139,7 @@
 </ng-container>
 
 <ion-content class="page-content payment-page" *ngIf="isSubmitted" data-testid="e2e-tontine-payment-success">
-  <app-elyk-page-header
-    eyebrow="ESPACE TONTINE"
-    title="Paiement soumis"
-    subtitle="En attente de validation">
-  </app-elyk-page-header>
+  <app-mobile-header [showSearch]="false" title="Paiement soumis"></app-mobile-header>
 
   <div class="payment-body success-panel elyk-animate">
     <div class="success-card">

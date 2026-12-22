@@ -21,23 +21,23 @@
 
 <ng-template #mobileView>
 <ion-content class="page-content cart-page" data-testid="e2e-cart-page">
-  <app-elyk-page-header
-    eyebrow="ESPACE CLIENT"
-    title="Mon panier"
-    subtitle="Vérifiez vos articles avant de commander"
+  <app-mobile-header
     [showBack]="true"
+    [showSearch]="false"
+    title="Mon panier"
     (back)="goBack()">
+  </app-mobile-header>
+  <div class="cart-mobile-toolbar" *ngIf="lines.length > 0">
     <button
-      *ngIf="lines.length > 0"
-      slot="end"
       type="button"
       class="cart-clear-btn"
       aria-label="Vider le panier"
       data-testid="e2e-cart-clear"
       (click)="clearCart()">
       <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+      Vider
     </button>
-  </app-elyk-page-header>
+  </div>
 
   <div class="cart-body elyk-typec-body">
     <ng-container *ngIf="lines.length > 0">
@@ -76,10 +76,6 @@
         <div class="summary-row">
           <span>Sous-total</span>
           <span>{{ totalAmount | number:'1.0-0' }} FCFA</span>
-        </div>
-        <div class="summary-row">
-          <span>Frais de livraison</span>
-          <span class="summary-free">Gratuit</span>
         </div>
         <div class="summary-row" *ngIf="purposeChoices.length > 1" data-testid="e2e-cart-purpose">
           <label for="cart-purpose">Crédit</label>

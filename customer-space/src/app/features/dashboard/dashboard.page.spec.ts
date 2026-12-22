@@ -31,7 +31,8 @@ describe('DashboardPage', () => {
   };
 
   beforeEach(async () => {
-    api = jasmine.createSpyObj('CustomerApiService', ['getDashboard']);
+    api = jasmine.createSpyObj('CustomerApiService', ['getDashboard', 'getUnreadNotificationCount']);
+    api.getUnreadNotificationCount.and.returnValue(of({ count: 0 }));
     api.getDashboard.and.returnValue(of(mockDashboard));
 
     await TestBed.configureTestingModule({

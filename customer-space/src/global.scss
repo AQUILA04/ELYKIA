@@ -54,6 +54,13 @@ html, body {
   padding-bottom: calc(16px + env(safe-area-inset-bottom));
 }
 
+body:not(.elyk-desktop) {
+  ion-content:has(+ app-customer-tab-bar) .page-inner,
+  ion-content:has(+ app-customer-tab-bar) .onboarding-body {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -243,8 +250,8 @@ ion-title {
 .elyk-typec-body {
   position: relative;
   z-index: 2;
-  margin-top: -40px;
-  padding: 0 var(--elyk-space-4) calc(96px + env(safe-area-inset-bottom));
+  margin-top: 0;
+  padding: 16px var(--elyk-space-4) calc(96px + env(safe-area-inset-bottom));
 }
 
 /** Pied de page formulaire / CTA Type C. */
@@ -453,6 +460,23 @@ body.elyk-desktop {
   ion-router-outlet > .ion-page:not(:has(> ion-content)) {
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+
+  // Ionic pose l'outlet en absolute; sans ça il recouvre la barre de recherche.
+  #main-content > app-desktop-topbar,
+  #main-content > app-desktop-footer {
+    display: block;
+    position: relative;
+    z-index: 3;
+    flex-shrink: 0;
+  }
+
+  #main-content > ion-router-outlet {
+    position: relative !important;
+    inset: auto !important;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
   }
 
   app-customer-tab-bar,

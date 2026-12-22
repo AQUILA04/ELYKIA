@@ -8,3 +8,14 @@
   [paymentQueryParams]="paymentQueryParams"
   (retry)="load()">
 </app-home-desktop>
+
+<app-home-mobile
+  *ngIf="!layout.isDesktop()"
+  [dashboard]="dashboard"
+  [tontine]="tontine"
+  [isLoading]="isLoading"
+  [loadError]="loadError"
+  [canPayNext]="canPayNext"
+  [paymentQueryParams]="paymentQueryParams"
+  (retry)="load()">
+</app-home-mobile>

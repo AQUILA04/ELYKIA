@@ -13,13 +13,12 @@
 
 <ng-template #mobileView>
 <ion-content class="page-content recovery-page" data-testid="e2e-recovery-timeline-page">
-  <app-elyk-page-header
-    eyebrow="MES ACHATS"
-    title="Suivi des mises"
-    subtitle="Visualisez chaque échéance de votre crédit"
+  <app-mobile-header
     [showBack]="true"
+    [showSearch]="false"
+    title="Suivi des mises"
     (back)="goBack()">
-  </app-elyk-page-header>
+  </app-mobile-header>
 
   <div class="recovery-body elyk-typec-body">
     <div class="elyk-skeleton-card" *ngIf="isLoading">

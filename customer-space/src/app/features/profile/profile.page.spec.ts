@@ -8,6 +8,7 @@ import { CustomerNotificationInboxService } from '../../shared/services/customer
 import { IonicModule, AlertController, ToastController } from '@ionic/angular';
 import { RouterTestingModule } from '@angular/router/testing';
 import { environment } from '../../../environments/environment';
+import { LayoutService } from '../../shared/layout/layout.service';
 
 describe('ProfilePage', () => {
   let fixture: ComponentFixture<ProfilePage>;
@@ -35,6 +36,7 @@ describe('ProfilePage', () => {
           provide: CustomerNotificationInboxService,
           useValue: { unreadCount$: of(0) },
         },
+        { provide: LayoutService, useValue: { isDesktop: () => false, refresh: () => undefined } },
       ],
     }).compileComponents();
     session = TestBed.inject(CustomerSessionService);
@@ -52,6 +54,20 @@ describe('ProfilePage', () => {
     fixture.detectChanges();
     const versionEl = fixture.nativeElement.querySelector('[data-testid="e2e-profile-version"]');
     expect(versionEl?.textContent).toContain(environment.version);
+  });
+
+  it('shows the member number from the session', () => {
+    session.saveSession({
+      token: 't',
+      clientId: '42',
+      fullName: 'Jean K. Mensah',
+      phone: '90123456',
+      expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+      isAuthenticated: true,
+    });
+    fixture.detectChanges();
+    const member = fixture.nativeElement.querySelector('[data-testid="e2e-profile-member"]');
+    expect(member?.textContent).toContain('Membre #42');
   });
 
   it('links to privacy and account deletion', () => {

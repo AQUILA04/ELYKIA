@@ -35,13 +35,12 @@
 
 <ng-template #mobileView>
 <ion-content class="page-content join-page" data-testid="e2e-tontine-join-page">
-  <app-elyk-page-header
-    eyebrow="ESPACE TONTINE"
-    title="Rejoindre la session"
-    [subtitle]="sessionTitle(session)"
+  <app-mobile-header
     [showBack]="true"
+    [showSearch]="false"
+    title="Rejoindre la session"
     (back)="goBack()">
-  </app-elyk-page-header>
+  </app-mobile-header>
 
   <div class="join-body" *ngIf="!success">
     <div class="elyk-skeleton-card" *ngIf="isLoadingSession" data-testid="e2e-tontine-join-loading">

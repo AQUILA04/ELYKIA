@@ -1,12 +1,128 @@
 .tontines-page {
-  --background: var(--elyk-cream);
+  --background: var(--elyk-gray-bg, #f1f4f8);
 }
 
 .tontines-body {
   position: relative;
   z-index: 2;
-  margin-top: -40px;
-  padding: 0 var(--elyk-space-4) calc(var(--elyk-space-8) + env(safe-area-inset-bottom));
+  padding: 16px var(--elyk-space-4) calc(88px + env(safe-area-inset-bottom));
+}
+
+.tontines-mobile-title {
+  margin: 0;
+  font-size: 24px;
+  color: var(--elyk-navy);
+}
+
+.tontines-mobile-sub {
+  margin: 6px 0 14px;
+  color: var(--elyk-gray-text);
+  font-size: 14px;
+}
+
+.tontine-pay-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin-bottom: 16px;
+  border-radius: 999px;
+  background: var(--elyk-gold);
+  color: var(--elyk-navy);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.pack-card {
+  background: var(--elyk-white);
+  border-radius: var(--elyk-radius-card);
+  box-shadow: var(--elyk-shadow-soft);
+  padding: var(--elyk-space-5);
+  margin-bottom: var(--elyk-space-4);
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.pack-card__image {
+  width: 72px;
+  height: 72px;
+  border-radius: 14px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.pack-card__body {
+  min-width: 0;
+  flex: 1;
+}
+
+.member-progress {
+  background: var(--elyk-navy, #0d1b2a);
+  color: #fff;
+  border-radius: var(--elyk-radius-card);
+  box-shadow: var(--elyk-shadow-soft);
+  padding: var(--elyk-space-5);
+  margin-bottom: var(--elyk-space-4);
+
+  strong,
+  span,
+  p {
+    color: #fff;
+  }
+
+  p { margin: 8px 0 0; font-size: 13px; }
+
+  .elyk-progress {
+    margin-top: 12px;
+    background: rgba(255, 255, 255, 0.16);
+  }
+}
+
+.member-progress__amount {
+  display: block;
+  margin-top: 12px;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.member-progress__detail {
+  display: inline-flex;
+  margin-top: 14px;
+  color: var(--elyk-gold);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.member-progress__head,
+.pack-card__top,
+.packs-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.pack-card__cta {
+  display: inline-flex;
+  margin-top: 10px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--elyk-navy);
+  color: var(--elyk-navy);
+  font-weight: 700;
+  text-decoration: none;
+  align-items: center;
+}
+
+.pack-card__current {
+  display: inline-flex;
+  margin-top: 10px;
+  color: var(--elyk-navy);
+  font-weight: 700;
+  font-size: 13px;
 }
 
 .session-card,
@@ -165,6 +281,14 @@
   gap: var(--elyk-space-2);
   font-size: var(--elyk-text-xs);
   color: var(--elyk-gray-text);
+}
+
+.tc-link {
+  display: inline-flex;
+  margin-top: 12px;
+  color: var(--elyk-navy);
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .skeleton-line {

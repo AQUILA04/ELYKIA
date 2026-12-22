@@ -22,6 +22,7 @@ describe('PurchasesPage', () => {
           useValue: {
             getPurchases: () => of(mockPurchases),
             getDashboard: () => of({ totalRemainingAmount: 250, nextPaymentAmount: 50, nextPaymentDate: '2026-06-20' }),
+            getUnreadNotificationCount: () => of({ count: 0 }),
           },
         },
         { provide: LayoutService, useValue: { isDesktop: () => false, refresh: () => undefined } },

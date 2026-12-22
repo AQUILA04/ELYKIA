@@ -2,9 +2,11 @@ import { Component, OnInit , inject} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 import { Router, RouterModule, ActivatedRoute } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { CustomerApiService } from '../../shared/services/customer-api.service';
-import { CustomerPurchase } from '../../shared/models/customer.model';
-import { ElykPageHeaderComponent } from '../../shared/ui';
+import { CustomerPurchase, CustomerRecovery } from '../../shared/models/customer.model';
+import { MobileHeaderComponent } from '../../shared/layout/mobile-header/mobile-header.component';
 import { creditStatusChipClass, creditStatusLabel } from '../../shared/utils/credit-status-label';
 
 /** Page Détail Achat — Type C. */
@@ -16,13 +18,14 @@ import { IfNoUnitPriceDirective } from '../../shared/directives/if-no-unit-price
   selector: 'app-purchase-detail',
   standalone: true,
   imports: [
-    PurchaseDetailDesktopComponent, CommonModule, IonicModule, RouterModule, ElykPageHeaderComponent, IfUnitPriceDirective, IfNoUnitPriceDirective],
+    PurchaseDetailDesktopComponent, CommonModule, IonicModule, RouterModule, MobileHeaderComponent, IfUnitPriceDirective, IfNoUnitPriceDirective],
   templateUrl: './purchase-detail.page.html',
   styleUrls: ['./purchase-detail.page.scss'],
 })
 export class PurchaseDetailPage implements OnInit {
   readonly layout = inject(LayoutService);
   purchase: CustomerPurchase | null = null;
+  recoveries: CustomerRecovery[] = [];
   isLoading = true;
 
   constructor(
@@ -59,10 +62,46 @@ export class PurchaseDetailPage implements OnInit {
     };
   }
 
+  installmentCells(): { n: number; status: string }[] {
+    const total = this.purchase?.installmentCount || 0;
+    return Array.from({ length: total }, (_, i) => {
+      const n = i + 1;
+      const rec = this.recoveries.find((r) => r.installmentNumber === n)
+        ?? this.purchase?.recoveries?.find((r) => r.installmentNumber === n);
+      return { n, status: rec?.status || 'RESTANT' };
+    });
+  }
+
+  payAmount(multiples: number): number {
+    if (!this.purchase) return 0;
+    return Math.min(this.purchase.dailyPayment * multiples, this.purchase.remainingAmount);
+  }
+
+  payQuery(multiples: number): Record<string, number> {
+    return {
+      amount: this.payAmount(multiples),
+      installment: Math.max(1, (this.purchase?.paidInstallmentCount || 0) + 1),
+    };
+  }
+
+  settleQuery(): Record<string, number> {
+    return {
+      amount: this.purchase?.remainingAmount || 0,
+      installment: Math.max(1, (this.purchase?.paidInstallmentCount || 0) + 1),
+    };
+  }
+
   ngOnInit(): void {
     const id = this.route.snapshot.params['id'];
-    this.api.getPurchaseById(id).subscribe({
-      next: (p) => { this.purchase = p; this.isLoading = false; },
+    forkJoin({
+      purchase: this.api.getPurchaseById(id),
+      recoveries: this.api.getRecoveries(id).pipe(catchError(() => of([] as CustomerRecovery[]))),
+    }).subscribe({
+      next: ({ purchase, recoveries }) => {
+        this.purchase = purchase;
+        this.recoveries = recoveries.length ? recoveries : (purchase.recoveries ?? []);
+        this.isLoading = false;
+      },
       error: () => { this.isLoading = false; },
     });
   }

@@ -7,7 +7,7 @@ import { catchError } from 'rxjs/operators';
 import { CustomerApiService } from '../../shared/services/customer-api.service';
 import { CustomerPurchase, CustomerRecovery } from '../../shared/models/customer.model';
 import { RecoveryPillsComponent } from '../../shared/components/recovery-pills/recovery-pills.component';
-import { ElykPageHeaderComponent } from '../../shared/ui';
+import { MobileHeaderComponent } from '../../shared/layout/mobile-header/mobile-header.component';
 
 /** Page Timeline Recouvrements — Type C. */
 import { LayoutService } from '../../shared/layout/layout.service';
@@ -16,7 +16,7 @@ import { RecoveryTimelineDesktopComponent } from './desktop/recovery-timeline-de
   selector: 'app-recovery-timeline',
   standalone: true,
   imports: [
-    RecoveryTimelineDesktopComponent,CommonModule, IonicModule, RouterModule, RecoveryPillsComponent, ElykPageHeaderComponent],
+    RecoveryTimelineDesktopComponent,CommonModule, IonicModule, RouterModule, RecoveryPillsComponent, MobileHeaderComponent],
   templateUrl: './recovery-timeline.page.html',
   styleUrls: ['./recovery-timeline.page.scss'],
 })

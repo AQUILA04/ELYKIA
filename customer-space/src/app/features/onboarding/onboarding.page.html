@@ -28,13 +28,12 @@
 
 <ng-template #mobileView>
 <ion-content class="page-content onboarding-page" data-testid="e2e-onboarding-page">
-  <app-elyk-page-header
-    eyebrow="MON DOSSIER"
-    [title]="headerTitle"
-    [subtitle]="headerSubtitle"
+  <app-mobile-header
     [showBack]="true"
+    [showSearch]="false"
+    [title]="headerTitle"
     (back)="onHeaderBack()">
-  </app-elyk-page-header>
+  </app-mobile-header>
 
   <div class="onboarding-body">
     <div class="elyk-skeleton-card" *ngIf="isLoading">

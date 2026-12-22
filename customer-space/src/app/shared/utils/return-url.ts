@@ -1,11 +1,11 @@
 /** Page d'accueil après connexion quand aucune page de retour valide n'est demandée. */
-export const DEFAULT_POST_LOGIN_URL = '/dashboard';
+export const DEFAULT_POST_LOGIN_URL = '/home';
 
-/** Accueil desktop (web ≥ 1024 px). Le téléphone reste sur le tableau de bord. */
+/** Accueil desktop (web ≥ 1024 px) et téléphone. */
 export const DEFAULT_DESKTOP_POST_LOGIN_URL = '/home';
 
-export function defaultPostLoginUrl(isDesktop: boolean): string {
-  return isDesktop ? DEFAULT_DESKTOP_POST_LOGIN_URL : DEFAULT_POST_LOGIN_URL;
+export function defaultPostLoginUrl(_isDesktop: boolean): string {
+  return DEFAULT_POST_LOGIN_URL;
 }
 
 export const RETURN_URL_PARAM = 'returnUrl';

@@ -101,11 +101,11 @@ export async function mockCustomerApi(page: Page): Promise<void> {
     await route.fulfill(
       jsonResponse({
         companyName: 'AMENOUVEVE-YAVEH',
-        shortName: 'Elykia',
+        shortName: 'Amenouveve-yaveh',
         tagline: 'Gestion Elykia',
-        address: null,
-        phone: null,
-        email: null,
+        address: 'Lomé',
+        phone: '+228 90 00 00 00',
+        email: 'support@optimizesolux.com',
         website: null,
         taxId: null,
         primaryColor: '#003366',
@@ -458,6 +458,11 @@ export async function mockRegistrationOnboardingFlow(page: Page): Promise<void> 
 
     if (url.includes('/auth/register') && method === 'POST') {
       await route.fulfill(jsonResponse({ ...MOCK_REGISTER_SESSION }));
+      return;
+    }
+
+    if (url.endsWith('/tontine/contributions') && method === 'GET') {
+      await route.fulfill(jsonResponse([]));
       return;
     }
 

@@ -6,8 +6,7 @@ import { Capacitor } from '@capacitor/core';
 import { CustomerSessionService } from '../../shared/services/customer-session.service';
 import { AppUpdateService } from '../../shared/services/app-update.service';
 import { CustomerTabBarComponent } from '../../shared/layout/customer-tab-bar/customer-tab-bar.component';
-import { ElykPageHeaderComponent } from '../../shared/ui';
-import { NotificationBellComponent } from '../../shared/components/notification-bell/notification-bell.component';
+import { MobileHeaderComponent } from '../../shared/layout/mobile-header/mobile-header.component';
 import { environment } from '../../../environments/environment';
 import { AppReleaseInfo } from '../../shared/models/app-release.model';
 
@@ -23,8 +22,7 @@ import { ProfileDesktopComponent } from './desktop/profile-desktop.component';
     IonicModule,
     RouterModule,
     CustomerTabBarComponent,
-    ElykPageHeaderComponent,
-    NotificationBellComponent,
+    MobileHeaderComponent,
   ],
   templateUrl: './profile.page.html',
   styleUrls: ['./profile.page.scss'],
@@ -32,7 +30,9 @@ import { ProfileDesktopComponent } from './desktop/profile-desktop.component';
 export class ProfilePage {
   readonly layout = inject(LayoutService);
   readonly isWeb = Capacitor.getPlatform() === 'web';
-  session = this.sessionService.currentSession;
+  get session() {
+    return this.sessionService.currentSession;
+  }
   appVersion = environment.version;
   updateInProgress = false;
   updateProgressLabel = '';

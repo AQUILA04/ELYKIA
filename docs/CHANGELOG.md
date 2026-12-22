@@ -339,6 +339,32 @@ Préparation au déploiement multi-instances (lot 1, migration Flyway `V126`).
   - Collectes deux dates (`cotisationDate`, `receivedOn` sur `tontine_collections`), prise en charge des statuts v2 `ORDER_AWAITING`, `READY` et `SETTLED_NO_DELIVERY` dans `tontine-delivery-status.util.ts`.
   - Tables locales `tontine_packs` & `tontine_pack_items`, colonnes pack sur `tontine_members` / `tontine_deliveries`, et référentiel local-first `TontinePackRepository`.
 
+## Customer-space — [0.25.2] — 2026-12-22
+
+### Corrigé
+- Sur ordinateur, la barre de recherche, la cloche et le salut restent visibles au-dessus de chaque écran, y compris **Aide & Support**.
+- **Aide & Support** : icône d’envoi lisible sur le bouton, carte agence avec le lieu et le rôle de l’agence, formulaire aligné sur la maquette.
+- Sur **Tontine**, la carte de cumul n’est plus écrasée en colonnes, et le détail reste accessible sans doubler la même session.
+- Les montants restants et les activités récentes s’affichent en **FCFA**.
+
+## Customer-space — [0.25.1] — 2026-12-22
+
+### Modifié
+- **Aide & Support** reprend la composition de la maquette sur téléphone et ordinateur : carte **Service Client Direct**, agence, questions fréquentes et **Envoyer la demande**. Téléphone, e-mail, adresse et horaires restent ceux de la charte.
+- Les montants s’affichent au format français. L’en-tête téléphone reprend l’initiale du nom d’entreprise, le numéro de membre et une pastille claire. L’accueil superpose le texte sur le visuel. Les lots tontine affichent l’image du pack lorsqu’elle correspond.
+
+## Customer-space — [0.25.0] — 2026-12-22
+
+### Ajouté
+- Sur téléphone, **Accueil** et **Tableau** sont deux écrans distincts. L’accueil présente le visuel, l’aperçu tontine / crédit et les cartes d’offres. Le tableau de bord reprend la carte crédit, les raccourcis et les activités récentes.
+
+### Modifié
+- La connexion, l’en-tête et les onglets téléphone suivent la même composition moderne pour toutes les entreprises. Les couleurs, le logo et les visuels restent ceux de la charte.
+- Les onglets sont **Accueil**, **Tableau**, **Tontine**, **Crédits** et **Profil**. Le catalogue s’ouvre depuis la recherche, l’accueil ou **Commander**.
+- **Tontine**, **Cotisation tontine**, le détail d’un crédit, **Profil**, le catalogue, le panier, le paiement, les notifications et **Aide & Support** reprennent cette disposition, avec les montants et parcours déjà servis (crédit, packs, Mobile Money).
+- Sur le détail d’un crédit, **Reste à payer** reprend le solde de l’achat. **3 mises** et **5 mises** proposent un multiple de la mise journalière, plafonné au reste. **Profil** affiche le numéro de membre déjà connu de la session.
+- Après connexion, l’espace s’ouvre sur **Accueil**.
+
 ## Customer-space — [0.24.0] — 2026-12-22
 
 ### Ajouté

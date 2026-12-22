@@ -28,6 +28,6 @@ test.describe('Auth setup PIN', () => {
     await page.getByTestId('e2e-auth-setup-pin-submit').click();
     await setupPin;
 
-    await expect(page.getByTestId('e2e-dashboard-page')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('e2e-home-page')).toBeVisible({ timeout: 15_000 });
   });
 });

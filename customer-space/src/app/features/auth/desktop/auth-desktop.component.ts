@@ -132,7 +132,7 @@ export class AuthDesktopComponent implements OnInit {
   }
 
   brandInitial(): string {
-    const name = this.branding.shortName() || this.branding.displayName();
+    const name = this.branding.displayName() || this.branding.shortName();
     return (name.trim().charAt(0) || 'E').toUpperCase();
   }
 

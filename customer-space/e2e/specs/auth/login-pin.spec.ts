@@ -24,8 +24,8 @@ test.describe('Auth PIN login', () => {
     await page.getByTestId('e2e-auth-pin-submit').click();
     await login;
 
-    await expect(page.getByTestId('e2e-dashboard-page')).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId('e2e-dashboard-credit-card')).toBeVisible();
+    await expect(page.getByTestId('e2e-home-page')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('e2e-home-glance')).toBeVisible();
   });
 
   test('forgotten PIN is offered only on the PIN step and opens the dashboard after reset', async ({ page }) => {
@@ -55,7 +55,7 @@ test.describe('Auth PIN login', () => {
     await page.getByTestId('e2e-auth-reset-pin-submit').click();
     await reset;
 
-    await expect(page.getByTestId('e2e-dashboard-page')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('e2e-home-page')).toBeVisible({ timeout: 15_000 });
   });
 
   test('catalog deep link while logged out returns to catalog after login', async ({ page }) => {

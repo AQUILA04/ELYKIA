@@ -23,6 +23,6 @@ export class TontineDetailDesktopComponent {
   readonly back = output<void>();
 
   fmt(n: number | undefined): string {
-    return (n ?? 0).toLocaleString('fr-FR') + ' F';
+    return (n ?? 0).toLocaleString('fr-FR') + ' FCFA';
   }
 }
