@@ -8,25 +8,32 @@
 
 <ng-template #mobileView>
 <ion-content class="page-content profile-page" data-testid="e2e-profile-page">
-  <app-elyk-page-header
-    eyebrow="ESPACE CLIENT"
-    title="Mon profil"
-    subtitle="Vos informations et paramètres">
-    <app-notification-bell
-      slot="end"
-      class="profile-bell"
-      testId="e2e-profile-notification-bell">
-    </app-notification-bell>
-  </app-elyk-page-header>
+  <app-mobile-header [showSearch]="false"></app-mobile-header>
 
   <div class="profile-body">
     <div class="profile-card elyk-animate">
       <div class="avatar" aria-hidden="true">
         <ion-icon name="person-outline"></ion-icon>
       </div>
-      <div class="profile-name" data-testid="e2e-profile-name">{{ session?.fullName }}</div>
-      <div class="profile-phone" data-testid="e2e-profile-phone">{{ session?.phone }}</div>
+      <div>
+        <div class="profile-name" data-testid="e2e-profile-name">{{ session?.fullName }}</div>
+        <div class="profile-phone" *ngIf="session?.clientId" data-testid="e2e-profile-member">Membre #{{ session?.clientId }}</div>
+        <div class="profile-phone" data-testid="e2e-profile-phone">{{ session?.phone }}</div>
+      </div>
     </div>
+
+    <section class="about-card elyk-animate">
+      <h2>Informations personnelles</h2>
+      <label>Nom complet
+        <input type="text" [value]="session?.fullName || ''" readonly />
+      </label>
+      <label>Numéro de téléphone
+        <input type="text" [value]="session?.phone || ''" readonly />
+      </label>
+      <label *ngIf="session?.clientId">N° membre
+        <input type="text" [value]="session?.clientId || ''" readonly />
+      </label>
+    </section>
 
     <div class="about-card elyk-animate">
       <div class="about-row" data-testid="e2e-profile-version">
@@ -59,15 +66,19 @@
       </a>
     </div>
 
-    <ion-button
-      expand="block"
-      color="danger"
-      fill="outline"
-      class="logout-btn"
-      data-testid="e2e-profile-logout"
-      (click)="logout()">
-      Se déconnecter
-    </ion-button>
+    <div class="profile-actions">
+      <a routerLink="/support" class="profile-pill" data-testid="e2e-profile-support">
+        <ion-icon name="headset-outline" aria-hidden="true"></ion-icon>
+        Aide &amp; Support
+      </a>
+      <button
+        type="button"
+        class="profile-pill profile-pill--danger"
+        data-testid="e2e-profile-logout"
+        (click)="logout()">
+        Se déconnecter
+      </button>
+    </div>
   </div>
 </ion-content>
 <app-customer-tab-bar></app-customer-tab-bar>

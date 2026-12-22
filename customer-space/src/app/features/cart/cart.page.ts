@@ -9,7 +9,7 @@ import { CartService, CartLine } from '../../shared/services/cart.service';
 import { CustomerApiService } from '../../shared/services/customer-api.service';
 import { articleDisplayName } from '../../shared/utils/article-display';
 import { AdhesionType, CustomerAdhesion, CustomerArticle } from '../../shared/models/customer.model';
-import { ElykPageHeaderComponent } from '../../shared/ui';
+import { MobileHeaderComponent } from '../../shared/layout/mobile-header/mobile-header.component';
 import { FeatureFlagService, FeatureFlags } from '../../shared/services/feature-flag.service';
 
 /** Page Panier — Type C. */
@@ -21,7 +21,7 @@ import { IfUnitPriceDirective } from '../../shared/directives/if-unit-price.dire
   selector: 'app-cart',
   standalone: true,
   imports: [
-    CartDesktopComponent, CommonModule, FormsModule, IonicModule, RouterModule, ElykPageHeaderComponent, IfUnitPriceDirective],
+    CartDesktopComponent, CommonModule, FormsModule, IonicModule, RouterModule, MobileHeaderComponent, IfUnitPriceDirective],
   templateUrl: './cart.page.html',
   styleUrls: ['./cart.page.scss'],
 })

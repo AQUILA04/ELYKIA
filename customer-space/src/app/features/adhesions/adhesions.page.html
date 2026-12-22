@@ -12,13 +12,12 @@
 
 <ng-template #mobileView>
   <ion-content class="page-content adhesions-page" data-testid="e2e-adhesions-page">
-    <app-elyk-page-header
-      eyebrow="ESPACE CLIENT"
-      title="Mes adhésions"
-      subtitle="Soldes et plafonds de crédit"
+    <app-mobile-header
       [showBack]="true"
+      [showSearch]="false"
+      title="Mes adhésions"
       (back)="goBack()">
-    </app-elyk-page-header>
+    </app-mobile-header>
     <div class="adhesions-body elyk-typec-body">
       <ng-container *ngTemplateOutlet="body"></ng-container>
     </div>

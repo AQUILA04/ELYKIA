@@ -29,8 +29,8 @@
       </div>
       <div style="font-family:'Playfair Display',serif;font-size:28px;font-weight:700;margin-bottom:12px;">{{ purchase()!.totalAmount | number:'1.0-0' }} FCFA</div>
       <div class="elyk-progress" style="margin-bottom:12px;"><div class="elyk-progress__bar" [style.width.%]="progressPercent()"></div></div>
-      <p class="desk-muted">Payé : {{ purchase()!.paidAmount | number:'1.0-0' }} F</p>
-      <p class="desk-muted" style="margin-bottom:16px;">Restant : {{ purchase()!.remainingAmount | number:'1.0-0' }} F</p>
+      <p class="desk-muted">Payé : {{ purchase()!.paidAmount | number:'1.0-0' }} FCFA</p>
+      <p class="desk-muted" style="margin-bottom:16px;">Restant : {{ purchase()!.remainingAmount | number:'1.0-0' }} FCFA</p>
       <div class="desk-actions">
         <ion-button *ngIf="canPay()" expand="block" class="elyk-btn-gold" [routerLink]="['/payment', purchase()!.id]" [queryParams]="paymentQueryParams()" data-testid="e2e-purchase-pay-fab">Payer une mise</ion-button>
         <ion-button expand="block" fill="outline" class="elyk-btn-outline" [routerLink]="['/purchases', purchase()!.id, 'timeline']" data-testid="e2e-purchase-timeline-btn">Voir le suivi des mises</ion-button>

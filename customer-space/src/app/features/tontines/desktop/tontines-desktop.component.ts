@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, inject, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
@@ -7,6 +7,8 @@ import {
   CustomerTontinePack,
   CustomerTontineSession,
 } from '../../../shared/models/customer.model';
+import { CustomerCompanyPackService } from '../../../shared/services/customer-company-pack.service';
+import { packCardImage } from '../../../shared/utils/pack-card-image';
 import { ElykDesktopPageComponent } from '../../../shared/ui';
 
 @Component({
@@ -17,6 +19,7 @@ import { ElykDesktopPageComponent } from '../../../shared/ui';
   styleUrls: ['./tontines-desktop.component.scss'],
 })
 export class TontinesDesktopComponent {
+  private readonly companyPack = inject(CustomerCompanyPackService);
   readonly tontines = input<CustomerTontineContributionSummary[]>([]);
   readonly session = input<CustomerTontineSession | null>(null);
   readonly packs = input<CustomerTontinePack[]>([]);
@@ -39,5 +42,9 @@ export class TontinesDesktopComponent {
 
   member(): CustomerTontineContributionSummary | null {
     return this.tontines()[0] ?? null;
+  }
+
+  packImage(name: string): string | null {
+    return packCardImage(name, this.companyPack.manifest().marketingCards);
   }
 }

@@ -79,9 +79,9 @@ test.describe('Auth registration + onboarding', () => {
     await register;
 
     // 6. Dashboard limité PENDING
-    await expect(page.getByTestId('e2e-dashboard-page')).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId('e2e-dashboard-pending')).toBeVisible();
-    await page.getByTestId('e2e-dashboard-onboarding-link').click();
+    await expect(page.getByTestId('e2e-home-page')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('e2e-home-pending')).toBeVisible();
+    await page.getByTestId('e2e-home-onboarding-link').click();
 
     // 7. Onboarding — pièce d'identité (type + numéro + photo)
     await expect(page.getByTestId('e2e-onboarding-page')).toBeVisible({ timeout: 10_000 });

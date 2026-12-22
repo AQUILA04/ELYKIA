@@ -3,6 +3,8 @@ import { ActivatedRoute } from '@angular/router';
 import { OrderConfirmationPage } from './order-confirmation.page';
 import { IonicModule } from '@ionic/angular';
 import { RouterTestingModule } from '@angular/router/testing';
+import { of } from 'rxjs';
+import { CustomerNotificationInboxService } from '../../shared/services/customer-notification-inbox.service';
 
 describe('OrderConfirmationPage', () => {
   let fixture: ComponentFixture<OrderConfirmationPage>;
@@ -21,6 +23,7 @@ describe('OrderConfirmationPage', () => {
             },
           },
         },
+        { provide: CustomerNotificationInboxService, useValue: { unreadCount$: of(0) } },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(OrderConfirmationPage);

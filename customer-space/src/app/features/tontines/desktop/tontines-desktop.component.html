@@ -58,6 +58,7 @@
     </div>
     <div class="pack-grid" *ngIf="packs().length" data-testid="e2e-tontine-packs">
       <article class="pack-card" *ngFor="let pack of packs()" [attr.data-testid]="'e2e-tontine-pack-' + pack.id">
+        <img *ngIf="packImage(pack.name) as src" [src]="src" [alt]="pack.name" class="pack-card__image" />
         <h3>{{ pack.name }}</h3>
         <strong>{{ pack.packPrice | number:'1.0-0' }} FCFA</strong>
         <p class="desk-muted" *ngIf="pack.description">{{ pack.description }}</p>

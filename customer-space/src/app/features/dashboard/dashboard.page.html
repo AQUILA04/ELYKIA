@@ -15,17 +15,8 @@
 
 <ng-template #mobileView>
 <ion-content class="page-content dashboard-page" data-testid="e2e-dashboard-page">
-  <app-elyk-page-header
-    eyebrow="ESPACE CLIENT"
-    [title]="'Bonjour, ' + displayName"
-    subtitle="Votre crédit et vos prochaines échéances">
-    <div slot="end" class="dash-header-actions">
-      <app-notification-bell class="dash-bell"></app-notification-bell>
-      <a class="dash-profile-btn" routerLink="/profile" data-testid="e2e-dashboard-profile-btn" aria-label="Mon profil">
-        <ion-icon name="person-outline" aria-hidden="true"></ion-icon>
-      </a>
-    </div>
-  </app-elyk-page-header>
+  <app-mobile-header></app-mobile-header>
+  <h1 class="dash-mobile-title">Tableau de bord</h1>
   <ion-refresher slot="fixed" (ionRefresh)="loadDashboard($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
@@ -102,7 +93,7 @@
               <span class="activity-label">{{ a.label }}</span>
               <span class="activity-date">{{ a.date | date:'dd/MM/yyyy' }}</span>
             </div>
-            <span class="activity-amount">{{ a.amount | number:'1.0-0' }} F</span>
+            <span class="activity-amount">{{ a.amount | number:'1.0-0' }} FCFA</span>
           </div>
         </div>
 

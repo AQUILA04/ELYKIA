@@ -52,9 +52,9 @@ describe('return-url', () => {
     it('returns null without returnUrl', () => {
       history.pushState({}, '', '/auth');
       expect(readReturnUrlFromLocation()).toBeNull();
-      expect(DEFAULT_POST_LOGIN_URL).toBe('/dashboard');
+      expect(DEFAULT_POST_LOGIN_URL).toBe('/home');
       expect(DEFAULT_DESKTOP_POST_LOGIN_URL).toBe('/home');
-      expect(defaultPostLoginUrl(false)).toBe('/dashboard');
+      expect(defaultPostLoginUrl(false)).toBe('/home');
       expect(defaultPostLoginUrl(true)).toBe('/home');
     });
   });

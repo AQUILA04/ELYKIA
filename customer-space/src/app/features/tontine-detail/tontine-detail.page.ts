@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { CustomerApiService } from '../../shared/services/customer-api.service';
 import { CustomerTontineContributionDetail } from '../../shared/models/customer.model';
 import { TontineMonthlyPillsComponent } from '../../shared/components/tontine-monthly-pills/tontine-monthly-pills.component';
-import { ElykPageHeaderComponent } from '../../shared/ui';
+import { MobileHeaderComponent } from '../../shared/layout/mobile-header/mobile-header.component';
 
 import { LayoutService } from '../../shared/layout/layout.service';
 import { TontineDetailDesktopComponent } from './desktop/tontine-detail-desktop.component';
@@ -18,7 +18,7 @@ import { TontineDetailDesktopComponent } from './desktop/tontine-detail-desktop.
     IonicModule,
     RouterModule,
     TontineMonthlyPillsComponent,
-    ElykPageHeaderComponent,
+    MobileHeaderComponent,
   ],
   templateUrl: './tontine-detail.page.html',
   styleUrls: ['./tontine-detail.page.scss'],

@@ -6,13 +6,13 @@ Ce guide s’adresse aux **clients** qui utilisent l’application Espace Client
 
 ## Ce que vous pouvez faire
 
-- Consulter vos crédits et votre prochain paiement sur **Accueil** (téléphone) ou **Tableau de bord** (ordinateur)
-- Déclarer un paiement Mobile Money depuis **Achats**
+- Consulter vos crédits et votre prochain paiement sur **Accueil** et **Tableau** (téléphone) ou **Tableau de bord** (ordinateur)
+- Déclarer un paiement Mobile Money depuis **Crédits** (téléphone) ou **Mes achats à crédit** (ordinateur)
 - Suivre vos cotisations dans **Tontine**
-- Passer une commande depuis **Commander**
+- Passer une commande depuis le **catalogue** (recherche en haut, cartes de l’accueil, ou **Commander** sur le tableau de bord)
 - Compléter votre dossier dans **Mon dossier** (pièce d’identité, dépôt initial)
 - Consulter vos alertes dans **Notifications** (cloche en haut à droite)
-- Contacter l’équipe depuis **Aide & Support** (ordinateur)
+- Contacter l’équipe depuis **Aide & Support** (profil sur téléphone, menu sur ordinateur)
 
 ## Première connexion
 
@@ -23,6 +23,16 @@ Ce guide s’adresse aux **clients** qui utilisent l’application Espace Client
 5. Sur **Accueil**, si votre compte est encore en cours de validation, complétez **Mon dossier** pour accélérer l’activation : photo de la pièce d’identité, puis **dépôt initial** avec justificatif du transfert (capture ou reçu PDF). Pour une capture, si une fenêtre **Autorisation requise** s’affiche, appuyez sur **Autoriser**. Si vous aviez déjà refusé, appuyez sur **Ouvrir les paramètres**, activez l’appareil photo ou les photos pour l'application, puis recommencez.
 
 Une fois votre compte validé par l’agence, l’Accueil affiche vos crédits et actions habituelles.
+
+## Sur téléphone
+
+1. Après connexion, l’écran **Accueil** s’affiche. En bas, les onglets sont **Accueil**, **Tableau**, **Tontine**, **Crédits** et **Profil**.
+2. En haut, le nom de l’entreprise, **Bonjour** et votre prénom, la cloche et l’icône de profil. La recherche **Rechercher un pack, une commande…** ouvre le catalogue.
+3. Sur **Accueil**, le bandeau présente le visuel de l’entreprise, avec **Découvrir nos packs**. **Mon espace en un coup d’œil** rappelle le cumul tontine et la prochaine échéance crédit, avec **Payer** lorsqu’une échéance est due. **Nos produits & packs** ouvre le catalogue ou la tontine.
+4. Sur **Tableau**, la carte crédit, **Payer**, **Commander**, **Achats** et **Tontine**, puis **Activités récentes**.
+5. Sur **Tontine**, **Faire une cotisation** apparaît lorsque vous êtes déjà inscrit. Les lots publiés proposent **Ajouter ce lot**.
+6. Sur **Crédits**, ouvrez un achat pour voir les mises, **Payer 1 mise** et **Voir le suivi des mises**.
+7. Sur **Profil**, consultez votre nom, votre téléphone et votre numéro de membre. **Règles de confidentialité** et **Demander la suppression du compte** sont plus bas. En bas de l’écran, **Aide & Support** et **Se déconnecter**.
 
 ## Sur ordinateur
 

@@ -22,14 +22,13 @@ import { appUnavailableMessage } from '../../shared/constants/app-availability';
 import { isE2eMode } from '../../shared/utils/e2e';
 import { defaultPostLoginUrl, readReturnUrlFromLocation } from '../../shared/utils/return-url';
 import {
-  ElykDecorHeaderComponent,
   ElykLocalityPickerComponent,
-  ElykOverlapCardComponent,
   ElykOutlinedFieldComponent,
   LegalLinksComponent,
 } from '../../shared/ui';
 import { LayoutService } from '../../shared/layout/layout.service';
 import { CustomerBrandingService } from '../../shared/services/customer-branding.service';
+import { CustomerCompanyPackService } from '../../shared/services/customer-company-pack.service';
 import { AuthDesktopComponent } from './desktop/auth-desktop.component';
 import { AuthRegisterConsentComponent } from './auth-register-consent.component';
 
@@ -59,8 +58,6 @@ import {
     CommonModule,
     ReactiveFormsModule,
     IonicModule,
-    ElykDecorHeaderComponent,
-    ElykOverlapCardComponent,
     ElykOutlinedFieldComponent,
     ElykLocalityPickerComponent,
     AuthDesktopComponent,
@@ -73,6 +70,8 @@ import {
 export class AuthPage implements ViewWillEnter, OnDestroy {
   readonly layout = inject(LayoutService);
   readonly branding = inject(CustomerBrandingService);
+  readonly pack = inject(CustomerCompanyPackService);
+  authSlideIndex = 0;
   private readonly journal = inject(UserJournalService);
   private readonly telemetryCtx = inject(TelemetryContextService);
   private readonly deviceAccess = inject(DeviceAccessPromptService);
@@ -737,6 +736,31 @@ export class AuthPage implements ViewWillEnter, OnDestroy {
     } else if (this.step === 'register-pin') {
       this.step = 'register-form';
     }
+  }
+
+  currentAuthSlide() {
+    const slides = this.pack.manifest().heroSlides;
+    if (!slides.length) {
+      return null;
+    }
+    return slides[this.authSlideIndex % slides.length];
+  }
+
+  selectAuthSlide(index: number): void {
+    this.authSlideIndex = index;
+  }
+
+  shiftAuthSlide(delta: number): void {
+    const count = this.pack.manifest().heroSlides.length;
+    if (!count) {
+      return;
+    }
+    this.authSlideIndex = (this.authSlideIndex + delta + count) % count;
+  }
+
+  brandInitial(): string {
+    const name = this.branding.displayName() || this.branding.shortName();
+    return (name.trim().charAt(0) || 'E').toUpperCase();
   }
 
   private extractError(e: unknown): string {

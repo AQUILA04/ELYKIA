@@ -80,14 +80,13 @@ describe('AuthPage', () => {
     expect(fixture.componentInstance.step).toBe('phone');
   });
 
-  it('renders Type A decor header branding and welcome copy on phone step', () => {
+  it('renders the mobile login branding and welcome copy on phone step', () => {
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('app-elyk-decor-header')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('app-elyk-overlap-card')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.auth-mobile-bar')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.auth-card')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('app-elyk-outlined-field')).toBeTruthy();
     expect(fixture.nativeElement.textContent).toContain('AMENOUVEVE-YAVEH');
     expect(fixture.nativeElement.textContent).toContain('Amenouveve-yaveh');
-    expect(fixture.nativeElement.textContent).toContain('Espace Client');
     expect(fixture.nativeElement.textContent).toContain('Bienvenue');
     expect(fixture.nativeElement.textContent).toContain('Connectez-vous à votre espace');
   });
@@ -327,7 +326,7 @@ describe('AuthPage', () => {
       pin: '5678',
       otpProofToken: 'reset-proof',
     });
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/dashboard');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/home');
     history.pushState({}, '', '/');
   });
 
@@ -380,7 +379,7 @@ describe('AuthPage', () => {
       fixture.componentInstance.phone = '90123456';
       fixture.componentInstance.pinForm.patchValue({ pin: '1234' });
       await fixture.componentInstance.submitPin();
-      expect(router.navigateByUrl).toHaveBeenCalledWith('/dashboard');
+      expect(router.navigateByUrl).toHaveBeenCalledWith('/home');
     });
 
     it('returns to the requested page after login', async () => {
@@ -396,7 +395,7 @@ describe('AuthPage', () => {
       fixture.componentInstance.phone = '90123456';
       fixture.componentInstance.pinForm.patchValue({ pin: '1234' });
       await fixture.componentInstance.submitPin();
-      expect(router.navigateByUrl).toHaveBeenCalledWith('/dashboard');
+      expect(router.navigateByUrl).toHaveBeenCalledWith('/home');
     });
   });
 

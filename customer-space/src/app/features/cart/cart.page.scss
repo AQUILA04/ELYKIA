@@ -2,18 +2,25 @@
   --background: var(--elyk-cream);
 }
 
+.cart-mobile-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 16px 0;
+}
+
 .cart-clear-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  gap: 6px;
+  min-height: 44px;
   border: none;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  background: #fff;
+  color: var(--elyk-navy);
   cursor: pointer;
-  padding: 0;
+  padding: 0 14px;
+  font-weight: 600;
 
   ion-icon { font-size: 20px; }
 }

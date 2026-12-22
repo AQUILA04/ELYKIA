@@ -4,13 +4,12 @@
 
 <ng-template #mobileView>
 <ion-content class="page-content tracking-page" data-testid="e2e-order-tracking-page">
-  <app-elyk-page-header
-    eyebrow="COMMANDES"
-    title="Suivi de commande"
-    subtitle="Suivez l'état de votre livraison"
+  <app-mobile-header
     [showBack]="true"
+    [showSearch]="false"
+    title="Suivi de commande"
     (back)="goBack()">
-  </app-elyk-page-header>
+  </app-mobile-header>
 
   <div class="tracking-body">
     <div class="empty-state elyk-animate">

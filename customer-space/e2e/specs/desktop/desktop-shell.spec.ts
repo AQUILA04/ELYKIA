@@ -7,7 +7,7 @@ test.describe('Desktop shell @desktop', () => {
     await expect(page.getByTestId('e2e-auth-desktop')).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('.auth-desktop__hero')).toBeVisible();
     await expect(page.getByTestId('e2e-auth-phone-input')).toBeVisible();
-    await expect(page.getByText('+228')).toBeVisible();
+    await expect(page.getByText('+228', { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Espace Client' })).toBeVisible();
     await expect(page.getByTestId('e2e-auth-help')).toBeVisible();
     await expect(page.locator('app-elyk-decor-header')).toHaveCount(0);
@@ -42,6 +42,14 @@ test.describe('Desktop shell @desktop', () => {
 
     await page.getByTestId('e2e-nav-support').click();
     await expect(page.getByTestId('e2e-support-desktop')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('e2e-desktop-search')).toBeVisible();
+    await expect(page.getByTestId('e2e-support-faq')).toBeVisible();
+    await expect(page.getByTestId('e2e-support-send')).toContainText('Envoyer la demande');
+    const searchBox = await page.getByTestId('e2e-desktop-search').boundingBox();
+    const titleBox = await page.getByRole('heading', { name: 'Aide & Support' }).boundingBox();
+    expect(searchBox).toBeTruthy();
+    expect(titleBox).toBeTruthy();
+    expect(titleBox!.y).toBeGreaterThan(searchBox!.y + searchBox!.height);
 
     await page.getByTestId('e2e-nav-profile').click();
     await expect(page.getByTestId('e2e-profile-desktop')).toBeVisible({ timeout: 15_000 });

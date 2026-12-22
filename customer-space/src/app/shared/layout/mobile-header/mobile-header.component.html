@@ -1,0 +1,39 @@
+<header class="m-header" data-testid="e2e-mobile-header">
+  <div class="m-header__top">
+    <button
+      *ngIf="showBack"
+      type="button"
+      class="m-header__back"
+      (click)="back.emit()"
+      aria-label="Retour">
+      <ion-icon name="arrow-back-outline" aria-hidden="true"></ion-icon>
+    </button>
+    <div class="m-header__brand" *ngIf="!showBack">
+      <div class="m-header__logo-frame" *ngIf="branding.customLogoUrl() && !logoFailed; else mark">
+        <img
+          [src]="branding.customLogoUrl()"
+          [alt]="branding.displayName()"
+          class="m-header__logo"
+          (error)="logoFailed = true" />
+      </div>
+      <ng-template #mark>
+        <span class="m-header__mark" aria-hidden="true">{{ brandInitial() }}</span>
+      </ng-template>
+      <div class="m-header__who">
+        <strong>{{ branding.displayName() }}</strong>
+        <span>{{ greeting }}</span>
+      </div>
+    </div>
+    <h1 class="m-header__title" *ngIf="showBack && title">{{ title }}</h1>
+    <div class="m-header__actions" *ngIf="showSessionActions">
+      <app-notification-bell></app-notification-bell>
+      <a class="m-header__avatar" routerLink="/profile" aria-label="Mon profil" data-testid="e2e-mobile-header-profile">
+        <ion-icon name="person-outline" aria-hidden="true"></ion-icon>
+      </a>
+    </div>
+  </div>
+  <a *ngIf="showSearch" class="m-header__search" routerLink="/catalog" data-testid="e2e-mobile-header-search">
+    <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
+    <span>Rechercher un pack, une commande…</span>
+  </a>
+</header>

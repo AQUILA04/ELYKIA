@@ -11,7 +11,8 @@ import {
   createMobileMoneyPaymentForm,
   mobileMoneySubmitErrorMessage,
 } from '../../shared/utils/mobile-money-form';
-import { ElykPageHeaderComponent, ElykOutlinedFieldComponent } from '../../shared/ui';
+import { ElykOutlinedFieldComponent } from '../../shared/ui';
+import { MobileHeaderComponent } from '../../shared/layout/mobile-header/mobile-header.component';
 import { PaymentProofPickerComponent } from '../../shared/components/payment-proof-picker/payment-proof-picker.component';
 import { PaymentCollectionComponent } from '../../shared/components/payment-collection/payment-collection.component';
 
@@ -29,7 +30,7 @@ import { PaymentDesktopComponent } from './desktop/payment-desktop.component';
     IonicModule,
     ReactiveFormsModule,
     RouterModule,
-    ElykPageHeaderComponent,
+    MobileHeaderComponent,
     ElykOutlinedFieldComponent,
     PaymentProofPickerComponent,
     PaymentCollectionComponent,

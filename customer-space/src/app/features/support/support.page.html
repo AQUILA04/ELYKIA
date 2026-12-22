@@ -10,35 +10,27 @@
             <ion-icon name="call-outline" aria-hidden="true"></ion-icon>
             <h2>Service Client Direct</h2>
             <p *ngIf="pack.manifest().supportHours">{{ pack.manifest().supportHours }}</p>
-            <strong *ngIf="branding.supportPhone()">{{ branding.supportPhone() }}</strong>
-            <strong *ngIf="!branding.supportPhone()">{{ branding.supportEmail() }}</strong>
+            <a *ngIf="phoneHref() as href" class="support-card__phone" [href]="href">{{ branding.supportPhone() }}</a>
+            <a *ngIf="!branding.supportPhone()" class="support-card__phone" [href]="emailHref()">{{ branding.supportEmail() }}</a>
+            <a *ngIf="branding.supportPhone()" class="support-card__mail" [href]="emailHref()">{{ branding.supportEmail() }}</a>
           </article>
           <article class="support-card" data-testid="e2e-support-agency">
             <ion-icon name="storefront-outline" aria-hidden="true"></ion-icon>
-            <h2>{{ branding.displayName() }}</h2>
-            <p *ngIf="branding.address()">{{ branding.address() }}</p>
-            <p *ngIf="!branding.address()">Rapprochez-vous de votre agence pour un retrait, un paiement ou un règlement sur place.</p>
+            <h2>{{ agencyTitle() }}</h2>
+            <p>{{ agencyText() }}</p>
           </article>
         </div>
 
         <section class="desk-card faq" data-testid="e2e-support-faq">
           <h2>Questions fréquentes</h2>
-          <article>
-            <h3>Puis-je suivre plusieurs crédits en même temps ?</h3>
-            <p>Oui. Chaque achat apparaît dans Mes achats à crédit, avec le reste à payer et les mises.</p>
-          </article>
-          <article>
-            <h3>Comment déclarer un paiement Mobile Money ?</h3>
-            <p>Ouvrez l'achat ou la tontine, appuyez sur Payer, envoyez le transfert, puis joignez le justificatif.</p>
-          </article>
-          <article>
-            <h3>Où retirer mes vivres de tontine ?</h3>
-            <p>Le retrait se fait à l'agence, selon le calendrier de votre session.</p>
+          <article *ngFor="let item of faqs">
+            <h3>{{ item.q }}</h3>
+            <p>{{ item.a }}</p>
           </article>
         </section>
       </div>
 
-      <aside class="desk-card" data-testid="e2e-support-form">
+      <aside class="desk-card support-form" data-testid="e2e-support-form">
         <h2>Envoyer un message à l'équipe</h2>
         <label>
           Sujet
@@ -54,24 +46,70 @@
             placeholder="Décrivez brièvement votre demande…"
             data-testid="e2e-support-message"></textarea>
         </label>
-        <a class="support-send" [href]="mailtoHref()" data-testid="e2e-support-send">Envoyer la demande</a>
+        <a class="support-send" [href]="mailtoHref()" data-testid="e2e-support-send">
+          Envoyer la demande
+          <ion-icon name="send-outline" aria-hidden="true"></ion-icon>
+        </a>
       </aside>
     </div>
   </app-elyk-desktop-page>
 </ng-container>
 
 <ng-template #mobileView>
-  <ion-content class="page-content" data-testid="e2e-support-page">
-    <app-elyk-page-header
-      eyebrow="ESPACE CLIENT"
+  <ion-content class="page-content support-page" data-testid="e2e-support-page">
+    <app-mobile-header
+      [showBack]="true"
+      [showSearch]="false"
       title="Aide & Support"
-      subtitle="Contactez l'équipe de votre agence">
-    </app-elyk-page-header>
-    <div class="page-inner">
-      <p *ngIf="branding.supportPhone()"><strong>{{ branding.supportPhone() }}</strong></p>
-      <p>{{ branding.supportEmail() }}</p>
-      <p *ngIf="branding.address()">{{ branding.address() }}</p>
-      <a class="support-send" [href]="mailtoHref()">Écrire à l'équipe</a>
+      (back)="goBack()">
+    </app-mobile-header>
+    <div class="support-mobile">
+      <p class="support-mobile__lead">Notre équipe vous accompagne par téléphone, e-mail ou directement en agence.</p>
+
+      <article class="support-card support-card--brand" data-testid="e2e-support-phone-mobile">
+        <ion-icon name="call-outline" aria-hidden="true"></ion-icon>
+        <h2>Service Client Direct</h2>
+        <p *ngIf="pack.manifest().supportHours">{{ pack.manifest().supportHours }}</p>
+        <a *ngIf="phoneHref() as href" class="support-card__phone" [href]="href">{{ branding.supportPhone() }}</a>
+        <a *ngIf="!branding.supportPhone()" class="support-card__phone" [href]="emailHref()">{{ branding.supportEmail() }}</a>
+        <a *ngIf="branding.supportPhone()" class="support-card__mail" [href]="emailHref()">{{ branding.supportEmail() }}</a>
+      </article>
+
+      <article class="support-card" data-testid="e2e-support-agency-mobile">
+        <ion-icon name="storefront-outline" aria-hidden="true"></ion-icon>
+        <h2>{{ agencyTitle() }}</h2>
+        <p>{{ agencyText() }}</p>
+      </article>
+
+      <section class="support-card faq" data-testid="e2e-support-faq-mobile">
+        <h2>Questions fréquentes</h2>
+        <article *ngFor="let item of faqs">
+          <h3>{{ item.q }}</h3>
+          <p>{{ item.a }}</p>
+        </article>
+      </section>
+
+      <section class="support-card support-form" data-testid="e2e-support-form-mobile">
+        <h2>Envoyer un message à l'équipe</h2>
+        <label>
+          Sujet
+          <select [(ngModel)]="subject" data-testid="e2e-support-subject-mobile">
+            <option *ngFor="let item of subjects" [value]="item">{{ item }}</option>
+          </select>
+        </label>
+        <label>
+          Votre message
+          <textarea
+            [(ngModel)]="message"
+            rows="4"
+            placeholder="Décrivez brièvement votre demande…"
+            data-testid="e2e-support-message-mobile"></textarea>
+        </label>
+        <a class="support-send" [href]="mailtoHref()" data-testid="e2e-support-send-mobile">
+          Envoyer la demande
+          <ion-icon name="send-outline" aria-hidden="true"></ion-icon>
+        </a>
+      </section>
     </div>
   </ion-content>
   <app-customer-tab-bar></app-customer-tab-bar>

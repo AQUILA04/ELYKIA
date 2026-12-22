@@ -4,6 +4,7 @@ import { of } from 'rxjs';
 import { ActivatedRoute } from '@angular/router';
 import { PaymentPage } from './payment.page';
 import { CustomerApiService } from '../../shared/services/customer-api.service';
+import { CustomerNotificationInboxService } from '../../shared/services/customer-notification-inbox.service';
 import { IonicModule } from '@ionic/angular';
 import { RouterTestingModule } from '@angular/router/testing';
 
@@ -41,6 +42,7 @@ describe('PaymentPage', () => {
           },
         },
         { provide: CustomerApiService, useValue: api },
+        { provide: CustomerNotificationInboxService, useValue: { unreadCount$: of(0) } },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(PaymentPage);

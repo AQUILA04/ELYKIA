@@ -8,13 +8,12 @@
 
 <ng-template #mobileView>
 <ion-content class="page-content timeline-page" data-testid="e2e-tontine-timeline-page">
-  <app-elyk-page-header
-    eyebrow="ESPACE TONTINE"
-    title="Timeline des mises"
-    subtitle="Historique de vos cotisations"
+  <app-mobile-header
     [showBack]="true"
+    [showSearch]="false"
+    title="Historique des cotisations"
     (back)="goBack()">
-  </app-elyk-page-header>
+  </app-mobile-header>
 
   <div class="timeline-body">
     <div class="elyk-skeleton-card" *ngIf="isLoading" data-testid="e2e-tontine-timeline-loading">

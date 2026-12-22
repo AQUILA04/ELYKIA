@@ -1,25 +1,24 @@
-<ion-header class="ion-no-border">
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button defaultHref="/dashboard" text=""></ion-back-button>
-    </ion-buttons>
-    <ion-title>Notifications</ion-title>
-    <ion-buttons slot="end">
-      <ion-button
-        fill="clear"
-        [disabled]="unreadCount === 0 || markingAll"
-        (click)="markAllRead()"
-        data-testid="e2e-notifications-mark-all">
-        Tout lu
-      </ion-button>
-    </ion-buttons>
-  </ion-toolbar>
-</ion-header>
-
 <ion-content class="page-content" data-testid="e2e-notifications-page">
+  <app-mobile-header
+    [showBack]="true"
+    [showSearch]="false"
+    title="Notifications"
+    (back)="goBack()">
+  </app-mobile-header>
   <ion-refresher slot="fixed" (ionRefresh)="load($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
+
+  <div class="page-inner">
+    <button
+      type="button"
+      class="mark-all"
+      [disabled]="unreadCount === 0 || markingAll"
+      (click)="markAllRead()"
+      data-testid="e2e-notifications-mark-all">
+      Tout marquer comme lu
+    </button>
+  </div>
 
   <div class="page-inner" *ngIf="!isLoading && !loadError">
     <div class="notif-list" *ngIf="notifications.length > 0; else empty">

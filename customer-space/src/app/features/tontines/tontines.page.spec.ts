@@ -12,6 +12,7 @@ describe('TontinesPage', () => {
     getCurrentTontineSession: jasmine.Spy;
     getTontineContributions: jasmine.Spy;
     getPublishedTontinePacks: jasmine.Spy;
+    getUnreadNotificationCount: jasmine.Spy;
   };
 
   beforeEach(async () => {
@@ -34,6 +35,9 @@ describe('TontinesPage', () => {
       getPublishedTontinePacks: jasmine
         .createSpy('getPublishedTontinePacks')
         .and.returnValue(of([])),
+      getUnreadNotificationCount: jasmine
+        .createSpy('getUnreadNotificationCount')
+        .and.returnValue(of({ count: 0 })),
     };
 
     await TestBed.configureTestingModule({
@@ -78,6 +82,10 @@ describe('TontinesPage', () => {
     expect(fixture.componentInstance.tontines.length).toBe(1);
     expect(fixture.componentInstance.showMemberBanner).toBeTrue();
     expect(fixture.componentInstance.showJoinHero).toBeFalse();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="e2e-tontine-member-progress"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="e2e-tontine-member-banner"]')).toBeFalsy();
+    expect(el.querySelector('[data-testid="e2e-tontine-row-1"]')).toBeTruthy();
   });
 
   it('reloads session and contributions on ionViewWillEnter', () => {

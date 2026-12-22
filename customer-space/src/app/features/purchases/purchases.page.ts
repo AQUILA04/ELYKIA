@@ -5,7 +5,7 @@ import { RouterModule } from '@angular/router';
 import { CustomerApiService } from '../../shared/services/customer-api.service';
 import { CustomerDashboard, CustomerPurchase, OrderStatus } from '../../shared/models/customer.model';
 import { CustomerTabBarComponent } from '../../shared/layout/customer-tab-bar/customer-tab-bar.component';
-import { ElykPageHeaderComponent } from '../../shared/ui';
+import { MobileHeaderComponent } from '../../shared/layout/mobile-header/mobile-header.component';
 import { creditStatusChipClass, creditStatusLabel } from '../../shared/utils/credit-status-label';
 
 type StatusFilter = 'ALL' | OrderStatus;
@@ -17,7 +17,7 @@ import { PurchasesDesktopComponent } from './desktop/purchases-desktop.component
   selector: 'app-purchases',
   standalone: true,
   imports: [
-    PurchasesDesktopComponent,CommonModule, IonicModule, RouterModule, CustomerTabBarComponent, ElykPageHeaderComponent],
+    PurchasesDesktopComponent,CommonModule, IonicModule, RouterModule, CustomerTabBarComponent, MobileHeaderComponent],
   templateUrl: './purchases.page.html',
   styleUrls: ['./purchases.page.scss'],
 })
@@ -79,7 +79,7 @@ export class PurchasesPage implements OnInit {
 
   progressLabel(p: CustomerPurchase): string {
     const pct = Math.round(this.progressPercent(p));
-    return `${pct}% remboursé · Restant ${p.remainingAmount.toLocaleString('fr-FR')} F`;
+    return `${pct}% remboursé · Restant ${p.remainingAmount.toLocaleString('fr-FR')} FCFA`;
   }
 
   private applyFilter(): void {

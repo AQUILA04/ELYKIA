@@ -15,7 +15,8 @@ import {
 } from '../../shared/models/customer.model';
 import { CARD_TYPE_OPTIONS } from '../../shared/models/customer-auth.model';
 import { CustomerTabBarComponent } from '../../shared/layout/customer-tab-bar/customer-tab-bar.component';
-import { ElykOutlinedFieldComponent, ElykPageHeaderComponent } from '../../shared/ui';
+import { ElykOutlinedFieldComponent } from '../../shared/ui';
+import { MobileHeaderComponent } from '../../shared/layout/mobile-header/mobile-header.component';
 import { PaymentProofPickerComponent } from '../../shared/components/payment-proof-picker/payment-proof-picker.component';
 
 const FALLBACK_DEPOSIT_NUMBER = '96186822';
@@ -33,7 +34,7 @@ import { OnboardingDesktopComponent } from './desktop/onboarding-desktop.compone
     IonicModule,
     RouterModule,
     CustomerTabBarComponent,
-    ElykPageHeaderComponent,
+    MobileHeaderComponent,
     ElykOutlinedFieldComponent,
     PaymentProofPickerComponent,
   ],

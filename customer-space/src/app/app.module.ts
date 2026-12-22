@@ -1,6 +1,7 @@
-import { NgModule, APP_INITIALIZER, ErrorHandler } from '@angular/core';
+import { NgModule, APP_INITIALIZER, ErrorHandler, LOCALE_ID } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
-import { CommonModule } from '@angular/common';
+import { CommonModule, registerLocaleData } from '@angular/common';
+import localeFr from '@angular/common/locales/fr';
 import { HttpClientModule, HTTP_INTERCEPTORS } from '@angular/common/http';
 import { RouteReuseStrategy } from '@angular/router';
 
@@ -18,6 +19,8 @@ import { CustomerCompanyPackService } from './shared/services/customer-company-p
 import { DesktopSidebarComponent } from './shared/layout/desktop-sidebar/desktop-sidebar.component';
 import { DesktopTopbarComponent } from './shared/layout/desktop-topbar/desktop-topbar.component';
 import { DesktopFooterComponent } from './shared/layout/desktop-footer/desktop-footer.component';
+
+registerLocaleData(localeFr);
 
 function initTelemetry(journal: UserJournalService): () => Promise<void> {
   return () => journal.init();
@@ -49,6 +52,7 @@ function initCompanyPack(pack: CustomerCompanyPackService): () => Promise<void> 
   ],
   providers: [
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
+    { provide: LOCALE_ID, useValue: 'fr-FR' },
     { provide: ErrorHandler, useClass: GlobalErrorHandler },
     { provide: HTTP_INTERCEPTORS, useClass: CustomerAuthInterceptor, multi: true },
     { provide: HTTP_INTERCEPTORS, useClass: HttpTelemetryInterceptor, multi: true },

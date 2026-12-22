@@ -1,5 +1,103 @@
 .purchase-detail-page {
-  --background: var(--elyk-cream);
+  --background: var(--elyk-gray-bg, #f1f4f8);
+}
+
+.detail-body {
+  padding-bottom: calc(120px + env(safe-area-inset-bottom));
+}
+
+.dc-progress-label {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--elyk-gray-text);
+}
+
+.installment-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.installment-cell {
+  min-height: 32px;
+  border-radius: 8px;
+  background: var(--elyk-gray-bg);
+  color: var(--elyk-gray-text);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.installment-cell--paid {
+  background: var(--elyk-green);
+  color: #fff;
+}
+
+.installment-cell--pending {
+  background: var(--elyk-navy);
+  color: #fff;
+}
+
+.installment-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin: 10px 0 0;
+  font-size: 11px;
+  color: var(--elyk-gray-text);
+}
+
+.installment-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.installment-legend__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--elyk-gray-pill, #d1d5db);
+}
+
+.installment-legend__dot--paid {
+  background: var(--elyk-green);
+}
+
+.installment-legend__dot--pending {
+  background: var(--elyk-navy);
+}
+
+.pay-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.pay-chip,
+.pay-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 999px;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.pay-chip {
+  border: 1px solid var(--elyk-navy);
+  color: var(--elyk-navy);
+}
+
+.pay-cta {
+  width: 100%;
+  background: var(--elyk-gold);
+  color: var(--elyk-navy);
 }
 
 .detail-card,

@@ -45,7 +45,8 @@ describe('HomePage', () => {
   } as CustomerTontineContributionSummary;
 
   beforeEach(async () => {
-    api = jasmine.createSpyObj('CustomerApiService', ['getDashboard', 'getTontineContributions']);
+    api = jasmine.createSpyObj('CustomerApiService', ['getDashboard', 'getTontineContributions', 'getUnreadNotificationCount']);
+    api.getUnreadNotificationCount.and.returnValue(of({ count: 0 }));
     api.getDashboard.and.returnValue(of(dashboard));
     api.getTontineContributions.and.returnValue(of([tontine]));
 
@@ -86,5 +87,14 @@ describe('HomePage', () => {
     fixture.componentInstance.ionViewWillEnter();
     fixture.detectChanges();
     expect(fixture.componentInstance.loadError).toBeTrue();
+  });
+
+  it('keeps the dashboard when tontine contributions fail', () => {
+    api.getTontineContributions.and.returnValue(throwError(() => new Error('fail')));
+    fixture.componentInstance.ionViewWillEnter();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.loadError).toBeFalse();
+    expect(fixture.componentInstance.dashboard?.totalRemainingAmount).toBe(230_000);
+    expect(fixture.componentInstance.tontine).toBeNull();
   });
 });
