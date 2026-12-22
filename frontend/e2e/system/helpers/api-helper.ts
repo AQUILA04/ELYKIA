@@ -116,3 +116,85 @@ export function uniqueAlphaName(prefix: string): string {
   }
   return `${prefix}${suffix}`;
 }
+
+/** Generates a compact unique alphanumeric tag for references, codes, and notes. */
+export function uniqueTag(prefix: string): string {
+  return `${prefix}${Date.now().toString(36).slice(-5)}${Math.floor(Math.random() * 1000)}`.toUpperCase();
+}
+
+/** Fetches a binary endpoint (PDF / XLSX) with Bearer authentication. */
+export async function fetchBinary(path: string, token: string): Promise<{ status: number; bytes: Buffer; contentType: string }> {
+  const res = await fetch(`${API_URL}${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const ab = await res.arrayBuffer();
+  return {
+    status: res.status,
+    bytes: Buffer.from(ab),
+    contentType: res.headers.get('content-type') ?? '',
+  };
+}
+
+/** Creates a valid 2027 client passing all active validation rules (CNI, GPS, locality, photos). */
+export async function createE2eClient(token: string, collector = 'ges003'): Promise<{ id: number; phone: string; fullName: string }> {
+  let cardType = 'CNI';
+  const rulesRes = await rawApi('/api/v1/clients/validation-rules', { token });
+  if (rulesRes.ok) {
+    const rules = unwrapData<{ idCardTypes?: Array<{ code: string; active?: boolean }> }>(rulesRes.data);
+    const active = (rules.idCardTypes ?? []).find((t) => t.active !== false);
+    if (active) cardType = active.code;
+  }
+
+  let quarter = 'Tokoin';
+  const locRes = await rawApi('/api/v1/localities/all', { token });
+  const locs = unwrapList<{ name: string }>(locRes.data);
+  if (locs.length > 0) {
+    quarter = locs[0]!.name;
+  } else {
+    const createdLoc = await rawApi('/api/v1/localities', {
+      method: 'POST',
+      token,
+      body: { name: `LOC_${uniqueAlphaName('E')}` },
+    });
+    if (createdLoc.ok) {
+      quarter = unwrapData<{ name: string }>(createdLoc.data).name;
+    }
+  }
+
+  const firstname = uniqueAlphaName('Kofi');
+  const lastname = uniqueAlphaName('Elys');
+  const phone = uniqueTogoPhone(Math.floor(Math.random() * 500));
+  const cardID = `TG${Date.now().toString().slice(-7)}${Math.floor(10 + Math.random() * 89)}`;
+
+  const res = await rawApi<{ id: number }>('/api/v1/clients', {
+    method: 'POST',
+    token,
+    body: {
+      firstname,
+      lastname,
+      address: 'Tokoin Hopital, Lome',
+      phone,
+      cardID,
+      cardType,
+      dateOfBirth: '1990-05-15',
+      IDDoc: TINY_PNG_BASE64,
+      profilPhoto: TINY_PNG_BASE64,
+      collector,
+      tontineCollector: collector,
+      quarter,
+      occupation: 'Commercant',
+      clientType: 'CLIENT',
+      phoneVerifiedWithClient: true,
+      source: 'WEB',
+      latitude: 6.1375,
+      longitude: 1.2123,
+    },
+  });
+  if (!res.ok) {
+    throw new Error(`createE2eClient failed (${res.status}): ${res.text}`);
+  }
+  const id = unwrapData<{ id: number }>(res.data).id;
+  return { id, phone, fullName: `${firstname} ${lastname}` };
+}
+
+

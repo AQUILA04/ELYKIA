@@ -70,4 +70,25 @@ if [ "${WITH_STOCK:-0}" -lt 1 ]; then
   echo "Avertissement : aucun article avec stock >= 20 ; ensureArticleWithStock fera une entrée stock." >&2
 fi
 
+# Renseigner current_agency_id = DEFAULT pour les profils terrain seedés après V069
+psql -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDATABASE" -v ON_ERROR_STOP=1 <<'SQL'
+UPDATE uacc
+   SET current_agency_id = (SELECT id FROM agency WHERE code = 'DEFAULT' LIMIT 1)
+ WHERE current_agency_id IS NULL
+   AND accuser IN ('secret001', 'mag001', 'recov001', 'COM020')
+    OR (current_agency_id IS NULL AND accuser LIKE 'COM%');
+INSERT INTO upro_perms (proid, permid)
+SELECT pr.proid, pm.permid
+  FROM upro pr, uperm pm
+ WHERE pr.name = 'SECRETARY'
+   AND pm.permnam = 'ROLE_CASH_REGISTER_MANAGE'
+ON CONFLICT DO NOTHING;
+INSERT INTO uacc_perms (accid, permid)
+SELECT a.accid, pm.permid
+  FROM uacc a, uperm pm
+ WHERE a.accuser = 'secret001'
+   AND pm.permnam = 'ROLE_CASH_REGISTER_MANAGE'
+ON CONFLICT DO NOTHING;
+SQL
+
 echo "Seed articles E2E terminé."
