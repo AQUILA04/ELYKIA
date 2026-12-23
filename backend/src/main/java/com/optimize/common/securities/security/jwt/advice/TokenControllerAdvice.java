@@ -22,12 +22,12 @@ import java.util.Map;
 public class TokenControllerAdvice {
 
     @ExceptionHandler(value = TokenRefreshException.class)
-    @ResponseStatus(HttpStatus.FORBIDDEN)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
     public ErrorMessage handleTokenRefreshException(TokenRefreshException ex, WebRequest request) {
         return new ErrorMessage(
-                HttpStatus.FORBIDDEN.value(),
+                HttpStatus.UNAUTHORIZED.value(),
                 LocalDate.now(),
-                ex.getMessage(),
+                TokenRefreshException.CLIENT_MESSAGE,
                 request.getDescription(false));
     }
 

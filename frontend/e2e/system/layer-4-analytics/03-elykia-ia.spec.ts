@@ -1,9 +1,15 @@
 import { expect, test } from '@playwright/test';
 import { rawApi, signInAs, unwrapData } from '../helpers/api-helper';
+import { BasePage } from '../pages/base.page';
 
 test.describe('Layer 4 — Elykia IA (Health, Schema Catalog, Conversations & RBAC) @layer-4', () => {
   test.describe('Happy Flow (Nominal)', () => {
-    test('verifies AI providers admin endpoint, health, schema domains, and conversation lifecycle', async () => {
+    test('verifies AI providers admin endpoint, health, schema domains, and conversation lifecycle', async ({ page }) => {
+      const base = new BasePage(page);
+      await base.navigateTo('/ai-chat');
+      await expect(page.getByRole('heading', { name: 'Elykia IA' })).toBeVisible({ timeout: 20_000 });
+      await expect(page).not.toHaveURL(/\/login/);
+
       const adminAuth = await signInAs('admin');
       const gesAuth = await signInAs('gestionnaire');
 

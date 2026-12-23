@@ -4,6 +4,7 @@ import { InvariantAsserter } from '../assertions/invariant-asserter';
 import { rawApi, signInAs, uniqueAlphaName, uniqueTogoPhone, unwrapData, unwrapList } from '../helpers/api-helper';
 import { ScenarioSeeder } from '../fixtures/scenario-seeder';
 import { BasePage } from '../pages/base.page';
+import { StaffPage } from '../pages/staff.page';
 
 const adminState = path.resolve(__dirname, '../../.auth/admin.json');
 const gestionnaireState = path.resolve(__dirname, '../../.auth/gestionnaire.json');
@@ -105,30 +106,25 @@ test.describe('Layer 0 — Organization & Staff @layer-0', () => {
         await gesCtx.close();
       }
 
-      const base = new BasePage(page);
-
-      // Staff directory UI check
-      await base.navigateTo('/equipe/personnel');
-      await expect(page.locator('body')).toContainText(/personnel/i, { timeout: 20_000 });
-
-      // Create unified staff member + contract via API & assert ACID snapshot delta
       const adminAuth = await signInAs('admin');
-      const agencyId = await seeder.resolveDefaultAgencyId((await seeder.seedFoundationContext()).gestionnaire);
+      const firstName = uniqueAlphaName('Jean');
+      const lastName = uniqueAlphaName('Koffi');
+      const staffUi = new StaffPage(page);
+      await staffUi.createCollaborator(firstName, lastName, uniqueTogoPhone(11));
 
-      const { jobRoleCode, contractTypeCode } = await resolveStaffRefs(adminAuth.token);
-      const staff = await createStaffMember(adminAuth.token, agencyId, jobRoleCode, 'Jean', 'Koffi', 11);
-      expect(staff.id).toBeGreaterThan(0);
+      const listed = await rawApi('/api/v2/staff', { token: adminAuth.token });
+      expect(listed.ok, `staff list failed: ${listed.status} ${listed.text}`).toBe(true);
+      const members = unwrapList<{ id: number; lastName?: string; firstName?: string; fullName?: string }>(listed.data);
+      const staff = members.find((m) => (m.lastName ?? m.fullName ?? '').includes(lastName) || (m.fullName ?? '').includes(lastName));
+      expect(staff?.id, `collaborateur ${lastName} introuvable`).toBeTruthy();
 
-      const before = await invariants.payroll.snapshot({ staffMemberId: staff.id });
-      const contractRes = await createContract(adminAuth.token, staff.id, contractTypeCode, jobRoleCode, '2026-02-01', '2027-01-31', 'E2E nominal contract');
-      expect(contractRes.ok, `contract create failed: ${contractRes.status} ${contractRes.text}`).toBe(true);
-
-      const after = await invariants.payroll.snapshot({ staffMemberId: staff.id });
+      const before = await invariants.payroll.snapshot({ staffMemberId: staff!.id });
+      await staffUi.createAndActivateContract(lastName, 150000, '2026-02-01');
+      const after = await invariants.payroll.snapshot({ staffMemberId: staff!.id });
       expect(after.contractCount - before.contractCount).toBe(1);
 
-      // Verify staff & contract appear in UI
-      await base.navigateTo('/equipe/contracts');
-      await expect(page.locator('body')).toContainText(/contrat/i, { timeout: 20_000 });
+      await new BasePage(page).navigateTo('/equipe/personnel');
+      await expect(page.locator('body')).toContainText(lastName, { timeout: 20_000 });
     });
   });
 

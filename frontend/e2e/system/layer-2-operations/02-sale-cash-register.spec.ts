@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { InvariantAsserter } from '../assertions/invariant-asserter';
 import { ensureFifoEnabled, rawApi, restockWarehouse, signInAs, uniqueTag, unwrapData, unwrapList } from '../helpers/api-helper';
+import { withProfilePage } from '../helpers/profile-page';
 import { BasePage } from '../pages/base.page';
+import { PosPage } from '../pages/pos.page';
 
 interface PosArticle {
   id: number;
@@ -83,9 +85,9 @@ test.describe('Layer 2 — POS Cash Register Sales & Warehouse Delivery (ACID) @
   test.describe('Happy Flow (Nominal)', () => {
     test('renders POS & deliveries UI and executes Cash Sale -> Reservation -> Verify code -> Warehouse FIFO Delivery', async ({
       page,
+      browser,
     }) => {
       const secAuth = await signInAs('secretaire');
-      const magAuth = await signInAs('magasinier');
       const base = new BasePage(page);
 
       for (const route of ['/sales/pos', '/sales/deliveries']) {
@@ -95,23 +97,24 @@ test.describe('Layer 2 — POS Cash Register Sales & Warehouse Delivery (ACID) @
       }
 
       const qty = 2;
-      const expectedTotal = unitPrice * qty;
       const before = await invariants.stock.snapshot({ agencyId, articleId });
 
-      const sellRes = await rawApi<PosSaleResponse>('/api/v2/cash-sales', {
-        method: 'POST',
-        token: secAuth.token,
-        body: {
-          counterCustomerName: `Client Comptoir ${uniqueTag('C')}`,
-          counterCustomerPhone: '90112233',
-          lines: [{ articleId, quantity: qty }],
-          payments: [{ mode: 'CASH', amount: expectedTotal, externalReference: null }],
-        },
-      });
-      expect(sellRes.ok, `POS cash sale failed: ${sellRes.status} ${sellRes.text}`).toBe(true);
-      const sale = unwrapData<PosSaleResponse>(sellRes.data);
-      expect(sale.id).toBeGreaterThan(0);
-      expect(sale.authenticityCode).toBeTruthy();
+      const posArt = await rawApi<PosArticle[]>(`/api/v2/cash-sales/articles?q=a`, { token: secAuth.token });
+      const posArticles = unwrapList<PosArticle>(posArt.data);
+      const posArticle = posArticles.find((a) => a.id === articleId) ?? posArticles[0]!;
+      const articleQuery = (posArticle.name ?? String(articleId)).slice(0, 12);
+      const sold = await withProfilePage(browser, 'secretaire', (secPage) =>
+        new PosPage(secPage).sellWalkIn(articleQuery, qty, `Client Comptoir ${uniqueTag('C')}`),
+      );
+      expect(sold.reference).toBeTruthy();
+      expect(sold.authenticityCode).toMatch(/^ELY-/);
+
+      const listed = await rawApi('/api/v2/cash-sales/deliveries?size=20', { token: secAuth.token });
+      expect(listed.ok, `deliveries lookup failed: ${listed.status} ${listed.text}`).toBe(true);
+      const sale = unwrapList<{ saleId: number; reference?: string; authenticityCode?: string }>(listed.data)
+        .find((row) => row.reference === sold.reference);
+      expect(sale?.saleId, `vente ${sold.reference} introuvable`).toBeTruthy();
+      expect(sale!.authenticityCode).toBeTruthy();
 
       // ACID after sale (before warehouse handover): reserved +qty, available -qty, onHand unchanged
       const afterSell = await invariants.stock.snapshot({ agencyId, articleId });
@@ -120,17 +123,13 @@ test.describe('Layer 2 — POS Cash Register Sales & Warehouse Delivery (ACID) @
       expect(afterSell.warehouse.availableQuantity - before.warehouse.availableQuantity).toBe(-qty);
 
       // Verify authenticity code
-      const verifyRes = await rawApi(`/api/v2/cash-sales/verify?code=${encodeURIComponent(sale.authenticityCode)}`, {
+      const verifyRes = await rawApi(`/api/v2/cash-sales/verify?code=${encodeURIComponent(sale!.authenticityCode)}`, {
         token: secAuth.token,
       });
       expect(verifyRes.ok, `POS verify failed: ${verifyRes.status} ${verifyRes.text}`).toBe(true);
 
       // Warehouse handover: FIFO stock release
-      const deliverRes = await rawApi(`/api/v2/cash-sales/${sale.id}/deliver`, {
-        method: 'POST',
-        token: secAuth.token,
-      });
-      expect(deliverRes.ok, `POS deliver failed: ${deliverRes.status} ${deliverRes.text}`).toBe(true);
+      await new PosPage(page).deliver(sale!.reference);
 
       const afterDeliver = await invariants.stock.snapshot({ agencyId, articleId });
       expect(afterDeliver.warehouse.onHandQuantity - before.warehouse.onHandQuantity).toBe(-qty);

@@ -1,9 +1,15 @@
 import { expect, test } from '@playwright/test';
 import { rawApi, signInAs } from '../helpers/api-helper';
+import { BasePage } from '../pages/base.page';
 
 test.describe('Layer 4 — BI Dashboard, Collections Analytics & Agent Profitability @layer-4', () => {
   test.describe('Happy Flow (Nominal)', () => {
-    test('queries BI dashboard overview and domain metric endpoints', async () => {
+    test('queries BI dashboard overview and domain metric endpoints', async ({ page }) => {
+      const base = new BasePage(page);
+      await base.navigateTo('/bi');
+      await expect(page.getByRole('heading', { name: 'Dashboard BI' })).toBeVisible({ timeout: 20_000 });
+      await expect(page).not.toHaveURL(/\/login/);
+
       const adminAuth = await signInAs('admin');
       const gesAuth = await signInAs('gestionnaire');
       const today = new Date().toISOString().slice(0, 10);

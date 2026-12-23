@@ -83,9 +83,14 @@ test.describe('Layer 0 — Client Lifecycle 2027 @layer-0', () => {
       await expect(page.getByTestId('e2e-client-list')).toBeVisible({ timeout: 20_000 });
       await expect(page.getByTestId('e2e-client-status-active')).toBeVisible();
 
-      const { res, firstname, lastname } = await createValidClient(gesAuth.token, 'COM020');
-      expect(res.ok, `client create failed: ${res.status} ${res.text}`).toBe(true);
-      const client = unwrapData<{ id: number }>(res.data);
+      const { ClientFormPage } = await import('../pages/client-form.page');
+      const created = await new ClientFormPage(page).createActiveClient({
+        token: gesAuth.token,
+        collector: 'COM020',
+      });
+      const firstname = created.firstname;
+      const lastname = created.lastname;
+      const client = { id: created.id };
 
       const snap = await invariants.client.snapshot(client.id);
       expect(snap.client['activation_status']).toBe('ACTIVE');

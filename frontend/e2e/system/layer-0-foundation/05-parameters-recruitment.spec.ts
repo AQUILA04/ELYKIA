@@ -2,6 +2,7 @@ import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { rawApi, signInAs, unwrapData, unwrapList } from '../helpers/api-helper';
 import { BasePage } from '../pages/base.page';
+import { RecruitmentPage } from '../pages/recruitment.page';
 
 const adminState = path.resolve(__dirname, '../../.auth/admin.json');
 
@@ -32,17 +33,32 @@ test.describe('Layer 0 — Parameters & Recruitment @layer-0', () => {
       try {
         await base.navigateTo('/parameters');
         await expect(page.locator('table.article-table')).toBeVisible({ timeout: 20_000 });
-
-        const updateRes = await rawApi(`/api/parameters/${original.id}`, {
-          method: 'PUT',
-          token: adminAuth.token,
-          body: {
-            key: original.key,
-            value: nextValue,
-            description: original.description ?? '',
-          },
-        });
-        expect(updateRes.ok).toBe(true);
+        const edit = page.getByTestId('e2e-parameter-edit-TONTINE_ORDER_AUTO_VALIDATION');
+        const pageSize = page.locator('.mat-mdc-paginator-page-size-select, mat-paginator mat-select').first();
+        if (await pageSize.isVisible().catch(() => false)) {
+          await pageSize.click();
+          const hundred = page.getByRole('option', { name: '100', exact: true });
+          await expect(hundred).toBeVisible({ timeout: 5_000 });
+          await hundred.click();
+          await expect(page.locator('mat-paginator')).toContainText('100', { timeout: 10_000 });
+        }
+        if (!(await edit.isVisible().catch(() => false))) {
+          const nextPage = page.getByRole('button', { name: 'Next page' });
+          for (let i = 0; i < 12 && !(await edit.isVisible().catch(() => false)); i++) {
+            if (!(await nextPage.isEnabled().catch(() => false))) {
+              break;
+            }
+            await nextPage.click();
+            await expect(page.locator('table.article-table')).toBeVisible({ timeout: 10_000 });
+          }
+        }
+        await edit.scrollIntoViewIfNeeded();
+        await expect(edit, 'paramètre TONTINE_ORDER_AUTO_VALIDATION introuvable dans la liste').toBeVisible({ timeout: 10_000 });
+        await edit.click();
+        await page.locator('#value').selectOption(nextValue === 'true' ? 'true' : 'false');
+        await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }).click();
+        await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 15_000 });
+        await expect(page.locator('table.article-table')).toBeVisible({ timeout: 15_000 });
 
         const enabledRes = await rawApi<boolean>('/api/parameters/enabled/TONTINE_ORDER_AUTO_VALIDATION');
         expect(enabledRes.status).toBe(200);
@@ -60,50 +76,18 @@ test.describe('Layer 0 — Parameters & Recruitment @layer-0', () => {
       }
     });
 
-    test('creates, lists, publishes, and withdraws a recruitment job offer', async () => {
-      const adminAuth = await signInAs('admin');
+    test('creates, lists, publishes, and withdraws a recruitment job offer', async ({ page }) => {
       const title = `E2E Commercial ${Date.now().toString().slice(-5)}`;
-
-      const form = new FormData();
-      form.append(
-        'offer',
-        new Blob(
-          [
-            JSON.stringify({
-              title,
-              description: 'Offre de test E2E automatisée.',
-              highlights: ['Autonomie', 'Terrain'],
-              displayOrder: 1,
-            }),
-          ],
-          { type: 'application/json' },
-        ),
-      );
-
-      const createRes = await rawApi('/api/v1/recruitment/offers', {
-        method: 'POST',
-        token: adminAuth.token,
-        body: form,
-      });
-      expect(createRes.status, `offer create failed: ${createRes.status} ${createRes.text}`).toBe(201);
-      const offer = unwrapData<{ id: number }>(createRes.data);
-
-      const publishRes = await rawApi(`/api/v1/recruitment/offers/${offer.id}/publish`, {
-        method: 'POST',
-        token: adminAuth.token,
-      });
-      expect(publishRes.ok).toBe(true);
+      const recruitment = new RecruitmentPage(page);
+      await recruitment.createOffer(title, 'Offre de test E2E automatisée.');
+      await recruitment.publish(title);
 
       const publicRes = await rawApi('/api/public/recruitment/offers');
       expect(publicRes.ok).toBe(true);
       const publicOffers = unwrapList<{ id: number; title: string }>(publicRes.data);
-      expect(publicOffers.some((o) => o.id === offer.id)).toBe(true);
+      expect(publicOffers.some((o) => o.title === title)).toBe(true);
 
-      const withdrawRes = await rawApi(`/api/v1/recruitment/offers/${offer.id}/withdraw`, {
-        method: 'POST',
-        token: adminAuth.token,
-      });
-      expect(withdrawRes.ok).toBe(true);
+      await recruitment.withdraw(title);
     });
   });
 

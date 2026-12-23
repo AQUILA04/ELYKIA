@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { InvariantAsserter } from '../assertions/invariant-asserter';
-import { createE2eClient, ensureFifoEnabled, fetchBinary, rawApi, restockWarehouse, signInAs, uniqueTag, unwrapData, unwrapList } from '../helpers/api-helper';
+import { createE2eClient, deliverCommercialStock, ensureFifoEnabled, fetchBinary, rawApi, resolveDefaultAgencyAndArticle, restockWarehouse, signInAs, uniqueTag, unwrapData, unwrapList } from '../helpers/api-helper';
 import { BasePage } from '../pages/base.page';
+import { CreditSalePage } from '../pages/credit-sale.page';
 
 test.describe('Layer 2 — Sale Credit & Recovery (ACID Cascades) @layer-2', () => {
   const invariants = new InvariantAsserter();
@@ -9,6 +10,7 @@ test.describe('Layer 2 — Sale Credit & Recovery (ACID Cascades) @layer-2', () 
   let agencyId: number;
   let articleId: number;
   let unitPrice: number;
+  let articleName: string;
 
   async function ensureFifoAndStock(token: string, minQty: number): Promise<void> {
     await ensureFifoEnabled(token);
@@ -34,23 +36,25 @@ test.describe('Layer 2 — Sale Credit & Recovery (ACID Cascades) @layer-2', () 
 
   test.beforeAll(async () => {
     const adminAuth = await signInAs('admin');
-    const agencyRes = await rawApi('/api/v1/agencies', { token: adminAuth.token });
-    expect(agencyRes.ok).toBe(true);
-    const agencies = unwrapList<{ id: number; code?: string }>(agencyRes.data);
-    agencyId = (agencies.find((a) => a.code === 'DEFAULT') ?? agencies[0]!).id;
+    const resolved = await resolveDefaultAgencyAndArticle(adminAuth.token);
+    agencyId = resolved.agencyId;
+    articleId = resolved.articleId;
+    unitPrice = resolved.unitPrice;
+    articleName = resolved.articleName;
 
-    const artRes = await rawApi(`/api/v1/articles/enabled?agencyId=${agencyId}&size=50`, { token: adminAuth.token });
-    expect(artRes.ok, `articles/enabled failed: ${artRes.status} ${artRes.text}`).toBe(true);
-    const articles = unwrapList<{ id: number; purchasePrice?: number; sellingPrice?: number; creditSalePrice?: number }>(artRes.data);
-    expect(articles.length).toBeGreaterThan(0);
-    const sorted = [...articles].sort(
-      (a, b) => Number(a.creditSalePrice ?? a.sellingPrice ?? 999999) - Number(b.creditSalePrice ?? b.sellingPrice ?? 999999),
-    );
-    const chosen = sorted.find((a) => Number(a.creditSalePrice ?? a.sellingPrice ?? 0) > 0) ?? sorted[0]!;
-    articleId = chosen.id;
-    unitPrice = chosen.purchasePrice && chosen.purchasePrice > 0 ? chosen.purchasePrice : 100;
+    // Le TFJ ouvre la caisse du collecteur sur la journée CURRENT. Sans journée, all-grouped échoue et la liste reste vide.
+    await rawApi('/api/v1/accounting-days/open', { token: adminAuth.token });
 
     await ensureFifoAndStock(adminAuth.token, 20);
+
+    const gesAuth = await signInAs('gestionnaire');
+    const desk = await rawApi<{ data?: boolean }>('/api/v1/cash-desks/is-opened', { token: gesAuth.token });
+    if (desk.data?.data !== true) {
+      const openRes = await rawApi<{ statusCode?: number }>('/api/v1/cash-desks/open', { token: gesAuth.token });
+      expect(openRes.data?.statusCode, `ouverture caisse ges003 failed: ${openRes.status} ${openRes.text}`).toBe(200);
+      const reopened = await rawApi<{ data?: boolean }>('/api/v1/cash-desks/is-opened', { token: gesAuth.token });
+      expect(reopened.data?.data, `caisse ges003 toujours fermée: ${reopened.text}`).toBe(true);
+    }
   });
 
   test.describe('Happy Flow (Nominal)', () => {
@@ -66,69 +70,47 @@ test.describe('Layer 2 — Sale Credit & Recovery (ACID Cascades) @layer-2', () 
         await expect(page).not.toHaveURL(/\/login/);
       }
 
-      const clientId = await createActiveClient(adminAuth.token);
-      const stockBefore = await invariants.stock.snapshot({ agencyId, articleId });
-      const saleBefore = await invariants.sale.snapshot({ clientId, agencyId });
-
-      const today = new Date().toISOString().slice(0, 10);
-      const endDate = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
-
-      const createRes = await rawApi<{ id: number; totalAmount: number; dailyStake: number }>('/api/v1/credits', {
+      const client = await createE2eClient(adminAuth.token, 'ges003');
+      const clientId = client.id;
+      const accRes = await rawApi<{ id: number }>('/api/v1/accounts', {
         method: 'POST',
         token: adminAuth.token,
-        body: {
-          clientId,
-          beginDate: today,
-          expectedEndDate: endDate,
-          type: 'CREDIT',
-          creditPurpose: 'PERSONAL',
-          advance: 0,
-          articles: [{ articleId, quantity: 2 }],
-        },
+        body: { clientId, accountBalance: 50000 },
       });
-      expect(createRes.ok, `credit create failed: ${createRes.status} ${createRes.text}`).toBe(true);
-      const credit = unwrapData<{ id: number; totalAmount?: number; dailyStake?: number }>(createRes.data);
-      const creditId = credit.id;
+      expect([200, 201, 409], `account create failed: ${accRes.status} ${accRes.text}`).toContain(accRes.status);
+      const accId = unwrapData<{ id: number }>(accRes.data).id;
+      if (accId) {
+        await rawApi(`/api/v1/accounts/activate/${accId}`, { method: 'POST', token: adminAuth.token });
+      }
+      await deliverCommercialStock(adminAuth.token, agencyId, articleId, 'ges003', 6);
 
-      // Validate then start credit (triggers warehouse FIFO deduction)
-      const valRes = await rawApi(`/api/v1/credits/validate/${creditId}`, { method: 'PATCH', token: adminAuth.token });
-      expect(valRes.ok, `credit validate failed: ${valRes.status} ${valRes.text}`).toBe(true);
-
-      const startRes = await rawApi(`/api/v1/credits/start/${creditId}?distribution=false`, {
-        method: 'PATCH',
-        token: adminAuth.token,
+      const stockBefore = await invariants.stock.snapshot({
+        agencyId,
+        articleId,
+        commercialUsername: 'ges003',
+        activityType: 'CREDIT',
       });
-      expect(startRes.ok, `credit start failed: ${startRes.status} ${startRes.text}`).toBe(true);
+      const saleBefore = await invariants.sale.snapshot({ clientId, agencyId });
 
-      // ACID check: warehouse stock decremented by 2 & client credit count incremented by 1
-      const stockAfterStart = await invariants.stock.snapshot({ agencyId, articleId });
-      expect(stockAfterStart.warehouse.onHandQuantity - stockBefore.warehouse.onHandQuantity).toBe(-2);
-      expect(stockAfterStart.warehouse.ledgerCount).toBeGreaterThan(stockBefore.warehouse.ledgerCount);
+      const saleUi = new CreditSalePage(page);
+      const created = await saleUi.createCreditSale(client.fullName.split(' ').slice(-1)[0]!, articleName, 2);
+      const creditId = created.id;
+
+      const stockAfterStart = await invariants.stock.snapshot({
+        agencyId,
+        articleId,
+        commercialUsername: 'ges003',
+        activityType: 'CREDIT',
+      });
+      expect(
+        (stockBefore.commercial?.quantityOnHand ?? 0) - (stockAfterStart.commercial?.quantityOnHand ?? 0),
+      ).toBe(2);
 
       const saleAfterStart = await invariants.sale.snapshot({ creditId, clientId, agencyId });
       expect(saleAfterStart.creditCountForClient - saleBefore.creditCountForClient).toBe(1);
       expect(String(saleAfterStart.credit['status'])).toBe('INPROGRESS');
 
-      // Record recovery via unified batch endpoint & assert exact ACID cascade
-      const totalAmt = Number(saleAfterStart.credit['total_amount'] ?? credit.totalAmount ?? 100);
-      const recoveryAmount = Math.max(10, Math.min(totalAmt, Math.round(Number(credit.dailyStake ?? totalAmt / 2))));
-      const batchRes = await rawApi('/api/v1/credits/recoveries/batch', {
-        method: 'POST',
-        token: adminAuth.token,
-        body: {
-          collector: 'ges003',
-          source: 'WEB_TFJ_BATCH',
-          recoveries: [
-            {
-              creditId,
-              clientId,
-              amount: recoveryAmount,
-              recoveryId: `REC-${uniqueTag('B')}`,
-            },
-          ],
-        },
-      });
-      expect(batchRes.ok, `recovery batch failed: ${batchRes.status} ${batchRes.text}`).toBe(true);
+      const recoveryAmount = await saleUi.recoverViaDailyClose(client.fullName.split(' ').slice(-1)[0]!);
       await invariants.sale.assertRecoveryCascade(
         saleAfterStart,
         { creditId, clientId, agencyId },

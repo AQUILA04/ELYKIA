@@ -4,16 +4,16 @@ Le **Stock Commercial** représente la marchandise physique effectivement confi�
 
 ---
 
-## 1. Demander du stock au magasin (Menu Stock Commercial > Demandes Sortie)
+## 1. Demander du stock au magasin (Menu Stock Commercial > Demandes de sortie)
 
 Pour s'approvisionner, le commercial ou son responsable initie une **Demande de sortie stock**.
 
-Sous le titre de **Demandes Sortie**, **Stock** et **Retours**, le sélecteur **Crédit** / **Tontine** affiche soit le stock des ventes, soit le stock des livraisons tontine. Cliquez sur le choix voulu avant de créer une demande, de consulter le stock ou d'enregistrer un retour.
+Sous le titre de **Demandes de sortie**, **Stock** et **Retours**, le sélecteur **Crédit** / **Tontine** affiche soit le stock des ventes, soit le stock des livraisons tontine. Cliquez sur le choix voulu avant de créer une demande, de consulter le stock ou d'enregistrer un retour.
 
 <!-- CAPTURE À INSÉRER : Formulaire Nouvelle demande de sortie stock avec sélection des articles, quantités et bouton d'envoi. -->
 
 ### A. Création de la demande (Bouton + Nouvelle demande)
-1. Dans le menu latéral gauche, ouvrez **Stock Commercial > Demandes Sortie** et cliquez sur le bouton bleu **« + Nouvelle demande »** (si ce bouton n'apparaît pas, vous ne disposez pas des habilitations requises). En tant que commercial, vous visualisez uniquement vos propres demandes ; en tant que gestionnaire, vous avez la visibilité sur l'ensemble des commerciaux de l'agence.
+1. Dans le menu latéral gauche, ouvrez **Stock Commercial > Demandes de sortie** et cliquez sur le bouton bleu **« + Nouvelle demande »** (si ce bouton n'apparaît pas, vous ne disposez pas des habilitations requises). En tant que commercial, vous visualisez uniquement vos propres demandes ; en tant que gestionnaire, vous avez la visibilité sur l'ensemble des commerciaux de l'agence.
 2. Sélectionnez le commercial destinataire (pré-rempli à votre nom pour un commercial).
 3. Ajoutez les articles souhaités dans la grille et indiquez pour chacun la quantité requise.
 4. Cliquez sur **« Enregistrer »**.
@@ -27,9 +27,9 @@ Sous le titre de **Demandes Sortie**, **Stock** et **Retours**, le sélecteur **
 * **Statut Validée** :
   * Le gestionnaire a autorisé la sortie. La demande est transmise au magasin dépôt.
   * Les articles sont physiquement préparés par le magasinier.
-* **Statut Livrée** :
-  * Le magasinier remet la marchandise au commercial et clique sur **« Livrer »**.
-  * **Effet immédiat** : Les articles sont instantanément crédités dans le **Stock Mensuel** du commercial. La date et l'heure de remise physique sont figées.
+* **Remise** :
+  * Le magasin prépare la demande, puis la remet. Vous indiquez votre nom lorsque la marchandise vous est confiée.
+  * **Effet immédiat** : Les articles sont crédités dans votre **Stock** du mois. La date et l'heure de remise sont figées.
 
 ---
 

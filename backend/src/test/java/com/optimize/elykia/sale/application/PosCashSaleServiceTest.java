@@ -3,6 +3,7 @@ package com.optimize.elykia.sale.application;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.security.agency.AgencyContext;
+import com.optimize.common.securities.security.services.UserDetailsImpl;
 import com.optimize.common.securities.security.services.UserService;
 import com.optimize.elykia.client.service.ClientService;
 import com.optimize.elykia.finance.api.CashSalesRegisterPort;
@@ -196,6 +197,23 @@ class PosCashSaleServiceTest {
                 List.of(new PosCashSaleRequest.Line(5L, 1)),
                 cash(1000.0));
         assertThrows(CustomValidationException.class, () -> service.sell(request));
+    }
+
+    @Test
+    void pendingDeliveries_usesTheSignedInAgencyWhenTheRequestHasNoScope() {
+        AgencyContext.clear();
+        UserDetailsImpl details = new UserDetailsImpl(
+                1L, "ges003", "ges@elykia.test", "secret",
+                List.of(new SimpleGrantedAuthority("ROLE_STOCK_MANAGEMENT")),
+                "GESTIONNAIRE", 4L);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(details, null, details.getAuthorities()));
+        when(creditRepository.findAwaitingWarehouseDelivery(eq(4L), any()))
+                .thenReturn(org.springframework.data.domain.Page.empty());
+
+        service.pendingDeliveries(org.springframework.data.domain.PageRequest.of(0, 20));
+
+        verify(creditRepository).findAwaitingWarehouseDelivery(eq(4L), any());
     }
 
     @Test

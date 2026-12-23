@@ -907,8 +907,10 @@ public class ClientService extends GenericService<Client, Long> {
 
     @Cacheable(cacheNames = ClientCacheNames.CLIENTS_BY_COMMERCIAL_PAGE, key = "'commercial-' + #username + '-' + T(java.util.Objects).toString(#activeOnly, '') + '-' + #pageable.pageNumber + '-' + #pageable.pageSize + '-' + T(com.optimize.common.entities.util.PageableCacheKeyHelper).sortKey(#pageable.sort)")
     public Page<ClientRespDto> getAllClientByCollector(String username, Boolean activeOnly, Pageable pageable) {
+        // Un paramètre omis ne doit pas être traité comme « actifs seulement » :
+        // en JPQL, `null <> true` exclut les fiches dormantes que le téléphone doit télécharger.
         return getRepository().findByCollectorAndClientTypeAndState(username, ClientType.CLIENT, State.ENABLED,
-                activeOnly, pageable);
+                Boolean.TRUE.equals(activeOnly), pageable);
     }
 
     public Page<ClientRespDto> getAllClientByCollector(String username, Pageable pageable) {

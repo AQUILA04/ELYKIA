@@ -1,16 +1,22 @@
 import { expect, test } from '@playwright/test';
 import { fetchBinary, rawApi, signInAs, unwrapData } from '../helpers/api-helper';
+import { withProfilePage } from '../helpers/profile-page';
 import { BasePage } from '../pages/base.page';
 
 test.describe('Layer 3 — Carnet Écarts & Recovery Manager Field Operations @layer-3', () => {
   test.describe('Happy Flow (Nominal)', () => {
     test('renders Carnet Écarts UI and runs RM Board -> Field Plan -> Offline Pack -> Close -> Report PDF', async ({
       page,
+      browser,
     }) => {
       const base = new BasePage(page);
       await base.navigateTo('/carnet-ecarts');
-      await expect(page.locator('body')).not.toBeEmpty({ timeout: 20_000 });
+      await expect(page.getByRole('heading', { name: 'Écarts de carnet' })).toBeVisible({ timeout: 20_000 });
       await expect(page).not.toHaveURL(/\/login/);
+      await withProfilePage(browser, 'recoveryManager', async (rmPage) => {
+        await new BasePage(rmPage).navigateTo('/report/daily/recovery');
+        await expect(rmPage.getByTestId('e2e-report-recovery')).toBeVisible({ timeout: 20_000 });
+      });
 
       const rmAuth = await signInAs('recoveryManager');
       const today = new Date().toISOString().slice(0, 10);

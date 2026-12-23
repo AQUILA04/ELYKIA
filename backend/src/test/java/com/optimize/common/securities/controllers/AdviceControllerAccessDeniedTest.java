@@ -66,14 +66,15 @@ class AdviceControllerAccessDeniedTest {
     }
 
     @Test
-    void tokenRefreshExceptionReturns403() {
+    void tokenRefreshExceptionReturns401WithoutToken() {
         ResponseEntity<Response> response = controller.handleTokenRefreshException(
                 new com.optimize.common.securities.security.jwt.exception.TokenRefreshException(
-                        "tok", "Refresh token has been revoked."),
+                        "leaked-refresh-secret", "Refresh token has been revoked."),
                 webRequest);
 
-        assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
+        assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
         assertNotNull(response.getBody());
-        assertEquals("Failed for [tok]: Refresh token has been revoked.", response.getBody().getMessage());
+        assertEquals("Refresh token invalide ou révoqué", response.getBody().getMessage());
+        org.junit.jupiter.api.Assertions.assertFalse(response.getBody().getMessage().contains("leaked-refresh-secret"));
     }
 }

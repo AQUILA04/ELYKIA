@@ -22,7 +22,7 @@ describe('TFJComponent (unified recovery batch)', () => {
       closeCashDesk: vi.fn().mockReturnValue(of({}))
     };
     spinner = { show: vi.fn(), hide: vi.fn() };
-    tokenStorage = { checkConnectedUser: vi.fn() };
+    tokenStorage = { checkConnectedUser: vi.fn(), getUser: vi.fn().mockReturnValue({ username: 'COM001' }) };
     router = { navigate: vi.fn() };
     alertService = { showError: vi.fn(), showDefaultSucces: vi.fn() };
 
@@ -69,10 +69,33 @@ describe('TFJComponent (unified recovery batch)', () => {
     expect(sentDto.recoveries[1]).toMatchObject({ creditId: 102, clientId: 2, amount: 1500 });
     expect(sentDto.recoveries[0].recoveryId).toMatch(/^TFJ-101-/);
     expect(sentDto.recoveries[1].recoveryId).toMatch(/^TFJ-102-/);
+  });
 
+  it('uses the top-level clientId returned by the daily recovery list', () => {
+    component.groupedData = component.createGroupedData({
+      'Tokoin': [
+        { id: 201, clientId: 44, dailyStake: 200, totalAmountRemaining: 200, client: { firstname: 'Afi', lastname: 'K.' } }
+      ]
+    });
+    component.filteredGroupedData = [...component.groupedData];
+    component.setMultiplier(component.filteredGroupedData[0].credits[0], 1, 0);
+    component.onSubmitUnifiedStep();
+
+    expect(component.normalStake[0]).toMatchObject({ creditId: 201, clientId: 44, amount: 200 });
+
+    component.onSubmitStep2({ totalAmount: 200, ticketingData: { '200P': 1 } });
+
+    const sentDto: UnifiedRecoveryBatchDto = cashDeskService.submitUnifiedRecoveries.mock.calls[0][0];
+    expect(sentDto.recoveries[0]).toMatchObject({ creditId: 201, clientId: 44, amount: 200 });
     expect(component.systemBalance).toBe(2000);
     expect(component.realBalance).toBe(2000);
     expect(component.status).toBe('OK');
     expect(spinner.hide).toHaveBeenCalled();
+  });
+
+  it('reads the collector from the signed-in user when localStorage has no username', () => {
+    localStorage.removeItem('username');
+    component.ngOnInit();
+    expect(component.collector).toBe('COM001');
   });
 });

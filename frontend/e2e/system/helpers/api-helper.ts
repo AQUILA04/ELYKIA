@@ -136,6 +136,108 @@ export async function fetchBinary(path: string, token: string): Promise<{ status
   };
 }
 
+export interface DefaultAgencyArticle {
+  agencyId: number;
+  articleId: number;
+  articleName: string;
+  unitPrice: number;
+  creditSalePrice: number;
+}
+
+/** Resolves agency DEFAULT and one enabled article. Always passes agencyId so a second agency does not break the lookup. */
+export async function resolveDefaultAgencyAndArticle(token: string): Promise<DefaultAgencyArticle> {
+  const agencyRes = await rawApi('/api/v1/agencies', { token });
+  if (!agencyRes.ok) {
+    throw new Error(`agencies lookup failed: ${agencyRes.status} ${agencyRes.text}`);
+  }
+  const agencies = unwrapList<{ id: number; code?: string }>(agencyRes.data);
+  const agency = agencies.find((a) => a.code === 'DEFAULT') ?? agencies[0];
+  if (!agency) {
+    throw new Error(`No agency returned: ${agencyRes.text}`);
+  }
+  const artRes = await rawApi(
+    `/api/v1/articles/enabled?agencyId=${agency.id}&size=50`,
+    { token },
+  );
+  if (!artRes.ok) {
+    throw new Error(`articles/enabled failed: ${artRes.status} ${artRes.text}`);
+  }
+  const articles = unwrapList<{
+    id: number;
+    name?: string;
+    commercialName?: string;
+    purchasePrice?: number;
+    sellingPrice?: number;
+    creditSalePrice?: number;
+  }>(artRes.data);
+  const chosen =
+    [...articles]
+      .sort(
+        (a, b) =>
+          Number(a.creditSalePrice ?? a.sellingPrice ?? 999999) -
+          Number(b.creditSalePrice ?? b.sellingPrice ?? 999999),
+      )
+      .find((a) => Number(a.creditSalePrice ?? a.sellingPrice ?? 0) > 0) ?? articles[0];
+  if (!chosen) {
+    throw new Error('No enabled article for the default agency');
+  }
+  return {
+    agencyId: agency.id,
+    articleId: chosen.id,
+    articleName: chosen.commercialName || chosen.name || String(chosen.id),
+    unitPrice: chosen.purchasePrice && chosen.purchasePrice > 0 ? chosen.purchasePrice : 100,
+    creditSalePrice: Number(chosen.creditSalePrice ?? chosen.sellingPrice ?? 0),
+  };
+}
+
+/** Delivers warehouse stock to a commercial through the v2 request workflow. */
+export async function deliverCommercialStock(
+  adminToken: string,
+  agencyId: number,
+  articleId: number,
+  commercialUsername: string,
+  quantity: number,
+): Promise<void> {
+  const createRes = await rawApi<{ id: number }>('/api/v2/commercial-stock-requests', {
+    method: 'POST',
+    token: adminToken,
+    body: {
+      agencyId,
+      commercialUsername,
+      activityType: 'CREDIT',
+      items: [{ articleId, quantity }],
+    },
+  });
+  if (createRes.status !== 201 && !createRes.ok) {
+    throw new Error(`commercial request create failed: ${createRes.status} ${createRes.text}`);
+  }
+  const reqId = unwrapData<{ id: number }>(createRes.data).id;
+  const val = await rawApi(`/api/v2/commercial-stock-requests/${reqId}/validate`, {
+    method: 'POST',
+    token: adminToken,
+  });
+  if (!val.ok) throw new Error(`validate failed: ${val.status} ${val.text}`);
+  const prep = await rawApi<{ lines: Array<{ itemId?: number; id?: number }> }>(
+    `/api/v2/commercial-stock-requests/${reqId}/preparation`,
+    { token: adminToken },
+  );
+  if (!prep.ok) throw new Error(`preparation failed: ${prep.status} ${prep.text}`);
+  const itemId = unwrapData<{ lines: Array<{ itemId?: number; id?: number }> }>(prep.data).lines[0];
+  const lineId = itemId?.itemId ?? itemId?.id;
+  const prepared = await rawApi(`/api/v2/commercial-stock-requests/${reqId}/prepare`, {
+    method: 'POST',
+    token: adminToken,
+    body: { lines: [{ itemId: lineId, quantityPrepared: quantity }] },
+  });
+  if (!prepared.ok) throw new Error(`prepare failed: ${prepared.status} ${prepared.text}`);
+  const hand = await rawApi(`/api/v2/commercial-stock-requests/${reqId}/hand-over`, {
+    method: 'POST',
+    token: adminToken,
+    body: { receivedBy: commercialUsername },
+  });
+  if (!hand.ok) throw new Error(`hand-over failed: ${hand.status} ${hand.text}`);
+}
+
 /** Creates a valid 2027 client passing all active validation rules (CNI, GPS, locality, photos). */
 export async function createE2eClient(token: string, collector = 'ges003'): Promise<{ id: number; phone: string; fullName: string }> {
   let cardType = 'CNI';
@@ -194,7 +296,46 @@ export async function createE2eClient(token: string, collector = 'ges003'): Prom
   if (!res.ok) {
     throw new Error(`createE2eClient failed (${res.status}): ${res.text}`);
   }
-  const id = unwrapData<{ id: number }>(res.data).id;
+  const created = unwrapData<{ id: number; activationStatus?: string }>(res.data);
+  const id = created.id;
+  let status = created.activationStatus;
+  if (!status) {
+    const got = await rawApi<{ activationStatus?: string }>(`/api/v1/clients/${id}`, { token });
+    if (got.ok) {
+      status = unwrapData<{ activationStatus?: string }>(got.data).activationStatus;
+    }
+  }
+  // Après une bascule d'exercice, un client créé avant la date de coupure naît dormant.
+  // Les parcours vente / tontine exigent une fiche active : le commercial assigné la renouvelle.
+  if (status === 'DORMANT') {
+    const renewer = collector === 'COM020' ? await signInAs('commercial') : await signInAs('gestionnaire');
+    const renew = await rawApi(`/api/v1/clients/${id}/renew`, {
+      method: 'POST',
+      token: renewer.token,
+      body: {
+        firstname,
+        lastname,
+        address: 'Tokoin Hopital, Lome',
+        phone,
+        cardID,
+        cardType,
+        dateOfBirth: '1990-05-15',
+        quarter,
+        occupation: 'Commercant',
+        collector,
+        tontineCollector: collector,
+        phoneVerifiedWithClient: true,
+        profilPhoto: TINY_PNG_BASE64,
+        cardPhoto: TINY_PNG_BASE64,
+        source: 'WEB',
+        latitude: 6.1375,
+        longitude: 1.2123,
+      },
+    });
+    if (!renew.ok) {
+      throw new Error(`createE2eClient renew failed (${renew.status}): ${renew.text}`);
+    }
+  }
   return { id, phone, fullName: `${firstname} ${lastname}` };
 }
 

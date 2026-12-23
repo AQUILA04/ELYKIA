@@ -57,6 +57,7 @@ export interface StockRequest {
   note?: string;
   linkedOrderReferences?: string[];
   cashSaleReference?: string;
+  agencyId?: number | null;
 }
 
 export interface StockRequestCreateDto {

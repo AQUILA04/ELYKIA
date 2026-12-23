@@ -58,7 +58,7 @@ export class TFJComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.collector = localStorage.getItem('username');
+    this.collector = this.tokenStorage.getUser()?.username ?? localStorage.getItem('username');
     this.firstFormGroup = this.formBuilder.group({});
     this.secondFormGroup = this.formBuilder.group({});
     this.thirdFormGroup = this.formBuilder.group({});
@@ -70,7 +70,7 @@ export class TFJComponent implements OnInit {
     this.cashDeskService.getAllCreditsByCollectorV2().subscribe({
         next: (data) => {
             this.groupedData = this.createGroupedData(data);
-            this.filteredGroupedData = [...this.groupedData];
+            this.onSearch();
 
             if (this.groupedData.length === 0 || this.groupedData.every(group => group.credits.length === 0)) {
                 this.alertService.showError('Erreur', 'Aucune opération journalière disponible!');
@@ -191,15 +191,16 @@ export class TFJComponent implements OnInit {
     this.filteredGroupedData.forEach(group => {
       group.credits.forEach(credit => {
         if (credit.selectedMultiplier > 0 && !this.hasValidationError(credit)) {
+          const clientId = credit.clientId ?? credit.client?.id;
           if (credit.selectedMultiplier === 1) {
             this.normalStake.push({
-              clientId: credit.client.id,
+              clientId,
               creditId: credit.id,
               amount: credit.dailyStake
             });
           } else {
             this.specialStake.push({
-              clientId: credit.client.id,
+              clientId,
               creditId: credit.id,
               amount: credit.dailyStake * credit.selectedMultiplier
             });

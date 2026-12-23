@@ -24,8 +24,8 @@ import {
 @Injectable({ providedIn: 'root' })
 export class StaffPayrollApiService {
   private readonly http = inject(HttpClient);
-  private readonly staffBase = `${environment.apiUrl}/v2/staff`;
-  private readonly payrollBase = `${environment.apiUrl}/v2/payroll`;
+  private readonly staffBase = `${environment.apiUrl}/api/v2/staff`;
+  private readonly payrollBase = `${environment.apiUrl}/api/v2/payroll`;
 
   getReferences(): Observable<StaffReferences> {
     return this.http.get<StaffReferences>(`${this.staffBase}/references`);

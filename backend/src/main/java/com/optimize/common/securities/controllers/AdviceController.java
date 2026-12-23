@@ -124,13 +124,10 @@ public class AdviceController extends CommonAdviceController {
     @ExceptionHandler(TokenRefreshException.class)
     protected ResponseEntity<Response> handleTokenRefreshException(
             TokenRefreshException ex, WebRequest request) {
-        log.warn("Refresh token refusé : {}", ex.getMessage());
-        String message = (ex.getMessage() != null && !ex.getMessage().isBlank())
-                ? ex.getMessage()
-                : "Refresh token invalide ou révoqué";
+        log.warn("Refresh token refusé");
         return new ResponseEntity<>(ResponseUtil
-                .errorResponse(HttpStatus.FORBIDDEN, message),
-                HttpStatus.FORBIDDEN);
+                .errorResponse(HttpStatus.UNAUTHORIZED, TokenRefreshException.CLIENT_MESSAGE),
+                HttpStatus.UNAUTHORIZED);
     }
 
     @ExceptionHandler(value

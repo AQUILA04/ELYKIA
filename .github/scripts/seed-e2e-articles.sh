@@ -75,8 +75,10 @@ psql -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDATABASE" -v ON_ERROR_STOP=1 
 UPDATE uacc
    SET current_agency_id = (SELECT id FROM agency WHERE code = 'DEFAULT' LIMIT 1)
  WHERE current_agency_id IS NULL
-   AND accuser IN ('secret001', 'mag001', 'recov001', 'COM020')
-    OR (current_agency_id IS NULL AND accuser LIKE 'COM%');
+   AND (
+        accuser IN ('secret001', 'mag001', 'recov001', 'COM020', 'ges003', 'manager')
+        OR accuser LIKE 'COM%'
+   );
 INSERT INTO upro_perms (proid, permid)
 SELECT pr.proid, pm.permid
   FROM upro pr, uperm pm

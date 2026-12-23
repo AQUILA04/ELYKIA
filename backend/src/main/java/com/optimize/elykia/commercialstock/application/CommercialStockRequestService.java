@@ -636,9 +636,10 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
             } else {
                 created.setLegacyCreditRequestId(legacyRequestId);
             }
-            created.setReference(reference != null && !reference.isBlank()
-                    ? reference
-                    : generateRequestReference(activityType));
+            // La demande historique numérote à part : sa référence peut déjà être prise par une demande créée via l'API v2.
+            boolean referenceFree = reference != null && !reference.isBlank()
+                    && requestRepository.findByReference(reference).isEmpty();
+            created.setReference(referenceFree ? reference : generateRequestReference(activityType));
             created.setAgencyId(effectiveAgencyId);
             created.setCommercialUsername(commercialUsername != null ? commercialUsername : "UNKNOWN");
             created.setActivityType(activityType);

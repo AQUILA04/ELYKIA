@@ -382,6 +382,7 @@ export class ClientAddComponent implements OnInit, OnDestroy {
       contactPersonPhone: normalizedContactPhone,
       phoneVerifiedWithClient: Boolean(raw.phoneVerifiedWithClient),
       source: 'WEB',
+      IDDoc: this.idDocBase64 || null,
       iddoc: this.idDocBase64 || null,
       profilPhoto: this.profilePhotoBase64 || null,
     };

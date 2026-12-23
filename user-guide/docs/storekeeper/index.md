@@ -10,7 +10,7 @@ Le magasinier sécurise la circulation physique de la marchandise au sein de son
 |---|---|
 | Préparer les articles & quantités | Contrôler les 3 compteurs temps réel par agence : **En stock** (physique), **Réservé** (demandes validées & ventes comptant en attente de retrait) et **Disponible** (libre). |
 | Réceptionner correctement | Créer une entrée de stock par agence ; lors de la validation, les réservations en attente de réapprovisionnement sont allouées automatiquement en FIFO. |
-| Servir les demandes validées | Livrer les demandes au statut **Validée** (totale ou partielle avec création automatique d'une demande reliquat). |
+| Servir les demandes validées | **Préparer** la demande, puis **Remettre** la quantité préparée. Ce qui manque devient un reliquat. |
 | Piloter les lots & transferts | Suivre la liquidation de chaque lot (`Traçabilité des Lots`) et exécuter les transferts inter-agences en 2 étapes (`Expédition` puis `Réception`). |
 | Traiter les retours | Réceptionner les retours autorisés et réintégrer automatiquement les lots FIFO d'origine au magasin de l'agence. |
 | Contrôler le physique | Participer à l’inventaire, à la saisie et au traitement des écarts selon vos droits. |

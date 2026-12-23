@@ -3,6 +3,7 @@ package com.optimize.elykia.sale.application;
 import com.optimize.elykia.commercialstock.api.CommercialStockReferenceType;
 import com.optimize.elykia.commercialstock.api.LegacyStockMovementEvent;
 import com.optimize.elykia.commercialstock.api.StockActivityType;
+import com.optimize.elykia.inventory.web.dto.FifoLotSlice;
 import com.optimize.elykia.sale.domain.CommercialMonthlyStockItem;
 import com.optimize.elykia.sale.domain.CommercialStockMovement;
 import com.optimize.elykia.sale.domain.CommercialStockMovementType;
@@ -12,12 +13,14 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -63,6 +66,25 @@ class CommercialStockMovementServiceShadowTest {
         assertEquals(LegacyStockMovementEvent.Kind.STOCK_IN, captor.getValue().kind());
         assertEquals(88L, captor.getValue().referenceId());
         assertEquals(4000.0, captor.getValue().unitPurchaseCost());
+    }
+
+    @Test
+    void deliveryStockIn_publishesOneEventPerFifoSliceWithOriginLot() {
+        CommercialStockMovementService service = service();
+        service.recordDeliveryStockIn(1L, 5, 10, 15, "com.a", 7L, "Art", 4000.0, 5000.0, 10000.0, 88L,
+                List.of(
+                        FifoLotSlice.builder().lotId(56L).quantity(6).unitPurchasePrice(3900.0).build(),
+                        FifoLotSlice.builder().lotId(57L).quantity(4).unitPurchasePrice(4100.0).build()));
+
+        ArgumentCaptor<LegacyStockMovementEvent> captor = ArgumentCaptor.forClass(LegacyStockMovementEvent.class);
+        verify(publisher, times(2)).publishEvent(captor.capture());
+        List<LegacyStockMovementEvent> events = captor.getAllValues();
+        assertEquals(56L, events.get(0).originWarehouseLotId());
+        assertEquals(6, events.get(0).quantity());
+        assertEquals(3900.0, events.get(0).unitPurchaseCost());
+        assertEquals(57L, events.get(1).originWarehouseLotId());
+        assertEquals(4, events.get(1).quantity());
+        assertEquals(88L, events.get(1).referenceId());
     }
 
     @Test

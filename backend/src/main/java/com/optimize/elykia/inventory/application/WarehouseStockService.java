@@ -3,6 +3,9 @@ package com.optimize.elykia.inventory.application;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.exception.ResourceNotFoundException;
 import com.optimize.common.securities.security.agency.AgencyContext;
+import com.optimize.common.securities.security.services.UserDetailsImpl;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import com.optimize.elykia.inventory.api.WarehouseCommercialStockPort;
 import com.optimize.elykia.inventory.api.WarehouseStockPort;
 import com.optimize.elykia.inventory.domain.*;
@@ -77,8 +80,9 @@ public class WarehouseStockService implements WarehouseStockPort {
 
     /**
      * Résout l'agence d'une <b>lecture</b> ou d'un document en création : l'agence imposée par
-     * {@link AgencyContext} (profil terrain) l'emporte, sinon l'agence demandée, sinon l'agence unique.
-     * Sans agence et avec plusieurs agences, l'appel est refusé (plus de repli « agence par défaut »).
+     * {@link AgencyContext} (profil terrain) l'emporte, sinon l'agence demandée, sinon l'agence
+     * du compte connecté, sinon l'agence unique. Sans agence et avec plusieurs agences, l'appel
+     * est refusé (plus de repli « agence par défaut »).
      */
     @Override
     @Transactional(readOnly = true)
@@ -91,12 +95,17 @@ public class WarehouseStockService implements WarehouseStockPort {
         if (requestedAgencyId != null) {
             return requestedAgencyId;
         }
+        Long signedInAgencyId = signedInAgencyId();
+        if (signedInAgencyId != null) {
+            return signedInAgencyId;
+        }
         return resolveSingleAgency();
     }
 
     /**
      * Résout l'agence d'un <b>mouvement</b> : l'agence du document fait foi (un transfert écrit
-     * dans deux agences), puis l'agence du contexte, puis l'agence unique de l'installation.
+     * dans deux agences), puis l'agence du contexte, puis l'agence du compte connecté, puis
+     * l'agence unique de l'installation.
      */
     Long resolveMovementAgencyId(Long documentAgencyId) {
         if (documentAgencyId != null) {
@@ -106,7 +115,19 @@ public class WarehouseStockService implements WarehouseStockPort {
         if (contextAgencyId != null) {
             return contextAgencyId;
         }
+        Long signedInAgencyId = signedInAgencyId();
+        if (signedInAgencyId != null) {
+            return signedInAgencyId;
+        }
         return resolveSingleAgency();
+    }
+
+    private Long signedInAgencyId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof UserDetailsImpl details) {
+            return details.getAgencyId();
+        }
+        return null;
     }
 
     private Long resolveSingleAgency() {

@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { InvariantAsserter } from '../assertions/invariant-asserter';
 import { rawApi, signInAs, uniqueTag, unwrapList } from '../helpers/api-helper';
+import { withProfilePage } from '../helpers/profile-page';
 import { BasePage } from '../pages/base.page';
+import { FinancePage } from '../pages/finance.page';
 
 const API_BASE = process.env['E2E_API_URL'] ?? 'http://localhost:8081';
 
@@ -55,6 +57,7 @@ test.describe('Layer 2 — Finance, Accounting Day, Expenses, Month Closure & Fi
   test.describe('Happy Flow (Nominal)', () => {
     test('renders Finance v2 UI screens, verifies open accounting day, pays expense & cancels with ACID checks', async ({
       page,
+      browser,
     }) => {
       const secAuth = await signInAs('secretaire');
       const base = new BasePage(page);
@@ -68,26 +71,21 @@ test.describe('Layer 2 — Finance, Accounting Day, Expenses, Month Closure & Fi
       const today = new Date().toISOString().slice(0, 10);
       const before = await invariants.finance.snapshot({ agencyId, businessDate: today });
 
-      // Pay an expense (multipart) -> expenseCount +1, expenseSum +amount
-      const payRes = await payExpenseMultipart(secAuth.token, {
-        expenseTypeId,
-        amount: 2500,
-        expenseDate: today,
-        beneficiary: `Prestataire E2E ${uniqueTag('EXP')}`,
-        description: 'Dépense opérationnelle E2E',
-        accountKind: 'GUICHET',
-        receiptReference: `REC-${uniqueTag('F')}`,
-      });
-      expect(payRes.ok, `pay expense failed: ${payRes.status} ${payRes.text}`).toBe(true);
-      const paid = payRes.data as { id: number };
-      expect(paid.id).toBeGreaterThan(0);
+      const beneficiary = `Prestataire E2E ${uniqueTag('EXP')}`;
+      await withProfilePage(browser, 'secretaire', (secPage) =>
+        new FinancePage(secPage).payExpense(2500, beneficiary, 'Dépense opérationnelle E2E', `REC-${uniqueTag('F')}`),
+      );
+      const listed = await rawApi('/api/v2/finance/expenses?size=20', { token: secAuth.token });
+      expect(listed.ok, `expenses list failed: ${listed.status} ${listed.text}`).toBe(true);
+      const paid = unwrapList<{ id: number; beneficiary?: string }>(listed.data).find((row) => row.beneficiary === beneficiary);
+      expect(paid?.id, `dépense ${beneficiary} introuvable`).toBeTruthy();
 
       const afterPay = await invariants.finance.snapshot({ agencyId, businessDate: today });
       expect(afterPay.expenseCount - before.expenseCount).toBe(1);
       expect(afterPay.expenseSum - before.expenseSum).toBeCloseTo(2500, 2);
 
       // Cancel expense -> verify cancellation succeeds
-      const cancelRes = await rawApi(`/api/v2/finance/expenses/${paid.id}/cancellations`, {
+      const cancelRes = await rawApi(`/api/v2/finance/expenses/${paid!.id}/cancellations`, {
         method: 'POST',
         token: secAuth.token,
         body: { reason: 'Annulation dépense E2E' },

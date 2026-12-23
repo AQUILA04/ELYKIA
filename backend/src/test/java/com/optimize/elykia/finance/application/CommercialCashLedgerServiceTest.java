@@ -32,6 +32,7 @@ class CommercialCashLedgerServiceTest {
     @Mock private CommercialCashDayRepository days;
     @Mock private FinanceDayService financeDays;
     @Mock private com.optimize.elykia.organization.infrastructure.persistence.AgencyRepository agencies;
+    @Mock private com.optimize.common.securities.repository.UserAccountRepository userAccounts;
 
     private final LocalDate day = LocalDate.of(2026, 12, 1);
 
@@ -105,6 +106,7 @@ class CommercialCashLedgerServiceTest {
     @Test
     void aMissingAgencyWithoutHistoryIsRefusedLoudly() {
         when(days.findFirstByCommercialUsernameOrderByBusinessDateDesc("COM009")).thenReturn(Optional.empty());
+        when(userAccounts.findByUsername("COM009")).thenReturn(Optional.empty());
         when(agencies.findAll()).thenReturn(java.util.List.of(
                 new com.optimize.elykia.organization.domain.Agency(), new com.optimize.elykia.organization.domain.Agency()));
         assertThrows(CustomValidationException.class, () -> service().record(new CommercialCashLedgerCommand(
@@ -112,8 +114,30 @@ class CommercialCashLedgerServiceTest {
                 "CREDIT_COLLECTION", "REC", "k2", "COM009")));
     }
 
+    @Test
+    void aMissingAgencyUsesTheCommercialCurrentAgency() {
+        com.optimize.common.securities.models.UserAccount account = new com.optimize.common.securities.models.UserAccount();
+        account.setCurrentAgencyId(1L);
+        when(days.findFirstByCommercialUsernameOrderByBusinessDateDesc("COM009")).thenReturn(Optional.empty());
+        when(userAccounts.findByUsername("COM009")).thenReturn(Optional.of(account));
+        when(entries.existsByIdempotencyKey("k3")).thenReturn(false);
+        when(financeDays.firstOpenDate(1L, day)).thenReturn(day);
+        when(entries.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(entries.sumAmount("COM009", day)).thenReturn(new BigDecimal("5.00"));
+        when(days.findByCommercialUsernameAndBusinessDate("COM009", day)).thenReturn(Optional.empty());
+        when(days.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service().record(new CommercialCashLedgerCommand(
+                null, "COM009", day, CommercialCashCategory.CREDIT, new BigDecimal("5.00"),
+                "CREDIT_COLLECTION", "REC", "k3", "COM009"));
+
+        ArgumentCaptor<CommercialCashEntry> saved = ArgumentCaptor.forClass(CommercialCashEntry.class);
+        verify(entries).saveAndFlush(saved.capture());
+        assertEquals(1L, saved.getValue().getAgencyId());
+    }
+
     private CommercialCashLedgerService service() {
-        return new CommercialCashLedgerService(entries, days, financeDays, agencies);
+        return new CommercialCashLedgerService(entries, days, financeDays, agencies, userAccounts);
     }
 
     private CommercialCashLedgerCommand command(String key, BigDecimal amount) {
