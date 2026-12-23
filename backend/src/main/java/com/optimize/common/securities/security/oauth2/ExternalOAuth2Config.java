@@ -33,8 +33,8 @@ import java.util.List;
  */
 @Configuration
 @ConditionalOnExpression(
-        "!'JWT'.equalsIgnoreCase('${security.auth.mode:JWT}') " +
-        "and 'EXTERNAL'.equalsIgnoreCase('${security.auth.oauth2.provider:EXTERNAL}')"
+        "!'JWT'.equalsIgnoreCase('${security.auth.mode:HYBRID}') " +
+        "and 'EXTERNAL'.equalsIgnoreCase('${security.auth.oauth2.provider:EMBEDDED}')"
 )
 public class ExternalOAuth2Config {
 

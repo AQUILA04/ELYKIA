@@ -691,7 +691,8 @@ public class ArticlesService extends GenericService<Articles, Long> {
         if (query == null || query.isBlank()) {
             return List.of();
         }
-        return getRepository().searchByLabel(query.trim(), org.springframework.data.domain.PageRequest.of(0, 20));
+        String normalized = query.trim().replace(':', ' ').replaceAll("\\s+", " ");
+        return getRepository().searchByLabel(normalized, org.springframework.data.domain.PageRequest.of(0, 20));
     }
 
 }

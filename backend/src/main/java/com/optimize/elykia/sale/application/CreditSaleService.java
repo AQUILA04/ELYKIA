@@ -4,6 +4,12 @@ import com.optimize.common.entities.enums.State;
 import com.optimize.common.entities.exception.ApplicationException;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.exception.ResourceNotFoundException;
+import com.optimize.common.securities.models.UserAccount;
+import com.optimize.common.securities.repository.UserAccountRepository;
+import com.optimize.common.securities.security.agency.AgencyContext;
+import com.optimize.common.securities.security.services.UserDetailsImpl;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import com.optimize.elykia.client.entity.Client;
 import com.optimize.elykia.client.enumeration.ClientType;
 import com.optimize.elykia.client.service.ClientService;
@@ -63,6 +69,7 @@ public class CreditSaleService {
     private final Optional<AdhesionCreditPort> adhesionService;
     private final Optional<BusinessMetricsPublisher> metricsPublisher;
     private SaleDayClosureService dayClosures;
+    private UserAccountRepository userAccounts;
 
     private SaleLimitsService saleLimits;
     private SaleSettings saleSettings;
@@ -88,6 +95,11 @@ public class CreditSaleService {
     public void setSecretaryVerificationGuard(
             com.optimize.elykia.client.service.ClientSecretaryVerificationGuard secretaryVerificationGuard) {
         this.secretaryVerificationGuard = secretaryVerificationGuard;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setUserAccounts(UserAccountRepository userAccounts) {
+        this.userAccounts = userAccounts;
     }
 
     public CreditSaleService(
@@ -228,6 +240,7 @@ public class CreditSaleService {
             credit.setType(OperationType.CREDIT);
         }
         credit.setClientType(Objects.nonNull(client.getClientType()) ? client.getClientType() : ClientType.CLIENT);
+        assignAgency(credit);
 
         LocalDate now = LocalDate.now();
         if (Objects.isNull(credit.getId())) {
@@ -333,6 +346,7 @@ public class CreditSaleService {
     public Boolean startCredit(Long creditId, Boolean distribution) {
         Credit credit = getById(creditId);
         credit.lifecyclePolicy().validateBeforeStart(credit);
+        assignAgency(credit);
         if (Boolean.FALSE.equals(distribution) && !credit.isTontine()) {
             releaseWarehouseStockForCreditStart(credit);
         }
@@ -448,6 +462,7 @@ public class CreditSaleService {
         }
         credit.setType(OperationType.CREDIT);
         credit.setClientType(Objects.nonNull(client.getClientType()) ? client.getClientType() : ClientType.CLIENT);
+        assignAgency(credit);
         if (!StringUtils.hasText(credit.getReference())) {
             credit.setReference(SaleReferenceGenerator.generate(client.getId().toString(), credit.getClientType()));
         }
@@ -483,6 +498,32 @@ public class CreditSaleService {
                 throw ex;
             }
         });
+    }
+
+    /**
+     * Une vente créée par un profil global n'a pas d'agence de requête. On reprend celle du
+     * commercial du client, sinon celle du compte connecté, pour que le démarrage puisse
+     * sortir le stock magasin quand plusieurs agences existent.
+     */
+    private void assignAgency(Credit credit) {
+        if (credit.getAgencyId() != null) {
+            return;
+        }
+        Long agencyId = AgencyContext.getCurrentAgencyId();
+        if (agencyId == null && userAccounts != null && StringUtils.hasText(credit.getCollector())) {
+            agencyId = userAccounts.findByUsername(credit.getCollector().trim())
+                    .map(UserAccount::getCurrentAgencyId)
+                    .orElse(null);
+        }
+        if (agencyId == null) {
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            if (authentication != null && authentication.getPrincipal() instanceof UserDetailsImpl details) {
+                agencyId = details.getAgencyId();
+            }
+        }
+        if (agencyId != null) {
+            credit.setAgencyId(agencyId);
+        }
     }
 
     private void markPurposeInProgress(Long clientId, CreditPurpose purpose) {

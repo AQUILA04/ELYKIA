@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ElyDataTableComponent, ElyPageHeaderComponent, ElyPillComponent } from '@shared/ui';
 import { AlertService } from '@shared/service/alert.service';
+import { AuthService } from '@features/auth/service/auth.service';
 import {
   GapDecision,
   PreparationLine,
@@ -113,7 +114,7 @@ export function preparePayload(lines: Pick<PickLine, 'itemId' | 'picked' | 'quan
 
         <section class="stock-v2-card" aria-label="Remise">
           <h3>Remise</h3>
-          @if (v.header.stage === 'READY') {
+          @if (v.header.stage === 'READY' && canHandOver()) {
             <p class="stock-v2-muted">
               Préparée par {{ v.header.preparedBy || '—' }}. À la remise, le magasinier indique qui reçoit la marchandise et le commercial signe le bon.
               Seule la quantité préparée sort du stock.
@@ -128,6 +129,8 @@ export function preparePayload(lines: Pick<PickLine, 'itemId' | 'picked' | 'quan
             </div>
           } @else if (v.header.stage === 'DELIVERED') {
             <p>Remise le {{ (v.header.handedOverAt || v.header.deliveryDate) | date: 'dd/MM/yyyy HH:mm' }}@if (v.header.handedOverTo) {, reçue par <strong>{{ v.header.handedOverTo }}</strong>}.</p>
+          } @else if (v.header.stage === 'READY') {
+            <p class="stock-v2-muted">Demande préparée.</p>
           } @else {
             <p class="stock-v2-muted">La remise sera possible une fois la demande préparée.</p>
           }
@@ -140,6 +143,7 @@ export function preparePayload(lines: Pick<PickLine, 'itemId' | 'picked' | 'quan
 export class StockPreparationPageComponent implements OnInit {
   private readonly api = inject(StockPreparationService);
   private readonly alert = inject(AlertService);
+  private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -151,6 +155,7 @@ export class StockPreparationPageComponent implements OnInit {
     const stage = this.view()?.header.stage;
     return stage === 'TO_PREPARE' || stage === 'READY';
   });
+  readonly canHandOver = computed(() => this.auth.hasRole('ROLE_HAND_OVER_COMMERCIAL_STOCK'));
 
   ngOnInit(): void {
     this.reload();

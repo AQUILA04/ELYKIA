@@ -38,6 +38,7 @@ public class CommercialStockPreparationController {
 
     private static final String READ = "hasAnyAuthority('ROLE_STOREKEEPER','ROLE_STOREKEEPER_MANAGER','ROLE_STOCK_MANAGEMENT','ROLE_REPORT','ROLE_ADMIN')";
     private static final String ACT = "hasAnyAuthority('ROLE_STOREKEEPER','ROLE_STOREKEEPER_MANAGER','ROLE_STOCK_MANAGEMENT','ROLE_ADMIN')";
+    private static final String HAND_OVER = "hasAuthority('ROLE_HAND_OVER_COMMERCIAL_STOCK')";
     private static final String MANAGE = "hasAnyAuthority('ROLE_STOREKEEPER_MANAGER','ROLE_ADMIN')";
     private static final SortWhitelist SORT = SortWhitelist.of("requestDate", "validationDate", "deliveryDate", "reference", "id");
 
@@ -111,7 +112,7 @@ public class CommercialStockPreparationController {
     }
 
     @PostMapping("/{id}/hand-over")
-    @PreAuthorize(ACT)
+    @PreAuthorize(HAND_OVER)
     @Operation(summary = "Remettre au commercial la quantité préparée (sortie de stock), avec « reçu par »")
     public ResponseEntity<Response> handOver(@PathVariable Long id, @RequestBody HandOverRequest body) {
         return ResponseEntity.ok(ResponseUtil.successResponse(service.handOver(id, body != null ? body.receivedBy() : null)));

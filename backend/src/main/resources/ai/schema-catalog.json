@@ -5085,7 +5085,7 @@
         {
           "name": "status",
           "type": "varchar",
-          "description": "DRAFT, VALIDATED, IN_TRANSIT, RECEIVED, CANCELLED"
+          "description": "CREATED, VALIDATED, SHIPPED, RECEIVED, RECEIVED_WITH_DISCREPANCY, CANCELLED"
         },
         {
           "name": "shipped_at",
@@ -8133,7 +8133,7 @@
     },
     {
       "name": "article_substitute",
-      "description": "Liens ordonnés de substitution entre articles de même type (V128)",
+      "description": "Liens ordonnés de substitution entre articles de même type (V132)",
       "columns": [
         {
           "name": "id",
@@ -8159,7 +8159,7 @@
     },
     {
       "name": "tontine_credit_settlement",
-      "description": "Journal des imputations de cotisations tontine sur les crédits échus à la livraison (V129)",
+      "description": "Journal des imputations de cotisations tontine sur les crédits échus à la livraison (V133)",
       "columns": [
         {
           "name": "id",

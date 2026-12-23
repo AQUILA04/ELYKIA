@@ -110,23 +110,23 @@ public class ArticlesController {
     }
 
     @GetMapping
-    public ResponseEntity<Response> getAll(Pageable pageable) {
+    public ResponseEntity<Response> getAll(Pageable pageable, @RequestParam(required = false) Long agencyId) {
         return new ResponseEntity<Response>(
-                ResponseUtil.successResponse(withPhotos(articlesService.getAll(pageable))),
+                ResponseUtil.successResponse(withPhotos(articlesService.getAll(pageable), agencyId)),
                 HttpStatus.OK);
     }
 
     @GetMapping("/enabled")
-    public ResponseEntity<Response> getAllEnabled(Pageable pageable) {
+    public ResponseEntity<Response> getAllEnabled(Pageable pageable, @RequestParam(required = false) Long agencyId) {
         return new ResponseEntity<Response>(
-                ResponseUtil.successResponse(withPhotos(articlesService.getAllEnabled(pageable))),
+                ResponseUtil.successResponse(withPhotos(articlesService.getAllEnabled(pageable), agencyId)),
                 HttpStatus.OK);
     }
 
     @GetMapping("/enabled/all")
-    public ResponseEntity<Response> getAllEnabledList() {
+    public ResponseEntity<Response> getAllEnabledList(@RequestParam(required = false) Long agencyId) {
         return new ResponseEntity<Response>(
-                ResponseUtil.successResponse(withPhotos(articlesService.getAllEnabledList())),
+                ResponseUtil.successResponse(withPhotos(articlesService.getAllEnabledList(), agencyId)),
                 HttpStatus.OK);
     }
 
@@ -155,9 +155,9 @@ public class ArticlesController {
     }
 
     @GetMapping(value = "all")
-    public ResponseEntity<Response> getAll() {
+    public ResponseEntity<Response> getAll(@RequestParam(required = false) Long agencyId) {
         return new ResponseEntity<Response>(
-                ResponseUtil.successResponse(withPhotos(articlesService.getAll())),
+                ResponseUtil.successResponse(withPhotos(articlesService.getAll(), agencyId)),
                 HttpStatus.OK);
     }
 
@@ -168,46 +168,48 @@ public class ArticlesController {
     }
 
     @PostMapping(value = "elasticsearch")
-    public ResponseEntity<Response> elasticSearch(@RequestBody ElasticSearchWrapper wrapper, Pageable pageable) {
+    public ResponseEntity<Response> elasticSearch(@RequestBody ElasticSearchWrapper wrapper, Pageable pageable,
+                                                   @RequestParam(required = false) Long agencyId) {
         return new ResponseEntity<Response>(
                 ResponseUtil.successResponse(
-                        withPhotos(articlesService.elasticSearch(wrapper.getKeyword(), pageable))),
+                        withPhotos(articlesService.elasticSearch(wrapper.getKeyword(), pageable), agencyId)),
                 HttpStatus.OK);
     }
 
     @PostMapping(value = "elasticsearch/enabled")
-    public ResponseEntity<Response> elasticSearchEnabled(@RequestBody ElasticSearchWrapper wrapper, Pageable pageable) {
+    public ResponseEntity<Response> elasticSearchEnabled(@RequestBody ElasticSearchWrapper wrapper, Pageable pageable,
+                                                          @RequestParam(required = false) Long agencyId) {
         return new ResponseEntity<Response>(
                 ResponseUtil.successResponse(
-                        withPhotos(articlesService.elasticSearchEnabled(wrapper.getKeyword(), pageable))),
+                        withPhotos(articlesService.elasticSearchEnabled(wrapper.getKeyword(), pageable), agencyId)),
                 HttpStatus.OK);
     }
 
     @GetMapping(value = "out-of-stock")
-    public ResponseEntity<Response> getAllOutOfTheStock(Pageable pageable) {
+    public ResponseEntity<Response> getAllOutOfTheStock(Pageable pageable, @RequestParam(required = false) Long agencyId) {
         return new ResponseEntity<Response>(
-                ResponseUtil.successResponse(withPhotos(articlesService.getOutOfStock(pageable))),
+                ResponseUtil.successResponse(withPhotos(articlesService.getOutOfStock(pageable), agencyId)),
                 HttpStatus.OK);
     }
 
     @GetMapping(value = "out-of-stock/all")
-    public ResponseEntity<Response> exportOutOfTheStock() {
+    public ResponseEntity<Response> exportOutOfTheStock(@RequestParam(required = false) Long agencyId) {
         return new ResponseEntity<Response>(
-                ResponseUtil.successResponse(withPhotos(articlesService.getAllOutOfStock())),
+                ResponseUtil.successResponse(withPhotos(articlesService.getAllOutOfStock(), agencyId)),
                 HttpStatus.OK);
     }
 
     @GetMapping(value = "next-out-of-stock")
-    public ResponseEntity<Response> getNextOutOfTheStock(Pageable pageable) {
+    public ResponseEntity<Response> getNextOutOfTheStock(Pageable pageable, @RequestParam(required = false) Long agencyId) {
         return new ResponseEntity<Response>(
-                ResponseUtil.successResponse(withPhotos(articlesService.getNextOutOfStock(pageable))),
+                ResponseUtil.successResponse(withPhotos(articlesService.getNextOutOfStock(pageable), agencyId)),
                 HttpStatus.OK);
     }
 
     @GetMapping(value = "next-out-of-stock/all")
-    public ResponseEntity<Response> exportNextOutOfTheStock() {
+    public ResponseEntity<Response> exportNextOutOfTheStock(@RequestParam(required = false) Long agencyId) {
         return new ResponseEntity<Response>(
-                ResponseUtil.successResponse(withPhotos(articlesService.getAllNextOutOfStock())),
+                ResponseUtil.successResponse(withPhotos(articlesService.getAllNextOutOfStock(), agencyId)),
                 HttpStatus.OK);
     }
 
@@ -251,7 +253,7 @@ public class ArticlesController {
                 articlesService.getPriceHistoryByArticleId(id)), HttpStatus.OK);
     }
 
-    private Page<ArticleListItemDto> withPhotos(Page<Articles> page) {
+    private Page<ArticleListItemDto> withPhotos(Page<Articles> page, Long requestedAgencyId) {
         if (page == null) {
             return Page.empty();
         }
@@ -259,7 +261,7 @@ public class ArticlesController {
         if (warehouseStockService == null) {
             return ArticleListItemDto.fromPage(page, views);
         }
-        Long agencyId = warehouseStockService.resolveAgencyId(null);
+        Long agencyId = warehouseStockService.resolveAgencyId(requestedAgencyId);
         Map<Long, Integer> shortages = warehouseStockService.getShortagesByArticle(agencyId);
         return page.map(article -> {
             var pos = warehouseStockService.getOrBuildPositionView(agencyId, article);
@@ -273,7 +275,7 @@ public class ArticlesController {
         });
     }
 
-    private List<ArticleListItemDto> withPhotos(List<Articles> articles) {
+    private List<ArticleListItemDto> withPhotos(List<Articles> articles, Long requestedAgencyId) {
         if (articles == null || articles.isEmpty()) {
             return List.of();
         }
@@ -281,7 +283,7 @@ public class ArticlesController {
         if (warehouseStockService == null) {
             return ArticleListItemDto.fromList(articles, views);
         }
-        Long agencyId = warehouseStockService.resolveAgencyId(null);
+        Long agencyId = warehouseStockService.resolveAgencyId(requestedAgencyId);
         Map<Long, Integer> shortages = warehouseStockService.getShortagesByArticle(agencyId);
         return articles.stream()
                 .map(article -> {

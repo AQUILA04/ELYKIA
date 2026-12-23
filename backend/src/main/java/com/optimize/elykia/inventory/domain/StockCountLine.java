@@ -1,5 +1,6 @@
 package com.optimize.elykia.inventory.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -22,6 +23,7 @@ public class StockCountLine {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "count_id", nullable = false)
+    @JsonIgnore
     private StockCount stockCount;
 
     @Column(name = "article_id", nullable = false)

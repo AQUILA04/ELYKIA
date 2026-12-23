@@ -234,4 +234,12 @@ class ArticlesServiceTest {
                 () -> articlesService.resetStockForArticle(1L));
         verify(engine, never()).adjustPositionStock(any(), any(), anyInt(), any(), any(), any(), any(), any(), any(), any());
     }
+
+    @Test
+    void searchByLabel_normalizesCommercialNamePunctuation() {
+        when(articlesRepository.searchByLabel(eq("SARDINE SIL"), any())).thenReturn(java.util.List.of(article));
+
+        assertThat(articlesService.searchByLabel("SARDINE: SIL")).containsExactly(article);
+        verify(articlesRepository).searchByLabel(eq("SARDINE SIL"), any());
+    }
 }

@@ -28,6 +28,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
         </div>
         <div class="ely-page-header__actions">
           <ng-content select="[elyHeaderActions]" />
+          <ng-content select="[header-actions]" />
         </div>
       </div>
 

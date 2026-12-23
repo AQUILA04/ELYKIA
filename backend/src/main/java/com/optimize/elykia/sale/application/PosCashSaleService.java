@@ -3,6 +3,7 @@ package com.optimize.elykia.sale.application;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.security.agency.AgencyContext;
+import com.optimize.common.securities.security.services.UserDetailsImpl;
 import com.optimize.common.securities.security.services.UserService;
 import com.optimize.elykia.client.entity.Client;
 import com.optimize.elykia.client.enumeration.ClientType;
@@ -534,6 +535,12 @@ public class PosCashSaleService {
 
     private Long requireAgency() {
         Long agencyId = AgencyContext.getCurrentAgencyId();
+        if (agencyId == null) {
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            if (authentication != null && authentication.getPrincipal() instanceof UserDetailsImpl details) {
+                agencyId = details.getAgencyId();
+            }
+        }
         if (agencyId == null) {
             throw new CustomValidationException("Aucune agence n'est sélectionnée pour cette caisse.");
         }

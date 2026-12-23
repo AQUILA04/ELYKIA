@@ -11,8 +11,8 @@ import org.springframework.session.jdbc.config.annotation.web.http.EnableJdbcHtt
  */
 @Configuration
 @ConditionalOnExpression(
-        "!'JWT'.equalsIgnoreCase('${security.auth.mode:JWT}') " +
-        "and 'EMBEDDED'.equalsIgnoreCase('${security.auth.oauth2.provider:EXTERNAL}')"
+        "!'JWT'.equalsIgnoreCase('${security.auth.mode:HYBRID}') " +
+        "and 'EMBEDDED'.equalsIgnoreCase('${security.auth.oauth2.provider:EMBEDDED}')"
 )
 @EnableJdbcHttpSession
 public class EmbeddedOAuth2SessionConfig {

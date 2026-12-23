@@ -1,6 +1,6 @@
 {
   "name": "customer-space",
-  "version": "0.25.2",
+  "version": "0.26.1",
   "author": "Ionic Framework",
   "homepage": "https://ionicframework.com/",
   "scripts": {
@@ -19,6 +19,7 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:smoke": "playwright test --grep @smoke",
+    "test:e2e:system": "playwright test --config=playwright.system.config.ts",
     "prestart": "node scripts/ensure-firebase-config.mjs && node scripts/sync-app-version.mjs && node scripts/sync-company-pack.mjs",
     "prebuild": "node scripts/ensure-firebase-config.mjs && node scripts/sync-app-version.mjs && node scripts/sync-company-pack.mjs",
     "prestart:e2e": "node scripts/ensure-firebase-config.mjs && node scripts/sync-app-version.mjs && node scripts/sync-company-pack.mjs",

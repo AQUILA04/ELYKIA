@@ -27,9 +27,9 @@ public interface StaffMemberRepository extends JpaRepository<StaffMember, Long> 
               AND (:agencyId IS NULL OR s.agencyId = :agencyId)
               AND (:status IS NULL OR s.status = :status)
               AND (:jobRoleCode IS NULL OR s.jobRoleCode = :jobRoleCode)
-              AND (:search IS NULL OR LOWER(s.fullName) LIKE LOWER(CONCAT('%', :search, '%'))
-                   OR LOWER(s.matricule) LIKE LOWER(CONCAT('%', :search, '%'))
-                   OR LOWER(COALESCE(s.phoneNumber, '')) LIKE LOWER(CONCAT('%', :search, '%')))
+              AND (:search IS NULL OR LOWER(s.fullName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+                   OR LOWER(s.matricule) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+                   OR LOWER(COALESCE(s.phoneNumber, '')) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
             ORDER BY s.fullName ASC
             """)
     List<StaffMember> search(

@@ -5,7 +5,6 @@ import com.optimize.common.entities.repository.GenericRepository;
 import com.optimize.elykia.inventory.web.dto.StockValuesDto;
 import com.optimize.elykia.inventory.domain.Articles;
 import jakarta.persistence.LockModeType;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -66,45 +65,40 @@ public interface ArticlesRepository extends GenericRepository<Articles, Long> {
     int refreshAllStockProjections();
 
     default Specification<Articles> getElasticsearchCriteria(String keyword) {
-        final String searchKeyword = String.format("%%%s%%", keyword.toLowerCase());
-        // final String searchKeyword = StringUtils.isAlpha(keyword) ?
-        // String.format("%%%s%%", keyword.toLowerCase()) : keyword;
-
-        return (root, query, cb) -> {
-            jakarta.persistence.criteria.Predicate p = cb.or(
-                    // cb.like(cb.lower(from(root, "household.hin")), searchKeyword),
-                    cb.like(cb.lower(root.get("marque")), searchKeyword),
-                    cb.like(cb.lower(root.get("name")), searchKeyword),
-                    cb.like(cb.lower(root.get("model")), searchKeyword),
-                    cb.like(cb.lower(root.get("code")), searchKeyword),
-                    cb.like(cb.lower(root.get("type").as(String.class)), searchKeyword));
-            if (StringUtils.isNumeric(searchKeyword)) {
-                cb.or(p, cb.equal(root.get("purchasePrice"), Double.valueOf(searchKeyword)));
-                cb.or(p, cb.equal(root.get("sellingPrice"), Double.valueOf(searchKeyword)));
-                cb.or(p, cb.equal(root.get("creditSalePrice"), Double.valueOf(searchKeyword)));
-            }
-            return cb.and(p, cb.notEqual(root.get("state"), State.DELETED));
-        };
-
+        return (root, query, cb) -> cb.and(
+                labelMatches(root, cb, keyword),
+                cb.notEqual(root.get("state"), State.DELETED));
     }
 
     default Specification<Articles> getElasticsearchEnabledCriteria(String keyword) {
-        final String searchKeyword = String.format("%%%s%%", keyword.toLowerCase());
-        return (root, query, cb) -> {
-            jakarta.persistence.criteria.Predicate p = cb.or(
-                    cb.like(cb.lower(root.get("marque")), searchKeyword),
-                    cb.like(cb.lower(root.get("name")), searchKeyword),
-                    cb.like(cb.lower(root.get("model")), searchKeyword),
-                    cb.like(cb.lower(root.get("code")), searchKeyword),
-                    cb.like(cb.lower(root.get("type").as(String.class)), searchKeyword));
-            if (StringUtils.isNumeric(searchKeyword)) {
-                cb.or(p, cb.equal(root.get("purchasePrice"), Double.valueOf(searchKeyword)));
-                cb.or(p, cb.equal(root.get("sellingPrice"), Double.valueOf(searchKeyword)));
-                cb.or(p, cb.equal(root.get("creditSalePrice"), Double.valueOf(searchKeyword)));
-            }
-            return cb.and(p, cb.equal(root.get("state"), State.ENABLED));
-        };
+        return (root, query, cb) -> cb.and(
+                labelMatches(root, cb, keyword),
+                cb.equal(root.get("state"), State.ENABLED));
+    }
 
+    /**
+     * Le libellé affiché est {@code TYPE: MARQUE MODELE}. Chaque mot de la saisie doit apparaître
+     * dans le type, la marque, le modèle, le nom ou le code, pour que ce libellé retrouve l'article.
+     */
+    private static jakarta.persistence.criteria.Predicate labelMatches(
+            jakarta.persistence.criteria.Root<Articles> root,
+            jakarta.persistence.criteria.CriteriaBuilder cb,
+            String keyword) {
+        String normalized = keyword == null ? "" : keyword.trim().replace(':', ' ').replaceAll("\\s+", " ").toLowerCase();
+        if (normalized.isBlank()) {
+            return cb.conjunction();
+        }
+        jakarta.persistence.criteria.Predicate allTokens = cb.conjunction();
+        for (String token : normalized.split(" ")) {
+            String like = "%" + token + "%";
+            allTokens = cb.and(allTokens, cb.or(
+                    cb.like(cb.lower(root.get("marque")), like),
+                    cb.like(cb.lower(root.get("name")), like),
+                    cb.like(cb.lower(root.get("model")), like),
+                    cb.like(cb.lower(cb.coalesce(root.get("code"), "")), like),
+                    cb.like(cb.lower(root.get("type").as(String.class)), like)));
+        }
+        return allTokens;
     }
 
     @Query("""
@@ -158,6 +152,8 @@ public interface ArticlesRepository extends GenericRepository<Articles, Long> {
                OR lower(a.marque) LIKE lower(concat('%', :q, '%'))
                OR lower(a.model) LIKE lower(concat('%', :q, '%'))
                OR lower(coalesce(a.code, '')) LIKE lower(concat('%', :q, '%'))
+               OR lower(concat(coalesce(a.type, ''), ' ', coalesce(a.marque, ''), ' ', coalesce(a.model, '')))
+                    LIKE lower(concat('%', :q, '%'))
             ORDER BY a.name
             """)
     List<Articles> searchByLabel(@Param("q") String query, Pageable pageable);
