@@ -56,7 +56,8 @@ public class LegacyStockValuationAdapter {
     private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
-    public void setWarehouseStockPort(com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort) {
+    public void setWarehouseStockPort(
+            @org.springframework.context.annotation.Lazy com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort) {
         this.warehouseStockPort = warehouseStockPort;
     }
 

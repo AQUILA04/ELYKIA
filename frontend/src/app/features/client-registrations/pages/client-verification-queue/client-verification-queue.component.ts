@@ -393,11 +393,12 @@ export class ClientVerificationQueueComponent implements OnInit, OnDestroy {
   }
 
   async onReject(client: SecretaryVerificationClient): Promise<void> {
-    const reason = await this.alertService.showPrompt(
-      'Rejeter la vérification',
-      `Indiquez le motif de rejet pour ${client.firstname} ${client.lastname} :`,
-      'Motif du rejet',
-    );
+    const reason = await this.alertService.showPrompt({
+      title: 'Rejeter la vérification',
+      message: `Indiquez le motif de rejet pour ${client.firstname} ${client.lastname} :`,
+      inputPlaceholder: 'Motif du rejet',
+      confirmButtonText: 'Rejeter',
+    });
     if (!reason || !reason.trim()) {
       return;
     }

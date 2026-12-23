@@ -89,12 +89,14 @@ public class ArticlesService extends GenericService<Articles, Long> {
     private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
-    public void setArticleSubstituteService(ArticleSubstituteService articleSubstituteService) {
+    public void setArticleSubstituteService(
+            @org.springframework.context.annotation.Lazy ArticleSubstituteService articleSubstituteService) {
         this.articleSubstituteService = articleSubstituteService;
     }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
-    public void setWarehouseStockPort(com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort) {
+    public void setWarehouseStockPort(
+            @org.springframework.context.annotation.Lazy com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort) {
         this.warehouseStockPort = warehouseStockPort;
     }
 

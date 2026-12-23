@@ -26,6 +26,9 @@ class LegacyStockValuationAdapterTest {
 
     @Test
     void getStockValuationUsesPurchasePriceTimesQuantity() {
+        var port = org.mockito.Mockito.mock(com.optimize.elykia.inventory.api.WarehouseStockPort.class);
+        org.mockito.Mockito.when(port.getTotalOnHandAcrossAgencies(1L)).thenReturn(12);
+        adapter.setWarehouseStockPort(port);
         Articles article = articleWith(12, 250.0);
         assertEquals(3000.0, adapter.getStockValuation(article));
     }
