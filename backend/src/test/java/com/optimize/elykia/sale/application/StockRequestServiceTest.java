@@ -28,10 +28,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.thymeleaf.TemplateEngine;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.Set;
@@ -79,6 +81,8 @@ class StockRequestServiceTest {
     private CommercialMonthlyStockService commercialMonthlyStockService;
     @Mock
     private CreditService creditService;
+    @Spy
+    private Clock clock = Clock.systemDefaultZone();
     @InjectMocks
     private StockRequestService service;
 
