@@ -27,6 +27,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.49.2] — 2026-12-23
+
+### Corrigé
+- Les mouvements de stock commercial et la date de stock mensuel d'une demande de sortie lisent l'horloge de l'application. Le garde-fou `SystemClockUsageTest` ne voit plus ces appels comme de nouveaux usages de l'horloge système après le changement de signature FIFO.
+
 ## Backend — [2.49.1] — 2026-12-23
 
 ### Ajouté

@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -31,6 +32,7 @@ public class CommercialStockMovementService {
 
     private final CommercialStockMovementRepository repository;
     private final CommercialMonthlyStockItemRepository stockItemRepository;
+    private final Clock clock;
     private ApplicationEventPublisher eventPublisher;
 
     @Autowired(required = false)
@@ -40,9 +42,11 @@ public class CommercialStockMovementService {
 
     public CommercialStockMovementService(
             CommercialStockMovementRepository repository,
-            CommercialMonthlyStockItemRepository stockItemRepository) {
+            CommercialMonthlyStockItemRepository stockItemRepository,
+            Clock clock) {
         this.repository = repository;
         this.stockItemRepository = stockItemRepository;
+        this.clock = clock;
     }
 
     @Transactional(propagation = Propagation.REQUIRED)
@@ -140,7 +144,7 @@ public class CommercialStockMovementService {
         movement.setQuantityBefore(quantityBefore);
         movement.setQuantityMoved(quantityMoved);
         movement.setQuantityAfter(quantityAfter);
-        movement.setOperationDate(LocalDateTime.now());
+        movement.setOperationDate(LocalDateTime.now(clock));
         movement.setUnitPurchasePrice(unitPurchasePrice);
         movement.setUnitSalePrice(unitSalePrice);
         movement.setMarginAmount(marginAmount);
@@ -233,11 +237,11 @@ public class CommercialStockMovementService {
         return covered == quantity;
     }
 
-    private static LegacyStockMovementEvent shadow(LegacyStockMovementEvent.Kind kind, String collector, Long articleId,
-                                                   int quantity, Double purchase, Double sale,
-                                                   CommercialStockReferenceType refType, Long refId, String refCode,
-                                                   Long originWarehouseLotId) {
+    private LegacyStockMovementEvent shadow(LegacyStockMovementEvent.Kind kind, String collector, Long articleId,
+                                            int quantity, Double purchase, Double sale,
+                                            CommercialStockReferenceType refType, Long refId, String refCode,
+                                            Long originWarehouseLotId) {
         return new LegacyStockMovementEvent(kind, StockActivityType.CREDIT, collector, articleId, quantity, purchase,
-                sale, refType, refId, refCode, null, LocalDate.now(), null, originWarehouseLotId);
+                sale, refType, refId, refCode, null, LocalDate.now(clock), null, originWarehouseLotId);
     }
 }

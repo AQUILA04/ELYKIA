@@ -37,6 +37,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -79,6 +80,7 @@ public class StockRequestService extends GenericService<StockRequest, Long> {
     private final StockValuationFacade stockValuationFacade;
     private final org.springframework.context.ApplicationEventPublisher eventPublisher;
     private final TemplateEngine templateEngine;
+    private final Clock clock;
     private CommercialMonthlyStockItemRepository monthlyStockItemRepository;
     private StockReturnRepository stockReturnRepository;
     private CommercialStockMovementService commercialStockMovementService;
@@ -156,7 +158,8 @@ public class StockRequestService extends GenericService<StockRequest, Long> {
             StockMovementService stockMovementService,
             StockValuationFacade stockValuationFacade,
             org.springframework.context.ApplicationEventPublisher eventPublisher,
-            TemplateEngine templateEngine) {
+            TemplateEngine templateEngine,
+            Clock clock) {
         super(repository);
         this.articlesService = articlesService;
         this.monthlyStockRepository = monthlyStockRepository;
@@ -166,6 +169,7 @@ public class StockRequestService extends GenericService<StockRequest, Long> {
         this.stockValuationFacade = stockValuationFacade;
         this.eventPublisher = eventPublisher;
         this.templateEngine = templateEngine;
+        this.clock = clock;
     }
 
     @Autowired
@@ -844,7 +848,7 @@ public class StockRequestService extends GenericService<StockRequest, Long> {
     private void updateCommercialMonthlyStock(
             StockRequest request,
             java.util.Map<Long, List<com.optimize.elykia.inventory.web.dto.FifoLotSlice>> slicesByArticle) {
-        LocalDate stockDate = Objects.nonNull(request.getDeliveryDate()) ? request.getDeliveryDate() : LocalDate.now();
+        LocalDate stockDate = Objects.nonNull(request.getDeliveryDate()) ? request.getDeliveryDate() : LocalDate.now(clock);
         int month = stockDate.getMonthValue();
         int year = stockDate.getYear();
 
