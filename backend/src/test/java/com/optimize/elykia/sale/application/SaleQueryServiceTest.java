@@ -1,7 +1,6 @@
 package com.optimize.elykia.sale.application;
 
 import com.optimize.common.entities.enums.State;
-import com.optimize.common.entities.exception.ApplicationException;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.security.services.UserService;
 import com.optimize.elykia.client.entity.Account;
@@ -46,7 +45,6 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -99,15 +97,10 @@ class SaleQueryServiceTest {
     }
 
     @Test
-    void getCreditByCollectorV2_requiresOpenCashDeskAndGroupsByQuarter() {
+    void getCreditByCollectorV2_opensCollectorCashDeskAndGroupsByQuarter() {
         User user = mock(User.class);
         when(user.getUsername()).thenReturn("COM001");
         when(userService.getCurrentUser()).thenReturn(user);
-        when(dailyAccountancyService.isOpenCashDesk()).thenReturn(false);
-
-        assertThrows(ApplicationException.class, () -> service.getCreditByCollector());
-
-        when(dailyAccountancyService.isOpenCashDesk()).thenReturn(true);
         DailyUnrecoveredCreditDto row = new DailyUnrecoveredCreditDto(
                 1L, "CR-1", 500.0, 2_000.0, 10L, "Afi", "Koffi", "Tokoin", "Commerçante");
         when(creditRecoveryQueryRepository.findUnrecoveredCreditsForDay(
@@ -117,6 +110,7 @@ class SaleQueryServiceTest {
 
         Map<String, List<DailyUnrecoveredCreditDto>> grouped = service.getCreditByCollectorV2();
         assertEquals(1, grouped.get("Tokoin").size());
+        verify(dailyAccountancyService).getByCollectorOrCreateNew("COM001");
     }
 
     @Test

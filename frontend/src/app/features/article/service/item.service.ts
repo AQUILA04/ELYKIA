@@ -1,9 +1,10 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { map, switchMap } from 'rxjs/operators';
 import { environment } from '@env/environment';
 import { TokenStorageService } from '@shared/service/token-storage.service';
+import { StockAgencyScopeService } from '../../stock/services/stock-agency-scope.service';
 
 
 export interface StockValues {
@@ -170,9 +171,17 @@ export interface ArticleResponse {
 export class ItemService {
   private apiUrl = `${environment.apiUrl}/api/v1/articles`;
 
+  private readonly agencyScope = inject(StockAgencyScopeService);
+
   constructor(private http: HttpClient,
     private tokenStorage: TokenStorageService
   ) { }
+
+  private withAgency(params: HttpParams): Observable<HttpParams> {
+    return this.agencyScope.currentAgencyId().pipe(
+      map((agencyId) => (agencyId != null ? params.set('agencyId', String(agencyId)) : params)),
+    );
+  }
 
   getHeader() {
     const token = this.tokenStorage.getToken();
@@ -192,39 +201,44 @@ export class ItemService {
 
   getEnabledArticlesPage(page: number, size: number, sort = 'name,asc', search = ''): Observable<ArticleResponse> {
     const headers = this.getHeader();
-    const params = new HttpParams()
+    let params = new HttpParams()
       .set('page', page.toString())
       .set('size', size.toString())
       .set('sort', sort);
-
     if (search?.trim()) {
-      return this.http.post<ArticleResponse>(
-        `${this.apiUrl}/elasticsearch/enabled`,
-        { keyword: search.trim() },
-        { headers, params }
+      return this.withAgency(params).pipe(
+        switchMap((scoped) => this.http.post<ArticleResponse>(
+          `${this.apiUrl}/elasticsearch/enabled`,
+          { keyword: search.trim() },
+          { headers, params: scoped },
+        )),
       );
     }
 
-    return this.http.get<ArticleResponse>(`${this.apiUrl}/enabled`, { headers, params });
+    return this.withAgency(params).pipe(
+      switchMap((scoped) => this.http.get<ArticleResponse>(`${this.apiUrl}/enabled`, { headers, params: scoped })),
+    );
   }
 
   // #### MÉTHODE ADAPTÉE POUR L'OPTION B ####
   getArticles(page: number, size: number, sort: string, search: string = ''): Observable<any> {
     const headers = this.getHeader();
-    const params = new HttpParams()
+    let params = new HttpParams()
       .set('page', page.toString())
       .set('size', size.toString())
       .set('sort', sort);
-
     // Si un terme de recherche est présent, on utilise l'endpoint de recherche POST
     if (search && search.trim() !== '') {
       const searchUrl = `${this.apiUrl}/elasticsearch`;
       const body = { keyword: search.trim() };
-      // La requête devient un POST vers l'URL de recherche
-      return this.http.post<any>(searchUrl, body, { headers, params });
+      return this.withAgency(params).pipe(
+        switchMap((scoped) => this.http.post<any>(searchUrl, body, { headers, params: scoped })),
+      );
     } else {
       // Comportement normal (GET) si pas de recherche
-      return this.http.get<any>(this.apiUrl, { headers, params });
+      return this.withAgency(params).pipe(
+        switchMap((scoped) => this.http.get<any>(this.apiUrl, { headers, params: scoped })),
+      );
     }
   }
 

@@ -261,6 +261,10 @@ La suite complète couvre l'ensemble des 3 applications (`frontend`, `mobile`, `
 | **Layer 3 (Client)** | `cd customer-space && npm run test:e2e:system` | Onboarding OTP réel (`/api/e2e-control/otp/last`), PIN, Dashboard, PayGate stub, Tontine & isolation |
 | **Layer 4 + Golden Chain** | `cd frontend && npm run test:e2e:system:layer4` | Reporting/PDF, BI, Elykia IA, et Chaîne d'Or complète cross-modules avec invariants ACID à chaque maillon |
 
+### Vérification locale (2026-12-23)
+
+Sur une base PostgreSQL vide, après démarrage du backend (`prod,e2e-system`) et `.github/scripts/seed-e2e-articles.sh` : frontend **70/70**, mobile **5/5**, espace client **6/6**. La couche 2 crédit ouvre la journée comptable avant le TFJ.
+
 ### Moteur d'assertions ACID
 
 Le profil Spring `e2e-system` expose `/api/e2e-control/audit/{stock,sale,tontine,finance,payroll,client}` (inactif en production). Chaque test critique utilise `InvariantAsserter` pour vérifier :

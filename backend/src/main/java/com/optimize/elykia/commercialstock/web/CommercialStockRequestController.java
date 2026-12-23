@@ -14,6 +14,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -68,6 +69,7 @@ public class CommercialStockRequestController {
     }
 
     @PostMapping("/{id}/deliver")
+    @PreAuthorize("hasAuthority('ROLE_HAND_OVER_COMMERCIAL_STOCK')")
     @Operation(summary = "Livrer une demande commerciale unifiée (avec gestion de livraison partielle Scénario B)")
     public ResponseEntity<Response> deliverRequest(@PathVariable Long id) {
         return ResponseEntity.ok(ResponseUtil.successResponse(facade.deliverRequest(id)));

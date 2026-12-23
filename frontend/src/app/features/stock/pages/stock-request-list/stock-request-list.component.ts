@@ -66,6 +66,7 @@ export class StockRequestListComponent implements OnInit, OnDestroy {
   canSelectCommercial = false;
   canEditStockRequest = false;
   canCancelValidatedStockRequest = false;
+  canHandOver = false;
 
   currentUser: any;
   selectedRequest: StockRequest | null = null;
@@ -115,6 +116,7 @@ export class StockRequestListComponent implements OnInit, OnDestroy {
     this.isSecretary = this.userService.hasProfile(UserProfile.SECRETARY);
     const hasEditRole = this.authService.hasRole('ROLE_EDIT_STOCK_REQUEST');
     this.canCancelValidatedStockRequest = this.authService.hasRole('ROLE_CANCEL_VALIDATED_STOCK_REQUEST');
+    this.canHandOver = this.authService.hasRole('ROLE_HAND_OVER_COMMERCIAL_STOCK');
     this.featureFlagService.flags$.subscribe(flags => {
       this.canEditStockRequest = hasEditRole && !!flags[FeatureFlags.EditStockRequest];
     });

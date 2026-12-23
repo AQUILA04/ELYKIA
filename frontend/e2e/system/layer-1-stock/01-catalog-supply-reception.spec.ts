@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { InvariantAsserter } from '../assertions/invariant-asserter';
 import { ScenarioSeeder } from '../fixtures/scenario-seeder';
-import { ensureFifoEnabled, rawApi, restockWarehouse, signInAs, unwrapData, unwrapList } from '../helpers/api-helper';
+import { ensureFifoEnabled, rawApi, resolveDefaultAgencyAndArticle, signInAs, unwrapData, unwrapList } from '../helpers/api-helper';
+import { withProfilePage } from '../helpers/profile-page';
 import { API_URL } from '../../fixtures/test-data';
 import { BasePage } from '../pages/base.page';
+import { ReceptionPage } from '../pages/reception.page';
 
 async function fetchPdfBytes(path: string, token: string): Promise<{ status: number; contentType: string; bytes: Buffer }> {
   const res = await fetch(`${API_URL}${path}`, {
@@ -26,21 +28,13 @@ test.describe('Layer 1 — Catalog, Suppliers, PO & Receptions v2 @layer-1', () 
     await ensureFifoEnabled(adminAuth.token);
   });
 
-  async function resolveAgencyAndArticle(token: string): Promise<{ agencyId: number; articleId: number; unitPrice: number }> {
-    const agencyRes = await rawApi('/api/v1/agencies', { token });
-    expect(agencyRes.ok).toBe(true);
-    const agencies = unwrapList<{ id: number; code?: string }>(agencyRes.data);
-    const defaultAgency = agencies.find((a) => a.code === 'DEFAULT') ?? agencies[0]!;
-
-    const artRes = await rawApi(`/api/v1/articles/enabled?agencyId=${defaultAgency.id}&size=20`, { token });
-    expect(artRes.ok, `articles/enabled failed: ${artRes.status} ${artRes.text}`).toBe(true);
-    const articles = unwrapList<{ id: number; purchasePrice?: number }>(artRes.data);
-    expect(articles.length).toBeGreaterThan(0);
-    const art = articles[0]!;
+  async function resolveAgencyAndArticle(token: string): Promise<{ agencyId: number; articleId: number; unitPrice: number; articleName: string }> {
+    const resolved = await resolveDefaultAgencyAndArticle(token);
     return {
-      agencyId: defaultAgency.id,
-      articleId: art.id,
-      unitPrice: art.purchasePrice && art.purchasePrice > 0 ? art.purchasePrice : 12000,
+      agencyId: resolved.agencyId,
+      articleId: resolved.articleId,
+      unitPrice: resolved.unitPrice,
+      articleName: resolved.articleName,
     };
   }
 
@@ -125,32 +119,18 @@ test.describe('Layer 1 — Catalog, Suppliers, PO & Receptions v2 @layer-1', () 
       // Snapshot before Reception v2 validation
       const before = await invariants.stock.snapshot({ agencyId, articleId });
 
-      // Create & submit Reception v2 as ges003 (maker)
-      const recCreate = await rawApi<{ id: number; reference: string; lines?: Array<{ id: number; itemId?: number; articleId: number }> }>(
-        '/api/v2/stock/receptions',
-        {
-          method: 'POST',
-          token: gesAuth.token,
-          body: {
-            agencyId,
-            purchaseOrderId: po.id,
-            supplierId: supplier.id,
-            deliveryNoteNumber: `BL-${suffix}`,
-            invoiceNumber: `FA-${suffix}`,
-            lines: [{ articleId, quantityReceived: 25, quantityRejected: 0, unitPrice }],
-          },
-        },
-      );
-      expect(recCreate.ok, `reception create failed: ${recCreate.status} ${recCreate.text}`).toBe(true);
-      const rec = unwrapData<{ id?: number; reference?: string; header?: { id: number; reference: string } }>(recCreate.data);
-      const recId = (rec.header?.id ?? rec.id)!;
-      const recRef = (rec.header?.reference ?? rec.reference)!;
+      const reception = new ReceptionPage(page);
+      const recRef = await reception.createFromPurchaseOrder(po.reference, `BL-${suffix}`, `FA-${suffix}`);
+      await reception.submitSelected();
 
-      const subRes = await rawApi(`/api/v2/stock/receptions/${recId}/submit`, {
-        method: 'POST',
-        token: gesAuth.token,
+      const listed = await rawApi(`/api/v2/stock/receptions?q=${encodeURIComponent(recRef)}&size=5`, {
+        token: adminAuth.token,
       });
-      expect(subRes.ok, `reception submit failed: ${subRes.status} ${subRes.text}`).toBe(true);
+      expect(listed.ok, `reception lookup failed: ${listed.status} ${listed.text}`).toBe(true);
+      const recRow = unwrapList<{ id: number; reference?: string }>(listed.data).find((row) => row.reference === recRef)
+        ?? unwrapList<{ id: number; reference?: string }>(listed.data)[0];
+      expect(recRow?.id, `reception ${recRef} introuvable`).toBeTruthy();
+      const recId = recRow!.id;
 
       // SoD check: maker cannot validate own reception; ACID state stays unchanged
       const selfVal = await rawApi(`/api/v2/stock/receptions/${recId}/validate`, {
@@ -165,11 +145,11 @@ test.describe('Layer 1 — Catalog, Suppliers, PO & Receptions v2 @layer-1', () 
       });
       expect(previewRes.ok, `validation-preview failed: ${previewRes.status} ${previewRes.text}`).toBe(true);
 
-      const valRes = await rawApi(`/api/v2/stock/receptions/${recId}/validate`, {
-        method: 'POST',
-        token: adminAuth.token,
+      await withProfilePage(page.context().browser()!, 'admin', async (adminPage) => {
+        const adminReception = new ReceptionPage(adminPage);
+        await adminReception.openByReference(recRef);
+        await adminReception.validateSelected();
       });
-      expect(valRes.ok, `reception validate failed: ${valRes.status} ${valRes.text}`).toBe(true);
 
       // Pilier 6 ACID cascade assertion
       await invariants.stock.assertReceptionCascade(before, 25);
@@ -180,9 +160,7 @@ test.describe('Layer 1 — Catalog, Suppliers, PO & Receptions v2 @layer-1', () 
       expect(recPdf.contentType.toLowerCase()).toContain('pdf');
       expect(recPdf.bytes.subarray(0, 5).toString('ascii')).toBe('%PDF-');
 
-      // Verify reception appears in UI
-      await base.navigateTo('/stock/receptions');
-      await expect(page.locator('body')).toContainText(recRef, { timeout: 20_000 });
+      await reception.downloadPdf(recRef);
     });
   });
 

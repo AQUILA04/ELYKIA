@@ -1,9 +1,10 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, map, switchMap } from 'rxjs';
 import { environment } from '@env/environment';
 import { ElyPage, emptyElyPage } from '@shared/models/ely-page.model';
 import { saveDownload } from '../utils/stock-download';
+import { StockAgencyScopeService } from './stock-agency-scope.service';
 
 interface ApiResponse<T> {
   data: T;
@@ -95,28 +96,43 @@ export interface CreateReceptionPayload {
 @Injectable({ providedIn: 'root' })
 export class StockReceptionV2Service {
   private readonly http = inject(HttpClient);
+  private readonly agencyScope = inject(StockAgencyScopeService);
   private readonly base = `${environment.apiUrl}/api/v2/stock/receptions`;
 
   search(query: {
+    agencyId?: number | null;
     stage?: string;
     q?: string;
     purchaseOrderId?: number | null;
     page?: number;
     size?: number;
   }): Observable<ElyPage<ReceptionSummary>> {
-    let params = new HttpParams();
-    Object.entries(query).forEach(([k, v]) => {
-      if (v !== null && v !== undefined && v !== '') {
-        params = params.set(k, String(v));
-      }
-    });
-    return this.http
-      .get<ApiResponse<ElyPage<ReceptionSummary>>>(this.base, { params })
-      .pipe(map((r) => r?.data ?? emptyElyPage<ReceptionSummary>(query.size ?? 20)));
+    return this.agencyScope.currentAgencyId().pipe(
+      switchMap((agencyId) => {
+        let params = new HttpParams();
+        const scoped = { ...query, agencyId: query.agencyId ?? agencyId };
+        Object.entries(scoped).forEach(([k, v]) => {
+          if (v !== null && v !== undefined && v !== '') {
+            params = params.set(k, String(v));
+          }
+        });
+        return this.http.get<ApiResponse<ElyPage<ReceptionSummary>>>(this.base, { params });
+      }),
+      map((r) => r?.data ?? emptyElyPage<ReceptionSummary>(query.size ?? 20)),
+    );
   }
 
   counters(): Observable<Record<ReceptionStage, number>> {
-    return this.http.get<ApiResponse<Record<ReceptionStage, number>>>(`${this.base}/counters`).pipe(map((r) => r.data));
+    return this.agencyScope.currentAgencyId().pipe(
+      switchMap((agencyId) => {
+        let params = new HttpParams();
+        if (agencyId != null) {
+          params = params.set('agencyId', String(agencyId));
+        }
+        return this.http.get<ApiResponse<Record<ReceptionStage, number>>>(`${this.base}/counters`, { params });
+      }),
+      map((r) => r.data),
+    );
   }
 
   get(id: number): Observable<ReceptionDetail> {
@@ -128,7 +144,15 @@ export class StockReceptionV2Service {
   }
 
   create(payload: CreateReceptionPayload): Observable<ReceptionDetail> {
-    return this.http.post<ApiResponse<ReceptionDetail>>(this.base, payload).pipe(map((r) => r.data));
+    if (payload.purchaseOrderId != null || payload.agencyId != null) {
+      return this.http.post<ApiResponse<ReceptionDetail>>(this.base, payload).pipe(map((r) => r.data));
+    }
+    return this.agencyScope.currentAgencyId().pipe(
+      switchMap((agencyId) =>
+        this.http.post<ApiResponse<ReceptionDetail>>(this.base, agencyId != null ? { ...payload, agencyId } : payload),
+      ),
+      map((r) => r.data),
+    );
   }
 
   update(

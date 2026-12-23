@@ -3,6 +3,8 @@ import { InvariantAsserter } from '../assertions/invariant-asserter';
 import { rawApi, signInAs, uniqueAlphaName, uniqueTogoPhone, unwrapData, unwrapList } from '../helpers/api-helper';
 import { API_URL } from '../../fixtures/test-data';
 import { BasePage } from '../pages/base.page';
+import { TransferPage } from '../pages/transfer.page';
+import { resolveDefaultAgencyAndArticle } from '../helpers/api-helper';
 
 async function fetchBinary(path: string, token: string): Promise<{ status: number; contentType: string; bytes: Buffer }> {
   const res = await fetch(`${API_URL}${path}`, {
@@ -60,7 +62,7 @@ test.describe('Layer 1 — Inter-Agency Transfers, Stock Counts & Period Close @
     agencyAId = (agencies.find((a) => a.code === 'DEFAULT') ?? agencies[0]!).id;
 
     // Resolve articleId cleanly even if a secondary agency already exists on retry
-    const artRes = await rawApi('/api/v1/articles/enabled?size=20', { token: adminAuth.token });
+    const artRes = await rawApi(`/api/v1/articles/enabled?agencyId=${agencyAId}&size=20`, { token: adminAuth.token });
     if (artRes.ok) {
       const art = unwrapList<{ id: number; purchasePrice?: number }>(artRes.data)[0]!;
       articleId = art.id;
@@ -102,28 +104,27 @@ test.describe('Layer 1 — Inter-Agency Transfers, Stock Counts & Period Close @
         await expect(page).not.toHaveURL(/\/login/);
       }
 
-      const beforeA = await invariants.stock.snapshot({ agencyId: agencyAId, articleId });
-      const beforeB = await invariants.stock.snapshot({ agencyId: agencyBId, articleId });
+      const agenciesRes = await rawApi('/api/v1/agencies', { token: adminAuth.token });
+      const agencies = unwrapList<{ id: number; name?: string }>(agenciesRes.data);
+      const sourceName = agencies.find((a) => a.id === agencyAId)?.name ?? 'DEFAULT';
+      const targetName = agencies.find((a) => a.id === agencyBId)?.name ?? '';
+      const article = await resolveDefaultAgencyAndArticle(adminAuth.token);
+      await ensureStockOnAgency(adminAuth.token, agencyAId, article.articleId, 25);
+      const beforeA = await invariants.stock.snapshot({ agencyId: agencyAId, articleId: article.articleId });
+      const beforeB = await invariants.stock.snapshot({ agencyId: agencyBId, articleId: article.articleId });
+      const note = `E2E conservation ${Date.now().toString().slice(-5)}`;
+      const transferUi = new TransferPage(page);
+      const reference = await transferUi.create(sourceName, targetName, article.articleName, 6, note);
+      await transferUi.advance(reference, 'Valider');
+      await transferUi.advance(reference, 'Expédier');
+      await transferUi.receive(reference);
 
-      const createRes = await rawApi<{ id: number }>('/api/v2/warehouse-stocks/transfers', {
-        method: 'POST',
-        token: adminAuth.token,
-        body: {
-          sourceAgencyId: agencyAId,
-          targetAgencyId: agencyBId,
-          note: 'E2E inter-agency conservation',
-          items: [{ articleId, quantity: 6 }],
-        },
-      });
-      expect(createRes.status, `transfer create failed: ${createRes.status} ${createRes.text}`).toBe(201);
-      const transferId = unwrapData<{ id: number }>(createRes.data).id;
+      const listed = await rawApi(`/api/v2/warehouse-stocks/transfers?size=50`, { token: adminAuth.token });
+      const transferId = unwrapList<{ id: number; reference?: string }>(listed.data).find((row) => row.reference === reference)?.id;
+      expect(transferId, `transfert ${reference} introuvable`).toBeTruthy();
 
-      expect((await rawApi(`/api/v2/warehouse-stocks/transfers/${transferId}/validate`, { method: 'POST', token: adminAuth.token })).ok).toBe(true);
-      expect((await rawApi(`/api/v2/warehouse-stocks/transfers/${transferId}/ship`, { method: 'POST', token: adminAuth.token })).ok).toBe(true);
-      expect((await rawApi(`/api/v2/warehouse-stocks/transfers/${transferId}/receive`, { method: 'POST', token: adminAuth.token })).ok).toBe(true);
-
-      const afterA = await invariants.stock.snapshot({ agencyId: agencyAId, articleId });
-      const afterB = await invariants.stock.snapshot({ agencyId: agencyBId, articleId });
+      const afterA = await invariants.stock.snapshot({ agencyId: agencyAId, articleId: article.articleId });
+      const afterB = await invariants.stock.snapshot({ agencyId: agencyBId, articleId: article.articleId });
 
       expect(afterA.warehouse.onHandQuantity - beforeA.warehouse.onHandQuantity).toBe(-6);
       expect(afterB.warehouse.onHandQuantity - beforeB.warehouse.onHandQuantity).toBe(6);
@@ -132,6 +133,7 @@ test.describe('Layer 1 — Inter-Agency Transfers, Stock Counts & Period Close @
       expect(afterB.warehouse.ledgerCount - beforeB.warehouse.ledgerCount).toBeGreaterThanOrEqual(1);
 
       const pdf = await fetchBinary(`/api/v2/warehouse-stocks/transfers/${transferId}/pdf`, adminAuth.token);
+      await transferUi.downloadPdf(reference);
       expect(pdf.status).toBe(200);
       expect(pdf.contentType.toLowerCase()).toContain('pdf');
       expect(pdf.bytes.subarray(0, 5).toString('ascii')).toBe('%PDF-');

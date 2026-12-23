@@ -4,52 +4,44 @@ Le magasinier est l'acteur clé de la délivrance physique des articles aux comm
 
 Le menu **Stock Commercial** regroupe les sorties, le stock et les retours. Sur chaque écran, le sélecteur **Crédit** / **Tontine** (sous le titre) recharge la liste pour le stock choisi.
 
-1. Ouvrez **Stock Commercial**, puis **Demandes Sortie**, **Stock** ou **Retours**.
+1. Ouvrez **Stock Commercial**, puis **Demandes de sortie**, **Stock** ou **Retours**.
 2. Cliquez sur **Crédit** pour les ventes, ou sur **Tontine** pour les livraisons de fin de cycle.
-3. Les filtres, le tableau et les boutons (**Voir**, **Livrer**, **Annuler**, **Réceptionner**, **Télécharger**) s'appliquent au choix affiché.
+3. Les filtres, le tableau et les boutons (**Préparer**, **Remettre**, **Réceptionner**) s'appliquent à l'activité affichée.
 
 ---
 
-## 1. Servir et livrer une demande de sortie (Menu Stock Commercial > Demandes Sortie)
+## 1. Servir et livrer une demande de sortie (Menu Stock Commercial > Demandes de sortie)
 
 Choisissez **Crédit** sur le sélecteur avant de préparer une sortie de vente.
 
-Toutes les demandes de sortie validées par la gestion arrivent dans le menu **Stock Commercial > Demandes Sortie** (accessible si vous disposez des habilitations requises).
+Les demandes validées arrivent dans **Stock Commercial > Demandes de sortie**. L'écran suit les étapes **À valider**, **À préparer**, **Prêtes à remettre**, **Reliquats**, **Remises** et **Refusées / annulées**.
 
-<!-- CAPTURE À INSÉRER : Demande de sortie au statut Validée avec le bouton Livrer visible pour le magasinier. -->
+<!-- CAPTURE À INSÉRER : Demande à l'étape À préparer avec le bouton Préparer. -->
 
-### A. Contrôle avant remise physique
-1. Filtrez la liste des demandes par statut ou par commercial pour localiser la commande à préparer.
-2. Cliquez sur **« Voir »** pour ouvrir le détail de la demande :
-   * La référence s'affiche en haut de la fenêtre.
-   * Vérifiez la liste exacte des articles et les quantités commandées.
-   * Assurez-vous que le statut est bien **Validée**.
-   * Si la sortie ne doit pas être remise, cliquez sur **« Annuler »** en bas de la fenêtre, puis confirmez. La demande passe au statut **Annulée**. La marchandise reste au magasin.
-   * Cliquez sur **« Télécharger »** pour enregistrer la fiche de sortie de cette demande.
-3. Prélevez les articles en rayon et regroupez-les dans la zone de délivrance.
+### A. Préparer la demande
+1. Ouvrez l'onglet **À préparer** et repérez la demande par sa référence ou le nom du commercial.
+2. Cliquez sur **Préparer**.
+3. Sur l'écran **Préparation**, les lignes sont triées par rayon. Le lot proposé suit l'ordre d'entrée en stock.
+4. Cliquez sur **Bon de préparation** pour imprimer la liste à prélever.
+5. Saisissez la quantité **Prélevé** de chaque ligne.
+6. Si vous prélevez moins que la quantité réservée, choisissez **Reliquat pour le commercial** ou **Écart de stock (comptage ciblé)**.
+7. Cliquez sur **Marquer préparée**. Rien ne sort encore du stock.
 
-### B. Remise physique et validation du départ (`Livrer`)
-1. Sur la liste, une demande **Validée** propose **Livrer** et **Annuler**. Choisissez **Annuler** puis confirmez si la sortie ne part pas. La demande passe au statut **Annulée** et le stock du magasin ne change pas.
-2. Procédez au comptage contradictoire avec le commercial présent au comptoir.
-3. Cliquez sur le bouton bleu **« Livrer »**.
-4. **Conséquences automatiques** :
-   * Le statut de la demande passe définitivement à **Livrée**.
-   * Le stock physique du magasin est automatiquement débité.
-   * Le stock commercial du destinataire est automatiquement crédité.
-   * La date et l'heure précises de livraison sont horodatées.
-5. Cliquez sur l'icône de téléchargement pour imprimer la **Fiche de sortie PDF** signée par les deux parties.
+### B. Remettre la marchandise
+1. Ouvrez l'onglet **Prêtes à remettre** et cliquez sur **Remettre**.
+2. Comptez la marchandise avec la personne présente au comptoir.
+3. Saisissez le nom dans **Reçu par**.
+4. Cliquez sur **Remettre**.
+5. La demande passe à l'étape **Remises**. Seule la quantité préparée sort du stock du magasin, et le stock du commercial est crédité.
 
 ### C. Vente au comptant
 
-Une vente payée au comptoir apparaît dans la même liste, déjà au statut **Validée**.
+Une vente payée au comptoir se remet depuis **Remises magasin**.
 
-1. Repérez la ligne marquée **Vente comptant** et la référence de la vente.
-2. Cliquez sur **Voir** et préparez toutes les quantités. La remise se fait en une seule fois, au client.
-3. Cliquez sur **Livrer** et confirmez.
-4. La vente passe à **Clôturé**. Le stock du magasin diminue.
-5. Si le client ne prend pas la marchandise, cliquez sur **Annuler** et confirmez. L'argent encaissé est retiré de la caisse : le comptoir rembourse le client. La marchandise reste au magasin.
+1. Repérez la vente et cliquez sur **Remettre**.
+2. La vente est soldée et le stock du magasin diminue.
 
-> **Consigne absolue.** Ne remettez jamais de marchandise à un commercial sur une demande au statut **Créée / En attente**. Le bouton « Livrer » n'apparaît que sur les demandes expressément validées par la gestion (**Validée**). Une vente au comptant est déjà **Validée** : vous pouvez la livrer sans attendre une autre validation.
+> **Consigne.** Ne remettez pas de marchandise tant que la demande n'est pas à l'étape **Prêtes à remettre**. Le bouton **Remettre** n'apparaît qu'après **Marquer préparée**.
 
 ---
 
@@ -76,19 +68,19 @@ Lorsqu'un commercial restitue des articles au dépôt central (invendus de tourn
 
 À l'approche des fêtes de fin d'année et de la clôture des cycles de cotisation, les commerciaux reçoivent des dotations d'articles destinés aux membres tontine. Ces mouvements se traitent dans le même menu, avec le sélecteur **Tontine**.
 
-<!-- CAPTURE À INSÉRER : Demandes de sortie avec le sélecteur Tontine actif et le bouton Livrer. -->
+<!-- CAPTURE À INSÉRER : Demandes de sortie tontine à l'étape À préparer. -->
 
 ### A. Délivrance
-1. Ouvrez **Stock Commercial > Demandes Sortie**.
-2. Cliquez sur **Tontine**.
-3. Repérez la demande au statut **Validée**. Si une commande est modifiée avant la remise, la demande qui ne contenait que cette commande passe à **Annulée** ; une demande qui regroupe d'autres commandes perd seulement celle-ci.
-4. Cliquez sur **« Voir »** pour examiner les articles et les quantités. Un article peut occuper plusieurs lignes, une par conditionnement (unité, gros, demi-gros ou offre), avec le montant des commandes. Une demande plus ancienne s'affiche à l'unité, avec le montant déjà indiqué. La référence s'affiche en haut. **« Télécharger »** enregistre la fiche de cette demande.
-5. Rassemblez les colis entiers et vérifiez les références avec le commercial au guichet. S'il manque des unités pour finir un colis, ce colis reste sur une nouvelle demande au statut **Validée**.
-6. Si la dotation ne doit pas partir, cliquez sur **« Annuler »** puis confirmez. La demande passe au statut **Annulée** et le stock tontine ne change pas.
-7. Cliquez sur **« Livrer »**.
-   * Le stock dépôt tontine est débité.
+1. Ouvrez **Stock Commercial > Demandes de sortie**.
+2. La colonne **Activité** indique **Tontine** pour une dotation.
+3. Repérez la demande à l'étape **À préparer**. Si une commande est modifiée avant la remise, la demande qui ne contenait que cette commande passe à **Refusées / annulées** ; une demande qui regroupe d'autres commandes perd seulement celle-ci.
+4. Cliquez sur **Préparer** et contrôlez les articles et les quantités. Un article peut occuper plusieurs lignes, une par conditionnement. Cliquez sur **Bon de préparation** pour imprimer la liste.
+5. Rassemblez les colis et vérifiez les références avec le commercial. Saisissez le **Prélevé**. S'il manque des unités, choisissez **Reliquat pour le commercial**.
+6. Cliquez sur **Marquer préparée**, puis ouvrez **Prêtes à remettre** et cliquez sur **Remettre**.
+7. Indiquez **Reçu par**, puis confirmez **Remettre**.
+   * Le stock dépôt tontine est débité de la quantité préparée.
    * Le commercial est crédité de sa dotation tontine.
-   * La demande passe au statut **Livrée**.
+   * La demande passe à l'étape **Remises**.
 
 La remise au membre se fait ensuite dans le menu **Tontines**, sur la fiche du membre.
 

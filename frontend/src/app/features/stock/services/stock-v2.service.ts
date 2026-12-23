@@ -1,9 +1,10 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, map, of, switchMap } from 'rxjs';
 import { saveDownload } from '../utils/stock-download';
 import { environment } from '@env/environment';
 import { ElyPage, emptyElyPage } from '@shared/models/ely-page.model';
+import { StockAgencyScopeService } from './stock-agency-scope.service';
 
 export interface PositionRow {
   id: number;
@@ -216,6 +217,7 @@ export interface StockAgency {
 @Injectable({ providedIn: 'root' })
 export class StockV2Service {
   private readonly http = inject(HttpClient);
+  private readonly agencyScope = inject(StockAgencyScopeService);
   private readonly base = `${environment.apiUrl}/api/v2/stock`;
 
   private buildParams(obj: Record<string, string | number | boolean | null | undefined>): HttpParams {
@@ -226,6 +228,18 @@ export class StockV2Service {
       }
     });
     return params;
+  }
+
+  /** Joint l'agence courante quand l'appelant ne l'a pas déjà choisie. */
+  private paramsFor(
+    query: Record<string, string | number | boolean | null | undefined>,
+  ): Observable<HttpParams> {
+    if (query['agencyId'] !== null && query['agencyId'] !== undefined && query['agencyId'] !== '') {
+      return of(this.buildParams(query));
+    }
+    return this.agencyScope.currentAgencyId().pipe(
+      map((agencyId) => this.buildParams(agencyId != null ? { ...query, agencyId } : query)),
+    );
   }
 
   getAgencies(): Observable<StockAgency[]> {
@@ -241,9 +255,10 @@ export class StockV2Service {
     size?: number;
     sort?: string;
   }): Observable<ElyPage<PositionRow>> {
-    return this.http
-      .get<ApiResponse<ElyPage<PositionRow>>>(`${this.base}/positions`, { params: this.buildParams(query) })
-      .pipe(map((r) => r?.data ?? emptyElyPage<PositionRow>(query.size ?? 20)));
+    return this.paramsFor(query).pipe(
+      switchMap((params) => this.http.get<ApiResponse<ElyPage<PositionRow>>>(`${this.base}/positions`, { params })),
+      map((r) => r?.data ?? emptyElyPage<PositionRow>(query.size ?? 20)),
+    );
   }
 
   getPositionsSummary(query: {
@@ -251,9 +266,10 @@ export class StockV2Service {
     q?: string;
     bin?: string;
   }): Observable<PositionsSummary> {
-    return this.http
-      .get<ApiResponse<PositionsSummary>>(`${this.base}/positions/summary`, { params: this.buildParams(query) })
-      .pipe(map((r) => r.data));
+    return this.paramsFor(query).pipe(
+      switchMap((params) => this.http.get<ApiResponse<PositionsSummary>>(`${this.base}/positions/summary`, { params })),
+      map((r) => r.data),
+    );
   }
 
   /**
@@ -265,9 +281,12 @@ export class StockV2Service {
     fallbackName: string,
     query: Record<string, string | number | boolean | null | undefined> = {},
   ): Observable<void> {
-    return this.http
-      .get(`${this.base}${path}`, { params: this.buildParams(query), responseType: 'blob', observe: 'response' })
-      .pipe(map((response) => saveDownload(response, fallbackName)));
+    return this.paramsFor(query).pipe(
+      switchMap((params) =>
+        this.http.get(`${this.base}${path}`, { params, responseType: 'blob', observe: 'response' }),
+      ),
+      map((response) => saveDownload(response, fallbackName)),
+    );
   }
 
   exportPositions(query: { agencyId?: number | null; q?: string; state?: string; bin?: string }): Observable<void> {
@@ -287,11 +306,10 @@ export class StockV2Service {
   }
 
   getArticleStock(articleId: number, agencyId?: number | null): Observable<any> {
-    return this.http
-      .get<ApiResponse<any>>(`${this.base}/articles/${articleId}/stock`, {
-        params: this.buildParams({ agencyId }),
-      })
-      .pipe(map((r) => r.data));
+    return this.paramsFor({ agencyId }).pipe(
+      switchMap((params) => this.http.get<ApiResponse<any>>(`${this.base}/articles/${articleId}/stock`, { params })),
+      map((r) => r.data),
+    );
   }
 
   getArticlePositions(articleId: number): Observable<any[]> {
@@ -319,9 +337,10 @@ export class StockV2Service {
     page?: number;
     size?: number;
   }): Observable<ElyPage<LedgerEntry>> {
-    return this.http
-      .get<ApiResponse<ElyPage<LedgerEntry>>>(`${this.base}/ledger`, { params: this.buildParams(query) })
-      .pipe(map((r) => r?.data ?? emptyElyPage<LedgerEntry>(query.size ?? 20)));
+    return this.paramsFor(query).pipe(
+      switchMap((params) => this.http.get<ApiResponse<ElyPage<LedgerEntry>>>(`${this.base}/ledger`, { params })),
+      map((r) => r?.data ?? emptyElyPage<LedgerEntry>(query.size ?? 20)),
+    );
   }
 
   getLedgerSummary(query: {
@@ -333,45 +352,67 @@ export class StockV2Service {
     from?: string;
     to?: string;
   }): Observable<LedgerSummary> {
-    return this.http
-      .get<ApiResponse<LedgerSummary>>(`${this.base}/ledger/summary`, { params: this.buildParams(query) })
-      .pipe(map((r) => r.data));
+    return this.paramsFor(query).pipe(
+      switchMap((params) => this.http.get<ApiResponse<LedgerSummary>>(`${this.base}/ledger/summary`, { params })),
+      map((r) => r.data),
+    );
   }
 
   getSuggestions(query: { agencyId?: number | null; reason?: string; page?: number; size?: number }): Observable<ElyPage<ReplenishmentSuggestion>> {
-    return this.http
-      .get<ApiResponse<ElyPage<ReplenishmentSuggestion>>>(`${this.base}/replenishment/suggestions`, {
-        params: this.buildParams(query),
-      })
-      .pipe(map((r) => r?.data ?? emptyElyPage<ReplenishmentSuggestion>(query.size ?? 20)));
+    return this.paramsFor(query).pipe(
+      switchMap((params) =>
+        this.http.get<ApiResponse<ElyPage<ReplenishmentSuggestion>>>(`${this.base}/replenishment/suggestions`, { params }),
+      ),
+      map((r) => r?.data ?? emptyElyPage<ReplenishmentSuggestion>(query.size ?? 20)),
+    );
   }
 
   getSuggestionsSummary(agencyId?: number | null): Observable<any> {
-    return this.http
-      .get<ApiResponse<any>>(`${this.base}/replenishment/suggestions/summary`, {
-        params: this.buildParams({ agencyId }),
-      })
-      .pipe(map((r) => r.data));
+    return this.paramsFor({ agencyId }).pipe(
+      switchMap((params) =>
+        this.http.get<ApiResponse<any>>(`${this.base}/replenishment/suggestions/summary`, { params }),
+      ),
+      map((r) => r.data),
+    );
   }
 
-  getPurchaseOrders(query: { status?: string; q?: string; page?: number; size?: number }): Observable<ElyPage<PurchaseOrder>> {
-    return this.http
-      .get<ApiResponse<ElyPage<PurchaseOrder>>>(`${this.base}/purchase-orders`, { params: this.buildParams(query) })
-      .pipe(map((r) => r?.data ?? emptyElyPage<PurchaseOrder>(query.size ?? 20)));
+  getPurchaseOrders(query: {
+    agencyId?: number | null;
+    status?: string;
+    q?: string;
+    page?: number;
+    size?: number;
+  }): Observable<ElyPage<PurchaseOrder>> {
+    return this.paramsFor(query).pipe(
+      switchMap((params) =>
+        this.http.get<ApiResponse<ElyPage<PurchaseOrder>>>(`${this.base}/purchase-orders`, { params }),
+      ),
+      map((r) => r?.data ?? emptyElyPage<PurchaseOrder>(query.size ?? 20)),
+    );
   }
 
   getPurchaseOrderKpis(): Observable<any> {
-    return this.http.get<ApiResponse<any>>(`${this.base}/purchase-orders/kpis`).pipe(map((r) => r.data));
+    return this.paramsFor({}).pipe(
+      switchMap((params) => this.http.get<ApiResponse<any>>(`${this.base}/purchase-orders/kpis`, { params })),
+      map((r) => r.data),
+    );
   }
 
   transitionPurchaseOrder(id: number, action: string): Observable<PurchaseOrder> {
     return this.http.post<ApiResponse<PurchaseOrder>>(`${this.base}/purchase-orders/${id}/${action}`, {}).pipe(map((r) => r.data));
   }
 
-  getCounts(query: { status?: string; type?: string; page?: number; size?: number }): Observable<ElyPage<StockCount>> {
-    return this.http
-      .get<ApiResponse<ElyPage<StockCount>>>(`${this.base}/counts`, { params: this.buildParams(query) })
-      .pipe(map((r) => r?.data ?? emptyElyPage<StockCount>(query.size ?? 20)));
+  getCounts(query: {
+    agencyId?: number | null;
+    status?: string;
+    type?: string;
+    page?: number;
+    size?: number;
+  }): Observable<ElyPage<StockCount>> {
+    return this.paramsFor(query).pipe(
+      switchMap((params) => this.http.get<ApiResponse<ElyPage<StockCount>>>(`${this.base}/counts`, { params })),
+      map((r) => r?.data ?? emptyElyPage<StockCount>(query.size ?? 20)),
+    );
   }
 
   createCount(payload: Record<string, unknown>): Observable<StockCount> {
@@ -421,14 +462,26 @@ export class StockV2Service {
     return this.http.get<ApiResponse<any>>(`${this.base}/counts/${id}/summary`).pipe(map((r) => r.data));
   }
 
-  getAdjustments(query: { status?: string; reasonCode?: string; page?: number; size?: number }): Observable<ElyPage<StockAdjustment>> {
-    return this.http
-      .get<ApiResponse<ElyPage<StockAdjustment>>>(`${this.base}/adjustments`, { params: this.buildParams(query) })
-      .pipe(map((r) => r?.data ?? emptyElyPage<StockAdjustment>(query.size ?? 20)));
+  getAdjustments(query: {
+    agencyId?: number | null;
+    status?: string;
+    reasonCode?: string;
+    page?: number;
+    size?: number;
+  }): Observable<ElyPage<StockAdjustment>> {
+    return this.paramsFor(query).pipe(
+      switchMap((params) =>
+        this.http.get<ApiResponse<ElyPage<StockAdjustment>>>(`${this.base}/adjustments`, { params }),
+      ),
+      map((r) => r?.data ?? emptyElyPage<StockAdjustment>(query.size ?? 20)),
+    );
   }
 
   getAdjustmentKpis(): Observable<any> {
-    return this.http.get<ApiResponse<any>>(`${this.base}/adjustments/kpis`).pipe(map((r) => r.data));
+    return this.paramsFor({}).pipe(
+      switchMap((params) => this.http.get<ApiResponse<any>>(`${this.base}/adjustments/kpis`, { params })),
+      map((r) => r.data),
+    );
   }
 
   createAdjustment(payload: Record<string, unknown>): Observable<StockAdjustment> {
@@ -440,13 +493,19 @@ export class StockV2Service {
   }
 
   getPeriods(page = 0, size = 20): Observable<ElyPage<StockPeriod>> {
-    return this.http
-      .get<ApiResponse<ElyPage<StockPeriod>>>(`${this.base}/periods`, { params: this.buildParams({ page, size }) })
-      .pipe(map((r) => r?.data ?? emptyElyPage<StockPeriod>(size)));
+    return this.paramsFor({ page, size }).pipe(
+      switchMap((params) => this.http.get<ApiResponse<ElyPage<StockPeriod>>>(`${this.base}/periods`, { params })),
+      map((r) => r?.data ?? emptyElyPage<StockPeriod>(size)),
+    );
   }
 
   ensureCurrentPeriod(): Observable<StockPeriod> {
-    return this.http.post<ApiResponse<StockPeriod>>(`${this.base}/periods/current`, {}).pipe(map((r) => r.data));
+    return this.paramsFor({}).pipe(
+      switchMap((params) =>
+        this.http.post<ApiResponse<StockPeriod>>(`${this.base}/periods/current`, {}, { params }),
+      ),
+      map((r) => r.data),
+    );
   }
 
   getPeriodChecklist(id: number): Observable<any[]> {

@@ -14,10 +14,13 @@ import com.optimize.elykia.finance.api.CreditAccountingPort;
 import com.optimize.elykia.finance.infrastructure.persistence.DailyAccountancyRepository;
 import com.optimize.elykia.finance.infrastructure.persistence.DailyAccountingRepository;
 import com.optimize.elykia.finance.domain.ReportPeriod;
+import com.optimize.elykia.shared.security.UserPermissionConstant;
 import com.optimize.elykia.shared.security.UserProfilConstant;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -86,9 +89,8 @@ public class DailyAccountancyService extends GenericService<DailyAccountancy, Lo
         if (isOpenCashDesk()) {
             throw new ApplicationException("Une caisse ouverte existe déjà pour l'utilisateur: " + user.getUsername());
         }
-        if (!user.is(UserProfilConstant.PROMOTER)){
+        if (!user.is(UserProfilConstant.PROMOTER) && !hasOpenCashDeskAuthority()) {
             throw new ApplicationException("Impossible d'ouvrir la caisse pour un utilisateur non commercial : " + user.getUsername());
-
         }
         DailyAccountancy accountancy = new DailyAccountancy();
         accountancy.setCollector(user.getUsername());
@@ -106,6 +108,12 @@ public class DailyAccountancyService extends GenericService<DailyAccountancy, Lo
         dailyAccountancy.setIsOpened(Boolean.FALSE);
         update(dailyAccountancy);
         return Boolean.TRUE;
+    }
+
+    private boolean hasOpenCashDeskAuthority() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> UserPermissionConstant.OPEN_CASH_DESK.equals(authority.getAuthority()));
     }
 
     public boolean isOpenCashDesk() {

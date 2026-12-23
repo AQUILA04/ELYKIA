@@ -16,6 +16,7 @@ import com.optimize.elykia.shared.security.UserProfilConstant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -416,7 +417,7 @@ public class WarehouseStockTransferService {
         boolean allowed = hasPermission(user, UserPermissionConstant.INTER_AGENCY_STOCK_TRANSFER)
                 || hasPermission(user, "ROLE_ADMIN");
         if (!allowed) {
-            throw new CustomValidationException(
+            throw new AccessDeniedException(
                     "Seul le Chef Magasinier (STOREKEEPER_MANAGER) ou un gestionnaire/administrateur peut piloter les transferts inter-agences.");
         }
     }
@@ -435,7 +436,7 @@ public class WarehouseStockTransferService {
         if (hasPermission(user, UserPermissionConstant.STOREKEEPER) && Objects.equals(currentAgency, targetAgencyId)) {
             return;
         }
-        throw new CustomValidationException("Vous n'avez pas le droit de réceptionner ce transfert pour cette agence.");
+        throw new AccessDeniedException("Vous n'avez pas le droit de réceptionner ce transfert pour cette agence.");
     }
 
     private static boolean hasPermission(User user, String permission) {

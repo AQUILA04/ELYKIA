@@ -47,7 +47,7 @@ export class UserService {
   }
 
   getUsername(): string | null {
-    return localStorage.getItem('username');
+    return this.tokenStorage.getUser()?.username ?? localStorage.getItem('username');
   }
 
   hasProfile(profile: UserProfile | string): boolean {

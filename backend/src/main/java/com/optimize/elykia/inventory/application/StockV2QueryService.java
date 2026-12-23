@@ -92,7 +92,7 @@ public class StockV2QueryService {
             Long agencyId, String q, StockState state, Long articleTypeId, String bin, Pageable pageable) {
         Long effectiveAgencyId = warehouseStockService.resolveAgencyId(agencyId);
         Page<WarehouseStockPosition> page = positionRepository.searchPositions(
-                effectiveAgencyId, q, state, articleTypeId, bin, pageable);
+                effectiveAgencyId, normalizeArticleSearch(q), state, articleTypeId, bin, pageable);
         List<Long> articleIds = page.getContent().stream().map(WarehouseStockPosition::getArticleId).distinct().toList();
         Map<Long, Articles> articlesById = articlesRepository.findAllById(articleIds).stream()
                 .collect(Collectors.toMap(Articles::getId, Function.identity()));
@@ -109,7 +109,8 @@ public class StockV2QueryService {
 
     /** Synthèse des positions d'une agence déjà résolue ; {@code null} : toutes les agences. */
     public PositionsSummaryDto summarizePositionsInScope(Long effectiveAgencyId, String q, Long articleTypeId, String bin) {
-        List<Object[]> grouped = positionRepository.summarizeByState(effectiveAgencyId, q, articleTypeId, bin);
+        List<Object[]> grouped = positionRepository.summarizeByState(
+                effectiveAgencyId, normalizeArticleSearch(q), articleTypeId, bin);
         Map<String, Long> counts = new LinkedHashMap<>();
         for (StockState s : StockState.values()) {
             counts.put(s.name(), 0L);
@@ -371,6 +372,17 @@ public class StockV2QueryService {
                 pos.getBinLocation(),
                 pos.isFrozen(),
                 pos.getFrozenByCountId());
+    }
+
+    /**
+     * Le libellé affiché est « TYPE: MARQUE MODELE ». La recherche SQL concatène ces champs avec des espaces,
+     * donc le deux-points du libellé ne doit pas empêcher de retrouver l'article.
+     */
+    static String normalizeArticleSearch(String q) {
+        if (q == null || q.isBlank()) {
+            return q;
+        }
+        return q.replace(':', ' ').trim().replaceAll("\\s+", " ");
     }
 
     private Map<String, Object> toLotMap(ArticleStockLot lot) {

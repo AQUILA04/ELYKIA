@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { InvariantAsserter } from '../assertions/invariant-asserter';
-import { createE2eClient, fetchBinary, rawApi, signInAs, uniqueTag, unwrapData, unwrapList } from '../helpers/api-helper';
+import { createE2eClient, fetchBinary, rawApi, resolveDefaultAgencyAndArticle, signInAs, uniqueTag, unwrapData, unwrapList } from '../helpers/api-helper';
 import { BasePage } from '../pages/base.page';
+import { TontinePage } from '../pages/tontine.page';
 
 test.describe('Layer 2 — Tontine Sessions, Packs (RG-37), 2-Date Collections & Settlement @layer-2', () => {
   const invariants = new InvariantAsserter();
@@ -10,6 +11,7 @@ test.describe('Layer 2 — Tontine Sessions, Packs (RG-37), 2-Date Collections &
   let articleId: number;
   let articleId2: number;
   let annualSessionId: number;
+  let annualSessionName: string;
 
   async function createClient(token: string): Promise<number> {
     return (await createE2eClient(token, 'ges003')).id;
@@ -17,17 +19,15 @@ test.describe('Layer 2 — Tontine Sessions, Packs (RG-37), 2-Date Collections &
 
   test.beforeAll(async () => {
     const adminAuth = await signInAs('admin');
-    const agencyRes = await rawApi('/api/v1/agencies', { token: adminAuth.token });
-    expect(agencyRes.ok).toBe(true);
-    const agencies = unwrapList<{ id: number; code?: string }>(agencyRes.data);
-    agencyId = (agencies.find((a) => a.code === 'DEFAULT') ?? agencies[0]!).id;
+    const resolved = await resolveDefaultAgencyAndArticle(adminAuth.token);
+    agencyId = resolved.agencyId;
+    articleId = resolved.articleId;
 
     const artRes = await rawApi(`/api/v1/articles/enabled?agencyId=${agencyId}&size=20`, { token: adminAuth.token });
     expect(artRes.ok).toBe(true);
     const articles = unwrapList<{ id: number }>(artRes.data);
     expect(articles.length).toBeGreaterThanOrEqual(2);
-    articleId = articles[0]!.id;
-    articleId2 = articles[1]!.id;
+    articleId2 = articles.find((a) => a.id !== articleId)?.id ?? articles[1]!.id;
 
     const curRes = await rawApi<{ id: number }>('/api/v1/tontines/sessions/current', { token: adminAuth.token });
     expect(curRes.ok, `current tontine session failed: ${curRes.status} ${curRes.text}`).toBe(true);
@@ -36,10 +36,11 @@ test.describe('Layer 2 — Tontine Sessions, Packs (RG-37), 2-Date Collections &
     const today = new Date().toISOString().slice(0, 10);
     const endDate = new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10);
     const tag = uniqueTag('MAIN');
+    annualSessionName = `Tontine Active ${tag}`;
     const openRes = await rawApi<{ id: number }>('/api/v2/tontine/sessions', {
       method: 'POST',
       token: adminAuth.token,
-      body: { name: `Tontine Active ${tag}`, code: `ACT-${tag}`, startDate: today, endDate },
+      body: { name: annualSessionName, code: `ACT-${tag}`, startDate: today, endDate },
     });
     expect(openRes.status, `active session create failed: ${openRes.status} ${openRes.text}`).toBe(201);
     annualSessionId = unwrapData<{ id: number }>(openRes.data).id;
@@ -102,22 +103,19 @@ test.describe('Layer 2 — Tontine Sessions, Packs (RG-37), 2-Date Collections &
       });
       expect(pubRes.ok, `pack publish failed: ${pubRes.status} ${pubRes.text}`).toBe(true);
 
-      // 3. Enroll client in annual session with pack
-      const clientId = await createClient(adminAuth.token);
-      const enrollRes = await rawApi<{ id: number }>('/api/v1/tontines/members', {
-        method: 'POST',
+      // 3. Enroll client in annual session (pack RG-37 already published via API)
+      const client = await createE2eClient(adminAuth.token, 'ges003');
+      const clientId = client.id;
+      const lastName = client.fullName.split(' ').slice(-1)[0]!;
+      await new TontinePage(page).enroll(lastName, annualSessionName, 1000);
+      const membersRes = await rawApi(`/api/v1/tontines/members?sessionId=${annualSessionId}&size=50`, {
         token: adminAuth.token,
-        body: {
-          clientId,
-          sessionId: annualSessionId,
-          frequency: 'DAILY',
-          amount: 1000,
-          tontinePackId: pack.id,
-          notes: 'Adhésion E2E pack',
-        },
       });
-      expect(enrollRes.status, `enroll failed: ${enrollRes.status} ${enrollRes.text}`).toBe(201);
-      const memberId = unwrapData<{ id: number }>(enrollRes.data).id;
+      expect(membersRes.ok, `members list failed: ${membersRes.status} ${membersRes.text}`).toBe(true);
+      const member = unwrapList<{ id: number; clientId?: number; client?: { id?: number } }>(membersRes.data)
+        .find((row) => row.clientId === clientId || row.client?.id === clientId);
+      expect(member?.id, `membre tontine introuvable pour le client ${clientId}`).toBeTruthy();
+      const memberId = member!.id;
 
       // 4. Record 2-date collection (cotisationDate = yesterday, receivedOn = today) & assert ACID cascade
       const today = new Date().toISOString().slice(0, 10);
@@ -149,20 +147,11 @@ test.describe('Layer 2 — Tontine Sessions, Packs (RG-37), 2-Date Collections &
         packId: pack.id,
       });
 
-      const colRes = await rawApi<{ id: number; authenticityCode?: string }>('/api/v2/tontine/collections', {
-        method: 'POST',
-        token: adminAuth.token,
-        body: {
-          memberId,
-          amount: 2000,
-          reference: `TC-${uniqueTag('C')}`,
-          cotisationDate: today,
-          receivedOn: today,
-          notes: 'Collecte deux dates E2E',
-        },
-      });
-      expect(colRes.status, `collection failed: ${colRes.status} ${colRes.text}`).toBe(201);
-      const col = unwrapData<{ id: number; authenticityCode?: string }>(colRes.data);
+      await new TontinePage(page).collect(memberId, 2000);
+      const colList = await rawApi(`/api/v2/tontine/collections?memberId=${memberId}&size=10`, { token: adminAuth.token });
+      expect(colList.ok, `collections list failed: ${colList.status} ${colList.text}`).toBe(true);
+      const col = unwrapList<{ id: number; authenticityCode?: string }>(colList.data)[0];
+      expect(col?.id, 'collecte UI introuvable').toBeTruthy();
 
       await invariants.tontine.assertCollectionCascade(
         before,
@@ -171,12 +160,13 @@ test.describe('Layer 2 — Tontine Sessions, Packs (RG-37), 2-Date Collections &
       );
 
       // 5. Receipt PDF & verification
-      const pdf = await fetchBinary(`/api/v2/tontine/collections/${col.id}/receipt`, adminAuth.token);
+      await new TontinePage(page).downloadReceipt();
+      const pdf = await fetchBinary(`/api/v2/tontine/collections/${col!.id}/receipt`, adminAuth.token);
       expect(pdf.status).toBe(200);
       expect(pdf.bytes.subarray(0, 5).toString('ascii')).toBe('%PDF-');
-      if (col.authenticityCode) {
+      if (col!.authenticityCode) {
         const ver = await rawApi(
-          `/api/v2/tontine/collections/verify?code=${encodeURIComponent(col.authenticityCode)}`,
+          `/api/v2/tontine/collections/verify?code=${encodeURIComponent(col!.authenticityCode)}`,
           { token: adminAuth.token },
         );
         expect(ver.ok).toBe(true);

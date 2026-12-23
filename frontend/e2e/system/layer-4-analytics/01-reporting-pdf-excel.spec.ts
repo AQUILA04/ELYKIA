@@ -1,9 +1,15 @@
 import { expect, test } from '@playwright/test';
 import { fetchBinary, rawApi, signInAs } from '../helpers/api-helper';
+import { BasePage } from '../pages/base.page';
 
 test.describe('Layer 4 — Reporting, Pilotage Insights & PDF Exports @layer-4', () => {
   test.describe('Happy Flow (Nominal)', () => {
-    test('loads Pilotage dashboard, cross-domain insights, and exports client portfolio PDF', async () => {
+    test('loads Pilotage dashboard, cross-domain insights, and exports client portfolio PDF', async ({ page }) => {
+      const base = new BasePage(page);
+      await base.navigateTo('/report');
+      await expect(page.locator('body')).not.toBeEmpty({ timeout: 20_000 });
+      await expect(page).not.toHaveURL(/\/login/);
+
       const adminAuth = await signInAs('admin');
       const gesAuth = await signInAs('gestionnaire');
 

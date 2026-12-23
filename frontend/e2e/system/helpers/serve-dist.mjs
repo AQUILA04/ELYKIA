@@ -14,12 +14,17 @@ const helperDir = path.dirname(fileURLToPath(import.meta.url));
 const frontendRoot = path.resolve(helperDir, '../../..');
 const ALLOWED_ROOTS = new Map([
   ['dist/browser', path.resolve(frontendRoot, 'dist/browser')],
+  ['dist/optimize-elykia-ui', path.resolve(frontendRoot, 'dist/optimize-elykia-ui')],
   ['dist/optimize-elykia-ui/browser', path.resolve(frontendRoot, 'dist/optimize-elykia-ui/browser')],
   ['www', path.resolve(process.cwd(), 'www')],
 ]);
 
 const requestedKey = process.argv[2] ?? 'dist/browser';
-const rootDir = ALLOWED_ROOTS.get(requestedKey) ?? ALLOWED_ROOTS.get('dist/browser');
+const rootDir = ALLOWED_ROOTS.get(requestedKey);
+if (!rootDir) {
+  console.error(`Unknown static root: ${requestedKey}`);
+  process.exit(1);
+}
 const parsedPort = Number.parseInt(process.argv[3] ?? '4200', 10);
 const port = Number.isInteger(parsedPort) && parsedPort > 0 && parsedPort < 65536 ? parsedPort : 4200;
 
@@ -63,6 +68,10 @@ function indexDirectory(dir, urlPrefix) {
 
 indexDirectory(rootDir, '');
 const indexEntry = staticFiles.get('/index.html') ?? null;
+if (!indexEntry) {
+  console.error(`index.html missing under ${rootDir}`);
+  process.exit(1);
+}
 
 const server = http.createServer((req, res) => {
   const rawPath = (req.url ?? '/').split('?')[0] ?? '/';

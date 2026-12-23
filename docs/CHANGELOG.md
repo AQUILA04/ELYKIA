@@ -9,6 +9,13 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Docs & Infra — 2026-12-23
+
+### Modifié
+- Le seed E2E rattache aussi `ges003` et `manager` à l'agence `DEFAULT`.
+- Le guide utilisateur décrit **Demandes de sortie**, **Préparer**, **Marquer préparée**, **Remettre** et **Remises magasin**. Index RAG et pages HTML du guide régénérés.
+- Vérification locale sur base vide : frontend 70/70, mobile 5/5, espace client 6/6.
+
 ## Docs & Infra — 2026-12-22
 
 ### Ajouté
@@ -19,6 +26,36 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
+
+## Backend — [2.49.1] — 2026-12-23
+
+### Ajouté
+- **Permission `ROLE_HAND_OVER_COMMERCIAL_STOCK`** (`V129`) : la remise d'une demande de sortie est réservée aux profils magasin, gestionnaire et admin. `ROLE_STOCK_MANAGEMENT` ne suffit plus.
+- **`V130`** : renseigne le numéro des comptes créés sans `account_number`.
+
+### Corrigé
+- Le renouvellement d'un jeton invalide répond `401` avec le message `Refresh token invalide ou révoqué`, sans renvoyer de jeton.
+- `GET /api/v1/articles/enabled` utilise l'`agencyId` demandé, y compris lorsqu'une seconde agence existe.
+- Un refus de transfert inter-agences répond `403`.
+- La caisse du collecteur s'ouvre au premier affichage du TFJ. La liste clients du collecteur traite `activeOnly` omis comme faux. Un client dormant peut être renouvelé avant la suite du parcours.
+
+## Frontend — [3.32.1] — 2026-12-23
+
+### Corrigé
+- Le TFJ réapplique la recherche après le chargement de la liste du jour.
+- La suite Full-System ouvre la journée comptable avant le recouvrement crédit, et retrouve un paramètre même lorsque la pagination change de taille.
+- `serve-dist` sert le build `dist/optimize-elykia-ui`. Les projets Playwright sans test ne passent plus avec `--pass-with-no-tests`.
+
+## Mobile — [3.9.4] — 2026-12-23
+
+### Corrigé
+- Le téléchargement des clients demande aussi les fiches inactives (`activeOnly=false`).
+- L'écran de synchronisation revérifie la caisse à l'entrée, et la réinitialisation de synchro conserve l'état de caisse.
+
+## Customer-space — [0.26.1] — 2026-12-23
+
+### Corrigé
+- Les parcours E2E renouvellent un client dormant, utilisent un préfixe téléphonique autorisé, et ignorent une requête coupée pendant la navigation.
 
 ## Backend — [2.49.0] — 2026-12-22
 

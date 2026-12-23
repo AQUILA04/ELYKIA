@@ -174,6 +174,8 @@ public class UserPermissionConstant {
     public static final String REOPEN_STOCK_PERIOD = "ROLE_REOPEN_STOCK_PERIOD";
     /** Régler seuils, emplacements, tolérances, motifs et fournisseurs. */
     public static final String STOCK_SETTINGS = "ROLE_STOCK_SETTINGS";
+    /** Remettre au commercial la quantité préparée d'une demande de sortie (sortie de stock magasin). */
+    public static final String HAND_OVER_COMMERCIAL_STOCK = "ROLE_HAND_OVER_COMMERCIAL_STOCK";
 
     /**
      * Approuver une demande de remise.

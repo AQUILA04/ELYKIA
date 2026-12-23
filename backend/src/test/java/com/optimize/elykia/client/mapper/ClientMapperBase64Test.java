@@ -20,6 +20,7 @@ class ClientMapperBase64Test {
 
         assertEquals(Base64.getEncoder().encodeToString(raw), encoded);
         assertArrayEquals(raw, mapper.stringToBytes(encoded));
+        assertArrayEquals(raw, mapper.stringToBytes("data:image/png;base64," + encoded));
     }
 
     @Test

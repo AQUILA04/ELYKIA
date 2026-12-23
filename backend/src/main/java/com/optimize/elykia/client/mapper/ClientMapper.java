@@ -12,10 +12,15 @@ import java.util.Base64;
 @Mapper(componentModel = "spring")
 public interface ClientMapper extends BaseMapper<Client, ClientDto> {
     default byte[] stringToBytes(String strBase64) {
-        if (StringUtils.hasText(strBase64)) {
-            return Base64.getMimeDecoder().decode(strBase64);
+        if (!StringUtils.hasText(strBase64)) {
+            return new byte[0];
         }
-        return new byte[0];
+        String payload = strBase64.trim();
+        int marker = payload.indexOf(";base64,");
+        if (marker >= 0) {
+            payload = payload.substring(marker + ";base64,".length());
+        }
+        return Base64.getMimeDecoder().decode(payload);
     }
 
     default String bytesToString(byte[] bytes) {

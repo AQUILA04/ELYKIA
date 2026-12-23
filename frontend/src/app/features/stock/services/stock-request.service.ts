@@ -1,7 +1,8 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { BaseHttpService } from '@shared/service/base-http.service';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, switchMap } from 'rxjs';
+import { StockAgencyScopeService } from './stock-agency-scope.service';
 import { StockRequest, StockRequestItem, StockRequestListItem, StockRequestStatus, PartialDeliveryResponseDTO, StockRequestCreateDto } from '../models/stock-request.model';
 import { Page } from '@shared/models/page.model';
 import { TokenStorageService } from '@shared/service/token-storage.service';
@@ -24,6 +25,7 @@ export interface StockListFilter {
   providedIn: 'root'
 })
 export class StockRequestService extends BaseHttpService {
+  private readonly agencyScope = inject(StockAgencyScopeService);
 
   constructor(
     protected override http: HttpClient,
@@ -35,7 +37,17 @@ export class StockRequestService extends BaseHttpService {
   }
 
   create(request: StockRequestCreateDto): Observable<StockRequest> {
-    return this.http.post<StockRequest>(`${this.baseUrl}/create`, request);
+    if (request.request?.agencyId != null) {
+      return this.http.post<StockRequest>(`${this.baseUrl}/create`, request);
+    }
+    return this.agencyScope.currentAgencyId().pipe(
+      switchMap((agencyId) =>
+        this.http.post<StockRequest>(`${this.baseUrl}/create`, {
+          ...request,
+          request: { ...request.request, agencyId },
+        }),
+      ),
+    );
   }
 
   update(id: number, request: StockRequest): Observable<StockRequest> {

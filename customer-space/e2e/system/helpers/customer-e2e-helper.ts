@@ -40,6 +40,8 @@ export async function seedClientWithPhone(token: string, phonePrefix = '92'): Pr
   const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
   const randAlpha = (p: string) =>
     p + Array.from({ length: 5 }, () => letters[randomInt(0, letters.length)]).join('');
+  const firstname = randAlpha('Cust');
+  const lastname = randAlpha('Space');
   const phone = `${phonePrefix}${String(randomInt(100000, 999999))}`;
   const cardID = `TG${Date.now().toString().slice(-7)}${randomInt(10, 99)}`;
   const tinyPng = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
@@ -48,8 +50,8 @@ export async function seedClientWithPhone(token: string, phonePrefix = '92'): Pr
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      firstname: randAlpha('Cust'),
-      lastname: randAlpha('Space'),
+      firstname,
+      lastname,
       address: 'Tokoin, Lome',
       phone,
       cardID,
@@ -70,8 +72,43 @@ export async function seedClientWithPhone(token: string, phonePrefix = '92'): Pr
   });
   const text = await res.text();
   expect(res.ok, `seed client failed: ${res.status} ${text}`).toBe(true);
-  const created = JSON.parse(text) as { data?: { id: number }; id?: number };
-  return { clientId: created.data?.id ?? created.id!, phone };
+  const created = JSON.parse(text) as { data?: { id: number; activationStatus?: string }; id?: number; activationStatus?: string };
+  const clientId = created.data?.id ?? created.id!;
+  let activationStatus = created.data?.activationStatus ?? created.activationStatus;
+  if (!activationStatus) {
+    const got = await fetch(`${API_URL}/api/v1/clients/${clientId}`, { headers: { Authorization: `Bearer ${token}` } });
+    const gotBody = (await got.json()) as { data?: { activationStatus?: string }; activationStatus?: string };
+    activationStatus = gotBody.data?.activationStatus ?? gotBody.activationStatus;
+  }
+  // Après une bascule d'exercice, un client créé avant la coupure naît dormant.
+  if (activationStatus === 'DORMANT') {
+    const renew = await fetch(`${API_URL}/api/v1/clients/${clientId}/renew`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        firstname,
+        lastname,
+        address: 'Tokoin, Lome',
+        phone,
+        cardID,
+        cardType,
+        dateOfBirth: '1992-06-10',
+        quarter,
+        occupation: 'Commercant',
+        collector: 'ges003',
+        tontineCollector: 'ges003',
+        phoneVerifiedWithClient: true,
+        profilPhoto: tinyPng,
+        cardPhoto: tinyPng,
+        source: 'WEB',
+        latitude: 6.1375,
+        longitude: 1.2123,
+      }),
+    });
+    const renewText = await renew.text();
+    expect(renew.ok, `client renew failed: ${renew.status} ${renewText}`).toBe(true);
+  }
+  return { clientId, phone };
 }
 
 export async function onboardCustomerWithPin(token: string, pin = '1470'): Promise<{ token: string; phone: string }> {

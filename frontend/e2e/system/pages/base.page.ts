@@ -55,6 +55,9 @@ export class BasePage {
   }
 
   async navigateTo(route: string): Promise<void> {
+    await this.page.addInitScript(() => {
+      sessionStorage.setItem('elykia.skipRemoteConfig', '1');
+    });
     await this.page.goto(route);
     await this.page.waitForLoadState('domcontentloaded');
   }

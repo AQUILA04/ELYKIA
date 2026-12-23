@@ -511,6 +511,7 @@ public class StockRequestService extends GenericService<StockRequest, Long> {
         }
 
         // Si tout est OK, procéder aux mouvements pour deliverableItems via le moteur magasin unique
+        java.util.Map<Long, List<com.optimize.elykia.inventory.web.dto.FifoLotSlice>> slicesByArticle = new java.util.HashMap<>();
         for (StockRequestItem item : deliverableItems) {
             Articles article = articlesService.getById(item.getArticle().getId());
 
@@ -532,6 +533,9 @@ public class StockRequestService extends GenericService<StockRequest, Long> {
                     request.getCollector(),
                     "Livraison demande " + request.getReference(),
                     currentUser.getUsername());
+            if (consumption != null && consumption.getSlices() != null && !consumption.getSlices().isEmpty()) {
+                slicesByArticle.put(article.getId(), consumption.getSlices());
+            }
             if (unifiedRequestId != null) {
                 warehouseStockPort.fulfillReservations(
                         com.optimize.elykia.inventory.domain.WarehouseReservationType.COMMERCIAL_STOCK_REQUEST,
@@ -564,7 +568,7 @@ public class StockRequestService extends GenericService<StockRequest, Long> {
         request.setAccountingDate(deliveryDate);
 
         // 2. Mettre à jour le stock mensuel du commercial (mois basé sur la date de livraison)
-        updateCommercialMonthlyStock(request);
+        updateCommercialMonthlyStock(request, slicesByArticle);
 
         request.setStatus(StockRequestStatus.DELIVERED);
         StockRequest savedRequest = repository.save(request);
@@ -837,7 +841,9 @@ public class StockRequestService extends GenericService<StockRequest, Long> {
         log.info("autoCancelOldRequests: {} demande(s) annulée(s) en {} ms", cancelled, System.currentTimeMillis() - start);
     }
 
-    private void updateCommercialMonthlyStock(StockRequest request) {
+    private void updateCommercialMonthlyStock(
+            StockRequest request,
+            java.util.Map<Long, List<com.optimize.elykia.inventory.web.dto.FifoLotSlice>> slicesByArticle) {
         LocalDate stockDate = Objects.nonNull(request.getDeliveryDate()) ? request.getDeliveryDate() : LocalDate.now();
         int month = stockDate.getMonthValue();
         int year = stockDate.getYear();
@@ -904,23 +910,19 @@ public class StockRequestService extends GenericService<StockRequest, Long> {
 
             // Enregistrement du mouvement de stock STOCK_IN pour le commercial
             if (commercialStockMovementService != null) {
-                commercialStockMovementService.record(
+                commercialStockMovementService.recordDeliveryStockIn(
                         stockItem.getId(),
-                        null,
-                        null,
-                        CommercialStockMovementType.STOCK_IN,
                         quantityBefore,
                         reqItem.getQuantity(),
                         stockItem.getQuantityRemaining(),
-                        request.getId(),
                         monthlyStock.getCollector(),
                         reqItem.getArticle().getId(),
                         reqItem.getArticle().getCommercialName(),
                         reqItem.getPurchasePrice(),
                         reqItem.getUnitPrice(),
                         (reqItem.getUnitPrice() - reqItem.getPurchasePrice()) * reqItem.getQuantity(),
-                        "STOCK_REQUEST",
-                        request.getId()
+                        request.getId(),
+                        slicesByArticle != null ? slicesByArticle.get(reqItem.getArticle().getId()) : null
                 );
             }
         }

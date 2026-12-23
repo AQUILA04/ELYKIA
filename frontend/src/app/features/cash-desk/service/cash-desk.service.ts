@@ -106,7 +106,7 @@ export class CashDeskService {
   }
 
   getUsername(): string | null {
-    return localStorage.getItem('username');
+    return this.tokenStorage.getUser()?.username ?? localStorage.getItem('username');
   }
   submitTicketing(dto: TicketingDto): Observable<any> {
     const headers= this.getHeader();

@@ -301,7 +301,7 @@ jobs:
           cd frontend
           npm ci --ignore-scripts
           ./node_modules/.bin/playwright install --with-deps chromium
-          ./node_modules/.bin/playwright test --config=playwright.system.config.ts --project=layer-1 --pass-with-no-tests
+          ./node_modules/.bin/playwright test --config=playwright.system.config.ts --project=layer-1 
       - if: always()
         uses: actions/upload-artifact@v6
         with:
@@ -386,7 +386,7 @@ jobs:
           cd frontend
           npm ci --ignore-scripts
           ./node_modules/.bin/playwright install --with-deps chromium
-          ./node_modules/.bin/playwright test --config=playwright.system.config.ts --project="$PROJECT_NAME" --pass-with-no-tests
+          ./node_modules/.bin/playwright test --config=playwright.system.config.ts --project="$PROJECT_NAME" 
       - if: always()
         uses: actions/upload-artifact@v6
         with:
@@ -480,7 +480,7 @@ jobs:
           npm ci --ignore-scripts
           ./node_modules/.bin/playwright install --with-deps chromium
           if [ "$TARGET_APP" = "frontend" ]; then
-            ./node_modules/.bin/playwright test --config=playwright.system.config.ts --project=layer-3 --pass-with-no-tests
+            ./node_modules/.bin/playwright test --config=playwright.system.config.ts --project=layer-3 
           else
             npm run test:e2e:system
           fi
@@ -563,7 +563,7 @@ jobs:
           cd frontend
           npm ci --ignore-scripts
           ./node_modules/.bin/playwright install --with-deps chromium
-          ./node_modules/.bin/playwright test --config=playwright.system.config.ts --project=layer-4 --project=golden-chain --pass-with-no-tests
+          ./node_modules/.bin/playwright test --config=playwright.system.config.ts --project=layer-4 --project=golden-chain 
       - if: always()
         uses: actions/upload-artifact@v6
         with:

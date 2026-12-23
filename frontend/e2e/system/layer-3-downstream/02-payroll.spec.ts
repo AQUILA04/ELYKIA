@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { InvariantAsserter } from '../assertions/invariant-asserter';
 import { rawApi, signInAs, uniqueAlphaName, uniqueTag, uniqueTogoPhone, unwrapData, unwrapList } from '../helpers/api-helper';
+import { withProfilePage } from '../helpers/profile-page';
+import { PayrollPage } from '../pages/payroll.page';
 
 test.describe('Layer 3 — Payroll v2 (Scales, Advances <=50%, Payroll Run & RG-28 Isolation) @layer-3', () => {
   const invariants = new InvariantAsserter();
@@ -69,62 +71,40 @@ test.describe('Layer 3 — Payroll v2 (Scales, Advances <=50%, Payroll Run & RG-
   });
 
   test.describe('Happy Flow (Nominal)', () => {
-    test('creates, activates, checks history of a commission scale, and prepares a monthly payroll run', async () => {
+    test('creates, activates, checks history of a commission scale, and prepares a monthly payroll run', async ({
+      browser,
+    }) => {
       const adminAuth = await signInAs('admin');
       const today = new Date().toISOString().slice(0, 10);
       const payrollMonth = today.slice(0, 7);
       const tag = uniqueTag('SC');
+      const scaleCode = `SC-${tag}`;
 
-      // 1. Create & activate commission scale
-      const scaleRes = await rawApi<{ id: number }>('/api/v2/payroll/scales', {
-        method: 'POST',
-        token: adminAuth.token,
-        body: {
-          code: `SC-${tag}`,
-          name: `Barème E2E ${tag}`,
-          jobRoleCode,
-          agencyId,
-          effectiveFrom: today,
-          notes: 'Barème E2E Layer 3',
-          rules: [
-            {
-              activityType: 'CREDIT_RECOVERY',
-              calcMode: 'PERCENTAGE',
-              ratePercent: 2.5,
-              flatAmount: 0,
-              minThreshold: 0,
-              maxCap: 250000,
-            },
-          ],
-        },
+      await withProfilePage(browser, 'admin', async (adminPage) => {
+        const payrollUi = new PayrollPage(adminPage);
+        await payrollUi.createAndActivateScale(scaleCode, `Barème E2E ${tag}`, jobRoleCode, today);
+        await payrollUi.preparePayroll(payrollMonth);
       });
-      expect([200, 201], `scale create failed: ${scaleRes.status} ${scaleRes.text}`).toContain(scaleRes.status);
-      const scaleId = unwrapData<{ id: number }>(scaleRes.data).id;
 
-      const actRes = await rawApi(`/api/v2/payroll/scales/${scaleId}/activate`, {
-        method: 'POST',
-        token: adminAuth.token,
-      });
-      expect(actRes.ok, `scale activate failed: ${actRes.status} ${actRes.text}`).toBe(true);
+      const scalesRes = await rawApi('/api/v2/payroll/scales', { token: adminAuth.token });
+      expect(scalesRes.ok).toBe(true);
+      const scaleId = unwrapList<{ id: number; code?: string }>(scalesRes.data).find((row) => row.code === scaleCode)?.id;
+      expect(scaleId, `barème ${scaleCode} introuvable`).toBeTruthy();
 
       const histRes = await rawApi(`/api/v2/payroll/scales/${scaleId}/history`, { token: adminAuth.token });
       expect(histRes.ok).toBe(true);
 
-      // 2. Prepare payroll run for current month & verify payslips generated
-      const runRes = await rawApi<{ id: number }>('/api/v2/payroll/runs/prepare', {
-        method: 'POST',
-        token: adminAuth.token,
-        body: { agencyId, payrollMonth, notes: 'Cycle de paie E2E' },
-      });
-      expect([200, 201], `payroll run prepare failed: ${runRes.status} ${runRes.text}`).toContain(runRes.status);
-      const runId = unwrapData<{ id: number }>(runRes.data).id;
+      const runsRes = await rawApi('/api/v2/payroll/runs', { token: adminAuth.token });
+      expect(runsRes.ok, `payroll runs failed: ${runsRes.status} ${runsRes.text}`).toBe(true);
+      const runId = unwrapList<{ id: number; payrollMonth?: string }>(runsRes.data).find((row) => row.payrollMonth === payrollMonth)?.id;
+      expect(runId, `campagne ${payrollMonth} introuvable`).toBeTruthy();
 
       const slipsRes = await rawApi(`/api/v2/payroll/runs/${runId}/payslips`, { token: adminAuth.token });
       expect(slipsRes.ok, `payslips list failed: ${slipsRes.status} ${slipsRes.text}`).toBe(true);
       const slips = unwrapList<{ id: number; staffMemberId: number }>(slipsRes.data);
       expect(slips.some((s) => s.staffMemberId === staffMemberId)).toBe(true);
 
-      const afterRun = await invariants.payroll.snapshot({ runId, staffMemberId });
+      const afterRun = await invariants.payroll.snapshot({ runId: runId!, staffMemberId });
       expect(afterRun.payslipCount).toBeGreaterThanOrEqual(1);
 
       // Archive test scale to keep catalog clean

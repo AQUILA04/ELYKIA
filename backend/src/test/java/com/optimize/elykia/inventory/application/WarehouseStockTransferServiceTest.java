@@ -211,7 +211,7 @@ class WarehouseStockTransferServiceTest {
         when(simpleMag.is(UserProfilConstant.MAGASINIER)).thenReturn(true);
         when(userService.getCurrentUser()).thenReturn(simpleMag);
 
-        assertThrows(CustomValidationException.class, () -> service.createTransfer(
+        assertThrows(org.springframework.security.access.AccessDeniedException.class, () -> service.createTransfer(
                 new WarehouseStockTransferService.CreateTransferRequest(
                         1L, 2L, "Non autorisé",
                         List.of(new WarehouseStockTransferService.TransferItemRequest(7L, 2)))));

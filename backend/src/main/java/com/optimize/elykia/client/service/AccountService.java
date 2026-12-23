@@ -87,6 +87,10 @@ public class AccountService extends GenericService<Account, Long> {
                 publishAccountCreationEvent(saved);
                 return AccountCommandResult.created(saved);
             }
+            if (!StringUtils.hasText(found.getAccountNumber())) {
+                found.setAccountNumber(nextAccountNumber());
+                found = update(found);
+            }
             if (status == AccountStatus.ACTIF && found.getStatus() == AccountStatus.CREATED) {
                 found.setStatus(AccountStatus.ACTIF);
                 found = update(found);
@@ -95,6 +99,9 @@ public class AccountService extends GenericService<Account, Long> {
                 log.info("Compte déjà existant pour le client {} : compte {}", client.getId(), found.getId());
             }
             return AccountCommandResult.alreadyExists(found, client);
+        }
+        if (!StringUtils.hasText(incoming.getAccountNumber())) {
+            incoming.setAccountNumber(nextAccountNumber());
         }
         incoming.setStatus(status);
         Account saved = insertAccount(incoming, client);
@@ -126,8 +133,25 @@ public class AccountService extends GenericService<Account, Long> {
         existing.setAccountBalance(incoming.getAccountBalance());
         if (StringUtils.hasText(incoming.getAccountNumber())) {
             existing.setAccountNumber(incoming.getAccountNumber());
+        } else if (!StringUtils.hasText(existing.getAccountNumber())) {
+            existing.setAccountNumber(nextAccountNumber());
         }
         existing.setStatus(status);
+    }
+
+    /**
+     * Même préfixe que le guichet ({@code 002102} + séquence). Le téléphone refuse
+     * un compte sans numéro : une création API sans numéro doit en recevoir un.
+     */
+    private String nextAccountNumber() {
+        long sequence = getRepository().count() + 1;
+        for (int attempt = 0; attempt < 10_000; attempt++) {
+            String candidate = "002102" + String.format("%04d", sequence + attempt);
+            if (getRepository().findFirstByAccountNumber(candidate).isEmpty()) {
+                return candidate;
+            }
+        }
+        throw new CustomValidationException("Impossible d'attribuer un numéro de compte.");
     }
 
     private void publishAccountCreationEvent(Account account) {

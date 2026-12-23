@@ -9,7 +9,7 @@ test.describe('Layer 3 Customer-Space — Tontine Sessions, Packs & Client Isola
     const sessionsRes = await fetch(`${API_URL}/api/customer/tontine/sessions`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    expect(sessionsRes.ok, `customer tontine sessions failed: ${sessionsRes.status}`).toBe(true);
+    expect(sessionsRes.ok, `customer tontine sessions failed: ${sessionsRes.status} ${await sessionsRes.text()}`).toBe(true);
 
     const packsRes = await fetch(`${API_URL}/api/customer/tontine/packs`, {
       headers: { Authorization: `Bearer ${token}` },

@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { InvariantAsserter } from '../assertions/invariant-asserter';
-import { ensureFifoEnabled, rawApi, restockWarehouse, signInAs, unwrapData, unwrapList } from '../helpers/api-helper';
+import { ensureFifoEnabled, rawApi, resolveDefaultAgencyAndArticle, restockWarehouse, signInAs, unwrapData, unwrapList } from '../helpers/api-helper';
 import { API_URL } from '../../fixtures/test-data';
 import { BasePage } from '../pages/base.page';
+import { CommercialStockPage } from '../pages/commercial-stock.page';
 
 async function fetchPdfBytes(path: string, token: string): Promise<{ status: number; contentType: string; bytes: Buffer }> {
   const res = await fetch(`${API_URL}${path}`, {
@@ -23,22 +24,15 @@ test.describe('Layer 1 — Commercial Stock Continuous Flow (ACID Cascades) @lay
     await ensureFifoEnabled(adminAuth.token);
   });
 
-  async function ensureWarehouseStock(token: string, minQty: number): Promise<{ agencyId: number; articleId: number; unitPrice: number }> {
-    const agencyRes = await rawApi('/api/v1/agencies', { token });
-    expect(agencyRes.ok).toBe(true);
-    const agencies = unwrapList<{ id: number; code?: string }>(agencyRes.data);
-    const agencyId = (agencies.find((a) => a.code === 'DEFAULT') ?? agencies[0]!).id;
+  async function ensureWarehouseStock(token: string, minQty: number): Promise<{ agencyId: number; articleId: number; unitPrice: number; articleName: string }> {
+    const resolved = await resolveDefaultAgencyAndArticle(token);
+    const { agencyId, articleId, unitPrice, articleName } = resolved;
 
-    const artRes = await rawApi(`/api/v1/articles/enabled?agencyId=${agencyId}&size=20`, { token });
-    expect(artRes.ok).toBe(true);
-    const art = unwrapList<{ id: number; purchasePrice?: number; salePrice?: number }>(artRes.data)[0]!;
-    const unitPrice = art.purchasePrice && art.purchasePrice > 0 ? art.purchasePrice : 12000;
-
-    const snap = await invariants.stock.snapshot({ agencyId, articleId: art.id });
+    const snap = await invariants.stock.snapshot({ agencyId, articleId });
     if (snap.warehouse.availableQuantity < minQty) {
-      await restockWarehouse(token, agencyId, art.id, minQty + 20, unitPrice, 'SEED');
+      await restockWarehouse(token, agencyId, articleId, minQty + 20, unitPrice, 'SEED');
     }
-    return { agencyId, articleId: art.id, unitPrice };
+    return { agencyId, articleId, unitPrice, articleName };
   }
 
   async function resolvePrepLineItemId(token: string, requestId: number): Promise<number> {
@@ -57,8 +51,9 @@ test.describe('Layer 1 — Commercial Stock Continuous Flow (ACID Cascades) @lay
       page,
     }) => {
       const adminAuth = await signInAs('admin');
-      const { agencyId, articleId } = await ensureWarehouseStock(adminAuth.token, 40);
+      const { agencyId, articleId, articleName } = await ensureWarehouseStock(adminAuth.token, 40);
       const base = new BasePage(page);
+      const stockUi = new CommercialStockPage(page);
 
       for (const route of ['/stock/demandes', '/stock/retours', '/stock/my-stock']) {
         await base.navigateTo(route);
@@ -73,25 +68,10 @@ test.describe('Layer 1 — Commercial Stock Continuous Flow (ACID Cascades) @lay
         activityType: 'CREDIT',
       });
 
-      const createRes = await rawApi<{ id: number; reference: string }>('/api/v2/commercial-stock-requests', {
-        method: 'POST',
-        token: adminAuth.token,
-        body: {
-          agencyId,
-          commercialUsername: 'COM020',
-          activityType: 'CREDIT',
-          note: 'E2E nominal delivery',
-          items: [{ articleId, quantity: 10 }],
-        },
-      });
-      expect(createRes.status, `create request failed: ${createRes.status} ${createRes.text}`).toBe(201);
-      const req = unwrapData<{ id: number; reference: string }>(createRes.data);
+      await stockUi.createRequest('COM020', articleName, 10, articleId);
+      const req = await stockUi.latestRequest(adminAuth.token, 'COM020');
 
-      const valRes = await rawApi(`/api/v2/commercial-stock-requests/${req.id}/validate`, {
-        method: 'POST',
-        token: adminAuth.token,
-      });
-      expect(valRes.ok, `validate request failed: ${valRes.status} ${valRes.text}`).toBe(true);
+      await stockUi.validateReference(req.reference);
 
       // ACID: physical unchanged, reserved +10, available -10
       const afterVal = await invariants.stock.assertRequestValidationCascade(beforeReq, 10);
@@ -102,24 +82,7 @@ test.describe('Layer 1 — Commercial Stock Continuous Flow (ACID Cascades) @lay
       expect(pdf.contentType.toLowerCase()).toContain('pdf');
       expect(pdf.bytes.subarray(0, 5).toString('ascii')).toBe('%PDF-');
 
-      // Open preparation UI screen
-      await base.navigateTo(`/stock/demandes/${req.id}/preparation`);
-      await expect(page.locator('body')).toContainText(req.reference, { timeout: 20_000 });
-
-      const itemId = await resolvePrepLineItemId(adminAuth.token, req.id);
-      const prepPost = await rawApi(`/api/v2/commercial-stock-requests/${req.id}/prepare`, {
-        method: 'POST',
-        token: adminAuth.token,
-        body: { lines: [{ itemId, quantityPrepared: 10, note: 'OK' }] },
-      });
-      expect(prepPost.ok, `prepare failed: ${prepPost.status} ${prepPost.text}`).toBe(true);
-
-      const handOver = await rawApi(`/api/v2/commercial-stock-requests/${req.id}/hand-over`, {
-        method: 'POST',
-        token: adminAuth.token,
-        body: { receivedBy: 'COM020' },
-      });
-      expect(handOver.ok, `hand-over failed: ${handOver.status} ${handOver.text}`).toBe(true);
+      await stockUi.prepareAndHandOver(req.reference, 'COM020', 10);
 
       // ACID Delivery Cascade: agency -10, reserved -10, lot -10, commercial +10, FIFO layer linked, +1 ledger each
       await invariants.stock.assertDeliveryCascade(afterVal, {
@@ -421,7 +384,7 @@ test.describe('Layer 1 — Commercial Stock Continuous Flow (ACID Cascades) @lay
       expect(afterBigCancel.warehouse.ledgerCount - before.warehouse.ledgerCount).toBeLessThanOrEqual(2);
       before = afterBigCancel;
 
-      // Valid request -> validate -> commercial cannot hand-over -> cancel releases reservation
+      // Prepared request -> commercial cannot hand-over -> storekeeper hands over -> cancel is no longer the path
       const smallReq = await rawApi<{ id: number }>('/api/v2/commercial-stock-requests', {
         method: 'POST',
         token: adminAuth.token,
@@ -433,29 +396,46 @@ test.describe('Layer 1 — Commercial Stock Continuous Flow (ACID Cascades) @lay
       expect((await rawApi(`/api/v2/commercial-stock-requests/${smallId}/validate`, { method: 'POST', token: adminAuth.token })).ok).toBe(true);
       const afterVal = await invariants.stock.assertRequestValidationCascade(before, 2);
 
-      const forbiddenHand = await rawApi(`/api/v2/commercial-stock-requests/${smallId}/hand-over`, {
+      const itemId = await resolvePrepLineItemId(adminAuth.token, smallId);
+      const magAuth = await signInAs('magasinier');
+      const prepPost = await rawApi(`/api/v2/commercial-stock-requests/${smallId}/prepare`, {
         method: 'POST',
-        token: commercialAuth.token,
-        body: { receivedBy: 'COM020' },
+        token: magAuth.token,
+        body: { lines: [{ itemId, quantityPrepared: 2, note: 'OK' }] },
       });
-      expect([401, 403]).toContain(forbiddenHand.status);
-      await invariants.stock.assertUnchanged(afterVal);
-
-      const cancelRes = await rawApi(`/api/v2/commercial-stock-requests/${smallId}/cancel`, {
-        method: 'POST',
-        token: adminAuth.token,
-      });
-      expect(cancelRes.ok, `cancel failed: ${cancelRes.status} ${cancelRes.text}`).toBe(true);
-
-      const afterCancel = await invariants.stock.snapshot({
+      expect(prepPost.ok, `prepare failed: ${prepPost.status} ${prepPost.text}`).toBe(true);
+      const afterPrep = await invariants.stock.snapshot({
         agencyId,
         articleId,
         commercialUsername: 'COM020',
         activityType: 'CREDIT',
       });
-      expect(afterCancel.warehouse.onHandQuantity).toBe(before.warehouse.onHandQuantity);
-      expect(afterCancel.warehouse.reservedQuantity).toBe(before.warehouse.reservedQuantity);
-      expect(afterCancel.warehouse.availableQuantity).toBe(before.warehouse.availableQuantity);
+
+      const forbiddenHand = await rawApi(`/api/v2/commercial-stock-requests/${smallId}/hand-over`, {
+        method: 'POST',
+        token: commercialAuth.token,
+        body: { receivedBy: 'COM020' },
+      });
+      expect(forbiddenHand.status).toBe(403);
+      await invariants.stock.assertUnchanged(afterPrep);
+
+      const forbiddenDeliver = await rawApi(`/api/v2/commercial-stock-requests/${smallId}/deliver`, {
+        method: 'POST',
+        token: commercialAuth.token,
+      });
+      expect(forbiddenDeliver.status).toBe(403);
+      await invariants.stock.assertUnchanged(afterPrep);
+
+      const allowedHand = await rawApi(`/api/v2/commercial-stock-requests/${smallId}/hand-over`, {
+        method: 'POST',
+        token: magAuth.token,
+        body: { receivedBy: 'COM020' },
+      });
+      expect(allowedHand.ok, `storekeeper hand-over failed: ${allowedHand.status} ${allowedHand.text}`).toBe(true);
+      await invariants.stock.assertDeliveryCascade(afterPrep, {
+        deliveredQty: 2,
+        expectFifoLayerWithOriginLot: true,
+      });
     });
   });
 });
