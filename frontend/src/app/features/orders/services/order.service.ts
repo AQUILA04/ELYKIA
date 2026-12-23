@@ -593,6 +593,10 @@ export class OrderService {
         .set('page', '0')
         .set('size', '20')
         .set('sort', 'name,asc');
+      const agencyId = this.tokenStorage.getAgencyId();
+      if (agencyId) {
+        params = params.set('agencyId', agencyId);
+      }
 
       return this.http.get<ApiResponse<PaginatedResponse<OrderArticle>>>(`${environment.apiUrl}/api/v1/articles/enabled`, { headers, params })
         .pipe(

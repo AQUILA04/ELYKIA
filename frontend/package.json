@@ -1,6 +1,6 @@
 {
   "name": "optimize-elykia-ui",
-  "version": "3.31.2",
+  "version": "3.32.1",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -15,7 +15,15 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:smoke": "playwright test --project=smoke",
     "test:e2e:golden": "playwright test --project=golden-path",
-    "test:e2e:august": "playwright test --project=august-2026"
+    "test:e2e:august": "playwright test --project=august-2026",
+    "build:e2e": "ng build --configuration=development",
+    "serve:e2e:static": "node e2e/system/helpers/serve-dist.mjs dist/optimize-elykia-ui 4200",
+    "test:e2e:system": "playwright test --config=playwright.system.config.ts",
+    "test:e2e:system:layer0": "playwright test --config=playwright.system.config.ts --project=layer-0",
+    "test:e2e:system:layer1": "playwright test --config=playwright.system.config.ts --project=layer-1",
+    "test:e2e:system:layer2": "playwright test --config=playwright.system.config.ts --project=layer-2-sale --project=layer-2-tontine --project=layer-2-finance",
+    "test:e2e:system:layer3": "playwright test --config=playwright.system.config.ts --project=layer-3",
+    "test:e2e:system:layer4": "playwright test --config=playwright.system.config.ts --project=layer-4 --project=golden-chain"
   },
   "private": true,
   "dependencies": {

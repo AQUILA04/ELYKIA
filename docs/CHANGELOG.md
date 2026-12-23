@@ -9,10 +9,98 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Docs & Infra — 2026-12-23
+
+### Modifié
+- Le seed E2E rattache aussi `ges003` et `manager` à l'agence `DEFAULT`.
+- Le guide utilisateur décrit **Demandes de sortie**, **Préparer**, **Marquer préparée**, **Remettre** et **Remises magasin**. Index RAG et pages HTML du guide régénérés.
+- Vérification locale sur base vide : frontend 70/70, mobile 5/5, espace client 6/6.
+
 ## Docs & Infra — 2026-12-22
 
 ### Ajouté
+- **Pipeline QA Full-System (`.github/workflows/qa-full-system.yml`)** : exécution ordonnée en DAG strict (`Layer 0` → `Layer 1` → `Layer 2` → `Layer 3` Frontend/Mobile/Espace Client → `Layer 4` + Chaîne d'Or complète) sur PostgreSQL 15 + MinIO réels, déclenchable manuellement (`workflow_dispatch`), sur `release`/`release/**` et hebdomadairement, sans ralentir les CI/CD existants.
+- **Seed E2E (`.github/scripts/seed-e2e-articles.sh`)** : rattache automatiquement les comptes terrain seedés (`secret001`, `mag001`, `recov001`, `COM*`) à l'agence `DEFAULT` après `V069` et accorde `ROLE_CASH_REGISTER_MANAGE` au secrétaire de test pour les ventes comptoir.
+- **Documentation** : mise à jour de `docs/README_E2E_TEST.md`, `memory-bank/` et `.cursor/plans/e2e_full_system_automation.plan.md`.
 - Les builds Maven de CI (`ci-backend`, E2E, `deploy-migration-v4-test`) passent par `.github/scripts/mvn-ci.sh` : miroir Google de Maven Central d’abord, Central en repli, puis jusqu’à 3 tentatives si le téléchargement échoue (429).
+
+### Modifié
+- **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
+
+## Backend — [2.49.3] — 2026-12-23
+
+### Corrigé
+- Les tests unitaires de `CommercialStockMovementService` et `StockRequestService` injectent l'horloge de l'application. Les sept appels à `record(...)` ne plantent plus sur une `Clock` nulle après le passage à `LocalDateTime.now(clock)`.
+
+## Backend — [2.49.2] — 2026-12-23
+
+### Corrigé
+- Les mouvements de stock commercial et la date de stock mensuel d'une demande de sortie lisent l'horloge de l'application. Le garde-fou `SystemClockUsageTest` ne voit plus ces appels comme de nouveaux usages de l'horloge système après le changement de signature FIFO.
+
+## Backend — [2.49.1] — 2026-12-23
+
+### Ajouté
+- **Permission `ROLE_HAND_OVER_COMMERCIAL_STOCK`** (`V129`) : la remise d'une demande de sortie est réservée aux profils magasin, gestionnaire et admin. `ROLE_STOCK_MANAGEMENT` ne suffit plus.
+- **`V130`** : renseigne le numéro des comptes créés sans `account_number`.
+
+### Corrigé
+- Le renouvellement d'un jeton invalide répond `401` avec le message `Refresh token invalide ou révoqué`, sans renvoyer de jeton.
+- `GET /api/v1/articles/enabled` utilise l'`agencyId` demandé, y compris lorsqu'une seconde agence existe.
+- Un refus de transfert inter-agences répond `403`.
+- La caisse du collecteur s'ouvre au premier affichage du TFJ. La liste clients du collecteur traite `activeOnly` omis comme faux. Un client dormant peut être renouvelé avant la suite du parcours.
+
+## Frontend — [3.32.1] — 2026-12-23
+
+### Corrigé
+- Le TFJ réapplique la recherche après le chargement de la liste du jour.
+- La suite Full-System ouvre la journée comptable avant le recouvrement crédit, et retrouve un paramètre même lorsque la pagination change de taille.
+- `serve-dist` sert le build `dist/optimize-elykia-ui`. Les projets Playwright sans test ne passent plus avec `--pass-with-no-tests`.
+
+## Mobile — [3.9.4] — 2026-12-23
+
+### Corrigé
+- Le téléchargement des clients demande aussi les fiches inactives (`activeOnly=false`).
+- L'écran de synchronisation revérifie la caisse à l'entrée, et la réinitialisation de synchro conserve l'état de caisse.
+
+## Customer-space — [0.26.1] — 2026-12-23
+
+### Corrigé
+- Les parcours E2E renouvellent un client dormant, utilisent un préfixe téléphonique autorisé, et ignorent une requête coupée pendant la navigation.
+
+## Backend — [2.49.0] — 2026-12-22
+
+### Ajouté
+- **Profil `e2e-system`** : horloge mutable (`/api/e2e-control/clock/**`), stubs OTP/PayGate (`/api/e2e-control/otp/**`, `/api/e2e-control/paygate/**`) et moteur d'audit ACID multi-domaines (`/api/e2e-control/audit/{stock,sale,tontine,finance,payroll,client}`).
+- **Migrations Flyway `V127` & `V128`** : amorçage idempotent des types de dépenses cœur (`Approvisionnement`, `Achat`, `Salaire`) et autorisation du statut `RECEIVED_WITH_DISCREPANCY` dans la contrainte `ck_wst_status` (+ synchronisation `backend/src/main/resources/ai/schema-catalog.json`).
+
+### Modifié
+- **Authentification par défaut `HYBRID` + `EMBEDDED`** dans `application.yml`, `SecurityAuthProperties` et les configurations OAuth2 embarquées.
+
+### Corrigé
+- `AdviceController` : gestion dédiée d'`AccessDeniedException` et `TokenRefreshException` en HTTP `403` (au lieu de `500`).
+- `StaffContractAlertScheduler` : séparation de `scheduledScanAndEmitAlerts()` (`void`, `@SchedulerLock`) et `scanAndEmitAlerts()` (`int`) corrigeant l'erreur ShedLock sur retour primitif.
+- Stock v2 : ajout de `@JsonIgnore` sur les références parentes de `PurchaseOrderLine`, `StockCountLine` et `StockAdjustmentLine` (récursion Jackson infinie), + `StockV2JsonSerializationTest`.
+- `StockValuationSnapshotRepository.deleteByPeriodId` : requête bulk `@Modifying(flushAutomatically = true, clearAutomatically = true)` évitant la violation de contrainte `uq_stock_val_snap_period_article` à la clôture de période.
+- `StaffMemberRepository.search` : cast explicite `CAST(:search AS string)` corrigeant l'erreur PostgreSQL `function lower(bytea) does not exist` lorsque `:search` est null (préparation de paie).
+- `BiCreditQueryRepository` : utilisation de la colonne SQL réelle `visibility` (au lieu de `state`) dans `sumSalesByAgent` et `sumRecoveriesByAgent`.
+
+## Frontend — [3.32.0] — 2026-12-22
+
+### Ajouté
+- **Suite E2E Full-System Playwright (`frontend/e2e/system/`)** : moteur d'assertions ACID `InvariantAsserter` (`before`/`after` sur succès et `assertUnchanged` sur échec) couvrant **Layer 0** (Auth/RBAC/OAuth2, Branding, Org/Staff, Client 2027, Paramètres/Recrutement — 28/28), **Layer 1** (Stock v2 PO/Réceptions, Stock Commercial FIFO, Transferts/Inventaires/Périodes — 15/15), **Layer 2** (Crédit & Recouvrement, Caisse POS, Tontine & Packs RG-37, Finance & Exercice — 14/14), **Layer 3** (Carnet Écarts/RM, Paie v2 — 7/7) et **Layer 4** (Reporting/PDF, BI, Elykia IA, Chaîne d'Or complète cross-modules — 10/10).
+
+### Corrigé
+- `ElyPageHeaderComponent` : ajout de `<ng-content select="[header-actions]" />` restaurant les boutons d'action sur les écrans utilisant le slot.
+
+## Mobile — [3.9.3] — 2026-12-22
+
+### Ajouté
+- **Suite E2E Full-System Playwright (`mobile/e2e/system/`)** : boot shell Ionic, contrat offline/sync commercial (`COM020`, cloisonnement par `commercialUsername`), contrôles terrain RM (`recov001`, offline-pack) et tests RBAC (5/5).
+
+## Customer-space — [0.26.0] — 2026-12-22
+
+### Ajouté
+- **Suite E2E Full-System Playwright (`customer-space/e2e/system/`)** : onboarding complet CheckPhone → OTP réel (`/api/e2e-control/otp/last`) → PIN → Login → Dashboard & PayGate, consultation Tontine/Packs et isolation stricte du JWT client (5/5).
 
 ## Docs & Infra — 2026-12-21
 

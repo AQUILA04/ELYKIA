@@ -802,7 +802,12 @@ export const syncReducer = createReducer(
 
   // ==================== ACTIONS GÉNÉRALES ====================
 
-  on(SyncActions.resetSyncState, () => initialState),
+  on(SyncActions.resetSyncState, (state) => ({
+    ...initialState,
+    // La caisse ne fait pas partie d'une exécution de synchro : la conserver
+    // évite d'afficher « fermée » entre le reset et le contrôle suivant.
+    cashDesk: state.cashDesk,
+  })),
 
   on(SyncActions.updateSyncProgress, (state, { progress }) => ({
     ...state,

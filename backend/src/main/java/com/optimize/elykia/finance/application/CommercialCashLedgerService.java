@@ -1,6 +1,7 @@
 package com.optimize.elykia.finance.application;
 
 import com.optimize.common.entities.exception.CustomValidationException;
+import com.optimize.common.securities.repository.UserAccountRepository;
 import com.optimize.elykia.finance.api.CommercialCashLedgerCommand;
 import com.optimize.elykia.finance.api.CommercialCashLedgerPort;
 import com.optimize.elykia.finance.domain.CommercialCashDay;
@@ -27,16 +28,19 @@ public class CommercialCashLedgerService implements CommercialCashLedgerPort {
     private final CommercialCashDayRepository days;
     private final FinanceDayService financeDays;
     private final AgencyRepository agencyRepository;
+    private final UserAccountRepository userAccounts;
 
     public CommercialCashLedgerService(
             CommercialCashEntryRepository entries,
             CommercialCashDayRepository days,
             FinanceDayService financeDays,
-            AgencyRepository agencyRepository) {
+            AgencyRepository agencyRepository,
+            UserAccountRepository userAccounts) {
         this.entries = entries;
         this.days = days;
         this.financeDays = financeDays;
         this.agencyRepository = agencyRepository;
+        this.userAccounts = userAccounts;
     }
 
     @Override
@@ -85,8 +89,8 @@ public class CommercialCashLedgerService implements CommercialCashLedgerPort {
 
     /**
      * Agence d'un encaissement reçu hors requête d'un profil terrain : celle de la dernière journée du commercial,
-     * sinon l'agence unique de l'installation. Avec plusieurs agences et aucun indice, l'encaissement est refusé
-     * plutôt que perdu.
+     * sinon l'agence courante de son compte, sinon l'agence unique de l'installation. Avec plusieurs agences
+     * et aucun indice, l'encaissement est refusé plutôt que perdu.
      */
     private Long agencyOf(String commercialUsername) {
         if (!StringUtils.hasText(commercialUsername)) {
@@ -97,6 +101,12 @@ public class CommercialCashLedgerService implements CommercialCashLedgerPort {
                 .orElse(null);
         if (known != null) {
             return known;
+        }
+        Long assigned = userAccounts.findByUsername(commercialUsername.trim())
+                .map(account -> account.getCurrentAgencyId())
+                .orElse(null);
+        if (assigned != null) {
+            return assigned;
         }
         List<Agency> agencies = agencyRepository.findAll();
         if (agencies.isEmpty()) {

@@ -4,6 +4,7 @@ package com.optimize.elykia.notification.infrastructure.hub;
 import com.optimize.elykia.notification.api.NotificationHubOtpClient;
 import tools.jackson.databind.ObjectMapper;
 import com.optimize.elykia.notification.api.NotificationHubProperties;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -15,6 +16,7 @@ import org.springframework.util.Assert;
 public class NotificationHubConfig {
 
     @Bean
+    @ConditionalOnMissingBean(NotificationHubOtpClient.class)
     NotificationHubOtpClient notificationHubOtpClient(
             NotificationHubProperties properties,
             Environment environment,

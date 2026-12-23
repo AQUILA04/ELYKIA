@@ -186,6 +186,8 @@ class AccountServiceActivationGuardTest {
         when(clientRepository.findById(20L)).thenReturn(Optional.of(client));
         when(accountRepository.findFirstByClient_Id(20L)).thenReturn(Optional.empty());
         when(accountMapper.toEntity(dto)).thenReturn(incoming);
+        when(accountRepository.count()).thenReturn(0L);
+        when(accountRepository.findFirstByAccountNumber("0021020001")).thenReturn(Optional.empty());
         when(accountRepository.save(incoming)).thenAnswer(invocation -> {
             incoming.setId(90L);
             return incoming;
@@ -195,6 +197,7 @@ class AccountServiceActivationGuardTest {
 
         assertFalse(result.alreadyExists());
         assertEquals(90L, result.account().id());
+        assertEquals("0021020001", incoming.getAccountNumber());
         assertEquals(AccountStatus.ACTIF, incoming.getStatus());
         verify(eventPublisher).publishEvent(any());
     }
@@ -236,6 +239,8 @@ class AccountServiceActivationGuardTest {
         when(clientRepository.findById(3038L)).thenReturn(Optional.of(client));
         when(accountRepository.findFirstByClient_Id(3038L)).thenReturn(Optional.empty());
         when(accountMapper.toEntity(dto)).thenReturn(incoming);
+        when(accountRepository.count()).thenReturn(0L);
+        when(accountRepository.findFirstByAccountNumber(anyString())).thenReturn(Optional.empty());
         when(accountRepository.save(incoming)).thenThrow(new DataIntegrityViolationException("duplicate key"));
 
         CustomValidationException ex = assertThrows(CustomValidationException.class,

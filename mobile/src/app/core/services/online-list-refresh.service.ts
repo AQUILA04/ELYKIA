@@ -91,7 +91,7 @@ export class OnlineListRefreshService {
 
     try {
       const searchParam = filters?.searchQuery ? `&search=${encodeURIComponent(filters.searchQuery)}` : '';
-      const url = `${environment.apiUrl}/api/v1/clients/by-commercial/${commercialUsername}?page=${page}&size=${size}&sort=id,desc${searchParam}`;
+      const url = `${environment.apiUrl}/api/v1/clients/by-commercial/${commercialUsername}?page=${page}&size=${size}&sort=id,desc&activeOnly=false${searchParam}`;
       const response = await firstValueFrom(
         this.http.get<ApiResponse<{ content: Client[]; page: { totalPages: number; number: number; totalElements: number } }>>(url)
       );

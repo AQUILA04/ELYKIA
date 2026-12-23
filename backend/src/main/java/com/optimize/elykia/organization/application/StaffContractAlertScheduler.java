@@ -32,6 +32,11 @@ public class StaffContractAlertScheduler {
     @Scheduled(cron = "0 30 6 * * *")
     @SchedulerLock(name = "staffContractAlerts", lockAtLeastFor = "PT2M", lockAtMostFor = "PT30M")
     @Transactional
+    public void scheduledScanAndEmitAlerts() {
+        scanAndEmitAlerts();
+    }
+
+    @Transactional
     public int scanAndEmitAlerts() {
         LocalDate today = LocalDate.now(clock);
         LocalDateTime now = LocalDateTime.now(clock);

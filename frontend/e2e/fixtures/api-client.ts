@@ -293,14 +293,28 @@ export class ApiClient {
   }
 
   async getEnabledArticles(): Promise<TestArticle[]> {
+    const agencyId = await this.resolveDefaultAgencyId();
     const response = await this.get<ApiEnvelope<PagedArticles | TestArticle[]>>(
-      '/api/v1/articles/enabled?size=500',
+      `/api/v1/articles/enabled?agencyId=${agencyId}&size=500`,
     );
     const data = response.data;
     if (Array.isArray(data)) {
       return data;
     }
     return data?.content ?? [];
+  }
+
+  private async resolveDefaultAgencyId(): Promise<number> {
+    const response = await this.get<ApiEnvelope<Array<{ id: number; code?: string }> | { content?: Array<{ id: number; code?: string }> }>>(
+      '/api/v1/agencies?page=0&size=50',
+    );
+    const data = response.data;
+    const list = Array.isArray(data) ? data : data?.content ?? [];
+    const agency = list.find((item) => item.code === 'DEFAULT') ?? list[0];
+    if (!agency?.id) {
+      throw new Error('Aucune agence disponible pour lister les articles actifs');
+    }
+    return agency.id;
   }
 
   async getArticle(id: number): Promise<TestArticle> {

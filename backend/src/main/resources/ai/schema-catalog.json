@@ -5055,7 +5055,7 @@
         {
           "name": "status",
           "type": "varchar",
-          "description": "DRAFT, VALIDATED, IN_TRANSIT, RECEIVED, CANCELLED"
+          "description": "CREATED, VALIDATED, SHIPPED, RECEIVED, RECEIVED_WITH_DISCREPANCY, CANCELLED"
         },
         {
           "name": "shipped_at",

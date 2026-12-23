@@ -23,7 +23,7 @@
     
     
       
-        <title>Stocks & Ventes - Guide Utilisateur AMENOUVEVE-YAVEH</title>
+        <title>Stocks & Ventes - Guide Utilisateur {{COMPANY_NAME}}</title>
       
     
     
@@ -88,7 +88,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="En-tête">
-    <a href="../.." title="Guide Utilisateur AMENOUVEVE-YAVEH" class="md-header__button md-logo" aria-label="Guide Utilisateur AMENOUVEVE-YAVEH" data-md-component="logo">
+    <a href="../.." title="Guide Utilisateur {{COMPANY_NAME}}" class="md-header__button md-logo" aria-label="Guide Utilisateur {{COMPANY_NAME}}" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
@@ -102,7 +102,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Guide Utilisateur AMENOUVEVE-YAVEH
+            Guide Utilisateur {{COMPANY_NAME}}
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -186,13 +186,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="Guide Utilisateur AMENOUVEVE-YAVEH" class="md-nav__button md-logo" aria-label="Guide Utilisateur AMENOUVEVE-YAVEH" data-md-component="logo">
+    <a href="../.." title="Guide Utilisateur {{COMPANY_NAME}}" class="md-nav__button md-logo" aria-label="Guide Utilisateur {{COMPANY_NAME}}" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
 
     </a>
-    Guide Utilisateur AMENOUVEVE-YAVEH
+    Guide Utilisateur {{COMPANY_NAME}}
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -2363,8 +2363,8 @@
 </ol>
 <hr />
 <h2 id="3-demandes-de-sortie-de-stock-commercial">3. Demandes de Sortie de Stock Commercial</h2>
-<p>Pour suivre les mouvements de réapprovisionnement des commerciaux, rendez-vous dans le menu latéral <strong>Stock Commercial</strong>, puis cliquez sur <strong>Demandes Sortie</strong>.</p>
-<p>Le réapprovisionnement suit un flux rigoureux en 3 étapes : <strong>Création $\rightarrow$ Validation $\rightarrow$ Livraison</strong>.</p>
+<p>Pour suivre les mouvements de réapprovisionnement des commerciaux, rendez-vous dans le menu latéral <strong>Stock Commercial</strong>, puis cliquez sur <strong>Demandes de sortie</strong>.</p>
+<p>Le réapprovisionnement suit ces étapes : <strong>À valider</strong>, <strong>À préparer</strong>, <strong>Prêtes à remettre</strong>, puis <strong>Remises</strong>.</p>
 <!-- CAPTURE À INSÉRER : Liste des demandes de sortie de stock commercial avec statuts Créée, Validée, Livrée et boutons d'action. -->
 
 <h3 id="a-les-etapes-de-traitement-pas-a-pas">A. Les étapes de traitement pas à pas</h3>
@@ -2377,11 +2377,12 @@
 <li>La demande passe à l'état <strong>Validée</strong>. La marchandise est alors réservée au magasin.</li>
 <li>Tant que la demande n'est pas livrée, <strong>Annuler</strong> reste disponible dans la liste et en bas de la fenêtre <strong>Voir</strong>. Après confirmation, la demande passe au statut <strong>Annulée</strong>. Le stock du magasin ne change pas.</li>
 <li>Si la demande est liée à des <strong>commandes</strong> (mention « Commandes liées » dans la liste), les commandes encore en attente passent automatiquement à <strong>Validée</strong>. Elles restent <strong>Validée</strong> si la demande de sortie est ensuite annulée.</li>
-<li><strong>Étape 3 : Livraison magasinier (Statut « Livrée »)</strong> :</li>
-<li>Le magasinier physique remet les articles au commercial et clique sur le bouton bleu <strong>« Livrer »</strong>.</li>
-<li><strong>Conséquence instantanée</strong> : Le stock magasin est débité et le stock personnel du commercial est crédité. La date de livraison est horodatée.</li>
+<li><strong>Étape 3 : Préparation puis remise</strong> :</li>
+<li>Sur <strong>Demandes de sortie</strong>, l'onglet <strong>À préparer</strong> propose <strong>Préparer</strong>. Le prélèvement est saisi ligne par ligne, puis <strong>Marquer préparée</strong>.</li>
+<li>L'onglet <strong>Prêtes à remettre</strong> propose <strong>Remettre</strong>. Il faut indiquer <strong>Reçu par</strong>.</li>
+<li>À la remise, seule la quantité préparée sort du stock magasin et le stock du commercial est crédité. La demande passe à <strong>Remises</strong>.</li>
 </ol>
-<p>Une vente payée au comptoir apparaît dans cette liste déjà <strong>Validée</strong>, avec la mention <strong>Vente comptant</strong> et la référence de la vente. Le magasinier clique sur <strong>Livrer</strong> pour remettre les articles au client. La vente passe alors à <strong>Clôturé</strong>. <strong>Annuler</strong> avant cette remise retire l'encaissement de la caisse.</p>
+<p>Une vente payée au comptoir se remet depuis <strong>Remises magasin</strong>, avec le bouton <strong>Remettre</strong>. La vente est alors soldée.</p>
 <h3 id="b-detail-dune-demande">B. Détail d'une demande</h3>
 <ol>
 <li>Cliquez sur <strong>« Voir »</strong>.</li>
@@ -2398,7 +2399,7 @@
 </ul>
 <hr />
 <h2 id="4-stock-tontine-selecteur-tontine">4. Stock Tontine (sélecteur Tontine)</h2>
-<p>Dans <strong>Stock Commercial</strong>, les écrans <strong>Demandes Sortie</strong>, <strong>Stock</strong> et <strong>Retours</strong> proposent le sélecteur <strong>Crédit</strong> / <strong>Tontine</strong> sous le titre.</p>
+<p>Dans <strong>Stock Commercial</strong>, les écrans <strong>Demandes de sortie</strong>, <strong>Stock</strong> et <strong>Retours</strong> proposent le sélecteur <strong>Crédit</strong> / <strong>Tontine</strong> sous le titre.</p>
 <ol>
 <li>Ouvrez l'écran voulu.</li>
 <li>Cliquez sur <strong>Tontine</strong>.</li>
@@ -2409,7 +2410,7 @@
 <p>Ce stock prépare les paniers de fin d'exercice des membres ayant cotisé.</p>
 </li>
 <li>Le cycle d'approbation (<strong>Créée → Validée → Livrée</strong>) et le retour (<strong>En attente → Réceptionné</strong>) suivent les mêmes boutons que le stock crédit.</li>
-<li>Sur <strong>Demandes Sortie</strong>, <strong>« Voir »</strong> ouvre le détail : la référence est en haut. Pour une demande <strong>Créée</strong>, <strong>« Valider »</strong> et <strong>« Refuser »</strong> sont en bas de la fenêtre. Pour une demande <strong>Validée</strong>, <strong>« Annuler »</strong> est en bas de la fenêtre, tant qu'elle n'est pas livrée. <strong>« Télécharger »</strong> enregistre la fiche de cette demande.</li>
+<li>Sur <strong>Demandes de sortie</strong>, <strong>« Voir »</strong> ouvre le détail : la référence est en haut. Pour une demande <strong>Créée</strong>, <strong>« Valider »</strong> et <strong>« Refuser »</strong> sont en bas de la fenêtre. Pour une demande validée encore à préparer, <strong>« Annuler »</strong> est en bas de la fenêtre. <strong>« Télécharger »</strong> enregistre la fiche de cette demande. La préparation et la remise suivent <strong>Préparer</strong>, <strong>Marquer préparée</strong>, puis <strong>Remettre</strong> avec <strong>Reçu par</strong>.</li>
 <li>Une demande créée depuis <strong>Tontines &gt; Livraison</strong> affiche <strong>Commandes liées</strong>. À la validation, ces commandes encore en attente passent à <strong>Validée</strong>. Le magasinier livre le commercial en une seule opération, pour toutes les commandes regroupées.</li>
 <li><strong>Stock</strong>, onglet <strong>Tontine</strong> : le stock de l'année pour toute l'équipe. Le flux <strong>Pris = Livré + Retourné + Restant</strong> est donné en quantités et en valeur. Le tableau a une ligne par commercial, triée par valeur restante. Dépliez une ligne pour voir ses articles, avec <strong>Mouvements</strong> et <strong>Livraisons</strong>. <strong>PDF</strong> télécharge le rapport tontine du commercial. Le sélecteur <strong>Année</strong> affiche les années précédentes. Ce stock n'a ni dette ni recouvrement.</li>
 <li><strong>Retours</strong> permet de <strong>Réceptionner</strong> un retour au statut <strong>En attente</strong>.</li>

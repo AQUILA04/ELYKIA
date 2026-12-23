@@ -222,7 +222,7 @@ export class ClientService {
   }
 
   private fetchPageAndSave(commercialUsername: string, page: number, size: number): Observable<Client[]> {
-      const url = `${environment.apiUrl}/api/v1/clients/by-commercial/${commercialUsername}?page=${page}&size=${size}&sort=id,desc`;
+      const url = `${environment.apiUrl}/api/v1/clients/by-commercial/${commercialUsername}?page=${page}&size=${size}&sort=id,desc&activeOnly=false`;
 
       return this.http.get<ApiResponse<{ content: Client[]; page: { totalPages: number; number: number; totalElements: number } }>>(url).pipe(
           switchMap(async (response) => {

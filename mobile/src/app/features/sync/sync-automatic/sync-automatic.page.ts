@@ -114,6 +114,9 @@ export class SyncAutomaticPage implements OnInit, OnDestroy {
 
   ionViewWillEnter() {
     this.store.dispatch(SyncActions.resetSyncState());
+    // resetSyncState remet la caisse à « inconnu ». Sans ce contrôle, l'écran
+    // affiche « Caisse fermée » alors que le téléphone n'ouvre plus de caisse.
+    this.store.dispatch(SyncActions.checkCashDeskStatus());
   }
 
   /**

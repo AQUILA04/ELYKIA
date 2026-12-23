@@ -13,8 +13,8 @@ import org.springframework.web.bind.annotation.RequestParam;
  */
 @Controller
 @ConditionalOnExpression(
-        "!'JWT'.equalsIgnoreCase('${security.auth.mode:JWT}') " +
-        "and 'EMBEDDED'.equalsIgnoreCase('${security.auth.oauth2.provider:EXTERNAL}')"
+        "!'JWT'.equalsIgnoreCase('${security.auth.mode:HYBRID}') " +
+        "and 'EMBEDDED'.equalsIgnoreCase('${security.auth.oauth2.provider:EMBEDDED}')"
 )
 public class EmbeddedOAuth2LoginController {
 

@@ -2,6 +2,8 @@ package com.optimize.elykia.client.dto;
 
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.elykia.client.enumeration.ClientType;
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -27,6 +29,9 @@ public class ClientDto {
     private String cardType;
     @NotNull(message = "La date de naissance du client est obligatoire !")
     private LocalDate dateOfBirth;
+    /** Le web et la synchro mobile envoient `iddoc` ; les appels historiques envoient `IDDoc`. */
+    @JsonProperty("IDDoc")
+    @JsonAlias({"iddoc", "cardPhoto"})
     private String IDDoc;
     //@NotBlank(message = "Le nom complet de la personne est obligatoire !")
     private String contactPersonName;

@@ -73,7 +73,7 @@ export class FeatureFlagService {
         updatedFlags[key] = getBoolean(remoteConfig, key);
       }
 
-      this.flagsState.next(updatedFlags);
+      this.flagsState.next(this.applySessionOverrides(updatedFlags));
       console.log('Feature flags updated from Firebase:', updatedFlags);
     } catch (error) {
       sessionStorage.setItem(SKIP_REMOTE_CONFIG_SESSION_KEY, '1');
@@ -131,9 +131,29 @@ export class FeatureFlagService {
   }
 
   private applyDefaults(reason: string): void {
-    this.flagsState.next({ ...this.defaultFlags });
+    this.flagsState.next(this.applySessionOverrides({ ...this.defaultFlags }));
     if (isDevMode()) {
       console.debug('Feature flags using defaults:', this.defaultFlags, `(${reason})`);
+    }
+  }
+
+  /** Overrides E2E : `sessionStorage.elykia.featureFlagOverrides` = JSON `{ flag: boolean }`. */
+  private applySessionOverrides(flags: Record<string, boolean>): Record<string, boolean> {
+    try {
+      const raw = sessionStorage.getItem('elykia.featureFlagOverrides');
+      if (!raw) {
+        return flags;
+      }
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      const merged = { ...flags };
+      for (const [key, value] of Object.entries(parsed)) {
+        if (typeof value === 'boolean') {
+          merged[key] = value;
+        }
+      }
+      return merged;
+    } catch {
+      return flags;
     }
   }
 

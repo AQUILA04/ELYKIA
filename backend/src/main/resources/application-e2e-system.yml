@@ -1,0 +1,49 @@
+# Profil dédié exclusivement à la suite E2E système (Playwright + Flyway réel + stubs externes).
+# NE JAMAIS ACTIVER EN PRODUCTION.
+spring:
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
+    locations: classpath:db/migration
+    validate-on-migrate: true
+    out-of-order: false
+  jpa:
+    hibernate:
+      # Flyway V000->V126 est l'unique autorité de schéma (aligné sur prod : V090 a migré
+      # d'anciennes colonnes Double en numeric(19,2) tout en gardant Double côté entités Java).
+      ddl-auto: none
+
+security:
+  auth:
+    mode: HYBRID
+    oauth2:
+      provider: EMBEDDED
+      embedded:
+        issuer: http://localhost:8081
+  config:
+    allow-origin: http://localhost:4200,http://127.0.0.1:4200,http://localhost:8100,http://127.0.0.1:8100
+    auto-initialize:
+      enabled: true
+
+elykia:
+  ai:
+    enabled: true
+    provider: stub
+  paygate:
+    enabled: true
+    base-url: http://localhost:1
+    api-key: e2e-paygate-key
+    callback-secret: e2e-paygate-callback-secret
+    callback-url: http://localhost:8081/api/v1/paygate/callbacks
+
+optimize:
+  notification:
+    hub:
+      enabled: true
+      base-url: http://localhost:1
+      tenant-id: e2e-system
+      app-id: elykia-customer-space
+      environment: test
+      oauth2:
+        enabled: false

@@ -239,6 +239,38 @@ En cas d'échec :
 4. Les scénarios séquentiels : un seul `describe.serial` par parcours, variables `let` partagées.
 5. Vérifications métier : combiner UI + API (`expect.poll` sur l'API) pour la robustesse.
 
+## Suite E2E Full-System (DAG 5 couches + Audit ACID)
+
+La suite complète couvre l'ensemble des 3 applications (`frontend`, `mobile`, `customer-space`) contre le backend réel (`--spring.profiles.active=prod,e2e-system`), PostgreSQL 15 (Flyway) et MinIO, sans ralentir les CI/CD quotidiens.
+
+### Pipeline GitHub Actions dédié
+
+- **Workflow** : [`.github/workflows/qa-full-system.yml`](../.github/workflows/qa-full-system.yml)
+- **Déclencheurs** : manuel (`workflow_dispatch` avec sélection de couche `all|layer0|layer1|layer2|layer3|layer4|mobile|customer-space|golden-chain`), `release`, push sur `release/**`, et hebdomadaire (dimanche 02h00 UTC).
+- **Authentification** : `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
+
+### Couches ordonnées (DAG strict)
+
+| Couche | Commande locale | Périmètre |
+|---|---|---|
+| **Layer 0** | `cd frontend && npm run test:e2e:system:layer0` | Auth/RBAC/OAuth2, Branding, Org/Staff, Client 2027, Paramètres/Recrutement |
+| **Layer 1** | `cd frontend && npm run test:e2e:system:layer1` | Stock v2 (Fournisseurs, BC, Réceptions SoD, Stock commercial FIFO, Transferts, Inventaires gelés, Périodes) |
+| **Layer 2** | `cd frontend && npm run test:e2e:system:layer2` | Ventes Crédit & Recouvrement, Caisse Comptoir POS, Tontine & Packs RG-37, Finance & Exercice |
+| **Layer 3 (Admin)** | `cd frontend && npm run test:e2e:system:layer3` | Carnet Écarts & Recovery Manager, Paie v2 (Barèmes, Avances ≤ 50 %, Cycles, RG-28) |
+| **Layer 3 (Mobile)** | `cd mobile && npm run test:e2e:system` | Shell Ionic, contrat offline/sync commercial (`COM020`), contrôles terrain RM (`recov001`) |
+| **Layer 3 (Client)** | `cd customer-space && npm run test:e2e:system` | Onboarding OTP réel (`/api/e2e-control/otp/last`), PIN, Dashboard, PayGate stub, Tontine & isolation |
+| **Layer 4 + Golden Chain** | `cd frontend && npm run test:e2e:system:layer4` | Reporting/PDF, BI, Elykia IA, et Chaîne d'Or complète cross-modules avec invariants ACID à chaque maillon |
+
+### Vérification locale (2026-12-23)
+
+Sur une base PostgreSQL vide, après démarrage du backend (`prod,e2e-system`) et `.github/scripts/seed-e2e-articles.sh` : frontend **70/70**, mobile **5/5**, espace client **6/6**. La couche 2 crédit ouvre la journée comptable avant le TFJ.
+
+### Moteur d'assertions ACID
+
+Le profil Spring `e2e-system` expose `/api/e2e-control/audit/{stock,sale,tontine,finance,payroll,client}` (inactif en production). Chaque test critique utilise `InvariantAsserter` pour vérifier :
+- **Sur succès** : deltas exacts avant/après (ex. stock agence `-Q`, stock commercial `+Q`, lots FIFO, journaux comptables/stock).
+- **Sur échec / rollback / refus RBAC** : `assertUnchanged(before)` garantissant 0 variation de stock/solde et 0 écriture fantôme.
+
 ## Références
 
 - [Playwright — Best practices](https://playwright.dev/docs/best-practices)
