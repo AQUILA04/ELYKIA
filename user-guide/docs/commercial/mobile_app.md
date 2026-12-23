@@ -150,6 +150,7 @@ Une fois la cliente enregistrée, vous pouvez lui remettre des articles à créd
    * Les articles sont automatiquement déduits du stock de votre sacoche.
    * Le contrat s'affiche sur votre écran avec un code sécurisé (QR code).
    * Touchez **Imprimer** : votre imprimante portable Bluetooth de ceinture sort immédiatement le reçu officiel en double exemplaire pour la cliente et pour vous !
+   * Sur les reçus, chaque article porte son nom complet : le type, la marque et le modèle, puis le nom de la fiche article. Cela distingue deux articles qui se ressemblent.
 
 ### C. Droit à l'erreur (Corriger ou annuler une vente)
 Vous vous êtes trompé d'article ou de quantité ? Pas de panique :

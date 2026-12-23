@@ -9,6 +9,7 @@ import { Client } from '../../models/client.model';
 import { Article } from '../../models/article.model';
 import { Recovery } from '../../models/recovery.model';
 import { Order } from '../../models/order.model';
+import { receiptArticleName } from '../utils/receipt-article-name.util';
 import { OrderItem } from '../../models/order-item.model';
 import { generateRouteSheetHtml, TontineRouteSheet } from '../utils/tontine-route-sheet.util';
 
@@ -430,7 +431,7 @@ export class PrintingService {
 
     const articlesHTML = articles.map(item => `
       <div class="article-item">
-        <div class="article-name">${escapeReceiptText(item.article.commercialName || item.article.name)}</div>
+        <div class="article-name">${escapeReceiptText(receiptArticleName(item.article))}</div>
         <div class="row article-details">
           ${showUnitPrice
             ? `<span>${item.quantity} x ${formatReceiptAmount(item.unitPrice)}</span><span class="value">${formatReceiptAmount(item.totalPrice)} F</span>`

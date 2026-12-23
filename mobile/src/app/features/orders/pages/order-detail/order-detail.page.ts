@@ -14,6 +14,7 @@ import { Client } from '../../../../models/client.model';
 import { LoggerService } from '../../../../core/services/logger.service';
 import * as OrderActions from '../../../../store/order/order.actions';
 import { Store } from '@ngrx/store';
+import { ReceiptArticleNameService } from '../../../../core/services/receipt-article-name.service';
 
 @Component({
   selector: 'app-order-detail',
@@ -43,7 +44,8 @@ export class OrderDetailPage implements OnInit, OnDestroy {
     private modalController: ModalController,
     private authService: AuthService,
     private store: Store,
-    private log: LoggerService
+    private log: LoggerService,
+    private receiptNames: ReceiptArticleNameService
   ) {}
 
   get canModify(): boolean {
@@ -145,7 +147,7 @@ export class OrderDetailPage implements OnInit, OnDestroy {
       component: OrderReceiptModalComponent,
       componentProps: {
         data: buildPrintableOrder(this.order, {
-          items: this.items,
+          items: await this.receiptNames.apply(this.items),
           client: this.client,
           commercialName: this.authService.currentUser?.username
         })

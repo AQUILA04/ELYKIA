@@ -103,7 +103,8 @@ describe('MemberDetailPage delivery menu', () => {
       modalCtrl as any,
       feedback as any,
       ceilingService as any,
-      orderEditOutcome
+      orderEditOutcome,
+      { apply: (items: any[]) => Promise.resolve(items) } as any
     );
     (page as any).commercialUsername = 'com1';
     return { page, deliveryRepo, deliverySync, memberRepo, modalCtrl, stockRepo, writeService, navCtrl, feedback, loading, orderEditOutcome, consentGuard };

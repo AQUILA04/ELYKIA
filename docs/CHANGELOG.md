@@ -15,6 +15,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Demande de sortie tontine en double —** le formulaire de création tontine conserve la même clé d'envoi tant que l'enregistrement n'a pas abouti. Un nouvel essai après une coupure réseau ne crée pas une seconde demande. Le canal crédit n'envoie pas cette clé. La clé est tirée du générateur cryptographique du navigateur.
 
+## Mobile — [2.59.3] — 2026-12-23
+
+### Changed
+
+- **Nom complet des articles sur les reçus —** les reçus de vente, de commande, de commande tontine et de livraison tontine écrivent le nom commercial suivi du nom de l'article (`RIZ: IBOMOLOU 25KG - MY CHEF`), pour distinguer les articles de même type, marque et modèle. Les espaces en trop sont retirés ; deux champs identiques ne sont écrits qu'une fois.
+
 ## Mobile — [2.59.2] — 2026-12-22
 
 ### Fixed
