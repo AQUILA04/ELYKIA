@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,7 +32,8 @@ class CommercialStockMovementServiceShadowTest {
     private final ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
 
     private CommercialStockMovementService service() {
-        CommercialStockMovementService service = new CommercialStockMovementService(repository, itemRepository);
+        CommercialStockMovementService service = new CommercialStockMovementService(
+                repository, itemRepository, Clock.systemDefaultZone());
         service.setEventPublisher(publisher);
         when(itemRepository.findById(1L)).thenReturn(Optional.of(new CommercialMonthlyStockItem()));
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
