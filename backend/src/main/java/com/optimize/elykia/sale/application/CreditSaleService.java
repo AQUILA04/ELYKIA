@@ -82,6 +82,14 @@ public class CreditSaleService {
         this.dayClosures = dayClosures;
     }
 
+    private com.optimize.elykia.client.service.ClientSecretaryVerificationGuard secretaryVerificationGuard;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setSecretaryVerificationGuard(
+            com.optimize.elykia.client.service.ClientSecretaryVerificationGuard secretaryVerificationGuard) {
+        this.secretaryVerificationGuard = secretaryVerificationGuard;
+    }
+
     public CreditSaleService(
             CreditRepository creditRepository,
             CreditMapper creditMapper,
@@ -274,6 +282,9 @@ public class CreditSaleService {
         Client client = clientService.getById(dto.getClientId());
         client.validateClientOperation();
         client.requireActiveForNewOperation();
+        if (secretaryVerificationGuard != null) {
+            secretaryVerificationGuard.assertCanValidateOrSell(client);
+        }
 
         Credit clientCredit = Credit.buildDistribution(client, dto);
         prepareDistributionCredit(clientCredit, client);

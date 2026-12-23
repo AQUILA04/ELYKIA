@@ -72,7 +72,7 @@ public class ArticleHistory extends Auditable<String> {
     public static ArticleHistory buildEntryHistory(Articles articles, StockEntry stockEntry, String username) {
         ArticleHistory articleHistory = new ArticleHistory();
         articleHistory.setArticles(articles);
-        articleHistory.setInitialQuantity(articles.getStockQuantity());
+        articleHistory.setInitialQuantity(0);
         articleHistory.setOperationQuantity(stockEntry.getQuantity());
         articleHistory.setFinalQuantity(articleHistory.calculateFinalEntryQuantity());
         articleHistory.setOperationType(StockOperationType.ENTREE);
@@ -85,7 +85,7 @@ public class ArticleHistory extends Auditable<String> {
     public static ArticleHistory buildResetHistory(Articles articles, String username) {
         ArticleHistory articleHistory = new ArticleHistory();
         articleHistory.setArticles(articles);
-        articleHistory.setInitialQuantity(articles.getStockQuantity());
+        articleHistory.setInitialQuantity(0);
         articleHistory.setOperationQuantity(0);
         articleHistory.setFinalQuantity(0);
         articleHistory.setOperationType(StockOperationType.RESET);
@@ -98,7 +98,7 @@ public class ArticleHistory extends Auditable<String> {
     public static ArticleHistory buildReleaseHistory(Articles articles, Integer quantity, String username) {
         ArticleHistory articleHistory = new ArticleHistory();
         articleHistory.setArticles(articles);
-        articleHistory.setInitialQuantity(articles.getStockQuantity());
+        articleHistory.setInitialQuantity(0);
         articleHistory.setOperationQuantity(quantity);
         articleHistory.setFinalQuantity(articleHistory.calculateFinalReleaseQuantity());
         articleHistory.setOperationType(StockOperationType.SORTIE);
@@ -111,7 +111,7 @@ public class ArticleHistory extends Auditable<String> {
     public static ArticleHistory buildReturnHistory(Articles articles, Integer quantity, String username) {
         ArticleHistory articleHistory = new ArticleHistory();
         articleHistory.setArticles(articles);
-        articleHistory.setInitialQuantity(articles.getStockQuantity());
+        articleHistory.setInitialQuantity(0);
         articleHistory.setOperationQuantity(quantity);
         articleHistory.setFinalQuantity(articleHistory.calculateFinalEntryQuantity());
         articleHistory.setOperationType(StockOperationType.RETURN);
@@ -124,7 +124,7 @@ public class ArticleHistory extends Auditable<String> {
     public static ArticleHistory buildCancelReceptionHistory(Articles articles, Integer quantity, String username) {
         ArticleHistory articleHistory = new ArticleHistory();
         articleHistory.setArticles(articles);
-        articleHistory.setInitialQuantity(articles.getStockQuantity());
+        articleHistory.setInitialQuantity(0);
         articleHistory.setOperationQuantity(quantity);
         articleHistory.setFinalQuantity(articleHistory.calculateFinalReleaseQuantity());
         articleHistory.setOperationType(StockOperationType.CANCEL_RECEPTION);

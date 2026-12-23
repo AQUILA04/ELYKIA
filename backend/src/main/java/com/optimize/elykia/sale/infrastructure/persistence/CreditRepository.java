@@ -93,6 +93,8 @@ public interface CreditRepository extends GenericRepository<Credit, Long> {
 
     Page<Credit> findByParent_id(Long parentId, Pageable pageable);
 
+    List<Credit> findByClient_IdAndState(Long clientId, State state);
+
     /**
      * Remet daily_paid à false pour tous les crédits en cours — UPDATE SQL natif,
      * sans charger les entités Credit en mémoire.

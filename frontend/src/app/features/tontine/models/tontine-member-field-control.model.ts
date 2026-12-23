@@ -3,7 +3,7 @@ export type FieldControlStatus = 'CONFORME' | 'ECART';
 export interface TontineMemberFieldControlLineDto {
   id: number;
   year: number;
-  /** Mois calendaire 1–12 (février = 2 … novembre = 11). */
+  /** Mois calendaire 1–12 (janvier = 1 … novembre = 11). */
   month: number;
   /** Null sur les contrôles historiques non découpés. */
   commercialUsername?: string | null;

@@ -457,6 +457,13 @@ export const APP_MODULES: readonly AppModule[] = [
         title: 'Commandes & Services en ligne',
         items: [
           {
+            id: 'clients.verification',
+            label: 'Clients à vérifier',
+            icon: 'verified_user',
+            route: '/client-registrations/verify',
+            permissions: ['ROLE_VERIFY_CLIENT'],
+          },
+          {
             id: 'clients.inscriptions',
             label: 'Inscriptions',
             icon: 'how_to_reg',

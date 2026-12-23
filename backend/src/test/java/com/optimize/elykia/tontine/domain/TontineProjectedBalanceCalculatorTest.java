@@ -122,6 +122,23 @@ class TontineProjectedBalanceCalculatorTest {
     }
 
     @Test
+    void januarySessionCountsAllElevenMonths() {
+        TontineSession session = new TontineSession();
+        session.setYear(2027);
+        session.setStartDate(LocalDate.of(2027, 1, 1));
+        session.setEndDate(LocalDate.of(2027, 11, 30));
+        session.setStatus(TontineSessionStatus.ACTIVE);
+
+        TontineMember member = new TontineMember();
+        member.setAmount(TontineMoney.of(100d));
+        member.setTontineSession(session);
+        member.setRegistrationDate(LocalDateTime.of(2027, 1, 5, 8, 0));
+        member.getAmountHistory().add(history(100d, LocalDate.of(2027, 1, 1), null));
+
+        assertEquals(33_000d, calculator.project(member, LocalDate.of(2027, 1, 15)));
+    }
+
+    @Test
     void equalityIsAllowedAndAMillimeOverIsNot() {
         assertFalse(TontineProjectedBalanceCalculator.exceeds(30_000d, 30_000d));
         assertFalse(TontineProjectedBalanceCalculator.exceeds(30_000.001d, 30_000d));

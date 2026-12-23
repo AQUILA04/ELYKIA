@@ -1,6 +1,6 @@
 # Guide Tontines
 
-Le module **Tontines** gère l'épargne collective et les cotisations annuelles des clients ELYKIA. Il permet d'inscrire des membres, de suivre leurs versements quotidiens sur un cycle annuel de 10 mois (de février à novembre), de vérifier la conformité de leurs carnets physiques, d'effectuer des contrôles sur le terrain, d'organiser la remise des articles de fin d'année et d'assurer l'archivage propre des campagnes passées.
+Le module **Tontines** gère l'épargne collective et les cotisations annuelles des clients ELYKIA. Il permet d'inscrire des membres, de suivre leurs versements quotidiens sur un cycle annuel de 11 mois (de janvier à novembre), de vérifier la conformité de leurs carnets physiques, d'effectuer des contrôles sur le terrain, d'organiser la remise des articles de fin d'année et d'assurer l'archivage propre des campagnes passées.
 
 > [!NOTE]
 > **Visibilité selon votre profil d'utilisateur** :
@@ -46,7 +46,7 @@ Sous les filtres, le bouton **Voir l'historique** ouvre les membres transférés
 - **Comparaison pluriannuelle** : Le bouton **Comparer** vous permet de sélectionner de 2 à 5 années pour observer l'évolution du nombre d'adhérents et des montants collectés de la session annuelle de chaque année.
 
 ### Plusieurs sessions dans l'année
-La session annuelle, du 1er février au 30 novembre, est ouverte d'elle-même pour l'année. D'autres sessions peuvent exister en parallèle, par exemple pour Pâques, les vacances ou un événement.
+La session annuelle, du 1er janvier au 30 novembre, est ouverte d'elle-même pour l'année. D'autres sessions peuvent exister en parallèle, par exemple pour Pâques, les vacances ou un événement.
 
 1. Sur **Tontines > Liste**, ouvrez la liste **Session**.
 2. Chaque ligne affiche le nom, la date de début, la date de fin et l'état.
@@ -145,15 +145,15 @@ Lorsqu'un chef de recouvrement contrôle le carnet au domicile du client, un vol
 
 Après l'enregistrement, le badge **Déjà contrôlé** s'affiche sur la fiche et dans la liste. Si l'agence a activé la vérification automatique du carnet, le badge **Carnet vérifié** s'applique en même temps. Si ce réglage est désactivé, seul le contrôle est enregistré et l'état de vérification du carnet ne change pas.
 
-### 5. Progression sur les 10 mois (Février à Novembre)
-Le cycle annuel de tontine compte exactement 10 mois d'épargne. Chaque mois nécessite **31 jours de mise** pour être considéré comme validé :
-- Une grille présente les 10 mois de l'année (*Février, Mars, Avril, Mai, Juin, Juillet, Août, Septembre, Octobre, Novembre*).
+### 5. Progression sur les 11 mois (Janvier à Novembre)
+Le cycle annuel de tontine compte 11 mois d'épargne (pour les nouvelles sessions). Chaque mois nécessite **31 jours de mise** pour être considéré comme validé :
+- Une grille présente les 11 mois de l'année (*Janvier, Février, Mars, Avril, Mai, Juin, Juillet, Août, Septembre, Octobre, Novembre*).
 - **Mois validé** : Pastille verte cochée dès que les 31 jours de cotisation sont atteints.
 - **Mois en cours** : Jauge animée montrant l'avancement exact (ex. `21/31 j`).
 - **Mois à venir** : Mois futurs en attente.
 
 ### 6. Synthèse des collectes et pastilles journalières
-Un tableau liste chaque mois. Le mois le plus récent est en haut. Les mois plus anciens suivent, jusqu'à février.
+Un tableau liste chaque mois. Le mois le plus récent est en haut. Les mois plus anciens suivent, jusqu'à janvier.
 - Le nombre de cotisations et le montant total en FCFA.
 - **Des pastilles numérotées** : Chaque pastille représente un jour complet de mise acquis par le membre, calculé d'après sa mise journalière en vigueur.
 
@@ -319,3 +319,15 @@ Lorsqu'un membre d'une session clôturée renonce à la marchandise (déménagem
 2. Le solde disponible est crédité sur le **compte client** avec une référence de pièce de trésorerie (`SOL-TON-…`).
 3. Le membre passe à l'état **Soldé sans livraison** (`SETTLED_NO_DELIVERY`). Lorsque tous les membres d'une session sont livrés ou soldés sans livraison, la session passe automatiquement à l'état **Soldée** (`ENDED`).
 
+
+
+---
+
+## Priorité du crédit échu à la livraison tontine
+
+Lors de la remise des articles d'une session tontine clôturée, si le membre possède un ou plusieurs crédits de vente **échus non soldés** (date de fin dépassée et reste à payer > 0) :
+
+1. La cotisation tontine disponible (après part société) est imputée en priorité sur le crédit échu le plus ancien, puis sur les suivants.
+2. **Si la cotisation ne suffit pas à solder le crédit échu** : l'intégralité du disponible est affectée au crédit ; le membre passe à l'état **Soldé sans livraison** et aucune marchandise tontine n'est remise.
+3. **S'il reste un disponible après règlement du crédit échu** : ce reste devient le plafond d'articles livrables. Si la commande dépasse ce reste, elle doit être réduite avant la remise.
+4. En cas d'annulation de la livraison, le recouvrement issu de la cotisation est extourné et le montant imputé est restitué au disponible du membre.

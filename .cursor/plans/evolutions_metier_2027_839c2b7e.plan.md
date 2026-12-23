@@ -4,16 +4,16 @@ overview: "Plan d’évolution en 4 lots indépendants, tirés de `migration-dev
 todos:
   - id: "lot1-january-session"
     content: "Lot 1 : session annuelle 1er janvier → 30 novembre, contrôle carnet janvier, tests, guide, PR vers migration-develop"
-    status: pending
+    status: completed
   - id: "lot2-secretary-verification"
     content: "Lot 2 : vérification configurable (saisie commande autorisée ou non) + file secrétaire/gestionnaire/admin + garde commande/vente, V127, mobile v50, PR vers migration-develop"
-    status: pending
+    status: completed
   - id: "lot3-article-substitutes"
     content: "Lot 3 : substituts même type, proposition vente/commande/livraison, stock agence sans Articles.stockQuantity, V128, PR vers migration-develop"
-    status: pending
+    status: completed
   - id: "lot4-overdue-credit-tontine"
     content: "Lot 4 : imputation cotisation sur crédit échu à la livraison tontine, V129, récap web/mobile, PR vers migration-develop"
-    status: pending
+    status: completed
 isProject: false
 ---
 

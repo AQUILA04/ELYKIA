@@ -48,6 +48,14 @@ public class CustomerRegistrationService {
     @Value("${bezkoder.app.jwtExpirationMs:86400000}")
     private long jwtExpirationMs;
 
+    private com.optimize.elykia.client.service.ClientSecretaryVerificationGuard secretaryVerificationGuard;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setSecretaryVerificationGuard(
+            com.optimize.elykia.client.service.ClientSecretaryVerificationGuard secretaryVerificationGuard) {
+        this.secretaryVerificationGuard = secretaryVerificationGuard;
+    }
+
     @Transactional
     public CustomerLoginResponse register(CustomerRegisterRequest request) {
         String username = PhoneNormalizer.requireTogoMobile(request.getPhone());
@@ -98,6 +106,9 @@ public class CustomerRegistrationService {
         client.setClientType(ClientType.CLIENT);
         client.setActivationStatus(ClientActivationStatus.PENDING);
         client.setRegistrationSource(ClientRegistrationSource.CUSTOMER_SPACE);
+        client.setSecretaryVerificationStatus(secretaryVerificationGuard != null
+                ? secretaryVerificationGuard.initialStatusForNewClient()
+                : com.optimize.elykia.client.enumeration.SecretaryVerificationStatus.NOT_REQUIRED);
         client.setCreditInProgress(false);
         client.setCreatedBy(username);
         client.setState(State.ENABLED);

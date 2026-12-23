@@ -110,7 +110,7 @@ export class DatabaseService {
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 49; // v49 : Miroir local-first Personnel & Paie (rémunération, barème actif, avances, bulletins)
+    const targetVersion = 51; // v51 : Substituts d'articles (article_substitutes, stock canonique)
     const dbVersion = currentVersion.version ?? 2;
     const isWeb = Capacitor.getPlatform() === 'web';
 
@@ -321,7 +321,8 @@ export class DatabaseService {
             lastRenewedAt TEXT,
             phoneVerifiedWithClient INTEGER DEFAULT 0,
             pendingRenewal INTEGER DEFAULT 0,
-            activeCycleYear INTEGER
+            activeCycleYear INTEGER,
+            secretaryVerificationStatus TEXT DEFAULT 'NOT_REQUIRED'
         );
 
         -- Cache local des règles de validation client (RG-03, hors ligne)
@@ -786,6 +787,14 @@ export class DatabaseService {
             paymentStatus TEXT NOT NULL DEFAULT 'UNPAID',
             authenticityCode TEXT,
             syncedAt TEXT
+        );
+
+        -- Substituts d'articles en rupture (v51)
+        CREATE TABLE IF NOT EXISTS article_substitutes (
+            articleId INTEGER NOT NULL,
+            substituteArticleId INTEGER NOT NULL,
+            sortOrder INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (articleId, substituteArticleId)
         );
 
         -- Parts société saisies hors ligne sur la fiche membre (envoyées à la synchronisation)

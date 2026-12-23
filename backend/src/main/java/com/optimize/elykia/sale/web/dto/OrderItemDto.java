@@ -13,4 +13,6 @@ public class OrderItemDto {
     @NotNull(message = "La quantité ne peut pas être nulle.")
     @Positive(message = "La quantité doit être positive.")
     private Integer quantity;
+
+    private Long substitutedFromArticleId;
 }

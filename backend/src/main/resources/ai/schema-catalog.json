@@ -280,6 +280,11 @@
           "name": "line_margin",
           "type": "double",
           "description": "Marge de la ligne"
+        },
+        {
+          "name": "substituted_from_article_id",
+          "type": "bigint",
+          "description": "Article d origine remplacé par substitution en rupture"
         }
       ]
     },
@@ -502,6 +507,26 @@
             "site",
             "succursale"
           ]
+        },
+        {
+          "name": "secretary_verification_status",
+          "type": "varchar(20)",
+          "description": "Statut de vérification secrétariat (NOT_REQUIRED, PENDING, VERIFIED, REJECTED)"
+        },
+        {
+          "name": "secretary_verified_at",
+          "type": "timestamp",
+          "description": "Date/heure de vérification ou rejet par le secrétariat"
+        },
+        {
+          "name": "secretary_verified_by",
+          "type": "varchar(100)",
+          "description": "Utilisateur ayant vérifié ou rejeté le client"
+        },
+        {
+          "name": "secretary_verification_note",
+          "type": "varchar(500)",
+          "description": "Note ou motif de rejet de vérification secrétariat"
         }
       ]
     },
@@ -1849,6 +1874,11 @@
           "name": "unit_price",
           "type": "double",
           "description": "Prix de vente crédit unitaire"
+        },
+        {
+          "name": "substituted_from_article_id",
+          "type": "bigint",
+          "description": "Article d origine remplacé par substitution sur la commande"
         }
       ],
       "relations": [
@@ -8042,20 +8072,150 @@
     {
       "name": "article_warehouse_reservation",
       "description": "Origine des quantités réservées au magasin (somme des lignes quantity > 0 d'un article = articles.reserved_quantity). UNATTRIBUTED = réserve déjà en place, sans opération ouverte connue.",
-      "synonyms": ["réservation article", "stock réservé"],
+      "synonyms": [
+        "réservation article",
+        "stock réservé"
+      ],
       "columns": [
-        { "name": "id", "type": "bigint", "description": "Identifiant" },
-        { "name": "article_id", "type": "bigint", "description": "Article réservé" },
-        { "name": "quantity", "type": "integer", "description": "Quantité encore réservée" },
-        { "name": "source_type", "type": "varchar", "description": "CASH_SALE, COMMERCIAL_STOCK_REQUEST, TRANSFER, CUSTOMER_ORDER ou UNATTRIBUTED" },
-        { "name": "source_id", "type": "bigint", "description": "Identifiant de la vente, demande, transfert ou commande" },
-        { "name": "reference", "type": "varchar", "description": "Référence de l'opération" },
-        { "name": "commercial", "type": "varchar", "description": "Commercial ou auteur de la vente" },
-        { "name": "client_name", "type": "varchar", "description": "Client" },
-        { "name": "reserved_at", "type": "timestamp", "description": "Date de la réservation" }
+        {
+          "name": "id",
+          "type": "bigint",
+          "description": "Identifiant"
+        },
+        {
+          "name": "article_id",
+          "type": "bigint",
+          "description": "Article réservé"
+        },
+        {
+          "name": "quantity",
+          "type": "integer",
+          "description": "Quantité encore réservée"
+        },
+        {
+          "name": "source_type",
+          "type": "varchar",
+          "description": "CASH_SALE, COMMERCIAL_STOCK_REQUEST, TRANSFER, CUSTOMER_ORDER ou UNATTRIBUTED"
+        },
+        {
+          "name": "source_id",
+          "type": "bigint",
+          "description": "Identifiant de la vente, demande, transfert ou commande"
+        },
+        {
+          "name": "reference",
+          "type": "varchar",
+          "description": "Référence de l'opération"
+        },
+        {
+          "name": "commercial",
+          "type": "varchar",
+          "description": "Commercial ou auteur de la vente"
+        },
+        {
+          "name": "client_name",
+          "type": "varchar",
+          "description": "Client"
+        },
+        {
+          "name": "reserved_at",
+          "type": "timestamp",
+          "description": "Date de la réservation"
+        }
       ],
       "relations": [
-        { "column": "article_id", "refTable": "articles", "refColumn": "id" }
+        {
+          "column": "article_id",
+          "refTable": "articles",
+          "refColumn": "id"
+        }
+      ]
+    },
+    {
+      "name": "article_substitute",
+      "description": "Liens ordonnés de substitution entre articles de même type (V128)",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "description": "Identifiant"
+        },
+        {
+          "name": "article_id",
+          "type": "bigint",
+          "description": "Article d origine"
+        },
+        {
+          "name": "substitute_article_id",
+          "type": "bigint",
+          "description": "Article substitut de même type"
+        },
+        {
+          "name": "sort_order",
+          "type": "integer",
+          "description": "Ordre de proposition"
+        }
+      ]
+    },
+    {
+      "name": "tontine_credit_settlement",
+      "description": "Journal des imputations de cotisations tontine sur les crédits échus à la livraison (V129)",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "description": "Identifiant"
+        },
+        {
+          "name": "tontine_member_id",
+          "type": "bigint",
+          "description": "Membre tontine"
+        },
+        {
+          "name": "credit_id",
+          "type": "bigint",
+          "description": "Crédit échu imputé"
+        },
+        {
+          "name": "tontine_delivery_id",
+          "type": "bigint",
+          "description": "Livraison tontine associée"
+        },
+        {
+          "name": "amount",
+          "type": "numeric(19,2)",
+          "description": "Montant imputé en FCFA"
+        },
+        {
+          "name": "recovery_timeline_id",
+          "type": "bigint",
+          "description": "Écriture de recouvrement associée"
+        },
+        {
+          "name": "settled_at",
+          "type": "timestamp",
+          "description": "Date/heure d imputation"
+        },
+        {
+          "name": "settled_by",
+          "type": "varchar(120)",
+          "description": "Auteur de la remise"
+        },
+        {
+          "name": "reversed",
+          "type": "boolean",
+          "description": "Vrai si extourné suite à annulation"
+        },
+        {
+          "name": "reversed_at",
+          "type": "timestamp",
+          "description": "Date/heure d extourne"
+        },
+        {
+          "name": "reversed_by",
+          "type": "varchar(120)",
+          "description": "Auteur de l extourne"
+        }
       ]
     }
   ],

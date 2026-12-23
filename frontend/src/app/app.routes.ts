@@ -92,6 +92,7 @@ export const APP_ROUTES: Routes = [
           permissions: {
             only: [
               'ROLE_VALIDATE_CLIENT_REGISTRATION',
+              'ROLE_VERIFY_CLIENT',
               'ROLE_CONSULT_CLIENT',
               'ROLE_EDIT_CLIENT',
               'ROLE_ADMIN',

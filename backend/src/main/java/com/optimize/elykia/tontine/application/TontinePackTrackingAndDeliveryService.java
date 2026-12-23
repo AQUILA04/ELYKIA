@@ -42,6 +42,13 @@ public class TontinePackTrackingAndDeliveryService {
     private final TontineSettings settings;
     private final Clock clock;
 
+    private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setWarehouseStockPort(com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort) {
+        this.warehouseStockPort = warehouseStockPort;
+    }
+
     /**
      * Suivi de collecte des membres inscrits en formule Pack (RG-16 à RG-19, CH-05 A).
      * Trie les membres « En retard » (`BEHIND`) en tête pour prioriser la tournée terrain (PU-07).
@@ -164,10 +171,7 @@ public class TontinePackTrackingAndDeliveryService {
             int maxQty = entry.getValue()[0];
             int probableQty = entry.getValue()[1];
             Articles article = articlesById.get(articleId);
-            int warehouseAvail = article != null
-                    ? Math.max(0, (article.getStockQuantity() != null ? article.getStockQuantity() : 0)
-                    - (article.getReservedQuantity() != null ? article.getReservedQuantity() : 0))
-                    : 0;
+            int warehouseAvail = resolveWarehouseAvailable(agencyId, articleId);
             int toBuy = Math.max(0, probableQty - warehouseAvail);
 
             if (persist) {
@@ -444,16 +448,27 @@ public class TontinePackTrackingAndDeliveryService {
                 "L'article d'origine (#" + articleId + ") ne figure pas dans cette livraison.");
     }
 
-    private static void assertReplacementStockAvailable(Articles replacement, int requiredQty) {
-        if (replacement.getStockQuantity() != null) {
-            int reserved = replacement.getReservedQuantity() != null ? replacement.getReservedQuantity() : 0;
-            int available = replacement.getStockQuantity() - reserved;
-            if (available < requiredQty) {
-                throw new CustomValidationException(
-                        "Stock insuffisant pour l'article de remplacement « " + replacement.getName()
-                                + " » (disponible : " + Math.max(0, available) + ", requis : " + requiredQty + ").");
-            }
+    private void assertReplacementStockAvailable(Articles replacement, int requiredQty) {
+        if (warehouseStockPort == null || replacement == null || replacement.getId() == null) {
+            return;
         }
+        Long agencyId = com.optimize.common.securities.security.agency.AgencyContext.getCurrentAgencyId();
+        int available = resolveWarehouseAvailable(agencyId, replacement.getId());
+        if (available < requiredQty) {
+            throw new CustomValidationException(
+                    "Stock insuffisant pour l'article de remplacement « " + replacement.getName()
+                            + " » (disponible : " + Math.max(0, available) + ", requis : " + requiredQty + ").");
+        }
+    }
+
+    private int resolveWarehouseAvailable(Long agencyId, Long articleId) {
+        if (warehouseStockPort == null || articleId == null) {
+            return 0;
+        }
+        if (agencyId != null) {
+            return Math.max(0, warehouseStockPort.getAvailableQuantity(agencyId, articleId));
+        }
+        return Math.max(0, warehouseStockPort.getTotalAvailableAcrossAgencies(articleId));
     }
 
     private static void assertMemberAgency(TontineMember member, Long callerAgencyId) {

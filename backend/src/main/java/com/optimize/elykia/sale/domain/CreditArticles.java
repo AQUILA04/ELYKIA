@@ -40,6 +40,9 @@ public class CreditArticles extends Auditable<String> {
 
     private Long tontineItemId;
 
+    @Column(name = "substituted_from_article_id")
+    private Long substitutedFromArticleId;
+
     /** Remise caisse de la ligne (brut − net), accordée avec la permission de remise caisse. Null hors caisse. */
     @Column(name = "discount_amount")
     private Double discountAmount;

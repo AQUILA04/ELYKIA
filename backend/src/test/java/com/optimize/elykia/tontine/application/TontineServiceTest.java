@@ -126,7 +126,7 @@ class TontineServiceTest {
 
         assertEquals(10L, result.getId());
         assertEquals(currentYear, result.getYear());
-        assertEquals(LocalDate.of(currentYear, 2, 1), result.getStartDate());
+        assertEquals(LocalDate.of(currentYear, 1, 1), result.getStartDate());
         assertEquals(LocalDate.of(currentYear, 11, 30), result.getEndDate());
         assertEquals(TontineSessionStatus.ACTIVE, result.getStatus());
         assertEquals("Session annuelle " + currentYear, result.getName());
@@ -136,16 +136,20 @@ class TontineServiceTest {
     }
 
     @Test
-    void ensureAnnualSession_doesNotRecreateWhenPresent() {
+    void ensureAnnualSession_doesNotRecreateWhenPresentAndPreservesFebruaryStartDate() {
         int year = LocalDate.now().getYear();
         TontineSession existing = session(7L, year, TontineSessionStatus.ACTIVE);
         existing.setKind(TontineSessionKind.ANNUAL);
+        existing.setStartDate(LocalDate.of(year, 2, 1));
+        existing.setEndDate(LocalDate.of(year, 11, 30));
         when(tontineSessionRepository.findByYearAndKind(year, TontineSessionKind.ANNUAL))
                 .thenReturn(Optional.of(existing));
 
         TontineSession result = service.ensureAnnualSession(year);
 
         assertEquals(7L, result.getId());
+        assertEquals(LocalDate.of(year, 2, 1), result.getStartDate());
+        assertEquals(LocalDate.of(year, 11, 30), result.getEndDate());
         verify(tontineSessionRepository, never()).save(any());
     }
 

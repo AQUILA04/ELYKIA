@@ -1,12 +1,14 @@
 # Contexte actif
 
-Arrêt au **2026-12-22** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
+Arrêt au **2026-12-23** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
 
 ## Versions en tête
 
-- Frontend **3.31.2** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.48.1** (`1.63.0` sur `main`, Flyway `V126`, 21 modules Modulith) — Mobile **3.9.1** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2, SQLite `v49`) — Espace client **0.25.2** (2026-12-22).
+- Frontend **3.32.0** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.49.0** (`1.63.0` sur `main`, Flyway `V129`, 21 modules Modulith) — Mobile **3.10.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2, SQLite `v51`) — Espace client **0.25.2** (2026-12-23).
 
 ## Travail en cours
+
+- **Évolutions métier 2027 — Lots 1 à 4 livrés (2026-12-23, branche `feature/evolutions-metier-2027`, Backend `2.49.0`, Frontend `3.32.0`, Mobile `3.10.0`, Flyway `V127`–`V129`, SQLite `v50`–`v51`)** : (1) session annuelle tontine 1er janvier → 30 novembre (`MAX_MONTHS = 11`, contrôle carnet `1..11`, grille 11 mois) ; (2) vérification secrétariat configurable (`CLIENT_SECRETARY_VERIFICATION_REQUIRED`, `CLIENT_ORDER_ALLOWED_BEFORE_VERIFICATION`, `ROLE_VERIFY_CLIENT` pour `SECRETARY`/`GESTIONNAIRE`/`ADMIN`/`SUPER_ADMIN`, garde `ClientSecretaryVerificationGuard`, file `/client-registrations/verify`, SQLite `v50`) ; (3) substituts d'articles même `Articles.type` (`V128`, `article_substitute`, `substituted_from_article_id`, stock canonique agence/commercial, suppression des lectures `Articles.getStockQuantity()`/`getReservedQuantity()` + garde-fou `ArticleStockQuantityUsageTest`, picker web + SQLite `v51`) ; (4) crédit échu prioritaire à la livraison tontine (`V129`, `tontine_credit_settlement`, `RecoverySource.TONTINE_CONTRIBUTION`, `OverdueCreditQueryPort` dans `sale :: api`, prévisualisation web + garde hors ligne mobile). Plan : `.cursor/plans/evolutions_metier_2027_839c2b7e.plan.md`.
 
 - **Design espace client (2026-12-22, branche `feat/customer-space-desktop-redesign`, Customer-space `0.25.2`, Backend `2.48.1`)** : structure des maquettes commune à toutes les entreprises ; couleurs, logo et pack restent ceux de la charte. Web ≥ 1024 px : menu latéral, barre de recherche, **Accueil** et **Tableau de bord**. Téléphone : en-tête navy, onglets **Accueil**, **Tableau**, **Tontine**, **Crédits**, **Profil**. **Aide & Support** : Service Client Direct, agence, FAQ, **Envoyer la demande**. Après connexion : `/home`. Montants et parcours restent ceux de l’API (pas de livraison à domicile, pas d’édition de profil). Plans : `.cursor/plans/espace_client_desktop_3db60138.plan.md`, `.cursor/plans/customer_space_desktop_mockup_layout.plan.md`, `.cursor/plans/customer_space_mobile_mockup_layout.plan.md`.
 - **Branding multi-entreprises (2026-12-21)** : une install par entreprise. Pack `deploy/companies/amenouveve-yaveh/`. Runtime depuis `company_profile` ; APK launcher, icônes et splash figés au build. Distribution MinIO `{slug}-customer|mobile-…apk`. Guide et RAG substitués au build. Plan : `.cursor/plans/branding_multi_entreprises_15e499ad.plan.md`.

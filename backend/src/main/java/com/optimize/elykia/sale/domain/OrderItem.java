@@ -32,4 +32,7 @@ public class OrderItem extends BaseEntity<String> {
 
     @Column(nullable = false)
     private Double unitPrice;
+
+    @Column(name = "substituted_from_article_id")
+    private Long substitutedFromArticleId;
 }

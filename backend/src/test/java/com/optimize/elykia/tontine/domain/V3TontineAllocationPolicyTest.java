@@ -218,4 +218,14 @@ class V3TontineAllocationPolicyTest {
         assertEquals(11500.0, TontineMoney.toDouble(member.getAvailableContribution()), 0.01);
         assertEquals(14000.0, TontineMoney.toDouble(member.getTotalContribution()), 0.01);
     }
+
+    @Test
+    void januaryCollectionTakesOneSocietyShareOnFirstDay() {
+        TontineMember member = buildMember(LocalDate.of(year, 1, 1), 1000.0);
+        policy.recalculateMemberFromCollections(member, new ArrayList<>(List.of(
+                collection(member, LocalDate.of(year, 1, 2), 1000.0))));
+        assertEquals(1000.0, TontineMoney.toDouble(member.getSocietyShare()), 0.01);
+        assertEquals(0.0, TontineMoney.toDouble(member.getAvailableContribution()), 0.01);
+        assertEquals(1000.0, TontineMoney.toDouble(member.getTotalContribution()), 0.01);
+    }
 }

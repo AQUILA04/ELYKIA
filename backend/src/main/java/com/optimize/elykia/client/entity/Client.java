@@ -229,6 +229,32 @@ public class Client extends Auditable<String> {
     @Column(name = "active_cycle_year")
     private Integer activeCycleYear;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "secretary_verification_status", nullable = false, length = 20)
+    private com.optimize.elykia.client.enumeration.SecretaryVerificationStatus secretaryVerificationStatus =
+            com.optimize.elykia.client.enumeration.SecretaryVerificationStatus.NOT_REQUIRED;
+
+    @Column(name = "secretary_verified_at")
+    private java.time.LocalDateTime secretaryVerifiedAt;
+
+    @Column(name = "secretary_verified_by", length = 100)
+    private String secretaryVerifiedBy;
+
+    @Column(name = "secretary_verification_note", length = 500)
+    private String secretaryVerificationNote;
+
+    public boolean isSecretaryVerificationPending() {
+        return com.optimize.elykia.client.enumeration.SecretaryVerificationStatus.PENDING.equals(secretaryVerificationStatus);
+    }
+
+    public boolean isSecretaryVerificationRejected() {
+        return com.optimize.elykia.client.enumeration.SecretaryVerificationStatus.REJECTED.equals(secretaryVerificationStatus);
+    }
+
+    public boolean isSecretaryVerificationBlocking() {
+        return isSecretaryVerificationPending() || isSecretaryVerificationRejected();
+    }
+
     public Long getAccountId() {
         if (Objects.nonNull(account)) {
             return account.getId();

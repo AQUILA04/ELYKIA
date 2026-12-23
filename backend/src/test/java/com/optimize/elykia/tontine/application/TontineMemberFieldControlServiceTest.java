@@ -102,15 +102,37 @@ class TontineMemberFieldControlServiceTest {
 
     @Test
     void create_rejectsMonthOutsideTontineCalendar() {
-        CreateTontineMemberFieldControlDto request = request("CTRL-001", month(2026, 1, "COM003", 25_000.0));
+        CreateTontineMemberFieldControlDto request = request("CTRL-001", month(2026, 12, "COM003", 25_000.0));
         when(repository.existsByReference("CTRL-001")).thenReturn(false);
         when(tontineMemberRepository.findById(10L)).thenReturn(Optional.of(member(10L, "COM003")));
 
         CustomValidationException exception = assertThrows(CustomValidationException.class,
                 () -> service.create(10L, request));
-        assertEquals("Le mois 1 n'est pas un mois de session tontine (février–novembre).", exception.getMessage());
+        assertEquals("Le mois 12 n'est pas un mois de session tontine (janvier–novembre).", exception.getMessage());
         verify(tontineCollectionRepository, never())
                 .findByTontineMember_IdAndStateOrderByCollectionDateAscIdAsc(10L, State.ENABLED);
+    }
+
+    @Test
+    void create_acceptsJanuaryInFallbackCalendar() {
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("RM001", "N/A", List.of()));
+        CreateTontineMemberFieldControlDto request = request("CTRL-JAN-001", month(2027, 1, "COM003", 10_000.0));
+        when(repository.existsByReference("CTRL-JAN-001")).thenReturn(false);
+        when(tontineMemberRepository.findById(10L)).thenReturn(Optional.of(member(10L, "COM003")));
+        when(tontineCollectionRepository.findByTontineMember_IdAndStateOrderByCollectionDateAscIdAsc(10L, State.ENABLED))
+                .thenReturn(List.of());
+        when(repository.save(any(TontineMemberFieldControl.class))).thenAnswer(inv -> {
+            TontineMemberFieldControl c = inv.getArgument(0);
+            c.setId(99L);
+            return c;
+        });
+
+        TontineMemberFieldControlDto result = service.create(10L, request);
+
+        assertEquals(99L, result.getId());
+        assertEquals(1, result.getLines().size());
+        assertEquals(1, result.getLines().get(0).getMonth());
     }
 
     @Test

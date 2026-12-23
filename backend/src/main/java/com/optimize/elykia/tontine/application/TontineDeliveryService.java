@@ -91,10 +91,17 @@ public class TontineDeliveryService {
 
     private BusinessMetricsPublisher metricsPublisher;
     private java.time.Clock clock = java.time.Clock.systemDefaultZone();
+    private TontineOverdueCreditSettlementService overdueCreditSettlementService;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setMetricsPublisher(BusinessMetricsPublisher metricsPublisher) {
         this.metricsPublisher = metricsPublisher;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setOverdueCreditSettlementService(
+            TontineOverdueCreditSettlementService overdueCreditSettlementService) {
+        this.overdueCreditSettlementService = overdueCreditSettlementService;
     }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -547,6 +554,33 @@ public class TontineDeliveryService {
                 "La remise n'est possible qu'une fois la session clôturée.");
 
         java.math.BigDecimal available = TontineMoney.of(member.getAvailableContribution());
+        if (overdueCreditSettlementService != null) {
+            String actor = "system";
+            try {
+                if (userService != null && userService.getCurrentUser() != null) {
+                    actor = userService.getCurrentUser().getUsername();
+                }
+            } catch (Exception ignored) {
+                // fallback to system
+            }
+            var settlement = overdueCreditSettlementService.settleOverdueCreditsAtDelivery(member, delivery, actor);
+            available = settlement.remainingForDelivery();
+            if (settlement.fullyConsumedByOverdueCredit()) {
+                delivery.setRemainingBalance(TontineMoney.ZERO);
+                deliveryRepository.save(delivery);
+                member.setDeliveryStatus(TontineMemberDeliveryStatus.SETTLED_NO_DELIVERY);
+                memberRepository.save(member);
+                TontineSession session = sessionRepository.findById(member.getTontineSession().getId())
+                        .orElseThrow(() -> new ResourceNotFoundException("Tontine Session non trouvée pour le membre."));
+                boolean allTerminal = !session.getMembers().isEmpty() && session.getMembers().stream()
+                        .allMatch(m -> m.getDeliveryStatus() != null && m.getDeliveryStatus().isTerminal());
+                if (allTerminal) {
+                    session.setStatus(TontineSessionStatus.ENDED);
+                    sessionRepository.save(session);
+                }
+                return mapToDto(delivery);
+            }
+        }
         java.math.BigDecimal total = com.optimize.elykia.tontine.domain.TontineMoney.of(delivery.getTotalAmount());
         if (TontineProjectedBalanceCalculator.exceeds(total, available)) {
             java.math.BigDecimal shortage = com.optimize.elykia.tontine.domain.TontineMoney.subtract(total, available);
