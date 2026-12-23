@@ -85,6 +85,21 @@ public class ArticlesService extends GenericService<Articles, Long> {
         this.inventoryWarehouseGuard = inventoryWarehouseGuard;
     }
 
+    private ArticleSubstituteService articleSubstituteService;
+    private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setArticleSubstituteService(
+            @org.springframework.context.annotation.Lazy ArticleSubstituteService articleSubstituteService) {
+        this.articleSubstituteService = articleSubstituteService;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setWarehouseStockPort(
+            @org.springframework.context.annotation.Lazy com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort) {
+        this.warehouseStockPort = warehouseStockPort;
+    }
+
     private void assertWarehouseStockMutable() {
         if (inventoryWarehouseGuard != null) {
             inventoryWarehouseGuard.assertWarehouseStockMutable();
@@ -217,8 +232,9 @@ public class ArticlesService extends GenericService<Articles, Long> {
         dto.setId(id);
         Articles articles = articlesMapper.toEntity(dto);
         Articles oldOne = getById(id);
-        articles.setStockQuantity(oldOne.getStockQuantity());
-        articles.setReservedQuantity(oldOne.getReservedQuantity());
+        if (articleSubstituteService != null) {
+            articleSubstituteService.assertTypeChangeCompatible(id, oldOne.getType(), articles.getType());
+        }
         articles.setCreatedBy(oldOne.getCreatedBy());
         articles.setState(oldOne.getState());
         articles.setCreatedDate(oldOne.getCreatedDate());
@@ -646,7 +662,7 @@ public class ArticlesService extends GenericService<Articles, Long> {
                     .map(a -> new BusinessMetricsPublisher.ArticleStockMetricRow(
                             a.getId(),
                             a.getCommercialName(),
-                            a.getStockQuantity() != null ? a.getStockQuantity() : 0,
+                            warehouseStockPort != null ? warehouseStockPort.getTotalOnHandAcrossAgencies(a.getId()) : 0,
                             a.getReorderPoint()))
                     .toList();
             metricsPublisher.setLowStockArticleRows(lowRows);

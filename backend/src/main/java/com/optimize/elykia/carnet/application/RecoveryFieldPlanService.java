@@ -79,7 +79,7 @@ public class RecoveryFieldPlanService {
     private static final long BYTES_PER_LATE_CREDIT_ESTIMATE = 8_000L;
     private static final long BYTES_PER_TONTINE_MEMBER_ESTIMATE = 3_000L;
     private static final List<Integer> TONTINE_CALENDAR_MONTHS =
-            List.of(2, 3, 4, 5, 6, 7, 8, 9, 10, 11);
+            List.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11);
 
     private final RecoveryFieldDayPlanRepository planRepository;
     private final CreditLateService creditLateService;

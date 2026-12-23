@@ -228,7 +228,7 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
 
     @Test
     void orderCeilingIsEnforcedOnCreationAndOnModification() {
-        // Given: a member of a past session whose stake projects a 3 000 FCFA ceiling (10 months x 30 days x 10).
+        // Given: a member of a past session whose stake projects a 3 300 FCFA ceiling (11 months x 30 days x 10).
         ensureSocietyShareVersionV2();
         when(userService.getCurrentUser()).thenReturn(currentUser);
         when(currentUser.getUsername()).thenReturn(COLLECTOR);
@@ -246,7 +246,7 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
                 com.optimize.common.entities.exception.CustomValidationException.class,
                 () -> tontineDeliveryService.createDelivery(tooLarge));
         assertTrue(refusedCreation.getMessage().contains("4 000 FCFA"), refusedCreation.getMessage());
-        assertTrue(refusedCreation.getMessage().contains("plafond de ce membre (3 000 FCFA) de 1 000 FCFA"),
+        assertTrue(refusedCreation.getMessage().contains("plafond de ce membre (3 300 FCFA) de 700 FCFA"),
                 refusedCreation.getMessage());
         entityManager.clear();
         assertTrue(deliveryRepository.findByTontineMemberId(member.getId()).isEmpty());
@@ -264,7 +264,7 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
         com.optimize.common.entities.exception.CustomValidationException refusedEdit = org.junit.jupiter.api.Assertions.assertThrows(
                 com.optimize.common.entities.exception.CustomValidationException.class,
                 () -> tontineDeliveryService.replaceItems(created.getId(), List.of(doubled)));
-        assertTrue(refusedEdit.getMessage().contains("dépasse le plafond de ce membre (3 000 FCFA) de 1 000 FCFA"),
+        assertTrue(refusedEdit.getMessage().contains("dépasse le plafond de ce membre (3 300 FCFA) de 700 FCFA"),
                 refusedEdit.getMessage());
         entityManager.clear();
         TontineDelivery unchanged = deliveryRepository.findByTontineMemberId(member.getId()).orElseThrow();

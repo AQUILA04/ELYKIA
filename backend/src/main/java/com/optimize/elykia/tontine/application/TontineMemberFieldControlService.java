@@ -67,8 +67,8 @@ public class TontineMemberFieldControlService {
      * en plus des commerciaux qui ont déjà encaissé, lorsque le total membre du mois &gt; 0.
      */
     static final int MAX_EXTRA_CARNET_LINES_PER_MONTH = 2;
-    /** Mois calendaires de la session tontine : février (2) → novembre (11). */
-    private static final Set<Integer> TONTINE_CALENDAR_MONTHS = Set.of(2, 3, 4, 5, 6, 7, 8, 9, 10, 11);
+    /** Mois calendaires de la session tontine : janvier (1) → novembre (11). */
+    private static final Set<Integer> TONTINE_CALENDAR_MONTHS = Set.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11);
 
     private final TontineMemberFieldControlRepository repository;
     private final TontineMemberRepository tontineMemberRepository;
@@ -584,7 +584,7 @@ public class TontineMemberFieldControlService {
         if (session == null || session.getStartDate() == null || session.getEndDate() == null) {
             if (month == null || !TONTINE_CALENDAR_MONTHS.contains(month)) {
                 throw new CustomValidationException(
-                        "Le mois " + month + " n'est pas un mois de session tontine (février–novembre).");
+                        "Le mois " + month + " n'est pas un mois de session tontine (janvier–novembre).");
             }
             return;
         }

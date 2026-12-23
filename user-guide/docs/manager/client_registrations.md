@@ -63,3 +63,14 @@ Un nouveau client qui saisit un numéro encore inconnu :
 - **Dans l’Espace Client** : un client dont le dossier est **Dormant** ou **Archivé** voit un bandeau d’information l’invitant à mettre à jour son dossier auprès de son commercial ou de son agence. Il conserve la **consultation** de ses achats, tontines et encaissements en cours, mais les nouvelles commandes, adhésions tontine et déclarations d’adhésion sont désactivées jusqu’au renouvellement de la fiche.
 - **Archivage par agence (Back-Office)** : depuis le module **Clients**, ouvrez **Archivage des dormants** (`/client/archive`), choisissez une agence, prévisualisez les dossiers dormants et protégés (opérations en cours), téléchargez la liste CSV puis confirmez l’archivage des seuls dossiers sans opération en cours.
 
+
+
+---
+
+## Vérification secrétariat des nouveaux clients
+
+Lorsque le paramètre général `CLIENT_SECRETARY_VERIFICATION_REQUIRED` est activé, chaque nouveau client (saisi par le personnel web/mobile ou inscrit depuis l'espace client) est placé dans la file **Clients > Clients à vérifier**.
+
+- **Actions disponibles** : **Vérifier** (autorise la validation de commande et la vente ; pour une inscription espace client, active le dossier dans le même acte) ou **Rejeter** (motif obligatoire).
+- **Profils habilités** : le secrétariat, le gestionnaire, l'administrateur et le super-administrateur accèdent directement à **Clients > Clients à vérifier** et disposent des mêmes boutons **Vérifier** et **Rejeter**.
+- **Saisie de commande avant vérification** : le paramètre `CLIENT_ORDER_ALLOWED_BEFORE_VERIFICATION` (actif par défaut) autorise la saisie de commande tant que le client est en attente, tout en bloquant l'acceptation, le passage à prête et la vente. S'il est désactivé, même la saisie de commande est bloquée jusqu'à vérification.

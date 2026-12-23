@@ -239,7 +239,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
                     : baseCode;
             newSession.setCode(code);
             newSession.setKind(TontineSessionKind.ANNUAL);
-            newSession.setStartDate(LocalDate.of(year, 2, 1));
+            newSession.setStartDate(LocalDate.of(year, 1, 1));
             newSession.setEndDate(LocalDate.of(year, 11, 30));
             newSession.setStatus(TontineSessionStatus.ACTIVE);
             newSession.setAutoCloseEnabled(Boolean.TRUE);

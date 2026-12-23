@@ -53,14 +53,29 @@ public class LegacyStockValuationAdapter {
                 .build();
     }
 
+    private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setWarehouseStockPort(
+            @org.springframework.context.annotation.Lazy com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort) {
+        this.warehouseStockPort = warehouseStockPort;
+    }
+
     public double getStockValuation(Articles article) {
-        int qty = article.getStockQuantity() != null ? article.getStockQuantity() : 0;
+        int qty = resolveOnHand(article);
         return qty * article.getPurchasePrice();
     }
 
     public double getEstimatedMargin(Articles article, double salePrice) {
-        int qty = article.getStockQuantity() != null ? article.getStockQuantity() : 0;
+        int qty = resolveOnHand(article);
         return qty * (salePrice - article.getPurchasePrice());
+    }
+
+    private int resolveOnHand(Articles article) {
+        if (article == null || article.getId() == null || warehouseStockPort == null) {
+            return 0;
+        }
+        return warehouseStockPort.getTotalOnHandAcrossAgencies(article.getId());
     }
 
     public double resolveEntryUnitPrice(Articles article, Double requestedUnitPrice) {

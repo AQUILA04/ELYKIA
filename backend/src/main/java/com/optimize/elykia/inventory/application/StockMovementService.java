@@ -60,7 +60,14 @@ public class StockMovementService extends GenericService<StockMovement, Long> {
     public StockMovement recordMovement(Articles article, MovementType type, Integer quantity,
             String reason, String performedBy, Long relatedCreditId, Double unitCost,
             ArticleHistoryContext historyContext) {
-        int stockBefore = article.getStockQuantity() != null ? article.getStockQuantity() : 0;
+        int stockBefore = 0;
+        if (warehouseStockService != null && article != null && article.getId() != null) {
+            Long agencyId = warehouseStockService.resolveAgencyId(null);
+            var pos = warehouseStockService.getPositionView(agencyId, article.getId());
+            if (pos != null && pos.getOnHandQuantity() != null) {
+                stockBefore = pos.getOnHandQuantity();
+            }
+        }
         int stockAfter;
         if (type == MovementType.ENTRY || type == MovementType.RETURN || type == MovementType.INVENTORY_ADJUSTMENT) {
             stockAfter = stockBefore + quantity;
@@ -123,7 +130,8 @@ public class StockMovementService extends GenericService<StockMovement, Long> {
                 ledgerEntry.setQuantityDelta(after - before);
                 ledgerEntry.setOnHandBefore(Math.max(0, before));
                 ledgerEntry.setOnHandAfter(Math.max(0, after));
-                int reserved = article.getReservedQuantity() != null ? article.getReservedQuantity() : 0;
+                var posView = warehouseStockService.getPositionView(agencyId, article.getId());
+                int reserved = posView != null && posView.getReservedQuantity() != null ? posView.getReservedQuantity() : 0;
                 ledgerEntry.setReservedBefore(Math.max(0, reserved));
                 ledgerEntry.setReservedAfter(Math.max(0, reserved));
                 ledgerEntry.setUnitCost(movement.getUnitCost());

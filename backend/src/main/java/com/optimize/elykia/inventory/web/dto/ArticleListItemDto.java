@@ -92,8 +92,8 @@ public record ArticleListItemDto(
             return null;
         }
         State articleState = article.getState();
-        int effectiveOnHand = onHandQty != null ? onHandQty : (article.getStockQuantity() != null ? article.getStockQuantity() : 0);
-        int effectiveReserved = reservedQty != null ? reservedQty : (article.getReservedQuantity() != null ? article.getReservedQuantity() : 0);
+        int effectiveOnHand = onHandQty != null ? onHandQty : 0;
+        int effectiveReserved = reservedQty != null ? reservedQty : 0;
         int effectiveAvailable = Math.max(0, effectiveOnHand - effectiveReserved);
         int effectiveShortage = shortageQty != null ? shortageQty : 0;
         return new ArticleListItemDto(

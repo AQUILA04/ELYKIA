@@ -14,7 +14,9 @@ public enum RecoverySource {
     RECOVERY_MANAGER(true, true, true),
     MOBILE_MONEY(true, true, true),
     FIELD_CONTROL_ECART(false, false, false),
-    INITIAL_SALE(false, false, true);
+    INITIAL_SALE(false, false, true),
+    /** Imputation d'une cotisation tontine déjà encaissée sur un crédit échu à la livraison. */
+    TONTINE_CONTRIBUTION(false, false, false);
 
     private final boolean requiresCollectorOwnershipCheck;
     private final boolean supportsAutoReliquatClosure;

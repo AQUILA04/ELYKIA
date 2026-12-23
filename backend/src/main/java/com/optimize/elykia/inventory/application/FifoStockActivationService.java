@@ -27,6 +27,14 @@ public class FifoStockActivationService {
     private final FifoStockValuationService fifoStockValuationService;
     private final StockValuationFacade stockValuationFacade;
 
+    private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setWarehouseStockPort(
+            @org.springframework.context.annotation.Lazy com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort) {
+        this.warehouseStockPort = warehouseStockPort;
+    }
+
     public Map<String, Object> activate() {
         if (!stockValuationFacade.isFifoEnabled()) {
             throw new CustomValidationException(
@@ -43,7 +51,9 @@ public class FifoStockActivationService {
             Articles article = articlesRepository.findByIdForUpdate(articleRef.getId())
                     .orElse(articleRef);
 
-            int stockQty = article.getStockQuantity() != null ? article.getStockQuantity() : 0;
+            int stockQty = warehouseStockPort != null
+                    ? warehouseStockPort.getTotalOnHandAcrossAgencies(article.getId())
+                    : 0;
             int openLotQty = remainingLotQuantity(article.getId());
             if (openLotQty == stockQty) {
                 skippedArticles++;

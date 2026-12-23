@@ -111,6 +111,8 @@ public class UserPermissionConstant {
 
     /** Validation des auto-inscriptions espace client. */
     public static final String VALIDATE_CLIENT_REGISTRATION = "ROLE_VALIDATE_CLIENT_REGISTRATION";
+    /** Vérification secrétaire des nouveaux clients (SECRETARY, GESTIONNAIRE, ADMIN, SUPER_ADMIN). */
+    public static final String VERIFY_CLIENT = "ROLE_VERIFY_CLIENT";
 
     public static final String CONSULT_ORDER = "ROLE_CONSULT_ORDER";
     public static final String EDIT_ORDER = "ROLE_EDIT_ORDER";

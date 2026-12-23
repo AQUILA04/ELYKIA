@@ -17,7 +17,7 @@ import java.time.YearMonth;
 public class TontineProjectedBalanceCalculator {
 
     public static final int NET_DAYS_PER_MONTH = 30;
-    public static final int MAX_MONTHS = 10;
+    public static final int MAX_MONTHS = 11;
     public static final double MONEY_TOLERANCE = 0.001;
 
     private final TontineAmountHistoryHelper amountHelper;

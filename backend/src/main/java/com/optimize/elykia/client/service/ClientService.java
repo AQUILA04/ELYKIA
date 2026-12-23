@@ -109,6 +109,13 @@ public class ClientService extends GenericService<Client, Long> {
         this.rolloverRunRepository = rolloverRunRepository;
     }
 
+    private ClientSecretaryVerificationGuard secretaryVerificationGuard;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setSecretaryVerificationGuard(ClientSecretaryVerificationGuard secretaryVerificationGuard) {
+        this.secretaryVerificationGuard = secretaryVerificationGuard;
+    }
+
     protected ClientService(ClientRepository repository, ClientMapper clientMapper,
             ClientProperties clientProperties,
             ClientAutoInitProperties clientAutoInitProperties, AccountService accountService,
@@ -160,6 +167,9 @@ public class ClientService extends GenericService<Client, Long> {
         }
 
         client.setActivationStatus(classifyNewClient(client, capturedAt));
+        client.setSecretaryVerificationStatus(secretaryVerificationGuard != null
+                ? secretaryVerificationGuard.initialStatusForNewClient()
+                : com.optimize.elykia.client.enumeration.SecretaryVerificationStatus.NOT_REQUIRED);
 
         try {
             ClientRespDto created = persistNewClient(client);

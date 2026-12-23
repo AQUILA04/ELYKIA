@@ -196,6 +196,12 @@ export class MigrationService {
       case 49:
         await this.migrateToV49(db);
         break;
+      case 50:
+        await this.migrateToV50(db);
+        break;
+      case 51:
+        await this.migrateToV51(db);
+        break;
       default:
         console.log(`No migration needed for version ${version}`);
     }
@@ -1302,6 +1308,31 @@ export class MigrationService {
       );
     `);
     await this.log.log('Migration to v49 successful.');
+  }
+
+  private async migrateToV50(db: SQLiteDBConnection): Promise<void> {
+    await this.migrateAddColumnIfMissing(
+      db,
+      'v50',
+      'clients',
+      'secretaryVerificationStatus',
+      "TEXT DEFAULT 'NOT_REQUIRED'"
+    );
+  }
+
+  private async migrateToV51(db: SQLiteDBConnection): Promise<void> {
+    await this.log.log('Running migration to v51: article_substitutes table...');
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS article_substitutes (
+        articleId INTEGER NOT NULL,
+        substituteArticleId INTEGER NOT NULL,
+        sortOrder INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (articleId, substituteArticleId)
+      );
+      CREATE INDEX IF NOT EXISTS idx_article_substitutes_article
+        ON article_substitutes (articleId, sortOrder);
+    `);
+    await this.log.log('Migration to v51 successful.');
   }
 
   private async migrateToV39(db: SQLiteDBConnection): Promise<void> {

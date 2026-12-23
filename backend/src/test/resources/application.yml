@@ -117,6 +117,14 @@ app:
         key: TONTINE_AUTO_CLOSE_ENABLED
         value: true
         description: "Tontine. Active la clôture automatique des sessions à leur date de fin de collecte."
+      init-data[16]:
+        key: CLIENT_SECRETARY_VERIFICATION_REQUIRED
+        value: false
+        description: "Clients. Active la vérification obligatoire des nouveaux clients par le secrétariat avant validation de commande ou vente."
+      init-data[17]:
+        key: CLIENT_ORDER_ALLOWED_BEFORE_VERIFICATION
+        value: true
+        description: "Clients. Si vrai (défaut), la saisie de commande reste autorisée avant la vérification secrétaire (seules la validation et la vente sont bloquées)."
 
 minio:
   endpoint: http://localhost:9000

@@ -27,6 +27,39 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.50.0] — 2026-12-23
+
+### Added
+
+- **Lot 2 — Vérification secrétariat des nouveaux clients (`V131`)** : paramètres `CLIENT_SECRETARY_VERIFICATION_REQUIRED` (`init-data[43]`, défaut `false`) et `CLIENT_ORDER_ALLOWED_BEFORE_VERIFICATION` (`init-data[44]`, défaut `true`), permission `ROLE_VERIFY_CLIENT` (`SECRETARY`, `GESTIONNAIRE`, `ADMIN`, `SUPER_ADMIN` + `ClientVerificationPermissionsInit`), garde `ClientSecretaryVerificationGuard` sur la création/validation/vente de commande et la distribution crédit, file `/api/v1/clients/secretary-verification` cloisonnée par agence (avec activation simultanée des inscriptions espace client).
+- **Lot 3 — Substitution d'articles en rupture (`V132`)** : table `article_substitute` (contrainte même `Articles.type`, blocage du changement de type si liens actifs), colonnes `substituted_from_article_id`, port SPI `CommercialSubstituteAvailabilityPort`, API `/api/v1/articles/{id}/substitutes` (disponibilité lue exclusivement sur le stock canonique agence/commercial), et garde-fou `ArticleStockQuantityUsageTest` interdisant les lectures legacy `Articles.getStockQuantity()` / `getReservedQuantity()`.
+- **Lot 4 — Crédit échu prioritaire à la livraison tontine (`V133`)** : origine `RecoverySource.TONTINE_CONTRIBUTION` (`publishesCollectionEventImmediately = false`), port Modulith `OverdueCreditQueryPort` (`sale :: api`), journal `tontine_credit_settlement`, `TontineOverdueCreditSettlementService` (imputation du plus ancien crédit échu `expected_end_date < today`, passage `SETTLED_NO_DELIVERY` si reste nul, plafond d'articles = reste, extourne à l'annulation) et prévisualisation `GET /api/v1/tontines/members/{memberId}/overdue-credit-preview`.
+- Catalogue IA `schema-catalog.json` enrichi (`V131`–`V133`, 144 tables) et index RAG `user-guide-index.json` régénéré (440 chunks).
+
+### Changed
+
+- **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
+
+## Frontend — [3.33.0] — 2026-12-23
+
+### Added
+
+- **Lot 2 — File Clients à vérifier** : écran standalone Angular 21 `/client-registrations/verify` (`ClientVerificationQueueComponent`, tokens `--ely-*`, 0 hex) accessible via `ROLE_VERIFY_CLIENT` (`SECRETARY`, `GESTIONNAIRE`, `ADMIN`, `SUPER_ADMIN`) avec actions **Vérifier** et **Rejeter**, enregistré dans `app-modules.registry.ts`.
+- **Lot 3 — Sélecteur de substituts** : service `ArticleSubstituteService` et composant standalone `ArticleSubstitutePickerComponent` proposant les substituts de même type disponibles au stock canonique avec leur propre prix.
+- **Lot 4 — Prévisualisation crédit échu tontine** : service `TontineOverdueCreditService` pour le récapitulatif d'imputation à la livraison.
+
+### Changed
+
+- **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
+
+## Mobile — [3.10.0] — 2026-12-23
+
+### Added
+
+- **Lot 2 — Vérification secrétariat (SQLite `v50`)** : colonne locale `clients.secretaryVerificationStatus` (`migrateToV50`) et service `ClientVerificationParamsService` (cache local des paramètres `CLIENT_SECRETARY_VERIFICATION_REQUIRED` et `CLIENT_ORDER_ALLOWED_BEFORE_VERIFICATION` avec gardes hors ligne).
+- **Lot 3 — Substituts d'articles (SQLite `v51`)** : table locale `article_substitutes` (`migrateToV51`) et `LocalArticleSubstituteService` filtrant exclusivement sur `warehouseAvailableQuantity` (jamais sur l'ancien `stockQuantity`).
+- **Lot 4 — Garde hors ligne crédit échu tontine** : `MobileTontineOverdueCreditGuardService` vérifiant le crédit échu auprès du serveur avant remise tontine et bloquant la remise hors ligne tant que le reste crédit n'est pas synchronisé.
+
 ## Backend — [2.49.3] — 2026-12-23
 
 ### Corrigé

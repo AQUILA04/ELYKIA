@@ -26,7 +26,7 @@ public class TontineMemberFieldControlLine extends BaseEntity<String> {
     @Column(name = "year", nullable = false)
     private Integer year;
 
-    /** Mois calendaire 1–12 (février = 2 … novembre = 11 pour la session tontine). */
+    /** Mois calendaire 1–12 (janvier = 1 … novembre = 11 pour la session tontine). */
     @Column(name = "month", nullable = false)
     private Integer month;
 

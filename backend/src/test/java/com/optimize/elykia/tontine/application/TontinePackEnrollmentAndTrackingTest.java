@@ -252,6 +252,10 @@ class TontinePackEnrollmentAndTrackingTest {
         art.setStockQuantity(1);
         art.setReservedQuantity(0);
 
+        var warehouseStockPort = mock(com.optimize.elykia.inventory.api.WarehouseStockPort.class);
+        when(warehouseStockPort.getTotalAvailableAcrossAgencies(100L)).thenReturn(1);
+        trackingService.setWarehouseStockPort(warehouseStockPort);
+
         when(packRepository.findByTontineSessionIdOrderByPackPriceAsc(1L)).thenReturn(List.of(pack));
         when(memberRepository.findByTontineSessionIdAndState(1L, State.ENABLED)).thenReturn(List.of(active, delivered));
         when(projectedBalanceCalculator.projectExact(active)).thenReturn(new BigDecimal("20000"));

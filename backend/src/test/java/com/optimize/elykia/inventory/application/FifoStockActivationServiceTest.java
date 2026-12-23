@@ -45,8 +45,24 @@ class FifoStockActivationServiceTest {
     @Mock
     private StockValuationFacade stockValuationFacade;
 
+    @Mock
+    private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;
+
     @InjectMocks
     private FifoStockActivationService fifoStockActivationService;
+
+    @org.junit.jupiter.api.BeforeEach
+    void wireWarehousePort() {
+        fifoStockActivationService.setWarehouseStockPort(warehouseStockPort);
+        org.mockito.Mockito.lenient()
+                .when(warehouseStockPort.getTotalOnHandAcrossAgencies(org.mockito.ArgumentMatchers.anyLong()))
+                .thenAnswer(inv -> {
+                    Long id = inv.getArgument(0);
+                    return articlesRepository.findByIdForUpdate(id)
+                            .map(a -> a.getStockQuantity() != null ? a.getStockQuantity() : 0)
+                            .orElse(0);
+                });
+    }
 
     @Test
     void activateFailsWhenFifoFlagDisabled() {

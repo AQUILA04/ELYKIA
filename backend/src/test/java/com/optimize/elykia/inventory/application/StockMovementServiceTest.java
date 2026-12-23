@@ -38,6 +38,14 @@ class StockMovementServiceTest {
     void setUp() {
         stockMovementService = new StockMovementService(
                 stockMovementRepository, stockMovementRepository, articleHistoryService);
+        var warehouseStockService = org.mockito.Mockito.mock(WarehouseStockService.class);
+        var pos = new com.optimize.elykia.inventory.domain.WarehouseStockPosition();
+        pos.setOnHandQuantity(10);
+        pos.setReservedQuantity(0);
+        lenient().when(warehouseStockService.resolveAgencyId(null)).thenReturn(1L);
+        lenient().when(warehouseStockService.getPositionView(1L, 1L)).thenReturn(pos);
+        org.springframework.test.util.ReflectionTestUtils.setField(
+                stockMovementService, "warehouseStockService", warehouseStockService);
 
         article = new Articles();
         article.setId(1L);

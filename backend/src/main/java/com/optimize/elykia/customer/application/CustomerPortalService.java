@@ -111,6 +111,14 @@ public class CustomerPortalService {
     public void setWarehouseStockPort(com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort) {
         this.warehouseStockPort = warehouseStockPort;
     }
+
+    private com.optimize.elykia.client.service.ClientSecretaryVerificationGuard secretaryVerificationGuard;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setSecretaryVerificationGuard(
+            com.optimize.elykia.client.service.ClientSecretaryVerificationGuard secretaryVerificationGuard) {
+        this.secretaryVerificationGuard = secretaryVerificationGuard;
+    }
     private final TontineService tontineService;
     private final CommercialMobileMoneyConfigService commercialMobileMoneyConfigService;
     private final AppNotificationFacade appNotificationService;
@@ -654,7 +662,7 @@ public class CustomerPortalService {
 
     @Transactional
     public CustomerOrderResponse submitOrder(CustomerOrderRequest request) {
-        Client client = requireActiveClient();
+        Client client = resolveClientForOrderSubmission();
         OrderDto dto = new OrderDto();
         dto.setClientId(client.getId());
         Set<OrderItemDto> items = request.getItems().stream().map(item -> {
@@ -709,6 +717,19 @@ public class CustomerPortalService {
     private Client requireActiveClient() {
         Client client = contextService.requireClient(contextService.currentUsername());
         customerOnboardingService.assertPortalNewOperationAllowed(client);
+        return client;
+    }
+
+    private Client resolveClientForOrderSubmission() {
+        Client client = contextService.requireClient(contextService.currentUsername());
+        boolean allowPending = client.isActivationPending()
+                && secretaryVerificationGuard != null
+                && secretaryVerificationGuard.isVerificationRequired()
+                && secretaryVerificationGuard.isOrderAllowedBeforeVerification()
+                && !client.isSecretaryVerificationRejected();
+        if (!allowPending) {
+            customerOnboardingService.assertPortalNewOperationAllowed(client);
+        }
         return client;
     }
 

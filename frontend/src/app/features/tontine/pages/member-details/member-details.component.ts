@@ -54,7 +54,7 @@ import {
 } from '../../models/tontine-member-field-control.model';
 
 /** Mois calendaires de la session tontine (Fév = 1 … Nov = 10, index JS Date.getMonth()). */
-const TONTINE_JS_MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+const TONTINE_JS_MONTHS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
 export interface MonthlyCollectionSummary {
   monthName: string;
@@ -120,7 +120,7 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
   receiptBusy = false;
 
   monthsList = [
-    'Février', 'Mars', 'Avril', 'Mai', 'Juin',
+    'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
     'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre'
   ];
 
@@ -519,8 +519,8 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
   }
 
   getFieldControlMonthLabel(month: number): string {
-    // calendaire 2–11 → index 0–9 dans monthsList
-    const index = month - 2;
+    // calendaire 1–11 → index 0–10 dans monthsList
+    const index = month - 1;
     if (index < 0 || index >= this.monthsList.length) {
       return `Mois ${month}`;
     }

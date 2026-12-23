@@ -173,7 +173,8 @@ public class ArticleWarehouseReservationBook {
     public ArticleReservationsDto list(Long articleId) {
         Articles article = articlesRepository.findById(articleId)
                 .orElseThrow(() -> new ResourceNotFoundException("Article introuvable : " + articleId));
-        int reserved = article.getReservedQuantity() == null ? 0 : article.getReservedQuantity();
+        Integer reservedSum = positionRepository.sumReservedByArticleId(articleId);
+        int reserved = reservedSum != null ? reservedSum : 0;
         List<ArticleReservationLineDto> lines = repository
                 .findByArticleIdAndQuantityGreaterThanOrderByReservedAtAscIdAsc(articleId, 0)
                 .stream()

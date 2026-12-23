@@ -484,4 +484,28 @@ public interface ClientRepository extends GenericRepository<Client, Long> {
     List<Object[]> countByActivationStatusGrouped(
             @Param("agencyId") Long agencyId,
             @Param("renewedSince") java.time.LocalDateTime renewedSince);
+
+    @Query("""
+            SELECT c FROM Client c
+            WHERE c.state <> com.optimize.common.entities.enums.State.DELETED
+              AND c.clientType = com.optimize.elykia.client.enumeration.ClientType.CLIENT
+              AND (:agencyId IS NULL OR c.agencyId = :agencyId)
+              AND (:status IS NULL OR c.secretaryVerificationStatus = :status)
+              AND (CAST(:search AS String) IS NULL OR CAST(:search AS String) = ''
+                   OR LOWER(c.firstname) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%'))
+                   OR LOWER(c.lastname) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%'))
+                   OR LOWER(c.phone) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%'))
+                   OR LOWER(c.code) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')))
+            ORDER BY c.createdDate DESC, c.id DESC
+            """)
+    Page<Client> findForSecretaryVerification(
+            @Param("agencyId") Long agencyId,
+            @Param("status") com.optimize.elykia.client.enumeration.SecretaryVerificationStatus status,
+            @Param("search") String search,
+            Pageable pageable);
+
+    long countByAgencyIdAndSecretaryVerificationStatusAndStateNot(
+            Long agencyId,
+            com.optimize.elykia.client.enumeration.SecretaryVerificationStatus status,
+            State excludedState);
 }

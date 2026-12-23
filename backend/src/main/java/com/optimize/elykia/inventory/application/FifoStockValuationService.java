@@ -378,18 +378,32 @@ public class FifoStockValuationService {
         return qty != null ? qty : 0;
     }
 
-    private static int stockQuantity(Articles article) {
-        return article.getStockQuantity() != null ? article.getStockQuantity() : 0;
+    private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setWarehouseStockPort(
+            @org.springframework.context.annotation.Lazy com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort) {
+        this.warehouseStockPort = warehouseStockPort;
+    }
+
+    private int stockQuantity(Articles article) {
+        if (article == null || article.getId() == null) {
+            return 0;
+        }
+        if (warehouseStockPort != null) {
+            return warehouseStockPort.getTotalOnHandAcrossAgencies(article.getId());
+        }
+        return getRemainingLotQuantity(article.getId());
     }
 
     public void assertLotQuantityMatchesArticle(Articles article) {
         int lotQty = getRemainingLotQuantity(article.getId());
-        int articleQty = article.getStockQuantity() != null ? article.getStockQuantity() : 0;
+        int articleQty = stockQuantity(article);
         if (lotQty != articleQty) {
             throw new CustomValidationException(
                     "Incohérence FIFO pour l'article "
                             + article.getCommercialName()
-                            + " : stock article="
+                            + " : stock magasin="
                             + articleQty
                             + ", lots="
                             + lotQty);

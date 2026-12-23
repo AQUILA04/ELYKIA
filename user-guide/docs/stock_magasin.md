@@ -113,3 +113,14 @@ Chaque document du stock se télécharge depuis son écran, au format PDF aux co
 | Régler seuils, tolérances, motifs et fournisseurs | Paramètres du stock |
 
 Les listes du module gardent leur page, leur taille et leurs filtres dans l'adresse : un rechargement ou un lien partagé rouvre la même vue.
+
+
+---
+
+## Substituts d'articles en rupture
+
+Un article du catalogue peut référencer un ou plusieurs **substituts de même type** (`Articles.type`).
+
+- **Configuration** : depuis la fiche article (profils disposant de la modification d'article : secrétariat, gestionnaire, administrateur), associez des substituts choisis parmi les articles du même type.
+- **Proposition automatique** : en vente, commande ou livraison tontine, lorsque le stock disponible de l'agence (ou du commercial selon le canal) est insuffisant pour la quantité demandée, les substituts de même type disposant encore de stock sont proposés à l'opérateur.
+- **Prix et traçabilité** : aucun remplacement n'est silencieux. Chaque substitut conserve son propre prix de vente, le stock débité est celui du substitut choisi, et la ligne conserve la référence de l'article d'origine.

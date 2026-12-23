@@ -89,6 +89,14 @@ public class OrderService extends GenericService<Order, Long> {
         this.commercialStock = commercialStock;
     }
 
+    private com.optimize.elykia.client.service.ClientSecretaryVerificationGuard secretaryVerificationGuard;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setSecretaryVerificationGuard(
+            com.optimize.elykia.client.service.ClientSecretaryVerificationGuard secretaryVerificationGuard) {
+        this.secretaryVerificationGuard = secretaryVerificationGuard;
+    }
+
     protected OrderService(OrderRepository repository,
             OrderItemRepository orderItemRepository,
             ClientService clientService,
@@ -212,6 +220,9 @@ public class OrderService extends GenericService<Order, Long> {
         if (before != OrderStatus.ACCEPTED && before != OrderStatus.READY) {
             throw new CustomValidationException("Seules les commandes acceptées ou prêtes peuvent être livrées.");
         }
+        if (secretaryVerificationGuard != null) {
+            secretaryVerificationGuard.assertCanValidateOrSell(order.getClient());
+        }
         Long newCreditId = creditService.transformOrderToCredit(order);
         releaseWarehouseReservation(order, username);
 
@@ -236,6 +247,10 @@ public class OrderService extends GenericService<Order, Long> {
 
             validateStatusTransition(oldStatus, newStatus);
             assertStatusChangeAllowed(currentUser, order, newStatus);
+            if ((newStatus == OrderStatus.ACCEPTED || newStatus == OrderStatus.READY)
+                    && secretaryVerificationGuard != null) {
+                secretaryVerificationGuard.assertCanValidateOrSell(order.getClient());
+            }
             applyStockRules(order, oldStatus, newStatus, username);
 
             order.setStatus(newStatus);
@@ -512,7 +527,18 @@ public class OrderService extends GenericService<Order, Long> {
 
     public Order createOrder(OrderDto dto, OrderSource source) {
         Client client = clientService.getById(dto.getClientId());
-        client.requireActiveForNewOperation();
+        boolean allowPendingCustomerSpace = source == OrderSource.CUSTOMER_SPACE
+                && client.isActivationPending()
+                && secretaryVerificationGuard != null
+                && secretaryVerificationGuard.isVerificationRequired()
+                && secretaryVerificationGuard.isOrderAllowedBeforeVerification()
+                && !client.isSecretaryVerificationRejected();
+        if (!allowPendingCustomerSpace) {
+            client.requireActiveForNewOperation();
+        }
+        if (secretaryVerificationGuard != null) {
+            secretaryVerificationGuard.assertCanCreateOrder(client);
+        }
 
         Order order = new Order();
         order.setClient(client);
@@ -531,6 +557,7 @@ public class OrderService extends GenericService<Order, Long> {
             item.setArticle(article);
             item.setQuantity(itemDto.getQuantity());
             item.setUnitPrice(article.getCreditSalePrice());
+            item.setSubstitutedFromArticleId(itemDto.getSubstitutedFromArticleId());
             item.setOrder(order);
             items.add(item);
             totalAmount += item.getUnitPrice() * item.getQuantity();
