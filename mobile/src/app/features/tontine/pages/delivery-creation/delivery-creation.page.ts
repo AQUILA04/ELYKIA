@@ -63,6 +63,7 @@ import {
     normalizeTontineStatus,
     pickMemberTontineDelivery
 } from 'src/app/core/utils/tontine-delivery-status.util';
+import { ReceiptArticleNameService } from '../../../../core/services/receipt-article-name.service';
 
 interface DeliveryViewModel {
     member: TontineMember | null;
@@ -175,6 +176,7 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
         private dailyConsentGuard: DailyConsentGuardService,
         private dailyConsentState: DailyConsentStateService,
         private feedback: FeedbackService,
+        private receiptNames: ReceiptArticleNameService,
         @Optional() private societyShareService?: TontineSocietyShareService,
         @Optional() private logger?: LoggerService
     ) {
@@ -1225,6 +1227,7 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
                 return;
             }
 
+            const receiptItems = await this.receiptNames.apply(items);
             const receiptData: PrintableTontineDelivery = {
                 delivery: {
                     id: savedDelivery.id,
@@ -1232,7 +1235,7 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
                     deliveryDate: savedDelivery.deliveryDate,
                     totalAmount: savedDelivery.totalAmount
                 },
-                items: items.map(item => ({
+                items: receiptItems.map(item => ({
                     articleName: item.salePackMode && item.salePackMode !== 'UNIT'
                         ? `${item.articleName || 'Article'} — ${item.packCount} × ${item.packLabel || 'Pack'}`
                         : (item.articleName || 'Article'),
@@ -1325,6 +1328,7 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
         const clientName = this.vm.client?.fullName
             || `${this.vm.client?.firstname || ''} ${this.vm.client?.lastname || ''}`.trim()
             || 'Client';
+        const receiptItems = await this.receiptNames.apply(items);
         const data: PrintableTontineOrder = {
             reference: delivery.reference,
             authenticityCode: delivery.authenticityCode,
@@ -1336,7 +1340,7 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
             commercialName: this.commercialUsername || 'Commercial',
             netContribution: this.vm.availableBudget,
             plannedDeliveryDate: delivery.plannedDeliveryDate ?? null,
-            items: items.map(item => ({
+            items: receiptItems.map(item => ({
                 articleName: item.salePackMode && item.salePackMode !== 'UNIT'
                     ? `${item.articleName || 'Article'} — ${item.packLabel || 'Pack'}`
                     : (item.articleName || 'Article'),

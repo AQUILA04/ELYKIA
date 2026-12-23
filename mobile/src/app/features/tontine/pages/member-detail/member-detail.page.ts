@@ -66,6 +66,7 @@ import { OnlineListRefreshService } from 'src/app/core/services/online-list-refr
 import { formatPlannedDate, normalizePlannedDate, todayIsoDate } from 'src/app/core/utils/tontine-planned-date.util';
 import { TontineDeliverySyncService } from 'src/app/core/services/sync/tontine-delivery-sync.service';
 import { Network } from '@capacitor/network';
+import { ReceiptArticleNameService } from '../../../../core/services/receipt-article-name.service';
 
 interface DeliveryItemWithArticle extends TontineDeliveryItem {
     articleName?: string;
@@ -132,6 +133,7 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         private feedback: FeedbackService,
         private ceilingService: TontineOrderCeilingService,
         private orderEditOutcome: TontineOrderEditOutcomeService,
+        private receiptNames: ReceiptArticleNameService,
         @Optional() private societyShareService?: TontineSocietyShareService,
         @Optional() private logger?: LoggerService,
         @Optional() private itemsHydrator?: TontineDeliveryItemsHydrator,
@@ -1218,6 +1220,7 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         const clientName = this.vm.client?.fullName
             || `${this.vm.client?.firstname || ''} ${this.vm.client?.lastname || ''}`.trim()
             || 'Client';
+        const receiptItems = await this.receiptNames.apply(this.vm.deliveryItems);
         const data: PrintableTontineOrder = {
             reference: this.vm.delivery.reference,
             authenticityCode: code,
@@ -1229,7 +1232,7 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             commercialName: this.commercialUsername || this.vm.delivery.commercialUsername,
             netContribution: this.vm.member?.availableContribution ?? null,
             plannedDeliveryDate: this.vm.delivery.plannedDeliveryDate ?? null,
-            items: this.vm.deliveryItems.map(item => ({
+            items: receiptItems.map(item => ({
                 ...tontineOrderLine(item),
                 unitPrice: item.unitPrice,
                 totalPrice: item.totalPrice

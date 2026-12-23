@@ -19,6 +19,7 @@ import { OrderReceiptModalComponent } from '../../../../shared/components/order-
 import { Client } from '../../../../models/client.model';
 import { Article } from '../../../../models/article.model';
 import { Order } from '../../../../models/order.model';
+import { ReceiptArticleNameService } from '../../../../core/services/receipt-article-name.service';
 
 @Component({
   selector: 'app-new-order',
@@ -43,7 +44,8 @@ export class NewOrderPage implements OnInit, ViewWillEnter {
     private orderService: OrderService,
     private log: LoggerService,
     private hybridSyncUiService: HybridSyncUiService,
-    private authService: AuthService
+    private authService: AuthService,
+    private receiptNames: ReceiptArticleNameService
   ) {
     // Configuration spécifique aux commandes
     this.config = {
@@ -180,6 +182,7 @@ export class NewOrderPage implements OnInit, ViewWillEnter {
       component: OrderReceiptModalComponent,
       componentProps: {
         data: buildPrintableOrder(order, {
+          items: await this.receiptNames.apply(order.items ?? []),
           client,
           commercialName: this.authService.currentUser?.username
         })

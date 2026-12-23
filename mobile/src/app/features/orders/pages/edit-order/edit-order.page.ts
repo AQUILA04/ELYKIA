@@ -14,6 +14,7 @@ import { buildPrintableOrder } from '../../../../core/services/printing.service'
 import { OrderReceiptModalComponent } from '../../../../shared/components/order-receipt-modal/order-receipt-modal.component';
 import { Client } from '../../../../models/client.model';
 import { Article } from '../../../../models/article.model';
+import { ReceiptArticleNameService } from '../../../../core/services/receipt-article-name.service';
 
 @Component({
   selector: 'app-edit-order',
@@ -39,7 +40,8 @@ export class EditOrderPage implements OnInit {
     private orderService: OrderService,
     private clientService: ClientService,
     private log: LoggerService,
-    private authService: AuthService
+    private authService: AuthService,
+    private receiptNames: ReceiptArticleNameService
   ) {
     this.config = {
       type: 'ORDER',
@@ -192,6 +194,7 @@ export class EditOrderPage implements OnInit {
           component: OrderReceiptModalComponent,
           componentProps: {
             data: buildPrintableOrder(updatedOrder, {
+              items: await this.receiptNames.apply(updatedOrder.items ?? []),
               client: this.selectedClient,
               commercialName: this.authService.currentUser?.username
             })

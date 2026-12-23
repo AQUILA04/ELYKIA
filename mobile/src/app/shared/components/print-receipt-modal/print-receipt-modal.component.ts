@@ -8,6 +8,7 @@ import { User } from '../../../models/auth.model';
 import { PrintableDistribution, PrintingService, formatClientDisplayName } from '../../../core/services/printing.service';
 import * as DistributionActions from '../../../store/distribution/distribution.actions';
 import { PdfService } from '../../../core/services/pdf.service';
+import { receiptArticleName } from '../../../core/utils/receipt-article-name.util';
 
 @Component({
   selector: 'app-print-receipt-modal',
@@ -34,6 +35,9 @@ export class PrintReceiptModalComponent implements OnInit {
     private store: Store,
     private pdfService: PdfService
   ) { }
+
+  /** Même libellé à l'écran que sur le ticket imprimé. */
+  readonly articleLabel = receiptArticleName;
 
   ngOnInit() {
     this.printableDistribution = {
