@@ -9,6 +9,11 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Docs & Infra — 2026-12-24
+
+### Modifié
+- **Website —** le site vitrine reprend l’identité bleu royal et jaune des maquettes : une page responsive, hero, packs tontine Kankpé, impact, catalogue, application et recrutement. Les boutons **Commander**, **Voir tout le catalogue**, **Espace client**, **Ouvrir l’Espace Client Web**, WhatsApp et le téléchargement APK restent branchés. Les chiffres publiés (+1 500 commandes, +1 000 clients, +6 marchés, 3 livraisons par semaine) et les photos produits / impact sont conservés. Le guide client cite les nouveaux libellés ; index RAG et pages HTML du guide régénérés.
+
 ## Docs & Infra — 2026-12-23
 
 ### Ajouté
