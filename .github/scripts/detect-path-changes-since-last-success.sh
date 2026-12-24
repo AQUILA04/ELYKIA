@@ -88,6 +88,9 @@ fi
 echo "Detect mode=since-last-success BASE=$BASE_SHA HEAD=$HEAD_SHA branch=$HEAD_BRANCH job=${JOB_NAME:-<workflow>} paths=${PATHSPECS[*]}" >&2
 
 CHANGED=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- "${PATHSPECS[@]}" || true)
+if [ -n "${DIFF_IGNORE_PATH:-}" ] && [ -n "$CHANGED" ]; then
+  CHANGED=$(printf '%s\n' "$CHANGED" | grep -vxF "$DIFF_IGNORE_PATH" || true)
+fi
 if [ -n "$CHANGED" ]; then
   echo "Paths changed since last success:" >&2
   echo "$CHANGED" >&2

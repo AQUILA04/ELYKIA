@@ -1,6 +1,7 @@
 name: ELYKIA CI Backend
 
 # Dispatched by ci-detect.yml when backend paths changed.
+# A change limited to user-guide-index.json does not start this CI.
 # CD Backend listens to this workflow on main / prod/**.
 
 on:
@@ -8,11 +9,13 @@ on:
     branches: [ main, develop, migration-develop, 'release/**' ]
     paths:
       - 'backend/**'
+      - '!backend/src/main/resources/ai/user-guide-index.json'
       - '.github/workflows/ci-backend.yml'
       - '.github/workflows/ci-detect.yml'
       - '.github/scripts/resolve-backend-test-filter.py'
       - '.github/scripts/check-flyway-versions.py'
       - '.github/scripts/detect-ci-stacks.sh'
+      - '.github/scripts/detect-path-changes-since-last-success.sh'
       - '.github/scripts/mvn-ci.sh'
       - '.github/maven/**'
   workflow_dispatch:
