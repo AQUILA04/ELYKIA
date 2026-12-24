@@ -47,7 +47,7 @@ import { AlertService } from '@shared/service/alert.service';
     .edit-block { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
     label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
     select { min-width: 220px; padding: 6px 8px; }
-    .btn { padding: 6px 12px; border-radius: var(--ely-radius-sm); border: 1px solid var(--ely-border); background: var(--ely-primary); color: var(--ely-on-primary, #fff); cursor: pointer; }
+    .btn { padding: 6px 12px; border-radius: var(--ely-radius-sm); border: 1px solid var(--ely-border); background: var(--ely-primary); color: var(--ely-on-primary); cursor: pointer; }
     .btn-clear { background: var(--ely-surface); color: var(--ely-text); }
   `],
 })

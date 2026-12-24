@@ -19,7 +19,7 @@ export interface MobileOverdueCreditPreview {
  */
 @Injectable({ providedIn: 'root' })
 export class MobileTontineOverdueCreditGuardService {
-  private readonly baseUrl = `${environment.apiUrl}/v1/tontines/members`;
+  private readonly baseUrl = `${environment.apiUrl}/api/v1/tontines/members`;
 
   constructor(private readonly http: HttpClient) {}
 
@@ -28,14 +28,25 @@ export class MobileTontineOverdueCreditGuardService {
       const res = await firstValueFrom(
         this.http.get<any>(`${this.baseUrl}/${memberId}/overdue-credit-preview`),
       );
-      if (!res?.data) {
+      const preview = res?.data;
+      if (!this.isPreview(preview)) {
         throw new Error('Réponse invalide lors du contrôle du crédit échu.');
       }
-      return res.data as MobileOverdueCreditPreview;
+      return preview;
     } catch {
       throw new Error(
         'Connexion requise : impossible de vérifier le reste crédit échu du client hors ligne. Synchronisez avant la remise.',
       );
     }
+  }
+
+  private isPreview(value: unknown): value is MobileOverdueCreditPreview {
+    if (!value || typeof value !== 'object') {
+      return false;
+    }
+    const preview = value as Record<string, unknown>;
+    return typeof preview['remainingForDelivery'] === 'number'
+      && typeof preview['canDeliverGoods'] === 'boolean'
+      && typeof preview['amountToSettle'] === 'number';
   }
 }

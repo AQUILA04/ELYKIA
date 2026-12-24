@@ -1,6 +1,6 @@
 # Avancement
 
-État au 2026-12-23 (GMT). « Ça marche » signifie : le parcours est dans le produit et le changelog, pas qu’un essai runtime a été refait pour cette note.
+État au 2026-12-24 (GMT). « Ça marche » signifie : le parcours est dans le produit et le changelog, pas qu’un essai runtime a été refait pour cette note.
 
 ## En place
 
@@ -18,6 +18,7 @@
 ## Points d’attention (pas une liste de bugs ouverts)
 
 - Correctifs revue PR 401 (2026-12-23) : imputation crédit tontine dans la transaction de livraison, extourne avec libération de référence, écrans substituts/gardes, specs Full-System écrits. Suite Full-System runtime et navigateur local : **à compléter** (backend `:8081` et frontend `:4200` n’étaient pas démarrés).
+- CI PR 402 (2026-12-24) : Frontend `3.33.2` (jeton `--ely-on-primary` sur les substituts d’article) ; Mobile `3.10.2` (preview crédit échu et paramètres de vérification sur `/api/...`, smoke **Livrer**).
 
 - Docs générées en retard sur la stack : `docs/project-overview.md` et `docs/architecture-frontend.md` disent Angular 14 ; le `package.json` est en Angular 21 LTS (`3.0.0`). `docs/index.md` omet l’espace client et le site.
 - `backend/README.md` est encore un TODO.

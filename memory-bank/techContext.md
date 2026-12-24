@@ -1,12 +1,12 @@
 # Contexte technique
 
-Versions lues le 2026-12-23 (branche `migration-develop`, après correctifs revue PR 401). En cas d’écart, les fichiers sources gagnent.
+Versions lues le 2026-12-24 (branche `fix/pr401-review-findings`, CI PR 402). En cas d’écart, les fichiers sources gagnent.
 
 | Composant | Version | Fichier | Stack constatée |
 |-----------|---------|---------|-----------------|
 | Backend | 2.50.1 | `backend/pom.xml` (`optimize-elykia-core`) | **Java 25 (LTS)** (+ Project Leyden AOT Cache Docker), **Spring Boot 4.2.0**, **Spring Modulith 2.2.0** (21 modules DDD vérifiés en CI, `core/` supprimé), Spring Security 7.2 + **OAuth2 Resource Server & Authorization Server** (défaut **`HYBRID` + `EMBEDDED`**), profil `e2e-system` (moteur ACID `/api/e2e-control/**`), Spring AI **2.1.0** (`google-genai`), JPA / Hibernate 7.4, Jackson 3, Flyway 12.11 (`V133`), JJWT 0.13.0, MinIO 9.0.4, MapStruct 1.6.3, Lombok 1.18.48, iText 9.8.1 / html2pdf 6.3.4 / PDFBox 3.0.8 / POI 5.5.1, Testcontainers 2.0.5, JaCoCo 0.8.16 |
-| Frontend | 3.33.1 | `frontend/package.json` | **Angular 21 LTS (`21.2.26`)**, **bootstrap standalone (`app.config.ts` / `app.routes.ts` / `MainLayoutComponent`, ADR-001)**, OIDC/PKCE `S256` natif Web Crypto, **Material/CDK `21.2.14`**, builder **`@angular/build:application` (esbuild/Vite)**, TypeScript `5.9.3`, control flow natif, **Vitest 4.1**, Playwright 1.60 (suite Full-System `frontend/e2e/system/` Layers 0–4 + Golden Chain) |
-| Mobile | 3.10.1 | `mobile/package.json` (+ `environment.ts` et `environment.prod.ts`) | **Angular 21 LTS (`21.2.26`)**, **Ionic 9 (`9.0.13`, Option 2B standalone)**, **Capacitor 8.6.2**, `@capacitor-community/sqlite` 8.1.1, **NgRx 21.1.1**, **Vitest 4.1**, Playwright 1.60 (suite Full-System `mobile/e2e/system/`) |
+| Frontend | 3.33.2 | `frontend/package.json` | **Angular 21 LTS (`21.2.26`)**, **bootstrap standalone (`app.config.ts` / `app.routes.ts` / `MainLayoutComponent`, ADR-001)**, OIDC/PKCE `S256` natif Web Crypto, **Material/CDK `21.2.14`**, builder **`@angular/build:application` (esbuild/Vite)**, TypeScript `5.9.3`, control flow natif, **Vitest 4.1**, Playwright 1.60 (suite Full-System `frontend/e2e/system/` Layers 0–4 + Golden Chain) |
+| Mobile | 3.10.2 | `mobile/package.json` (+ `environment.ts` et `environment.prod.ts`) | **Angular 21 LTS (`21.2.26`)**, **Ionic 9 (`9.0.13`, Option 2B standalone)**, **Capacitor 8.6.2**, `@capacitor-community/sqlite` 8.1.1, **NgRx 21.1.1**, **Vitest 4.1**, Playwright 1.60 (suite Full-System `mobile/e2e/system/`) |
 | Espace client | 0.26.2 | `customer-space/package.json` | Angular **20.3**, Ionic **8**, Capacitor **8.4** (discovery `/api/auth/config?channel=customer` + refresh silencieux 401, suite Full-System `customer-space/e2e/system/` avec OTP réel & PayGate stub) |
 
 `docs/project-overview.md` et `docs/architecture-frontend.md` indiquent encore Angular 14 : c’est périmé.

@@ -61,6 +61,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
 
+## Frontend — [3.33.2] — 2026-12-24
+
+### Fixed
+
+- Le bouton **Associer** des substituts d’article utilise le jeton `--ely-on-primary`, sans couleur hexadécimale en dur.
+
 ## Frontend — [3.33.1] — 2026-12-23
 
 ### Added
@@ -84,6 +90,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
+
+## Mobile — [3.10.2] — 2026-12-24
+
+### Fixed
+
+- La prévisualisation du crédit échu et les paramètres de vérification secrétariat appellent `/api/...`, comme le reste de l’application. **Livrer** peut de nouveau ouvrir le récapitulatif.
+- Un paramètre de vérification n’est actif que si le serveur renvoie un booléen ; une réponse vide n’active pas la garde.
 
 ## Mobile — [3.10.1] — 2026-12-23
 

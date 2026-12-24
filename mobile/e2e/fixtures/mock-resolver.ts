@@ -233,7 +233,7 @@ function buildDataSummary(commercial: string): Record<string, unknown> {
   };
 }
 
-export function resolveMockResponse(apiPath: string, method: string): Record<string, unknown> | null {
+export function resolveMockResponse(apiPath: string, method: string): unknown {
   if (MockData[apiPath]) {
     return MockData[apiPath];
   }
@@ -294,6 +294,34 @@ export function resolveMockResponse(apiPath: string, method: string): Record<str
       },
       apiPath
     );
+  }
+
+  const overduePreviewMatch = pathname.match(/^\/api\/v1\/tontines\/members\/(\d+)\/overdue-credit-preview$/);
+  if (overduePreviewMatch && method === 'GET') {
+    const member = findE2eMember(Number(overduePreviewMatch[1]));
+    const available = Number(member?.['availableContribution'] ?? 0);
+    return {
+      status: 'OK',
+      statusCode: 200,
+      message: 'default.message.success',
+      service: 'MOCK-SERVICE',
+      data: {
+        memberId: Number(overduePreviewMatch[1]),
+        availableContribution: available,
+        totalOverdueRemaining: 0,
+        amountToSettle: 0,
+        remainingForDelivery: available,
+        canDeliverGoods: true,
+      },
+    };
+  }
+
+  if (pathname === '/api/parameters/enabled/CLIENT_SECRETARY_VERIFICATION_REQUIRED' && method === 'GET') {
+    return false;
+  }
+
+  if (pathname === '/api/parameters/enabled/CLIENT_ORDER_ALLOWED_BEFORE_VERIFICATION' && method === 'GET') {
+    return true;
   }
 
   if (pathname === '/api/v1/tontines/members' && method === 'GET') {
@@ -464,5 +492,5 @@ export function resolveMockResponse(apiPath: string, method: string): Record<str
     };
   }
 
-  return null;
+  return undefined;
 }

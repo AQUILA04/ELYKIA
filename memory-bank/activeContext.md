@@ -1,13 +1,14 @@
 # Contexte actif
 
-Arrêt au **2026-12-23** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
+Arrêt au **2026-12-24** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
 
 ## Versions en tête
 
-- Frontend **3.33.1** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.50.1** (`1.63.0` sur `main`, Flyway `V133`, 21 modules Modulith) — Mobile **3.10.1** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2, SQLite `v52`) — Espace client **0.26.2** (2026-12-23).
+- Frontend **3.33.2** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.50.1** (`1.63.0` sur `main`, Flyway `V133`, 21 modules Modulith) — Mobile **3.10.2** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2, SQLite `v52`) — Espace client **0.26.2** (2026-12-23).
 
 ## Travail en cours
 
+- **CI PR 402 (2026-12-24, Frontend `3.33.2`, Mobile `3.10.2`)** : le bouton substituts d’article n’utilise plus `#fff`. Mobile : preview crédit échu et paramètres de vérification passent par `/api/...` ; le smoke **Livrer** mocke ces GET. Branche `fix/pr401-review-findings`.
 - **Skill E2E Full-System (2026-12-23)** : tout ajout ou modification de fonctionnalité doit mettre à jour `frontend/e2e/system/`, `mobile/e2e/system/` et/ou `customer-space/e2e/system/`. Skill `.cursor/skills/e2e-system-update/SKILL.md`, règle `.cursor/rules/e2e-system-update.mdc`.
 - **Correctifs revue PR 401 (2026-12-23, Backend `2.50.1`, Frontend `3.33.1`, Mobile `3.10.1`, Customer-space `0.26.2`, SQLite `v52`)** : imputation crédit tontine dans la transaction de livraison (`recordRecoveryInCurrentTransaction`) ; rejeu qui retranche le déjà soldé ; recalcul qui retranche les imputations actives ; **Annuler le solde sans marchandise** seulement si un crédit échu a été imputé, avec libération de la référence du recouvrement extourné ; preview tontine authentifiée et cloisonnée ; gardes secrétariat POS et mobile ; picker substituts branché (fiche article, vente, commande, caisse, livraison, panier client) ; specs `e2e/system/` ; guide secrétariat + HTML janvier–novembre. Plan : `.cursor/plans/evolutions_metier_2027_839c2b7e.plan.md`.
 - **Correctifs PR 395 Full-System (2026-12-23, Backend `2.49.3`, Frontend `3.32.1`, Mobile `3.9.4`, Customer-space `0.26.1`, Flyway `V129`–`V130`)** : base vide + seed articles. Frontend 70/70 (setup 1, couche 0 : 27, couche 1 : 14, couche 2 : 13, couche 3 : 6, couche 4 + chaîne d'or : 9), mobile 5/5, espace client 6/6. Refresh `401` sans jeton, `agencyId` sur `/articles/enabled`, transfert refusé en `403`, remise via `ROLE_HAND_OVER_COMMERCIAL_STOCK`. Le TFJ exige une journée comptable `CURRENT` ; la recherche est réappliquée après chargement. Après fusion de la PR 397, la CI backend a échoué sur `SystemClockUsageTest` : trois appels `now()` dont la signature avait changé lisent désormais la `Clock` de l'application (Backend `2.49.2`, PR 398). Après fusion de la PR 398, la CI a échoué sur `CommercialStockMovementServiceTest` : `@InjectMocks` laissait la `Clock` nulle. Les tests injectent maintenant `Clock.systemDefaultZone()` (Backend `2.49.3`).
