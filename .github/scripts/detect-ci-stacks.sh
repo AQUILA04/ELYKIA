@@ -22,13 +22,11 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 DETECT_SINCE="$SCRIPT_DIR/detect-path-changes-since-last-success.sh"
 
-# Shared pipeline files: a change here must be able to retrigger every stack.
-SHARED_PATHS=(
-  '.github/workflows/ci-detect.yml'
-  '.github/scripts/detect-ci-stacks.sh'
-  '.github/scripts/detect-path-changes-since-last-success.sh'
-)
+# Regenerated from user-guide/docs. A guide-only change must not rebuild the API.
+BACKEND_IGNORE_PATH='backend/src/main/resources/ai/user-guide-index.json'
 
+# Detect scripts stay out of stack paths: a detect-only change must not
+# rebuild mobile, customer-space, backend, frontend, or website.
 BACKEND_PATHS=(
   'backend/**'
   '.github/workflows/ci-backend.yml'
@@ -36,7 +34,6 @@ BACKEND_PATHS=(
   '.github/scripts/check-flyway-versions.py'
   '.github/scripts/mvn-ci.sh'
   '.github/maven/**'
-  "${SHARED_PATHS[@]}"
 )
 
 FRONTEND_PATHS=(
@@ -48,7 +45,6 @@ FRONTEND_PATHS=(
   '.github/scripts/check-frontend-architecture.py'
   '.github/scripts/check-frontend-design-tokens.py'
   '.github/design-tokens-baseline.json'
-  "${SHARED_PATHS[@]}"
 )
 
 MOBILE_PATHS=(
@@ -66,7 +62,6 @@ MOBILE_PATHS=(
   '.github/scripts/apply-company-android-identity.sh'
   '.github/scripts/load-company-pack.py'
   'deploy/companies/**'
-  "${SHARED_PATHS[@]}"
 )
 
 CUSTOMER_SPACE_PATHS=(
@@ -86,7 +81,6 @@ CUSTOMER_SPACE_PATHS=(
   '.github/scripts/apply-company-android-identity.sh'
   '.github/scripts/load-company-pack.py'
   'deploy/companies/**'
-  "${SHARED_PATHS[@]}"
 )
 
 WEBSITE_PATHS=(
@@ -96,7 +90,6 @@ WEBSITE_PATHS=(
   'deploy/deploy-website.sh'
   'deploy/docker-compose.website-*.yml'
   'deploy/companies/**'
-  "${SHARED_PATHS[@]}"
 )
 
 DEPLOY_ADMIN_PATHS=(
@@ -139,6 +132,9 @@ diff_matches() {
   done
   local changed
   changed=$(git diff --name-only "$base" "$head" -- "${specs[@]}" || true)
+  if [ -n "${DIFF_IGNORE_PATH:-}" ] && [ -n "$changed" ]; then
+    changed=$(printf '%s\n' "$changed" | grep -vxF "$DIFF_IGNORE_PATH" || true)
+  fi
   if [ -n "$changed" ]; then
     echo "$changed" >&2
     echo "true"
@@ -161,7 +157,7 @@ if [ "$MODE" = "pr" ]; then
     exit 2
   fi
   echo "Detect mode=pr BASE=$BASE_SHA HEAD=$HEAD_SHA" >&2
-  emit backend "$(diff_matches "$BASE_SHA" "$HEAD_SHA" "${BACKEND_PATHS[@]}")"
+  emit backend "$(DIFF_IGNORE_PATH="$BACKEND_IGNORE_PATH" diff_matches "$BASE_SHA" "$HEAD_SHA" "${BACKEND_PATHS[@]}")"
   emit frontend "$(diff_matches "$BASE_SHA" "$HEAD_SHA" "${FRONTEND_PATHS[@]}")"
   emit mobile "$(diff_matches "$BASE_SHA" "$HEAD_SHA" "${MOBILE_PATHS[@]}")"
   emit customer_space "$(diff_matches "$BASE_SHA" "$HEAD_SHA" "${CUSTOMER_SPACE_PATHS[@]}")"
@@ -187,7 +183,7 @@ detect_push_stack() {
 }
 
 echo "Detect mode=push HEAD=$HEAD_SHA branch=$HEAD_BRANCH" >&2
-emit backend "$(detect_push_stack ci-backend.yml "${BACKEND_PATHS[@]}")"
+emit backend "$(export DIFF_IGNORE_PATH="$BACKEND_IGNORE_PATH"; detect_push_stack ci-backend.yml "${BACKEND_PATHS[@]}")"
 emit frontend "$(detect_push_stack ci-frontend.yml "${FRONTEND_PATHS[@]}")"
 emit mobile "$(detect_push_stack ci-mobile.yml "${MOBILE_PATHS[@]}")"
 emit customer_space "$(detect_push_stack ci-customer-space.yml "${CUSTOMER_SPACE_PATHS[@]}")"

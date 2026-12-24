@@ -9,6 +9,15 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Docs & Infra — 2026-12-24
+
+### Modifié
+- **Website —** le site vitrine reprend l’identité bleu royal et jaune des maquettes : une page responsive, hero, packs tontine Kankpé, impact, catalogue, application et recrutement. Les boutons **Commander**, **Voir tout le catalogue**, **Espace client**, **Ouvrir l’Espace Client Web**, WhatsApp et le téléchargement APK restent branchés. Les chiffres publiés (+1 500 commandes, +1 000 clients, +6 marchés, 3 livraisons par semaine) et les photos produits / impact sont conservés. Le guide client cite les nouveaux libellés ; index RAG et pages HTML du guide régénérés.
+- **Website —** le mockup téléphone du bandeau application reprend l’écran de la maquette : barre d’état, en-tête bleu, carnet vert 1 à 30, carte tontine, livraison et barre d’onglets.
+- **Website —** le hero commence directement par le titre, sans le badge « Finance Alimentaire à Lomé ».
+- **CI —** une modification limitée à `backend/src/main/resources/ai/user-guide-index.json` ne lance plus le build backend. Un autre fichier sous `backend/` continue de le déclencher.
+- **CI —** un changement des scripts de détection (`ci-detect.yml`, `detect-ci-stacks.sh`) ne lance plus les CI mobile, espace client, backend, frontend ou site. Chaque stack ne part que si ses propres fichiers changent.
+
 ## Docs & Infra — 2026-12-23
 
 ### Ajouté

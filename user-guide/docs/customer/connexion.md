@@ -9,8 +9,8 @@ Vous pouvez utiliser l’Espace Client de trois façons, avec le même numéro d
 - **Sur votre téléphone** : ouvrez l’application **{{APK_LABEL}}**.
 - **Dans un navigateur** (téléphone ou ordinateur) : allez sur **https://{{CUSTOMER_HOST}}**.
 - **Depuis le site {{WEBSITE_NAME}}** :
-    - cliquez sur **Espace client** en haut de la page (ou **Se connecter à l’espace client** dans le menu sur téléphone et en bas de la page) pour arriver sur l’écran de connexion ;
-    - cliquez sur **Commander** ou **Commander maintenant** pour ouvrir directement le **catalogue**. Si vous n’êtes pas encore connecté, l’écran de connexion s’affiche d’abord, puis le catalogue s’ouvre dès que vous êtes connecté.
+    - cliquez sur **Espace client** en haut de la page (ou dans le menu sur téléphone, ou **Ouvrir l’Espace Client Web** dans le bandeau application) pour arriver sur l’écran de connexion ;
+    - cliquez sur **Commander**, **Commander maintenant** ou **Voir tout le catalogue** pour ouvrir directement le **catalogue**. Si vous n’êtes pas encore connecté, l’écran de connexion s’affiche d’abord, puis le catalogue s’ouvre dès que vous êtes connecté.
 
 ## Se connecter
 

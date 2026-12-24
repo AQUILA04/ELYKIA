@@ -1840,7 +1840,7 @@
       "customer",
       "manager"
     ],
-    "content": "Connexion — Espace Client\nOù ouvrir l’Espace Client\n\nVous pouvez utiliser l’Espace Client de trois façons, avec le même numéro de téléphone et le même code PIN :\n Sur votre téléphone : ouvrez l’application Amenouveve-yaveh .\n Dans un navigateur (téléphone ou ordinateur) : allez sur https://clients.amenouveve-yaveh.com .\n Depuis le site Aménouvévé-Yaveh :\ncliquez sur Espace client en haut de la page (ou Se connecter à l’espace client dans le menu sur téléphone et en bas de la page) pour arriver sur l’écran de connexion ;\ncliquez sur Commander ou Commander maintenant pour ouvrir directement le catalogue . Si vous n’êtes pas encore connecté, l’écran de connexion s’affiche d’abord, puis le catalogue s’ouvre dès que vous êtes connecté."
+    "content": "Connexion — Espace Client\nOù ouvrir l’Espace Client\n\nVous pouvez utiliser l’Espace Client de trois façons, avec le même numéro de téléphone et le même code PIN :\n Sur votre téléphone : ouvrez l’application Amenouveve-yaveh .\n Dans un navigateur (téléphone ou ordinateur) : allez sur https://clients.amenouveve-yaveh.com .\n Depuis le site Aménouvévé-Yaveh :\ncliquez sur Espace client en haut de la page (ou dans le menu sur téléphone, ou Ouvrir l’Espace Client Web dans le bandeau application) pour arriver sur l’écran de connexion ;\ncliquez sur Commander , Commander maintenant ou Voir tout le catalogue pour ouvrir directement le catalogue . Si vous n’êtes pas encore connecté, l’écran de connexion s’affiche d’abord, puis le catalogue s’ouvre dès que vous êtes connecté."
   },
   {
     "id": "customer_connexion__se_connecter",

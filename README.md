@@ -165,7 +165,7 @@ Le workflow **ELYKIA QA — E2E Web** (`.github/workflows/e2e.yml`) s'exécute a
 | Workflow | Déclencheur | Rôle |
 |----------|-------------|------|
 | `ci-detect.yml` | Push / PR (`main`, `develop`, `migration-develop`, `release/**`, push `prod/**`) | Pré-analyse des chemins ; lance uniquement les CI des stacks touchées |
-| `ci-backend.yml` | Detect (push) ou PR si `backend/` change | Tests backend + image GHCR |
+| `ci-backend.yml` | Detect (push) ou PR si `backend/` change, hors seul `user-guide-index.json` | Tests backend + image GHCR |
 | `ci-frontend.yml` | Detect (push) ou PR si `frontend/` ou `user-guide/` change | Tests frontend + image GHCR |
 | `ci-mobile.yml` | Detect (push) ou PR si `mobile/` change | CI mobile (E2E + APK debug) |
 | `ci-customer-space.yml` | Detect (push) ou PR si `customer-space/` change | CI espace client |

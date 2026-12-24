@@ -9,9 +9,7 @@ on:
     paths:
       - 'website/**'
       - '.github/workflows/ci-website.yml'
-      - '.github/workflows/ci-detect.yml'
       - 'deploy/deploy-website.sh'
-      - '.github/scripts/detect-ci-stacks.sh'
   workflow_dispatch:
     inputs:
       sha:

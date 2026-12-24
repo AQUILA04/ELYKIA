@@ -12,13 +12,11 @@ on:
     paths:
       - 'customer-space/**'
       - '.github/workflows/ci-customer-space.yml'
-      - '.github/workflows/ci-detect.yml'
       - '.github/workflows/cd-customer-space-web.yml'
       - '.github/workflows/cd-customer-space-apk.yml'
       - '.github/actions/build-customer-space-apk/**'
       - '.github/workflows/android-config-customer-space/**'
       - '.github/scripts/validate-customer-space-pipeline.sh'
-      - '.github/scripts/detect-ci-stacks.sh'
       - 'deploy/deploy-customer-space.sh'
       - 'deploy/docker-compose.customer-space-test.yml'
       - 'deploy/docker-compose.customer-space-prod.yml'

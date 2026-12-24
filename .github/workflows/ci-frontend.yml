@@ -11,12 +11,10 @@ on:
       - 'user-guide/**'
       - 'deploy/companies/**'
       - '.github/workflows/ci-frontend.yml'
-      - '.github/workflows/ci-detect.yml'
       - '.github/scripts/check-frontend-lazy-loading.py'
       - '.github/scripts/check-frontend-architecture.py'
       - '.github/scripts/check-frontend-design-tokens.py'
       - '.github/design-tokens-baseline.json'
-      - '.github/scripts/detect-ci-stacks.sh'
   workflow_dispatch:
     inputs:
       sha:

@@ -10,406 +10,497 @@
   <meta property="og:description" content="Vos produits alimentaires, livrés. Payez après. Accédez à une large gamme de produits de qualité à Lomé sans payer comptant.">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="fr_TG">
-  <meta property="og:image" content="assets/images/hero/hero-v1.png">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
+  <meta property="og:image" content="assets/images/hero/hero-refonte.png">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=20261023">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css?v=20261224c">
 </head>
 <body>
 
-  <!-- ── Navigation ── -->
   <header class="header" id="header">
-    <nav class="nav container">
-      <a href="#" class="nav__logo">
-        <span class="nav__logo-text">Aménouvévé-Yaveh</span>
-        <span class="nav__logo-sub">Finance Alimentaire · Lomé, Togo</span>
+    <nav class="nav container" aria-label="Navigation principale">
+      <a href="#" class="nav__brand">
+        <span class="nav__mark" aria-hidden="true">A</span>
+        <span class="nav__brand-text">
+          <span class="nav__logo-text">Aménouvévé-Yaveh</span>
+          <span class="nav__logo-sub">Finance Alimentaire · Lomé, Togo</span>
+        </span>
       </a>
 
-      <ul class="nav__list nav__list--desktop" id="nav-list">
-        <li><a href="#how-it-works" class="nav__link">Comment ça marche</a></li>
+      <ul class="nav__list nav__list--desktop">
+        <li><a href="#how-it-works" class="nav__link"><span class="nav__label-full">Comment ça marche</span><span class="nav__label-compact">Processus</span></a></li>
         <li><a href="#products" class="nav__link">Produits</a></li>
         <li><a href="#tontine" class="nav__link">Tontine</a></li>
         <li class="js-recruitment-nav" hidden><a href="#recruitment" class="nav__link">Recrutement</a></li>
       </ul>
 
       <div class="nav__cta">
-        <a href="https://clients.amenouveve-yaveh.com/auth" data-customer-space-path="/auth" class="btn btn--outline btn--sm" aria-label="Se connecter à l'espace client">Espace client</a>
-        <a href="https://clients.amenouveve-yaveh.com/catalog" data-customer-space-path="/catalog" class="btn btn--primary btn--sm">Commander</a>
+        <a href="https://clients.amenouveve-yaveh.com/auth" data-customer-space-path="/auth" class="btn btn--outline btn--sm nav__espace">Espace client</a>
+        <a href="https://clients.amenouveve-yaveh.com/catalog" data-customer-space-path="/catalog" class="btn btn--yellow btn--sm">
+          Commander
+          <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
       </div>
 
-      <button class="nav__toggle" id="nav-toggle" aria-label="Ouvrir le menu" aria-expanded="false">
+      <button class="nav__toggle" id="nav-toggle" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="nav-menu">
         <span></span><span></span><span></span>
       </button>
     </nav>
-
-    <!-- Mobile menu -->
-    <div class="nav__overlay" id="nav-overlay"></div>
-    <div class="nav__menu" id="nav-menu" role="dialog" aria-label="Menu principal">
-      <button class="nav__close" id="nav-close" aria-label="Fermer le menu">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
-      <ul class="nav__list">
-        <li><a href="#how-it-works" class="nav__link">Comment ça marche</a></li>
-        <li><a href="#products" class="nav__link">Produits</a></li>
-        <li><a href="#tontine" class="nav__link">Tontine</a></li>
-        <li class="js-recruitment-nav" hidden><a href="#recruitment" class="nav__link">Recrutement</a></li>
-      </ul>
-      <div style="margin-top: auto; padding-top: 24px; display: flex; flex-direction: column; gap: 12px;">
-        <a href="https://clients.amenouveve-yaveh.com/auth" data-customer-space-path="/auth" class="btn btn--outline btn--full">Se connecter à l'espace client</a>
-        <a href="https://clients.amenouveve-yaveh.com/catalog" data-customer-space-path="/catalog" class="btn btn--primary btn--full">Commander maintenant</a>
-      </div>
-    </div>
   </header>
 
-  <main>
+  <div class="nav__overlay" id="nav-overlay"></div>
+  <div class="nav__menu" id="nav-menu" role="dialog" aria-label="Menu principal">
+    <button class="nav__close" id="nav-close" aria-label="Fermer le menu">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <ul class="nav__list">
+      <li><a href="#how-it-works" class="nav__link">Comment ça marche</a></li>
+      <li><a href="#products" class="nav__link">Nos produits</a></li>
+      <li><a href="#tontine" class="nav__link">Tontine Kankpé</a></li>
+      <li class="js-recruitment-nav" hidden><a href="#recruitment" class="nav__link">Recrutement</a></li>
+    </ul>
+    <div class="nav__menu-cta">
+      <a href="https://clients.amenouveve-yaveh.com/auth" data-customer-space-path="/auth" class="btn btn--outline btn--full">Espace client</a>
+      <a href="https://clients.amenouveve-yaveh.com/catalog" data-customer-space-path="/catalog" class="btn btn--yellow btn--full">Commander maintenant</a>
+    </div>
+  </div>
 
-    <!-- ── Hero ── -->
+  <main>
     <section class="hero" id="hero">
-      <div class="container hero__container">
+      <div class="container hero__grid">
         <div class="hero__content">
-          <span class="hero__badge">
-            <span class="hero__badge-dot"></span>
-            Finance Alimentaire à Lomé
-          </span>
-          <h1 class="hero__title">
-            Vos produits alimentaires, livrés.
-            <span class="hero__title-accent">Payez après.</span>
-          </h1>
-          <p class="hero__description">
-            Accédez à une large gamme de produits de qualité à Lomé sans payer comptant. Livraison 3 fois par semaine directement dans vos marchés.
-          </p>
+          <h1 class="hero__title">Vos produits alimentaires, livrés. <span>Payez après.</span></h1>
+          <p class="hero__lead">Accédez à une large gamme de produits de qualité à Lomé sans payer comptant. Livraison 3 fois par semaine directement dans vos marchés, avec suivi par carnet digital.</p>
           <div class="hero__actions">
-            <a href="https://clients.amenouveve-yaveh.com/catalog" data-customer-space-path="/catalog" class="btn btn--primary btn--lg">Commander maintenant</a>
-            <a href="#how-it-works" class="btn btn--secondary btn--lg">Comment ça marche</a>
+            <a href="https://clients.amenouveve-yaveh.com/catalog" data-customer-space-path="/catalog" class="btn btn--yellow btn--lg">
+              Commander maintenant
+              <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M6 6L5 3H2"/></svg>
+            </a>
+            <a href="#how-it-works" class="btn btn--ghost btn--lg">Comment ça marche</a>
+          </div>
+          <div class="hero__kpis">
+            <div class="hero__kpi">
+              <p class="hero__kpi-value">+<span class="stat-number" data-target="1500">1500</span></p>
+              <p class="hero__kpi-label">Commandes livrées</p>
+            </div>
+            <div class="hero__kpi">
+              <p class="hero__kpi-value">+<span class="stat-number" data-target="1000">1000</span></p>
+              <p class="hero__kpi-label">Clients actifs</p>
+            </div>
+            <div class="hero__kpi">
+              <p class="hero__kpi-value">+<span class="stat-number" data-target="6">6</span></p>
+              <p class="hero__kpi-label">Marchés desservis</p>
+            </div>
+            <div class="hero__kpi">
+              <p class="hero__kpi-value"><span class="stat-number" data-target="3">3</span>×/sem</p>
+              <p class="hero__kpi-label">Livraisons marchés</p>
+            </div>
           </div>
         </div>
 
         <div class="hero__visual">
-          <div class="hero__image-wrapper hero__image-slider" id="hero-slider">
-            <div class="hero__slide active" style="background-image:url('assets/images/hero/hero-v1.png')"></div>
-            <div class="hero__slide" style="background-image:url('assets/images/hero/hero-v2.png')"></div>
-            <div class="hero__slide" style="background-image:url('assets/images/hero/hero-v3.png')"></div>
-            <div class="hero__slide" style="background-image:url('assets/images/hero/hero-v4.png')"></div>
-            <div class="hero__slider-dots" id="hero-dots">
-              <button class="hero__dot active" aria-label="Slide 1"></button>
-              <button class="hero__dot" aria-label="Slide 2"></button>
-              <button class="hero__dot" aria-label="Slide 3"></button>
-              <button class="hero__dot" aria-label="Slide 4"></button>
+          <div class="hero__card">
+            <img src="assets/images/hero/hero-refonte.png" alt="Produits alimentaires et provisions Aménouvévé-Yaveh à Lomé" width="640" height="360">
+            <div class="hero__card-foot">
+              <div class="hero__card-meta">
+                <span class="hero__card-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+                </span>
+                <div>
+                  <p class="hero__card-title">Marchés de Lomé</p>
+                  <p class="hero__card-sub">Tokoin · Kodomé · Adawlato</p>
+                </div>
+              </div>
+              <span class="hero__chip">0% à l’avance</span>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ── Stats Band ── -->
-    <section class="stats-band">
+    <section class="section" id="tontine">
       <div class="container">
-        <div class="stats-band__grid reveal-stagger">
-
-          <div class="stat-item">
-            <div class="stat-item__icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            </div>
-            <div class="stat-item__value">+<span class="stat-number" data-target="1500">0</span></div>
-            <div class="stat-item__label">Commandes livrées</div>
-          </div>
-
-          <div class="stat-item">
-            <div class="stat-item__icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
-            </div>
-            <div class="stat-item__value">+<span class="stat-number" data-target="1000">0</span></div>
-            <div class="stat-item__label">Clients actifs</div>
-          </div>
-
-          <div class="stat-item">
-            <div class="stat-item__icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-            </div>
-            <div class="stat-item__value">+<span class="stat-number" data-target="6">0</span></div>
-            <div class="stat-item__label">Marchés desservis</div>
-          </div>
-
-          <div class="stat-item">
-            <div class="stat-item__icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
-            </div>
-            <div class="stat-item__value"><span class="stat-number" data-target="3">0</span>×/sem</div>
-            <div class="stat-item__label">Livraisons par semaine</div>
-          </div>
-
-        </div>
-      </div>
-    </section>
-
-    <!-- ── Notre impact quotidien ── -->
-    <section class="impact" id="impact">
-      <div class="container">
-        <div class="impact__header">
+        <div class="section__head">
           <div>
-            <h2 class="impact__title">Notre impact quotidien</h2>
-            <p class="impact__subtitle">Découvrez nos équipes en action sur les marchés de Lomé.</p>
+            <p class="section__eyebrow">Nos solutions de financement</p>
+            <h2 class="section__title">Deux formules pensées pour votre activité et votre famille</h2>
           </div>
-          <div class="impact__nav">
-            <button class="impact__nav-btn" id="carousel-prev" aria-label="Précédent">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-            </button>
-            <button class="impact__nav-btn" id="carousel-next" aria-label="Suivant">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-            </button>
-          </div>
+          <a href="https://clients.amenouveve-yaveh.com/auth" data-customer-space-path="/auth" class="section__link">Accéder à l’espace client</a>
         </div>
 
-        <div class="impact__carousel">
-          <div class="impact__track" id="carousel-track">
-            <div class="impact__slide">
-              <img src="assets/images/impact-01.png" alt="Agent de livraison collectant un paiement de crédit dans un marché de Lomé" loading="lazy">
-              <div class="impact__slide-caption">Collecte de crédit au marché</div>
+        <div class="solutions">
+          <article class="solution-card">
+            <div class="solution-card__top">
+              <span class="pill pill--blue">Vente à Crédit</span>
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 9l1-5h16l1 5"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/></svg>
             </div>
-            <div class="impact__slide">
-              <img src="assets/images/impact-02.png" alt="Équipe de livraison déchargeant des produits alimentaires d'un camion" loading="lazy">
-              <div class="impact__slide-caption">Déchargement des marchandises</div>
+            <h3>Emportez vos produits aujourd’hui, payez selon votre rythme</h3>
+            <p>Approvisionnez votre étalage ou votre foyer sans débourser comptant. Suivez vos 30 mises journalières directement depuis votre espace client digital.</p>
+            <div class="chip-row">
+              <span>0% à l’avance</span>
+              <span>Large gamme</span>
+              <span>Carnet 30 mises</span>
             </div>
-            <div class="impact__slide">
-              <img src="assets/images/impact-04.png" alt="Équipe Aménouvévé-Yaveh en tenue bleue dans le hall du siège" loading="lazy">
-              <div class="impact__slide-caption">L'équipe au siège</div>
+            <a href="https://clients.amenouveve-yaveh.com/catalog" data-customer-space-path="/catalog" class="btn btn--primary btn--full">Commander maintenant</a>
+          </article>
+
+          <article class="solution-card solution-card--dark">
+            <div class="solution-card__top">
+              <span class="pill pill--yellow">Tontine Annuelle Kankpé</span>
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8V5"/><path d="M8 5h8"/><path d="M3 13h18"/></svg>
             </div>
-            <div class="impact__slide">
-              <img src="assets/images/impact-05.png" alt="Équipe en polo bleu consultant une tablette dans les locaux" loading="lazy">
-              <div class="impact__slide-caption">Point d'équipe</div>
+            <h3>Préparez les fêtes de fin d’année en toute sérénité</h3>
+            <p>Cotisez librement tout au long de l’année et recevez vos packs de marchandises (Essentiel, Famille ou Prestige) en décembre, sans frais cachés.</p>
+            <div class="chip-row chip-row--light">
+              <span>Capital garanti produits</span>
+              <span>Pas de frais de gestion</span>
+              <span>Épargne flexible</span>
             </div>
-            <div class="impact__slide">
-              <img src="assets/images/impact-06.png" alt="Deux collègues présentant le suivi des opérations sur une tablette" loading="lazy">
-              <div class="impact__slide-caption">Suivi des opérations</div>
-            </div>
-            <div class="impact__slide">
-              <img src="assets/images/impact-07.png" alt="Réunion de l'équipe logistique autour d'une table avec documents et tablette" loading="lazy">
-              <div class="impact__slide-caption">Réunion logistique</div>
-            </div>
-            <div class="impact__slide">
-              <img src="assets/images/impact-08.png" alt="Équipe terrain devant les camionnettes de livraison" loading="lazy">
-              <div class="impact__slide-caption">Équipe terrain et livraisons</div>
-            </div>
-          </div>
+            <a href="https://wa.me/22896186822" class="btn btn--yellow btn--full" target="_blank" rel="noopener">Rejoindre la tontine</a>
+          </article>
         </div>
 
-        <div class="impact__dots" id="carousel-dots"></div>
-      </div>
-    </section>
-
-    <!-- ── Vente à Crédit + Tontine ── -->
-    <section class="services" id="tontine">
-      <div class="container">
-        <div class="services__grid reveal-stagger">
-
-          <!-- Vente à Crédit -->
-          <div class="service-card service-card--light">
-            <div class="service-card__icon">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+        <div class="packs" id="packs">
+          <div class="section__head section__head--tight">
+            <div>
+              <p class="section__eyebrow">Tontine Kankpé · Lots de fin d’année</p>
+              <h3 class="section__subtitle">Nos Packs de marchandises en lot</h3>
             </div>
-            <h3 class="service-card__title">Vente à Crédit</h3>
-            <p class="service-card__description">Emportez vos produits aujourd'hui, payez selon votre rythme d'activité commerciale.</p>
-            <div class="service-card__stats">
-              <span class="service-stat">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                0% à l'avance
-              </span>
-              <span class="service-stat">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                Large gamme
-              </span>
-            </div>
-            <a href="https://clients.amenouveve-yaveh.com/catalog" data-customer-space-path="/catalog" class="btn btn--primary btn--sm">Commander maintenant</a>
+            <p class="section__aside">Plusieurs packs disponibles par an · Livraison décembre</p>
           </div>
-
-          <!-- Tontine Annuelle -->
-          <div class="service-card service-card--dark">
-            <div class="service-card__deco"></div>
-            <div class="service-card__deco-2"></div>
-            <div class="service-card__icon">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
-            </div>
-            <h3 class="service-card__title">Tontine Annuelle</h3>
-            <p class="service-card__description">Préparez les fêtes de fin d'année. Cotisez librement tout au long de l'année et recevez vos marchandises en décembre.</p>
-            <ul class="service-card__list">
-              <li class="service-card__list-item">
-                <span class="service-card__check">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                </span>
-                Capital garanti produits
-              </li>
-              <li class="service-card__list-item">
-                <span class="service-card__check">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                </span>
-                Pas de frais de gestion
-              </li>
-              <li class="service-card__list-item">
-                <span class="service-card__check">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                </span>
-                Épargne flexible
-              </li>
-            </ul>
-            <a href="https://wa.me/22896186822" class="btn btn--ghost btn--sm" target="_blank" rel="noopener">Rejoindre la tontine</a>
+          <div class="packs__grid">
+            <article class="pack-card">
+              <img src="assets/images/packs/essentiel.png" alt="Pack Kankpé Essentiel" loading="lazy">
+              <div class="pack-card__body">
+                <div class="pack-card__meta">
+                  <span class="pill pill--blue">Essentiel</span>
+                  <strong>500 FCFA / jour</strong>
+                </div>
+                <h4>Pack Kankpé Essentiel</h4>
+                <p>Riz parfumé 25 kg, huile végétale 5 L, spaghettis, tomates concentrées et conserves de base.</p>
+                <a href="https://wa.me/22896186822" class="btn btn--outline btn--full" target="_blank" rel="noopener">Choisir ce pack</a>
+              </div>
+            </article>
+            <article class="pack-card pack-card--featured">
+              <span class="pack-card__flag">Le plus choisi</span>
+              <img src="assets/images/packs/famille.png" alt="Pack Kankpé Famille" loading="lazy">
+              <div class="pack-card__body">
+                <div class="pack-card__meta">
+                  <span class="pill pill--yellow">Famille</span>
+                  <strong>1 000 FCFA / jour</strong>
+                </div>
+                <h4>Pack Kankpé Famille</h4>
+                <p>2 sacs de riz 25 kg, bidons d’huile 5 L, cartons de pâtes, lait Peak, sardines et assaisonnements.</p>
+                <a href="https://wa.me/22896186822" class="btn btn--yellow btn--full" target="_blank" rel="noopener">Souscrire au Pack Famille</a>
+              </div>
+            </article>
+            <article class="pack-card">
+              <img src="assets/images/packs/prestige.png" alt="Pack Kankpé Prestige" loading="lazy">
+              <div class="pack-card__body">
+                <div class="pack-card__meta">
+                  <span class="pill pill--blue">Prestige</span>
+                  <strong>2 000 FCFA / jour</strong>
+                </div>
+                <h4>Pack Kankpé Prestige</h4>
+                <p>Provisions grand format, volaille de fête, huiles, boissons et colis complet pour grandes réceptions.</p>
+                <a href="https://wa.me/22896186822" class="btn btn--outline btn--full" target="_blank" rel="noopener">Choisir ce pack</a>
+              </div>
+            </article>
           </div>
-
         </div>
       </div>
     </section>
 
-    <!-- ── Nos Produits ── -->
-    <section class="products" id="products">
+    <section class="section section--muted" id="impact">
       <div class="container">
-        <div class="section__header">
-          <span class="section__tag">Notre gamme</span>
-          <h2 class="section__title">Nos Produits</h2>
-          <p class="section__description">Une sélection rigoureuse de produits alimentaires de qualité pour vous et votre famille.</p>
+        <div class="section__head">
+          <div>
+            <p class="section__eyebrow">Présence terrain</p>
+            <h2 class="section__title">Notre impact quotidien</h2>
+            <p class="section__lead">Découvrez nos équipes en action sur les marchés de Lomé.</p>
+          </div>
+          <p class="section__aside">Présence terrain 6j/7 · Siège à Tokoin Hôpital</p>
         </div>
-
-        <div class="products__grid reveal-stagger">
-
-          <article class="product-card">
-            <div class="product-card__image">
-              <img src="assets/images/products/sardine-silver.png" alt="Sardines Silver en huile végétale" loading="lazy">
-            </div>
-            <div class="product-card__body">
-              <span class="product-card__category">Conserves</span>
-              <h3 class="product-card__name">Silver</h3>
-              <p class="product-card__desc">Sardines en huile végétale</p>
-            </div>
+        <div class="impact-grid">
+          <article class="impact-card">
+            <img src="assets/images/impact-01.png" alt="Collecte de crédit au marché" loading="lazy">
+            <h3>Collecte de crédit au marché</h3>
+            <p>Nos commerciaux passent à votre étalage pour pointer vos mises journalières.</p>
           </article>
-
-          <article class="product-card">
-            <div class="product-card__image">
-              <img src="assets/images/products/spaghetti-dalia.png" alt="Spaghetti Dalia gros grain" loading="lazy">
-            </div>
-            <div class="product-card__body">
-              <span class="product-card__category">Pâtes</span>
-              <h3 class="product-card__name">Dalia</h3>
-              <p class="product-card__desc">Spaghetti gros grain</p>
-            </div>
+          <article class="impact-card">
+            <img src="assets/images/impact-02.png" alt="Déchargement et livraisons" loading="lazy">
+            <h3>Déchargement &amp; livraisons</h3>
+            <p>Approvisionnement régulier par nos camionnettes directement dans les marchés.</p>
           </article>
-
-          <article class="product-card">
-            <div class="product-card__image">
-              <img src="assets/images/products/spaghetti-diari.png" alt="Spaghetti Diari petit grain" loading="lazy">
-            </div>
-            <div class="product-card__body">
-              <span class="product-card__category">Pâtes</span>
-              <h3 class="product-card__name">Diari</h3>
-              <p class="product-card__desc">Spaghetti petit grain</p>
-            </div>
+          <article class="impact-card">
+            <img src="assets/images/impact-06.png" alt="Suivi digital des opérations" loading="lazy">
+            <h3>Suivi digital des opérations</h3>
+            <p>Chaque commande et remboursement est synchronisé en temps réel sur tablette.</p>
           </article>
-
-          <article class="product-card">
-            <div class="product-card__image">
-              <img src="assets/images/products/lait-peak.png" alt="Lait Peak" loading="lazy">
-            </div>
-            <div class="product-card__body">
-              <span class="product-card__category">Laitiers</span>
-              <h3 class="product-card__name">Peak</h3>
-              <p class="product-card__desc">Lait en poudre</p>
-            </div>
+          <article class="impact-card">
+            <img src="assets/images/impact-04.png" alt="L’équipe au siège" loading="lazy">
+            <h3>L’équipe au siège &amp; logistique</h3>
+            <p>Une équipe dédiée en tenue bleue vous accueille au siège de Tokoin Hôpital.</p>
           </article>
-
-          <article class="product-card">
-            <div class="product-card__image">
-              <img src="assets/images/products/riz-papa-africa.png" alt="Riz Papa Africa parfumé 5×5" loading="lazy">
-            </div>
-            <div class="product-card__body">
-              <span class="product-card__category">Riz</span>
-              <h3 class="product-card__name">Papa Africa</h3>
-              <p class="product-card__desc">Riz parfumé 5×5</p>
-            </div>
-          </article>
-
-          <article class="product-card">
-            <div class="product-card__image">
-              <img src="assets/images/products/huile-ginny.png" alt="Huile Ginny tournesol 1L" loading="lazy">
-            </div>
-            <div class="product-card__body">
-              <span class="product-card__category">Huile</span>
-              <h3 class="product-card__name">Ginny</h3>
-              <p class="product-card__desc">Huile de tournesol 1L</p>
-            </div>
-          </article>
-
-          <article class="product-card">
-            <div class="product-card__image">
-              <img src="assets/images/products/spaghetti-tasliva.png" alt="Spaghetti Tasliva gros grain" loading="lazy">
-            </div>
-            <div class="product-card__body">
-              <span class="product-card__category">Pâtes</span>
-              <h3 class="product-card__name">Tasliva</h3>
-              <p class="product-card__desc">Spaghetti gros grain</p>
-            </div>
-          </article>
-
-          <article class="product-card">
-            <div class="product-card__image">
-              <img src="assets/images/products/riz-riziere.png" alt="Riz La Rizière 5 kg" loading="lazy">
-            </div>
-            <div class="product-card__body">
-              <span class="product-card__category">Riz</span>
-              <h3 class="product-card__name">La Rizière</h3>
-              <p class="product-card__desc">Riz long grain 5 kg</p>
-            </div>
-          </article>
-
         </div>
       </div>
     </section>
 
-    <!-- ── Comment ça marche ── -->
-    <section class="how-it-works" id="how-it-works">
+    <section class="section" id="products">
       <div class="container">
-        <div class="section__header">
-          <span class="section__tag">Processus</span>
+        <div class="section__head">
+          <div>
+            <p class="section__eyebrow">Notre gamme</p>
+            <h2 class="section__title">Nos Produits</h2>
+            <p class="section__lead">Une sélection rigoureuse de produits alimentaires de qualité pour vous et votre famille.</p>
+          </div>
+          <a href="https://clients.amenouveve-yaveh.com/catalog" data-customer-space-path="/catalog" class="btn btn--outline btn--sm">Voir tout le catalogue</a>
+        </div>
+        <div class="products-grid">
+          <a class="product-card" href="https://clients.amenouveve-yaveh.com/catalog" data-customer-space-path="/catalog">
+            <img src="assets/images/products/sardine-silver.png" alt="Sardines Silver en huile végétale" loading="lazy">
+            <p class="product-card__cat">Conserves · Silver</p>
+            <h3>Sardines Silver en huile végétale</h3>
+            <span class="product-card__tag">Dispo à crédit</span>
+          </a>
+          <a class="product-card" href="https://clients.amenouveve-yaveh.com/catalog" data-customer-space-path="/catalog">
+            <img src="assets/images/products/spaghetti-dalia.png" alt="Spaghetti Dalia gros grain" loading="lazy">
+            <p class="product-card__cat">Pâtes · Dalia</p>
+            <h3>Spaghetti Dalia gros grain</h3>
+            <span class="product-card__tag">Dispo à crédit</span>
+          </a>
+          <a class="product-card" href="https://clients.amenouveve-yaveh.com/catalog" data-customer-space-path="/catalog">
+            <img src="assets/images/products/spaghetti-diari.png" alt="Spaghetti Diari petit grain" loading="lazy">
+            <p class="product-card__cat">Pâtes · Diari</p>
+            <h3>Spaghetti Diari petit grain</h3>
+            <span class="product-card__tag">Dispo à crédit</span>
+          </a>
+          <a class="product-card" href="https://clients.amenouveve-yaveh.com/catalog" data-customer-space-path="/catalog">
+            <img src="assets/images/products/lait-peak.png" alt="Lait Peak en poudre" loading="lazy">
+            <p class="product-card__cat">Laitiers · Peak</p>
+            <h3>Lait Peak en poudre</h3>
+            <span class="product-card__tag">Dispo à crédit</span>
+          </a>
+          <a class="product-card" href="https://clients.amenouveve-yaveh.com/catalog" data-customer-space-path="/catalog">
+            <img src="assets/images/products/riz-papa-africa.png" alt="Riz Papa Africa parfumé 5×5" loading="lazy">
+            <p class="product-card__cat">Riz · Papa Africa</p>
+            <h3>Riz Papa Africa parfumé 5×5</h3>
+            <span class="product-card__tag">Dispo à crédit</span>
+          </a>
+          <a class="product-card" href="https://clients.amenouveve-yaveh.com/catalog" data-customer-space-path="/catalog">
+            <img src="assets/images/products/huile-ginny.png" alt="Huile Ginny tournesol 1L" loading="lazy">
+            <p class="product-card__cat">Huile · Ginny</p>
+            <h3>Huile Ginny tournesol 1L</h3>
+            <span class="product-card__tag">Dispo à crédit</span>
+          </a>
+          <a class="product-card" href="https://clients.amenouveve-yaveh.com/catalog" data-customer-space-path="/catalog">
+            <img src="assets/images/products/spaghetti-tasliva.png" alt="Spaghetti Tasliva gros grain" loading="lazy">
+            <p class="product-card__cat">Pâtes · Tasliva</p>
+            <h3>Spaghetti Tasliva gros grain</h3>
+            <span class="product-card__tag">Dispo à crédit</span>
+          </a>
+          <a class="product-card" href="https://clients.amenouveve-yaveh.com/catalog" data-customer-space-path="/catalog">
+            <img src="assets/images/products/riz-riziere.png" alt="Riz La Rizière 5 kg" loading="lazy">
+            <p class="product-card__cat">Riz · La Rizière</p>
+            <h3>Riz La Rizière 5 kg</h3>
+            <span class="product-card__tag">Dispo à crédit</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--muted" id="how-it-works">
+      <div class="container">
+        <div class="section__head section__head--center">
+          <p class="section__eyebrow">Processus</p>
           <h2 class="section__title">Comment ça marche</h2>
-          <p class="section__description">Voici comment commander en 4 étapes simples et transparentes.</p>
+          <p class="section__lead">Voici comment commander en 4 étapes simples et transparentes.</p>
+        </div>
+        <div class="steps">
+          <article class="step-card">
+            <span class="step-card__num">1</span>
+            <h3>Choisir</h3>
+            <p>Sélectionnez vos produits parmi notre gamme complète de produits alimentaires.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-card__num">2</span>
+            <h3>Commander</h3>
+            <p>Passez votre commande via nos commerciaux, l’application mobile, l’espace client ou WhatsApp.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-card__num">3</span>
+            <h3>Livraison</h3>
+            <p>Nos équipes livrent directement dans les marchés de Lomé, 3 fois par semaine.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-card__num">4</span>
+            <h3>Remboursé</h3>
+            <p>Payez selon les modalités convenues, à votre rythme d’activité commerciale.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="testimonials">
+      <div class="container">
+        <div class="section__head section__head--center">
+          <p class="section__eyebrow">Témoignages</p>
+          <h2 class="section__title">Ce que disent nos clients</h2>
+        </div>
+        <div class="testimonials">
+          <article class="quote-card">
+            <p class="quote-card__stars" aria-label="5 étoiles">★★★★★</p>
+            <p>« Grâce à Aménouvévé-Yaveh, je peux approvisionner mon étalage sans débourser de l’argent que je n’ai pas. Ils livrent en temps et en heure. »</p>
+            <div class="quote-card__author">
+              <span class="quote-card__avatar">AK</span>
+              <div>
+                <strong>Afi Kokou</strong>
+                <span>Commerçante · Marché Kodomé</span>
+              </div>
+            </div>
+          </article>
+          <article class="quote-card">
+            <p class="quote-card__stars" aria-label="5 étoiles">★★★★★</p>
+            <p>« Le système de crédit est vraiment pratique. Les produits sont de bonne qualité et les équipes sont sérieuses. Je recommande sans hésiter. »</p>
+            <div class="quote-card__author">
+              <span class="quote-card__avatar">KA</span>
+              <div>
+                <strong>Komi Amétépé</strong>
+                <span>Grossiste · Lomé</span>
+              </div>
+            </div>
+          </article>
+          <article class="quote-card">
+            <p class="quote-card__stars" aria-label="5 étoiles">★★★★★</p>
+            <p>« Très bonne entreprise. La livraison est régulière et les prix sont corrects. J’apprécie surtout la flexibilité du paiement à crédit. »</p>
+            <div class="quote-card__author">
+              <span class="quote-card__avatar">FD</span>
+              <div>
+                <strong>Félicité Dovi</strong>
+                <span>Détaillante · Tokoin</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="app-banner" id="app">
+      <div class="container app-banner__grid">
+        <div class="app-banner__copy">
+          <p class="section__eyebrow section__eyebrow--on-dark">Application Client · Espace Mobile</p>
+          <h2>Gérez vos crédits, carnets et tontines en toute simplicité</h2>
+          <p>Consultez l’état de vos finances, pointez vos mises journalières (carnet 1 à 30) et suivez vos livraisons facilement depuis votre téléphone ou votre espace client web.</p>
+          <ul class="app-banner__list">
+            <li>Suivi en temps réel du carnet de pointage (pastilles 1 à 30)</li>
+            <li>Paiement rapide des mises par Mixx by Yas &amp; Flooz</li>
+            <li>Commande de produits &amp; suivi des packs Tontine Kankpé</li>
+          </ul>
+          <div class="app-banner__actions">
+            <a href="#" id="android-download" class="btn btn--yellow">Télécharger l’APK Android</a>
+            <span class="btn btn--ghost btn--soon" role="note">iOS Coming soon</span>
+            <a href="https://clients.amenouveve-yaveh.com/auth" data-customer-space-path="/auth" class="btn btn--ghost">Ouvrir l’Espace Client Web</a>
+          </div>
         </div>
 
-        <div class="steps-row reveal-stagger">
-          <div class="step-item">
-            <div class="step-item__number">1</div>
-            <h3 class="step-item__title">Choisir</h3>
-            <p class="step-item__description">Sélectionnez vos produits parmi notre gamme complète de produits alimentaires.</p>
-          </div>
-          <div class="step-item">
-            <div class="step-item__number">2</div>
-            <h3 class="step-item__title">Commander</h3>
-            <p class="step-item__description">Passez votre commande directement auprès de nos commerciaux dans les marchés, via l’application mobile ou l’espace client en ligne, ou contactez-nous sur WhatsApp pour exprimer votre demande.</p>
-          </div>
-          <div class="step-item">
-            <div class="step-item__number">3</div>
-            <h3 class="step-item__title">Livraison</h3>
-            <p class="step-item__description">Nos équipes livrent directement dans les marchés de Lomé, 3 fois par semaine.</p>
-          </div>
-          <div class="step-item">
-            <div class="step-item__number">4</div>
-            <h3 class="step-item__title">Remboursé</h3>
-            <p class="step-item__description">Payez selon les modalités convenues, à votre rythme d'activité commerciale.</p>
+        <div class="phone" aria-hidden="true">
+          <div class="phone__bezel">
+            <div class="phone__screen">
+              <div class="phone__status">
+                <span>9:41</span>
+                <span class="phone__island"></span>
+                <span class="phone__sys">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="14" width="3" height="6" rx="0.6"/><rect x="7" y="10" width="3" height="10" rx="0.6"/><rect x="12" y="6" width="3" height="14" rx="0.6"/><rect x="17" y="3" width="3" height="17" rx="0.6"/></svg>
+                  <svg width="14" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="7" width="18" height="10" rx="2"/><rect x="20" y="10" width="2" height="4" rx="0.5"/><rect x="4" y="9" width="12" height="6" rx="1" fill="#1e3fa6"/></svg>
+                </span>
+              </div>
+              <div class="phone__hello">
+                <div class="phone__hello-user">
+                  <img src="assets/images/app-avatar.png" alt="" width="32" height="32">
+                  <div>
+                    <strong>Bonjour, Afiya</strong>
+                    <span>Membre #2047 · Lomé</span>
+                  </div>
+                </div>
+                <span class="phone__bell">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9a6 6 0 1 1 12 0c0 7 3 7 3 7H3s3 0 3-7"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
+                  <i></i>
+                </span>
+              </div>
+              <div class="phone__body">
+                <div class="phone__card">
+                  <div class="phone__carnet-head">
+                    <span>Carnet Crédit #C-2047</span>
+                    <strong>18 / 30</strong>
+                  </div>
+                  <div class="phone__dots">
+                    <span class="is-paid">1</span><span class="is-paid">2</span><span class="is-paid">3</span><span class="is-paid">4</span><span class="is-paid">5</span><span class="is-paid">6</span>
+                    <span class="is-paid">...</span><span class="is-paid">16</span><span class="is-paid">17</span><span class="is-paid">18</span><span class="is-now">19</span><span>20</span>
+                  </div>
+                  <div class="phone__carnet-foot">
+                    <span>Reste : <b>24 000 FCFA</b></span>
+                    <span class="phone__pointer">Pointer</span>
+                  </div>
+                </div>
+                <div class="phone__card phone__tontine">
+                  <div class="phone__tontine-row">
+                    <div>
+                      <strong>Tontine Kankpé</strong>
+                      <span>Pack Famille · Décembre</span>
+                    </div>
+                    <em>145 000 FCFA</em>
+                  </div>
+                  <div class="phone__bar"><i></i></div>
+                </div>
+                <div class="phone__delivery">
+                  <span class="phone__truck">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+                  </span>
+                  <div>
+                    <strong>Livraison prévue demain</strong>
+                    <span>Marché Kodomé · 08h30 – 10h00</span>
+                  </div>
+                </div>
+              </div>
+              <div class="phone__tabs">
+                <span class="is-active">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11.5 12 4l9 7.5"/><path d="M6 10.5V20h12v-9.5"/></svg>
+                  Accueil
+                </span>
+                <span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/><path d="M8 15h3"/></svg>
+                  Crédits
+                </span>
+                <span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16"/><path d="M10 4v16"/></svg>
+                  Kankpé
+                </span>
+                <span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.2"/><path d="M5 19c1.4-3 4-4.5 7-4.5S17.6 16 19 19"/></svg>
+                  Profil
+                </span>
+              </div>
+              <div class="phone__home"></div>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ── Recrutement (dynamique) ── -->
-    <section class="recruitment" id="recruitment" hidden>
+    <section class="section" id="recruitment" hidden>
       <div class="container">
-        <div class="section__header">
-          <span class="section__tag">Rejoignez l'équipe</span>
-          <h2 class="section__title">Nos offres d'emploi</h2>
+        <div class="section__head">
+          <div>
+            <p class="section__eyebrow">Rejoignez l’équipe</p>
+            <h2 class="section__title">Nos offres d’emploi</h2>
+          </div>
         </div>
         <div id="recruitment-offers" class="recruitment-offers" aria-live="polite"></div>
       </div>
     </section>
 
-    <!-- Modal candidature -->
     <div class="recruitment-modal" id="recruitment-modal" hidden>
       <div class="recruitment-modal__backdrop" id="recruitment-modal-backdrop"></div>
       <div class="recruitment-modal__dialog" role="dialog" aria-labelledby="recruitment-modal-title">
@@ -417,14 +508,14 @@
         <h3 id="recruitment-modal-title">Postuler</h3>
         <p class="recruitment-modal__offer-title" id="recruitment-modal-offer-title"></p>
         <form id="recruitment-apply-form" class="recruitment-form">
-          <input type="hidden" name="jobOfferId" id="apply-job-offer-id" />
+          <input type="hidden" name="jobOfferId" id="apply-job-offer-id">
           <div class="recruitment-form__row">
-            <label>Prénom <input type="text" name="firstName" required /></label>
-            <label>Nom <input type="text" name="lastName" required /></label>
+            <label>Prénom <input type="text" name="firstName" required></label>
+            <label>Nom <input type="text" name="lastName" required></label>
           </div>
-          <label>Téléphone <input type="tel" name="phone" required placeholder="90 00 00 00" /></label>
-          <label>Email (optionnel) <input type="email" name="email" /></label>
-          <label>Date de naissance <input type="date" name="birthDate" required /></label>
+          <label>Téléphone <input type="tel" name="phone" required placeholder="90 00 00 00"></label>
+          <label>Email (optionnel) <input type="email" name="email"></label>
+          <label>Date de naissance <input type="date" name="birthDate" required></label>
           <label>Sexe
             <select name="gender" required>
               <option value="">—</option>
@@ -434,9 +525,9 @@
               <option value="UNSPECIFIED">Non précisé</option>
             </select>
           </label>
-          <label>Quartier / localité <input type="text" name="locality" required /></label>
+          <label>Quartier / localité <input type="text" name="locality" required></label>
           <label>CV (PDF, JPG ou PNG, max 5 Mo)
-            <input type="file" name="cv" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required />
+            <input type="file" name="cv" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
           </label>
           <p class="recruitment-form__error" id="recruitment-form-error" hidden></p>
           <p class="recruitment-form__success" id="recruitment-form-success" hidden></p>
@@ -444,191 +535,53 @@
         </form>
       </div>
     </div>
-
-    <!-- ── Témoignages ── -->
-    <section class="testimonials" id="testimonials">
-      <div class="container">
-        <div class="section__header">
-          <span class="section__tag">Témoignages</span>
-          <h2 class="section__title">Ce que disent nos clients</h2>
-        </div>
-
-        <div class="testimonials__grid reveal-stagger">
-          <div class="testimonial-card">
-            <div class="testimonial-card__stars">
-              <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-            </div>
-            <p class="testimonial-card__text">« Grâce à Aménouvévé-Yaveh, je peux approvisionner mon étalage sans débourser de l'argent que je n'ai pas. Ils livrent en temps et en heure. »</p>
-            <div class="testimonial-card__author">
-              <div class="testimonial-card__avatar">AK</div>
-              <div>
-                <span class="testimonial-card__name">Afi Kokou</span>
-                <span class="testimonial-card__location">Commerçante · Marché Kodomé</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="testimonial-card">
-            <div class="testimonial-card__stars">
-              <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-            </div>
-            <p class="testimonial-card__text">« Le système de crédit est vraiment pratique. Les produits sont de bonne qualité et les équipes sont sérieuses. Je recommande sans hésiter. »</p>
-            <div class="testimonial-card__author">
-              <div class="testimonial-card__avatar">KA</div>
-              <div>
-                <span class="testimonial-card__name">Komi Amétépé</span>
-                <span class="testimonial-card__location">Grossiste · Lomé</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="testimonial-card">
-            <div class="testimonial-card__stars">
-              <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-            </div>
-            <p class="testimonial-card__text">« Très bonne entreprise. La livraison est régulière et les prix sont corrects. J'apprécie surtout la flexibilité du paiement à crédit. »</p>
-            <div class="testimonial-card__author">
-              <div class="testimonial-card__avatar">FD</div>
-              <div>
-                <span class="testimonial-card__name">Félicité Dovi</span>
-                <span class="testimonial-card__location">Détaillante · Tokoin</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ── App CTA — Gérez vos crédits ── -->
-    <section class="app-cta" id="app">
-      <div class="container">
-        <div class="app-cta__grid">
-          <div class="app-cta__content reveal reveal--left">
-            <span class="app-cta__tag">Application mobile</span>
-            <h2 class="app-cta__title">Gérez vos crédits en toute simplicité</h2>
-            <p class="app-cta__description">Consultez l'état de vos finances, gérez vos commandes et suivez vos livraisons facilement depuis votre téléphone.</p>
-            <ul class="app-cta__features">
-              <li class="app-cta__feature">
-                <span class="app-cta__feature-icon">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                </span>
-                Suivi de l'historique d'achat
-              </li>
-              <li class="app-cta__feature">
-                <span class="app-cta__feature-icon">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                </span>
-                Contrôle des remboursements en temps réel
-              </li>
-              <li class="app-cta__feature">
-                <span class="app-cta__feature-icon">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                </span>
-                Passation de commandes facilitée
-              </li>
-            </ul>
-            <div class="app-cta__actions store-buttons">
-              <a href="#" id="android-download" class="btn--store" aria-label="Télécharger l'application Android">
-                <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24c-1.4-.59-2.96-.92-4.47-.92s-3.07.33-4.47.92L5.65 5.67c-.19-.29-.58-.38-.87-.2-.28.18-.37.54-.22.83L6.4 9.48C3.3 11.25 1.28 14.44 1 18h22c-.28-3.56-2.3-6.75-5.4-8.52zM7 15.25c-.69 0-1.25-.56-1.25-1.25s.56-1.25 1.25-1.25 1.25.56 1.25 1.25-.56 1.25-1.25 1.25zm10 0c-.69 0-1.25-.56-1.25-1.25s.56-1.25 1.25-1.25 1.25.56 1.25 1.25-.56 1.25-1.25 1.25z"/></svg>
-                <span>
-                  <span class="btn--store-sub">Télécharger l'APK</span>
-                  <span class="btn--store-main">Android</span>
-                </span>
-              </a>
-              <span class="btn--store btn--store--soon" role="note" aria-label="Application iOS bientôt disponible">
-                <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
-                <span>
-                  <span class="btn--store-sub">iOS</span>
-                  <span class="btn--store-main">Coming soon</span>
-                </span>
-              </span>
-            </div>
-          </div>
-
-          <div class="app-cta__visual reveal reveal--right">
-            <div class="app-cta__phone">
-              <img src="assets/images/app-mockup.png" alt="Mockup de l'application mobile Aménouvévé-Yaveh — Connexion, dashboard crédit et suivi des paiements" class="app-cta__mockup-img" loading="lazy">
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
   </main>
 
-  <!-- ── Footer ── -->
   <footer class="footer">
     <div class="container">
       <div class="footer__grid">
-        <div class="footer__brand">
-          <span class="footer__logo">Aménouvévé-Yaveh</span>
-          <p class="footer__tagline">Finance alimentaire à Lomé, Togo. Vos produits livrés, payez après.</p>
-          <div class="footer__social">
-            <a href="https://wa.me/22896186822" class="footer__social-link" target="_blank" rel="noopener" aria-label="WhatsApp">
-              <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-            </a>
-            <a href="tel:+22896186822" class="footer__social-link" aria-label="Téléphone">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="16" height="16"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/></svg>
-            </a>
+        <div>
+          <div class="footer__brand">
+            <span class="nav__mark" aria-hidden="true">A</span>
+            <strong>Aménouvévé-Yaveh</strong>
           </div>
+          <p>Finance alimentaire à Lomé, Togo. Vos produits livrés, payez après.</p>
         </div>
-
         <div>
-          <h4 class="footer__col-title">Navigation</h4>
-          <ul class="footer__links">
-            <li><a href="#how-it-works" class="footer__link">Comment ça marche</a></li>
-            <li><a href="#products" class="footer__link">Nos produits</a></li>
-            <li><a href="#tontine" class="footer__link">Tontine annuelle</a></li>
-            <li><a href="#testimonials" class="footer__link">Témoignages</a></li>
+          <h4>Navigation</h4>
+          <ul>
+            <li><a href="#how-it-works">Comment ça marche</a></li>
+            <li><a href="#products">Nos produits</a></li>
+            <li><a href="#tontine">Tontine annuelle</a></li>
           </ul>
         </div>
-
         <div>
-          <h4 class="footer__col-title">Entreprise</h4>
-          <ul class="footer__links">
-            <li class="js-recruitment-nav" hidden><a href="#recruitment" class="footer__link">Recrutement</a></li>
-            <li><a href="#app" class="footer__link">Application mobile</a></li>
-            <li><a href="https://clients.amenouveve-yaveh.com/auth" data-customer-space-path="/auth" class="footer__link">Se connecter à l'espace client</a></li>
+          <h4>Entreprise</h4>
+          <ul>
+            <li class="js-recruitment-nav" hidden><a href="#recruitment">Recrutement</a></li>
+            <li><a href="#app">Application mobile</a></li>
+            <li><a href="https://clients.amenouveve-yaveh.com/auth" data-customer-space-path="/auth">Espace client</a></li>
           </ul>
         </div>
-
         <div>
-          <h4 class="footer__col-title">Contact</h4>
-          <ul class="footer__links">
-            <li><a href="tel:+22896186822" class="footer__link">+228 96 18 68 22</a></li>
-            <li><a href="tel:+22893582325" class="footer__link">+228 93 58 23 25</a></li>
-            <li><span class="footer__link" style="cursor:default;">Tokoin Hôpital, Lomé</span></li>
+          <h4>Contact</h4>
+          <ul>
+            <li><a href="tel:+22896186822">+228 96 18 68 22</a></li>
+            <li><a href="tel:+22893582325">+228 93 58 23 25</a></li>
+            <li>Tokoin Hôpital, Lomé</li>
+            <li><a href="https://wa.me/22896186822" target="_blank" rel="noopener">WhatsApp</a></li>
           </ul>
         </div>
       </div>
-
       <div class="footer__bottom">
-        <p class="footer__copy">&copy; 2025 Aménouvévé-Yaveh &middot; Vente à crédit de produits alimentaires &middot; Lomé, Togo</p>
-        <p class="footer__legal">Entreprise enregistrée au Togo &mdash; Tokoin Hôpital, Lomé</p>
-        <div style="display:flex;gap:16px;">
-          <a href="https://wa.me/22896186822" class="footer__link" target="_blank" rel="noopener">
-            <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16" style="display:inline;vertical-align:middle;margin-right:4px;"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-            WhatsApp
-          </a>
-        </div>
+        <p>© 2026 Aménouvévé-Yaveh · Vente à crédit de produits alimentaires · Lomé, Togo</p>
+        <p>Propulsé par OptimizeSolux</p>
       </div>
     </div>
   </footer>
 
   <script src="js/config.js"></script>
   <script src="js/recruitment.js"></script>
-  <script src="js/main.js?v=20261023"></script>
+  <script src="js/main.js?v=20261224"></script>
 </body>
 </html>

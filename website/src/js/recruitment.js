@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var FALLBACK_IMAGE = 'assets/images/recruitment-team.png';
+  var FALLBACK_IMAGE = 'assets/images/recruitment-portrait.png';
   var apiBase = window.ELYKIA_API_BASE || '';
 
   var offersContainer = document.getElementById('recruitment-offers');
@@ -47,15 +47,16 @@
       }).join('');
 
       return (
-        '<article class="recruitment-card reveal">' +
-          '<div class="recruitment-card__image">' +
-            '<img src="' + escapeHtml(offer.imageUrl || FALLBACK_IMAGE) + '" alt="" loading="lazy">' +
-          '</div>' +
+        '<article class="recruitment-card">' +
           '<div class="recruitment-card__body">' +
+            '<p class="section__eyebrow">Rejoignez l’équipe</p>' +
             '<h3 class="recruitment-card__title">' + escapeHtml(offer.title) + '</h3>' +
             '<p class="recruitment-card__description">' + escapeHtml(offer.description || '') + '</p>' +
             (highlights ? '<ul class="recruitment__list">' + highlights + '</ul>' : '') +
-            '<button type="button" class="btn btn--primary recruitment-card__apply" data-offer-id="' + offer.id + '" data-offer-title="' + escapeHtml(offer.title) + '">Postuler</button>' +
+            '<button type="button" class="btn btn--primary recruitment-card__apply" data-offer-id="' + offer.id + '" data-offer-title="' + escapeHtml(offer.title) + '">Postuler maintenant</button>' +
+          '</div>' +
+          '<div class="recruitment-card__image">' +
+            '<img src="' + escapeHtml(offer.imageUrl || FALLBACK_IMAGE) + '" alt="" loading="lazy">' +
           '</div>' +
         '</article>'
       );

@@ -31,6 +31,7 @@ TEST_ROOTS = [
     ("backend/src/test/java/com/optimize/elykia", "com.optimize.elykia"),
 ]
 FULL_THRESHOLD_MODULES = 12
+RAG_INDEX_PATH = "backend/src/main/resources/ai/user-guide-index.json"
 
 
 def load_module_graph():
@@ -105,6 +106,9 @@ def evaluate(changed_files):
     for path in backend_files:
         # Ignore docs-only changes inside backend/docs/
         if path.startswith("backend/docs/"):
+            continue
+        # Guide RAG index is regenerated with user-guide/; it is not API code.
+        if path == RAG_INDEX_PATH:
             continue
         mod = extract_module(path, mod_to_pkg)
         if mod is None:
