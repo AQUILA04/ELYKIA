@@ -22,16 +22,11 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 DETECT_SINCE="$SCRIPT_DIR/detect-path-changes-since-last-success.sh"
 
-# Shared pipeline files: a change here must be able to retrigger every stack.
-SHARED_PATHS=(
-  '.github/workflows/ci-detect.yml'
-  '.github/scripts/detect-ci-stacks.sh'
-  '.github/scripts/detect-path-changes-since-last-success.sh'
-)
-
 # Regenerated from user-guide/docs. A guide-only change must not rebuild the API.
 BACKEND_IGNORE_PATH='backend/src/main/resources/ai/user-guide-index.json'
 
+# Detect scripts stay out of stack paths: a detect-only change must not
+# rebuild mobile, customer-space, backend, frontend, or website.
 BACKEND_PATHS=(
   'backend/**'
   '.github/workflows/ci-backend.yml'
@@ -39,7 +34,6 @@ BACKEND_PATHS=(
   '.github/scripts/check-flyway-versions.py'
   '.github/scripts/mvn-ci.sh'
   '.github/maven/**'
-  "${SHARED_PATHS[@]}"
 )
 
 FRONTEND_PATHS=(
@@ -51,7 +45,6 @@ FRONTEND_PATHS=(
   '.github/scripts/check-frontend-architecture.py'
   '.github/scripts/check-frontend-design-tokens.py'
   '.github/design-tokens-baseline.json'
-  "${SHARED_PATHS[@]}"
 )
 
 MOBILE_PATHS=(
@@ -69,7 +62,6 @@ MOBILE_PATHS=(
   '.github/scripts/apply-company-android-identity.sh'
   '.github/scripts/load-company-pack.py'
   'deploy/companies/**'
-  "${SHARED_PATHS[@]}"
 )
 
 CUSTOMER_SPACE_PATHS=(
@@ -89,7 +81,6 @@ CUSTOMER_SPACE_PATHS=(
   '.github/scripts/apply-company-android-identity.sh'
   '.github/scripts/load-company-pack.py'
   'deploy/companies/**'
-  "${SHARED_PATHS[@]}"
 )
 
 WEBSITE_PATHS=(
@@ -99,7 +90,6 @@ WEBSITE_PATHS=(
   'deploy/deploy-website.sh'
   'deploy/docker-compose.website-*.yml'
   'deploy/companies/**'
-  "${SHARED_PATHS[@]}"
 )
 
 DEPLOY_ADMIN_PATHS=(

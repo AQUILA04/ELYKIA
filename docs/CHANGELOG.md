@@ -16,6 +16,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **Website —** le mockup téléphone du bandeau application reprend l’écran de la maquette : barre d’état, en-tête bleu, carnet vert 1 à 30, carte tontine, livraison et barre d’onglets.
 - **Website —** le hero commence directement par le titre, sans le badge « Finance Alimentaire à Lomé ».
 - **CI —** une modification limitée à `backend/src/main/resources/ai/user-guide-index.json` ne lance plus le build backend. Un autre fichier sous `backend/` continue de le déclencher.
+- **CI —** un changement des scripts de détection (`ci-detect.yml`, `detect-ci-stacks.sh`) ne lance plus les CI mobile, espace client, backend, frontend ou site. Chaque stack ne part que si ses propres fichiers changent.
 
 ## Docs & Infra — 2026-12-23
 

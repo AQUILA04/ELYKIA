@@ -55,7 +55,7 @@ Workflows `.github/workflows/` :
 | Fichier | Rôle |
 |---------|------|
 | `ci-detect.yml` | Pré-analyse des chemins ; dispatch des CI concernées. Push/PR sur `main`, `develop`, `migration-develop`, `release/**` ; push aussi sur `prod/**` |
-| `ci-backend.yml`, `ci-frontend.yml`, `ci-website.yml`, `ci-mobile.yml`, `ci-customer-space.yml` | Un CI par stack. `migration-develop` : CI seulement. Le CI backend ignore un diff limité à `user-guide-index.json` |
+| `ci-backend.yml`, `ci-frontend.yml`, `ci-website.yml`, `ci-mobile.yml`, `ci-customer-space.yml` | Un CI par stack. `migration-develop` : CI seulement. Le CI backend ignore un diff limité à `user-guide-index.json`. Un changement des seuls scripts de détection ne lance aucune CI de stack |
 | `cd-backend.yml`, `cd-frontend.yml`, `cd-website.yml`, `cd-mobile.yml` | Après le CI de **cette** stack : `main` → test, `prod/**` → prod. Promote manuel par stack |
 | `cd-customer-space-web.yml`, `cd-customer-space-apk.yml` | Deux CD parallèles après le CI customer-space (web et APK) |
 | `e2e.yml` | Playwright après un déploiement TEST frontend ou backend |

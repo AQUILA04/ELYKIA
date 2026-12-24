@@ -10,13 +10,11 @@ on:
     paths:
       - 'mobile/**'
       - '.github/workflows/ci-mobile.yml'
-      - '.github/workflows/ci-detect.yml'
       - '.github/workflows/cd-mobile.yml'
       - '.github/workflows/android-config/**'
       - '.github/actions/build-mobile-apk/**'
       - '.github/actions/setup-gradle-resilient/**'
       - '.github/scripts/validate-mobile-pipeline.sh'
-      - '.github/scripts/detect-ci-stacks.sh'
   workflow_dispatch:
     inputs:
       sha:

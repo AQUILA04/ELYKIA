@@ -11,11 +11,8 @@ on:
       - 'backend/**'
       - '!backend/src/main/resources/ai/user-guide-index.json'
       - '.github/workflows/ci-backend.yml'
-      - '.github/workflows/ci-detect.yml'
       - '.github/scripts/resolve-backend-test-filter.py'
       - '.github/scripts/check-flyway-versions.py'
-      - '.github/scripts/detect-ci-stacks.sh'
-      - '.github/scripts/detect-path-changes-since-last-success.sh'
       - '.github/scripts/mvn-ci.sh'
       - '.github/maven/**'
   workflow_dispatch:
