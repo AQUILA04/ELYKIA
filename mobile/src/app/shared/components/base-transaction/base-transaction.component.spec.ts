@@ -4,6 +4,7 @@ import { ReactiveFormsModule } from '@angular/forms';
 
 import { BaseTransactionComponent } from './base-transaction.component';
 import { Article } from '../../../models/article.model';
+import { LocalArticleSubstituteService } from '../../../core/services/article-substitute.service';
 
 describe('BaseTransactionComponent', () => {
     let component: BaseTransactionComponent;
@@ -21,7 +22,8 @@ describe('BaseTransactionComponent', () => {
         await TestBed.configureTestingModule({
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
             declarations: [BaseTransactionComponent],
-            imports: [ReactiveFormsModule]
+            imports: [ReactiveFormsModule],
+            providers: [{ provide: LocalArticleSubstituteService, useValue: { findCreditAvailableSubstitutes: async () => [] } }]
         }).compileComponents();
 
         fixture = TestBed.createComponent(BaseTransactionComponent);

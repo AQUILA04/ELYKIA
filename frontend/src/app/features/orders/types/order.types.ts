@@ -150,6 +150,7 @@ export interface CreateOrderDto {
 export interface CreateOrderItemDto {
   readonly articleId: number;
   readonly quantity: number;
+  readonly substitutedFromArticleId?: number | null;
 }
 
 export interface UpdateOrderDto {

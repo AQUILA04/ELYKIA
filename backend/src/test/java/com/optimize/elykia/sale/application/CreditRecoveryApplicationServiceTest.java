@@ -129,6 +129,66 @@ class CreditRecoveryApplicationServiceTest {
     }
 
     @Test
+    void recordRecoveryInCurrentTransaction_joinsCallerTransactionWithoutRequiresNew() throws Exception {
+        var joining = CreditRecoveryApplicationService.class.getMethod(
+                "recordRecoveryInCurrentTransaction", RecordRecoveryCommand.class);
+        var isolated = CreditRecoveryApplicationService.class.getMethod(
+                "recordRecovery", RecordRecoveryCommand.class);
+        assertEquals(org.springframework.transaction.annotation.Propagation.REQUIRED,
+                joining.getAnnotation(org.springframework.transaction.annotation.Transactional.class).propagation());
+        assertEquals(org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED,
+                isolated.getAnnotation(org.springframework.transaction.annotation.Transactional.class).propagation());
+
+        CreditTimeline existing = new CreditTimeline();
+        existing.setId(77L);
+        existing.setReference("REC-JOIN-1");
+        existing.setState(com.optimize.common.entities.enums.State.ENABLED);
+        when(timelineRepository.existsByReference("REC-JOIN-1")).thenReturn(true);
+        when(timelineRepository.findByReference("REC-JOIN-1")).thenReturn(Optional.of(existing));
+
+        RecordRecoveryCommand command = new RecordRecoveryCommand(
+                1L, 100.0, "REC-JOIN-1", "COM001", 0.0, 0.0, null, null, null, RecoverySource.TONTINE_CONTRIBUTION);
+
+        CreditTimeline result = service.recordRecoveryInCurrentTransaction(command);
+
+        assertEquals(77L, result.getId());
+        verify(accountingDayService, never()).ensureAccountingReadyForOperations();
+    }
+
+    @Test
+    void recordRecoveryInCurrentTransaction_refusesACancelledRecoveryReference() {
+        CreditTimeline cancelled = new CreditTimeline();
+        cancelled.setId(78L);
+        cancelled.setReference("TONTINE-CREDIT-SETTLE:1:10:20");
+        cancelled.setState(com.optimize.common.entities.enums.State.DELETED);
+        when(timelineRepository.existsByReference("TONTINE-CREDIT-SETTLE:1:10:20")).thenReturn(true);
+        when(timelineRepository.findByReference("TONTINE-CREDIT-SETTLE:1:10:20")).thenReturn(Optional.of(cancelled));
+
+        RecordRecoveryCommand command = new RecordRecoveryCommand(
+                20L, 100.0, "TONTINE-CREDIT-SETTLE:1:10:20", "COM001", 0.0, 0.0, null, null, null,
+                RecoverySource.TONTINE_CONTRIBUTION);
+
+        org.junit.jupiter.api.Assertions.assertThrows(
+                com.optimize.common.entities.exception.CustomValidationException.class,
+                () -> service.recordRecoveryInCurrentTransaction(command));
+        verify(creditService, never()).getById(any());
+    }
+
+    @Test
+    void releaseCancelledRecoveryReference_freesTheUniqueKeyAfterReverse() {
+        CreditTimeline cancelled = new CreditTimeline();
+        cancelled.setId(78L);
+        cancelled.setReference("TONTINE-CREDIT-SETTLE:1:10:20");
+        cancelled.setState(com.optimize.common.entities.enums.State.DELETED);
+        when(timelineRepository.findByIdWithCreditAndClient(78L)).thenReturn(Optional.of(cancelled));
+
+        service.releaseCancelledRecoveryReference(78L);
+
+        assertEquals("TONTINE-CREDIT-SETTLE:1:10:20:REV:78", cancelled.getReference());
+        verify(timelineRepository).save(cancelled);
+    }
+
+    @Test
     void recordRecoveryBatch_isolatesItemsInRequiresNew_oneSuccessOneFailure() {
         Credit okCredit = creditInProgress(10L, "COM001", 100.0, 500.0);
         Credit failCredit = creditInProgress(11L, "COM001", 100.0, 150.0);

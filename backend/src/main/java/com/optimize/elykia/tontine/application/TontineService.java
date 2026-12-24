@@ -112,6 +112,12 @@ public class TontineService extends GenericService<TontineMember, Long> {
     private TontineSyncRejectionService syncRejectionService;
     private TontineDeliveryReferenceService deliveryReferenceService;
     private com.optimize.elykia.tontine.infrastructure.persistence.TontineDeliveryRepository tontineDeliveryRepository;
+    private TontineAvailableContributionAdjuster availableContributionAdjuster;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setAvailableContributionAdjuster(TontineAvailableContributionAdjuster availableContributionAdjuster) {
+        this.availableContributionAdjuster = availableContributionAdjuster;
+    }
 
     public TontineService(TontineMemberRepository repository,
                           TontineSessionRepository tontineSessionRepository,
@@ -1431,6 +1437,9 @@ public class TontineService extends GenericService<TontineMember, Long> {
 
     private void recalculateMemberFromCollections(TontineMember member, List<TontineCollection> collections) {
         currentPolicy().recalculateMemberFromCollections(member, collections);
+        if (availableContributionAdjuster != null) {
+            availableContributionAdjuster.subtractActiveSettlements(member);
+        }
     }
 
     private TontineSession resolveEnrollmentSession(Long sessionId) {
@@ -1661,6 +1670,9 @@ public class TontineService extends GenericService<TontineMember, Long> {
         for (TontineMember member : members) {
             List<TontineCollection> remaining = byMember.getOrDefault(member.getId(), List.of());
             currentPolicy().recalculateMemberFromCollections(member, remaining);
+            if (availableContributionAdjuster != null) {
+                availableContributionAdjuster.subtractActiveSettlements(member);
+            }
             if (!remaining.isEmpty()) {
                 tontineCollectionRepository.saveAll(remaining);
             }

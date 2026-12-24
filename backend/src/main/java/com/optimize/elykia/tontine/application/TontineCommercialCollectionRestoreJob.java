@@ -96,6 +96,7 @@ public final class TontineCommercialCollectionRestoreJob {
         List<LineUpdate> lineUpdates = new ArrayList<>();
         for (MemberLines memberLines : linesByMember.values()) {
             policy.recalculateMemberFromCollections(memberLines.member, memberLines.lines);
+            subtractActiveSettlements(connection, memberLines.member);
             java.math.BigDecimal expected = TontineMoney.ZERO;
             for (TontineCollection line : memberLines.lines) {
                 expected = TontineMoney.add(expected, line.getAmount());
@@ -357,6 +358,29 @@ public final class TontineCommercialCollectionRestoreJob {
             }
         }
         return members;
+    }
+
+    private static void subtractActiveSettlements(Connection connection, TontineMember member) throws SQLException {
+        if (member == null || member.getId() == null) {
+            return;
+        }
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT COALESCE(SUM(amount), 0) FROM tontine_credit_settlement WHERE tontine_member_id = ? AND reversed = FALSE")) {
+            statement.setLong(1, member.getId());
+            try (ResultSet rows = statement.executeQuery()) {
+                if (rows.next()) {
+                    java.math.BigDecimal settled = TontineMoney.of(rows.getBigDecimal(1));
+                    member.setAvailableContribution(
+                            TontineMoney.maxZero(TontineMoney.subtract(
+                                    TontineMoney.of(member.getAvailableContribution()), settled)));
+                }
+            }
+        } catch (SQLException ex) {
+            if (ex.getMessage() != null && ex.getMessage().contains("tontine_credit_settlement")) {
+                return;
+            }
+            throw ex;
+        }
     }
 
     private static void writeMembers(Connection connection, List<MemberUpdate> updates) throws SQLException {

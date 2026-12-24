@@ -20,6 +20,7 @@ public class ArticleSubstituteController {
     private final ArticleSubstituteService substituteService;
 
     @GetMapping
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> listAvailable(
             @PathVariable Long articleId,
             @RequestParam(required = false, defaultValue = "WAREHOUSE") String channel,

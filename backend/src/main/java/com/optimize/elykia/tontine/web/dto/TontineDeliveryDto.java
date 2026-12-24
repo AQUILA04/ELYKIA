@@ -39,4 +39,6 @@ public class TontineDeliveryDto {
     private Double refundableBalance;
     /** Résultat de la part société saisie avec la commande (validée, corrigée ou refusée), sinon null. */
     private TontineSocietyShareAdjustmentDto societyShareAdjustment;
+    /** Vrai quand un crédit échu a été imputé sur cette remise et peut encore être extourné. */
+    private Boolean overdueSettlementActive;
 }

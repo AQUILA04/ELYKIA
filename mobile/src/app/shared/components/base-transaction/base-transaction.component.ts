@@ -5,6 +5,7 @@ import { takeUntil, map, startWith, distinctUntilChanged } from 'rxjs/operators'
 
 import { Client } from '../../../models/client.model';
 import { Article } from '../../../models/article.model';
+import { LocalArticleSubstitute, LocalArticleSubstituteService } from '../../../core/services/article-substitute.service';
 
 export interface TransactionConfig {
   type: 'DISTRIBUTION' | 'ORDER';
@@ -21,7 +22,7 @@ export interface TransactionConfig {
 
 export interface TransactionData {
   clientId: string;
-  articles: Array<{ articleId: string; quantity: number }>;
+  articles: Array<{ articleId: string; quantity: number; substitutedFromArticleId?: number | null }>;
   totalAmount: number;
   advance?: number;
   dailyPayment?: number;
@@ -76,8 +77,10 @@ export class BaseTransactionComponent implements OnInit, OnDestroy, OnChanges {
   // Local state
   articleQuantities: { [key: string]: number } = {};
   totalAmount = 0;
+  substitutesByArticle: Record<string, LocalArticleSubstitute[]> = {};
+  substitutedFromByArticle: Record<string, number> = {};
 
-  constructor(private fb: FormBuilder) {
+  constructor(private fb: FormBuilder, private localSubstitutes: LocalArticleSubstituteService) {
     this.transactionForm = this.fb.group({
       advance: [0]
     });
@@ -374,7 +377,11 @@ export class BaseTransactionComponent implements OnInit, OnDestroy, OnChanges {
         clientId: this.selectedClient!.id,
         articles: Object.entries(this.articleQuantities)
           .filter(([, quantity]) => quantity > 0)
-          .map(([articleId, quantity]) => ({ articleId, quantity })),
+          .map(([articleId, quantity]) => ({
+            articleId,
+            quantity,
+            substitutedFromArticleId: this.substitutedFromByArticle[articleId] ?? null,
+          })),
         totalAmount: this.totalAmount,
         client: this.selectedClient!
       };
@@ -389,5 +396,31 @@ export class BaseTransactionComponent implements OnInit, OnDestroy, OnChanges {
 
       this.submit.emit(transactionData);
     }
+  }
+
+  async proposeSubstitutes(article: Article): Promise<void> {
+    if ((article.stockQuantity ?? 0) > 0) {
+      return;
+    }
+    this.substitutesByArticle[article.id] = await this.localSubstitutes.findCreditAvailableSubstitutes(Number(article.id));
+  }
+
+  applySubstitute(original: Article, substitute: LocalArticleSubstitute): void {
+    const replacementId = String(substitute.articleId);
+    if (!this.availableArticles.some(article => article.id === replacementId)) {
+      this.availableArticles = [...this.availableArticles, {
+        ...original,
+        id: replacementId,
+        name: substitute.name,
+        commercialName: substitute.commercialName,
+        creditSalePrice: substitute.creditSalePrice,
+        stockQuantity: substitute.availableQuantity,
+      }];
+      this.availableArticles$.next(this.availableArticles);
+    }
+    this.substitutedFromByArticle[replacementId] = Number(original.id);
+    this.articleQuantities[replacementId] = Math.max(1, this.articleQuantities[replacementId] || 0);
+    this.articleQuantities$.next({ ...this.articleQuantities });
+    this.calculateTotalAmount();
   }
 }

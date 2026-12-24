@@ -174,6 +174,7 @@ export interface DistributionSyncRequest {
     articleEntries: Array<{
       articleId: number;
       quantity: number;
+      substitutedFromArticleId?: number | null;
     }>;
   };
   clientId: number; // ID serveur du client
@@ -198,6 +199,7 @@ export interface OrderSyncRequest {
   items: Array<{
     articleId: number;
     quantity: number;
+    substitutedFromArticleId?: number | null;
   }>;
   operationConsentCode?: string | null;
   confirmedAmount?: number | null;
@@ -466,6 +468,7 @@ export interface TontineDeliveryItemSyncRequest {
   salePackMode?: string;
   packCount?: number;
   unitsPerPack?: number;
+  substitutedFromArticleId?: number | null;
 }
 
 export interface TontineMemberSyncResponse {

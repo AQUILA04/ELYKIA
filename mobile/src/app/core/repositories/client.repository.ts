@@ -87,8 +87,9 @@ export class ClientRepository extends BaseRepository<Client, string> {
                 businessCreditAuthorized, businessCreditAuthorizedBy, businessCreditAuthorizedAt,
                 cardPhoto, profilPhotoUrl, cardPhotoUrl, profilPhotoThumbUrl, cardPhotoThumbUrl,
                 updatedPhotoUrl, tontineCollector, createdAt,
-                activationStatus, capturedAt, lastRenewedAt, phoneVerifiedWithClient, pendingRenewal, activeCycleYear
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                activationStatus, capturedAt, lastRenewedAt, phoneVerifiedWithClient, pendingRenewal, activeCycleYear,
+                secretaryVerificationStatus
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 firstname = excluded.firstname,
                 lastname = excluded.lastname,
@@ -131,7 +132,8 @@ export class ClientRepository extends BaseRepository<Client, string> {
                 lastRenewedAt = excluded.lastRenewedAt,
                 phoneVerifiedWithClient = excluded.phoneVerifiedWithClient,
                 pendingRenewal = excluded.pendingRenewal,
-                activeCycleYear = excluded.activeCycleYear`;
+                activeCycleYear = excluded.activeCycleYear,
+                secretaryVerificationStatus = excluded.secretaryVerificationStatus`;
 
             const params = [
                 clientIdStr,
@@ -177,7 +179,8 @@ export class ClientRepository extends BaseRepository<Client, string> {
                 localClient.lastRenewedAt ?? null,
                 localClient.phoneVerifiedWithClient ? 1 : 0,
                 localClient.pendingRenewal ? 1 : 0,
-                localClient.activeCycleYear ?? null
+                localClient.activeCycleYear ?? null,
+                localClient.secretaryVerificationStatus ?? 'NOT_REQUIRED'
             ];
 
             sqlSet.push({ statement: sql, values: params });

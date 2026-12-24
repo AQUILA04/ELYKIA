@@ -27,6 +27,7 @@ import { QuickStockEntryComponent } from './details/components/quick-stock-entry
 import { MovementListDialogComponent } from './details/components/movement-list-dialog/movement-list-dialog.component';
 import { StockLotsTableComponent } from './details/components/stock-lots-table/stock-lots-table.component';
 import { ArticleReservationsComponent } from './details/components/article-reservations/article-reservations.component';
+import { ArticleSubstitutesComponent } from './details/components/article-substitutes/article-substitutes.component';
 
 @NgModule({
   declarations: [
@@ -60,7 +61,8 @@ import { ArticleReservationsComponent } from './details/components/article-reser
     MatTooltipModule,
     MatPaginatorModule,
     MatCheckboxModule,
-    ArticleReservationsComponent
+    ArticleReservationsComponent,
+    ArticleSubstitutesComponent
   ]
 })
 export class ArticleModule {}

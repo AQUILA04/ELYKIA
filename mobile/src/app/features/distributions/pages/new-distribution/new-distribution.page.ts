@@ -27,6 +27,8 @@ import { ArticleRepository } from '../../../../core/repositories/article.reposit
 import { FeatureFlagService, FeatureFlags } from '../../../../core/services/feature-flag.service';
 import { CreditPurpose } from '../../../../models/credit-purpose.model';
 import { Distribution } from '../../../../models/distribution.model';
+import { ClientVerificationParamsService } from '../../../../core/services/client-verification-params.service';
+import { LocalArticleSubstitute, LocalArticleSubstituteService } from '../../../../core/services/article-substitute.service';
 
 interface DistributionViewModel {
   client: Client | null;
@@ -91,9 +93,44 @@ export class NewDistributionPage implements OnInit, OnDestroy, CanComponentDeact
     private accountService: AccountService,
     private databaseService: DatabaseService,
     private articleRepository: ArticleRepository,
-    private featureFlagService: FeatureFlagService
+    private featureFlagService: FeatureFlagService,
+    private clientVerificationParams: ClientVerificationParamsService,
+    private localSubstitutes: LocalArticleSubstituteService
   ) {
     this.distributionForm = this.fb.group({ advance: [0] });
+  }
+
+  substitutesByArticle: Record<string, LocalArticleSubstitute[]> = {};
+  substitutedFromByArticle: Record<string, number> = {};
+
+  async proposeSubstitutes(article: Article): Promise<void> {
+    if ((article.stockQuantity ?? 0) > 0) {
+      return;
+    }
+    this.substitutesByArticle[article.id] = await this.localSubstitutes.findCreditAvailableSubstitutes(Number(article.id));
+    this.cdr.detectChanges();
+  }
+
+  applySubstitute(original: Article, substitute: LocalArticleSubstitute): void {
+    const replacement = {
+      ...original,
+      id: String(substitute.articleId),
+      name: substitute.name,
+      commercialName: substitute.commercialName,
+      creditSalePrice: substitute.creditSalePrice,
+      stockQuantity: substitute.availableQuantity,
+    } as Article;
+    this.substitutedFromByArticle[replacement.id] = Number(original.id);
+    this.store.dispatch(DistributionActions.updateArticleQuantity({
+      articleId: original.id,
+      quantity: 0,
+      article: original,
+    }));
+    this.store.dispatch(DistributionActions.updateArticleQuantity({
+      articleId: replacement.id,
+      quantity: 1,
+      article: replacement,
+    }));
   }
 
   ngOnInit() {
@@ -602,6 +639,12 @@ export class NewDistributionPage implements OnInit, OnDestroy, CanComponentDeact
   async confirmDistribution() {
     if (!this.canConfirm()) return;
 
+    await this.clientVerificationParams.refresh();
+    if (!this.clientVerificationParams.canDeliverOrSellOffline(this.vm.client?.secretaryVerificationStatus)) {
+      await this.presentErrorAlert('Client à vérifier', 'Ce client doit d\'abord être vérifié avant la vente.');
+      return;
+    }
+
     const user = await firstValueFrom(this.store.select(selectAuthUser).pipe(take(1)));
     if (!user) {
       await this.presentErrorAlert('Erreur', 'Utilisateur non identifié');
@@ -650,7 +693,8 @@ export class NewDistributionPage implements OnInit, OnDestroy, CanComponentDeact
 
     const articlesPayload = articlesFromDb.map(article => ({
       articleId: article.id,
-      quantity: vm.quantities[article.id]
+      quantity: vm.quantities[article.id],
+      substitutedFromArticleId: this.substitutedFromByArticle[article.id] ?? null
     }));
     // --- Fin construction articles ---
 

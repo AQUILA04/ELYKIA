@@ -1091,7 +1091,8 @@ export class SynchronizationService {
       articles: {
         articleEntries: items.map(item => ({
           articleId: parseInt(item.articleId),
-          quantity: item.quantity
+          quantity: item.quantity,
+          substitutedFromArticleId: item.substitutedFromArticleId ?? null
         }))
       },
       clientId: parseInt(clientServerId || '0'),
@@ -1126,7 +1127,8 @@ export class SynchronizationService {
       clientId: parseInt(clientServerId, 10),
       items: items.map(item => ({
         articleId: parseInt(item.articleId, 10),
-        quantity: item.quantity
+        quantity: item.quantity,
+        substitutedFromArticleId: item.substitutedFromArticleId ?? null
       }))
     };
   }
@@ -1533,7 +1535,8 @@ export class SynchronizationService {
         articleId: row.articleId,
         quantity: row.quantity,
         unitPrice: row.unitPrice,
-        totalPrice: row.totalPrice
+        totalPrice: row.totalPrice,
+        substitutedFromArticleId: row.substitutedFromArticleId ?? null
       })) || [];
     } catch (error) {
       console.error('Erreur lors de la récupération des items de distribution:', error);
@@ -1556,7 +1559,8 @@ export class SynchronizationService {
         articleId: row.articleId,
         quantity: row.quantity,
         unitPrice: row.unitPrice,
-        totalPrice: row.totalPrice
+        totalPrice: row.totalPrice,
+        substitutedFromArticleId: row.substitutedFromArticleId ?? null
       })) || [];
     } catch (error) {
       console.error(`Erreur lors de la récupération des items pour la commande ${orderId}:`, error);
@@ -1679,7 +1683,8 @@ export class SynchronizationService {
         articleId: row.articleId,
         quantity: row.quantity,
         unitPrice: row.unitPrice,
-        totalPrice: row.totalPrice
+        totalPrice: row.totalPrice,
+        substitutedFromArticleId: row.substitutedFromArticleId ?? null
       })) || [];
     } catch (error) {
       console.error('Erreur lors de la récupération des items de livraison de tontine:', error);
@@ -1799,7 +1804,8 @@ export class SynchronizationService {
       items: items.map(item => ({
         articleId: parseInt(item.articleId, 10),
         quantity: item.quantity,
-        unitPrice: item.unitPrice
+        unitPrice: item.unitPrice,
+        substitutedFromArticleId: item.substitutedFromArticleId ?? null
       }))
     };
   }

@@ -157,7 +157,8 @@ export class OrderSyncService extends BaseSyncService<Order, OrderRepository> {
             clientId: Number.parseInt(clientServerId, 10),
             items: items.map(item => ({
                 articleId: Number.parseInt(item.articleId, 10),
-                quantity: item.quantity
+                quantity: item.quantity,
+                substitutedFromArticleId: item.substitutedFromArticleId ?? null
             })),
             operationConsentCode: order.operationConsentCode ?? null,
             confirmedAmount: order.confirmedAmount ?? null,

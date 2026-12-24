@@ -15,4 +15,6 @@ public class CustomerOrderItemRequest {
     @NotNull
     @Positive
     private Integer quantity;
+
+    private Long substitutedFromArticleId;
 }

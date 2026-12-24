@@ -15,7 +15,7 @@ import { ArticleSubstituteOption, ArticleSubstituteService } from '@shared/servi
         </div>
         <div class="substitute-list">
           @for (sub of substitutes(); track sub.articleId) {
-            <button type="button" class="substitute-item" (click)="selectSubstitute.emit(sub)">
+            <button type="button" class="substitute-item" [attr.data-testid]="'e2e-article-substitute-' + sub.articleId" (click)="selectSubstitute.emit(sub)">
               <span class="sub-name">{{ sub.commercialName || sub.name }}</span>
               <span class="sub-meta">
                 Dispo : {{ sub.availableQuantity }} · Prix : {{ priceFor(sub) | number:'1.0-0' }} FCFA

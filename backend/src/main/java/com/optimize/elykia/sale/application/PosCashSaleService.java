@@ -74,6 +74,7 @@ public class PosCashSaleService {
     private SaleDayClosureService dayClosures;
     private SaleSettings settings;
     private Optional<WarehouseCashSalePricingPort> pricing = Optional.empty();
+    private com.optimize.elykia.client.service.ClientSecretaryVerificationGuard secretaryVerificationGuard;
 
     public PosCashSaleService(CreditRepository creditRepository,
                               ClientService clientService,
@@ -107,6 +108,12 @@ public class PosCashSaleService {
     @Autowired(required = false)
     public void setPricing(WarehouseCashSalePricingPort pricing) {
         this.pricing = Optional.ofNullable(pricing);
+    }
+
+    @Autowired(required = false)
+    public void setSecretaryVerificationGuard(
+            com.optimize.elykia.client.service.ClientSecretaryVerificationGuard secretaryVerificationGuard) {
+        this.secretaryVerificationGuard = secretaryVerificationGuard;
     }
 
     @Transactional(readOnly = true)
@@ -290,6 +297,7 @@ public class PosCashSaleService {
         CreditArticles row = new CreditArticles();
         row.setArticles(article);
         row.setQuantity(line.quantity());
+        row.setSubstitutedFromArticleId(line.substitutedFromArticleId());
         SalePackMode mode = parsePackMode(line.packMode());
         if (pricing.isPresent()) {
             pricing.get().quoteWarehouse(article, mode, line.packCount(), line.unitsPerPack(), line.quantity())
@@ -464,6 +472,9 @@ public class PosCashSaleService {
                 credit.setCounterCustomerPhone(client.getPhone());
                 credit.setClientType(ClientType.CLIENT);
                 return credit.getCounterCustomerName();
+            }
+            if (secretaryVerificationGuard != null) {
+                secretaryVerificationGuard.assertCanValidateOrSell(client);
             }
             credit.setClient(client);
             credit.setClientType(ClientType.CLIENT);

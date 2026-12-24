@@ -14,7 +14,7 @@ import {
   standalone: true,
   imports: [CommonModule, FormsModule, RouterModule],
   template: `
-    <div class="main-container client-verif-page a1">
+    <div class="main-container client-verif-page a1" data-testid="e2e-client-verification-queue">
       <div class="breadcrumb-bar">
         <a class="breadcrumb-link" routerLink="/modules/clients">Clients</a>
         <span class="breadcrumb-sep">/</span>

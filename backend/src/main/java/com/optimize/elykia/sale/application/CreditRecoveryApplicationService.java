@@ -131,6 +131,31 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
         }
     }
 
+    /**
+     * Recouvrement lié à une opération appelante (livraison tontine) : même transaction,
+     * pour que l'échec de la livraison annule aussi l'imputation.
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED)
+    public CreditTimeline recordRecoveryInCurrentTransaction(RecordRecoveryCommand command) {
+        try {
+            if (StringUtils.hasText(command.reference()) && timelineRepository.existsByReference(command.reference())) {
+                CreditTimeline existing = timelineRepository.findByReference(command.reference()).orElseThrow();
+                if (State.DELETED.equals(existing.getState())) {
+                    throw new CustomValidationException(
+                            "Ce recouvrement a déjà été annulé : la référence ne peut pas être réutilisée telle quelle.");
+                }
+                return existing;
+            }
+            ensureAccountingReadyOrFail("recordRecoveryInCurrentTransaction");
+            return doRecordRecovery(command);
+        } catch (RuntimeException e) {
+            log.error("Échec recouvrement (transaction appelante) creditId={} reference={} source={}: {}",
+                    command.creditId(), command.reference(), command.source(), e.getMessage(), e);
+            throw e;
+        }
+    }
+
     private CreditTimeline doRecordRecovery(RecordRecoveryCommand command) {
         Credit credit = creditService.getById(command.creditId());
         RecoverySource source = command.source() != null ? command.source() : RecoverySource.WEB_SINGLE;
@@ -403,6 +428,26 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
         log.info("Recouvrement annulé timelineId={} reference={} creditId={} amount={}",
                 timelineId, timeline.getReference(), credit.getId(), amount);
         return CreditTimelineRespDto.fromEntity(timeline);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED)
+    public void releaseCancelledRecoveryReference(Long timelineId) {
+        CreditTimeline timeline = timelineRepository.findByIdWithCreditAndClient(timelineId)
+                .orElseThrow(() -> new ResourceNotFoundException("Recouvrement introuvable."));
+        if (!State.DELETED.equals(timeline.getState())) {
+            throw new CustomValidationException("Seul un recouvrement annulé peut libérer sa référence.");
+        }
+        String reference = timeline.getReference();
+        if (!StringUtils.hasText(reference) || reference.contains(":REV:")) {
+            return;
+        }
+        String released = reference + ":REV:" + timeline.getId();
+        if (released.length() > 255) {
+            throw new CustomValidationException("La référence du recouvrement annulé est trop longue pour être libérée.");
+        }
+        timeline.setReference(released);
+        timelineRepository.save(timeline);
     }
 
     /**

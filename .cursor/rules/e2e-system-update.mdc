@@ -1,0 +1,11 @@
+---
+description: Met à jour les tests e2e-system à chaque ajout ou modification de fonctionnalité
+globs: *
+alwaysApply: true
+---
+
+# Tests E2E Full-System obligatoires
+
+Tout **ajout de fonctionnalité** ou **modification de fonctionnalité existante** doit mettre à jour les tests `e2e-system` (`frontend/e2e/system/`, `mobile/e2e/system/`, `customer-space/e2e/system/`).
+
+Voir le skill `.cursor/skills/e2e-system-update/SKILL.md` pour le dossier de couche, les invariants et la checklist de livraison.

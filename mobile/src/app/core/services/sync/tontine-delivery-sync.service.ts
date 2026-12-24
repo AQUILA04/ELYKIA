@@ -153,7 +153,8 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
                         unitPrice: item.unitPrice,
                         salePackMode: item.salePackMode,
                         packCount: item.packCount,
-                        unitsPerPack: item.unitsPerPack
+                        unitsPerPack: item.unitsPerPack,
+                        substitutedFromArticleId: item.substitutedFromArticleId ?? null
                     }))
                 },
                 { headers }
@@ -341,7 +342,8 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
                 unitPrice: item.unitPrice,
                 salePackMode: item.salePackMode,
                 packCount: item.packCount,
-                unitsPerPack: item.unitsPerPack
+                unitsPerPack: item.unitsPerPack,
+                substitutedFromArticleId: item.substitutedFromArticleId ?? null
             })),
             operationConsentCode: delivery.operationConsentCode ?? null,
             syncConsentCode: this.syncConsentCode ?? null,

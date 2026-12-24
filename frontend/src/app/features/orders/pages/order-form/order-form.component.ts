@@ -158,7 +158,8 @@ export class OrderFormComponent implements OnInit, OnDestroy {
       article: [article],
       quantity: [orderItem.quantity, [Validators.required, Validators.min(1)]],
       unitPrice: [orderItem.unitPrice, [Validators.required, Validators.min(0)]],
-      totalPrice: [orderItem.quantity * orderItem.unitPrice]
+      totalPrice: [orderItem.quantity * orderItem.unitPrice],
+      substitutedFromArticleId: [orderItem.substitutedFromArticleId ?? null]
     });
     this.itemsFormArray.push(itemForm);
   }
@@ -178,7 +179,8 @@ export class OrderFormComponent implements OnInit, OnDestroy {
       article: [null],
       quantity: [1, [Validators.required, Validators.min(1)]],
       unitPrice: [0],
-      totalPrice: [0]
+      totalPrice: [0],
+      substitutedFromArticleId: [null]
     });
     itemForm.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(() => this.calculateItemTotal(itemForm));
     this.itemsFormArray.push(itemForm);
@@ -189,8 +191,39 @@ export class OrderFormComponent implements OnInit, OnDestroy {
 
   onArticleSelected(article: OrderArticle, itemForm: AbstractControl): void {
     const unitPrice = article.creditSalePrice || article.unitPrice || 0;
-    itemForm.patchValue({ articleId: article.id, article: article, unitPrice: unitPrice });
+    itemForm.patchValue({ articleId: article.id, article: article, unitPrice: unitPrice, substitutedFromArticleId: null });
     this.calculateItemTotal(itemForm as FormGroup);
+  }
+
+  orderItemStockExceeded(itemForm: AbstractControl): boolean {
+    const article = itemForm.get('article')?.value as OrderArticle | null;
+    const quantity = Number(itemForm.get('quantity')?.value) || 0;
+    if (!article || quantity <= 0) {
+      return false;
+    }
+    const available = (article as OrderArticle & { warehouseAvailableQuantity?: number; availableQuantity?: number }).warehouseAvailableQuantity
+      ?? (article as OrderArticle & { availableQuantity?: number }).availableQuantity
+      ?? article.stockQuantity
+      ?? 0;
+    return quantity > available;
+  }
+
+  applyOrderSubstitute(itemForm: AbstractControl, substitute: { articleId: number; name: string; commercialName?: string; creditSalePrice?: number; sellingPrice?: number }): void {
+    const originalId = itemForm.get('substitutedFromArticleId')?.value || itemForm.get('articleId')?.value;
+    const article = {
+      id: substitute.articleId,
+      name: substitute.commercialName || substitute.name,
+      creditSalePrice: substitute.creditSalePrice,
+      unitPrice: substitute.sellingPrice,
+    } as OrderArticle;
+    itemForm.patchValue({
+      articleId: substitute.articleId,
+      article,
+      unitPrice: substitute.creditSalePrice || substitute.sellingPrice || 0,
+      substitutedFromArticleId: originalId,
+    });
+    this.calculateItemTotal(itemForm as FormGroup);
+    this.cdr.detectChanges();
   }
 
   private calculateItemTotal(itemForm: FormGroup): void {
@@ -240,7 +273,11 @@ export class OrderFormComponent implements OnInit, OnDestroy {
   private createOrder(formValue: any): void {
     const orderData: CreateOrderDto = {
       clientId: formValue.clientId,
-      items: formValue.items.map((item: any) => ({ articleId: item.articleId, quantity: item.quantity }))
+      items: formValue.items.map((item: any) => ({
+        articleId: item.articleId,
+        quantity: item.quantity,
+        substitutedFromArticleId: item.substitutedFromArticleId ?? null,
+      }))
     };
     this.isSaving = true;
     this.orderService.createOrder(orderData).pipe(takeUntil(this.destroy$)).subscribe({
@@ -266,6 +303,7 @@ export class OrderFormComponent implements OnInit, OnDestroy {
       items: formValue.items.map((item: any) => ({
         articleId: item.articleId,
         quantity: item.quantity,
+        substitutedFromArticleId: item.substitutedFromArticleId ?? null,
       })),
     };
 

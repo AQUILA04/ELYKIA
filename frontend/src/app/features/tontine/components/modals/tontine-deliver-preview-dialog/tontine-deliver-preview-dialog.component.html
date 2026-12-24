@@ -36,8 +36,18 @@
     }
     <div class="balance-row">
       <span>Solde net cotisé</span>
-      <b>{{ netContribution | number:'1.0-0' }} FCFA</b>
+      <b>{{ data.netContribution | number:'1.0-0' }} FCFA</b>
     </div>
+    @if (overdueAmountToSettle > 0) {
+      <div class="balance-row" data-testid="e2e-tontine-deliver-preview-overdue">
+        <span>Crédit échu imputé en priorité</span>
+        <b>{{ overdueAmountToSettle | number:'1.0-0' }} FCFA</b>
+      </div>
+      <div class="balance-row">
+        <span>Reste pour la livraison</span>
+        <b>{{ netContribution | number:'1.0-0' }} FCFA</b>
+      </div>
+    }
     <div class="balance-row">
       <span>Montant de la commande</span>
       <b>{{ total | number:'1.0-0' }} FCFA</b>
@@ -59,6 +69,11 @@
   @if (ceilingExcess > 0) {
     <p class="preview-warning">
       La commande dépasse le plafond de {{ ceilingExcess | number:'1.0-0' }} FCFA : réduisez-la avant de livrer.
+    </p>
+  }
+  @if (data.canDeliverGoods === false) {
+    <p class="preview-warning" data-testid="e2e-tontine-deliver-preview-no-goods">
+      Le crédit échu absorbe tout le disponible : aucune marchandise ne sera remise. La confirmation solde le crédit et passe le membre en soldé sans livraison.
     </p>
   }
   @if (amountDue > 0) {

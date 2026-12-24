@@ -35,4 +35,6 @@ public class StockEntry {
     private Double wholesaleSalePrice;
     private Double halfWholesaleSalePrice;
     private List<ArticleSalePackDto> salePacks;
+    /** Article d'origine lorsque cette ligne remplace un article en rupture. */
+    private Long substitutedFromArticleId;
 }

@@ -36,6 +36,7 @@ Un écran, une migration, un écouteur, un job et une requête de lecture sont d
 4. Chaque ligne a un test qui échoue si l'invariant casse. Le test porte le nom du fait, pas le nom de la méthode.
 5. Suivre la chaîne complète du module jusqu'aux modules voisins (voir [domains.md](domains.md)).
 6. Relire la table de décisions. Une phrase non tenue reste un trou ouvert, annoncé dans la réponse, et le lot n'est pas déclaré fini pour cette phrase.
+7. Mettre à jour les tests Full-System `e2e/system/` du parcours touché (skill `e2e-system-update`). Un test unitaire de l'invariant ne remplace pas ce spec.
 
 Un test mocké du cas heureux ne prouve rien. L'absence de `node_modules` ou de téléphone ne dispense pas des tests d'écriture.
 

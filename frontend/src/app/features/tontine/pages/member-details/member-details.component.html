@@ -135,6 +135,12 @@
               Livrer
             </button>
           }
+          @if (member?.deliveryStatus === TontineMemberDeliveryStatus.SETTLED_NO_DELIVERY && member?.delivery?.overdueSettlementActive) {
+            <button class="btn-warn" (click)="onCancelOverdueSettlement()"
+              data-testid="e2e-tontine-cancel-overdue-btn">
+              Annuler le solde sans marchandise
+            </button>
+          }
         </ng-container>
       </div>
     </div>

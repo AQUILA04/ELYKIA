@@ -14,12 +14,16 @@ import {
   SalesService,
 } from '../sales.service';
 import { SALE_PAGE_STYLES } from '../sale-page.styles';
+import { ArticleSubstitutePickerComponent } from '@shared/components/article-substitute-picker/article-substitute-picker.component';
+import { ArticleSubstituteOption } from '@shared/service/article-substitute.service';
 
 interface CartLine {
   articleId: number;
   name: string;
   unitPrice: number;
   quantity: number;
+  available: number;
+  substitutedFromArticleId?: number | null;
 }
 
 interface PaymentLine {
@@ -34,7 +38,7 @@ const CASH_SALE_DISCOUNT = 'ROLE_CASH_SALE_DISCOUNT';
   selector: 'app-sales-pos',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, RouterLink, ElyPageHeaderComponent, ElyDataTableComponent],
+  imports: [CommonModule, FormsModule, RouterLink, ElyPageHeaderComponent, ElyDataTableComponent, ArticleSubstitutePickerComponent],
   template: `
     <div class="sale-page">
       <ely-page-header
@@ -70,6 +74,15 @@ const CASH_SALE_DISCOUNT = 'ROLE_CASH_SALE_DISCOUNT';
             <span>{{ article.name }} · {{ article.unitPrice | number: '1.0-0' }} F · dispo {{ article.availableQuantity }}</span>
             <button type="button" class="sale-btn" (click)="add(article)">Ajouter</button>
           </div>
+          @if (article.availableQuantity < 1) {
+            <app-article-substitute-picker
+              [articleId]="article.id"
+              channel="WAREHOUSE"
+              [requestedQuantity]="1"
+              priceMode="CASH"
+              (selectSubstitute)="addSubstitute(article, $event)">
+            </app-article-substitute-picker>
+          }
         }
       </section>
 
@@ -225,7 +238,23 @@ export class SalesPosComponent implements OnInit {
       this.cart.set(this.cart().map((line) => line.articleId === article.id ? { ...line, quantity: line.quantity + 1 } : line));
       return;
     }
-    this.cart.set([...this.cart(), { articleId: article.id, name: article.name, unitPrice: article.unitPrice, quantity: 1 }]);
+    this.cart.set([...this.cart(), { articleId: article.id, name: article.name, unitPrice: article.unitPrice, quantity: 1, available: article.availableQuantity }]);
+  }
+
+  addSubstitute(original: PosArticle, substitute: ArticleSubstituteOption): void {
+    const existing = this.cart().find((line) => line.articleId === substitute.articleId);
+    if (existing) {
+      this.cart.set(this.cart().map((line) => line.articleId === substitute.articleId ? { ...line, quantity: line.quantity + 1 } : line));
+      return;
+    }
+    this.cart.set([...this.cart(), {
+      articleId: substitute.articleId,
+      name: substitute.commercialName || substitute.name,
+      unitPrice: substitute.sellingPrice ?? original.unitPrice,
+      quantity: 1,
+      available: substitute.availableQuantity,
+      substitutedFromArticleId: original.id,
+    }]);
   }
 
   setQty(line: CartLine, quantity: number): void {
@@ -272,7 +301,7 @@ export class SalesPosComponent implements OnInit {
       counterCustomerPhone: this.customerPhone,
       discountAmount: discount,
       discountReason: discount > 0 ? this.discountReason : undefined,
-      lines: this.cart().map((line) => ({ articleId: line.articleId, quantity: line.quantity })),
+      lines: this.cart().map((line) => ({ articleId: line.articleId, quantity: line.quantity, substitutedFromArticleId: line.substitutedFromArticleId ?? null })),
       payments,
     }).subscribe({
       next: (sale) => {

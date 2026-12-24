@@ -278,8 +278,8 @@ export class TontineDeliveryRepository extends BaseRepository<TontineDelivery, s
 
         const queryItems = `
       INSERT OR REPLACE INTO tontine_delivery_items(
-            id, tontineDeliveryId, articleId, quantity, unitPrice, totalPrice, salePackMode, packCount, unitsPerPack, packLabel
-          ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            id, tontineDeliveryId, articleId, quantity, unitPrice, totalPrice, salePackMode, packCount, unitsPerPack, packLabel, substitutedFromArticleId
+          ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             `;
 
         const set: capSQLiteSet[] = [];
@@ -313,7 +313,8 @@ export class TontineDeliveryRepository extends BaseRepository<TontineDelivery, s
                         statement: queryItems,
                         values: [
                             item.id, delivery.id, item.articleId, item.quantity, item.unitPrice, item.totalPrice,
-                            item.salePackMode || null, item.packCount || null, item.unitsPerPack || null, item.packLabel || null
+                            item.salePackMode || null, item.packCount || null, item.unitsPerPack || null, item.packLabel || null,
+                            item.substitutedFromArticleId ?? null
                         ]
                     });
                 }
@@ -369,8 +370,8 @@ export class TontineDeliveryRepository extends BaseRepository<TontineDelivery, s
         for (const item of items) {
             await this.databaseService.execute(
                 `INSERT INTO tontine_delivery_items
-                    (id, tontineDeliveryId, articleId, quantity, unitPrice, totalPrice, salePackMode, packCount, unitsPerPack, packLabel)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                    (id, tontineDeliveryId, articleId, quantity, unitPrice, totalPrice, salePackMode, packCount, unitsPerPack, packLabel, substitutedFromArticleId)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                 [
                     item.id,
                     deliveryId,
@@ -381,7 +382,8 @@ export class TontineDeliveryRepository extends BaseRepository<TontineDelivery, s
                     item.salePackMode ?? null,
                     item.packCount ?? null,
                     item.unitsPerPack ?? null,
-                    item.packLabel ?? null
+                    item.packLabel ?? null,
+                    item.substitutedFromArticleId ?? null
                 ]
             );
         }

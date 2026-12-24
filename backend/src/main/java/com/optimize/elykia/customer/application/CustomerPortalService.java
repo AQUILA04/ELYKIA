@@ -113,6 +113,13 @@ public class CustomerPortalService {
     }
 
     private com.optimize.elykia.client.service.ClientSecretaryVerificationGuard secretaryVerificationGuard;
+    private com.optimize.elykia.inventory.application.ArticleSubstituteService articleSubstituteService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setArticleSubstituteService(
+            com.optimize.elykia.inventory.application.ArticleSubstituteService articleSubstituteService) {
+        this.articleSubstituteService = articleSubstituteService;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setSecretaryVerificationGuard(
@@ -647,6 +654,15 @@ public class CustomerPortalService {
                 .toList();
     }
 
+    public java.util.List<com.optimize.elykia.inventory.web.dto.ArticleSubstituteDto> getAvailableSubstitutes(
+            Long articleId, Integer quantity) {
+        requireConsultableClient();
+        if (articleSubstituteService == null) {
+            return java.util.List.of();
+        }
+        return articleSubstituteService.findAvailableSubstitutes(articleId, "WAREHOUSE", null, quantity);
+    }
+
     public List<CustomerArticleTypeDto> getTopArticleTypes(int limit) {
         requireConsultableClient();
         int size = Math.min(Math.max(limit, 1), 20);
@@ -669,6 +685,7 @@ public class CustomerPortalService {
             OrderItemDto oi = new OrderItemDto();
             oi.setArticleId(Long.parseLong(item.getArticleId()));
             oi.setQuantity(item.getQuantity());
+            oi.setSubstitutedFromArticleId(item.getSubstitutedFromArticleId());
             return oi;
         }).collect(Collectors.toSet());
         dto.setItems(items);

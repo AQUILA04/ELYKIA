@@ -62,6 +62,7 @@ ROLE_BY_PREFIX = {
     "storekeeper": ["storekeeper", "manager"],
     "customer": ["client", "customer", "manager"],
     "admin": ["admin"],
+    "secretary": ["secretary", "manager"],
 }
 
 MAX_CHUNK_CHARS = 2200

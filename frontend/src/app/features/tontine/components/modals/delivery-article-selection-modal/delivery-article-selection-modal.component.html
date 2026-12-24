@@ -194,6 +194,20 @@
                 </button>
               </td>
             </tr>
+            @if (needsSubstitute(selected)) {
+              <tr>
+                <td colspan="5">
+                  <app-article-substitute-picker
+                    [articleId]="selected.article.id"
+                    channel="TONTINE"
+                    [commercial]="member.client?.tontineCollector"
+                    [requestedQuantity]="selected.quantity"
+                    priceMode="CASH"
+                    (selectSubstitute)="applySubstitute(selected, $event)">
+                  </app-article-substitute-picker>
+                </td>
+              </tr>
+            }
           }
         </tbody>
         <tfoot>

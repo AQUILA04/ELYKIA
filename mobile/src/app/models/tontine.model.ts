@@ -107,6 +107,7 @@ export interface TontineDeliveryItem {
     packCount?: number;
     unitsPerPack?: number;
     packLabel?: string;
+    substitutedFromArticleId?: number | null;
 }
 
 export type TontineDeliveryStatus = 'PENDING' | 'VALIDATED' | 'DELIVERED' | 'CANCELLED';

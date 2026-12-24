@@ -130,6 +130,18 @@
               </ion-button>
             </div>
           </div>
+          <div class="article-substitutes" *ngIf="article.stockQuantity < 1"
+               [attr.data-testid]="'e2e-order-substitutes-' + article.id">
+            <ion-button fill="clear" size="small" (click)="proposeSubstitutes(article)"
+                        [attr.data-testid]="'e2e-order-propose-substitute-' + article.id">
+              Voir les substituts
+            </ion-button>
+            <ion-button fill="outline" size="small" *ngFor="let sub of substitutesByArticle[article.id] || []"
+                        [attr.data-testid]="'e2e-order-substitute-' + sub.articleId"
+                        (click)="applySubstitute(article, sub)">
+              {{ sub.commercialName || sub.name }} · {{ sub.availableQuantity }}
+            </ion-button>
+          </div>
         </ion-card-content>
       </ion-card>
     </div>

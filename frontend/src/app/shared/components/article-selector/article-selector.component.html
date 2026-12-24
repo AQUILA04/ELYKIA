@@ -83,6 +83,15 @@
                 Stock insuffisant — disponible : {{ articleCtrl.get('quantity')?.errors?.['stockExceeded'].available }}
               </span>
             }
+            @if (validateStock && isStockExceeded(i)) {
+              <app-article-substitute-picker
+                [articleId]="articleCtrl.get('articleId')?.value"
+                [channel]="substituteChannel()"
+                [requestedQuantity]="unitQuantity(i)"
+                [priceMode]="priceType === 'credit' ? 'CREDIT' : 'CASH'"
+                (selectSubstitute)="applySubstitute(i, $event)">
+              </app-article-substitute-picker>
+            }
           </div>
         }
         @if (shouldShowPurchasePriceColumn() && isPackageMode(i)) {

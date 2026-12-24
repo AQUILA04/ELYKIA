@@ -22,6 +22,7 @@ import {
   MobileMoneyPaymentRequest,
   MobileMoneyRecipient,
   CustomerArticle,
+  CustomerArticleSubstitute,
   CustomerArticleType,
   OrderRequest,
   OrderResponse,
@@ -268,6 +269,12 @@ export class CustomerApiService {
     if (search)   params['search'] = search;
     if (category) params['category'] = category;
     return this.http.get<CustomerArticle[]>(`${this.base}/articles`, { params });
+  }
+
+  getSubstitutes(articleId: string, quantity = 1): Observable<CustomerArticleSubstitute[]> {
+    return this.http.get<CustomerArticleSubstitute[]>(`${this.base}/articles/${articleId}/substitutes`, {
+      params: { quantity: String(quantity) },
+    });
   }
 
   getTopArticleTypes(limit = 10): Observable<CustomerArticleType[]> {

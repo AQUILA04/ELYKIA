@@ -17,6 +17,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { buildPrintableOrder } from '../../../../core/services/printing.service';
 import { OrderReceiptModalComponent } from '../../../../shared/components/order-receipt-modal/order-receipt-modal.component';
 import { Client } from '../../../../models/client.model';
+import { ClientVerificationParamsService } from '../../../../core/services/client-verification-params.service';
 import { Article } from '../../../../models/article.model';
 import { Order } from '../../../../models/order.model';
 
@@ -43,7 +44,8 @@ export class NewOrderPage implements OnInit, ViewWillEnter {
     private orderService: OrderService,
     private log: LoggerService,
     private hybridSyncUiService: HybridSyncUiService,
-    private authService: AuthService
+    private authService: AuthService,
+    private clientVerificationParams: ClientVerificationParamsService
   ) {
     // Configuration spécifique aux commandes
     this.config = {
@@ -122,6 +124,18 @@ export class NewOrderPage implements OnInit, ViewWillEnter {
 
   private async submitOrder(data: TransactionData, forceOffline = false): Promise<void> {
     let loading: any = null;
+
+    await this.clientVerificationParams.refresh();
+    if (!this.clientVerificationParams.canCreateOrderOffline(this.selectedClient?.secretaryVerificationStatus)) {
+      const toast = await this.toastController.create({
+        message: 'Ce client doit d\'abord être vérifié avant de créer une commande.',
+        duration: 3500,
+        color: 'danger',
+        position: 'top'
+      });
+      await toast.present();
+      return;
+    }
 
     try {
       loading = await this.loadingController.create({

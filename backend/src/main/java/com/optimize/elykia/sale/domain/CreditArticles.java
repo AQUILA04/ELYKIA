@@ -136,6 +136,10 @@ public class CreditArticles extends Auditable<String> {
     public static Set<CreditArticles> from (StockEntryDto entry) {
         return entry.getArticleEntries()
                 .stream()
-                .map(ae -> new CreditArticles(ae.getArticleId(), ae.getQuantity())).collect(Collectors.toSet());
+                .map(ae -> {
+                    CreditArticles line = new CreditArticles(ae.getArticleId(), ae.getQuantity());
+                    line.setSubstitutedFromArticleId(ae.getSubstitutedFromArticleId());
+                    return line;
+                }).collect(Collectors.toSet());
     }
 }

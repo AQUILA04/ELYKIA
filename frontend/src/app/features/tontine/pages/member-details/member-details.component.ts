@@ -11,6 +11,7 @@ import {
 } from '../../components/modals/tontine-deliver-preview-dialog/tontine-deliver-preview-dialog.component';
 import { TontineService } from '../../services/tontine.service';
 import { TontineDeliveryService } from '../../services/tontine-delivery.service';
+import { TontineOverdueCreditService } from '../../services/tontine-overdue-credit.service';
 import {
   TontineMember,
   TontineCollection,
@@ -81,6 +82,7 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
   currentDate = new Date();
   lastUpdate = new Date();
 
+  readonly TontineMemberDeliveryStatus = TontineMemberDeliveryStatus;
   member: TontineMember | null = null;
   amountHistory: TontineMemberAmountHistory[] = [];
   amountHistoryArchives: TontineMemberAmountHistoryArchive[] = [];
@@ -129,6 +131,7 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
     private router: Router,
     public readonly tontineService: TontineService,
     private deliveryService: TontineDeliveryService,
+    private overdueCreditService: TontineOverdueCreditService,
     private dialog: MatDialog,
     private authService: AuthService,
     private alertService: AlertService,
@@ -1012,13 +1015,28 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
 
     // « Livrer » présente d'abord l'aperçu : articles, solde net, reste à payer ou reliquat.
     const delivery = this.member.delivery;
+    let overdueAmountToSettle = 0;
+    let remainingForDelivery = delivery.netContribution ?? this.member.availableContribution ?? 0;
+    let canDeliverGoods = true;
+    try {
+      const preview = await firstValueFrom(this.overdueCreditService.preview(this.member.id));
+      overdueAmountToSettle = Number(preview?.amountToSettle ?? 0);
+      remainingForDelivery = Number(preview?.remainingForDelivery ?? remainingForDelivery);
+      canDeliverGoods = preview?.canDeliverGoods !== false;
+    } catch {
+      this.showError('Impossible de vérifier le crédit échu avant la livraison.');
+      return;
+    }
     const previewData: TontineDeliverPreviewData = {
       clientName: `${this.member.client?.firstname ?? ''} ${this.member.client?.lastname ?? ''}`.trim(),
       reference: delivery.reference,
       items: delivery.items ?? [],
       totalAmount: delivery.totalAmount ?? 0,
       netContribution: delivery.netContribution ?? this.member.availableContribution ?? 0,
-      ceiling: this.member.projectedBalance ?? null
+      ceiling: this.member.projectedBalance ?? null,
+      overdueAmountToSettle,
+      remainingForDelivery,
+      canDeliverGoods
     };
     const choice = await firstValueFrom(this.dialog.open<TontineDeliverPreviewDialogComponent,
       TontineDeliverPreviewData, TontineDeliverPreviewResult>(TontineDeliverPreviewDialogComponent, {
@@ -1045,6 +1063,33 @@ export class MemberDetailsComponent implements OnInit, OnDestroy {
         }
       });
     }
+  }
+
+  async onCancelOverdueSettlement(): Promise<void> {
+    if (!this.member?.delivery?.id
+        || this.member.deliveryStatus !== TontineMemberDeliveryStatus.SETTLED_NO_DELIVERY
+        || !this.member.delivery.overdueSettlementActive) {
+      return;
+    }
+    const confirmed = await this.alertService.showConfirmation(
+      'Annuler le solde sans marchandise',
+      'Le crédit échu imputé sera extourné et le disponible tontine sera restitué au membre.',
+      'Annuler le solde',
+    );
+    if (!confirmed) {
+      return;
+    }
+    this.deliveryService.cancelOverdueSettlement(this.member.delivery.id).pipe(
+      takeUntil(this.destroy$),
+    ).subscribe({
+      next: () => {
+        this.showSuccess('Le solde sans marchandise a été annulé.');
+        this.loadMemberDetails(this.member!.id);
+      },
+      error: (err) => {
+        this.showError(err.message || 'Impossible d\'annuler le solde sans marchandise');
+      },
+    });
   }
 
   /** Nouvelle commande (session ouverte ou clôturée) ou livraison directe (session clôturée). */

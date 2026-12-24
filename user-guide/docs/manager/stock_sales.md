@@ -31,6 +31,8 @@ Le catalogue centralise les articles commercialisables, leurs grilles tarifaires
 
 Sur la fiche d'un article, le bloc **Réservations** indique le total réservé, puis chaque origine : quantité, type, référence, commercial, client et date. L'origine peut être une vente comptant, une demande de stock commercial, un transfert entre agences ou une commande client. Une référence de vente comptant ouvre cette vente. Une ligne **Réservation antérieure** est une quantité déjà réservée dont l'origine n'a pas pu être retrouvée.
 
+Le bloc **Substituts de même type** permet d’associer des articles de la même catégorie. Si le stock de l’article demandé ne suffit pas, ces substituts sont proposés à la vente, à la commande ou à la livraison. Chaque substitut garde son prix.
+
 ---
 
 ## 2. Entrées Fournisseurs & Historique des Réceptions

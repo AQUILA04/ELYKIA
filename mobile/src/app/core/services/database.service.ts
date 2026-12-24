@@ -110,7 +110,7 @@ export class DatabaseService {
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 51; // v51 : Substituts d'articles (article_substitutes, stock canonique)
+    const targetVersion = 52; // v52 : article d'origine des lignes substituées
     const dbVersion = currentVersion.version ?? 2;
     const isWeb = Capacitor.getPlatform() === 'web';
 
@@ -417,6 +417,7 @@ export class DatabaseService {
             unitPrice REAL,
             totalPrice REAL,
             syncHash TEXT,
+            substitutedFromArticleId INTEGER,
             -- FOREIGN KEY(distributionId) REFERENCES distributions(id),
             FOREIGN KEY(articleId) REFERENCES articles(id)
         );
@@ -453,7 +454,8 @@ export class DatabaseService {
             quantity INTEGER NOT NULL,
             unitPrice REAL NOT NULL,
             totalPrice REAL NOT NULL,
-            articleName TEXT
+            articleName TEXT,
+            substitutedFromArticleId INTEGER
             -- FOREIGN KEY (orderId) REFERENCES orders(id),
             -- FOREIGN KEY (articleId) REFERENCES articles(id)
         );
@@ -818,7 +820,8 @@ export class DatabaseService {
             salePackMode TEXT,
             packCount INTEGER,
             unitsPerPack INTEGER,
-            packLabel TEXT
+            packLabel TEXT,
+            substitutedFromArticleId INTEGER
             -- IMPORTANT:
             -- Pas de contrainte FOREIGN KEY(tontineDeliveryId) ici, pour les mêmes
             -- raisons que pour tontine_collections / tontine_deliveries : l'ID de la
@@ -1429,7 +1432,7 @@ export class DatabaseService {
       });
 
       // 3. Insérer les items
-      const itemSql = `INSERT INTO distribution_items (id, distributionId, articleId, quantity, unitPrice, totalPrice) VALUES (?,?,?,?,?,?)`;
+      const itemSql = `INSERT INTO distribution_items (id, distributionId, articleId, quantity, unitPrice, totalPrice, substitutedFromArticleId) VALUES (?,?,?,?,?,?,?)`;
       for (const item of localDist.items) {
         sqlSet.push({
           statement: itemSql,
@@ -1439,7 +1442,8 @@ export class DatabaseService {
             item.articleId ?? null,
             item.quantity ?? 0,
             item.unitPrice ?? 0,
-            item.totalPrice ?? 0
+            item.totalPrice ?? 0,
+            item.substitutedFromArticleId ?? null
           ]
         });
       }
@@ -1638,7 +1642,7 @@ export class DatabaseService {
 
       if (existingItemIds.has(itemIdStr)) {
         // L'article existe : on prépare un UPDATE
-        const sql = `UPDATE distribution_items SET distributionId = ?, articleId = ?, quantity = ?, unitPrice = ?, totalPrice = ? WHERE id = ?`;
+        const sql = `UPDATE distribution_items SET distributionId = ?, articleId = ?, quantity = ?, unitPrice = ?, totalPrice = ?, substitutedFromArticleId = ? WHERE id = ?`;
         // **Amélioration : Paramètres robustes**
         const updateParams = [
           item.distributionId ?? null,
@@ -1646,13 +1650,14 @@ export class DatabaseService {
           item.quantity ?? 0,
           item.unitPrice ?? 0,
           item.totalPrice ?? 0,
+          item.substitutedFromArticleId ?? null,
           itemIdStr
         ];
         itemsToUpdate.push({ statement: sql, values: updateParams });
 
       } else {
         // L'article est nouveau : on prépare un INSERT
-        const sql = `INSERT INTO distribution_items (id, distributionId, articleId, quantity, unitPrice, totalPrice) VALUES (?, ?, ?, ?, ?, ?)`;
+        const sql = `INSERT INTO distribution_items (id, distributionId, articleId, quantity, unitPrice, totalPrice, substitutedFromArticleId) VALUES (?, ?, ?, ?, ?, ?, ?)`;
         // **Amélioration : Paramètres robustes**
         const insertParams = [
           itemIdStr,
@@ -1660,7 +1665,8 @@ export class DatabaseService {
           item.articleId ?? null,
           item.quantity ?? 0,
           item.unitPrice ?? 0,
-          item.totalPrice ?? 0
+          item.totalPrice ?? 0,
+          item.substitutedFromArticleId ?? null
         ];
         itemsToInsert.push({ statement: sql, values: insertParams });
       }

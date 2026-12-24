@@ -49,6 +49,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -197,6 +198,28 @@ class PosCashSaleServiceTest {
                 List.of(new PosCashSaleRequest.Line(5L, 1)),
                 cash(1000.0));
         assertThrows(CustomValidationException.class, () -> service.sell(request));
+    }
+
+    @Test
+    void sell_refusesAClientStillWaitingForSecretaryVerification() {
+        com.optimize.elykia.client.entity.Client pending = new com.optimize.elykia.client.entity.Client();
+        pending.setId(12L);
+        pending.setFirstname("Afi");
+        pending.setLastname("Pending");
+        when(clientService.getById(12L)).thenReturn(pending);
+        com.optimize.elykia.client.service.ClientSecretaryVerificationGuard guard =
+                mock(com.optimize.elykia.client.service.ClientSecretaryVerificationGuard.class);
+        org.mockito.Mockito.doThrow(new CustomValidationException("Ce client doit d'abord être vérifié."))
+                .when(guard).assertCanValidateOrSell(pending);
+        service.setSecretaryVerificationGuard(guard);
+
+        PosCashSaleRequest sale = new PosCashSaleRequest(
+                12L, null, null, 0.0, null,
+                List.of(new PosCashSaleRequest.Line(5L, 1)),
+                cash(1000.0));
+
+        assertThrows(CustomValidationException.class, () -> service.sell(sale));
+        verify(creditRepository, org.mockito.Mockito.never()).saveAndFlush(any());
     }
 
     @Test

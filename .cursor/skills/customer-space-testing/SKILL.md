@@ -22,8 +22,9 @@ Aucune fonctionnalité n'est livrée sans :
 
 1. **Tests unitaires** (`npm run test:unit`)
 2. **Test E2E fonctionnel** (`npm run test:e2e` ou spec ciblé)
-3. **`data-testid`** sur les éléments testés (voir [e2e-conventions.md](e2e-conventions.md))
-4. Entrée **CHANGELOG** sous préfixe `Customer-space —`
+3. **Test E2E Full-System** dans `customer-space/e2e/system/` dès qu'une fonctionnalité est ajoutée ou modifiée (skill `e2e-system-update`)
+4. **`data-testid`** sur les éléments testés (voir [e2e-conventions.md](e2e-conventions.md))
+5. Entrée **CHANGELOG** sous préfixe `Customer-space —`
 
 ## Tests unitaires (Karma/Jasmine)
 
@@ -81,6 +82,7 @@ Workflow découplé [`.github/workflows/ci-customer-space.yml`](../../.github/wo
 - [ ] data-testid ajoutés sur éléments interactifs / assertions
 - [ ] npm run test:unit OK
 - [ ] npm run test:e2e OK (spec concerné au minimum)
+- [ ] Spec `customer-space/e2e/system/` créé ou mis à jour (skill `e2e-system-update`)
 - [ ] CHANGELOG mis à jour
 ```
 

@@ -208,6 +208,13 @@ public class CustomerApiController {
         return ResponseEntity.ok(customerPortalService.getArticles(search, category));
     }
 
+    @GetMapping("/articles/{articleId}/substitutes")
+    public ResponseEntity<java.util.List<com.optimize.elykia.inventory.web.dto.ArticleSubstituteDto>> getSubstitutes(
+            @PathVariable Long articleId,
+            @RequestParam(required = false, defaultValue = "1") Integer quantity) {
+        return ResponseEntity.ok(customerPortalService.getAvailableSubstitutes(articleId, quantity));
+    }
+
     @PostMapping("/orders")
     public ResponseEntity<CustomerOrderResponse> submitOrder(@Valid @RequestBody CustomerOrderRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(customerPortalService.submitOrder(request));

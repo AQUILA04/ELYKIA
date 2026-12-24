@@ -1,5 +1,6 @@
 import { Component, Input, OnInit } from '@angular/core';
 import { ModalController } from '@ionic/angular';
+import { LocalArticleSubstitute, LocalArticleSubstituteService } from '../../../core/services/article-substitute.service';
 import { TontineDeliveryItem } from '../../../models/tontine.model';
 import {
   TontineOrderBalance,
@@ -57,6 +58,8 @@ export class TontineDeliverRecapModalComponent implements OnInit {
   @Input() commercialUsername = '';
   @Input() sessionId: string | null = null;
   @Input() tontineDeliveryId = '';
+  @Input() overdueAmountToSettle = 0;
+  @Input() canDeliverGoods = true;
 
   lines: TontineDeliverRecapItem[] = [];
   private readonly originalQuantity = new Map<string, number>();
@@ -64,7 +67,12 @@ export class TontineDeliverRecapModalComponent implements OnInit {
 
   readonly labels = tontineOrderBalanceLabels(false);
 
-  constructor(private readonly modalCtrl: ModalController) {}
+  substitutesByArticle: Record<string, LocalArticleSubstitute[]> = {};
+
+  constructor(
+    private readonly modalCtrl: ModalController,
+    private readonly localSubstitutes: LocalArticleSubstituteService,
+  ) {}
 
   ngOnInit(): void {
     this.lines = (this.items || []).map(item => ({ ...item }));
@@ -90,6 +98,9 @@ export class TontineDeliverRecapModalComponent implements OnInit {
   }
 
   get canConfirm(): boolean {
+    if (!this.canDeliverGoods) {
+      return true;
+    }
     return this.lines.length > 0
       && this.balance.amountDue <= 0
       && this.missingStock.length === 0
@@ -106,6 +117,29 @@ export class TontineDeliverRecapModalComponent implements OnInit {
 
   isMissingStock(line: TontineDeliverRecapItem): boolean {
     return this.missingStock.includes(line);
+  }
+
+  async proposeSubstitutes(line: TontineDeliverRecapItem): Promise<void> {
+    const articleId = Number(line.articleId);
+    if (!Number.isFinite(articleId)) {
+      return;
+    }
+    this.substitutesByArticle[String(line.articleId)] = await this.localSubstitutes.findTontineAvailableSubstitutes(articleId);
+  }
+
+  applySubstitute(line: TontineDeliverRecapItem, substitute: LocalArticleSubstitute): void {
+    this.lines = this.lines.map(current => current === line
+      ? {
+          ...current,
+          articleId: String(substitute.articleId),
+          articleName: substitute.commercialName || substitute.name,
+          unitPrice: substitute.sellingPrice || current.unitPrice,
+          totalPrice: (substitute.sellingPrice || current.unitPrice || 0) * current.quantity,
+          stockAvailable: substitute.availableQuantity,
+          substitutedFromArticleId: line.substitutedFromArticleId ?? Number(line.articleId),
+        }
+      : current);
+    this.reduced = this.computeChanged();
   }
 
   /**

@@ -12,6 +12,8 @@ import {
 } from '../sale-operations.service';
 import { SaleSettings, SalesService } from '../sales.service';
 import { SALE_PAGE_STYLES } from '../sale-page.styles';
+import { ArticleSubstitutePickerComponent } from '@shared/components/article-substitute-picker/article-substitute-picker.component';
+import { ArticleSubstituteOption } from '@shared/service/article-substitute.service';
 
 interface CartLine {
   articleId: number;
@@ -19,6 +21,7 @@ interface CartLine {
   unitPrice: number;
   quantity: number;
   available: number;
+  substitutedFromArticleId?: number | null;
 }
 
 const PURPOSE_LABELS: Record<string, string> = { PERSONAL: 'Personnel', BUSINESS: 'Business', EVENT: 'Événement' };
@@ -32,7 +35,7 @@ const MAX_DAYS = 30;
   selector: 'app-sales-new',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, RouterLink, ElyPageHeaderComponent, ElyDataTableComponent],
+  imports: [CommonModule, FormsModule, RouterLink, ElyPageHeaderComponent, ElyDataTableComponent, ArticleSubstitutePickerComponent],
   template: `
     <div class="sale-page">
       <ely-page-header
@@ -102,6 +105,20 @@ const MAX_DAYS = 30;
                     <td class="sale-num">{{ line.quantityRemaining }}</td>
                     <td><button type="button" class="sale-btn" (click)="add(line)">Ajouter</button></td>
                   </tr>
+                  @if (line.quantityRemaining < 1) {
+                    <tr>
+                      <td colspan="4">
+                        <app-article-substitute-picker
+                          [articleId]="line.articleId"
+                          channel="CREDIT"
+                          [commercial]="client()?.collector"
+                          [requestedQuantity]="1"
+                          priceMode="CREDIT"
+                          (selectSubstitute)="addSubstitute(line, $event)">
+                        </app-article-substitute-picker>
+                      </td>
+                    </tr>
+                  }
                 }
               </tbody>
             </table>
@@ -238,6 +255,22 @@ export class SalesNewComponent implements OnInit {
     }]);
   }
 
+  addSubstitute(original: CommercialStockLine, substitute: ArticleSubstituteOption): void {
+    const existing = this.cart().find((row) => row.articleId === substitute.articleId);
+    if (existing) {
+      this.setQty(existing, existing.quantity + 1);
+      return;
+    }
+    this.cart.set([...this.cart(), {
+      articleId: substitute.articleId,
+      name: substitute.commercialName || substitute.name,
+      unitPrice: substitute.creditSalePrice ?? substitute.sellingPrice ?? original.creditSalePrice,
+      quantity: 1,
+      available: substitute.availableQuantity,
+      substitutedFromArticleId: original.articleId,
+    }]);
+  }
+
   setQty(line: CartLine, quantity: number): void {
     const qty = Math.min(line.available, Math.max(1, Number(quantity) || 1));
     this.cart.set(this.cart().map((row) => (row.articleId === line.articleId ? { ...row, quantity: qty } : row)));
@@ -258,7 +291,7 @@ export class SalesNewComponent implements OnInit {
       advance: this.advance(),
       creditPurpose: this.purpose(),
       reference: `WEB-${client.id}-${Date.now()}`,
-      articles: { articleEntries: this.cart().map((line) => ({ articleId: line.articleId, quantity: line.quantity })) },
+      articles: { articleEntries: this.cart().map((line) => ({ articleId: line.articleId, quantity: line.quantity, substitutedFromArticleId: line.substitutedFromArticleId ?? null })) },
     }).subscribe({
       next: (sale) => {
         this.saving.set(false);

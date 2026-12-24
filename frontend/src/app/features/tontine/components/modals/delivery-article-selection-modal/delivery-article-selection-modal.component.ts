@@ -50,6 +50,7 @@ interface SelectedArticle {
   totalPrice: number;
   offers: SaleOffer[];
   offerKey: string;
+  substitutedFromArticleId?: number | null;
 }
 
 /**
@@ -638,6 +639,27 @@ export class DeliveryArticleSelectionModalComponent implements OnInit, OnDestroy
     }
   }
 
+  needsSubstitute(selected: SelectedArticle): boolean {
+    if (this.articleSource !== 'STOCK') {
+      return false;
+    }
+    const row = this.stockRows.find((item) => item.articleId === selected.article.id);
+    const available = row?.free ?? row?.available ?? 0;
+    return selected.quantity * this.unitsOf(selected) > available;
+  }
+
+  applySubstitute(selected: SelectedArticle, substitute: { articleId: number; name: string; commercialName?: string; sellingPrice?: number }): void {
+    selected.substitutedFromArticleId = selected.substitutedFromArticleId || selected.article.id;
+    selected.article = {
+      ...selected.article,
+      id: substitute.articleId,
+      name: substitute.name,
+      commercialName: substitute.commercialName || substitute.name,
+      sellingPrice: substitute.sellingPrice ?? selected.article.sellingPrice,
+    };
+    this.reprice(selected);
+  }
+
   get totalAmount(): number {
     return this.selectedArticles.reduce((sum, sa) => sum + sa.totalPrice, 0);
   }
@@ -846,7 +868,8 @@ export class DeliveryArticleSelectionModalComponent implements OnInit, OnDestroy
         unitPrice: offer?.salePrice || sa.article.sellingPrice,
         salePackMode: offer?.mode || 'UNIT',
         packCount: sa.quantity,
-        unitsPerPack: units
+        unitsPerPack: units,
+        substitutedFromArticleId: sa.substitutedFromArticleId ?? null
       };
     });
   }

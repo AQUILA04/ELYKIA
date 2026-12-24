@@ -20,9 +20,9 @@ public record PosCashSaleRequest(
      * Ligne du panier. {@code packMode} : UNIT (défaut), WHOLESALE, HALF_WHOLESALE ou CUSTOM (prix magasin et prix gros).
      */
     public record Line(Long articleId, Integer quantity, String packMode, Integer packCount, Integer unitsPerPack,
-                       Double discountAmount) {
+                       Double discountAmount, Long substitutedFromArticleId) {
         public Line(Long articleId, Integer quantity) {
-            this(articleId, quantity, null, null, null, null);
+            this(articleId, quantity, null, null, null, null, null);
         }
     }
 

@@ -171,6 +171,12 @@ export class TontineDeliveryService {
       .pipe(catchError(this.handleError));
   }
 
+  cancelOverdueSettlement(deliveryId: number): Observable<ApiResponse<TontineDelivery>> {
+    const headers = this.getHeaders();
+    return this.http.patch<ApiResponse<TontineDelivery>>(`${this.apiUrl}/${deliveryId}/cancel-overdue-settlement`, {}, { headers })
+      .pipe(catchError(this.handleError));
+  }
+
   getDeliveries(
     dateFrom: string,
     dateTo: string,

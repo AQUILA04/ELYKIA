@@ -108,6 +108,7 @@ Le catalogue narratif (incomplet face au schéma réel) est `docs/data-models-ba
 ## Conventions agent
 
 - Changelog versionné par composant : skill `keep-changelog`. Mobile : trois fichiers de version alignés.
+- Ajout ou modification de fonctionnalité : mettre à jour les tests Full-System `e2e/system/` (skill `e2e-system-update`).
 - UI ou règle métier : mettre à jour `user-guide/docs/`, régénérer l’index RAG et `frontend/src/user-guide/`.
 - DDL queryable : mettre à jour `schema-catalog.json` (et `sql-examples.json` si un exemple casse).
 - Correctif VPS (Contabo) : le même diff dans Git avant de considérer le travail livré. Le CD écrase `/opt/elykia`.
