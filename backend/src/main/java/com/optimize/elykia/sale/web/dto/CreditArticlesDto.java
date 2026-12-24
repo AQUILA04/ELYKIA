@@ -16,4 +16,5 @@ public class CreditArticlesDto {
     private com.optimize.elykia.inventory.domain.SalePackMode salePackMode;
     private Integer packCount;
     private Integer unitsPerPack;
+    private Long substitutedFromArticleId;
 }

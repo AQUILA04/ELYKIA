@@ -159,7 +159,7 @@ export class SalesService {
     /** Remise au ticket, répartie au prorata des lignes. Exige ROLE_CASH_SALE_DISCOUNT et un motif. */
     discountAmount?: number;
     discountReason?: string;
-    lines: { articleId: number; quantity: number; discountAmount?: number }[];
+    lines: { articleId: number; quantity: number; discountAmount?: number; substitutedFromArticleId?: number | null }[];
     payments: { mode: PaymentMode; amount: number; externalReference?: string }[];
   }): Observable<PosSaleResult> {
     return this.http.post<PosSaleResult>(this.cash, body);

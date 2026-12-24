@@ -321,6 +321,14 @@ export interface CustomerArticle {
   available: boolean;
 }
 
+export interface CustomerArticleSubstitute {
+  articleId: number;
+  name: string;
+  commercialName?: string;
+  creditSalePrice: number;
+  availableQuantity: number;
+}
+
 export interface CustomerArticleType {
   type: string;
   label: string;
@@ -362,7 +370,7 @@ export interface CustomerAdhesionOverview {
 }
 
 export interface OrderRequest {
-  items: { articleId: string; quantity: number }[];
+  items: { articleId: string; quantity: number; substitutedFromArticleId?: number | null }[];
   deliveryAddress?: string;
   notes?: string;
   creditPurpose?: AdhesionType;

@@ -1,6 +1,6 @@
 # Avancement
 
-État au 2026-12-14 (GMT). « Ça marche » signifie : le parcours est dans le produit et le changelog, pas qu’un essai runtime a été refait pour cette note.
+État au 2026-12-24 (GMT). « Ça marche » signifie : le parcours est dans le produit et le changelog, pas qu’un essai runtime a été refait pour cette note.
 
 ## En place
 
@@ -11,11 +11,14 @@
 - Tontine : adhésion multi-sessions (`ANNUAL` + `EXTRA`), collectes, session, livraison plafonnée, écarts de carnet, annulation des collectes d’un commercial (admin), ancien portefeuille et relais de carnet. Sur la fiche membre mobile, **Commande de tontine** (session ouverte) et **Livraison Fin d’Année** (session clôturée) ne s’appuient que sur la livraison en cours de cette membre.
 - Mobile terrain local-first (commercial et chef de recouvrement, SQLite `v47` avec règles de validation en cache et renouvellement hors ligne prioritaire), synchro, sauvegarde locale, contrôle de version APK au login.
 - Espace client Android et web : achats, catalogue, panier, tontine, Mobile Money, OTP, pages confidentialité et suppression de compte. Branding entreprise (nom, textes, APK launcher Amenouveve-yaveh pour le pack actuel). Espace client (`0.25.2`) : **Accueil** et **Tableau** distincts sur ordinateur et téléphone ; dispositions maquette (connexion, tontine, achats, cotisation, profil, panier, support) ; couleurs de la charte. Onglets téléphone : Accueil, Tableau, Tontine, Crédits, Profil.
-- Elykia IA branchée (`/ai-chat`, API `api/v1/ai`), catalogue de schéma (122 tables) et index du guide (440 chunks). Fournisseur cloud optionnel.
+- Elykia IA branchée (`/ai-chat`, API `api/v1/ai`), catalogue de schéma (144 tables) et index du guide (442 chunks). Fournisseur cloud optionnel.
 - CI/CD par stack (`ci-detect` + CI/CD dédiés), CD TEST/PROD Contabo, E2E web après CD frontend ou backend TEST, APK mobile et espace client (web et APK découplés), gitleaks.
 - Guide utilisateur par profil, servi dans l’admin (`frontend/src/user-guide/`) et indexé pour l’IA.
 
 ## Points d’attention (pas une liste de bugs ouverts)
+
+- Correctifs revue PR 401 (2026-12-23) : imputation crédit tontine dans la transaction de livraison, extourne avec libération de référence, écrans substituts/gardes, specs Full-System écrits. Suite Full-System runtime et navigateur local : **à compléter** (backend `:8081` et frontend `:4200` n’étaient pas démarrés).
+- CI PR 402 (2026-12-24) : Frontend `3.33.2` (jeton `--ely-on-primary` sur les substituts d’article) ; Mobile `3.10.2` (preview crédit échu et paramètres de vérification sur `/api/...`, smoke **Livrer**).
 
 - Docs générées en retard sur la stack : `docs/project-overview.md` et `docs/architecture-frontend.md` disent Angular 14 ; le `package.json` est en Angular 21 LTS (`3.0.0`). `docs/index.md` omet l’espace client et le site.
 - `backend/README.md` est encore un TODO.

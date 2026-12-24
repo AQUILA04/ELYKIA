@@ -34,6 +34,15 @@
         </div>
         <strong class="cart-line__total" *appIfUnitPrice>{{ lineTotal()(line) | number:'1.0-0' }} FCFA</strong>
         <button type="button" class="desk-chip" (click)="remove.emit(line)">Retirer</button>
+        <div class="cart-line__substitutes" *ngIf="!line.article.available && (substitutesByArticle()[line.article.id] || []).length > 0"
+             [attr.data-testid]="'e2e-cart-substitutes-' + line.article.id">
+          <p>Article indisponible — substituts proposés :</p>
+          <button type="button" *ngFor="let sub of substitutesByArticle()[line.article.id]"
+                  [attr.data-testid]="'e2e-cart-substitute-' + sub.articleId"
+                  (click)="applySubstitute.emit({ line, substitute: sub })">
+            {{ sub.commercialName || sub.name }} · {{ sub.creditSalePrice | number:'1.0-0' }} FCFA
+          </button>
+        </div>
       </article>
     </div>
 

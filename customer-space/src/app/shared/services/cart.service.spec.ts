@@ -38,4 +38,13 @@ describe('CartService', () => {
     service.clear();
     expect(service.totalItems).toBe(0);
   });
+
+  it('replaces an unavailable article with a substitute and keeps the original id', () => {
+    service.add({ ...article, available: false });
+    service.replaceWithSubstitute('a1', {
+      id: 'a2', name: 'Substitut', category: 'X', creditSalePrice: 12000, available: true,
+    }, 1);
+    expect(service.lines[0]?.article.id).toBe('a2');
+    expect(service.toOrderItems()[0]?.substitutedFromArticleId).toBe(1);
+  });
 });

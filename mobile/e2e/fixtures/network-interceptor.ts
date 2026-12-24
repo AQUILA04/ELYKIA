@@ -23,7 +23,7 @@ export class NetworkInterceptor {
       const apiPath = url.pathname + url.search;
       const resolvedMock = resolveMockResponse(apiPath, request.method());
 
-      if (resolvedMock) {
+      if (resolvedMock !== undefined) {
         console.log(`[Mock] Intercepting ${request.method()} ${apiPath}`);
         await route.fulfill({
           status: 200,

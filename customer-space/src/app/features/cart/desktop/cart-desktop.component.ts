@@ -4,7 +4,7 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
 import { CartLine } from '../../../shared/services/cart.service';
-import { AdhesionType, CustomerAdhesion, CustomerArticle } from '../../../shared/models/customer.model';
+import { AdhesionType, CustomerAdhesion, CustomerArticle, CustomerArticleSubstitute } from '../../../shared/models/customer.model';
 import { ElykDesktopPageComponent } from '../../../shared/ui';
 import { IfUnitPriceDirective } from '../../../shared/directives/if-unit-price.directive';
 
@@ -30,6 +30,8 @@ export class CartDesktopComponent {
   readonly purposes = input<CustomerAdhesion[]>([]);
   readonly creditPurpose = input('PERSONAL');
   readonly purposeChange = output<AdhesionType>();
+  readonly substitutesByArticle = input<Record<string, CustomerArticleSubstitute[]>>({});
+  readonly applySubstitute = output<{ line: CartLine; substitute: CustomerArticleSubstitute }>();
   purposeLabel(type: string): string {
     if (type === 'BUSINESS') return 'Professionnel';
     if (type === 'EVENT') return 'Événement';

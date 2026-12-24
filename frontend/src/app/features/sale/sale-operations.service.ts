@@ -65,7 +65,7 @@ export interface DistributionRequest {
   dailyStake?: number;
   creditPurpose: 'PERSONAL' | 'BUSINESS' | 'EVENT';
   reference: string;
-  articles: { articleEntries: { articleId: number; quantity: number }[] };
+  articles: { articleEntries: { articleId: number; quantity: number; substitutedFromArticleId?: number | null }[] };
 }
 
 export interface SaleClosingItem {

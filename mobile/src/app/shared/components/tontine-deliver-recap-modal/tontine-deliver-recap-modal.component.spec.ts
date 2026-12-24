@@ -18,7 +18,7 @@ describe('TontineDeliverRecapModalComponent', () => {
 
   function create(items: TontineDeliverRecapItem[], netContribution: number): TontineDeliverRecapModalComponent {
     modalCtrl = { dismiss: vi.fn().mockResolvedValue(true) };
-    const component = new TontineDeliverRecapModalComponent(modalCtrl as any);
+    const component = new TontineDeliverRecapModalComponent(modalCtrl as any, { findTontineAvailableSubstitutes: async () => [] } as any);
     component.items = items;
     component.netContribution = netContribution;
     component.ngOnInit();
@@ -134,6 +134,17 @@ describe('TontineDeliverRecapModalComponent', () => {
     component.change(component.lines[0], -1);
     expect(component.missingStock.length).toBe(0);
     expect(component.canConfirm).toBe(true);
+  });
+
+  it('allows settlement without goods when overdue credit consumes the contribution', () => {
+    const component = create([item()], 10000);
+    component.canDeliverGoods = false;
+    component.overdueAmountToSettle = 10000;
+    component.netContribution = 0;
+
+    expect(component.canConfirm).toBe(true);
+    component.confirm();
+    expect(modalCtrl.dismiss).toHaveBeenCalledWith(expect.objectContaining({ action: 'confirm' }));
   });
 
   it('ignores the stock when it is unknown', () => {

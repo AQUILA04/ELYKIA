@@ -71,7 +71,7 @@ export class OrderRepository extends BaseRepository<Order, string> {
 
             // 3. Insérer les nouveaux items
             if (order.items && order.items.length > 0) {
-                const itemSql = `INSERT INTO order_items (id, orderId, articleId, quantity, unitPrice, totalPrice, articleName) VALUES (?,?,?,?,?,?,?)`;
+                const itemSql = `INSERT INTO order_items (id, orderId, articleId, quantity, unitPrice, totalPrice, articleName, substitutedFromArticleId) VALUES (?,?,?,?,?,?,?,?)`;
                 for (const item of order.items) {
                     sqlSet.push({
                         statement: itemSql,
@@ -82,7 +82,8 @@ export class OrderRepository extends BaseRepository<Order, string> {
                             item.quantity ?? 0,
                             item.unitPrice ?? 0,
                             item.totalPrice ?? 0,
-                            item.articleName ?? null
+                            item.articleName ?? null,
+                            item.substitutedFromArticleId ?? null
                         ]
                     });
                 }
@@ -205,8 +206,8 @@ export class OrderRepository extends BaseRepository<Order, string> {
 
             const sql = `
           INSERT INTO order_items (
-            id, orderId, articleId, quantity, unitPrice, totalPrice, articleName
-          ) VALUES (?, ?, ?, ?, ?, ?, ?)
+            id, orderId, articleId, quantity, unitPrice, totalPrice, articleName, substitutedFromArticleId
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         `;
 
             const itemsToInsert: capSQLiteSet[] = items.map(item => ({
@@ -218,7 +219,8 @@ export class OrderRepository extends BaseRepository<Order, string> {
                     item.quantity,
                     item.unitPrice,
                     item.totalPrice,
-                    item.articleName || null
+                    item.articleName || null,
+                    item.substitutedFromArticleId ?? null
                 ]
             }));
 

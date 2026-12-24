@@ -202,6 +202,9 @@ export class MigrationService {
       case 51:
         await this.migrateToV51(db);
         break;
+      case 52:
+        await this.migrateToV52(db);
+        break;
       default:
         console.log(`No migration needed for version ${version}`);
     }
@@ -1333,6 +1336,14 @@ export class MigrationService {
         ON article_substitutes (articleId, sortOrder);
     `);
     await this.log.log('Migration to v51 successful.');
+  }
+
+  private async migrateToV52(db: SQLiteDBConnection): Promise<void> {
+    await this.log.log('Running migration to v52: substitutedFromArticleId on sale and tontine lines...');
+    await this.addColumnIfNotExists(db, 'order_items', 'substitutedFromArticleId', 'INTEGER');
+    await this.addColumnIfNotExists(db, 'distribution_items', 'substitutedFromArticleId', 'INTEGER');
+    await this.addColumnIfNotExists(db, 'tontine_delivery_items', 'substitutedFromArticleId', 'INTEGER');
+    await this.log.log('Migration to v52 successful.');
   }
 
   private async migrateToV39(db: SQLiteDBConnection): Promise<void> {

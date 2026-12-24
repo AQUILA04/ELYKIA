@@ -48,7 +48,8 @@ export class ClientMapper {
       lastRenewedAt: clientBackend.lastRenewedAt ?? undefined,
       phoneVerifiedWithClient: clientBackend.phoneVerifiedWithClient === 1 || clientBackend.phoneVerifiedWithClient === true,
       pendingRenewal: clientBackend.pendingRenewal === 1 || clientBackend.pendingRenewal === true,
-      activeCycleYear: clientBackend.activeCycleYear != null ? Number(clientBackend.activeCycleYear) : undefined
+      activeCycleYear: clientBackend.activeCycleYear != null ? Number(clientBackend.activeCycleYear) : undefined,
+      secretaryVerificationStatus: clientBackend.secretaryVerificationStatus ?? 'NOT_REQUIRED'
     };
   }
   static toBackend(clientLocal: Client, base64Photo: string | null): any {

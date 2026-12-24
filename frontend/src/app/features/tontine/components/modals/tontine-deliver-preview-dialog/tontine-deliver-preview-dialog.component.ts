@@ -11,6 +11,9 @@ export interface TontineDeliverPreviewData {
   netContribution: number;
   /** Plafond de la commande : le plus grand du solde prévisionnel et du solde net (absent si inconnu). */
   ceiling?: number | null;
+  overdueAmountToSettle?: number;
+  remainingForDelivery?: number;
+  canDeliverGoods?: boolean;
 }
 
 /** `confirm` : remettre la commande ; `reduce` : ouvrir l'édition de la commande. */
@@ -33,7 +36,14 @@ export class TontineDeliverPreviewDialogComponent {
   ) {}
 
   get netContribution(): number {
+    if (this.data.remainingForDelivery != null) {
+      return Math.max(0, this.data.remainingForDelivery);
+    }
     return Math.max(0, this.data.netContribution || 0);
+  }
+
+  get overdueAmountToSettle(): number {
+    return Math.max(0, this.data.overdueAmountToSettle || 0);
   }
 
   get total(): number {
@@ -67,6 +77,9 @@ export class TontineDeliverPreviewDialogComponent {
   }
 
   get canConfirm(): boolean {
+    if (this.data.canDeliverGoods === false) {
+      return true;
+    }
     return this.amountDue <= 0 && this.ceilingExcess <= 0 && (this.data.items?.length ?? 0) > 0;
   }
 

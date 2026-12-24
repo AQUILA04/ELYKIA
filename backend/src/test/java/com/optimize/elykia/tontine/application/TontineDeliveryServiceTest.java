@@ -79,6 +79,8 @@ class TontineDeliveryServiceTest {
     private TontineDeliveryConflictService conflictService;
     @Mock
     private com.optimize.common.securities.service.ParameterService parameterService;
+    @Mock
+    private TontineOverdueCreditSettlementService overdueCreditSettlementService;
 
     @InjectMocks
     private TontineDeliveryService tontineDeliveryService;
@@ -127,6 +129,18 @@ class TontineDeliveryServiceTest {
         createDeliveryDto.setItems(Collections.singletonList(itemDto));
         lenient().when(projectedBalanceCalculator.project(any())).thenReturn(1_000_000d);
         lenient().when(projectedBalanceCalculator.projectExact(any())).thenReturn(TontineMoney.of(1_000_000d));
+        tontineDeliveryService.setOverdueCreditSettlementService(overdueCreditSettlementService);
+        lenient().when(overdueCreditSettlementService.settleOverdueCreditsAtDelivery(any(), any(), any()))
+                .thenAnswer(invocation -> {
+                    TontineMember member = invocation.getArgument(0);
+                    java.math.BigDecimal available = member != null
+                            ? TontineMoney.of(member.getAvailableContribution())
+                            : TontineMoney.ZERO;
+                    return new TontineOverdueCreditSettlementService.SettlementOutcome(
+                            TontineMoney.ZERO,
+                            available,
+                            false);
+                });
     }
 
     private void givenRegularUser() {
@@ -764,5 +778,80 @@ class TontineDeliveryServiceTest {
 
         tontineDeliveryService.replaceItems(11L, List.of(item), true, null);
         org.junit.jupiter.api.Assertions.assertNull(delivery.getPlannedDeliveryDate());
+    }
+
+    @Test
+    void deliverDelivery_locksTheMemberBeforeSettlingOverdueCredit() {
+        mockSession.setStatus(TontineSessionStatus.CLOSED);
+        TontineDelivery delivery = new TontineDelivery();
+        delivery.setId(10L);
+        delivery.setTontineMember(mockMember);
+        delivery.setTotalAmount(TontineMoney.of(50_000.0));
+        delivery.setItems(new ArrayList<>());
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.VALIDATED);
+        mockMember.setDelivery(delivery);
+        mockSession.setMembers(Collections.singletonList(mockMember));
+
+        when(deliveryRepository.findById(10L)).thenReturn(Optional.of(delivery));
+        when(memberRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(mockMember));
+        when(sessionRepository.findById(1L)).thenReturn(Optional.of(mockSession));
+        when(deliveryRepository.save(any(TontineDelivery.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(memberRepository.save(any(TontineMember.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(overdueCreditSettlementService.settleOverdueCreditsAtDelivery(any(), any(), any()))
+                .thenReturn(new TontineOverdueCreditSettlementService.SettlementOutcome(
+                        TontineMoney.ZERO, TontineMoney.of(100_000.0), false));
+
+        tontineDeliveryService.deliverDelivery(10L);
+
+        verify(memberRepository).findByIdForUpdate(1L);
+        verify(overdueCreditSettlementService).settleOverdueCreditsAtDelivery(eq(mockMember), eq(delivery), any());
+    }
+
+    @Test
+    void cancelOverdueSettlement_restoresValidatedStatusAndReversesSettlements() {
+        TontineDelivery delivery = new TontineDelivery();
+        delivery.setId(10L);
+        delivery.setTontineMember(mockMember);
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.SETTLED_NO_DELIVERY);
+        mockSession.setStatus(TontineSessionStatus.ENDED);
+
+        when(deliveryRepository.findById(10L)).thenReturn(Optional.of(delivery));
+        when(memberRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(mockMember));
+        when(memberRepository.save(any(TontineMember.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(overdueCreditSettlementService.hasActiveSettlementsForDelivery(10L)).thenReturn(true);
+
+        tontineDeliveryService.cancelOverdueSettlement(10L);
+
+        verify(overdueCreditSettlementService).reverseSettlementsForDelivery(eq(10L), any());
+        assertEquals(TontineMemberDeliveryStatus.VALIDATED, mockMember.getDeliveryStatus());
+        assertEquals(TontineSessionStatus.CLOSED, mockSession.getStatus());
+    }
+
+    @Test
+    void cancelOverdueSettlement_refusesADeliveredMember() {
+        TontineDelivery delivery = new TontineDelivery();
+        delivery.setId(10L);
+        delivery.setTontineMember(mockMember);
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.DELIVERED);
+        when(deliveryRepository.findById(10L)).thenReturn(Optional.of(delivery));
+        when(memberRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(mockMember));
+
+        assertThrows(CustomValidationException.class, () -> tontineDeliveryService.cancelOverdueSettlement(10L));
+        verify(overdueCreditSettlementService, never()).reverseSettlementsForDelivery(any(), any());
+    }
+
+    @Test
+    void cancelOverdueSettlement_refusesAVoluntarySettleWithoutOverdueCredit() {
+        TontineDelivery delivery = new TontineDelivery();
+        delivery.setId(10L);
+        delivery.setTontineMember(mockMember);
+        mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.SETTLED_NO_DELIVERY);
+        when(deliveryRepository.findById(10L)).thenReturn(Optional.of(delivery));
+        when(memberRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(mockMember));
+        when(overdueCreditSettlementService.hasActiveSettlementsForDelivery(10L)).thenReturn(false);
+
+        assertThrows(CustomValidationException.class, () -> tontineDeliveryService.cancelOverdueSettlement(10L));
+        verify(overdueCreditSettlementService, never()).reverseSettlementsForDelivery(any(), any());
+        assertEquals(TontineMemberDeliveryStatus.SETTLED_NO_DELIVERY, mockMember.getDeliveryStatus());
     }
 }

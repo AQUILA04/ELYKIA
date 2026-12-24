@@ -17,6 +17,12 @@ public interface CreditRecoveryUseCase {
 
     CreditTimeline recordRecovery(RecordRecoveryCommand command);
 
+    /**
+     * Même écriture que {@link #recordRecovery}, dans la transaction de l'appelant.
+     * Un échec ultérieur de cette transaction annule aussi le recouvrement.
+     */
+    CreditTimeline recordRecoveryInCurrentTransaction(RecordRecoveryCommand command);
+
     BatchRecoveryResult recordRecoveryBatch(RecordRecoveryBatchCommand command);
 
     FieldControlCreditPosting recordFieldControlRecovery(FieldControlRecoveryCommand command);
@@ -26,6 +32,12 @@ public interface CreditRecoveryUseCase {
     CreditTimeline recordInitialSaleRecovery(Credit managedCredit, RecordRecoveryCommand command);
 
     CreditTimelineRespDto cancelRecovery(Long timelineId);
+
+    /**
+     * Libère la référence unique d'un recouvrement déjà annulé, pour qu'une nouvelle
+     * imputation tontine puisse réutiliser la même clé après extourne.
+     */
+    void releaseCancelledRecoveryReference(Long timelineId);
 
     void reverseCollectionsForCancelledCashSale(Credit credit);
 

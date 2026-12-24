@@ -52,7 +52,7 @@ Si aucun frais de retrait n’est prévu pour votre mise, le paiement direct n�
 2. Chaque produit affiche sa photo lorsqu’elle est disponible, avec son nom.
 3. Recherchez un produit ou filtrez par catégorie.
 4. Appuyez sur **Ajouter**, puis ouvrez le panier (icône panier en haut du catalogue).
-5. Sur **Mon panier**, ajustez les quantités, consultez le **résumé de la commande** et son total, puis appuyez sur **Passer la commande**. Lorsque le panier propose un type de crédit, choisissez **Personnel**, **Professionnel** ou **Événement** avant de valider. Le plafond affiché est celui de ce type.
+5. Sur **Mon panier**, ajustez les quantités, consultez le **résumé de la commande** et son total, puis appuyez sur **Passer la commande**. Lorsque le panier propose un type de crédit, choisissez **Personnel**, **Professionnel** ou **Événement** avant de valider. Le plafond affiché est celui de ce type. Si un article n’est plus disponible, le panier propose des substituts de la même catégorie : touchez le substitut pour le prendre à la place.
 
 ## Mes adhésions
 

@@ -188,6 +188,17 @@ public class TontineDeliveryController {
         );
     }
 
+    @PatchMapping("/{deliveryId}/cancel-overdue-settlement")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.TONTINE_DELIVER + "', '" + UserPermissionConstant.ADMIN + "')")
+    @Operation(summary = "Annuler une remise soldée sans marchandise après imputation du crédit échu")
+    public ResponseEntity<Response> cancelOverdueSettlement(@PathVariable Long deliveryId) {
+        TontineDeliveryDto delivery = deliveryService.cancelOverdueSettlement(deliveryId);
+        return new ResponseEntity<>(
+            ResponseUtil.successResponse(delivery, "Imputation du crédit échu annulée"),
+            HttpStatus.OK
+        );
+    }
+
     @GetMapping("/verify")
     @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.ADMIN + "')")
     @Operation(summary = "Vérifier qu'un reçu de commande tontine provient d'Elykia")

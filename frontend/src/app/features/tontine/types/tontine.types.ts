@@ -181,6 +181,7 @@ export interface TontineDelivery {
   readonly items: readonly TontineDeliveryItem[];
   readonly createdBy?: string;
   readonly createdDate?: string;
+  readonly overdueSettlementActive?: boolean;
 }
 
 export interface TontineDeliveryItem {
@@ -218,8 +219,11 @@ export enum TontineSessionStatus {
 export enum TontineMemberDeliveryStatus {
   SESSION_INPROGRESS = 'SESSION_INPROGRESS',
   PENDING = 'PENDING',
+  ORDER_AWAITING = 'ORDER_AWAITING',
+  READY = 'READY',
   VALIDATED = 'VALIDATED',
-  DELIVERED = 'DELIVERED'
+  DELIVERED = 'DELIVERED',
+  SETTLED_NO_DELIVERY = 'SETTLED_NO_DELIVERY'
 }
 
 // DTOs pour les API calls
@@ -275,6 +279,7 @@ export interface DeliveryItemDto {
   readonly salePackMode?: 'UNIT' | 'WHOLESALE' | 'HALF_WHOLESALE' | 'CUSTOM';
   readonly packCount?: number;
   readonly unitsPerPack?: number;
+  readonly substitutedFromArticleId?: number | null;
 }
 
 // Interfaces pour les filtres
@@ -435,16 +440,22 @@ export const TONTINE_VALIDATION_MESSAGES = {
 export const TONTINE_DELIVERY_STATUS_LABELS = {
   [TontineMemberDeliveryStatus.SESSION_INPROGRESS]: 'Session en cours',
   [TontineMemberDeliveryStatus.PENDING]: 'En attente',
+  [TontineMemberDeliveryStatus.ORDER_AWAITING]: 'Commande en attente',
+  [TontineMemberDeliveryStatus.READY]: 'Prête',
   [TontineMemberDeliveryStatus.VALIDATED]: 'Validée',
-  [TontineMemberDeliveryStatus.DELIVERED]: 'Livrée'
+  [TontineMemberDeliveryStatus.DELIVERED]: 'Livrée',
+  [TontineMemberDeliveryStatus.SETTLED_NO_DELIVERY]: 'Soldé sans livraison'
 } as const;
 
 // Couleurs des statuts de livraison
 export const TONTINE_DELIVERY_STATUS_COLORS = {
   [TontineMemberDeliveryStatus.SESSION_INPROGRESS]: 'info',
   [TontineMemberDeliveryStatus.PENDING]: 'warning',
+  [TontineMemberDeliveryStatus.ORDER_AWAITING]: 'warning',
+  [TontineMemberDeliveryStatus.READY]: 'accent',
   [TontineMemberDeliveryStatus.VALIDATED]: 'accent',
-  [TontineMemberDeliveryStatus.DELIVERED]: 'success'
+  [TontineMemberDeliveryStatus.DELIVERED]: 'success',
+  [TontineMemberDeliveryStatus.SETTLED_NO_DELIVERY]: 'success'
 } as const;
 
 // Utilitaires

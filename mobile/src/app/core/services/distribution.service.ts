@@ -29,7 +29,7 @@ import { CreditPurpose } from '../../models/credit-purpose.model';
 
 interface CreateDistributionData {
   clientId: string;
-  articles: Array<{ articleId: string; quantity: number }>;
+  articles: Array<{ articleId: string; quantity: number; substitutedFromArticleId?: number | null }>;
   totalAmount: number;
   dailyPayment: number;
   advance?: number;
@@ -346,7 +346,8 @@ export class DistributionService {
         articleId: item.articleId,
         quantity: item.quantity,
         unitPrice: unitPrice,
-        totalPrice: totalPrice
+        totalPrice: totalPrice,
+        substitutedFromArticleId: item.substitutedFromArticleId ?? null
       };
     });
 

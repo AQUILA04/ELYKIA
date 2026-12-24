@@ -26,4 +26,5 @@ These rules apply to all agent interactions across the project to ensure consist
 
 ## Quality & Workflow
 - **Senior Developer Rigor (`senior-developer-rigor-and-code-verification`)**: Prioritize quality over speed. Meticulously verify all code, variable usage, and method references. Never make assumptions. Conduct a thorough code review after implementation.
+- **E2E Full-System (`e2e-system-update`)**: Any new feature or change to an existing feature MUST update the Full-System tests in `frontend/e2e/system/`, `mobile/e2e/system/` and/or `customer-space/e2e/system/`. Unit tests, smoke specs and the historical golden path do not replace this suite. See skill `e2e-system-update`.
 - **Include Plans in Commits (`include-cursor-plans-in-commits`)**: When creating commits, always include `.cursor/plans/` and other relevant `.cursor/` artifacts. Do NOT ignore the plans in `.gitignore` or exclude them during staging.

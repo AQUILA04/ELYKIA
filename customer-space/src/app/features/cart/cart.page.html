@@ -14,7 +14,9 @@
     (remove)="removeLine($event)"
     [purposes]="purposeChoices"
     [creditPurpose]="creditPurpose"
+    [substitutesByArticle]="substitutesByArticle"
     (purposeChange)="creditPurpose = $event"
+    (applySubstitute)="applySubstitute($event.line, $event.substitute)"
     (submit)="submitOrder()">
   </app-cart-desktop>
 </ng-container>
@@ -68,6 +70,15 @@
             <div class="cl-total" *appIfUnitPrice>{{ lineTotal(line) | number:'1.0-0' }} FCFA</div>
           </div>
           <div class="cl-price" *appIfUnitPrice>{{ line.article.creditSalePrice | number:'1.0-0' }} FCFA / unité</div>
+          <div class="cl-substitutes" *ngIf="!line.article.available && (substitutesByArticle[line.article.id] || []).length > 0"
+               [attr.data-testid]="'e2e-cart-substitutes-' + line.article.id">
+            <p>Article indisponible — substituts proposés :</p>
+            <button type="button" *ngFor="let sub of substitutesByArticle[line.article.id]"
+                    [attr.data-testid]="'e2e-cart-substitute-' + sub.articleId"
+                    (click)="applySubstitute(line, sub)">
+              {{ sub.commercialName || sub.name }} · {{ sub.creditSalePrice | number:'1.0-0' }} FCFA
+            </button>
+          </div>
         </div>
       </article>
 

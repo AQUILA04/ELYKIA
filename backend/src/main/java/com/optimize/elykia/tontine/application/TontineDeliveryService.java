@@ -535,6 +535,10 @@ public class TontineDeliveryService {
         TontineDelivery delivery = deliveryRepository.findById(deliveryId)
                 .orElseThrow(() -> new ResourceNotFoundException("Livraison non trouvée"));
         TontineMember member = delivery.getTontineMember();
+        if (member != null && member.getId() != null) {
+            member = memberRepository.findByIdForUpdate(member.getId()).orElse(member);
+            delivery.setTontineMember(member);
+        }
 
         // Deux téléphones peuvent remettre la même commande : la seconde remise ne doit ni recréer
         // le crédit tontine ni reverser le reliquat sur le compte client (K11).
@@ -646,6 +650,49 @@ public class TontineDeliveryService {
         return mapToDto(delivery);
     }
 
+    /**
+     * Annule une remise soldée sans marchandise après imputation du crédit échu :
+     * extourne les recouvrements encore actifs et rend le disponible au membre.
+     */
+    @Transactional
+    public TontineDeliveryDto cancelOverdueSettlement(Long deliveryId) {
+        TontineDelivery delivery = deliveryRepository.findById(deliveryId)
+                .orElseThrow(() -> new ResourceNotFoundException("Livraison non trouvée"));
+        TontineMember member = delivery.getTontineMember();
+        if (member != null && member.getId() != null) {
+            member = memberRepository.findByIdForUpdate(member.getId()).orElse(member);
+        }
+        if (member == null || member.getDeliveryStatus() != TontineMemberDeliveryStatus.SETTLED_NO_DELIVERY) {
+            throw new CustomValidationException(
+                    "Seule une remise soldée sans marchandise après crédit échu peut être annulée.");
+        }
+        if (overdueCreditSettlementService == null) {
+            throw new CustomValidationException("L'imputation du crédit échu n'est pas disponible.");
+        }
+        overdueCreditSettlementService.assertMemberVisibleInAgency(member);
+        if (!overdueCreditSettlementService.hasActiveSettlementsForDelivery(deliveryId)) {
+            throw new CustomValidationException(
+                    "Seule une remise soldée sans marchandise après crédit échu peut être annulée.");
+        }
+        String actor = "system";
+        try {
+            if (userService != null && userService.getCurrentUser() != null) {
+                actor = userService.getCurrentUser().getUsername();
+            }
+        } catch (Exception ignored) {
+            // fallback to system
+        }
+        overdueCreditSettlementService.reverseSettlementsForDelivery(deliveryId, actor);
+        member.setDeliveryStatus(TontineMemberDeliveryStatus.VALIDATED);
+        memberRepository.save(member);
+        TontineSession session = member.getTontineSession();
+        if (session != null && session.getStatus() == TontineSessionStatus.ENDED) {
+            session.setStatus(TontineSessionStatus.CLOSED);
+            sessionRepository.save(session);
+        }
+        return mapToDto(delivery);
+    }
+
     @Transactional
     public TontineDeliveryDto replaceItems(Long deliveryId, List<DeliveryItemDto> itemDtos) {
         return replaceItems(deliveryId, itemDtos, false, null);
@@ -701,6 +748,7 @@ public class TontineDeliveryService {
             item.setArticleName(article.getCommercialName());
             item.setArticleId(article.getId());
             item.setArticleCode(article.getType() + "-" + article.getMarque());
+            item.setSubstitutedFromArticleId(itemDto.getSubstitutedFromArticleId());
             java.math.BigDecimal itemTotal;
             String commercial = member.getClient() != null ? member.getClient().getCollector() : null;
             if (cashSalePricingService != null && commercial != null) {
@@ -792,6 +840,7 @@ public class TontineDeliveryService {
                         .packCount(item.getSaleLine() != null ? item.getSaleLine().getPackCount() : null)
                         .unitsPerPack(item.getSaleLine() != null ? item.getSaleLine().getUnitsPerPack() : null)
                         .packPrice(item.getSaleLine() != null ? item.getSaleLine().getPackPrice() : null)
+                        .substitutedFromArticleId(item.getSubstitutedFromArticleId())
                         .build())
                 .collect(Collectors.toList());
 
@@ -817,6 +866,8 @@ public class TontineDeliveryService {
                 .items(itemDtos)
                 .operationConsentCode(delivery.getOperationConsentCode())
                 .syncConsentCode(delivery.getSyncConsentCode())
+                .overdueSettlementActive(overdueCreditSettlementService != null
+                        && overdueCreditSettlementService.hasActiveSettlementsForDelivery(delivery.getId()))
                 .build();
     }
 

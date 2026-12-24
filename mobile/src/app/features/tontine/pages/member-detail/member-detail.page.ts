@@ -60,6 +60,8 @@ import {
 } from 'src/app/core/utils/tontine-order-ceiling.util';
 import { isNetworkError } from 'src/app/core/utils/user-error-message.util';
 import { TontineOrderEditOutcomeService } from '../order-edit/tontine-order-edit-outcome.service';
+import { ClientVerificationParamsService } from 'src/app/core/services/client-verification-params.service';
+import { MobileTontineOverdueCreditGuardService } from 'src/app/core/services/tontine-overdue-credit-guard.service';
 
 interface DeliveryItemWithArticle extends TontineDeliveryItem {
     articleName?: string;
@@ -126,7 +128,9 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         private ceilingService: TontineOrderCeilingService,
         private orderEditOutcome: TontineOrderEditOutcomeService,
         @Optional() private societyShareService?: TontineSocietyShareService,
-        @Optional() private logger?: LoggerService
+        @Optional() private logger?: LoggerService,
+        private clientVerificationParams?: ClientVerificationParamsService,
+        private overdueCreditGuard?: MobileTontineOverdueCreditGuardService
     ) { }
 
     /** Trace du parcours dans le journal de l'application (`grep TONTINE`). */
@@ -538,6 +542,30 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             return;
         }
 
+        await this.clientVerificationParams?.refresh();
+        if (this.clientVerificationParams
+            && !this.clientVerificationParams.canDeliverOrSellOffline(this.vm.client?.secretaryVerificationStatus)) {
+            await this.feedback.error('Ce client doit d\'abord être vérifié avant la livraison.');
+            return;
+        }
+
+        let remainingForDelivery = this.vm.member.availableContribution ?? 0;
+        let overdueAmountToSettle = 0;
+        let canDeliverGoods = true;
+        try {
+            const memberId = Number(this.vm.member.id);
+            const preview = await this.overdueCreditGuard?.fetchPreviewOrThrowOffline(memberId);
+            if (preview) {
+                remainingForDelivery = Number(preview.remainingForDelivery ?? remainingForDelivery);
+                overdueAmountToSettle = Number(preview.amountToSettle ?? 0);
+                canDeliverGoods = preview.canDeliverGoods !== false;
+            }
+        } catch (error) {
+            const message = error instanceof Error ? error.message : 'Connexion requise pour vérifier le crédit échu.';
+            await this.feedback.error(message);
+            return;
+        }
+
         // « Livrer » présente d'abord le récapitulatif : soldes, complément, réduction, puis confirmation.
         const modal = await this.modalCtrl.create({
             component: TontineDeliverRecapModalComponent,
@@ -545,11 +573,13 @@ export class MemberDetailPage implements OnInit, OnDestroy {
                 clientName: this.getClientDisplayName(),
                 reference: this.vm.delivery.reference,
                 items: await this.buildDeliverRecapItems(),
-                netContribution: this.vm.member.availableContribution ?? 0,
+                netContribution: remainingForDelivery,
                 ceiling: this.orderCeiling?.ceiling ?? null,
                 commercialUsername: this.commercialUsername ?? '',
                 sessionId: await this.currentSessionId(),
-                tontineDeliveryId: this.vm.delivery.id
+                tontineDeliveryId: this.vm.delivery.id,
+                overdueAmountToSettle,
+                canDeliverGoods
             }
         });
         await modal.present();

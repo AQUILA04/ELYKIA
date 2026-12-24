@@ -8,7 +8,7 @@ import { UserJournalService } from '../../core/telemetry/user-journal.service';
 import { CartService, CartLine } from '../../shared/services/cart.service';
 import { CustomerApiService } from '../../shared/services/customer-api.service';
 import { articleDisplayName } from '../../shared/utils/article-display';
-import { AdhesionType, CustomerAdhesion, CustomerArticle } from '../../shared/models/customer.model';
+import { AdhesionType, CustomerAdhesion, CustomerArticle, CustomerArticleSubstitute } from '../../shared/models/customer.model';
 import { MobileHeaderComponent } from '../../shared/layout/mobile-header/mobile-header.component';
 import { FeatureFlagService, FeatureFlags } from '../../shared/services/feature-flag.service';
 
@@ -35,6 +35,7 @@ export class CartPage implements OnInit, OnDestroy {
   error = '';
   adhesions: CustomerAdhesion[] = [];
   creditPurpose: AdhesionType = 'PERSONAL';
+  substitutesByArticle: Record<string, CustomerArticleSubstitute[]> = {};
   private sub?: Subscription;
 
   constructor(
@@ -48,8 +49,12 @@ export class CartPage implements OnInit, OnDestroy {
   get isRenewalRequired(): boolean { return this.session.requiresRenewal; }
 
   ngOnInit(): void {
-    this.sub = this.cart.cart$.subscribe((lines) => { this.lines = lines; });
+    this.sub = this.cart.cart$.subscribe((lines) => {
+      this.lines = lines;
+      void this.loadSubstitutes();
+    });
     this.lines = this.cart.lines;
+    void this.loadSubstitutes();
     this.api.getDashboard().subscribe({
       next: (dashboard) => this.session.updateActivationStatus(dashboard.activationStatus),
       error: () => undefined,
@@ -97,6 +102,32 @@ export class CartPage implements OnInit, OnDestroy {
 
   label(article: CustomerArticle): string {
     return articleDisplayName(article);
+  }
+
+  private async loadSubstitutes(): Promise<void> {
+    const next: Record<string, CustomerArticleSubstitute[]> = {};
+    for (const line of this.lines) {
+      if (line.article.available) {
+        continue;
+      }
+      try {
+        next[line.article.id] = await firstValueFrom(this.api.getSubstitutes(line.article.id, line.quantity));
+      } catch {
+        next[line.article.id] = [];
+      }
+    }
+    this.substitutesByArticle = next;
+  }
+
+  applySubstitute(line: CartLine, substitute: CustomerArticleSubstitute): void {
+    this.cart.replaceWithSubstitute(line.article.id, {
+      id: String(substitute.articleId),
+      name: substitute.commercialName || substitute.name,
+      commercialName: substitute.commercialName,
+      category: line.article.category,
+      creditSalePrice: substitute.creditSalePrice,
+      available: substitute.availableQuantity > 0,
+    }, Number(line.article.id));
   }
 
   goBack(): void {

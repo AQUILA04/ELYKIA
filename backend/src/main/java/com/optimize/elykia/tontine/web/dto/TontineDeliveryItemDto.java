@@ -20,4 +20,5 @@ public class TontineDeliveryItemDto {
     private Integer packCount;
     private Integer unitsPerPack;
     private Double packPrice;
+    private Long substitutedFromArticleId;
 }

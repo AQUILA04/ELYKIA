@@ -117,6 +117,15 @@
                       Veuillez sélectionner un article
                     </span>
                   }
+                  @if (orderItemStockExceeded(itemControl)) {
+                    <app-article-substitute-picker
+                      [articleId]="itemControl.get('articleId')?.value"
+                      channel="CREDIT"
+                      [requestedQuantity]="itemControl.get('quantity')?.value || 1"
+                      priceMode="CREDIT"
+                      (selectSubstitute)="applyOrderSubstitute(itemControl, $event)">
+                    </app-article-substitute-picker>
+                  }
                 </div>
                 <div class="field-group item-qty">
                   <label class="field-label">Quantité <span class="req">*</span></label>

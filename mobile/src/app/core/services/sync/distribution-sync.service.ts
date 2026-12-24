@@ -170,7 +170,8 @@ export class DistributionSyncService extends BaseSyncService<Distribution, Distr
             articles: {
                 articleEntries: items.map(item => ({
                     articleId: Number.parseInt(item.articleId),
-                    quantity: item.quantity
+                    quantity: item.quantity,
+                    substitutedFromArticleId: item.substitutedFromArticleId ?? null
                 }))
             },
             clientId: Number.parseInt(clientServerId),

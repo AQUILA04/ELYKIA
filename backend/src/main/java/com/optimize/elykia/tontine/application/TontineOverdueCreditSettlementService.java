@@ -1,6 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
 import com.optimize.common.entities.exception.ResourceNotFoundException;
+import com.optimize.common.securities.security.agency.AgencyContext;
 import com.optimize.elykia.sale.api.CreditRecoveryUseCase;
 import com.optimize.elykia.sale.api.OverdueCreditQueryPort;
 import com.optimize.elykia.sale.api.OverdueCreditView;
@@ -57,6 +58,7 @@ public class TontineOverdueCreditSettlementService {
     public OverdueCreditSettlementPreviewDto previewForMember(Long memberId) {
         TontineMember member = memberRepository.findById(memberId)
                 .orElseThrow(() -> new ResourceNotFoundException("Membre tontine introuvable : " + memberId));
+        assertMemberVisibleInAgency(member);
         BigDecimal available = TontineMoney.of(member.getAvailableContribution());
         Long clientId = member.getClient() != null ? member.getClient().getId() : null;
         List<OverdueCreditView> overdue = clientId != null
@@ -119,7 +121,11 @@ public class TontineOverdueCreditSettlementService {
             String idempotencyKey = "TONTINE-CREDIT-SETTLE:" + member.getId()
                     + ":" + (deliveryId != null ? deliveryId : "DIRECT")
                     + ":" + credit.creditId();
-            if (settlementRepository.existsByIdempotencyKey(idempotencyKey)) {
+            var existing = settlementRepository.findByIdempotencyKey(idempotencyKey);
+            if (existing.isPresent() && !existing.get().isReversed()) {
+                BigDecimal already = TontineMoney.of(existing.get().getAmount());
+                totalSettled = TontineMoney.add(totalSettled, already);
+                remaining = TontineMoney.maxZero(TontineMoney.subtract(remaining, already));
                 continue;
             }
 
@@ -136,7 +142,7 @@ public class TontineOverdueCreditSettlementService {
                     RecoverySource.TONTINE_CONTRIBUTION,
                     now
             );
-            CreditTimeline timeline = creditRecoveryUseCase.recordRecovery(cmd);
+            CreditTimeline timeline = creditRecoveryUseCase.recordRecoveryInCurrentTransaction(cmd);
 
             TontineCreditSettlement entry = new TontineCreditSettlement();
             entry.setTontineMember(member);
@@ -184,10 +190,14 @@ public class TontineOverdueCreditSettlementService {
         for (TontineCreditSettlement entry : active) {
             if (entry.getRecoveryTimelineId() != null) {
                 creditRecoveryUseCase.cancelRecovery(entry.getRecoveryTimelineId());
+                creditRecoveryUseCase.releaseCancelledRecoveryReference(entry.getRecoveryTimelineId());
             }
             entry.setReversed(true);
             entry.setReversedAt(now);
             entry.setReversedBy(performedBy);
+            if (entry.getIdempotencyKey() != null && !entry.getIdempotencyKey().contains(":REV:")) {
+                entry.setIdempotencyKey(entry.getIdempotencyKey() + ":REV:" + entry.getId());
+            }
             settlementRepository.save(entry);
             totalRestored = TontineMoney.add(totalRestored, TontineMoney.of(entry.getAmount()));
             if (member == null) {
@@ -201,5 +211,22 @@ public class TontineOverdueCreditSettlementService {
             memberRepository.save(member);
         }
         return totalRestored;
+    }
+
+    public boolean hasActiveSettlementsForDelivery(Long deliveryId) {
+        if (deliveryId == null) {
+            return false;
+        }
+        return !settlementRepository.findByTontineDeliveryIdAndReversedFalseOrderByIdAsc(deliveryId).isEmpty();
+    }
+
+    public void assertMemberVisibleInAgency(TontineMember member) {
+        Long agencyId = AgencyContext.getCurrentAgencyId();
+        if (agencyId == null || member.getClient() == null) {
+            return;
+        }
+        if (member.getClient().getAgencyId() != null && !agencyId.equals(member.getClient().getAgencyId())) {
+            throw new ResourceNotFoundException("Membre tontine introuvable : " + member.getId());
+        }
     }
 }

@@ -11,10 +11,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Docs & Infra — 2026-12-23
 
+### Ajouté
+- Skill `e2e-system-update` et règle toujours active : tout ajout ou modification de fonctionnalité met à jour les tests Full-System `e2e/system/` (admin web, mobile, espace client).
+
 ### Modifié
 - Le seed E2E rattache aussi `ges003` et `manager` à l'agence `DEFAULT`.
 - Le guide utilisateur décrit **Demandes de sortie**, **Préparer**, **Marquer préparée**, **Remettre** et **Remises magasin**. Index RAG et pages HTML du guide régénérés.
 - Vérification locale sur base vide : frontend 70/70, mobile 5/5, espace client 6/6.
+- Guide secrétariat, substituts et crédit échu tontine : index RAG et pages HTML du guide régénérés. Specs Full-System ajoutés pour la vérification, les substituts et l’imputation du crédit échu.
 
 ## Docs & Infra — 2026-12-22
 
@@ -26,6 +30,23 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
+
+## Backend — [2.50.1] — 2026-12-23
+
+### Fixed
+
+- L’imputation du crédit échu à la livraison tontine rejoint la transaction de la remise : un échec de livraison annule aussi le recouvrement.
+- Un rejeu d’imputation déjà faite diminue le reste disponible au lieu d’ignorer le montant déjà soldé.
+- Le recalcul du disponible depuis les collectes retranche les imputations crédit encore actives.
+- **Annuler le solde sans marchandise** n’est possible que lorsqu’un crédit échu a réellement été imputé ; un solde volontaire reste en place.
+- La prévisualisation du crédit échu exige un droit tontine et masque un membre d’une autre agence.
+- La vente caisse refuse un client encore en attente de vérification secrétariat.
+- L’espace client peut lister les substituts d’un article via `/api/customer/articles/{id}/substitutes`.
+- Après **Annuler le solde sans marchandise**, la référence du recouvrement extourné est libérée : une nouvelle imputation peut recouvrer le crédit au lieu de réutiliser la pièce annulée.
+
+### Security
+
+- `GET /api/v1/tontines/members/{memberId}/overdue-credit-preview` n’est plus ouvert sans contrôle de droit.
 
 ## Backend — [2.50.0] — 2026-12-23
 
@@ -40,6 +61,24 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
 
+## Frontend — [3.33.2] — 2026-12-24
+
+### Fixed
+
+- Le bouton **Associer** des substituts d’article utilise le jeton `--ely-on-primary`, sans couleur hexadécimale en dur.
+
+## Frontend — [3.33.1] — 2026-12-23
+
+### Added
+
+- La fiche article permet d’associer des substituts de même type.
+- Vente, commande, caisse et livraison tontine proposent un substitut lorsque le stock ne suffit pas.
+- La fiche membre tontine prévisualise le crédit échu avant **Livrer**, et propose **Annuler le solde sans marchandise** après une imputation sans remise d’articles.
+
+### Fixed
+
+- Le sélecteur de substituts est branché sur les écrans de vente et de commande ; le récapitulatif de livraison utilise le reste après crédit échu.
+
 ## Frontend — [3.33.0] — 2026-12-23
 
 ### Added
@@ -51,6 +90,24 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
+
+## Mobile — [3.10.2] — 2026-12-24
+
+### Fixed
+
+- La prévisualisation du crédit échu et les paramètres de vérification secrétariat appellent `/api/...`, comme le reste de l’application. **Livrer** peut de nouveau ouvrir le récapitulatif.
+- Un paramètre de vérification n’est actif que si le serveur renvoie un booléen ; une réponse vide n’active pas la garde.
+
+## Mobile — [3.10.1] — 2026-12-23
+
+### Added
+
+- Commande, distribution et livraison tontine proposent des substituts hors ligne et conservent l’article d’origine jusqu’à la synchronisation (SQLite `v52`).
+
+### Fixed
+
+- Les gardes de vérification secrétariat bloquent réellement la commande, la distribution et la livraison hors ligne.
+- Le récapitulatif **Livrer** lit le crédit échu et autorise la confirmation lorsque la cotisation solde le crédit sans marchandise.
 
 ## Mobile — [3.10.0] — 2026-12-23
 
@@ -94,6 +151,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Corrigé
 - Le téléchargement des clients demande aussi les fiches inactives (`activeOnly=false`).
 - L'écran de synchronisation revérifie la caisse à l'entrée, et la réinitialisation de synchro conserve l'état de caisse.
+
+## Customer-space — [0.26.2] — 2026-12-23
+
+### Added
+
+- Le panier propose des substituts de même catégorie lorsqu’un article n’est plus disponible, et envoie l’article d’origine avec la commande.
 
 ## Customer-space — [0.26.1] — 2026-12-23
 

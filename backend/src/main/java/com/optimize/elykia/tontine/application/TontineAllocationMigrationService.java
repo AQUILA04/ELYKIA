@@ -60,6 +60,7 @@ public class TontineAllocationMigrationService {
     private final TontineCollectionRepository collectionRepository;
     private final TontineSessionRepository sessionRepository;
     private final TontineAllocationPolicyResolver policyResolver;
+    private final TontineAvailableContributionAdjuster availableContributionAdjuster;
     private final TontineAllocationMigrationJobRunner jobRunner;
     private final PlatformTransactionManager transactionManager;
 
@@ -304,6 +305,7 @@ public class TontineAllocationMigrationService {
 
         TontineAllocationPolicy policy = policyResolver.resolve();
         policy.recalculateMemberFromCollections(member, collections);
+        availableContributionAdjuster.subtractActiveSettlements(member);
         collectionRepository.saveAll(collections);
         memberRepository.save(member);
     }

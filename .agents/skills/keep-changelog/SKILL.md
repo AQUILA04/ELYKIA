@@ -116,6 +116,7 @@ Conserver l'en-tête Keep a Changelog / SemVer. Remplacer la mention `[Unrelease
 - [ ] Vérifier que la version du changelog = version du fichier source
 - [ ] Vérifier l'ordre (version récente en haut du bloc composant)
 - [ ] Ne pas dupliquer une entrée déjà présente pour le même changement
+- [ ] Si une fonctionnalité a été ajoutée ou modifiée : skill `e2e-system-update` (specs `e2e/system/` à jour)
 ```
 
 ## Exemples

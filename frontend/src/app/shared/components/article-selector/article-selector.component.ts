@@ -5,6 +5,7 @@ import { catchError, debounceTime, distinctUntilChanged, map } from 'rxjs/operat
 import { ArticleSalePack, ItemService } from '@features/article/service/item.service';
 import { halfPackageUnits, hasHalfPackage } from '@features/article/packaging';
 import { UnitPriceVisibilityService } from '@shared/service/unit-price-visibility.service';
+import { ArticleSubstituteOption } from '@shared/service/article-substitute.service';
 
 export interface ArticleSelection {
   articleId: number;
@@ -20,6 +21,7 @@ export interface ArticleSelection {
   wholesaleSalePrice?: number | null;
   halfWholesaleSalePrice?: number | null;
   salePacks?: ArticleSalePack[];
+  substitutedFromArticleId?: number | null;
 }
 
 export type PriceType = 'credit' | 'tontine' | 'inventory';
@@ -197,7 +199,8 @@ export class ArticleSelectorComponent implements OnInit, OnDestroy, OnChanges, C
         packagePrice: [null],
         unitSalePrice: [null],
         wholesaleSalePrice: [null],
-        halfWholesaleSalePrice: [null]
+        halfWholesaleSalePrice: [null],
+        substitutedFromArticleId: [null]
       });
       this.attachPurchasePriceSync(group);
       this.attachPackagingModeSync(group);
@@ -207,8 +210,29 @@ export class ArticleSelectorComponent implements OnInit, OnDestroy, OnChanges, C
     return this.fb.group({
       articleId: [null, Validators.required],
       quantity: ['', [Validators.required, Validators.min(1)]],
-      saleOffer: ['UNIT:1']
+      saleOffer: ['UNIT:1'],
+      substitutedFromArticleId: [null]
     });
+  }
+
+  substituteChannel(): 'WAREHOUSE' | 'CREDIT' | 'TONTINE' {
+    if (this.priceType === 'tontine') {
+      return 'TONTINE';
+    }
+    if (this.priceType === 'credit') {
+      return 'CREDIT';
+    }
+    return 'WAREHOUSE';
+  }
+
+  applySubstitute(index: number, substitute: ArticleSubstituteOption): void {
+    const control = this.articlesArray.at(index);
+    const originalId = control.get('substitutedFromArticleId')?.value || control.get('articleId')?.value;
+    control.patchValue({
+      articleId: substitute.articleId,
+      substitutedFromArticleId: originalId,
+    });
+    this.emitChanges();
   }
 
   addArticle(): void {
@@ -613,7 +637,7 @@ export class ArticleSelectorComponent implements OnInit, OnDestroy, OnChanges, C
     const value: ArticleSelection[] = this.articlesArray.controls.map((control, index): ArticleSelection => {
       const raw = control.value;
       if (!this.capturePurchasePrice) {
-        return this.saleSelection(raw, index);
+        return { ...this.saleSelection(raw, index), substitutedFromArticleId: raw.substitutedFromArticleId ?? null };
       }
       const mode = (raw.entryPackagingMode || 'UNIT') as EntryPackagingMode;
       if (mode === 'UNIT') {
@@ -727,7 +751,7 @@ export class ArticleSelectorComponent implements OnInit, OnDestroy, OnChanges, C
     return this.offersFor(articleId).find(offer => this.offerKey(offer) === key) || null;
   }
 
-  private unitQuantity(index: number): number {
+  unitQuantity(index: number): number {
     const control = this.articlesArray.at(index);
     const count = Number(control.get('quantity')?.value) || 0;
     const offer = this.selectedOffer(index);
@@ -882,7 +906,10 @@ export class ArticleSelectorComponent implements OnInit, OnDestroy, OnChanges, C
 
   getArticleStock(articleId: number): number {
     const article = this.getArticle(articleId);
-    return article?.stockQuantity || 0;
+    if (article?.warehouseAvailableQuantity != null) {
+      return article.warehouseAvailableQuantity;
+    }
+    return article?.availableQuantity ?? article?.stockQuantity ?? 0;
   }
 
   getStockClass(articleId: number): string {

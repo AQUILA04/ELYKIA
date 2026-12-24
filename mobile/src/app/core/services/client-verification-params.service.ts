@@ -14,7 +14,7 @@ export interface ClientVerificationParams {
 
 @Injectable({ providedIn: 'root' })
 export class ClientVerificationParamsService {
-  private readonly apiUrl = `${environment.apiUrl}/parameters/enabled`;
+  private readonly apiUrl = `${environment.apiUrl}/api/parameters/enabled`;
   private cached: ClientVerificationParams = this.loadFromStorage();
 
   constructor(private readonly http: HttpClient) {}
@@ -54,8 +54,8 @@ export class ClientVerificationParamsService {
         firstValueFrom(this.http.get<any>(`${this.apiUrl}/CLIENT_ORDER_ALLOWED_BEFORE_VERIFICATION`)),
       ]);
       this.cached = {
-        verificationRequired: Boolean(reqRes?.data ?? reqRes === true),
-        orderAllowedBeforeVerification: orderRes?.data === undefined ? true : Boolean(orderRes?.data),
+        verificationRequired: this.readEnabledFlag(reqRes, false),
+        orderAllowedBeforeVerification: this.readEnabledFlag(orderRes, true),
         updatedAt: Date.now(),
       };
       this.saveToStorage(this.cached);
@@ -63,6 +63,20 @@ export class ClientVerificationParamsService {
       // Hors ligne : conserver le dernier cache local.
     }
     return this.cached;
+  }
+
+  /** `/api/parameters/enabled/{key}` renvoie un booléen brut. Un objet mock ou une enveloppe n'active rien. */
+  private readEnabledFlag(response: unknown, fallback: boolean): boolean {
+    if (response === true || response === false) {
+      return response;
+    }
+    if (response && typeof response === 'object' && 'data' in response) {
+      const data = (response as { data: unknown }).data;
+      if (data === true || data === false) {
+        return data;
+      }
+    }
+    return fallback;
   }
 
   private loadFromStorage(): ClientVerificationParams {

@@ -25,7 +25,7 @@ import { OnlineFirstWriteCoordinator } from './online-first-write.coordinator';
 
 interface CreateOrderData {
   clientId: string;
-  articles: Array<{ articleId: string; quantity: number }>;
+  articles: Array<{ articleId: string; quantity: number; substitutedFromArticleId?: number | null }>;
   totalAmount: number;
   client?: any;
   forceOffline?: boolean;
@@ -184,7 +184,8 @@ export class OrderService {
         quantity: item.quantity,
         unitPrice: unitPrice,
         totalPrice: unitPrice * item.quantity,
-        articleName: articleDetails?.commercialName || articleDetails?.name || undefined
+        articleName: articleDetails?.commercialName || articleDetails?.name || undefined,
+        substitutedFromArticleId: item.substitutedFromArticleId ?? null
       };
     });
 

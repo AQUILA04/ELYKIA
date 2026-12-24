@@ -22,25 +22,21 @@ export class LocalArticleSubstituteService {
   constructor(private readonly dbService: DatabaseService) {}
 
   async replaceLocalSubstitutes(articleId: number, substituteArticleIds: number[]): Promise<void> {
-    const db = this.dbService.getDatabase();
-    if (!db) {
+    try {
+      await this.dbService.execute('DELETE FROM article_substitutes WHERE articleId = ?', [articleId]);
+      for (let i = 0; i < substituteArticleIds.length; i++) {
+        await this.dbService.execute(
+          'INSERT OR REPLACE INTO article_substitutes (articleId, substituteArticleId, sortOrder) VALUES (?, ?, ?)',
+          [articleId, substituteArticleIds[i], i],
+        );
+      }
+    } catch {
       return;
-    }
-    await db.run('DELETE FROM article_substitutes WHERE articleId = ?', [articleId]);
-    for (let i = 0; i < substituteArticleIds.length; i++) {
-      await db.run(
-        'INSERT OR REPLACE INTO article_substitutes (articleId, substituteArticleId, sortOrder) VALUES (?, ?, ?)',
-        [articleId, substituteArticleIds[i], i],
-      );
     }
   }
 
   async findWarehouseAvailableSubstitutes(articleId: number): Promise<LocalArticleSubstitute[]> {
-    const db = this.dbService.getDatabase();
-    if (!db) {
-      return [];
-    }
-    const res = await db.query(
+    return this.querySubstitutes(
       `SELECT a.id AS articleId, a.name, a.commercialName, a.type,
               a.sellingPrice, a.creditSalePrice,
               COALESCE(a.warehouseAvailableQuantity, 0) AS availableQuantity,
@@ -50,8 +46,35 @@ export class LocalArticleSubstituteService {
        WHERE s.articleId = ?
          AND COALESCE(a.warehouseAvailableQuantity, 0) >= 1
        ORDER BY s.sortOrder ASC`,
-      [articleId],
+      articleId,
     );
-    return (res.values ?? []) as LocalArticleSubstitute[];
+  }
+
+  async findTontineAvailableSubstitutes(articleId: number): Promise<LocalArticleSubstitute[]> {
+    return this.findCreditAvailableSubstitutes(articleId);
+  }
+
+  async findCreditAvailableSubstitutes(articleId: number): Promise<LocalArticleSubstitute[]> {
+    return this.querySubstitutes(
+      `SELECT a.id AS articleId, a.name, a.commercialName, a.type,
+              a.sellingPrice, a.creditSalePrice,
+              COALESCE(a.stockQuantity, 0) AS availableQuantity,
+              s.sortOrder
+       FROM article_substitutes s
+       INNER JOIN articles a ON a.id = s.substituteArticleId
+       WHERE s.articleId = ?
+         AND COALESCE(a.stockQuantity, 0) >= 1
+       ORDER BY s.sortOrder ASC`,
+      articleId,
+    );
+  }
+
+  private async querySubstitutes(sql: string, articleId: number): Promise<LocalArticleSubstitute[]> {
+    try {
+      const res = await this.dbService.query(sql, [articleId]);
+      return (res.values ?? []) as LocalArticleSubstitute[];
+    } catch {
+      return [];
+    }
   }
 }

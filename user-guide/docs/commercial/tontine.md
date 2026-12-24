@@ -295,7 +295,7 @@ Quand un membre change de commercial, il quitte votre liste de la session en cou
 
 ## 9. Refonte du module Tontine : pilotage, clôture automatique et nouveaux écrans
 
-Le module **Tontine** propose un espace unifié découpé en **15 écrans** accessibles depuis le menu du module (selon vos habilitations `ROLE_TONTINE_*`) :
+Le module **Tontine** propose un espace unifié découpé en **15 écrans** accessibles depuis le menu du module :
 
 | Écran | Rôle métier |
 |---|---|
@@ -314,10 +314,10 @@ Le module **Tontine** propose un espace unifié découpé en **15 écrans** acce
 | **Outils d'administration** (`/tontine/admin-tools`) | Double validation obligatoire (**Gestionnaire + Administrateur**, deux utilisateurs distincts) avec aperçu chiffré et motif pour les opérations lourdes. |
 
 ### Solder un membre sans livraison
-Lorsqu'un membre d'une session clôturée renonce à la marchandise (déménagement, motif motivé), un responsable habilité (`ROLE_TONTINE_SETTLE_MEMBER`) peut **Solder sans livraison** depuis la fiche membre :
-1. La part société **V3** acquise est retenue.
-2. Le solde disponible est crédité sur le **compte client** avec une référence de pièce de trésorerie (`SOL-TON-…`).
-3. Le membre passe à l'état **Soldé sans livraison** (`SETTLED_NO_DELIVERY`). Lorsque tous les membres d'une session sont livrés ou soldés sans livraison, la session passe automatiquement à l'état **Soldée** (`ENDED`).
+Lorsqu'un membre d'une session clôturée renonce à la marchandise (déménagement, motif motivé), un responsable habilité peut **Solder sans livraison** depuis la fiche membre :
+1. La part société acquise est retenue.
+2. Le solde disponible est crédité sur le **compte client**.
+3. Le membre passe à l'état **Soldé sans livraison**. Lorsque tous les membres d'une session sont livrés ou soldés sans livraison, la session passe automatiquement à l'état **Soldée**.
 
 
 
@@ -330,4 +330,4 @@ Lors de la remise des articles d'une session tontine clôturée, si le membre po
 1. La cotisation tontine disponible (après part société) est imputée en priorité sur le crédit échu le plus ancien, puis sur les suivants.
 2. **Si la cotisation ne suffit pas à solder le crédit échu** : l'intégralité du disponible est affectée au crédit ; le membre passe à l'état **Soldé sans livraison** et aucune marchandise tontine n'est remise.
 3. **S'il reste un disponible après règlement du crédit échu** : ce reste devient le plafond d'articles livrables. Si la commande dépasse ce reste, elle doit être réduite avant la remise.
-4. En cas d'annulation de la livraison, le recouvrement issu de la cotisation est extourné et le montant imputé est restitué au disponible du membre.
+4. Sur la fiche membre, **Annuler le solde sans marchandise** extourne le crédit imputé et restitue le disponible tontine. Cette action n’est proposée que lorsque le membre est **Soldé sans livraison** après imputation du crédit échu.

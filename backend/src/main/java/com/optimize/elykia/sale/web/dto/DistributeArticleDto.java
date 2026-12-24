@@ -56,6 +56,7 @@ public class DistributeArticleDto {
                     stockEntry.setArticleId(orderItem.getArticle().getId());
                     stockEntry.setQuantity(orderItem.getQuantity());
                     stockEntry.setUnitPrice(orderItem.getUnitPrice());
+                    stockEntry.setSubstitutedFromArticleId(orderItem.getSubstitutedFromArticleId());
                     return stockEntry;
                 })
                 .collect(Collectors.toSet());

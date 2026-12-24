@@ -29,6 +29,7 @@ import {
 
 import { LoggerService } from '../../core/services/logger.service';
 import { UnitPriceVisibilityService } from '../../core/services/unit-price-visibility.service';
+import { ClientVerificationParamsService } from '../../core/services/client-verification-params.service';
 import { CashDepositService } from '../../core/services/cash-deposit.service';
 import { DatabaseService } from '../../core/services/database.service';
 import { HealthCheckService } from '../../core/services/health-check.service';
@@ -102,7 +103,8 @@ export class DashboardPage implements OnInit, AfterViewInit, OnDestroy {
     private healthCheckService: HealthCheckService,
     public featureFlagService: FeatureFlagService,
     private localDataCleanupPresenter: LocalDataCleanupPresenterService,
-    private unitPriceVisibility: UnitPriceVisibilityService
+    private unitPriceVisibility: UnitPriceVisibilityService,
+    private clientVerificationParams: ClientVerificationParamsService
   ) { }
 
   ngOnInit() {
@@ -123,6 +125,7 @@ export class DashboardPage implements OnInit, AfterViewInit, OnDestroy {
   ionViewWillEnter() {
     console.log('[DashboardPage] ionViewWillEnter triggered');
     this.unitPriceVisibility.refresh(true).subscribe();
+    void this.clientVerificationParams.refresh();
     this.store.dispatch(HealthCheckActions.checkOnlineStatus());
     this.loadDashboardData(this.activePeriod);
     void this.maybeShowLocalDataCleanupModal();

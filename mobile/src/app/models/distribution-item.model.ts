@@ -6,4 +6,5 @@ export interface DistributionItem {
   unitPrice: number;
   totalPrice: number;
   articleName?: string;
+  substitutedFromArticleId?: number | null;
 }

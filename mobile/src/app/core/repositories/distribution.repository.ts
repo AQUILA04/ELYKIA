@@ -92,7 +92,7 @@ export class DistributionRepository extends BaseRepository<Distribution, string>
             }
 
             if (hasNewItems) {
-                const sql = `INSERT INTO distribution_items (id, distributionId, articleId, quantity, unitPrice, totalPrice) VALUES (?,?,?,?,?,?)`;
+                const sql = `INSERT INTO distribution_items (id, distributionId, articleId, quantity, unitPrice, totalPrice, substitutedFromArticleId) VALUES (?,?,?,?,?,?,?)`;
                 for (const item of localDist.items!) {
                     allItemsToInsert.push({
                         statement: sql,
@@ -102,7 +102,8 @@ export class DistributionRepository extends BaseRepository<Distribution, string>
                             item.articleId ?? null,
                             item.quantity ?? 0,
                             item.unitPrice ?? 0,
-                            item.totalPrice ?? 0
+                            item.totalPrice ?? 0,
+                            item.substitutedFromArticleId ?? null
                         ]
                     });
                 }
@@ -500,27 +501,29 @@ export class DistributionRepository extends BaseRepository<Distribution, string>
 
             if (existingItemIds.has(itemIdStr)) {
                 // Item exists: prepare UPDATE
-                const sql = `UPDATE distribution_items SET distributionId = ?, articleId = ?, quantity = ?, unitPrice = ?, totalPrice = ? WHERE id = ?`;
+                const sql = `UPDATE distribution_items SET distributionId = ?, articleId = ?, quantity = ?, unitPrice = ?, totalPrice = ?, substitutedFromArticleId = ? WHERE id = ?`;
                 const updateParams = [
                     item.distributionId ?? null,
                     item.articleId ?? null,
                     item.quantity ?? 0,
                     item.unitPrice ?? 0,
                     item.totalPrice ?? 0,
+                    item.substitutedFromArticleId ?? null,
                     itemIdStr
                 ];
                 itemsToUpdate.push({ statement: sql, values: updateParams });
 
             } else {
                 // Item is new: prepare INSERT
-                const sql = `INSERT INTO distribution_items (id, distributionId, articleId, quantity, unitPrice, totalPrice) VALUES (?, ?, ?, ?, ?, ?)`;
+                const sql = `INSERT INTO distribution_items (id, distributionId, articleId, quantity, unitPrice, totalPrice, substitutedFromArticleId) VALUES (?, ?, ?, ?, ?, ?, ?)`;
                 const insertParams = [
                     itemIdStr,
                     item.distributionId ?? null,
                     item.articleId ?? null,
                     item.quantity ?? 0,
                     item.unitPrice ?? 0,
-                    item.totalPrice ?? 0
+                    item.totalPrice ?? 0,
+                    item.substitutedFromArticleId ?? null
                 ];
                 itemsToInsert.push({ statement: sql, values: insertParams });
             }

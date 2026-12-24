@@ -108,6 +108,7 @@
       <!-- =================== RÉSERVATIONS MAGASIN =================== -->
       <app-article-reservations *ngxPermissionsOnly="['ROLE_VIEW_ARTICLE_RESERVATIONS']" [articleId]="article.id">
       </app-article-reservations>
+      <app-article-substitutes [articleId]="article.id"></app-article-substitutes>
       <!-- =================== HISTORIQUE DES PRIX =================== -->
       @if (isGestionnaire || canViewCreditPrice) {
         <div class="card section-panel price-history-panel">

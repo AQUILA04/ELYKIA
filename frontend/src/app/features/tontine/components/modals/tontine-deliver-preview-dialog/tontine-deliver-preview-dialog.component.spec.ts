@@ -63,4 +63,28 @@ describe('TontineDeliverPreviewDialogComponent', () => {
         expect(component.ceiling).toBeNull();
         expect(component.ceilingExcess).toBe(0);
     });
+
+    it('uses the remaining after overdue credit as the delivery ceiling', () => {
+        const { component } = create({
+            netContribution: 10000,
+            remainingForDelivery: 7000,
+            overdueAmountToSettle: 3000,
+            totalAmount: 8000,
+        });
+
+        expect(component.netContribution).toBe(7000);
+        expect(component.amountDue).toBe(1000);
+        expect(component.canConfirm).toBe(false);
+    });
+
+    it('lets the cashier confirm a settlement without goods when overdue credit consumes everything', () => {
+        const { component } = create({
+            canDeliverGoods: false,
+            remainingForDelivery: 0,
+            overdueAmountToSettle: 10000,
+            netContribution: 10000,
+        });
+
+        expect(component.canConfirm).toBe(true);
+    });
 });

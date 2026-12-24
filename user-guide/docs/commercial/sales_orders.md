@@ -262,7 +262,7 @@ Les commandes sont réparties selon leur avancement :
 3. **Réinitialiser** efface la recherche et ramène la première page.
 
 ### Traitement d'une commande
-1. **Créer une commande** : Cliquez sur **Créer une commande**, sélectionnez le client et ajoutez les articles souhaités avec leurs quantités.
+1. **Créer une commande** : Cliquez sur **Créer une commande**, sélectionnez le client et ajoutez les articles souhaités avec leurs quantités. Si le stock d’un article ne suffit pas, les substituts de la même catégorie encore disponibles sont proposés. Choisissez-en un : il garde son propre prix.
 2. **Accepter** : sur une commande en attente, cliquez sur **Accepter**. Pour plusieurs commandes de la page, cochez-les puis cliquez sur **Accepter la sélection**. Pour toutes les commandes en attente de la liste, cliquez sur **Tout accepter**. Une confirmation indique le nombre.
 3. **Annuler** : le bouton **Annuler** apparaît sur une commande que vous avez créée, ou qui a été créée pour vous. La commande passe dans l’onglet **Autres**.
 4. **Vendre** : sur une commande validée, transformez-la en vente. La vente est créée automatiquement et la commande passe à **Livrée**.

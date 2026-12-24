@@ -30,6 +30,8 @@ nav:
     - Finances & Tontines: manager/finance.md
     - Doublons tontine: manager/tontine_doublons.md
     - Rapports & Configuration: manager/reporting_config.md
+  - Guide Secrétariat:
+    - Vue d'ensemble: secretary/index.md
   - Guide Magasinier:
     - Vue d'ensemble: storekeeper/index.md
     - Gestion des Articles: storekeeper/articles.md

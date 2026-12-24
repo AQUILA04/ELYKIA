@@ -4,6 +4,8 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { of } from 'rxjs';
 import { ArticleSelectorComponent } from './article-selector.component';
+import { ArticleSubstitutePickerComponent } from '@shared/components/article-substitute-picker/article-substitute-picker.component';
+import { ArticleSubstituteService } from '@shared/service/article-substitute.service';
 import { ItemService } from '@features/article/service/item.service';
 import { UnitPriceVisibilityService } from '@shared/service/unit-price-visibility.service';
 
@@ -30,8 +32,9 @@ describe('ArticleSelectorComponent', () => {
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             declarations: [ArticleSelectorComponent],
-            imports: [ReactiveFormsModule, NgSelectModule],
+            imports: [ReactiveFormsModule, NgSelectModule, ArticleSubstitutePickerComponent],
             providers: [
+                { provide: ArticleSubstituteService, useValue: { findAvailable: vi.fn().mockReturnValue(of([])) } },
                 {
                     provide: UnitPriceVisibilityService,
                     useValue: {
@@ -111,8 +114,9 @@ describe('ArticleSelectorComponent lazy edit', () => {
 
         await TestBed.configureTestingModule({
             declarations: [ArticleSelectorComponent],
-            imports: [ReactiveFormsModule, NgSelectModule],
+            imports: [ReactiveFormsModule, NgSelectModule, ArticleSubstitutePickerComponent],
             providers: [
+                { provide: ArticleSubstituteService, useValue: { findAvailable: vi.fn().mockReturnValue(of([])) } },
                 {
                     provide: UnitPriceVisibilityService,
                     useValue: {

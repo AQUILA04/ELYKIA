@@ -6,6 +6,7 @@ import { CustomerArticle } from '../models/customer.model';
 export interface CartLine {
   article: CustomerArticle;
   quantity: number;
+  substitutedFromArticleId?: number | null;
 }
 
 const CART_KEY = 'elykia_customer_cart';
@@ -81,8 +82,19 @@ export class CartService {
     this.persist([]);
   }
 
-  toOrderItems(): { articleId: string; quantity: number }[] {
-    return this.lines.map((l) => ({ articleId: l.article.id, quantity: l.quantity }));
+  toOrderItems(): { articleId: string; quantity: number; substitutedFromArticleId?: number | null }[] {
+    return this.lines.map((l) => ({
+      articleId: l.article.id,
+      quantity: l.quantity,
+      substitutedFromArticleId: l.substitutedFromArticleId ?? null,
+    }));
+  }
+
+  replaceWithSubstitute(originalArticleId: string, substitute: CustomerArticle, substitutedFromArticleId: number): void {
+    const lines = this.lines.map((line) => line.article.id === originalArticleId
+      ? { article: substitute, quantity: line.quantity, substitutedFromArticleId }
+      : line);
+    this.persist(lines);
   }
 
   private persist(lines: CartLine[]): void {

@@ -52,4 +52,5 @@ export interface Client {
   phoneVerifiedWithClient?: boolean;
   pendingRenewal?: boolean;
   activeCycleYear?: number;
+  secretaryVerificationStatus?: 'NOT_REQUIRED' | 'PENDING' | 'VERIFIED' | 'REJECTED' | string;
 }

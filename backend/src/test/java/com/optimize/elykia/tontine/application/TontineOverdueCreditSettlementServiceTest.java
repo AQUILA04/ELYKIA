@@ -66,7 +66,7 @@ class TontineOverdueCreditSettlementServiceTest {
         assertEquals(0, BigDecimal.ZERO.compareTo(outcome.totalSettled()));
         assertEquals(0, TontineMoney.of(10_000.0).compareTo(outcome.remainingForDelivery()));
         assertFalse(outcome.fullyConsumedByOverdueCredit());
-        verify(creditRecoveryUseCase, never()).recordRecovery(any());
+        verify(creditRecoveryUseCase, never()).recordRecoveryInCurrentTransaction(any());
     }
 
     @Test
@@ -78,7 +78,7 @@ class TontineOverdueCreditSettlementServiceTest {
         ));
         CreditTimeline tl = new CreditTimeline();
         tl.setId(900L);
-        when(creditRecoveryUseCase.recordRecovery(any())).thenReturn(tl);
+        when(creditRecoveryUseCase.recordRecoveryInCurrentTransaction(any())).thenReturn(tl);
 
         var outcome = service.settleOverdueCreditsAtDelivery(member, delivery, "ges001");
 
@@ -88,7 +88,7 @@ class TontineOverdueCreditSettlementServiceTest {
         assertEquals(0, BigDecimal.ZERO.compareTo(member.getAvailableContribution()));
 
         ArgumentCaptor<RecordRecoveryCommand> cap = ArgumentCaptor.forClass(RecordRecoveryCommand.class);
-        verify(creditRecoveryUseCase).recordRecovery(cap.capture());
+        verify(creditRecoveryUseCase).recordRecoveryInCurrentTransaction(cap.capture());
         assertEquals(200L, cap.getValue().creditId());
         assertEquals(10_000.0, cap.getValue().amount());
         assertEquals(RecoverySource.TONTINE_CONTRIBUTION, cap.getValue().source());
@@ -102,7 +102,7 @@ class TontineOverdueCreditSettlementServiceTest {
         when(overdueCreditQueryPort.findOverdueCreditsForClient(101L, today)).thenReturn(List.of(
                 new OverdueCreditView(201L, "CRD-201", LocalDate.of(2027, 11, 1), TontineMoney.of(3_000.0))
         ));
-        when(creditRecoveryUseCase.recordRecovery(any())).thenReturn(new CreditTimeline());
+        when(creditRecoveryUseCase.recordRecoveryInCurrentTransaction(any())).thenReturn(new CreditTimeline());
 
         var outcome = service.settleOverdueCreditsAtDelivery(member, delivery, "ges001");
 
@@ -120,7 +120,7 @@ class TontineOverdueCreditSettlementServiceTest {
                 new OverdueCreditView(301L, "CRD-OLD", LocalDate.of(2027, 9, 1), TontineMoney.of(3_000.0)),
                 new OverdueCreditView(302L, "CRD-NEW", LocalDate.of(2027, 10, 1), TontineMoney.of(4_000.0))
         ));
-        when(creditRecoveryUseCase.recordRecovery(any())).thenReturn(new CreditTimeline());
+        when(creditRecoveryUseCase.recordRecoveryInCurrentTransaction(any())).thenReturn(new CreditTimeline());
 
         var outcome = service.settleOverdueCreditsAtDelivery(member, delivery, "ges001");
 
@@ -128,7 +128,7 @@ class TontineOverdueCreditSettlementServiceTest {
         assertTrue(outcome.fullyConsumedByOverdueCredit());
 
         ArgumentCaptor<RecordRecoveryCommand> cap = ArgumentCaptor.forClass(RecordRecoveryCommand.class);
-        verify(creditRecoveryUseCase, times(2)).recordRecovery(cap.capture());
+        verify(creditRecoveryUseCase, times(2)).recordRecoveryInCurrentTransaction(cap.capture());
         assertEquals(301L, cap.getAllValues().get(0).creditId());
         assertEquals(3_000.0, cap.getAllValues().get(0).amount());
         assertEquals(302L, cap.getAllValues().get(1).creditId());
@@ -146,6 +146,7 @@ class TontineOverdueCreditSettlementServiceTest {
         entry.setAmount(TontineMoney.of(6_000.0));
         entry.setRecoveryTimelineId(999L);
         entry.setReversed(false);
+        entry.setIdempotencyKey("TONTINE-CREDIT-SETTLE:4:54:401");
 
         when(settlementRepository.findByTontineDeliveryIdAndReversedFalseOrderByIdAsc(54L))
                 .thenReturn(List.of(entry));
@@ -155,8 +156,32 @@ class TontineOverdueCreditSettlementServiceTest {
         assertEquals(0, TontineMoney.of(6_000.0).compareTo(restored));
         assertTrue(entry.isReversed());
         assertEquals("admin", entry.getReversedBy());
+        assertEquals("TONTINE-CREDIT-SETTLE:4:54:401:REV:77", entry.getIdempotencyKey());
         assertEquals(0, TontineMoney.of(6_000.0).compareTo(member.getAvailableContribution()));
         verify(creditRecoveryUseCase).cancelRecovery(999L);
+        verify(creditRecoveryUseCase).releaseCancelledRecoveryReference(999L);
+        verify(creditRecoveryUseCase, never()).recordRecovery(any());
+    }
+
+    @Test
+    void replayWithExistingSettlement_subtractsAlreadySettledAmountFromRemaining() {
+        TontineMember member = member(6L, 105L, 10_000.0);
+        TontineDelivery delivery = delivery(55L, member);
+        when(overdueCreditQueryPort.findOverdueCreditsForClient(105L, today)).thenReturn(List.of(
+                new OverdueCreditView(601L, "CRD-601", LocalDate.of(2027, 10, 1), TontineMoney.of(3_000.0))
+        ));
+        TontineCreditSettlement existing = new TontineCreditSettlement();
+        existing.setAmount(TontineMoney.of(3_000.0));
+        existing.setReversed(false);
+        when(settlementRepository.findByIdempotencyKey("TONTINE-CREDIT-SETTLE:6:55:601"))
+                .thenReturn(Optional.of(existing));
+
+        var outcome = service.settleOverdueCreditsAtDelivery(member, delivery, "ges001");
+
+        assertEquals(0, TontineMoney.of(3_000.0).compareTo(outcome.totalSettled()));
+        assertEquals(0, TontineMoney.of(7_000.0).compareTo(outcome.remainingForDelivery()));
+        verify(creditRecoveryUseCase, never()).recordRecoveryInCurrentTransaction(any());
+        verify(settlementRepository, never()).save(any());
     }
 
     @Test
@@ -172,6 +197,20 @@ class TontineOverdueCreditSettlementServiceTest {
         assertEquals(0, TontineMoney.of(3_000.0).compareTo(preview.amountToSettle()));
         assertEquals(0, TontineMoney.of(7_000.0).compareTo(preview.remainingForDelivery()));
         assertTrue(preview.canDeliverGoods());
+    }
+
+    @Test
+    void previewForMember_hidesMemberOfAnotherAgency() {
+        TontineMember member = member(5L, 104L, 10_000.0);
+        member.getClient().setAgencyId(9L);
+        when(memberRepository.findById(5L)).thenReturn(Optional.of(member));
+        com.optimize.common.securities.security.agency.AgencyContext.setCurrentAgencyId(4L);
+        try {
+            assertThrows(com.optimize.common.entities.exception.ResourceNotFoundException.class,
+                    () -> service.previewForMember(5L));
+        } finally {
+            com.optimize.common.securities.security.agency.AgencyContext.clear();
+        }
     }
 
     private static TontineMember member(Long id, Long clientId, double available) {

@@ -67,10 +67,13 @@ Un nouveau client qui saisit un numéro encore inconnu :
 
 ---
 
-## Vérification secrétariat des nouveaux clients
+## Vérification des nouveaux clients
 
-Lorsque le paramètre général `CLIENT_SECRETARY_VERIFICATION_REQUIRED` est activé, chaque nouveau client (saisi par le personnel web/mobile ou inscrit depuis l'espace client) est placé dans la file **Clients > Clients à vérifier**.
+Lorsque la vérification des nouveaux clients est activée dans les paramètres, chaque nouveau dossier arrive dans **Clients > Clients à vérifier**.
 
-- **Actions disponibles** : **Vérifier** (autorise la validation de commande et la vente ; pour une inscription espace client, active le dossier dans le même acte) ou **Rejeter** (motif obligatoire).
-- **Profils habilités** : le secrétariat, le gestionnaire, l'administrateur et le super-administrateur accèdent directement à **Clients > Clients à vérifier** et disposent des mêmes boutons **Vérifier** et **Rejeter**.
-- **Saisie de commande avant vérification** : le paramètre `CLIENT_ORDER_ALLOWED_BEFORE_VERIFICATION` (actif par défaut) autorise la saisie de commande tant que le client est en attente, tout en bloquant l'acceptation, le passage à prête et la vente. S'il est désactivé, même la saisie de commande est bloquée jusqu'à vérification.
+1. Ouvrez **Clients**, puis **Clients à vérifier**.
+2. Filtrez **En attente**, **Vérifiés** ou **Rejetés**, ou recherchez par nom, téléphone ou code.
+3. Cliquez sur **Vérifier** pour autoriser la suite du dossier. Pour une inscription faite depuis l’espace client, cette action active aussi le compte.
+4. Cliquez sur **Rejeter** et indiquez le motif. Le client reste bloqué tant que le dossier n’est pas vérifié.
+
+Tant que le dossier est en attente, une commande peut encore être saisie si l’agence l’autorise. La validation de la commande et la vente restent bloquées jusqu’à la vérification. Si l’agence n’autorise pas la saisie avant vérification, même la création de commande est refusée.

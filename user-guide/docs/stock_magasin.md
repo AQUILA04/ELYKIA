@@ -119,8 +119,9 @@ Les listes du module gardent leur page, leur taille et leurs filtres dans l'adre
 
 ## Substituts d'articles en rupture
 
-Un article du catalogue peut référencer un ou plusieurs **substituts de même type** (`Articles.type`).
+Un article du catalogue peut être associé à un ou plusieurs **substituts de la même catégorie**.
 
-- **Configuration** : depuis la fiche article (profils disposant de la modification d'article : secrétariat, gestionnaire, administrateur), associez des substituts choisis parmi les articles du même type.
-- **Proposition automatique** : en vente, commande ou livraison tontine, lorsque le stock disponible de l'agence (ou du commercial selon le canal) est insuffisant pour la quantité demandée, les substituts de même type disposant encore de stock sont proposés à l'opérateur.
-- **Prix et traçabilité** : aucun remplacement n'est silencieux. Chaque substitut conserve son propre prix de vente, le stock débité est celui du substitut choisi, et la ligne conserve la référence de l'article d'origine.
+1. Ouvrez **Articles**, puis la fiche de l’article.
+2. Dans **Substituts de même type**, choisissez un article de la même catégorie et cliquez sur **Associer**.
+3. En vente, commande ou livraison tontine, si le stock disponible ne couvre pas la quantité demandée, les substituts encore en stock sont proposés.
+4. Choisissez le substitut. Il garde son propre prix. Rien n’est remplacé sans cette confirmation.
