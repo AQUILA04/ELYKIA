@@ -1,7 +1,9 @@
 package com.optimize.elykia.core.repository;
 
 import com.optimize.elykia.core.entity.sale.ClientReliquat;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -14,6 +16,10 @@ import java.util.Optional;
 public interface ClientReliquatRepository extends JpaRepository<ClientReliquat, Long> {
     
     Optional<ClientReliquat> findByClientId(Long clientId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM ClientReliquat r JOIN FETCH r.client c WHERE c.id = :clientId")
+    Optional<ClientReliquat> findByClientIdForUpdate(@Param("clientId") Long clientId);
 
     @Query("SELECT r FROM ClientReliquat r JOIN FETCH r.client c WHERE c.id IN :clientIds")
     List<ClientReliquat> findByClientIdIn(@Param("clientIds") Collection<Long> clientIds);

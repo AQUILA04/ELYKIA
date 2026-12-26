@@ -342,6 +342,26 @@ public interface CreditRepository extends GenericRepository<Credit, Long> {
     Integer countByStatusAndClient_id(CreditStatus status, Long clientId);
 
     Page<Credit> findByClient_idAndStatus(Long clientId, CreditStatus status, Pageable pageable);
+
+    @Query("""
+            SELECT c FROM Credit c JOIN FETCH c.client
+            WHERE c.client.id = :clientId
+              AND c.status = com.optimize.elykia.core.enumaration.CreditStatus.INPROGRESS
+              AND c.type = com.optimize.elykia.core.enumaration.OperationType.CREDIT
+              AND c.state = com.optimize.common.entities.enums.State.ENABLED
+            """)
+    List<Credit> findInProgressCreditSalesByClientId(@Param("clientId") Long clientId);
+
+    @Query("""
+            SELECT DISTINCT c.client.id FROM Credit c, ClientReliquat r
+            WHERE r.client.id = c.client.id
+              AND r.totalAmount > 0
+              AND c.status = com.optimize.elykia.core.enumaration.CreditStatus.INPROGRESS
+              AND c.type = com.optimize.elykia.core.enumaration.OperationType.CREDIT
+              AND c.state = com.optimize.common.entities.enums.State.ENABLED
+              AND c.totalAmountRemaining > 0
+            """)
+    List<Long> findClientIdsWithInProgressCreditAndPositiveReliquat();
     
     Page<Credit> findByClient_idAndStatusIn(Long clientId, List<CreditStatus> statuses, Pageable pageable);
 

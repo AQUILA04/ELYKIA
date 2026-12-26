@@ -82,6 +82,7 @@ public class CreditService extends GenericService<Credit, Long> {
     private AdhesionService adhesionService;
     private BusinessMetricsPublisher metricsPublisher;
     private ClientReliquatRepository clientReliquatRepository;
+    private CreditReliquatAutoSettlementService reliquatAutoSettlementService;
 
     private final org.springframework.context.ApplicationEventPublisher eventPublisher;
     private CreditTimelineService creditTimelineService;
@@ -151,6 +152,19 @@ public class CreditService extends GenericService<Credit, Long> {
     @Autowired
     public void setClientReliquatRepository(ClientReliquatRepository clientReliquatRepository) {
         this.clientReliquatRepository = clientReliquatRepository;
+    }
+
+    @Autowired
+    public void setReliquatAutoSettlementService(
+            @Lazy CreditReliquatAutoSettlementService reliquatAutoSettlementService) {
+        this.reliquatAutoSettlementService = reliquatAutoSettlementService;
+    }
+
+    private void settleCoveredCreditsIfNeeded(Credit credit) {
+        if (reliquatAutoSettlementService != null && credit != null && credit.getClientId() != null
+                && OperationType.CREDIT.equals(credit.getType())) {
+            reliquatAutoSettlementService.settleCoveredCreditsForClient(credit.getClientId(), true);
+        }
     }
 
     @Transactional
@@ -623,6 +637,7 @@ public class CreditService extends GenericService<Credit, Long> {
         this.marginAndBIAggregationOperation(clientCredit);
 
         markPurposeInProgress(client.getId(), explicitPurpose);
+        settleCoveredCreditsIfNeeded(clientCredit);
 
         return CreditRespDto.fromCredit(clientCredit);
     }
@@ -847,6 +862,7 @@ public class CreditService extends GenericService<Credit, Long> {
 
         // Calculate margin
         this.marginAndBIAggregationOperation(credit);
+        settleCoveredCreditsIfNeeded(credit);
         return Boolean.TRUE;
     }
 

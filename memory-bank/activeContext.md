@@ -1,10 +1,12 @@
 # Contexte actif
 
-Arrêt au **2026-12-22** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
+Arrêt au **2026-12-26** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
 
 ## Versions en tête
 
-- Frontend **2.76.1** — Backend **1.74.4** — Mobile **2.59.3** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.76.1** — Backend **1.74.5** — Mobile **2.59.3** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Crédits couverts par le reliquat** (2026-12-26, Backend 1.74.5). La liste des retards affichait 0 FCFA net sans solder le crédit. `CreditReliquatAutoSettlementService` impute le reliquat et passe le crédit en `SETTLED` dès que l’avoir couvre tout le reste. Reliquat partiel : le crédit reste en cours. Rattrapage idempotent au démarrage (`REL-AUTO-{creditId}`).
 
 - **Nom complet des articles sur les reçus** (2026-12-23, Mobile 2.59.3). `receiptArticleName` imprime `commercialName - name` ; les lignes de commande et de livraison sont relues dans le catalogue local (`ReceiptArticleNameService`). Des fiches ont encore le même libellé complet (doublons catalogue à corriger : cacahouette 176-178, Monde 140/170, huile 198/199, Vivalait 47/239, Mervia 209/216, Roch 189/190, Jasmine 280/281, Vivi 196/197).
 - **Date de livraison et consentement du jour** (2026-12-22, Mobile 2.59.2). Sur la fiche membre, `savePlannedDate` envoyait `PATCH …/planned-delivery-date` puis `UPDATE tontine_deliveries SET plannedDeliveryDate`. Sans consentement du jour, `FinancialWriteGuardService` refusait l'écriture locale après le succès serveur, d'où **Date non modifiée**. Le consentement est demandé avant tout envoi, comme **Modifier la commande**. Même demande avant **Annuler la commande**, **Annuler la livraison**, **Réajuster la part société**, le code d'authenticité d'un reçu de commande non synchronisée, et la suppression d'une cotisation locale.

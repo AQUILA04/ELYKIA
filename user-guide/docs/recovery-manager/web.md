@@ -6,6 +6,8 @@ L’application web permet au Chef de recouvrement de préparer et contrôler le
 
 Ouvrez **Ventes > Retards**. La liste peut être filtrée par commercial, période, localité et type de retard. Chaque ligne présente une référence, le client, son téléphone, sa localité, le commercial concerné, le montant restant, la date prévue et la gravité du retard.
 
+Si le reliquat du client couvre tout le reste à payer, le crédit est soldé tout seul et n’apparaît plus dans cette liste. S’il ne couvre qu’une partie, le dossier reste affiché avec le montant encore dû.
+
 <!-- CAPTURE À INSÉRER : Liste web des crédits en retard avec badges Délai / Échéance, action Terrain et bouton de clôture. -->
 
 | Élément affiché | Utilisation opérationnelle |
@@ -47,6 +49,8 @@ La vérification du carnet est une action distincte du contrôle terrain. Elle a
 Utilisez le bouton de clôture de la ligne concernée. Selon l’écran et les droits, la procédure peut regrouper plusieurs crédits sélectionnés. La fenêtre de clôture affiche, pour chaque dossier, le client, le commercial, le restant, le mode partiel éventuel et le montant prévu.
 
 > **Vérification obligatoire.** Comparez le montant encaissé au restant net affiché par le système. Un reliquat peut réduire le cash nécessaire pour solder un crédit ; il ne doit pas être traité comme un encaissement supplémentaire.
+
+Lorsque le reliquat suffit à lui seul pour solder le dossier, le crédit passe en **Soldé** sans nouvelle clôture manuelle.
 
 Avant de choisir **Confirmer l’opération**, contrôlez le résumé financier. Une clôture totale ou partielle est journalisée et devient disponible dans le rapport de recouvrement. Ne confirmez jamais une clôture à partir d’une promesse de paiement non encaissée.
 

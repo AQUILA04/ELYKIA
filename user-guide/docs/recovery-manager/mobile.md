@@ -28,7 +28,7 @@ En haut à droite, l’icône carte ouvre à nouveau l’écran du plan du jour 
 
 Les dossiers sont regroupés par localité. Des filtres par commercial sélectionné dans le plan permettent de concentrer la tournée.
 
-Chaque carte affiche le client, la référence, le commercial, le téléphone lorsque disponible, le montant restant et les jours de retard. La pastille **Sync** indique que les opérations de ce dossier sont déjà transmises. La pastille **Local** indique qu’une opération de ce dossier est encore sur le téléphone. Si l’envoi a échoué, une icône d’avertissement apparaît à côté de la pastille : touchez-la pour ouvrir le détail de l’erreur. 
+Chaque carte affiche le client, la référence, le commercial, le téléphone lorsque disponible, le montant restant et les jours de retard. Un crédit dont le reliquat client couvre tout le reste à payer est soldé et n’apparaît plus dans **Retards** après synchronisation. La pastille **Sync** indique que les opérations de ce dossier sont déjà transmises. La pastille **Local** indique qu’une opération de ce dossier est encore sur le téléphone. Si l’envoi a échoué, une icône d’avertissement apparaît à côté de la pastille : touchez-la pour ouvrir le détail de l’erreur. 
 
 Le badge **Vérifié** indique qu’un carnet a déjà été certifié. Les boutons **Vérifier**, **Contrôle** et **Clôturer** ouvrent les actions correspondantes. **Vérifier** certifie le carnet physique ; **Contrôle** compare les montants système et carnet.
 

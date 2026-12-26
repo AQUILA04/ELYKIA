@@ -63,6 +63,7 @@ public class CreditTimelineService extends GenericService<CreditTimeline, Long> 
     private CreditEnrichmentService creditEnrichmentService;
     private BiAggregationService biAggregationService;
     private BusinessMetricsPublisher metricsPublisher;
+    private CreditReliquatAutoSettlementService reliquatAutoSettlementService;
 
     protected CreditTimelineService(CreditTimelineRepository repository,
             CreditMapper creditMapper,
@@ -105,6 +106,19 @@ public class CreditTimelineService extends GenericService<CreditTimeline, Long> 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setMetricsPublisher(BusinessMetricsPublisher metricsPublisher) {
         this.metricsPublisher = metricsPublisher;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setReliquatAutoSettlementService(
+            @org.springframework.context.annotation.Lazy
+            CreditReliquatAutoSettlementService reliquatAutoSettlementService) {
+        this.reliquatAutoSettlementService = reliquatAutoSettlementService;
+    }
+
+    private void settleCoveredCreditsIfNeeded(Credit credit) {
+        if (reliquatAutoSettlementService != null && credit != null && credit.getClientId() != null) {
+            reliquatAutoSettlementService.settleCoveredCreditsForClient(credit.getClientId(), true);
+        }
     }
 
     /**
@@ -156,6 +170,7 @@ public class CreditTimelineService extends GenericService<CreditTimeline, Long> 
         if (reliquatUsed != null && reliquatUsed > 0 && credit.getClientId() != null) {
             clientReliquatService.consumeReliquat(credit.getClientId(), reliquatUsed, creditTimeline.getReference(), null);
         }
+        settleCoveredCreditsIfNeeded(credit);
         return creditTimeline;
     }
 
@@ -406,6 +421,7 @@ public class CreditTimelineService extends GenericService<CreditTimeline, Long> 
                 && credit.getClientId() != null) {
             clientReliquatService.addReliquat(credit.getClientId(), split.reliquat(), reference, null);
         }
+        settleCoveredCreditsIfNeeded(credit);
         return new FieldControlCreditPosting(
                 split.imputedOnCredit(),
                 split.reliquat(),
@@ -505,6 +521,7 @@ public class CreditTimelineService extends GenericService<CreditTimeline, Long> 
             clientReliquatService.consumeReliquat(credit.getClientId(), reliquatUsed, recoveryId, null);
         }
 
+        settleCoveredCreditsIfNeeded(credit);
         successRecoveryIds.add(recoveryId);
     }
 
@@ -647,6 +664,7 @@ public class CreditTimelineService extends GenericService<CreditTimeline, Long> 
                     0d,
                     day));
         }
+        settleCoveredCreditsIfNeeded(credit);
         return timeline;
     }
 
@@ -708,6 +726,7 @@ public class CreditTimelineService extends GenericService<CreditTimeline, Long> 
         }
         log.info("Recouvrement restauré timelineId={} reference={} creditId={} amount={}",
                 timelineId, timeline.getReference(), credit.getId(), amount);
+        settleCoveredCreditsIfNeeded(credit);
         return timeline;
     }
 
