@@ -133,6 +133,7 @@ export async function runMigrateToV53SyncV2(
     await addColumnIfNotExists(db, table, 'serverSeq', 'INTEGER NOT NULL DEFAULT 0');
     await addColumnIfNotExists(db, table, 'syncState', "TEXT NOT NULL DEFAULT 'SYNCED'");
     await addColumnIfNotExists(db, table, 'dirtyFields', 'TEXT');
+    await addColumnIfNotExists(db, table, 'deletedAt', 'TEXT');
   }
 
   if (await tableExists(db, 'commercial_stock_items')) {
@@ -141,6 +142,7 @@ export async function runMigrateToV53SyncV2(
     await addColumnIfNotExists(db, 'commercial_stock_items', 'activityType', "TEXT DEFAULT 'CREDIT'");
     await addColumnIfNotExists(db, 'commercial_stock_items', 'serverSeq', 'INTEGER NOT NULL DEFAULT 0');
     await addColumnIfNotExists(db, 'commercial_stock_items', 'syncState', "TEXT NOT NULL DEFAULT 'SYNCED'");
+    await addColumnIfNotExists(db, 'commercial_stock_items', 'deletedAt', 'TEXT');
     await db.execute(`CREATE UNIQUE INDEX IF NOT EXISTS idx_csi_uid ON commercial_stock_items(uid) WHERE uid IS NOT NULL`);
   }
 

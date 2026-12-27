@@ -2343,7 +2343,8 @@ export class DatabaseService {
       ['serverId', 'INTEGER'],
       ['serverSeq', 'INTEGER NOT NULL DEFAULT 0'],
       ['syncState', "TEXT NOT NULL DEFAULT 'SYNCED'"],
-      ['dirtyFields', 'TEXT']
+      ['dirtyFields', 'TEXT'],
+      ['deletedAt', 'TEXT']
     ];
     for (const { table } of SYNCED_LOCAL_TABLES) {
       const info = await this.db.query(`PRAGMA table_info(${table})`);
@@ -2365,7 +2366,8 @@ export class DatabaseService {
         ['serverId', 'INTEGER'],
         ['activityType', "TEXT DEFAULT 'CREDIT'"],
         ['serverSeq', 'INTEGER NOT NULL DEFAULT 0'],
-        ['syncState', "TEXT NOT NULL DEFAULT 'SYNCED'"]
+        ['syncState', "TEXT NOT NULL DEFAULT 'SYNCED'"],
+        ['deletedAt', 'TEXT']
       ];
       for (const [col, def] of extraCols) {
         if (!csiNames.has(col)) {

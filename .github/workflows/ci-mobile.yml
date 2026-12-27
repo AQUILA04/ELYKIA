@@ -96,9 +96,9 @@ jobs:
     - name: Install Playwright Browsers
       run: |
         if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
-          npx playwright install-deps chromium
+          ./node_modules/.bin/playwright install-deps chromium
         else
-          npx playwright install --with-deps chromium
+          ./node_modules/.bin/playwright install --with-deps chromium
         fi
 
     - name: Run E2E Smoke Tests
@@ -182,7 +182,7 @@ jobs:
 
     - name: Sync Capacitor and Apply Android Config
       run: |
-        npx cap sync android
+        ./node_modules/.bin/cap sync android
         cp .github/workflows/android-config/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
         cp .github/workflows/android-config/config.xml android/app/src/main/res/xml/config.xml
         cp .github/workflows/android-config/network_security_config.xml android/app/src/main/res/xml/network_security_config.xml
