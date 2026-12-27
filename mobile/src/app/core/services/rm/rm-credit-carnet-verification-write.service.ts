@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import { createRmLocalOpId } from '../../utils/rm-local-op-id.util';
 import { OnlineFirstWriteCoordinator } from '../online-first-write.coordinator';
 import {
@@ -10,6 +10,7 @@ import { RmCreditCarnetVerificationApiService } from './rm-credit-carnet-verific
 import { RmCreditCarnetVerificationQueueService } from './rm-credit-carnet-verification-queue.service';
 import { mutatePackCarnetFlag } from './rm-pack-carnet-mutation.util';
 import { RmScopeService } from './rm-scope.service';
+import { RmSyncV2BridgeService } from './rm-sync-v2-bridge.service';
 import { RmCreditCarnetVerificationOp } from './rm-credit-carnet-verification.models';
 import { RmCreditLate } from './rm.models';
 
@@ -19,7 +20,8 @@ export class RmCreditCarnetVerificationWriteService {
     private readonly coordinator: OnlineFirstWriteCoordinator,
     private readonly api: RmCreditCarnetVerificationApiService,
     private readonly queue: RmCreditCarnetVerificationQueueService,
-    private readonly scope: RmScopeService
+    private readonly scope: RmScopeService,
+    @Optional() private readonly syncV2Bridge?: RmSyncV2BridgeService
   ) {}
 
   setVerified(credit: RmCreditLate, verified: boolean): Promise<RmCreditCarnetVerificationOp> {
@@ -37,6 +39,9 @@ export class RmCreditCarnetVerificationWriteService {
   > {
     return {
       coordinator: this.coordinator,
+      syncV2Bridge: this.syncV2Bridge,
+      v2AggregateType: 'RM_CREDIT_CARNET_VERIFICATION',
+      v2IdKey: 'creditId',
       entityLabel: id => `RmCreditCarnetVerification:${id}`,
       bulkLabel: count => `RmCreditCarnetVerificationBulk:${count}`,
       entityId: credit => credit.id,

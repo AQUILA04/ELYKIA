@@ -59,6 +59,7 @@ import jakarta.persistence.EntityManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -90,6 +91,7 @@ import java.util.UUID;
  *   <li>Idempotence absolue via {@code mobile_mutation_receipt(mutation_id)} + {@code UNIQUE(sync_uid)}.</li>
  *   <li>Résolution des relations parent/enfant directement par {@code sync_uid} (zéro {@code id_mappings}).</li>
  *   <li>Merge automatique par champ sur {@code CLIENT.UPDATE_INFO} avec priorité serveur sur collision.</li>
+ *   <li>Prise en charge unifiée des mutations du Chef de Recouvrement (RM — Lot 5).</li>
  * </ul>
  */
 @Slf4j
@@ -124,6 +126,7 @@ public class MobileSyncPushService {
     private final TontineService tontineService;
     private final TontineDeliveryService tontineDeliveryService;
     private final TontineSocietyShareAdjustmentService societyShareAdjustmentService;
+    private final RmMobileSyncPushHandler rmPushHandler;
 
     public MobileSyncPushService(
             PlatformTransactionManager transactionManager,
@@ -145,7 +148,8 @@ public class MobileSyncPushService {
             ClientReliquatService clientReliquatService,
             TontineService tontineService,
             TontineDeliveryService tontineDeliveryService,
-            TontineSocietyShareAdjustmentService societyShareAdjustmentService
+            TontineSocietyShareAdjustmentService societyShareAdjustmentService,
+            RmMobileSyncPushHandler rmPushHandler
     ) {
         this.requiresNewTx = new TransactionTemplate(transactionManager);
         this.requiresNewTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -168,6 +172,7 @@ public class MobileSyncPushService {
         this.tontineService = tontineService;
         this.tontineDeliveryService = tontineDeliveryService;
         this.societyShareAdjustmentService = societyShareAdjustmentService;
+        this.rmPushHandler = rmPushHandler;
     }
 
     public PushResponse push(PushRequest request, String commercialUsername, Long agencyId) {
@@ -229,6 +234,22 @@ public class MobileSyncPushService {
                 return existingReceipt.get();
             }
 
+            Map<String, Object> payload = item.payload() != null ? item.payload() : Map.of();
+
+            if (rmPushHandler != null && rmPushHandler.supports(item.aggregateType())) {
+                String rmType = item.aggregateType().trim().toUpperCase(Locale.ROOT);
+                try {
+                    MutationResult result = rmPushHandler.handle(item, payload, commercialUsername);
+                    persistReceipt(result, commercialUsername, rmType);
+                    return result;
+                } catch (Exception ex) {
+                    log.warn("[MobileSyncPush] RM mutation {} ({}:{} op={}) failed: {}",
+                            item.mutationId(), rmType, item.aggregateUid(), item.operation(), ex.getMessage());
+                    status.setRollbackOnly();
+                    return classifyError(item.mutationId(), item.aggregateUid(), null, payload, ex);
+                }
+            }
+
             Optional<SyncEntityType> typeOpt = SyncEntityType.fromCode(item.aggregateType());
             if (typeOpt.isEmpty()) {
                 return MutationResult.rejected(
@@ -237,7 +258,6 @@ public class MobileSyncPushService {
                 );
             }
             SyncEntityType entityType = typeOpt.get();
-            Map<String, Object> payload = item.payload() != null ? item.payload() : Map.of();
 
             try {
                 MutationResult result = dispatch(entityType, item, payload, syncConsentCode, commercialUsername, agencyId);
@@ -247,9 +267,7 @@ public class MobileSyncPushService {
                 log.warn("[MobileSyncPush] Mutation {} ({}:{} op={}) failed: {}",
                         item.mutationId(), entityType, item.aggregateUid(), item.operation(), ex.getMessage());
                 status.setRollbackOnly();
-                MutationResult rejected = classifyError(item.mutationId(), item.aggregateUid(), entityType, payload, ex);
-                // On persiste les refus métier définitifs dans une transaction indépendante si besoin côté suivi
-                return rejected;
+                return classifyError(item.mutationId(), item.aggregateUid(), entityType, payload, ex);
             }
         });
     }
@@ -1012,6 +1030,12 @@ public class MobileSyncPushService {
                             r.serverSeq() != null ? r.serverSeq() : 0L,
                             commercialUsername, agencyId
                     );
+                } else if (r.responseJson() != null && !r.responseJson().isBlank()) {
+                    try {
+                        return objectMapper.readValue(r.responseJson(), MutationResult.class);
+                    } catch (Exception ignored) {
+                        // Repli sur la reconstruction standard ci-dessous
+                    }
                 }
             }
             Long serverId = r.serverEntityId() != null ? Long.valueOf(r.serverEntityId()) : null;
@@ -1051,7 +1075,9 @@ public class MobileSyncPushService {
         String code = "BUSINESS_ERROR";
         UUID existingUid = null;
 
-        if (ex instanceof ResourceNotFoundException) {
+        if (ex instanceof AccessDeniedException) {
+            code = "FORBIDDEN";
+        } else if (ex instanceof ResourceNotFoundException) {
             code = "PARENT_NOT_FOUND";
         } else if (ex instanceof DataIntegrityViolationException || message.toLowerCase(Locale.ROOT).contains("exist")) {
             code = "DUPLICATE_ENTITY";

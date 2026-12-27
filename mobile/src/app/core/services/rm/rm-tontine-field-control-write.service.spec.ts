@@ -5,6 +5,7 @@ import { OnlineFirstWriteCoordinator } from '../online-first-write.coordinator';
 import { ParameterService } from '../parameter.service';
 import { RmOfflinePack } from './rm.models';
 import { RmScopeService } from './rm-scope.service';
+import { RmSyncV2BridgeService } from './rm-sync-v2-bridge.service';
 import { RmTontineFieldControlApiService } from './rm-tontine-field-control-api.service';
 import { RmTontineFieldControlQueueService } from './rm-tontine-field-control-queue.service';
 import { RmTontineFieldControlWriteService } from './rm-tontine-field-control-write.service';
@@ -69,7 +70,8 @@ describe('RmTontineFieldControlWriteService', () => {
                 { provide: RmTontineFieldControlQueueService, useValue: queue },
                 { provide: RmScopeService, useValue: scope },
                 { provide: AuthService, useValue: { currentUser: { username: 'rm1' } } },
-                { provide: ParameterService, useValue: parameters }
+                { provide: ParameterService, useValue: parameters },
+                { provide: RmSyncV2BridgeService, useValue: undefined }
             ]
         });
         service = TestBed.inject(RmTontineFieldControlWriteService);

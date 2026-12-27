@@ -49,13 +49,13 @@ test.describe('Mobile System — Sync Engine v2 (capabilities, bootstrap, cascad
 
     // 1. Capabilities
     const caps = await v2Api<{
-      syncVersion: number;
+      protocolVersion: number;
       retentionDays: number;
       latestCursor: number;
       bootstrapOrder: string[];
     }>('/api/v2/mobile/sync/capabilities', token);
     expect(caps.ok, caps.text).toBe(true);
-    expect(caps.data.syncVersion).toBe(2);
+    expect(caps.data.protocolVersion).toBe(2);
     expect(caps.data.retentionDays).toBe(35);
     expect(caps.data.bootstrapOrder).toContain('CLIENT');
 
@@ -66,7 +66,7 @@ test.describe('Mobile System — Sync Engine v2 (capabilities, bootstrap, cascad
       entityType: string;
       snapshotCursor: number;
       items: Array<{ uid: string; entityType: string }>;
-    }>(`/api/v2/mobile/sync/bootstrap?entity=LOCALITY&afterId=0&limit=50&snapshotCursor=${startCursor}`, token);
+    }>(`/api/v2/mobile/sync/bootstrap?entityType=LOCALITY&afterId=0&limit=50&snapshotCursor=${startCursor}`, token);
     expect(boot.ok, boot.text).toBe(true);
     expect(boot.data.entityType).toBe('LOCALITY');
 

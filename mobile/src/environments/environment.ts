@@ -8,7 +8,7 @@ export const environment = {
   appName: 'Amenouveve-yaveh',
   /** Libellé bandeau (DEV/TEST/…). Masqué si prod. */
   envName: 'Dev',
-  version: '3.11.0'
+  version: '3.12.0'
 };
 
 /*

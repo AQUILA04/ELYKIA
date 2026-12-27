@@ -1,10 +1,11 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import { OnlineFirstWriteCoordinator } from '../online-first-write.coordinator';
 import { OnlineWriteError, WriteErrorKind } from '../online-first-write.types';
 import { AuthService } from '../auth.service';
 import { RmCloseApiService } from './rm-close-api.service';
 import { RmCloseQueueService } from './rm-close-queue.service';
 import { RmScopeService } from './rm-scope.service';
+import { RmSyncV2BridgeService } from './rm-sync-v2-bridge.service';
 import { RmCloseOp, RmCloseRequest, RmCloseResult } from './rm-close.models';
 import { RmCreditLate, RmOfflinePack } from './rm.models';
 
@@ -15,11 +16,33 @@ export class RmCloseWriteService {
     private readonly api: RmCloseApiService,
     private readonly queue: RmCloseQueueService,
     private readonly scope: RmScopeService,
-    private readonly auth: AuthService
+    private readonly auth: AuthService,
+    @Optional() private readonly syncV2Bridge?: RmSyncV2BridgeService
   ) {}
 
   async closeCredit(request: RmCloseRequest): Promise<RmCloseResult> {
     const op = this.buildOp(request);
+
+    if (this.syncV2Bridge?.isV2Available) {
+      const outcome = await this.syncV2Bridge.enqueueAndTryPush({
+        aggregateType: 'RM_CLOSE_CREDIT',
+        operation: 'CLOSE',
+        localId: op.localId,
+        forceOffline: request.forceOffline === true,
+        payload: {
+          creditId: op.creditId,
+          amount: op.amount,
+          isPartial: op.isPartial,
+          reference: op.reference
+        }
+      });
+      if (outcome.status !== 'v2_unavailable') {
+        const saved: RmCloseOp = { ...op, isSync: outcome.status === 'online', lastError: null };
+        await this.queue.upsert(saved);
+        await this.applyPackMutation(saved);
+        return { op: saved, mode: outcome.status };
+      }
+    }
 
     const result = await this.coordinator.executeWrite({
       entityLabel: `RmClose:${op.creditId}`,

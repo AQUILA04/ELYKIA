@@ -5,6 +5,7 @@ import { RmCollectorAssignWriteService } from './rm-collector-assign-write.servi
 import { RmCollectorAssignApiService } from './rm-collector-assign-api.service';
 import { RmCollectorAssignQueueService } from './rm-collector-assign-queue.service';
 import { RmScopeService } from './rm-scope.service';
+import { RmSyncV2BridgeService } from './rm-sync-v2-bridge.service';
 import { OnlineFirstWriteCoordinator } from '../online-first-write.coordinator';
 import { OnlineWriteError, WriteErrorKind } from '../online-first-write.types';
 import { RmCollectorAssignOp } from './rm-collector-assign.models';
@@ -56,7 +57,8 @@ describe('RmCollectorAssignWriteService', () => {
                 { provide: OnlineFirstWriteCoordinator, useValue: coordinator },
                 { provide: RmCollectorAssignApiService, useValue: api },
                 { provide: RmCollectorAssignQueueService, useValue: queue },
-                { provide: RmScopeService, useValue: scope }
+                { provide: RmScopeService, useValue: scope },
+                { provide: RmSyncV2BridgeService, useValue: undefined }
             ]
         });
 

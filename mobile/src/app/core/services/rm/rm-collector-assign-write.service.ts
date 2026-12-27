@@ -1,8 +1,9 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import { OnlineFirstWriteCoordinator } from '../online-first-write.coordinator';
 import { RmCollectorAssignApiService } from './rm-collector-assign-api.service';
 import { RmCollectorAssignQueueService } from './rm-collector-assign-queue.service';
 import { RmScopeService } from './rm-scope.service';
+import { RmSyncV2BridgeService } from './rm-sync-v2-bridge.service';
 import {
   RmCollectorAssignOp,
   RmCollectorAssignRequest,
@@ -16,7 +17,8 @@ export class RmCollectorAssignWriteService {
     private readonly coordinator: OnlineFirstWriteCoordinator,
     private readonly api: RmCollectorAssignApiService,
     private readonly queue: RmCollectorAssignQueueService,
-    private readonly scope: RmScopeService
+    private readonly scope: RmScopeService,
+    @Optional() private readonly syncV2Bridge?: RmSyncV2BridgeService
   ) {}
 
   async assign(request: RmCollectorAssignRequest): Promise<RmCollectorAssignResult> {
@@ -39,6 +41,28 @@ export class RmCollectorAssignWriteService {
     }
 
     const op = this.buildOp(request, collector, tontineCollector);
+
+    if (this.syncV2Bridge?.isV2Available) {
+      const outcome = await this.syncV2Bridge.enqueueAndTryPush({
+        aggregateType: 'RM_COLLECTOR_ASSIGN',
+        operation: 'ASSIGN',
+        localId: op.localId,
+        forceOffline: request.forceOffline === true,
+        payload: {
+          clientIds: op.clientIds,
+          collector: op.collector,
+          tontineCollector: op.tontineCollector,
+          transferInProgressCredits: op.transferInProgressCredits
+        }
+      });
+      if (outcome.status !== 'v2_unavailable') {
+        const saved: RmCollectorAssignOp = { ...op, isSync: outcome.status === 'online', lastError: null };
+        await this.queue.upsert(saved);
+        await this.applyPackMutation(saved);
+        return { op: saved, mode: outcome.status };
+      }
+    }
+
     const result = await this.coordinator.executeWrite({
       entityLabel: `RmCollectorAssign:${op.clientIds.join(',')}`,
       forceOffline: request.forceOffline === true,

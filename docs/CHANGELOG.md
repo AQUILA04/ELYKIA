@@ -40,6 +40,15 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.52.0] — 2026-12-27
+
+### Added
+
+- **Lot 5 — Unification Chef de Recouvrement (RM) sur Mobile Sync Engine v2 (`RmMobileSyncPushHandler`)** :
+  - Prise en charge des 8 opérations hors ligne RM dans `POST /api/v2/mobile/sync/push` (`RM_COLLECTOR_ASSIGN`, `RM_CLIENT_CONTACT`, `RM_CREDIT_FIELD_CONTROL`, `RM_TONTINE_FIELD_CONTROL`, `RM_TONTINE_CARNET_VERIFICATION`, `RM_CREDIT_CARNET_VERIFICATION`, `RM_SOCIETY_SHARE`, `RM_CLOSE_CREDIT`) dans des transactions isolées `REQUIRES_NEW` avec reçus d'idempotence `mobile_mutation_receipt(mutation_id)` restituant le payload canonique serveur lors des rejeux.
+  - Contrôles d'autorisations RBAC stricts identiques aux contrôleurs REST historiques (classification explicite `FORBIDDEN` sur `AccessDeniedException`) et dépendance Modulith `mobilesync -> carnet` vérifiée sans cycle.
+  - Guide utilisateur RM mis à jour (`user-guide/docs/recovery-manager/mobile.md`) et index RAG `user-guide-index.json` régénéré.
+
 ## Backend — [2.51.0] — 2026-12-27
 
 ### Added
@@ -109,6 +118,19 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
+
+## Mobile — [3.12.0] — 2026-12-27
+
+### Added
+
+- **Lot 5 — Unification Chef de Recouvrement (RM) sur Mobile Sync Engine v2 (`RmSyncV2BridgeService`)** :
+  - Pont unifié reliant les 8 types d'opérations RM (`RM_COLLECTOR_ASSIGN`, `RM_CLIENT_CONTACT`, `RM_CREDIT_FIELD_CONTROL`, `RM_TONTINE_FIELD_CONTROL`, `RM_TONTINE_CARNET_VERIFICATION`, `RM_CREDIT_CARNET_VERIFICATION`, `RM_SOCIETY_SHARE`, `RM_CLOSE_CREDIT`) à `sync_outbox` et au push batch idempotent `/api/v2/mobile/sync/push` avec `mutationId` déterministe (zéro doublon au rejeu), tout en conservant `RmOfflinePack`, le journal quotidien, les badges et la restauration `rm-queue-snapshot.json`.
+  - Test E2E Full-System `mobile/e2e/system/05-rm-sync-v2-unified-outbox.spec.ts` (`@layer-3`) couvrant le contrôle RBAC (`FORBIDDEN` pour un commercial) et le rejeu idempotent RM.
+
+### Changed
+
+- **Envoi groupé RM en un lot ordonné** : `RmPendingSyncCoordinator` délègue l'ensemble des 8 files RM en un seul lot topologique (transferts → contacts → contrôles → carnets → part société → clôtures) via `RmSyncV2BridgeService`, avec repli transparent sur les services v1 en cas de rolling upgrade (HTTP 404).
+- **Écran Erreurs de synchronisation** : libellés français dédiés pour les mutations `RM_*` dans `sync_outbox` et relance branchée sur `RmPendingSyncCoordinator.syncNow('retry-outbox')`.
 
 ## Mobile — [3.11.0] — 2026-12-27
 

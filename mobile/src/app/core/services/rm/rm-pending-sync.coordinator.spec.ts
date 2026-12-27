@@ -130,6 +130,41 @@ describe('RmPendingSyncCoordinator', () => {
     expect(syncs[0].syncPending.mock.calls.length).toBe(calls + 1);
     await vi.advanceTimersByTimeAsync(600_000);
   });
+
+  it('delegates to unified RmSyncV2BridgeService batch when v2 is available without calling legacy per-queue syncs', async () => {
+    vi.useFakeTimers();
+    const syncs = Array.from({ length: 7 }, () => ({ syncPending: vi.fn().mockResolvedValue(ok()) }));
+    let pending = 2;
+    const queues = {
+      hasPending: vi.fn().mockImplementation(async () => pending > 0),
+      pendingCount: vi.fn().mockImplementation(async () => pending),
+    };
+    const bridge = {
+      isV2Available: true,
+      flushPendingBatch: vi.fn().mockImplementation(async () => {
+        pending = 0;
+        return { synced: 2, failed: 0, errors: [] };
+      }),
+    };
+    const coordinator = new RmPendingSyncCoordinator(
+      { isAuthenticated: true, currentUser: { profil: 'RECOVERY_MANAGER', roles: [] }, sessionExpiredKeptData$: new Subject() } as any,
+      { checkBackendReachable: vi.fn().mockResolvedValue(true) } as any,
+      { resume: new Subject() } as any,
+      { log: () => Promise.resolve() } as any,
+      queues as any,
+      syncs[0] as any, syncs[1] as any, syncs[2] as any, syncs[3] as any, syncs[4] as any, syncs[5] as any, syncs[6] as any,
+      undefined,
+      bridge as any
+    );
+
+    let outcome: any;
+    coordinator.syncNow('v2-test').then(o => outcome = o);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(bridge.flushPendingBatch).toHaveBeenCalledTimes(1);
+    syncs.forEach(s => expect(s.syncPending).not.toHaveBeenCalled());
+    expect(outcome).toEqual({ status: 'done', synced: 2, failed: 0, remaining: 0 });
+  });
 });
 
 afterEach(() => vi.useRealTimers());

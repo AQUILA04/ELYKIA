@@ -1,9 +1,10 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import { OnlineFirstWriteCoordinator } from '../online-first-write.coordinator';
 import { AuthService } from '../auth.service';
 import { RmContactApiService } from './rm-contact-api.service';
 import { RmContactQueueService } from './rm-contact-queue.service';
 import { RmScopeService } from './rm-scope.service';
+import { RmSyncV2BridgeService } from './rm-sync-v2-bridge.service';
 import { RmContactPatch, RmContactUpdateRequest, RmContactUpdateResult } from './rm-contact.models';
 import { RmOfflinePack, RmPackClient } from './rm.models';
 
@@ -14,12 +15,40 @@ export class RmContactWriteService {
     private readonly api: RmContactApiService,
     private readonly queue: RmContactQueueService,
     private readonly scope: RmScopeService,
-    private readonly auth: AuthService
+    private readonly auth: AuthService,
+    @Optional() private readonly syncV2Bridge?: RmSyncV2BridgeService
   ) {}
 
   async updateContact(request: RmContactUpdateRequest): Promise<RmContactUpdateResult> {
     const patch = this.buildPatch(request);
     const localClient = this.mergeLocalClient(request);
+
+    if (this.syncV2Bridge?.isV2Available) {
+      const outcome = await this.syncV2Bridge.enqueueAndTryPush<RmPackClient>({
+        aggregateType: 'RM_CLIENT_CONTACT',
+        operation: 'UPDATE',
+        localId: patch.localId,
+        forceOffline: request.forceOffline === true,
+        payload: {
+          clientId: request.clientId,
+          phone: request.phone,
+          latitude: request.latitude,
+          longitude: request.longitude,
+          mll: request.mll || this.buildMll(request.latitude, request.longitude),
+          reference: patch.reference
+        }
+      });
+      if (outcome.status !== 'v2_unavailable') {
+        const isOnline = outcome.status === 'online';
+        const savedPatch: RmContactPatch = { ...patch, isSync: isOnline, lastError: null };
+        const effectiveClient: RmPackClient = isOnline && outcome.serverPayload?.id
+          ? { ...localClient, ...outcome.serverPayload }
+          : localClient;
+        await this.queue.upsert(savedPatch);
+        await this.applyPackMutation(effectiveClient);
+        return { patch: savedPatch, mode: outcome.status, client: effectiveClient };
+      }
+    }
 
     const result = await this.coordinator.executeWrite({
       entityLabel: `RmContact:${request.clientId}`,
