@@ -30,6 +30,12 @@ export class NetworkInterceptor {
           contentType: 'application/json',
           body: JSON.stringify(resolvedMock),
         });
+      } else if (url.pathname.startsWith('/api/v2/mobile/sync/')) {
+        await route.fulfill({
+          status: 404,
+          contentType: 'application/json',
+          body: JSON.stringify({ status: 'NOT_FOUND', statusCode: 404, message: 'Sync v2 not mocked in legacy smoke suite' }),
+        });
       } else if (request.method() === 'GET' && url.pathname.includes('/api/commercial-stocks/available/')) {
         console.log(`[Mock] Intercepting ${request.method()} ${apiPath} with empty stock array`);
         await route.fulfill({

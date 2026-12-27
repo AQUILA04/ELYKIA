@@ -31,7 +31,20 @@ export class SyncV2ApiService {
         headers: this.authHeaders()
       })
     );
-    return res.data;
+    const caps = res?.data;
+    if (
+      !caps ||
+      typeof caps.protocolVersion !== 'number' ||
+      caps.protocolVersion < 2 ||
+      !Array.isArray(caps.bootstrapOrder) ||
+      caps.bootstrapOrder.length === 0
+    ) {
+      const err: any = new Error('Sync Engine v2 capabilities unavailable');
+      err.status = 404;
+      err.code = 'SYNC_V2_UNAVAILABLE';
+      throw err;
+    }
+    return caps;
   }
 
   async bootstrapPage(

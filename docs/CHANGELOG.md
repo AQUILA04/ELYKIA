@@ -123,8 +123,9 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ### Changed
 
-- **Initialisation rapide sans purge destructive** : `InitialLoadingPage` passe par `SyncEngineService.ensureInitialized` (bootstrap paginé au premier démarrage, puis pull delta ultra-rapide aux reconnexions) avec repli transparent si le serveur n'expose pas encore l'API v2.
+- **Initialisation rapide sans purge destructive** : `InitialLoadingPage` passe par `SyncEngineService.ensureInitialized` (bootstrap paginé au premier démarrage, puis pull delta ultra-rapide aux reconnexions) avec repli transparent si le serveur n'expose pas encore l'API v2 (y compris en cas de réponse vide/invalide sur `/capabilities`).
 - **Écritures locales unifiées** : `LocalityService`, `ClientService`, `DistributionService`, `RecoveryService`, `ReliquatService`, `OrderService`, `TontineWriteService` et `TontineSocietyShareService` enregistrent directement dans SQLite puis alimentent `sync_outbox` ; `SyncMasterService.synchronizeAllData` délègue à `SyncEngineService.syncNow`.
+- **CI Mobile accélérée (`ci-mobile.yml`, `playwright.config.ts`)** : parallélisation en deux jobs (`test-mobile` et `build-mobile`), 2 workers Playwright en CI, timeouts fail-fast (`45 s` / `35 s` / `timeout-minutes: 8`), suppression du double `cap sync` et activation de `--parallel --build-cache` sur Gradle.
 
 ### Removed
 

@@ -39,9 +39,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' || inputs.source_event == 'pull_request' }}
 
 jobs:
-  build-mobile:
+  test-mobile:
     # ubuntu-latest est passé à 26.04 ; Playwright 1.59 n'y installe pas Chromium.
     runs-on: ubuntu-24.04
+    timeout-minutes: 8
     defaults:
       run:
         working-directory: ./mobile
@@ -51,11 +52,7 @@ jobs:
       working-directory: .
       env:
         INPUT_SHA: ${{ inputs.sha }}
-        INPUT_SOURCE_EVENT: ${{ inputs.source_event }}
-        INPUT_BASE_SHA: ${{ inputs.base_sha }}
-        EVENT_NAME: ${{ github.event_name }}
         PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         FALLBACK_SHA: ${{ github.sha }}
       run: |
         SHA="$INPUT_SHA"
@@ -83,6 +80,66 @@ jobs:
         cache: 'npm'
         cache-dependency-path: 'mobile/package-lock.json'
 
+    - name: Install dependencies
+      run: npm ci --ignore-scripts
+
+    - name: Run unit tests (Vitest)
+      run: npm run test:ci
+
+    - name: Cache Playwright browsers
+      id: playwright-cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-mobile-${{ runner.os }}-${{ hashFiles('mobile/package-lock.json') }}
+
+    - name: Install Playwright Browsers
+      run: |
+        if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+          npx playwright install-deps chromium
+        else
+          npx playwright install --with-deps chromium
+        fi
+
+    - name: Run E2E Smoke Tests
+      run: npm run test:e2e:smoke
+      env:
+        CI: true
+
+  build-mobile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: ./mobile
+    steps:
+    - name: Resolve SHA
+      id: rev
+      working-directory: .
+      env:
+        INPUT_SHA: ${{ inputs.sha }}
+        PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        FALLBACK_SHA: ${{ github.sha }}
+      run: |
+        SHA="$INPUT_SHA"
+        if [ -z "$SHA" ]; then
+          if [ -n "$PR_HEAD_SHA" ]; then SHA="$PR_HEAD_SHA"; else SHA="$FALLBACK_SHA"; fi
+        fi
+        echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+    - name: Checkout code
+      uses: actions/checkout@v6
+      with:
+        ref: ${{ steps.rev.outputs.sha }}
+        fetch-depth: 1
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v6
+      with:
+        node-version: '22'
+        cache: 'npm'
+        cache-dependency-path: 'mobile/package-lock.json'
+
     - name: Setup Java JDK
       uses: actions/setup-java@v5
       with:
@@ -101,23 +158,6 @@ jobs:
 
     - name: Install dependencies
       run: npm ci --ignore-scripts
-
-    - name: Run unit tests (Vitest)
-      run: npm run test:ci
-
-    - name: Cache Playwright browsers
-      uses: actions/cache@v4
-      with:
-        path: ~/.cache/ms-playwright
-        key: playwright-mobile-${{ runner.os }}-${{ hashFiles('mobile/package-lock.json') }}
-
-    - name: Install Playwright Browsers
-      run: npx playwright install --with-deps chromium
-
-    - name: Run E2E Smoke Tests
-      run: npm run test:e2e:smoke
-      env:
-        CI: true
 
     - name: Build Ionic app
       run: npm run build -- --configuration=production
@@ -138,13 +178,9 @@ jobs:
 
     - name: Configure Gradle for Crashlytics
       run: |
-        ../.github/scripts/configure-android-firebase.sh android
+        bash ../.github/scripts/configure-android-firebase.sh android
 
-    - name: Sync Capacitor
-      run: |
-        npx cap sync android
-
-    - name: Final Capacitor Sync
+    - name: Sync Capacitor and Apply Android Config
       run: |
         npx cap sync android
         cp .github/workflows/android-config/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
@@ -166,10 +202,14 @@ jobs:
         if [ -f gradle.properties ]; then
           sed -i '/org.gradle.jvmargs/d' gradle.properties
           sed -i '/org.gradle.daemon/d' gradle.properties
+          sed -i '/org.gradle.parallel/d' gradle.properties
+          sed -i '/org.gradle.caching/d' gradle.properties
         fi
         echo "org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m" >> gradle.properties
         echo "org.gradle.daemon=false" >> gradle.properties
-        bash "$GITHUB_WORKSPACE/.github/scripts/gradle-with-retry.sh" assembleDebug --stacktrace
+        echo "org.gradle.parallel=true" >> gradle.properties
+        echo "org.gradle.caching=true" >> gradle.properties
+        bash "$GITHUB_WORKSPACE/.github/scripts/gradle-with-retry.sh" assembleDebug --parallel --build-cache --stacktrace
 
     - name: Extract App Version and Rename APK
       run: |
@@ -186,14 +226,14 @@ jobs:
         retention-days: ${{ inputs.head_ref == 'main' && 90 || 10 }}
 
   ci-success:
-    needs: [build-mobile]
+    needs: [test-mobile, build-mobile]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Require mobile build success
+      - name: Require mobile tests and APK build success
         run: |
-          if [ "${{ needs.build-mobile.result }}" != "success" ]; then
-            echo "::error::build-mobile ended with ${{ needs.build-mobile.result }}"
+          if [ "${{ needs.test-mobile.result }}" != "success" ] || [ "${{ needs.build-mobile.result }}" != "success" ]; then
+            echo "::error::test-mobile=${{ needs.test-mobile.result }}, build-mobile=${{ needs.build-mobile.result }}"
             exit 1
           fi
           echo "Mobile CI succeeded"

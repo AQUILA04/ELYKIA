@@ -36,7 +36,7 @@ export const test = base.extend<{}, WorkerFixtures>({
       await use(page);
       await page.close();
     },
-    { scope: 'worker', timeout: 180_000 },
+    { scope: 'worker', timeout: 60_000 },
   ],
 });
 
