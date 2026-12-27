@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import { OnlineFirstWriteCoordinator } from '../online-first-write.coordinator';
 import { AuthService } from '../auth.service';
 import { ParameterService } from '../parameter.service';
@@ -6,7 +6,9 @@ import { RmTontineFieldControlApiService } from './rm-tontine-field-control-api.
 import { RmTontineFieldControlQueueService } from './rm-tontine-field-control-queue.service';
 import { mutatePackCarnetFlag } from './rm-pack-carnet-mutation.util';
 import { RmScopeService } from './rm-scope.service';
+import { RmSyncV2BridgeService } from './rm-sync-v2-bridge.service';
 import {
+  RmTontineFieldControlDto,
   RmTontineFieldControlOp,
   RmTontineFieldControlRequest,
   RmTontineFieldControlResult,
@@ -25,11 +27,77 @@ export class RmTontineFieldControlWriteService {
     private readonly queue: RmTontineFieldControlQueueService,
     private readonly scope: RmScopeService,
     private readonly auth: AuthService,
-    private readonly parameters: ParameterService
+    private readonly parameters: ParameterService,
+    @Optional() private readonly syncV2Bridge?: RmSyncV2BridgeService
   ) {}
 
   async create(request: RmTontineFieldControlRequest): Promise<RmTontineFieldControlResult> {
     const op = this.buildOp(request);
+
+    if (this.syncV2Bridge?.isV2Available) {
+      const outcome = await this.syncV2Bridge.enqueueAndTryPush<RmTontineFieldControlDto>({
+        aggregateType: 'RM_TONTINE_FIELD_CONTROL',
+        operation: 'CREATE',
+        localId: op.localId,
+        forceOffline: request.forceOffline === true,
+        payload: {
+          tontineMemberId: op.tontineMemberId,
+          reference: op.reference,
+          months: op.months.map(m => ({
+            year: m.year,
+            month: m.month,
+            commercialUsername: m.commercialUsername,
+            notebookAmount: m.notebookAmount,
+            declaredDailyAmount: m.declaredDailyAmount
+          })),
+          note: op.note,
+          observedAt: op.observedAt
+        }
+      });
+      if (outcome.status === 'online') {
+        const dto = outcome.serverPayload;
+        const synced: RmTontineFieldControlOp = {
+          ...op,
+          notebookTotalAmount: dto?.notebookTotalAmount ?? op.notebookTotalAmount,
+          systemTotalAmount: dto?.systemTotalAmount ?? op.systemTotalAmount,
+          differenceAmount: dto?.differenceAmount ?? op.differenceAmount,
+          status: (dto?.status as RmTontineFieldControlStatus) || op.status,
+          isSync: true,
+          lastError: null,
+          carnetVerified: dto?.carnetVerified === true,
+          carnetVerifiedAt: dto?.carnetVerifiedAt,
+          carnetVerifiedBy: dto?.carnetVerifiedBy
+        };
+        await this.queue.upsert(synced);
+        await this.applyPackMutation(synced, {
+          ecartDecisionStatus: dto?.ecartDecisionStatus,
+          modifiable: dto?.modifiable
+        });
+        if (dto?.carnetVerified === true) {
+          await this.markCarnetVerified(op.tontineMemberId, dto.carnetVerifiedAt, dto.carnetVerifiedBy);
+        }
+        return { op: synced, mode: 'online' };
+      }
+      if (outcome.status === 'offline') {
+        const autoVerify = await this.isAutoVerifyEnabled();
+        const alreadyVerified = this.isMemberVerified(op.tontineMemberId);
+        const verifiedAt = new Date().toISOString();
+        const verifiedBy = this.auth.currentUser?.username || 'rm';
+        const pending: RmTontineFieldControlOp = {
+          ...op,
+          isSync: false,
+          carnetVerified: autoVerify || alreadyVerified,
+          carnetVerifiedAt: autoVerify && !alreadyVerified ? verifiedAt : undefined,
+          carnetVerifiedBy: autoVerify && !alreadyVerified ? verifiedBy : undefined
+        };
+        await this.queue.upsert(pending);
+        await this.applyPackMutation(pending);
+        if (autoVerify) {
+          await this.markCarnetVerified(op.tontineMemberId, verifiedAt, verifiedBy);
+        }
+        return { op: pending, mode: 'offline' };
+      }
+    }
 
     const result = await this.coordinator.executeWrite({
       entityLabel: `RmTontineFieldControl:${op.tontineMemberId}`,

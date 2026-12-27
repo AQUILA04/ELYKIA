@@ -21,7 +21,15 @@ const RM_SYNC_ENTITY_LABELS: Record<string, string> = {
   [RM_SYNC_ENTITY.carnet]: 'Vérification carnet tontine',
   [RM_SYNC_ENTITY.creditCarnet]: 'Vérification carnet crédit',
   [RM_SYNC_ENTITY.assign]: 'Transfert de commercial',
-  [RM_SYNC_ENTITY.societyShare]: 'Part société tontine'
+  [RM_SYNC_ENTITY.societyShare]: 'Part société tontine',
+  RM_COLLECTOR_ASSIGN: 'Transfert de commercial',
+  RM_CLIENT_CONTACT: 'Contact client (RM)',
+  RM_CREDIT_FIELD_CONTROL: 'Contrôle crédit (RM)',
+  RM_TONTINE_FIELD_CONTROL: 'Contrôle tontine (RM)',
+  RM_TONTINE_CARNET_VERIFICATION: 'Vérification carnet tontine (RM)',
+  RM_CREDIT_CARNET_VERIFICATION: 'Vérification carnet crédit (RM)',
+  RM_SOCIETY_SHARE: 'Part société tontine (RM)',
+  RM_CLOSE_CREDIT: 'Clôture crédit (RM)'
 };
 
 export function syncEntityLabel(entityType: string | null | undefined): string {

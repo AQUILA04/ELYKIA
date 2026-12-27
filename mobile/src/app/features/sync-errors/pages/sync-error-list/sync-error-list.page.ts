@@ -12,6 +12,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { SyncOutboxRepository } from '../../../../core/sync-v2/sync-outbox.repository';
 import { SyncEngineService } from '../../../../core/sync-v2/sync-engine.service';
 import { OutboxMutation, SyncConflictRecord } from '../../../../core/sync-v2/sync-v2.models';
+import { RmPendingSyncCoordinator } from '../../../../core/services/rm/rm-pending-sync.coordinator';
 
 @Component({
   selector: 'app-sync-error-list',
@@ -33,7 +34,8 @@ export class SyncErrorListPage {
     private store: Store,
     @Optional() private authService?: AuthService,
     @Optional() private outboxRepo?: SyncOutboxRepository,
-    @Optional() private syncEngine?: SyncEngineService
+    @Optional() private syncEngine?: SyncEngineService,
+    @Optional() private rmPendingSync?: RmPendingSyncCoordinator
   ) { }
 
   ionViewWillEnter() {
@@ -81,7 +83,9 @@ export class SyncErrorListPage {
       return;
     }
     await this.outboxRepo.retryMutationAndChildren(item.mutationId, this.currentUsername);
-    if (this.syncEngine) {
+    if (item.aggregateType.startsWith('RM_') && this.rmPendingSync) {
+      await this.rmPendingSync.syncNow('retry-outbox');
+    } else if (this.syncEngine) {
       await this.syncEngine.syncNow({ commercialUsername: this.currentUsername, reason: 'retry-outbox' });
     }
     await this.loadOutboxAndConflicts();

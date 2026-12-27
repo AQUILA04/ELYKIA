@@ -134,11 +134,11 @@ L’onglet **Plus** est le point de contrôle de la journée. Il présente le pl
 | **Sauvegarder les données** | Pour enregistrer tout de suite une copie du plan, du pack et des opérations encore sur le téléphone. |
 | **Mettre à jour l’application** | Pour relancer vous-même la vérification et l’installation. |
 
-Traitez les erreurs affichées avant de recommencer une opération. Une opération placée dans la file est déjà enregistrée localement ; la ressaisie créerait un risque de doublon. La synchronisation priorise les données de contact et les contrôles avant les clôtures, afin de conserver la cohérence du compte rendu terrain.
+Traitez les erreurs affichées avant de recommencer une opération. Une opération placée dans la file est déjà enregistrée localement avec un identifiant unique d’idempotence : même en cas de coupure réseau pendant l’envoi, le serveur reconnaît l’opération et évite tout doublon. La synchronisation envoie toutes les opérations en un lot ordonné (transferts de commerciaux, contacts, contrôles crédit et tontine, vérifications de carnets, part société, puis clôtures) afin de conserver la cohérence du compte rendu terrain.
 
 1. Ouvrez l’onglet **Plus**.
 2. Touchez **Erreurs de synchronisation**. La liste ne reprend que les opérations de votre tournée.
-3. Touchez une ligne pour lire le message, la date et les informations de l’opération.
+3. Touchez une ligne pour lire le message, la date et les informations de l’opération, ou utilisez **Réessayer** après correction pour relancer immédiatement la synchronisation.
 
 Sur **Retards**, **Terrain** et **Clients**, la même erreur est signalée par l’icône d’avertissement sur la ligne concernée. Touchez l’icône pour arriver directement sur ce détail.
 

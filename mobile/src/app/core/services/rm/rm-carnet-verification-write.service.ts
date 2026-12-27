@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import { createRmLocalOpId } from '../../utils/rm-local-op-id.util';
 import { OnlineFirstWriteCoordinator } from '../online-first-write.coordinator';
 import {
@@ -10,6 +10,7 @@ import { RmCarnetVerificationApiService } from './rm-carnet-verification-api.ser
 import { RmCarnetVerificationQueueService } from './rm-carnet-verification-queue.service';
 import { mutatePackCarnetFlag } from './rm-pack-carnet-mutation.util';
 import { RmScopeService } from './rm-scope.service';
+import { RmSyncV2BridgeService } from './rm-sync-v2-bridge.service';
 import { RmCarnetVerificationOp } from './rm-carnet-verification.models';
 import { RmPackTontineMember } from './rm.models';
 
@@ -19,7 +20,8 @@ export class RmCarnetVerificationWriteService {
     private readonly coordinator: OnlineFirstWriteCoordinator,
     private readonly api: RmCarnetVerificationApiService,
     private readonly queue: RmCarnetVerificationQueueService,
-    private readonly scope: RmScopeService
+    private readonly scope: RmScopeService,
+    @Optional() private readonly syncV2Bridge?: RmSyncV2BridgeService
   ) {}
 
   setVerified(member: RmPackTontineMember, verified: boolean): Promise<RmCarnetVerificationOp> {
@@ -37,6 +39,9 @@ export class RmCarnetVerificationWriteService {
   > {
     return {
       coordinator: this.coordinator,
+      syncV2Bridge: this.syncV2Bridge,
+      v2AggregateType: 'RM_TONTINE_CARNET_VERIFICATION',
+      v2IdKey: 'tontineMemberId',
       entityLabel: id => `RmCarnetVerification:${id}`,
       bulkLabel: count => `RmCarnetVerificationBulk:${count}`,
       entityId: member => member.id,
