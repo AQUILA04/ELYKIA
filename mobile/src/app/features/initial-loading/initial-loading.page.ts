@@ -166,6 +166,7 @@ export class InitialLoadingPage implements OnInit, OnDestroy {
             await this.presentErrorAlert(`Erreur lors de l'initialisation : ${v2Err?.message || 'Erreur inconnue'}`);
             return;
           }
+          this.syncEngine.markV2Unavailable();
           void this.log.log('[InitialLoadingPage] Sync Engine v2 non disponible, repli sur initialisation legacy');
         }
       }

@@ -88,6 +88,15 @@ export class SyncEngineService {
   readonly errorCount$: Observable<number> = this.errorCountSubject.asObservable();
 
   private inFlightSync: Promise<SyncCycleSummary> | null = null;
+  private v2Available = true;
+
+  get isV2Available(): boolean {
+    return this.v2Available;
+  }
+
+  markV2Unavailable(): void {
+    this.v2Available = false;
+  }
 
   constructor(
     private readonly databaseService: DatabaseService,
@@ -277,14 +286,18 @@ export class SyncEngineService {
           if (err instanceof OnlineWriteError) {
             throw err;
           }
-          if (err instanceof HttpErrorResponse && err.status >= 400 && err.status < 500 && err.status !== 401 && err.status !== 408 && err.status !== 429) {
+          if (err instanceof HttpErrorResponse && err.status === 404) {
+            this.v2Available = false;
+            void this.log.log('[SyncEngine] Endpoint /api/v2/mobile/sync/push absent (404), repli hors ligne');
+          } else if (err instanceof HttpErrorResponse && err.status >= 400 && err.status < 500 && err.status !== 401 && err.status !== 408 && err.status !== 429) {
             throw new OnlineWriteError(
               WriteErrorKind.BUSINESS,
               err.error?.message || err.message || 'Opération refusée par le serveur.',
               err.status
             );
+          } else {
+            void this.log.log(`[SyncEngine] Fast-path fallback offline for ${mutation.aggregateType}:${mutation.aggregateUid}`);
           }
-          void this.log.log(`[SyncEngine] Fast-path fallback offline for ${mutation.aggregateType}:${mutation.aggregateUid}`);
         }
       }
     }

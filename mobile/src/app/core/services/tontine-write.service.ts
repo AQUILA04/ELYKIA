@@ -53,7 +53,7 @@ export class TontineWriteService {
   ) {}
 
   async registerMember(member: TontineMember, forceOffline = false): Promise<TontineMember> {
-    if (this.syncEngine) {
+    if (this.syncEngine?.isV2Available) {
       const localMember = await this.persistMember(member, false, false);
       const outcome = await this.syncEngine.enqueueAfterLocalWrite({
         mutation: {
@@ -91,7 +91,7 @@ export class TontineWriteService {
   }
 
   async updateMember(member: TontineMember, forceOffline = false): Promise<TontineMember> {
-    if (this.syncEngine) {
+    if (this.syncEngine?.isV2Available) {
       const localMember = await this.persistMember(member, false, true);
       const outcome = await this.syncEngine.enqueueAfterLocalWrite({
         mutation: {
@@ -126,7 +126,7 @@ export class TontineWriteService {
   }
 
   async recordCollection(collection: TontineCollection, forceOffline = false): Promise<TontineCollection> {
-    if (this.syncEngine) {
+    if (this.syncEngine?.isV2Available) {
       const localCol = await this.persistCollection(collection, false);
       const outcome = await this.syncEngine.enqueueAfterLocalWrite({
         mutation: {
@@ -176,7 +176,7 @@ export class TontineWriteService {
       forceOffline
     });
     try {
-      if (this.syncEngine) {
+      if (this.syncEngine?.isV2Available) {
         const localDelivery = await this.persistDelivery(params, false);
         const outcome = await this.syncEngine.enqueueAfterLocalWrite({
           mutation: {
@@ -245,7 +245,7 @@ export class TontineWriteService {
       forceOffline
     });
     try {
-      if (this.syncEngine) {
+      if (this.syncEngine?.isV2Available) {
         const localDelivery = await this.persistMarkDelivered(params, false);
         const outcome = await this.syncEngine.enqueueAfterLocalWrite({
           mutation: {
