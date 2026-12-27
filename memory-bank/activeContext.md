@@ -4,11 +4,16 @@ Arrêt au **2026-12-27** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **3.33.2** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.52.0** (`1.63.0` sur `main`, Flyway `V134`, 22 modules Modulith) — Mobile **3.12.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2, SQLite `v53`) — Espace client **0.26.2** (2026-12-23).
+- Frontend **3.33.2** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.52.1** (`1.63.0` sur `main`, Flyway `V134`, 22 modules Modulith) — Mobile **3.12.0** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2, SQLite `v53`) — Espace client **0.26.2** (2026-12-23).
 
 ## Travail en cours
 
-- **Mobile Sync Engine v2 — Lot 5 livré : Unification Chef de Recouvrement RM (2026-12-27, Backend `2.52.0`, Mobile `3.12.0`)** :
+- **Optimisation CI Backend & correctif Docker AOT (2026-12-27, branche `perf/backend-ci-and-aot-fix`, Backend `2.52.1`)** :
+  - `SchedulingConfiguration` : désactivation de l'exécution des tâches périodiques/différées après arrêt (`setRemoveOnCancelPolicy(true)`, `setContinueExistingPeriodicTasksAfterShutdownPolicy(false)`, `setExecuteExistingDelayedTasksAfterShutdownPolicy(false)`) et délai d'attente configurable `app.scheduling.await-termination-seconds` (`30` par défaut, `0` en profil `test`) — supprime le blocage de **60 s × 5 + 31 s (~5 min 30 s)** sur chaque arrêt de contexte Spring (`@DirtiesContext` + shutdown JVM).
+  - `resolve-backend-test-filter.py` : ignore les modifications de `backend/pom.xml` limitées au `<version>` racine (comparaison XML), réactivant le mode sélectif Spring Modulith sur les PR modulaires.
+  - `ci-backend.yml` + profil Maven `ci-merge-jacoco` : exécution parallèle `unit-and-arch-tests` (tests d'architecture sans agent JaCoCo : `ModularityTests` 78 s → 12,6 s) et `integration-tests`, puis fusion JaCoCo + `verify` + Docker dans `build-backend`.
+  - `ParameterInitializer` + `backend/Dockerfile` : garde `if (!isInitEnabled()) return;` avant `ClusterInitLock` + flags AOT (`-Dspring.session.store-type=none`, `-Dsecurity.auth.mode=JWT`, exclusion `JdbcSessionRepositoryAutoConfiguration` et `PgVectorStoreAutoConfiguration`) — cache AOT Java 25 généré sans erreur (exit 0).
+- **Mobile Sync Engine v2 — Lot 5 livré & fusionné PR #406 : Unification Chef de Recouvrement RM (2026-12-27, Backend `2.52.0`, Mobile `3.12.0`)** :
   - **Backend (`RmMobileSyncPushHandler` dans `mobilesync`, dépendance Modulith `carnet` ajoutée sans cycle)** : prise en charge des 8 opérations RM (`RM_COLLECTOR_ASSIGN`, `RM_CLIENT_CONTACT`, `RM_CREDIT_FIELD_CONTROL`, `RM_TONTINE_FIELD_CONTROL`, `RM_TONTINE_CARNET_VERIFICATION`, `RM_CREDIT_CARNET_VERIFICATION`, `RM_SOCIETY_SHARE`, `RM_CLOSE_CREDIT`) dans `POST /api/v2/mobile/sync/push` avec transactions isolées `REQUIRES_NEW`, contrôles RBAC stricts (`FORBIDDEN`), et restitution du payload canonique serveur lors des rejeux idempotents (`mobile_mutation_receipt`).
   - **Mobile (`RmSyncV2BridgeService`)** : raccordement des 8 services d'écriture RM et de `RmPendingSyncCoordinator` sur `sync_outbox` + push batch ordonné en un seul lot (repli v1 transparent sur HTTP 404), préservant `RmOfflinePack`, journaux, badges et snapshots `rm-queue-snapshot.json`. Écran `SyncErrorListPage` enrichi (libellés `RM_*` + relance via `RmPendingSyncCoordinator`).
   - **Tests & docs** : `RmMobileSyncPushHandlerTest`, `ModularityTests` (22 modules, 0 cycle), `rm-sync-v2-bridge.service.spec.ts`, `rm-pending-sync.coordinator.spec.ts`, spec Full-System `mobile/e2e/system/05-rm-sync-v2-unified-outbox.spec.ts`, guide RM (`recovery-manager/mobile.md`) + index RAG régénéré.

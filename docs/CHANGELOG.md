@@ -9,6 +9,14 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Docs & Infra — 2026-12-27
+
+### Modifié
+- **CI Backend (`.github/workflows/ci-backend.yml`, `.github/scripts/resolve-backend-test-filter.py`, `backend/pom.xml`)** :
+  - Un simple bump de `<version>` racine dans `backend/pom.xml` (exigé par le changelog) ne court-circuite plus le mode sélectif Spring Modulith sur les PR modulaires (comparaison XML sans `<project><version>`).
+  - En mode `full`, la CI exécute désormais en parallèle `unit-and-arch-tests` (tests unitaires sous JaCoCo + `ModularityTests`/`SystemClockUsageTest`/`ScheduledJobsLockTest` sans agent JaCoCo : ~12,6 s au lieu de 78 s) et `integration-tests`, puis fusionne les `.exec` via le profil Maven `ci-merge-jacoco` avant `verify` (rapports + quality gates JaCoCo conservés à l'identique) et le build Docker.
+- **Docker Backend (`backend/Dockerfile`)** : pré-entraînement du cache AOT Java 25 (`-XX:AOTCacheOutput`) stabilisé sans base active (`-Dspring.session.store-type=none`, `-Dsecurity.auth.mode=JWT`, exclusion AOT de `JdbcSessionRepositoryAutoConfiguration` et `PgVectorStoreAutoConfiguration`).
+
 ## Docs & Infra — 2026-12-24
 
 ### Modifié
@@ -39,6 +47,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
+
+## Backend — [2.52.1] — 2026-12-27
+
+### Fixed
+
+- **Arrêt propre du scheduler (`SchedulingConfiguration`)** : désactive l'exécution des tâches périodiques et différées après `shutdown()` (`setRemoveOnCancelPolicy(true)`, `setContinueExistingPeriodicTasksAfterShutdownPolicy(false)`, `setExecuteExistingDelayedTasksAfterShutdownPolicy(false)`) et expose `app.scheduling.await-termination-seconds` (`30` par défaut, `0` en profil `test`). Supprime le blocage de **60 s** à chaque fermeture de contexte Spring (`@DirtiesContext` en CI et redémarrages en production).
+- **Initialisation paramètres sans base active (`ParameterInitializer`)** : vérifie `parameterProperties.isInitEnabled()` avant d'acquérir le verrou consultatif Postgres `ClusterInitLock`, débloquant le pré-entraînement du cache AOT Java 25 dans `backend/Dockerfile`.
 
 ## Backend — [2.52.0] — 2026-12-27
 

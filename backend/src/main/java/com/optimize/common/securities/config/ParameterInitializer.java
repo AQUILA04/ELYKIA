@@ -19,25 +19,25 @@ public class ParameterInitializer {
 
     @PostConstruct
     public void init() {
+        if (!parameterProperties.isInitEnabled()) {
+            log.info("Parameter initialization is disabled.");
+            return;
+        }
         clusterInitLock.run(() -> {
-            if (parameterProperties.isInitEnabled()) {
-                log.info("Initializing parameters...");
-                for (ParameterProperties.ParameterData data : parameterProperties.getInitData()) {
-                    if (parameterRepository.findByKey(data.getKey()).isEmpty()) {
-                        Parameter parameter = new Parameter();
-                        parameter.setKey(data.getKey());
-                        parameter.setValue(data.getValue());
-                        parameter.setDescription(data.getDescription());
-                        parameterRepository.save(parameter);
-                        log.info("Parameter created: {}", data.getKey());
-                    } else {
-                        log.debug("Parameter already exists: {}", data.getKey());
-                    }
+            log.info("Initializing parameters...");
+            for (ParameterProperties.ParameterData data : parameterProperties.getInitData()) {
+                if (parameterRepository.findByKey(data.getKey()).isEmpty()) {
+                    Parameter parameter = new Parameter();
+                    parameter.setKey(data.getKey());
+                    parameter.setValue(data.getValue());
+                    parameter.setDescription(data.getDescription());
+                    parameterRepository.save(parameter);
+                    log.info("Parameter created: {}", data.getKey());
+                } else {
+                    log.debug("Parameter already exists: {}", data.getKey());
                 }
-                log.info("Parameter initialization completed.");
-            } else {
-                log.info("Parameter initialization is disabled.");
             }
+            log.info("Parameter initialization completed.");
         });
     }
 }
