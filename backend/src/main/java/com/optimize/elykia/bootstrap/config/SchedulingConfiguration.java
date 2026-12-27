@@ -1,5 +1,6 @@
 package com.optimize.elykia.bootstrap.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.TaskScheduler;
@@ -13,6 +14,13 @@ import org.springframework.scheduling.config.ScheduledTaskRegistrar;
 @Configuration
 public class SchedulingConfiguration implements SchedulingConfigurer {
 
+    private final int awaitTerminationSeconds;
+
+    public SchedulingConfiguration(
+            @Value("${app.scheduling.await-termination-seconds:30}") int awaitTerminationSeconds) {
+        this.awaitTerminationSeconds = Math.max(0, awaitTerminationSeconds);
+    }
+
     @Override
     public void configureTasks(ScheduledTaskRegistrar taskRegistrar) {
         taskRegistrar.setScheduler(taskScheduler());
@@ -23,8 +31,11 @@ public class SchedulingConfiguration implements SchedulingConfigurer {
         ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
         scheduler.setPoolSize(4);
         scheduler.setThreadNamePrefix("elykia-scheduler-");
-        scheduler.setAwaitTerminationSeconds(60);
-        scheduler.setWaitForTasksToCompleteOnShutdown(true);
+        scheduler.setRemoveOnCancelPolicy(true);
+        scheduler.setContinueExistingPeriodicTasksAfterShutdownPolicy(false);
+        scheduler.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
+        scheduler.setWaitForTasksToCompleteOnShutdown(awaitTerminationSeconds > 0);
+        scheduler.setAwaitTerminationSeconds(awaitTerminationSeconds);
         scheduler.initialize();
         return scheduler;
     }

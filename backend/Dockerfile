@@ -30,6 +30,7 @@ RUN java -Djarmode=tools -jar /tmp/app.jar extract --destination /app \
         -Dspring.context.exit=onRefresh \
         -Dspring.profiles.active=prod \
         -Dspring.flyway.enabled=false \
+        -Dspring.session.store-type=none \
         -Dspring.jpa.hibernate.ddl-auto=none \
         -Dspring.jpa.properties.hibernate.boot.allow_jdbc_metadata_access=false \
         -Dspring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect \
@@ -39,9 +40,11 @@ RUN java -Djarmode=tools -jar /tmp/app.jar extract --destination /app \
         -Dspring.datasource.hikari.initialization-fail-timeout=-1 \
         -Dspring.datasource.hikari.minimum-idle=0 \
         -Dapp.security.parameter.init-enabled=false \
+        -Dsecurity.auth.mode=JWT \
         -Doptimize.notification.hub.enabled=false \
         -Delykia.ai.enabled=false \
-        -Dbezkoder.app.jwtSecret=aot-training-secret-key-at-least-64-characters-long-for-hs512-validation \
+        -Dspring.autoconfigure.exclude=org.springframework.boot.security.oauth2.server.authorization.autoconfigure.servlet.OAuth2AuthorizationServerAutoConfiguration,org.springframework.boot.security.oauth2.server.authorization.autoconfigure.servlet.OAuth2AuthorizationServerJwtAutoConfiguration,org.springframework.boot.security.oauth2.server.resource.autoconfigure.OAuth2ResourceServerAutoConfiguration,org.springframework.boot.security.oauth2.server.resource.autoconfigure.web.OAuth2ResourceServerWebSecurityAutoConfiguration,org.springframework.ai.model.session.jdbc.autoconfigure.JdbcSessionRepositoryAutoConfiguration,org.springframework.ai.vectorstore.pgvector.autoconfigure.PgVectorStoreAutoConfiguration \
+        -Dbezkoder.app.jwtSecret=YW90LXRyYWluaW5nLXNlY3JldC1rZXktYXQtbGVhc3QtNjQtYnl0ZXMtbG9uZy1mb3ItaHM1MTItdmFsaWRhdGlvbg== \
         -Dminio.access-key=aot \
         -Dminio.secret-key=aot \
         -jar /app/app.jar \

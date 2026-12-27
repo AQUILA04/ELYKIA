@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>com.optimize.elykia</groupId>
 	<artifactId>optimize-elykia-core</artifactId>
-	<version>2.51.0</version>
+	<version>2.51.1</version>
 	<name>optimize-elykia-core</name>
 	<description>Gestion des crédits et tontines</description>
 	<url/>
@@ -513,5 +513,40 @@
             </plugin>
 		</plugins>
 	</build>
+
+	<profiles>
+		<profile>
+			<id>ci-merge-jacoco</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.jacoco</groupId>
+						<artifactId>jacoco-maven-plugin</artifactId>
+						<version>${jacoco.version}</version>
+						<executions>
+							<execution>
+								<id>merge-ci-jacoco</id>
+								<phase>prepare-package</phase>
+								<goals>
+									<goal>merge</goal>
+								</goals>
+								<configuration>
+									<fileSets>
+										<fileSet>
+											<directory>${project.build.directory}/jacoco-parts</directory>
+											<includes>
+												<include>**/*.exec</include>
+											</includes>
+										</fileSet>
+									</fileSets>
+									<destFile>${project.build.directory}/jacoco.exec</destFile>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 
 </project>

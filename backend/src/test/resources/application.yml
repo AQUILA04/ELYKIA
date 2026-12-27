@@ -48,6 +48,8 @@ elykia:
 
 app:
   folder: /tmp/elykia-test/operations/
+  scheduling:
+    await-termination-seconds: 0
   credit:
     dividend: 6
   security:

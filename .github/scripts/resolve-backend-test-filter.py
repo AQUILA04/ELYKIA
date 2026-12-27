@@ -21,6 +21,7 @@ import os
 import re
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
 
 MODULE_ROOTS = [
     ("backend/src/main/java/com/optimize/common", "com.optimize.common"),
@@ -32,6 +33,7 @@ TEST_ROOTS = [
 ]
 FULL_THRESHOLD_MODULES = 12
 RAG_INDEX_PATH = "backend/src/main/resources/ai/user-guide-index.json"
+BACKEND_POM_PATH = "backend/pom.xml"
 
 
 def load_module_graph():
@@ -84,7 +86,56 @@ def get_changed_files(base_sha, head_sha):
     return [line.strip() for line in out.splitlines() if line.strip()]
 
 
-def evaluate(changed_files):
+def _local_tag(tag):
+    return tag.rsplit("}", 1)[-1] if "}" in tag else tag
+
+
+def _xml_signature_without_project_version(xml_text):
+    root = ET.fromstring(xml_text)
+    if _local_tag(root.tag) != "project":
+        return None
+    direct_versions = [c for c in list(root) if _local_tag(c.tag) == "version"]
+    if len(direct_versions) != 1:
+        return None
+    root.remove(direct_versions[0])
+
+    def _sig(elem):
+        return (
+            elem.tag,
+            tuple(sorted(elem.attrib.items())),
+            (elem.text or "").strip(),
+            tuple(_sig(child) for child in elem),
+        )
+
+    return _sig(root)
+
+
+def is_pom_version_only_change(base_sha, head_sha):
+    """Return True iff backend/pom.xml changed ONLY its top-level <project><version>."""
+    if not base_sha or not head_sha:
+        return False
+    try:
+        base_xml = subprocess.check_output(
+            ["git", "show", f"{base_sha}:{BACKEND_POM_PATH}"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
+        head_xml = subprocess.check_output(
+            ["git", "show", f"{head_sha}:{BACKEND_POM_PATH}"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
+    except subprocess.CalledProcessError:
+        return False
+    try:
+        base_sig = _xml_signature_without_project_version(base_xml)
+        head_sig = _xml_signature_without_project_version(head_xml)
+    except ET.ParseError:
+        return False
+    return base_sig is not None and base_sig == head_sig
+
+
+def evaluate(changed_files, base_sha="", head_sha=""):
     mod_to_pkg, rev = load_module_graph()
     backend_files = [
         f for f in changed_files
@@ -110,13 +161,16 @@ def evaluate(changed_files):
         # Guide RAG index is regenerated with user-guide/; it is not API code.
         if path == RAG_INDEX_PATH:
             continue
+        # Mandatory project <version> bump alone must not disable PR selective tests.
+        if path == BACKEND_POM_PATH and is_pom_version_only_change(base_sha, head_sha):
+            continue
         mod = extract_module(path, mod_to_pkg)
         if mod is None:
             return "full", "", dockerfile_changed, f"cross-cutting file changed: {path}"
         touched_mods.add(mod)
 
     if not touched_mods:
-        return "selective", "com.optimize.elykia.ModularityTests", dockerfile_changed, "docs-only backend change"
+        return "selective", "com.optimize.elykia.ModularityTests", dockerfile_changed, "docs/version-only backend change"
 
     impacted = downstream_closure(touched_mods, rev)
     if len(impacted) >= FULL_THRESHOLD_MODULES:
@@ -135,11 +189,11 @@ def evaluate(changed_files):
 
 
 def main():
+    base_sha = os.environ.get("BASE_SHA", "").strip()
+    head_sha = os.environ.get("HEAD_SHA", "HEAD").strip()
     if len(sys.argv) >= 2 and sys.argv[1] == "--files":
         changed_files = sys.argv[2:]
     else:
-        base_sha = os.environ.get("BASE_SHA", "").strip()
-        head_sha = os.environ.get("HEAD_SHA", "HEAD").strip()
         if not base_sha:
             print("BASE_SHA not provided; falling back to full suite", file=sys.stderr)
             print("mode=full")
@@ -148,7 +202,7 @@ def main():
             return
         changed_files = get_changed_files(base_sha, head_sha)
 
-    mode, test_filter, dockerfile_changed, reason = evaluate(changed_files)
+    mode, test_filter, dockerfile_changed, reason = evaluate(changed_files, base_sha=base_sha, head_sha=head_sha)
     print(f"Backend PR test resolution: mode={mode} ({reason})", file=sys.stderr)
     print(f"mode={mode}")
     print(f"test_filter={test_filter}")
