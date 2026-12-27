@@ -389,7 +389,7 @@ export class SyncEngineService {
         totalItems: 0,
         lastError: error?.message ?? String(error)
       });
-      this.log.error('[SyncEngine] Cycle failed', error);
+      void this.log.error('[SyncEngine] Cycle failed', error);
       return summary;
     }
   }

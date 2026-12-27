@@ -105,7 +105,7 @@ export class DatabaseService {
       try {
         await this.db.execute('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;');
       } catch (pragmaErr) {
-        this.log.log(`[DatabaseService] WAL pragma skipped: ${pragmaErr}`);
+        void this.log.log(`[DatabaseService] WAL pragma skipped: ${pragmaErr}`);
       }
     }
 
@@ -1124,10 +1124,10 @@ export class DatabaseService {
     try {
       if (sqlSet.length > 0) {
         await this.db.executeSet(sqlSet);
-        this.log.log(`Successfully upserted ${sqlSet.length} articles.`);
+        void this.log.log(`Successfully upserted ${sqlSet.length} articles.`);
       }
     } catch (error: any) {
-      this.log.log(`Failed to save articles in transaction. ${error.message}`);
+      void this.log.log(`Failed to save articles in transaction. ${error.message}`);
       console.error('Failed to save articles in transaction.', error);
       throw error;
     }

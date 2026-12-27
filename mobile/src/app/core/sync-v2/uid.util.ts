@@ -94,14 +94,11 @@ function randomUint16(): number {
 }
 
 function randomBytes(length: number): Uint8Array {
-  const arr = new Uint8Array(length);
-  if (typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.getRandomValues === 'function') {
-    globalThis.crypto.getRandomValues(arr);
-  } else {
-    for (let i = 0; i < length; i++) {
-      arr[i] = Math.floor(Math.random() * 256);
-    }
+  if (typeof globalThis.crypto === 'undefined' || typeof globalThis.crypto.getRandomValues !== 'function') {
+    throw new Error('Cryptographically secure random number generator (crypto.getRandomValues) is unavailable.');
   }
+  const arr = new Uint8Array(length);
+  globalThis.crypto.getRandomValues(arr);
   return arr;
 }
 

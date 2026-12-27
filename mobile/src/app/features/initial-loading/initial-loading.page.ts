@@ -152,7 +152,7 @@ export class InitialLoadingPage implements OnInit, OnDestroy {
             setTimeout(() => {
               this.showCompletionMessage = true;
               setTimeout(() => {
-                this.router.navigateByUrl('/tabs', { replaceUrl: true });
+                void this.router.navigateByUrl('/tabs', { replaceUrl: true });
               }, 600);
             }, 300);
             return;
@@ -162,11 +162,11 @@ export class InitialLoadingPage implements OnInit, OnDestroy {
           const status = v2Err?.status;
           // Si le backend ne supporte pas encore /api/v2/mobile/sync (404), repli transparent sur legacy
           if (status !== 404) {
-            this.log.error('[InitialLoadingPage] Sync Engine v2 failed', v2Err);
-            this.presentErrorAlert(`Erreur lors de l'initialisation : ${v2Err?.message || 'Erreur inconnue'}`);
+            void this.log.error('[InitialLoadingPage] Sync Engine v2 failed', v2Err);
+            await this.presentErrorAlert(`Erreur lors de l'initialisation : ${v2Err?.message || 'Erreur inconnue'}`);
             return;
           }
-          this.log.log('[InitialLoadingPage] Sync Engine v2 non disponible (404), repli sur initialisation legacy');
+          void this.log.log('[InitialLoadingPage] Sync Engine v2 non disponible (404), repli sur initialisation legacy');
         }
       }
     }

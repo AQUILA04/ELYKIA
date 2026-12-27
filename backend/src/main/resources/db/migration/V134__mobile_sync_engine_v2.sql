@@ -169,7 +169,7 @@ BEGIN
     IF p_entity_uid IS NULL OR p_entity_id IS NULL THEN
         RETURN;
     END IF;
-    IF p_scope_type <> 'GLOBAL' AND (p_scope_key IS NULL OR trim(p_scope_key) = '') THEN
+    IF p_scope_type <> 'GLOBAL' AND (p_scope_key IS NULL OR length(trim(p_scope_key)) = 0) THEN
         RETURN;
     END IF;
 
@@ -482,7 +482,7 @@ BEGIN
 
     IF TG_OP = 'DELETE' THEN
         v_old_json := to_jsonb(OLD);
-        v_old_com := COALESCE(v_old_json->>v_com_col, CASE WHEN v_fallback <> '' THEN v_old_json->>v_fallback ELSE NULL END);
+        v_old_com := COALESCE(v_old_json->>v_com_col, CASE WHEN length(v_fallback) > 0 THEN v_old_json->>v_fallback ELSE NULL END);
         PERFORM public.elykia_emit_sync_event(
             v_entity_type, (v_old_json->>'sync_uid')::UUID, v_old_json->>'id', 'COMMERCIAL', v_old_com, 'DELETE'
         );
@@ -492,12 +492,12 @@ BEGIN
     v_new_json := to_jsonb(NEW);
     v_uid := (v_new_json->>'sync_uid')::UUID;
     v_id  := v_new_json->>'id';
-    v_new_com := COALESCE(v_new_json->>v_com_col, CASE WHEN v_fallback <> '' THEN v_new_json->>v_fallback ELSE NULL END);
+    v_new_com := COALESCE(v_new_json->>v_com_col, CASE WHEN length(v_fallback) > 0 THEN v_new_json->>v_fallback ELSE NULL END);
     v_op := CASE WHEN upper(COALESCE(v_new_json->>'visibility', 'ENABLED')) = 'DELETED' THEN 'DELETE' ELSE 'UPSERT' END;
 
     IF TG_OP = 'UPDATE' THEN
         v_old_json := to_jsonb(OLD);
-        v_old_com := COALESCE(v_old_json->>v_com_col, CASE WHEN v_fallback <> '' THEN v_old_json->>v_fallback ELSE NULL END);
+        v_old_com := COALESCE(v_old_json->>v_com_col, CASE WHEN length(v_fallback) > 0 THEN v_old_json->>v_fallback ELSE NULL END);
         IF v_old_com IS NOT NULL AND v_old_com IS DISTINCT FROM v_new_com THEN
             PERFORM public.elykia_emit_sync_event(v_entity_type, v_uid, v_id, 'COMMERCIAL', v_old_com, 'DELETE');
         END IF;
