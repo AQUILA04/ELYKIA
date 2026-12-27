@@ -12,7 +12,7 @@ import {
 import { SyncOutboxRepository } from './sync-outbox.repository';
 import { generateUuidV7 } from './uid.util';
 
-const ENTITY_TABLE_MAP: Record<SyncEntityType, string> = {
+const ENTITY_TABLE_MAP: Partial<Record<SyncEntityType, string>> = {
   PARAMETER: 'parameters',
   ARTICLE: 'articles',
   LOCALITY: 'localities',
@@ -592,6 +592,8 @@ export class SyncApplierService {
         }
         return stmts;
       }
+      default:
+        return [];
     }
   }
 

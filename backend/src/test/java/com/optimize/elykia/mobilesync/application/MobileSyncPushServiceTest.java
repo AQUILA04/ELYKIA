@@ -113,7 +113,8 @@ class MobileSyncPushServiceTest {
                 clientReliquatService,
                 tontineService,
                 tontineDeliveryService,
-                societyShareAdjustmentService
+                societyShareAdjustmentService,
+                null
         );
     }
 

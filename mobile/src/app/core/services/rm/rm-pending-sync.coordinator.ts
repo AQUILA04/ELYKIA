@@ -14,6 +14,7 @@ import { RmFieldControlSyncService } from './rm-field-control-sync.service';
 import { RmPendingQueuesService } from './rm-pending-queues.service';
 import { RmTontineFieldControlSyncService } from './rm-tontine-field-control-sync.service';
 import { RmSocietyShareSyncService } from './rm-society-share-sync.service';
+import { RmSyncV2BridgeService } from './rm-sync-v2-bridge.service';
 
 interface SyncWaveResult {
   synced: number;
@@ -61,7 +62,8 @@ export class RmPendingSyncCoordinator {
     private readonly carnetSync: RmCarnetVerificationSyncService,
     private readonly creditCarnetSync: RmCreditCarnetVerificationSyncService,
     private readonly closeSync: RmCloseSyncService,
-    @Optional() private readonly societyShareSync?: RmSocietyShareSyncService
+    @Optional() private readonly societyShareSync?: RmSocietyShareSyncService,
+    @Optional() private readonly syncV2Bridge?: RmSyncV2BridgeService
   ) {}
 
   /** À appeler une fois au démarrage de l'application. */
@@ -134,8 +136,19 @@ export class RmPendingSyncCoordinator {
     return { status: 'done', synced: wave.synced, failed: wave.failed, remaining };
   }
 
-  /** Chaque file est isolée : l'échec de l'une n'empêche pas l'envoi des autres. */
+  /**
+   * Lot 5 : envoie d'abord toutes les files RM en un seul lot idempotent via Sync Engine v2
+   * (`sync_outbox` + `/api/v2/mobile/sync/push`). Si le serveur ne supporte pas encore l'API v2
+   * (404), repli transparent sur les 8 services v1 isolés.
+   */
   private async sendEverything(): Promise<SyncWaveResult> {
+    if (this.syncV2Bridge?.isV2Available) {
+      const v2Result = await this.syncV2Bridge.flushPendingBatch();
+      if (v2Result !== null) {
+        return v2Result;
+      }
+    }
+
     const steps: Array<[string, () => Promise<SyncWaveResult>]> = [
       ['transferts', () => this.assignSync.syncPending()],
       ['contacts', () => this.contactSync.syncPending()],

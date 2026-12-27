@@ -16,6 +16,7 @@
                 "inventory",
                 "sale",
                 "tontine",
+                "carnet",
                 "commercialstock :: api"
         }
 )

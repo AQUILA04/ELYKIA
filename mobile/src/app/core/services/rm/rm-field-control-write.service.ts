@@ -1,10 +1,12 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import { OnlineFirstWriteCoordinator } from '../online-first-write.coordinator';
 import { AuthService } from '../auth.service';
 import { RmFieldControlApiService } from './rm-field-control-api.service';
 import { RmFieldControlQueueService } from './rm-field-control-queue.service';
 import { RmScopeService } from './rm-scope.service';
+import { RmSyncV2BridgeService } from './rm-sync-v2-bridge.service';
 import {
+  RmFieldControlDto,
   RmFieldControlOp,
   RmFieldControlRequest,
   RmFieldControlResult,
@@ -21,11 +23,50 @@ export class RmFieldControlWriteService {
     private readonly api: RmFieldControlApiService,
     private readonly queue: RmFieldControlQueueService,
     private readonly scope: RmScopeService,
-    private readonly auth: AuthService
+    private readonly auth: AuthService,
+    @Optional() private readonly syncV2Bridge?: RmSyncV2BridgeService
   ) {}
 
   async create(request: RmFieldControlRequest): Promise<RmFieldControlResult> {
     const op = this.buildOp(request);
+
+    if (this.syncV2Bridge?.isV2Available) {
+      const outcome = await this.syncV2Bridge.enqueueAndTryPush<RmFieldControlDto>({
+        aggregateType: 'RM_CREDIT_FIELD_CONTROL',
+        operation: 'CREATE',
+        localId: op.localId,
+        forceOffline: request.forceOffline === true,
+        payload: {
+          creditId: op.creditId,
+          reference: op.reference,
+          notebookTotalAmount: op.notebookTotalAmount,
+          note: op.note,
+          observedAt: op.observedAt
+        }
+      });
+      if (outcome.status !== 'v2_unavailable') {
+        const dto = outcome.serverPayload;
+        const isOnline = outcome.status === 'online';
+        const saved: RmFieldControlOp = isOnline && dto
+          ? {
+              ...op,
+              systemTotalAmountPaid: dto.systemTotalAmountPaid ?? op.systemTotalAmountPaid,
+              differenceAmount: dto.differenceAmount ?? op.differenceAmount,
+              status: (dto.status as RmFieldControlStatus) || op.status,
+              isSync: true,
+              lastError: null
+            }
+          : { ...op, isSync: isOnline, lastError: null };
+        await this.queue.upsert(saved);
+        await this.applyPackMutation(
+          saved,
+          isOnline && dto
+            ? { ecartDecisionStatus: dto.ecartDecisionStatus, modifiable: dto.modifiable }
+            : undefined
+        );
+        return { op: saved, mode: outcome.status };
+      }
+    }
 
     const result = await this.coordinator.executeWrite({
       entityLabel: `RmFieldControl:${op.creditId}`,
