@@ -20,8 +20,12 @@ export class ParameterRepository extends BaseRepository<Parameter, string> {
         }
 
         const query = `
-            INSERT OR REPLACE INTO parameters (key, value, description, syncDate)
+            INSERT INTO parameters (key, value, description, syncDate)
             VALUES (?, ?, ?, ?)
+            ON CONFLICT(key) DO UPDATE SET
+                value = excluded.value,
+                description = excluded.description,
+                syncDate = excluded.syncDate
         `;
 
         const set: capSQLiteSet[] = entities.map(p => ({

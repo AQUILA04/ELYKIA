@@ -23,11 +23,8 @@ import { FinancialWriteGuardService } from '../daily-consent/financial-write-gua
 import { notifyRmDataRestored } from './rm/rm-data-restored';
 import { rmSqliteDdl, withRmBackupTables } from './rm/rm-sqlite.tables';
 import { hasPersistableTontineDeliveryId } from '../utils/tontine-delivery-status.util';
-
-interface DbRowWithHash {
-  id: any;
-  syncHash: string;
-}
+import { SYNCED_LOCAL_TABLES, syncV2SqliteDdl } from '../sync-v2/sync-v2-sqlite.schema';
+import { buildGuardedUpsert } from '../sync-v2/guarded-upsert.util';
 @Injectable({
   providedIn: 'root'
 })
@@ -103,16 +100,25 @@ export class DatabaseService {
     this.db = await this.openOrCreateConnection();
     await this.db.open();
 
+    const isWeb = Capacitor.getPlatform() === 'web';
+    if (!isWeb) {
+      try {
+        await this.db.execute('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;');
+      } catch (pragmaErr) {
+        void this.log.log(`[DatabaseService] WAL pragma skipped: ${pragmaErr}`);
+      }
+    }
+
     // 1. Créer les tables pour s'assurer qu'elles existent pour les nouveaux utilisateurs
     await this.createTables();
     await this.ensureTontineSessionColumns();
+    await this.ensureSyncV2Columns();
 
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 52; // v52 : article d'origine des lignes substituées
+    const targetVersion = 53; // v53 : Mobile Sync Engine v2 (sync_uid, sync_outbox, sync_cursors, GuardedUpsert)
     const dbVersion = currentVersion.version ?? 2;
-    const isWeb = Capacitor.getPlatform() === 'web';
 
     console.log('=== DATABASE VERSION CHECK ===');
     console.log('Current DB version:', dbVersion);
@@ -169,17 +175,6 @@ export class DatabaseService {
       throw new Error('Database not initialized');
     }
     return await this.db.run(sql, params);
-  }
-
-  private generateHash(data: any, keysToInclude: string[]): string {
-    const filteredData = keysToInclude.sort().reduce(
-      (obj: { [key: string]: any }, key) => {
-        obj[key] = data[key];
-        return obj;
-      },
-      {}
-    );
-    return btoa(JSON.stringify(filteredData));
   }
 
   private async createTables(): Promise<void> {
@@ -1021,7 +1016,7 @@ export class DatabaseService {
             commercialUsername TEXT NOT NULL
         );
     `;
-    await this.db?.execute(createTables + rmSqliteDdl());
+    await this.db?.execute(createTables + rmSqliteDdl() + syncV2SqliteDdl());
   }
 
   private async verifyTables(): Promise<void> {
@@ -1075,112 +1070,64 @@ export class DatabaseService {
       this.log.log('Database not initialized.');
       throw new Error('Database not initialized.');
     }
+    if (!articles || articles.length === 0) {
+      return;
+    }
 
-    const keysToInclude = [
-      'id', 'name', 'commercialName', 'creditSalePrice', 'sellingPrice', 'stockQuantity',
-      'warehouseOnHandQuantity', 'warehouseReservedQuantity', 'warehouseAvailableQuantity', 'state'
-    ];
-
-    const existingRows = await this.db.query('SELECT id, syncHash, state FROM articles');
-    const existingArticleMap = new Map<string, { syncHash: string; state: string | null }>(
-      existingRows.values?.map(row => [String(row.id), { syncHash: row.syncHash, state: row.state ?? null }]) ?? []
-    );
-
-    const articlesToInsert: any[][] = [];
-    const articlesToUpdate: any[][] = [];
-
+    const sqlSet: capSQLiteSet[] = [];
     const processedIds = new Set<string>();
-
     const now = new Date().toISOString();
 
     for (const article of articles) {
       if (!article || article.id === undefined || article.id === null) {
-        this.log.log(`Skipping article with no ID: ${JSON.stringify(article)}`);
         continue;
       }
-
       const articleIdStr = String(article.id);
-
       if (processedIds.has(articleIdStr)) {
-        this.log.log(`ID déjà traité: ${articleIdStr}`);
         continue;
       }
+      processedIds.add(articleIdStr);
 
-      const existing = existingArticleMap.get(articleIdStr);
-      const resolvedState = article.state || article.status || existing?.state || 'ENABLED';
-      const sellingPrice = article.sellingPrice ?? 0;
-      const warehouseOnHand = article.warehouseOnHandQuantity ?? 0;
-      const warehouseReserved = article.warehouseReservedQuantity ?? 0;
-      const warehouseAvailable = article.warehouseAvailableQuantity ?? 0;
-      const articleForHash = {
-        ...article,
-        id: articleIdStr,
-        state: resolvedState,
-        sellingPrice,
-        warehouseOnHandQuantity: warehouseOnHand,
-        warehouseReservedQuantity: warehouseReserved,
-        warehouseAvailableQuantity: warehouseAvailable
-      };
-      const newHash = this.generateHash(articleForHash, keysToInclude);
-      const isExisting = !!existing;
-      const needsUpdate = isExisting && existing!.syncHash !== newHash;
-
-      if (needsUpdate) {
-        const updateParams = [
-          article.name, article.commercialName, article.marque, article.model,
-          article.type, article.creditSalePrice, sellingPrice, article.stockQuantity,
-          warehouseOnHand, warehouseReserved, warehouseAvailable, resolvedState,
-          1, now, newHash, articleIdStr
-        ];
-        articlesToUpdate.push(updateParams);
-        processedIds.add(articleIdStr);
-      } else if (!isExisting) {
-        const insertParams = [
-          articleIdStr, article.name, article.commercialName, article.marque,
-          article.model, article.type, article.creditSalePrice, sellingPrice,
-          article.stockQuantity, warehouseOnHand, warehouseReserved, warehouseAvailable,
-          resolvedState, 1, now, newHash
-        ];
-        articlesToInsert.push(insertParams);
-        processedIds.add(articleIdStr);
-      }
+      const resolvedState = article.state || article.status || 'ENABLED';
+      sqlSet.push(buildGuardedUpsert({
+        table: 'articles',
+        pkColumn: 'id',
+        columns: [
+          'id', 'name', 'commercialName', 'marque', 'model', 'type',
+          'creditSalePrice', 'sellingPrice', 'stockQuantity',
+          'warehouseOnHandQuantity', 'warehouseReservedQuantity', 'warehouseAvailableQuantity',
+          'state', 'isSync', 'lastUpdate', 'serverSeq', 'syncState', 'deletedAt'
+        ],
+        values: [
+          articleIdStr,
+          article.name,
+          article.commercialName,
+          article.marque,
+          article.model,
+          article.type,
+          article.creditSalePrice,
+          article.sellingPrice ?? 0,
+          article.stockQuantity ?? 0,
+          article.warehouseOnHandQuantity ?? 0,
+          article.warehouseReservedQuantity ?? 0,
+          article.warehouseAvailableQuantity ?? 0,
+          resolvedState,
+          1,
+          now,
+          article.serverSeq ?? 0,
+          'SYNCED',
+          null
+        ]
+      }));
     }
 
     try {
-      if (articlesToUpdate.length > 0) {
-        const updateSet: capSQLiteSet[] = [];
-        const sql = `UPDATE articles SET
-                    name = ?, commercialName = ?, marque = ?, model = ?,
-                    type = ?, creditSalePrice = ?, sellingPrice = ?, stockQuantity = ?,
-                    warehouseOnHandQuantity = ?, warehouseReservedQuantity = ?, warehouseAvailableQuantity = ?,
-                    state = ?, isSync = ?, lastUpdate = ?, syncHash = ?
-                   WHERE id = ?`;
-        for (const params of articlesToUpdate) {
-          updateSet.push({ statement: sql, values: params });
-        }
-        await this.db.executeSet(updateSet);
-      }
-
-      if (articlesToInsert.length > 0) {
-        const insertSet: capSQLiteSet[] = [];
-        const sql = `INSERT INTO articles (
-                    id, name, commercialName, marque, model, type,
-                    creditSalePrice, sellingPrice, stockQuantity,
-                    warehouseOnHandQuantity, warehouseReservedQuantity, warehouseAvailableQuantity,
-                    state, isSync, lastUpdate, syncHash
-                   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-        for (const params of articlesToInsert) {
-          insertSet.push({ statement: sql, values: params });
-        }
-        await this.db.executeSet(insertSet);
-      }
-
-      const totalAffected = articlesToInsert.length + articlesToUpdate.length;
-      if (totalAffected > 0) {
-        this.log.log(`Successfully saved ${totalAffected} articles.`);
+      if (sqlSet.length > 0) {
+        await this.db.executeSet(sqlSet);
+        void this.log.log(`Successfully upserted ${sqlSet.length} articles.`);
       }
     } catch (error: any) {
-      this.log.log(`Failed to save articles in transaction. ${error.message}`);
+      void this.log.log(`Failed to save articles in transaction. ${error.message}`);
       console.error('Failed to save articles in transaction.', error);
       throw error;
     }
@@ -1255,27 +1202,26 @@ export class DatabaseService {
       console.error('Database not initialized.');
       return;
     }
-    const keysToInclude = ['id', 'username', 'firstname', 'lastname', 'gender', 'phone', 'email'];
-    const newHash = this.generateHash(commercial, keysToInclude);
-    const existingCommercial = await this.db.query(`SELECT syncHash FROM commercials WHERE id = ${commercial.id}`);
-    const existingHash = existingCommercial.values?.[0]?.syncHash;
-
-    if (existingHash !== undefined) {
-      if (existingHash !== newHash) {
-        const sql = `UPDATE commercials SET username = ?, fullName = ?, email = ?, phone = ?, profilePhoto = ?, isSync = 1, syncDate = ?, syncHash = ? WHERE id = ?`;
-        await this.db.run(sql, [commercial.username, `${commercial.firstname} ${commercial.lastname}`, commercial.email, commercial.phone, commercial.profil?.url, new Date().toISOString(), newHash, commercial.id]);
-      }
-    } else {
-      const existingCommercial = await this.db.query(`SELECT id FROM commercials WHERE id = ${commercial.id}`);
-      if (existingCommercial.values && existingCommercial.values.length > 0) {
-        const sql = `UPDATE commercials SET username = ?, fullName = ?, email = ?, phone = ?, profilePhoto = ?, isSync = 1, syncDate = ?, syncHash = ? WHERE id = ?`;
-        await this.db.run(sql, [commercial.username, `${commercial.firstname} ${commercial.lastname}`, commercial.email, commercial.phone, commercial.profil?.url, new Date().toISOString(), newHash, commercial.id]);
-      } else {
-        const sql = `INSERT INTO commercials (id, username, fullName, email, phone, profilePhoto, isSync, syncDate, syncHash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-        await this.db.run(sql, [commercial.id, commercial.username, `${commercial.firstname} ${commercial.lastname}`, commercial.email, commercial.phone, commercial.profil?.url, 1, new Date().toISOString(), newHash]);
-      }
-    }
-    console.log(`Upserted commercial ${commercial.username} to local database.`);
+    const now = new Date().toISOString();
+    const sql = `INSERT INTO commercials (id, username, fullName, email, phone, profilePhoto, isSync, syncDate)
+      VALUES (?, ?, ?, ?, ?, ?, 1, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        username = excluded.username,
+        fullName = excluded.fullName,
+        email = excluded.email,
+        phone = excluded.phone,
+        profilePhoto = excluded.profilePhoto,
+        isSync = 1,
+        syncDate = excluded.syncDate`;
+    await this.db.run(sql, [
+      commercial.id,
+      commercial.username,
+      `${commercial.firstname} ${commercial.lastname}`,
+      commercial.email,
+      commercial.phone,
+      commercial.profil?.url ?? null,
+      now
+    ]);
   }
 
   async saveDailyReport(reportData: any, commercialId: string): Promise<void> {
@@ -1388,22 +1334,15 @@ export class DatabaseService {
         throw new Error(errMsg);
       }
 
-      // 1. Supprimer les items existants pour cette distribution
-      sqlSet.push({
-        statement: 'DELETE FROM distribution_items WHERE distributionId = ?',
-        values: [distIdStr]
-      });
-
-      // 2. Insérer ou Remplacer la distribution
-      const sql = `INSERT OR REPLACE INTO distributions (
-        id, reference, creditId, totalAmount, dailyPayment, startDate, endDate, status,
-        clientId, commercialId, isLocal, isSync, syncDate, createdAt, syncHash,
-        articleCount, remainingAmount, paidAmount, advance, creditPurpose,
-        carnetVerified, carnetVerifiedAt, carnetVerifiedBy
-      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`;
-
-      sqlSet.push({
-        statement: sql,
+      sqlSet.push(buildGuardedUpsert({
+        table: 'distributions',
+        pkColumn: 'id',
+        columns: [
+          'id', 'reference', 'creditId', 'totalAmount', 'dailyPayment', 'startDate', 'endDate', 'status',
+          'clientId', 'commercialId', 'isLocal', 'isSync', 'syncDate', 'createdAt',
+          'articleCount', 'remainingAmount', 'paidAmount', 'advance', 'creditPurpose',
+          'carnetVerified', 'carnetVerifiedAt', 'carnetVerifiedBy', 'serverSeq', 'syncState', 'deletedAt'
+        ],
         values: [
           distIdStr,
           localDist.reference ?? null,
@@ -1419,7 +1358,6 @@ export class DatabaseService {
           localDist.isSync ? 1 : 0,
           now,
           localDist.createdAt ?? now,
-          null,
           localDist.articleCount ?? 0,
           localDist.remainingAmount ?? localDist.totalAmount ?? 0,
           localDist.paidAmount ?? 0,
@@ -1427,11 +1365,19 @@ export class DatabaseService {
           localDist.creditPurpose ?? null,
           localDist.carnetVerified ? 1 : 0,
           localDist.carnetVerifiedAt ?? null,
-          localDist.carnetVerifiedBy ?? null
+          localDist.carnetVerifiedBy ?? null,
+          (dist as any).serverSeq ?? 0,
+          localDist.isSync === false ? 'DIRTY_CREATE' : 'SYNCED',
+          null
         ]
+      }));
+
+      // Supprimer et réinsérer les items atomiquement dans le même executeSet
+      sqlSet.push({
+        statement: 'DELETE FROM distribution_items WHERE distributionId = ?',
+        values: [distIdStr]
       });
 
-      // 3. Insérer les items
       const itemSql = `INSERT INTO distribution_items (id, distributionId, articleId, quantity, unitPrice, totalPrice, substitutedFromArticleId) VALUES (?,?,?,?,?,?,?)`;
       for (const item of localDist.items) {
         sqlSet.push({
@@ -1451,42 +1397,14 @@ export class DatabaseService {
 
     if (sqlSet.length === 0) { return; }
 
-    // executeSet est transactionnel par défaut (transaction: true) dans @capacitor-community/sqlite.
-    // Tous les statements (DELETE + INSERT distribution + INSERT items) sont exécutés atomiquement.
     try {
       await this.db.executeSet(sqlSet);
       const msg = `Successfully saved ${distributions.length} distributions and their items.`;
       this.log.log(msg);
-      console.log(msg);
     } catch (error: any) {
       const errMsg = `Failed to save distributions and items in transaction: ${error.message || JSON.stringify(error)}`;
       this.log.log(errMsg);
       console.error(errMsg, error);
-
-      if (error?.message?.includes('FOREIGN KEY constraint failed')) {
-        try {
-          const articleIds = new Set<string>();
-          distributions.forEach(d => {
-            const localDist = DistributionMapper.toLocal(d);
-            localDist.items?.forEach(i => i.articleId && articleIds.add(String(i.articleId)));
-          });
-          if (articleIds.size > 0) {
-            const idsArr = Array.from(articleIds);
-            const placeholders = idsArr.map(() => '?').join(',');
-            const res = await this.db.query(`SELECT id FROM articles WHERE id IN (${placeholders})`, idsArr);
-            const foundIds = new Set((res.values || []).map(r => String(r.id)));
-            const missingIds = idsArr.filter(id => !foundIds.has(id));
-            if (missingIds.length > 0) {
-              const exactCause = `EXACT CAUSE: Missing article IDs in local DB: ${missingIds.join(', ')}`;
-              this.log.log(exactCause);
-              console.error(exactCause);
-            }
-          }
-        } catch (innerError) {
-          console.error('Failed to determine missing article IDs', innerError);
-        }
-      }
-
       throw error;
     }
   }
@@ -1495,65 +1413,29 @@ export class DatabaseService {
     if (!this.db) {
       throw new Error('Database not initialized.');
     }
+    if (!distributions || distributions.length === 0) {
+      return;
+    }
 
-    const keysToInclude = ['id', 'reference', 'totalAmount', 'dailyPayment', 'startDate', 'endDate', 'status'];
-
-    // **Amélioration : Forcer la conversion en String pour la robustesse**
-    const existingRows = await this.db.query('SELECT id, syncHash FROM distributions');
-    const existingDistributionMap = new Map<string, string>(
-      existingRows.values?.map(row => [String(row.id), row.syncHash]) ?? []
-    );
-
-    const distributionsToInsert: capSQLiteSet[] = []; // <-- Changer le type
-    const distributionsToUpdate: capSQLiteSet[] = []; // <-- Changer le type
+    const sqlSet: capSQLiteSet[] = [];
     const now = new Date().toISOString();
 
     for (const dist of distributions) {
       const localDist = DistributionMapper.toLocal(dist);
-      const distIdStr = String(localDist.id); // **Amélioration**
+      const distIdStr = String(localDist.id);
+      if (!distIdStr) { continue; }
 
-      if (!distIdStr) {
-        console.warn('Skipping distribution with no ID:', dist);
-        continue;
-      }
-
-      const newHash = this.generateHash(dist, keysToInclude);
-      const isExisting = existingDistributionMap.has(distIdStr); // **Amélioration**
-      const needsUpdate = isExisting && existingDistributionMap.get(distIdStr) !== newHash;
-
-      if (needsUpdate) {
-        const sql = `UPDATE distributions SET reference = ?, creditId = ?, totalAmount = ?, dailyPayment = ?, startDate = ?, endDate = ?, status = ?, clientId = ?, commercialId = ?, isLocal = ?, isSync = ?, syncDate = ?, createdAt = ?, syncHash = ?, articleCount = ?, remainingAmount = ?, paidAmount = ?, advance = ?, creditPurpose = ?, carnetVerified = ?, carnetVerifiedAt = ?, carnetVerifiedBy = ? WHERE id = ?`;
-        // **Amélioration : Paramètres robustes**
-        const updateParams = [
-          localDist.reference ?? null,
-          localDist.creditId ?? null,
-          localDist.totalAmount ?? 0,
-          localDist.dailyPayment ?? 0,
-          localDist.startDate ?? null,
-          localDist.endDate ?? null,
-          localDist.status ?? null,
-          localDist.clientId ?? null,
-          localDist.commercialId ?? null,
-          localDist.isLocal ? 1 : 0,
-          localDist.isSync ? 1 : 0,
-          now,
-          localDist.createdAt ?? now,
-          newHash,
-          localDist.articleCount ?? 0,
-          localDist.remainingAmount ?? localDist.totalAmount ?? 0,
-          localDist.paidAmount ?? 0,
-          localDist.advance ?? 0,
-          localDist.creditPurpose ?? null,
-          localDist.carnetVerified ? 1 : 0,
-          localDist.carnetVerifiedAt ?? null,
-          localDist.carnetVerifiedBy ?? null,
-          distIdStr
-        ];
-        distributionsToUpdate.push({ statement: sql, values: updateParams });
-
-      } else if (!isExisting) {
-        const sql = `INSERT INTO distributions (id, reference, creditId, totalAmount, dailyPayment, startDate, endDate, status, clientId, commercialId, isLocal, isSync, syncDate, createdAt, syncHash, articleCount, remainingAmount, paidAmount, advance, operationConsentCode, confirmedAmount, creditPurpose, carnetVerified, carnetVerifiedAt, carnetVerifiedBy) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-        const insertParams = [
+      sqlSet.push(buildGuardedUpsert({
+        table: 'distributions',
+        pkColumn: 'id',
+        columns: [
+          'id', 'reference', 'creditId', 'totalAmount', 'dailyPayment', 'startDate', 'endDate', 'status',
+          'clientId', 'commercialId', 'isLocal', 'isSync', 'syncDate', 'createdAt',
+          'articleCount', 'remainingAmount', 'paidAmount', 'advance',
+          'operationConsentCode', 'confirmedAmount', 'creditPurpose',
+          'carnetVerified', 'carnetVerifiedAt', 'carnetVerifiedBy', 'serverSeq', 'syncState', 'deletedAt'
+        ],
+        values: [
           distIdStr,
           localDist.reference ?? null,
           localDist.creditId ?? null,
@@ -1568,7 +1450,6 @@ export class DatabaseService {
           localDist.isSync ? 1 : 0,
           now,
           localDist.createdAt ?? now,
-          newHash,
           localDist.articleCount ?? 0,
           localDist.remainingAmount ?? localDist.totalAmount ?? 0,
           localDist.paidAmount ?? 0,
@@ -1578,27 +1459,18 @@ export class DatabaseService {
           localDist.creditPurpose ?? null,
           localDist.carnetVerified ? 1 : 0,
           localDist.carnetVerifiedAt ?? null,
-          localDist.carnetVerifiedBy ?? null
-        ];
-        distributionsToInsert.push({ statement: sql, values: insertParams });
-      }
+          localDist.carnetVerifiedBy ?? null,
+          (dist as any).serverSeq ?? 0,
+          localDist.isSync === false ? 'DIRTY_CREATE' : 'SYNCED',
+          null
+        ]
+      }));
     }
 
-    // **Amélioration : Exécution en batch avec executeSet**
     try {
-      if (distributionsToUpdate.length > 0) {
-        await this.db.executeSet(distributionsToUpdate);
+      if (sqlSet.length > 0) {
+        await this.db.executeSet(sqlSet);
       }
-
-      if (distributionsToInsert.length > 0) {
-        await this.db.executeSet(distributionsToInsert);
-      }
-
-      const count = distributionsToInsert.length + distributionsToUpdate.length;
-      if (count > 0) {
-        console.log(`Successfully saved ${count} distributions.`);
-      }
-
     } catch (error) {
       console.error('Failed to save distributions in transaction.', error);
       throw error;
@@ -1707,99 +1579,56 @@ export class DatabaseService {
     if (!this.db) {
       throw new Error('Database not initialized.');
     }
+    if (!accounts || accounts.length === 0) {
+      return;
+    }
 
-    // 1. Clés pour le hash de comparaison
-    const keysToInclude = ['id', 'accountNumber', 'accountBalance', 'status'];
-
-    // 2. Préparation des données en une seule passe
-    const existingRows = await this.db.query('SELECT id, syncHash FROM accounts');
-    // **Amélioration : Forcer la conversion en String pour la robustesse**
-    const existingAccountMap = new Map<string, string>(
-      existingRows.values?.map(row => [String(row.id), row.syncHash]) ?? []
-    );
-
-    const accountsToInsert: capSQLiteSet[] = []; // <-- Changer le type
-    const accountsToUpdate: capSQLiteSet[] = []; // <-- Changer le type
+    const sqlSet: capSQLiteSet[] = [];
     const now = new Date().toISOString();
 
-    // 3. Boucle de préparation : unification de la logique
     for (const acc of accounts) {
       if (!acc || acc.id === undefined) {
-        console.warn('Skipping account with no ID:', acc);
         continue;
       }
-      const accountIdStr = String(acc.id); // **Amélioration**
-
+      const accountIdStr = String(acc.id);
       const accountBalance = acc.accountBalance ?? acc.balance ?? 0;
       const clientId = acc.clientId ?? acc.client?.id;
-      const clientIdStr = String(clientId);
       if (clientId === undefined) {
-        console.warn('Skipping account with no clientId:', acc);
         continue;
       }
+      const isSync = acc.isSync === false ? 0 : 1;
 
-      const normalizedAcc = { ...acc, accountBalance, clientId };
-      const newHash = this.generateHash(normalizedAcc, keysToInclude);
-
-      const isExisting = existingAccountMap.has(accountIdStr); // **Amélioration**
-      const needsUpdate = isExisting && existingAccountMap.get(accountIdStr) !== newHash;
-
-      const isNumericId = /^[0-9]+$/.test(accountIdStr);
-      const IS_SYNC = isNumericId ? 1 : 0;
-
-      if (needsUpdate) {
-        const sql = `UPDATE accounts SET accountNumber = ?, accountBalance = ?, status = ?, clientId = ?, isLocal = ?, isSync = ?, syncDate = ?, syncHash = ?, old_balance = ?, updated = ?, createdAt = ? WHERE id = ?`;
-        const updateParams = [
-          acc.accountNumber ?? null, // <-- Robuste
+      sqlSet.push(buildGuardedUpsert({
+        table: 'accounts',
+        pkColumn: 'id',
+        columns: [
+          'id', 'accountNumber', 'accountBalance', 'status', 'clientId',
+          'isLocal', 'isSync', 'syncDate', 'old_balance', 'updated', 'createdAt',
+          'serverSeq', 'syncState', 'deletedAt'
+        ],
+        values: [
+          accountIdStr,
+          acc.accountNumber ?? null,
           accountBalance,
-          acc.status ?? null, // <-- Robuste
-          clientIdStr,
+          acc.status ?? null,
+          String(clientId),
           acc.isLocal ? 1 : 0,
-          IS_SYNC,
+          isSync,
           now,
-          newHash,
           acc.old_balance ?? null,
           acc.updated ? 1 : 0,
           acc.createdAt ?? now,
-          accountIdStr
-        ];
-        accountsToUpdate.push({ statement: sql, values: updateParams });
-
-      } else if (!isExisting) {
-        const sql = `INSERT INTO accounts (id, accountNumber, accountBalance, status, clientId, isLocal, isSync, syncDate, syncHash, old_balance, updated, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-        const insertParams = [
-          accountIdStr,
-          acc.accountNumber ?? null, // <-- Robuste
-          accountBalance,
-          acc.status ?? null, // <-- Robuste
-          clientIdStr,
-          acc.isLocal ? 1 : 0,
-          IS_SYNC,
-          now,
-          newHash,
-          null,
-          0,
-          acc.createdAt ?? now
-        ];
-        accountsToInsert.push({ statement: sql, values: insertParams });
-      }
+          acc.serverSeq ?? 0,
+          isSync === 0 ? 'DIRTY_CREATE' : 'SYNCED',
+          null
+        ]
+      }));
     }
 
-    // 4. Exécution en batch avec executeSet
     try {
-      if (accountsToUpdate.length > 0) {
-        await this.db.executeSet(accountsToUpdate);
+      if (sqlSet.length > 0) {
+        await this.db.executeSet(sqlSet);
       }
-
-      if (accountsToInsert.length > 0) {
-        await this.db.executeSet(accountsToInsert);
-      }
-
-      const totalAffected = accountsToInsert.length + accountsToUpdate.length;
-      if (totalAffected > 0) {
-        console.log(`Successfully saved ${totalAffected} accounts.`);
-      }
-
     } catch (error) {
       console.error('Failed to save accounts in transaction. Rolling back.', error);
       throw error;
@@ -2506,6 +2335,49 @@ export class DatabaseService {
     }
   }
 
+  private async ensureSyncV2Columns(): Promise<void> {
+    if (!this.db) {
+      return;
+    }
+    const standardCols: Array<[string, string]> = [
+      ['serverId', 'INTEGER'],
+      ['serverSeq', 'INTEGER NOT NULL DEFAULT 0'],
+      ['syncState', "TEXT NOT NULL DEFAULT 'SYNCED'"],
+      ['dirtyFields', 'TEXT'],
+      ['deletedAt', 'TEXT']
+    ];
+    for (const { table } of SYNCED_LOCAL_TABLES) {
+      const info = await this.db.query(`PRAGMA table_info(${table})`);
+      const names = new Set((info.values || []).map((row: any) => row.name));
+      if (names.size === 0) {
+        continue;
+      }
+      for (const [col, def] of standardCols) {
+        if (!names.has(col)) {
+          await this.db.execute(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+        }
+      }
+    }
+    const csiInfo = await this.db.query('PRAGMA table_info(commercial_stock_items)');
+    const csiNames = new Set((csiInfo.values || []).map((row: any) => row.name));
+    if (csiNames.size > 0) {
+      const extraCols: Array<[string, string]> = [
+        ['uid', 'TEXT'],
+        ['serverId', 'INTEGER'],
+        ['activityType', "TEXT DEFAULT 'CREDIT'"],
+        ['serverSeq', 'INTEGER NOT NULL DEFAULT 0'],
+        ['syncState', "TEXT NOT NULL DEFAULT 'SYNCED'"],
+        ['deletedAt', 'TEXT']
+      ];
+      for (const [col, def] of extraCols) {
+        if (!csiNames.has(col)) {
+          await this.db.execute(`ALTER TABLE commercial_stock_items ADD COLUMN ${col} ${def}`);
+        }
+      }
+      await this.db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_csi_uid ON commercial_stock_items(uid) WHERE uid IS NOT NULL');
+    }
+  }
+
   /**
    * ==========================================
    * TONTINE METHODS
@@ -2514,22 +2386,22 @@ export class DatabaseService {
 
   async saveTontineSession(session: any): Promise<void> {
     if (!this.db) throw new Error('Database not initialized.');
-
-    const query = `
-      INSERT OR REPLACE INTO tontine_sessions (
-        id, year, name, code, kind, startDate, endDate, status, memberCount, totalCollected, societyShareAdjustmentMode, isSync, syncDate, syncHash
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `;
-
-    // Generate hash for change detection if needed, or use provided hash
-    const syncHash = session.syncHash || this.generateHash(session, ['id', 'status', 'totalCollected', 'startDate', 'endDate', 'societyShareAdjustmentMode']);
-
-    await this.db.run(query, [
-      session.id, session.year, session.name ?? null, session.code ?? null, session.kind ?? null,
-      session.startDate, session.endDate, session.status,
-      session.memberCount, session.totalCollected, session.societyShareAdjustmentMode || 'DISABLED',
-      1, new Date().toISOString(), syncHash
-    ]);
+    const stmt = buildGuardedUpsert({
+      table: 'tontine_sessions',
+      pkColumn: 'id',
+      columns: [
+        'id', 'year', 'name', 'code', 'kind', 'startDate', 'endDate', 'status',
+        'memberCount', 'totalCollected', 'societyShareAdjustmentMode',
+        'isSync', 'syncDate', 'serverSeq', 'syncState', 'deletedAt'
+      ],
+      values: [
+        String(session.id), session.year, session.name ?? null, session.code ?? null, session.kind ?? null,
+        session.startDate, session.endDate, session.status,
+        session.memberCount ?? 0, session.totalCollected ?? 0, session.societyShareAdjustmentMode || 'DISABLED',
+        1, new Date().toISOString(), session.serverSeq ?? 0, 'SYNCED', null
+      ]
+    });
+    await this.db.executeSet([stmt]);
   }
 
   async getTontineSession(): Promise<any> {
@@ -2560,23 +2432,25 @@ export class DatabaseService {
     if (!this.db) throw new Error('Database not initialized.');
     if (!members.length) return;
 
-    const query = `
-      INSERT OR REPLACE INTO tontine_members (
-        id, tontineSessionId, clientId, commercialUsername, totalContribution, deliveryStatus, registrationDate, isLocal, isSync, syncDate, syncHash, frequency, amount, notes, updateScope, operationConsentCode, societyShare, availableContribution, validatedMonths, currentMonthDays,
-        societyShareOverride, societyShareStatus, societyShareLocked, societyShareComputed
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `;
-
-    const set: capSQLiteSet[] = members.map(m => ({
-      statement: query,
+    const now = new Date().toISOString();
+    const set: capSQLiteSet[] = members.map(m => buildGuardedUpsert({
+      table: 'tontine_members',
+      pkColumn: 'id',
+      columns: [
+        'id', 'tontineSessionId', 'clientId', 'commercialUsername', 'totalContribution', 'deliveryStatus',
+        'registrationDate', 'isLocal', 'isSync', 'syncDate', 'frequency', 'amount', 'notes',
+        'updateScope', 'operationConsentCode', 'societyShare', 'availableContribution',
+        'validatedMonths', 'currentMonthDays', 'societyShareOverride', 'societyShareStatus',
+        'societyShareLocked', 'societyShareComputed', 'serverSeq', 'syncState', 'deletedAt'
+      ],
       values: [
-        m.id, m.tontineSessionId, m.clientId, m.commercialUsername, m.totalContribution, m.deliveryStatus,
-        m.registrationDate, m.isLocal ? 1 : 0, m.isSync ? 1 : 0, m.syncDate || new Date().toISOString(), m.syncHash,
-        m.frequency, m.amount, m.notes, m.updateScope || null, m.operationConsentCode || null,
+        String(m.id), m.tontineSessionId, m.clientId, m.commercialUsername, m.totalContribution ?? 0, m.deliveryStatus,
+        m.registrationDate, m.isLocal ? 1 : 0, m.isSync ? 1 : 0, m.syncDate || now,
+        m.frequency, m.amount, m.notes ?? null, m.updateScope || null, m.operationConsentCode || null,
         m.societyShare ?? 0, m.availableContribution ?? 0, m.validatedMonths ?? 0, m.currentMonthDays ?? 0,
-        // L'import remplace la ligne : l'état de la part société (validée, corrigée, verrou) doit suivre.
         m.societyShareOverride ?? null, m.societyShareStatus || 'AUTO',
-        m.societyShareLocked === true || m.societyShareLocked === 1 ? 1 : 0, m.societyShareComputed ?? null
+        m.societyShareLocked === true || m.societyShareLocked === 1 ? 1 : 0, m.societyShareComputed ?? null,
+        m.serverSeq ?? 0, m.isSync === false ? 'DIRTY_CREATE' : 'SYNCED', null
       ]
     }));
 
@@ -2727,20 +2601,22 @@ export class DatabaseService {
     if (!this.db) throw new Error('Database not initialized.');
     if (!collections.length) return;
 
-    const query = `
-      INSERT OR REPLACE INTO tontine_collections(
-        id, tontineMemberId, amount, collectionDate, commercialUsername, isLocal, isSync, syncDate, syncHash,
-        isDeliveryCollection, notes, operationConsentCode, confirmedAmount, societyShareAmount, contributionMonth, advanceToNextMonth
-      ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `;
-
-    const set: capSQLiteSet[] = collections.map(c => ({
-      statement: query,
+    const now = new Date().toISOString();
+    const set: capSQLiteSet[] = collections.map(c => buildGuardedUpsert({
+      table: 'tontine_collections',
+      pkColumn: 'id',
+      columns: [
+        'id', 'tontineMemberId', 'amount', 'collectionDate', 'commercialUsername',
+        'isLocal', 'isSync', 'syncDate', 'isDeliveryCollection', 'notes',
+        'operationConsentCode', 'confirmedAmount', 'societyShareAmount',
+        'contributionMonth', 'advanceToNextMonth', 'serverSeq', 'syncState', 'deletedAt'
+      ],
       values: [
-        c.id, c.tontineMemberId, c.amount, c.collectionDate, c.commercialUsername,
-        c.isLocal ? 1 : 0, c.isSync ? 1 : 0, c.syncDate || new Date().toISOString(), c.syncHash,
+        String(c.id), c.tontineMemberId, c.amount, c.collectionDate, c.commercialUsername,
+        c.isLocal ? 1 : 0, c.isSync ? 1 : 0, c.syncDate || now,
         c.isDeliveryCollection ? 1 : 0, c.notes || null, c.operationConsentCode || null, c.confirmedAmount ?? null,
-        c.societyShareAmount ?? 0, c.contributionMonth || null, c.advanceToNextMonth ? 1 : 0
+        c.societyShareAmount ?? 0, c.contributionMonth || null, c.advanceToNextMonth ? 1 : 0,
+        c.serverSeq ?? 0, c.isSync === false ? 'DIRTY_CREATE' : 'SYNCED', null
       ]
     }));
 
@@ -2810,37 +2686,48 @@ export class DatabaseService {
     deliveries = await this.withoutPendingLocalDeliver(deliveries);
     if (!deliveries.length) return;
 
-    const queryDelivery = `
-      INSERT OR REPLACE INTO tontine_deliveries(
-          id, reference, tontineMemberId, commercialUsername, requestDate, deliveryDate, totalAmount, status, isLocal, isSync, syncDate, syncHash, operationConsentCode, needsDeliverSync, authenticityCode, plannedDeliveryDate
-        ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-          `;
-
     const queryItems = `
-      INSERT OR REPLACE INTO tontine_delivery_items(
+      INSERT INTO tontine_delivery_items(
             id, tontineDeliveryId, articleId, quantity, unitPrice, totalPrice, salePackMode, packCount, unitsPerPack, packLabel
           ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(id) DO UPDATE SET
+            tontineDeliveryId = excluded.tontineDeliveryId,
+            articleId = excluded.articleId,
+            quantity = excluded.quantity,
+            unitPrice = excluded.unitPrice,
+            totalPrice = excluded.totalPrice,
+            salePackMode = excluded.salePackMode,
+            packCount = excluded.packCount,
+            unitsPerPack = excluded.unitsPerPack,
+            packLabel = excluded.packLabel
             `;
 
     const set: capSQLiteSet[] = [];
+    const now = new Date().toISOString();
 
     for (const d of deliveries) {
-      set.push({
-        statement: queryDelivery,
+      set.push(buildGuardedUpsert({
+        table: 'tontine_deliveries',
+        pkColumn: 'id',
+        columns: [
+          'id', 'reference', 'tontineMemberId', 'commercialUsername', 'requestDate', 'deliveryDate',
+          'totalAmount', 'status', 'isLocal', 'isSync', 'syncDate', 'operationConsentCode',
+          'needsDeliverSync', 'authenticityCode', 'plannedDeliveryDate', 'serverSeq', 'syncState', 'deletedAt'
+        ],
         values: [
-          d.id, d.reference || null, d.tontineMemberId, d.commercialUsername, d.requestDate, d.deliveryDate, d.totalAmount, d.status,
-          d.isLocal ? 1 : 0, d.isSync ? 1 : 0, d.syncDate || new Date().toISOString(), d.syncHash,
+          String(d.id), d.reference || null, d.tontineMemberId, d.commercialUsername, d.requestDate, d.deliveryDate,
+          d.totalAmount, d.status, d.isLocal ? 1 : 0, d.isSync ? 1 : 0, d.syncDate || now,
           d.operationConsentCode || null,
           d.needsDeliverSync ? 1 : 0,
           d.authenticityCode || null,
-          d.plannedDeliveryDate || null
+          d.plannedDeliveryDate || null,
+          d.serverSeq ?? 0,
+          d.isSync === false ? 'DIRTY_CREATE' : 'SYNCED',
+          null
         ]
-      });
+      }));
 
       if (d.items && d.items.length) {
-        // Les articles du serveur REMPLACENT ceux de la commande : sans cela, les lignes d'une version
-        // précédente (modification, fusion d'une seconde commande, ID locaux) restaient à côté et
-        // « s'ajoutaient » à la commande à la réouverture.
         set.push({
           statement: 'DELETE FROM tontine_delivery_items WHERE tontineDeliveryId = ?',
           values: [d.id]
@@ -2909,10 +2796,21 @@ export class DatabaseService {
     if (!stocks.length) return;
 
     const query = `
-      INSERT OR REPLACE INTO tontine_stocks(
+      INSERT INTO tontine_stocks(
         id, commercial, creditId, articleId, articleName, unitPrice,
         totalQuantity, availableQuantity, distributedQuantity, year, tontineSessionId
       ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        commercial = excluded.commercial,
+        creditId = excluded.creditId,
+        articleId = excluded.articleId,
+        articleName = excluded.articleName,
+        unitPrice = excluded.unitPrice,
+        totalQuantity = excluded.totalQuantity,
+        availableQuantity = excluded.availableQuantity,
+        distributedQuantity = excluded.distributedQuantity,
+        year = excluded.year,
+        tontineSessionId = excluded.tontineSessionId
     `;
 
     const set: capSQLiteSet[] = stocks.map(s => ({

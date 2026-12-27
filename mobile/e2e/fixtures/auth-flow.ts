@@ -48,17 +48,17 @@ async function waitForTabsAfterInitialization(page: Page, timeoutMs: number) {
 async function fillIonInput(page: Page, fieldId: string, value: string) {
   // Ionic renders the native input below the ion-input host; the host ID is stable across UI copy changes.
   const input = page.locator(`ion-input#${fieldId} input.native-input`).first();
-  await input.waitFor({ state: 'visible', timeout: 60_000 });
+  await input.waitFor({ state: 'visible', timeout: 30_000 });
   await input.fill(value);
   await input.blur();
 }
 
-export async function loginAndWaitForTabs(page: Page, timeoutMs = 90_000) {
+export async function loginAndWaitForTabs(page: Page, timeoutMs = 35_000) {
   // Static http-server needs SPA fallback; always boot from / then wait for login route.
-  await page.goto('/', { waitUntil: 'load', timeout: 60_000 });
-  await expect(page).toHaveURL(/\/login/, { timeout: 60_000 });
+  await page.goto('/', { waitUntil: 'load', timeout: 30_000 });
+  await expect(page).toHaveURL(/\/login/, { timeout: 30_000 });
   await expect(page.locator('ion-input#login-username input.native-input')).toBeVisible({
-    timeout: 60_000,
+    timeout: 30_000,
   });
 
   await fillIonInput(page, 'login-username', 'COM002');

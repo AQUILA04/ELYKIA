@@ -19,17 +19,11 @@ export class StockOutputRepository extends BaseRepository<StockOutput, string> {
         if (!this.databaseService['db']) {
             throw new Error('Database not initialized.');
         }
+        if (!entities || entities.length === 0) {
+            return;
+        }
 
-        const keysToInclude = ['id', 'reference', 'status', 'updatable', 'totalAmount', 'createdAt', 'commercialId'];
-        const existingRows = await this.databaseService.query('SELECT id, syncHash FROM stock_outputs');
-        const existingOutputMap = new Map<string, string>(
-            existingRows.values?.map((row: { id: string | number; syncHash: string }) => [String(row.id), row.syncHash]) ?? []
-        );
-
-        const outputsToInsert: capSQLiteSet[] = [];
-        const outputsToUpdate: capSQLiteSet[] = [];
-        const allItemsToInsert: capSQLiteSet[] = [];
-        const outputIdsToClearItems: string[] = [];
+        const sqlSet: capSQLiteSet[] = [];
         const now = new Date().toISOString();
 
         for (const so of entities) {
@@ -37,75 +31,54 @@ export class StockOutputRepository extends BaseRepository<StockOutput, string> {
             const soIdStr = String(soLocal.id);
             if (!soIdStr) { continue; }
 
-            const newHash = this.generateHash(soLocal, keysToInclude);
-            const isExisting = existingOutputMap.has(soIdStr);
-            const needsUpdate = isExisting && existingOutputMap.get(soIdStr) !== newHash;
+            sqlSet.push({
+                statement: `INSERT INTO stock_outputs (id, reference, status, updatable, totalAmount, createdAt, commercialId, isSync, syncDate)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
+                    ON CONFLICT(id) DO UPDATE SET
+                        reference = excluded.reference,
+                        status = excluded.status,
+                        updatable = excluded.updatable,
+                        totalAmount = excluded.totalAmount,
+                        createdAt = excluded.createdAt,
+                        commercialId = excluded.commercialId,
+                        isSync = 1,
+                        syncDate = excluded.syncDate`,
+                values: [
+                    soIdStr,
+                    soLocal.reference ?? null,
+                    soLocal.status ?? null,
+                    soLocal.updatable ? 1 : 0,
+                    soLocal.totalAmount ?? 0,
+                    soLocal.createdAt ?? now,
+                    soLocal.commercialId ?? null,
+                    now
+                ]
+            });
 
-            if (!isExisting || needsUpdate) {
-                if (needsUpdate) {
-                    outputIdsToClearItems.push(soIdStr);
-                    const updateParams = [
-                        soLocal.reference ?? null,
-                        soLocal.status ?? null,
-                        soLocal.updatable ? 1 : 0,
-                        soLocal.totalAmount ?? 0,
-                        soLocal.createdAt ?? now,
-                        soLocal.commercialId ?? null,
-                        1, now, newHash, soIdStr
-                    ];
-                    const sql = `UPDATE stock_outputs SET reference = ?, status = ?, updatable = ?, totalAmount = ?, createdAt = ?, commercialId = ?, isSync = ?, syncDate = ?, syncHash = ? WHERE id = ?`;
-                    outputsToUpdate.push({ statement: sql, values: updateParams });
-                } else {
-                    const insertParams = [
-                        soIdStr,
-                        soLocal.reference ?? null,
-                        soLocal.status ?? null,
-                        soLocal.updatable ? 1 : 0,
-                        soLocal.totalAmount ?? 0,
-                        soLocal.createdAt ?? now,
-                        soLocal.commercialId ?? null,
-                        1, now, newHash
-                    ];
-                    const sql = `INSERT INTO stock_outputs (id, reference, status, updatable, totalAmount, createdAt, commercialId, isSync, syncDate, syncHash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-                    outputsToInsert.push({ statement: sql, values: insertParams });
-                }
+            sqlSet.push({
+                statement: 'DELETE FROM stock_output_items WHERE stockOutputId = ?',
+                values: [soIdStr]
+            });
 
-                for (const item of soLocal?.items || []) {
-                    const sql = `INSERT INTO stock_output_items (id, stockOutputId, articleId, quantity, unitPrice, totalPrice) VALUES (?, ?, ?, ?, ?, ?)`;
-                    allItemsToInsert.push({
-                        statement: sql,
-                        values: [
-                            item.id ?? null,
-                            item.stockOutputId ?? soIdStr,
-                            item.articleId ?? null,
-                            item.quantity ?? 0,
-                            item.unitPrice ?? 0,
-                            item.totalPrice ?? 0
-                        ]
-                    });
-                }
+            for (const item of soLocal?.items || []) {
+                sqlSet.push({
+                    statement: `INSERT INTO stock_output_items (id, stockOutputId, articleId, quantity, unitPrice, totalPrice) VALUES (?, ?, ?, ?, ?, ?)`,
+                    values: [
+                        item.id ?? null,
+                        item.stockOutputId ?? soIdStr,
+                        item.articleId ?? null,
+                        item.quantity ?? 0,
+                        item.unitPrice ?? 0,
+                        item.totalPrice ?? 0
+                    ]
+                });
             }
         }
 
         try {
-            if (outputIdsToClearItems.length > 0) {
-                const placeholders = outputIdsToClearItems.map(() => '?').join(',');
-                const sql = `DELETE FROM stock_output_items WHERE stockOutputId IN (${placeholders})`;
-                await this.databaseService['db'].run(sql, outputIdsToClearItems);
+            if (sqlSet.length > 0) {
+                await this.databaseService.executeSet(sqlSet);
             }
-
-            if (outputsToUpdate.length > 0) {
-                await this.databaseService.executeSet(outputsToUpdate);
-            }
-
-            if (outputsToInsert.length > 0) {
-                await this.databaseService.executeSet(outputsToInsert);
-            }
-
-            if (allItemsToInsert.length > 0) {
-                await this.databaseService.executeSet(allItemsToInsert);
-            }
-
         } catch (error) {
             console.error('Failed to save stock outputs in repository.', error);
             throw error;

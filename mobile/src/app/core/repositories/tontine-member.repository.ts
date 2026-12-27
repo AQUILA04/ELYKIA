@@ -3,6 +3,7 @@ import { BaseRepository } from './base.repository';
 import { DatabaseService } from '../services/database.service';
 import { TontineMember } from '../../models/tontine.model';
 import { capSQLiteSet } from '@capacitor-community/sqlite';
+import { buildGuardedUpsert } from '../sync-v2/guarded-upsert.util';
 
 @Injectable({
     providedIn: 'root'
@@ -18,28 +19,39 @@ export class TontineMemberRepository extends BaseRepository<TontineMember, strin
         if (!this.databaseService['db']) throw new Error('Database not initialized.');
         if (!entities.length) return;
 
-        const query = `
-      INSERT OR REPLACE INTO tontine_members (
-        id, tontineSessionId, clientId, commercialUsername, totalContribution, deliveryStatus, registrationDate, isLocal, isSync, syncDate, syncHash, frequency, amount, notes, updateScope, operationConsentCode, societyShare, availableContribution, validatedMonths, currentMonthDays,
-        societyShareOverride, societyShareStatus, societyShareLocked, societyShareComputed
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `;
-
+        const now = new Date().toISOString();
         const set: capSQLiteSet[] = entities.map(m => {
             const member = m as any;
-            return {
-                statement: query,
+            const isSynced = !!member.isSync;
+            const syncState = isSynced ? 'SYNCED' : (member.isLocal ? 'DIRTY_CREATE' : 'DIRTY_UPDATE');
+            const serverSeq = Number(member.serverSeq ?? 0);
+            return buildGuardedUpsert({
+                table: 'tontine_members',
+                columns: [
+                    'id', 'tontineSessionId', 'clientId', 'commercialUsername', 'totalContribution',
+                    'deliveryStatus', 'registrationDate', 'isLocal', 'isSync', 'syncDate', 'frequency',
+                    'amount', 'notes', 'updateScope', 'operationConsentCode', 'societyShare',
+                    'availableContribution', 'validatedMonths', 'currentMonthDays',
+                    'societyShareOverride', 'societyShareStatus', 'societyShareLocked',
+                    'societyShareComputed', 'tontinePackId', 'formulaType', 'packName', 'packPrice',
+                    'serverSeq', 'syncState'
+                ],
                 values: [
-                    member.id, member.tontineSessionId, member.clientId, member.commercialUsername, member.totalContribution, member.deliveryStatus,
-                    member.registrationDate, member.isLocal ? 1 : 0, member.isSync ? 1 : 0, member.syncDate || new Date().toISOString(), member.syncHash,
-                    member.frequency || null, member.amount || null, member.notes || null, member.updateScope || null,
-                    member.operationConsentCode || null,
-                    member.societyShare ?? 0, member.availableContribution ?? 0, member.validatedMonths ?? 0, member.currentMonthDays ?? 0,
-                    member.societyShareOverride ?? null, member.societyShareStatus || 'AUTO',
+                    member.id, member.tontineSessionId, member.clientId, member.commercialUsername, member.totalContribution,
+                    member.deliveryStatus, member.registrationDate, member.isLocal ? 1 : 0, isSynced ? 1 : 0,
+                    member.syncDate || now, member.frequency || null, member.amount || null, member.notes || null,
+                    member.updateScope || null, member.operationConsentCode || null,
+                    member.societyShare ?? 0, member.availableContribution ?? 0, member.validatedMonths ?? 0,
+                    member.currentMonthDays ?? 0, member.societyShareOverride ?? null,
+                    member.societyShareStatus || 'AUTO',
                     member.societyShareLocked === true || member.societyShareLocked === 1 ? 1 : 0,
-                    member.societyShareComputed ?? null
-                ]
-            };
+                    member.societyShareComputed ?? null,
+                    member.tontinePackId ?? null, member.formulaType ?? 'FREE',
+                    member.packName ?? null, member.packPrice ?? null,
+                    serverSeq, syncState
+                ],
+                forceAcceptServerAck: !isSynced
+            });
         });
 
         await this.databaseService.executeSet(set);

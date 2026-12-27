@@ -13,7 +13,6 @@ import { InitializationStateService } from './core/services/initialization-state
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { MemoryAlertService } from './core/services/memory-alert.service';
 import { Filesystem, Directory } from '@capacitor/filesystem';
-import { SynchronizationService } from "./core/services/synchronization.service";
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router } from "@angular/router";
 import { LoggerService } from "./core/services/logger.service";
 import { App } from "@capacitor/app";
@@ -24,6 +23,7 @@ import { DeviceIdentityService } from './core/services/device-identity.service';
 import { AutoSyncSchedulerService } from './core/services/auto-sync-scheduler.service';
 import { RmPendingSyncCoordinator } from './core/services/rm/rm-pending-sync.coordinator';
 import { RmQueueSnapshotService } from './core/services/rm/rm-queue-snapshot.service';
+import { SyncOutboxRepository } from './core/sync-v2/sync-outbox.repository';
 import { environment } from '../environments/environment';
 import { resolveEnvironmentLabel } from './core/utils/environment-label.util';
 import { registerAllIcons } from './core/icons/register-icons';
@@ -53,7 +53,6 @@ export class AppComponent implements OnInit, OnDestroy {
     private readonly activityService: ActivityService,
     private readonly initState: InitializationStateService,
     private readonly memoryAlertService: MemoryAlertService,
-    private readonly synchronizationService: SynchronizationService,
     private readonly alertController: AlertController,
     private readonly router: Router,
     private readonly featureFlagService: FeatureFlagService,
@@ -62,7 +61,8 @@ export class AppComponent implements OnInit, OnDestroy {
     private readonly rmPendingSync: RmPendingSyncCoordinator,
     private readonly rmQueueSnapshot: RmQueueSnapshotService,
     private readonly authService: AuthService,
-    private readonly logger: LoggerService
+    private readonly logger: LoggerService,
+    private readonly syncOutboxRepo: SyncOutboxRepository
   ) {
     registerAllIcons();
   }
@@ -123,12 +123,25 @@ export class AppComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
+  private async hasPendingUnsyncedData(): Promise<boolean> {
+    const username = this.authService.currentUser?.username;
+    if (!username) {
+      return false;
+    }
+    try {
+      const count = await this.syncOutboxRepo.countPending(username);
+      return count > 0;
+    } catch {
+      return false;
+    }
+  }
+
   private setupBackButtonHandler() {
     this.platform.backButton.subscribeWithPriority(10, async () => {
       const url = this.router.url;
       
       if (url === '/tabs/dashboard' || url === '/tabs/clients' || url === '/tabs/distributions' || url === '/tabs/more') {
-        const hasUnsyncedData = await this.synchronizationService.hasUnsyncedData();
+        const hasUnsyncedData = await this.hasPendingUnsyncedData();
         if (hasUnsyncedData) {
           this.showExitConfirmationAlert();
         } else {
@@ -183,7 +196,7 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   private async handleLogoutRequest() {
-    const hasUnsyncedData = await this.synchronizationService.hasUnsyncedData();
+    const hasUnsyncedData = await this.hasPendingUnsyncedData();
     if (hasUnsyncedData) {
       const alert = await this.alertController.create({
         header: 'Données non synchronisées',

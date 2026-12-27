@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Network } from '@capacitor/network';
 import { Observable, from, of } from 'rxjs';
@@ -21,6 +21,7 @@ import { DailyConsentStateService } from '../daily-consent/daily-consent-state.s
 import { AmountConfirmationService } from '../../features/amount-confirmation/amount-confirmation.service';
 import { RecoverySyncService } from './sync/recovery-sync.service';
 import { OnlineFirstWriteCoordinator } from './online-first-write.coordinator';
+import { SyncEngineService } from '../sync-v2/sync-engine.service';
 
 export class RecoveryCreationInFlightError extends Error {
   constructor(message = 'Un recouvrement est déjà en cours de création.') {
@@ -51,7 +52,8 @@ export class RecoveryService {
     private readonly dailyConsentState: DailyConsentStateService,
     private readonly amountConfirmation: AmountConfirmationService,
     private readonly recoverySyncService: RecoverySyncService,
-    private readonly onlineFirstWriteCoordinator: OnlineFirstWriteCoordinator
+    private readonly onlineFirstWriteCoordinator: OnlineFirstWriteCoordinator,
+    @Optional() private readonly syncEngine?: SyncEngineService
   ) {
     this.store.select(selectAuthUser).subscribe(user => {
       this.commercialUsername = user?.username;
@@ -204,6 +206,41 @@ export class RecoveryService {
       void this.log.log(
         `[RecoveryService][CREATE_STEP][${traceId}] amountConfirmed=${confirmedAmount} persisting`
       );
+
+      if (this.syncEngine) {
+        const localRecovery = await this.persistRecovery(newRecovery, keepReliquat, false);
+        const outcome = await this.syncEngine.enqueueAfterLocalWrite({
+          mutation: {
+            commercialUsername: this.commercialUsername || localRecovery.commercialId || '',
+            aggregateType: 'RECOVERY',
+            aggregateUid: localRecovery.id,
+            operation: 'CREATE',
+            dependsOnUid: localRecovery.distributionId,
+            operationConsentCode: localRecovery.operationConsentCode ?? null,
+            payload: {
+              distributionUid: localRecovery.distributionId,
+              clientUid: localRecovery.clientId,
+              amount: localRecovery.amount,
+              reference: localRecovery.reference ?? localRecovery.id,
+              reliquatGeneratedAmount: localRecovery.reliquatGeneratedAmount ?? 0,
+              reliquatUsedAmount: localRecovery.reliquatUsedAmount ?? 0,
+              operationConsentCode: localRecovery.operationConsentCode,
+              confirmedAmount: localRecovery.confirmedAmount,
+              operationDate: localRecovery.paymentDate
+            }
+          },
+          localResult: localRecovery,
+          forceOffline
+        });
+        const savedRecovery = outcome.mode === 'online'
+          ? { ...outcome.data, isLocal: false, isSync: true }
+          : outcome.data;
+        void this.log.log(
+          `[RecoveryService][CREATE_DONE][${traceId}] recoveryId=${savedRecovery.id} mode=${outcome.mode} amount=${savedRecovery.amount} ` +
+          `paymentDate=${savedRecovery.paymentDate} client=${savedRecovery.clientId}`
+        );
+        return savedRecovery;
+      }
 
       const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
         entityLabel: 'recovery',

@@ -36,9 +36,11 @@ describe('TontineCollectionRepository V2 fields', () => {
 
         const set = vi.mocked(databaseService.executeSet).mock.lastCall![0][0];
         const values: unknown[] = set.values ?? [];
+        const colsMatch = /\(([^)]+)\)\s*VALUES/i.exec(set.statement ?? '');
+        const cols = (colsMatch?.[1] ?? '').split(',').map(c => c.trim());
         expect(values).toContain('2026-03-01');
         expect(values).toContain(1000);
-        expect(values[values.length - 1]).toBe(0);
+        expect(values[cols.indexOf('advanceToNextMonth')]).toBe(0);
     });
 
     it('maps sqlite booleans when reading by member', async () => {

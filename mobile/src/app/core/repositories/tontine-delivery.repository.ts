@@ -4,6 +4,7 @@ import { DatabaseService } from '../services/database.service';
 import { TontineDelivery, TontineDeliveryItem, TontineDeliveryStatus } from '../../models/tontine.model';
 import { capSQLiteSet } from '@capacitor-community/sqlite';
 import { DateFilter } from '../models/date-filter.model';
+import { buildGuardedUpsert } from '../sync-v2/guarded-upsert.util';
 
 @Injectable({
     providedIn: 'root'
@@ -269,28 +270,42 @@ export class TontineDeliveryRepository extends BaseRepository<TontineDelivery, s
         if (!this.databaseService['db']) throw new Error('Database not initialized.');
         if (!entities.length) return;
 
-        const queryDelivery = `
-      INSERT OR REPLACE INTO tontine_deliveries(
-          id, reference, tontineMemberId, commercialUsername, requestDate, deliveryDate, totalAmount, status, isLocal, isSync, syncDate, syncHash, operationConsentCode, needsDeliverSync, authenticityCode, plannedDeliveryDate,
-          declaredSocietyShare, societyShareReference, societyShareComment, needsItemsSync
-        ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-          `;
-
         const queryItems = `
-      INSERT OR REPLACE INTO tontine_delivery_items(
+      INSERT INTO tontine_delivery_items(
             id, tontineDeliveryId, articleId, quantity, unitPrice, totalPrice, salePackMode, packCount, unitsPerPack, packLabel, substitutedFromArticleId
           ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(id) DO UPDATE SET
+            tontineDeliveryId = excluded.tontineDeliveryId,
+            articleId = excluded.articleId,
+            quantity = excluded.quantity,
+            unitPrice = excluded.unitPrice,
+            totalPrice = excluded.totalPrice,
+            salePackMode = excluded.salePackMode,
+            packCount = excluded.packCount,
+            unitsPerPack = excluded.unitsPerPack,
+            packLabel = excluded.packLabel,
+            substitutedFromArticleId = excluded.substitutedFromArticleId
             `;
 
         const set: capSQLiteSet[] = [];
+        const now = new Date().toISOString();
 
         for (const d of entities) {
             const delivery = d as any;
-            set.push({
-                statement: queryDelivery,
+            set.push(buildGuardedUpsert({
+                table: 'tontine_deliveries',
+                pkColumn: 'id',
+                columns: [
+                    'id', 'reference', 'tontineMemberId', 'commercialUsername', 'requestDate', 'deliveryDate',
+                    'totalAmount', 'status', 'isLocal', 'isSync', 'syncDate', 'operationConsentCode',
+                    'needsDeliverSync', 'authenticityCode', 'plannedDeliveryDate',
+                    'declaredSocietyShare', 'societyShareReference', 'societyShareComment', 'needsItemsSync',
+                    'serverSeq', 'syncState', 'deletedAt'
+                ],
                 values: [
-                    delivery.id, delivery.reference || null, delivery.tontineMemberId, delivery.commercialUsername, delivery.requestDate, delivery.deliveryDate, delivery.totalAmount, delivery.status,
-                    delivery.isLocal ? 1 : 0, delivery.isSync ? 1 : 0, delivery.syncDate || new Date().toISOString(), delivery.syncHash,
+                    delivery.id, delivery.reference || null, delivery.tontineMemberId, delivery.commercialUsername,
+                    delivery.requestDate, delivery.deliveryDate, delivery.totalAmount, delivery.status,
+                    delivery.isLocal ? 1 : 0, delivery.isSync ? 1 : 0, delivery.syncDate || now,
                     delivery.operationConsentCode || null,
                     delivery.needsDeliverSync ? 1 : 0,
                     delivery.authenticityCode || null,
@@ -298,12 +313,14 @@ export class TontineDeliveryRepository extends BaseRepository<TontineDelivery, s
                     delivery.declaredSocietyShare ?? null,
                     delivery.societyShareReference || null,
                     delivery.societyShareComment || null,
-                    delivery.needsItemsSync ? 1 : 0
+                    delivery.needsItemsSync ? 1 : 0,
+                    delivery.serverSeq ?? 0,
+                    delivery.isSync === false ? 'DIRTY_CREATE' : 'SYNCED',
+                    null
                 ]
-            });
+            }));
 
             if (delivery.items && delivery.items.length) {
-                // La liste fournie remplace les articles de la commande (pas d'anciennes lignes résiduelles).
                 set.push({
                     statement: 'DELETE FROM tontine_delivery_items WHERE tontineDeliveryId = ?',
                     values: [delivery.id]

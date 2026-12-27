@@ -10,6 +10,7 @@ import { DatabaseService } from '../services/database.service';
 // I'll import it.
 
 import { TontineSession } from '../../models/tontine.model';
+import { buildGuardedUpsert } from '../sync-v2/guarded-upsert.util';
 
 @Injectable({
     providedIn: 'root'
@@ -23,23 +24,41 @@ export class TontineSessionRepository extends BaseRepository<TontineSession, str
 
     async saveAll(entities: TontineSession[]): Promise<void> {
         if (!this.databaseService['db']) throw new Error('Database not initialized.');
+        if (!entities || entities.length === 0) return;
 
-        const query = `
-      INSERT OR REPLACE INTO tontine_sessions (
-        id, year, name, code, kind, startDate, endDate, status, memberCount, totalCollected, societyShareAdjustmentMode, isSync, syncDate, syncHash
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `;
-
-        for (const session of entities) {
-            // DatabaseService uses 'any' for session, so I cast to any to access properties if interface doesn't match exactly or for safety.
+        const now = new Date().toISOString();
+        const sqlSet = entities.map((session) => {
             const s = session as any;
-            const syncHash = s.syncHash || this.generateHash(s, ['id', 'status', 'totalCollected', 'startDate', 'endDate']);
+            return buildGuardedUpsert({
+                table: 'tontine_sessions',
+                pkColumn: 'id',
+                columns: [
+                    'id', 'year', 'name', 'code', 'kind', 'startDate', 'endDate', 'status',
+                    'memberCount', 'totalCollected', 'societyShareAdjustmentMode',
+                    'isSync', 'syncDate', 'serverSeq', 'syncState', 'deletedAt'
+                ],
+                values: [
+                    String(s.id),
+                    s.year,
+                    s.name ?? null,
+                    s.code ?? null,
+                    s.kind ?? null,
+                    s.startDate,
+                    s.endDate,
+                    s.status,
+                    s.memberCount ?? 0,
+                    s.totalCollected ?? 0,
+                    s.societyShareAdjustmentMode || 'DISABLED',
+                    1,
+                    now,
+                    s.serverSeq ?? 0,
+                    'SYNCED',
+                    null
+                ]
+            });
+        });
 
-            await this.databaseService['db'].run(query, [
-                s.id, s.year, s.name ?? null, s.code ?? null, s.kind ?? null, s.startDate, s.endDate, s.status,
-                s.memberCount, s.totalCollected, s.societyShareAdjustmentMode || 'DISABLED', 1, new Date().toISOString(), syncHash
-            ]);
-        }
+        await this.databaseService.executeSet(sqlSet);
     }
 
     // ==================== SPECIFIC QUERY METHODS ====================

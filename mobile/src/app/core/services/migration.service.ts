@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { SQLiteDBConnection } from '@capacitor-community/sqlite';
 import { LoggerService } from './logger.service';
+import { runMigrateToV53SyncV2 } from '../sync-v2/sync-v2-sqlite.schema';
 
 @Injectable({
   providedIn: 'root'
@@ -204,6 +205,9 @@ export class MigrationService {
         break;
       case 52:
         await this.migrateToV52(db);
+        break;
+      case 53:
+        await this.migrateToV53(db);
         break;
       default:
         console.log(`No migration needed for version ${version}`);
@@ -1344,6 +1348,14 @@ export class MigrationService {
     await this.addColumnIfNotExists(db, 'distribution_items', 'substitutedFromArticleId', 'INTEGER');
     await this.addColumnIfNotExists(db, 'tontine_delivery_items', 'substitutedFromArticleId', 'INTEGER');
     await this.log.log('Migration to v52 successful.');
+  }
+
+  private async migrateToV53(db: SQLiteDBConnection): Promise<void> {
+    await runMigrateToV53SyncV2(
+      db,
+      (conn, tbl, col, def) => this.addColumnIfNotExists(conn, tbl, col, def),
+      (msg) => this.log.log(msg)
+    );
   }
 
   private async migrateToV39(db: SQLiteDBConnection): Promise<void> {

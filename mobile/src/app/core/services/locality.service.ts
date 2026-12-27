@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, from, of } from 'rxjs';
 import { switchMap, tap, catchError, map } from 'rxjs/operators';
@@ -11,6 +11,8 @@ import { LocalityRepositoryExtensions, LocalityRepositoryFilters } from '../repo
 import { Page } from '../repositories/repository.interface';
 import { LocalitySyncService } from './sync/locality-sync.service';
 import { OnlineFirstWriteCoordinator } from './online-first-write.coordinator';
+import { AuthService } from './auth.service';
+import { SyncEngineService } from '../sync-v2/sync-engine.service';
 
 @Injectable({
   providedIn: 'root'
@@ -23,7 +25,9 @@ export class LocalityService {
     private readonly localityRepository: LocalityRepository,
     private readonly localityRepositoryExtensions: LocalityRepositoryExtensions,
     private readonly localitySyncService: LocalitySyncService,
-    private readonly onlineFirstWriteCoordinator: OnlineFirstWriteCoordinator
+    private readonly onlineFirstWriteCoordinator: OnlineFirstWriteCoordinator,
+    @Optional() private readonly syncEngine?: SyncEngineService,
+    @Optional() private readonly authService?: AuthService
   ) { }
 
   initializeLocalities(): Observable<Locality[]> {
@@ -71,13 +75,32 @@ export class LocalityService {
   }
 
   /**
-   * Crée une localité (online-first si hybride + backend joignable).
+   * Crée une localité (local-first avec UUIDv7 permanent + fast-path Sync Engine v2).
    */
   addLocality(name: string, forceOffline = false): Observable<Locality> {
-    return from(this.createLocalityOnlineFirst(name, forceOffline));
+    return from(this.createLocalityLocalFirst(name, forceOffline));
   }
 
-  private async createLocalityOnlineFirst(name: string, forceOffline: boolean): Promise<Locality> {
+  private async createLocalityLocalFirst(name: string, forceOffline: boolean): Promise<Locality> {
+    if (this.syncEngine) {
+      const localLocality = await this.localityRepository.addLocality({ name });
+      const commercialUsername = this.authService?.currentUser?.username || '';
+      const outcome = await this.syncEngine.enqueueAfterLocalWrite({
+        mutation: {
+          commercialUsername,
+          aggregateType: 'LOCALITY',
+          aggregateUid: localLocality.id,
+          operation: 'CREATE',
+          payload: { name }
+        },
+        localResult: localLocality,
+        forceOffline
+      });
+      return outcome.mode === 'online'
+        ? { ...outcome.data, isLocal: false, isSync: true }
+        : outcome.data;
+    }
+
     const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
       entityLabel: 'locality',
       forceOffline,

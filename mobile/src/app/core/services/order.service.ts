@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, from, of } from 'rxjs';
 import { switchMap, tap, catchError, map } from 'rxjs/operators';
@@ -22,6 +22,7 @@ import { DailyConsentStateService } from '../daily-consent/daily-consent-state.s
 import { AmountConfirmationService } from '../../features/amount-confirmation/amount-confirmation.service';
 import { OrderSyncService } from './sync/order-sync.service';
 import { OnlineFirstWriteCoordinator } from './online-first-write.coordinator';
+import { SyncEngineService } from '../sync-v2/sync-engine.service';
 
 interface CreateOrderData {
   clientId: string;
@@ -49,7 +50,8 @@ export class OrderService {
     private dailyConsentState: DailyConsentStateService,
     private amountConfirmation: AmountConfirmationService,
     private orderSyncService: OrderSyncService,
-    private onlineFirstWriteCoordinator: OnlineFirstWriteCoordinator
+    private onlineFirstWriteCoordinator: OnlineFirstWriteCoordinator,
+    @Optional() private syncEngine?: SyncEngineService
   ) {
     this.store.select(selectAuthUser).subscribe(user => {
       this.commercialUsername = user?.username;
@@ -223,6 +225,35 @@ export class OrderService {
     order.operationConsentCode = this.dailyConsentState.getActiveConsentCode() ?? undefined;
 
     const { forceOffline } = orderData;
+    if (this.syncEngine) {
+      const localOrder = await this.persistOrder(order, orderItems, orderData, false);
+      const outcome = await this.syncEngine.enqueueAfterLocalWrite({
+        mutation: {
+          commercialUsername: this.commercialUsername || order.commercialId || '',
+          aggregateType: 'ORDER',
+          aggregateUid: localOrder.id,
+          operation: 'CREATE',
+          dependsOnUid: localOrder.clientId,
+          operationConsentCode: localOrder.operationConsentCode ?? null,
+          payload: {
+            clientUid: localOrder.clientId,
+            confirmedAmount: localOrder.confirmedAmount,
+            operationConsentCode: localOrder.operationConsentCode,
+            items: orderItems.map(i => ({
+              articleUid: i.articleId,
+              quantity: i.quantity,
+              substitutedFromArticleId: i.substitutedFromArticleId ?? null
+            }))
+          }
+        },
+        localResult: localOrder,
+        forceOffline
+      });
+      return outcome.mode === 'online'
+        ? { ...outcome.data, isLocal: false, isSync: true }
+        : outcome.data;
+    }
+
     const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
       entityLabel: 'order',
       forceOffline,

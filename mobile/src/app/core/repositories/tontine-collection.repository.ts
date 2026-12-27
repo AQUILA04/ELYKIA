@@ -4,6 +4,7 @@ import { DatabaseService } from '../services/database.service';
 import { TontineCollection } from '../../models/tontine.model';
 import { capSQLiteSet } from '@capacitor-community/sqlite';
 import { mapCollectionRow, toContributionMonth, toSqliteBool } from '../services/tontine-allocation.mapper';
+import { buildGuardedUpsert } from '../sync-v2/guarded-upsert.util';
 
 @Injectable({
     providedIn: 'root'
@@ -77,29 +78,34 @@ export class TontineCollectionRepository extends BaseRepository<TontineCollectio
         if (!this.databaseService['db']) throw new Error('Database not initialized.');
         if (!entities.length) return;
 
-        const query = `
-      INSERT OR REPLACE INTO tontine_collections(
-        id, tontineMemberId, amount, collectionDate, commercialUsername, isLocal, isSync, syncDate, syncHash,
-        isDeliveryCollection, notes, operationConsentCode, confirmedAmount, societyShareAmount, contributionMonth, advanceToNextMonth
-      ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `;
-
+        const now = new Date().toISOString();
         const set: capSQLiteSet[] = entities.map(c => {
             const col = c as any;
-            return {
-                statement: query,
+            const isSynced = toSqliteBool(col.isSync) === 1;
+            const syncState = isSynced ? 'SYNCED' : 'DIRTY_CREATE';
+            const serverSeq = Number(col.serverSeq ?? 0);
+            return buildGuardedUpsert({
+                table: 'tontine_collections',
+                columns: [
+                    'id', 'tontineMemberId', 'amount', 'collectionDate', 'commercialUsername',
+                    'isLocal', 'isSync', 'syncDate', 'isDeliveryCollection', 'notes',
+                    'operationConsentCode', 'confirmedAmount', 'societyShareAmount',
+                    'contributionMonth', 'advanceToNextMonth', 'cotisationDate', 'receivedOn',
+                    'serverSeq', 'syncState'
+                ],
                 values: [
                     col.id, col.tontineMemberId, col.amount, col.collectionDate, col.commercialUsername,
-                    toSqliteBool(col.isLocal), toSqliteBool(col.isSync), col.syncDate || new Date().toISOString(), col.syncHash,
-                    toSqliteBool(col.isDeliveryCollection),
-                    col.notes || null,
-                    col.operationConsentCode || null,
-                    col.confirmedAmount ?? null,
+                    toSqliteBool(col.isLocal), isSynced ? 1 : 0, col.syncDate || now,
+                    toSqliteBool(col.isDeliveryCollection), col.notes || null,
+                    col.operationConsentCode || null, col.confirmedAmount ?? null,
                     col.societyShareAmount ?? 0,
                     col.contributionMonth || toContributionMonth(null, col.collectionDate) || null,
-                    toSqliteBool(col.advanceToNextMonth)
-                ]
-            };
+                    toSqliteBool(col.advanceToNextMonth),
+                    col.cotisationDate ?? null, col.receivedOn ?? null,
+                    serverSeq, syncState
+                ],
+                forceAcceptServerAck: !isSynced
+            });
         });
 
         await this.databaseService.executeSet(set);

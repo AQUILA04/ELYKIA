@@ -3,6 +3,7 @@ import { BaseRepository } from './base.repository';
 import { Order } from '../../models/order.model';
 import { DatabaseService } from '../services/database.service';
 import { capSQLiteSet } from '@capacitor-community/sqlite';
+import { buildGuardedUpsert } from '../sync-v2/guarded-upsert.util';
 
 @Injectable({
     providedIn: 'root'
@@ -30,22 +31,14 @@ export class OrderRepository extends BaseRepository<Order, string> {
             const orderIdStr = String(order.id);
             if (!orderIdStr) { continue; }
 
-            // 1. Supprimer les items existants pour cette commande (Nettoyage avant insertion)
-            sqlSet.push({
-                statement: 'DELETE FROM order_items WHERE orderId = ?',
-                values: [orderIdStr]
-            });
-
-            // 2. Insérer ou Remplacer la commande (Force la mise à jour)
-            // On ne compare plus les hashs, on écrase systématiquement avec les données du serveur
-            const sql = `INSERT OR REPLACE INTO orders (
-                id, reference, totalAmount, advance, remainingAmount, dailyPayment, startDate,
-                endDate, status, clientId, commercialId, isLocal, isSync, syncDate, createdAt,
-                syncHash, articleCount, operationConsentCode, confirmedAmount
-            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`;
-
-            sqlSet.push({
-                statement: sql,
+            sqlSet.push(buildGuardedUpsert({
+                table: 'orders',
+                pkColumn: 'id',
+                columns: [
+                    'id', 'reference', 'totalAmount', 'advance', 'remainingAmount', 'dailyPayment', 'startDate',
+                    'endDate', 'status', 'clientId', 'commercialId', 'isLocal', 'isSync', 'syncDate', 'createdAt',
+                    'articleCount', 'operationConsentCode', 'confirmedAmount', 'serverSeq', 'syncState', 'deletedAt'
+                ],
                 values: [
                     orderIdStr,
                     order.reference ?? null,
@@ -62,15 +55,20 @@ export class OrderRepository extends BaseRepository<Order, string> {
                     order.isSync ? 1 : 0,
                     now,
                     order.createdAt ?? now,
-                    null,
                     order.articleCount ?? 0,
                     order.operationConsentCode ?? null,
-                    order.confirmedAmount ?? null
+                    order.confirmedAmount ?? null,
+                    (order as any).serverSeq ?? 0,
+                    order.isSync === false ? 'DIRTY_CREATE' : 'SYNCED',
+                    null
                 ]
-            });
+            }));
 
-            // 3. Insérer les nouveaux items
             if (order.items && order.items.length > 0) {
+                sqlSet.push({
+                    statement: 'DELETE FROM order_items WHERE orderId = ?',
+                    values: [orderIdStr]
+                });
                 const itemSql = `INSERT INTO order_items (id, orderId, articleId, quantity, unitPrice, totalPrice, articleName, substitutedFromArticleId) VALUES (?,?,?,?,?,?,?,?)`;
                 for (const item of order.items) {
                     sqlSet.push({
@@ -93,7 +91,6 @@ export class OrderRepository extends BaseRepository<Order, string> {
         try {
             if (sqlSet.length > 0) {
                 await this.databaseService.executeSet(sqlSet);
-                console.log(`Successfully saved ${entities.length} orders and their items (INSERT OR REPLACE).`);
             }
         } catch (error) {
             console.error('Failed to save orders and items in repository.', error);

@@ -33,6 +33,7 @@ import {
   SyncBatchResult
 } from '../../models/sync.model';
 import { DateFilter } from '../models/date-filter.model';
+import { SyncEngineService } from '../sync-v2/sync-engine.service';
 
 
 @Injectable({
@@ -69,14 +70,62 @@ export class SyncMasterService {
     private readonly reliquatService: ReliquatService,
     private readonly syncConsentPresenter: SyncConsentPresenterService,
     private readonly clientService: ClientService,
-    @Optional() private readonly societyShareService?: TontineSocietyShareService
+    @Optional() private readonly societyShareService?: TontineSocietyShareService,
+    @Optional() private readonly syncEngine?: SyncEngineService
   ) { }
 
   /**
-   * Orchestrates the complete synchronization process.
-   * Replaces SynchronizationService.synchronizeAllData
+   * Orchestrates the complete synchronization process via Sync Engine v2
+   * (Push Outbox topologique + Delta Pull monotone + Media Outbox).
    */
   async synchronizeAllData(dateFilter?: DateFilter): Promise<SyncResult> {
+    if (this.syncEngine) {
+      const startTime = Date.now();
+      const commercialUsername = this.authService.currentUser?.username || '';
+      const sub = this.syncEngine.progress$.subscribe(p => {
+        this.store.dispatch(updateSyncProgress({
+          progress: {
+            currentPhase: p.phase === 'IDLE' ? 'completed' : 'clients',
+            totalItems: p.totalItems,
+            processedItems: p.processedItems,
+            percentage: p.percentage
+          }
+        }));
+      });
+
+      try {
+        const summary = await this.syncEngine.syncNow({
+          commercialUsername,
+          requireConsentIfNeeded: true,
+          reason: dateFilter ? 'automatic-filtered' : 'automatic'
+        });
+
+        if (commercialUsername) {
+          await this.clientService.reconcileCreditInProgress(commercialUsername);
+          try {
+            await this.financeMirror.pull();
+          } catch (error) {
+            console.error('[SyncMaster] Copie des versements impossible', error);
+          }
+        }
+
+        this.store.dispatch(updateSyncProgress({ progress: { currentPhase: 'completed', percentage: 100 } }));
+
+        const syncResult: SyncResult = {
+          success: summary.success,
+          totalProcessed: summary.pushedApplied + summary.pushedRejected + summary.pulledUpserts + summary.pulledDeletes,
+          successCount: summary.pushedApplied + summary.pulledUpserts,
+          errorCount: summary.pushedRejected + summary.errors.length,
+          errors: await this.syncErrorService.getSyncErrors(),
+          duration: summary.durationMs || (Date.now() - startTime)
+        };
+        await this.crashlyticsReporterService.reportSyncErrors(syncResult);
+        return syncResult;
+      } finally {
+        sub.unsubscribe();
+      }
+    }
+
     const syncConsentCode = await this.syncConsentPresenter.requireConsentBeforeSync();
 
     const startTime = Date.now();

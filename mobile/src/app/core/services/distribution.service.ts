@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, from, of, forkJoin } from 'rxjs';
 import { switchMap, tap, catchError, map } from 'rxjs/operators';
@@ -24,6 +24,7 @@ import { DailyConsentStateService } from '../daily-consent/daily-consent-state.s
 import { AmountConfirmationService } from '../../features/amount-confirmation/amount-confirmation.service';
 import { DistributionSyncService } from './sync/distribution-sync.service';
 import { OnlineFirstWriteCoordinator } from './online-first-write.coordinator';
+import { SyncEngineService } from '../sync-v2/sync-engine.service';
 
 import { CreditPurpose } from '../../models/credit-purpose.model';
 
@@ -62,7 +63,8 @@ export class DistributionService {
     private readonly dailyConsentState: DailyConsentStateService,
     private readonly amountConfirmation: AmountConfirmationService,
     private readonly distributionSyncService: DistributionSyncService,
-    private readonly onlineFirstWriteCoordinator: OnlineFirstWriteCoordinator
+    private readonly onlineFirstWriteCoordinator: OnlineFirstWriteCoordinator,
+    @Optional() private readonly syncEngine?: SyncEngineService
   ) {
     this.store.select(selectAuthUser).subscribe(user => {
       this.commercialUsername = user?.username;
@@ -391,6 +393,45 @@ export class DistributionService {
     distribution.operationConsentCode = this.dailyConsentState.getActiveConsentCode() ?? undefined;
 
     const { forceOffline } = distributionData;
+    if (this.syncEngine) {
+      const localDist = await this.persistDistribution(distribution, distributionData.articles, false);
+      const outcome = await this.syncEngine.enqueueAfterLocalWrite({
+        mutation: {
+          commercialUsername: this.commercialUsername || localDist.commercialId || '',
+          aggregateType: 'DISTRIBUTION',
+          aggregateUid: localDist.id,
+          operation: 'CREATE',
+          dependsOnUid: localDist.clientId,
+          operationConsentCode: localDist.operationConsentCode ?? null,
+          payload: {
+            clientUid: localDist.clientId,
+            advance: localDist.advance ?? 0,
+            dailyPayment: localDist.dailyPayment ?? 0,
+            startDate: localDist.startDate,
+            endDate: localDist.endDate,
+            totalAmount: localDist.totalAmount ?? 0,
+            paidAmount: localDist.paidAmount ?? 0,
+            remainingAmount: localDist.remainingAmount ?? localDist.totalAmount ?? 0,
+            reference: localDist.reference,
+            confirmedAmount: localDist.confirmedAmount,
+            operationConsentCode: localDist.operationConsentCode,
+            creditPurpose: localDist.creditPurpose ?? 'PERSONAL',
+            items: (localDist.items || []).map(i => ({
+              articleUid: i.articleId,
+              quantity: i.quantity,
+              unitPrice: i.unitPrice,
+              substitutedFromArticleId: i.substitutedFromArticleId ?? null
+            }))
+          }
+        },
+        localResult: localDist,
+        forceOffline
+      });
+      return outcome.mode === 'online'
+        ? { ...outcome.data, isLocal: false, isSync: true }
+        : outcome.data;
+    }
+
     const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
       entityLabel: 'distribution',
       forceOffline,

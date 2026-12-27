@@ -4,6 +4,7 @@ import { Article } from '../../models/article.model';
 import { DatabaseService } from '../services/database.service';
 import { capSQLiteSet } from '@capacitor-community/sqlite';
 import { Page } from './repository.interface';
+import { buildGuardedUpsert } from '../sync-v2/guarded-upsert.util';
 
 export interface ArticleCatalogueFilters {
   searchQuery?: string;
@@ -50,39 +51,33 @@ export class ArticleRepository extends BaseRepository<Article, string> {
             throw new Error('Database not initialized.');
         }
 
-        const keysToInclude = [
-            'id', 'name', 'commercialName', 'creditSalePrice', 'sellingPrice', 'stockQuantity',
-            'warehouseOnHandQuantity', 'warehouseReservedQuantity', 'warehouseAvailableQuantity', 'state'
-        ];
-
         const existingRows = await this.databaseService.query(
-            'SELECT id, syncHash, stockQuantity, warehouseOnHandQuantity, warehouseReservedQuantity, warehouseAvailableQuantity, state, sellingPrice FROM articles'
+            'SELECT id, stockQuantity, warehouseOnHandQuantity, warehouseReservedQuantity, warehouseAvailableQuantity, state, sellingPrice, serverSeq FROM articles'
         );
         const existingArticleMap = new Map<string, {
-            syncHash: string;
             stockQuantity: number;
             warehouseOnHandQuantity: number;
             warehouseReservedQuantity: number;
             warehouseAvailableQuantity: number;
             state: string | null;
             sellingPrice: number;
+            serverSeq: number;
         }>(
             existingRows.values?.map((row: any) => [
                 String(row.id),
                 {
-                    syncHash: row.syncHash,
                     stockQuantity: row.stockQuantity ?? 0,
                     warehouseOnHandQuantity: row.warehouseOnHandQuantity ?? 0,
                     warehouseReservedQuantity: row.warehouseReservedQuantity ?? 0,
                     warehouseAvailableQuantity: row.warehouseAvailableQuantity ?? 0,
                     state: row.state ?? null,
-                    sellingPrice: row.sellingPrice ?? 0
+                    sellingPrice: row.sellingPrice ?? 0,
+                    serverSeq: Number(row.serverSeq ?? 0)
                 }
             ]) ?? []
         );
 
-        const articlesToInsert: any[][] = [];
-        const articlesToUpdate: any[][] = [];
+        const sqlSet: capSQLiteSet[] = [];
         const processedIds = new Set<string>();
         const now = new Date().toISOString();
 
@@ -90,82 +85,41 @@ export class ArticleRepository extends BaseRepository<Article, string> {
             if (!article || article.id === undefined || article.id === null) {
                 continue;
             }
-
             const articleIdStr = String(article.id);
-
             if (processedIds.has(articleIdStr)) {
                 continue;
             }
+            processedIds.add(articleIdStr);
 
             const existing = existingArticleMap.get(articleIdStr);
-            const isExisting = !!existing;
             const resolvedState = this.resolveState(article, existing?.state);
             const resolvedStock = article.stockQuantity ?? (existing?.stockQuantity ?? 0);
             const sellingPrice = article.sellingPrice ?? existing?.sellingPrice ?? 0;
             const warehouseOnHand = article.warehouseOnHandQuantity ?? existing?.warehouseOnHandQuantity ?? 0;
             const warehouseReserved = article.warehouseReservedQuantity ?? existing?.warehouseReservedQuantity ?? 0;
             const warehouseAvailable = article.warehouseAvailableQuantity ?? existing?.warehouseAvailableQuantity ?? 0;
-            const articleForHash: Article = {
-                ...article,
-                id: articleIdStr,
-                state: resolvedState,
-                stockQuantity: resolvedStock,
-                sellingPrice,
-                warehouseOnHandQuantity: warehouseOnHand,
-                warehouseReservedQuantity: warehouseReserved,
-                warehouseAvailableQuantity: warehouseAvailable
-            };
-            const newHash = this.generateHash(articleForHash, keysToInclude);
-            const needsUpdate = isExisting && existing!.syncHash !== newHash;
+            const incomingSeq = Number((article as any).serverSeq ?? existing?.serverSeq ?? 0);
 
-            if (needsUpdate) {
-                const updateParams = [
-                    article.name, article.commercialName, article.marque, article.model,
-                    article.type, article.creditSalePrice, sellingPrice, resolvedStock,
-                    warehouseOnHand, warehouseReserved, warehouseAvailable, resolvedState,
-                    1, now, newHash, articleIdStr
-                ];
-                articlesToUpdate.push(updateParams);
-                processedIds.add(articleIdStr);
-            } else if (!isExisting) {
-                const insertParams = [
+            sqlSet.push(buildGuardedUpsert({
+                table: 'articles',
+                columns: [
+                    'id', 'name', 'commercialName', 'marque', 'model', 'type',
+                    'creditSalePrice', 'sellingPrice', 'stockQuantity',
+                    'warehouseOnHandQuantity', 'warehouseReservedQuantity', 'warehouseAvailableQuantity',
+                    'state', 'isSync', 'lastUpdate', 'serverSeq', 'syncState'
+                ],
+                values: [
                     articleIdStr, article.name, article.commercialName, article.marque,
                     article.model, article.type, article.creditSalePrice, sellingPrice,
                     resolvedStock, warehouseOnHand, warehouseReserved, warehouseAvailable,
-                    resolvedState, 1, now, newHash
-                ];
-                articlesToInsert.push(insertParams);
-                processedIds.add(articleIdStr);
-            }
+                    resolvedState, 1, now, incomingSeq, 'SYNCED'
+                ]
+            }));
         }
 
         try {
-            if (articlesToUpdate.length > 0) {
-                const updateSet: capSQLiteSet[] = [];
-                const sql = `UPDATE articles SET
-                    name = ?, commercialName = ?, marque = ?, model = ?,
-                    type = ?, creditSalePrice = ?, sellingPrice = ?, stockQuantity = ?,
-                    warehouseOnHandQuantity = ?, warehouseReservedQuantity = ?, warehouseAvailableQuantity = ?,
-                    state = ?, isSync = ?, lastUpdate = ?, syncHash = ?
-                   WHERE id = ?`;
-                for (const params of articlesToUpdate) {
-                    updateSet.push({ statement: sql, values: params });
-                }
-                await this.databaseService.executeSet(updateSet);
-            }
-
-            if (articlesToInsert.length > 0) {
-                const insertSet: capSQLiteSet[] = [];
-                const sql = `INSERT INTO articles (
-                    id, name, commercialName, marque, model, type,
-                    creditSalePrice, sellingPrice, stockQuantity,
-                    warehouseOnHandQuantity, warehouseReservedQuantity, warehouseAvailableQuantity,
-                    state, isSync, lastUpdate, syncHash
-                   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-                for (const params of articlesToInsert) {
-                    insertSet.push({ statement: sql, values: params });
-                }
-                await this.databaseService.executeSet(insertSet);
+            if (sqlSet.length > 0) {
+                await this.databaseService.executeSet(sqlSet);
             }
         } catch (error) {
             console.error('Failed to save articles in repository.', error);
