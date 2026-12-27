@@ -33,6 +33,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Demande de sortie tontine en double —** le formulaire, le tableau de bord stock et la page de création envoient une clé d'envoi conservée en cas d'échec. Un nouvel essai reprend la même demande au lieu d'en créer une seconde. La clé est tirée du générateur cryptographique du téléphone.
 
+## Backend — [1.74.5] — 2026-12-26
+
+### Fixed
+
+- **Crédits couverts par le reliquat encore en retard —** un crédit en cours dont le reste à payer est entièrement couvert par le reliquat du client est soldé automatiquement : le reliquat est imputé, une ligne d’historique est enregistrée, et le dossier quitte la liste des retards. Un reliquat seulement partiel laisse le crédit en cours, sans consommer l’avoir. Au démarrage, les dossiers déjà dans ce cas sont rattrapés une seule fois. Si le client a plusieurs crédits en cours, l’imputation suit la date de fin prévue, puis la date de début, puis l’identifiant, sans consommer plus que le reliquat disponible.
+
 ## Backend — [1.74.4] — 2026-12-21
 
 ### Fixed

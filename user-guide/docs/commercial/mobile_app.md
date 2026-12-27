@@ -86,7 +86,7 @@ Touchez le nom d'une cliente dans la liste pour ouvrir son dossier. Vous y trouv
 * **Onglet 2 : Crédits** :
   * La liste de tous ses achats à crédit avec une jauge colorée qui montre le pourcentage déjà remboursé et le montant qui reste à payer.
   * Sur chaque carte crédit, le badge **Vérifié** apparaît lorsque le carnet de cette vente a déjà été contrôlé et certifié.
-  * Sur chaque carte crédit, la ligne **Reste effectif chez le client** vous donne ce que la cliente doit encore vraiment payer une fois son reliquat déduit (Restant − Reliquat disponible, jamais en dessous de 0).
+  * Sur chaque carte crédit, la ligne **Reste effectif chez le client** vous donne ce que la cliente doit encore vraiment payer une fois son reliquat déduit (Restant − Reliquat disponible, jamais en dessous de 0). Si le reliquat couvre tout le restant, le crédit est soldé à la synchronisation.
   * Si vous touchez un crédit ici, l'application vous amène directement sur l'écran pour encaisser sa mise !
 * **Onglet 3 : Historique** :
   * La liste de toutes les opérations passées avec la date, l'heure et le numéro de reçu : en bleu les marchandises remises, en vert l'argent encaissé.

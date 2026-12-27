@@ -2086,6 +2086,7 @@
 <p>L’application web permet au Chef de recouvrement de préparer et contrôler les dossiers avant, pendant ou après une tournée. Les actions particulières de ce profil apparaissent principalement dans <strong>Ventes &gt; Retards</strong>, la fiche crédit, la fiche membre tontine et l’écran <strong>Recouvrement terrain</strong> du Rapport Journalier.</p>
 <h2 id="traiter-les-credits-en-retard">Traiter les crédits en retard</h2>
 <p>Ouvrez <strong>Ventes &gt; Retards</strong>. La liste peut être filtrée par commercial, période, localité et type de retard. Chaque ligne présente une référence, le client, son téléphone, sa localité, le commercial concerné, le montant restant, la date prévue et la gravité du retard.</p>
+<p>Si le reliquat du client couvre tout le reste à payer, le crédit est soldé tout seul et n’apparaît plus dans cette liste. S’il ne couvre qu’une partie, le dossier reste affiché avec le montant encore dû.</p>
 <!-- CAPTURE À INSÉRER : Liste web des crédits en retard avec badges Délai / Échéance, action Terrain et bouton de clôture. -->
 
 <table>
@@ -2159,6 +2160,7 @@
 <blockquote>
 <p><strong>Vérification obligatoire.</strong> Comparez le montant encaissé au restant net affiché par le système. Un reliquat peut réduire le cash nécessaire pour solder un crédit ; il ne doit pas être traité comme un encaissement supplémentaire.</p>
 </blockquote>
+<p>Lorsque le reliquat suffit à lui seul pour solder le dossier, le crédit passe en <strong>Soldé</strong> sans nouvelle clôture manuelle.</p>
 <p>Avant de choisir <strong>Confirmer l’opération</strong>, contrôlez le résumé financier. Une clôture totale ou partielle est journalisée et devient disponible dans le rapport de recouvrement. Ne confirmez jamais une clôture à partir d’une promesse de paiement non encaissée.</p>
 <h2 id="controler-la-tontine-depuis-le-web">Contrôler la tontine depuis le web</h2>
 <p>La fiche membre tontine donne accès au bouton <strong>Contrôle terrain</strong> pour le Chef de recouvrement, y compris après la clôture de la session. Lorsque plusieurs commerciaux ont collecté pour le même membre, le formulaire présente <strong>un bloc par commercial</strong>. Dans chaque bloc, sélectionnez les mois concernés et saisissez le montant marqué dans le carnet de ce commercial. Sur un mois coché, <strong>Pas dans le carnet</strong> enregistre 0 F sans saisie : <strong>Enregistrer</strong> devient disponible, et l'acceptation retire les cotisations de ce mois. L’écart s’affiche pour chaque commercial, puis au total. Un commercial laissé sans mois sélectionné reste <strong>non contrôlé</strong> pour cette visite.</p>

@@ -5,8 +5,9 @@ import com.optimize.elykia.client.entity.Client;
 import com.optimize.elykia.client.repository.ClientRepository;
 import com.optimize.elykia.core.entity.sale.ClientReliquat;
 import com.optimize.elykia.core.repository.ClientReliquatRepository;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,11 +16,24 @@ import java.util.List;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class ClientReliquatService {
 
     private final ClientReliquatRepository clientReliquatRepository;
     private final ClientRepository clientRepository;
+    private CreditReliquatAutoSettlementService reliquatAutoSettlementService;
+
+    public ClientReliquatService(
+            ClientReliquatRepository clientReliquatRepository,
+            ClientRepository clientRepository) {
+        this.clientReliquatRepository = clientReliquatRepository;
+        this.clientRepository = clientRepository;
+    }
+
+    @Autowired
+    public void setReliquatAutoSettlementService(
+            @Lazy CreditReliquatAutoSettlementService reliquatAutoSettlementService) {
+        this.reliquatAutoSettlementService = reliquatAutoSettlementService;
+    }
 
     @Transactional
     public ClientReliquat addReliquat(Long clientId, Double amount, String mobileRecoveryId, LocalDate accountedDate) {
@@ -35,7 +49,15 @@ public class ClientReliquatService {
         if (accountedDate != null) {
             reliquat.setLastAccountedDate(accountedDate);
         }
-        return clientReliquatRepository.save(reliquat);
+        ClientReliquat saved = clientReliquatRepository.save(reliquat);
+        settleCoveredCreditsIfNeeded(clientId);
+        return saved;
+    }
+
+    private void settleCoveredCreditsIfNeeded(Long clientId) {
+        if (reliquatAutoSettlementService != null && clientId != null) {
+            reliquatAutoSettlementService.settleCoveredCreditsForClient(clientId, true);
+        }
     }
 
     @Transactional
