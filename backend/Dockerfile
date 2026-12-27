@@ -44,7 +44,7 @@ RUN java -Djarmode=tools -jar /tmp/app.jar extract --destination /app \
         -Doptimize.notification.hub.enabled=false \
         -Delykia.ai.enabled=false \
         -Dspring.autoconfigure.exclude=org.springframework.boot.security.oauth2.server.authorization.autoconfigure.servlet.OAuth2AuthorizationServerAutoConfiguration,org.springframework.boot.security.oauth2.server.authorization.autoconfigure.servlet.OAuth2AuthorizationServerJwtAutoConfiguration,org.springframework.boot.security.oauth2.server.resource.autoconfigure.OAuth2ResourceServerAutoConfiguration,org.springframework.boot.security.oauth2.server.resource.autoconfigure.web.OAuth2ResourceServerWebSecurityAutoConfiguration,org.springframework.ai.model.session.jdbc.autoconfigure.JdbcSessionRepositoryAutoConfiguration,org.springframework.ai.vectorstore.pgvector.autoconfigure.PgVectorStoreAutoConfiguration \
-        -Dbezkoder.app.jwtSecret=YW90LXRyYWluaW5nLXNlY3JldC1rZXktYXQtbGVhc3QtNjQtYnl0ZXMtbG9uZy1mb3ItaHM1MTItdmFsaWRhdGlvbg== \
+        -Dbezkoder.app.jwtSecret=aot-training-secret-key-at-least-64-characters-long-for-hs512-validation \
         -Dminio.access-key=aot \
         -Dminio.secret-key=aot \
         -jar /app/app.jar \
