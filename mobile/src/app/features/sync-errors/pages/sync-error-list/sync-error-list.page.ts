@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, Optional } from '@angular/core';
 import { Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { from, Observable } from 'rxjs';
@@ -8,6 +8,10 @@ import { SyncErrorService } from '../../../../core/services/sync-error.service';
 import { syncEntityLabel } from '../../../../core/services/rm/rm-sync-failure';
 import { selectAuthUser } from '../../../../store/auth/auth.selectors';
 import { hasRecoveryManagerProfil } from '../../../../core/utils/rm-user.util';
+import { AuthService } from '../../../../core/services/auth.service';
+import { SyncOutboxRepository } from '../../../../core/sync-v2/sync-outbox.repository';
+import { SyncEngineService } from '../../../../core/sync-v2/sync-engine.service';
+import { OutboxMutation, SyncConflictRecord } from '../../../../core/sync-v2/sync-v2.models';
 
 @Component({
   selector: 'app-sync-error-list',
@@ -18,17 +22,25 @@ import { hasRecoveryManagerProfil } from '../../../../core/utils/rm-user.util';
 export class SyncErrorListPage {
 
   syncErrors$!: Observable<SyncError[]>;
+  outboxErrors: OutboxMutation[] = [];
+  conflictNotices: SyncConflictRecord[] = [];
   backHref = '/tabs/more';
+  private currentUsername = '';
 
   constructor(
     private syncErrorService: SyncErrorService,
     private router: Router,
-    private store: Store
+    private store: Store,
+    @Optional() private authService?: AuthService,
+    @Optional() private outboxRepo?: SyncOutboxRepository,
+    @Optional() private syncEngine?: SyncEngineService
   ) { }
 
   ionViewWillEnter() {
     this.store.select(selectAuthUser).pipe(take(1)).subscribe(user => {
       this.backHref = hasRecoveryManagerProfil(user) ? '/rm/more' : '/tabs/more';
+      this.currentUsername = user?.username || this.authService?.currentUser?.username || '';
+      void this.loadOutboxAndConflicts();
     });
     this.loadErrors();
   }
@@ -39,12 +51,59 @@ export class SyncErrorListPage {
 
   loadErrors(event?: any) {
     this.syncErrors$ = from(this.syncErrorService.getSyncErrors());
-    this.syncErrors$.subscribe((data) => {
-      console.log('Raw sync errors:', data);
+    void this.loadOutboxAndConflicts();
+    this.syncErrors$.subscribe(() => {
       if (event) {
         event.target.complete();
       }
     });
+  }
+
+  private async loadOutboxAndConflicts(): Promise<void> {
+    if (!this.outboxRepo || !this.currentUsername) {
+      return;
+    }
+    try {
+      const [failed, conflicts] = await Promise.all([
+        this.outboxRepo.listAllForCommercial(this.currentUsername, ['FAILED_PERMANENT', 'BLOCKED_BY_PARENT', 'CONFLICT']),
+        this.outboxRepo.listConflicts(this.currentUsername)
+      ]);
+      this.outboxErrors = failed;
+      this.conflictNotices = conflicts;
+    } catch {
+      this.outboxErrors = [];
+      this.conflictNotices = [];
+    }
+  }
+
+  async retryOutboxItem(item: OutboxMutation): Promise<void> {
+    if (!this.outboxRepo || !this.currentUsername) {
+      return;
+    }
+    await this.outboxRepo.retryMutationAndChildren(item.mutationId, this.currentUsername);
+    if (this.syncEngine) {
+      await this.syncEngine.syncNow({ commercialUsername: this.currentUsername, reason: 'retry-outbox' });
+    }
+    await this.loadOutboxAndConflicts();
+  }
+
+  async reattachToExistingClient(item: OutboxMutation): Promise<void> {
+    if (!this.outboxRepo || !item.existingEntityUid || !this.currentUsername) {
+      return;
+    }
+    await this.outboxRepo.reattachChildrenToExistingClient(item.aggregateUid, item.existingEntityUid, this.currentUsername);
+    if (this.syncEngine) {
+      await this.syncEngine.syncNow({ commercialUsername: this.currentUsername, reason: 'reattach-client' });
+    }
+    await this.loadOutboxAndConflicts();
+  }
+
+  async dismissConflict(conflict: SyncConflictRecord): Promise<void> {
+    if (!this.outboxRepo) {
+      return;
+    }
+    await this.outboxRepo.markConflictResolved(conflict.conflictId);
+    this.conflictNotices = this.conflictNotices.filter(c => c.conflictId !== conflict.conflictId);
   }
 
   goToDetails(id: string) {

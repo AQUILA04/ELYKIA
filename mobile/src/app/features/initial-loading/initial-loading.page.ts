@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, Optional } from '@angular/core';
 import { Router } from '@angular/router';
 import { DataInitializationService } from '../../core/services/data-initialization.service';
 import { interval, Subject, from } from 'rxjs';
@@ -17,6 +17,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { DistributionService } from '../../core/services/distribution.service';
 import { LocalDataCleanupService } from '../../core/local-data-cleanup/local-data-cleanup.service';
 import { hasRecoveryManagerProfil } from '../../core/utils/rm-user.util';
+import { SyncEngineService } from '../../core/sync-v2/sync-engine.service';
 import * as KpiActions from '../../store/kpi/kpi.actions';
 import * as HealthCheckActions from '../../store/health-check/health-check.actions';
 
@@ -67,7 +68,8 @@ export class InitialLoadingPage implements OnInit, OnDestroy {
     private initValidationService: InitializationValidationService,
     private authService: AuthService,
     private distributionService: DistributionService,
-    private localDataCleanupService: LocalDataCleanupService
+    private localDataCleanupService: LocalDataCleanupService,
+    @Optional() private syncEngine?: SyncEngineService
   ) { }
 
   async ngOnInit() {
@@ -86,24 +88,13 @@ export class InitialLoadingPage implements OnInit, OnDestroy {
   }
 
   private async startInitialization() {
-    // Nettoyage de la mémoire avant le début de l'initialisation (uniquement au début)
     if (this.currentStepIndex === 0) {
       try {
-        // Nettoyage de la mémoire avant le début de l'initialisation (uniquement au début)
-        if (this.currentStepIndex === 0) {
-          try {
-            // 2. Nettoyer la mémoire cache
-            this.statusText = "Optimisation de la mémoire...";
-            await this.memoryManagementService.clearMemoryCache();
-            this.log.log('[InitialLoadingPage] Memory cache cleared successfully');
-          } catch (error) {
-            this.log.log(`[InitialLoadingPage] Failed to clear memory/state: ${error}`);
-            console.warn('Failed to clear memory cache:', error);
-          }
-        }
+        this.statusText = 'Optimisation de la mémoire...';
+        await this.memoryManagementService.clearMemoryCache();
+        this.log.log('[InitialLoadingPage] Memory cache cleared successfully');
       } catch (error) {
         this.log.log(`[InitialLoadingPage] Failed to clear memory/state: ${error}`);
-        console.warn('Failed to clear memory cache:', error);
       }
     }
 
@@ -127,6 +118,57 @@ export class InitialLoadingPage implements OnInit, OnDestroy {
     if (!isOnline) {
       this.skipInitializationForOfflineMode();
       return;
+    }
+
+    // Sync Engine v2 : bootstrap résumable (1re connexion) ou delta pull < 1s (démarrages suivants)
+    if (this.syncEngine && this.currentStepIndex === 0) {
+      const user = (await this.store.select(selectAuthUser).pipe(take(1)).toPromise()) ?? this.authService.currentUser;
+      const username = user?.username;
+      if (username) {
+        const progressSub = this.syncEngine.progress$
+          .pipe(takeUntil(this.destroy$))
+          .subscribe(p => {
+            this.statusText = p.message || 'Synchronisation en cours...';
+            this.progress = Math.max(5, Math.min(95, p.percentage));
+          });
+        try {
+          const summary = await this.syncEngine.ensureInitialized(username);
+          progressSub.unsubscribe();
+          if (summary.success || summary.errors.length === 0) {
+            await this.purgeExpiredLocalData();
+            await this.initValidationService.markInitializationComplete();
+            await this.storage.set('initialization_complete', true);
+            this.statusText = 'Données synchronisées !';
+            this.progress = 100;
+            const today = new Date();
+            const startDate = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().split('T')[0];
+            const endDate = today.toISOString().split('T')[0];
+            this.store.dispatch(KpiActions.loadAllKpi({
+              commercialUsername: username,
+              commercialId: username,
+              dateFilter: { startDate, endDate }
+            }));
+            this.showSuccessAnimation = true;
+            setTimeout(() => {
+              this.showCompletionMessage = true;
+              setTimeout(() => {
+                this.router.navigateByUrl('/tabs', { replaceUrl: true });
+              }, 600);
+            }, 300);
+            return;
+          }
+        } catch (v2Err: any) {
+          progressSub.unsubscribe();
+          const status = v2Err?.status;
+          // Si le backend ne supporte pas encore /api/v2/mobile/sync (404), repli transparent sur legacy
+          if (status !== 404) {
+            this.log.error('[InitialLoadingPage] Sync Engine v2 failed', v2Err);
+            this.presentErrorAlert(`Erreur lors de l'initialisation : ${v2Err?.message || 'Erreur inconnue'}`);
+            return;
+          }
+          this.log.log('[InitialLoadingPage] Sync Engine v2 non disponible (404), repli sur initialisation legacy');
+        }
+      }
     }
 
     if (this.currentStepIndex < this.initSteps.length) {

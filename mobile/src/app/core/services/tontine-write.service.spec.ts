@@ -13,6 +13,7 @@ import { TontineCalculationService } from './tontine-calculation.service';
 import { TontineService } from './tontine.service';
 import { DatabaseService } from './database.service';
 import { LoggerService } from './logger.service';
+import { SyncEngineService } from '../sync-v2/sync-engine.service';
 import { of } from 'rxjs';
 
 describe('TontineWriteService', () => {
@@ -49,6 +50,7 @@ describe('TontineWriteService', () => {
         TestBed.configureTestingModule({
             providers: [
                 TontineWriteService,
+                { provide: SyncEngineService, useValue: undefined },
                 { provide: TontineMemberRepository, useValue: {
                         save: vi.fn(),
                         saveAll: vi.fn().mockResolvedValue(undefined),

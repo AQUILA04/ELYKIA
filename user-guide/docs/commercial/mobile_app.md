@@ -416,10 +416,14 @@ Sur l'écran d'accueil, l'icône de synchronisation en haut à droite affiche un
 5. **Résultat immédiat** :
    * Toutes vos opérations validées prennent le badge **Synchronisé (Bleu)**. Elles sont désormais enregistrées pour toujours à l'agence !
 
-### C. Que faire en cas d'erreur de synchronisation ?
-Si une opération n'a pas pu partir (par exemple si un numéro de téléphone manquait sur une cliente) :
-* L'opération n'est jamais perdue : elle est placée dans la boîte **Erreurs de synchronisation** (accessible via **Plus > Erreurs de synchronisation**).
-* Touchez la ligne en échec : un bouton **« Éditer le parent »** vous amène directement sur la fiche à corriger. Dès que vous avez corrigé le champ manquant, relancez la synchronisation : tout rentrera dans l'ordre !
+### C. Démarrage rapide et gestion automatique des mises à jour
+* **Démarrage rapide par delta** : lors de la toute première connexion, l'application télécharge l'ensemble de votre portefeuille (et reprend là où elle s'est arrêtée en cas de coupure réseau). Aux ouvertures suivantes, seuls les changements intervenus depuis votre dernière synchronisation sont récupérés en quelques secondes, sans jamais effacer vos saisies locales. Si vous restez plus de **35 jours** sans connexion, l'application recharge automatiquement un instantané frais tout en préservant vos opérations en attente d'envoi.
+* **Fusion automatique par champ (priorité serveur)** : si l'agence modifie une information d'une cliente (par exemple son téléphone) pendant que vous modifiez un autre champ hors ligne (par exemple son adresse), les deux modifications sont automatiquement fusionnées sans perte. Si un même champ a été modifié des deux côtés, la valeur validée par l'agence l'emporte et une notice non bloquante **« Mise à jour serveur prioritaire »** vous en informe dans **Plus > Erreurs de synchronisation**.
+
+### D. Que faire en cas d'erreur de synchronisation ?
+Si une opération n'a pas pu partir (par exemple si un numéro de téléphone manquait sur une cliente ou si la cliente existait déjà) :
+* L'opération n'est jamais perdue : elle est placée dans la boîte **Erreurs de synchronisation** (accessible via **Plus > Erreurs de synchronisation**), et les opérations qui en dépendent (distribution, recouvrement, tontine) sont mises en attente (**En attente du parent**) jusqu'à sa résolution.
+* Touchez **« Réessayer »** après avoir corrigé la fiche parente, ou touchez **« Rattacher au client existant »** lorsqu'une cliente créée hors ligne existe déjà à l'agence afin de relier automatiquement toutes ses opérations enfants à sa fiche existante.
 * Si la cliente a déjà un compte à l'agence, le téléphone reprend ce compte (numéro et solde) et affiche un message qui le précise. Le compte local en double n'est pas créé une seconde fois. Si ce compte n'était pas encore actif, il le devient.
 
 ---

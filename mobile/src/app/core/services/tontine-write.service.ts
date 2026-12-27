@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import { TontineMemberRepository } from '../repositories/tontine-member.repository';
 import { TontineCollectionRepository } from '../repositories/tontine-collection.repository';
 import { TontineDeliveryRepository } from '../repositories/tontine-delivery.repository';
@@ -16,6 +16,7 @@ import { resolveMemberDeliveryStatus } from '../utils/tontine-delivery-status.ut
 import { firstValueFrom } from 'rxjs';
 import { LoggerService } from './logger.service';
 import { tontineLog, tontineLogError } from '../utils/tontine-flow-log';
+import { SyncEngineService } from '../sync-v2/sync-engine.service';
 
 export interface CreateTontineDeliveryParams {
   delivery: TontineDelivery;
@@ -47,10 +48,39 @@ export class TontineWriteService {
     private readonly calculationService: TontineCalculationService,
     private readonly tontineService: TontineService,
     private readonly databaseService: DatabaseService,
-    private readonly logger: LoggerService
+    private readonly logger: LoggerService,
+    @Optional() private readonly syncEngine?: SyncEngineService
   ) {}
 
   async registerMember(member: TontineMember, forceOffline = false): Promise<TontineMember> {
+    if (this.syncEngine) {
+      const localMember = await this.persistMember(member, false, false);
+      const outcome = await this.syncEngine.enqueueAfterLocalWrite({
+        mutation: {
+          commercialUsername: localMember.commercialUsername || '',
+          aggregateType: 'TONTINE_MEMBER',
+          aggregateUid: localMember.id,
+          operation: 'CREATE',
+          dependsOnUid: localMember.clientId,
+          operationConsentCode: localMember.operationConsentCode ?? null,
+          payload: {
+            clientUid: localMember.clientId,
+            tontineSessionUid: localMember.tontineSessionId,
+            frequency: localMember.frequency,
+            amount: localMember.amount,
+            notes: localMember.notes,
+            operationConsentCode: localMember.operationConsentCode,
+            tontinePackId: (localMember as any).tontinePackId ?? null
+          }
+        },
+        localResult: localMember,
+        forceOffline
+      });
+      return outcome.mode === 'online'
+        ? { ...outcome.data, isLocal: false, isSync: true }
+        : outcome.data;
+    }
+
     const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
       entityLabel: 'tontine-member',
       forceOffline,
@@ -61,6 +91,31 @@ export class TontineWriteService {
   }
 
   async updateMember(member: TontineMember, forceOffline = false): Promise<TontineMember> {
+    if (this.syncEngine) {
+      const localMember = await this.persistMember(member, false, true);
+      const outcome = await this.syncEngine.enqueueAfterLocalWrite({
+        mutation: {
+          commercialUsername: localMember.commercialUsername || '',
+          aggregateType: 'TONTINE_MEMBER',
+          aggregateUid: localMember.id,
+          operation: 'UPDATE',
+          operationConsentCode: localMember.operationConsentCode ?? null,
+          payload: {
+            clientUid: localMember.clientId,
+            tontineSessionUid: localMember.tontineSessionId,
+            frequency: localMember.frequency,
+            amount: localMember.amount,
+            notes: localMember.notes,
+            updateScope: localMember.updateScope,
+            operationConsentCode: localMember.operationConsentCode
+          }
+        },
+        localResult: localMember,
+        forceOffline
+      });
+      return outcome.data;
+    }
+
     const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
       entityLabel: 'tontine-member',
       forceOffline,
@@ -71,6 +126,36 @@ export class TontineWriteService {
   }
 
   async recordCollection(collection: TontineCollection, forceOffline = false): Promise<TontineCollection> {
+    if (this.syncEngine) {
+      const localCol = await this.persistCollection(collection, false);
+      const outcome = await this.syncEngine.enqueueAfterLocalWrite({
+        mutation: {
+          commercialUsername: localCol.commercialUsername || '',
+          aggregateType: 'TONTINE_COLLECTION',
+          aggregateUid: localCol.id,
+          operation: 'CREATE',
+          dependsOnUid: localCol.tontineMemberId,
+          operationConsentCode: localCol.operationConsentCode ?? null,
+          payload: {
+            tontineMemberUid: localCol.tontineMemberId,
+            amount: localCol.amount,
+            isDeliveryCollection: localCol.isDeliveryCollection ?? false,
+            reference: localCol.id,
+            notes: localCol.notes,
+            operationConsentCode: localCol.operationConsentCode,
+            confirmedAmount: localCol.confirmedAmount,
+            collectionDate: localCol.collectionDate,
+            advanceToNextMonth: localCol.advanceToNextMonth ?? false
+          }
+        },
+        localResult: localCol,
+        forceOffline
+      });
+      return outcome.mode === 'online'
+        ? { ...outcome.data, isLocal: false, isSync: true }
+        : outcome.data;
+    }
+
     const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
       entityLabel: 'tontine-collection',
       forceOffline,
@@ -91,6 +176,40 @@ export class TontineWriteService {
       forceOffline
     });
     try {
+      if (this.syncEngine) {
+        const localDelivery = await this.persistDelivery(params, false);
+        const outcome = await this.syncEngine.enqueueAfterLocalWrite({
+          mutation: {
+            commercialUsername: localDelivery.commercialUsername || '',
+            aggregateType: 'TONTINE_DELIVERY',
+            aggregateUid: localDelivery.id,
+            operation: localDelivery.status === 'DELIVERED' ? 'CREATE_AND_DELIVER' : 'CREATE',
+            dependsOnUid: localDelivery.tontineMemberId,
+            operationConsentCode: localDelivery.operationConsentCode ?? null,
+            payload: {
+              tontineMemberUid: localDelivery.tontineMemberId,
+              reference: localDelivery.reference ?? localDelivery.id,
+              authenticityCode: localDelivery.authenticityCode,
+              requestDate: localDelivery.requestDate,
+              plannedDeliveryDate: localDelivery.plannedDeliveryDate,
+              status: localDelivery.status,
+              operationConsentCode: localDelivery.operationConsentCode,
+              items: params.items.map(i => ({
+                articleUid: i.articleId,
+                quantity: i.quantity,
+                unitPrice: i.unitPrice,
+                substitutedFromArticleId: i.substitutedFromArticleId ?? null
+              }))
+            }
+          },
+          localResult: localDelivery,
+          forceOffline
+        });
+        return outcome.mode === 'online'
+          ? { ...outcome.data, isLocal: false, isSync: true }
+          : outcome.data;
+      }
+
       const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
         entityLabel: 'tontine-delivery',
         forceOffline,
@@ -126,6 +245,26 @@ export class TontineWriteService {
       forceOffline
     });
     try {
+      if (this.syncEngine) {
+        const localDelivery = await this.persistMarkDelivered(params, false);
+        const outcome = await this.syncEngine.enqueueAfterLocalWrite({
+          mutation: {
+            commercialUsername: localDelivery.commercialUsername || '',
+            aggregateType: 'TONTINE_DELIVERY',
+            aggregateUid: localDelivery.id,
+            operation: 'DELIVER',
+            dependsOnUid: localDelivery.tontineMemberId,
+            payload: {
+              tontineMemberUid: localDelivery.tontineMemberId,
+              deliveryDate: localDelivery.deliveryDate
+            }
+          },
+          localResult: localDelivery,
+          forceOffline
+        });
+        return outcome.data;
+      }
+
       const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
         entityLabel: 'tontine-delivery-deliver',
         forceOffline,

@@ -3,6 +3,7 @@ import { BaseRepository } from './base.repository';
 import { Recovery } from '../../models/recovery.model';
 import { DatabaseService } from '../services/database.service';
 import { capSQLiteSet } from '@capacitor-community/sqlite';
+import { buildGuardedUpsert } from '../sync-v2/guarded-upsert.util';
 
 @Injectable({
     providedIn: 'root'
@@ -27,43 +28,47 @@ export class RecoveryRepository extends BaseRepository<Recovery, string> {
                 continue;
             }
             const recoveryIdStr = String(recovery.id);
+            const isSynced = !!recovery.isSync;
+            const syncState = isSynced ? 'SYNCED' : 'DIRTY_CREATE';
+            const serverSeq = Number((recovery as any).serverSeq ?? 0);
 
-            // INSERT OR REPLACE pour mettre à jour ou insérer le recouvrement
-            // On ne compare plus les hashs, on écrase systématiquement avec les données du serveur
-            const sql = `INSERT OR REPLACE INTO recoveries (
-                id, amount, paymentDate, paymentMethod, notes, distributionId, clientId,
-                commercialId, isLocal, isSync, syncDate, syncHash, isDefaultStake, createdAt,
-                reliquatGeneratedAmount, reliquatUsedAmount, operationConsentCode, confirmedAmount
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-
-            const params = [
-                recoveryIdStr,
-                recovery.amount ?? 0,
-                recovery.paymentDate ?? null,
-                recovery.paymentMethod ?? null,
-                recovery.notes ?? null,
-                recovery.distribution?.id ?? recovery.distributionId ?? null,
-                recovery.client?.id ?? recovery.clientId ?? null,
-                recovery.commercialId ?? null,
-                recovery.isLocal ? 1 : 0,
-                recovery.isSync ? 1 : 0,
-                now,
-                null,
-                recovery.isDefaultStake ? 1 : 0,
-                recovery.createdAt ?? now,
-                recovery.reliquatGeneratedAmount ?? 0,
-                recovery.reliquatUsedAmount ?? 0,
-                recovery.operationConsentCode ?? null,
-                recovery.confirmedAmount ?? null
-            ];
-
-            sqlSet.push({ statement: sql, values: params });
+            sqlSet.push(buildGuardedUpsert({
+                table: 'recoveries',
+                columns: [
+                    'id', 'amount', 'paymentDate', 'paymentMethod', 'notes', 'distributionId', 'clientId',
+                    'commercialId', 'isLocal', 'isSync', 'syncDate', 'isDefaultStake', 'createdAt',
+                    'reliquatGeneratedAmount', 'reliquatUsedAmount', 'operationConsentCode', 'confirmedAmount',
+                    'serverSeq', 'syncState'
+                ],
+                insertOnlyColumns: ['createdAt'],
+                values: [
+                    recoveryIdStr,
+                    recovery.amount ?? 0,
+                    recovery.paymentDate ?? null,
+                    recovery.paymentMethod ?? null,
+                    recovery.notes ?? null,
+                    recovery.distribution?.id ?? recovery.distributionId ?? null,
+                    recovery.client?.id ?? recovery.clientId ?? null,
+                    recovery.commercialId ?? null,
+                    recovery.isLocal ? 1 : 0,
+                    isSynced ? 1 : 0,
+                    now,
+                    recovery.isDefaultStake ? 1 : 0,
+                    recovery.createdAt ?? now,
+                    recovery.reliquatGeneratedAmount ?? 0,
+                    recovery.reliquatUsedAmount ?? 0,
+                    recovery.operationConsentCode ?? null,
+                    recovery.confirmedAmount ?? null,
+                    serverSeq,
+                    syncState
+                ],
+                forceAcceptServerAck: !isSynced
+            }));
         }
 
         try {
             if (sqlSet.length > 0) {
                 await this.databaseService.executeSet(sqlSet);
-                console.log(`Successfully saved ${entities.length} recoveries (INSERT OR REPLACE).`);
             }
         } catch (error) {
             console.error('Failed to save recoveries in repository.', error);

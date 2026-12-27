@@ -1,6 +1,7 @@
 import { DatabaseService } from '../services/database.service';
 import { Repository, Page } from './repository.interface';
 import { DateFilter } from '../models/date-filter.model';
+import { generateUuidV7 } from '../sync-v2/uid.util';
 
 export abstract class BaseRepository<T, ID> implements Repository<T, ID> {
     protected abstract tableName: string;
@@ -54,22 +55,8 @@ export abstract class BaseRepository<T, ID> implements Repository<T, ID> {
         await this.databaseService.execute(sql, [id]);
     }
 
-    protected generateHash(data: any, keysToInclude: string[]): string {
-        const filteredData = keysToInclude.sort().reduce(
-            (obj: { [key: string]: any }, key) => {
-                obj[key] = data[key];
-                return obj;
-            },
-            {}
-        );
-        return btoa(JSON.stringify(filteredData));
-    }
-
     protected generateUuid(): string {
-        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-          let r = Math.trunc(Math.random() * 16), v = c == 'x' ? r : (r & 0x3 | 0x8);
-            return v.toString(16);
-        });
+        return generateUuidV7();
     }
 
     /**

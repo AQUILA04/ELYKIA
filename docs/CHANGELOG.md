@@ -40,6 +40,16 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.51.0] — 2026-12-27
+
+### Added
+
+- **Mobile Sync Engine v2 (module Modulith `mobilesync`, migration Flyway `V134__mobile_sync_engine_v2.sql`)** :
+  - Identifiant stable universel `sync_uid` (UUIDv7 généré par le client pour les créations offline, UUIDv5 déterministe `elykia_legacy_sync_uid` pour l'existant) sur 21 tables synchronisées, éliminant définitivement les réécritures de clés primaires et les tables de mapping `id_mappings` pour les cascades parent → enfant.
+  - Journal d'événements `mobile_sync_event` alimenté automatiquement par triggers PostgreSQL (fenêtre de rétention de **35 jours**, purge nocturne `MobileSyncRetentionJob`, expiration de curseur `HTTP 410 GONE`).
+  - Nouveaux endpoints `/api/v2/mobile/sync/*` (`capabilities`, `bootstrap` paginé avec snapshot cohérent, `pull` incrémental delta par `serverSeq`, `push` par lots avec reçus d'idempotence `mobile_mutation_receipt`, fusion automatique champ par champ `CLIENT.UPDATE_INFO` avec priorité serveur en cas de collision tout en préservant les champs locaux non modifiés, mutations commutatives `RELIQUAT` `ADD_DELTA`/`CONSUME_DELTA`, et résolution de doublon via alias `mobile_uid_alias`).
+- Guide utilisateur mobile mis à jour (`user-guide/docs/commercial/mobile_app.md`) et index RAG `user-guide-index.json` régénéré (443 chunks).
+
 ## Backend — [2.50.1] — 2026-12-23
 
 ### Fixed
@@ -99,6 +109,26 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
+
+## Mobile — [3.11.0] — 2026-12-27
+
+### Added
+
+- **Mobile Sync Engine v2 (`mobile/src/app/core/sync-v2/`, SQLite `v53`)** :
+  - Moteur de synchronisation offline-first incrémental (`SyncEngineService`, `SyncApiService`, `SyncApplierService`, `SyncOutboxRepository`) basé sur des `sync_uid` UUIDv7 permanents, des curseurs de séquence `sync_cursors`, une file transactionnelle `sync_outbox` triée topologiquement, une journalisation des conflits `sync_conflicts` et un outbox média `media_outbox`.
+  - Migration SQLite `v52 → v53` sans perte de données (`runMigrateToV53SyncV2`) : conversion des identifiants numériques vers `legacySyncUid` (parité bit-à-bit avec PostgreSQL et Java), réécriture unique des clés étrangères enfants, bascule des saisies locales non synchronisées vers `sync_outbox`, et suppression définitive de `id_mappings`.
+  - Upserts atomiques `INSERT ... ON CONFLICT(id) DO UPDATE` protégés par `serverSeq` et `syncState` (`buildGuardedUpsert`) avec fusion champ par champ préservant les champs locaux modifiés (`dirtyFields`).
+  - Écran des erreurs de synchronisation enrichi : actions **Réessayer** et **Rattacher au client existant** (`existingEntityUid`) sur les mutations bloquées, et avis non bloquants de fusion serveur (`AUTO_SERVER_WINS`) avec acquittement **Compris**.
+  - Test E2E Full-System `mobile/e2e/system/04-sync-engine-v2-delta-cascade.spec.ts` (`@layer-3`) couvrant capabilities, bootstrap, push en cascade 3 niveaux sans `id_mappings`, idempotence et pull delta.
+
+### Changed
+
+- **Initialisation rapide sans purge destructive** : `InitialLoadingPage` passe par `SyncEngineService.ensureInitialized` (bootstrap paginé au premier démarrage, puis pull delta ultra-rapide aux reconnexions) avec repli transparent si le serveur n'expose pas encore l'API v2.
+- **Écritures locales unifiées** : `LocalityService`, `ClientService`, `DistributionService`, `RecoveryService`, `ReliquatService`, `OrderService`, `TontineWriteService` et `TontineSocietyShareService` enregistrent directement dans SQLite puis alimentent `sync_outbox` ; `SyncMasterService.synchronizeAllData` délègue à `SyncEngineService.syncNow`.
+
+### Removed
+
+- Suppression complète des `syncHash` / `generateHash`, de tous les `INSERT OR REPLACE` dans les repositories SQLite, de la table `id_mappings`, et des orchestrateurs legacy `SynchronizationService` et `SyncManagerService`.
 
 ## Mobile — [3.10.2] — 2026-12-24
 

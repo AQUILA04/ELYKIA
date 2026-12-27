@@ -20,7 +20,6 @@ import { SyncErrorService } from 'src/app/core/services/sync-error.service';
 import { DataInitializationService } from '../../core/services/data-initialization.service';
 import { MemoryManagementService, MemoryStats } from '../../core/services/memory-management.service';
 import { PhotoSyncService } from '../../core/services/photo-sync.service';
-import { SynchronizationService } from 'src/app/core/services/synchronization.service';
 import { environment } from 'src/environments/environment';
 import { SyncDateFilterOption, SYNC_DATE_FILTER_LABELS } from 'src/app/models/sync-date-filter.model';
 import { PdfReportService } from 'src/app/core/services/pdf-report.service';
@@ -87,7 +86,6 @@ export class MorePage implements OnInit, OnDestroy {
     private readonly memoryManagementService: MemoryManagementService,
     private readonly photoSyncService: PhotoSyncService,
     private readonly cdr: ChangeDetectorRef,
-    private readonly synchronizationService: SynchronizationService,
     private readonly router: Router,
     private readonly pdfReportService: PdfReportService,
     private readonly dailyConsentHistoryRepository: DailyConsentHistoryRepository,

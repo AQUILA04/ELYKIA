@@ -3,6 +3,7 @@ import { BaseRepository } from './base.repository';
 import { Account } from '../../models/account.model';
 import { DatabaseService } from '../services/database.service';
 import { capSQLiteSet } from '@capacitor-community/sqlite';
+import { buildGuardedUpsert } from '../sync-v2/guarded-upsert.util';
 
 @Injectable({
     providedIn: 'root'
@@ -140,14 +141,7 @@ export class AccountRepository extends BaseRepository<Account, string> {
             throw new Error('Database not initialized.');
         }
 
-        const keysToInclude = ['id', 'accountNumber', 'accountBalance', 'status'];
-        const existingRows = await this.databaseService.query('SELECT id, syncHash FROM accounts');
-        const existingAccountMap = new Map<string, string>(
-            existingRows.values?.map((row: any) => [String(row.id), row.syncHash]) ?? []
-        );
-
-        const accountsToInsert: capSQLiteSet[] = [];
-        const accountsToUpdate: capSQLiteSet[] = [];
+        const sqlSet: capSQLiteSet[] = [];
         const now = new Date().toISOString();
 
         for (const acc of entities) {
@@ -155,88 +149,57 @@ export class AccountRepository extends BaseRepository<Account, string> {
                 continue;
             }
             const accountIdStr = String(acc.id);
-
             const accountBalance = acc.accountBalance ?? (acc as any).balance ?? 0;
             const clientId = acc.clientId ?? (acc as any).client?.id;
-            const clientIdStr = String(clientId);
             if (clientId === undefined) {
                 continue;
             }
+            const clientIdStr = String(clientId);
+            const isSynced = acc.isSync !== undefined ? !!acc.isSync : /^[0-9]+$/.test(accountIdStr);
+            const syncState = isSynced ? 'SYNCED' : (acc.isLocal ? 'DIRTY_CREATE' : 'DIRTY_UPDATE');
+            const serverSeq = Number((acc as any).serverSeq ?? 0);
 
-            // Incoming server row: if an unsynced/local UUID account already exists for this client,
-            // rewrite that PK instead of inserting a second account.
-            if (!existingAccountMap.has(accountIdStr)) {
-                const existingForClient = await this.findByClientId(clientIdStr);
-                if (existingForClient && String(existingForClient.id) !== accountIdStr) {
-                    const existingId = String(existingForClient.id);
-                    const shouldMerge =
-                        (existingForClient.isLocal && !existingForClient.isSync) ||
-                        !/^\d+$/.test(existingId);
-                    if (shouldMerge) {
-                        await this.markAsSynced(existingId, accountIdStr);
-                        existingAccountMap.delete(existingId);
-                        existingAccountMap.set(accountIdStr, existingAccountMap.get(accountIdStr) ?? '');
-                    } else {
-                        // Client already has another synced account — skip duplicate insert
-                        continue;
-                    }
+            if (isSynced) {
+                const existingForClient = await this.databaseService.query(
+                    'SELECT * FROM accounts WHERE clientId = ? LIMIT 1',
+                    [clientIdStr]
+                );
+                const localTwin = existingForClient?.values?.[0];
+                if (localTwin && String(localTwin.id) !== accountIdStr && (localTwin.isSync === 0 || localTwin.isLocal === 1)) {
+                    await this.markAsSynced(String(localTwin.id), accountIdStr);
                 }
             }
 
-            const normalizedAcc = { ...acc, accountBalance, clientId };
-            const newHash = this.generateHash(normalizedAcc, keysToInclude);
-
-            const isExisting = existingAccountMap.has(accountIdStr);
-            const needsUpdate = isExisting && existingAccountMap.get(accountIdStr) !== newHash;
-
-            const isNumericId = /^[0-9]+$/.test(accountIdStr);
-            const IS_SYNC = isNumericId ? 1 : 0;
-
-            if (needsUpdate) {
-                const sql = `UPDATE accounts SET accountNumber = ?, accountBalance = ?, status = ?, clientId = ?, isLocal = ?, isSync = ?, syncDate = ?, syncHash = ?, old_balance = ?, updated = ?, createdAt = ? WHERE id = ?`;
-                const updateParams = [
-                    acc.accountNumber ?? null,
-                    accountBalance,
-                    acc.status ?? null,
-                    clientIdStr,
-                    acc.isLocal ? 1 : 0,
-                    IS_SYNC,
-                    now,
-                    newHash,
-                    acc.old_balance ?? null,
-                    acc.updated ? 1 : 0,
-                    acc.createdAt ?? now,
-                    accountIdStr
-                ];
-                accountsToUpdate.push({ statement: sql, values: updateParams });
-
-            } else if (!isExisting) {
-                const sql = `INSERT INTO accounts (id, accountNumber, accountBalance, status, clientId, isLocal, isSync, syncDate, syncHash, old_balance, updated, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-                const insertParams = [
+            sqlSet.push(buildGuardedUpsert({
+                table: 'accounts',
+                columns: [
+                    'id', 'accountNumber', 'accountBalance', 'status', 'clientId',
+                    'isLocal', 'isSync', 'syncDate', 'old_balance', 'updated', 'createdAt',
+                    'serverSeq', 'syncState'
+                ],
+                insertOnlyColumns: ['createdAt'],
+                values: [
                     accountIdStr,
                     acc.accountNumber ?? null,
                     accountBalance,
                     acc.status ?? null,
                     clientIdStr,
                     acc.isLocal ? 1 : 0,
-                    IS_SYNC,
+                    isSynced ? 1 : 0,
                     now,
-                    newHash,
-                    null,
-                    0,
-                    acc.createdAt ?? now
-                ];
-                accountsToInsert.push({ statement: sql, values: insertParams });
-            }
+                    acc.old_balance ?? null,
+                    acc.updated ? 1 : 0,
+                    acc.createdAt ?? now,
+                    serverSeq,
+                    syncState
+                ],
+                forceAcceptServerAck: !isSynced
+            }));
         }
 
         try {
-            if (accountsToUpdate.length > 0) {
-                await this.databaseService.executeSet(accountsToUpdate);
-            }
-
-            if (accountsToInsert.length > 0) {
-                await this.databaseService.executeSet(accountsToInsert);
+            if (sqlSet.length > 0) {
+                await this.databaseService.executeSet(sqlSet);
             }
         } catch (error) {
             console.error('Failed to save accounts in repository.', error);

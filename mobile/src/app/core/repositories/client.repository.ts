@@ -133,7 +133,11 @@ export class ClientRepository extends BaseRepository<Client, string> {
                 phoneVerifiedWithClient = excluded.phoneVerifiedWithClient,
                 pendingRenewal = excluded.pendingRenewal,
                 activeCycleYear = excluded.activeCycleYear,
-                secretaryVerificationStatus = excluded.secretaryVerificationStatus`;
+                secretaryVerificationStatus = excluded.secretaryVerificationStatus
+            WHERE COALESCE(clients.syncState, 'SYNCED') = 'SYNCED'
+              AND (clients.updated = 0 OR clients.updated IS NULL)
+              AND (clients.updatedInfo = 0 OR clients.updatedInfo IS NULL)
+              AND (clients.pendingRenewal = 0 OR clients.pendingRenewal IS NULL)`;
 
             const params = [
                 clientIdStr,
@@ -698,21 +702,20 @@ export class ClientRepository extends BaseRepository<Client, string> {
             throw new Error('Database not initialized.');
         }
 
-        const keysToInclude = ['id', 'firstname', 'lastname', 'phone', 'address', 'dateOfBirth', 'occupation', 'clientType', 'cardType', 'cardID', 'quarter', 'commercial', 'latitude', 'longitude', 'mll', 'contactPersonName', 'contactPersonPhone', 'contactPersonAddress', 'code', 'creditInProgress', 'tontineCollector'];
-        const newSyncHash = this.generateHash(client, keysToInclude);
         const fullName = `${client.firstname} ${client.lastname}`;
 
         const isSyncedServerClient = client.isSync && !client.isLocal;
         const updatedInfo = isSyncedServerClient ? 1 : 0;
         const isSync = isSyncedServerClient ? 1 : 0;
         const isLocal = client.isLocal ? 1 : 0;
+        const syncState = isSyncedServerClient ? 'DIRTY_UPDATE' : 'DIRTY_CREATE';
 
         const sql = `UPDATE clients SET
           firstname = ?, lastname = ?, fullName = ?, phone = ?, address = ?, dateOfBirth = ?, occupation = ?,
           clientType = ?, cardType = ?, cardID = ?, quarter = ?, latitude = ?, longitude = ?, mll = ?,
           contactPersonName = ?, contactPersonPhone = ?, contactPersonAddress = ?,
           commercial = ?, creditInProgress = ?, isLocal = ?, isSync = ?, syncDate = ?, createdAt = ?,
-          syncHash = ?, code = ?, tontineCollector = ?, updatedInfo = ?,
+          code = ?, tontineCollector = ?, updatedInfo = ?, syncState = ?,
           activationStatus = ?, capturedAt = ?, lastRenewedAt = ?, phoneVerifiedWithClient = ?, pendingRenewal = ?, activeCycleYear = ?
           WHERE id = ?`;
 
@@ -722,8 +725,8 @@ export class ClientRepository extends BaseRepository<Client, string> {
             client.latitude, client.longitude, client.mll, client.contactPersonName,
             client.contactPersonPhone, client.contactPersonAddress, client.commercial,
             client.creditInProgress ? 1 : 0, isLocal, isSync,
-            client.syncDate, client.createdAt, newSyncHash, client.code, client.tontineCollector,
-            updatedInfo,
+            client.syncDate, client.createdAt, client.code, client.tontineCollector,
+            updatedInfo, syncState,
             client.activationStatus ?? 'ACTIVE',
             client.capturedAt ?? client.createdAt ?? null,
             client.lastRenewedAt ?? null,

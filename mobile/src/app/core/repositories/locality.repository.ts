@@ -44,7 +44,8 @@ export class LocalityRepository extends BaseRepository<Locality, string> {
                 isLocal = excluded.isLocal,
                 isSync = excluded.isSync,
                 syncDate = excluded.syncDate,
-                syncHash = excluded.syncHash`;
+                syncHash = excluded.syncHash
+            WHERE COALESCE(localities.syncState, 'SYNCED') = 'SYNCED'`;
 
             const params = [
                 localityIdStr,

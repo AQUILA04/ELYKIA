@@ -184,7 +184,7 @@ describe('TontineDeliveryRepository saveAll', () => {
             values: any[];
         }>;
         const deleteIndex = set.findIndex(entry => /DELETE FROM tontine_delivery_items WHERE tontineDeliveryId = \?/.test(entry.statement));
-        const firstItemIndex = set.findIndex(entry => /INSERT OR REPLACE INTO tontine_delivery_items/.test(entry.statement));
+        const firstItemIndex = set.findIndex(entry => /INSERT INTO tontine_delivery_items/.test(entry.statement));
         expect(deleteIndex).toBeGreaterThan(-1);
         expect(set[deleteIndex].values).toEqual(['5']);
         expect(deleteIndex).toBeLessThan(firstItemIndex);
@@ -226,7 +226,7 @@ describe('TontineDeliveryRepository saveAll', () => {
 
     const set = databaseService.executeSet.mock.lastCall![0] as Array<{ statement: string; values: any[] }>;
     const deleteIndex = set.findIndex(entry => /DELETE FROM tontine_delivery_items WHERE tontineDeliveryId = \?/.test(entry.statement));
-    const firstItemIndex = set.findIndex(entry => /INSERT OR REPLACE INTO tontine_delivery_items/.test(entry.statement));
+    const firstItemIndex = set.findIndex(entry => /INSERT INTO tontine_delivery_items/.test(entry.statement));
     expect(deleteIndex).toBeGreaterThan(-1);
     expect(set[deleteIndex].values).toEqual(['5']);
     expect(deleteIndex).toBeLessThan(firstItemIndex);

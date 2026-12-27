@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 
 import {
   IonBackButton,
+  IonButton,
   IonButtons,
   IonContent,
   IonHeader,
@@ -23,7 +24,7 @@ import { SyncErrorListPage } from './sync-error-list.page';
   imports: [
     CommonModule,
     FormsModule,
-    IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonRefresher, IonRefresherContent, IonSkeletonText, IonTitle, IonToolbar,
+    IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonRefresher, IonRefresherContent, IonSkeletonText, IonTitle, IonToolbar,
     SyncErrorListPageRoutingModule
   ],
   declarations: [SyncErrorListPage]

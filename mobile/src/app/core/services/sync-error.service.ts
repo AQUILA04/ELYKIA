@@ -3,7 +3,7 @@ import { Store } from '@ngrx/store';
 import { firstValueFrom } from 'rxjs';
 import { take } from 'rxjs/operators';
 import { DatabaseService } from './database.service';
-import { SynchronizationService } from './synchronization.service';
+import { SyncEngineService } from '../sync-v2/sync-engine.service';
 import { SyncError, SyncLogEntry } from '../../models/sync.model';
 import { selectAuthUser } from '../../store/auth/auth.selectors';
 import { hasRecoveryManagerProfil } from '../utils/rm-user.util';
@@ -276,13 +276,11 @@ export class SyncErrorService {
    */
   private async retryClientSync(error: SyncError): Promise<boolean> {
     try {
-      // Récupérer le client depuis la base de données
       const client = await this.getClientById(error.entityId);
       if (!client) return false;
 
-      // Utiliser le service de synchronisation
-      await this.injector.get(SynchronizationService).syncSingleClient(client);
-      return true;
+      const summary = await this.injector.get(SyncEngineService).syncNow({ reason: 'retry-client' });
+      return summary.success;
     } catch (err) {
       console.error('Erreur lors du retry client:', err);
       return false;
@@ -297,8 +295,8 @@ export class SyncErrorService {
       const distribution = await this.getDistributionById(error.entityId);
       if (!distribution) return false;
 
-      await this.injector.get(SynchronizationService).syncSingleDistribution(distribution);
-      return true;
+      const summary = await this.injector.get(SyncEngineService).syncNow({ reason: 'retry-distribution' });
+      return summary.success;
     } catch (err) {
       console.error('Erreur lors du retry distribution:', err);
       return false;

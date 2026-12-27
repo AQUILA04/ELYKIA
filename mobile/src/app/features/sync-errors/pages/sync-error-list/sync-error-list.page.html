@@ -17,8 +17,58 @@
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
+  <!-- Conflits résolus automatiquement (priorité serveur) -->
+  <div class="error-list" *ngIf="conflictNotices.length > 0" data-testid="sync-v2-conflicts-section">
+    <div class="error-row elyk-client-card" *ngFor="let c of conflictNotices">
+      <div class="error-icon-wrap">
+        <ion-icon name="information-circle-outline" color="primary"></ion-icon>
+      </div>
+      <div class="error-info">
+        <h2>Mise à jour serveur prioritaire ({{ entityLabel(c.entityType) }})</h2>
+        <p class="error-meta" *ngIf="c.overriddenFields.length > 0">
+          Champs remplacés par le serveur : {{ c.overriddenFields.join(', ') }}
+        </p>
+        <p class="error-message" *ngIf="c.resolution === 'AUTO_SERVER_WINS'">
+          Les autres modifications locales ont été conservées.
+        </p>
+        <ion-button size="small" fill="clear" (click)="dismissConflict(c)">
+          Compris
+        </ion-button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mutations bloquées / refusées dans sync_outbox (Sync Engine v2) -->
+  <div class="error-list" *ngIf="outboxErrors.length > 0" data-testid="sync-v2-outbox-errors-section">
+    <div class="error-row elyk-client-card" *ngFor="let item of outboxErrors">
+      <div class="error-icon-wrap">
+        <ion-icon [name]="item.status === 'BLOCKED_BY_PARENT' ? 'link-outline' : 'warning-outline'"
+                  [color]="item.status === 'BLOCKED_BY_PARENT' ? 'warning' : 'danger'"></ion-icon>
+      </div>
+      <div class="error-info">
+        <h2>{{ entityLabel(item.aggregateType) }} · {{ item.operation }}</h2>
+        <p class="error-meta">
+          {{ item.status === 'BLOCKED_BY_PARENT' ? 'En attente du parent' : 'Refus serveur' }}
+          <span *ngIf="item.lastErrorCode"> · {{ item.lastErrorCode }}</span>
+        </p>
+        <p class="error-message">{{ item.lastErrorMessage || 'Erreur de synchronisation' }}</p>
+        <div class="outbox-actions">
+          <ion-button size="small" fill="outline" (click)="retryOutboxItem(item)">
+            Réessayer
+          </ion-button>
+          <ion-button *ngIf="item.existingEntityUid"
+                      size="small"
+                      color="primary"
+                      (click)="reattachToExistingClient(item)">
+            Rattacher au client existant
+          </ion-button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <ng-container *ngIf="syncErrors$ | async as errors; else loading">
-    <div *ngIf="errors.length === 0" class="elyk-empty empty-wrap">
+    <div *ngIf="errors.length === 0 && outboxErrors.length === 0 && conflictNotices.length === 0" class="elyk-empty empty-wrap">
       <ion-icon name="checkmark-circle-outline"></ion-icon>
       <h3>Aucune erreur</h3>
       <p>Aucune erreur de synchronisation.</p>

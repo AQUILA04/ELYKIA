@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import { ReliquatRepository } from './reliquat.repository';
 import { ClientReliquat, RecoveryPlan } from '../../models/reliquat.model';
 import { LoggerService } from './logger.service';
@@ -9,6 +9,8 @@ import { environment } from '../../../environments/environment';
 import { HealthCheckService } from './health-check.service';
 import { DatabaseService } from './database.service';
 import { ApiResponse } from '../../models/api-response.model';
+import { generateUuidV7 } from '../sync-v2/uid.util';
+import { SyncEngineService } from '../sync-v2/sync-engine.service';
 
 export interface ReliquatAccountingEntry {
   clientId: string;
@@ -37,7 +39,8 @@ export class ReliquatService {
     private log: LoggerService,
     private http: HttpClient,
     private healthCheckService: HealthCheckService,
-    private dbService: DatabaseService
+    private dbService: DatabaseService,
+    @Optional() private syncEngine?: SyncEngineService
   ) {}
 
   /**
@@ -201,6 +204,24 @@ export class ReliquatService {
     }
 
     await this.reliquatRepository.upsert(reliquat);
+    if (!markSynced && this.syncEngine && amount > 0) {
+      await this.syncEngine.enqueueAfterLocalWrite({
+        mutation: {
+          commercialUsername: commercialId,
+          aggregateType: 'RELIQUAT',
+          aggregateUid: reliquat.id,
+          operation: 'ADD_DELTA',
+          dependsOnUid: clientId,
+          payload: {
+            clientUid: clientId,
+            deltaAmount: amount,
+            lastRecoveryId: recoveryId
+          }
+        },
+        localResult: reliquat,
+        forceOffline: true
+      });
+    }
     this.log.log(`Added ${amount} reliquat for client ${clientId}`);
   }
 
@@ -228,6 +249,23 @@ export class ReliquatService {
     }
 
     await this.reliquatRepository.upsert(reliquat);
+    if (!markSynced && this.syncEngine && amount > 0) {
+      await this.syncEngine.enqueueAfterLocalWrite({
+        mutation: {
+          commercialUsername: reliquat.commercialId,
+          aggregateType: 'RELIQUAT',
+          aggregateUid: reliquat.id,
+          operation: 'CONSUME_DELTA',
+          dependsOnUid: clientId,
+          payload: {
+            clientUid: clientId,
+            deltaAmount: amount
+          }
+        },
+        localResult: reliquat,
+        forceOffline: true
+      });
+    }
     this.log.log(`Consumed ${amount} reliquat for client ${clientId}`);
   }
 
@@ -250,10 +288,6 @@ export class ReliquatService {
   }
 
   private generateUuid(): string {
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-      var r = (Math.random() * 16) | 0,
-        v = c === 'x' ? r : (r & 0x3) | 0x8;
-      return v.toString(16);
-    });
+    return generateUuidV7();
   }
 }

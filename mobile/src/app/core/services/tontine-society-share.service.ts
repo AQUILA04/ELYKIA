@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import { tontineLog } from '../utils/tontine-flow-log';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
@@ -11,6 +11,7 @@ import { TontineCalculationService, reconcileWithServerBalance } from './tontine
 import { TontineMemberRepository } from '../repositories/tontine-member.repository';
 import { TontineCollectionRepository } from '../repositories/tontine-collection.repository';
 import { LoggerService } from './logger.service';
+import { SyncEngineService } from '../sync-v2/sync-engine.service';
 
 export type TontineSocietyShareSource = 'MOBILE_MEMBER' | 'DELIVERY_CREATION' | 'RM_CONTROL';
 export type TontineSocietyShareOutcome = 'ADJUSTED' | 'VALIDATED' | 'REJECTED' | 'RESET';
@@ -64,7 +65,8 @@ export class TontineSocietyShareService {
     private readonly calculation: TontineCalculationService,
     private readonly memberRepo: TontineMemberRepository,
     private readonly collectionRepo: TontineCollectionRepository,
-    private readonly log: LoggerService
+    private readonly log: LoggerService,
+    @Optional() private readonly syncEngine?: SyncEngineService
   ) {}
 
   /** Le membre avec la part saisie en attente (hors ligne) appliquée au calcul local. */
@@ -116,6 +118,25 @@ export class TontineSocietyShareService {
           lastError: null
         });
         const available = await this.applyLocally({ ...member, societyShareOverride: declared }, session);
+        if (this.syncEngine) {
+          await this.syncEngine.enqueueAfterLocalWrite({
+            mutation: {
+              commercialUsername: member.commercialUsername || '',
+              aggregateType: 'TONTINE_MEMBER',
+              aggregateUid: member.id,
+              operation: 'ADJUST_SOCIETY_SHARE',
+              payload: {
+                reference,
+                declaredSocietyShare: declared,
+                comment: comment || null,
+                source: 'MOBILE_MEMBER',
+                observedAt: new Date().toISOString()
+              }
+            },
+            localResult: { offline: true, message: '', availableContribution: available },
+            forceOffline: true
+          });
+        }
         return {
           offline: true,
           message: 'Part société enregistrée sur ce téléphone : elle sera envoyée à la prochaine synchronisation.',

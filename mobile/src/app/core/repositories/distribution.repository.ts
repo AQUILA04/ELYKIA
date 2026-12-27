@@ -5,6 +5,7 @@ import { DatabaseService } from '../services/database.service';
 import { capSQLiteSet } from '@capacitor-community/sqlite';
 import { DistributionMapper } from '../../shared/mapper/distribution.mapper';
 import { DistributionItem } from '../../models/distribution-item.model';
+import { buildGuardedUpsert } from '../sync-v2/guarded-upsert.util';
 
 @Injectable({
     providedIn: 'root'
@@ -21,17 +22,7 @@ export class DistributionRepository extends BaseRepository<Distribution, string>
             throw new Error('Database not initialized.');
         }
 
-        const keysToInclude = ['id', 'reference', 'totalAmount', 'dailyPayment', 'startDate', 'endDate', 'status'];
-        const existingRows = await this.databaseService.query('SELECT id, syncHash FROM distributions');
-
-        const existingDistributionMap = new Map<string, string>(
-            existingRows.values?.map((row: any) => [String(row.id), row.syncHash]) ?? []
-        );
-
-        const distributionsToUpdate: capSQLiteSet[] = [];
-        const distributionsToInsert: capSQLiteSet[] = [];
-        const allItemsToInsert: capSQLiteSet[] = [];
-        const distributionIdsToClearItems: string[] = [];
+        const sqlSet: capSQLiteSet[] = [];
         const now = new Date().toISOString();
 
         for (const dist of entities) {
@@ -39,63 +30,51 @@ export class DistributionRepository extends BaseRepository<Distribution, string>
             const distIdStr = String(localDist.id);
             if (!distIdStr) { continue; }
 
-            const newHash = this.generateHash(dist, keysToInclude);
-            const isExisting = existingDistributionMap.has(distIdStr);
-            const needsUpdate = isExisting && existingDistributionMap.get(distIdStr) !== newHash;
+            const isSynced = !!localDist.isSync;
+            const syncState = isSynced ? 'SYNCED' : (localDist.isLocal ? 'DIRTY_CREATE' : 'DIRTY_UPDATE');
+            const serverSeq = Number((dist as any).serverSeq ?? 0);
 
-            if (isExisting && !needsUpdate) {
-                continue;
-            }
+            sqlSet.push(buildGuardedUpsert({
+                table: 'distributions',
+                columns: [
+                    'id', 'reference', 'creditId', 'totalAmount', 'dailyPayment', 'startDate', 'endDate',
+                    'status', 'clientId', 'commercialId', 'isLocal', 'isSync', 'syncDate', 'createdAt',
+                    'articleCount', 'remainingAmount', 'paidAmount', 'advance', 'creditPurpose',
+                    'carnetVerified', 'carnetVerifiedAt', 'carnetVerifiedBy', 'serverSeq', 'syncState'
+                ],
+                insertOnlyColumns: ['createdAt'],
+                values: [
+                    distIdStr, localDist.reference ?? null, localDist.creditId ?? null, localDist.totalAmount ?? 0,
+                    localDist.dailyPayment ?? 0, localDist.startDate ?? null, localDist.endDate ?? null,
+                    localDist.status ?? null, localDist.clientId ?? null, localDist.commercialId ?? null,
+                    localDist.isLocal ? 1 : 0, isSynced ? 1 : 0, now, localDist.createdAt ?? now,
+                    localDist.articleCount ?? 0,
+                    localDist.remainingAmount ?? localDist.totalAmount ?? 0,
+                    localDist.paidAmount ?? 0, localDist.advance ?? 0,
+                    localDist.creditPurpose ?? null,
+                    localDist.carnetVerified ? 1 : 0, localDist.carnetVerifiedAt ?? null, localDist.carnetVerifiedBy ?? null,
+                    serverSeq, syncState
+                ],
+                forceAcceptServerAck: !isSynced
+            }));
 
             const hasNewItems = localDist.items && localDist.items.length > 0;
-
-            // Ne supprimer les items existants que si on a de nouveaux items à insérer.
-            // Si items absents (ex: updateDistributionAmounts/updateDistributionStatus),
-            // on préserve les items existants pour ne pas les perdre.
-            if (needsUpdate && hasNewItems) {
-                distributionIdsToClearItems.push(distIdStr);
-            }
-
-            if (needsUpdate) {
-                const sql = `UPDATE distributions SET reference=?, creditId=?, totalAmount=?, dailyPayment=?, startDate=?, endDate=?, status=?, clientId=?, commercialId=?, isLocal=?, isSync=?, syncDate=?, createdAt=?, syncHash=?, articleCount=?, remainingAmount=?, paidAmount=?, advance=?, creditPurpose=?, carnetVerified=?, carnetVerifiedAt=?, carnetVerifiedBy=? WHERE id=?`;
-                distributionsToUpdate.push({
-                    statement: sql,
-                    values: [
-                        localDist.reference ?? null, localDist.creditId ?? null, localDist.totalAmount ?? 0,
-                        localDist.dailyPayment ?? 0, localDist.startDate ?? null, localDist.endDate ?? null,
-                        localDist.status ?? null, localDist.clientId ?? null, localDist.commercialId ?? null,
-                        localDist.isLocal ? 1 : 0, localDist.isSync ? 1 : 0, now,
-                        localDist.createdAt ?? now, newHash, localDist.articleCount ?? 0,
-                        localDist.remainingAmount ?? localDist.totalAmount ?? 0,
-                        localDist.paidAmount ?? 0, localDist.advance ?? 0,
-                        localDist.creditPurpose ?? null,
-                        localDist.carnetVerified ? 1 : 0, localDist.carnetVerifiedAt ?? null, localDist.carnetVerifiedBy ?? null,
-                        distIdStr
-                    ]
-                });
-            } else if (!isExisting) {
-                const sql = `INSERT INTO distributions (id, reference, creditId, totalAmount, dailyPayment, startDate, endDate, status, clientId, commercialId, isLocal, isSync, syncDate, createdAt, syncHash, articleCount, remainingAmount, paidAmount, advance, creditPurpose, carnetVerified, carnetVerifiedAt, carnetVerifiedBy) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`;
-                distributionsToInsert.push({
-                    statement: sql,
-                    values: [
-                        distIdStr, localDist.reference ?? null, localDist.creditId ?? null, localDist.totalAmount ?? 0,
-                        localDist.dailyPayment ?? 0, localDist.startDate ?? null, localDist.endDate ?? null,
-                        localDist.status ?? null, localDist.clientId ?? null, localDist.commercialId ?? null,
-                        localDist.isLocal ? 1 : 0, localDist.isSync ? 1 : 0, now,
-                        localDist.createdAt ?? now, newHash, localDist.articleCount ?? 0,
-                        localDist.remainingAmount ?? localDist.totalAmount ?? 0,
-                        localDist.paidAmount ?? 0, localDist.advance ?? 0,
-                        localDist.creditPurpose ?? null,
-                        localDist.carnetVerified ? 1 : 0, localDist.carnetVerifiedAt ?? null, localDist.carnetVerifiedBy ?? null
-                    ]
-                });
-            }
-
             if (hasNewItems) {
-                const sql = `INSERT INTO distribution_items (id, distributionId, articleId, quantity, unitPrice, totalPrice, substitutedFromArticleId) VALUES (?,?,?,?,?,?,?)`;
+                sqlSet.push({
+                    statement: `DELETE FROM distribution_items WHERE distributionId = ?`,
+                    values: [distIdStr]
+                });
+                const itemSql = `INSERT INTO distribution_items (id, distributionId, articleId, quantity, unitPrice, totalPrice, substitutedFromArticleId)
+                                 VALUES (?,?,?,?,?,?,?)
+                                 ON CONFLICT(id) DO UPDATE SET
+                                   articleId = excluded.articleId,
+                                   quantity = excluded.quantity,
+                                   unitPrice = excluded.unitPrice,
+                                   totalPrice = excluded.totalPrice,
+                                   substitutedFromArticleId = excluded.substitutedFromArticleId`;
                 for (const item of localDist.items!) {
-                    allItemsToInsert.push({
-                        statement: sql,
+                    sqlSet.push({
+                        statement: itemSql,
                         values: [
                             item.id ?? this.generateUuid(),
                             distIdStr,
@@ -111,24 +90,9 @@ export class DistributionRepository extends BaseRepository<Distribution, string>
         }
 
         try {
-            if (distributionIdsToClearItems.length > 0) {
-                const placeholders = distributionIdsToClearItems.map(() => '?').join(',');
-                const sql = `DELETE FROM distribution_items WHERE distributionId IN (${placeholders})`;
-                await this.databaseService.execute(sql, distributionIdsToClearItems);
+            if (sqlSet.length > 0) {
+                await this.databaseService.executeSet(sqlSet);
             }
-
-            if (distributionsToUpdate.length > 0) {
-                await this.databaseService.executeSet(distributionsToUpdate);
-            }
-
-            if (distributionsToInsert.length > 0) {
-                await this.databaseService.executeSet(distributionsToInsert);
-            }
-
-            if (allItemsToInsert.length > 0) {
-                await this.databaseService.executeSet(allItemsToInsert);
-            }
-
         } catch (error) {
             console.error('Failed to save distributions in repository.', error);
             throw error;
@@ -422,11 +386,9 @@ export class DistributionRepository extends BaseRepository<Distribution, string>
             throw new Error('Database not initialized.');
         }
 
-        const keysToInclude = ['id', 'reference', 'totalAmount', 'dailyPayment', 'paidAmount', 'remainingAmount', 'advance', 'startDate', 'endDate', 'status'];
-        const newSyncHash = this.generateHash(distribution, keysToInclude);
         const now = new Date().toISOString();
 
-        const sql = `UPDATE distributions SET reference = ?, creditId = ?, totalAmount = ?, dailyPayment = ?, startDate = ?, endDate = ?, status = ?, clientId = ?, commercialId = ?, isLocal = ?, isSync = ?, syncDate = ?, createdAt = ?, syncHash = ?, articleCount = ?, remainingAmount = ?, paidAmount = ?, advance = ? WHERE id = ?`;
+        const sql = `UPDATE distributions SET reference = ?, creditId = ?, totalAmount = ?, dailyPayment = ?, startDate = ?, endDate = ?, status = ?, clientId = ?, commercialId = ?, isLocal = ?, isSync = ?, syncDate = ?, createdAt = ?, articleCount = ?, remainingAmount = ?, paidAmount = ?, advance = ? WHERE id = ?`;
 
         const localDist = DistributionMapper.toLocal(distribution);
         if (localDist.totalAmount == localDist.paidAmount) {
@@ -447,7 +409,6 @@ export class DistributionRepository extends BaseRepository<Distribution, string>
             localDist.isSync ? 1 : 0,
             now,
             localDist.createdAt ?? now,
-            newSyncHash,
             localDist.articleCount ?? 0,
             localDist.remainingAmount ?? localDist.totalAmount ?? 0,
             localDist.paidAmount ?? 0,

@@ -22,6 +22,7 @@ import { AccountSyncService } from './sync/account-sync.service';
 import { OnlineFirstWriteCoordinator } from './online-first-write.coordinator';
 import { ReliquatService } from './reliquat.service';
 import { ClientValidationRulesService } from './client-validation-rules.service';
+import { SyncEngineService } from '../sync-v2/sync-engine.service';
 
 export interface ClientInitializationProgress {
   isLoading: boolean;
@@ -66,7 +67,8 @@ export class ClientService {
     private accountSyncService: AccountSyncService,
     private onlineFirstWriteCoordinator: OnlineFirstWriteCoordinator,
     private reliquatService: ReliquatService,
-    @Optional() private validationRulesService?: ClientValidationRulesService
+    @Optional() private validationRulesService?: ClientValidationRulesService,
+    @Optional() private syncEngine?: SyncEngineService
   ) {
     this.store.select(selectAuthUser).subscribe(user => {
       this.commercialUsername = user?.username;
@@ -324,6 +326,83 @@ export class ClientService {
     }
 
     const { client: newClient, account: newAccount } = await this.buildNewClientAndAccount(clientData, commercialUsername);
+    if (this.syncEngine) {
+      const persisted = await this.persistNewClient(newClient, newAccount, false);
+      const outcome = await this.syncEngine.enqueueAfterLocalWrite({
+        mutation: {
+          commercialUsername,
+          aggregateType: 'CLIENT',
+          aggregateUid: persisted.client.id,
+          operation: 'CREATE',
+          payload: {
+            firstname: persisted.client.firstname,
+            lastname: persisted.client.lastname,
+            address: persisted.client.address,
+            phone: persisted.client.phone,
+            cardID: persisted.client.cardID,
+            cardType: persisted.client.cardType,
+            dateOfBirth: persisted.client.dateOfBirth,
+            contactPersonName: persisted.client.contactPersonName,
+            contactPersonPhone: persisted.client.contactPersonPhone,
+            contactPersonAddress: persisted.client.contactPersonAddress,
+            quarter: persisted.client.quarter,
+            occupation: persisted.client.occupation,
+            clientType: persisted.client.clientType ?? 'CLIENT',
+            latitude: persisted.client.latitude,
+            longitude: persisted.client.longitude,
+            mll: persisted.client.mll,
+            phoneVerifiedWithClient: persisted.client.phoneVerifiedWithClient ?? false,
+            capturedAt: persisted.client.capturedAt
+          }
+        },
+        localResult: persisted,
+        forceOffline
+      });
+
+      // Compte lié au même clientUid permanent (zéro id_mappings)
+      await this.syncEngine.enqueueAfterLocalWrite({
+        mutation: {
+          commercialUsername,
+          aggregateType: 'ACCOUNT',
+          aggregateUid: persisted.account.id,
+          operation: 'CREATE',
+          dependsOnUid: persisted.client.id,
+          payload: {
+            clientUid: persisted.client.id,
+            accountNumber: persisted.account.accountNumber,
+            accountBalance: persisted.account.accountBalance ?? 0,
+            status: persisted.account.status ?? 'ACTIF'
+          }
+        },
+        localResult: persisted.account,
+        forceOffline: outcome.mode === 'offline' || forceOffline
+      });
+
+      // Photos découplées dans media_outbox
+      if (persisted.client.profilPhoto) {
+        await this.syncEngine.enqueueClientMedia({
+          entityUid: persisted.client.id,
+          fieldName: 'profilPhoto',
+          localFilePath: persisted.client.profilPhoto,
+          commercialUsername,
+          cardType: persisted.client.cardType,
+          cardNumber: persisted.client.cardID
+        });
+      }
+      if (persisted.client.cardPhoto) {
+        await this.syncEngine.enqueueClientMedia({
+          entityUid: persisted.client.id,
+          fieldName: 'cardPhoto',
+          localFilePath: persisted.client.cardPhoto,
+          commercialUsername,
+          cardType: persisted.client.cardType,
+          cardNumber: persisted.client.cardID
+        });
+      }
+
+      return outcome.data;
+    }
+
     const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
       entityLabel: 'client',
       forceOffline,
@@ -695,6 +774,49 @@ export class ClientService {
   }
 
   async updateClient(client: Client, forceOffline = false): Promise<Client> {
+    if (this.syncEngine) {
+      const previous = await this.clientRepository.findById(client.id);
+      const mergeableKeys: Array<keyof Client> = [
+        'firstname', 'lastname', 'address', 'phone', 'cardID', 'cardType',
+        'dateOfBirth', 'contactPersonName', 'contactPersonPhone', 'contactPersonAddress',
+        'quarter', 'occupation', 'latitude', 'longitude', 'mll'
+      ];
+      const dirtyFields: string[] = [];
+      const payload: Record<string, unknown> = {
+        phoneVerifiedWithClient: client.phoneVerifiedWithClient ?? false,
+        capturedAt: client.capturedAt ?? null
+      };
+      for (const k of mergeableKeys) {
+        payload[k as string] = (client as any)[k] ?? null;
+        if (!previous || (previous as any)[k] !== (client as any)[k]) {
+          dirtyFields.push(k as string);
+        }
+      }
+
+      const persisted = await this.clientRepository.updateClient(client);
+      if (dirtyFields.length > 0) {
+        await this.dbService.execute(
+          `UPDATE clients SET dirtyFields = ?, syncState = 'DIRTY_UPDATE' WHERE id = ?`,
+          [JSON.stringify(dirtyFields), persisted.id]
+        );
+        const outcome = await this.syncEngine.enqueueAfterLocalWrite({
+          mutation: {
+            commercialUsername: this.commercialUsername || client.commercial || '',
+            aggregateType: 'CLIENT',
+            aggregateUid: persisted.id,
+            operation: 'UPDATE_INFO',
+            dirtyFields,
+            baseServerSeq: (previous as any)?.serverSeq ?? 0,
+            payload
+          },
+          localResult: persisted,
+          forceOffline
+        });
+        return outcome.data;
+      }
+      return persisted;
+    }
+
     const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
       entityLabel: 'client-info',
       forceOffline,
@@ -727,6 +849,46 @@ export class ClientService {
       lastRenewedAt: localIso,
       activeCycleYear
     };
+
+    if (this.syncEngine) {
+      const offlineClient: Client = { ...prepared, pendingRenewal: true, updatedInfo: true };
+      const persisted = await this.clientRepository.updateClient(offlineClient);
+      const outcome = await this.syncEngine.enqueueAfterLocalWrite({
+        mutation: {
+          commercialUsername: this.commercialUsername || prepared.commercial || '',
+          aggregateType: 'CLIENT',
+          aggregateUid: persisted.id,
+          operation: 'RENEW',
+          payload: {
+            firstname: prepared.firstname,
+            lastname: prepared.lastname,
+            address: prepared.address,
+            phone: prepared.phone,
+            cardID: prepared.cardID,
+            cardType: prepared.cardType,
+            dateOfBirth: prepared.dateOfBirth,
+            quarter: prepared.quarter,
+            occupation: prepared.occupation,
+            contactPersonName: prepared.contactPersonName,
+            contactPersonPhone: prepared.contactPersonPhone,
+            contactPersonAddress: prepared.contactPersonAddress,
+            latitude: prepared.latitude,
+            longitude: prepared.longitude,
+            mll: prepared.mll,
+            tontineCollector: prepared.tontineCollector,
+            phoneVerifiedWithClient: true,
+            capturedAt: prepared.capturedAt
+          }
+        },
+        localResult: persisted,
+        forceOffline
+      });
+      if (outcome.mode === 'online') {
+        await this.clientRepository.markRenewalSynced(persisted.id, activeCycleYear);
+        return (await this.clientRepository.findById(persisted.id)) || outcome.data;
+      }
+      return outcome.data;
+    }
 
     const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
       entityLabel: 'client-renewal',
@@ -796,6 +958,23 @@ export class ClientService {
     longitude: number,
     forceOffline = false
   ): Promise<Client> {
+    if (this.syncEngine) {
+      const persisted = await this.clientRepository.updateLocation(id, latitude, longitude);
+      const outcome = await this.syncEngine.enqueueAfterLocalWrite({
+        mutation: {
+          commercialUsername: this.commercialUsername || persisted.commercial || '',
+          aggregateType: 'CLIENT',
+          aggregateUid: persisted.id,
+          operation: 'UPDATE_LOCATION',
+          dirtyFields: ['latitude', 'longitude'],
+          payload: { latitude, longitude }
+        },
+        localResult: persisted,
+        forceOffline
+      });
+      return outcome.data;
+    }
+
     const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
       entityLabel: 'client-location',
       forceOffline,
@@ -824,6 +1003,49 @@ export class ClientService {
     profilPhotoUrl?: string | null;
     cardPhotoUrl?: string | null;
   }, forceOffline = false): Promise<Client> {
+    if (this.syncEngine) {
+      const previous = await this.clientRepository.findById(data.clientId);
+      const persisted = await this.clientRepository.updatePhotosAndInfo(data);
+      const commercialUsername = this.commercialUsername || persisted.commercial || '';
+      const outcome = await this.syncEngine.enqueueAfterLocalWrite({
+        mutation: {
+          commercialUsername,
+          aggregateType: 'CLIENT',
+          aggregateUid: persisted.id,
+          operation: 'UPDATE_INFO',
+          dirtyFields: ['cardType', 'cardID'],
+          baseServerSeq: (previous as any)?.serverSeq ?? 0,
+          payload: {
+            cardType: data.cardType,
+            cardID: data.cardID
+          }
+        },
+        localResult: persisted,
+        forceOffline
+      });
+      if (data.profilPhoto) {
+        await this.syncEngine.enqueueClientMedia({
+          entityUid: persisted.id,
+          fieldName: 'profilPhoto',
+          localFilePath: data.profilPhoto,
+          commercialUsername,
+          cardType: data.cardType,
+          cardNumber: data.cardID
+        });
+      }
+      if (data.cardPhoto) {
+        await this.syncEngine.enqueueClientMedia({
+          entityUid: persisted.id,
+          fieldName: 'cardPhoto',
+          localFilePath: data.cardPhoto,
+          commercialUsername,
+          cardType: data.cardType,
+          cardNumber: data.cardID
+        });
+      }
+      return outcome.data;
+    }
+
     const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
       entityLabel: 'client-photos',
       forceOffline,

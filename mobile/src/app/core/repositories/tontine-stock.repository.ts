@@ -19,10 +19,21 @@ export class TontineStockRepository extends BaseRepository<TontineStock, string>
         if (!entities.length) return;
 
         const query = `
-            INSERT OR REPLACE INTO tontine_stocks (
+            INSERT INTO tontine_stocks (
                 id, commercial, creditId, articleId, articleName, unitPrice, 
                 totalQuantity, availableQuantity, distributedQuantity, year, tontineSessionId
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                commercial = excluded.commercial,
+                creditId = excluded.creditId,
+                articleId = excluded.articleId,
+                articleName = excluded.articleName,
+                unitPrice = excluded.unitPrice,
+                totalQuantity = excluded.totalQuantity,
+                availableQuantity = excluded.availableQuantity,
+                distributedQuantity = excluded.distributedQuantity,
+                year = excluded.year,
+                tontineSessionId = excluded.tontineSessionId
         `;
 
         const set: capSQLiteSet[] = entities.map(stock => ({
