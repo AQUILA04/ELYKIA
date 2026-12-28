@@ -57,9 +57,11 @@ public class TontineCreditCreationService {
     public void createTontineCredit(TontineDelivery delivery) {
         LocalDate accountingDate = LocalDate.now(clock);
         Credit credit = buildFromDelivery(delivery, accountingDate);
-        String commercial = delivery.getCommercialUsername() != null && !delivery.getCommercialUsername().isBlank()
-                ? delivery.getCommercialUsername()
-                : credit.getCollector();
+        String resolvedCommercial = com.optimize.elykia.tontine.domain.TontineDeliveryCommercial.of(delivery);
+        if (resolvedCommercial == null || resolvedCommercial.isBlank()) {
+            resolvedCommercial = credit.getCommercialUsername();
+        }
+        final String commercial = resolvedCommercial;
 
         if (commercialStockGateway != null) {
             tontineSaleService.createTontineSale(
@@ -132,9 +134,10 @@ public class TontineCreditCreationService {
                 .collect(Collectors.toSet());
 
         Client client = delivery.getTontineMember().getClient();
-        String collector = delivery.getCommercialUsername() != null && !delivery.getCommercialUsername().isBlank()
-                ? delivery.getCommercialUsername()
-                : client.getCollector();
+        String collector = com.optimize.elykia.tontine.domain.TontineDeliveryCommercial.of(delivery);
+        if (collector == null || collector.isBlank()) {
+            collector = client.getCollector();
+        }
         return Credit.newTontineSale(
                 client,
                 collector,

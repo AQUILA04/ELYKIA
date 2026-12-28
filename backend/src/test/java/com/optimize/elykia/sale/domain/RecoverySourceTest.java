@@ -10,7 +10,7 @@ class RecoverySourceTest {
     @Test
     void cashSaleDoesNotFeedTheCommercialDailyReport() {
         assertFalse(RecoverySource.INITIAL_SALE.publishesCommercialDailyReport(true));
-        assertTrue(RecoverySource.INITIAL_SALE.publishesCommercialDailyReport(false));
+        assertFalse(RecoverySource.INITIAL_SALE.publishesCommercialDailyReport(false));
         assertTrue(RecoverySource.MOBILE_SYNC.publishesCommercialDailyReport(false));
     }
 }

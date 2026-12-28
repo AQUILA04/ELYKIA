@@ -132,6 +132,20 @@ export const TONTINE_ROUTES: Routes = [
       import('./pages/v2/tontine-society-share.component').then((m) => m.TontineSocietyShareComponent),
   },
   {
+    path: 'delivery-board',
+    canActivate: [NgxPermissionsGuard],
+    data: { permissions: { only: ['ROLE_TONTINE_DELIVERY_BOARD', 'ROLE_ADMIN'], redirectTo: '/tontine' } },
+    loadComponent: () =>
+      import('./pages/v2/tontine-delivery-board.component').then((m) => m.TontineDeliveryBoardComponent),
+  },
+  {
+    path: 'warehouse-gap',
+    canActivate: [NgxPermissionsGuard],
+    data: { permissions: { only: ['ROLE_TONTINE_WAREHOUSE_GAP', 'ROLE_ADMIN'], redirectTo: '/tontine' } },
+    loadComponent: () =>
+      import('./pages/v2/tontine-warehouse-gap.component').then((m) => m.TontineWarehouseGapComponent),
+  },
+  {
     path: 'orders',
     canActivate: [NgxPermissionsGuard],
     data: viewGuard,

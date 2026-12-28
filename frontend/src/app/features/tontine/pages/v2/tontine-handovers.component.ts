@@ -94,6 +94,9 @@ import { TontineOrderRow, TontineV2Service, apiMessage, downloadBlob, fcfa } fro
                           </button>
                         }
                         <button type="button" class="tontine-btn tontine-btn--sm" (click)="downloadReceipt(h.deliveryId)">Reçu PDF</button>
+                        @if (h.status === 'DELIVERED') {
+                          <button type="button" class="tontine-btn tontine-btn--sm" [disabled]="busy()" (click)="cancelDelivered(h.deliveryId)">Annuler la livraison</button>
+                        }
                       </div>
                     </td>
                   </tr>
@@ -189,6 +192,39 @@ export class TontineHandoversComponent implements OnInit {
         this.busy.set(false);
         this.alerts.showError(apiMessage(err, 'Remise refusée.'));
       },
+    });
+  }
+
+  cancelDelivered(deliveryId: number): void {
+    void this.alerts.showConfirmation(
+      'Annuler la livraison',
+      'La vente, le stock du commercial et le reliquat seront défaits. Indiquez ensuite le motif.',
+      'Continuer',
+      'Retour',
+    ).then((ok) => {
+      if (!ok) return;
+      void this.alerts.showPrompt({
+        title: 'Motif d’annulation',
+        message: 'Le motif est obligatoire. Il reste sur la livraison annulée.',
+        inputLabel: 'Motif',
+        confirmButtonText: 'Annuler la livraison',
+        cancelButtonText: 'Retour',
+        minLength: 3,
+      }).then((reason) => {
+      if (!reason) return;
+      this.busy.set(true);
+      this.api.cancelDelivered(deliveryId, reason).subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.alerts.showSuccess('Livraison annulée.');
+          this.load();
+        },
+        error: (err) => {
+          this.busy.set(false);
+          this.alerts.showError(apiMessage(err, 'Annulation de la livraison refusée.'));
+        },
+      });
+      });
     });
   }
 

@@ -59,7 +59,8 @@ describe('StockTontineRequestFormComponent', () => {
         component.onSubmit();
 
         expect(component.formSubmit.emit).toHaveBeenCalledWith({
-            items: [{ article: { id: 12 }, quantity: 5 }]
+            items: [{ article: { id: 12 }, quantity: 5 }],
+            clientRequestId: component.clientRequestId
         });
     });
 

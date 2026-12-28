@@ -697,4 +697,16 @@ export class TontineV2Service {
       decisionNote: decisionNote || null,
     });
   }
+
+  cancelOrder(deliveryId: number): Observable<unknown> {
+    return this.http.post(`${this.baseV1}/deliveries/${deliveryId}/cancel`, {});
+  }
+
+  cancelDelivered(deliveryId: number, reason: string): Observable<unknown> {
+    return this.http.post(`${this.baseV1}/deliveries/${deliveryId}/cancel-delivered`, { reason });
+  }
+
+  changePlannedDate(deliveryId: number, plannedDeliveryDate: string): Observable<unknown> {
+    return this.http.patch(`${this.baseV1}/deliveries/${deliveryId}/planned-delivery-date`, { plannedDeliveryDate });
+  }
 }

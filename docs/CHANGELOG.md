@@ -48,6 +48,20 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.53.0] — 2026-12-28
+
+### Added
+
+- Annulation d'une commande tontine non remise, changement de la seule date prévue, et annulation d'une remise déjà faite (vente, stock continu tontine, reliquat).
+- Board de pilotage des livraisons et manques magasin par date prévue, lus sur le stock magasin d'agence.
+- Clé d'envoi `clientRequestId` à la création manuelle d'une demande de sortie tontine : un second envoi de la même clé rend la demande déjà créée.
+- Solde automatique d'un crédit en cours dès que le reliquat client couvre tout le reste.
+
+### Changed
+
+- La commande et la remise tontine suivent le commercial tontine du client, pas le commercial crédit.
+- La remise tontine n'ajoute plus une seconde ligne au rapport de caisse du commercial.
+
 ## Backend — [2.52.1] — 2026-12-27
 
 ### Fixed
@@ -104,6 +118,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
 
+## Frontend — [3.34.0] — 2026-12-28
+
+### Added
+
+- Écrans **Pilotage des livraisons** et **Manques magasin**.
+- Sur les commandes : **Annuler la commande** et **Changer la date prévue**.
+- Sur les remises faites : **Annuler la livraison**, avec motif obligatoire.
+
 ## Frontend — [3.33.2] — 2026-12-24
 
 ### Fixed
@@ -133,6 +155,15 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
+
+## Mobile — [3.13.0] — 2026-12-28
+
+### Added
+
+- Fiche membre : **Changer la date prévue** et **Annuler la commande**, avec le consentement du jour.
+- Avant la remise, relecture de toutes les pages du stock tontine quand le serveur répond.
+- Si le serveur n'a plus de commande ouverte, la copie locale se réaligne et une nouvelle commande redevient possible.
+- Demande de sortie tontine : clé d'envoi pour éviter un doublon au second envoi.
 
 ## Mobile — [3.12.0] — 2026-12-27
 

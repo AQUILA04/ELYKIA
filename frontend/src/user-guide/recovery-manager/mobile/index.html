@@ -2308,11 +2308,11 @@
 </tr>
 </tbody>
 </table>
-<p>Traitez les erreurs affichées avant de recommencer une opération. Une opération placée dans la file est déjà enregistrée localement ; la ressaisie créerait un risque de doublon. La synchronisation priorise les données de contact et les contrôles avant les clôtures, afin de conserver la cohérence du compte rendu terrain.</p>
+<p>Traitez les erreurs affichées avant de recommencer une opération. Une opération placée dans la file est déjà enregistrée localement avec un identifiant unique d’idempotence : même en cas de coupure réseau pendant l’envoi, le serveur reconnaît l’opération et évite tout doublon. La synchronisation envoie toutes les opérations en un lot ordonné (transferts de commerciaux, contacts, contrôles crédit et tontine, vérifications de carnets, part société, puis clôtures) afin de conserver la cohérence du compte rendu terrain.</p>
 <ol>
 <li>Ouvrez l’onglet <strong>Plus</strong>.</li>
 <li>Touchez <strong>Erreurs de synchronisation</strong>. La liste ne reprend que les opérations de votre tournée.</li>
-<li>Touchez une ligne pour lire le message, la date et les informations de l’opération.</li>
+<li>Touchez une ligne pour lire le message, la date et les informations de l’opération, ou utilisez <strong>Réessayer</strong> après correction pour relancer immédiatement la synchronisation.</li>
 </ol>
 <p>Sur <strong>Retards</strong>, <strong>Terrain</strong> et <strong>Clients</strong>, la même erreur est signalée par l’icône d’avertissement sur la ligne concernée. Touchez l’icône pour arriver directement sur ce détail.</p>
 <p>À la connexion, l’application vérifie seule si une version plus récente est disponible. Si c’est le cas, elle la télécharge pendant que vous travaillez, puis ouvre l’installation Android. Un message vous prévient au début du téléchargement et lorsque l’installation est prête. <strong>Mettre à jour l’application</strong> reste disponible dans <strong>Plus</strong> pour relancer cette vérification vous-même.</p>

@@ -15,6 +15,10 @@ public interface ClientReliquatRepository extends JpaRepository<ClientReliquat, 
     
     Optional<ClientReliquat> findByClientId(Long clientId);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM ClientReliquat r WHERE r.client.id = :clientId")
+    Optional<ClientReliquat> findByClientIdForUpdate(@Param("clientId") Long clientId);
+
     @Query("SELECT r FROM ClientReliquat r JOIN FETCH r.client c WHERE c.id IN :clientIds")
     List<ClientReliquat> findByClientIdIn(@Param("clientIds") Collection<Long> clientIds);
 

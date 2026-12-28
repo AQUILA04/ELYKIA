@@ -14,6 +14,9 @@ import { TontineDeliveryRepository } from 'src/app/core/repositories/tontine-del
 import { ArticleRepository } from 'src/app/core/repositories/article.repository';
 import { TontineStockRepository } from 'src/app/core/repositories/tontine-stock.repository';
 import { TontineWriteService } from 'src/app/core/services/tontine-write.service';
+import { OnlineListRefreshService } from 'src/app/core/services/online-list-refresh.service';
+import { HttpClient } from '@angular/common/http';
+import { environment } from 'src/environments/environment';
 import { TontineService } from 'src/app/core/services/tontine.service';
 import { HybridSyncUiService } from 'src/app/core/services/hybrid-sync-ui.service';
 import { OnlineWriteError, WriteErrorKind } from 'src/app/core/services/online-first-write.types';
@@ -120,6 +123,8 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         private deliveryRepo: TontineDeliveryRepository,
         private articleRepo: ArticleRepository,
         private stockRepo: TontineStockRepository,
+        private onlineListRefreshService: OnlineListRefreshService,
+        private http: HttpClient,
         private tontineWriteService: TontineWriteService,
         private hybridSyncUiService: HybridSyncUiService,
         private dailyConsentGuard: DailyConsentGuardService,
@@ -634,6 +639,9 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         } catch {
             sessionId = null;
         }
+        if (sessionId && this.commercialUsername) {
+            await this.onlineListRefreshService.refreshAllTontineStocks(sessionId, this.commercialUsername);
+        }
         const recapItems: TontineDeliverRecapItem[] = [];
         for (const item of items) {
             let stockAvailable: number | null = null;
@@ -805,6 +813,7 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             const stockUpdates: Array<{ stockId: string; quantity: number }> = [];
             const missingArticles: string[] = [];
             if (session && this.commercialUsername) {
+                await this.onlineListRefreshService.refreshAllTontineStocks(session.id, this.commercialUsername);
                 for (const item of items) {
                     const stock = await this.stockRepo.getByArticle(
                         this.commercialUsername,
@@ -1158,6 +1167,81 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             this.showError(error?.message || 'Erreur lors de la suppression');
         } finally {
             await loading.dismiss();
+        }
+    }
+
+    async changePlannedDate(): Promise<void> {
+        if (!this.vm.delivery?.id) {
+            return;
+        }
+        await this.dailyConsentGuard.requireDailyConsent();
+        const alert = await this.alertCtrl.create({
+            header: 'Date de livraison prévue',
+            inputs: [{ name: 'date', type: 'date', value: this.vm.delivery.plannedDeliveryDate ?? '' }],
+            buttons: [
+                { text: 'Retour', role: 'cancel' },
+                {
+                    text: 'Enregistrer',
+                    handler: (data) => {
+                        void this.savePlannedDate(data?.date);
+                    }
+                }
+            ]
+        });
+        await alert.present();
+    }
+
+    private async savePlannedDate(date: string): Promise<void> {
+        if (!this.vm.delivery?.id || !date) {
+            return;
+        }
+        try {
+            await firstValueFrom(this.http.patch(
+                `${environment.apiUrl}/api/v1/tontines/deliveries/${this.vm.delivery.id}/planned-delivery-date`,
+                { plannedDeliveryDate: date }
+            ));
+            await this.feedback.success('Date de livraison prévue mise à jour.');
+            await this.loadMemberData();
+        } catch (error) {
+            await this.showError(error);
+        }
+    }
+
+    async cancelOpenOrder(): Promise<void> {
+        if (!this.vm.delivery?.id) {
+            return;
+        }
+        await this.dailyConsentGuard.requireDailyConsent();
+        const alert = await this.alertCtrl.create({
+            header: 'Annuler la commande',
+            message: 'La commande sera annulée. Une nouvelle commande pourra ensuite être saisie.',
+            buttons: [
+                { text: 'Retour', role: 'cancel' },
+                {
+                    text: 'Annuler la commande',
+                    handler: () => {
+                        void this.performCancelOpenOrder();
+                    }
+                }
+            ]
+        });
+        await alert.present();
+    }
+
+    private async performCancelOpenOrder(): Promise<void> {
+        if (!this.vm.delivery?.id) {
+            return;
+        }
+        try {
+            await firstValueFrom(this.http.post(
+                `${environment.apiUrl}/api/v1/tontines/deliveries/${this.vm.delivery.id}/cancel`,
+                {}
+            ));
+            await this.deliveryRepo.setStatus(String(this.vm.delivery.id), 'CANCELLED');
+            await this.feedback.success('Commande annulée.');
+            await this.loadMemberData();
+        } catch (error) {
+            await this.showError(error);
         }
     }
 

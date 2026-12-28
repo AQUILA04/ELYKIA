@@ -197,6 +197,23 @@
           Modifier la commande
         </ion-button>
         <ion-button
+          *ngIf="canEditPendingOrder()"
+          expand="block"
+          fill="outline"
+          class="elyk-btn-outline ion-margin-top"
+          (click)="changePlannedDate()">
+          Changer la date prévue
+        </ion-button>
+        <ion-button
+          *ngIf="canEditPendingOrder()"
+          expand="block"
+          fill="outline"
+          color="danger"
+          class="ion-margin-top"
+          (click)="cancelOpenOrder()">
+          Annuler la commande
+        </ion-button>
+        <ion-button
           expand="block"
           fill="outline"
           class="elyk-btn-outline ion-margin-top"

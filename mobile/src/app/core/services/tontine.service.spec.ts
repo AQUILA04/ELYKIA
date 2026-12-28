@@ -15,7 +15,7 @@ describe('TontineService.refreshSessionFromServerIfOnline', () => {
         const log = { log: vi.fn() };
         const store = { select: () => of(null), dispatch: vi.fn() };
 
-        const service = new TontineService({} as any, {} as any, log as any, store as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, connectivityService as any, hybridSyncPreference as any);
+        const service = new TontineService({} as any, {} as any, log as any, store as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, connectivityService as any, hybridSyncPreference as any);
         const fetchSpy = vi.spyOn(service, 'fetchAndSaveSession').mockReturnValue(of({ id: 's1', status: 'CLOSED' }));
         return { service, fetchSpy, connectivityService, log };
     }

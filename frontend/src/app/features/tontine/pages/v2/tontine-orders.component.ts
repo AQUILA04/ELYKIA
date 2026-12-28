@@ -125,6 +125,10 @@ import {
                           </button>
                         }
                         <button type="button" class="tontine-btn tontine-btn--sm" (click)="downloadReceipt(o.deliveryId)">Reçu PDF</button>
+                        @if (o.status !== 'DELIVERED') {
+                          <button type="button" class="tontine-btn tontine-btn--sm" [disabled]="busy()" (click)="changePlannedDate(o)">Changer la date prévue</button>
+                          <button type="button" class="tontine-btn tontine-btn--sm" [disabled]="busy()" (click)="cancelOrder(o.deliveryId)">Annuler la commande</button>
+                        }
                       </div>
                     </td>
                   </tr>
@@ -240,6 +244,55 @@ export class TontineOrdersComponent implements OnInit {
         this.busy.set(false);
         this.alerts.showError(apiMessage(err, 'Impossible de marquer prête.'));
       },
+    });
+  }
+
+  changePlannedDate(order: TontineOrderRow): void {
+    const today = new Date().toISOString().slice(0, 10);
+    void this.alerts.showPrompt({
+      title: 'Date de livraison prévue',
+      message: 'Indiquez le jour convenu avec le membre. La date ne peut pas être dans le passé.',
+      inputLabel: 'Date prévue (AAAA-MM-JJ)',
+      initialValue: order.plannedDeliveryDate && order.plannedDeliveryDate >= today ? order.plannedDeliveryDate : today,
+      confirmButtonText: 'Enregistrer',
+      cancelButtonText: 'Retour',
+    }).then((value) => {
+      if (!value) return;
+      this.busy.set(true);
+      this.api.changePlannedDate(order.deliveryId, value).subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.alerts.showSuccess('Date de livraison prévue mise à jour.');
+          this.load();
+        },
+        error: (err) => {
+          this.busy.set(false);
+          this.alerts.showError(apiMessage(err, 'La date prévue n’a pas pu être changée.'));
+        },
+      });
+    });
+  }
+
+  cancelOrder(deliveryId: number): void {
+    void this.alerts.showConfirmation(
+      'Annuler la commande',
+      'La commande sera annulée. Une nouvelle commande pourra ensuite être saisie.',
+      'Annuler la commande',
+      'Retour',
+    ).then((ok) => {
+      if (!ok) return;
+      this.busy.set(true);
+      this.api.cancelOrder(deliveryId).subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.alerts.showSuccess('Commande annulée.');
+          this.load();
+        },
+        error: (err) => {
+          this.busy.set(false);
+          this.alerts.showError(apiMessage(err, 'Annulation refusée.'));
+        },
+      });
     });
   }
 

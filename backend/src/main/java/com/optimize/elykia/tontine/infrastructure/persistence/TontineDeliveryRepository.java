@@ -24,8 +24,18 @@ import java.util.Optional;
 @Repository
 public interface TontineDeliveryRepository extends JpaRepository<TontineDelivery, Long>, JpaSpecificationExecutor<TontineDelivery> {
 
-    @Query("SELECT d FROM TontineDelivery d LEFT JOIN FETCH d.items WHERE d.tontineMember.id = :memberId")
-    Optional<TontineDelivery> findByTontineMemberId(@Param("memberId") Long memberId);
+    @Query("""
+            SELECT d FROM TontineDelivery d LEFT JOIN FETCH d.items
+            WHERE d.tontineMember.id = :memberId
+              AND (d.orderStatus IS NULL OR d.orderStatus <> com.optimize.elykia.tontine.domain.TontineDeliveryOrderStatus.CANCELLED)
+            ORDER BY d.id DESC
+            """)
+    java.util.List<TontineDelivery> findOpenByTontineMemberId(@Param("memberId") Long memberId);
+
+    default Optional<TontineDelivery> findByTontineMemberId(Long memberId) {
+        java.util.List<TontineDelivery> open = findOpenByTontineMemberId(memberId);
+        return open == null || open.isEmpty() ? Optional.empty() : Optional.of(open.get(0));
+    }
 
     @Query("""
             SELECT DISTINCT d FROM TontineDelivery d
@@ -36,7 +46,15 @@ public interface TontineDeliveryRepository extends JpaRepository<TontineDelivery
             """)
     List<TontineDelivery> findAllWithItemsByIdIn(@Param("ids") Collection<Long> ids);
 
-    boolean existsByTontineMemberId(Long memberId);
+    @Query("""
+            SELECT CASE WHEN COUNT(d) > 0 THEN true ELSE false END FROM TontineDelivery d
+            WHERE d.tontineMember.id = :memberId
+              AND (d.orderStatus IS NULL OR d.orderStatus <> com.optimize.elykia.tontine.domain.TontineDeliveryOrderStatus.CANCELLED)
+            """)
+    boolean existsByTontineMemberId(@Param("memberId") Long memberId);
+
+    @Query("SELECT d.tontineMember.id FROM TontineDelivery d WHERE d.id = :id")
+    java.util.List<Long> findMemberIdById(@Param("id") Long id);
 
     /**
      * Quantités commandées par article (articleId, quantité, nombre de commandes) pour les commandes

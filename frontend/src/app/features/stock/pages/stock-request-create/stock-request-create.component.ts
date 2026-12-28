@@ -34,6 +34,7 @@ export class StockRequestCreateComponent implements OnInit {
   isEditMode = false;
   requestId?: number;
   channel: StockChannel = 'credit';
+  private tontineClientRequestId = createTontineClientRequestId();
 
   constructor(
     private fb: FormBuilder,
@@ -162,7 +163,8 @@ export class StockRequestCreateComponent implements OnInit {
 
     const request = {
       collector: formValue.collector,
-      items: items
+      items: items,
+      clientRequestId: this.channel === 'tontine' ? this.tontineClientRequestId : undefined
     };
 
     this.spinner.show();
@@ -213,4 +215,11 @@ export class StockRequestCreateComponent implements OnInit {
     this.spinner.hide();
     this.isSubmitting = false;
   }
+}
+
+function createTontineClientRequestId(): string {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+    return crypto.randomUUID();
+  }
+  return `tontine-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }

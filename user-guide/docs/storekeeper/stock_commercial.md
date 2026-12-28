@@ -4,6 +4,8 @@ Le magasinier est l'acteur clé de la délivrance physique des articles aux comm
 
 Le menu **Stock Commercial** regroupe les sorties, le stock et les retours. Sur chaque écran, le sélecteur **Crédit** / **Tontine** (sous le titre) recharge la liste pour le stock choisi.
 
+**Tontines > Manques magasin** compare les articles des livraisons prévues au stock magasin disponible. Choisissez la date, ou cochez **Non planifié** pour les commandes sans date.
+
 1. Ouvrez **Stock Commercial**, puis **Demandes de sortie**, **Stock** ou **Retours**.
 2. Cliquez sur **Crédit** pour les ventes, ou sur **Tontine** pour les livraisons de fin de cycle.
 3. Les filtres, le tableau et les boutons (**Préparer**, **Remettre**, **Réceptionner**) s'appliquent à l'activité affichée.
