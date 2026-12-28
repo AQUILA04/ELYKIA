@@ -249,6 +249,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - Le stock commercial du téléphone vient des positions continues, séparé entre crédit et tontine. Le catalogue ne porte plus la quantité vendable.
 - Le disponible magasin affiché est le disponible d'agence. Les demandes et retours crédit passent par les API v2. L'initialisation s'arrête si la synchronisation v2 est indisponible.
 - Le test du tableau de bord stock attend les listes crédit v2.
+- Les tests de synchro et de rafraîchissement lisent les positions de stock v2, et le catalogue enregistré ne reprend plus l'ancienne quantité.
 
 ## Mobile — [3.13.3] — 2026-12-28
 
