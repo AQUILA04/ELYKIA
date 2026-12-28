@@ -84,6 +84,8 @@ describe('MemberDetailPage delivery menu', () => {
       deliveryRepo as any,
       {} as any,
       stockRepo as any,
+      { refreshAllTontineStocks: vi.fn().mockResolvedValue(true) } as any,
+      {} as any,
       writeService as any,
       {} as any,
       { requireDailyConsent: vi.fn().mockResolvedValue(undefined) } as any,

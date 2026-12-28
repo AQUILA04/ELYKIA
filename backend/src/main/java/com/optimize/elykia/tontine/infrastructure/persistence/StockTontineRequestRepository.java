@@ -37,6 +37,20 @@ public interface StockTontineRequestRepository extends GenericRepository<StockTo
     @Query("SELECT max(s.id) FROM StockTontineRequest s")
     Long findMaxId();
 
+    @Query("SELECT s FROM StockTontineRequest s LEFT JOIN FETCH s.items WHERE s.clientRequestId = :clientRequestId")
+    Optional<StockTontineRequest> findByClientRequestIdWithItems(@Param("clientRequestId") String clientRequestId);
+
+    @Query("""
+            SELECT DISTINCT s FROM StockTontineRequest s LEFT JOIN FETCH s.items
+            WHERE s.collector = :collector
+              AND s.status IN :statuses
+              AND s.createdDate >= :since
+            """)
+    List<StockTontineRequest> findRecentManualOpenByCollector(
+            @Param("collector") String collector,
+            @Param("statuses") Collection<StockRequestStatus> statuses,
+            @Param("since") java.time.LocalDateTime since);
+
     @Query("SELECT new com.optimize.elykia.sale.web.dto.StockRequestExportDTO(" +
             "CONCAT(COALESCE(i.itemName, CONCAT(a.type, ': ', a.marque, ' ', a.model, ' ', a.name)), " +
             "CASE WHEN i.saleLine.salePackMode IS NULL " +

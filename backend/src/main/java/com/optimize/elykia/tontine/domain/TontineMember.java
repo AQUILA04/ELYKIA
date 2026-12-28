@@ -51,9 +51,41 @@ public class TontineMember extends BaseEntity<String> implements CarnetVerifiabl
     @Column(name = "registration_source", nullable = false, length = 30)
     private TontineMemberRegistrationSource registrationSource = TontineMemberRegistrationSource.STAFF;
 
-    @OneToOne(mappedBy = "tontineMember", cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "tontineMember", cascade = CascadeType.ALL)
     @JsonManagedReference
-    private TontineDelivery delivery;
+    @Getter(lombok.AccessLevel.NONE)
+    @Setter(lombok.AccessLevel.NONE)
+    private java.util.List<TontineDelivery> deliveries = new java.util.ArrayList<>();
+
+    /**
+     * Commande encore ouverte du membre. Une ligne annulée reste en base et n'est pas retenue.
+     */
+    public TontineDelivery getDelivery() {
+        if (deliveries == null || deliveries.isEmpty()) {
+            return null;
+        }
+        return deliveries.stream()
+                .filter(item -> item.getOrderStatus() != TontineDeliveryOrderStatus.CANCELLED)
+                .max(java.util.Comparator.comparingLong(item -> item.getId() == null ? Long.MIN_VALUE : item.getId()))
+                .orElse(null);
+    }
+
+    public void setDelivery(TontineDelivery value) {
+        if (this.deliveries == null) {
+            this.deliveries = new java.util.ArrayList<>();
+        }
+        if (value == null) {
+            return;
+        }
+        boolean present = this.deliveries.stream().anyMatch(existing -> existing == value
+                || (value.getId() != null && value.getId().equals(existing.getId())));
+        if (!present) {
+            this.deliveries.add(value);
+        }
+        if (value.getTontineMember() != this) {
+            value.setTontineMember(this);
+        }
+    }
 
     @Enumerated(EnumType.STRING)
     private TontineMemberFrequency frequency;

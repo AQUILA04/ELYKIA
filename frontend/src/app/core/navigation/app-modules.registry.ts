@@ -363,6 +363,20 @@ export const APP_MODULES: readonly AppModule[] = [
             route: '/tontine/handovers',
             permissions: ['ROLE_TONTINE', 'ROLE_CONSULT_TONTINE', 'ROLE_TONTINE_DELIVER', 'ROLE_ADMIN'],
           },
+          {
+            id: 'tontine.delivery-board',
+            label: 'Pilotage des livraisons',
+            icon: 'dashboard',
+            route: '/tontine/delivery-board',
+            permissions: ['ROLE_TONTINE_DELIVERY_BOARD', 'ROLE_ADMIN'],
+          },
+          {
+            id: 'tontine.warehouse-gap',
+            label: 'Manques magasin',
+            icon: 'inventory_2',
+            route: '/tontine/warehouse-gap',
+            permissions: ['ROLE_TONTINE_WAREHOUSE_GAP', 'ROLE_ADMIN'],
+          },
         ],
       },
       {

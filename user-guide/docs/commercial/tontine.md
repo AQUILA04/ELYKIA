@@ -20,6 +20,8 @@ Le menu **Tontines** propose quatre espaces de travail adaptés au déroulement 
 | **Tontines > Ancien portefeuille** | Les membres que vous avez suivis et les collectes enregistrées à votre nom. | Relire un dossier après un changement de commercial, sans enregistrer de nouvelle collecte. |
 | **Tontines > Collectes** | Le journal chronologique de l'ensemble des cotisations enregistrées. | Contrôler les versements perçus, rechercher un paiement par période ou par commercial. |
 | **Tontines > Livraison** | Le suivi des commandes de marchandises de fin d'année. | Suivre les colis à préparer, valider les livraisons et confirmer la remise aux membres. |
+| **Tontines > Commandes** | Les commandes encore ouvertes, avec leur date prévue. | Annuler une commande pas encore remise, ou changer seulement la date prévue. |
+| **Tontines > Pilotage des livraisons** | L'étape de chaque membre : commande, sortie, marchandise, remise. | Voir qui reste à servir, y compris après la clôture de session. |
 | **Tontines > Archives collectes** | L'historique des campagnes annuelles clôturées. | Consulter et télécharger les récapitulatifs PDF par commercial et par quartier des années antérieures. |
 
 ---
@@ -241,6 +243,7 @@ Dans le menu latéral gauche, cliquez sur **Tontines** puis sur **Livraison**. C
 - Filtres temporels (ce jour, cette semaine, ce mois, plage de dates) et filtre par commercial.
 - Recherche instantanée par nom ou référence de client.
 - **Reçu** sur une ligne télécharge le reçu de la commande. La colonne **Prévue le** donne la date de livraison prévue, quand elle a été choisie.
+- **Sans date prévue** : cochez cette case pour ne voir que les commandes dont la date prévue est vide.
 - **Membres à livrer le** : choisissez une date, puis cliquez sur **PDF**. Le document liste les membres dont la livraison est prévue ce jour-là et qui ne sont pas encore livrés : membre, téléphone et quartier, commande et statut, articles, montant, solde net, reste à payer, et une case **Remis** à cocher sur le terrain. Les membres sont classés par commercial, puis par quartier. Avec un commercial choisi dans le filtre, seules ses commandes y figurent.
 - **Vérifier un reçu** : saisissez le code imprimé sur le document. Elykia affiche la référence, la membre, la date, le statut, le commercial, le montant et les articles. Si le code est inconnu, le message indique que ce reçu ne provient pas d'Elykia. Un reçu recopié avec un autre montant ne correspond pas à cet affichage.
 
@@ -249,6 +252,13 @@ Dans le menu latéral gauche, cliquez sur **Tontines** puis sur **Livraison**. C
 3. **Faire une demande de stock** regroupe les commandes cochées d'un même commercial en une seule demande de sortie tontine. Un article peut figurer sur plusieurs lignes : une par conditionnement choisi dans les commandes (unité, gros, demi-gros ou offre) et par prix. Les quantités d'un même conditionnement et d'un même prix s'additionnent. Le montant de chaque ligne reprend celui des commandes. Le magasinier livre ensuite ce commercial en une seule opération.
 4. **Demande de stock (en attente)** prépare la même demande pour toutes les livraisons **En attente** du filtre, qui ne sont pas déjà dans une demande de stock. La fenêtre rappelle, par commercial, chaque article avec son conditionnement, sa quantité et son montant.
 5. Quand la demande de stock est validée, les commandes liées encore **En attente** passent à **Validée**. La remise au membre se fait toujours avec **Livrer**, sur la fiche du membre.
+
+### Commandes, date prévue et annulation
+1. Ouvrez **Tontines > Commandes**.
+2. Sur une commande pas encore remise, **Changer la date prévue** enregistre uniquement le jour convenu. Les articles et le montant restent les mêmes.
+3. **Annuler la commande** retire la commande. Une nouvelle commande peut ensuite être saisie pour le même membre.
+4. **Tontines > Remises** liste les remises faites. **Annuler la livraison** n'apparaît que pour une remise déjà faite : indiquez le motif. La vente est défaite, le stock tontine du commercial revient, et une nouvelle remise redevient possible.
+5. **Tontines > Pilotage des livraisons** montre, pour chaque membre, s'il a une commande, si la marchandise est chez le commercial, et s'il a déjà été remis.
 
 ---
 

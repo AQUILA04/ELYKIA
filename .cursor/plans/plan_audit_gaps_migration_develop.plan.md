@@ -175,6 +175,8 @@ Ordre : d'abord ce qui bloque la remise, la caisse et la paie, puis les parcours
 
 ### G1a — Correctifs de `main` qui cassent la migration (E49–E57)
 
+**État.** Livré sur `migration-develop` (Backend `2.53.2`, Frontend `3.34.2`, Mobile `3.13.1`) : commande et remise sous le commercial tontine, remise hors rapport de caisse, annulation de commande et de remise livrée, date prévue seule, board et manques magasin, `clientRequestId`, solde automatique du crédit couvert par le reliquat, relecture de toutes les pages de stock tontine.
+
 **Objectif.** Remettre sur `migration-develop` les comportements de production dont l'absence casse la remise tontine, la caisse, le stock ou le crédit. Réécrire chaque correctif dans les modules de la migration. Ne pas rejouer les fichiers Flyway de `main` : `V054`, `V055`, `V058`, `V059`, `V061` et `V062` sont déjà sur la migration.
 
 **Écarts.** E49, E50, E51, E52, E53, E54, E55, E56, E57.
@@ -202,6 +204,8 @@ Ordre : d'abord ce qui bloque la remise, la caisse et la paie, puis les parcours
 - Double envoi mobile de la même demande de sortie : une seule demande.
 
 ### G1b — Autres correctifs de `main`, réécrits pour la migration
+
+**État.** Partiel sur `migration-develop` (Backend `2.53.4`, Frontend `3.34.3`, Mobile `3.13.2`) : signature JWT selon la longueur de clé, prix enregistré conservé, filtre sans date prévue, annulation d'une commande dont la sortie est déjà livrée, tri catalogue, stock tontine paginé stable, manques magasin avec totaux, membres et ancienneté. Restent notamment les reçus mobile, la feuille de tournée, les filtres du tableau de bord mobile, le complément à la commande et le prix hors ligne.
 
 **Objectif.** Reprendre les comportements utiles de `main` listés en 2.2, chacun réécrit pour Modulith, le web standalone, le mobile local-first et les PDF Elykia. G1a reste le premier lot : G1b ne commence pas par un correctif qui dépend d'une annulation ou d'un board encore absent.
 

@@ -14,7 +14,8 @@ public enum RecoverySource {
     RECOVERY_MANAGER(true, true, true),
     MOBILE_MONEY(true, true, true),
     FIELD_CONTROL_ECART(false, false, false),
-    INITIAL_SALE(false, false, true),
+    /** Vente initiale. La vente comptant n'alimente pas le rapport commercial ; la remise tontine non plus. */
+    INITIAL_SALE(false, false, false),
     /** Imputation d'une cotisation tontine déjà encaissée sur un crédit échu à la livraison. */
     TONTINE_CONTRIBUTION(false, false, false);
 

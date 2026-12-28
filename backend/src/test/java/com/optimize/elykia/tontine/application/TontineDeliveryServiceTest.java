@@ -100,6 +100,8 @@ class TontineDeliveryServiceTest {
 
         Client mockClient = new Client();
         mockClient.setId(1L);
+        mockClient.setCollector("COM-CREDIT");
+        mockClient.setTontineCollector("COM-TONTINE");
         Account mockAccount = new Account();
         mockAccount.setId(1L);
         mockAccount.setAccountBalance(0.0);
@@ -546,6 +548,18 @@ class TontineDeliveryServiceTest {
     }
 
     @Test
+    void createDelivery_rejectsWhenClientHasNoTontineCommercial() {
+        mockMember.getClient().setCollector(null);
+        mockMember.getClient().setTontineCollector(null);
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
+
+        CustomValidationException ex = assertThrows(CustomValidationException.class,
+                () -> tontineDeliveryService.createDelivery(createDeliveryDto));
+        assertTrue(ex.getMessage().contains("commercial tontine"));
+        verify(deliveryRepository, never()).save(any());
+    }
+
+    @Test
     void createDelivery_rejectsWhenSessionIsEnded() {
         mockSession.setStatus(TontineSessionStatus.ENDED);
         when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
@@ -743,7 +757,7 @@ class TontineDeliveryServiceTest {
 
         DeliveryItemDto aboveProjected = new DeliveryItemDto();
         aboveProjected.setArticleId(1L);
-        aboveProjected.setQuantity(1);
+        aboveProjected.setQuantity(2);
         aboveProjected.setUnitPrice(35_000.0);
         assertThrows(CustomValidationException.class,
                 () -> tontineDeliveryService.replaceItems(10L, List.of(aboveProjected)));

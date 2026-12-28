@@ -28,10 +28,23 @@ public class TontineDelivery extends BaseEntity<String> implements FiscalDated {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     
-    @OneToOne
-    @JoinColumn(name = "tontine_member_id", nullable = false, unique = true)
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "tontine_member_id", nullable = false)
     @JsonBackReference
     private TontineMember tontineMember;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "order_status", nullable = false, length = 20)
+    private TontineDeliveryOrderStatus orderStatus = TontineDeliveryOrderStatus.OPEN;
+
+    @Column(name = "cancelled_at")
+    private LocalDateTime cancelledAt;
+
+    @Column(name = "cancelled_by", length = 100)
+    private String cancelledBy;
+
+    @Column(name = "cancellation_note", columnDefinition = "TEXT")
+    private String cancellationNote;
     
     @Column(name = "delivery_date", nullable = false)
     private LocalDateTime deliveryDate;

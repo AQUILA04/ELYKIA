@@ -1834,10 +1834,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#c-que-faire-en-cas-derreur-de-synchronisation" class="md-nav__link">
+  <a href="#c-demarrage-rapide-et-gestion-automatique-des-mises-a-jour" class="md-nav__link">
     <span class="md-ellipsis">
       
-        C. Que faire en cas d'erreur de synchronisation ?
+        C. Démarrage rapide et gestion automatique des mises à jour
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#d-que-faire-en-cas-derreur-de-synchronisation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        D. Que faire en cas d'erreur de synchronisation ?
       
     </span>
   </a>
@@ -2822,10 +2833,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#c-que-faire-en-cas-derreur-de-synchronisation" class="md-nav__link">
+  <a href="#c-demarrage-rapide-et-gestion-automatique-des-mises-a-jour" class="md-nav__link">
     <span class="md-ellipsis">
       
-        C. Que faire en cas d'erreur de synchronisation ?
+        C. Démarrage rapide et gestion automatique des mises à jour
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#d-que-faire-en-cas-derreur-de-synchronisation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        D. Que faire en cas d'erreur de synchronisation ?
       
     </span>
   </a>
@@ -3262,6 +3284,9 @@ L'objectif est d'avoir une courbe verte qui suit toujours de très près la cour
 <li>Le panier, en livraison directe comme pour une commande déjà posée, peut aller jusqu'au <strong>solde prévisionnel</strong> de l'année.</li>
 <li><strong>Livraison directe</strong> : si vous avez les articles dans votre stock tontine et que le solde disponible couvre le panier, validez en <strong>Livraison directe</strong>. Les articles sortent de votre stock, le dossier passe à <strong>Livré</strong> et vous imprimez le bon de remise. Le bon indique le <strong>Total cotisé (net)</strong>, le <strong>Total utilisé</strong> par la livraison et le <strong>Total restant</strong>.</li>
 <li><strong>Plafond de la commande</strong> : la carte <strong>Livraison</strong> de la fiche affiche le plafond tant que la commande n'est pas livrée. C'est le plus grand du <strong>solde prévisionnel</strong> et du <strong>solde net cotisé</strong>. <strong>Livrée le</strong> n'apparaît qu'une fois la commande remise.</li>
+<li><strong>Changer la date prévue</strong> : tant que la commande n'est pas livrée, <strong>Changer la date prévue</strong> enregistre seulement le jour convenu. Le consentement du jour est demandé avant l'enregistrement.</li>
+<li><strong>Annuler la commande</strong> : tant qu'elle n'est pas livrée, <strong>Annuler la commande</strong> retire la commande. Une nouvelle commande peut ensuite être saisie. Si l'agence a déjà annulé la commande, la fiche se réaligne dès que le serveur répond : la commande annulée n'occupe plus le dossier.</li>
+<li>Avant <strong>Livrer</strong>, le téléphone relit tout le stock tontine quand le serveur est joignable, page après page.</li>
 <li><strong>Modifier la commande</strong> : la fiche membre affiche la commande sans la modifier. Tant qu'elle n'est pas livrée, touchez le crayon de la carte <strong>Livraison</strong>, le bouton <strong>Modifier la commande</strong> ou le menu ⋮ : la page <strong>Modifier la commande</strong> s'ouvre. Vous ajustez les quantités avec <strong>−</strong> et <strong>+</strong>, ou touchez <strong>Ajouter un article</strong> : choisissez <strong>Mon stock</strong> (stock tontine) ou <strong>Catalogue</strong>, cherchez l'article, touchez-le. La fenêtre rappelle ce qu'il reste sous le plafond. Touchez ensuite <strong>Enregistrer</strong>. Si la commande est déjà dans une demande de stock, un message l'annonce d'abord : la demande est annulée quand elle ne contient que cette commande, ou la commande en sort quand la demande en regroupe d'autres. Le message <strong>Commande mise à jour</strong> propose <strong>Voir le reçu</strong>, puis vous revenez à la fiche.</li>
 <li>Au-dessus du plafond, le dépassement s'affiche en rouge et <strong>Enregistrer</strong> reste grisé : réduisez la commande.</li>
 <li><strong>Sans réseau</strong>, la modification est enregistrée sur le téléphone et le message <strong>Commande mise à jour</strong> précise qu'elle sera envoyée à la prochaine synchronisation. Une commande pas encore synchronisée se modifie de la même façon : c'est la version modifiée qui est envoyée. Si vous remettez la commande avant la synchronisation, les nouveaux articles partent d'abord, puis la remise.</li>
@@ -3347,10 +3372,15 @@ L'objectif est d'avoir une courbe verte qui suit toujours de très près la cour
 <li><strong>Résultat immédiat</strong> :</li>
 <li>Toutes vos opérations validées prennent le badge <strong>Synchronisé (Bleu)</strong>. Elles sont désormais enregistrées pour toujours à l'agence !</li>
 </ol>
-<h3 id="c-que-faire-en-cas-derreur-de-synchronisation">C. Que faire en cas d'erreur de synchronisation ?</h3>
-<p>Si une opération n'a pas pu partir (par exemple si un numéro de téléphone manquait sur une cliente) :
-* L'opération n'est jamais perdue : elle est placée dans la boîte <strong>Erreurs de synchronisation</strong> (accessible via <strong>Plus &gt; Erreurs de synchronisation</strong>).
-* Touchez la ligne en échec : un bouton <strong>« Éditer le parent »</strong> vous amène directement sur la fiche à corriger. Dès que vous avez corrigé le champ manquant, relancez la synchronisation : tout rentrera dans l'ordre !
+<h3 id="c-demarrage-rapide-et-gestion-automatique-des-mises-a-jour">C. Démarrage rapide et gestion automatique des mises à jour</h3>
+<ul>
+<li><strong>Démarrage rapide par delta</strong> : lors de la toute première connexion, l'application télécharge l'ensemble de votre portefeuille (et reprend là où elle s'est arrêtée en cas de coupure réseau). Aux ouvertures suivantes, seuls les changements intervenus depuis votre dernière synchronisation sont récupérés en quelques secondes, sans jamais effacer vos saisies locales. Si vous restez plus de <strong>35 jours</strong> sans connexion, l'application recharge automatiquement un instantané frais tout en préservant vos opérations en attente d'envoi.</li>
+<li><strong>Fusion automatique par champ (priorité serveur)</strong> : si l'agence modifie une information d'une cliente (par exemple son téléphone) pendant que vous modifiez un autre champ hors ligne (par exemple son adresse), les deux modifications sont automatiquement fusionnées sans perte. Si un même champ a été modifié des deux côtés, la valeur validée par l'agence l'emporte et une notice non bloquante <strong>« Mise à jour serveur prioritaire »</strong> vous en informe dans <strong>Plus &gt; Erreurs de synchronisation</strong>.</li>
+</ul>
+<h3 id="d-que-faire-en-cas-derreur-de-synchronisation">D. Que faire en cas d'erreur de synchronisation ?</h3>
+<p>Si une opération n'a pas pu partir (par exemple si un numéro de téléphone manquait sur une cliente ou si la cliente existait déjà) :
+* L'opération n'est jamais perdue : elle est placée dans la boîte <strong>Erreurs de synchronisation</strong> (accessible via <strong>Plus &gt; Erreurs de synchronisation</strong>), et les opérations qui en dépendent (distribution, recouvrement, tontine) sont mises en attente (<strong>En attente du parent</strong>) jusqu'à sa résolution.
+* Touchez <strong>« Réessayer »</strong> après avoir corrigé la fiche parente, ou touchez <strong>« Rattacher au client existant »</strong> lorsqu'une cliente créée hors ligne existe déjà à l'agence afin de relier automatiquement toutes ses opérations enfants à sa fiche existante.
 * Si la cliente a déjà un compte à l'agence, le téléphone reprend ce compte (numéro et solde) et affiche un message qui le précise. Le compte local en double n'est pas créé une seconde fois. Si ce compte n'était pas encore actif, il le devient.</p>
 <hr />
 <h2 id="8-fin-de-journee-bilan-rapport-et-versement-de-caisse">8. Fin de journée : bilan, rapport et versement de caisse</h2>

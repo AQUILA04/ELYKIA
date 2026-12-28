@@ -66,10 +66,11 @@ public class TontineV2OrderAndSelfServiceController {
             @RequestParam(required = false) String commercial,
             @RequestParam(required = false) TontineMemberDeliveryStatus status,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate plannedDate,
+            @RequestParam(defaultValue = "false") boolean plannedMissing,
             @RequestParam(required = false) String search,
             Pageable pageable) {
         Pageable safe = ORDER_SORT.apply(pageable);
-        List<OrderRowView> filtered = loadOrders(sessionId, commercial, status, plannedDate, search);
+        List<OrderRowView> filtered = loadOrders(sessionId, commercial, status, plannedDate, plannedMissing, search);
         int start = (int) safe.getOffset();
         int end = Math.min(start + safe.getPageSize(), filtered.size());
         List<OrderRowView> slice = start >= filtered.size() ? List.of() : filtered.subList(start, end);
@@ -82,7 +83,7 @@ public class TontineV2OrderAndSelfServiceController {
     public ResponseEntity<OrdersSummaryView> ordersSummary(
             @RequestParam(required = false) Long sessionId,
             @RequestParam(required = false) String commercial) {
-        List<OrderRowView> all = loadOrders(sessionId, commercial, null, null, null);
+        List<OrderRowView> all = loadOrders(sessionId, commercial, null, null, false, null);
         long awaiting = 0, validated = 0, ready = 0, delivered = 0;
         BigDecimal totalAmount = TontineMoney.ZERO;
         BigDecimal totalReliquat = TontineMoney.ZERO;
@@ -145,7 +146,7 @@ public class TontineV2OrderAndSelfServiceController {
             @RequestParam(required = false) TontineMemberDeliveryStatus status,
             Pageable pageable) {
         Pageable safe = ORDER_SORT.apply(pageable);
-        List<OrderRowView> all = loadOrders(sessionId, commercial, status, plannedDate, null).stream()
+        List<OrderRowView> all = loadOrders(sessionId, commercial, status, plannedDate, false, null).stream()
                 .filter(o -> status != null || List.of("VALIDATED", "READY", "DELIVERED").contains(o.status()))
                 .toList();
         int start = (int) safe.getOffset();
@@ -277,7 +278,7 @@ public class TontineV2OrderAndSelfServiceController {
 
     private List<OrderRowView> loadOrders(
             Long sessionId, String commercial, TontineMemberDeliveryStatus status,
-            LocalDate plannedDate, String search) {
+            LocalDate plannedDate, boolean plannedMissing, String search) {
         Long agencyId = AgencyContext.getCurrentAgencyId();
         String commercialNorm = StringUtils.hasText(commercial) ? commercial.trim().toLowerCase(Locale.ROOT) : null;
         String searchNorm = StringUtils.hasText(search) ? search.trim().toLowerCase(Locale.ROOT) : null;
@@ -298,7 +299,13 @@ public class TontineV2OrderAndSelfServiceController {
             if (status != null && (m == null || m.getDeliveryStatus() != status)) {
                 continue;
             }
-            if (plannedDate != null && !plannedDate.equals(d.getPlannedDeliveryDate())) {
+            if (d.getOrderStatus() == com.optimize.elykia.tontine.domain.TontineDeliveryOrderStatus.CANCELLED) {
+                continue;
+            }
+            if (plannedMissing && d.getPlannedDeliveryDate() != null) {
+                continue;
+            }
+            if (!plannedMissing && plannedDate != null && !plannedDate.equals(d.getPlannedDeliveryDate())) {
                 continue;
             }
             if (commercialNorm != null && (d.getCommercialUsername() == null

@@ -37,11 +37,12 @@ public class StockTontineRequestController {
     private final StockTontineRequestService service;
     private final StockExportService stockExportService;
     private final TontineDeliveryStockRequestService deliveryStockRequestService;
+    private final com.optimize.elykia.tontine.application.StockTontineRequestManualCreateService manualCreateService;
 
     @PostMapping("/create")
     @PreAuthorize("hasAnyAuthority('ROLE_STOCK_MANAGEMENT', 'ROLE_EDIT_TONTINE', 'ROLE_ADMIN')")
     public ResponseEntity<StockTontineRequest> createRequest(@RequestBody StockTontineRequest request) {
-        return ResponseEntity.ok(service.save(request));
+        return ResponseEntity.ok(manualCreateService.create(request));
     }
 
     @PostMapping("/from-deliveries/preview")

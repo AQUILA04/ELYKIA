@@ -131,6 +131,10 @@
           <input type="date" lang="fr-FR" class="search-input" [(ngModel)]="plannedTo" [min]="plannedFrom"
                  (ngModelChange)="onPlannedFilterChange()" aria-label="Livraison prévue jusqu'au"
                  data-testid="e2e-tontine-planned-to">
+          <label>
+            <input type="checkbox" [(ngModel)]="plannedMissing" (ngModelChange)="onPlannedFilterChange()" />
+            Sans date prévue
+          </label>
           @if (plannedFilterActive) {
             <button type="button" class="btn-clear" (click)="clearPlannedFilter()">Effacer</button>
           }

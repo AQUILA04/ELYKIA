@@ -52,4 +52,14 @@ public interface StockTontineRequestDeliveryLinkRepository
     boolean existsActiveForDelivery(
             @Param("deliveryId") Long deliveryId,
             @Param("activeStatuses") Collection<StockRequestStatus> activeStatuses);
+
+    @Query("""
+            SELECT DISTINCT l.delivery.id FROM StockTontineRequestDeliveryLink l
+            WHERE l.delivery.id IN :deliveryIds
+              AND l.state <> 'DELETED'
+              AND l.stockTontineRequest.status IN :activeStatuses
+            """)
+    List<Long> findActiveDeliveryIds(
+            @Param("deliveryIds") Collection<Long> deliveryIds,
+            @Param("activeStatuses") Collection<StockRequestStatus> activeStatuses);
 }

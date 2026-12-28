@@ -336,9 +336,9 @@ public class TontineStockService extends GenericService<TontineStock, Long> {
             return getRepository().findByYearNotOrderByCommercialAscYearDesc(now.getYear(), pageable);
         } else {
             if (targetCollector != null) {
-                return getRepository().findByCommercialAndYearOrderByCommercialAsc(targetCollector, now.getYear(), pageable);
+                return getRepository().findByCommercialAndYearOrderByCommercialAscIdAsc(targetCollector, now.getYear(), pageable);
             }
-            return getRepository().findByYearOrderByCommercialAsc(now.getYear(), pageable);
+            return getRepository().findByYearOrderByCommercialAscIdAsc(now.getYear(), pageable);
         }
     }
 

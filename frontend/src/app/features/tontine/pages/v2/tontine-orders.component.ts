@@ -17,8 +17,10 @@ import {
   TontineOrdersSummary,
   TontineV2Service,
   apiMessage,
-  downloadBlob,
+  applyTontinePageChange,
+  downloadTontineOrderReceipt,
   fcfa,
+  runTontineBusyRequest,
 } from '../../tontine-v2.service';
 
 @Component({
@@ -60,7 +62,7 @@ import {
           <ely-kpi-card label="En attente validation" [value]="String(sum.awaitingValidation)" tone="warn" />
           <ely-kpi-card label="Validées" [value]="String(sum.validated)" tone="primary" />
           <ely-kpi-card label="Prêtes (magasin)" [value]="String(sum.ready)" tone="accent" />
-          <ely-kpi-card label="Remises faites" [value]="String(sum.delivered)" [subtext]="'Total : ' + money(sum.totalAmount)" tone="ok" />
+          <ely-kpi-card label="Remises faites" [value]="String(sum.delivered)" [subtext]="'Total : ' + fcfa(sum.totalAmount)" tone="ok" />
         </section>
       }
 
@@ -75,6 +77,7 @@ import {
             <option value="READY">Prête</option>
             <option value="DELIVERED">Remise</option>
           </select>
+          <label><input type="checkbox" [(ngModel)]="plannedMissing" (ngModelChange)="applyFilters()" /> Sans date prévue</label>
           <button type="button" class="tontine-btn" (click)="applyFilters()">Filtrer</button>
         </div>
 
@@ -113,8 +116,8 @@ import {
                     <td class="tontine-mono">{{ o.reference || '#' + o.deliveryId }}</td>
                     <td>{{ o.clientName }}</td>
                     <td class="tontine-mono">{{ o.commercialUsername || '—' }}</td>
-                    <td class="tontine-num">{{ money(o.totalAmount) }}</td>
-                    <td class="tontine-num">{{ money(o.remainingBalance) }}</td>
+                    <td class="tontine-num">{{ fcfa(o.totalAmount) }}</td>
+                    <td class="tontine-num">{{ fcfa(o.remainingBalance) }}</td>
                     <td class="tontine-mono">{{ o.plannedDeliveryDate || '—' }}</td>
                     <td><ely-pill [tone]="pillTone(o.status)">{{ labelStatus(o.status) }}</ely-pill></td>
                     <td>
@@ -125,6 +128,10 @@ import {
                           </button>
                         }
                         <button type="button" class="tontine-btn tontine-btn--sm" (click)="downloadReceipt(o.deliveryId)">Reçu PDF</button>
+                        @if (o.status !== 'DELIVERED') {
+                          <button type="button" class="tontine-btn tontine-btn--sm" [disabled]="busy()" (click)="changePlannedDate(o)">Changer la date prévue</button>
+                          <button type="button" class="tontine-btn tontine-btn--sm" [disabled]="busy()" (click)="cancelOrder(o.deliveryId)">Annuler la commande</button>
+                        }
                       </div>
                     </td>
                   </tr>
@@ -150,6 +157,7 @@ export class TontineOrdersComponent implements OnInit {
   private readonly alerts = inject(AlertService);
 
   readonly String = String;
+  readonly fcfa = fcfa;
   readonly loading = signal(true);
   readonly busy = signal(false);
   readonly summary = signal<TontineOrdersSummary | null>(null);
@@ -161,21 +169,20 @@ export class TontineOrdersComponent implements OnInit {
   search = '';
   commercial = '';
   status = '';
+  plannedMissing = false;
 
   ngOnInit(): void {
     this.load();
   }
 
   applyFilters(): void {
-    this.page.set(0);
     this.selectedIds.set(new Set());
+    this.page.set(0);
     this.load();
   }
 
   onPageChange(ev: ElyPageChangeEvent): void {
-    this.page.set(ev.page);
-    this.size.set(ev.size);
-    this.load();
+    applyTontinePageChange(this.page, this.size, ev, () => this.load());
   }
 
   load(): void {
@@ -185,6 +192,7 @@ export class TontineOrdersComponent implements OnInit {
         search: this.search.trim() || undefined,
         commercial: this.commercial.trim() || undefined,
         status: this.status || undefined,
+        plannedMissing: this.plannedMissing || undefined,
         page: this.page(),
         size: this.size(),
       })
@@ -213,45 +221,78 @@ export class TontineOrdersComponent implements OnInit {
   validateBatch(): void {
     const ids = Array.from(this.selectedIds());
     if (ids.length === 0) return;
-    this.busy.set(true);
-    this.api.validateOrdersBatch(ids).subscribe({
-      next: (res) => {
-        this.busy.set(false);
+    runTontineBusyRequest(
+      this.busy,
+      this.alerts,
+      this.api.validateOrdersBatch(ids),
+      (res) => `${res.count} commande(s) validée(s).`,
+      'Validation par lot refusée.',
+      () => {
         this.selectedIds.set(new Set());
-        this.alerts.showSuccess(`${res.count} commande(s) validée(s).`);
         this.load();
       },
-      error: (err) => {
-        this.busy.set(false);
-        this.alerts.showError(apiMessage(err, 'Validation par lot refusée.'));
-      },
-    });
+    );
   }
 
   markReady(deliveryId: number): void {
-    this.busy.set(true);
-    this.api.markOrderReady(deliveryId).subscribe({
-      next: () => {
-        this.busy.set(false);
-        this.alerts.showSuccess('Commande marquée prête pour remise.');
-        this.load();
-      },
-      error: (err) => {
-        this.busy.set(false);
-        this.alerts.showError(apiMessage(err, 'Impossible de marquer prête.'));
-      },
+    runTontineBusyRequest(
+      this.busy,
+      this.alerts,
+      this.api.markOrderReady(deliveryId),
+      'Commande marquée prête pour remise.',
+      'Impossible de marquer prête.',
+      () => this.load(),
+    );
+  }
+
+  changePlannedDate(order: TontineOrderRow): void {
+    const today = new Date().toISOString().slice(0, 10);
+    void this.alerts.showPrompt({
+      title: 'Date de livraison prévue',
+      message: 'Indiquez le jour convenu avec le membre. La date ne peut pas être dans le passé.',
+      inputLabel: 'Date prévue (AAAA-MM-JJ)',
+      initialValue: order.plannedDeliveryDate && order.plannedDeliveryDate >= today ? order.plannedDeliveryDate : today,
+      confirmButtonText: 'Enregistrer',
+      cancelButtonText: 'Retour',
+    }).then((value) => {
+      if (!value) return;
+      runTontineBusyRequest(
+        this.busy,
+        this.alerts,
+        this.api.changePlannedDate(order.deliveryId, value),
+        'Date de livraison prévue mise à jour.',
+        'La date prévue n’a pas pu être changée.',
+        () => this.load(),
+      );
+    });
+  }
+
+  cancelOrder(deliveryId: number): void {
+    void this.alerts.showConfirmation(
+      'Annuler la commande',
+      'La commande sera annulée. Une nouvelle commande pourra ensuite être saisie.',
+      'Annuler la commande',
+      'Retour',
+    ).then((ok) => {
+      if (!ok) return;
+      runTontineBusyRequest(
+        this.busy,
+        this.alerts,
+        this.api.cancelOrder(deliveryId),
+        'Commande annulée.',
+        'Annulation refusée.',
+        () => this.load(),
+      );
     });
   }
 
   downloadReceipt(deliveryId: number): void {
-    this.api.orderReceiptPdf(deliveryId).subscribe({
-      next: (blob) => downloadBlob(blob, `recu-commande-${deliveryId}.pdf`),
-      error: (err) => this.alerts.showError(apiMessage(err, 'Téléchargement du reçu impossible.')),
-    });
-  }
-
-  money(v: number): string {
-    return fcfa(v);
+    downloadTontineOrderReceipt(
+      this.api,
+      deliveryId,
+      `recu-commande-${deliveryId}.pdf`,
+      (message) => this.alerts.showError(message),
+    );
   }
 
   labelStatus(s: string): string {

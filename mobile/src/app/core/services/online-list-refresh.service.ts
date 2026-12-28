@@ -449,6 +449,37 @@ export class OnlineListRefreshService {
     }
   }
 
+  /** Relit toutes les pages de stock tontine quand le serveur est joignable. */
+  async refreshAllTontineStocks(sessionId: string, commercialUsername: string): Promise<boolean> {
+    if (!sessionId || !commercialUsername || !await this.shouldRefreshFromServer()) {
+      return false;
+    }
+    let page = 0;
+    const size = 50;
+    for (;;) {
+      const url =
+        `${environment.apiUrl}/api/v1/tontines/stock?page=${page}&size=${size}` +
+        `&commercial=${encodeURIComponent(commercialUsername)}&sort=id,asc`;
+      try {
+        const response = await firstValueFrom(this.http.get<ApiResponse<any>>(url));
+        const pageData = response.data;
+        const stocks = Array.isArray(pageData?.content) ? pageData.content : (Array.isArray(pageData) ? pageData : []);
+        await this.refreshTontineStocksPage(sessionId, commercialUsername, page, size);
+        const last = pageData?.last === true || stocks.length < size;
+        if (last) {
+          return true;
+        }
+      } catch (error) {
+        void this.log.log(`[OnlineListRefresh] tontine stocks all pages failed: ${String(error)}`);
+        return false;
+      }
+      page += 1;
+      if (page > 40) {
+        return true;
+      }
+    }
+  }
+
   async refreshCommercialStockPage(
     commercialUsername: string,
     page: number,

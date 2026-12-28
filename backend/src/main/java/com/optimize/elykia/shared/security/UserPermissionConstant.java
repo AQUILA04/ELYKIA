@@ -301,4 +301,10 @@ public class UserPermissionConstant {
     public static final String PAYROLL_AUDIT = "ROLE_PAYROLL_AUDIT";
     /** Consulter sa propre fiche personnel et ses propres gains/bulletins (self-service). */
     public static final String STAFF_SELF_VIEW = "ROLE_STAFF_SELF_VIEW";
+
+    public static final String CANCEL_TONTINE_ORDER = "ROLE_CANCEL_TONTINE_ORDER";
+    public static final String CANCEL_TONTINE_DELIVERY = "ROLE_CANCEL_TONTINE_DELIVERY";
+    public static final String CHANGE_TONTINE_PLANNED_DATE = "ROLE_CHANGE_TONTINE_PLANNED_DATE";
+    public static final String TONTINE_DELIVERY_BOARD = "ROLE_TONTINE_DELIVERY_BOARD";
+    public static final String TONTINE_WAREHOUSE_GAP = "ROLE_TONTINE_WAREHOUSE_GAP";
 }

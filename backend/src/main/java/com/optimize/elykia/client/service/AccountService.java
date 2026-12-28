@@ -270,4 +270,22 @@ public class AccountService extends GenericService<Account, Long> {
         account.setAccountBalance(updated.doubleValue());
         return updated;
     }
+
+    /** Débite le solde sous le même verrou que le crédit. Refuse un solde qui deviendrait négatif. */
+    @Transactional
+    public BigDecimal debitBalance(Long accountId, BigDecimal amount) {
+        if (amount == null || amount.signum() <= 0) {
+            throw new CustomValidationException("Le montant à débiter doit être positif.");
+        }
+        Account account = getRepository().findById(accountId)
+                .orElseThrow(() -> new ResourceNotFoundException("Compte non trouvé avec l'id: " + accountId));
+        entityManager.refresh(account, LockModeType.PESSIMISTIC_WRITE);
+        BigDecimal current = BigDecimal.valueOf(account.getAccountBalance()).setScale(2, RoundingMode.HALF_UP);
+        if (current.compareTo(amount) < 0) {
+            throw new CustomValidationException("Le solde du compte client ne couvre pas le retrait demandé.");
+        }
+        BigDecimal updated = current.subtract(amount).setScale(2, RoundingMode.HALF_UP);
+        account.setAccountBalance(updated.doubleValue());
+        return updated;
+    }
 }

@@ -12,6 +12,7 @@ import { TontineCollectionRepository } from '../repositories/tontine-collection.
 import { TontineMemberRepositoryExtensions } from '../repositories/tontine-member.repository.extensions';
 import { TontineCollectionRepositoryExtensions } from '../repositories/tontine-collection.repository.extensions';
 import { TontineDeliveryRepositoryExtensions } from '../repositories/tontine-delivery.repository.extensions';
+import { TontineDeliveryRepository } from '../repositories/tontine-delivery.repository';
 import { TontineStockRepositoryExtensions } from '../repositories/tontine-stock.repository.extensions';
 import { TontineMemberRepository } from '../repositories/tontine-member.repository';
 import { TontineMemberAmountHistoryRepository } from '../repositories/tontine-member-amount-history.repository';
@@ -58,6 +59,7 @@ export class TontineService {
         private readonly tontineMemberRepositoryExtensions: TontineMemberRepositoryExtensions,
         private readonly tontineCollectionRepositoryExtensions: TontineCollectionRepositoryExtensions,
         private readonly tontineDeliveryRepositoryExtensions: TontineDeliveryRepositoryExtensions,
+        private readonly deliveryRepo: TontineDeliveryRepository,
         private readonly tontineStockRepositoryExtensions: TontineStockRepositoryExtensions,
         private readonly memberRepo: TontineMemberRepository,
         private readonly historyRepo: TontineMemberAmountHistoryRepository,
@@ -514,6 +516,7 @@ export class TontineService {
                 const sessionId = String(member.tontineSession?.id || member.tontineSessionId || '');
                 const mapped = mapApiMemberToLocal(member, sessionId, this.commercialUsername, 0);
                 return from(this.memberRepo.saveAll([mapped])).pipe(
+                    switchMap(() => this.saveMemberDeliveryFromApi(member)),
                     switchMap(() => this.fetchAndSaveMemberCollections(memberId)),
                     switchMap(() => this.fetchAndSaveMemberAmountHistory(memberId))
                 );
@@ -523,6 +526,59 @@ export class TontineService {
                 return of(null);
             })
         );
+    }
+
+    /**
+     * Recopie la commande ouverte du serveur. S'il n'en reste plus, la copie locale encore ouverte
+     * passe à annulée pour qu'une nouvelle commande puisse être saisie.
+     */
+    private saveMemberDeliveryFromApi(member: any): Observable<void> {
+        const memberId = member?.id;
+        if (!memberId) {
+            return of(void 0);
+        }
+        const delivery = member.delivery;
+        if (hasPersistableTontineDeliveryId(delivery?.id)
+                && !String(delivery?.orderStatus || delivery?.status || '').toUpperCase().includes('CANCEL')) {
+            const mapped = {
+                id: delivery.id,
+                reference: delivery.reference ?? null,
+                authenticityCode: delivery.authenticityCode ?? null,
+                plannedDeliveryDate: delivery.plannedDeliveryDate ?? null,
+                tontineMemberId: memberId,
+                commercialUsername: this.commercialUsername,
+                requestDate: delivery.requestDate,
+                deliveryDate: delivery.deliveryDate,
+                totalAmount: delivery.totalAmount,
+                status: resolvePulledTontineDeliveryStatus(delivery, member.deliveryStatus),
+                isLocal: false,
+                isSync: true,
+                items: Array.isArray(delivery.items) ? delivery.items.map((i: any) => ({
+                    id: i.id,
+                    tontineDeliveryId: delivery.id,
+                    articleId: i.articleId || i.articles?.id || i.article?.id,
+                    quantity: i.quantity,
+                    unitPrice: i.unitPrice,
+                    totalPrice: i.totalPrice
+                })) : []
+            };
+            return from(this.dbService.saveTontineDeliveries([mapped]));
+        }
+        return from(this.markLocalOpenDeliveriesCancelled(String(memberId)));
+    }
+
+    private async markLocalOpenDeliveriesCancelled(memberId: string): Promise<void> {
+        const username = this.commercialUsername;
+        if (!username) {
+            return;
+        }
+        const deliveries = await this.deliveryRepo.getByMemberAndCommercial(memberId, username);
+        for (const delivery of deliveries) {
+            const status = String(delivery.status || '').toUpperCase();
+            if (status !== 'CANCELLED' && status !== 'CANCELED' && status !== 'DELIVERED') {
+                await this.deliveryRepo.setStatus(String(delivery.id), 'CANCELLED');
+            }
+        }
     }
 
     fetchAndSaveMemberAmountHistory(memberId: string): Observable<any> {

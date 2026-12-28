@@ -48,7 +48,7 @@ class TontineDeliveryWebServiceTest {
         TontineDelivery delivery = delivery();
         Pageable pageable = PageRequest.of(0, 20);
         when(userService.getCurrentUser()).thenReturn(currentUser);
-        when(deliveryRepository.findWithFilters("collector.a", DATE_FROM, DATE_TO, null, null, "Marie", pageable))
+        when(deliveryRepository.findWithFilters("collector.a", DATE_FROM, DATE_TO, null, null, false, "Marie", pageable))
                 .thenReturn(new PageImpl<>(List.of(delivery), pageable, 1));
 
         // When
@@ -70,7 +70,7 @@ class TontineDeliveryWebServiceTest {
         assertEquals("collector.a", dto.getCommercialUsername());
         assertEquals(TontineMemberDeliveryStatus.VALIDATED, dto.getDeliveryStatus());
         assertEquals(0, dto.getItemCount());
-        verify(deliveryRepository).findWithFilters("collector.a", DATE_FROM, DATE_TO, null, null, "Marie", pageable);
+        verify(deliveryRepository).findWithFilters("collector.a", DATE_FROM, DATE_TO, null, null, false, "Marie", pageable);
     }
 
     @Test

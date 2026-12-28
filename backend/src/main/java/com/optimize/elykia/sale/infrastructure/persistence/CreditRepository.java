@@ -95,6 +95,25 @@ public interface CreditRepository extends GenericRepository<Credit, Long> {
 
     List<Credit> findByClient_IdAndState(Long clientId, State state);
 
+    @Query("""
+            SELECT c FROM Credit c
+            WHERE c.client.id = :clientId
+              AND c.status = com.optimize.elykia.sale.domain.CreditStatus.INPROGRESS
+              AND c.type = com.optimize.elykia.shared.domain.OperationType.CREDIT
+              AND c.state = com.optimize.common.entities.enums.State.ENABLED
+            """)
+    List<Credit> findInProgressCreditSalesByClientId(@Param("clientId") Long clientId);
+
+    @Query(value = """
+            SELECT DISTINCT c.client_id
+            FROM credit c
+            JOIN client_reliquats r ON r.client_id = c.client_id
+            WHERE c.status = 'INPROGRESS'
+              AND c.type = 'CREDIT'
+              AND COALESCE(r.total_amount, 0) > 0
+            """, nativeQuery = true)
+    List<Long> findClientIdsWithInProgressCreditAndPositiveReliquat();
+
     /**
      * Remet daily_paid à false pour tous les crédits en cours — UPDATE SQL natif,
      * sans charger les entités Credit en mémoire.

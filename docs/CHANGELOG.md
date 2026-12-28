@@ -21,6 +21,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **Docs —** plan des écarts d'audit : G16 précise que le métier peut rendre l'adhésion gratuite pour une session. L'inscription passe alors sans paiement d'adhésion, sans contrôle bloquant et sans écriture de caisse. Aucun code applicatif.
 - **Docs —** plan V2 personnel et packs : points rouverts tranchés. Écart d'un pack sous 200, mises 101–199, seuil 200 multi-packs, insuffisance multi-packs, part société invisible au client (lot V2-K8), `CH-03` A et formule de mise. Le plan d'audit renvoie à ces décisions. Aucun code applicatif.
 - **Docs —** plan V2 personnel et packs : la mise proposée est arrondie à la centaine supérieure, plancher 100. Cet arrondi remplace l'arrondi actuel à la cinquantaine. Exemple : 30 100 / 300 = 100,33 → 101 → 200. Aucun code applicatif.
+- **Docs —** plans d'audit et V2 : fusion de `migration-develop` après livraison de G1a et livraison partielle de G1b. Les décisions V2, dont l'arrondi de mise à 100, sont conservées. Aucun code applicatif.
 
 ## Docs & Infra — 2026-12-27
 
@@ -60,6 +61,56 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
+
+## Backend — [2.53.4] — 2026-12-28
+
+### Fixed
+
+- La validation des jetons de session accepte HS256, HS384 et HS512, comme la signature selon la longueur de la clé.
+
+## Backend — [2.53.3] — 2026-12-28
+
+### Fixed
+
+- Le test de la liste des livraisons web attend le filtre **Sans date prévue** désactivé, comme l’appel réel du service.
+
+## Backend — [2.53.2] — 2026-12-28
+
+### Changed
+
+- Le renouvellement de session signe le jeton avec l'algorithme de la clé configurée (HS256, HS384 ou HS512), comme la connexion.
+- L'édition d'une commande tontine garde le prix déjà enregistré d'une ligne inchangée ; une ligne nouvelle ou modifiée suit la grille d'agence.
+- La liste des commandes peut ne montrer que celles sans date prévue.
+- L'annulation d'une commande dont la sortie est déjà livrée détache le lien sans modifier la demande livrée.
+- Le tri `commercialName` du catalogue est traduit vers type, marque, modèle et identifiant.
+- Le stock tontine est paginé avec un tri stable commercial puis identifiant.
+- Les manques magasin exposent les totaux, les membres en manque et l'ancienneté des demandes ouvertes.
+
+### Fixed
+
+- Les calculs du board de pilotage et des manques magasin sont couverts par des tests, pour respecter le seuil de couverture des paquets de service.
+
+## Backend — [2.53.1] — 2026-12-28
+
+### Fixed
+
+- Le comptage des lignes du rapport de caisse lit le champ JPA `state` de `DailyOperationLog`, ce qui permet au contexte Spring de démarrer.
+- Les tests de commande tontine donnent un commercial tontine au client, comme l'exige l'enregistrement de la commande.
+- La recherche des demandes de sortie récentes lit `createdDate`, ce qui permet au contexte Spring de démarrer.
+
+## Backend — [2.53.0] — 2026-12-28
+
+### Added
+
+- Annulation d'une commande tontine non remise, changement de la seule date prévue, et annulation d'une remise déjà faite (vente, stock continu tontine, reliquat).
+- Board de pilotage des livraisons et manques magasin par date prévue, lus sur le stock magasin d'agence.
+- Clé d'envoi `clientRequestId` à la création manuelle d'une demande de sortie tontine : un second envoi de la même clé rend la demande déjà créée.
+- Solde automatique d'un crédit en cours dès que le reliquat client couvre tout le reste.
+
+### Changed
+
+- La commande et la remise tontine suivent le commercial tontine du client, pas le commercial crédit.
+- La remise tontine n'ajoute plus une seconde ligne au rapport de caisse du commercial.
 
 ## Backend — [2.52.1] — 2026-12-27
 
@@ -117,6 +168,36 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
 
+## Frontend — [3.34.3] — 2026-12-28
+
+### Added
+
+- Filtre **Sans date prévue** sur les commandes tontine et sur la liste des livraisons.
+- **Manques magasin** affiche les totaux, les membres en manque et les demandes de sortie encore ouvertes.
+- Le formulaire de retour tontine affiche le nom de l'article.
+- La liste des demandes de sortie tontine affiche l'ancienneté des demandes encore ouvertes.
+
+## Frontend — [3.34.2] — 2026-12-28
+
+### Fixed
+
+- Les écrans **Commandes tontine** et **Remises tontine** partagent l’exécution des actions et le téléchargement du reçu, pour éviter la duplication signalée par l’analyse de code.
+
+## Frontend — [3.34.1] — 2026-12-28
+
+### Fixed
+
+- La clé d'envoi d'une demande de sortie tontine utilise `crypto.randomUUID` ou `crypto.getRandomValues`.
+- Le téléchargement du reçu de commande et de remise passe par un helper commun.
+
+## Frontend — [3.34.0] — 2026-12-28
+
+### Added
+
+- Écrans **Pilotage des livraisons** et **Manques magasin**.
+- Sur les commandes : **Annuler la commande** et **Changer la date prévue**.
+- Sur les remises faites : **Annuler la livraison**, avec motif obligatoire.
+
 ## Frontend — [3.33.2] — 2026-12-24
 
 ### Fixed
@@ -146,6 +227,27 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
+
+## Mobile — [3.13.2] — 2026-12-28
+
+### Fixed
+
+- L'initialisation du stock tontine relit toutes les pages avec un tri stable.
+
+## Mobile — [3.13.1] — 2026-12-28
+
+### Fixed
+
+- La clé d'envoi d'une demande de sortie tontine utilise `crypto.randomUUID` ou `crypto.getRandomValues`.
+
+## Mobile — [3.13.0] — 2026-12-28
+
+### Added
+
+- Fiche membre : **Changer la date prévue** et **Annuler la commande**, avec le consentement du jour.
+- Avant la remise, relecture de toutes les pages du stock tontine quand le serveur répond.
+- Si le serveur n'a plus de commande ouverte, la copie locale se réaligne et une nouvelle commande redevient possible.
+- Demande de sortie tontine : clé d'envoi pour éviter un doublon au second envoi.
 
 ## Mobile — [3.12.0] — 2026-12-27
 

@@ -52,6 +52,38 @@ class JwtUtilsTest {
     }
 
     @Test
+    void refreshUsesTheSameAlgorithmAsLogin() {
+        jwtUtils.initSigningKey();
+        String login = jwtUtils.generateJwtToken(new UserDetailsImpl(
+                1L, "promoter1", "p@example.com", "secret",
+                List.of(new SimpleGrantedAuthority("ROLE_USER")), "PROMOTER"));
+        String refresh = jwtUtils.generateTokenFromUsername("promoter1");
+
+        assertEquals(algorithmOf(login), algorithmOf(refresh));
+        assertTrue(jwtUtils.validateJwtToken(refresh));
+    }
+
+    @Test
+    void longSecretSelectsHs512() {
+        String secret = Base64.getEncoder().encodeToString(
+                "elykia-jwt-unit-test-secret-key-512-bits-minimum-length-for-hs512!!".getBytes(StandardCharsets.UTF_8));
+        ReflectionTestUtils.setField(jwtUtils, "jwtSecret", secret);
+        jwtUtils.initSigningKey();
+
+        assertEquals("HS512", jwtUtils.currentAlgorithm().getId());
+        String token = jwtUtils.generateTokenFromUsername("admin1");
+        assertEquals("HS512", algorithmOf(token));
+        assertTrue(jwtUtils.validateJwtToken(token));
+    }
+
+    private static String algorithmOf(String token) {
+        String header = new String(Base64.getUrlDecoder().decode(token.split("\\.")[0]), StandardCharsets.UTF_8);
+        int start = header.indexOf("\"alg\":\"") + 7;
+        int end = header.indexOf('"', start);
+        return header.substring(start, end);
+    }
+
+    @Test
     void validateJwtTokenRejectsExpiredTamperedMalformedAndBlankTokens() {
         String validToken = jwtUtils.generateTokenFromUsername("user1");
         String tamperedToken = validToken.substring(0, validToken.length() - 2) + "xx";

@@ -23,7 +23,7 @@ import java.time.Instant;
 import java.util.Optional;
 
 /**
- * Stratégie de validation pour les jetons JWT HS256 existants.
+ * Stratégie de validation pour les jetons JWT HMAC de session (HS256, HS384, HS512).
  * Active en mode {@link AuthMode#JWT} et {@link AuthMode#HYBRID}, et optionnellement
  * limitée au profil {@code CLIENT} en mode {@code OAUTH2 + EXTERNAL} lorsque
  * {@code allowCustomerPinLocalJwt=true}.
@@ -41,7 +41,7 @@ public class LegacyJwtTokenStrategy implements TokenValidationStrategy {
 
     @Override
     public boolean supports(JwtHeaderInspector.JwtHeaderHint hint) {
-        if (hint == null || !hint.isSymmetricHmac() || !"HS256".equals(hint.algorithm())) {
+        if (hint == null || !hint.isSymmetricHmac()) {
             return false;
         }
         return properties.isLegacyJwtEnabled() || isCustomerPinCompatOnly();
