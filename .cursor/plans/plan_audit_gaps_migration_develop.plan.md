@@ -456,8 +456,8 @@ La mise, elle, reste due selon les règles de cotisation. La gratuité ne porte 
 - E63 : table locale des positions continues, appel de `GET /api/v2/commercial-stocks/positions`.
 - E64 : si le paramètre est vrai, `new-distribution` est fermée sur le mobile comme sur le web.
 - E65 : `assignmentStatus` synchronisé ; dossier `INACTIVE` consultable, sans nouvelle opération hors ligne.
-- E59 : les appels `/api/stock-requests` restent tant que la façade délègue ; le lot note l'écart et ne réécrit pas le mobile stock avant le nettoyage différé (section 4).
-- E60 : pas de seconde écriture quand la synchro v2 répond. Le repli 404 reste. Le retrait complet du legacy est le lot sync déjà annoncé ; ce lot ajoute seulement un test qui échoue si une opération part sur les deux chemins.
+- E59 : le mobile passe aux API v2 des demandes et retours. Les façades `/api/stock-requests` et `/api/stock-returns` ne restent pas un chemin d'écriture.
+- E60 : pas de seconde écriture quand la synchro v2 répond. Le repli legacy d'initialisation est retiré au lot G17 : un serveur sans `/api/v2/mobile/sync` est une erreur, pas un second processus.
 
 **Acceptation.** Paramètre de distribution par commande actif : le web et le mobile refusent la distribution directe. Dossier inactif : visible, vente refusée hors ligne. Stock commercial : la quantité mobile égale la position continue du serveur après synchro.
 
@@ -471,6 +471,25 @@ La mise, elle, reste due selon les règles de cotisation. La gratuité ne porte 
 
 **Acceptation.** Gestionnaire de deux agences : le sélecteur de coque change les listes stock et tontine. Retrait du lien OAuth2 : la fiche le propose, l'appel part, une nouvelle connexion SSO recrée le lien. Site : le nom affiché vient de `/api/public/company/branding`.
 
+### G17 — Retrait du stock legacy mobile (catalogue, stock unique, magasin)
+
+**Objectif.** Le téléphone n'a plus qu'un stock commercial continu, séparé par activité, et un seul disponible magasin. Le catalogue ne porte plus la quantité vendable. L'initialisation legacy ne réécrit plus les stocks.
+
+**Écarts.** Audit mobile du 28 décembre 2026, hors E01–E66. Décision propriétaire : plus de repli legacy silencieux, plus de colonnes doubles.
+
+**Côtés.** Mobile, et lecture serveur du stock tontine encore servie par `GET /api/v1/tontines/stock`.
+
+**Changements.**
+- L'init ne retombe plus sur `initSteps`. `initializeArticles` ne force plus `stockQuantity: 0`. `calculateAndUpdateStocks` ne réécrit plus le catalogue. `refreshCommercialStockPage` n'enregistre plus des articles à quantité 0.
+- `GET /api/v2/commercial-stocks/positions` alimente `commercial_stock_items`. Chaque lecture et écriture filtre `activityType` (`CREDIT` ou `TONTINE`). Le remplacement du stock d'une activité n'efface pas l'autre.
+- La tontine mobile lit et décrémente le stock continu `TONTINE`, plus `tontine_stocks`.
+- Le retour de stock choisit parmi `commercial_stock_items`, pas le catalogue.
+- Les demandes et retours crédit passent par `/api/v2/commercial-stock-requests` et `/api/v2/commercial-stock-returns`.
+- Les écrans de vente, sélecteur, substituts et « Mon Stock » lisent `commercial_stock_items.quantityRemaining`. `articles.stockQuantity` n'est plus une source.
+- Le disponible magasin est `warehouseAvailableQuantity`. `warehouseStock` n'est plus alimenté depuis le stock en main. Le refresh catalogue écrit les colonnes magasin v43. La recherche des demandes et retours ne rend que les articles `ENABLED`.
+
+**Acceptation.** Après synchro, une vente crédit ne voit pas le stock tontine, et une remise tontine ne voit pas le stock crédit. Le catalogue Articles affiche le disponible magasin, pas une quantité commerciale. Un article désactivé n'apparaît pas dans le sélecteur de demande. Si la synchro v2 est indisponible, l'initialisation s'arrête avec une erreur.
+
 ---
 
 ## 4. Hors lots — points intentionnels ou différés
@@ -478,7 +497,7 @@ La mise, elle, reste due selon les règles de cotisation. La gratuité ne porte 
 Repris de la section 4 de l'audit. Ils ne sont pas des lots.
 
 - Doublons clients, lot 2.3, optionnel.
-- Nettoyage `@Deprecated` après mise en production.
+- Nettoyage `@Deprecated` après mise en production, sauf le stock et le catalogue mobile : le lot G17 retire ces chemins, sans repli.
 - Clôture d'exercice, lots 2 à 8.
 - Déploiement multi-serveurs après le lot 1.
 - `UI_NAVIGATION_V2` désactivé par défaut.
@@ -560,8 +579,8 @@ Le surplus espèces n'est plus « hors lot » : voir plan V2, V2-K5. Il reste ho
 | E56 | **G1a** | |
 | E57 | **G1a** | |
 | E58 | **G14** | |
-| E59 | **G14** | Constat, pas de réécriture avant le nettoyage différé |
-| E60 | **G14** | Test anti double écriture ; retrait legacy différé |
+| E59 | **G14**, **G17** | Réécriture mobile vers les API v2 |
+| E60 | **G14**, **G17** | Plus de repli d'initialisation legacy |
 | E61 | **G15** | |
 | E62 | **G15** | |
 | E63 | **G14** | |
@@ -571,4 +590,4 @@ Le surplus espèces n'est plus « hors lot » : voir plan V2, V2-K5. Il reste ho
 
 Correctifs `main` hors E : **G1b**, selon la section 2.2. Droit d'entrée tontine : **G16**.
 
-Ordre conseillé : **G1a** puis **G1b** ; **G2** puis G3 puis G4 ; G5 en parallèle de G3 ; lots V2 packs selon leur propre ordre, **G7** après V2-K2 et V2-K5 ; G8 ; **G16** puis G10 ; G9 ; G11 ; G12 après G1a ; G13 ; G14 ; G15.
+Ordre conseillé : **G1a** puis **G1b** ; **G2** puis G3 puis G4 ; G5 en parallèle de G3 ; lots V2 packs selon leur propre ordre, **G7** après V2-K2 et V2-K5 ; G8 ; **G16** puis G10 ; G9 ; G11 ; G12 après G1a ; G13 ; G14 ; **G17** ; G15.

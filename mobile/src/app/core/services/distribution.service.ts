@@ -504,26 +504,7 @@ export class DistributionService {
         }
       }
 
-      // Also update legacy article stock for compatibility if needed
-      // OPTIMIZATION: Fetch only needed articles
-      const articleIds = articleQuantities.map(a => a.articleId);
-      const articles = await this.articleRepository.findByIds(articleIds);
-
-      const updatedArticles = articles.map(article => {
-        const usedQuantity = articleQuantities.find(aq => aq.articleId === article.id);
-        if (usedQuantity) {
-          return {
-            ...article,
-            stockQuantity: Math.max(0, article.stockQuantity - usedQuantity.quantity),
-            lastUpdate: new Date().toISOString(),
-            isSync: false // Mark as needing sync
-          };
-        }
-        return article;
-      });
-
-      // Save updated articles back to local database
-      await this.articleRepository.saveAll(updatedArticles);
+      // Le catalogue ne porte plus la quantité vendable.
     } catch (error) {
       console.error('Failed to update article stock:', error);
     }
@@ -781,29 +762,7 @@ export class DistributionService {
         }
       }
 
-      // Restore legacy article stock
-      // OPTIMIZATION: Fetch only needed articles
-      const articleIds = items.map(i => i.articleId);
-      const articles = await this.articleRepository.findByIds(articleIds);
-
-      const updatedArticles = articles.map(article => {
-        const restoredQuantity = items
-          .filter(item => item.articleId === article.id)
-          .reduce((sum, item) => sum + item.quantity, 0);
-
-        if (restoredQuantity > 0) {
-          return {
-            ...article,
-            stockQuantity: article.stockQuantity + restoredQuantity,
-            lastUpdate: new Date().toISOString(),
-            isSync: false
-          };
-        }
-        return article;
-      });
-
-      await this.articleRepository.saveAll(updatedArticles);
-      console.log('Article stock restored locally');
+      // Le catalogue ne porte plus la quantité vendable.
     } catch (error) {
       console.error('Failed to restore article stock:', error);
     }

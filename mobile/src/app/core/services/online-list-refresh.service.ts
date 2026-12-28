@@ -491,25 +491,20 @@ export class OnlineListRefreshService {
     }
 
     try {
-      const url = `${environment.apiUrl}/api/commercial-stocks/available/${encodeURIComponent(commercialUsername)}`;
-      const items = await firstValueFrom(this.http.get<CommercialStockItemDto[]>(url));
+      const positions = await firstValueFrom(this.http.get<Array<{ articleId: number; quantityOnHand: number; currentSaleUnitPrice?: number }>>(
+        `${environment.apiUrl}/api/v2/commercial-stocks/positions`,
+        { params: { commercialUsername, activityType: 'CREDIT', onlyPositive: 'false' } }
+      ));
+      const items: CommercialStockItemDto[] = (positions || []).map(position => ({
+        articleId: String(position.articleId),
+        quantityRemaining: position.quantityOnHand || 0,
+        creditSalePrice: position.currentSaleUnitPrice || 0,
+        sellingPrice: position.currentSaleUnitPrice || 0
+      }));
 
       await this.commercialStockRepository.reconcileServerStock(items, commercialUsername);
 
       if (items.length > 0) {
-        const articles: Article[] = items.map(item => ({
-          id: String(item.articleId),
-          name: item.articleName || item.commercialName || '',
-          commercialName: item.commercialName || item.articleName || '',
-          marque: '',
-          model: '',
-          type: '',
-          creditSalePrice: item.creditSalePrice || 0,
-          sellingPrice: item.sellingPrice ?? item.creditSalePrice ?? 0,
-          stockQuantity: 0
-        }));
-        await this.articleRepository.saveAll(articles);
-
         const totalStock = items.reduce(
           (sum, item) => sum + ((item.quantityRemaining || 0) * (item.creditSalePrice || 0)),
           0
@@ -533,8 +528,8 @@ export class OnlineListRefreshService {
   /** Retient le stock magasin renvoyé par le serveur, avec l'heure de lecture. */
   private async storeWarehouseStocks(serverArticles: any[]): Promise<void> {
     const stocks = serverArticles
-      .filter((a) => a && a.id !== undefined && a.id !== null && typeof a.stockQuantity === 'number')
-      .map((a) => ({ id: String(a.id), quantity: a.stockQuantity as number }));
+      .filter((a) => a && a.id !== undefined && a.id !== null && typeof a.warehouseAvailableQuantity === 'number')
+      .map((a) => ({ id: String(a.id), quantity: a.warehouseAvailableQuantity as number }));
     try {
       await this.articleRepository.saveWarehouseStocks(stocks, new Date().toISOString());
     } catch (error) {
@@ -616,8 +611,11 @@ export class OnlineListRefreshService {
           type: a.type || '',
           creditSalePrice: a.creditSalePrice ?? 0,
           sellingPrice: a.sellingPrice ?? a.creditSalePrice ?? 0,
-          stockQuantity: stockById.get(String(a.id)) ?? 0,
-          state: a.state || a.status || 'ENABLED'
+          stockQuantity: 0,
+          state: a.state || a.status || 'ENABLED',
+          warehouseOnHandQuantity: a.warehouseOnHandQuantity ?? 0,
+          warehouseReservedQuantity: a.warehouseReservedQuantity ?? 0,
+          warehouseAvailableQuantity: a.warehouseAvailableQuantity ?? 0
         }));
 
       if (mapped.length > 0) {

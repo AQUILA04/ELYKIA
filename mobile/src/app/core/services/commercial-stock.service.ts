@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, from } from 'rxjs';
+import { Observable, from, of } from 'rxjs';
 import { map, switchMap, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { CommercialStockItemDto, CommercialStockItem, ContinuousStockPositionDto, StockActivityType } from '../../models/commercial-stock-item.model';
@@ -38,7 +38,30 @@ export class CommercialStockService {
    * le commercial ne dépasse pas son stock réel disponible (stockAtInit - localSalesTotal).
    */
   syncCommercialStock(username: string): Observable<CommercialStockItem[]> {
-    return this.fetchCommercialStockFromApi(username).pipe(
+    return this.fetchContinuousPositionsFromApi(username, 'CREDIT').pipe(
+      map(positions => positions.map(position => ({
+        articleId: String(position.articleId),
+        quantityRemaining: position.quantityOnHand || 0,
+        creditSalePrice: position.currentSaleUnitPrice || 0,
+        sellingPrice: position.currentSaleUnitPrice || 0
+      }))),
+      switchMap(items => this.persistCreditStock(username, items)),
+      switchMap(creditItems => this.fetchContinuousPositionsFromApi(username, 'TONTINE').pipe(
+        switchMap(positions => from(this.repository.saveWithCommercialUsername(
+          positions.map(position => ({
+            articleId: String(position.articleId),
+            quantityRemaining: position.quantityOnHand || 0,
+            creditSalePrice: position.currentSaleUnitPrice || 0
+          })),
+          username,
+          'TONTINE'
+        )).pipe(map(() => creditItems)))
+      ))
+    );
+  }
+
+  private persistCreditStock(username: string, items: CommercialStockItemDto[]): Observable<CommercialStockItem[]> {
+    return of(items).pipe(
       switchMap(items => {
         return from(this.repository.saveWithCommercialUsername(items, username)).pipe(
           map(() => items.map(item => ({

@@ -159,15 +159,9 @@ export class InitialLoadingPage implements OnInit, OnDestroy {
           }
         } catch (v2Err: any) {
           progressSub.unsubscribe();
-          const status = v2Err?.status;
-          // Si le backend ne supporte pas encore /api/v2/mobile/sync (404 ou réponse vide), repli transparent sur legacy
-          if (status !== 404 && v2Err?.code !== 'SYNC_V2_UNAVAILABLE') {
-            void this.log.error('[InitialLoadingPage] Sync Engine v2 failed', v2Err);
-            await this.presentErrorAlert(`Erreur lors de l'initialisation : ${v2Err?.message || 'Erreur inconnue'}`);
-            return;
-          }
-          this.syncEngine.markV2Unavailable();
-          void this.log.log('[InitialLoadingPage] Sync Engine v2 non disponible, repli sur initialisation legacy');
+          void this.log.error('[InitialLoadingPage] Sync Engine v2 failed', v2Err);
+          await this.presentErrorAlert(`Erreur lors de l'initialisation : ${v2Err?.message || 'Synchronisation indisponible'}`);
+          return;
         }
       }
     }

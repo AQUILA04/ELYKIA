@@ -191,7 +191,7 @@ export class TontineArticlePickerModalComponent implements OnInit {
         articleName: article.commercialName || article.name || 'Article',
         unitPrice: Number(article.sellingPrice ?? article.creditSalePrice ?? 0) || 0,
         stockAvailable: stock ? stock.availableQuantity ?? 0 : null,
-        warehouseStock: article.warehouseStock ?? null,
+        warehouseStock: article.warehouseAvailableQuantity ?? null,
         warehouseStockAt: article.warehouseStockAt ?? null,
         inOrder: this.quantitiesInOrder[id] ?? 0
       };

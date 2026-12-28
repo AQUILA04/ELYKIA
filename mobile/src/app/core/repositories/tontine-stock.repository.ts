@@ -81,12 +81,19 @@ export class TontineStockRepository extends BaseRepository<TontineStock, string>
         if (!this.databaseService['db']) throw new Error('Database not initialized.');
         
         const query = `
-            SELECT * FROM tontine_stocks 
-            WHERE commercial = ? AND tontineSessionId = ? AND availableQuantity > 0
+            SELECT s.id, s.commercialUsername AS commercial, s.articleId,
+                   COALESCE(a.commercialName, a.name) AS articleName,
+                   COALESCE(s.unitPrice, 0) AS unitPrice,
+                   s.quantityRemaining AS totalQuantity,
+                   s.quantityRemaining AS availableQuantity,
+                   COALESCE(s.quantitySold, 0) AS distributedQuantity
+            FROM commercial_stock_items s
+            LEFT JOIN articles a ON a.id = s.articleId
+            WHERE s.commercialUsername = ? AND COALESCE(s.activityType, 'CREDIT') = 'TONTINE' AND s.quantityRemaining > 0
             ORDER BY articleName
         `;
         
-        const result = await this.databaseService.query(query, [commercial, sessionId]);
+        const result = await this.databaseService.query(query, [commercial]);
         return result.values || [];
     }
 
@@ -112,10 +119,10 @@ export class TontineStockRepository extends BaseRepository<TontineStock, string>
         if (!this.databaseService['db']) throw new Error('Database not initialized.');
         
         const query = `
-            UPDATE tontine_stocks 
-            SET availableQuantity = availableQuantity - ?,
-                distributedQuantity = distributedQuantity + ?
-            WHERE id = ?
+            UPDATE commercial_stock_items
+            SET quantityRemaining = quantityRemaining - ?,
+                quantitySold = COALESCE(quantitySold, 0) + ?
+            WHERE id = ? AND COALESCE(activityType, 'CREDIT') = 'TONTINE'
         `;
         
         await this.databaseService.execute(query, [distributedQty, distributedQty, stockId]);

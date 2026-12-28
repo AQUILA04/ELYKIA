@@ -228,6 +228,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
 
+## Mobile — [3.13.3] — 2026-12-28
+
+### Changed
+
+- Le stock commercial du téléphone vient des positions continues, séparé entre crédit et tontine. Le catalogue ne porte plus la quantité vendable.
+- Le disponible magasin affiché est le disponible d'agence. Les demandes et retours crédit passent par les API v2. L'initialisation s'arrête si la synchronisation v2 est indisponible.
+
 ## Mobile — [3.13.2] — 2026-12-28
 
 ### Fixed

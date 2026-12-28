@@ -14,6 +14,7 @@ import { TontineCollectionRepositoryExtensions } from '../repositories/tontine-c
 import { TontineDeliveryRepositoryExtensions } from '../repositories/tontine-delivery.repository.extensions';
 import { TontineDeliveryRepository } from '../repositories/tontine-delivery.repository';
 import { TontineStockRepositoryExtensions } from '../repositories/tontine-stock.repository.extensions';
+import { CommercialStockRepository } from '../repositories/commercial-stock.repository';
 import { TontineMemberRepository } from '../repositories/tontine-member.repository';
 import { TontineMemberAmountHistoryRepository } from '../repositories/tontine-member-amount-history.repository';
 import { mapApiCollectionToLocal, mapApiMemberToLocal, shouldSkipPulledCollection } from './tontine-allocation.mapper';
@@ -66,7 +67,8 @@ export class TontineService {
         private readonly syncOrchestrator: SyncOrchestratorService,
         private readonly dataCleaner: DataCleanerService,
         private readonly connectivityService: ConnectivityService,
-        private readonly hybridSyncPreference: HybridSyncPreferenceService
+        private readonly hybridSyncPreference: HybridSyncPreferenceService,
+        private readonly commercialStockRepository: CommercialStockRepository
     ) {
         this.store.select(selectAuthUser).subscribe(user => {
             this.commercialUsername = user?.username;
@@ -730,10 +732,12 @@ export class TontineService {
         console.log('TontineService: Fetching tontine stocks...');
 
         return this.getHeaders().pipe(
-            switchMap(headers => this.http.get<any>(`${this.apiUrl}/tontines/stock`, { headers })),
+            switchMap(headers => this.http.get<any[]>(`${environment.apiUrl}/api/v2/commercial-stocks/positions`, {
+                headers,
+                params: { commercialUsername: this.commercialUsername || '', activityType: 'TONTINE', onlyPositive: 'false' }
+            })),
             switchMap(response => {
-                // Handle case where response.data is null or undefined
-                const stocks = response.data.content || [];
+                const stocks = Array.isArray(response) ? response : [];
 
                 // Ensure stocks is an array before checking length or mapping
                 if (!Array.isArray(stocks)) {
@@ -748,21 +752,13 @@ export class TontineService {
 
                 // Map API response to DB structure
                 const mappedStocks = stocks.map((s: any) => ({
-                    id: s.id?.toString() || this.generateUuid(),
-                    commercial: s.commercial || this.commercialUsername,
-                    creditId: s.creditId?.toString(),
-                    articleId: s.articleId?.toString(),
-                    articleName: s.articleName,
-                    unitPrice: s.unitPrice || 0,
-                    totalQuantity: s.totalQuantity || 0,
-                    availableQuantity: s.availableQuantity || 0,
-                    distributedQuantity: s.distributedQuantity || 0,
-                    year: s.year,
-                    tontineSessionId: s.tontineSessionId?.toString() || sessionId
+                    articleId: String(s.articleId),
+                    quantityRemaining: s.quantityOnHand || 0,
+                    creditSalePrice: s.currentSaleUnitPrice || 0
                 }));
 
                 console.log('TontineService: Saving stocks to DB...');
-                return from(this.dbService.saveTontineStocks(mappedStocks)).pipe(
+                return from(this.commercialStockRepository.saveWithCommercialUsername(mappedStocks, this.commercialUsername || '', 'TONTINE')).pipe(
                     tap(() => console.log('TontineService: Stocks saved successfully')),
                     map(() => null)
                 );

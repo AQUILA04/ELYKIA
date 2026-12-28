@@ -58,12 +58,14 @@ export class LocalArticleSubstituteService {
     return this.querySubstitutes(
       `SELECT a.id AS articleId, a.name, a.commercialName, a.type,
               a.sellingPrice, a.creditSalePrice,
-              COALESCE(a.stockQuantity, 0) AS availableQuantity,
+              COALESCE(sct.quantityRemaining, 0) AS availableQuantity,
               s.sortOrder
        FROM article_substitutes s
        INNER JOIN articles a ON a.id = s.substituteArticleId
+       LEFT JOIN commercial_stock_items sct
+         ON sct.articleId = a.id AND COALESCE(sct.activityType, 'CREDIT') = 'CREDIT'
        WHERE s.articleId = ?
-         AND COALESCE(a.stockQuantity, 0) >= 1
+         AND COALESCE(sct.quantityRemaining, 0) >= 1
        ORDER BY s.sortOrder ASC`,
       articleId,
     );

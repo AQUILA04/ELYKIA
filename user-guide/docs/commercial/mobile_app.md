@@ -382,7 +382,7 @@ Sur votre écran d'accueil, touchez la case **Stock** :
    * **Tontine** : les articles destinés exclusivement aux colis de fin d'année des membres d'épargne.
 2. **Les deux flux en bas** :
    * **Onglet Demandes** : pour demander de nouveaux articles au magasinier le matin avant de partir en tournée.
-   * **Onglet Retours** : pour rendre au magasinier le soir des articles invendus, des emballages abîmés ou des marchandises retournées.
+   * **Onglet Retours** : pour rendre au magasinier le soir des articles invendus, des emballages abîmés ou des marchandises retournées. La liste ne propose que les articles encore présents dans votre stock.
 3. **Faire une nouvelle demande au magasinier pas à pas** :
    * Choisissez **Standard** ou **Tontine** en haut.
    * Touchez l'onglet **Demandes** en bas.

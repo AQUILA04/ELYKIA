@@ -53,7 +53,7 @@ describe('StockApiService', () => {
       });
 
       const req = httpMock.expectOne(
-        (r) => r.url === `${environment.apiUrl}/api/stock-requests` && r.params.get('page') === '0' && r.params.get('size') === '100'
+        (r) => r.url === `${environment.apiUrl}/api/v2/commercial-stock-requests` && r.params.get('page') === '0' && r.params.get('size') === '100'
       );
       expect(req.request.method).toBe('GET');
       req.flush(mockPage);
@@ -66,12 +66,10 @@ describe('StockApiService', () => {
 
       service.createStandardRequest(items).subscribe();
 
-      const req = httpMock.expectOne(`${environment.apiUrl}/api/stock-requests/create`);
+      const req = httpMock.expectOne(`${environment.apiUrl}/api/v2/commercial-stock-requests`);
       expect(req.request.method).toBe('POST');
-      expect(req.request.body).toEqual({
-        request: { collector: 'commercial1', items },
-        forNextMonth: false
-      });
+      expect(req.request.body.activityType).toBe('CREDIT');
+      expect(req.request.body.items[0].quantity).toBe(2);
       req.flush({ id: 1, status: 'CREATED' });
     });
   });
@@ -82,12 +80,9 @@ describe('StockApiService', () => {
 
       service.createStandardReturn(items, 'observation').subscribe();
 
-      const req = httpMock.expectOne(`${environment.apiUrl}/api/stock-returns/create`);
-      expect(req.request.body).toEqual({
-        collector: 'commercial1',
-        items,
-        note: 'observation'
-      });
+      const req = httpMock.expectOne(`${environment.apiUrl}/api/v2/commercial-stock-requests/returns`);
+      expect(req.request.body.note).toBe('observation');
+      expect(req.request.body.activityType).toBe('CREDIT');
       req.flush({ id: 2, status: 'CREATED' });
     });
   });

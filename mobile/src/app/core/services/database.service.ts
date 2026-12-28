@@ -251,6 +251,7 @@ export class DatabaseService {
             year INTEGER,
             updatedAt DATETIME,
             unitPrice REAL DEFAULT 0,
+            activityType TEXT DEFAULT 'CREDIT',
             FOREIGN KEY(articleId) REFERENCES articles(id)
         );
 

@@ -6,6 +6,7 @@ import { Store } from '@ngrx/store';
 import { selectToken } from '../../../store/auth/auth.selectors';
 import { environment } from 'src/environments/environment';
 import { DatabaseService } from '../database.service';
+import { CommercialStockRepository } from '../../repositories/commercial-stock.repository';
 import { LoggerService } from '../logger.service';
 import { mapApiCollectionToLocal, mapApiMemberToLocal, shouldSkipPulledCollection } from '../tontine-allocation.mapper';
 import { hasPersistableTontineDeliveryId, resolvePulledTontineDeliveryStatus } from '../../utils/tontine-delivery-status.util';
@@ -44,7 +45,8 @@ export class SequentialSyncManager implements ISequentialSyncManager {
     private http: HttpClient,
     private dbService: DatabaseService,
     private log: LoggerService,
-    private store: Store
+    private store: Store,
+    private commercialStockRepository: CommercialStockRepository
   ) {}
 
   /**
@@ -544,18 +546,15 @@ export class SequentialSyncManager implements ISequentialSyncManager {
           0
         );
 
-        const fetchPage = (page: number) =>
-          this.http.get<any>(`${this.apiUrl}/tontines/stock?page=${page}&size=100&sort=id,asc`, { headers });
+        const fetchPage = (_page: number) =>
+          this.http.get<any[]>(`${environment.apiUrl}/api/v2/commercial-stocks/positions`, {
+            headers,
+            params: { activityType: 'TONTINE', onlyPositive: 'false' }
+          });
 
         return fetchPage(0).pipe(
-          expand((response, index) => {
-            const last = response?.data?.last === true || !Array.isArray(response?.data?.content) || response.data.content.length < 100;
-            return last ? EMPTY : fetchPage(index + 1);
-          }),
-          reduce((all: any[], response) => {
-            const content = Array.isArray(response?.data?.content) ? response.data.content : [];
-            return all.concat(content);
-          }, []),
+          expand(() => EMPTY),
+          reduce((all: any[], response) => all.concat(Array.isArray(response) ? response : []), []),
           catchError(error => {
             const syncError = this.createSyncError(
               SyncErrorType.NETWORK,
@@ -587,21 +586,13 @@ export class SequentialSyncManager implements ISequentialSyncManager {
 
             // Mapper les stocks
             const mappedStocks = stocks.map((s: any) => ({
-              id: s.id?.toString() || this.generateUuid(),
-              commercial: s.commercial || options.commercialUsername,
-              creditId: s.creditId?.toString(),
-              articleId: s.articleId?.toString(),
-              articleName: s.articleName,
-              unitPrice: s.unitPrice || 0,
-              totalQuantity: s.totalQuantity || 0,
-              availableQuantity: s.availableQuantity || 0,
-              distributedQuantity: s.distributedQuantity || 0,
-              year: s.year,
-              tontineSessionId: s.tontineSessionId?.toString() || sessionId
+              articleId: String(s.articleId),
+              quantityRemaining: s.quantityOnHand || 0,
+              creditSalePrice: s.currentSaleUnitPrice || 0
             }));
 
             // Sauvegarder les stocks
-            return from(this.dbService.saveTontineStocks(mappedStocks)).pipe(
+            return from(this.commercialStockRepository.saveWithCommercialUsername(mappedStocks, options.commercialUsername, 'TONTINE')).pipe(
               map(() => {
                 result.processedPages = 1;
                 result.savedItems = mappedStocks.length;

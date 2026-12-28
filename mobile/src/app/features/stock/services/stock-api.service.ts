@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/services/auth.service';
 import {
@@ -32,9 +33,9 @@ export class StockApiService {
   ) {}
 
   getStandardRequests(page = 0, size = this.defaultListSize): Observable<StockPage<StockRequest>> {
-    return this.http.get<StockPage<StockRequest>>(`${this.baseUrl}/api/stock-requests`, {
-      params: this.pageParams(page, size)
-    });
+    return this.http.get<any>(`${this.baseUrl}/api/v2/commercial-stock-requests`, {
+      params: this.pageParams(page, size).set('activityType', 'CREDIT')
+    }).pipe(map(body => this.unwrapPage<StockRequest>(body)));
   }
 
   getTontineRequests(page = 0, size = this.defaultListSize): Observable<StockPage<StockTontineRequest>> {
@@ -44,9 +45,9 @@ export class StockApiService {
   }
 
   getStandardReturns(page = 0, size = this.defaultListSize): Observable<StockPage<StockReturn>> {
-    return this.http.get<StockPage<StockReturn>>(`${this.baseUrl}/api/stock-returns`, {
-      params: this.pageParams(page, size)
-    });
+    return this.http.get<any>(`${this.baseUrl}/api/v2/commercial-stock-requests/returns`, {
+      params: this.pageParams(page, size).set('activityType', 'CREDIT')
+    }).pipe(map(body => this.unwrapPage<StockReturn>(body)));
   }
 
   getTontineReturns(page = 0, size = this.defaultListSize): Observable<StockPage<StockTontineReturn>> {
@@ -72,7 +73,11 @@ export class StockApiService {
       },
       forNextMonth: nextMonth
     };
-    return this.http.post<StockRequest>(`${this.baseUrl}/api/stock-requests/create`, body);
+    return this.http.post<any>(`${this.baseUrl}/api/v2/commercial-stock-requests`, {
+      commercialUsername: this.currentCollector(),
+      activityType: 'CREDIT',
+      items: items.map(item => ({ articleId: Number((item as any).articleId ?? (item as any).article?.id), quantity: item.quantity }))
+    }).pipe(map(body => body?.data ?? body));
   }
 
   /**
@@ -87,7 +92,12 @@ export class StockApiService {
       items,
       note: noteValue?.trim() || undefined
     };
-    return this.http.post<StockReturn>(`${this.baseUrl}/api/stock-returns/create`, body);
+    return this.http.post<any>(`${this.baseUrl}/api/v2/commercial-stock-requests/returns`, {
+      commercialUsername: this.currentCollector(),
+      activityType: 'CREDIT',
+      note: noteValue?.trim() || undefined,
+      items: items.map(item => ({ articleId: Number((item as any).articleId ?? (item as any).article?.id), quantity: item.quantity }))
+    }).pipe(map(body => body?.data ?? body));
   }
 
   /** POST /api/v1/stock-tontine-request/create — corps : StockTontineRequest */
@@ -111,15 +121,15 @@ export class StockApiService {
   }
 
   cancelStandardRequest(id: number): Observable<void> {
-    return this.http.put<void>(`${this.baseUrl}/api/stock-requests/${id}/cancel`, {});
+    return this.http.post<void>(`${this.baseUrl}/api/v2/commercial-stock-requests/${id}/cancel`, {});
   }
 
   getStandardRequestById(id: number): Observable<StockRequest> {
-    return this.http.get<StockRequest>(`${this.baseUrl}/api/stock-requests/${id}`);
+    return this.http.get<StockRequest>(`${this.baseUrl}/api/v2/commercial-stock-requests/${id}`);
   }
 
   getStandardReturnById(id: number): Observable<StockReturn> {
-    return this.http.get<StockReturn>(`${this.baseUrl}/api/stock-returns/${id}`);
+    return this.http.get<StockReturn>(`${this.baseUrl}/api/v2/commercial-stock-requests/returns/${id}`);
   }
 
   getTontineRequestById(id: number): Observable<StockTontineRequest> {
@@ -131,7 +141,7 @@ export class StockApiService {
   }
 
   cancelStandardReturn(id: number): Observable<void> {
-    return this.http.put<void>(`${this.baseUrl}/api/stock-returns/${id}/cancel`, {});
+    return this.http.post<void>(`${this.baseUrl}/api/v2/commercial-stock-requests/returns/${id}/cancel`, {});
   }
 
   cancelTontineRequest(id: number): Observable<void> {
@@ -140,6 +150,11 @@ export class StockApiService {
 
   cancelTontineReturn(id: number): Observable<void> {
     return this.http.put<void>(`${this.baseUrl}/api/v1/stock-tontine-return/${id}/cancel`, {});
+  }
+
+  private unwrapPage<T>(body: any): StockPage<T> {
+    const page = body?.data ?? body;
+    return page as StockPage<T>;
   }
 
   private pageParams(page: number, size: number): HttpParams {
