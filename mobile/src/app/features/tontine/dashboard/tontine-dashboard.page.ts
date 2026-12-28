@@ -10,6 +10,16 @@ import { selectAuthUser } from 'src/app/store/auth/auth.selectors';
 import * as KpiActions from 'src/app/store/kpi/kpi.actions';
 import * as KpiSelectors from 'src/app/store/kpi/kpi.selectors';
 import { TontineMemberView } from 'src/app/models/tontine.model';
+import { TontineMemberRepositoryExtensions } from 'src/app/core/repositories/tontine-member.repository.extensions';
+import {
+    NO_PLANNED_DELIVERY_FILTER,
+    PLANNED_DELIVERY_OPTIONS,
+    PlannedDeliverySelection,
+    buildDashboardMemberFilters,
+    coerceDashboardStatus,
+    isClosedTontineSession
+} from './tontine-dashboard-filters';
+import { TontineRouteSheetService } from './tontine-route-sheet.service';
 
 @Component({
     selector: 'app-tontine-dashboard',
@@ -37,15 +47,23 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
     // Filters (Local State for API calls)
     searchTerm$ = new BehaviorSubject<string>('');
     statusFilter$ = new BehaviorSubject<string>('todo'); // Default to 'todo' as it is the most useful view
+    quarterFilter$ = new BehaviorSubject<string>('');
+    plannedFilter$ = new BehaviorSubject<PlannedDeliverySelection>(NO_PLANNED_DELIVERY_FILTER);
+    quarters: string[] = [];
+    readonly plannedOptions = PLANNED_DELIVERY_OPTIONS;
+    sessionClosed = false;
 
     private destroy$ = new Subject<void>();
     private sessionId: string | null = null;
+    private commercialUsername: string | null = null;
 
     constructor(
         private store: Store,
         private navCtrl: NavController,
         private actionSheetCtrl: ActionSheetController,
         private tontineService: TontineService,
+        private memberFilters: TontineMemberRepositoryExtensions,
+        private routeSheet: TontineRouteSheetService,
     ) {
         this.session$ = this.store.select(selectTontineSession);
         this.members$ = this.store.select(selectPaginatedTontineMembers);
@@ -53,7 +71,7 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
         this.hasMore$ = this.store.select(selectTontineMemberPaginationHasMore);
 
         this.isGroupedView$ = this.statusFilter$.pipe(
-            map(status => status === 'todo')
+            map(status => status === 'todo' || status === 'unordered')
         );
 
         this.currentYear$ = this.session$.pipe(
@@ -75,11 +93,11 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
             this.statusFilter$
         ]).pipe(
             map(([members, status]) => {
-                if (status !== 'todo') return [];
+                if (status !== 'todo' && status !== 'unordered') return [];
 
                 const groups: { [key: string]: TontineMemberView[] } = {};
                 members.forEach(m => {
-                    const quarter = m.clientQuarter || 'Autre';
+                    const quarter = (m.clientQuarter || '').trim() || 'Autre';
                     if (!groups[quarter]) {
                         groups[quarter] = [];
                     }
@@ -106,7 +124,14 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
             takeUntil(this.destroy$),
             tap(([session, user]) => {
                 this.sessionId = session.id;
+                this.sessionClosed = isClosedTontineSession(session.status);
+                const coerced = coerceDashboardStatus(session.status, this.statusFilter$.value);
+                if (coerced !== this.statusFilter$.value) {
+                    this.statusFilter$.next(coerced);
+                }
                 const commercialUsername = user.username;
+                this.commercialUsername = commercialUsername;
+                void this.refreshQuarters();
 
                 if (this.sessionId) {
                     // Load KPIs
@@ -123,7 +148,9 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
         combineLatest([
             this.session$.pipe(filter(s => !!s && !!s.id)),
             this.searchTerm$.pipe(debounceTime(300), distinctUntilChanged()),
-            this.statusFilter$.pipe(distinctUntilChanged())
+            this.statusFilter$.pipe(distinctUntilChanged()),
+            this.quarterFilter$.pipe(distinctUntilChanged()),
+            this.plannedFilter$.pipe(distinctUntilChanged((a, b) => a.mode === b.mode && a.date === b.date))
         ]).pipe(
             takeUntil(this.destroy$),
             tap(([session, search, status]) => {
@@ -176,25 +203,47 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
         }));
     }
 
+    private async refreshQuarters(): Promise<void> {
+        if (!this.sessionId || !this.commercialUsername) {
+            return;
+        }
+        this.quarters = await this.memberFilters.findDistinctQuarters(this.sessionId, this.commercialUsername);
+        const selected = this.quarterFilter$.value.trim();
+        if (selected && !this.quarters.includes(selected)) {
+            this.quarterFilter$.next('');
+        }
+    }
+
     /**
      * UI : 'all', 'active', 'todo' (pas encore cotisé aujourd'hui) excluent les membres déjà livrés ;
      * 'delivered' n'affiche que les livrés, le dernier livré en tête (filtre appliqué aussi côté serveur).
      */
     private buildFilters(search: string, status: string): any {
-        const filters: any = {};
-        if (search) filters.searchQuery = search;
+        return buildDashboardMemberFilters(
+            search,
+            status,
+            this.quarterFilter$.value,
+            this.sessionClosed ? 'CLOSED' : 'ACTIVE',
+            this.plannedFilter$.value
+        );
+    }
 
-        if (status === 'delivered') {
-            filters.deliveryStatus = 'DELIVERED';
-            return filters;
+    filterByQuarter(quarter: string): void {
+        this.quarterFilter$.next(quarter);
+    }
+
+    filterByPlanned(mode: PlannedDeliverySelection['mode'], date: string | null = null): void {
+        this.plannedFilter$.next({ mode, date });
+    }
+
+    async printRouteSheet(): Promise<void> {
+        if (!this.sessionId || !this.commercialUsername) {
+            return;
         }
-        filters.excludeDelivered = true;
-        if (status === 'todo') {
-            filters.status = 'todo'; // Handled by Repository Extension
-        } else if (status === 'active') {
-            filters.status = 'ACTIVE';
-        }
-        return filters;
+        const filters = this.buildFilters(this.searchTerm$.value, 'ordered');
+        await this.routeSheet.print(this.sessionId, this.commercialUsername, filters, [
+            this.quarterFilter$.value ? `Quartier : ${this.quarterFilter$.value}` : 'Tous les quartiers'
+        ]);
     }
 
     loadMoreMembers(event: any) {
@@ -217,7 +266,7 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
     }
 
     filterByStatus(status: string) {
-        this.statusFilter$.next(status);
+        this.statusFilter$.next(coerceDashboardStatus(this.sessionClosed ? 'CLOSED' : 'ACTIVE', status));
     }
 
     onSearch(event: any) {

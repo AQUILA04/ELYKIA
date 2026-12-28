@@ -604,6 +604,36 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
                 .orElseThrow(() -> new ResourceNotFoundException("resource.not.found"));
     }
 
+    public java.util.List<com.optimize.elykia.tontine.web.dto.LinkedTontineOrderDto> linkedOrders(Long requestId) {
+        getById(requestId);
+        if (deliveryLinkRepository == null) {
+            return java.util.List.of();
+        }
+        java.util.List<com.optimize.elykia.tontine.web.dto.LinkedTontineOrderDto> orders = new java.util.ArrayList<>();
+        for (StockTontineRequestDeliveryLink link : deliveryLinkRepository.findByStockRequestId(requestId)) {
+            TontineDelivery delivery = link.getDelivery();
+            if (delivery == null) {
+                continue;
+            }
+            String clientName = delivery.getTontineMember() != null && delivery.getTontineMember().getClient() != null
+                    ? delivery.getTontineMember().getClient().getFullName()
+                    : null;
+            String status = delivery.getTontineMember() != null && delivery.getTontineMember().getDeliveryStatus() != null
+                    ? delivery.getTontineMember().getDeliveryStatus().name()
+                    : (delivery.getOrderStatus() == null ? null : delivery.getOrderStatus().name());
+            orders.add(new com.optimize.elykia.tontine.web.dto.LinkedTontineOrderDto(
+                    delivery.getId(),
+                    delivery.getReference(),
+                    clientName,
+                    status,
+                    delivery.getPlannedDeliveryDate(),
+                    delivery.getTotalAmount()));
+        }
+        orders.sort(java.util.Comparator.comparing(
+                order -> order.reference() == null ? "" : order.reference()));
+        return orders;
+    }
+
     private StockTontineRequest getByIdForDelivery(Long id) {
         return ((StockTontineRequestRepository) getRepository()).findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("resource.not.found"));

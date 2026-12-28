@@ -38,6 +38,10 @@
         <p th:if="${context.selectionMode}">
             <em>Fiche limitée aux demande(s) sélectionnée(s).</em>
         </p>
+        <p th:if="${context.linkedOrders != null && !#strings.isEmpty(context.linkedOrders)}">
+            <strong>Commandes liées :</strong>
+            <span th:text="${context.linkedOrders}"></span>
+        </p>
     </div>
 
     <table>

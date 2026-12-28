@@ -40,6 +40,20 @@ test.describe('Layer 2 — Annulation de commande tontine, date prévue et board
     });
     expect([400, 404]).toContain(noReason.status);
 
+    const missingLinked = await rawApi('/api/v1/stock-tontine-request/999999991/linked-orders', { token: admin.token });
+    expect([400, 404]).toContain(missingLinked.status);
+
+    const history = await rawApi('/api/v1/tontines/members/999999991/collections?page=0&size=5', { token: admin.token });
+    expect([200, 400, 404]).toContain(history.status);
+    if (history.ok) {
+      const body = unwrapData<{ content?: Array<Record<string, unknown>> }>(history.json);
+      const row = body?.content?.[0];
+      if (row) {
+        expect(row['tontineMember']).toBeUndefined();
+        expect(row).toHaveProperty('tontineMemberId');
+      }
+    }
+
     const firstKey = uniqueTag('STR');
     expect(firstKey.length).toBeGreaterThan(3);
     expect(unwrapData).toBeDefined();

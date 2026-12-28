@@ -31,7 +31,7 @@ export interface TontineDeliveryStockPreview {
 }
 import { Observable } from 'rxjs';
 import { StockTontineRequest, StockTontineRequestItem, StockTontineRequestListItem } from '../models/stock-tontine-request.model';
-import { PartialDeliveryResponseDTO } from '@features/stock/models/stock-request.model';
+import { LinkedTontineOrder, PartialDeliveryResponseDTO } from '@features/stock/models/stock-request.model';
 import { TokenStorageService } from '@shared/service/token-storage.service';
 import { ErrorHandlerService } from '@shared/service/error-handler.service';
 import { Page } from '@shared/models/page.model';
@@ -124,6 +124,10 @@ export class StockTontineRequestService extends BaseHttpService {
 
   getItemsById(id: number): Observable<StockTontineRequestItem[]> {
     return this.get<StockTontineRequestItem[]>(`${this.baseUrl}/${id}/items`);
+  }
+
+  getLinkedOrders(id: number): Observable<LinkedTontineOrder[]> {
+    return this.get<LinkedTontineOrder[]>(`${this.baseUrl}/${id}/linked-orders`);
   }
 
   getAll(filter: StockListFilter, page: number = 0, size: number = 20): Observable<Page<StockTontineRequestListItem>> {

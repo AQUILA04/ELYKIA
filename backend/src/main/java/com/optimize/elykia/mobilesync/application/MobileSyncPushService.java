@@ -927,6 +927,7 @@ public class MobileSyncPushService {
         dto.setMemberId(memberId);
         dto.setAmount(dbl(payload, "amount"));
         dto.setIsDeliveryCollection(Boolean.TRUE.equals(bool(payload, "isDeliveryCollection")));
+        dto.setDeliveryReference(str(payload, "deliveryReference"));
         dto.setReference(nonBlank(str(payload, "reference"), item.aggregateUid().toString()));
         dto.setNotes(str(payload, "notes"));
         dto.setOperationConsentCode(item.operationConsentCode() != null ? item.operationConsentCode() : str(payload, "operationConsentCode"));

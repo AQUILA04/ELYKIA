@@ -291,7 +291,26 @@
                   <strong>Vente comptant :</strong> {{ selectedRequest.cashSaleReference }}
                 </p>
               }
-              @if (selectedRequest.linkedOrderReferences?.length) {
+              @if (selectedRequest.linkedOrders?.length) {
+                <div>
+                  <strong>Commandes liées</strong>
+                  <ul>
+                    @for (order of selectedRequest.linkedOrders; track order.id) {
+                      <li>
+                        {{ order.reference || ('#' + order.id) }}
+                        — {{ order.clientName || 'Membre' }}
+                        — {{ order.status || '—' }}
+                        @if (order.plannedDeliveryDate) {
+                          — prévue le {{ order.plannedDeliveryDate | date:'dd/MM/yyyy' }}
+                        } @else {
+                          — sans date prévue
+                        }
+                        — {{ order.totalAmount | number:'1.0-0' }} FCFA
+                      </li>
+                    }
+                  </ul>
+                </div>
+              } @else if (selectedRequest.linkedOrderReferences?.length) {
                 <p>
                   <strong>Commandes liées :</strong> {{ selectedRequest.linkedOrderReferences!.join(', ') }}
                 </p>

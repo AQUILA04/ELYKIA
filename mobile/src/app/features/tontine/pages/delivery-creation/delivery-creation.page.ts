@@ -25,6 +25,8 @@ import { HybridSyncUiService } from 'src/app/core/services/hybrid-sync-ui.servic
 import { OnlineWriteError, WriteErrorKind } from 'src/app/core/services/online-first-write.types';
 import { DatabaseService } from 'src/app/core/services/database.service';
 import { ArticleService } from 'src/app/core/services/article.service';
+import { ArticleRepository } from 'src/app/core/repositories/article.repository';
+import { overlayServerPrices, saleOffersFromArticle } from 'src/app/core/utils/article-sale-offers';
 import { TontineCalculationService } from 'src/app/core/services/tontine-calculation.service';
 
 import { TontineMember, TontineSession, TontineDelivery, TontineDeliveryItem, TontineStock, TontineDeliveryCreationMode, societyShareModeOf } from 'src/app/models/tontine.model';
@@ -134,6 +136,8 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
     /** Saisie de la fiche membre faite hors ligne, pas encore envoyée : l'étape obligatoire est faite. */
     private hasPendingSocietyShare = false;
     private readonly societyShareReference = newSocietyShareReference('SSA-CMD');
+    /** Référence réservée avant l'enregistrement, pour rattacher un complément saisi hors ligne. */
+    private pendingOrderReference: string | null = null;
 
     private currentSearchQuery = '';
     stocks$: Observable<TontineStock[]>;
@@ -170,6 +174,7 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
         private hybridSyncUiService: HybridSyncUiService,
         private dbService: DatabaseService,
         private articleService: ArticleService,
+        private articleRepository: ArticleRepository,
         private tontineCalculationService: TontineCalculationService,
         private dailyConsentGuard: DailyConsentGuardService,
         private dailyConsentState: DailyConsentStateService,
@@ -727,10 +732,21 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
             return;
         }
         this.offersByArticle.set(articleId, [{ mode: 'UNIT', label: 'Unité', unitsPerPack: 1, salePrice: fallbackPrice }]);
-        this.articleService.getSaleOffers(articleId, 'TONTINE', this.commercialUsername || undefined).subscribe(offers => {
-            if (offers?.length) {
-                this.offersByArticle.set(articleId, offers);
+        void this.articleRepository.findByIds([articleId]).then(rows => {
+            const article = rows[0] as any;
+            if (!article) {
+                return;
             }
+            const packs = typeof article.salePacksJson === 'string'
+                ? JSON.parse(article.salePacksJson || '[]')
+                : article.salePacks;
+            const local = saleOffersFromArticle({ ...article, salePacks: packs }, fallbackPrice);
+            this.offersByArticle.set(articleId, local);
+            this.articleService.getSaleOffers(articleId, 'TONTINE', this.commercialUsername || undefined).subscribe(offers => {
+                if (offers?.length) {
+                    this.offersByArticle.set(articleId, overlayServerPrices(local, offers));
+                }
+            });
         });
     }
 
@@ -1130,7 +1146,7 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
 
             const delivery: TontineDelivery = {
                 id: deliveryId,
-                reference: generateTontineDeliveryReference(),
+                reference: this.pendingOrderReference || generateTontineDeliveryReference(),
                 authenticityCode: generateTontineAuthenticityCode(),
                 tontineMemberId: this.memberId!,
                 commercialUsername: this.commercialUsername!,
@@ -1376,11 +1392,15 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
         if (this.memberId) {
             const surplusAmount = this.cashGap < 0 ? Math.abs(this.cashGap) : null;
 
+            if (!this.pendingOrderReference) {
+                this.pendingOrderReference = generateTontineDeliveryReference();
+            }
             this.navCtrl.navigateForward(['/tontine/collection-recording'], {
                 queryParams: {
                     memberId: this.memberId,
                     amount: surplusAmount,
-                    returnToDelivery: true
+                    returnToDelivery: true,
+                    deliveryReference: this.pendingOrderReference
                 }
             });
         }

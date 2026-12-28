@@ -123,6 +123,12 @@ public class StockTontineRequestController {
         return ResponseEntity.ok(service.getById(id));
     }
 
+    @GetMapping("/{id}/linked-orders")
+    @PreAuthorize("hasAnyAuthority('ROLE_CONSULT_TONTINE', 'ROLE_STOCK_MANAGEMENT', 'ROLE_STOREKEEPER', 'ROLE_ADMIN')")
+    public ResponseEntity<java.util.List<com.optimize.elykia.tontine.web.dto.LinkedTontineOrderDto>> linkedOrders(@PathVariable Long id) {
+        return ResponseEntity.ok(service.linkedOrders(id));
+    }
+
     @GetMapping("/{id}/items")
     @PreAuthorize("hasAnyAuthority('ROLE_CONSULT_TONTINE', 'ROLE_STOCK_MANAGEMENT', 'ROLE_STOREKEEPER', 'ROLE_ADMIN')")
     public ResponseEntity<List<StockTontineRequestItem>> getItems(@PathVariable Long id) {

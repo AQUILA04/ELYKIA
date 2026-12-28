@@ -715,7 +715,8 @@ public class MobileSyncHydratorService {
                        tc.amount, tc.collection_date, tc.commercial_username,
                        tc.is_delivery_collection, tc.notes, tc.operation_consent_code,
                        tc.confirmed_amount, tc.society_share_amount, tc.contribution_month,
-                       tc.advance_to_next_month, tc.cotisation_date, tc.received_on
+                       tc.advance_to_next_month, tc.cotisation_date, tc.received_on,
+                       tc.delivery_client_reference
                 FROM public.tontine_collection tc
                 JOIN public.tontine_member tm ON tm.id = tc.tontine_member_id
                 WHERE upper(COALESCE(tc.visibility, 'ENABLED')) <> 'DELETED'
@@ -744,6 +745,7 @@ public class MobileSyncHydratorService {
             payload.put("advanceToNextMonth", rs.getBoolean("advance_to_next_month"));
             payload.put("cotisationDate", rs.getObject("cotisation_date") != null ? rs.getObject("cotisation_date").toString() : null);
             payload.put("receivedOn", rs.getObject("received_on") != null ? rs.getObject("received_on").toString() : null);
+            payload.put("deliveryReference", rs.getString("delivery_client_reference"));
             return new SyncRecord(SyncEntityType.TONTINE_COLLECTION.name(), rs.getObject("sync_uid", UUID.class), rs.getLong("id"), seq, payload);
         }).list();
     }

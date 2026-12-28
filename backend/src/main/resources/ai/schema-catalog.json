@@ -1361,6 +1361,11 @@
           "description": "Code d'authenticité ELY-XXXX-XXXX du reçu de cotisation PDF"
         },
         {
+          "name": "delivery_client_reference",
+          "type": "varchar",
+          "description": "Référence de commande portée par un complément de solde, y compris avant la synchronisation de la commande"
+        },
+        {
           "name": "tontine_delivery_id",
           "type": "bigint",
           "description": "Commande à laquelle un complément de solde de livraison est rattaché. Vide après annulation de la commande.",

@@ -79,6 +79,7 @@ export interface TontineCollection {
     syncDate?: string;
     syncHash?: string;
     isDeliveryCollection?: boolean;
+    deliveryClientReference?: string | null;
     clientName?: string;
     clientQuarter?: string;
     memberUniqueId?: string;
