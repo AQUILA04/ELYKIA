@@ -84,9 +84,6 @@ public class SaleQueryService {
 
     public Page<DailyUnrecoveredCreditDto> getCreditByCollector(Pageable pageable) {
         User user = userService.getCurrentUser();
-        if (user.is(UserProfilConstant.PROMOTER) && !dailyAccountancyService.isOpenCashDesk()) {
-            throw new ApplicationException("Aucune caisse ouverte pour l'utilisateur " + user.getUsername());
-        }
         LocalDateTime[] dayRange = getCurrentAccountingDayRange();
         Page<DailyUnrecoveredCreditDto> page = creditRecoveryQueryRepository.findUnrecoveredCreditsForDay(
                 CreditStatus.INPROGRESS,
@@ -102,8 +99,6 @@ public class SaleQueryService {
     @Transactional
     public List<DailyUnrecoveredCreditDto> getCreditByCollector() {
         User user = userService.getCurrentUser();
-        // La caisse du collecteur s'ouvre au premier affichage du jour, comme à l'enregistrement d'une mise.
-        dailyAccountancyService.getByCollectorOrCreateNew(user.getUsername());
         LocalDateTime[] dayRange = getCurrentAccountingDayRange();
         List<DailyUnrecoveredCreditDto> credits = creditRecoveryQueryRepository.findUnrecoveredCreditsForDay(
                 CreditStatus.INPROGRESS,

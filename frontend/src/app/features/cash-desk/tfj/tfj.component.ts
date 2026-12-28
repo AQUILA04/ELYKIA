@@ -268,9 +268,10 @@ export class TFJComponent implements OnInit {
     ).subscribe({
         next: (response: any) => {
             this.spinner.hide();
-            this.systemBalance = response.data.systemBalance;
-            this.realBalance = response.data.realBalance;
-            this.status = response.data.status;
+            const payload = response?.data ?? response;
+            this.systemBalance = payload.systemBalance;
+            this.realBalance = payload.realBalance;
+            this.status = payload.status;
             this.stepper.next();
         },
         error: (err) => {
@@ -284,7 +285,7 @@ export class TFJComponent implements OnInit {
   finish(): void {
     this.cashDeskService.closeCashDesk().subscribe(() => {
         this.alertService.showDefaultSucces('La caisse a été fermée avec succès !');
-        this.router.navigate(['/cash-desk/open']);
+        this.router.navigate(['/finance/day-close']);
       }
     );
   }

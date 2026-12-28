@@ -3,12 +3,17 @@ package com.optimize.elykia.sale.application;
 import com.optimize.common.entities.enums.State;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.exception.ResourceNotFoundException;
+import com.optimize.common.securities.models.UserAccount;
+import com.optimize.common.securities.repository.UserAccountRepository;
+import com.optimize.common.securities.security.services.UserDetailsImpl;
 import com.optimize.common.securities.security.services.UserService;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import com.optimize.elykia.client.enumeration.ClientType;
 import com.optimize.elykia.client.service.ClientService;
-import com.optimize.elykia.finance.application.AccountingDayService;
-import com.optimize.elykia.finance.application.DailyAccountancyService;
-import com.optimize.elykia.finance.domain.DailyAccountancy;
+import com.optimize.common.securities.security.agency.AgencyContext;
+import com.optimize.elykia.finance.application.FinanceDayService;
+import com.optimize.elykia.organization.infrastructure.persistence.AgencyRepository;
 import com.optimize.elykia.sale.api.BatchRecoveryResult;
 import com.optimize.elykia.sale.api.CreditRecoveryUseCase;
 import com.optimize.elykia.sale.api.FieldControlCreditPosting;
@@ -57,12 +62,14 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
     private final CreditTimelineRepository timelineRepository;
     private final CreditService creditService;
     private final ClientService clientService;
-    private final DailyAccountancyService dailyAccountancyService;
-    private final AccountingDayService accountingDayService;
+    private final FinanceDayService financeDayService;
+    private final java.time.Clock clock;
     private final ApplicationEventPublisher eventPublisher;
     private final ClientReliquatService clientReliquatService;
     private final UserService userService;
     private final TransactionTemplate requiresNewTransactionTemplate;
+    private UserAccountRepository userAccounts;
+    private AgencyRepository agencies;
 
     private CreditPaymentEventService creditPaymentEventService;
     private CreditEnrichmentService creditEnrichmentService;
@@ -73,22 +80,32 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
             CreditTimelineRepository timelineRepository,
             CreditService creditService,
             ClientService clientService,
-            DailyAccountancyService dailyAccountancyService,
-            AccountingDayService accountingDayService,
+            FinanceDayService financeDayService,
             ApplicationEventPublisher eventPublisher,
             ClientReliquatService clientReliquatService,
             UserService userService,
-            PlatformTransactionManager transactionManager) {
+            PlatformTransactionManager transactionManager,
+            java.time.Clock clock) {
         this.timelineRepository = timelineRepository;
         this.creditService = creditService;
         this.clientService = clientService;
-        this.dailyAccountancyService = dailyAccountancyService;
-        this.accountingDayService = accountingDayService;
+        this.financeDayService = financeDayService;
+        this.clock = clock;
         this.eventPublisher = eventPublisher;
         this.clientReliquatService = clientReliquatService;
         this.userService = userService;
         this.requiresNewTransactionTemplate = new TransactionTemplate(transactionManager);
         this.requiresNewTransactionTemplate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    }
+
+    @Autowired(required = false)
+    public void setUserAccounts(UserAccountRepository userAccounts) {
+        this.userAccounts = userAccounts;
+    }
+
+    @Autowired(required = false)
+    public void setAgencies(AgencyRepository agencies) {
+        this.agencies = agencies;
     }
 
     @Autowired(required = false)
@@ -122,7 +139,7 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
             if (StringUtils.hasText(command.reference()) && timelineRepository.existsByReference(command.reference())) {
                 return timelineRepository.findByReference(command.reference()).orElseThrow();
             }
-            ensureAccountingReadyOrFail("recordRecovery");
+            ensureAccountingReadyOrFail("recordRecovery", creditService.getById(command.creditId()));
             return requiresNewTransactionTemplate.execute(status -> doRecordRecovery(command));
         } catch (RuntimeException e) {
             log.error("Échec recouvrement creditId={} reference={} source={}: {}",
@@ -147,7 +164,7 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
                 }
                 return existing;
             }
-            ensureAccountingReadyOrFail("recordRecoveryInCurrentTransaction");
+            ensureAccountingReadyOrFail("recordRecoveryInCurrentTransaction", creditService.getById(command.creditId()));
             return doRecordRecovery(command);
         } catch (RuntimeException e) {
             log.error("Échec recouvrement (transaction appelante) creditId={} reference={} source={}: {}",
@@ -203,7 +220,10 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
     @Override
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public BatchRecoveryResult recordRecoveryBatch(RecordRecoveryBatchCommand command) {
-        ensureAccountingReadyOrFail("recordRecoveryBatch");
+        Credit batchCredit = command.items() == null || command.items().isEmpty()
+                ? null
+                : creditService.getById(command.items().get(0).creditId());
+        ensureAccountingReadyOrFail("recordRecoveryBatch", batchCredit);
         List<String> successRecoveryIds = new ArrayList<>();
         List<BatchRecoveryResult.FailedRecoveryItem> failedRecoveries = new ArrayList<>();
 
@@ -291,7 +311,7 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
      */
     @Override
     public FieldControlCreditPosting recordFieldControlRecovery(FieldControlRecoveryCommand command) {
-        ensureAccountingReadyOrFail("fieldControlRecovery");
+        ensureAccountingReadyOrFail("fieldControlRecovery", creditService.getById(command.creditId()));
         String reference = command.reference();
         if (StringUtils.hasText(reference) && timelineRepository.existsByReference(reference)) {
             CreditTimeline existing = timelineRepository.findByReference(reference).orElseThrow();
@@ -507,7 +527,7 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
         if (amount <= CarnetEcartRules.MONEY_EPSILON) {
             throw new CustomValidationException("Le montant à réenregistrer est nul.");
         }
-        ensureAccountingReadyOrFail("alignmentRecovery");
+        ensureAccountingReadyOrFail("alignmentRecovery", creditService.getById(creditId));
         String resolvedReference = reference;
         if (StringUtils.hasText(resolvedReference)) {
             Optional<CreditTimeline> existing = timelineRepository.findByReference(resolvedReference);
@@ -522,11 +542,10 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
         }
         Credit credit = creditService.getById(creditId);
         LocalDate day = java.util.Objects.requireNonNull(operationDate, "operationDate");
-        DailyAccountancy dailyAccountancy = dailyAccountancyService.getByCollectorOrCreateNew(credit.getCollector());
         RecoveryPayment payment = new RecoveryPayment(
                 amount, 0.0, 0.0, resolvedReference, credit.getCommercialUsername(),
                 null, null, null, RecoverySource.FIELD_CONTROL_ECART);
-        CreditTimeline timeline = credit.applyRecovery(payment, dailyAccountancy);
+        CreditTimeline timeline = credit.applyRecovery(payment, null);
         timeline.setNormalStake(Boolean.FALSE);
         timeline.setOperationDate(day.atStartOfDay());
         timeline.setAccountingDate(day);
@@ -628,8 +647,7 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
     private CreditTimeline executeDomainRecovery(Credit credit, RecoveryPayment payment) {
         try {
             String commercial = credit.getCommercialUsername();
-            DailyAccountancy dailyAccountancy = dailyAccountancyService.getByCollectorOrCreateNew(commercial);
-            CreditTimeline timeline = credit.applyRecovery(payment, dailyAccountancy);
+            CreditTimeline timeline = credit.applyRecovery(payment, null);
 
             creditService.update(credit);
             timeline = timelineRepository.save(timeline);
@@ -785,13 +803,52 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
     }
 
     private void ensureAccountingReadyOrFail(String context) {
+        ensureAccountingReadyOrFail(context, null);
+    }
+
+    private void ensureAccountingReadyOrFail(String context, Credit credit) {
         try {
-            LocalDate date = accountingDayService.ensureAccountingReadyForOperations();
-            log.info("Journée comptable prête ({}) : {}", context, date);
+            Long agencyId = resolveAgencyId(credit);
+            financeDayService.ensureWritable(agencyId, LocalDate.now(clock));
+            log.info("Journée de caisse ouverte ({}) agence={}", context, agencyId);
         } catch (RuntimeException e) {
             log.error("Impossible de préparer la journée comptable ({}): {}", context, e.getMessage(), e);
             throw e;
         }
+    }
+
+    private Long resolveAgencyId(Credit credit) {
+        Long agencyId = AgencyContext.getCurrentAgencyId();
+        if (agencyId == null && credit != null) {
+            agencyId = credit.getAgencyId();
+        }
+        if (agencyId == null && userAccounts != null && credit != null && StringUtils.hasText(credit.getCollector())) {
+            agencyId = userAccounts.findByUsername(credit.getCollector().trim())
+                    .map(UserAccount::getCurrentAgencyId)
+                    .orElse(null);
+        }
+        if (agencyId == null) {
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            if (authentication != null && authentication.getPrincipal() instanceof UserDetailsImpl details) {
+                agencyId = details.getAgencyId();
+            }
+        }
+        if (agencyId == null && agencies != null) {
+            var active = agencies.findAllByActiveTrue();
+            if (active.size() == 1) {
+                agencyId = active.get(0).getId();
+            } else {
+                agencyId = agencies.findByCode("DEFAULT").map(agency -> agency.getId()).orElse(null);
+            }
+            if (agencyId == null && active.isEmpty() && agencies.findAll().isEmpty()) {
+                com.optimize.elykia.organization.domain.Agency created = new com.optimize.elykia.organization.domain.Agency();
+                created.setCode("DEFAULT");
+                created.setName("Agence par défaut");
+                created.setActive(true);
+                agencyId = agencies.saveAndFlush(created).getId();
+            }
+        }
+        return agencyId;
     }
 
     private static String rootMessage(Throwable e) {

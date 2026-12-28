@@ -48,13 +48,8 @@ test.describe('Layer 2 — Sale Credit & Recovery (ACID Cascades) @layer-2', () 
     await ensureFifoAndStock(adminAuth.token, 20);
 
     const gesAuth = await signInAs('gestionnaire');
-    const desk = await rawApi<{ data?: boolean }>('/api/v1/cash-desks/is-opened', { token: gesAuth.token });
-    if (desk.data?.data !== true) {
-      const openRes = await rawApi<{ statusCode?: number }>('/api/v1/cash-desks/open', { token: gesAuth.token });
-      expect(openRes.data?.statusCode, `ouverture caisse ges003 failed: ${openRes.status} ${openRes.text}`).toBe(200);
-      const reopened = await rawApi<{ data?: boolean }>('/api/v1/cash-desks/is-opened', { token: gesAuth.token });
-      expect(reopened.data?.data, `caisse ges003 toujours fermée: ${reopened.text}`).toBe(true);
-    }
+    const day = await rawApi<{ writable?: boolean }>('/api/v2/finance/day-status', { token: gesAuth.token });
+    expect(day.data?.writable, `journée de caisse non inscriptible: ${day.text}`).not.toBe(false);
   });
 
   test.describe('Happy Flow (Nominal)', () => {

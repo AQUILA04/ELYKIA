@@ -258,9 +258,7 @@ public class CreditReliquatAutoSettlementService {
             return;
         }
         try {
-            DailyAccountancy dailyAccountancy = requiresNewTransactionTemplate.execute(
-                    status -> dailyAccountancyService.getByCollectorOrCreateNew(credit.getCommercialUsername()));
-            timeline.setDailyAccountancy(dailyAccountancy);
+            timeline.setDailyAccountancy(null);
         } catch (RuntimeException e) {
             log.warn("Caisse du jour indisponible pour le solde auto creditId={} collector={}: {}",
                     credit.getId(), credit.getCommercialUsername(), e.getMessage());

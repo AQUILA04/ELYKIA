@@ -49,8 +49,8 @@ export class DailyOperationComponent implements OnInit {
           } else {
             this.isCashDeskOpen = false;
             this.spinner.hide();
-            alert('La caisse n\'est pas ouverte. Vous allez être redirigé pour l\'ouvrir.');
-            this.router.navigate(['/cash-desk/open']);
+            alert('La journée de caisse est close. Vous allez être redirigé vers la clôture.');
+            this.router.navigate(['/finance/day-close']);
           }
         } else {
           alert(response.message);

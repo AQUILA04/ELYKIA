@@ -24,7 +24,10 @@ public class FinanceOwnDeskController {
 
     private static final String OWN = "hasAnyAuthority('"
             + UserPermissionConstant.PROMOTER + "','"
-            + UserPermissionConstant.RECOVERY_MANAGER + "')";
+            + UserPermissionConstant.RECOVERY_MANAGER + "','"
+            + UserPermissionConstant.FINANCE_VIEW + "','"
+            + UserPermissionConstant.OPEN_CASH_DESK + "','"
+            + UserPermissionConstant.CLOSE_CASH_DESK + "')";
     private static final String VIEW = "hasAuthority('" + UserPermissionConstant.FINANCE_VIEW + "')";
 
     private final FinanceOwnDeskService desk;
@@ -37,6 +40,18 @@ public class FinanceOwnDeskController {
     @PreAuthorize(OWN)
     public OwnDeskView ownDesk() {
         return desk.ownDesk();
+    }
+
+    @GetMapping("/day-status")
+    @PreAuthorize(OWN)
+    public java.util.Map<String, Object> dayStatus() {
+        return desk.dayStatus();
+    }
+
+    @PostMapping("/day-ticketing")
+    @PreAuthorize(OWN)
+    public java.util.Map<String, Object> dayTicketing(@RequestBody java.util.Map<String, Object> body) {
+        return desk.dayTicketing(body);
     }
 
     @GetMapping("/day-sheets")

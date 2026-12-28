@@ -488,10 +488,10 @@ public interface CreditRecoveryQueryRepository extends Repository<Credit, Long> 
                        e.advance + COALESCE((
                            SELECT SUM(ct.amount)
                            FROM credit_timeline ct
-                           INNER JOIN daily_accountancy da ON da.id = ct.daily_accountancy_id
+                           LEFT JOIN daily_accountancy da ON da.id = ct.daily_accountancy_id
                            WHERE ct.credit_id = e.id
                              AND ct.visibility = 'ENABLED'
-                             AND CAST(da.accounting_date AS date) < CAST(:asOfDate AS date)
+                             AND CAST(COALESCE(ct.accounting_date, da.accounting_date) AS date) < CAST(:asOfDate AS date)
                        ), 0) AS paid_before
                 FROM eligible e
             )
