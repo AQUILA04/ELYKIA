@@ -39,9 +39,9 @@ export class StockApiService {
   }
 
   getTontineRequests(page = 0, size = this.defaultListSize): Observable<StockPage<StockTontineRequest>> {
-    return this.http.get<StockPage<StockTontineRequest>>(`${this.baseUrl}/api/v1/stock-tontine-request`, {
-      params: this.pageParams(page, size)
-    });
+    return this.http.get<any>(`${this.baseUrl}/api/v2/commercial-stock-requests`, {
+      params: this.pageParams(page, size).set('activityType', 'TONTINE')
+    }).pipe(map(body => this.unwrapPage<StockTontineRequest>(body)));
   }
 
   getStandardReturns(page = 0, size = this.defaultListSize): Observable<StockPage<StockReturn>> {
@@ -51,9 +51,9 @@ export class StockApiService {
   }
 
   getTontineReturns(page = 0, size = this.defaultListSize): Observable<StockPage<StockTontineReturn>> {
-    return this.http.get<StockPage<StockTontineReturn>>(`${this.baseUrl}/api/v1/stock-tontine-return`, {
-      params: this.pageParams(page, size)
-    });
+    return this.http.get<any>(`${this.baseUrl}/api/v2/commercial-stock-requests/returns`, {
+      params: this.pageParams(page, size).set('activityType', 'TONTINE')
+    }).pipe(map(body => this.unwrapPage<StockTontineReturn>(body)));
   }
 
   /**
@@ -100,24 +100,21 @@ export class StockApiService {
     }).pipe(map(body => body?.data ?? body));
   }
 
-  /** POST /api/v1/stock-tontine-request/create — corps : StockTontineRequest */
   createTontineRequest(payload: CreateTontineRequestPayload): Observable<StockTontineRequest> {
-    const body: CreateTontineRequestPayload = {
-      ...payload,
-      collector: payload.collector ?? this.currentCollector(),
-      items: payload.items
-    };
-    return this.http.post<StockTontineRequest>(`${this.baseUrl}/api/v1/stock-tontine-request/create`, body);
+    return this.http.post<any>(`${this.baseUrl}/api/v2/commercial-stock-requests`, {
+      commercialUsername: payload.collector ?? this.currentCollector(),
+      activityType: 'TONTINE',
+      items: payload.items.map(item => ({ articleId: Number(item.article.id), quantity: item.quantity }))
+    }).pipe(map(body => body?.data ?? body));
   }
 
-  /** POST /api/v1/stock-tontine-return/create — corps : StockTontineReturn */
   createTontineReturn(payload: CreateTontineReturnPayload): Observable<StockTontineReturn> {
-    const body: CreateTontineReturnPayload = {
-      ...payload,
-      collector: payload.collector ?? this.currentCollector(),
-      items: payload.items
-    };
-    return this.http.post<StockTontineReturn>(`${this.baseUrl}/api/v1/stock-tontine-return/create`, body);
+    return this.http.post<any>(`${this.baseUrl}/api/v2/commercial-stock-requests/returns`, {
+      commercialUsername: payload.collector ?? this.currentCollector(),
+      activityType: 'TONTINE',
+      note: payload.comment?.trim() || undefined,
+      items: payload.items.map(item => ({ articleId: Number(item.article.id), quantity: item.quantity }))
+    }).pipe(map(body => body?.data ?? body));
   }
 
   cancelStandardRequest(id: number): Observable<void> {

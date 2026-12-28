@@ -271,6 +271,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - L'enregistrement du stock commercial accepte l'identifiant de synchro, y compris sur une base déjà ouverte.
 - Après la synchro v2, le téléphone enregistre encore la fiche du commercial avant d'ouvrir le tableau de bord.
 - Une commande tontine envoyée par la synchro v2 garde son numéro serveur, pour que la modification suivante parte tout de suite.
+- Les demandes et retours tontine du téléphone passent par les API v2. Le stock tontine se relit sur les positions continues.
 
 ## Mobile — [3.13.4] — 2026-12-28
 

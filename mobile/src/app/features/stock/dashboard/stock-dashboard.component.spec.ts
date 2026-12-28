@@ -69,8 +69,8 @@ describe('StockDashboardComponent', () => {
 
     it('should reset context to STANDARD on init', async () => {
         stockStateService.setContext('TONTINE');
-        expectUrl('/api/v1/stock-tontine-request').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
-        expectUrl('/api/v1/stock-tontine-return').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
+        expectUrl('/api/v2/commercial-stock-requests').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
+        expectUrl('/api/v2/commercial-stock-requests/returns').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
 
         component.ngOnDestroy();
         const freshFixture = TestBed.createComponent(StockDashboardComponent);
@@ -88,8 +88,8 @@ describe('StockDashboardComponent', () => {
         const tontinePill = fixture.debugElement.query(By.css('#ctx-pill-tontine'));
         tontinePill.triggerEventHandler('click', null);
 
-        expectUrl('/api/v1/stock-tontine-request').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
-        expectUrl('/api/v1/stock-tontine-return').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
+        expectUrl('/api/v2/commercial-stock-requests').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
+        expectUrl('/api/v2/commercial-stock-requests/returns').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
 
         stockStateService.context$.pipe(take(1)).subscribe(ctx => {
             expect(ctx).toBe('TONTINE');
@@ -99,8 +99,8 @@ describe('StockDashboardComponent', () => {
     it('should call stockStateService.setContext with STANDARD when Standard pill is clicked', async () => {
         const tontinePill = fixture.debugElement.query(By.css('#ctx-pill-tontine'));
         tontinePill.triggerEventHandler('click', null);
-        expectUrl('/api/v1/stock-tontine-request').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
-        expectUrl('/api/v1/stock-tontine-return').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
+        expectUrl('/api/v2/commercial-stock-requests').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
+        expectUrl('/api/v2/commercial-stock-requests/returns').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
 
         const standardPill = fixture.debugElement.query(By.css('#ctx-pill-standard'));
         standardPill.triggerEventHandler('click', null);
@@ -114,8 +114,8 @@ describe('StockDashboardComponent', () => {
 
     it('should reflect context changes from service in context$ Observable', async () => {
         stockStateService.setContext('TONTINE');
-        expectUrl('/api/v1/stock-tontine-request').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
-        expectUrl('/api/v1/stock-tontine-return').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
+        expectUrl('/api/v2/commercial-stock-requests').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
+        expectUrl('/api/v2/commercial-stock-requests/returns').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
 
         component.context$.pipe(take(1)).subscribe(ctx => {
             expect(ctx).toBe('TONTINE');
@@ -133,8 +133,8 @@ describe('StockDashboardComponent', () => {
         it('should call getTontineReturns() when context switches to TONTINE', () => {
             stockStateService.setContext('TONTINE');
 
-            expectUrl('/api/v1/stock-tontine-request').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
-            const retReq = expectUrl('/api/v1/stock-tontine-return');
+            expectUrl('/api/v2/commercial-stock-requests').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
+            const retReq = expectUrl('/api/v2/commercial-stock-requests/returns');
             expect(retReq.request.method).toBe('GET');
 
             const mockReturns = [{ id: 1, reference: 'RET-2026-01-00000001', status: 'PENDING', createdAt: '2026-01-01' }];
@@ -146,8 +146,8 @@ describe('StockDashboardComponent', () => {
         it('should populate returns[] after a successful STANDARD returns API response', () => {
             // Re-trigger STANDARD fetch by toggling to TONTINE then back to STANDARD
             stockStateService.setContext('TONTINE');
-            expectUrl('/api/v1/stock-tontine-request').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
-            expectUrl('/api/v1/stock-tontine-return').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
+            expectUrl('/api/v2/commercial-stock-requests').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
+            expectUrl('/api/v2/commercial-stock-requests/returns').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
 
             stockStateService.setContext('STANDARD');
             expectUrl('/api/v2/commercial-stock-requests').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
@@ -161,8 +161,8 @@ describe('StockDashboardComponent', () => {
 
         it('should set returnsLoading=false and returns=[] on returns API error', () => {
             stockStateService.setContext('TONTINE');
-            expectUrl('/api/v1/stock-tontine-request').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
-            expectUrl('/api/v1/stock-tontine-return').error(new ProgressEvent('error'));
+            expectUrl('/api/v2/commercial-stock-requests').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
+            expectUrl('/api/v2/commercial-stock-requests/returns').error(new ProgressEvent('error'));
 
             expect(component.returnsLoading).toBe(false);
             expect(component.returns).toEqual([]);

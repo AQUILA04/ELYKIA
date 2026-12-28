@@ -411,31 +411,7 @@ export class OnlineListRefreshService {
     }
 
     try {
-      const url =
-        `${environment.apiUrl}/api/v1/tontines/stock?page=${page}&size=${size}` +
-        `&commercial=${encodeURIComponent(commercialUsername)}`;
-      const response = await firstValueFrom(this.http.get<ApiResponse<any>>(url));
-      const pageData = response.data;
-      const stocks = Array.isArray(pageData?.content) ? pageData.content : (Array.isArray(pageData) ? pageData : []);
-
-      const mappedStocks = stocks.map((s: any) => ({
-        id: s.id?.toString() || String(s.id),
-        commercial: s.commercial || commercialUsername,
-        creditId: s.creditId?.toString(),
-        articleId: s.articleId?.toString(),
-        articleName: s.articleName,
-        unitPrice: s.unitPrice || 0,
-        totalQuantity: s.totalQuantity || 0,
-        availableQuantity: s.availableQuantity || 0,
-        distributedQuantity: s.distributedQuantity || 0,
-        year: s.year,
-        tontineSessionId: s.tontineSessionId?.toString() || sessionId
-      }));
-
-      if (mappedStocks.length > 0) {
-        await this.databaseService.saveTontineStocks(mappedStocks);
-      }
-
+      await this.pullTontinePositions(sessionId, commercialUsername);
       return this.tontineStockRepositoryExtensions.findAvailableStocksByCommercialPaginated(
         commercialUsername,
         sessionId,
@@ -449,35 +425,47 @@ export class OnlineListRefreshService {
     }
   }
 
-  /** Relit toutes les pages de stock tontine quand le serveur est joignable. */
+  /** Relit le stock tontine continu quand le serveur est joignable. */
   async refreshAllTontineStocks(sessionId: string, commercialUsername: string): Promise<boolean> {
     if (!sessionId || !commercialUsername || !await this.shouldRefreshFromServer()) {
       return false;
     }
-    let page = 0;
-    const size = 50;
-    for (;;) {
-      const url =
-        `${environment.apiUrl}/api/v1/tontines/stock?page=${page}&size=${size}` +
-        `&commercial=${encodeURIComponent(commercialUsername)}&sort=id,asc`;
-      try {
-        const response = await firstValueFrom(this.http.get<ApiResponse<any>>(url));
-        const pageData = response.data;
-        const stocks = Array.isArray(pageData?.content) ? pageData.content : (Array.isArray(pageData) ? pageData : []);
-        await this.refreshTontineStocksPage(sessionId, commercialUsername, page, size);
-        const last = pageData?.last === true || stocks.length < size;
-        if (last) {
-          return true;
-        }
-      } catch (error) {
-        void this.log.log(`[OnlineListRefresh] tontine stocks all pages failed: ${String(error)}`);
-        return false;
-      }
-      page += 1;
-      if (page > 40) {
-        return true;
-      }
+    try {
+      await this.pullTontinePositions(sessionId, commercialUsername);
+      return true;
+    } catch (error) {
+      void this.log.log(`[OnlineListRefresh] tontine stocks all pages failed: ${String(error)}`);
+      return false;
     }
+  }
+
+  private async pullTontinePositions(sessionId: string, commercialUsername: string): Promise<void> {
+    const positions = await firstValueFrom(this.http.get<Array<{ articleId: number; quantityOnHand: number; currentSaleUnitPrice?: number }>>(
+      `${environment.apiUrl}/api/v2/commercial-stocks/positions`,
+      { params: { commercialUsername, activityType: 'TONTINE', onlyPositive: 'false' } }
+    ));
+    const rows = Array.isArray(positions) ? positions : [];
+    await this.commercialStockRepository.saveWithCommercialUsername(
+      rows.map(position => ({
+        articleId: String(position.articleId),
+        quantityRemaining: position.quantityOnHand || 0,
+        creditSalePrice: position.currentSaleUnitPrice || 0
+      })),
+      commercialUsername,
+      'TONTINE'
+    );
+    await this.databaseService.saveTontineStocks(rows.map(position => ({
+      id: `${commercialUsername}-${sessionId}-${position.articleId}`,
+      commercial: commercialUsername,
+      articleId: String(position.articleId),
+      articleName: null,
+      unitPrice: position.currentSaleUnitPrice || 0,
+      totalQuantity: position.quantityOnHand || 0,
+      availableQuantity: position.quantityOnHand || 0,
+      distributedQuantity: 0,
+      year: new Date().getFullYear(),
+      tontineSessionId: sessionId
+    })));
   }
 
   async refreshCommercialStockPage(

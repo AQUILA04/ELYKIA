@@ -55,6 +55,7 @@ describe('OnlineListRefreshService', () => {
         } as unknown as MockedObject<TontineMemberRepositoryExtensions>;
         commercialStockRepository = {
             reconcileServerStock: vi.fn().mockName("CommercialStockRepository.reconcileServerStock"),
+            saveWithCommercialUsername: vi.fn().mockName("CommercialStockRepository.saveWithCommercialUsername"),
             findAvailableArticlesPaginated: vi.fn().mockName("CommercialStockRepository.findAvailableArticlesPaginated")
         } as unknown as MockedObject<CommercialStockRepository>;
         stockSnapshotRepository = {
