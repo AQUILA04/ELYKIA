@@ -57,6 +57,7 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
     private final CreditService creditService;
     private final ClientService clientService;
     private final FinanceDayService financeDayService;
+    private final java.time.Clock clock;
     private final ApplicationEventPublisher eventPublisher;
     private final ClientReliquatService clientReliquatService;
     private final UserService userService;
@@ -75,11 +76,13 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
             ApplicationEventPublisher eventPublisher,
             ClientReliquatService clientReliquatService,
             UserService userService,
-            PlatformTransactionManager transactionManager) {
+            PlatformTransactionManager transactionManager,
+            java.time.Clock clock) {
         this.timelineRepository = timelineRepository;
         this.creditService = creditService;
         this.clientService = clientService;
         this.financeDayService = financeDayService;
+        this.clock = clock;
         this.eventPublisher = eventPublisher;
         this.clientReliquatService = clientReliquatService;
         this.userService = userService;
@@ -781,7 +784,7 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
     private void ensureAccountingReadyOrFail(String context) {
         try {
             Long agencyId = AgencyContext.getCurrentAgencyId();
-            financeDayService.ensureWritable(agencyId, LocalDate.now());
+            financeDayService.ensureWritable(agencyId, LocalDate.now(clock));
             log.info("Journée de caisse ouverte ({}) agence={}", context, agencyId);
         } catch (RuntimeException e) {
             log.error("Impossible de préparer la journée comptable ({}): {}", context, e.getMessage(), e);

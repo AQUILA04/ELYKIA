@@ -37,6 +37,7 @@ public class FinanceOwnDeskService {
     private final FinanceDaySheetRepository sheets;
     private final FinanceDayService financeDays;
     private final UserService users;
+    private final java.time.Clock clock;
 
     public FinanceOwnDeskService(
             FinanceDepositRepository deposits,
@@ -44,13 +45,15 @@ public class FinanceOwnDeskService {
             CommercialCreditBalanceRepository credits,
             FinanceDaySheetRepository sheets,
             FinanceDayService financeDays,
-            UserService users) {
+            UserService users,
+            java.time.Clock clock) {
         this.deposits = deposits;
         this.gaps = gaps;
         this.credits = credits;
         this.sheets = sheets;
         this.financeDays = financeDays;
         this.users = users;
+        this.clock = clock;
     }
 
     public java.util.Map<String, Object> dayStatus() {
@@ -62,7 +65,7 @@ public class FinanceOwnDeskService {
             return status;
         }
         try {
-            financeDays.ensureWritable(agencyId, LocalDate.now());
+            financeDays.ensureWritable(agencyId, LocalDate.now(clock));
             status.put("writable", true);
         } catch (CustomValidationException ex) {
             status.put("writable", false);
@@ -73,7 +76,7 @@ public class FinanceOwnDeskService {
 
     public java.util.Map<String, Object> dayTicketing(java.util.Map<String, Object> body) {
         Long agencyId = requireAgency();
-        financeDays.ensureWritable(agencyId, LocalDate.now());
+        financeDays.ensureWritable(agencyId, LocalDate.now(clock));
         double real = 0;
         if (body != null && body.get("totalAmount") instanceof Number number) {
             real = number.doubleValue();

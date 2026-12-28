@@ -84,7 +84,8 @@ class CreditRecoveryApplicationServiceTest {
                 eventPublisher,
                 clientReliquatService,
                 userService,
-                transactionManager
+                transactionManager,
+                java.time.Clock.systemDefaultZone()
         );
     }
 

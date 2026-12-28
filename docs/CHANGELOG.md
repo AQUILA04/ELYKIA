@@ -68,6 +68,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - Le recouvrement vérifie la journée de caisse de l'agence et n'ouvre plus de caisse `DailyAccountancy`. La journée legacy n'est plus unique pour toute l'entreprise.
 - La liste des crédits du jour ne crée plus la caisse legacy du collecteur.
+- La date de journée de caisse vient de l'horloge de l'application.
 
 ## Backend — [2.53.4] — 2026-12-28
 

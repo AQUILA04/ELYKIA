@@ -104,7 +104,8 @@ public class CreditTimelineService extends GenericService<CreditTimeline, Long> 
                         eventPublisher,
                         clientReliquatService,
                         userService,
-                        transactionManager)
+                        transactionManager,
+                        java.time.Clock.systemDefaultZone())
         );
     }
 
