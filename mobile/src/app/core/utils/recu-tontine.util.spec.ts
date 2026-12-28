@@ -15,12 +15,12 @@ describe('reçu tontine à colonnes fixes', () => {
       netContribution: 20000,
       totalAmount: 30000,
       delivered: false,
-      authenticityCode: 'ELY-ABCD-1234'
+      authenticityCode: 'CODE-RECU-01'
     });
     expect(lines.every(line => line.text.length <= COLS)).toBe(true);
     expect(lines.some(line => line.text.includes('RIZ PARFUME'))).toBe(true);
     expect(lines.some(line => line.text.includes('RESTE A PAYER'))).toBe(true);
-    expect(lines.some(line => line.text.includes('ELY-ABCD-1234'))).toBe(true);
+    expect(lines.some(line => line.text.includes('CODE-RECU-01'))).toBe(true);
   });
 
   it('aligne le montant à droite', () => {

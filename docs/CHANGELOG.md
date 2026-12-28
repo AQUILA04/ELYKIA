@@ -234,6 +234,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - Le reçu tontine imprime le nom complet de l'article, en colonnes fixes et une seule taille.
 - Après clôture, le tableau de bord se filtre par commande, date prévue et quartier. **Feuille de tournée** imprime les commandes encore à remettre.
 - Hors ligne, la commande tontine propose les conditionnements du catalogue local. Le complément de solde porte la référence de la commande, et les collectes du membre partent avant la commande.
+- Les tests de synchro de commande fournissent le dépôt de collectes, et le code de reçu du test n'est plus pris pour une clé.
 
 ## Mobile — [3.13.2] — 2026-12-28
 
