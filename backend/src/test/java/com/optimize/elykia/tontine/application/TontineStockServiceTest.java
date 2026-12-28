@@ -8,14 +8,17 @@ import com.optimize.elykia.tontine.domain.TontineDelivery;
 import com.optimize.elykia.tontine.domain.TontineStock;
 import com.optimize.elykia.sale.domain.StockOperation;
 import com.optimize.elykia.tontine.domain.TontineStockMovementType;
+import com.optimize.elykia.commercialstock.api.CommercialStockFacade;
+import com.optimize.elykia.commercialstock.api.CommercialStockPositionView;
+import com.optimize.elykia.commercialstock.api.StockActivityType;
 import com.optimize.elykia.tontine.infrastructure.persistence.TontineStockRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -33,8 +36,15 @@ class TontineStockServiceTest {
     private UserService userService;
     @Mock
     private TontineStockMovementService tontineStockMovementService;
+    @Mock
+    private CommercialStockFacade commercialStockFacade;
     @InjectMocks
     private TontineStockService service;
+
+    @BeforeEach
+    void injectFacade() {
+        service.setCommercialStockFacade(commercialStockFacade);
+    }
 
     @Test
     void validateTontineStockAvailability_rejectsEveryArticleMissingOrInsufficient() {
@@ -72,18 +82,21 @@ class TontineStockServiceTest {
 
     @Test
     void getStock_returnsOnlyPositiveAvailableQuantityForCurrentYear() {
-        // Given
-        TontineStock available = stock(12L, "collector.a", 1L, "Réfrigérateur", 2);
-        TontineStock depleted = stock(13L, "collector.a", 2L, "Téléviseur", 0);
-        when(tontineStockRepository.findByCommercialAndYear("collector.a", LocalDate.now().getYear()))
+        CommercialStockPositionView available = new CommercialStockPositionView(
+                12L, "collector.a", 1L, StockActivityType.TONTINE, 2, 800.0, 1500.0, List.of());
+        CommercialStockPositionView depleted = new CommercialStockPositionView(
+                13L, "collector.a", 2L, StockActivityType.TONTINE, 0, 800.0, 1500.0, List.of());
+        when(commercialStockFacade.getPositions("collector.a", StockActivityType.TONTINE, true))
                 .thenReturn(List.of(available, depleted));
+        when(commercialStockFacade.availableForSale("collector.a", 1L, StockActivityType.TONTINE)).thenReturn(2);
+        when(commercialStockFacade.availableForSale("collector.a", 2L, StockActivityType.TONTINE)).thenReturn(0);
 
-        // When
         List<TontineStock> result = service.getStock("collector.a");
 
-        // Then
-        assertEquals(List.of(available), result);
-        verify(tontineStockRepository).findByCommercialAndYear("collector.a", LocalDate.now().getYear());
+        assertEquals(1, result.size());
+        assertEquals(1L, result.get(0).getArticleId());
+        assertEquals(2, result.get(0).getAvailableQuantity());
+        verify(commercialStockFacade).getPositions("collector.a", StockActivityType.TONTINE, true);
     }
 
     @Test
