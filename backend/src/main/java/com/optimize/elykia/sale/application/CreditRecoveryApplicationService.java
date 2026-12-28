@@ -13,6 +13,7 @@ import com.optimize.elykia.client.enumeration.ClientType;
 import com.optimize.elykia.client.service.ClientService;
 import com.optimize.common.securities.security.agency.AgencyContext;
 import com.optimize.elykia.finance.application.FinanceDayService;
+import com.optimize.elykia.organization.infrastructure.persistence.AgencyRepository;
 import com.optimize.elykia.sale.api.BatchRecoveryResult;
 import com.optimize.elykia.sale.api.CreditRecoveryUseCase;
 import com.optimize.elykia.sale.api.FieldControlCreditPosting;
@@ -68,6 +69,7 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
     private final UserService userService;
     private final TransactionTemplate requiresNewTransactionTemplate;
     private UserAccountRepository userAccounts;
+    private AgencyRepository agencies;
 
     private CreditPaymentEventService creditPaymentEventService;
     private CreditEnrichmentService creditEnrichmentService;
@@ -99,6 +101,11 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
     @Autowired(required = false)
     public void setUserAccounts(UserAccountRepository userAccounts) {
         this.userAccounts = userAccounts;
+    }
+
+    @Autowired(required = false)
+    public void setAgencies(AgencyRepository agencies) {
+        this.agencies = agencies;
     }
 
     @Autowired(required = false)
@@ -824,6 +831,14 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
             if (authentication != null && authentication.getPrincipal() instanceof UserDetailsImpl details) {
                 agencyId = details.getAgencyId();
+            }
+        }
+        if (agencyId == null && agencies != null) {
+            var active = agencies.findAllByActiveTrue();
+            if (active.size() == 1) {
+                agencyId = active.get(0).getId();
+            } else {
+                agencyId = agencies.findByCode("DEFAULT").map(agency -> agency.getId()).orElse(null);
             }
         }
         return agencyId;
