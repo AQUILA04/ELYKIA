@@ -19,7 +19,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
     
     
       
@@ -27,10 +27,10 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
       
       
 
@@ -49,7 +49,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -3107,8 +3107,8 @@ L'objectif est d'avoir une courbe verte qui suit toujours de très près la cour
 <li><em>Règle de protection</em> : si la cliente a déjà un crédit non terminé, l'application vous avertit. Tant que les crédits professionnel et événement ne sont pas proposés, un seul crédit personnel est possible.</li>
 <li>Lorsque l'écran propose <strong>Personnel</strong>, <strong>Professionnel</strong> ou <strong>Événement</strong>, choisissez le type. Un seul crédit ouvert est possible pour chacun. L'écran indique le plafond du type choisi. Le personnel reste plafonné à 35 000 FCFA. Le professionnel et l'événement sont plafonnés à 6 fois le solde de l'adhésion. Synchronisez vos données pour récupérer les adhésions à jour.</li>
 <li><strong>Choisissez les articles dans votre sacoche</strong> :</li>
-<li>La liste affiche les articles que vous avez physiquement sur vous.</li>
-<li>Appuyez sur <strong>+</strong> ou <strong>-</strong> pour régler les quantités. Vous ne pouvez pas vendre plus d'articles que ce que vous avez réellement dans votre stock.</li>
+<li>La liste affiche les articles que vous avez physiquement sur vous pour les ventes à crédit.</li>
+<li>Appuyez sur <strong>+</strong> ou <strong>-</strong> pour régler les quantités. Vous ne pouvez pas vendre plus d'articles que ce que vous avez réellement dans votre stock crédit.</li>
 <li><strong>Regardez le calcul automatique de la mise par jour</strong> :</li>
 <li>Vous n'avez aucun calcul à faire dans votre tête ! L'application calcule automatiquement la mise journalière sur 30 jours, arrondie aux 50 FCFA supérieurs, avec un plancher minimum de 200 FCFA par jour.</li>
 <li>Elle calcule aussi l'avance minimale requise si nécessaire.</li>
@@ -3377,7 +3377,7 @@ L'objectif est d'avoir une courbe verte qui suit toujours de très près la cour
 </ol>
 <h3 id="c-demarrage-rapide-et-gestion-automatique-des-mises-a-jour">C. Démarrage rapide et gestion automatique des mises à jour</h3>
 <ul>
-<li><strong>Démarrage rapide par delta</strong> : lors de la toute première connexion, l'application télécharge l'ensemble de votre portefeuille (et reprend là où elle s'est arrêtée en cas de coupure réseau). Aux ouvertures suivantes, seuls les changements intervenus depuis votre dernière synchronisation sont récupérés en quelques secondes, sans jamais effacer vos saisies locales. Si vous restez plus de <strong>35 jours</strong> sans connexion, l'application recharge automatiquement un instantané frais tout en préservant vos opérations en attente d'envoi.</li>
+<li><strong>Démarrage rapide par delta</strong> : lors de la toute première connexion, l'application télécharge l'ensemble de votre portefeuille (et reprend là où elle s'est arrêtée en cas de coupure réseau). Si cette synchronisation n'aboutit pas, l'initialisation s'arrête et un message d'erreur s'affiche : reconnectez-vous au réseau puis relancez. Aux ouvertures suivantes, seuls les changements intervenus depuis votre dernière synchronisation sont récupérés en quelques secondes, sans jamais effacer vos saisies locales. Si vous restez plus de <strong>35 jours</strong> sans connexion, l'application recharge automatiquement un instantané frais tout en préservant vos opérations en attente d'envoi.</li>
 <li><strong>Fusion automatique par champ (priorité serveur)</strong> : si l'agence modifie une information d'une cliente (par exemple son téléphone) pendant que vous modifiez un autre champ hors ligne (par exemple son adresse), les deux modifications sont automatiquement fusionnées sans perte. Si un même champ a été modifié des deux côtés, la valeur validée par l'agence l'emporte et une notice non bloquante <strong>« Mise à jour serveur prioritaire »</strong> vous en informe dans <strong>Plus &gt; Erreurs de synchronisation</strong>.</li>
 </ul>
 <h3 id="d-que-faire-en-cas-derreur-de-synchronisation">D. Que faire en cas d'erreur de synchronisation ?</h3>
@@ -3492,10 +3492,10 @@ L'objectif est d'avoir une courbe verte qui suit toujours de très près la cour
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.expand", "navigation.sections"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copi\u00e9 dans le presse-papier", "clipboard.copy": "Copier dans le presse-papier", "search.result.more.one": "1 de plus sur cette page", "search.result.more.other": "# de plus sur cette page", "search.result.none": "Aucun document trouv\u00e9", "search.result.one": "1 document trouv\u00e9", "search.result.other": "# documents trouv\u00e9s", "search.result.placeholder": "Taper pour d\u00e9marrer la recherche", "search.result.term.missing": "Non trouv\u00e9", "select.version": "S\u00e9lectionner la version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.expand", "navigation.sections"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copi\u00e9 dans le presse-papier", "clipboard.copy": "Copier dans le presse-papier", "search.result.more.one": "1 de plus sur cette page", "search.result.more.other": "# de plus sur cette page", "search.result.none": "Aucun document trouv\u00e9", "search.result.one": "1 document trouv\u00e9", "search.result.other": "# documents trouv\u00e9s", "search.result.placeholder": "Taper pour d\u00e9marrer la recherche", "search.result.term.missing": "Non trouv\u00e9", "select.version": "S\u00e9lectionner la version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
       
     
   </body>

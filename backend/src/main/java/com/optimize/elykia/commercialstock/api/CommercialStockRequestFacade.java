@@ -28,7 +28,20 @@ public interface CommercialStockRequestFacade {
             String note,
             Long legacyCreditRequestId,
             Long legacyTontineRequestId,
-            List<RequestLineInput> items) {
+            List<RequestLineInput> items,
+            String clientRequestId) {
+        public CreateRequestCommand(
+                Long agencyId,
+                String commercialUsername,
+                StockActivityType activityType,
+                Long tontineSessionId,
+                String note,
+                Long legacyCreditRequestId,
+                Long legacyTontineRequestId,
+                List<RequestLineInput> items) {
+            this(agencyId, commercialUsername, activityType, tontineSessionId, note,
+                    legacyCreditRequestId, legacyTontineRequestId, items, null);
+        }
     }
 
     record CommercialStockRequestView(
@@ -108,6 +121,8 @@ public interface CommercialStockRequestFacade {
     }
 
     CommercialStockRequestView createRequest(CreateRequestCommand command);
+
+    CommercialStockRequestView updateRequest(Long requestId, CreateRequestCommand command);
 
     CommercialStockRequestView validateRequest(Long requestId);
 

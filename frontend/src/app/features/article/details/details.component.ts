@@ -152,7 +152,7 @@ export class DetailComponent implements OnInit {
   get stockPercent(): number {
     if (!this.article) return 0;
     const optimal = this.article.optimalStockLevel || 0;
-    const qty = this.article.stockQuantity || 0;
+    const qty = this.article.warehouseAvailableQuantity ?? 0;
     if (optimal <= 0) return qty > 0 ? 100 : 0;
     return Math.min(100, Math.round((qty / optimal) * 100));
   }
@@ -160,7 +160,7 @@ export class DetailComponent implements OnInit {
   /** Retourne la couleur CSS selon le niveau de stock */
   get stockRingClass(): string {
     const reorder = this.article?.reorderPoint || 0;
-    const qty = this.article?.stockQuantity || 0;
+    const qty = this.article?.warehouseAvailableQuantity ?? 0;
     if (qty === 0) return 'ring-out';
     if (reorder > 0 && qty <= reorder) return 'ring-low';
     return 'ring-ok';
@@ -211,7 +211,7 @@ export class DetailComponent implements OnInit {
     if (this.fifoEnabled && this.fifoStockValue !== null) {
       return this.fifoStockValue;
     }
-    return (this.article.stockQuantity || 0) * (this.article.purchasePrice || 0);
+    return (this.article.warehouseOnHandQuantity ?? 0) * (this.article.purchasePrice || 0);
   }
 
   get stockValueLabel(): string {
@@ -220,12 +220,12 @@ export class DetailComponent implements OnInit {
 
   get potentialRevenue(): number {
     if (!this.article) return 0;
-    return (this.article.stockQuantity || 0) * (this.article.creditSalePrice || 0);
+    return (this.article.warehouseOnHandQuantity ?? 0) * (this.article.creditSalePrice || 0);
   }
 
   get reorderAlert(): boolean {
     if (!this.article) return false;
-    const qty = this.article.stockQuantity || 0;
+    const qty = this.article.warehouseAvailableQuantity ?? 0;
     const reorder = this.article.reorderPoint || 0;
     return reorder > 0 && qty <= reorder;
   }
@@ -233,7 +233,7 @@ export class DetailComponent implements OnInit {
   get daysCoverage(): number {
     if (!this.article || !this.article.averageMonthlySales || this.article.averageMonthlySales === 0) return 0;
     const dailySales = this.article.averageMonthlySales / 30;
-    return Math.floor((this.article.stockQuantity || 0) / dailySales);
+    return Math.floor((this.article.warehouseAvailableQuantity ?? 0) / dailySales);
   }
 
   get coveragePct(): number {
@@ -301,7 +301,8 @@ export class DetailComponent implements OnInit {
         // Mise à jour optimiste du stock local
         this.article = {
           ...this.article,
-          stockQuantity: (this.article.stockQuantity ?? 0) + result.quantity
+          warehouseOnHandQuantity: (this.article.warehouseOnHandQuantity ?? 0) + result.quantity,
+          warehouseAvailableQuantity: (this.article.warehouseAvailableQuantity ?? 0) + result.quantity
         };
         // Rechargement de l'historique des mouvements
         this.loadArticleHistory(this.article.id);

@@ -1,7 +1,7 @@
 import { Component, OnInit, OnDestroy, Optional } from '@angular/core';
 import { Router } from '@angular/router';
 import { DataInitializationService } from '../../core/services/data-initialization.service';
-import { interval, Subject, from } from 'rxjs';
+import { firstValueFrom, interval, Subject, from } from 'rxjs';
 import { take, takeUntil } from 'rxjs/operators';
 import { AlertController } from '@ionic/angular';
 import { InitializationStateService } from '../../core/services/initialization-state.service';
@@ -135,6 +135,11 @@ export class InitialLoadingPage implements OnInit, OnDestroy {
           const summary = await this.syncEngine.ensureInitialized(username);
           progressSub.unsubscribe();
           if (summary.success || summary.errors.length === 0) {
+            const commercialReady = await firstValueFrom(this.dataInitService.initializeCommercial());
+            if (!commercialReady) {
+              await this.presentErrorAlert('Échec de l\'initialisation: Chargement des infos commerciales');
+              return;
+            }
             await this.purgeExpiredLocalData();
             await this.initValidationService.markInitializationComplete();
             await this.storage.set('initialization_complete', true);
@@ -159,15 +164,9 @@ export class InitialLoadingPage implements OnInit, OnDestroy {
           }
         } catch (v2Err: any) {
           progressSub.unsubscribe();
-          const status = v2Err?.status;
-          // Si le backend ne supporte pas encore /api/v2/mobile/sync (404 ou réponse vide), repli transparent sur legacy
-          if (status !== 404 && v2Err?.code !== 'SYNC_V2_UNAVAILABLE') {
-            void this.log.error('[InitialLoadingPage] Sync Engine v2 failed', v2Err);
-            await this.presentErrorAlert(`Erreur lors de l'initialisation : ${v2Err?.message || 'Erreur inconnue'}`);
-            return;
-          }
-          this.syncEngine.markV2Unavailable();
-          void this.log.log('[InitialLoadingPage] Sync Engine v2 non disponible, repli sur initialisation legacy');
+          void this.log.error('[InitialLoadingPage] Sync Engine v2 failed', v2Err);
+          await this.presentErrorAlert(`Erreur lors de l'initialisation : ${v2Err?.message || 'Synchronisation indisponible'}`);
+          return;
         }
       }
     }

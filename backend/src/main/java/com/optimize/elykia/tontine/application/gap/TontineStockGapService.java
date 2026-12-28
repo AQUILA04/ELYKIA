@@ -18,7 +18,10 @@ import com.optimize.elykia.tontine.domain.TontineDeliveryItem;
 import com.optimize.elykia.inventory.domain.SalePackMode;
 import com.optimize.elykia.sale.domain.StockRequestStatus;
 import com.optimize.elykia.tontine.infrastructure.persistence.StockTontineRequestDeliveryLinkRepository;
-import com.optimize.elykia.tontine.application.StockTontineRequestService;
+import com.optimize.elykia.commercialstock.api.CommercialStockRequestFacade;
+import com.optimize.elykia.commercialstock.api.CommercialStockRequestStatus;
+import com.optimize.elykia.commercialstock.api.StockActivityType;
+import com.optimize.elykia.inventory.infrastructure.persistence.ArticlesRepository;
 import java.time.Clock;
 import com.optimize.elykia.tontine.application.gap.TontineStockGapCalculator.Allocation;
 import com.optimize.elykia.tontine.application.gap.TontineStockGapCalculator.Contribution;
@@ -62,7 +65,8 @@ public class TontineStockGapService {
     private final TontineStockGapQuery query;
     private final Clock clock;
     private final UserService userService;
-    private final StockTontineRequestService stockTontineRequestService;
+    private final CommercialStockRequestFacade commercialStockRequestFacade;
+    private final ArticlesRepository articlesRepository;
     private final StockTontineRequestDeliveryLinkRepository linkRepository;
     private final EntityManager entityManager;
 
@@ -209,24 +213,22 @@ public class TontineStockGapService {
                         "Le détail des commandes ne couvre pas le manque calculé. Actualisez l'écran.");
             }
         }
-        StockTontineRequest request = new StockTontineRequest();
-        request.setCollector(commercial);
-        request.setNote(note(scope, commercial));
         int units = 0;
+        List<CommercialStockRequestFacade.RequestLineInput> linesInput = new ArrayList<>();
         for (Allocation allocation : allocations) {
-            Articles article = new Articles();
-            article.setId(allocation.articleId());
-            List<SourceDraft> sources = new ArrayList<>();
-            for (TontineStockGapCalculator.SliceAllocation slice : allocation.slices()) {
-                TontineDeliveryItem item = entityManager.getReference(TontineDeliveryItem.class, slice.itemId());
-                sources.add(new SourceDraft(item, slice.quantity(), null, slice.lineAmount()));
-            }
-            Draft draft = new Draft(article, SalePackMode.UNIT, "Unité", 1, allocation.unitPrice(),
-                    allocation.quantity(), allocation.quantity(), allocation.lineAmount(), sources);
-            request.addItem(TontineStockRequestSlices.toItem(draft));
+            Articles article = articlesRepository.findById(allocation.articleId())
+                    .orElseThrow(() -> new CustomValidationException("Article introuvable : " + allocation.articleId()));
+            linesInput.add(new CommercialStockRequestFacade.RequestLineInput(
+                    article.getId(),
+                    allocation.quantity(),
+                    allocation.unitPrice(),
+                    article.getPurchasePrice()));
             units += allocation.quantity();
         }
-        StockTontineRequest saved = stockTontineRequestService.save(request);
+        CommercialStockRequestFacade.CommercialStockRequestView saved = commercialStockRequestFacade.createRequest(
+                new CommercialStockRequestFacade.CreateRequestCommand(
+                        null, commercial, StockActivityType.TONTINE, null, note(scope, commercial),
+                        null, null, linesInput));
         Set<Long> deliveries = new LinkedHashSet<>();
         for (Allocation allocation : allocations) {
             for (TontineStockGapCalculator.SliceAllocation slice : allocation.slices()) {
@@ -240,11 +242,11 @@ public class TontineStockGapService {
                 continue;
             }
             StockTontineRequestDeliveryLink link = new StockTontineRequestDeliveryLink();
-            link.setStockTontineRequest(saved);
+            link.setCommercialStockRequestId(saved.id());
             link.setDelivery(entityManager.getReference(TontineDelivery.class, deliveryId));
             linkRepository.save(link);
         }
-        return new TontineStockGapCreatedDto(saved.getId(), saved.getReference(), commercial, allocations.size(), units);
+        return new TontineStockGapCreatedDto(saved.id(), saved.reference(), commercial, allocations.size(), units);
     }
 
     private Report report(Scope scope, boolean onlyUnlinked) {
@@ -402,8 +404,24 @@ public class TontineStockGapService {
         if (deliveryIds == null || deliveryIds.isEmpty()) {
             return Set.of();
         }
-        return new HashSet<>(linkRepository.findActiveDeliveryIds(deliveryIds, List.of(
+        Set<Long> active = new HashSet<>(linkRepository.findActiveDeliveryIds(deliveryIds, List.of(
                 StockRequestStatus.CREATED, StockRequestStatus.VALIDATED, StockRequestStatus.DELIVERED)));
+        for (StockTontineRequestDeliveryLink link : linkRepository.findUnifiedLinksByDeliveryIds(deliveryIds)) {
+            if (link.getDelivery() == null || link.getCommercialStockRequestId() == null) {
+                continue;
+            }
+            CommercialStockRequestStatus status = commercialStockRequestFacade
+                    .getRequestById(link.getCommercialStockRequestId()).status();
+            if (status == CommercialStockRequestStatus.CREATED
+                    || status == CommercialStockRequestStatus.VALIDATED
+                    || status == CommercialStockRequestStatus.PREPARED
+                    || status == CommercialStockRequestStatus.DELIVERED) {
+                active.add(link.getDelivery().getId());
+            } else {
+                active.remove(link.getDelivery().getId());
+            }
+        }
+        return active;
     }
 
     private static String statusLabel(String status) {

@@ -492,5 +492,271 @@ export function resolveMockResponse(apiPath: string, method: string): unknown {
     };
   }
 
+  const syncV2 = resolveSyncV2Mock(apiPath, method);
+  if (syncV2 !== undefined) {
+    return syncV2;
+  }
+
   return undefined;
+}
+
+const SYNC_V2_BOOTSTRAP_ORDER = [
+  'PARAMETER',
+  'ARTICLE',
+  'LOCALITY',
+  'COMMERCIAL_STOCK',
+  'CLIENT',
+  'ACCOUNT',
+  'DISTRIBUTION',
+  'RECOVERY',
+  'ORDER',
+  'RELIQUAT',
+  'TONTINE_SESSION',
+  'TONTINE_PACK',
+  'TONTINE_MEMBER',
+  'TONTINE_AMOUNT_HISTORY',
+  'TONTINE_COLLECTION',
+  'TONTINE_DELIVERY',
+];
+
+function syncRecord(entityType: string, serverId: number, payload: Record<string, unknown>) {
+  return {
+    entityType,
+    uid: String(serverId),
+    serverId,
+    serverSeq: 1,
+    payload,
+  };
+}
+
+function syncV2Envelope(data: unknown) {
+  return {
+    status: 'OK',
+    statusCode: 200,
+    message: 'default.message.success',
+    service: 'MOCK-SERVICE',
+    data,
+  };
+}
+
+function bootstrapItems(entityType: string | null): unknown[] {
+  if (entityType === 'ARTICLE') {
+    const byId = new Map<number, Record<string, unknown>>();
+    for (const article of enabledArticlesFromCatalogueMock() as Array<Record<string, unknown>>) {
+      const id = Number(article['id']);
+      if (Number.isFinite(id)) {
+        byId.set(id, article);
+      }
+    }
+    for (const stock of E2E_TONTINE_STOCKS) {
+      if (!byId.has(stock.articleId)) {
+        byId.set(stock.articleId, {
+          id: stock.articleId,
+          name: stock.articleName,
+          commercialName: stock.articleName,
+          creditSalePrice: stock.unitPrice,
+          sellingPrice: stock.unitPrice,
+          state: 'ENABLED',
+        });
+      }
+    }
+    return [...byId.values()].map((article) =>
+      syncRecord('ARTICLE', Number(article['id']), {
+        name: article['name'],
+        commercialName: article['commercialName'] ?? article['name'],
+        marque: article['marque'] ?? null,
+        model: article['model'] ?? null,
+        type: article['type'] ?? null,
+        creditSalePrice: article['creditSalePrice'] ?? 0,
+        sellingPrice: article['sellingPrice'] ?? article['creditSalePrice'] ?? 0,
+        state: article['state'] ?? 'ENABLED',
+      })
+    );
+  }
+  if (entityType === 'CLIENT') {
+    return E2E_TONTINE_DELIVERY_MEMBERS.map((member) => {
+      const client = member['client'] as Record<string, unknown>;
+      return syncRecord('CLIENT', Number(client['id']), {
+        firstname: client['firstname'],
+        lastname: client['lastname'],
+        fullName: client['fullName'],
+        phone: client['phone'],
+        quarter: client['quarter'],
+        commercial: client['collector'],
+        tontineCollector: client['collector'],
+      });
+    });
+  }
+  if (entityType === 'COMMERCIAL_STOCK') {
+    return E2E_TONTINE_STOCKS.map((stock) =>
+      syncRecord('COMMERCIAL_STOCK', stock.id, {
+        articleUid: String(stock.articleId),
+        quantityRemaining: stock.availableQuantity,
+        commercialUsername: stock.commercial,
+        unitPrice: stock.unitPrice,
+        activityType: 'TONTINE',
+      })
+    );
+  }
+  if (entityType === 'TONTINE_SESSION') {
+    return [
+      syncRecord('TONTINE_SESSION', Number(E2E_TONTINE_SESSION['id']), {
+        year: E2E_TONTINE_SESSION['year'],
+        name: E2E_TONTINE_SESSION['name'],
+        kind: E2E_TONTINE_SESSION['kind'],
+        startDate: E2E_TONTINE_SESSION['startDate'],
+        endDate: E2E_TONTINE_SESSION['endDate'],
+        status: E2E_TONTINE_SESSION['status'],
+        totalCollected: E2E_TONTINE_SESSION['totalCollected'],
+      }),
+    ];
+  }
+  if (entityType === 'TONTINE_MEMBER') {
+    return E2E_TONTINE_DELIVERY_MEMBERS.map((member) => {
+      const client = member['client'] as Record<string, unknown>;
+      return syncRecord('TONTINE_MEMBER', Number(member['id']), {
+        tontineSessionUid: '1',
+        clientUid: String(client['id']),
+        commercialUsername: member['commercialUsername'],
+        totalContribution: member['totalContribution'],
+        availableContribution: member['availableContribution'],
+        societyShare: member['societyShare'],
+        deliveryStatus: member['deliveryStatus'],
+        registrationDate: member['registrationDate'],
+        frequency: member['frequency'],
+        amount: member['amount'],
+      });
+    });
+  }
+  return [];
+}
+
+function resolveSyncV2Mock(apiPath: string, method: string): unknown {
+  const pathname = pathnameOf(apiPath);
+  const url = new URL(apiPath, 'http://localhost');
+  if (pathname === '/api/v2/mobile/sync/capabilities' && method === 'GET') {
+    return syncV2Envelope({
+      protocolVersion: 2,
+      retentionDays: 35,
+      historyWindowDays: 35,
+      maxBatchSize: 300,
+      latestCursor: 1,
+      serverTimeUtc: '2026-12-28T00:00:00Z',
+      bootstrapOrder: SYNC_V2_BOOTSTRAP_ORDER,
+    });
+  }
+  if (pathname === '/api/v2/mobile/sync/bootstrap' && method === 'GET') {
+    const entityType = url.searchParams.get('entityType');
+    return syncV2Envelope({
+      entityType,
+      snapshotCursor: 1,
+      items: bootstrapItems(entityType),
+      nextAfterId: null,
+      hasMore: false,
+      serverTimeUtc: '2026-12-28T00:00:00Z',
+    });
+  }
+  if (pathname === '/api/v2/mobile/sync/pull' && method === 'GET') {
+    return syncV2Envelope({
+      nextCursor: 1,
+      hasMore: false,
+      upserts: [],
+      deletes: [],
+      serverTimeUtc: '2026-12-28T00:00:00Z',
+    });
+  }
+  if (pathname === '/api/v2/mobile/sync/push' && method === 'POST') {
+    return applySyncV2PushMock(null);
+  }
+  if (pathname === '/api/v2/commercial-stocks/positions' && method === 'GET') {
+    const activityType = url.searchParams.get('activityType') ?? 'CREDIT';
+    if (activityType !== 'TONTINE') {
+      return [];
+    }
+    return E2E_TONTINE_STOCKS.map((stock) => ({
+      articleId: stock.articleId,
+      quantityOnHand: stock.availableQuantity,
+      currentSaleUnitPrice: stock.unitPrice,
+    }));
+  }
+  return undefined;
+}
+
+let rejectReplaceItemsMessage: string | null = null;
+
+export function rejectNextTontineItemReplace(message: string): void {
+  rejectReplaceItemsMessage = message;
+}
+
+export function applySyncV2PushMock(rawBody: string | null): unknown {
+  let mutations: Array<Record<string, unknown>> = [];
+  if (rawBody) {
+    try {
+      const parsed = JSON.parse(rawBody) as { mutations?: Array<Record<string, unknown>> };
+      mutations = Array.isArray(parsed.mutations) ? parsed.mutations : [];
+    } catch {
+      mutations = [];
+    }
+  }
+  const results = mutations.map((mutation, index) => {
+    const payload = (mutation['payload'] as Record<string, unknown> | undefined) ?? {};
+    const operation = String(mutation['operation'] ?? '');
+    const memberUid = String(payload['tontineMemberUid'] ?? mutation['dependsOnUid'] ?? '');
+    const memberId = Number(memberUid);
+    const deliveryId = 92000 + index + 1;
+    if (mutation['aggregateType'] === 'TONTINE_DELIVERY' && Number.isFinite(memberId)) {
+      if (operation === 'CREATE_AND_DELIVER' || operation === 'DELIVER') {
+        markE2eMemberDelivery(memberId, 'DELIVERED', deliveryId);
+      } else if (operation === 'CREATE') {
+        markE2eMemberDelivery(memberId, 'PENDING', deliveryId);
+      }
+    }
+    if (operation === 'REPLACE_ITEMS' && rejectReplaceItemsMessage) {
+      const message = rejectReplaceItemsMessage;
+      rejectReplaceItemsMessage = null;
+      return {
+        mutationId: mutation['mutationId'],
+        status: 'REJECTED',
+        uid: mutation['aggregateUid'],
+        serverId: null,
+        serverSeq: null,
+        canonicalEntity: null,
+        errorCode: 'CEILING',
+        errorMessage: message,
+        existingEntityUid: null,
+        mergedFields: [],
+        serverOverriddenFields: [],
+      };
+    }
+    const status = operation === 'CREATE' || operation === 'REPLACE_ITEMS' ? 'PENDING' : 'DELIVERED';
+    return {
+      mutationId: mutation['mutationId'],
+      status: 'APPLIED',
+      uid: mutation['aggregateUid'],
+      serverId: deliveryId,
+      serverSeq: 2,
+      canonicalEntity: {
+        entityType: mutation['aggregateType'],
+        uid: mutation['aggregateUid'],
+        serverId: deliveryId,
+        serverSeq: 2,
+        payload: {
+          ...payload,
+          status,
+          deliveryDate: status === 'DELIVERED' ? '2026-09-18T10:05:00' : null,
+          commercialUsername: 'COM002',
+        },
+      },
+      errorCode: null,
+      errorMessage: null,
+      existingEntityUid: null,
+      mergedFields: [],
+      serverOverriddenFields: [],
+    };
+  });
+  return syncV2Envelope({
+    serverTimeUtc: '2026-12-28T00:00:00Z',
+    latestCursor: 2,
+    results,
+  });
 }

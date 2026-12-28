@@ -21,14 +21,14 @@ export class StockGaugeComponent implements OnChanges {
 
     private computeGauge(): void {
         if (!this.article) return;
-        const qty = this.article.stockQuantity ?? 0;
+        const qty = this.article.warehouseAvailableQuantity ?? 0;
         const optimal = this.article.optimalStockLevel ?? 0;
         this.stockPercent = optimal > 0 ? Math.min(100, Math.round((qty / optimal) * 100)) : qty > 0 ? 100 : 0;
         this.dashOffset = this.CIRCUMFERENCE - (this.stockPercent / 100) * this.CIRCUMFERENCE;
     }
 
     get ringClass(): string {
-        const qty = this.article?.stockQuantity ?? 0;
+        const qty = this.article?.warehouseAvailableQuantity ?? 0;
         const reorder = this.article?.reorderPoint ?? 0;
         if (qty === 0) return 'ring-out';
         if (reorder > 0 && qty <= reorder) return 'ring-low';
@@ -50,7 +50,7 @@ export class StockGaugeComponent implements OnChanges {
     }
 
     get reorderAlert(): boolean {
-        const qty = this.article?.stockQuantity ?? 0;
+        const qty = this.article?.warehouseAvailableQuantity ?? 0;
         const reorder = this.article?.reorderPoint ?? 0;
         return reorder > 0 && qty <= reorder;
     }
@@ -59,6 +59,6 @@ export class StockGaugeComponent implements OnChanges {
         const avg = this.article?.averageMonthlySales;
         if (!avg || avg === 0) return 0;
         const daily = avg / 30;
-        return Math.floor((this.article?.stockQuantity ?? 0) / daily);
+        return Math.floor((this.article?.warehouseAvailableQuantity ?? 0) / daily);
     }
 }

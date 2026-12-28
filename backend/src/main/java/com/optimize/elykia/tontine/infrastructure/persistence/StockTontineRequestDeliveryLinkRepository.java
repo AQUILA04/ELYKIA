@@ -22,10 +22,20 @@ public interface StockTontineRequestDeliveryLinkRepository
             """)
     List<StockTontineRequestDeliveryLink> findByStockRequestId(@Param("stockRequestId") Long stockRequestId);
 
+    @Query("""
+            SELECT l FROM StockTontineRequestDeliveryLink l
+            JOIN FETCH l.delivery d
+            JOIN FETCH d.tontineMember
+            WHERE l.commercialStockRequestId = :commercialStockRequestId
+              AND l.state <> 'DELETED'
+            """)
+    List<StockTontineRequestDeliveryLink> findByCommercialStockRequestId(
+            @Param("commercialStockRequestId") Long commercialStockRequestId);
+
     /** Liens de la commande avec toutes les demandes, quel que soit leur statut. */
     @Query("""
             SELECT l FROM StockTontineRequestDeliveryLink l
-            JOIN FETCH l.stockTontineRequest sr
+            LEFT JOIN FETCH l.stockTontineRequest sr
             WHERE l.delivery.id = :deliveryId
               AND l.state <> 'DELETED'
             ORDER BY l.id
@@ -57,11 +67,32 @@ public interface StockTontineRequestDeliveryLinkRepository
 
     @Query("""
             SELECT DISTINCT l.delivery.id FROM StockTontineRequestDeliveryLink l
+            LEFT JOIN l.stockTontineRequest sr
             WHERE l.delivery.id IN :deliveryIds
               AND l.state <> 'DELETED'
-              AND l.stockTontineRequest.status IN :activeStatuses
+              AND (
+                    (sr IS NOT NULL AND sr.status IN :activeStatuses)
+                    OR l.commercialStockRequestId IS NOT NULL
+                  )
             """)
     List<Long> findActiveDeliveryIds(
             @Param("deliveryIds") Collection<Long> deliveryIds,
             @Param("activeStatuses") Collection<StockRequestStatus> activeStatuses);
+
+    @Query("""
+            SELECT l FROM StockTontineRequestDeliveryLink l
+            WHERE l.delivery.id IN :deliveryIds
+              AND l.state <> 'DELETED'
+              AND l.commercialStockRequestId IS NOT NULL
+            """)
+    List<StockTontineRequestDeliveryLink> findUnifiedLinksByDeliveryIds(
+            @Param("deliveryIds") Collection<Long> deliveryIds);
+
+    @Query("""
+            SELECT l.commercialStockRequestId FROM StockTontineRequestDeliveryLink l
+            WHERE l.delivery.id = :deliveryId
+              AND l.state <> 'DELETED'
+              AND l.commercialStockRequestId IS NOT NULL
+            """)
+    List<Long> findUnifiedRequestIdsByDeliveryId(@Param("deliveryId") Long deliveryId);
 }

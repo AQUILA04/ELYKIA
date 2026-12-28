@@ -27,7 +27,7 @@ public class LegacyStockShadowSync {
     private final boolean enabled;
 
     public LegacyStockShadowSync(CommercialStockFacade facade,
-                                 @Value("${elykia.commercial-stock.shadow-sync.enabled:true}") boolean enabled) {
+                                 @Value("${elykia.commercial-stock.shadow-sync.enabled:false}") boolean enabled) {
         this.facade = facade;
         this.enabled = enabled;
     }

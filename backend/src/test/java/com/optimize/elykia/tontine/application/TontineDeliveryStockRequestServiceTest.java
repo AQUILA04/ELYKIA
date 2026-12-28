@@ -38,7 +38,7 @@ class TontineDeliveryStockRequestServiceTest {
     @Mock
     private TontineDeliveryWebService deliveryWebService;
     @Mock
-    private StockTontineRequestService stockTontineRequestService;
+    private com.optimize.elykia.commercialstock.api.CommercialStockRequestFacade commercialStockRequestFacade;
     @Mock
     private StockTontineRequestDeliveryLinkRepository linkRepository;
     @Mock
@@ -54,6 +54,7 @@ class TontineDeliveryStockRequestServiceTest {
         lenient().when(user.getPermissions()).thenReturn(Set.of(permission));
         when(userService.getCurrentUser()).thenReturn(user);
         lenient().when(linkRepository.existsActiveForDelivery(anyLong(), any())).thenReturn(false);
+        lenient().when(linkRepository.findUnifiedRequestIdsByDeliveryId(anyLong())).thenReturn(List.of());
     }
 
     @Test

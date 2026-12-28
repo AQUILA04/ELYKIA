@@ -758,6 +758,9 @@ logging:
 # Elykia IA — providers : stub | ollama | anthropic | openai | gemini | deepseek
 # Voir backend/docs/AI_ASSISTANT.md pour la configuration détaillée.
 elykia:
+  commercial-stock:
+    shadow-sync:
+      enabled: ${ELYKIA_COMMERCIAL_STOCK_SHADOW_SYNC:false}
   company:
     # Vide = palette ELYKIA. amenouveve-yaveh applique les couleurs du pack si le profil n'a pas été personnalisé.
     slug: ${COMPANY_SLUG:}

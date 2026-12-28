@@ -123,7 +123,7 @@ export class QuickStockEntryComponent implements OnInit {
     }
 
     get newTotal(): number {
-        return (this.article.stockQuantity ?? 0) + this.computedQuantity;
+        return (this.article.warehouseOnHandQuantity ?? 0) + this.computedQuantity;
     }
 
     private prefillPackagePrice(): void {

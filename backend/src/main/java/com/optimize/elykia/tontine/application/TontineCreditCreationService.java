@@ -29,20 +29,14 @@ import java.util.stream.Collectors;
 public class TontineCreditCreationService {
 
     private final TontineSaleService tontineSaleService;
-    private final TontineStockService tontineStockService;
-    private CommercialStockTontineGateway commercialStockGateway;
+    private final CommercialStockTontineGateway commercialStockGateway;
     private Clock clock = Clock.systemDefaultZone();
 
     @Autowired
     public TontineCreditCreationService(
             TontineSaleService tontineSaleService,
-            TontineStockService tontineStockService) {
+            CommercialStockTontineGateway commercialStockGateway) {
         this.tontineSaleService = tontineSaleService;
-        this.tontineStockService = tontineStockService;
-    }
-
-    @Autowired(required = false)
-    public void setCommercialStockGateway(CommercialStockTontineGateway commercialStockGateway) {
         this.commercialStockGateway = commercialStockGateway;
     }
 
@@ -63,36 +57,21 @@ public class TontineCreditCreationService {
         }
         final String commercial = resolvedCommercial;
 
-        if (commercialStockGateway != null) {
-            tontineSaleService.createTontineSale(
-                    credit,
-                    String.valueOf(delivery.getTontineMember().getClient().getId()),
-                    () -> commercialStockGateway.assertAvailability(credit.getArticles(), commercial),
-                    savedCredit -> {
-                        double fifoCost = commercialStockGateway.consumeForDelivery(
-                                savedCredit.getArticles(),
-                                commercial,
-                                savedCredit.getId(),
-                                savedCredit.getReference(),
-                                delivery,
-                                accountingDate,
-                                commercial);
-                        savedCredit.setTotalPurchase(fifoCost);
-                    });
-            return;
-        }
-
-        // Repli uniquement pour les anciens tests unitaires construits sans CommercialStockTontineGateway.
         tontineSaleService.createTontineSale(
                 credit,
                 String.valueOf(delivery.getTontineMember().getClient().getId()),
-                () -> tontineStockService.validateTontineStockAvailability(credit.getArticles(), credit.getCollector()),
-                savedCredit -> tontineStockService.deductTontineStockForDelivery(
-                        savedCredit.getArticles(),
-                        savedCredit.getCollector(),
-                        savedCredit.getId(),
-                        savedCredit.getReference(),
-                        delivery));
+                () -> commercialStockGateway.assertAvailability(credit.getArticles(), commercial),
+                savedCredit -> {
+                    double fifoCost = commercialStockGateway.consumeForDelivery(
+                            savedCredit.getArticles(),
+                            commercial,
+                            savedCredit.getId(),
+                            savedCredit.getReference(),
+                            delivery,
+                            accountingDate,
+                            commercial);
+                    savedCredit.setTotalPurchase(fifoCost);
+                });
     }
 
     public static Credit buildFromDelivery(TontineDelivery delivery) {

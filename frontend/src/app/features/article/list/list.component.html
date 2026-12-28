@@ -176,11 +176,11 @@
                 <td>{{ article.marque }}</td>
                 <td>{{ article.model || '—' }}</td>
                 <td>{{ article.type }}</td>
-                <td><strong>{{ article.warehouseOnHandQuantity ?? article.stockQuantity ?? 0 }}</strong></td>
+                <td><strong>{{ article.warehouseOnHandQuantity ?? 0 }}</strong></td>
                 <td>{{ article.warehouseReservedQuantity ?? 0 }}</td>
                 <td>
-                  <span class="status-badge" [ngClass]="(article.warehouseAvailableQuantity ?? article.stockQuantity ?? 0) > 0 ? 'status-delivered' : 'status-deleted'">
-                    {{ article.warehouseAvailableQuantity ?? article.stockQuantity ?? 0 }}
+                  <span class="status-badge" [ngClass]="(article.warehouseAvailableQuantity ?? 0) > 0 ? 'status-delivered' : 'status-deleted'">
+                    {{ article.warehouseAvailableQuantity ?? 0 }}
                   </span>
                 </td>
                 <td>

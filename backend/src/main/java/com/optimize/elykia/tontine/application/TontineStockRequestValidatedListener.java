@@ -1,5 +1,7 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.elykia.commercialstock.api.CommercialStockRequestValidatedEvent;
+import com.optimize.elykia.commercialstock.api.StockActivityType;
 import com.optimize.elykia.tontine.domain.StockTontineRequestDeliveryLink;
 import com.optimize.elykia.tontine.domain.TontineDelivery;
 import com.optimize.elykia.tontine.domain.TontineMemberDeliveryStatus;
@@ -41,5 +43,27 @@ public class TontineStockRequestValidatedListener {
         deliveryService.validateStillPending(pendingIds);
         log.info("Livraisons {} passées en VALIDATED suite à la validation de la demande tontine {}",
                 pendingIds, event.getStockTontineRequestId());
+    }
+
+    @EventListener
+    public void onUnifiedStockRequestValidated(CommercialStockRequestValidatedEvent event) {
+        if (event == null || event.requestId() == null || event.activityType() != StockActivityType.TONTINE) {
+            return;
+        }
+        List<Long> pendingIds = linkRepository.findByCommercialStockRequestId(event.requestId()).stream()
+                .map(StockTontineRequestDeliveryLink::getDelivery)
+                .filter(delivery -> delivery != null
+                        && delivery.getTontineMember() != null
+                        && delivery.getTontineMember().getDeliveryStatus() != null
+                        && delivery.getTontineMember().getDeliveryStatus().isAwaitingValidation())
+                .map(TontineDelivery::getId)
+                .distinct()
+                .toList();
+        if (pendingIds.isEmpty()) {
+            return;
+        }
+        deliveryService.validateStillPending(pendingIds);
+        log.info("Livraisons {} passées en VALIDATED suite à la validation de la demande unifiée {}",
+                pendingIds, event.requestId());
     }
 }

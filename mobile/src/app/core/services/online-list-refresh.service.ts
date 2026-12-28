@@ -411,31 +411,7 @@ export class OnlineListRefreshService {
     }
 
     try {
-      const url =
-        `${environment.apiUrl}/api/v1/tontines/stock?page=${page}&size=${size}` +
-        `&commercial=${encodeURIComponent(commercialUsername)}`;
-      const response = await firstValueFrom(this.http.get<ApiResponse<any>>(url));
-      const pageData = response.data;
-      const stocks = Array.isArray(pageData?.content) ? pageData.content : (Array.isArray(pageData) ? pageData : []);
-
-      const mappedStocks = stocks.map((s: any) => ({
-        id: s.id?.toString() || String(s.id),
-        commercial: s.commercial || commercialUsername,
-        creditId: s.creditId?.toString(),
-        articleId: s.articleId?.toString(),
-        articleName: s.articleName,
-        unitPrice: s.unitPrice || 0,
-        totalQuantity: s.totalQuantity || 0,
-        availableQuantity: s.availableQuantity || 0,
-        distributedQuantity: s.distributedQuantity || 0,
-        year: s.year,
-        tontineSessionId: s.tontineSessionId?.toString() || sessionId
-      }));
-
-      if (mappedStocks.length > 0) {
-        await this.databaseService.saveTontineStocks(mappedStocks);
-      }
-
+      await this.pullTontinePositions(sessionId, commercialUsername);
       return this.tontineStockRepositoryExtensions.findAvailableStocksByCommercialPaginated(
         commercialUsername,
         sessionId,
@@ -449,35 +425,35 @@ export class OnlineListRefreshService {
     }
   }
 
-  /** Relit toutes les pages de stock tontine quand le serveur est joignable. */
+  /** Relit le stock tontine continu quand le serveur est joignable. */
   async refreshAllTontineStocks(sessionId: string, commercialUsername: string): Promise<boolean> {
     if (!sessionId || !commercialUsername || !await this.shouldRefreshFromServer()) {
       return false;
     }
-    let page = 0;
-    const size = 50;
-    for (;;) {
-      const url =
-        `${environment.apiUrl}/api/v1/tontines/stock?page=${page}&size=${size}` +
-        `&commercial=${encodeURIComponent(commercialUsername)}&sort=id,asc`;
-      try {
-        const response = await firstValueFrom(this.http.get<ApiResponse<any>>(url));
-        const pageData = response.data;
-        const stocks = Array.isArray(pageData?.content) ? pageData.content : (Array.isArray(pageData) ? pageData : []);
-        await this.refreshTontineStocksPage(sessionId, commercialUsername, page, size);
-        const last = pageData?.last === true || stocks.length < size;
-        if (last) {
-          return true;
-        }
-      } catch (error) {
-        void this.log.log(`[OnlineListRefresh] tontine stocks all pages failed: ${String(error)}`);
-        return false;
-      }
-      page += 1;
-      if (page > 40) {
-        return true;
-      }
+    try {
+      await this.pullTontinePositions(sessionId, commercialUsername);
+      return true;
+    } catch (error) {
+      void this.log.log(`[OnlineListRefresh] tontine stocks all pages failed: ${String(error)}`);
+      return false;
     }
+  }
+
+  private async pullTontinePositions(sessionId: string, commercialUsername: string): Promise<void> {
+    const positions = await firstValueFrom(this.http.get<Array<{ articleId: number; quantityOnHand: number; currentSaleUnitPrice?: number }>>(
+      `${environment.apiUrl}/api/v2/commercial-stocks/positions`,
+      { params: { commercialUsername, activityType: 'TONTINE', onlyPositive: 'false' } }
+    ));
+    const rows = Array.isArray(positions) ? positions : [];
+    await this.commercialStockRepository.saveWithCommercialUsername(
+      rows.map(position => ({
+        articleId: String(position.articleId),
+        quantityRemaining: position.quantityOnHand || 0,
+        creditSalePrice: position.currentSaleUnitPrice || 0
+      })),
+      commercialUsername,
+      'TONTINE'
+    );
   }
 
   async refreshCommercialStockPage(
@@ -491,25 +467,20 @@ export class OnlineListRefreshService {
     }
 
     try {
-      const url = `${environment.apiUrl}/api/commercial-stocks/available/${encodeURIComponent(commercialUsername)}`;
-      const items = await firstValueFrom(this.http.get<CommercialStockItemDto[]>(url));
+      const positions = await firstValueFrom(this.http.get<Array<{ articleId: number; quantityOnHand: number; currentSaleUnitPrice?: number }>>(
+        `${environment.apiUrl}/api/v2/commercial-stocks/positions`,
+        { params: { commercialUsername, activityType: 'CREDIT', onlyPositive: 'false' } }
+      ));
+      const items: CommercialStockItemDto[] = (positions || []).map(position => ({
+        articleId: String(position.articleId),
+        quantityRemaining: position.quantityOnHand || 0,
+        creditSalePrice: position.currentSaleUnitPrice || 0,
+        sellingPrice: position.currentSaleUnitPrice || 0
+      }));
 
       await this.commercialStockRepository.reconcileServerStock(items, commercialUsername);
 
       if (items.length > 0) {
-        const articles: Article[] = items.map(item => ({
-          id: String(item.articleId),
-          name: item.articleName || item.commercialName || '',
-          commercialName: item.commercialName || item.articleName || '',
-          marque: '',
-          model: '',
-          type: '',
-          creditSalePrice: item.creditSalePrice || 0,
-          sellingPrice: item.sellingPrice ?? item.creditSalePrice ?? 0,
-          stockQuantity: 0
-        }));
-        await this.articleRepository.saveAll(articles);
-
         const totalStock = items.reduce(
           (sum, item) => sum + ((item.quantityRemaining || 0) * (item.creditSalePrice || 0)),
           0
@@ -533,8 +504,8 @@ export class OnlineListRefreshService {
   /** Retient le stock magasin renvoyé par le serveur, avec l'heure de lecture. */
   private async storeWarehouseStocks(serverArticles: any[]): Promise<void> {
     const stocks = serverArticles
-      .filter((a) => a && a.id !== undefined && a.id !== null && typeof a.stockQuantity === 'number')
-      .map((a) => ({ id: String(a.id), quantity: a.stockQuantity as number }));
+      .filter((a) => a && a.id !== undefined && a.id !== null && typeof a.warehouseAvailableQuantity === 'number')
+      .map((a) => ({ id: String(a.id), quantity: a.warehouseAvailableQuantity as number }));
     try {
       await this.articleRepository.saveWarehouseStocks(stocks, new Date().toISOString());
     } catch (error) {
@@ -600,11 +571,6 @@ export class OnlineListRefreshService {
         serverArticles = response.data?.content || [];
       }
 
-      const existing = await this.articleRepository.findByIds(
-        serverArticles.map((a) => String(a.id)).filter(Boolean)
-      );
-      const stockById = new Map(existing.map((a) => [String(a.id), a.stockQuantity ?? 0]));
-
       const mapped: Article[] = serverArticles
         .filter((a) => a && a.id !== undefined && a.id !== null)
         .map((a) => ({
@@ -616,8 +582,11 @@ export class OnlineListRefreshService {
           type: a.type || '',
           creditSalePrice: a.creditSalePrice ?? 0,
           sellingPrice: a.sellingPrice ?? a.creditSalePrice ?? 0,
-          stockQuantity: stockById.get(String(a.id)) ?? 0,
+          stockQuantity: a.stockQuantity ?? 0,
           state: a.state || a.status || 'ENABLED',
+          warehouseOnHandQuantity: a.warehouseOnHandQuantity ?? 0,
+          warehouseReservedQuantity: a.warehouseReservedQuantity ?? 0,
+          warehouseAvailableQuantity: a.warehouseAvailableQuantity ?? 0,
           packagingType: a.packagingType ?? null,
           unitsPerPackage: a.unitsPerPackage ?? null,
           unitsPerHalfPackage: a.unitsPerHalfPackage ?? null,

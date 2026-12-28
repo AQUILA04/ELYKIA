@@ -6,12 +6,12 @@ export function stockRequestRowLocator(page: Page, reference: string): Locator {
 
 async function waitForStockListReady(page: Page): Promise<void> {
   await page.locator('.ngx-spinner-overlay').waitFor({ state: 'hidden', timeout: 30_000 }).catch(() => {});
-  await page.getByTestId('e2e-stock-request-list').waitFor({ state: 'visible', timeout: 15_000 });
+  await page.getByRole('heading', { name: 'Demandes de sortie' }).waitFor({ state: 'visible', timeout: 15_000 });
 }
 
 /** Ouvre la liste des demandes et attend le chargement. */
 export async function prepareStockRequestList(page: Page): Promise<void> {
-  await page.goto('/stock/request');
+  await page.goto('/stock/demandes');
   await waitForStockListReady(page);
 
   const firstPageBtn = page.getByRole('button', { name: 'First page' });
@@ -360,7 +360,7 @@ export async function findStockReturnRow(
   collector: string,
   status = 'CREATED',
 ): Promise<Locator> {
-  await page.goto('/stock/return');
+  await page.goto('/stock/retours');
   await page.locator('ngx-spinner').waitFor({ state: 'hidden', timeout: 30_000 }).catch(() => {});
 
   for (let pageIndex = 0; pageIndex < 10; pageIndex++) {
@@ -385,7 +385,7 @@ function stockTontineRequestRowLocator(page: Page, reference: string): Locator {
 }
 
 export async function findStockTontineRequestRow(page: Page, reference: string): Promise<Locator> {
-  await page.goto('/stock/request?channel=tontine');
+  await page.goto('/stock/demandes?channel=tontine');
   await page.locator('ngx-spinner').waitFor({ state: 'hidden', timeout: 30_000 }).catch(() => {});
 
   for (let pageIndex = 0; pageIndex < 15; pageIndex++) {

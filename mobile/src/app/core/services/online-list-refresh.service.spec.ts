@@ -55,6 +55,7 @@ describe('OnlineListRefreshService', () => {
         } as unknown as MockedObject<TontineMemberRepositoryExtensions>;
         commercialStockRepository = {
             reconcileServerStock: vi.fn().mockName("CommercialStockRepository.reconcileServerStock"),
+            saveWithCommercialUsername: vi.fn().mockName("CommercialStockRepository.saveWithCommercialUsername"),
             findAvailableArticlesPaginated: vi.fn().mockName("CommercialStockRepository.findAvailableArticlesPaginated")
         } as unknown as MockedObject<CommercialStockRepository>;
         stockSnapshotRepository = {
@@ -62,6 +63,7 @@ describe('OnlineListRefreshService', () => {
         } as unknown as MockedObject<StockSnapshotRepository>;
         articleRepository = {
             saveAll: vi.fn().mockName("ArticleRepository.saveAll"),
+            saveWarehouseStocks: vi.fn().mockName("ArticleRepository.saveWarehouseStocks"),
             findByIds: vi.fn().mockName("ArticleRepository.findByIds"),
             searchCatalogueArticles: vi.fn().mockName("ArticleRepository.searchCatalogueArticles"),
             markMissingEnabledAsDisabled: vi.fn().mockName("ArticleRepository.markMissingEnabledAsDisabled")
@@ -80,6 +82,7 @@ describe('OnlineListRefreshService', () => {
         databaseService.saveTontineDeliveries.mockResolvedValue(undefined);
         articleRepository.findByIds.mockResolvedValue([]);
         articleRepository.saveAll.mockResolvedValue(undefined);
+        articleRepository.saveWarehouseStocks.mockResolvedValue(undefined);
         articleRepository.markMissingEnabledAsDisabled.mockResolvedValue(undefined);
         articleRepository.searchCatalogueArticles.mockResolvedValue({
             content: [],
@@ -230,21 +233,23 @@ describe('OnlineListRefreshService', () => {
         service.refreshCommercialStockPage('com1', 0, 20).then((page) => { result = page; });
         await new Promise((r) => setTimeout(r, 0));
 
-        const req = httpMock.expectOne(`${environment.apiUrl}/api/commercial-stocks/available/com1`);
+        const req = httpMock.expectOne((request) =>
+            request.url === `${environment.apiUrl}/api/v2/commercial-stocks/positions`
+            && request.params.get('commercialUsername') === 'com1'
+            && request.params.get('activityType') === 'CREDIT'
+        );
         expect(req.request.method).toBe('GET');
         req.flush([
             {
-                articleId: '1',
-                articleName: 'Article A',
-                creditSalePrice: 1000,
-                quantityRemaining: 5
+                articleId: 1,
+                quantityOnHand: 5,
+                currentSaleUnitPrice: 1000
             }
         ]);
         await new Promise((r) => setTimeout(r, 0));
 
         expect(result).toEqual({ ...refreshedPage, page: 0, size: 20 } as any);
         expect(commercialStockRepository.reconcileServerStock).toHaveBeenCalled();
-        expect(articleRepository.saveAll).toHaveBeenCalled();
         expect(stockSnapshotRepository.upsertSnapshot).toHaveBeenCalledWith('com1', 5000);
         expect(commercialStockRepository.findAvailableArticlesPaginated).toHaveBeenCalledWith('com1', 0, 20, undefined);
     });
@@ -277,7 +282,7 @@ describe('OnlineListRefreshService', () => {
         expect(articleRepository.saveAll).toHaveBeenCalledWith([
             expect.objectContaining({
                 id: '1',
-                stockQuantity: 3,
+                stockQuantity: 0,
                 state: 'ENABLED'
             })
         ]);

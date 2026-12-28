@@ -13,6 +13,7 @@ import { StockChannel } from '../../models/stock-channel';
 import { StockChannelService } from '../../services/stock-channel.service';
 import { StockTontineReturnService } from '@features/stock-tontine/services/stock-tontine-return.service';
 import { TontineStockService } from '@features/stock-tontine/services/tontine-stock.service';
+import { UnifiedStockWriteService } from '../../services/unified-stock-write.service';
 
 @Component({
   selector: 'app-stock-return-create',
@@ -43,7 +44,8 @@ export class StockReturnCreateComponent implements OnInit {
     private stockChannel: StockChannelService,
     private toastr: ToastrService,
     private spinner: NgxSpinnerService,
-    private clientService: ClientService
+    private clientService: ClientService,
+    private unifiedStockWrite: UnifiedStockWriteService
   ) {
     this.form = this.fb.group({
       items: [[], Validators.required]
@@ -115,17 +117,16 @@ export class StockReturnCreateComponent implements OnInit {
       return;
     }
     this.spinner.show();
-    this.commercialStockService.getAvailableItems(username).subscribe({
+    this.commercialStockService.getContinuousPositions(username, 'CREDIT', true).subscribe({
       next: (items) => {
         // Mapping pour le composant article-selector
         this.availableStockItems = items.map(item => ({
-          id: item.articleId, // Utilisation de l'ID réel
-          articleName: item.articleName, // Sauvegarde du nom pour référence
-          commercialName: item.commercialName,
-          sellingPrice: item.sellingPrice,
-          creditSalePrice: item.creditSalePrice,
-          stockQuantity: item.quantityRemaining,
-          // Champs additionnels pour l'affichage
+          id: item.articleId,
+          articleName: `Article ${item.articleId}`,
+          commercialName: `Article ${item.articleId}`,
+          sellingPrice: item.currentSaleUnitPrice ?? 0,
+          creditSalePrice: item.currentSaleUnitPrice ?? 0,
+          stockQuantity: item.quantityOnHand,
           marque: '',
           model: ''
         }));
@@ -140,16 +141,15 @@ export class StockReturnCreateComponent implements OnInit {
 
   private loadTontineStock(username: string): void {
     this.spinner.show();
-    this.tontineStockService.getStockByCommercial(username).subscribe({
-      next: (response: any) => {
-        const items = Array.isArray(response) ? response : (response?.data?.content) || [];
-        this.availableStockItems = items.map((item: any) => ({
+    this.commercialStockService.getContinuousPositions(username, 'TONTINE', true).subscribe({
+      next: (items) => {
+        this.availableStockItems = items.map((item) => ({
           id: item.articleId,
-          articleName: item.articleName,
-          commercialName: item.articleName || item.commercialName,
-          sellingPrice: item.unitPrice,
-          creditSalePrice: item.unitPrice,
-          stockQuantity: item.availableQuantity,
+          articleName: `Article ${item.articleId}`,
+          commercialName: `Article ${item.articleId}`,
+          sellingPrice: item.currentSaleUnitPrice ?? 0,
+          creditSalePrice: item.currentSaleUnitPrice ?? 0,
+          stockQuantity: item.quantityOnHand,
           marque: '',
           model: ''
         }));
@@ -181,14 +181,15 @@ export class StockReturnCreateComponent implements OnInit {
     };
 
     this.spinner.show();
-    const create$ = this.channel === 'tontine'
-      ? this.tontineReturnService.create(stockReturn)
-      : this.stockReturnService.create(stockReturn);
-    create$.subscribe({
+    this.unifiedStockWrite.createReturn({
+      commercialUsername: this.selectedCommercial || this.currentUser.username,
+      activityType: this.channel === 'tontine' ? 'TONTINE' : 'CREDIT',
+      items: formValue.items.map((item: any) => ({ articleId: item.articleId, quantity: item.quantity }))
+    }).subscribe({
       next: () => {
         this.toastr.success('Retour créé avec succès');
         this.spinner.hide();
-        this.router.navigate(['/stock/return'], { queryParams: { channel: this.channel } });
+        this.router.navigate(['/stock/retours']);
       },
       error: (err) => {
         this.toastr.error(err.error?.message || 'Erreur lors de la création du retour');

@@ -120,6 +120,12 @@ public interface OrderRepository extends GenericRepository<Order, Long> {
                       AND l.state <> 'DELETED'
                       AND sr.status IN :activeStatuses
               )
+              AND NOT EXISTS (
+                    SELECT l2.id FROM StockRequestOrderLink l2
+                    WHERE l2.order.id = o.id
+                      AND l2.state <> 'DELETED'
+                      AND l2.commercialStockRequestId IS NOT NULL
+              )
             """)
     List<Order> findEligiblePendingForStockRequest(
             @Param("status") OrderStatus status,

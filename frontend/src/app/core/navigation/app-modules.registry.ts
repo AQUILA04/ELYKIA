@@ -579,7 +579,7 @@ export const APP_MODULES: readonly AppModule[] = [
             id: 'stock.demandes',
             label: 'Demandes de sortie',
             icon: 'outbox',
-            route: '/stock/request',
+            route: '/stock/demandes',
             permissions: ['ROLE_STOCK_MANAGEMENT', 'ROLE_STOREKEEPER', 'ROLE_REPORT'],
             badgeKey: 'stock.demandes',
           },

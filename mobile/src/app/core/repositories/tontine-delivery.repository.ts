@@ -16,6 +16,19 @@ export class TontineDeliveryRepository extends BaseRepository<TontineDelivery, s
         super(databaseService);
     }
 
+    override async getServerId(localId: string, entityType: string): Promise<string | null> {
+        const mapped = await super.getServerId(localId, entityType);
+        if (mapped || entityType !== 'tontine-delivery' || !localId) {
+            return mapped;
+        }
+        const result = await this.databaseService.query(
+            'SELECT serverId FROM tontine_deliveries WHERE id = ?',
+            [localId]
+        );
+        const serverId = result?.values?.[0]?.serverId;
+        return serverId === null || serverId === undefined ? null : String(serverId);
+    }
+
     private mapRow(row: any): TontineDelivery {
         return {
             ...row,

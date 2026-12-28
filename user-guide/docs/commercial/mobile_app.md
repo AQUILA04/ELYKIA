@@ -147,8 +147,8 @@ Une fois la cliente enregistrée, vous pouvez lui remettre des articles à créd
    * *Règle de protection* : si la cliente a déjà un crédit non terminé, l'application vous avertit. Tant que les crédits professionnel et événement ne sont pas proposés, un seul crédit personnel est possible.
    * Lorsque l'écran propose **Personnel**, **Professionnel** ou **Événement**, choisissez le type. Un seul crédit ouvert est possible pour chacun. L'écran indique le plafond du type choisi. Le personnel reste plafonné à 35 000 FCFA. Le professionnel et l'événement sont plafonnés à 6 fois le solde de l'adhésion. Synchronisez vos données pour récupérer les adhésions à jour.
 3. **Choisissez les articles dans votre sacoche** :
-   * La liste affiche les articles que vous avez physiquement sur vous.
-   * Appuyez sur **+** ou **-** pour régler les quantités. Vous ne pouvez pas vendre plus d'articles que ce que vous avez réellement dans votre stock.
+   * La liste affiche les articles que vous avez physiquement sur vous pour les ventes à crédit.
+   * Appuyez sur **+** ou **-** pour régler les quantités. Vous ne pouvez pas vendre plus d'articles que ce que vous avez réellement dans votre stock crédit.
 4. **Regardez le calcul automatique de la mise par jour** :
    * Vous n'avez aucun calcul à faire dans votre tête ! L'application calcule automatiquement la mise journalière sur 30 jours, arrondie aux 50 FCFA supérieurs, avec un plancher minimum de 200 FCFA par jour.
    * Elle calcule aussi l'avance minimale requise si nécessaire.
@@ -423,7 +423,7 @@ Sur l'écran d'accueil, l'icône de synchronisation en haut à droite affiche un
    * Toutes vos opérations validées prennent le badge **Synchronisé (Bleu)**. Elles sont désormais enregistrées pour toujours à l'agence !
 
 ### C. Démarrage rapide et gestion automatique des mises à jour
-* **Démarrage rapide par delta** : lors de la toute première connexion, l'application télécharge l'ensemble de votre portefeuille (et reprend là où elle s'est arrêtée en cas de coupure réseau). Aux ouvertures suivantes, seuls les changements intervenus depuis votre dernière synchronisation sont récupérés en quelques secondes, sans jamais effacer vos saisies locales. Si vous restez plus de **35 jours** sans connexion, l'application recharge automatiquement un instantané frais tout en préservant vos opérations en attente d'envoi.
+* **Démarrage rapide par delta** : lors de la toute première connexion, l'application télécharge l'ensemble de votre portefeuille (et reprend là où elle s'est arrêtée en cas de coupure réseau). Si cette synchronisation n'aboutit pas, l'initialisation s'arrête et un message d'erreur s'affiche : reconnectez-vous au réseau puis relancez. Aux ouvertures suivantes, seuls les changements intervenus depuis votre dernière synchronisation sont récupérés en quelques secondes, sans jamais effacer vos saisies locales. Si vous restez plus de **35 jours** sans connexion, l'application recharge automatiquement un instantané frais tout en préservant vos opérations en attente d'envoi.
 * **Fusion automatique par champ (priorité serveur)** : si l'agence modifie une information d'une cliente (par exemple son téléphone) pendant que vous modifiez un autre champ hors ligne (par exemple son adresse), les deux modifications sont automatiquement fusionnées sans perte. Si un même champ a été modifié des deux côtés, la valeur validée par l'agence l'emporte et une notice non bloquante **« Mise à jour serveur prioritaire »** vous en informe dans **Plus > Erreurs de synchronisation**.
 
 ### D. Que faire en cas d'erreur de synchronisation ?

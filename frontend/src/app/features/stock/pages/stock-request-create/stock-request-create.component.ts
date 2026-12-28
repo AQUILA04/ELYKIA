@@ -13,6 +13,7 @@ import { FeatureFlagService, FeatureFlags } from '@shared/service/feature-flag.s
 import { StockChannel } from '../../models/stock-channel';
 import { StockChannelService } from '../../services/stock-channel.service';
 import { StockTontineRequestService } from '@features/stock-tontine/services/stock-tontine-request.service';
+import { UnifiedStockWriteService } from '../../services/unified-stock-write.service';
 
 @Component({
   selector: 'app-stock-request-create',
@@ -48,7 +49,8 @@ export class StockRequestCreateComponent implements OnInit {
     private featureFlagService: FeatureFlagService,
     private route: ActivatedRoute,
     private stockChannel: StockChannelService,
-    private tontineRequestService: StockTontineRequestService
+    private tontineRequestService: StockTontineRequestService,
+    private unifiedStockWrite: UnifiedStockWriteService
   ) {
     this.form = this.fb.group({
       items: [[], Validators.required], // Changed to single control for ArticleSelector
@@ -94,21 +96,22 @@ export class StockRequestCreateComponent implements OnInit {
 
   loadRequest(id: number): void {
     this.spinner.show();
-    this.stockRequestService.getById(id).subscribe({
+    this.unifiedStockWrite.getRequest(id).subscribe({
       next: (req) => {
         const initialItems = req.items?.map(item => ({
-          articleId: item.article?.id,
-          quantity: item.quantity,
-          article: item.article
+          articleId: item.articleId,
+          quantity: item.quantityRequested,
+          article: { id: item.articleId, name: item.itemName }
         })) ?? [];
 
         this.form.patchValue({
-          collector: req.collector,
+          collector: req.commercialUsername,
           items: initialItems
         });
+        this.channel = req.activityType === 'TONTINE' ? 'tontine' : 'credit';
         this.spinner.hide();
       },
-      error: (err) => {
+      error: () => {
         this.toastr.error('Erreur lors du chargement de la demande');
         this.spinner.hide();
       }
@@ -170,23 +173,24 @@ export class StockRequestCreateComponent implements OnInit {
     this.spinner.show();
 
     if (this.isEditMode && this.requestId) {
-      this.stockRequestService.update(this.requestId, request as any).subscribe({
-        next: (resp: any) => this.finishCreditWrite(resp, 'Demande modifiée avec succès', 'Erreur lors de la modification de la demande'),
+      this.unifiedStockWrite.updateRequest(this.requestId, {
+        commercialUsername: formValue.collector,
+        activityType: this.channel === 'tontine' ? 'TONTINE' : 'CREDIT',
+        items: formValue.items.map((item: any) => ({ articleId: item.articleId, quantity: item.quantity }))
+      }).subscribe({
+        next: () => this.finishCreditWrite({}, 'Demande modifiée avec succès', 'Erreur lors de la modification de la demande'),
         error: (error: any) => this.failWrite(error, 'Erreur lors de la modification de la demande')
       });
-    } else if (this.channel === 'tontine') {
-      this.tontineRequestService.create(request).subscribe({
-        next: () => this.finishTontineWrite(),
-        error: (error: any) => this.failWrite(error, 'Erreur lors de la création de la demande')
-      });
     } else {
-      const requestDto = {
-        request: request,
-        forNextMonth: this.forNextMonth
-      };
-
-      this.stockRequestService.create(requestDto).subscribe({
-        next: (resp: any) => this.finishCreditWrite(resp, 'Demande créée avec succès', 'Erreur lors de la création de la demande'),
+      this.unifiedStockWrite.createRequest({
+        commercialUsername: formValue.collector,
+        activityType: this.channel === 'tontine' ? 'TONTINE' : 'CREDIT',
+        clientRequestId: this.channel === 'tontine' ? this.tontineClientRequestId : undefined,
+        items: formValue.items.map((item: any) => ({ articleId: item.articleId, quantity: item.quantity }))
+      }).subscribe({
+        next: () => this.channel === 'tontine'
+          ? this.finishTontineWrite()
+          : this.finishCreditWrite({}, 'Demande créée avec succès', 'Erreur lors de la création de la demande'),
         error: (error: any) => this.failWrite(error, 'Erreur lors de la création de la demande')
       });
     }
@@ -201,13 +205,13 @@ export class StockRequestCreateComponent implements OnInit {
     }
     this.toastr.success(success);
     this.spinner.hide();
-    this.router.navigate(['/stock/request'], { queryParams: { channel: 'credit' } });
+    this.router.navigate(['/stock/demandes']);
   }
 
   private finishTontineWrite(): void {
     this.toastr.success('Demande créée avec succès');
     this.spinner.hide();
-    this.router.navigate(['/stock/request'], { queryParams: { channel: 'tontine' } });
+    this.router.navigate(['/stock/demandes']);
   }
 
   private failWrite(error: any, failure: string): void {

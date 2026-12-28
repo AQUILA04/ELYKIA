@@ -227,11 +227,30 @@ export class SaleOperationsService {
       .pipe(map((res) => res.data ?? []));
   }
 
-  /** Stock vendable du commercial (stock continu, retours en attente déduits). */
+  /** Stock vendable du commercial (positions continues CREDIT). */
   commercialStock(collector: string): Observable<CommercialStockLine[]> {
-    return this.http.get<CommercialStockLine[]>(
-      `${this.root}/api/commercial-stocks/available/${encodeURIComponent(collector)}`,
-    );
+    const params = new HttpParams()
+      .set('commercialUsername', collector)
+      .set('activityType', 'CREDIT')
+      .set('onlyPositive', 'true');
+    return this.http
+      .get<Array<{
+        articleId: number;
+        quantityOnHand: number;
+        currentSaleUnitPrice?: number | null;
+      }>>(`${this.root}/api/v2/commercial-stocks/positions`, { params })
+      .pipe(
+        map((positions) =>
+          (positions ?? []).map((position) => ({
+            articleId: position.articleId,
+            articleName: `Article ${position.articleId}`,
+            commercialName: `Article ${position.articleId}`,
+            sellingPrice: position.currentSaleUnitPrice ?? 0,
+            creditSalePrice: position.currentSaleUnitPrice ?? 0,
+            quantityRemaining: position.quantityOnHand ?? 0,
+          })),
+        ),
+      );
   }
 
   distribute(request: DistributionRequest): Observable<{ id: number; reference: string }> {

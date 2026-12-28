@@ -31,6 +31,8 @@ public interface CommercialStockRequestRepository extends JpaRepository<Commerci
 
     Optional<CommercialStockRequest> findByReference(String reference);
 
+    Optional<CommercialStockRequest> findByClientRequestId(String clientRequestId);
+
     @Query("SELECT COALESCE(MAX(r.id), 0) FROM CommercialStockRequest r")
     Long findMaxId();
 
