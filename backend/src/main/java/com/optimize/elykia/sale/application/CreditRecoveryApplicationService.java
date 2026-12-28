@@ -840,6 +840,13 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
             } else {
                 agencyId = agencies.findByCode("DEFAULT").map(agency -> agency.getId()).orElse(null);
             }
+            if (agencyId == null && active.isEmpty() && agencies.findAll().isEmpty()) {
+                com.optimize.elykia.organization.domain.Agency created = new com.optimize.elykia.organization.domain.Agency();
+                created.setCode("DEFAULT");
+                created.setName("Agence par défaut");
+                created.setActive(true);
+                agencyId = agencies.saveAndFlush(created).getId();
+            }
         }
         return agencyId;
     }
