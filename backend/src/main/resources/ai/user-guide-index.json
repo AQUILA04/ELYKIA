@@ -2823,12 +2823,12 @@
   },
   {
     "id": "manager_operations__4_op_ration_journali_re_et_feuille_de_route_menu",
-    "title": "Opérations quotidiennes (Journée comptable, Caisse, Billetage & Clients) — 4. Opération journalière et feuille de route (Menu Caisse > Opération Journalière)",
+    "title": "Opérations quotidiennes (Journée comptable, Caisse, Billetage & Clients) — 4. Opération journalière et feuille de route (Menu Finance > Opération Journalière)",
     "path": "/user-guide/manager/operations.html",
     "roles": [
       "manager"
     ],
-    "content": "Opérations quotidiennes (Journée comptable, Caisse, Billetage & Clients)\nOpération journalière et feuille de route (Menu Caisse > Opération Journalière)\n\nAccessible via le menu Caisse > Opération Journalière , cette interface permet de superviser l'ensemble des crédits actifs dont les mises sont attendues sur la journée.\n Indicateurs par ligne :\nNom et prénom du client.\nLocalité / Quartier.\n Mise journalière contractuelle en FCFA.\n Reste à payer global sur le crédit.\n Actions et documents :\n Détails : Ouverture de la fiche complète du crédit ciblé.\n Bouton TFJ : Accès direct à la Table Financière Journalière.\n Télécharger PDF : Génération immédiate de la fiche de tournée et de contrôle journalier pour les agents de recouvrement.\n\n---"
+    "content": "Opérations quotidiennes (Journée comptable, Caisse, Billetage & Clients)\nOpération journalière et feuille de route (Menu Finance > Opération Journalière)\n\nAccessible via le menu Caisse > Opération Journalière , cette interface permet de superviser l'ensemble des crédits actifs dont les mises sont attendues sur la journée.\n Indicateurs par ligne :\nNom et prénom du client.\nLocalité / Quartier.\n Mise journalière contractuelle en FCFA.\n Reste à payer global sur le crédit.\n Actions et documents :\n Détails : Ouverture de la fiche complète du crédit ciblé.\n Bouton TFJ : Accès direct à la Table Financière Journalière. En fin de saisie, Terminer ouvre la clôture de journée.\n Télécharger PDF : Génération immédiate de la fiche de tournée et de contrôle journalier pour les agents de recouvrement.\n\n---"
   },
   {
     "id": "manager_operations__5_portefeuille_clients_r_affectation_de_masse_me",

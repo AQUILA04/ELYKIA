@@ -54,8 +54,7 @@ class CreditRecoveryApplicationServiceTest {
     @Mock private CreditService creditService;
     @Mock private CreditRepository creditRepository;
     @Mock private ClientService clientService;
-    @Mock private DailyAccountancyService dailyAccountancyService;
-    @Mock private AccountingDayService accountingDayService;
+    @Mock private com.optimize.elykia.finance.application.FinanceDayService financeDayService;
     @Mock private ApplicationEventPublisher eventPublisher;
     @Mock private ClientReliquatService clientReliquatService;
     @Mock private UserService userService;
@@ -67,7 +66,7 @@ class CreditRecoveryApplicationServiceTest {
     @BeforeEach
     void setUp() {
         lenient().when(transactionManager.getTransaction(any(TransactionDefinition.class))).thenReturn(transactionStatus);
-        lenient().when(accountingDayService.ensureAccountingReadyForOperations()).thenReturn(LocalDate.of(2026, 11, 27));
+        lenient().doNothing().when(financeDayService).ensureWritable(any(), any());
         lenient().when(creditService.getRepository()).thenReturn(creditRepository);
         lenient().when(creditService.update(any(Credit.class))).thenAnswer(inv -> inv.getArgument(0));
         lenient().when(timelineRepository.save(any(CreditTimeline.class))).thenAnswer(inv -> {
@@ -77,18 +76,16 @@ class CreditRecoveryApplicationServiceTest {
             }
             return saved;
         });
-        lenient().when(dailyAccountancyService.getByCollectorOrCreateNew(any())).thenReturn(new DailyAccountancy());
-
         service = new CreditRecoveryApplicationService(
                 timelineRepository,
                 creditService,
                 clientService,
-                dailyAccountancyService,
-                accountingDayService,
+                financeDayService,
                 eventPublisher,
                 clientReliquatService,
                 userService,
-                transactionManager
+                transactionManager,
+                java.time.Clock.systemDefaultZone()
         );
     }
 
@@ -106,7 +103,7 @@ class CreditRecoveryApplicationServiceTest {
         CreditTimeline result = service.recordRecovery(command);
 
         assertEquals(42L, result.getId());
-        verify(accountingDayService, never()).ensureAccountingReadyForOperations();
+        verify(financeDayService, never()).ensureWritable(any(), any());
         verify(creditService, never()).getById(any());
     }
 
@@ -152,7 +149,7 @@ class CreditRecoveryApplicationServiceTest {
         CreditTimeline result = service.recordRecoveryInCurrentTransaction(command);
 
         assertEquals(77L, result.getId());
-        verify(accountingDayService, never()).ensureAccountingReadyForOperations();
+        verify(financeDayService, never()).ensureWritable(any(), any());
     }
 
     @Test

@@ -29,10 +29,10 @@ export class CashDeskService {
    * La caisse du téléphone n'est plus une caisse à ouvrir.
    */
   checkCashDeskStatus(): Observable<boolean> {
-    return new Observable((subscriber) => {
-      subscriber.next(true);
-      subscriber.complete();
-    });
+    return this.http.get<{ writable?: boolean }>(`${this.baseUrl}/api/v2/finance/day-status`).pipe(
+      map((body) => body?.writable !== false),
+      catchError(() => of(true))
+    );
   }
 
   /**

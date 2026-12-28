@@ -78,6 +78,6 @@ class FinanceOwnDeskServiceTest {
     }
 
     private FinanceOwnDeskService service() {
-        return new FinanceOwnDeskService(deposits, gaps, credits, sheets, financeDays, users);
+        return new FinanceOwnDeskService(deposits, gaps, credits, sheets, financeDays, users, java.time.Clock.systemDefaultZone());
     }
 }
