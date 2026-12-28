@@ -114,6 +114,12 @@ public class TontineService extends GenericService<TontineMember, Long> {
     private TontineDeliveryReferenceService deliveryReferenceService;
     private com.optimize.elykia.tontine.infrastructure.persistence.TontineDeliveryRepository tontineDeliveryRepository;
     private TontineAvailableContributionAdjuster availableContributionAdjuster;
+    private com.optimize.elykia.client.api.CommercialPortfolioAccessPort portfolioAccessPort;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setPortfolioAccessPort(com.optimize.elykia.client.api.CommercialPortfolioAccessPort portfolioAccessPort) {
+        this.portfolioAccessPort = portfolioAccessPort;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setAvailableContributionAdjuster(TontineAvailableContributionAdjuster availableContributionAdjuster) {
@@ -418,6 +424,11 @@ public class TontineService extends GenericService<TontineMember, Long> {
         assertTontineWritesAllowed();
         Client client = clientService.getById(dto.getClientId());
         client.requireActiveForNewOperation();
+        com.optimize.elykia.client.api.CommercialWriteAccess.assertPromoterMayOperate(
+                userService.getCurrentUser(),
+                client.getId(),
+                com.optimize.elykia.client.api.PortfolioActivityType.TONTINE,
+                portfolioAccessPort);
         String reportCommercial = resolveEnrollmentCommercialUsername(client);
         TontineSession activeSession = resolveEnrollmentSession(dto.getSessionId());
         if (activeSession.getStatus() != TontineSessionStatus.ACTIVE) {
@@ -1412,6 +1423,12 @@ public class TontineService extends GenericService<TontineMember, Long> {
         }
         CollectorAudienceSecurity.assertPromoterOwnsTontineCollector(
                 user, client != null ? client.getTontineCollector() : null);
+        if (client != null) {
+            com.optimize.elykia.client.api.CommercialWriteAccess.assertPromoterMayOperate(
+                    user, client.getId(),
+                    com.optimize.elykia.client.api.PortfolioActivityType.TONTINE,
+                    portfolioAccessPort);
+        }
     }
 
     private String resolveCollectionCommercialUsername(TontineMember member) {

@@ -439,9 +439,14 @@ class OrderServiceTest {
     }
 
     private OrderService service() {
-        return new OrderService(orderRepository, orderItemRepository, clientService, articlesService, historyService,
+        OrderService service = new OrderService(orderRepository, orderItemRepository, clientService, articlesService, historyService,
                 userService, creditService, orderStatusHistoryRepository, eventPublisher, appNotificationService,
                 customerNotificationService, stockRequestOrderLinkRepository);
+        service.setPortfolioAccessPort(org.mockito.Mockito.mock(com.optimize.elykia.client.api.CommercialPortfolioAccessPort.class));
+        User staff = org.mockito.Mockito.mock(User.class);
+        org.mockito.Mockito.lenient().when(staff.is("PROMOTER")).thenReturn(false);
+        org.mockito.Mockito.lenient().when(userService.getCurrentUser()).thenReturn(staff);
+        return service;
     }
 
     private Articles article(Long id, double creditSalePrice, double purchasePrice) {

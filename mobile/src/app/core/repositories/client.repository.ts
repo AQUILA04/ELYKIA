@@ -88,8 +88,8 @@ export class ClientRepository extends BaseRepository<Client, string> {
                 cardPhoto, profilPhotoUrl, cardPhotoUrl, profilPhotoThumbUrl, cardPhotoThumbUrl,
                 updatedPhotoUrl, tontineCollector, createdAt,
                 activationStatus, capturedAt, lastRenewedAt, phoneVerifiedWithClient, pendingRenewal, activeCycleYear,
-                secretaryVerificationStatus
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                secretaryVerificationStatus, creditAssignmentStatus, tontineAssignmentStatus
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 firstname = excluded.firstname,
                 lastname = excluded.lastname,
@@ -133,7 +133,9 @@ export class ClientRepository extends BaseRepository<Client, string> {
                 phoneVerifiedWithClient = excluded.phoneVerifiedWithClient,
                 pendingRenewal = excluded.pendingRenewal,
                 activeCycleYear = excluded.activeCycleYear,
-                secretaryVerificationStatus = excluded.secretaryVerificationStatus
+                secretaryVerificationStatus = excluded.secretaryVerificationStatus,
+                creditAssignmentStatus = excluded.creditAssignmentStatus,
+                tontineAssignmentStatus = excluded.tontineAssignmentStatus
             WHERE COALESCE(clients.syncState, 'SYNCED') = 'SYNCED'
               AND (clients.updated = 0 OR clients.updated IS NULL)
               AND (clients.updatedInfo = 0 OR clients.updatedInfo IS NULL)
@@ -184,7 +186,9 @@ export class ClientRepository extends BaseRepository<Client, string> {
                 localClient.phoneVerifiedWithClient ? 1 : 0,
                 localClient.pendingRenewal ? 1 : 0,
                 localClient.activeCycleYear ?? null,
-                localClient.secretaryVerificationStatus ?? 'NOT_REQUIRED'
+                localClient.secretaryVerificationStatus ?? 'NOT_REQUIRED',
+                localClient.creditAssignmentStatus ?? null,
+                localClient.tontineAssignmentStatus ?? null
             ];
 
             sqlSet.push({ statement: sql, values: params });
@@ -974,7 +978,6 @@ export class ClientRepository extends BaseRepository<Client, string> {
             this.log.error(`[ClientRepository] Failed to merge local client ${localId} → ${serverId}. ${detail}`, error);
             throw new Error(`Échec fusion client local→serveur: ${detail}`);
         }
-        await this.saveIdMapping(localId, serverId, 'client');
     }
 
     /**

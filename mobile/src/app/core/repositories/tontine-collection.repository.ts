@@ -43,11 +43,11 @@ export class TontineCollectionRepository extends BaseRepository<TontineCollectio
         const result = await this.databaseService.query(
             `SELECT tc.id AS localId
              FROM tontine_collections tc
-             INNER JOIN id_mappings m
-               ON m.localId = tc.id AND m.entityType = 'tontine-collection'
              WHERE tc.isLocal = 1 AND tc.isSync = 0
+               AND tc.serverId IS NOT NULL
                AND EXISTS (
-                 SELECT 1 FROM tontine_collections c2 WHERE c2.id = m.serverId
+                 SELECT 1 FROM tontine_collections c2
+                 WHERE c2.id = CAST(tc.serverId AS TEXT) OR CAST(c2.serverId AS TEXT) = CAST(tc.serverId AS TEXT)
                )`
         );
 

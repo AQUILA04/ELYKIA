@@ -53,4 +53,6 @@ export interface Client {
   pendingRenewal?: boolean;
   activeCycleYear?: number;
   secretaryVerificationStatus?: 'NOT_REQUIRED' | 'PENDING' | 'VERIFIED' | 'REJECTED' | string;
+  creditAssignmentStatus?: 'ACTIVE' | 'INACTIVE' | string | null;
+  tontineAssignmentStatus?: 'ACTIVE' | 'INACTIVE' | string | null;
 }

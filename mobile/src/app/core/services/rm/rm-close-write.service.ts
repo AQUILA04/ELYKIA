@@ -22,8 +22,11 @@ export class RmCloseWriteService {
 
   async closeCredit(request: RmCloseRequest): Promise<RmCloseResult> {
     const op = this.buildOp(request);
+    if (!this.syncV2Bridge) {
+      throw new Error('Le moteur de synchronisation v2 est obligatoire.');
+    }
 
-    if (this.syncV2Bridge?.isV2Available) {
+    if (this.syncV2Bridge) {
       const outcome = await this.syncV2Bridge.enqueueAndTryPush({
         aggregateType: 'RM_CLOSE_CREDIT',
         operation: 'CLOSE',

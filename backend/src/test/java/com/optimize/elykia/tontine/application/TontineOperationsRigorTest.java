@@ -109,6 +109,7 @@ class TontineOperationsRigorTest {
         tontineService.setTontineSettings(settings);
         tontineService.setDeliveryReferenceService(deliveryReferenceService);
         tontineService.setClock(FIXED_CLOCK);
+        tontineService.setPortfolioAccessPort(mock(com.optimize.elykia.client.api.CommercialPortfolioAccessPort.class));
 
         ClassLoaderTemplateResolver resolver = new ClassLoaderTemplateResolver();
         resolver.setPrefix("templates/");

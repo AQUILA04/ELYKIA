@@ -134,6 +134,12 @@ export class InitialLoadingPage implements OnInit, OnDestroy {
         try {
           const summary = await this.syncEngine.ensureInitialized(username);
           progressSub.unsubscribe();
+          if (!summary.success) {
+            await this.presentErrorAlert(
+              summary.errors[0]?.message || 'La synchronisation v2 a échoué. L’initialisation s’arrête.'
+            );
+            return;
+          }
           if (summary.success || summary.errors.length === 0) {
             const commercialReady = await firstValueFrom(this.dataInitService.initializeCommercial());
             if (!commercialReady) {
@@ -171,32 +177,7 @@ export class InitialLoadingPage implements OnInit, OnDestroy {
       }
     }
 
-    if (this.currentStepIndex < this.initSteps.length) {
-      const step = this.initSteps[this.currentStepIndex];
-      this.statusText = step.text;
-      const stepProgress = ((this.currentStepIndex + 1) / this.initSteps.length) * 100;
-      this.progress = stepProgress;
-
-      step.method().pipe(take(1)).subscribe({
-        next: (success: boolean) => {
-          if (success) {
-            this.currentStepIndex++;
-            this.startInitialization();
-          } else {
-            this.log.log(`[InitialLoadingPage] Step failed (returned false): ${step.text}`);
-            console.error(`Initialization failed for step: ${step.text}`);
-            this.presentErrorAlert(`Échec de l'initialisation: ${step.text.replace('...', '')}`);
-          }
-        },
-        error: (err: unknown) => {
-          this.log.error(`[InitialLoadingPage] Step failed with error: ${step.text}`, err);
-          const detail = err instanceof Error ? err.message : this.log.formatError(err);
-          this.presentErrorAlert(`Erreur lors de l'initialisation: ${step.text.replace('...', '')}. Détails: ${detail}`);
-        }
-      });
-    } else {
-      this.completeInitialization();
-    }
+    await this.presentErrorAlert('La synchronisation v2 est obligatoire pour initialiser le téléphone.');
   }
 
   private async presentErrorAlert(message: string) {

@@ -12,6 +12,7 @@ import { TontineMemberRepository } from '../repositories/tontine-member.reposito
 import { TontineCollectionRepository } from '../repositories/tontine-collection.repository';
 import { LoggerService } from './logger.service';
 import { SyncEngineService } from '../sync-v2/sync-engine.service';
+import { requireSyncEngine } from '../sync-v2/require-sync-engine';
 
 export type TontineSocietyShareSource = 'MOBILE_MEMBER' | 'DELIVERY_CREATION' | 'RM_CONTROL';
 export type TontineSocietyShareOutcome = 'ADJUSTED' | 'VALIDATED' | 'REJECTED' | 'RESET';
@@ -118,8 +119,7 @@ export class TontineSocietyShareService {
           lastError: null
         });
         const available = await this.applyLocally({ ...member, societyShareOverride: declared }, session);
-        if (this.syncEngine) {
-          await this.syncEngine.enqueueAfterLocalWrite({
+        await requireSyncEngine(this.syncEngine).enqueueAfterLocalWrite({
             mutation: {
               commercialUsername: member.commercialUsername || '',
               aggregateType: 'TONTINE_MEMBER',
@@ -136,7 +136,6 @@ export class TontineSocietyShareService {
             localResult: { offline: true, message: '', availableContribution: available },
             forceOffline: true
           });
-        }
         return {
           offline: true,
           message: 'Part société enregistrée sur ce téléphone : elle sera envoyée à la prochaine synchronisation.',

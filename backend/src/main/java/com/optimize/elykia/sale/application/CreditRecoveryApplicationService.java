@@ -75,6 +75,12 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
     private CreditEnrichmentService creditEnrichmentService;
     private SaleBiAggregationPort biAggregationService;
     private BusinessMetricsPublisher metricsPublisher;
+    private com.optimize.elykia.client.api.CommercialPortfolioAccessPort portfolioAccessPort;
+
+    @Autowired
+    public void setPortfolioAccessPort(com.optimize.elykia.client.api.CommercialPortfolioAccessPort portfolioAccessPort) {
+        this.portfolioAccessPort = portfolioAccessPort;
+    }
 
     public CreditRecoveryApplicationService(
             CreditTimelineRepository timelineRepository,
@@ -181,6 +187,7 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
             CollectorAudienceSecurity.assertPromoterOwnsCreditCollector(
                     userService.getCurrentUser(), credit.getCommercialUsername());
         }
+        assertPromoterMayRecover(credit);
 
         double reliquatGenerated = command.reliquatGeneratedAmount() != null ? command.reliquatGeneratedAmount() : 0.0;
         double reliquatUsed = command.reliquatUsedAmount() != null ? command.reliquatUsedAmount() : 0.0;
@@ -274,6 +281,7 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
             CollectorAudienceSecurity.assertPromoterOwnsCreditCollector(
                     userService.getCurrentUser(), credit.getCommercialUsername());
         }
+        assertPromoterMayRecover(credit);
 
         double resolvedAmount = item.amount() != null
                 ? item.amount()
@@ -849,6 +857,15 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
             }
         }
         return agencyId;
+    }
+
+    private void assertPromoterMayRecover(Credit credit) {
+        Long clientId = credit.getClient() != null ? credit.getClient().getId() : credit.getClientId();
+        com.optimize.elykia.client.api.CommercialWriteAccess.assertPromoterMayOperate(
+                userService.getCurrentUser(),
+                clientId,
+                com.optimize.elykia.client.api.PortfolioActivityType.CREDIT,
+                portfolioAccessPort);
     }
 
     private static String rootMessage(Throwable e) {

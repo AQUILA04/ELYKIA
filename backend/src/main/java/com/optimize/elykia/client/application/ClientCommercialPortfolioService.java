@@ -83,6 +83,11 @@ public class ClientCommercialPortfolioService implements CommercialPortfolioAcce
                 clientId, commercialUsername, activityType, CommercialAssignmentStatus.ACTIVE)) {
             return true;
         }
+        // Une ligne INACTIVE prime sur la colonne scalaire : consultation seule, pas d'écriture.
+        if (assignmentRepository.existsByClientIdAndCommercialUsernameIgnoreCaseAndActivityTypeAndStatus(
+                clientId, commercialUsername, activityType, CommercialAssignmentStatus.INACTIVE)) {
+            return false;
+        }
         // Repli de compatibilité sur la colonne scalaire de Client si aucune ligne d'affectation n'a encore été créée
         return clientRepository.findById(clientId)
                 .map(client -> commercialUsername.equalsIgnoreCase(scalarCommercial(client, activityType)))

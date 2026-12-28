@@ -109,6 +109,10 @@ class TontineServiceTest {
         service.setDailyTontineReportReconciler(dailyTontineReportReconciler);
         service.setTontineMemberAmountHistoryArchiveRepository(tontineMemberAmountHistoryArchiveRepository);
         service.setProjectedBalanceCalculator(projectedBalanceCalculator);
+        service.setPortfolioAccessPort(mock(com.optimize.elykia.client.api.CommercialPortfolioAccessPort.class));
+        User staff = mock(User.class);
+        org.mockito.Mockito.lenient().when(staff.is("PROMOTER")).thenReturn(false);
+        org.mockito.Mockito.lenient().when(userService.getCurrentUser()).thenReturn(staff);
     }
 
     @Test
@@ -296,6 +300,7 @@ class TontineServiceTest {
         activeSession.setStartDate(LocalDate.of(year, 1, 1));
         activeSession.setEndDate(LocalDate.of(year, 12, 31));
         Client client = new Client();
+        client.setId(9L);
         client.setTontineCollector("COM015");
         client.setFirstname("Client");
         client.setLastname("A1");

@@ -5,6 +5,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.time.Clock;
+import java.time.ZoneId;
 
 /**
  * Horloge de l'application. Le code métier lit la date par cette horloge (`LocalDate.now(clock)`) et non par
@@ -16,6 +17,6 @@ public class TimeConfig {
     @Bean
     @ConditionalOnMissingBean(Clock.class)
     public Clock clock() {
-        return Clock.systemDefaultZone();
+        return Clock.system(ZoneId.of("Africa/Lome"));
     }
 }

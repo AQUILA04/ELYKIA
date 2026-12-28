@@ -23,6 +23,7 @@ import { OnlineFirstWriteCoordinator } from './online-first-write.coordinator';
 import { ReliquatService } from './reliquat.service';
 import { ClientValidationRulesService } from './client-validation-rules.service';
 import { SyncEngineService } from '../sync-v2/sync-engine.service';
+import { requireSyncEngine } from '../sync-v2/require-sync-engine';
 
 export interface ClientInitializationProgress {
   isLoading: boolean;
@@ -326,9 +327,10 @@ export class ClientService {
     }
 
     const { client: newClient, account: newAccount } = await this.buildNewClientAndAccount(clientData, commercialUsername);
-    if (this.syncEngine) {
+    const engine = requireSyncEngine(this.syncEngine);
+    {
       const persisted = await this.persistNewClient(newClient, newAccount, false);
-      const outcome = await this.syncEngine.enqueueAfterLocalWrite({
+      const outcome = await engine.enqueueAfterLocalWrite({
         mutation: {
           commercialUsername,
           aggregateType: 'CLIENT',
@@ -360,7 +362,7 @@ export class ClientService {
       });
 
       // Compte lié au même clientUid permanent (zéro id_mappings)
-      await this.syncEngine.enqueueAfterLocalWrite({
+      await engine.enqueueAfterLocalWrite({
         mutation: {
           commercialUsername,
           aggregateType: 'ACCOUNT',
@@ -380,7 +382,7 @@ export class ClientService {
 
       // Photos découplées dans media_outbox
       if (persisted.client.profilPhoto) {
-        await this.syncEngine.enqueueClientMedia({
+        await engine.enqueueClientMedia({
           entityUid: persisted.client.id,
           fieldName: 'profilPhoto',
           localFilePath: persisted.client.profilPhoto,
@@ -390,7 +392,7 @@ export class ClientService {
         });
       }
       if (persisted.client.cardPhoto) {
-        await this.syncEngine.enqueueClientMedia({
+        await engine.enqueueClientMedia({
           entityUid: persisted.client.id,
           fieldName: 'cardPhoto',
           localFilePath: persisted.client.cardPhoto,
@@ -402,14 +404,6 @@ export class ClientService {
 
       return outcome.data;
     }
-
-    const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
-      entityLabel: 'client',
-      forceOffline,
-      saveOffline: () => this.persistNewClient(newClient, newAccount, false),
-      saveOnline: () => this.persistNewClient(newClient, newAccount, true)
-    });
-    return writeResult.data;
   }
 
   private async buildNewClientAndAccount(
@@ -714,13 +708,26 @@ export class ClientService {
       throw new Error('Client not found');
     }
 
-    const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
-      entityLabel: 'account-balance',
-      forceOffline,
-      saveOffline: () => this.persistClientBalance(client, balance, false),
-      saveOnline: () => this.persistClientBalance(client, balance, true)
+    const engine = requireSyncEngine(this.syncEngine);
+    const account = await this.persistClientBalance(client, balance, false);
+    const outcome = await engine.enqueueAfterLocalWrite({
+      mutation: {
+        commercialUsername: this.commercialUsername || client.commercial || '',
+        aggregateType: 'ACCOUNT',
+        aggregateUid: account.id,
+        operation: account.isLocal && !account.isSync ? 'CREATE' : 'UPDATE',
+        dependsOnUid: client.id,
+        payload: {
+          clientUid: client.id,
+          accountNumber: account.accountNumber,
+          accountBalance: account.accountBalance ?? 0,
+          status: account.status ?? 'ACTIF'
+        }
+      },
+      localResult: account,
+      forceOffline
     });
-    return writeResult.data;
+    return outcome.data;
   }
 
   private async persistClientBalance(client: Client, balance: number, online: boolean): Promise<Account> {
@@ -774,7 +781,8 @@ export class ClientService {
   }
 
   async updateClient(client: Client, forceOffline = false): Promise<Client> {
-    if (this.syncEngine) {
+    const engine = requireSyncEngine(this.syncEngine);
+    {
       const previous = await this.clientRepository.findById(client.id);
       const mergeableKeys: Array<keyof Client> = [
         'firstname', 'lastname', 'address', 'phone', 'cardID', 'cardType',
@@ -799,7 +807,7 @@ export class ClientService {
           `UPDATE clients SET dirtyFields = ?, syncState = 'DIRTY_UPDATE' WHERE id = ?`,
           [JSON.stringify(dirtyFields), persisted.id]
         );
-        const outcome = await this.syncEngine.enqueueAfterLocalWrite({
+        const outcome = await engine.enqueueAfterLocalWrite({
           mutation: {
             commercialUsername: this.commercialUsername || client.commercial || '',
             aggregateType: 'CLIENT',
@@ -816,19 +824,6 @@ export class ClientService {
       }
       return persisted;
     }
-
-    const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
-      entityLabel: 'client-info',
-      forceOffline,
-      saveOffline: () => this.clientRepository.updateClient(client),
-      saveOnline: async () => {
-        await this.clientSyncService.postUpdateClientInfo(client);
-        const persisted = await this.clientRepository.updateClient(client);
-        await this.clientRepository.markAsInfoSynced(persisted.id);
-        return persisted;
-      }
-    });
-    return writeResult.data;
   }
 
   /**
@@ -850,10 +845,11 @@ export class ClientService {
       activeCycleYear
     };
 
-    if (this.syncEngine) {
+    const engine = requireSyncEngine(this.syncEngine);
+    {
       const offlineClient: Client = { ...prepared, pendingRenewal: true, updatedInfo: true };
       const persisted = await this.clientRepository.updateClient(offlineClient);
-      const outcome = await this.syncEngine.enqueueAfterLocalWrite({
+      const outcome = await engine.enqueueAfterLocalWrite({
         mutation: {
           commercialUsername: this.commercialUsername || prepared.commercial || '',
           aggregateType: 'CLIENT',
@@ -889,31 +885,6 @@ export class ClientService {
       }
       return outcome.data;
     }
-
-    const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
-      entityLabel: 'client-renewal',
-      forceOffline,
-      saveOffline: async () => {
-        const offlineClient: Client = {
-          ...prepared,
-          pendingRenewal: true,
-          updatedInfo: true
-        };
-        return this.clientRepository.updateClient(offlineClient);
-      },
-      saveOnline: async () => {
-        await this.clientSyncService.postRenewClient(prepared);
-        const onlineClient: Client = {
-          ...prepared,
-          pendingRenewal: false,
-          updatedInfo: false
-        };
-        const persisted = await this.clientRepository.updateClient(onlineClient);
-        await this.clientRepository.markRenewalSynced(persisted.id, activeCycleYear);
-        return (await this.clientRepository.findById(persisted.id)) || persisted;
-      }
-    });
-    return writeResult.data;
   }
 
   /**
@@ -958,9 +929,10 @@ export class ClientService {
     longitude: number,
     forceOffline = false
   ): Promise<Client> {
-    if (this.syncEngine) {
+    const engine = requireSyncEngine(this.syncEngine);
+    {
       const persisted = await this.clientRepository.updateLocation(id, latitude, longitude);
-      const outcome = await this.syncEngine.enqueueAfterLocalWrite({
+      const outcome = await engine.enqueueAfterLocalWrite({
         mutation: {
           commercialUsername: this.commercialUsername || persisted.commercial || '',
           aggregateType: 'CLIENT',
@@ -974,24 +946,6 @@ export class ClientService {
       });
       return outcome.data;
     }
-
-    const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
-      entityLabel: 'client-location',
-      forceOffline,
-      saveOffline: () => this.clientRepository.updateLocation(id, latitude, longitude),
-      saveOnline: async () => {
-        const existing = await this.clientRepository.findById(id);
-        if (!existing) {
-          throw new Error('Client not found');
-        }
-        const toSync: Client = { ...existing, latitude, longitude };
-        await this.clientSyncService.postUpdateClientLocation(toSync);
-        const client = await this.clientRepository.updateLocation(id, latitude, longitude);
-        await this.clientRepository.markAsLocationSynced(client.id);
-        return client;
-      }
-    });
-    return writeResult.data;
   }
 
   async updateClientPhotosAndInfo(data: {
@@ -1003,11 +957,12 @@ export class ClientService {
     profilPhotoUrl?: string | null;
     cardPhotoUrl?: string | null;
   }, forceOffline = false): Promise<Client> {
-    if (this.syncEngine) {
+    const engine = requireSyncEngine(this.syncEngine);
+    {
       const previous = await this.clientRepository.findById(data.clientId);
       const persisted = await this.clientRepository.updatePhotosAndInfo(data);
       const commercialUsername = this.commercialUsername || persisted.commercial || '';
-      const outcome = await this.syncEngine.enqueueAfterLocalWrite({
+      const outcome = await engine.enqueueAfterLocalWrite({
         mutation: {
           commercialUsername,
           aggregateType: 'CLIENT',
@@ -1024,7 +979,7 @@ export class ClientService {
         forceOffline
       });
       if (data.profilPhoto) {
-        await this.syncEngine.enqueueClientMedia({
+        await engine.enqueueClientMedia({
           entityUid: persisted.id,
           fieldName: 'profilPhoto',
           localFilePath: data.profilPhoto,
@@ -1034,7 +989,7 @@ export class ClientService {
         });
       }
       if (data.cardPhoto) {
-        await this.syncEngine.enqueueClientMedia({
+        await engine.enqueueClientMedia({
           entityUid: persisted.id,
           fieldName: 'cardPhoto',
           localFilePath: data.cardPhoto,
@@ -1045,32 +1000,6 @@ export class ClientService {
       }
       return outcome.data;
     }
-
-    const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
-      entityLabel: 'client-photos',
-      forceOffline,
-      saveOffline: () => this.clientRepository.updatePhotosAndInfo(data),
-      saveOnline: async () => {
-        const existing = await this.clientRepository.findById(data.clientId);
-        if (!existing) {
-          throw new Error('Client not found');
-        }
-        const toSync: Client = {
-          ...existing,
-          cardType: data.cardType,
-          cardID: data.cardID,
-          profilPhoto: data.profilPhoto ?? existing.profilPhoto,
-          cardPhoto: data.cardPhoto ?? existing.cardPhoto
-        };
-        // Card info online; photos stay best-effort (non-blocking)
-        await this.clientSyncService.postUpdateClientInfo(toSync);
-        const client = await this.clientRepository.updatePhotosAndInfo(data);
-        await this.clientRepository.markAsInfoSynced(client.id);
-        void this.tryUploadClientPhotos(client);
-        return client;
-      }
-    });
-    return writeResult.data;
   }
 
   private async tryUploadClientPhotos(client: Client): Promise<void> {

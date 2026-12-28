@@ -1,4 +1,4 @@
-import { Injectable, Optional } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, from, of } from 'rxjs';
 import { switchMap, tap, catchError, map } from 'rxjs/operators';
@@ -23,6 +23,8 @@ import { AmountConfirmationService } from '../../features/amount-confirmation/am
 import { OrderSyncService } from './sync/order-sync.service';
 import { OnlineFirstWriteCoordinator } from './online-first-write.coordinator';
 import { SyncEngineService } from '../sync-v2/sync-engine.service';
+import { FieldOperationGuardService } from './field-operation-guard.service';
+import { requireSyncEngine } from '../sync-v2/require-sync-engine';
 
 interface CreateOrderData {
   clientId: string;
@@ -51,7 +53,8 @@ export class OrderService {
     private amountConfirmation: AmountConfirmationService,
     private orderSyncService: OrderSyncService,
     private onlineFirstWriteCoordinator: OnlineFirstWriteCoordinator,
-    @Optional() private syncEngine?: SyncEngineService
+    private syncEngine: SyncEngineService,
+    private fieldGuard: FieldOperationGuardService
   ) {
     this.store.select(selectAuthUser).subscribe(user => {
       this.commercialUsername = user?.username;
@@ -160,6 +163,7 @@ export class OrderService {
     if (!this.commercialUsername) {
       throw new Error('Commercial user not identified.');
     }
+    await this.fieldGuard.assertClientWritable(orderData.clientId, 'CREDIT');
 
     // Consentement journalier
     await this.dailyConsentGuard.requireDailyConsent();
@@ -225,9 +229,10 @@ export class OrderService {
     order.operationConsentCode = this.dailyConsentState.getActiveConsentCode() ?? undefined;
 
     const { forceOffline } = orderData;
-    if (this.syncEngine) {
+    const engine = requireSyncEngine(this.syncEngine);
+    {
       const localOrder = await this.persistOrder(order, orderItems, orderData, false);
-      const outcome = await this.syncEngine.enqueueAfterLocalWrite({
+      const outcome = await engine.enqueueAfterLocalWrite({
         mutation: {
           commercialUsername: this.commercialUsername || order.commercialId || '',
           aggregateType: 'ORDER',
@@ -253,15 +258,6 @@ export class OrderService {
         ? { ...outcome.data, isLocal: false, isSync: true }
         : outcome.data;
     }
-
-    const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
-      entityLabel: 'order',
-      forceOffline,
-      saveOffline: () => this.persistOrder(order, orderItems, orderData, false),
-      saveOnline: () => this.persistOrder(order, orderItems, orderData, true)
-    });
-
-    return writeResult.data;
   }
 
   private async persistOrder(

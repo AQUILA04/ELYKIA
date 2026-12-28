@@ -73,33 +73,32 @@ export abstract class BaseRepository<T, ID> implements Repository<T, ID> {
     // ==================== SYNC HELPER METHODS ====================
 
     /**
-     * Get server ID for a local ID from id_mappings table
+     * Identifiant serveur d'une ligne locale. Plus de table id_mappings :
+     * l'identité v2 est le sync_uid, et serverId est une colonne secondaire.
+     * @deprecated Conservé pour les anciens services v1, qui ne sont plus le chemin d'écriture.
      */
-    async getServerId(localId: string, entityType: string): Promise<string | null> {
+    async getServerId(localId: string, _entityType: string): Promise<string | null> {
         if (!localId) return null;
-        const result = await this.databaseService.query(
-            'SELECT serverId FROM id_mappings WHERE localId = ? AND entityType = ?',
-            [localId, entityType]
-        );
-        if (result?.values && result.values.length > 0) {
-            return result.values[0].serverId;
-        }
-        // FALLBACK : si l'ID est déjà numérique, c'est un ID serveur direct
-        // (entité reçue du serveur, pas de mapping nécessaire)
         if (/^\d+$/.test(localId)) {
             return localId;
         }
-        return null;
+        try {
+            const result = await this.databaseService.query(
+                `SELECT serverId FROM ${this.tableName} WHERE id = ? LIMIT 1`,
+                [localId]
+            );
+            const serverId = result?.values?.[0]?.serverId;
+            return serverId != null && String(serverId).length > 0 ? String(serverId) : null;
+        } catch {
+            return null;
+        }
     }
 
     /**
-     * Save or update ID mapping
+     * @deprecated Plus d'écriture dans id_mappings. L'ACK v2 pose serverId sur la ligne.
      */
-    async saveIdMapping(localId: string, serverId: string, entityType: string): Promise<void> {
-        await this.databaseService.execute(
-            `INSERT OR REPLACE INTO id_mappings (localId, serverId, entityType, syncDate) VALUES (?, ?, ?, ?)`,
-            [localId, serverId, entityType, new Date().toISOString()]
-        );
+    async saveIdMapping(_localId: string, _serverId: string, _entityType: string): Promise<void> {
+        throw new Error('id_mappings n’existe plus. L’identité v2 est le sync_uid ; l’ACK pose serverId sur la ligne.');
     }
 
     /**

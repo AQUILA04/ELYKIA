@@ -41,8 +41,11 @@ export class RmCollectorAssignWriteService {
     }
 
     const op = this.buildOp(request, collector, tontineCollector);
+    if (!this.syncV2Bridge) {
+      throw new Error('Le moteur de synchronisation v2 est obligatoire.');
+    }
 
-    if (this.syncV2Bridge?.isV2Available) {
+    if (this.syncV2Bridge) {
       const outcome = await this.syncV2Bridge.enqueueAndTryPush({
         aggregateType: 'RM_COLLECTOR_ASSIGN',
         operation: 'ASSIGN',

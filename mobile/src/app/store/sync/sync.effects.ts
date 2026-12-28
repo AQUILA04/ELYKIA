@@ -62,6 +62,8 @@ import { TontineDeliverySyncService } from '../../core/services/sync/tontine-del
 import { Page } from '../../core/repositories/repository.interface';
 import { DateFilter } from '../../core/models/date-filter.model';
 import { SyncConsentCancelledError } from '../../core/sync-consent/sync-consent.errors';
+import { SyncEngineService } from '../../core/sync-v2/sync-engine.service';
+import { requireSyncEngine } from '../../core/sync-v2/require-sync-engine';
 
 @Injectable()
 export class SyncEffects {
@@ -100,7 +102,8 @@ export class SyncEffects {
     private readonly recSync: RecoverySyncService,
     private readonly tmSync: TontineMemberSyncService,
     private readonly tcSync: TontineCollectionSyncService,
-    private readonly tdSync: TontineDeliverySyncService
+    private readonly tdSync: TontineDeliverySyncService,
+    private readonly syncEngine: SyncEngineService
   ) { }
 
   // ==================== EFFETS SYNCHRONISATION AUTOMATIQUE ====================
@@ -388,7 +391,7 @@ export class SyncEffects {
         else if (entityType === 'tontine-deliveries' || entityType === 'tontine-delivery') { service = this.tdSync; singularEntityType = 'tontine-delivery'; }
         else { return of(SyncActions.manualSyncFailure({ entityType, error: 'Unknown entity type' })); }
 
-        return from(this.performBatchSync(service, selectedIds, singularEntityType)).pipe(
+        return from(this.performV2Sync()).pipe(
           map(({ successCount, errorCount }) =>
             SyncActions.manualSyncSuccess({ entityType, successCount, errorCount })
           ),
@@ -416,7 +419,7 @@ export class SyncEffects {
         else if (entityType === 'tontine-delivery') service = this.tdSync;
         else return of(SyncActions.syncSingleEntityFailure({ entityType, entityId, error: 'Unknown entity type' }));
 
-        return from(this.performSingleSync(service, entityId, entityType)).pipe(
+        return from(this.performV2Sync()).pipe(
           map(() =>
             SyncActions.syncSingleEntitySuccess({ entityType, entityId })
           ),
@@ -648,6 +651,14 @@ export class SyncEffects {
     }
 
     return { successCount, errorCount };
+  }
+
+  private async performV2Sync(): Promise<{ successCount: number; errorCount: number }> {
+    const summary = await requireSyncEngine(this.syncEngine).syncNow({ reason: 'manual-or-single' });
+    return {
+      successCount: summary.pushedApplied + summary.pulledUpserts,
+      errorCount: summary.pushedRejected + summary.errors.length
+    };
   }
 
   private async performSingleSync(service: any, entityId: string, entityType: string): Promise<void> {

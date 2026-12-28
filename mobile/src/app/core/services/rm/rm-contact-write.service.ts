@@ -22,8 +22,11 @@ export class RmContactWriteService {
   async updateContact(request: RmContactUpdateRequest): Promise<RmContactUpdateResult> {
     const patch = this.buildPatch(request);
     const localClient = this.mergeLocalClient(request);
+    if (!this.syncV2Bridge) {
+      throw new Error('Le moteur de synchronisation v2 est obligatoire.');
+    }
 
-    if (this.syncV2Bridge?.isV2Available) {
+    if (this.syncV2Bridge) {
       const outcome = await this.syncV2Bridge.enqueueAndTryPush<RmPackClient>({
         aggregateType: 'RM_CLIENT_CONTACT',
         operation: 'UPDATE',

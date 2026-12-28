@@ -17,6 +17,8 @@ import { firstValueFrom } from 'rxjs';
 import { LoggerService } from './logger.service';
 import { tontineLog, tontineLogError } from '../utils/tontine-flow-log';
 import { SyncEngineService } from '../sync-v2/sync-engine.service';
+import { requireSyncEngine } from '../sync-v2/require-sync-engine';
+import { FieldOperationGuardService } from './field-operation-guard.service';
 
 export interface CreateTontineDeliveryParams {
   delivery: TontineDelivery;
@@ -49,13 +51,18 @@ export class TontineWriteService {
     private readonly tontineService: TontineService,
     private readonly databaseService: DatabaseService,
     private readonly logger: LoggerService,
-    @Optional() private readonly syncEngine?: SyncEngineService
+    private readonly syncEngine: SyncEngineService,
+    private readonly fieldGuard: FieldOperationGuardService
   ) {}
 
   async registerMember(member: TontineMember, forceOffline = false): Promise<TontineMember> {
-    if (this.syncEngine?.isV2Available) {
+    const engine = requireSyncEngine(this.syncEngine);
+    if (member.clientId) {
+      await this.fieldGuard.assertClientWritable(member.clientId, 'TONTINE');
+    }
+    {
       const localMember = await this.persistMember(member, false, false);
-      const outcome = await this.syncEngine.enqueueAfterLocalWrite({
+      const outcome = await engine.enqueueAfterLocalWrite({
         mutation: {
           commercialUsername: localMember.commercialUsername || '',
           aggregateType: 'TONTINE_MEMBER',
@@ -80,20 +87,13 @@ export class TontineWriteService {
         ? { ...outcome.data, isLocal: false, isSync: true }
         : outcome.data;
     }
-
-    const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
-      entityLabel: 'tontine-member',
-      forceOffline,
-      saveOffline: () => this.persistMember(member, false, false),
-      saveOnline: () => this.persistMember(member, true, false)
-    });
-    return writeResult.data;
   }
 
   async updateMember(member: TontineMember, forceOffline = false): Promise<TontineMember> {
-    if (this.syncEngine?.isV2Available) {
+    const engine = requireSyncEngine(this.syncEngine);
+    {
       const localMember = await this.persistMember(member, false, true);
-      const outcome = await this.syncEngine.enqueueAfterLocalWrite({
+      const outcome = await engine.enqueueAfterLocalWrite({
         mutation: {
           commercialUsername: localMember.commercialUsername || '',
           aggregateType: 'TONTINE_MEMBER',
@@ -115,20 +115,19 @@ export class TontineWriteService {
       });
       return outcome.data;
     }
-
-    const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
-      entityLabel: 'tontine-member',
-      forceOffline,
-      saveOffline: () => this.persistMember(member, false, true),
-      saveOnline: () => this.persistMember(member, true, true)
-    });
-    return writeResult.data;
   }
 
   async recordCollection(collection: TontineCollection, forceOffline = false): Promise<TontineCollection> {
-    if (this.syncEngine?.isV2Available) {
+    const engine = requireSyncEngine(this.syncEngine);
+    if (collection.tontineMemberId) {
+      const member = await this.memberRepository.findById(collection.tontineMemberId);
+      if (member?.clientId) {
+        await this.fieldGuard.assertClientWritable(member.clientId, 'TONTINE');
+      }
+    }
+    {
       const localCol = await this.persistCollection(collection, false);
-      const outcome = await this.syncEngine.enqueueAfterLocalWrite({
+      const outcome = await engine.enqueueAfterLocalWrite({
         mutation: {
           commercialUsername: localCol.commercialUsername || '',
           aggregateType: 'TONTINE_COLLECTION',
@@ -156,17 +155,13 @@ export class TontineWriteService {
         ? { ...outcome.data, isLocal: false, isSync: true }
         : outcome.data;
     }
-
-    const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
-      entityLabel: 'tontine-collection',
-      forceOffline,
-      saveOffline: () => this.persistCollection(collection, false),
-      saveOnline: () => this.persistCollection(collection, true)
-    });
-    return writeResult.data;
   }
 
   async createDelivery(params: CreateTontineDeliveryParams, forceOffline = false): Promise<TontineDelivery> {
+    const engine = requireSyncEngine(this.syncEngine);
+    if (params.member?.clientId) {
+      await this.fieldGuard.assertClientWritable(params.member.clientId, 'TONTINE');
+    }
     const kind = params.delivery.status === 'DELIVERED' ? 'livraison directe' : 'commande';
     const startedAt = Date.now();
     tontineLog(this.logger, `${kind} : enregistrement`, {
@@ -177,9 +172,9 @@ export class TontineWriteService {
       forceOffline
     });
     try {
-      if (this.syncEngine?.isV2Available) {
+      {
         const localDelivery = await this.persistDelivery(params, false);
-        const outcome = await this.syncEngine.enqueueAfterLocalWrite({
+        const outcome = await engine.enqueueAfterLocalWrite({
           mutation: {
             commercialUsername: localDelivery.commercialUsername || '',
             aggregateType: 'TONTINE_DELIVERY',
@@ -206,26 +201,18 @@ export class TontineWriteService {
           localResult: localDelivery,
           forceOffline
         });
+        tontineLog(this.logger, `${kind} : enregistrée`, {
+          mode: outcome.mode,
+          id: outcome.data.id,
+          status: outcome.data.status,
+          total: outcome.data.totalAmount,
+          mergedIntoExisting: outcome.data.mergedIntoExisting === true,
+          ms: Date.now() - startedAt
+        });
         return outcome.mode === 'online'
           ? { ...outcome.data, isLocal: false, isSync: true }
           : outcome.data;
       }
-
-      const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
-        entityLabel: 'tontine-delivery',
-        forceOffline,
-        saveOffline: () => this.persistDelivery(params, false),
-        saveOnline: () => this.persistDelivery(params, true)
-      });
-      tontineLog(this.logger, `${kind} : enregistrée`, {
-        mode: writeResult.mode,
-        id: writeResult.data.id,
-        status: writeResult.data.status,
-        total: writeResult.data.totalAmount,
-        mergedIntoExisting: writeResult.data.mergedIntoExisting === true,
-        ms: Date.now() - startedAt
-      });
-      return writeResult.data;
     } catch (error) {
       tontineLogError(this.logger, `${kind} : échec`, error, { deliveryId: params.delivery.id, ms: Date.now() - startedAt });
       throw error;
@@ -246,9 +233,13 @@ export class TontineWriteService {
       forceOffline
     });
     try {
-      if (this.syncEngine?.isV2Available) {
+      const engine = requireSyncEngine(this.syncEngine);
+      if (params.member?.clientId) {
+        await this.fieldGuard.assertClientWritable(params.member.clientId, 'TONTINE');
+      }
+      {
         const localDelivery = await this.persistMarkDelivered(params, false);
-        const outcome = await this.syncEngine.enqueueAfterLocalWrite({
+        const outcome = await engine.enqueueAfterLocalWrite({
           mutation: {
             commercialUsername: localDelivery.commercialUsername || '',
             aggregateType: 'TONTINE_DELIVERY',
@@ -263,23 +254,15 @@ export class TontineWriteService {
           localResult: localDelivery,
           forceOffline
         });
+        tontineLog(this.logger, 'remise : enregistrée', {
+          mode: outcome.mode,
+          id: outcome.data.id,
+          needsDeliverSync: outcome.data.needsDeliverSync === true,
+          needsItemsSync: outcome.data.needsItemsSync === true,
+          ms: Date.now() - startedAt
+        });
         return outcome.data;
       }
-
-      const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
-        entityLabel: 'tontine-delivery-deliver',
-        forceOffline,
-        saveOffline: () => this.persistMarkDelivered(params, false),
-        saveOnline: () => this.persistMarkDelivered(params, true)
-      });
-      tontineLog(this.logger, 'remise : enregistrée', {
-        mode: writeResult.mode,
-        id: writeResult.data.id,
-        needsDeliverSync: writeResult.data.needsDeliverSync === true,
-        needsItemsSync: writeResult.data.needsItemsSync === true,
-        ms: Date.now() - startedAt
-      });
-      return writeResult.data;
     } catch (error) {
       tontineLogError(this.logger, 'remise : échec', error, { deliveryId: params.delivery.id, ms: Date.now() - startedAt });
       throw error;
@@ -308,7 +291,6 @@ export class TontineWriteService {
 
       const response = await this.memberSyncService.postCreateMember(persisted);
       const serverId = response.id.toString();
-      await this.memberRepository.saveIdMapping(persisted.id, serverId, 'tontine-member');
       persisted = {
         ...persisted,
         id: serverId,
@@ -340,7 +322,6 @@ export class TontineWriteService {
       const response = await this.collectionSyncService.postCreateCollection(persisted);
       const serverId = response.id.toString();
       const localId = persisted.id;
-      await this.collectionRepository.saveIdMapping(localId, serverId, 'tontine-collection');
       persisted = {
         ...persisted,
         id: serverId,
@@ -450,7 +431,6 @@ export class TontineWriteService {
       }
       const serverId = response.id.toString();
       const localId = persistedDelivery.id;
-      await this.deliveryRepository.saveIdMapping(localId, serverId, 'tontine-delivery');
       const serverStatus = (response.deliveryStatus || response.status || delivery.status) as TontineDelivery['status'];
       persistedDelivery = {
         ...persistedDelivery,
@@ -534,16 +514,13 @@ export class TontineWriteService {
           isLocal: false,
           syncDate: new Date().toISOString()
         };
-        if (delivery.id !== serverId) {
-          await this.deliveryRepository.saveIdMapping(delivery.id, serverId, 'tontine-delivery');
-        }
+        // Identité v2 : sync_uid inchangé, serverId posé sur la ligne.
       } else {
         const response = await this.deliverySyncService.postCreateDelivery(
           { ...persisted, status: 'DELIVERED' },
           delivery.items || await this.deliveryRepository.getItems(delivery.id)
         );
         const serverId = response.id.toString();
-        await this.deliveryRepository.saveIdMapping(delivery.id, serverId, 'tontine-delivery');
         persisted = {
           ...persisted,
           id: serverId,
@@ -638,28 +615,34 @@ export class TontineWriteService {
       return { total: localTotal, savedOffline: true };
     }
 
-    const result = await this.onlineFirstWriteCoordinator.executeWrite({
-      entityLabel: 'tontine-delivery-items',
-      forceOffline,
-      saveOnline: async () => {
-        const response = await this.deliverySyncService.postReplaceItems(serverId, kept, options);
-        const total = response.totalAmount ?? localTotal;
-        await this.deliveryRepository.replaceItems(delivery.id, kept, total, planned);
-        await this.deliveryRepository.markItemsSynced(delivery.id);
-        return total;
+    const engine = requireSyncEngine(this.syncEngine);
+    await this.deliveryRepository.replaceItems(delivery.id, kept, localTotal, planned);
+    const outcome = await engine.enqueueAfterLocalWrite({
+      mutation: {
+        commercialUsername: delivery.commercialUsername || '',
+        aggregateType: 'TONTINE_DELIVERY',
+        aggregateUid: delivery.id,
+        operation: 'REPLACE_ITEMS',
+        dependsOnUid: delivery.tontineMemberId,
+        payload: {
+          items: kept.map(item => ({
+            articleUid: item.articleId,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            substitutedFromArticleId: item.substitutedFromArticleId ?? null
+          })),
+          plannedDeliveryDate: planned?.plannedDeliveryDate ?? delivery.plannedDeliveryDate ?? null
+        }
       },
-      saveOffline: async () => {
-        await this.deliveryRepository.replaceItems(delivery.id, kept, localTotal, planned);
-        await this.deliveryRepository.markItemsPending(delivery.id);
-        return localTotal;
-      }
+      localResult: localTotal,
+      forceOffline
     });
     tontineLog(this.logger, 'modification des articles : enregistrée', {
       deliveryId: delivery.id,
-      mode: result.mode,
-      total: result.data
+      mode: outcome.mode,
+      total: outcome.data
     });
-    return { total: result.data, savedOffline: result.mode === 'offline' };
+    return { total: outcome.data, savedOffline: outcome.mode === 'offline' };
   }
 
   /** Envoie les articles modifiés hors ligne, avant une remise en ligne. Renvoie true s'ils sont partis. */
@@ -669,8 +652,26 @@ export class TontineWriteService {
     }
     const stored = await this.deliveryRepository.findById(delivery.id);
     const items = await this.deliveryRepository.getItems(delivery.id);
-    await this.deliverySyncService.postReplaceItems(serverId, items, {
-      plannedDeliveryDate: delivery.plannedDeliveryDate ?? stored?.plannedDeliveryDate ?? null
+    const engine = requireSyncEngine(this.syncEngine);
+    await engine.enqueueAfterLocalWrite({
+      mutation: {
+        commercialUsername: delivery.commercialUsername || stored?.commercialUsername || '',
+        aggregateType: 'TONTINE_DELIVERY',
+        aggregateUid: delivery.id,
+        operation: 'REPLACE_ITEMS',
+        dependsOnUid: delivery.tontineMemberId,
+        payload: {
+          items: items.map(item => ({
+            articleUid: item.articleId,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            substitutedFromArticleId: item.substitutedFromArticleId ?? null
+          })),
+          plannedDeliveryDate: delivery.plannedDeliveryDate ?? stored?.plannedDeliveryDate ?? null
+        }
+      },
+      localResult: true,
+      forceOffline: false
     });
     await this.deliveryRepository.markItemsSynced(delivery.id);
     return true;

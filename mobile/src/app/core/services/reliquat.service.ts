@@ -11,6 +11,7 @@ import { DatabaseService } from './database.service';
 import { ApiResponse } from '../../models/api-response.model';
 import { generateUuidV7 } from '../sync-v2/uid.util';
 import { SyncEngineService } from '../sync-v2/sync-engine.service';
+import { requireSyncEngine } from '../sync-v2/require-sync-engine';
 
 export interface ReliquatAccountingEntry {
   clientId: string;
@@ -115,14 +116,13 @@ export class ReliquatService {
 
     try {
       const mappingResult = await this.dbService.query(
-        'SELECT localId FROM id_mappings WHERE serverId = ? AND entityType = ?',
-        [serverId, 'client']
+        'SELECT id FROM clients WHERE CAST(serverId AS TEXT) = ? OR id = ? LIMIT 1',
+        [serverId, serverId]
       );
       if (mappingResult?.values?.length) {
-        const row = mappingResult.values[0] as { localId?: string; LOCALID?: string };
-        const mappedId = row.localId ?? row.LOCALID;
-        if (mappedId) {
-          return mappedId;
+        const row = mappingResult.values[0] as { id?: string };
+        if (row.id) {
+          return String(row.id);
         }
       }
     } catch {
@@ -204,8 +204,8 @@ export class ReliquatService {
     }
 
     await this.reliquatRepository.upsert(reliquat);
-    if (!markSynced && this.syncEngine && amount > 0) {
-      await this.syncEngine.enqueueAfterLocalWrite({
+    if (!markSynced && amount > 0) {
+      await requireSyncEngine(this.syncEngine).enqueueAfterLocalWrite({
         mutation: {
           commercialUsername: commercialId,
           aggregateType: 'RELIQUAT',
@@ -249,8 +249,8 @@ export class ReliquatService {
     }
 
     await this.reliquatRepository.upsert(reliquat);
-    if (!markSynced && this.syncEngine && amount > 0) {
-      await this.syncEngine.enqueueAfterLocalWrite({
+    if (!markSynced && amount > 0) {
+      await requireSyncEngine(this.syncEngine).enqueueAfterLocalWrite({
         mutation: {
           commercialUsername: reliquat.commercialId,
           aggregateType: 'RELIQUAT',

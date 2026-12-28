@@ -239,7 +239,17 @@ public class MobileSyncHydratorService {
                        c.profil_photo_url, c.card_photo_url, c.profil_photo_thumb_url, c.card_photo_thumb_url,
                        c.activation_status, c.captured_at, c.last_renewed_at,
                        c.phone_verified_with_client, c.active_cycle_year,
-                       c.secretary_verification_status, c.date_reg
+                       c.secretary_verification_status, c.date_reg,
+                       (SELECT cca.status FROM public.client_commercial_assignment cca
+                         WHERE cca.client_id = c.id
+                           AND lower(cca.commercial_username) = lower(:commercialUsername)
+                           AND cca.activity_type = 'CREDIT'
+                         LIMIT 1) AS credit_assignment_status,
+                       (SELECT cca.status FROM public.client_commercial_assignment cca
+                         WHERE cca.client_id = c.id
+                           AND lower(cca.commercial_username) = lower(:commercialUsername)
+                           AND cca.activity_type = 'TONTINE'
+                         LIMIT 1) AS tontine_assignment_status
                 FROM public.client c
                 WHERE upper(COALESCE(c.visibility, 'ENABLED')) <> 'DELETED'
                   AND upper(COALESCE(c.activation_status, 'ACTIVE')) <> 'ARCHIVED'
@@ -249,8 +259,8 @@ public class MobileSyncHydratorService {
                       OR EXISTS (
                           SELECT 1 FROM public.client_commercial_assignment cca
                           WHERE cca.client_id = c.id
-                            AND cca.commercial_username = :commercialUsername
-                            AND cca.status = 'ACTIVE'
+                            AND lower(cca.commercial_username) = lower(:commercialUsername)
+                            AND cca.status IN ('ACTIVE', 'INACTIVE')
                       )
                   )
                 """ + filter + " ORDER BY c.id ASC LIMIT :limit")
@@ -297,6 +307,8 @@ public class MobileSyncHydratorService {
             payload.put("activeCycleYear", rs.getObject("active_cycle_year"));
             payload.put("secretaryVerificationStatus", rs.getString("secretary_verification_status"));
             payload.put("createdAt", toIso(rs.getTimestamp("date_reg")));
+            payload.put("creditAssignmentStatus", rs.getString("credit_assignment_status"));
+            payload.put("tontineAssignmentStatus", rs.getString("tontine_assignment_status"));
             return new SyncRecord(SyncEntityType.CLIENT.name(), rs.getObject("sync_uid", UUID.class), rs.getLong("id"), seq, payload);
         }).list();
     }

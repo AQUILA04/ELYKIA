@@ -114,11 +114,12 @@ export class DatabaseService {
     await this.ensureTontineSessionColumns();
     await this.ensureSyncV2Columns();
     await this.ensureG1bColumns();
+    await this.ensureL3Columns();
 
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 54; // v54 : conditionnement article et référence de commande du complément
+    const targetVersion = 55; // v55 : statuts d'affectation client et retrait de id_mappings
     const dbVersion = currentVersion.version ?? 2;
 
     console.log('=== DATABASE VERSION CHECK ===');
@@ -325,7 +326,9 @@ export class DatabaseService {
             phoneVerifiedWithClient INTEGER DEFAULT 0,
             pendingRenewal INTEGER DEFAULT 0,
             activeCycleYear INTEGER,
-            secretaryVerificationStatus TEXT DEFAULT 'NOT_REQUIRED'
+            secretaryVerificationStatus TEXT DEFAULT 'NOT_REQUIRED',
+            creditAssignmentStatus TEXT,
+            tontineAssignmentStatus TEXT
         );
 
         -- Cache local des règles de validation client (RG-03, hors ligne)
@@ -534,15 +537,6 @@ export class DatabaseService {
             isSync BOOLEAN DEFAULT 0,
             isLocal BOOLEAN DEFAULT 0
             -- FOREIGN KEY(clientId) REFERENCES clients(id)
-        );
-
-        -- Table de mapping des IDs locaux vers serveur
-        CREATE TABLE IF NOT EXISTS id_mappings (
-            localId TEXT NOT NULL,
-            serverId TEXT NOT NULL,
-            entityType TEXT NOT NULL, -- 'client', 'distribution', 'recovery', 'account'
-            syncDate DATETIME DEFAULT CURRENT_TIMESTAMP,
-            PRIMARY KEY (localId, entityType)
         );
 
         -- Index pour optimiser les performances des commandes
@@ -1784,7 +1778,6 @@ export class DatabaseService {
         'daily_reports',
         // Dépend de : aucune FK active
         'transactions',
-        'id_mappings',
         // Dépend de : aucune FK active
         'tontine_sessions',
         // Dépend de : tontine_sessions (FK)
@@ -2327,8 +2320,25 @@ export class DatabaseService {
       code: row.code,
       cardPhoto: row.cardPhoto,
       updated: row.updated === 1,
-      tontineCollector: row.tontineCollector
+      tontineCollector: row.tontineCollector,
+      creditAssignmentStatus: row.creditAssignmentStatus ?? null,
+      tontineAssignmentStatus: row.tontineAssignmentStatus ?? null
     } as Client;
+  }
+
+  private async ensureL3Columns(): Promise<void> {
+    if (!this.db) {
+      return;
+    }
+    const info = await this.db.query('PRAGMA table_info(clients)');
+    const names = new Set((info.values || []).map((row: any) => row.name));
+    if (names.size > 0 && !names.has('creditAssignmentStatus')) {
+      await this.db.execute('ALTER TABLE clients ADD COLUMN creditAssignmentStatus TEXT');
+    }
+    if (names.size > 0 && !names.has('tontineAssignmentStatus')) {
+      await this.db.execute('ALTER TABLE clients ADD COLUMN tontineAssignmentStatus TEXT');
+    }
+    await this.db.execute('DROP TABLE IF EXISTS id_mappings');
   }
 
   private async ensureG1bColumns(): Promise<void> {

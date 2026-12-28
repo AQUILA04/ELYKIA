@@ -146,6 +146,9 @@ class ClientCommercialPortfolioServiceTest {
                 () -> service.assertCommercialCanOperateOnClient("com.a", 42L, PortfolioActivityType.CREDIT));
         assertDoesNotThrow(
                 () -> service.assertCommercialCanOperateOnClient("com.b", 42L, PortfolioActivityType.CREDIT));
+        client.setCollector("com.a");
+        client.setCreditCommercialUsername("com.a");
+        assertFalse(service.isCommercialActiveOnClient("com.a", 42L, PortfolioActivityType.CREDIT));
 
         // 3. Co-commercial C ajouté en ACTIVE sans désactiver B
         ClientCommercialAssignment c = service.assignOrRelay(42L, "com.c", PortfolioActivityType.CREDIT, false, false,

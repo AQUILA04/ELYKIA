@@ -77,6 +77,7 @@ class CreditSaleServiceTest {
                 Optional.of(adhesionService),
                 Optional.of(metricsPublisher));
         service.setWarehouseStockPort(warehouseStockPort);
+        service.setClock(java.time.Clock.fixed(java.time.Instant.parse("2026-12-29T08:00:00Z"), java.time.ZoneOffset.UTC));
     }
 
     @Test
