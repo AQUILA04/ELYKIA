@@ -1,5 +1,5 @@
 import { Page, Route } from '@playwright/test';
-import { resolveMockResponse } from './mock-resolver';
+import { applySyncV2PushMock, resolveMockResponse } from './mock-resolver';
 
 export class NetworkInterceptor {
   constructor(private page: Page) {}
@@ -21,7 +21,9 @@ export class NetworkInterceptor {
       const request = route.request();
       const url = new URL(request.url());
       const apiPath = url.pathname + url.search;
-      const resolvedMock = resolveMockResponse(apiPath, request.method());
+      const resolvedMock = url.pathname === '/api/v2/mobile/sync/push' && request.method() === 'POST'
+        ? applySyncV2PushMock(request.postData())
+        : resolveMockResponse(apiPath, request.method());
 
       if (resolvedMock !== undefined) {
         console.log(`[Mock] Intercepting ${request.method()} ${apiPath}`);
@@ -29,12 +31,6 @@ export class NetworkInterceptor {
           status: 200,
           contentType: 'application/json',
           body: JSON.stringify(resolvedMock),
-        });
-      } else if (url.pathname.startsWith('/api/v2/mobile/sync/')) {
-        await route.fulfill({
-          status: 404,
-          contentType: 'application/json',
-          body: JSON.stringify({ status: 'NOT_FOUND', statusCode: 404, message: 'Sync v2 not mocked in legacy smoke suite' }),
         });
       } else if (request.method() === 'GET' && url.pathname.includes('/api/commercial-stocks/available/')) {
         console.log(`[Mock] Intercepting ${request.method()} ${apiPath} with empty stock array`);

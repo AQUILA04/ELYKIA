@@ -250,6 +250,10 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - Le disponible magasin affiché est le disponible d'agence. Les demandes et retours crédit passent par les API v2. L'initialisation s'arrête si la synchronisation v2 est indisponible.
 - Le test du tableau de bord stock attend les listes crédit v2.
 - Les tests de synchro et de rafraîchissement lisent les positions de stock v2, et le catalogue enregistré ne reprend plus l'ancienne quantité.
+- Les tests smoke initialisent le téléphone par la synchro v2, avec les membres et le stock tontine du scénario.
+- L'enregistrement du stock commercial accepte l'identifiant de synchro, y compris sur une base déjà ouverte.
+- Après la synchro v2, le téléphone enregistre encore la fiche du commercial avant d'ouvrir le tableau de bord.
+- Une commande tontine envoyée par la synchro v2 garde son numéro serveur, pour que la modification suivante parte tout de suite.
 
 ## Mobile — [3.13.3] — 2026-12-28
 

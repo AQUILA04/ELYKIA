@@ -2409,7 +2409,8 @@ export class DatabaseService {
           await this.db.execute(`ALTER TABLE commercial_stock_items ADD COLUMN ${col} ${def}`);
         }
       }
-      await this.db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_csi_uid ON commercial_stock_items(uid) WHERE uid IS NOT NULL');
+      await this.db.execute('DROP INDEX IF EXISTS idx_csi_uid');
+      await this.db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_csi_uid ON commercial_stock_items(uid)');
     }
   }
 

@@ -1,7 +1,7 @@
 import { Component, OnInit, OnDestroy, Optional } from '@angular/core';
 import { Router } from '@angular/router';
 import { DataInitializationService } from '../../core/services/data-initialization.service';
-import { interval, Subject, from } from 'rxjs';
+import { firstValueFrom, interval, Subject, from } from 'rxjs';
 import { take, takeUntil } from 'rxjs/operators';
 import { AlertController } from '@ionic/angular';
 import { InitializationStateService } from '../../core/services/initialization-state.service';
@@ -135,6 +135,11 @@ export class InitialLoadingPage implements OnInit, OnDestroy {
           const summary = await this.syncEngine.ensureInitialized(username);
           progressSub.unsubscribe();
           if (summary.success || summary.errors.length === 0) {
+            const commercialReady = await firstValueFrom(this.dataInitService.initializeCommercial());
+            if (!commercialReady) {
+              await this.presentErrorAlert('Échec de l\'initialisation: Chargement des infos commerciales');
+              return;
+            }
             await this.purgeExpiredLocalData();
             await this.initValidationService.markInitializationComplete();
             await this.storage.set('initialization_complete', true);
