@@ -4,6 +4,15 @@ import { CreateTontineRequestPayload, TontineRequestItemPayload } from '../../mo
 import { ArticleService } from '../../../../core/services/article.service';
 import { Article } from '../../../../models/article.model';
 
+function createClientRequestId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return `tontine-${Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')}`;
+}
+
 @Component({
   selector: 'app-stock-tontine-request-form',
   templateUrl: './stock-tontine-request-form.component.html',
@@ -16,6 +25,7 @@ export class StockTontineRequestFormComponent {
   @Output() formCancel = new EventEmitter<void>();
 
   items: TontineRequestItemPayload[] = [];
+  readonly clientRequestId = createClientRequestId();
   availableArticles: Article[] = [];
 
   // Note: Client and Contract references do not exist on StockTontineRequest entity
@@ -97,7 +107,8 @@ export class StockTontineRequestFormComponent {
     if (!this.isValid || this.isSubmitting) return;
 
     const payload: CreateTontineRequestPayload = {
-      items: this.items
+      items: this.items,
+      clientRequestId: this.clientRequestId
     };
 
     this.formSubmit.emit(payload);

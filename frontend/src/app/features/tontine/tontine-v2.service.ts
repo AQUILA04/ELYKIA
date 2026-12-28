@@ -347,6 +347,59 @@ export function apiMessage(error: unknown, fallback: string): string {
   return err?.error?.message || err?.error?.error || err?.message || fallback;
 }
 
+export function applyTontinePageChange(
+  page: { set(value: number): void },
+  size: { set(value: number): void },
+  ev: { page: number; size: number },
+  reload: () => void,
+): void {
+  page.set(ev.page);
+  size.set(ev.size);
+  reload();
+}
+
+export function downloadTontineReceipt(
+  request: Observable<Blob>,
+  filename: string,
+  onError: (message: string) => void,
+): void {
+  request.subscribe({
+    next: (blob) => downloadBlob(blob, filename),
+    error: (err) => onError(apiMessage(err, 'Téléchargement du reçu impossible.')),
+  });
+}
+
+export function downloadTontineOrderReceipt(
+  api: { orderReceiptPdf(deliveryId: number): Observable<Blob> },
+  deliveryId: number,
+  filename: string,
+  onError: (message: string) => void,
+): void {
+  downloadTontineReceipt(api.orderReceiptPdf(deliveryId), filename, onError);
+}
+
+export function runTontineBusyRequest<T>(
+  busy: { set(value: boolean): void },
+  alerts: { showSuccess(message: string): void; showError(message: string): void },
+  request: Observable<T>,
+  successMessage: string | ((value: T) => string),
+  errorFallback: string,
+  afterSuccess?: (value: T) => void,
+): void {
+  busy.set(true);
+  request.subscribe({
+    next: (value) => {
+      busy.set(false);
+      alerts.showSuccess(typeof successMessage === 'function' ? successMessage(value) : successMessage);
+      afterSuccess?.(value);
+    },
+    error: (err) => {
+      busy.set(false);
+      alerts.showError(apiMessage(err, errorFallback));
+    },
+  });
+}
+
 export function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
@@ -696,5 +749,17 @@ export class TontineV2Service {
       approve,
       decisionNote: decisionNote || null,
     });
+  }
+
+  cancelOrder(deliveryId: number): Observable<unknown> {
+    return this.http.post(`${this.baseV1}/deliveries/${deliveryId}/cancel`, {});
+  }
+
+  cancelDelivered(deliveryId: number, reason: string): Observable<unknown> {
+    return this.http.post(`${this.baseV1}/deliveries/${deliveryId}/cancel-delivered`, { reason });
+  }
+
+  changePlannedDate(deliveryId: number, plannedDeliveryDate: string): Observable<unknown> {
+    return this.http.patch(`${this.baseV1}/deliveries/${deliveryId}/planned-delivery-date`, { plannedDeliveryDate });
   }
 }

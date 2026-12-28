@@ -77,6 +77,9 @@ public class TontineCollection extends BaseEntity<String> implements FiscalDated
     @Column(name = "cotisation_date")
     private java.time.LocalDate cotisationDate;
 
+    @Column(name = "tontine_delivery_id")
+    private Long tontineDeliveryId;
+
     /** Jour réel d'encaissement (date d'entrée en caisse / registre Finance). */
     @Column(name = "received_on")
     private java.time.LocalDate receivedOn;

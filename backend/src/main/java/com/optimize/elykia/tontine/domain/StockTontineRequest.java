@@ -31,6 +31,10 @@ public class StockTontineRequest extends Auditable<String> {
     @Column(unique = true)
     private String reference;
 
+    /** Clé d'envoi du client. Unique quand elle est renseignée (V062). */
+    @Column(name = "client_request_id", length = 64)
+    private String clientRequestId;
+
     /** @deprecated Utiliser {@link #commercialUsername}. */
     @Deprecated(since = "2.14.0", forRemoval = true)
     private String collector;

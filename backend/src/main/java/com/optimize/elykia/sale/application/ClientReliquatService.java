@@ -20,6 +20,13 @@ public class ClientReliquatService {
 
     private final ClientReliquatRepository clientReliquatRepository;
     private final ClientRepository clientRepository;
+    private CreditReliquatAutoSettlementService reliquatAutoSettlementService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setReliquatAutoSettlementService(
+            @org.springframework.context.annotation.Lazy CreditReliquatAutoSettlementService reliquatAutoSettlementService) {
+        this.reliquatAutoSettlementService = reliquatAutoSettlementService;
+    }
 
     @Transactional
     public ClientReliquat addReliquat(Long clientId, Double amount, String mobileRecoveryId, LocalDate accountedDate) {
@@ -35,7 +42,11 @@ public class ClientReliquatService {
         if (accountedDate != null) {
             reliquat.setLastAccountedDate(accountedDate);
         }
-        return clientReliquatRepository.save(reliquat);
+        ClientReliquat saved = clientReliquatRepository.save(reliquat);
+        if (reliquatAutoSettlementService != null) {
+            reliquatAutoSettlementService.settleCoveredCreditsForClient(clientId, true);
+        }
+        return saved;
     }
 
     @Transactional

@@ -479,4 +479,8 @@ public interface TontineCollectionRepository extends GenericRepository<TontineCo
     java.util.List<java.time.LocalDate> findDistinctReceivedDatesBySession(
             @Param("sessionId") Long sessionId,
             @Param("state") State state);
+
+    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE TontineCollection c SET c.tontineDeliveryId = null WHERE c.tontineDeliveryId = :deliveryId")
+    int detachFromDelivery(@Param("deliveryId") Long deliveryId);
 }

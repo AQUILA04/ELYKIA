@@ -13,7 +13,15 @@ import {
 import { ElyPage, emptyElyPage } from '@shared/models/ely-page.model';
 import { AlertService } from '@shared/service/alert.service';
 import { TONTINE_PAGE_STYLES } from '../../tontine-page.styles';
-import { TontineOrderRow, TontineV2Service, apiMessage, downloadBlob, fcfa } from '../../tontine-v2.service';
+import {
+  TontineOrderRow,
+  TontineV2Service,
+  apiMessage,
+  applyTontinePageChange,
+  downloadTontineOrderReceipt,
+  fcfa,
+  runTontineBusyRequest,
+} from '../../tontine-v2.service';
 
 @Component({
   selector: 'app-tontine-handovers',
@@ -82,8 +90,8 @@ import { TontineOrderRow, TontineV2Service, apiMessage, downloadBlob, fcfa } fro
                     </td>
                     <td class="tontine-mono">{{ h.commercialUsername || '—' }}</td>
                     <td class="tontine-mono">{{ h.plannedDeliveryDate || '—' }}</td>
-                    <td class="tontine-num">{{ money(h.totalAmount) }}</td>
-                    <td class="tontine-num">{{ money(h.remainingBalance) }}</td>
+                    <td class="tontine-num">{{ fcfa(h.totalAmount) }}</td>
+                    <td class="tontine-num">{{ fcfa(h.remainingBalance) }}</td>
                     <td class="tontine-mono">{{ h.authenticityCode || '—' }}</td>
                     <td><ely-pill [tone]="h.status === 'DELIVERED' ? 'ok' : h.status === 'READY' ? 'accent' : 'primary'">{{ labelStatus(h.status) }}</ely-pill></td>
                     <td>
@@ -94,6 +102,9 @@ import { TontineOrderRow, TontineV2Service, apiMessage, downloadBlob, fcfa } fro
                           </button>
                         }
                         <button type="button" class="tontine-btn tontine-btn--sm" (click)="downloadReceipt(h.deliveryId)">Reçu PDF</button>
+                        @if (h.status === 'DELIVERED') {
+                          <button type="button" class="tontine-btn tontine-btn--sm" [disabled]="busy()" (click)="cancelDelivered(h.deliveryId)">Annuler la livraison</button>
+                        }
                       </div>
                     </td>
                   </tr>
@@ -120,6 +131,7 @@ export class TontineHandoversComponent implements OnInit {
 
   readonly loading = signal(true);
   readonly busy = signal(false);
+  readonly fcfa = fcfa;
   readonly tab = signal<'READY' | 'VALIDATED' | 'DELIVERED'>('READY');
   readonly page = signal(0);
   readonly size = signal(20);
@@ -150,9 +162,7 @@ export class TontineHandoversComponent implements OnInit {
   }
 
   onPageChange(ev: ElyPageChangeEvent): void {
-    this.page.set(ev.page);
-    this.size.set(ev.size);
-    this.load();
+    applyTontinePageChange(this.page, this.size, ev, () => this.load());
   }
 
   load(): void {
@@ -178,29 +188,54 @@ export class TontineHandoversComponent implements OnInit {
   }
 
   deliver(deliveryId: number): void {
-    this.busy.set(true);
-    this.api.deliverHandover(deliveryId).subscribe({
-      next: () => {
-        this.busy.set(false);
-        this.alerts.showSuccess('Remise enregistrée : stock FIFO déduit et reliquat crédité au compte client.');
-        this.load();
-      },
-      error: (err) => {
-        this.busy.set(false);
-        this.alerts.showError(apiMessage(err, 'Remise refusée.'));
-      },
+    runTontineBusyRequest(
+      this.busy,
+      this.alerts,
+      this.api.deliverHandover(deliveryId),
+      'Remise enregistrée : stock FIFO déduit et reliquat crédité au compte client.',
+      'Remise refusée.',
+      () => this.load(),
+    );
+  }
+
+  cancelDelivered(deliveryId: number): void {
+    void this.alerts.showConfirmation(
+      'Annuler la livraison',
+      'La vente, le stock du commercial et le reliquat seront défaits. Indiquez ensuite le motif.',
+      'Continuer',
+      'Retour',
+    ).then((ok) => {
+      if (!ok) return;
+      void this.alerts.showPrompt({
+        title: 'Motif d’annulation',
+        message: 'Le motif est obligatoire. Il reste sur la livraison annulée.',
+        inputLabel: 'Motif',
+        confirmButtonText: 'Annuler la livraison',
+        cancelButtonText: 'Retour',
+        minLength: 3,
+      }).then((reason) => {
+        if (!reason) {
+          return;
+        }
+        runTontineBusyRequest(
+          this.busy,
+          this.alerts,
+          this.api.cancelDelivered(deliveryId, reason),
+          'Livraison annulée.',
+          'Annulation de la livraison refusée.',
+          () => this.load(),
+        );
+      });
     });
   }
 
   downloadReceipt(deliveryId: number): void {
-    this.api.orderReceiptPdf(deliveryId).subscribe({
-      next: (blob) => downloadBlob(blob, `recu-remise-${deliveryId}.pdf`),
-      error: (err) => this.alerts.showError(apiMessage(err, 'Téléchargement du reçu impossible.')),
-    });
-  }
-
-  money(v: number): string {
-    return fcfa(v);
+    downloadTontineOrderReceipt(
+      this.api,
+      deliveryId,
+      `recu-remise-${deliveryId}.pdf`,
+      (message) => this.alerts.showError(message),
+    );
   }
 
   labelStatus(s: string): string {

@@ -6,6 +6,7 @@ export interface TontineRequestItemPayload {
 export interface CreateTontineRequestPayload {
   collector?: string;
   requestDate?: string;
+  clientRequestId?: string;
   items: TontineRequestItemPayload[];
 }
 

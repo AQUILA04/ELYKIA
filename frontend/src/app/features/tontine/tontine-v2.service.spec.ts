@@ -3,7 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideHttpClient } from '@angular/common/http';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { TONTINE_ROUTES } from './tontine.routes';
-import { TontineV2Service, fcfa } from './tontine-v2.service';
+import { of, throwError } from 'rxjs';
+import { TontineV2Service, fcfa, runTontineBusyRequest } from './tontine-v2.service';
 
 describe('TontineV2Service & TONTINE_ROUTES', () => {
   let service: TontineV2Service;
@@ -95,5 +96,26 @@ describe('TontineV2Service & TONTINE_ROUTES', () => {
     expect(fcfa(12500)).toContain('12');
     expect(fcfa(12500)).toContain('500 F');
     expect(fcfa(null)).toBe('0 F');
+  });
+
+  it('runs a busy request through success and error alerts', () => {
+    const busy = { value: false, set(v: boolean) { this.value = v; } };
+    const alerts = {
+      success: '',
+      error: '',
+      showSuccess(message: string) { this.success = message; },
+      showError(message: string) { this.error = message; },
+    };
+    let reloaded = false;
+    runTontineBusyRequest(busy, alerts, of({ count: 2 }), (res) => `${res.count} ok`, 'refus', () => {
+      reloaded = true;
+    });
+    expect(busy.value).toBe(false);
+    expect(alerts.success).toBe('2 ok');
+    expect(reloaded).toBe(true);
+
+    runTontineBusyRequest(busy, alerts, throwError(() => ({ error: { message: 'interdit' } })), 'ok', 'refus');
+    expect(busy.value).toBe(false);
+    expect(alerts.error).toBe('interdit');
   });
 });

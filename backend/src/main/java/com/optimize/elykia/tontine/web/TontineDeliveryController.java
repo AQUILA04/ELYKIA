@@ -16,6 +16,8 @@ import com.optimize.elykia.tontine.application.TontineOrderStockRequestSync;
 import com.optimize.elykia.tontine.application.TontineStockReservationService;
 import com.optimize.elykia.tontine.application.TontinePlannedDeliveriesPdfService;
 import com.optimize.elykia.tontine.application.TontineDeliveryConflictService;
+import com.optimize.elykia.tontine.application.TontinePlannedDeliveryDateService;
+import com.optimize.elykia.tontine.application.TontineDeliveredCancellationService;
 import com.optimize.elykia.shared.security.UserPermissionConstant;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -52,6 +54,8 @@ public class TontineDeliveryController {
     private final TontinePlannedDeliveriesPdfService plannedDeliveriesPdfService;
     private final TontineDeliveryConflictService conflictService;
     private final TontineOrderStockRequestSync stockRequestSync;
+    private final TontinePlannedDeliveryDateService plannedDeliveryDateService;
+    private final TontineDeliveredCancellationService deliveredCancellationService;
 
     @PostMapping
     @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.TONTINE_ORDER_CREATE + "', '" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.ADMIN + "')")
@@ -174,6 +178,40 @@ public class TontineDeliveryController {
                 : "Commande mise à jour. " + stockRequestNotice;
         return new ResponseEntity<>(
                 ResponseUtil.successResponse(delivery, message),
+                HttpStatus.OK);
+    }
+
+    @PatchMapping("/{deliveryId}/planned-delivery-date")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CHANGE_TONTINE_PLANNED_DATE + "', '" + UserPermissionConstant.ADMIN + "')")
+    @Operation(summary = "Changer uniquement la date de livraison prévue")
+    public ResponseEntity<Response> changePlannedDeliveryDate(
+            @PathVariable Long deliveryId,
+            @RequestBody @Valid com.optimize.elykia.tontine.web.dto.ChangePlannedDeliveryDateDto dto) {
+        TontineDeliveryDto delivery = plannedDeliveryDateService.change(deliveryId, dto.getPlannedDeliveryDate());
+        return new ResponseEntity<>(
+                ResponseUtil.successResponse(delivery, "Date de livraison prévue mise à jour"),
+                HttpStatus.OK);
+    }
+
+    @PostMapping("/{deliveryId}/cancel")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CANCEL_TONTINE_ORDER + "', '" + UserPermissionConstant.ADMIN + "')")
+    @Operation(summary = "Annuler une commande tontine pas encore remise")
+    public ResponseEntity<Response> cancelOrder(@PathVariable Long deliveryId) {
+        TontineDeliveryDto delivery = deliveryService.cancelOrder(deliveryId);
+        return new ResponseEntity<>(
+                ResponseUtil.successResponse(delivery, "Commande annulée"),
+                HttpStatus.OK);
+    }
+
+    @PostMapping("/{deliveryId}/cancel-delivered")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CANCEL_TONTINE_DELIVERY + "', '" + UserPermissionConstant.ADMIN + "')")
+    @Operation(summary = "Annuler une livraison tontine déjà remise")
+    public ResponseEntity<Response> cancelDelivered(
+            @PathVariable Long deliveryId,
+            @RequestBody @Valid com.optimize.elykia.tontine.web.dto.CancelDeliveredTontineDeliveryDto dto) {
+        var cancelled = deliveredCancellationService.cancel(deliveryId, dto.getReason());
+        return new ResponseEntity<>(
+                ResponseUtil.successResponse(deliveryService.toDto(cancelled), "Livraison annulée"),
                 HttpStatus.OK);
     }
 

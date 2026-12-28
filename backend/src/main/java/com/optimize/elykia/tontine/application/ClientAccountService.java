@@ -88,6 +88,25 @@ public class ClientAccountService extends GenericService<ClientAccountMovement, 
         return create(movement);
     }
 
+    /**
+     * Retrait du reliquat d'une remise annulée. Le versement d'origine reste lié à la livraison
+     * ({@code UNIQUE (tontine_delivery_id)}). Le retrait est une ligne sans ce lien.
+     */
+    public ClientAccountMovement withdrawUnlinked(Client client, BigDecimal amount, String movementType, String reference) {
+        if (!TontineMoney.isPositive(amount)) {
+            throw new CustomValidationException("Le montant à retirer du compte client doit être positif.");
+        }
+        Account account = client != null ? client.getAccount() : null;
+        if (account == null || account.getId() == null) {
+            throw new CustomValidationException("Le client n'a pas de compte pour reprendre " + TontineMoney.formatFcfa(amount) + " FCFA.");
+        }
+        if (accountService == null) {
+            throw new IllegalStateException("AccountService indisponible : débit du compte client impossible.");
+        }
+        accountService.debitBalance(account.getId(), TontineMoney.of(amount));
+        return recordMovement(client, amount, movementType, null, reference, null, null);
+    }
+
     /** Surcharge historique conservée pour les appelants existants (reliquat de remise). */
     public ClientAccountMovement recordMovement(Client client, Double amount, String movementType, TontineDelivery tontineDelivery) {
         String ref = tontineDelivery != null && tontineDelivery.getId() != null

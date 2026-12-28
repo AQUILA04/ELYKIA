@@ -754,7 +754,7 @@ public class MobileSyncHydratorService {
                 SELECT td.id, td.sync_uid, td.reference, td.tontine_member_id, tm.sync_uid AS member_uid,
                        td.commercial_username, td.request_date, td.delivery_date, td.total_amount,
                        tm.delivery_status, td.operation_consent_code, td.authenticity_code,
-                       td.planned_delivery_date
+                       td.planned_delivery_date, td.order_status
                 FROM public.tontine_delivery td
                 JOIN public.tontine_member tm ON tm.id = td.tontine_member_id
                 WHERE upper(COALESCE(td.visibility, 'ENABLED')) <> 'DELETED'
@@ -841,10 +841,15 @@ public class MobileSyncHydratorService {
     }
 
     private static String resolveDeliveryStatus(ResultSet rs) throws SQLException {
-        if (rs.getTimestamp("delivery_date") != null) {
-            return "DELIVERED";
+        String orderStatus = rs.getString("order_status");
+        if (orderStatus != null && "CANCELLED".equalsIgnoreCase(orderStatus.trim())) {
+            return "CANCELLED";
         }
         String memberStatus = rs.getString("delivery_status");
+        if (memberStatus != null && "DELIVERED".equalsIgnoreCase(memberStatus.trim())
+                && rs.getTimestamp("delivery_date") != null) {
+            return "DELIVERED";
+        }
         return memberStatus != null ? memberStatus : "PENDING";
     }
 
