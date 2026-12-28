@@ -9,6 +9,20 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Docs & Infra — 2026-12-28
+
+### Ajouté
+- **Docs —** plan V2 personnel et packs (`.cursor/plans/plan_v2_personnel_packs.plan.md`) : complément du plan d'implémentation 2027 après la revue métier du 28 décembre 2026, écart entre le cahier packs tontine v1.0 et le cahier packs v3.0, inscription avec pack sur le web et le mobile dans le même lot, et remise sans espèces pour un pack à mise de 100 FCFA/jour. Aucun code applicatif.
+- **Docs —** plan des écarts d'audit (`.cursor/plans/plan_audit_gaps_migration_develop.plan.md`) : lots G1 à G15 pour les 66 écarts relevés sur `migration-develop`, renvoi aux lots V2 déjà prévus, et décision à prendre sur le report des correctifs de `main`. Aucun code applicatif.
+
+### Modifié
+- **Docs —** plan des écarts d'audit : décisions D1 à D4 prises. Les correctifs de `main` sont réécrits pour `migration-develop` (G1 scindé en G1a et G1b). Un client rejeté ne crée plus de commande tant que le secrétariat n'a pas revu le dossier. Les gains sont figés à la clôture de journée. L'espace client passe par la file d'adhésion. Le droit d'entrée tontine devient configurable par session et par source (lot G16). Aucun code applicatif.
+- **Docs —** plan des écarts d'audit : le propriétaire confirme que le « montant de l'adhésion » est le droit d'entrée tontine de G16, distinct de la mise. Aucun code applicatif.
+- **Docs —** plan des écarts d'audit : G16 précise que le métier peut rendre l'adhésion gratuite pour une session. L'inscription passe alors sans paiement d'adhésion, sans contrôle bloquant et sans écriture de caisse. Aucun code applicatif.
+- **Docs —** plan V2 personnel et packs : points rouverts tranchés. Écart d'un pack sous 200, mises 101–199, seuil 200 multi-packs, insuffisance multi-packs, part société invisible au client (lot V2-K8), `CH-03` A et formule de mise. Le plan d'audit renvoie à ces décisions. Aucun code applicatif.
+- **Docs —** plan V2 personnel et packs : la mise proposée est arrondie à la centaine supérieure, plancher 100. Cet arrondi remplace l'arrondi actuel à la cinquantaine. Exemple : 30 100 / 300 = 100,33 → 101 → 200. Aucun code applicatif.
+- **Docs —** plans d'audit et V2 : fusion de `migration-develop` après livraison de G1a et livraison partielle de G1b. Les décisions V2, dont l'arrondi de mise à 100, sont conservées. Aucun code applicatif.
+
 ## Docs & Infra — 2026-12-27
 
 ### Modifié

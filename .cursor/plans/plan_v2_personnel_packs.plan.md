@@ -1,7 +1,7 @@
 ---
 name: Plan V2 — Personnel & Packs (delta revue du 28 décembre 2026 + écart packs v1.0 → v3.0)
-overview: Plan complémentaire au plan d'implémentation 2027. Il couvre le delta de la revue métier du 28 décembre 2026 et, parce que le plan d'origine a été écrit sur le cahier packs tontine v1.0, tout ce que les cahiers packs v2.x ont ajouté et que la v3.0 conserve. Les choix encore ouverts gardent les défauts du plan d'origine.
-status: Proposition — plan seulement, aucun code d'implémentation dans cette livraison.
+overview: Plan complémentaire au plan d'implémentation 2027. Il couvre le delta de la revue métier du 28 décembre 2026 et, parce que le plan d'origine a été écrit sur le cahier packs tontine v1.0, tout ce que les cahiers packs v2.x ont ajouté et que la v3.0 conserve. Les points V2 rouverts le 28 décembre sont tranchés. Les choix encore ouverts gardent les défauts du plan d'origine.
+status: Décisions V2 prises — plan seulement, aucun code d'implémentation dans cette livraison.
 branch: cursor/plan-v2-personnel-packs-d351
 base_commit: f0a05d160d35d2bae297ed80d059a125a824c964
 source_plans:
@@ -31,7 +31,7 @@ specs_after_review:
 > 4. **Mobile local-first :** écritures métier sur SQLite, filtrage `commercialUsername`, incrément simultané des 3 fichiers de version.
 > 5. **Documentation :** `schema-catalog.json` si DDL queryable, guide + index RAG + `frontend/src/user-guide/`, `docs/CHANGELOG.md`, `memory-bank/`, plans `.cursor/plans/`.
 > 6. **Droits :** tout droit nouveau donné au profil `GESTIONNAIRE` est aussi donné à `ADMIN` et `SUPER_ADMIN`. Les documents destinés au métier ne nomment pas ces profils.
-> 7. **Client et part société prévue :** aucun écran, reçu, SMS ou push destiné au membre n'affiche la part société **prévue** (projection, « il vous restera », surplus prévu calculé avant prélèvement). La part **déjà prélevée**, aujourd'hui visible sur certains reçus et relevés, n'est pas retirée par ce plan : voir §5.9.
+> 7. **Client et part société :** aucun document ni écran destiné au client n'affiche la part société, ni prévue ni déjà prélevée. Les vues internes du personnel peuvent la garder. Voir §5.9 et le lot V2-K8.
 
 Ce document **ne remplace pas** le plan d'origine. Il décrit l'écart, ce que le code fait aujourd'hui, et l'ordre des lots.
 
@@ -46,7 +46,7 @@ Ce document **ne remplace pas** le plan d'origine. Il décrit l'écart, ce que l
 5. [Delta Packs — revue du 28 décembre 2026](#5-delta-packs--revue-du-28-décembre-2026)
 6. [Écart packs v1.0 → v3.0, absent du plan d'origine](#6-écart-packs-v10--v30-absent-du-plan-dorigine)
 7. [Points encore ouverts — défauts conservés](#7-points-encore-ouverts--défauts-conservés)
-8. [Proposition par défaut — collecte insuffisante multi-packs](#8-proposition-par-défaut--collecte-insuffisante-multi-packs)
+8. [Collecte insuffisante multi-packs — décision](#8-collecte-insuffisante-multi-packs--décision)
 9. [Feuille de route des lots V2](#9-feuille-de-route-des-lots-v2)
 10. [Réservation Flyway & SQLite](#10-réservation-flyway--sqlite)
 11. [Table « Cas qui faussent l'opération »](#11-table--cas-qui-faussent-lopération-)
@@ -85,7 +85,7 @@ Le plan d'origine (14 décembre 2026) et le code livré (Backend `2.39.0` / `2.4
 | Code | Défaut du plan d'origine | Revue v3.0 |
 |---|---|---|
 | `CH-01` | **B** — formule libre maintenue | Conservé, **et** plusieurs packs (`CH-17`) |
-| `CH-03` | **A** — le pack fixe la mise | **Encore ouvert** — défaut A conservé |
+| `CH-03` | **A** — le pack fixe la mise | **A confirmé** : la mise est fixée à la configuration du pack et imposée à l'adhésion. Formule au §5.11 |
 | `CH-04` | **A** — 200 FCFA/jour pour les membres en pack | **Changé** : 100 FCFA/jour pour tous (`RG-26`) |
 | `CH-06` | **A** — surplus au compte client | **Changé** : espèces, sortie de caisse tracée, **seulement si la mise journalière du pack est d’au moins 200** (précision métier, §5.5). Un pack à 100 ne donne pas d’espèces |
 | `CH-07` | **A** — complément, sinon pack inférieur | **Changé** : complément, sinon articles du pack seulement, prix tontine normal |
@@ -237,19 +237,19 @@ Ces points dépendent du catalogue commun du §6. Ils ne se livrent pas sur le `
 - Formule libre : pas de pack, donc pas de « pack + argent ». Le reliquat de commande libre reste au compte client, comme aujourd’hui.
 - Remises pack déjà versées au compte avant ce lot : pas de reprise automatique.
 
-**Point non dit, à ne pas trancher dans le code avant réponse.** Si un pack à 100 a un net **supérieur** au prix du pack, la précision interdit les espèces et impose le pack. Elle ne dit pas où va l’écart. Défaut proposé, à confirmer : l’écart n’est pas versé en espèces ; il reste au compte client comme un reliquat, pour ne pas le perdre. L’autre lecture est de refuser la remise tant que le net dépasse le prix, ce qui bloquerait le membre. Le lot V2-K5 n’invente pas une troisième destination.
+**Décision — écart d’un pack à mise 100.** La mise est dérivée du total du pack (§5.11), donc un écart ne doit normalement pas apparaître. S’il apparaît quand même, le membre peut ajouter des articles, ou garder la somme sur le compte client. Pas d’espèces. L’ajout d’articles est limité à cet écart : `CH-16` B reste la règle quand la collecte est insuffisante.
 
-**Mises entre 101 et 199.** La précision ne parle que de 100 et de « à partir de 200 ». Défaut proposé : pas d’espèces en dessous de 200. À confirmer avec le point ci-dessus.
+**Décision — mises de 101 à 199.** La mise est définie à partir du pack, donc une mise comme 101 ne doit pas survenir. Si elle survient, la règle sous 200 s’applique : pas d’espèces. Même traitement de l’écart que pour la mise 100.
 
-**Plusieurs packs.** Si les mises sont cumulées, la mise comparée au seuil est la **mise cumulée**. Exemple v3.0 : 300 + 200 + 100 = 600, donc au moins 200, espèces possibles sur le surplus global. Un seul pack à 100 : pas d’espèces. Mises séparées : chaque pack suit sa propre mise ; le pack à 100 ne produit pas d’espèces, le pack à 200 peut en produire. Ce rattachement multi-packs est un défaut proposé, aligné sur le §8.
+**Décision — plusieurs packs.** Mises cumulées : le seuil de 200 se compare à la **mise cumulée**. Mises séparées : chaque pack est jugé sur sa propre mise. Un pack à 100 ne produit pas d’espèces ; un pack à 200 peut en produire.
 
-**Contrôle.** Le seuil se lit sur la mise journalière de l’offre (équivalent journalier si la fréquence n’est pas quotidienne), pas sur un libellé d’écran. `CHECK` possible sur l’offre : pas de colonne « cash autorisé » séparée tant que la règle est entièrement déduite de la mise. Le service de remise refuse une sortie d’espèces si la mise est inférieure à 200.
+**Contrôle.** Le seuil se lit sur la mise journalière de l’offre (équivalent journalier si la fréquence n’est pas quotidienne), pas sur un libellé d’écran. Pas de colonne « cash autorisé » séparée. Le service de remise refuse une sortie d’espèces si la mise comparée est inférieure à 200.
 
 ### 5.6 Collecte insuffisante
 
 **Cible (`CH-07`).** Complément à la remise, sinon articles du pack seulement, quantités ajustées, prix tontine normal, dans le solde net. Plus de pack inférieur. `CH-16` B : rien hors pack.
 
-Le cas multi-packs est au §8.
+Le cas multi-packs est au §8, désormais tranché.
 
 ### 5.7 Rappels push
 
@@ -278,22 +278,46 @@ Le cas multi-packs est au §8.
 
 **Tests.** Répartition crédit et comptant sur un pack de catalogue : somme = prix, sans créer de vente. Publication d'une offre `CREDIT` : refus. Rapport filtré `CREDIT` : zéro ligne, pas d'erreur. Usage `CREDIT` coché sur le pack : autorisé au catalogue, inutilisable en vente.
 
-### 5.9 Part société prévue — le client ne la voit pas
+### 5.9 Part société — le client ne la voit nulle part
 
-**Exigence.** Le client ne voit jamais la part société **prévue** : projection de fin d'édition, part encore à prélever, net ou surplus « prévu » qui laisserait deviner cette part.
+**Décision.** La part société n'est affichée nulle part au client. Cela comprend la part **prévue** et la part **déjà prélevée**. Surfaces client : reçus de collecte, relevés, espace client, PDF, notifications, exports remis au client. Les vues internes du personnel peuvent la garder : fiche membre web et mobile du commercial, exports internes, feuille de clôture de session, écrans de réajustement.
 
-**Ce que ce plan ne fait pas.** Il ne retire pas la part **déjà prélevée**, aujourd'hui affichée :
+**Code actuel à retirer côté client.**
 - reçu de collecte `tontine-collection-receipt.html` : « Part société prélevée sur cette collecte » ;
-- relevé `getClientStatement` : `societyShare` et `societyShareAmount` ;
-- exports internes de membres, qui ne sont pas des documents client.
+- relevé `getClientStatement` et modèles espace client : `societyShare` et `societyShareAmount` ;
+- tout PDF, notification ou export dont le destinataire est le client.
 
-**Question à poser au métier, sans la trancher ici.** Ces affichages de la part déjà prélevée restent-ils sur les reçus et relevés remis au membre, ou faut-il les retirer aussi ? Tant que la réponse n'est pas donnée, les écrans nouveaux (choix de pack, surplus prévu, push, espace client) montrent le net disponible, la mise, le prix du pack et le surplus, sans montant de part prévue. Ils ne modifient pas la ligne de part déjà prélevée des reçus existants.
+**Lot.** V2-K8. Les écrans nouveaux de V2-K2 et V2-K7 n'introduisent déjà aucun montant de part société.
 
-**Tests des écrans nouveaux.** Aperçu d'adhésion et push : aucun champ de part prévue. Reçu de collecte existant : la ligne actuelle n'est pas supprimée par ce lot.
+**Tests.** Reçu de collecte remis au client : pas de ligne de part société. Relevé et espace client : pas de champ de part. Export interne du commercial : la colonne peut rester.
 
 ### 5.10 `CH-16` B
 
-Inchangé pour la 5ᵉ édition. Le lot insuffisance refuse tout article hors pack.
+Inchangé pour la 5ᵉ édition quand la collecte est insuffisante : le lot refuse tout article hors pack. L'ajout d'articles pour absorber un écart de pack sous 200 (§5.5) est l'exception décidée, pas une ouverture générale de `CH-16`.
+
+### 5.11 `CH-03` A — mise proposée depuis le total du pack
+
+**Décision.** La mise est fixée quand le pack est configuré, et imposée à l'adhésion. À la configuration, le système propose automatiquement la mise à partir du total du pack. Le client doit cotiser au moins 31 jours × 10 mois.
+
+**Calcul actuel, lu dans le code.**
+- `TontinePackAllocator.computeAssociatedDailyStake` : cycle de 10 mois, commentaire « 30 jours/mois, part société = 10 jours, soit 290 jours nets ». Formule : `ceil(prix / 290)`, puis arrondi à la cinquantaine supérieure, plancher `minDailyStake` (200 aujourd'hui, 100 après V2-K1).
+- `TontineProjectedBalanceCalculator` : solde net de fin de session = 30 × mise par mois (`NET_DAYS_PER_MONTH`), au plus 11 mois (`MAX_MONTHS`). Le commentaire dit « 31 jours dont 1 jour de part société, donc 30 fois la mise ».
+- `TontineMoney` : `BigDecimal`, échelle 2, `HALF_UP`.
+
+**Formule retenue pour la proposition.**
+1. Cotisation brute minimale = 31 × 10 = 310 mises journalières.
+2. Part société = 1 jour de mise par mois, donc 10 jours sur 10 mois. Jours nets = 310 − 10 = **300**.
+3. Mise brute = `ceil(prix du pack / 300)`, en francs entiers.
+4. Mise proposée = arrondi de cette mise brute à la **centaine supérieure** (multiple de 100), puis plancher 100.
+
+Exemple : pack 30 000 → `ceil(30000 / 300) = 100` → proposée 100. Pack 30 100 → `30100 / 300 = 100,33` → `ceil` = 101 → proposée **200**. Une mise 101 n'est donc pas proposée.
+
+**Hypothèses signalées.**
+- Le « 31 jours × 10 mois » est lu comme la cotisation brute. La part société d'un jour par mois est retirée avant de diviser, comme le fait déjà le commentaire du calculateur de solde. Sans ce retrait, le diviseur serait 310 et la mise proposée serait plus basse, avec un risque de ne pas couvrir le pack après prélèvement.
+- Le code actuel divise par **290**, pas par 300. 290 = 10 × 30 − 10, donc il compte des mois de 30 jours. La décision parle de 31 jours. Le plan suit 31 jours, donc 300 jours nets. L'écart 290 / 300 est volontaire et doit être celui du lot, pas un oubli.
+- **Décision d'arrondi.** Le propriétaire a tranché : la mise proposée est arrondie à la centaine supérieure, multiple de 100, plancher 100. Cet arrondi à 100 remplace l'arrondi actuel à la cinquantaine de `TontinePackAllocator.computeAssociatedDailyStake`. Le plancher 100 reste celui de `RG-26`.
+- La projection de fin de session peut aller jusqu'à 11 mois. La proposition de mise reste calée sur le minimum de 10 mois, pour qu'un membre qui cotise seulement ce minimum puisse encore prendre le pack.
+- À l'adhésion, la mise du membre en pack est celle de l'offre. Le serveur refuse une autre mise. La formule libre garde la saisie, avec le minimum 100.
 
 ---
 
@@ -396,9 +420,9 @@ Ces points étaient déjà dans le cahier v1.0 et dans le plan d'origine. Ils ne
 
 **`CH-13` A.** À la clôture de la collecte, une commande « en attente » par membre en pack, validable par lot. Membres en attente de prise en charge : exclus (`RG-38`). Membres inscrits après clôture : commande à la prise en charge, pas à cette génération (`RG-45`). Multi-packs : une seule commande, lignes de tous les packs (`CH-17`). Idempotence : `uk_tontine_delivery_open_member` ; un rejeu de clôture ne crée pas une seconde commande. `CH-16` B : lignes = articles des packs, rien d'autre.
 
-**Inscription avec pack, web et mobile ensemble.** Aujourd’hui ni `/tontine/enroll` ni `member-registration` ne proposent de pack. Les deux parcours doivent être livrés dans le **même lot** (V2-K2). Un membre inscrit au guichet et un membre inscrit sur le terrain suivent la même règle : formule libre ou pack, un ou plusieurs packs publiés, mise (cumulée si même début), net prévu. Le surplus prévu en espèces ne s’affiche que si la mise du pack est d’au moins 200 (§5.5). Aucune part société prévue. Même règle sur les fiches membre web et mobile pour le changement de pack. Le serveur reste la référence : un pack refusé sur le web est refusé sur le mobile, et l’inverse. L’espace client a déjà le sélecteur ; la décision de demande doit recopier le pack. Si `CH-14` passe à B, le sélecteur client devient consultation seule ; web et mobile gardent le choix.
+**Inscription avec pack, web et mobile ensemble.** Aujourd’hui ni `/tontine/enroll` ni `member-registration` ne proposent de pack. Les deux parcours doivent être livrés dans le **même lot** (V2-K2). Un membre inscrit au guichet et un membre inscrit sur le terrain suivent la même règle : formule libre ou pack, un ou plusieurs packs publiés, mise (cumulée si même début), net prévu. La mise du pack est celle de l'offre (`CH-03` A, §5.11). Le surplus prévu en espèces ne s’affiche que si la mise comparée est d’au moins 200 (§5.5). Aucune part société. Même règle sur les fiches membre web et mobile pour le changement de pack. Le serveur reste la référence : un pack refusé sur le web est refusé sur le mobile, et l’inverse. L’espace client a déjà le sélecteur ; la décision de demande doit recopier le pack. Si `CH-14` passe à B, le sélecteur client devient consultation seule ; web et mobile gardent le choix.
 
-**Tests.** Clôture rejouée : une commande par membre. Membre en attente de prise en charge : pas de commande. Adhésion web sans pack : formule libre. Adhésion mobile sans pack : formule libre. Même client, même pack, web puis mobile : même mise, même refus si le pack est fermé. Pack à mise 100 : l’écran d’adhésion n’annonce pas d’espèces. Pack à mise 200 : l’écran peut annoncer le surplus en espèces, sans part société prévue.
+**Tests.** Clôture rejouée : une commande par membre. Membre en attente de prise en charge : pas de commande. Adhésion web sans pack : formule libre. Adhésion mobile sans pack : formule libre. Même client, même pack, web puis mobile : même mise, même refus si le pack est fermé. Pack à mise 100 : l’écran d’adhésion n’annonce pas d’espèces. Pack à mise 200 : l’écran peut annoncer le surplus en espèces, sans part société. Adhésion pack : la mise affichée est celle de l'offre, non modifiable.
 
 ### 6.7 Autres écarts v1.0 → v3.0 déjà couverts ailleurs
 
@@ -408,28 +432,28 @@ Minimum 100, multi-packs, surplus espèces, insuffisance, push : §5. Ils s'appu
 
 ## 7. Points encore ouverts — défauts conservés
 
+Les points V2 du 28 décembre (écart sous 200, mises 101–199, seuil multi-packs, insuffisance multi-packs, part société client, `CH-03` A) sont tranchés aux §5.5, §5.9, §5.11 et §8.
+
 | Point | Défaut conservé | Effet |
 |---|---|---|
 | Packs `CH-02` | A — choix jusqu'à une date limite | Délai actuel 30 jours jusqu'à `Q-04` |
-| Packs `CH-03` | A — le pack fixe la mise | Le code ne l'impose pas encore ; à brancher si `CH-03` A est confirmé |
 | Packs `CH-14` | A — le client choisit le pack | Sélecteur client conservé |
 | Packs `CH-20`, `CH-21` | Ouverts | Aucun écran ; base §5.8 seulement |
 | Packs `Q-01`…`Q-16` | Valeurs déjà en paramètres, ou vides | `Q-12` : aucun commercial habilité. `Q-14` : délai vide, pas de relance inventée. `Q-15` : paramètre global, défaut désactivé |
 | « Valeurs indicatives » | En attente | Pas de chiffres inventés |
-| Part déjà prélevée sur reçus et relevés client | Question §5.9 | Affichage actuel conservé |
 | Personnel `Q-01`…`Q-09` | Taux 0 % | Le moteur accepte les taux |
 
 ---
 
-## 8. Proposition par défaut — collecte insuffisante multi-packs
+## 8. Collecte insuffisante multi-packs — décision
 
-**Question non tranchée.** Pack par pack, ou solde entier ?
+**Décision.** L'insuffisance se traite pack par pack, dans une seule commande. Le membre peut couvrir le manque d'un pack avec le surplus d'un autre.
 
-**Défaut proposé : pack par pack, dans une seule commande.** Un pack couvert est remis au prix pack. Un pack non couvert suit `CH-07` sur ses propres articles, sans dépasser le net restant. Le surplus d'un pack ne comble pas un autre pack, sauf choix explicite du membre à la remise.
+**Lecture de la phrase « le total des prix des packs égale le solde ».** Elle est lue comme : le solde **couvre** le total des prix, égalité comprise. Si le solde est strictement inférieur, ce n'est pas ce cas.
 
-**Autre option.** Somme des prix contre le solde net entier.
+**Avant la remise, si le solde couvre le total des prix.** Le système propose automatiquement l'équilibrage : chaque pack est servi à son prix, le surplus éventuel suit la règle de mise du §5.5. Le membre est livré sans avoir à répartir lui-même.
 
-À confirmer avant le lot de remise multi-packs. Le catalogue, l'inscription et la clôture n'en dépendent pas.
+**Si le solde ne couvre pas le total.** Chaque pack est jugé sur son propre solde. Un pack en manque peut recevoir le surplus d'un autre pack. Un pack encore insuffisant suit `CH-07` sur ses propres articles.
 
 ---
 
@@ -440,18 +464,19 @@ Le catalogue passe en premier : offres, adhésion, clôture, remise, rapports et
 | Lot | Contenu | Dépend de |
 |---|---|---|
 | **V2-C1** | Catalogue commun Stock > Packs, versions, usages, brouillon magasinier, activation gestionnaire. Reprise des `tontine_pack` existants en offres liées | Rien |
-| **V2-C2** | Offres d'édition : ajout depuis le catalogue, ajustements prix / mise / agences / dates / quota, reprise d'édition, historique figé (`CH-18` B) | V2-C1 |
+| **V2-C2** | Offres d'édition : ajout depuis le catalogue, ajustements prix / mise / agences / dates / quota, reprise d'édition, historique figé (`CH-18` B). À la saisie du prix, proposition automatique de la mise selon §5.11 ; la mise enregistrée est celle de l'offre | V2-C1 |
 | **V2-C3** | Base Module 10 : offres crédit / comptant non publiables, répartition par opération, filtre de rapport par opération, sans écran | V2-C1, V2-C2 |
 | **V2-P1** | Personnel : assiettes « com » et « recov » | Rien |
 | **V2-P2** | Personnel : chef de recouvrement, non-cumul retards | V2-P1 |
 | **V2-K1** | Minimum 100 pour tous ; adhésion tardive sans hausse | V2-C2 |
-| **V2-K2** | Inscription avec pack **web et mobile dans le même lot**, conservation du pack à la décision espace client. Multi-packs, mise cumulée ou séparée, versement non multiple | V2-K1 |
+| **V2-K2** | Inscription avec pack **web et mobile dans le même lot**, conservation du pack à la décision espace client. Multi-packs, mise cumulée ou séparée, versement non multiple. `CH-03` A : la mise du pack est imposée, pas ressaisie | V2-K1 |
 | **V2-K3** | Montée de pack avec régularisation | V2-K2 |
 | **V2-R1** | Inscription chef de recouvrement, après clôture, prise en charge, paramètre Acceptation directe, `CH-22` à `CH-24` | V2-K2 |
 | **V2-K4** | `CH-13` A : commandes de pack à la clôture, une par membre, hors attentes de prise en charge | V2-K2, V2-R1 |
-| **V2-K5** | Remise : pack obligatoire et **aucune espèce si la mise est 100** ; espèces seulement si la mise est d’au moins 200. Collecte insuffisante, un pack | V2-K4 |
-| **V2-K6** | Insuffisance multi-packs, après confirmation du §8 | V2-K5, confirmation |
-| **V2-K7** | Droits v3.0, notifications packs et prise en charge, rapports vie du pack / inscriptions au contrôle / filtre opération, push client. Écrans nouveaux sans part société prévue | V2-C3, V2-R1, V2-K4 |
+| **V2-K5** | Remise : pack obligatoire et **aucune espèce sous une mise de 200** ; espèces seulement à partir de 200. Écart d'un pack sous 200 : articles en plus, ou somme au compte client. Collecte insuffisante, un pack | V2-K4 |
+| **V2-K6** | Insuffisance multi-packs selon le §8 décidé : pack par pack, surplus d'un pack utilisable pour un autre, proposition automatique si le solde couvre la somme des prix | V2-K5 |
+| **V2-K7** | Droits v3.0, notifications packs et prise en charge, rapports vie du pack / inscriptions au contrôle / filtre opération, push client. Aucune part société dans un message client | V2-C3, V2-R1, V2-K4 |
+| **V2-K8** | Retirer la part société de tout ce qui est remis au client : reçus, relevés, espace client, PDF, notifications, exports client. Les vues internes la gardent | Rien |
 | **V2-D** | Guide, index RAG, HTML, changelog, catalogue IA, memory-bank | Chaque lot d'écran ou de règle |
 
 Les lots personnel peuvent avancer en parallèle du catalogue.
@@ -505,9 +530,15 @@ Tables paie hors catalogue IA. Tables catalogue, offres, liaison membre-pack et 
 | V2-K5 | Pack à mise 200, net supérieur au prix | Articles remis et sortie d’espèces du surplus | IT |
 | V2-K5 | Surplus pack à mise ≥ 200, échec de la sortie d'espèces | Ni stock, ni vente, ni statut livré | IT |
 | V2-K5 | Formule libre avec reliquat | Dépôt compte inchangé | IT |
-| V2-K5 | Pack à mise 100, net supérieur au prix | Pas d’espèces ; destination de l’écart selon la réponse au §5.5 | IT après confirmation |
-| V2-K7 | Push ou aperçu d'adhésion | Pas de part société prévue | IT |
-| V2-K7 | Reçu de collecte existant | Ligne de part déjà prélevée inchangée tant que la question §5.9 est ouverte | Contrôle HTML |
+| V2-K5 | Pack à mise 100, net supérieur au prix | Pas d’espèces ; le membre ajoute des articles ou la somme reste au compte client | IT |
+| V2-K5 | Mise 101 enregistrée malgré la formule | Pas d’espèces | IT |
+| V2-K2 | Adhésion pack avec une mise différente de l'offre | Refus | IT |
+| V2-C2 | Prix 30 100 à la configuration | `30100 / 300 = 100,33` → 101 → mise proposée 200, pas 101 ni 150 | IT |
+| V2-K6 | Deux packs, solde égal à la somme des prix | Équilibrage proposé ; livraison sans répartition manuelle | IT |
+| V2-K6 | Pack A en surplus, pack B en manque | Le surplus de A peut couvrir B | IT |
+| V2-K7 | Push ou aperçu d'adhésion | Pas de part société | IT |
+| V2-K8 | Reçu de collecte, relevé, espace client | Aucune part société, prévue ou déjà prélevée | Contrôle HTML + IT |
+| V2-K8 | Export interne commercial | La part société peut rester | Contrôle |
 
 ---
 
@@ -517,11 +548,12 @@ Tables paie hors catalogue IA. Tables catalogue, offres, liaison membre-pack et 
 - [ ] Unicités et `CHECK` du §10 posés en base.
 - [ ] Catalogue livré avant tout lot d'offre, d'adhésion pack ou de base crédit / comptant.
 - [ ] `CH-13` A couvert par V2-K4. Inscription avec pack livrée ensemble sur le web et le mobile (V2-K2).
-- [ ] Pack à mise 100 : remise du pack, aucune espèce. Espèces seulement à partir d’une mise de 200. Écart d’un pack à 100 au-dessus du prix : question §5.5 non tranchée au-delà du défaut proposé.
-- [ ] Client : pas de part société prévue sur les écrans nouveaux. Part déjà prélevée : question §5.9 non tranchée dans le code.
+- [ ] Pack sous une mise de 200 : remise du pack, aucune espèce. Espèces seulement à partir de 200, sur la mise cumulée ou sur la mise propre selon le mode. Écart sous 200 : articles en plus, ou somme au compte client.
+- [ ] `CH-03` A : mise proposée selon §5.11, arrondie à la centaine supérieure, plancher 100, imposée à l'adhésion.
+- [ ] Client : aucune part société, prévue ou déjà prélevée (V2-K8). Vues internes inchangées.
 - [ ] Guide, index RAG, HTML, changelog, catalogue IA si DDL.
 - [ ] Points ouverts du §7 non tranchés au-delà des défauts.
-- [ ] Défaut multi-packs du §8 confirmé avant V2-K6.
+- [ ] Multi-packs : insuffisance pack par pack, surplus transférable, équilibrage proposé si le solde couvre la somme des prix.
 
 ---
 
@@ -529,4 +561,4 @@ Tables paie hors catalogue IA. Tables catalogue, offres, liaison membre-pack et 
 
 - Plans : `.cursor/plans/plan_implementation_migration_2027.plan.md`, `.cursor/plans/ordre_migration_frontend_2027.plan.md`.
 - Cahier dépôt packs tontine v1.0 ; cahiers joints packs v2.1 et v3.0 ; personnel v1.0 et v2.0.
-- Code : `TontinePack`, `TontinePackCatalogService`, `V113`, `V114`, `TontineService.registerMember`, `tontine-enroll.component.ts`, `TontineSessionClosureService`, `TontineMembershipRequestService`, `TontineV2OrderAndSelfServiceController`, `DailyEarningsCalculator`, `V118`.
+- Code : `TontinePack`, `TontinePackCatalogService`, `TontinePackAllocator.computeAssociatedDailyStake`, `TontineProjectedBalanceCalculator`, `V113`, `V114`, `TontineService.registerMember`, `tontine-enroll.component.ts`, `TontineSessionClosureService`, `TontineMembershipRequestService`, `TontineV2OrderAndSelfServiceController`, `DailyEarningsCalculator`, `V118`.
