@@ -140,6 +140,7 @@ export class TontineWriteService {
             tontineMemberUid: localCol.tontineMemberId,
             amount: localCol.amount,
             isDeliveryCollection: localCol.isDeliveryCollection ?? false,
+            deliveryReference: localCol.deliveryClientReference ?? null,
             reference: localCol.id,
             notes: localCol.notes,
             operationConsentCode: localCol.operationConsentCode,

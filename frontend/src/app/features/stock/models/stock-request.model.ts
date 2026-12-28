@@ -57,8 +57,18 @@ export interface StockRequest {
   year?: number;
   note?: string;
   linkedOrderReferences?: string[];
+  linkedOrders?: LinkedTontineOrder[];
   cashSaleReference?: string;
   agencyId?: number | null;
+}
+
+export interface LinkedTontineOrder {
+  id: number;
+  reference?: string | null;
+  clientName?: string | null;
+  status?: string | null;
+  plannedDeliveryDate?: string | null;
+  totalAmount?: number | null;
 }
 
 export interface StockRequestCreateDto {

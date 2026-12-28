@@ -480,7 +480,18 @@ public interface TontineCollectionRepository extends GenericRepository<TontineCo
             @Param("sessionId") Long sessionId,
             @Param("state") State state);
 
-    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true, flushAutomatically = true)
+    @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true)
     @Query("UPDATE TontineCollection c SET c.tontineDeliveryId = null WHERE c.tontineDeliveryId = :deliveryId")
     int detachFromDelivery(@Param("deliveryId") Long deliveryId);
+
+    @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true)
+    @Query("""
+            UPDATE TontineCollection c
+            SET c.tontineDeliveryId = :deliveryId
+            WHERE c.tontineMember.id = :memberId
+              AND c.deliveryClientReference = :reference
+              AND c.tontineDeliveryId IS NULL
+              AND c.state = com.optimize.common.entities.enums.State.ENABLED
+            """)
+    int attachPendingTopUps(@Param("memberId") Long memberId, @Param("deliveryId") Long deliveryId, @Param("reference") String reference);
 }

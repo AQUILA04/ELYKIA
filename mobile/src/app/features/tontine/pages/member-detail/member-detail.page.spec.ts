@@ -196,7 +196,7 @@ describe('MemberDetailPage delivery menu', () => {
       await page.markAsDelivered();
 
       expect(navCtrl.navigateForward).toHaveBeenCalledWith(['/tontine/collection-recording'], {
-        queryParams: { memberId: 'm2', amount: 10000, returnToDelivery: true }
+        queryParams: { memberId: 'm2', amount: 10000, returnToDelivery: true, deliveryReference: 'LIV-A' }
       });
       expect((page as any).reopenDeliverRecapOnReturn).toBe(true);
 

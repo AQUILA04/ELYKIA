@@ -26,4 +26,10 @@ export interface Article {
   warehouseReservedQuantity?: number;
   warehouseAvailableQuantity?: number;
   warehouseShortageQuantity?: number;
+  packagingType?: string | null;
+  unitsPerPackage?: number | null;
+  unitsPerHalfPackage?: number | null;
+  wholesaleSalePrice?: number | null;
+  halfWholesaleSalePrice?: number | null;
+  salePacks?: Array<{ quantity: number; salePrice: number }> | null;
 }

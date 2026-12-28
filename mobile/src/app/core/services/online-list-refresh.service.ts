@@ -595,11 +595,6 @@ export class OnlineListRefreshService {
         serverArticles = response.data?.content || [];
       }
 
-      const existing = await this.articleRepository.findByIds(
-        serverArticles.map((a) => String(a.id)).filter(Boolean)
-      );
-      const stockById = new Map(existing.map((a) => [String(a.id), a.stockQuantity ?? 0]));
-
       const mapped: Article[] = serverArticles
         .filter((a) => a && a.id !== undefined && a.id !== null)
         .map((a) => ({
@@ -615,7 +610,13 @@ export class OnlineListRefreshService {
           state: a.state || a.status || 'ENABLED',
           warehouseOnHandQuantity: a.warehouseOnHandQuantity ?? 0,
           warehouseReservedQuantity: a.warehouseReservedQuantity ?? 0,
-          warehouseAvailableQuantity: a.warehouseAvailableQuantity ?? 0
+          warehouseAvailableQuantity: a.warehouseAvailableQuantity ?? 0,
+          packagingType: a.packagingType ?? null,
+          unitsPerPackage: a.unitsPerPackage ?? null,
+          unitsPerHalfPackage: a.unitsPerHalfPackage ?? null,
+          wholesaleSalePrice: a.wholesaleSalePrice ?? null,
+          halfWholesaleSalePrice: a.halfWholesaleSalePrice ?? null,
+          salePacks: Array.isArray(a.salePacks) ? a.salePacks : []
         }));
 
       if (mapped.length > 0) {

@@ -48,8 +48,8 @@ describe('StockDashboardComponent', () => {
         fixture.detectChanges();
 
         // Flush initial context-triggered requests (STANDARD by default)
-        expectUrl('/api/stock-requests').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
-        expectUrl('/api/stock-returns').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
+        expectUrl('/api/v2/commercial-stock-requests').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
+        expectUrl('/api/v2/commercial-stock-requests/returns').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
     });
 
     afterEach(() => {
@@ -75,8 +75,8 @@ describe('StockDashboardComponent', () => {
         component.ngOnDestroy();
         const freshFixture = TestBed.createComponent(StockDashboardComponent);
         freshFixture.detectChanges();
-        expectUrl('/api/stock-requests').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
-        expectUrl('/api/stock-returns').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
+        expectUrl('/api/v2/commercial-stock-requests').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
+        expectUrl('/api/v2/commercial-stock-requests/returns').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
         freshFixture.destroy();
 
         stockStateService.context$.pipe(take(1)).subscribe(ctx => {
@@ -104,8 +104,8 @@ describe('StockDashboardComponent', () => {
 
         const standardPill = fixture.debugElement.query(By.css('#ctx-pill-standard'));
         standardPill.triggerEventHandler('click', null);
-        expectUrl('/api/stock-requests').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
-        expectUrl('/api/stock-returns').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
+        expectUrl('/api/v2/commercial-stock-requests').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
+        expectUrl('/api/v2/commercial-stock-requests/returns').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
 
         stockStateService.context$.pipe(take(1)).subscribe(ctx => {
             expect(ctx).toBe('STANDARD');
@@ -150,10 +150,10 @@ describe('StockDashboardComponent', () => {
             expectUrl('/api/v1/stock-tontine-return').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
 
             stockStateService.setContext('STANDARD');
-            expectUrl('/api/stock-requests').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
+            expectUrl('/api/v2/commercial-stock-requests').flush({ content: [], totalElements: 0, totalPages: 0, size: 100, number: 0, first: true, last: true, empty: true, numberOfElements: 0 });
 
             const mockReturns = [{ id: 5, reference: 'RET-STD', status: 'APPROVED', createdAt: '2026-01-05' }];
-            expectUrl('/api/stock-returns').flush({ content: mockReturns, totalElements: 1, totalPages: 1, size: 100, number: 0, first: true, last: true, empty: false, numberOfElements: 1 });
+            expectUrl('/api/v2/commercial-stock-requests/returns').flush({ content: mockReturns, totalElements: 1, totalPages: 1, size: 100, number: 0, first: true, last: true, empty: false, numberOfElements: 1 });
 
             expect(component.returns).toEqual(mockReturns);
             expect(component.returnsLoading).toBe(false);

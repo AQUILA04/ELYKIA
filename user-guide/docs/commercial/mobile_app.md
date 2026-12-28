@@ -218,6 +218,9 @@ Le module **Tontine** permet aux clientes de mettre de l'argent de côté chaque
 * **Les filtres rapides de la liste** :
   * **Tous**, **Actifs** et **À faire** n'affichent plus les membres **déjà livrées** : votre liste ne contient que les membres à suivre.
   * **Livrés** affiche uniquement les membres déjà livrées, la dernière livraison en haut de la liste.
+  * Après la clôture de la session, les pastilles deviennent **Tous**, **Commandés**, **Livrés** et **Sans commande**. **Commandés** permet de filtrer par date prévue, y compris **Sans date**.
+  * Les quartiers de votre carnet apparaissent sous les pastilles. Touchez un quartier pour ne garder que ces membres, ou **Tous les quartiers** pour revenir à la liste entière.
+  * Sur **Commandés**, **Feuille de tournée** imprime les commandes encore à remettre, une membre par ticket, avec le reste à payer ou le reliquat, puis un ticket de totaux.
 * **La photo de la cliente** : la photo de profil apparaît à la place de l'initiale, dans la liste comme sur la fiche de la membre. Touchez la photo pour l'agrandir ; si la cliente n'a pas de photo, l'initiale reste affichée.
 
 ### B. Inscrire une nouvelle membre à la tontine pas à pas
@@ -306,7 +309,7 @@ Pendant la campagne, la membre peut déjà choisir ses articles. La remise en ma
 
 * Touchez **Valider**, puis **Commande**. La fenêtre de confirmation propose une **date de livraison prévue**, facultative : choisissez le jour convenu avec la membre, ou laissez le champ vide. Touchez **Confirmer** : le dossier passe au statut **Commande** et votre stock n'est pas encore touché.
 * La date prévue s'affiche sur le reçu de commande et sur la fiche de la membre (**Livraison prévue le**). Elle est transmise à l'agence à la synchronisation.
-* L'aperçu du reçu s'ouvre. Il reprend la référence, la date, la membre, les articles, les quantités et le montant de la commande. Un code discret en bas du reçu permet de le vérifier plus tard dans Elykia.
+* L'aperçu du reçu s'ouvre. Il reprend la référence, la date, la membre, les articles avec leur nom complet, les quantités et le montant de la commande. Un code discret en bas du reçu permet de le vérifier plus tard dans Elykia.
 * Sous le montant, le reçu indique le **Solde net cotisé** de la membre, puis :
   * **Reste à payer** quand la commande dépasse ce solde : c'est le complément à encaisser avant la remise ;
   * **Reliquat à restituer** quand la commande est inférieure au solde : c'est ce qui reste à la membre après la remise.

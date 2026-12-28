@@ -7,7 +7,7 @@ import { AuthService } from '@features/auth/service/auth.service';
 import { UserService } from '@features/user/service/user.service';
 import { FeatureFlagService, FeatureFlags } from '@shared/service/feature-flag.service';
 import { UserProfile } from '@shared/models/user-profile.enum';
-import { StockRequest, StockRequestItem, StockRequestListItem } from '../../models/stock-request.model';
+import { LinkedTontineOrder, StockRequest, StockRequestItem, StockRequestListItem } from '../../models/stock-request.model';
 import { StockListFilter, StockRequestKpis, StockRequestService } from '../../services/stock-request.service';
 import { StockTontineRequestService } from '@features/stock-tontine/services/stock-tontine-request.service';
 import { StockChannel } from '../../models/stock-channel';
@@ -19,7 +19,7 @@ import {
   stockListSubtitle
 } from '../../utils/stock-channel-page';
 import { coerceStockItems } from '../../utils/stock-detail.util';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import {
   buildPreviousMonthOptions,
@@ -453,14 +453,19 @@ export class StockRequestListComponent implements OnInit, OnDestroy {
     this.detailReference = request.reference ?? null;
     this.selectedRequest = null;
     this.detailsLoading = true;
+    const linked$ = this.channel === 'tontine'
+      ? this.tontineRequestService.getLinkedOrders(request.id)
+      : of([] as LinkedTontineOrder[]);
     forkJoin({
       detail: this.requestApi().getById(request.id),
-      items: this.requestApi().getItemsById(request.id)
+      items: this.requestApi().getItemsById(request.id),
+      linked: linked$ as any
     }).subscribe({
-      next: ({ detail, items }) => {
+      next: ({ detail, items, linked }) => {
         this.selectedRequest = {
           ...detail,
-          items: coerceStockItems(items)
+          items: coerceStockItems(items),
+          linkedOrders: Array.isArray(linked) ? linked : []
         };
         this.detailsLoading = false;
       },

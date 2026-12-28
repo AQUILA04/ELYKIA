@@ -146,6 +146,12 @@ async function openMemberByName(
   if (opts.delivered) {
     // Les membres déjà livrés ne figurent plus dans « À faire » / « Tous » : ils sont sous « Livrés ».
     await page.locator('ion-chip.elyk-chip').filter({ hasText: /^\s*Livrés\s*$/ }).click();
+  } else {
+    // Session clôturée : le filtre par défaut est « Sans commande ». « Tous » montre aussi les commandes ouvertes.
+    const allChip = page.locator('ion-chip.elyk-chip').filter({ hasText: /^\s*Tous\s*$/ });
+    if (await allChip.count()) {
+      await allChip.first().click();
+    }
   }
   const card = page.locator('.member-card').filter({ hasText: name }).first();
   await expect(card).toBeVisible({ timeout: 60_000 });

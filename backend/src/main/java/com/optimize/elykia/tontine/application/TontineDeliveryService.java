@@ -399,6 +399,7 @@ public class TontineDeliveryService {
         if (validatesOnCreation(currentUser)) {
             member.setDeliveryStatus(TontineMemberDeliveryStatus.VALIDATED);
             TontineDelivery savedDelivery = deliveryRepository.save(delivery);
+            attachPendingTopUps(member.getId(), savedDelivery);
             if (metricsPublisher != null) {
                 metricsPublisher.tontineDeliveryCreated(delivery.getCommercialUsername());
             }
@@ -408,8 +409,17 @@ public class TontineDeliveryService {
 
         member.setDeliveryStatus(TontineMemberDeliveryStatus.ORDER_AWAITING);
         TontineDelivery savedDelivery = deliveryRepository.save(delivery);
+        attachPendingTopUps(member.getId(), savedDelivery);
         log.info("Delivery for member {} created with ORDER_AWAITING status (commande).", member.getId());
         return mapToDto(savedDelivery);
+    }
+
+    private void attachPendingTopUps(Long memberId, TontineDelivery delivery) {
+        if (collectionRepository == null || delivery == null || delivery.getId() == null
+                || delivery.getReference() == null || delivery.getReference().isBlank()) {
+            return;
+        }
+        collectionRepository.attachPendingTopUps(memberId, delivery.getId(), delivery.getReference());
     }
 
     private void requireSessionStatus(TontineMember member, TontineSessionStatus expected, String message) {

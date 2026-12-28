@@ -19,6 +19,8 @@ public class StockExportPdfContextDto {
     private String generationDate;
     /** Présent en export unitaire / multi-sélection : références des demandes/retours ciblés. */
     private String references;
+    /** Commandes tontine liées aux demandes exportées, une ligne par commande. */
+    private String linkedOrders;
     /** true = export par demande(s) sélectionnée(s), false = export par période. */
     private boolean selectionMode;
     private List<StockRequestExportDTO> items;

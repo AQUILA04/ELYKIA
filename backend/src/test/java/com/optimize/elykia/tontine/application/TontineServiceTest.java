@@ -418,6 +418,7 @@ class TontineServiceTest {
         // Au-delà du prévisionnel éventuel : le complément à la livraison n'est pas plafonné.
         dto.setAmount(1_000_000.0);
         dto.setIsDeliveryCollection(Boolean.TRUE);
+        dto.setDeliveryReference("LIV-TEST");
 
         service.recordCollection(dto);
 
@@ -445,7 +446,7 @@ class TontineServiceTest {
 
         CustomValidationException ex = assertThrows(CustomValidationException.class,
                 () -> service.recordCollection(dto));
-        assertTrue(ex.getMessage().contains("clôturée"));
+        assertTrue(ex.getMessage().contains("terminée"));
         verify(tontineCollectionRepository, never()).save(any());
     }
 

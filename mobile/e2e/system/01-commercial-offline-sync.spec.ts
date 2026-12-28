@@ -405,6 +405,17 @@ test.describe('Layer 3 Mobile — Commercial Offline-First & Sync Contract @laye
     });
     expect([401, 403]).toContain(forbiddenStock.status);
 
+    const catalog = await fetch(`${API_URL}/api/v1/articles/enabled?page=0&size=1&sort=commercialName,asc`, {
+      headers: { Authorization: `Bearer ${comAuth.token}` },
+    });
+    expect(catalog.ok, `catalogue: ${catalog.status}`).toBe(true);
+    const catalogBody = unwrap<{ content?: Array<Record<string, unknown>> }>(await catalog.json());
+    const article = catalogBody.content?.[0];
+    if (article) {
+      expect(article).toHaveProperty('commercialName');
+      expect(article).toHaveProperty('unitsPerPackage');
+    }
+
     const forbiddenPayroll = await fetch(`${API_URL}/api/v2/payroll/runs`, {
       headers: { Authorization: `Bearer ${comAuth.token}` },
     });

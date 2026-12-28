@@ -80,6 +80,10 @@ public class TontineCollection extends BaseEntity<String> implements FiscalDated
     @Column(name = "tontine_delivery_id")
     private Long tontineDeliveryId;
 
+    /** Référence de commande portée par le complément, même si la commande n'est pas encore synchronisée. */
+    @Column(name = "delivery_client_reference", length = 80)
+    private String deliveryClientReference;
+
     /** Jour réel d'encaissement (date d'entrée en caisse / registre Finance). */
     @Column(name = "received_on")
     private java.time.LocalDate receivedOn;
