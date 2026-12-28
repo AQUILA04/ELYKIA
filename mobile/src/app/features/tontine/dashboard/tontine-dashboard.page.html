@@ -46,9 +46,21 @@
 
     <div class="elyk-chip-row sticky-filters">
       <ion-chip class="elyk-chip" [class.on]="(statusFilter$ | async) === 'all'" (click)="filterByStatus('all')">Tous</ion-chip>
-      <ion-chip class="elyk-chip" [class.on]="(statusFilter$ | async) === 'active'" (click)="filterByStatus('active')">Actifs</ion-chip>
+      <ion-chip class="elyk-chip" *ngIf="!sessionClosed" [class.on]="(statusFilter$ | async) === 'active'" (click)="filterByStatus('active')">Actifs</ion-chip>
+      <ion-chip class="elyk-chip" *ngIf="sessionClosed" [class.on]="(statusFilter$ | async) === 'ordered'" (click)="filterByStatus('ordered')">Commandés</ion-chip>
       <ion-chip class="elyk-chip" [class.on]="(statusFilter$ | async) === 'delivered'" (click)="filterByStatus('delivered')">Livrés</ion-chip>
-      <ion-chip class="elyk-chip" [class.on]="(statusFilter$ | async) === 'todo'" (click)="filterByStatus('todo')">À faire</ion-chip>
+      <ion-chip class="elyk-chip" *ngIf="!sessionClosed" [class.on]="(statusFilter$ | async) === 'todo'" (click)="filterByStatus('todo')">À faire</ion-chip>
+      <ion-chip class="elyk-chip" *ngIf="sessionClosed" [class.on]="(statusFilter$ | async) === 'unordered'" (click)="filterByStatus('unordered')">Sans commande</ion-chip>
+    </div>
+
+    <div class="elyk-chip-row" *ngIf="quarters.length">
+      <ion-chip class="elyk-chip" [class.on]="(quarterFilter$ | async) === ''" (click)="filterByQuarter('')">Tous les quartiers</ion-chip>
+      <ion-chip class="elyk-chip" *ngFor="let quarter of quarters" [class.on]="(quarterFilter$ | async) === quarter" (click)="filterByQuarter(quarter)">{{ quarter }}</ion-chip>
+    </div>
+
+    <div class="elyk-chip-row" *ngIf="sessionClosed && (statusFilter$ | async) === 'ordered'">
+      <ion-chip class="elyk-chip" *ngFor="let option of plannedOptions" [class.on]="(plannedFilter$ | async)?.mode === option.value" (click)="filterByPlanned(option.value)">{{ option.label }}</ion-chip>
+      <ion-chip class="elyk-chip" (click)="printRouteSheet()">Feuille de tournée</ion-chip>
     </div>
 
     <div class="members-list">

@@ -166,6 +166,7 @@ export class TontineCollectionSyncService extends BaseSyncService<TontineCollect
             memberId: Number.parseInt(serverMemberId, 10),
             amount: collection.amount,
             isDeliveryCollection: collection.isDeliveryCollection,
+            deliveryReference: collection.deliveryClientReference ?? null,
             reference: collection.id,
             notes: collection.notes,
             operationConsentCode: collection.operationConsentCode ?? null,

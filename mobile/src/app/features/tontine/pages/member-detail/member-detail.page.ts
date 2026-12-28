@@ -604,7 +604,8 @@ export class MemberDetailPage implements OnInit, OnDestroy {
                 queryParams: {
                     memberId: this.memberId,
                     amount: data.amount,
-                    returnToDelivery: true
+                    returnToDelivery: true,
+                    deliveryReference: this.vm.delivery?.reference || null
                 }
             });
             return;

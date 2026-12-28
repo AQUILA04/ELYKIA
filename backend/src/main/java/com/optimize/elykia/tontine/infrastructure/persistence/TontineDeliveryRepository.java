@@ -102,6 +102,14 @@ public interface TontineDeliveryRepository extends JpaRepository<TontineDelivery
             """)
     Optional<TontineDelivery> findByAuthenticityCode(@Param("code") String code);
 
+    @Query("""
+            SELECT d FROM TontineDelivery d
+            WHERE d.tontineMember.id = :memberId
+              AND d.reference = :reference
+              AND (d.orderStatus IS NULL OR d.orderStatus <> com.optimize.elykia.tontine.domain.TontineDeliveryOrderStatus.CANCELLED)
+            """)
+    Optional<TontineDelivery> findOpenByMemberAndReference(@Param("memberId") Long memberId, @Param("reference") String reference);
+
     default Page<TontineDelivery> findWithFilters(String commercial, LocalDateTime dateFrom, LocalDateTime dateTo,
             String search, Pageable pageable) {
         return findWithFilters(commercial, dateFrom, dateTo, null, null, search, pageable);

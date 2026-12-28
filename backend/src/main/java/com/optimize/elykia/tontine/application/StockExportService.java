@@ -58,6 +58,35 @@ public class StockExportService {
     private final UserService userService;
     private final TemplateEngine templateEngine;
     private final PdfHtmlRenderer pdfHtmlRenderer;
+    private com.optimize.elykia.tontine.infrastructure.persistence.StockTontineRequestDeliveryLinkRepository deliveryLinkRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setDeliveryLinkRepository(
+            com.optimize.elykia.tontine.infrastructure.persistence.StockTontineRequestDeliveryLinkRepository deliveryLinkRepository) {
+        this.deliveryLinkRepository = deliveryLinkRepository;
+    }
+
+    private String linkedOrderSummary(List<Long> requestIds) {
+        if (deliveryLinkRepository == null || requestIds == null || requestIds.isEmpty()) {
+            return null;
+        }
+        java.util.LinkedHashSet<String> lines = new java.util.LinkedHashSet<>();
+        for (var link : deliveryLinkRepository.findByStockRequestIds(requestIds)) {
+            if (link.getDelivery() == null) {
+                continue;
+            }
+            var delivery = link.getDelivery();
+            String client = delivery.getTontineMember() != null && delivery.getTontineMember().getClient() != null
+                    ? delivery.getTontineMember().getClient().getFullName()
+                    : "Membre";
+            String planned = delivery.getPlannedDeliveryDate() == null
+                    ? "sans date prévue"
+                    : delivery.getPlannedDeliveryDate().toString();
+            lines.add((delivery.getReference() == null ? "#" + delivery.getId() : delivery.getReference())
+                    + " — " + client + " — " + planned);
+        }
+        return lines.isEmpty() ? null : String.join(" ; ", lines);
+    }
 
     public StockExportService(
             StockRequestRepository stockRequestRepository,
@@ -279,6 +308,7 @@ public class StockExportService {
                 .collector(resolvedCollector)
                 .generationDate(LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")))
                 .references(references)
+                .linkedOrders(selectionMode ? linkedOrderSummary(requestIds) : null)
                 .selectionMode(selectionMode)
                 .items(data)
                 .totalQuantity(totalQuantity)

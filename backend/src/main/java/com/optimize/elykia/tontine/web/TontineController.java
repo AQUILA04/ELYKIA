@@ -443,8 +443,9 @@ public class TontineController {
         }
         Object body = access == FormerPortfolioTontinePort.AccessLevel.FORMER
                 ? formerPortfolioService.ownTontineCollections(memberId)
-                : tontineService.getTontineCollectionRepository().findByTontineMember_IdAndState(
-                        memberId, com.optimize.common.entities.enums.State.ENABLED, pageable);
+                : com.optimize.elykia.tontine.web.dto.TontineCollectionHistoryDto.fromPage(
+                        tontineService.getTontineCollectionRepository().findByTontineMember_IdAndState(
+                                memberId, com.optimize.common.entities.enums.State.ENABLED, pageable));
         return new ResponseEntity<>(ResponseUtil.successResponse(body), HttpStatus.OK);
     }
 

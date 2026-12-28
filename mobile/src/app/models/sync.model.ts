@@ -430,6 +430,7 @@ export interface TontineCollectionSyncRequest {
   memberId: number;
   amount: number;
   isDeliveryCollection?: boolean;
+  deliveryReference?: string | null;
   reference?: string;
   notes?: string;
   operationConsentCode?: string | null;
