@@ -48,6 +48,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.53.3] — 2026-12-28
+
+### Fixed
+
+- Le test de la liste des livraisons web attend le filtre **Sans date prévue** désactivé, comme l’appel réel du service.
+
 ## Backend — [2.53.2] — 2026-12-28
 
 ### Changed
@@ -142,7 +148,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
 
-## Frontend — [3.34.2] — 2026-12-28
+## Frontend — [3.34.3] — 2026-12-28
 
 ### Added
 
@@ -150,6 +156,8 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **Manques magasin** affiche les totaux, les membres en manque et les demandes de sortie encore ouvertes.
 - Le formulaire de retour tontine affiche le nom de l'article.
 - La liste des demandes de sortie tontine affiche l'ancienneté des demandes encore ouvertes.
+
+## Frontend — [3.34.2] — 2026-12-28
 
 ### Fixed
 
