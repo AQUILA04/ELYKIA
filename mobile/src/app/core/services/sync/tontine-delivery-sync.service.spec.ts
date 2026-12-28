@@ -8,6 +8,9 @@ import { AuthService } from '../auth.service';
 import { SyncErrorService } from '../sync-error.service';
 import { environment } from 'src/environments/environment';
 import { TontineDelivery } from '../../../models/tontine.model';
+import { TontineCollectionRepository } from '../../repositories/tontine-collection.repository';
+import { TontineCollectionSyncService } from './tontine-collection-sync.service';
+import { LoggerService } from '../logger.service';
 
 describe('TontineDeliverySyncService', () => {
     let service: TontineDeliverySyncService;
@@ -84,7 +87,10 @@ describe('TontineDeliverySyncService', () => {
                 TontineDeliverySyncService,
                 { provide: TontineDeliveryRepository, useValue: repository },
                 { provide: AuthService, useValue: { currentUser: { username: 'COM002', accessToken: 't' } } },
-                { provide: SyncErrorService, useValue: { logSyncError: vi.fn() } }
+                { provide: SyncErrorService, useValue: { logSyncError: vi.fn() } },
+                { provide: LoggerService, useValue: { log: vi.fn(), error: vi.fn() } },
+                { provide: TontineCollectionRepository, useValue: { getByMemberId: vi.fn().mockResolvedValue([]) } },
+                { provide: TontineCollectionSyncService, useValue: { syncSingle: vi.fn() } }
             ]
         });
 

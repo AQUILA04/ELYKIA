@@ -35,6 +35,8 @@ public interface StockTontineRequestDeliveryLinkRepository
     @Query("""
             SELECT l FROM StockTontineRequestDeliveryLink l
             JOIN FETCH l.delivery d
+            LEFT JOIN FETCH d.tontineMember member
+            LEFT JOIN FETCH member.client
             WHERE l.stockTontineRequest.id IN :stockRequestIds
               AND l.state <> 'DELETED'
             """)

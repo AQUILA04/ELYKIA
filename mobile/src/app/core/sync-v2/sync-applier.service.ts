@@ -532,7 +532,7 @@ export class SyncApplierService {
             'commercialUsername', 'isLocal', 'isSync', 'syncDate',
             'isDeliveryCollection', 'notes', 'operationConsentCode', 'confirmedAmount',
             'societyShareAmount', 'contributionMonth', 'advanceToNextMonth',
-            'cotisationDate', 'receivedOn', 'serverSeq', 'syncState', 'dirtyFields'
+            'cotisationDate', 'receivedOn', 'deliveryClientReference', 'serverSeq', 'syncState', 'dirtyFields'
           ],
           values: [
             record.uid, record.serverId, p['tontineMemberUid'] ?? null, p['amount'] ?? 0,
@@ -541,7 +541,7 @@ export class SyncApplierService {
             p['operationConsentCode'] ?? null, p['confirmedAmount'] ?? null,
             p['societyShareAmount'] ?? 0, p['contributionMonth'] ?? null,
             p['advanceToNextMonth'] ? 1 : 0, p['cotisationDate'] ?? null,
-            p['receivedOn'] ?? null, record.serverSeq, 'SYNCED', null
+            p['receivedOn'] ?? null, p['deliveryReference'] ?? null, record.serverSeq, 'SYNCED', null
           ],
           forceAcceptServerAck: forceAck
         })];

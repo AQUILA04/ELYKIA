@@ -62,6 +62,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.53.5] — 2026-12-28
+
+### Fixed
+
+- Le complément de solde s'enregistre à la commande, session ouverte ou clôturée, et se rattache à la commande même si la collecte arrive avant elle. Une session terminée le refuse. L'historique des collectes ne renvoie plus l'entité complète.
+- Les tests du complément de solde suivent la référence de commande et le message de session terminée.
+- Le détail et la fiche PDF d'une demande de sortie tontine listent les commandes liées.
+
 ## Backend — [2.53.4] — 2026-12-28
 
 ### Fixed
@@ -168,6 +176,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
 
+## Frontend — [3.34.4] — 2026-12-28
+
+### Added
+
+- Le détail d'une demande de sortie tontine affiche chaque commande liée : référence, membre, statut, date prévue et montant.
+
 ## Frontend — [3.34.3] — 2026-12-28
 
 ### Added
@@ -227,6 +241,15 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
+
+## Mobile — [3.13.3] — 2026-12-28
+
+### Added
+
+- Le reçu tontine imprime le nom complet de l'article, en colonnes fixes et une seule taille.
+- Après clôture, le tableau de bord se filtre par commande, date prévue et quartier. **Feuille de tournée** imprime les commandes encore à remettre.
+- Hors ligne, la commande tontine propose les conditionnements du catalogue local. Le complément de solde porte la référence de la commande, et les collectes du membre partent avant la commande.
+- Les tests de synchro de commande fournissent le dépôt de collectes, et le code de reçu du test n'est plus pris pour une clé.
 
 ## Mobile — [3.13.2] — 2026-12-28
 

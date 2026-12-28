@@ -11,6 +11,8 @@ import { TontineDeliverySyncRequest, TontineDeliverySyncResponse } from '../../.
 import { ApiResponse } from '../../../models/api-response.model';
 import { BaseSyncService } from './base-sync.service';
 import { DateFilter } from '../../models/date-filter.model';
+import { TontineCollectionRepository } from '../../repositories/tontine-collection.repository';
+import { TontineCollectionSyncService } from './tontine-collection-sync.service';
 
 @Injectable({
     providedIn: 'root'
@@ -23,7 +25,9 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
         protected override repository: TontineDeliveryRepository,
         protected override authService: AuthService,
         protected override syncErrorService: SyncErrorService,
-        private readonly logger: LoggerService
+        private readonly logger: LoggerService,
+        private readonly collectionRepository: TontineCollectionRepository,
+        private readonly collectionSync: TontineCollectionSyncService
     ) {
         super(http, repository, authService, syncErrorService, 'tontine-delivery');
     }
@@ -201,6 +205,17 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
         return all.length;
     }
 
+    /** Les collectes du membre, surtout le complément lié, partent avant la commande. */
+    private async sendMemberCollectionsFirst(delivery: TontineDelivery): Promise<void> {
+        const collections = await this.collectionRepository.getByMemberId(delivery.tontineMemberId);
+        const pending = collections
+            .filter(collection => collection.isLocal && !collection.isSync)
+            .sort((a, b) => Number(!!b.isDeliveryCollection) - Number(!!a.isDeliveryCollection));
+        for (const collection of pending) {
+            await this.collectionSync.syncSingle(collection);
+        }
+    }
+
     private async syncSingleTontineDelivery(delivery: TontineDelivery): Promise<TontineDeliverySyncResponse> {
         tontineLog(this.logger, 'synchro commande', {
             deliveryId: delivery.id,
@@ -209,6 +224,7 @@ export class TontineDeliverySyncService extends BaseSyncService<TontineDelivery,
             needsDeliverSync: delivery.needsDeliverSync === true,
             needsItemsSync: delivery.needsItemsSync === true
         });
+        await this.sendMemberCollectionsFirst(delivery);
         if (delivery.needsItemsSync) {
             // Articles ou date prévue modifiés hors ligne : ils partent avant une éventuelle remise.
             const serverId = await this.resolveServerDeliveryId(delivery);

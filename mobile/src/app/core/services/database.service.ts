@@ -113,11 +113,12 @@ export class DatabaseService {
     await this.createTables();
     await this.ensureTontineSessionColumns();
     await this.ensureSyncV2Columns();
+    await this.ensureG1bColumns();
 
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 53; // v53 : Mobile Sync Engine v2 (sync_uid, sync_outbox, sync_cursors, GuardedUpsert)
+    const targetVersion = 54; // v54 : conditionnement article et référence de commande du complément
     const dbVersion = currentVersion.version ?? 2;
 
     console.log('=== DATABASE VERSION CHECK ===');
@@ -232,6 +233,12 @@ export class DatabaseService {
             warehouseAvailableQuantity INTEGER DEFAULT 0,
             warehouseStock INTEGER,
             warehouseStockAt TEXT,
+            packagingType TEXT,
+            unitsPerPackage INTEGER,
+            unitsPerHalfPackage INTEGER,
+            wholesaleSalePrice REAL,
+            halfWholesaleSalePrice REAL,
+            salePacksJson TEXT,
             state TEXT DEFAULT 'ENABLED',
             isSync BOOLEAN DEFAULT 0,
             lastUpdate DATETIME,
@@ -648,7 +655,8 @@ export class DatabaseService {
             contributionMonth TEXT,
             advanceToNextMonth BOOLEAN DEFAULT 0,
             cotisationDate TEXT,
-            receivedOn TEXT
+            receivedOn TEXT,
+            deliveryClientReference TEXT
             -- IMPORTANT:
             -- Pas de contrainte FOREIGN KEY(tontineMemberId) ici pour éviter les erreurs
             -- lors du passage de l'ID membre de tontine local à l'ID serveur pendant la synchro.
@@ -2320,6 +2328,32 @@ export class DatabaseService {
       updated: row.updated === 1,
       tontineCollector: row.tontineCollector
     } as Client;
+  }
+
+  private async ensureG1bColumns(): Promise<void> {
+    if (!this.db) {
+      return;
+    }
+    const articleInfo = await this.db.query('PRAGMA table_info(articles)');
+    const articleNames = new Set((articleInfo.values || []).map((row: any) => row.name));
+    const articleCols: Array<[string, string]> = [
+      ['packagingType', 'TEXT'],
+      ['unitsPerPackage', 'INTEGER'],
+      ['unitsPerHalfPackage', 'INTEGER'],
+      ['wholesaleSalePrice', 'REAL'],
+      ['halfWholesaleSalePrice', 'REAL'],
+      ['salePacksJson', 'TEXT']
+    ];
+    for (const [column, definition] of articleCols) {
+      if (articleNames.size > 0 && !articleNames.has(column)) {
+        await this.db.execute(`ALTER TABLE articles ADD COLUMN ${column} ${definition}`);
+      }
+    }
+    const collectionInfo = await this.db.query('PRAGMA table_info(tontine_collections)');
+    const collectionNames = new Set((collectionInfo.values || []).map((row: any) => row.name));
+    if (collectionNames.size > 0 && !collectionNames.has('deliveryClientReference')) {
+      await this.db.execute('ALTER TABLE tontine_collections ADD COLUMN deliveryClientReference TEXT');
+    }
   }
 
   private async ensureTontineSessionColumns(): Promise<void> {

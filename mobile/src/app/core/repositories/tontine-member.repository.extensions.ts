@@ -5,11 +5,21 @@ import { Page, RepositoryViewFilters } from './repository.interface';
 import { buildCommercialFilterCondition } from '../constants/commercial-filter.config';
 import { DateFilter, buildDateFilterClause } from '../models/date-filter.model';
 
+export interface PlannedDeliveryRange {
+    from?: string;
+    to?: string;
+    missing?: boolean;
+}
+
 export interface TontineMemberRepositoryFilters extends RepositoryViewFilters {
     deliveryStatus?: string;
     status?: string;
     /** Écarte les membres déjà livrés (vues « Tous », « Actifs », « À faire »). */
     excludeDelivered?: boolean;
+    quarter?: string;
+    /** OPEN = commande encore à remettre ; NONE = pas de commande ouverte. */
+    orderPresence?: 'OPEN' | 'NONE';
+    plannedDelivery?: PlannedDeliveryRange;
 }
 
 /** Membre livré : statut du membre, ou une livraison locale/serveur DELIVERED (livraison hors ligne non synchronisée). */
@@ -458,8 +468,47 @@ export class TontineMemberRepositoryExtensions {
         }
 
         if (filters?.quarter) {
-            whereConditions.push('c.quarter = ?');
-            params.push(filters.quarter);
+            whereConditions.push('TRIM(COALESCE(c.quarter, \'\')) = ?');
+            params.push(String(filters.quarter).trim());
+        }
+
+        if (filters?.orderPresence === 'OPEN') {
+            whereConditions.push(`EXISTS (
+                SELECT 1 FROM tontine_deliveries od
+                WHERE od.tontineMemberId = tm.id
+                  AND UPPER(TRIM(COALESCE(od.status, ''))) NOT IN ('DELIVERED', 'CANCELLED')
+            )`);
+        } else if (filters?.orderPresence === 'NONE') {
+            whereConditions.push(`NOT EXISTS (
+                SELECT 1 FROM tontine_deliveries od
+                WHERE od.tontineMemberId = tm.id
+                  AND UPPER(TRIM(COALESCE(od.status, ''))) NOT IN ('DELIVERED', 'CANCELLED')
+            )`);
+        }
+
+        if (filters?.plannedDelivery?.missing) {
+            whereConditions.push(`EXISTS (
+                SELECT 1 FROM tontine_deliveries pd
+                WHERE pd.tontineMemberId = tm.id
+                  AND UPPER(TRIM(COALESCE(pd.status, ''))) NOT IN ('DELIVERED', 'CANCELLED')
+                  AND (pd.plannedDeliveryDate IS NULL OR TRIM(pd.plannedDeliveryDate) = '')
+            )`);
+        } else if (filters?.plannedDelivery) {
+            const clauses = [
+                `pd.tontineMemberId = tm.id`,
+                `UPPER(TRIM(COALESCE(pd.status, ''))) NOT IN ('DELIVERED', 'CANCELLED')`,
+                `pd.plannedDeliveryDate IS NOT NULL`,
+                `TRIM(pd.plannedDeliveryDate) <> ''`
+            ];
+            if (filters.plannedDelivery.from) {
+                clauses.push('substr(pd.plannedDeliveryDate, 1, 10) >= ?');
+                params.push(filters.plannedDelivery.from);
+            }
+            if (filters.plannedDelivery.to) {
+                clauses.push('substr(pd.plannedDeliveryDate, 1, 10) <= ?');
+                params.push(filters.plannedDelivery.to);
+            }
+            whereConditions.push(`EXISTS (SELECT 1 FROM tontine_deliveries pd WHERE ${clauses.join(' AND ')})`);
         }
 
         if (filters?.dateFilter) {
@@ -479,5 +528,20 @@ export class TontineMemberRepositoryExtensions {
             whereConditions.push('tm.isSync = ?');
             params.push(filters.isSync ? 1 : 0);
         }
+    }
+
+    async findDistinctQuarters(sessionId: string, commercialUsername: string): Promise<string[]> {
+        const db = this.tontineMemberRepository['databaseService'];
+        const commercialCondition = buildCommercialFilterCondition('tontineMember', 'tm');
+        const result = await db.query(
+            `SELECT DISTINCT TRIM(COALESCE(c.quarter, '')) AS quarter
+             FROM tontine_members tm
+             JOIN clients c ON tm.clientId = c.id
+             WHERE tm.tontineSessionId = ? AND ${commercialCondition}
+               AND TRIM(COALESCE(c.quarter, '')) <> ''
+             ORDER BY quarter COLLATE NOCASE ASC`,
+            [sessionId, commercialUsername]
+        );
+        return (result.values || []).map((row: { quarter: string }) => row.quarter);
     }
 }

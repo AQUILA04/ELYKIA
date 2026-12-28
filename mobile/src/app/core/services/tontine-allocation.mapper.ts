@@ -83,7 +83,8 @@ export function mapApiCollectionToLocal(
     confirmedAmount: collection.confirmedAmount,
     societyShareAmount: collection.societyShareAmount ?? 0,
     contributionMonth: toContributionMonth(collection.contributionMonth, collectionDate),
-    advanceToNextMonth: collection.advanceToNextMonth === true
+    advanceToNextMonth: collection.advanceToNextMonth === true,
+    deliveryClientReference: collection.deliveryClientReference ?? collection.deliveryReference ?? null
   };
 }
 

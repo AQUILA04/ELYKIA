@@ -106,12 +106,17 @@ export class ArticleRepository extends BaseRepository<Article, string> {
                     'id', 'name', 'commercialName', 'marque', 'model', 'type',
                     'creditSalePrice', 'sellingPrice', 'stockQuantity',
                     'warehouseOnHandQuantity', 'warehouseReservedQuantity', 'warehouseAvailableQuantity',
+                    'packagingType', 'unitsPerPackage', 'unitsPerHalfPackage',
+                    'wholesaleSalePrice', 'halfWholesaleSalePrice', 'salePacksJson',
                     'state', 'isSync', 'lastUpdate', 'serverSeq', 'syncState'
                 ],
                 values: [
                     articleIdStr, article.name, article.commercialName, article.marque,
                     article.model, article.type, article.creditSalePrice, sellingPrice,
                     resolvedStock, warehouseOnHand, warehouseReserved, warehouseAvailable,
+                    article.packagingType ?? null, article.unitsPerPackage ?? null, article.unitsPerHalfPackage ?? null,
+                    article.wholesaleSalePrice ?? null, article.halfWholesaleSalePrice ?? null,
+                    article.salePacks ? JSON.stringify(article.salePacks) : null,
                     resolvedState, 1, now, incomingSeq, 'SYNCED'
                 ]
             }));
