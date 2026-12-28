@@ -48,6 +48,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.53.4] — 2026-12-28
+
+### Fixed
+
+- La validation des jetons de session accepte HS256, HS384 et HS512, comme la signature selon la longueur de la clé.
+
 ## Backend — [2.53.3] — 2026-12-28
 
 ### Fixed
