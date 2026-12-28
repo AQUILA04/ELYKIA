@@ -20,6 +20,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **Docs —** plan des écarts d'audit : le propriétaire confirme que le « montant de l'adhésion » est le droit d'entrée tontine de G16, distinct de la mise. Aucun code applicatif.
 - **Docs —** plan des écarts d'audit : G16 précise que le métier peut rendre l'adhésion gratuite pour une session. L'inscription passe alors sans paiement d'adhésion, sans contrôle bloquant et sans écriture de caisse. Aucun code applicatif.
 - **Docs —** plan V2 personnel et packs : points rouverts tranchés. Écart d'un pack sous 200, mises 101–199, seuil 200 multi-packs, insuffisance multi-packs, part société invisible au client (lot V2-K8), `CH-03` A et formule de mise. Le plan d'audit renvoie à ces décisions. Aucun code applicatif.
+- **Docs —** plan V2 personnel et packs : la mise proposée est arrondie à la centaine supérieure, plancher 100. Cet arrondi remplace l'arrondi actuel à la cinquantaine. Exemple : 30 100 / 300 = 100,33 → 101 → 200. Aucun code applicatif.
 
 ## Docs & Infra — 2026-12-27
 

@@ -308,14 +308,14 @@ Inchangé pour la 5ᵉ édition quand la collecte est insuffisante : le lot refu
 1. Cotisation brute minimale = 31 × 10 = 310 mises journalières.
 2. Part société = 1 jour de mise par mois, donc 10 jours sur 10 mois. Jours nets = 310 − 10 = **300**.
 3. Mise brute = `ceil(prix du pack / 300)`, en francs entiers.
-4. Mise proposée = arrondi de cette mise brute à la **cinquantaine supérieure**, puis plancher 100.
+4. Mise proposée = arrondi de cette mise brute à la **centaine supérieure** (multiple de 100), puis plancher 100.
 
-Exemple : pack 30 000 → `ceil(30000 / 300) = 100` → proposée 100. Pack 30 100 → `ceil(30100 / 300) = 101` → proposée 150. Une mise 101 n'est donc pas proposée.
+Exemple : pack 30 000 → `ceil(30000 / 300) = 100` → proposée 100. Pack 30 100 → `30100 / 300 = 100,33` → `ceil` = 101 → proposée **200**. Une mise 101 n'est donc pas proposée.
 
 **Hypothèses signalées.**
 - Le « 31 jours × 10 mois » est lu comme la cotisation brute. La part société d'un jour par mois est retirée avant de diviser, comme le fait déjà le commentaire du calculateur de solde. Sans ce retrait, le diviseur serait 310 et la mise proposée serait plus basse, avec un risque de ne pas couvrir le pack après prélèvement.
 - Le code actuel divise par **290**, pas par 300. 290 = 10 × 30 − 10, donc il compte des mois de 30 jours. La décision parle de 31 jours. Le plan suit 31 jours, donc 300 jours nets. L'écart 290 / 300 est volontaire et doit être celui du lot, pas un oubli.
-- L'arrondi à la cinquantaine et le plancher 100 sont conservés du calcul actuel, pour ne pas proposer 101. Le propriétaire n'a pas redit cet arrondi.
+- **Décision d'arrondi.** Le propriétaire a tranché : la mise proposée est arrondie à la centaine supérieure, multiple de 100, plancher 100. Cet arrondi à 100 remplace l'arrondi actuel à la cinquantaine de `TontinePackAllocator.computeAssociatedDailyStake`. Le plancher 100 reste celui de `RG-26`.
 - La projection de fin de session peut aller jusqu'à 11 mois. La proposition de mise reste calée sur le minimum de 10 mois, pour qu'un membre qui cotise seulement ce minimum puisse encore prendre le pack.
 - À l'adhésion, la mise du membre en pack est celle de l'offre. Le serveur refuse une autre mise. La formule libre garde la saisie, avec le minimum 100.
 
@@ -533,7 +533,7 @@ Tables paie hors catalogue IA. Tables catalogue, offres, liaison membre-pack et 
 | V2-K5 | Pack à mise 100, net supérieur au prix | Pas d’espèces ; le membre ajoute des articles ou la somme reste au compte client | IT |
 | V2-K5 | Mise 101 enregistrée malgré la formule | Pas d’espèces | IT |
 | V2-K2 | Adhésion pack avec une mise différente de l'offre | Refus | IT |
-| V2-C2 | Prix 30 100 à la configuration | Mise proposée 150, pas 101 | IT |
+| V2-C2 | Prix 30 100 à la configuration | `30100 / 300 = 100,33` → 101 → mise proposée 200, pas 101 ni 150 | IT |
 | V2-K6 | Deux packs, solde égal à la somme des prix | Équilibrage proposé ; livraison sans répartition manuelle | IT |
 | V2-K6 | Pack A en surplus, pack B en manque | Le surplus de A peut couvrir B | IT |
 | V2-K7 | Push ou aperçu d'adhésion | Pas de part société | IT |
@@ -549,7 +549,7 @@ Tables paie hors catalogue IA. Tables catalogue, offres, liaison membre-pack et 
 - [ ] Catalogue livré avant tout lot d'offre, d'adhésion pack ou de base crédit / comptant.
 - [ ] `CH-13` A couvert par V2-K4. Inscription avec pack livrée ensemble sur le web et le mobile (V2-K2).
 - [ ] Pack sous une mise de 200 : remise du pack, aucune espèce. Espèces seulement à partir de 200, sur la mise cumulée ou sur la mise propre selon le mode. Écart sous 200 : articles en plus, ou somme au compte client.
-- [ ] `CH-03` A : mise proposée selon §5.11, imposée à l'adhésion.
+- [ ] `CH-03` A : mise proposée selon §5.11, arrondie à la centaine supérieure, plancher 100, imposée à l'adhésion.
 - [ ] Client : aucune part société, prévue ou déjà prélevée (V2-K8). Vues internes inchangées.
 - [ ] Guide, index RAG, HTML, changelog, catalogue IA si DDL.
 - [ ] Points ouverts du §7 non tranchés au-delà des défauts.
