@@ -48,6 +48,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -97,7 +98,7 @@ class SaleQueryServiceTest {
     }
 
     @Test
-    void getCreditByCollectorV2_opensCollectorCashDeskAndGroupsByQuarter() {
+    void getCreditByCollectorV2_groupsByQuarterWithoutOpeningLegacyCashDesk() {
         User user = mock(User.class);
         when(user.getUsername()).thenReturn("COM001");
         when(userService.getCurrentUser()).thenReturn(user);
@@ -110,7 +111,7 @@ class SaleQueryServiceTest {
 
         Map<String, List<DailyUnrecoveredCreditDto>> grouped = service.getCreditByCollectorV2();
         assertEquals(1, grouped.get("Tokoin").size());
-        verify(dailyAccountancyService).getByCollectorOrCreateNew("COM001");
+        verify(dailyAccountancyService, never()).getByCollectorOrCreateNew("COM001");
     }
 
     @Test
