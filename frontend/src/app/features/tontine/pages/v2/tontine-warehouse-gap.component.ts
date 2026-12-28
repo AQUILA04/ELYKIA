@@ -14,6 +14,24 @@ interface GapLine {
   shortage: number;
 }
 
+interface GapMember {
+  deliveryId: number;
+  reference: string;
+  memberName: string;
+  commercial: string;
+  plannedDate: string | null;
+  missingArticleCount: number;
+}
+
+interface OpenRequest {
+  id: number;
+  reference: string;
+  status: string;
+  requestDate: string | null;
+  ageDays: number;
+  stale: boolean;
+}
+
 @Component({
   selector: 'app-tontine-warehouse-gap',
   standalone: true,
@@ -36,37 +54,73 @@ interface GapLine {
           <ely-empty-state title="Chargement des manques" [loading]="true" icon="hourglass_empty" />
         } @else if (error()) {
           <ely-empty-state title="Manques indisponibles" [subtitle]="error()!" icon="error" />
-        } @else if (requested().length === 0 && alert().length === 0) {
-          <ely-empty-state title="Aucun manque" subtitle="Le magasin couvre les livraisons de ce jour." icon="check_circle" />
         } @else {
-          <h2>À sortir</h2>
-          <table class="tontine-table">
-            <thead><tr><th>Article</th><th>Demandé</th><th>Magasin</th><th>Manque</th></tr></thead>
-            <tbody>
-              @for (line of requested(); track line.articleId) {
-                <tr>
-                  <td>{{ line.articleName }}</td>
-                  <td class="tontine-num">{{ line.quantity }}</td>
-                  <td class="tontine-num">{{ line.warehouseAvailable }}</td>
-                  <td class="tontine-num">{{ line.shortage }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-          <h2>Alerte</h2>
-          <table class="tontine-table">
-            <thead><tr><th>Article</th><th>Besoin</th><th>Magasin</th><th>Manque</th></tr></thead>
-            <tbody>
-              @for (line of alert(); track line.articleId) {
-                <tr>
-                  <td>{{ line.articleName }}</td>
-                  <td class="tontine-num">{{ line.quantity }}</td>
-                  <td class="tontine-num">{{ line.warehouseAvailable }}</td>
-                  <td class="tontine-num">{{ line.shortage }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
+          <p class="tontine-muted">
+            À sortir : {{ requestedQuantity() }} · Manque à sortir : {{ requestedShortage() }} ·
+            Manque d'alerte : {{ preventiveShortage() }}
+          </p>
+          @if (requested().length === 0 && alert().length === 0 && members().length === 0) {
+            <ely-empty-state title="Aucun manque" subtitle="Le magasin couvre les livraisons de ce jour." icon="check_circle" />
+          } @else {
+            <h2>À sortir</h2>
+            <table class="tontine-table">
+              <thead><tr><th>Article</th><th>Demandé</th><th>Magasin</th><th>Manque</th></tr></thead>
+              <tbody>
+                @for (line of requested(); track line.articleId) {
+                  <tr>
+                    <td>{{ line.articleName }}</td>
+                    <td class="tontine-num">{{ line.quantity }}</td>
+                    <td class="tontine-num">{{ line.warehouseAvailable }}</td>
+                    <td class="tontine-num">{{ line.shortage }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            <h2>Alerte</h2>
+            <table class="tontine-table">
+              <thead><tr><th>Article</th><th>Besoin</th><th>Magasin</th><th>Manque</th></tr></thead>
+              <tbody>
+                @for (line of alert(); track line.articleId) {
+                  <tr>
+                    <td>{{ line.articleName }}</td>
+                    <td class="tontine-num">{{ line.quantity }}</td>
+                    <td class="tontine-num">{{ line.warehouseAvailable }}</td>
+                    <td class="tontine-num">{{ line.shortage }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            <h2>Membres en manque</h2>
+            <table class="tontine-table">
+              <thead><tr><th>Membre</th><th>Commande</th><th>Commercial</th><th>Prévue le</th><th>Articles manquants</th></tr></thead>
+              <tbody>
+                @for (member of members(); track member.deliveryId) {
+                  <tr>
+                    <td>{{ member.memberName }}</td>
+                    <td class="tontine-mono">{{ member.reference }}</td>
+                    <td class="tontine-mono">{{ member.commercial || '—' }}</td>
+                    <td>{{ member.plannedDate || '—' }}</td>
+                    <td class="tontine-num">{{ member.missingArticleCount }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            @if (openRequests().length) {
+              <h2>Demandes de sortie encore ouvertes</h2>
+              <table class="tontine-table">
+                <thead><tr><th>Référence</th><th>Statut</th><th>Depuis</th></tr></thead>
+                <tbody>
+                  @for (req of openRequests(); track req.id) {
+                    <tr>
+                      <td class="tontine-mono">{{ req.reference }}</td>
+                      <td>{{ req.status }}</td>
+                      <td>{{ req.ageDays }} jour{{ req.ageDays === 1 ? '' : 's' }}{{ req.stale ? ' · en retard' : '' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+          }
         }
       </section>
     </div>
@@ -79,6 +133,11 @@ export class TontineWarehouseGapComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly requested = signal<GapLine[]>([]);
   readonly alert = signal<GapLine[]>([]);
+  readonly members = signal<GapMember[]>([]);
+  readonly openRequests = signal<OpenRequest[]>([]);
+  readonly requestedQuantity = signal(0);
+  readonly requestedShortage = signal(0);
+  readonly preventiveShortage = signal(0);
   date = new Date().toISOString().slice(0, 10);
   unplanned = false;
 
@@ -93,18 +152,45 @@ export class TontineWarehouseGapComponent implements OnInit {
     if (!this.unplanned && this.date) {
       params = params.set('date', this.date);
     }
-    this.http.get<{ data: { requested: GapLine[]; preventive: GapLine[] } }>(
+    this.http.get<{ data: {
+      requested: GapLine[];
+      preventive: GapLine[];
+      requestedQuantity?: number;
+      requestedShortage?: number;
+      preventiveShortage?: number;
+      openRequests?: OpenRequest[];
+    } }>(
       `${environment.apiUrl}/api/v1/tontines/warehouse-gap`,
       { params },
     ).subscribe({
       next: (res) => {
         this.requested.set(res.data?.requested ?? []);
         this.alert.set(res.data?.preventive ?? []);
-        this.loading.set(false);
+        this.requestedQuantity.set(res.data?.requestedQuantity ?? 0);
+        this.requestedShortage.set(res.data?.requestedShortage ?? 0);
+        this.preventiveShortage.set(res.data?.preventiveShortage ?? 0);
+        this.openRequests.set(res.data?.openRequests ?? []);
+        this.loadMembers(params);
       },
       error: (err) => {
         this.loading.set(false);
         this.error.set(apiMessage(err, 'Les manques magasin n’ont pas pu être chargés.'));
+      },
+    });
+  }
+
+  private loadMembers(params: HttpParams): void {
+    this.http.get<{ data: { orders: GapMember[] } }>(
+      `${environment.apiUrl}/api/v1/tontines/warehouse-gap/members`,
+      { params: params.set('page', '0').set('size', '50') },
+    ).subscribe({
+      next: (res) => {
+        this.members.set(res.data?.orders ?? []);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        this.loading.set(false);
+        this.error.set(apiMessage(err, 'Les membres en manque n’ont pas pu être chargés.'));
       },
     });
   }

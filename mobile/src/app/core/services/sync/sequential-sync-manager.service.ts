@@ -544,7 +544,18 @@ export class SequentialSyncManager implements ISequentialSyncManager {
           0
         );
 
-        return this.http.get<any>(`${this.apiUrl}/tontines/stock`, { headers }).pipe(
+        const fetchPage = (page: number) =>
+          this.http.get<any>(`${this.apiUrl}/tontines/stock?page=${page}&size=100&sort=id,asc`, { headers });
+
+        return fetchPage(0).pipe(
+          expand((response, index) => {
+            const last = response?.data?.last === true || !Array.isArray(response?.data?.content) || response.data.content.length < 100;
+            return last ? EMPTY : fetchPage(index + 1);
+          }),
+          reduce((all: any[], response) => {
+            const content = Array.isArray(response?.data?.content) ? response.data.content : [];
+            return all.concat(content);
+          }, []),
           catchError(error => {
             const syncError = this.createSyncError(
               SyncErrorType.NETWORK,
@@ -556,9 +567,7 @@ export class SequentialSyncManager implements ISequentialSyncManager {
             this.log.log(`SequentialSyncManager: Network error on stocks: ${error.message}`);
             return throwError(() => syncError);
           }),
-          switchMap(response => {
-            const stocks = response.data?.content || [];
-
+          switchMap(stocks => {
             if (!Array.isArray(stocks)) {
               this.log.log('SequentialSyncManager: No stocks data or invalid format');
               result.totalPages = 1;

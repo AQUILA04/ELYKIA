@@ -55,6 +55,10 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - Le renouvellement de session signe le jeton avec l'algorithme de la clé configurée (HS256, HS384 ou HS512), comme la connexion.
 - L'édition d'une commande tontine garde le prix déjà enregistré d'une ligne inchangée ; une ligne nouvelle ou modifiée suit la grille d'agence.
 - La liste des commandes peut ne montrer que celles sans date prévue.
+- L'annulation d'une commande dont la sortie est déjà livrée détache le lien sans modifier la demande livrée.
+- Le tri `commercialName` du catalogue est traduit vers type, marque, modèle et identifiant.
+- Le stock tontine est paginé avec un tri stable commercial puis identifiant.
+- Les manques magasin exposent les totaux, les membres en manque et l'ancienneté des demandes ouvertes.
 
 ### Fixed
 
@@ -143,6 +147,9 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Added
 
 - Filtre **Sans date prévue** sur les commandes tontine et sur la liste des livraisons.
+- **Manques magasin** affiche les totaux, les membres en manque et les demandes de sortie encore ouvertes.
+- Le formulaire de retour tontine affiche le nom de l'article.
+- La liste des demandes de sortie tontine affiche l'ancienneté des demandes encore ouvertes.
 
 ### Fixed
 
@@ -192,6 +199,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
+
+## Mobile — [3.13.2] — 2026-12-28
+
+### Fixed
+
+- L'initialisation du stock tontine relit toutes les pages avec un tri stable.
 
 ## Mobile — [3.13.1] — 2026-12-28
 

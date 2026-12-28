@@ -124,8 +124,12 @@ public class TontineStockGapService {
         if (alert.size() > TontineStockGapCalculator.MAX_ROWS) {
             alert = new ArrayList<>(alert.subList(0, TontineStockGapCalculator.MAX_ROWS));
         }
+        int requestedQuantity = requested.stream().mapToInt(TontineWarehouseGapLineDto::quantity).sum();
+        int requestedShortage = requested.stream().mapToInt(TontineWarehouseGapLineDto::shortage).sum();
+        int preventiveShortage = alert.stream().mapToInt(TontineWarehouseGapLineDto::shortage).sum();
         return new TontineWarehouseGapDto(scope.date, scope.unplanned, scope.statusList, truncated,
-                List.copyOf(requested), List.copyOf(alert));
+                requestedQuantity, requestedShortage, preventiveShortage,
+                List.copyOf(requested), List.copyOf(alert), openRequests(null));
     }
 
     @Transactional(readOnly = true)

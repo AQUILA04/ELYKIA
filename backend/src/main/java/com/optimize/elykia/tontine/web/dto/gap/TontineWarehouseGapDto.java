@@ -8,6 +8,10 @@ public record TontineWarehouseGapDto(
         boolean unplanned,
         List<String> statuses,
         boolean truncated,
+        int requestedQuantity,
+        int requestedShortage,
+        int preventiveShortage,
         List<TontineWarehouseGapLineDto> requested,
-        List<TontineWarehouseGapLineDto> preventive) {
+        List<TontineWarehouseGapLineDto> preventive,
+        List<TontineOpenRequestDto> openRequests) {
 }

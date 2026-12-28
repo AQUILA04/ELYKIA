@@ -338,12 +338,12 @@ public class ArticlesService extends GenericService<Articles, Long> {
     @Override
     @Cacheable(cacheNames = CacheNames.ARTICLES_PAGE, key = "'all-' + #pageable.pageNumber + '-' + #pageable.pageSize + '-' + T(com.optimize.elykia.shared.util.PageableCacheKeyHelper).sortKey(#pageable.sort)")
     public Page<Articles> getAll(Pageable pageable) {
-        return findByStateNot(State.DELETED, pageable); // Retourne tous les articles (sauf DELETED) pour la vue de gestion
+        return findByStateNot(State.DELETED, com.optimize.elykia.inventory.domain.ArticlePageSort.rewrite(pageable));
     }
 
     @Cacheable(cacheNames = CacheNames.ARTICLES_ENABLED_PAGE, key = "'enabled-' + #pageable.pageNumber + '-' + #pageable.pageSize + '-' + T(com.optimize.elykia.shared.util.PageableCacheKeyHelper).sortKey(#pageable.sort)")
     public Page<Articles> getAllEnabled(Pageable pageable) {
-        return getRepository().findByState(State.ENABLED, pageable);
+        return getRepository().findByState(State.ENABLED, com.optimize.elykia.inventory.domain.ArticlePageSort.rewrite(pageable));
     }
 
     @Cacheable(cacheNames = CacheNames.ARTICLES_ENABLED_LIST)

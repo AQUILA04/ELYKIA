@@ -24,6 +24,7 @@ export interface StockTontineRequestItem {
 }
 
 export interface StockTontineRequestListItem {
+  ageDays?: number | null;
   id?: number;
   reference?: string;
   collector?: string;

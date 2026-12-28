@@ -21,13 +21,13 @@ public interface TontineStockRepository extends GenericRepository<TontineStock, 
     Page<TontineStock> findByCommercial(String commercial, Pageable pageable);
 
     // Pour l'année courante - Trié par commercial pour un affichage groupé cohérent
-    Page<TontineStock> findByCommercialAndYearOrderByCommercialAsc(String commercial, Integer year, Pageable pageable);
+    Page<TontineStock> findByCommercialAndYearOrderByCommercialAscIdAsc(String commercial, Integer year, Pageable pageable);
     
     // Pour l'historique (tout sauf année courante) - Trié par commercial et année
     Page<TontineStock> findByCommercialAndYearNotOrderByYearDesc(String commercial, Integer year, Pageable pageable);
 
     // Pour admin/manager sans filtre commercial - Trié par commercial
-    Page<TontineStock> findByYearOrderByCommercialAsc(Integer year, Pageable pageable);
+    Page<TontineStock> findByYearOrderByCommercialAscIdAsc(Integer year, Pageable pageable);
     
     // Pour admin/manager historique sans filtre - Trié par commercial et année
     Page<TontineStock> findByYearNotOrderByCommercialAscYearDesc(Integer year, Pageable pageable);

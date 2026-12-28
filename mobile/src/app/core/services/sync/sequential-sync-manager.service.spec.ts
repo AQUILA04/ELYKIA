@@ -564,7 +564,7 @@ describe('SequentialSyncManager', () => {
                 error: (err: unknown) => expect.fail(String(err))
             });
 
-            const req = httpMock.expectOne(`${apiUrl}/tontines/stock`);
+            const req = httpMock.expectOne(`${apiUrl}/tontines/stock?page=0&size=100&sort=id,asc`);
             expect(req.request.method).toBe('GET');
             req.flush(mockResponse);
             await new Promise((r) => setTimeout(r, 0));
@@ -594,7 +594,7 @@ describe('SequentialSyncManager', () => {
                 error: (err: unknown) => expect.fail(String(err))
             });
 
-            const req = httpMock.expectOne(`${apiUrl}/tontines/stock`);
+            const req = httpMock.expectOne(`${apiUrl}/tontines/stock?page=0&size=100&sort=id,asc`);
             req.flush(mockResponse);
             await new Promise((r) => setTimeout(r, 0));
 
@@ -618,7 +618,7 @@ describe('SequentialSyncManager', () => {
             expect(concurrentError.type).toBe(SyncErrorType.VALIDATION);
             expect(concurrentError.message).toContain('déjà en cours');
 
-            const req = httpMock.expectOne(`${apiUrl}/tontines/stock`);
+            const req = httpMock.expectOne(`${apiUrl}/tontines/stock?page=0&size=100&sort=id,asc`);
             req.flush({
                 data: {
                     content: []

@@ -900,7 +900,7 @@ public class TontineDeliveryService {
         }
         assertCanCancelOrder(member);
         if (stockRequestSync != null) {
-            stockRequestSync.detach(delivery);
+            stockRequestSync.detachForCancellation(delivery);
         }
         User user = userService.getCurrentUser();
         delivery.setOrderStatus(TontineDeliveryOrderStatus.CANCELLED);
