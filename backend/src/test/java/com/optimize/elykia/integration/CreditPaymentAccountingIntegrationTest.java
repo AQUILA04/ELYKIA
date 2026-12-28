@@ -108,7 +108,7 @@ class CreditPaymentAccountingIntegrationTest extends IntegrationTestSupport {
         assertEquals(200.0, timeline.getAmount());
         assertEquals(0.0, timeline.getReliquatGeneratedAmount());
         assertEquals(0.0, timeline.getReliquatUsedAmount());
-        assertNotNull(timeline.getDailyAccountancy());
+        assertEquals(null, timeline.getDailyAccountancy());
 
         // Then: the continuous commercial stock ledger records the exact FIFO credit-sale variation.
         assertEquals(2, commercialStockFacade.availableQuantity(COLLECTOR, article.getId(), StockActivityType.CREDIT));

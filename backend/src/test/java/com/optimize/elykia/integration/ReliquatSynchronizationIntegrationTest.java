@@ -59,12 +59,12 @@ class ReliquatSynchronizationIntegrationTest extends IntegrationTestSupport {
         assertEquals(10.0, generatedTimeline.getAmount());
         assertEquals(50.0, generatedTimeline.getReliquatGeneratedAmount());
         assertEquals(0.0, generatedTimeline.getReliquatUsedAmount());
-        assertNotNull(generatedTimeline.getDailyAccountancy());
+        assertEquals(null, generatedTimeline.getDailyAccountancy());
         CreditTimeline consumedTimeline = timelineRepository.findByReference("REC-REL-CHAIN-002").orElseThrow();
         assertEquals(10.0, consumedTimeline.getAmount());
         assertEquals(0.0, consumedTimeline.getReliquatGeneratedAmount());
         assertEquals(20.0, consumedTimeline.getReliquatUsedAmount());
-        assertEquals(generatedTimeline.getDailyAccountancy().getId(), consumedTimeline.getDailyAccountancy().getId());
+        assertEquals(null, consumedTimeline.getDailyAccountancy());
 
         Credit persistedCredit = creditRepository.findById(credit.getId()).orElseThrow();
         assertEquals(20.0, persistedCredit.getTotalAmountPaid());

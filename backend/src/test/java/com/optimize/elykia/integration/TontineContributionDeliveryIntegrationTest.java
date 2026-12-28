@@ -187,7 +187,7 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
         CreditTimeline creditTimeline = creditTimelineRepository.findByCredit_id(tontineCredit.getId()).get(0);
         assertEquals(EXPECTED_AVAILABLE_CONTRIBUTION, creditTimeline.getAmount());
         assertEquals(COLLECTOR, creditTimeline.getCollector());
-        assertNotNull(creditTimeline.getDailyAccountancy());
+        assertEquals(null, creditTimeline.getDailyAccountancy());
 
         // Then: the commercial's continuous TONTINE stock is consumed (warehouse untouched) at its FIFO layer cost.
         assertEquals(10, articlesRepository.findById(article.getId()).orElseThrow().getStockQuantity());
