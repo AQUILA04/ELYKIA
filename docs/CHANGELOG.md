@@ -48,7 +48,29 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.53.4] — 2026-12-28
+
+### Fixed
+
+- La validation des jetons de session accepte HS256, HS384 et HS512, comme la signature selon la longueur de la clé.
+
+## Backend — [2.53.3] — 2026-12-28
+
+### Fixed
+
+- Le test de la liste des livraisons web attend le filtre **Sans date prévue** désactivé, comme l’appel réel du service.
+
 ## Backend — [2.53.2] — 2026-12-28
+
+### Changed
+
+- Le renouvellement de session signe le jeton avec l'algorithme de la clé configurée (HS256, HS384 ou HS512), comme la connexion.
+- L'édition d'une commande tontine garde le prix déjà enregistré d'une ligne inchangée ; une ligne nouvelle ou modifiée suit la grille d'agence.
+- La liste des commandes peut ne montrer que celles sans date prévue.
+- L'annulation d'une commande dont la sortie est déjà livrée détache le lien sans modifier la demande livrée.
+- Le tri `commercialName` du catalogue est traduit vers type, marque, modèle et identifiant.
+- Le stock tontine est paginé avec un tri stable commercial puis identifiant.
+- Les manques magasin exposent les totaux, les membres en manque et l'ancienneté des demandes ouvertes.
 
 ### Fixed
 
@@ -132,6 +154,15 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
 
+## Frontend — [3.34.3] — 2026-12-28
+
+### Added
+
+- Filtre **Sans date prévue** sur les commandes tontine et sur la liste des livraisons.
+- **Manques magasin** affiche les totaux, les membres en manque et les demandes de sortie encore ouvertes.
+- Le formulaire de retour tontine affiche le nom de l'article.
+- La liste des demandes de sortie tontine affiche l'ancienneté des demandes encore ouvertes.
+
 ## Frontend — [3.34.2] — 2026-12-28
 
 ### Fixed
@@ -182,6 +213,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
+
+## Mobile — [3.13.2] — 2026-12-28
+
+### Fixed
+
+- L'initialisation du stock tontine relit toutes les pages avec un tri stable.
 
 ## Mobile — [3.13.1] — 2026-12-28
 

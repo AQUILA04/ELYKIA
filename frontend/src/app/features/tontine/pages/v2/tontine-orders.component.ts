@@ -77,6 +77,7 @@ import {
             <option value="READY">Prête</option>
             <option value="DELIVERED">Remise</option>
           </select>
+          <label><input type="checkbox" [(ngModel)]="plannedMissing" (ngModelChange)="applyFilters()" /> Sans date prévue</label>
           <button type="button" class="tontine-btn" (click)="applyFilters()">Filtrer</button>
         </div>
 
@@ -168,6 +169,7 @@ export class TontineOrdersComponent implements OnInit {
   search = '';
   commercial = '';
   status = '';
+  plannedMissing = false;
 
   ngOnInit(): void {
     this.load();
@@ -190,6 +192,7 @@ export class TontineOrdersComponent implements OnInit {
         search: this.search.trim() || undefined,
         commercial: this.commercial.trim() || undefined,
         status: this.status || undefined,
+        plannedMissing: this.plannedMissing || undefined,
         page: this.page(),
         size: this.size(),
       })

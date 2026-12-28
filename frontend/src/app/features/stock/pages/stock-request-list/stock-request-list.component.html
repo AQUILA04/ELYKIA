@@ -180,7 +180,12 @@
                       </span>
                     }
                   </td>
-                  <td><span class="col-date">{{ req.requestDate | date:'dd/MM/yyyy' }}</span></td>
+                  <td>
+                    <span class="col-date">{{ req.requestDate | date:'dd/MM/yyyy' }}</span>
+                    @if (req.ageDays != null && (req.status === 'CREATED' || req.status === 'VALIDATED')) {
+                      <span class="linked-orders">{{ req.ageDays }} jour{{ req.ageDays === 1 ? '' : 's' }}</span>
+                    }
+                  </td>
                   <td><span class="col-date">{{ (req.deliveryDate | date:'dd/MM/yyyy') || '—' }}</span></td>
                   <td>{{ req.collector }}</td>
                   <td>

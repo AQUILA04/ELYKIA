@@ -104,13 +104,15 @@ class TontineOrderStockRequestSyncTest {
         when(linkRepository.findByDeliveryId(7L)).thenReturn(List.of(mine));
         when(linkRepository.findByStockRequestId(1L)).thenReturn(List.of(mine));
 
-        StockRequestOrderImpactDto.Summary summary = sync.detach(order);
+        StockRequestOrderImpactDto.Summary summary = sync.detachForCancellation(order);
 
         verify(stockTontineRequestService, never()).cancelBecauseOrderChanged(any());
         verify(stockTontineRequestService, never()).update(any());
+        verify(linkRepository).save(mine);
         assertEquals(StockRequestOrderImpactDto.UNCHANGED, summary.getRequests().get(0).getAction());
         assertEquals(StockRequestStatus.DELIVERED, request.getStatus());
-        request.getItems().forEach(item -> assertTrue(item.getSources().isEmpty()));
+        assertEquals(com.optimize.common.entities.enums.State.DELETED, mine.getState());
+        request.getItems().forEach(item -> assertTrue(!item.getSources().isEmpty()));
     }
 
     @Test

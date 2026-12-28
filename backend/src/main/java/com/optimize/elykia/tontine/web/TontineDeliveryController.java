@@ -287,6 +287,7 @@ public class TontineDeliveryController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateTo,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate plannedFrom,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate plannedTo,
+            @RequestParam(defaultValue = "false") boolean plannedMissing,
             @RequestParam(required = false) String commercial,
             @RequestParam(required = false) String search,
             Pageable pageable) {
@@ -295,7 +296,7 @@ public class TontineDeliveryController {
 
         return new ResponseEntity<>(
                 ResponseUtil.successResponse(
-                        deliveryWebService.getDeliveriesForWeb(startDateTime, endDateTime, plannedFrom, plannedTo, commercial, search, pageable)),
+                        deliveryWebService.getDeliveriesForWeb(startDateTime, endDateTime, plannedFrom, plannedTo, plannedMissing, commercial, search, pageable)),
                 HttpStatus.OK);
     }
 

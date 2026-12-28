@@ -757,7 +757,7 @@ class TontineDeliveryServiceTest {
 
         DeliveryItemDto aboveProjected = new DeliveryItemDto();
         aboveProjected.setArticleId(1L);
-        aboveProjected.setQuantity(1);
+        aboveProjected.setQuantity(2);
         aboveProjected.setUnitPrice(35_000.0);
         assertThrows(CustomValidationException.class,
                 () -> tontineDeliveryService.replaceItems(10L, List.of(aboveProjected)));

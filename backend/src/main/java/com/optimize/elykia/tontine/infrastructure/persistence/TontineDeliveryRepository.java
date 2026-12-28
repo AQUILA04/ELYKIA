@@ -109,7 +109,12 @@ public interface TontineDeliveryRepository extends JpaRepository<TontineDelivery
 
     default Page<TontineDelivery> findWithFilters(String commercial, LocalDateTime dateFrom, LocalDateTime dateTo,
             java.time.LocalDate plannedFrom, java.time.LocalDate plannedTo, String search, Pageable pageable) {
-        return findAll(getFilterCriteria(commercial, dateFrom, dateTo, plannedFrom, plannedTo, search), pageable);
+        return findWithFilters(commercial, dateFrom, dateTo, plannedFrom, plannedTo, false, search, pageable);
+    }
+
+    default Page<TontineDelivery> findWithFilters(String commercial, LocalDateTime dateFrom, LocalDateTime dateTo,
+            java.time.LocalDate plannedFrom, java.time.LocalDate plannedTo, boolean plannedMissing, String search, Pageable pageable) {
+        return findAll(getFilterCriteria(commercial, dateFrom, dateTo, plannedFrom, plannedTo, plannedMissing, search), pageable);
     }
 
     default Page<TontineDelivery> elasticsearch(String keyword, String commercial, LocalDateTime dateFrom,
@@ -130,6 +135,12 @@ public interface TontineDeliveryRepository extends JpaRepository<TontineDelivery
     /** Filtres de la liste ; {@code plannedFrom} / {@code plannedTo} bornent la date de livraison prévue (inclus). */
     default Specification<TontineDelivery> getFilterCriteria(String commercial, LocalDateTime dateFrom,
             LocalDateTime dateTo, java.time.LocalDate plannedFrom, java.time.LocalDate plannedTo, String search) {
+        return getFilterCriteria(commercial, dateFrom, dateTo, plannedFrom, plannedTo, false, search);
+    }
+
+    default Specification<TontineDelivery> getFilterCriteria(String commercial, LocalDateTime dateFrom,
+            LocalDateTime dateTo, java.time.LocalDate plannedFrom, java.time.LocalDate plannedTo,
+            boolean plannedMissing, String search) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
 
@@ -146,11 +157,15 @@ public interface TontineDeliveryRepository extends JpaRepository<TontineDelivery
             if (dateTo != null) {
                 predicates.add(cb.lessThanOrEqualTo(root.get("deliveryDate"), dateTo));
             }
-            if (plannedFrom != null) {
-                predicates.add(cb.greaterThanOrEqualTo(root.<java.time.LocalDate>get("plannedDeliveryDate"), plannedFrom));
-            }
-            if (plannedTo != null) {
-                predicates.add(cb.lessThanOrEqualTo(root.<java.time.LocalDate>get("plannedDeliveryDate"), plannedTo));
+            if (plannedMissing) {
+                predicates.add(cb.isNull(root.get("plannedDeliveryDate")));
+            } else {
+                if (plannedFrom != null) {
+                    predicates.add(cb.greaterThanOrEqualTo(root.<java.time.LocalDate>get("plannedDeliveryDate"), plannedFrom));
+                }
+                if (plannedTo != null) {
+                    predicates.add(cb.lessThanOrEqualTo(root.<java.time.LocalDate>get("plannedDeliveryDate"), plannedTo));
+                }
             }
 
             if (StringUtils.hasText(search)) {

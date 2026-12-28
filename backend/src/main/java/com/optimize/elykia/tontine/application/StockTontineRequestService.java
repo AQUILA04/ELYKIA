@@ -181,6 +181,26 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
         this.deliveryLinkRepository = deliveryLinkRepository;
     }
 
+    private java.time.Clock clock;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setClock(java.time.Clock clock) {
+        this.clock = clock;
+    }
+
+    private void attachAgeDays(List<StockTontineRequestListDto> rows) {
+        if (rows == null || rows.isEmpty() || clock == null) {
+            return;
+        }
+        LocalDate today = LocalDate.now(clock.withZone(java.time.ZoneId.of("Africa/Lome")));
+        for (StockTontineRequestListDto row : rows) {
+            if (row.getRequestDate() == null) {
+                continue;
+            }
+            row.setAgeDays((int) Math.max(0, java.time.temporal.ChronoUnit.DAYS.between(row.getRequestDate(), today)));
+        }
+    }
+
     private void assertWarehouseStockMutable() {
         if (inventoryWarehouseGuard != null) {
             inventoryWarehouseGuard.assertWarehouseStockMutable();
@@ -608,6 +628,7 @@ public class StockTontineRequestService extends GenericService<StockTontineReque
         Page<StockTontineRequestListDto> page = repo.findFilteredList(
                 effectiveCollector, startDate, endDate, resolveVisibleStatuses(), pageable);
         attachLinkedDeliveries(page.getContent());
+        attachAgeDays(page.getContent());
         return page;
     }
 

@@ -648,6 +648,7 @@ export class TontineV2Service {
     commercial?: string;
     status?: string;
     plannedDate?: string;
+    plannedMissing?: boolean;
     search?: string;
     page?: number;
     size?: number;
@@ -658,7 +659,8 @@ export class TontineV2Service {
     if (filters.sessionId) params = params.set('sessionId', String(filters.sessionId));
     if (filters.commercial) params = params.set('commercial', filters.commercial);
     if (filters.status) params = params.set('status', filters.status);
-    if (filters.plannedDate) params = params.set('plannedDate', filters.plannedDate);
+    if (filters.plannedMissing) params = params.set('plannedMissing', 'true');
+    else if (filters.plannedDate) params = params.set('plannedDate', filters.plannedDate);
     if (filters.search) params = params.set('search', filters.search);
     return this.http.get<ElyPage<TontineOrderRow>>(`${this.baseV2}/orders`, { params });
   }

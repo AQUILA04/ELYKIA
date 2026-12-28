@@ -61,6 +61,18 @@ public class TontineOrderStockRequestSync {
      * qui les citent sont retirées d'abord.
      */
     public StockRequestOrderImpactDto.Summary detach(TontineDelivery delivery) {
+        return detach(delivery, false);
+    }
+
+    /**
+     * Annulation d'une commande : une demande déjà livrée garde ses parts, ses quantités et son statut.
+     * Seul le lien actif est retiré, pour que l'index unique autorise une nouvelle commande.
+     */
+    public StockRequestOrderImpactDto.Summary detachForCancellation(TontineDelivery delivery) {
+        return detach(delivery, true);
+    }
+
+    private StockRequestOrderImpactDto.Summary detach(TontineDelivery delivery, boolean cancellation) {
         Long deliveryId = delivery.getId();
         List<StockRequestOrderImpactDto> impacts = new ArrayList<>();
         for (StockTontineRequestDeliveryLink link : linkRepository.findByDeliveryId(deliveryId)) {
@@ -83,15 +95,26 @@ public class TontineOrderStockRequestSync {
                     impacts.add(impact(request, StockRequestOrderImpactDto.REMOVE_ORDER));
                 }
             } else {
-                // Livrée, annulée ou refusée : la demande ne bouge, seules les citations disparaissent.
-                dropSources(request, deliveryId);
+                if (cancellation && status == StockRequestStatus.DELIVERED) {
+                    // L'index unique des liens actifs exige DELETED ; les parts restent la trace de la sortie.
+                    link.setState(com.optimize.common.entities.enums.State.DELETED);
+                    linkRepository.save(link);
+                } else {
+                    dropSources(request, deliveryId);
+                }
                 if (action != null) {
                     impacts.add(impact(request, action));
                 }
             }
         }
         // Filet : aucune part de demande ne doit citer une ligne qui va disparaître.
+        // À l'annulation, les lignes de la commande restent : les parts d'une sortie déjà livrée aussi.
         for (StockTontineRequestItemSource source : sourceRepository.findByDeliveryId(deliveryId)) {
+            if (cancellation && source.getRequestItem() != null
+                    && source.getRequestItem().getStockTontineRequest() != null
+                    && source.getRequestItem().getStockTontineRequest().getStatus() == StockRequestStatus.DELIVERED) {
+                continue;
+            }
             source.getRequestItem().getSources().remove(source);
         }
         entityManager.flush();

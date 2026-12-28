@@ -17,6 +17,7 @@ import { TontineDeliveryConflict, TontineDeliveryConflictOutcome } from '../mode
 export interface PlannedDateRange {
   from?: string | null;
   to?: string | null;
+  missing?: boolean;
 }
 
 export interface TontineReceiptLine {
@@ -359,11 +360,15 @@ export class TontineDeliveryService {
     if (dateTo) {
       params = params.set('dateTo', dateTo);
     }
-    if (planned?.from) {
-      params = params.set('plannedFrom', planned.from);
-    }
-    if (planned?.to) {
-      params = params.set('plannedTo', planned.to);
+    if (planned?.missing) {
+      params = params.set('plannedMissing', 'true');
+    } else {
+      if (planned?.from) {
+        params = params.set('plannedFrom', planned.from);
+      }
+      if (planned?.to) {
+        params = params.set('plannedTo', planned.to);
+      }
     }
     return params;
   }

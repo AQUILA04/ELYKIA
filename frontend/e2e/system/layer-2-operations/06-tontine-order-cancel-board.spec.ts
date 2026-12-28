@@ -11,6 +11,10 @@ test.describe('Layer 2 — Annulation de commande tontine, date prévue et board
 
     const gap = await rawApi('/api/v1/tontines/warehouse-gap', { token: admin.token });
     expect(gap.ok, `manques: ${gap.status} ${gap.text}`).toBe(true);
+    const gapMembers = await rawApi('/api/v1/tontines/warehouse-gap/members', { token: admin.token });
+    expect(gapMembers.ok, `membres en manque: ${gapMembers.status} ${gapMembers.text}`).toBe(true);
+    const catalog = await rawApi('/api/v1/articles/enabled?page=0&size=5&sort=commercialName,asc', { token: admin.token });
+    expect(catalog.ok, `tri catalogue: ${catalog.status} ${catalog.text}`).toBe(true);
 
     const forbiddenBoard = await rawApi('/api/v1/tontines/delivery-board/summary', { token: commercial.token });
     expect([200, 403]).toContain(forbiddenBoard.status);

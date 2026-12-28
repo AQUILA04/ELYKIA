@@ -459,7 +459,7 @@ export class OnlineListRefreshService {
     for (;;) {
       const url =
         `${environment.apiUrl}/api/v1/tontines/stock?page=${page}&size=${size}` +
-        `&commercial=${encodeURIComponent(commercialUsername)}`;
+        `&commercial=${encodeURIComponent(commercialUsername)}&sort=id,asc`;
       try {
         const response = await firstValueFrom(this.http.get<ApiResponse<any>>(url));
         const pageData = response.data;
