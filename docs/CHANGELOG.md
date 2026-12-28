@@ -62,6 +62,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.53.5] — 2026-12-28
+
+### Changed
+
+- Le recouvrement vérifie la journée de caisse de l'agence et n'ouvre plus de caisse `DailyAccountancy`. La journée legacy n'est plus unique pour toute l'entreprise.
+
 ## Backend — [2.53.4] — 2026-12-28
 
 ### Fixed
@@ -168,6 +174,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
 
+## Frontend — [3.34.4] — 2026-12-28
+
+### Changed
+
+- L'opération journalière et le TFJ lisent la journée de caisse v2. La fermeture du TFJ passe par la clôture de journée, plus par `/api/v1/cash-desks`.
+
 ## Frontend — [3.34.3] — 2026-12-28
 
 ### Added
@@ -227,6 +239,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
+
+## Mobile — [3.13.3] — 2026-12-28
+
+### Changed
+
+- Le téléphone lit l'état de la journée de caisse v2 au lieu de déclarer la caisse toujours ouverte.
 
 ## Mobile — [3.13.2] — 2026-12-28
 

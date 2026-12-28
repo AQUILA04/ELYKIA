@@ -74,7 +74,7 @@ L'interface présente deux colonnes distinctes avec les reproductions visuelles 
 
 ---
 
-## 4. Opération journalière et feuille de route (Menu Caisse > Opération Journalière)
+## 4. Opération journalière et feuille de route (Menu Finance > Opération Journalière)
 
 Accessible via le menu **Caisse > Opération Journalière**, cette interface permet de superviser l'ensemble des crédits actifs dont les mises sont attendues sur la journée.
 
@@ -85,7 +85,7 @@ Accessible via le menu **Caisse > Opération Journalière**, cette interface per
   * **Reste à payer** global sur le crédit.
 * **Actions et documents** :
   * **Détails** : Ouverture de la fiche complète du crédit ciblé.
-  * **Bouton TFJ** : Accès direct à la Table Financière Journalière.
+  * **Bouton TFJ** : Accès direct à la Table Financière Journalière. En fin de saisie, **Terminer** ouvre la clôture de journée.
   * **Télécharger PDF** : Génération immédiate de la fiche de tournée et de contrôle journalier pour les agents de recouvrement.
 
 ---

@@ -571,4 +571,38 @@ Le surplus espèces n'est plus « hors lot » : voir plan V2, V2-K5. Il reste ho
 
 Correctifs `main` hors E : **G1b**, selon la section 2.2. Droit d'entrée tontine : **G16**.
 
-Ordre conseillé : **G1a** puis **G1b** ; **G2** puis G3 puis G4 ; G5 en parallèle de G3 ; lots V2 packs selon leur propre ordre, **G7** après V2-K2 et V2-K5 ; G8 ; **G16** puis G10 ; G9 ; G11 ; G12 après G1a ; G13 ; G14 ; G15.
+Ordre approuvé : **G1b** ; **L1** ; **L2** ; **L3** ; **L4** ; lots fonctionnels **G2–G16** encore ouverts ; lots **V2-C1 à V2-K8** ; **L-PURGE**.
+
+### L1 — Caisse et journée par agence (C1, C2, C3, I12, I13)
+
+**Objectif.** Le recouvrement et la journée suivent `FinanceDay` et `/api/v2/finance`. `AccountingDay` n'est plus unique par date, et le téléphone ne déclare plus une caisse toujours ouverte.
+
+**Changements.** Recouvrement : `FinanceDayService.ensureWritable` sur l'agence et la date, plus d'écriture `DailyAccountancy` sur la mise. Cron `AccountingDay` arrêté. Contrainte unique globale retirée. TFJ et opération journalière ne ferment plus la caisse legacy. Mobile : lecture de l'état de journée v2.
+
+**Acceptation.** Deux agences peuvent avoir une journée le même jour. Une mise refusée si la journée d'agence est close. Le TFJ ne appelle plus `/api/v1/cash-desks/close`.
+
+### L2 — Stock unique, catalogue et magasin (C4, C5, C10, I2, audit stock mobile)
+
+**Objectif.** Un seul circuit de stock commercial et un seul disponible magasin. Le catalogue ne porte plus la quantité vendable.
+
+**Changements.** Boards et API v2 pour sorties et retours, y compris tontine. Vente web et mobile lisent `/api/v2/commercial-stocks/positions` avec `activityType`. Tontine mobile hors `TontineStock`. Plus de repli d'init `stockQuantity: 0`. `warehouseAvailableQuantity` seul. `LegacyStockShadowSync` défaut `false`.
+
+**Acceptation.** Une vente crédit ne voit pas le stock tontine. Un article désactivé n'entre pas dans une demande. La synchro v2 indisponible arrête l'initialisation.
+
+### L3 — Sync mobile v2 et garde-fous terrain (C6, C7, C11, I3, I4)
+
+**Objectif.** Un seul chemin de synchro. Pas de `id_mappings` au runtime v2. Distribution directe et dossier inactif suivent le web.
+
+**Acceptation.** Un 404 v2 ne laisse pas une partie des agrégats en v1. `SALE_DISTRIBUTION_ORDER_ONLY` ferme `new-distribution`. Un dossier `INACTIVE` reste consultable sans nouvelle opération hors ligne.
+
+### L4 — Multi-agence, commercial client, politique V3 et espace client (I1, I8, I9, I11, C8, C9)
+
+**Objectif.** L'agence de travail est choisie. Les lectures client utilisent les username commerciaux. La part société est V3. L'adhésion espace client passe par la file. Le JSON client ne porte plus la part société.
+
+**Acceptation.** Une écriture sans agence est refusée. `POST /api/customer/tontine/join` crée une demande, pas un membre. Aucun DTO client ne contient `societyShare`.
+
+### L-PURGE — Code mort et `@Deprecated forRemoval` (N1–N10)
+
+**Objectif.** Retirer le code mort après L1–L4. Les endpoints v1 encore appelables par un ancien APK (N3, N4, I12) restent signalés pour un contrôle final avant fusion.
+
+**Acceptation.** Plus d'appel client vers les endpoints retirés. Les endpoints APK restent listés tant que le contrôle terrain n'est pas fait.

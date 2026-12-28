@@ -4,9 +4,11 @@ Arrêt au **2026-12-28** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **3.34.3** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.53.4** (`1.63.0` sur `main`, Flyway `V134`, 22 modules Modulith) — Mobile **3.13.2** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2, SQLite `v53`) — Espace client **0.26.2** (2026-12-23).
+- Frontend **3.34.4** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.53.5** (`1.63.0` sur `main`, Flyway `V135`, 22 modules Modulith) — Mobile **3.13.3** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2, SQLite `v53`) — Espace client **0.26.2** (2026-12-23).
 
 ## Travail en cours
+
+- **L1 — caisse et journée par agence (2026-12-28, Backend `2.53.5`, Frontend `3.34.4`, Mobile `3.13.3`, Flyway `V135`)** : recouvrement sur `FinanceDay`, plus d'écriture `DailyAccountancy` à la mise, unicité `accounting_day` par agence, TFJ et téléphone sur `/api/v2/finance`. Plan : `.cursor/plans/plan_audit_gaps_migration_develop.plan.md`.
 
 - **G1b partiel (2026-12-28, Backend `2.53.4`, Frontend `3.34.3`, Mobile `3.13.2`)** : signature JWT selon la longueur de clé ; prix enregistré conservé à l'édition d'une ligne inchangée ; filtre **Sans date prévue** ; annulation d'une commande dont la sortie est déjà livrée ; tri catalogue `commercialName` ; stock tontine paginé stable ; manques magasin avec totaux, membres et ancienneté. Correctif CI : le test de liste des livraisons web stubbe `plannedMissing=false` ; la façade d'auth accepte les jetons HS384/HS512. Restent notamment reçus mobile, feuille de tournée, filtres tableau de bord mobile, complément à la commande et prix hors ligne.
 - **G1a — correctifs de `main` réécrits pour la migration (2026-12-28, Backend `2.53.2`, Frontend `3.34.2`, Mobile `3.13.1`)** : commande et remise sous le commercial tontine ; remise hors rapport de caisse ; annulation de commande et de remise livrée ; date prévue seule ; board et manques magasin ; `clientRequestId` des demandes de sortie ; solde auto du crédit couvert par le reliquat ; relecture de toutes les pages de stock tontine avant remise. Correctif CI : requête `DailyOperationLog.state`, commercial tontine dans les tests de commande, helper commun des actions Commandes / Remises, couverture JaCoCo des paquets board et gap. Plans : `.cursor/plans/plan_audit_gaps_migration_develop.plan.md`, `.cursor/plans/plan_v2_personnel_packs.plan.md`.

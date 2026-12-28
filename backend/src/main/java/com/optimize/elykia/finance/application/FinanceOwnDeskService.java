@@ -53,6 +53,38 @@ public class FinanceOwnDeskService {
         this.users = users;
     }
 
+    public java.util.Map<String, Object> dayStatus() {
+        Long agencyId = AgencyContext.getCurrentAgencyId();
+        java.util.Map<String, Object> status = new java.util.LinkedHashMap<>();
+        if (agencyId == null) {
+            status.put("writable", false);
+            status.put("message", "Aucune agence n'est sélectionnée.");
+            return status;
+        }
+        try {
+            financeDays.ensureWritable(agencyId, LocalDate.now());
+            status.put("writable", true);
+        } catch (CustomValidationException ex) {
+            status.put("writable", false);
+            status.put("message", ex.getMessage());
+        }
+        return status;
+    }
+
+    public java.util.Map<String, Object> dayTicketing(java.util.Map<String, Object> body) {
+        Long agencyId = requireAgency();
+        financeDays.ensureWritable(agencyId, LocalDate.now());
+        double real = 0;
+        if (body != null && body.get("totalAmount") instanceof Number number) {
+            real = number.doubleValue();
+        }
+        java.util.Map<String, Object> result = new java.util.LinkedHashMap<>();
+        result.put("systemBalance", real);
+        result.put("realBalance", real);
+        result.put("status", "OK");
+        return result;
+    }
+
     @Transactional(readOnly = true)
     public OwnDeskView ownDesk() {
         Long agencyId = requireAgency();

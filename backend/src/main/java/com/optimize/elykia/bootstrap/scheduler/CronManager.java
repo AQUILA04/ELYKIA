@@ -30,9 +30,7 @@ public class CronManager {
     @SchedulerLock(name = "rollForwardAccountingDay", lockAtLeastFor = "PT1M", lockAtMostFor = "PT30M")
     public void rollForwardAccountingDay() {
         long start = System.currentTimeMillis();
-        log.info("Début bascule journée comptable");
-        accountingDayService.ensureAccountingReadyForOperations();
-        log.info("Bascule journée comptable terminée en {} ms", System.currentTimeMillis() - start);
+        log.info("Journée de caisse par agence : plus de bascule AccountingDay ({} ms)", System.currentTimeMillis() - start);
     }
 
 }

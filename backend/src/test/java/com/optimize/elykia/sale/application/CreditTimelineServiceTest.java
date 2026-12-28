@@ -64,7 +64,7 @@ class CreditTimelineServiceTest {
     @Test
     void dailyStakeFactor_attachesAccountingCreatesReferenceUpdatesCreditAndPersistsTimeline() {
         // Given
-        when(dailyAccountancyService.getByCollectorOrCreateNew("collector.a")).thenReturn(dailyAccountancy);
+        // La mise ne crée plus de caisse DailyAccountancy.
         when(credit.getCollector()).thenReturn("collector.a");
         when(credit.getDailyStake()).thenReturn(100.0);
         when(credit.dailyStakeOperation(timeline)).thenReturn(timeline);
@@ -85,7 +85,7 @@ class CreditTimelineServiceTest {
         // Then
         verify(credit).checkInProgressStatus();
         verify(timeline).checkStakeValue(100.0);
-        verify(timeline).setDailyAccountancy(dailyAccountancy);
+        verify(timeline).setDailyAccountancy(null);
         verify(timeline).setCollector("collector.a");
         ArgumentCaptor<String> referenceCaptor = ArgumentCaptor.forClass(String.class);
         verify(timeline).setReference(referenceCaptor.capture());

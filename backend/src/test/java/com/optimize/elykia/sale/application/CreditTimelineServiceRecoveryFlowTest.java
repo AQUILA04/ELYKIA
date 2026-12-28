@@ -69,7 +69,7 @@ class CreditTimelineServiceRecoveryFlowTest {
     @Mock
     private DailyAccountancyService dailyAccountancyService;
     @Mock
-    private AccountingDayService accountingDayService;
+    private com.optimize.elykia.finance.application.FinanceDayService financeDayService;
     @Mock
     private ApplicationEventPublisher eventPublisher;
     @Mock
@@ -94,7 +94,7 @@ class CreditTimelineServiceRecoveryFlowTest {
                 creditService,
                 clientService,
                 dailyAccountancyService,
-                accountingDayService,
+                financeDayService,
                 eventPublisher,
                 clientReliquatService,
                 userService,
@@ -108,10 +108,10 @@ class CreditTimelineServiceRecoveryFlowTest {
         AtomicBoolean txOpenedAfterEnsure = new AtomicBoolean(false);
 
         when(repository.existsByReference(anyString())).thenReturn(false);
-        when(accountingDayService.ensureAccountingReadyForOperations()).thenAnswer(inv -> {
+        org.mockito.Mockito.doAnswer(inv -> {
             ensureCalled.set(true);
-            return LocalDate.of(2026, 7, 17);
-        });
+            return null;
+        }).when(financeDayService).ensureWritable(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
         when(transactionManager.getTransaction(any(TransactionDefinition.class))).thenAnswer(inv -> {
             txOpenedAfterEnsure.set(ensureCalled.get());
             return transactionStatus;
@@ -121,7 +121,6 @@ class CreditTimelineServiceRecoveryFlowTest {
         CreditTimelineDto dto = stakeDto(1L, 100.0, "REC-WEB-1");
 
         when(creditService.getById(1L)).thenReturn(credit);
-        when(dailyAccountancyService.getByCollectorOrCreateNew("collector1")).thenReturn(new DailyAccountancy());
         when(creditService.update(any(Credit.class))).thenAnswer(inv -> inv.getArgument(0));
         when(repository.save(any(CreditTimeline.class))).thenAnswer(inv -> {
             CreditTimeline saved = inv.getArgument(0);
@@ -134,11 +133,11 @@ class CreditTimelineServiceRecoveryFlowTest {
         assertEquals(50L, result.getId());
         assertTrue(txOpenedAfterEnsure.get(), "La TX métier doit s'ouvrir après ensureAccountingReadyForOperations");
 
-        InOrder order = inOrder(accountingDayService, transactionManager);
-        order.verify(accountingDayService).ensureAccountingReadyForOperations();
+        InOrder order = inOrder(financeDayService, transactionManager);
+        order.verify(financeDayService).ensureWritable(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
         order.verify(transactionManager, atLeastOnce()).getTransaction(any(TransactionDefinition.class));
         verify(transactionManager).commit(transactionStatus);
-        verify(accountingDayService, times(1)).ensureAccountingReadyForOperations();
+        verify(financeDayService, times(1)).ensureWritable(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
     }
 
     @Test
@@ -149,20 +148,19 @@ class CreditTimelineServiceRecoveryFlowTest {
         timeline.setReference("REC-FACTOR-1");
         timeline.setNormalStake(true);
 
-        when(dailyAccountancyService.getByCollectorOrCreateNew("collector2")).thenReturn(new DailyAccountancy());
         when(creditService.update(any(Credit.class))).thenAnswer(inv -> inv.getArgument(0));
         when(repository.save(any(CreditTimeline.class))).thenAnswer(inv -> inv.getArgument(0));
 
         service.dailyStakeFactor(credit, timeline);
 
-        verify(accountingDayService, never()).ensureAccountingReadyForOperations();
-        verify(dailyAccountancyService).getByCollectorOrCreateNew("collector2");
+        verify(financeDayService, never()).ensureWritable(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+        verify(dailyAccountancyService, never()).getByCollectorOrCreateNew("collector2");
         verify(repository).save(any(CreditTimeline.class));
     }
 
     @Test
     void defaultDailyStakeByCollector_ensuresOnceThenIsolatesEachStakeInOwnTransaction() {
-        when(accountingDayService.ensureAccountingReadyForOperations()).thenReturn(LocalDate.of(2026, 7, 17));
+        org.mockito.Mockito.doNothing().when(financeDayService).ensureWritable(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
         when(creditService.getRepository()).thenReturn(creditRepository);
 
         Credit okCredit = inProgressCredit(10L, "collector1", 100.0, 1000.0);
@@ -173,7 +171,6 @@ class CreditTimelineServiceRecoveryFlowTest {
         when(creditRepository.findByIdAndStatus(10L, CreditStatus.INPROGRESS)).thenReturn(Optional.of(okCredit));
         when(creditRepository.findByIdAndStatus(99L, CreditStatus.INPROGRESS)).thenReturn(Optional.of(badCredit));
 
-        when(dailyAccountancyService.getByCollectorOrCreateNew("collector1")).thenReturn(new DailyAccountancy());
         when(creditService.update(any(Credit.class))).thenAnswer(inv -> inv.getArgument(0));
         when(repository.save(any(CreditTimeline.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -198,14 +195,14 @@ class CreditTimelineServiceRecoveryFlowTest {
         assertEquals(1, response.getFailedRecoveries().size());
         assertEquals("REC-FAIL", response.getFailedRecoveries().get(0).getRecoveryId());
 
-        verify(accountingDayService, times(1)).ensureAccountingReadyForOperations();
+        verify(financeDayService, times(1)).ensureWritable(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
         // Une TX par unité (isolation REQUIRES_NEW)
         verify(transactionManager, times(2)).getTransaction(any(TransactionDefinition.class));
         verify(transactionManager, times(1)).commit(transactionStatus);
         verify(transactionManager, times(1)).rollback(transactionStatus);
 
-        InOrder order = inOrder(accountingDayService, transactionManager);
-        order.verify(accountingDayService).ensureAccountingReadyForOperations();
+        InOrder order = inOrder(financeDayService, transactionManager);
+        order.verify(financeDayService).ensureWritable(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
         order.verify(transactionManager, times(2)).getTransaction(any(TransactionDefinition.class));
     }
 
@@ -266,7 +263,7 @@ class CreditTimelineServiceRecoveryFlowTest {
     @Test
     void defaultDailyStakeByCollector_promoterCannotRecoverOtherCollectorsCredit() {
         User promoter = promoterOnly("COM015");
-        when(accountingDayService.ensureAccountingReadyForOperations()).thenReturn(LocalDate.of(2026, 7, 17));
+        org.mockito.Mockito.doNothing().when(financeDayService).ensureWritable(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
         when(creditService.getRepository()).thenReturn(creditRepository);
         when(userService.getCurrentUser()).thenReturn(promoter);
 
@@ -294,14 +291,13 @@ class CreditTimelineServiceRecoveryFlowTest {
     void makeDailyStake_promoterOwnsCollector_succeeds() {
         User promoter = promoterOnly("COM015");
         when(repository.existsByReference(anyString())).thenReturn(false);
-        when(accountingDayService.ensureAccountingReadyForOperations()).thenReturn(LocalDate.of(2026, 7, 17));
+        org.mockito.Mockito.doNothing().when(financeDayService).ensureWritable(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
         when(userService.getCurrentUser()).thenReturn(promoter);
 
         Credit credit = inProgressCredit(1L, "COM015", 100.0, 1000.0);
         CreditTimelineDto dto = stakeDto(1L, 100.0, "REC-OWN");
 
         when(creditService.getById(1L)).thenReturn(credit);
-        when(dailyAccountancyService.getByCollectorOrCreateNew("COM015")).thenReturn(new DailyAccountancy());
         when(creditService.update(any(Credit.class))).thenAnswer(inv -> inv.getArgument(0));
         when(repository.save(any(CreditTimeline.class))).thenAnswer(inv -> {
             CreditTimeline saved = inv.getArgument(0);
@@ -317,7 +313,7 @@ class CreditTimelineServiceRecoveryFlowTest {
     void makeDailyStake_promoterOtherCollector_throws() {
         User promoter = promoterOnly("COM015");
         when(repository.existsByReference(anyString())).thenReturn(false);
-        when(accountingDayService.ensureAccountingReadyForOperations()).thenReturn(LocalDate.of(2026, 7, 17));
+        org.mockito.Mockito.doNothing().when(financeDayService).ensureWritable(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
         when(userService.getCurrentUser()).thenReturn(promoter);
         when(creditService.getById(1L)).thenReturn(inProgressCredit(1L, "COM003", 100.0, 1000.0));
 
@@ -340,7 +336,7 @@ class CreditTimelineServiceRecoveryFlowTest {
         CreditTimeline result = service.makeDailyStake(dto);
 
         assertEquals(7L, result.getId());
-        verify(accountingDayService, never()).ensureAccountingReadyForOperations();
+        verify(financeDayService, never()).ensureWritable(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
         verify(transactionManager, never()).getTransaction(any(TransactionDefinition.class));
     }
 
@@ -370,7 +366,6 @@ class CreditTimelineServiceRecoveryFlowTest {
         dto.setAmount(5000.0);
         dto.setNormalStake(false);
 
-        when(dailyAccountancyService.getByCollectorOrCreateNew("COM001")).thenReturn(new DailyAccountancy());
         when(creditService.update(any(Credit.class))).thenAnswer(inv -> inv.getArgument(0));
         when(repository.save(any(CreditTimeline.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -378,8 +373,8 @@ class CreditTimelineServiceRecoveryFlowTest {
 
         verify(creditService, never()).getById(any());
         verify(transactionManager, never()).getTransaction(any(TransactionDefinition.class));
-        verify(accountingDayService, never()).ensureAccountingReadyForOperations();
-        verify(dailyAccountancyService).getByCollectorOrCreateNew("COM001");
+        verify(financeDayService, never()).ensureWritable(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+        verify(dailyAccountancyService, never()).getByCollectorOrCreateNew("COM001");
         org.mockito.ArgumentCaptor<CreditTimeline> savedCaptor = org.mockito.ArgumentCaptor.forClass(CreditTimeline.class);
         verify(repository).save(savedCaptor.capture());
         assertEquals(cashSale, savedCaptor.getValue().getCredit());
@@ -413,7 +408,6 @@ class CreditTimelineServiceRecoveryFlowTest {
         dto.setAmount(5000.0);
         dto.setNormalStake(false);
 
-        when(dailyAccountancyService.getByCollectorOrCreateNew("COM001")).thenReturn(new DailyAccountancy());
         when(creditService.update(any(Credit.class))).thenAnswer(inv -> inv.getArgument(0));
         when(repository.save(any(CreditTimeline.class))).thenAnswer(inv -> inv.getArgument(0));
 

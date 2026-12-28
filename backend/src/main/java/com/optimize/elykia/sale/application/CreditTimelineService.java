@@ -86,7 +86,7 @@ public class CreditTimelineService extends GenericService<CreditTimeline, Long> 
             CreditService creditService,
             ClientService clientService,
             DailyAccountancyService dailyAccountancyService,
-            AccountingDayService accountingDayService,
+            com.optimize.elykia.finance.application.FinanceDayService financeDayService,
             ApplicationEventPublisher eventPublisher,
             ClientReliquatService clientReliquatService,
             UserService userService,
@@ -100,8 +100,7 @@ public class CreditTimelineService extends GenericService<CreditTimeline, Long> 
                         repository,
                         creditService,
                         clientService,
-                        dailyAccountancyService,
-                        accountingDayService,
+                        financeDayService,
                         eventPublisher,
                         clientReliquatService,
                         userService,
@@ -203,13 +202,12 @@ public class CreditTimelineService extends GenericService<CreditTimeline, Long> 
     @Deprecated(since = "2.17.0")
     public void dailyStakeFactor(Credit credit, CreditTimeline creditTimeline, boolean publishEvent) {
         try {
-            DailyAccountancy dailyAccountancy = dailyAccountancyService.getByCollectorOrCreateNew(credit.getCollector());
             credit.checkInProgressStatus();
 
             creditTimeline.checkStakeValue(credit.getDailyStake());
 
             creditTimeline = credit.dailyStakeOperation(creditTimeline);
-            creditTimeline.setDailyAccountancy(dailyAccountancy);
+            creditTimeline.setDailyAccountancy(null);
             if (creditTimeline.getOperationDate() == null) {
                 creditTimeline.setOperationDate(java.time.LocalDateTime.now());
             }
