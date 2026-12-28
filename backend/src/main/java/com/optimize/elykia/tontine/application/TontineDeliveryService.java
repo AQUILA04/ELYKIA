@@ -367,6 +367,7 @@ public class TontineDeliveryService {
         if (member.getDeliveryStatus() == TontineMemberDeliveryStatus.SETTLED_NO_DELIVERY) {
             throw new CustomValidationException("Ce membre a déjà été soldé sans livraison : aucune commande ne peut être créée.");
         }
+        TontineDeliveryCommercial.require(member.getClient());
         List<TontineDeliveryItem> items = new ArrayList<>();
         java.math.BigDecimal totalExact = buildItems(member, dto.getItems(), items);
         java.math.BigDecimal projected = requireWithinProjectedBalance(member, totalExact);

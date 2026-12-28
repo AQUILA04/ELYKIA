@@ -100,6 +100,8 @@ class TontineDeliveryServiceTest {
 
         Client mockClient = new Client();
         mockClient.setId(1L);
+        mockClient.setCollector("COM-CREDIT");
+        mockClient.setTontineCollector("COM-TONTINE");
         Account mockAccount = new Account();
         mockAccount.setId(1L);
         mockAccount.setAccountBalance(0.0);
@@ -543,6 +545,18 @@ class TontineDeliveryServiceTest {
 
         assertEquals(TontineMemberDeliveryStatus.ORDER_AWAITING, result.getDeliveryStatus());
         verify(deliveryRepository, times(1)).save(any(TontineDelivery.class));
+    }
+
+    @Test
+    void createDelivery_rejectsWhenClientHasNoTontineCommercial() {
+        mockMember.getClient().setCollector(null);
+        mockMember.getClient().setTontineCollector(null);
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
+
+        CustomValidationException ex = assertThrows(CustomValidationException.class,
+                () -> tontineDeliveryService.createDelivery(createDeliveryDto));
+        assertTrue(ex.getMessage().contains("commercial tontine"));
+        verify(deliveryRepository, never()).save(any());
     }
 
     @Test

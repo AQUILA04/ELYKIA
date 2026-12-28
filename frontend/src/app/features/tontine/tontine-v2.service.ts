@@ -347,6 +347,17 @@ export function apiMessage(error: unknown, fallback: string): string {
   return err?.error?.message || err?.error?.error || err?.message || fallback;
 }
 
+export function downloadTontineReceipt(
+  request: Observable<Blob>,
+  filename: string,
+  onError: (message: string) => void,
+): void {
+  request.subscribe({
+    next: (blob) => downloadBlob(blob, filename),
+    error: (err) => onError(apiMessage(err, 'Téléchargement du reçu impossible.')),
+  });
+}
+
 export function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');

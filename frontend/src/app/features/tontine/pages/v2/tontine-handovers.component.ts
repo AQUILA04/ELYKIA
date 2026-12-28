@@ -13,7 +13,7 @@ import {
 import { ElyPage, emptyElyPage } from '@shared/models/ely-page.model';
 import { AlertService } from '@shared/service/alert.service';
 import { TONTINE_PAGE_STYLES } from '../../tontine-page.styles';
-import { TontineOrderRow, TontineV2Service, apiMessage, downloadBlob, fcfa } from '../../tontine-v2.service';
+import { TontineOrderRow, TontineV2Service, apiMessage, downloadTontineReceipt, fcfa } from '../../tontine-v2.service';
 
 @Component({
   selector: 'app-tontine-handovers',
@@ -229,10 +229,11 @@ export class TontineHandoversComponent implements OnInit {
   }
 
   downloadReceipt(deliveryId: number): void {
-    this.api.orderReceiptPdf(deliveryId).subscribe({
-      next: (blob) => downloadBlob(blob, `recu-remise-${deliveryId}.pdf`),
-      error: (err) => this.alerts.showError(apiMessage(err, 'Téléchargement du reçu impossible.')),
-    });
+    downloadTontineReceipt(
+      this.api.orderReceiptPdf(deliveryId),
+      `recu-remise-${deliveryId}.pdf`,
+      (message) => this.alerts.showError(message),
+    );
   }
 
   money(v: number): string {

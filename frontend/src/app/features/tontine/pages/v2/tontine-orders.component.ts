@@ -17,7 +17,7 @@ import {
   TontineOrdersSummary,
   TontineV2Service,
   apiMessage,
-  downloadBlob,
+  downloadTontineReceipt,
   fcfa,
 } from '../../tontine-v2.service';
 
@@ -171,8 +171,8 @@ export class TontineOrdersComponent implements OnInit {
   }
 
   applyFilters(): void {
-    this.page.set(0);
     this.selectedIds.set(new Set());
+    this.page.set(0);
     this.load();
   }
 
@@ -297,10 +297,11 @@ export class TontineOrdersComponent implements OnInit {
   }
 
   downloadReceipt(deliveryId: number): void {
-    this.api.orderReceiptPdf(deliveryId).subscribe({
-      next: (blob) => downloadBlob(blob, `recu-commande-${deliveryId}.pdf`),
-      error: (err) => this.alerts.showError(apiMessage(err, 'Téléchargement du reçu impossible.')),
-    });
+    downloadTontineReceipt(
+      this.api.orderReceiptPdf(deliveryId),
+      `recu-commande-${deliveryId}.pdf`,
+      (message) => this.alerts.showError(message),
+    );
   }
 
   money(v: number): string {

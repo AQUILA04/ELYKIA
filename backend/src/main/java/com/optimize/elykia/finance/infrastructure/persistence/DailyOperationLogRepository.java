@@ -67,7 +67,7 @@ public interface DailyOperationLogRepository extends GenericRepository<DailyOper
         @Query("""
                         SELECT COUNT(o) FROM DailyOperationLog o
                         WHERE o.type = :type
-                          AND o.visibility = com.optimize.common.entities.enums.State.ENABLED
+                          AND o.state = com.optimize.common.entities.enums.State.ENABLED
                           AND o.description LIKE CONCAT('%', :marker, '%')
                         """)
         long countEnabledContaining(@Param("type") OperationType type, @Param("marker") String marker);

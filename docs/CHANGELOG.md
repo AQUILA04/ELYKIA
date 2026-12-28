@@ -48,6 +48,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.53.1] — 2026-12-28
+
+### Fixed
+
+- Le comptage des lignes du rapport de caisse lit le champ JPA `state` de `DailyOperationLog`, ce qui permet au contexte Spring de démarrer.
+- Les tests de commande tontine donnent un commercial tontine au client, comme l'exige l'enregistrement de la commande.
+
 ## Backend — [2.53.0] — 2026-12-28
 
 ### Added
@@ -118,6 +125,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
 
+## Frontend — [3.34.1] — 2026-12-28
+
+### Fixed
+
+- La clé d'envoi d'une demande de sortie tontine utilise `crypto.randomUUID` ou `crypto.getRandomValues`.
+- Le téléchargement du reçu de commande et de remise passe par un helper commun.
+
 ## Frontend — [3.34.0] — 2026-12-28
 
 ### Added
@@ -155,6 +169,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
+
+## Mobile — [3.13.1] — 2026-12-28
+
+### Fixed
+
+- La clé d'envoi d'une demande de sortie tontine utilise `crypto.randomUUID` ou `crypto.getRandomValues`.
 
 ## Mobile — [3.13.0] — 2026-12-28
 
