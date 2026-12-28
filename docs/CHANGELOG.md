@@ -70,6 +70,8 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - La liste des crédits du jour ne crée plus la caisse legacy du collecteur.
 - La date de journée de caisse vient de l'horloge de l'application.
 - Sans contexte HTTP, le recouvrement prend l'agence du crédit ou du collecteur avant de vérifier la journée. À défaut, il utilise l'agence unique ou l'agence `DEFAULT`, et la crée si aucune agence n'existe.
+- Les totaux de mises du jour lisent la date comptable de la mise, même sans caisse `DailyAccountancy`.
+- Les tests de clôture ouvrent eux-mêmes la ligne `DailyAccounting` du jour, puisque la mise ne crée plus cette journée legacy.
 
 ## Backend — [2.53.5] — 2026-12-28
 

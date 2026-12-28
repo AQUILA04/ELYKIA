@@ -68,6 +68,7 @@ class CreditPaymentAccountingIntegrationTest extends IntegrationTestSupport {
     void distributeCredit_thenCollectAndCloseAccounting_persistsOneConsistentBusinessChain() {
         // Given: a client and a continuous commercial stock position holding four units available for credit sale.
         LocalDate accountingDate = LocalDate.now();
+        dailyAccountingService.ensureCurrentRecordForDate(accountingDate);
         double baselineCollected = amountOrZero(timelineRepository.sumAmountByDate(
                 accountingDate.atStartOfDay(), accountingDate.atTime(23, 59, 59)));
         Articles article = persistArticle("CREDIT-CHAIN-ARTICLE", 10, 800.0, 1_500.0);

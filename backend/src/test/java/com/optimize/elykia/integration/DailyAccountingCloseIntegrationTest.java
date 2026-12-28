@@ -44,6 +44,7 @@ class DailyAccountingCloseIntegrationTest extends IntegrationTestSupport {
         LocalDate accountingDate = LocalDate.now();
         double baselineCollected = amountOrZero(timelineRepository.sumAmountByDate(
                 accountingDate.atStartOfDay(), accountingDate.atTime(23, 59, 59)));
+        dailyAccountingService.ensureCurrentRecordForDate(accountingDate);
         Client client = persistClient("client.accounting.close");
         Credit credit = persistCredit(client, "CR-ACC-CHAIN-001", "commercial.accounting");
 
