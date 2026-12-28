@@ -62,6 +62,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.54.3] — 2026-12-28
+
+### Fixed
+
+- L'année du stock tontine et le commentaire de réalignement de prix lisent la date métier `Africa/Lome` via l'horloge de l'application.
+
 ## Backend — [2.54.2] — 2026-12-28
 
 ### Fixed

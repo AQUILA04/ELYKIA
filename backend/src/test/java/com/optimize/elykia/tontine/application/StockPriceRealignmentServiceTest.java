@@ -25,12 +25,15 @@ class StockPriceRealignmentServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new StockPriceRealignmentService(commercialStockFacade);
+        service = new StockPriceRealignmentService(
+                commercialStockFacade,
+                java.time.Clock.fixed(java.time.Instant.parse("2026-12-28T08:00:00Z"), java.time.ZoneId.of("Africa/Lome")));
     }
 
     @Test
     void buildComment_containsOldNewPriceAndActor() {
-        String comment = StockPriceRealignmentService.buildComment("commercial", 1000, 1200, "gest.1");
+        String comment = StockPriceRealignmentService.buildComment(
+                "commercial", 1000, 1200, "gest.1", java.time.LocalDate.of(2026, 12, 28));
         assertTrue(comment.contains("ancien: 1000"));
         assertTrue(comment.contains("nouveau: 1200"));
         assertTrue(comment.contains("gest.1"));

@@ -8,7 +8,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
 /**
@@ -21,8 +23,10 @@ import java.time.format.DateTimeFormatter;
 public class StockPriceRealignmentService {
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final ZoneId BUSINESS_ZONE = ZoneId.of("Africa/Lome");
 
     private final CommercialStockFacade commercialStockFacade;
+    private final Clock clock;
 
     public void realign(ArticlePriceChangedEvent event) {
         if (event == null || event.getArticleId() == null) {
@@ -44,12 +48,16 @@ public class StockPriceRealignmentService {
     }
 
     static String buildComment(String channel, double oldPrice, double newPrice, String actingUsername) {
+        return buildComment(channel, oldPrice, newPrice, actingUsername, LocalDate.now(Clock.system(BUSINESS_ZONE)));
+    }
+
+    static String buildComment(String channel, double oldPrice, double newPrice, String actingUsername, LocalDate day) {
         return String.format(
                 "Action automatique suite à changement de prix %s (ancien: %.0f, nouveau: %.0f) le %s par %s",
                 channel,
                 oldPrice,
                 newPrice,
-                LocalDate.now().format(DATE_FMT),
+                day.format(DATE_FMT),
                 actingUsername);
     }
 }

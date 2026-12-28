@@ -28,6 +28,7 @@ import org.springframework.util.StringUtils;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -48,7 +49,8 @@ public class TontineStockService extends GenericService<TontineStock, Long> {
     private ApplicationEventPublisher eventPublisher;
     private com.optimize.elykia.commercialstock.api.CommercialStockFacade commercialStockFacade;
     private com.optimize.elykia.inventory.infrastructure.persistence.ArticlesRepository articlesRepository;
-    private Clock clock = Clock.systemDefaultZone();
+    private static final ZoneId BUSINESS_ZONE = ZoneId.of("Africa/Lome");
+    private Clock clock = Clock.system(BUSINESS_ZONE);
 
     @Autowired
     public void setCommercialStockFacade(com.optimize.elykia.commercialstock.api.CommercialStockFacade commercialStockFacade) {
@@ -83,7 +85,7 @@ public class TontineStockService extends GenericService<TontineStock, Long> {
         if (eventPublisher != null) {
             eventPublisher.publishEvent(new LegacyStockMovementEvent(kind, StockActivityType.TONTINE, collector,
                     articleId, quantity, purchaseCost, salePrice, refType, refId, refCode, tontineSessionId,
-                    LocalDate.now(clock), null));
+                    LocalDate.now(clock.withZone(BUSINESS_ZONE)), null));
         }
     }
 
@@ -375,7 +377,7 @@ public class TontineStockService extends GenericService<TontineStock, Long> {
         stock.setTotalQuantity(position.quantityOnHand());
         stock.setDistributedQuantity(Math.max(0, position.quantityOnHand() - stock.getAvailableQuantity()));
         stock.setUnitPrice(position.currentSaleUnitPrice());
-        stock.setYear(LocalDate.now(clock).getYear());
+        stock.setYear(LocalDate.now(clock.withZone(BUSINESS_ZONE)).getYear());
         if (articlesRepository != null) {
             articlesRepository.findById(position.articleId()).ifPresent(article ->
                     stock.setArticleName(article.getCommercialName()));

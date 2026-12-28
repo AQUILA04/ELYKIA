@@ -44,7 +44,9 @@ class TontineStockServiceTest {
     @BeforeEach
     void injectFacade() {
         service.setCommercialStockFacade(commercialStockFacade);
-        service.setClock(java.time.Clock.systemDefaultZone());
+        service.setClock(java.time.Clock.fixed(
+                java.time.Instant.parse("2026-12-28T08:00:00Z"),
+                java.time.ZoneId.of("Africa/Lome")));
     }
 
     @Test
