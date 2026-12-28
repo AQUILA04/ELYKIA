@@ -67,6 +67,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Fixed
 
 - Le complément de solde s'enregistre à la commande, session ouverte ou clôturée, et se rattache à la commande même si la collecte arrive avant elle. Une session terminée le refuse. L'historique des collectes ne renvoie plus l'entité complète.
+- Les tests du complément de solde suivent la référence de commande et le message de session terminée.
 - Le détail et la fiche PDF d'une demande de sortie tontine listent les commandes liées.
 
 ## Backend — [2.53.4] — 2026-12-28
