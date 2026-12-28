@@ -54,6 +54,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - Le comptage des lignes du rapport de caisse lit le champ JPA `state` de `DailyOperationLog`, ce qui permet au contexte Spring de démarrer.
 - Les tests de commande tontine donnent un commercial tontine au client, comme l'exige l'enregistrement de la commande.
+- La recherche des demandes de sortie récentes lit `createdDate`, ce qui permet au contexte Spring de démarrer.
 
 ## Backend — [2.53.0] — 2026-12-28
 

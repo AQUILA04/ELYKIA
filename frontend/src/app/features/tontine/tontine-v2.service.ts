@@ -347,6 +347,17 @@ export function apiMessage(error: unknown, fallback: string): string {
   return err?.error?.message || err?.error?.error || err?.message || fallback;
 }
 
+export function applyTontinePageChange(
+  page: { set(value: number): void },
+  size: { set(value: number): void },
+  ev: { page: number; size: number },
+  reload: () => void,
+): void {
+  page.set(ev.page);
+  size.set(ev.size);
+  reload();
+}
+
 export function downloadTontineReceipt(
   request: Observable<Blob>,
   filename: string,

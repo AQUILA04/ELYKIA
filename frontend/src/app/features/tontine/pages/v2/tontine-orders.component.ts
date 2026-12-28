@@ -17,6 +17,7 @@ import {
   TontineOrdersSummary,
   TontineV2Service,
   apiMessage,
+  applyTontinePageChange,
   downloadTontineReceipt,
   fcfa,
 } from '../../tontine-v2.service';
@@ -177,9 +178,7 @@ export class TontineOrdersComponent implements OnInit {
   }
 
   onPageChange(ev: ElyPageChangeEvent): void {
-    this.page.set(ev.page);
-    this.size.set(ev.size);
-    this.load();
+    applyTontinePageChange(this.page, this.size, ev, () => this.load());
   }
 
   load(): void {

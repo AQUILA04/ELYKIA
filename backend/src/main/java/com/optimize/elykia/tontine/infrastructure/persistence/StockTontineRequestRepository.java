@@ -44,7 +44,7 @@ public interface StockTontineRequestRepository extends GenericRepository<StockTo
             SELECT DISTINCT s FROM StockTontineRequest s LEFT JOIN FETCH s.items
             WHERE s.collector = :collector
               AND s.status IN :statuses
-              AND s.dateReg >= :since
+              AND s.createdDate >= :since
             """)
     List<StockTontineRequest> findRecentManualOpenByCollector(
             @Param("collector") String collector,

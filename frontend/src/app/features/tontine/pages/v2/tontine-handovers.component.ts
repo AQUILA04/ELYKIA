@@ -13,7 +13,7 @@ import {
 import { ElyPage, emptyElyPage } from '@shared/models/ely-page.model';
 import { AlertService } from '@shared/service/alert.service';
 import { TONTINE_PAGE_STYLES } from '../../tontine-page.styles';
-import { TontineOrderRow, TontineV2Service, apiMessage, downloadTontineReceipt, fcfa } from '../../tontine-v2.service';
+import { TontineOrderRow, TontineV2Service, apiMessage, applyTontinePageChange, downloadTontineReceipt, fcfa } from '../../tontine-v2.service';
 
 @Component({
   selector: 'app-tontine-handovers',
@@ -153,9 +153,7 @@ export class TontineHandoversComponent implements OnInit {
   }
 
   onPageChange(ev: ElyPageChangeEvent): void {
-    this.page.set(ev.page);
-    this.size.set(ev.size);
-    this.load();
+    applyTontinePageChange(this.page, this.size, ev, () => this.load());
   }
 
   load(): void {
@@ -211,19 +209,21 @@ export class TontineHandoversComponent implements OnInit {
         cancelButtonText: 'Retour',
         minLength: 3,
       }).then((reason) => {
-      if (!reason) return;
-      this.busy.set(true);
-      this.api.cancelDelivered(deliveryId, reason).subscribe({
-        next: () => {
-          this.busy.set(false);
-          this.alerts.showSuccess('Livraison annulée.');
-          this.load();
-        },
-        error: (err) => {
-          this.busy.set(false);
-          this.alerts.showError(apiMessage(err, 'Annulation de la livraison refusée.'));
-        },
-      });
+        if (!reason) {
+          return;
+        }
+        this.busy.set(true);
+        this.api.cancelDelivered(deliveryId, reason).subscribe({
+          next: () => {
+            this.busy.set(false);
+            this.alerts.showSuccess('Livraison annulée.');
+            this.load();
+          },
+          error: (err) => {
+            this.busy.set(false);
+            this.alerts.showError(apiMessage(err, 'Annulation de la livraison refusée.'));
+          },
+        });
       });
     });
   }
