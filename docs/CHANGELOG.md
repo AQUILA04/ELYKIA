@@ -9,6 +9,11 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Docs & Infra — 2026-12-28
+
+### Ajouté
+- **Docs —** plan V2 personnel et packs (`.cursor/plans/plan_v2_personnel_packs.plan.md`) : complément du plan d'implémentation 2027 après la revue métier du 28 décembre 2026, écart entre le cahier packs tontine v1.0 et le cahier packs v3.0, inscription avec pack sur le web et le mobile dans le même lot, et remise sans espèces pour un pack à mise de 100 FCFA/jour. Aucun code applicatif.
+
 ## Docs & Infra — 2026-12-27
 
 ### Modifié

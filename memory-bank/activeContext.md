@@ -1,6 +1,6 @@
 # Contexte actif
 
-Arrêt au **2026-12-27** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
+Arrêt au **2026-12-28** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
 
 ## Versions en tête
 
@@ -8,6 +8,7 @@ Arrêt au **2026-12-27** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Travail en cours
 
+- **Plan V2 personnel et packs (2026-12-28, `.cursor/plans/plan_v2_personnel_packs.plan.md`)** : complément du plan 2027. Revue du 28 décembre, écart packs v1.0 → v3.0, inscription pack web et mobile ensemble, pas d'espèces pour un pack à mise 100. Plan seulement, pas encore d'implémentation.
 - **Optimisation CI Backend & correctif Docker AOT (2026-12-27, branche `perf/backend-ci-and-aot-fix`, Backend `2.52.1`)** :
   - `SchedulingConfiguration` : désactivation de l'exécution des tâches périodiques/différées après arrêt (`setRemoveOnCancelPolicy(true)`, `setContinueExistingPeriodicTasksAfterShutdownPolicy(false)`, `setExecuteExistingDelayedTasksAfterShutdownPolicy(false)`) et délai d'attente configurable `app.scheduling.await-termination-seconds` (`30` par défaut, `0` en profil `test`) — supprime le blocage de **60 s × 5 + 31 s (~5 min 30 s)** sur chaque arrêt de contexte Spring (`@DirtiesContext` + shutdown JVM).
   - `resolve-backend-test-filter.py` : ignore les modifications de `backend/pom.xml` limitées au `<version>` racine (comparaison XML), réactivant le mode sélectif Spring Modulith sur les PR modulaires.
