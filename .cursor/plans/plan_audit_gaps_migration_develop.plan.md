@@ -53,7 +53,7 @@ Contrôles refaits sur l'arbre de la branche (code applicatif identique à `f0a0
 
 **Écart de formulation, pas de fond.** L'audit dit que `INITIAL_SALE(false, false, true)` « publie l'événement » et que `publishesCommercialDailyReport` « renvoie vrai dès que la vente n'est pas au comptant ». La seconde phrase est juste seulement parce que le troisième indicateur est vrai. Le correctif de `main` (`2141292c5`) reste le bon report : la remise tontine ne doit plus publier ce recouvrement.
 
-**Montant d'adhésion, état actuel.** Voir la section 2.4. Il n'existe pas de « montant de l'adhésion » tontine configurable. `TontineMember.amount` et `TontineMembershipRequest.proposedAmount` sont la mise. Les frais `ClientAdhesion` sont l'adhésion crédit, un autre objet.
+**Montant d'adhésion, état actuel.** Voir la section 2.4. Il n'existe pas encore de « montant de l'adhésion » tontine configurable. `TontineMember.amount` et `TontineMembershipRequest.proposedAmount` sont la mise. Les frais `ClientAdhesion` sont l'adhésion crédit, un autre objet. Le propriétaire a confirmé que le montant demandé est le droit d'entrée tontine de G16.
 
 **V2 et l'audit.** L'audit classe le surplus espèces en section 4, parce que le défaut du plan d'origine était le compte client. Le plan V2 a depuis retenu les espèces à partir d'une mise de 200. Ce n'est pas un 67ᵉ écart : c'est le lot **V2-K5**.
 
@@ -68,7 +68,7 @@ Les quatre décisions sont prises le 28 décembre 2026. Il n'y a plus de défaut
 | **D1 — Report de `main`.** | « Les correctifs de `main` doivent toujours être repensés pour être intégrés aux évolutions de `migration-develop`. » | Règle permanente. G1 est scindé en **G1a** (E49–E57) et **G1b** (autres correctifs produit de `main`). Chaque correctif retenu est réécrit. On n'écarte que l'équivalent déjà en place, ou ce qui contredit une règle voulue de la migration. |
 | **D2 — E41.** | Un client rejeté ne peut plus créer de commande, tant que son dossier n'a pas été revu et accepté. | G8 bloque la création sur tous les chemins de commande, et ajoute la revue qui rouvre le droit, avec le rôle et la trace. |
 | **D3 — E18.** | Les gains sont figés à la clôture de journée. | G3 fige les gains du jour quand `FinanceDay` passe à clos. Le guide est aligné dans le même lot. |
-| **D4 — E35.** | L'espace client passe par la file de demandes. Le montant de l'adhésion doit être configurable par session et par source (Staff, espace client). | G10 rétablit la file. **G16** porte la configuration du montant, de bout en bout. |
+| **D4 — E35.** | L'espace client passe par la file de demandes. Le montant de l'adhésion est le droit d'entrée tontine, configurable par session et par source (Staff, espace client). | G10 rétablit la file. **G16** porte la configuration de ce droit d'entrée, de bout en bout. |
 
 ### 2.1 Règle permanente D1
 
@@ -153,19 +153,19 @@ Un client `REJECTED` ne crée plus de commande, que `CLIENT_ORDER_ALLOWED_BEFORE
 
 La réouverture passe par une revue : le même droit que la file actuelle, `ROLE_VERIFY_CLIENT` (secrétaire, et les profils à qui ce droit est donné). Deux issues : renvoyer en `PENDING`, ou accepter (`VERIFIED`) après contrôle. Un motif est obligatoire. Chaque revue écrit une ligne d'historique (acteur, date, ancien statut, nouveau statut, motif). Tant que le statut n'est pas redevenu `PENDING` ou `VERIFIED`, aucun chemin de création ne passe.
 
-### 2.4 D4 — file, et sens du « montant de l'adhésion »
+### 2.4 D4 — file, et « montant de l'adhésion »
 
 **File.** `joinTontineSession` ne crée plus le membre. Il crée une `TontineMembershipRequest`. Le pack choisi est enregistré sur la demande. La décision staff crée le membre et recopie le pack (E03, V2-K2).
 
-**Ambiguïté dans le code, et interprétation retenue.** Trois montants portent un nom voisin :
+**Décision confirmée.** Le « montant de l'adhésion » est le droit d'entrée tontine décrit par G16. Ce n'est ni la mise, ni le frais d'adhésion crédit, ni la date d'adhésion.
 
-1. **Mise tontine.** `TontineMember.amount`, `TontineMembershipRequest.proposedAmount`, `dailyStake` de l'espace client. C'est la cotisation, pas un droit d'entrée. Le plan V2 fixe déjà le minimum à 100.
+Dans le code actuel, trois montants ou dates portent un nom voisin, et aucun n'est ce droit d'entrée :
+
+1. **Mise tontine.** `TontineMember.amount`, `TontineMembershipRequest.proposedAmount`, `dailyStake` de l'espace client. C'est la cotisation. Le plan V2 fixe déjà le minimum à 100.
 2. **Frais d'adhésion crédit.** `AdhesionService.feeFor` : 500 / 2000 / 2000 selon le type, `ClientAdhesion.adhesionFee`. Ce frais ouvre le plafond de crédit. Il n'est pas par session tontine, et il n'est pas distinct Staff / espace client.
 3. **Date d'adhésion tontine.** `registrationDate`, droit `ROLE_EDIT_TONTINE_ADHESION_DATE`. Ce n'est pas un montant.
 
-Le propriétaire demande un montant configurable **par session** et **par source** (Staff, espace client). Ni la mise, ni le frais crédit, ni la date ne répondent à ça. **Interprétation utilisée :** le « montant de l'adhésion » est un droit d'entrée tontine, distinct de la mise. Il est fixé sur la session, avec une valeur Staff et une valeur espace client. `0` veut dire « pas de droit d'entrée », pour ne pas changer les sessions déjà ouvertes tant que personne n'a saisi un montant. Il n'entre pas dans le solde cotisé, ni dans la part société, ni dans le plafond de remise. Il n'est pas le frais d'adhésion crédit.
-
-Si le propriétaire voulait en réalité un minimum de mise différent selon la source, G16 ne doit pas être codé tel quel : la mise resterait `amount` / `proposedAmount`, et seul le plancher changerait.
+Le droit d'entrée est fixé sur la session, avec une valeur Staff et une valeur espace client. `0` veut dire « pas de droit d'entrée », pour ne pas changer les sessions déjà ouvertes tant que personne n'a saisi un montant. Il n'entre pas dans le solde cotisé, ni dans la part société, ni dans le plafond de remise.
 
 ---
 
@@ -382,7 +382,7 @@ E06, E07, E11 sont seulement partiels dans V2 : le reliquat est en G7.
 
 **Côtés.** Backend, web admin, inscription staff web et mobile, espace client, file de demandes, caisse.
 
-**Interprétation.** Droit d'entrée tontine, distinct de la mise et du frais d'adhésion crédit. Voir section 2.4.
+**Décision.** Le propriétaire a confirmé que le montant de l'adhésion est ce droit d'entrée tontine, distinct de la mise et du frais d'adhésion crédit. Voir section 2.4.
 
 **Changements.**
 - Backend : sur `tontine_session`, `membership_fee_staff` et `membership_fee_customer_space`, `numeric(19,2)`, défaut `0`, `CHECK` `>= 0`. Lecture à l'inscription. Le serveur refuse un montant déclaré différent du tarif de la source, comme `CustomerAdhesionRequestService` refuse déjà un frais crédit inexact.
