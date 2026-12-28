@@ -126,6 +126,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
 
+## Frontend — [3.34.2] — 2026-12-28
+
+### Fixed
+
+- Les écrans **Commandes tontine** et **Remises tontine** partagent l’exécution des actions et le téléchargement du reçu, pour éviter la duplication signalée par l’analyse de code.
+
 ## Frontend — [3.34.1] — 2026-12-28
 
 ### Fixed

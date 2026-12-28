@@ -369,6 +369,37 @@ export function downloadTontineReceipt(
   });
 }
 
+export function downloadTontineOrderReceipt(
+  api: { orderReceiptPdf(deliveryId: number): Observable<Blob> },
+  deliveryId: number,
+  filename: string,
+  onError: (message: string) => void,
+): void {
+  downloadTontineReceipt(api.orderReceiptPdf(deliveryId), filename, onError);
+}
+
+export function runTontineBusyRequest<T>(
+  busy: { set(value: boolean): void },
+  alerts: { showSuccess(message: string): void; showError(message: string): void },
+  request: Observable<T>,
+  successMessage: string | ((value: T) => string),
+  errorFallback: string,
+  afterSuccess?: (value: T) => void,
+): void {
+  busy.set(true);
+  request.subscribe({
+    next: (value) => {
+      busy.set(false);
+      alerts.showSuccess(typeof successMessage === 'function' ? successMessage(value) : successMessage);
+      afterSuccess?.(value);
+    },
+    error: (err) => {
+      busy.set(false);
+      alerts.showError(apiMessage(err, errorFallback));
+    },
+  });
+}
+
 export function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');

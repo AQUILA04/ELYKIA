@@ -13,7 +13,15 @@ import {
 import { ElyPage, emptyElyPage } from '@shared/models/ely-page.model';
 import { AlertService } from '@shared/service/alert.service';
 import { TONTINE_PAGE_STYLES } from '../../tontine-page.styles';
-import { TontineOrderRow, TontineV2Service, apiMessage, applyTontinePageChange, downloadTontineReceipt, fcfa } from '../../tontine-v2.service';
+import {
+  TontineOrderRow,
+  TontineV2Service,
+  apiMessage,
+  applyTontinePageChange,
+  downloadTontineOrderReceipt,
+  fcfa,
+  runTontineBusyRequest,
+} from '../../tontine-v2.service';
 
 @Component({
   selector: 'app-tontine-handovers',
@@ -82,8 +90,8 @@ import { TontineOrderRow, TontineV2Service, apiMessage, applyTontinePageChange, 
                     </td>
                     <td class="tontine-mono">{{ h.commercialUsername || '—' }}</td>
                     <td class="tontine-mono">{{ h.plannedDeliveryDate || '—' }}</td>
-                    <td class="tontine-num">{{ money(h.totalAmount) }}</td>
-                    <td class="tontine-num">{{ money(h.remainingBalance) }}</td>
+                    <td class="tontine-num">{{ fcfa(h.totalAmount) }}</td>
+                    <td class="tontine-num">{{ fcfa(h.remainingBalance) }}</td>
                     <td class="tontine-mono">{{ h.authenticityCode || '—' }}</td>
                     <td><ely-pill [tone]="h.status === 'DELIVERED' ? 'ok' : h.status === 'READY' ? 'accent' : 'primary'">{{ labelStatus(h.status) }}</ely-pill></td>
                     <td>
@@ -123,6 +131,7 @@ export class TontineHandoversComponent implements OnInit {
 
   readonly loading = signal(true);
   readonly busy = signal(false);
+  readonly fcfa = fcfa;
   readonly tab = signal<'READY' | 'VALIDATED' | 'DELIVERED'>('READY');
   readonly page = signal(0);
   readonly size = signal(20);
@@ -179,18 +188,14 @@ export class TontineHandoversComponent implements OnInit {
   }
 
   deliver(deliveryId: number): void {
-    this.busy.set(true);
-    this.api.deliverHandover(deliveryId).subscribe({
-      next: () => {
-        this.busy.set(false);
-        this.alerts.showSuccess('Remise enregistrée : stock FIFO déduit et reliquat crédité au compte client.');
-        this.load();
-      },
-      error: (err) => {
-        this.busy.set(false);
-        this.alerts.showError(apiMessage(err, 'Remise refusée.'));
-      },
-    });
+    runTontineBusyRequest(
+      this.busy,
+      this.alerts,
+      this.api.deliverHandover(deliveryId),
+      'Remise enregistrée : stock FIFO déduit et reliquat crédité au compte client.',
+      'Remise refusée.',
+      () => this.load(),
+    );
   }
 
   cancelDelivered(deliveryId: number): void {
@@ -212,32 +217,25 @@ export class TontineHandoversComponent implements OnInit {
         if (!reason) {
           return;
         }
-        this.busy.set(true);
-        this.api.cancelDelivered(deliveryId, reason).subscribe({
-          next: () => {
-            this.busy.set(false);
-            this.alerts.showSuccess('Livraison annulée.');
-            this.load();
-          },
-          error: (err) => {
-            this.busy.set(false);
-            this.alerts.showError(apiMessage(err, 'Annulation de la livraison refusée.'));
-          },
-        });
+        runTontineBusyRequest(
+          this.busy,
+          this.alerts,
+          this.api.cancelDelivered(deliveryId, reason),
+          'Livraison annulée.',
+          'Annulation de la livraison refusée.',
+          () => this.load(),
+        );
       });
     });
   }
 
   downloadReceipt(deliveryId: number): void {
-    downloadTontineReceipt(
-      this.api.orderReceiptPdf(deliveryId),
+    downloadTontineOrderReceipt(
+      this.api,
+      deliveryId,
       `recu-remise-${deliveryId}.pdf`,
       (message) => this.alerts.showError(message),
     );
-  }
-
-  money(v: number): string {
-    return fcfa(v);
   }
 
   labelStatus(s: string): string {
