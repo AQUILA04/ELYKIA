@@ -55,7 +55,7 @@ Contrôles refaits sur l'arbre de la branche (code applicatif identique à `f0a0
 
 **Montant d'adhésion, état actuel.** Voir la section 2.4. Il n'existe pas encore de « montant de l'adhésion » tontine configurable. `TontineMember.amount` et `TontineMembershipRequest.proposedAmount` sont la mise. Les frais `ClientAdhesion` sont l'adhésion crédit, un autre objet. Le propriétaire a confirmé que le montant demandé est le droit d'entrée tontine de G16.
 
-**V2 et l'audit.** L'audit classe le surplus espèces en section 4, parce que le défaut du plan d'origine était le compte client. Le plan V2 a depuis retenu les espèces à partir d'une mise de 200. Ce n'est pas un 67ᵉ écart : c'est le lot **V2-K5**.
+**V2 et l'audit.** L'audit classe le surplus espèces en section 4, parce que le défaut du plan d'origine était le compte client. Le plan V2 a depuis retenu les espèces à partir d'une mise de 200. Ce n'est pas un 67ᵉ écart : c'est le lot **V2-K5**. Les décisions V2 suivantes sont dans ce plan V2, pas dans un lot G : écart d'un pack sous 200 (articles en plus ou compte client), mises 101–199 traitées comme sous 200, seuil 200 sur la mise cumulée ou sur chaque mise séparée, insuffisance multi-packs au §8, part société invisible au client (V2-K8), `CH-03` A et formule de mise (§5.11).
 
 ---
 
@@ -297,7 +297,7 @@ Aucun nouveau travail. Ces écarts se ferment dans les lots V2 indiqués. Les li
 | E01, E02 | **V2-K2** | Entière. Web et mobile dans le même lot, comme le plan V2 l'exige déjà. |
 | E03 | **V2-K2** | Entière pour la recopie du pack à la décision. Le producteur de la file est E35, lot G10. |
 | E04 | **V2-K4** | Entière, après V2-R1. |
-| E05 | **V2-K5** | La règle a changé : plus de pack inférieur. V2-K5 livre le complément ou les articles du pack. Rien à ajouter ici. |
+| E05 | **V2-K5**, **V2-K6** | La règle a changé : plus de pack inférieur. V2-K5 livre le complément ou les articles du pack. V2-K6 traite l'insuffisance multi-packs. Rien à ajouter ici. |
 | E09 | **V2-K7** | Entière pour les notifications packs et le push client. |
 | E14 | **V2-K7** | Partielle. V2-K7 ajoute vie du pack, inscriptions au contrôle, filtre d'opération. Le reste est en G7. |
 
@@ -314,14 +314,14 @@ E06, E07, E11 sont seulement partiels dans V2 : le reliquat est en G7.
 **Changements.**
 - E08 : à l'adhésion pack, comparer le solde prévisionnel au prix. Le plan d'origine (`RG-12`) refusait ou alertait ; le cahier v3.0 (`RG-28`) dit qu'une adhésion tardive garde la mise normale et que l'écart se comble plus tard. **Retenir v3.0** : ne pas bloquer, afficher le manque. E08 se ferme par cet affichage, pas par un refus.
 - E06 reste : la fiche membre, les commandes et les remises web montrent le pack. `TontineMemberRespDto` expose le pack. L'écran de changement de pack appelle l'API déjà présente. Écran des substitutions.
-- E07 : écran mobile « Mes packs », membres en retard d'abord. Remise pack sur la fiche mobile, avec la règle V2-K5 (pas d'espèces sous une mise de 200).
+- E07 : écran mobile « Mes packs », membres en retard d'abord. Remise pack sur la fiche mobile, avec la règle V2-K5 (pas d'espèces sous une mise de 200 ; écart éventuel : articles en plus ou compte client).
 - E10 : job quotidien ShedLock qui enregistre `tontine_pack_need_snapshot`. L'écran de besoins peut continuer à recalculer à la demande.
-- E11 : reçu d'adhésion, reçu de commande et reçu de remise citent le pack, l'économie, et le surplus seulement quand V2-K5 autorise les espèces. Fiche pack PDF.
+- E11 : reçu d'adhésion, reçu de commande et reçu de remise citent le pack, l'économie, et le surplus seulement quand V2-K5 autorise les espèces. Fiche pack PDF. Aucun de ces documents client ne montre la part société (V2-K8).
 - E14 reste : export Excel et PDF du tableau de bord packs v1.0, en plus des rapports V2-K7.
 
 **Migrations.** Pas de nouvelle table si `V114` suffit. Le job écrit dans `tontine_pack_need_snapshot`.
 
-**Acceptation.** Adhésion tardive : membre créé, manque visible, mise inchangée. Fiche web et fiche mobile montrent le même pack. « Mes packs » liste d'abord un membre en retard. Reçu de remise d'un pack à mise 100 : pack cité, pas de ligne d'espèces. Job du lendemain : une ligne de besoin par article, rejeu sans doublon (`uq_tontine_pack_need_snapshot`, en tenant compte de `V115` sur les nuls).
+**Acceptation.** Adhésion tardive : membre créé, manque visible, mise du pack inchangée et égale à celle de l'offre. Fiche web et fiche mobile montrent le même pack. « Mes packs » liste d'abord un membre en retard. Reçu de remise d'un pack à mise 100 : pack cité, pas de ligne d'espèces, pas de part société. Job du lendemain : une ligne de besoin par article, rejeu sans doublon (`uq_tontine_pack_need_snapshot`, en tenant compte de `V115` sur les nuls).
 
 ### G8 — Clients, secrétaire, saisie web (E30, E31, E32, E33, E34, E41)
 
@@ -351,7 +351,7 @@ E06, E07, E11 sont seulement partiels dans V2 : le reliquat est en G7.
 
 **Écarts.** E12, E13, E40.
 
-**Côtés.** Espace client. Le backend expose déjà la progression pack (`/api/v2/tontine/packs/tracking` côté personnel) ; ajouter la lecture client sans coût ni marge, et sans part société prévue (plan V2 §5.9).
+**Côtés.** Espace client. Le backend expose déjà la progression pack (`/api/v2/tontine/packs/tracking` côté personnel) ; ajouter la lecture client sans coût ni marge, et sans aucune part société (plan V2 §5.9, lot V2-K8).
 
 **Acceptation.** Session du 1er janvier au 30 novembre : l'estimation d'adhésion compte 11 mois. Membre pack à mi-parcours : la jauge suit le net sur le prix du pack, pas le temps écoulé. Statut `READY` : libellé français, pas le code brut. Version bureau et téléphone.
 
@@ -370,7 +370,7 @@ E06, E07, E11 sont seulement partiels dans V2 : le reliquat est en G7.
 - E36, E37 : actions mobile, mêmes API que le web. Livrer avec le web seulement si un écart d'écran web apparaît ; aujourd'hui le web a déjà la file et le solde.
 - E38 : consultation mobile de `tontine_sync_rejection`, en plus de la liste générique.
 - E39 : la commande mobile lit la grille tontine de l'agence, comme le web. Le serveur reste le contrôle à la remise.
-- E35 : `CustomerPortalService.joinTontineSession` appelle `TontineMembershipRequestService.submit`, plus `registerMember`. La mise proposée reste `dailyStake` / `proposedAmount`. Le pack est enregistré sur la demande (colonne à ajouter si `V114` ne l'a pas). L'écran web **Demandes d'adhésion** affiche le pack, la source espace client, et le droit d'entrée G16. La décision crée le membre, recopie le pack (E03) et n'encaisse le droit d'entrée qu'une fois, selon G16. Une demande refusée ne crée pas de membre. L'adhésion directe staff (web et mobile) reste une inscription staff, hors file, avec le droit d'entrée source Staff.
+- E35 : `CustomerPortalService.joinTontineSession` appelle `TontineMembershipRequestService.submit`, plus `registerMember`. Pour un pack, la mise est celle de l'offre (`CH-03` A) ; `proposedAmount` ne sert qu'à la formule libre. Le pack est enregistré sur la demande (colonne à ajouter si `V114` ne l'a pas). L'écran web **Demandes d'adhésion** affiche le pack, la source espace client, et le droit d'entrée G16. La décision crée le membre, recopie le pack (E03) et n'encaisse le droit d'entrée qu'une fois, selon G16. Une demande refusée ne crée pas de membre. L'adhésion directe staff (web et mobile) reste une inscription staff, hors file, avec le droit d'entrée source Staff.
 
 **Acceptation.** Collecte saisie un jour et reçue un autre : les deux dates restent visibles sur le téléphone après synchro. Commercial hors ligne : demande d'annulation en file, visible sur le web après synchro. Membre soldé sans livraison depuis le téléphone : même statut que depuis le web. Commande mobile d'un article : prix de la grille d'agence. Parcours client : la demande apparaît dans la boîte web avec le pack choisi ; aucun membre n'est créé avant la décision.
 

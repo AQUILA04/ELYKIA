@@ -19,6 +19,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **Docs —** plan des écarts d'audit : décisions D1 à D4 prises. Les correctifs de `main` sont réécrits pour `migration-develop` (G1 scindé en G1a et G1b). Un client rejeté ne crée plus de commande tant que le secrétariat n'a pas revu le dossier. Les gains sont figés à la clôture de journée. L'espace client passe par la file d'adhésion. Le droit d'entrée tontine devient configurable par session et par source (lot G16). Aucun code applicatif.
 - **Docs —** plan des écarts d'audit : le propriétaire confirme que le « montant de l'adhésion » est le droit d'entrée tontine de G16, distinct de la mise. Aucun code applicatif.
 - **Docs —** plan des écarts d'audit : G16 précise que le métier peut rendre l'adhésion gratuite pour une session. L'inscription passe alors sans paiement d'adhésion, sans contrôle bloquant et sans écriture de caisse. Aucun code applicatif.
+- **Docs —** plan V2 personnel et packs : points rouverts tranchés. Écart d'un pack sous 200, mises 101–199, seuil 200 multi-packs, insuffisance multi-packs, part société invisible au client (lot V2-K8), `CH-03` A et formule de mise. Le plan d'audit renvoie à ces décisions. Aucun code applicatif.
 
 ## Docs & Infra — 2026-12-27
 
