@@ -165,7 +165,7 @@ Dans le code actuel, trois montants ou dates portent un nom voisin, et aucun n'e
 2. **Frais d'adhésion crédit.** `AdhesionService.feeFor` : 500 / 2000 / 2000 selon le type, `ClientAdhesion.adhesionFee`. Ce frais ouvre le plafond de crédit. Il n'est pas par session tontine, et il n'est pas distinct Staff / espace client.
 3. **Date d'adhésion tontine.** `registrationDate`, droit `ROLE_EDIT_TONTINE_ADHESION_DATE`. Ce n'est pas un montant.
 
-Le droit d'entrée est fixé sur la session, avec une valeur Staff et une valeur espace client. `0` veut dire « pas de droit d'entrée », pour ne pas changer les sessions déjà ouvertes tant que personne n'a saisi un montant. Il n'entre pas dans le solde cotisé, ni dans la part société, ni dans le plafond de remise.
+Le droit d'entrée est fixé sur la session, avec une valeur Staff et une valeur espace client. Le métier peut décider, pour une session, que l'adhésion est gratuite : le tarif de la source vaut `0`. L'inscription passe alors sans paiement d'adhésion. `0` est aussi le défaut, pour ne pas changer les sessions déjà ouvertes tant que personne n'a saisi un montant. Le droit d'entrée n'entre pas dans le solde cotisé, ni dans la part société, ni dans le plafond de remise.
 
 ---
 
@@ -376,26 +376,32 @@ E06, E07, E11 sont seulement partiels dans V2 : le reliquat est en G7.
 
 ### G16 — Droit d'entrée tontine par session et par source
 
-**Objectif.** Chaque session porte un montant d'adhésion Staff et un montant d'adhésion espace client. Les parcours d'inscription lisent le montant de leur source. La caisse l'enregistre à part de la mise.
+**Objectif.** Chaque session porte un montant d'adhésion Staff et un montant d'adhésion espace client. Les parcours d'inscription lisent le montant de leur source. La caisse l'enregistre à part de la mise. Le métier peut rendre l'adhésion gratuite pour une session : le tarif de la source vaut `0`, et l'inscription passe sans paiement d'adhésion.
 
 **Écarts.** Aucun numéro E. Exigence nouvelle liée à D4.
 
 **Côtés.** Backend, web admin, inscription staff web et mobile, espace client, file de demandes, caisse.
 
-**Décision.** Le propriétaire a confirmé que le montant de l'adhésion est ce droit d'entrée tontine, distinct de la mise et du frais d'adhésion crédit. Voir section 2.4.
+**Décision.** Le propriétaire a confirmé que le montant de l'adhésion est ce droit d'entrée tontine, distinct de la mise et du frais d'adhésion crédit. Voir section 2.4. Il a aussi demandé que le métier puisse décider, pour une session, que l'adhésion est gratuite.
+
+**Adhésion gratuite.** Pour une source, le tarif `0` veut dire adhésion gratuite. Les deux sources se règlent séparément : Staff peut être gratuit pendant que l'espace client paie, ou l'inverse. Quand le tarif de la source vaut `0` :
+- aucun écran ne demande un paiement d'adhésion ;
+- aucun contrôle ne bloque l'inscription faute de paiement d'adhésion ;
+- aucune écriture de caisse d'adhésion n'est créée.
+La mise, elle, reste due selon les règles de cotisation. La gratuité ne porte que sur le droit d'entrée.
 
 **Changements.**
-- Backend : sur `tontine_session`, `membership_fee_staff` et `membership_fee_customer_space`, `numeric(19,2)`, défaut `0`, `CHECK` `>= 0`. Lecture à l'inscription. Le serveur refuse un montant déclaré différent du tarif de la source, comme `CustomerAdhesionRequestService` refuse déjà un frais crédit inexact.
-- Web admin : création et modification de session, deux champs « Montant d'adhésion — inscription interne » et « Montant d'adhésion — espace client ». Une session déjà commencée : le gestionnaire peut encore corriger le tarif ; les membres déjà inscrits gardent le montant figé sur leur fiche.
-- Inscription staff web et mobile : afficher le tarif Staff de la session, le faire confirmer, l'enregistrer sur le membre (`membership_fee_amount`, `membership_fee_source`). Hors ligne, le mobile copie les deux tarifs avec la session.
-- Espace client : l'écran d'adhésion affiche le tarif espace client, distinct de la mise. La demande porte ce montant. Le paiement initial éventuel reste la première cotisation ; le droit d'entrée est une ligne à part, Mobile Money ou déclaration, selon le mode déjà ouvert pour la tontine.
-- File : la décision n'accepte que si le droit d'entrée exigé est déclaré ou encaissé, ou si le tarif vaut 0. Un rejet de demande n'encaisse rien.
-- Comptabilité : encaissement dans le registre de caisse commercial, catégorie distincte de `TONTINE` et de `ADHESION` crédit. Ne pas gonfler `FinanceDaySheet.tontineAmount` ni `adhesionAmount` (ce dernier reste le frais crédit). Ajouter `tontine_membership_fee_amount` sur la feuille de journée, web et mobile. Le reçu d'adhésion (G7 / E11) montre le droit d'entrée s'il est non nul, avec le code d'authenticité déjà prévu pour ce reçu.
+- Backend : sur `tontine_session`, `membership_fee_staff` et `membership_fee_customer_space`, `numeric(19,2)`, défaut `0`, `CHECK` `>= 0`. Lecture à l'inscription. Si le tarif de la source est supérieur à `0`, le serveur refuse un montant déclaré différent de ce tarif, comme `CustomerAdhesionRequestService` refuse déjà un frais crédit inexact. Si le tarif vaut `0`, le serveur accepte l'inscription sans montant d'adhésion, refuse un paiement d'adhésion non nul, et n'écrit pas de caisse d'adhésion.
+- Web admin : création et modification de session, deux champs « Montant d'adhésion — inscription interne » et « Montant d'adhésion — espace client ». Saisir `0` rend cette source gratuite ; l'écran le dit (« Adhésion gratuite »). Une session déjà commencée : le gestionnaire peut encore corriger le tarif ; les membres déjà inscrits gardent le montant figé sur leur fiche.
+- Inscription staff web et mobile : si le tarif Staff est supérieur à `0`, afficher ce tarif, le faire confirmer, l'enregistrer sur le membre (`membership_fee_amount`, `membership_fee_source`). Si le tarif Staff vaut `0`, l'inscription se fait sans invite de paiement, sans contrôle bloquant et sans écriture de caisse ; le membre porte un droit d'entrée à `0`. Hors ligne, le mobile copie les deux tarifs avec la session et applique la même règle gratuite sans attendre le serveur.
+- Espace client : si le tarif espace client est supérieur à `0`, l'écran d'adhésion l'affiche, distinct de la mise, et la demande porte ce montant. Le paiement initial éventuel reste la première cotisation ; le droit d'entrée est une ligne à part, Mobile Money ou déclaration, selon le mode déjà ouvert pour la tontine. Si le tarif vaut `0`, l'écran ne demande aucun paiement d'adhésion, la demande part sans ce paiement, et aucun contrôle ne la bloque pour ce motif.
+- File : si le tarif espace client est supérieur à `0`, la décision n'accepte que si le droit d'entrée exigé est déclaré ou encaissé. Si le tarif vaut `0`, l'approbation crée le membre sans paiement d'adhésion, sans contrôle bloquant et sans écriture de caisse. Un rejet de demande n'encaisse rien.
+- Comptabilité : un tarif supérieur à `0` s'encaisse dans le registre de caisse commercial, catégorie distincte de `TONTINE` et de `ADHESION` crédit. Ne pas gonfler `FinanceDaySheet.tontineAmount` ni `adhesionAmount` (ce dernier reste le frais crédit). Ajouter `tontine_membership_fee_amount` sur la feuille de journée, web et mobile. Un tarif à `0` n'ajoute aucune ligne de caisse et laisse `tontine_membership_fee_amount` à `0`. Le reçu d'adhésion (G7 / E11) montre le droit d'entrée s'il est non nul, avec le code d'authenticité déjà prévu pour ce reçu.
 - Ce montant n'augmente pas `totalContribution`, ni `availableContribution`, ni la part société.
 
 **Migrations.** Même prochain numéro libre que G8, ou le suivant : colonnes de session, colonnes membre, colonne de feuille de journée. SQLite : prochaine version après celles de V2 et G4. Catalogue IA : colonnes de session et de membre.
 
-**Acceptation.** Session à 0 / 0 : inscription staff et demande client inchangées, aucun encaissement nouveau. Session à 500 Staff et 300 espace client : l'écran staff exige 500, l'espace client affiche 300, la file montre 300. Un client qui déclare 500 est refusé. Après acceptation, le membre porte 300, la mise reste la mise, la feuille de journée montre 300 hors cotisation tontine et hors adhésion crédit. Mobile hors ligne : le tarif Staff copié est celui de la session.
+**Acceptation.** Session à 0 / 0 : le web admin affiche l'adhésion gratuite pour les deux sources. L'inscription staff web, l'inscription staff mobile y compris hors ligne, la demande espace client et l'approbation de la file passent sans invite de paiement d'adhésion, sans contrôle bloquant et sans écriture de caisse. Session à 500 Staff et 300 espace client : l'écran staff exige 500, l'espace client affiche 300, la file montre 300. Un client qui déclare 500 est refusé. Après acceptation, le membre porte 300, la mise reste la mise, la feuille de journée montre 300 hors cotisation tontine et hors adhésion crédit. Session à 0 Staff et 300 espace client : l'inscription staff passe sans paiement d'adhésion ; la demande client reste soumise au tarif 300. Mobile hors ligne : le tarif Staff copié est celui de la session, y compris `0`.
 
 ### G11 — Substituts d'articles (E42, E43, E44, E45)
 
