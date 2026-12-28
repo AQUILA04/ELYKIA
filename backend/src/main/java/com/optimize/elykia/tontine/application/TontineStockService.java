@@ -26,6 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -47,6 +48,7 @@ public class TontineStockService extends GenericService<TontineStock, Long> {
     private ApplicationEventPublisher eventPublisher;
     private com.optimize.elykia.commercialstock.api.CommercialStockFacade commercialStockFacade;
     private com.optimize.elykia.inventory.infrastructure.persistence.ArticlesRepository articlesRepository;
+    private Clock clock = Clock.systemDefaultZone();
 
     @Autowired
     public void setCommercialStockFacade(com.optimize.elykia.commercialstock.api.CommercialStockFacade commercialStockFacade) {
@@ -63,6 +65,11 @@ public class TontineStockService extends GenericService<TontineStock, Long> {
         this.eventPublisher = eventPublisher;
     }
 
+    @Autowired
+    public void setClock(Clock clock) {
+        this.clock = clock;
+    }
+
     /** Double écriture vers le ledger continu `commercialstock` (traité après commit, sans effet sur ce flux). */
     private void publishShadow(LegacyStockMovementEvent.Kind kind, String collector, Long articleId, int quantity,
                                Double purchaseCost, Double salePrice, CommercialStockReferenceType refType,
@@ -76,7 +83,7 @@ public class TontineStockService extends GenericService<TontineStock, Long> {
         if (eventPublisher != null) {
             eventPublisher.publishEvent(new LegacyStockMovementEvent(kind, StockActivityType.TONTINE, collector,
                     articleId, quantity, purchaseCost, salePrice, refType, refId, refCode, tontineSessionId,
-                    LocalDate.now(), null));
+                    LocalDate.now(clock), null));
         }
     }
 
@@ -368,7 +375,7 @@ public class TontineStockService extends GenericService<TontineStock, Long> {
         stock.setTotalQuantity(position.quantityOnHand());
         stock.setDistributedQuantity(Math.max(0, position.quantityOnHand() - stock.getAvailableQuantity()));
         stock.setUnitPrice(position.currentSaleUnitPrice());
-        stock.setYear(LocalDate.now().getYear());
+        stock.setYear(LocalDate.now(clock).getYear());
         if (articlesRepository != null) {
             articlesRepository.findById(position.articleId()).ifPresent(article ->
                     stock.setArticleName(article.getCommercialName()));
