@@ -1,5 +1,7 @@
 package com.optimize.elykia.sale.application;
 
+import com.optimize.elykia.commercialstock.api.CommercialStockRequestValidatedEvent;
+import com.optimize.elykia.commercialstock.api.StockActivityType;
 import com.optimize.elykia.sale.web.dto.UpdateOrderStatusDto;
 import com.optimize.elykia.sale.domain.Order;
 import com.optimize.elykia.sale.domain.StockRequestOrderLink;
@@ -46,5 +48,31 @@ public class OrderStockRequestListener {
         orderService.updateOrderStatus(dto);
         log.info("Commandes {} passées en ACCEPTED suite à la validation de la demande {}",
                 pendingOrderIds, event.getStockRequestId());
+    }
+
+    @EventListener
+    public void onUnifiedStockRequestValidated(CommercialStockRequestValidatedEvent event) {
+        if (event == null || event.requestId() == null || event.activityType() != StockActivityType.CREDIT) {
+            return;
+        }
+        List<StockRequestOrderLink> links = linkRepository.findByCommercialStockRequestId(event.requestId());
+        if (links.isEmpty()) {
+            return;
+        }
+        List<Long> pendingOrderIds = links.stream()
+                .map(StockRequestOrderLink::getOrder)
+                .filter(order -> order != null && order.getStatus() == OrderStatus.PENDING)
+                .map(Order::getId)
+                .distinct()
+                .toList();
+        if (pendingOrderIds.isEmpty()) {
+            return;
+        }
+        UpdateOrderStatusDto dto = new UpdateOrderStatusDto();
+        dto.setOrderIds(pendingOrderIds);
+        dto.setNewStatus(OrderStatus.ACCEPTED);
+        orderService.updateOrderStatus(dto);
+        log.info("Commandes {} passées en ACCEPTED suite à la validation de la demande unifiée {}",
+                pendingOrderIds, event.requestId());
     }
 }

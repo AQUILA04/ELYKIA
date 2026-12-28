@@ -44,13 +44,16 @@ class TontineOrderStockRequestSyncTest {
     @Mock
     private StockTontineRequestService stockTontineRequestService;
     @Mock
+    private com.optimize.elykia.commercialstock.api.CommercialStockRequestFacade commercialStockRequestFacade;
+    @Mock
     private EntityManager entityManager;
 
     private TontineOrderStockRequestSync sync;
 
     @BeforeEach
     void setUp() {
-        sync = new TontineOrderStockRequestSync(linkRepository, sourceRepository, stockTontineRequestService, entityManager);
+        sync = new TontineOrderStockRequestSync(linkRepository, sourceRepository, stockTontineRequestService,
+                commercialStockRequestFacade, entityManager);
         when(sourceRepository.findByDeliveryId(any())).thenReturn(List.of());
     }
 

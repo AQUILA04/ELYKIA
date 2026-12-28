@@ -1,8 +1,9 @@
 import { Component, EventEmitter, Input, Output, OnInit, Optional } from '@angular/core';
 import { ModalController } from '@ionic/angular';
 import { CreateStockReturnPayload, StockReturnItemPayload } from '../../models/stock-return.model';
-import { ArticleService } from '../../../../core/services/article.service';
 import { Article } from '../../../../models/article.model';
+import { CommercialStockRepository } from '../../../../core/repositories/commercial-stock.repository';
+import { AuthService } from '../../../../core/services/auth.service';
 
 /**
  * Story 2.3 — StockReturnFormComponent (Presenter)
@@ -47,7 +48,8 @@ export class StockReturnFormComponent implements OnInit {
   hasMoreArticles = true;
 
   constructor(
-    private articleService: ArticleService,
+    private commercialStockRepository: CommercialStockRepository,
+    private authService: AuthService,
     @Optional() private modalCtrl?: ModalController
   ) {}
 
@@ -63,17 +65,14 @@ export class StockReturnFormComponent implements OnInit {
       return;
     }
 
-    this.articleService.searchArticlesPaginated('', this.currentPage, this.pageSize).subscribe({
-      next: (page) => {
-        this.availableArticles = [...this.availableArticles, ...page.content];
-        this.hasMoreArticles = page.content.length === this.pageSize;
-        this.currentPage++;
-        if (event) event.target.complete();
-      },
-      error: (err) => {
-        console.error('[StockReturnForm] Failed to load articles:', err);
-        if (event) event.target.complete();
-      }
+    void this.commercialStockRepository.findAvailableArticlesPaginated(this.authService.currentUser?.username || '', this.currentPage, this.pageSize).then((page) => {
+      this.availableArticles = [...this.availableArticles, ...page.content];
+      this.hasMoreArticles = page.content.length === this.pageSize;
+      this.currentPage++;
+      if (event) event.target.complete();
+    }).catch((err) => {
+      console.error('[StockReturnForm] Failed to load articles:', err);
+      if (event) event.target.complete();
     });
   }
 
@@ -84,14 +83,13 @@ export class StockReturnFormComponent implements OnInit {
     this.availableArticles = [];
     this.hasMoreArticles = true;
 
-    this.articleService.searchArticlesPaginated(query, 0, this.pageSize).subscribe({
-      next: (page) => {
-        this.availableArticles = page.content;
-        this.hasMoreArticles = page.content.length === this.pageSize;
-        this.currentPage = 1;
-      },
-      error: (err) => console.error('[StockReturnForm] Search failed:', err)
-    });
+    void this.commercialStockRepository.findAvailableArticlesPaginated(
+      this.authService.currentUser?.username || '', 0, this.pageSize, { searchQuery: query }
+    ).then((page) => {
+      this.availableArticles = page.content;
+      this.hasMoreArticles = page.content.length === this.pageSize;
+      this.currentPage = 1;
+    }).catch((err) => console.error('[StockReturnForm] Search failed:', err));
   }
 
   /** True only when all items have a selected article and quantity > 0. Comment is optional. */

@@ -322,15 +322,8 @@ export class DataInitializationService {
       });
 
 
-      // Update articles with calculated stock quantities
-      const updatedArticles = articles.map(article => ({
-        ...article,
-        stockQuantity: articleStockMap.get(article.id) || 0
-      }));
-
-      // Save updated articles back to database
-      await this.dbService.saveArticles(updatedArticles);
-      console.log('Article stocks updated successfully');
+      // Le stock commercial vit dans commercial_stock_items. Le catalogue n'est plus réécrit.
+      console.log('Article catalog left unchanged; commercial stock is not copied onto articles');
     } catch (error: any) {
       const errorMessage = `[DataInitializationService] Error in calculateAndUpdateStocks. Message: ${error.message}, Stack: ${error.stack}`;
       this.log.log(errorMessage);

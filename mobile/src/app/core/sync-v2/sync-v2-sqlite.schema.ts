@@ -143,7 +143,8 @@ export async function runMigrateToV53SyncV2(
     await addColumnIfNotExists(db, 'commercial_stock_items', 'serverSeq', 'INTEGER NOT NULL DEFAULT 0');
     await addColumnIfNotExists(db, 'commercial_stock_items', 'syncState', "TEXT NOT NULL DEFAULT 'SYNCED'");
     await addColumnIfNotExists(db, 'commercial_stock_items', 'deletedAt', 'TEXT');
-    await db.execute(`CREATE UNIQUE INDEX IF NOT EXISTS idx_csi_uid ON commercial_stock_items(uid) WHERE uid IS NOT NULL`);
+    await db.execute(`DROP INDEX IF EXISTS idx_csi_uid`);
+    await db.execute(`CREATE UNIQUE INDEX IF NOT EXISTS idx_csi_uid ON commercial_stock_items(uid)`);
   }
 
   // 3. Conversion déterministe des IDs numériques historiques -> sync_uid (sans réseau !)

@@ -32,7 +32,8 @@ public class StockTontineReturnController {
     @PostMapping("/create")
     @org.springframework.security.access.prepost.PreAuthorize("hasAnyAuthority('ROLE_STOCK_MANAGEMENT', 'ROLE_EDIT_TONTINE', 'ROLE_ADMIN')")
     public ResponseEntity<StockTontineReturn> createReturn(@RequestBody StockTontineReturn stockReturn) {
-        return ResponseEntity.ok(service.save(stockReturn));
+        throw new com.optimize.common.entities.exception.CustomValidationException(
+                "Les retours tontine se créent désormais via /api/v2/commercial-stock-requests/returns.");
     }
 
     @PutMapping("/{id}/validate")

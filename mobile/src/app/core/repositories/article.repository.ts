@@ -40,7 +40,7 @@ export class ArticleRepository extends BaseRepository<Article, string> {
             return;
         }
         const set: capSQLiteSet[] = stocks.map(stock => ({
-            statement: 'UPDATE articles SET warehouseStock = ?, warehouseStockAt = ? WHERE id = ?',
+            statement: 'UPDATE articles SET warehouseAvailableQuantity = ?, warehouseStockAt = ? WHERE id = ?',
             values: [stock.quantity, readAt, String(stock.id)]
         }));
         await this.databaseService.executeSet(set);
@@ -166,11 +166,12 @@ export class ArticleRepository extends BaseRepository<Article, string> {
         const offset = page * size;
         const searchTerm = `%${query}%`;
 
+        const enabled = `COALESCE(state, 'ENABLED') = 'ENABLED'`;
         const countSql = `SELECT COUNT(*) as total FROM ${this.tableName}
-                         WHERE name LIKE ? OR commercialName LIKE ?`;
+                         WHERE ${enabled} AND (name LIKE ? OR commercialName LIKE ?)`;
 
         const dataSql = `SELECT * FROM ${this.tableName}
-                        WHERE name LIKE ? OR commercialName LIKE ?
+                        WHERE ${enabled} AND (name LIKE ? OR commercialName LIKE ?)
                         LIMIT ${size} OFFSET ${offset}`;
 
         const countResult = await this.databaseService.query(countSql, [searchTerm, searchTerm]);

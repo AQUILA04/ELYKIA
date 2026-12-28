@@ -9,7 +9,8 @@ import com.optimize.elykia.client.entity.Client;
 import com.optimize.elykia.inventory.domain.Articles;
 import com.optimize.elykia.sale.domain.Order;
 import com.optimize.elykia.sale.domain.OrderItem;
-import com.optimize.elykia.sale.domain.StockRequest;
+import com.optimize.elykia.commercialstock.api.CommercialStockRequestFacade;
+import com.optimize.elykia.commercialstock.api.StockActivityType;
 import com.optimize.elykia.sale.domain.StockRequestOrderLink;
 import com.optimize.elykia.sale.web.dto.PendingOrderStockPreviewDto;
 import com.optimize.elykia.sale.domain.OrderSource;
@@ -33,7 +34,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
@@ -47,7 +47,7 @@ class OrderStockRequestServiceTest {
 
     @Mock private OrderRepository orderRepository;
     @Mock private OrderService orderService;
-    @Mock private StockRequestService stockRequestService;
+    @Mock private CommercialStockRequestFacade commercialStockRequestFacade;
     @Mock private StockRequestOrderLinkRepository linkRepository;
     @Mock private UserService userService;
 
@@ -74,36 +74,41 @@ class OrderStockRequestServiceTest {
         when(linkRepository.existsActiveForOrder(eq(10L), any())).thenReturn(false);
         when(linkRepository.existsActiveForOrder(eq(11L), any())).thenReturn(false);
         when(linkRepository.existsActiveForOrder(eq(12L), any())).thenReturn(false);
+        when(linkRepository.existsUnifiedLinkForOrder(any())).thenReturn(false);
 
-        when(stockRequestService.createRequest(any(StockRequest.class), eq(false)))
+        when(commercialStockRequestFacade.createRequest(any()))
                 .thenAnswer(invocation -> {
-                    StockRequest req = invocation.getArgument(0);
-                    req.setId(req.getCollector().equals("commercial.a") ? 100L : 200L);
-                    req.setReference("REQ-" + req.getId());
-                    return req;
+                    CommercialStockRequestFacade.CreateRequestCommand cmd = invocation.getArgument(0);
+                    long id = "commercial.a".equals(cmd.commercialUsername()) ? 100L : 200L;
+                    return new CommercialStockRequestFacade.CommercialStockRequestView(
+                            id, "REQ-" + id, 1L, cmd.commercialUsername(), StockActivityType.CREDIT, null,
+                            com.optimize.elykia.commercialstock.api.CommercialStockRequestStatus.CREATED,
+                            null, null, null, null, 0, 0, cmd.note(), null, null, null, List.of());
                 });
         when(linkRepository.save(any(StockRequestOrderLink.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        List<StockRequest> created = service.createFromOrders(List.of(10L, 11L, 12L), false);
+        List<CommercialStockRequestFacade.CommercialStockRequestView> created =
+                service.createFromOrders(List.of(10L, 11L, 12L), false);
 
         assertEquals(2, created.size());
-        verify(stockRequestService, times(2)).createRequest(any(StockRequest.class), eq(false));
+        verify(commercialStockRequestFacade, times(2)).createRequest(any());
         verify(linkRepository, times(3)).save(any(StockRequestOrderLink.class));
 
-        ArgumentCaptor<StockRequest> requestCaptor = ArgumentCaptor.forClass(StockRequest.class);
-        verify(stockRequestService, times(2)).createRequest(requestCaptor.capture(), eq(false));
-        StockRequest forA = requestCaptor.getAllValues().stream()
-                .filter(r -> "commercial.a".equals(r.getCollector())).findFirst().orElseThrow();
-        assertEquals(2, forA.getItems().size());
-        int qtyA = forA.getItems().stream()
-                .filter(i -> i.getArticle().getId().equals(1L)).findFirst().orElseThrow().getQuantity();
-        int qtyB = forA.getItems().stream()
-                .filter(i -> i.getArticle().getId().equals(2L)).findFirst().orElseThrow().getQuantity();
+        ArgumentCaptor<CommercialStockRequestFacade.CreateRequestCommand> requestCaptor =
+                ArgumentCaptor.forClass(CommercialStockRequestFacade.CreateRequestCommand.class);
+        verify(commercialStockRequestFacade, times(2)).createRequest(requestCaptor.capture());
+        CommercialStockRequestFacade.CreateRequestCommand forA = requestCaptor.getAllValues().stream()
+                .filter(r -> "commercial.a".equals(r.commercialUsername())).findFirst().orElseThrow();
+        assertEquals(2, forA.items().size());
+        int qtyA = forA.items().stream()
+                .filter(i -> i.articleId().equals(1L)).findFirst().orElseThrow().quantity();
+        int qtyB = forA.items().stream()
+                .filter(i -> i.articleId().equals(2L)).findFirst().orElseThrow().quantity();
         assertEquals(5, qtyA);
         assertEquals(1, qtyB);
-        assertTrue(forA.getNote().contains("CMD-10"));
-        assertTrue(forA.getNote().contains("CMD-11"));
+        assertTrue(forA.note().contains("CMD-10"));
+        assertTrue(forA.note().contains("CMD-11"));
     }
 
     @Test
@@ -116,7 +121,7 @@ class OrderStockRequestServiceTest {
         CustomValidationException ex = assertThrows(CustomValidationException.class,
                 () -> service.createFromOrders(List.of(5L), false));
         assertTrue(ex.getMessage().contains("en attente ou validées"));
-        verify(stockRequestService, never()).createRequest(any(), anyBoolean());
+        verify(commercialStockRequestFacade, never()).createRequest(any());
     }
 
     @Test
@@ -130,7 +135,7 @@ class OrderStockRequestServiceTest {
         CustomValidationException ex = assertThrows(CustomValidationException.class,
                 () -> service.createFromOrders(List.of(5L), false));
         assertTrue(ex.getMessage().contains("déjà liée"));
-        verify(stockRequestService, never()).createRequest(any(), anyBoolean());
+        verify(commercialStockRequestFacade, never()).createRequest(any());
     }
 
     @Test
@@ -152,15 +157,22 @@ class OrderStockRequestServiceTest {
         when(orderRepository.findEligiblePendingForStockRequest(
                 eq(OrderStatus.PENDING), isNull(), eq(""), any()))
                 .thenReturn(List.of(order1, order2));
-        when(stockRequestService.createRequest(any(StockRequest.class), eq(false)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(commercialStockRequestFacade.createRequest(any()))
+                .thenAnswer(invocation -> {
+                    CommercialStockRequestFacade.CreateRequestCommand cmd = invocation.getArgument(0);
+                    return new CommercialStockRequestFacade.CommercialStockRequestView(
+                            1L, "REQ-1", 1L, cmd.commercialUsername(), StockActivityType.CREDIT, null,
+                            com.optimize.elykia.commercialstock.api.CommercialStockRequestStatus.CREATED,
+                            null, null, null, null, 0, 0, cmd.note(), null, null, null, List.of());
+                });
         when(linkRepository.save(any(StockRequestOrderLink.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
+        when(linkRepository.existsUnifiedLinkForOrder(any())).thenReturn(false);
 
-        List<StockRequest> created = service.createFromPending(null, false);
+        List<CommercialStockRequestFacade.CommercialStockRequestView> created = service.createFromPending(null, false);
 
         assertEquals(2, created.size());
-        verify(stockRequestService, times(2)).createRequest(any(StockRequest.class), eq(false));
+        verify(commercialStockRequestFacade, times(2)).createRequest(any());
     }
 
     @Test
@@ -173,15 +185,23 @@ class OrderStockRequestServiceTest {
         when(orderRepository.findEligiblePendingForStockRequest(
                 eq(OrderStatus.PENDING), eq(OrderSource.CUSTOMER_SPACE), eq("commercial.a"), any()))
                 .thenReturn(List.of(own));
-        when(stockRequestService.createRequest(any(StockRequest.class), eq(true)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(commercialStockRequestFacade.createRequest(any()))
+                .thenAnswer(invocation -> {
+                    CommercialStockRequestFacade.CreateRequestCommand cmd = invocation.getArgument(0);
+                    return new CommercialStockRequestFacade.CommercialStockRequestView(
+                            1L, "REQ-1", 1L, cmd.commercialUsername(), StockActivityType.CREDIT, null,
+                            com.optimize.elykia.commercialstock.api.CommercialStockRequestStatus.CREATED,
+                            null, null, null, null, 0, 0, cmd.note(), null, null, null, List.of());
+                });
         when(linkRepository.save(any(StockRequestOrderLink.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
+        when(linkRepository.existsUnifiedLinkForOrder(any())).thenReturn(false);
 
-        List<StockRequest> created = service.createFromPending(OrderSource.CUSTOMER_SPACE, true);
+        List<CommercialStockRequestFacade.CommercialStockRequestView> created =
+                service.createFromPending(OrderSource.CUSTOMER_SPACE, true);
 
         assertEquals(1, created.size());
-        assertEquals("commercial.a", created.get(0).getCollector());
+        assertEquals("commercial.a", created.get(0).commercialUsername());
     }
 
     @Test
@@ -194,7 +214,7 @@ class OrderStockRequestServiceTest {
         CustomValidationException ex = assertThrows(CustomValidationException.class,
                 () -> service.createFromPending(null, false));
         assertTrue(ex.getMessage().contains("Aucune commande en attente"));
-        verify(stockRequestService, never()).createRequest(any(), anyBoolean());
+        verify(commercialStockRequestFacade, never()).createRequest(any());
     }
 
     @Test

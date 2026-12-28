@@ -494,6 +494,10 @@ public class TontineController {
         return new ResponseEntity<>(pdfContent, headers, HttpStatus.OK);
     }
 
+    /**
+     * @deprecated Lecture de compatibilité : le stock tontine vient des positions continues {@code TONTINE}.
+     */
+    @Deprecated(since = "2.54.0", forRemoval = true)
     @GetMapping("/stock")
     @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.STOREKEEPER + "', '" + UserPermissionConstant.ADMIN + "')")
     public ResponseEntity<Response> getStock(

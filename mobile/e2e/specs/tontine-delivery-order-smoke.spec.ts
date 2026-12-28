@@ -1,5 +1,6 @@
 import { expect, Locator, Page, Request } from '@playwright/test';
 import { test } from '../fixtures/offline-test';
+import { rejectNextTontineItemReplace } from '../fixtures/mock-resolver';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -26,7 +27,11 @@ async function completeMockDailyConsentIfNeeded(page: Page, required = false): P
     .locator('ion-modal')
     .filter({ hasText: /Démarrage des opérations|mot de passe de connexion/i })
     .last();
-  const visible = await modal.isVisible({ timeout: required ? 20_000 : 5_000 }).catch(() => false);
+  const continueButton = modal.getByRole('button', { name: 'Continuer' });
+  const visible = await page.getByText('Démarrage des opérations').first()
+    .waitFor({ state: 'visible', timeout: required ? 20_000 : 30_000 })
+    .then(() => true)
+    .catch(() => false);
   if (!visible) {
     if (required) {
       throw new Error('Daily consent modal expected but not visible');
@@ -145,10 +150,10 @@ async function openMemberByName(
   await goToTontineDashboard(page);
   if (opts.delivered) {
     // Les membres déjà livrés ne figurent plus dans « À faire » / « Tous » : ils sont sous « Livrés ».
-    await page.locator('ion-chip.elyk-chip').filter({ hasText: /^\s*Livrés\s*$/ }).click();
+    await page.locator('ion-chip.elyk-chip').filter({ hasText: /^\s*Livrés\s*$/, visible: true }).click();
   } else {
     // Session clôturée : le filtre par défaut est « Sans commande ». « Tous » montre aussi les commandes ouvertes.
-    const allChip = page.locator('ion-chip.elyk-chip').filter({ hasText: /^\s*Tous\s*$/ });
+    const allChip = page.locator('ion-chip.elyk-chip').filter({ hasText: /^\s*Tous\s*$/, visible: true });
     if (await allChip.count()) {
       await allChip.first().click();
     }
@@ -231,9 +236,9 @@ test.describe('Tontine delivery order vs direct @smoke', () => {
   });
   test('S1 direct delivery posts distribute and shows DELIVERED', async ({ authenticatedPage: page }) => {
     test.setTimeout(180_000);
-    const distributePosts = trackApi(
+    const deliveryPushes = trackApi(
       page,
-      (url, method) => method === 'POST' && /\/api\/v1\/tontines\/deliveries\/distribute/.test(url)
+      (url, method) => method === 'POST' && /\/api\/v2\/mobile\/sync\/push/.test(url)
     );
     const orderPosts = trackApi(
       page,
@@ -245,7 +250,7 @@ test.describe('Tontine delivery order vs direct @smoke', () => {
     await selectFirstArticle(page);
     await chooseDeliveryMode(page, 'DIRECT');
 
-    await expect.poll(() => distributePosts.length, { timeout: 45_000 }).toBeGreaterThan(0);
+    await expect.poll(() => deliveryPushes.length, { timeout: 45_000 }).toBeGreaterThan(0);
     expect(orderPosts.length, 'direct delivery must not POST /deliveries (order create)').toBe(0);
 
     // Direct delivery shows the receipt modal (title "Reçu de livraison").
@@ -265,7 +270,7 @@ test.describe('Tontine delivery order vs direct @smoke', () => {
     test.setTimeout(180_000);
     const orderPosts = trackApi(
       page,
-      (url, method) => method === 'POST' && /\/api\/v1\/tontines\/deliveries(?:\?|$)/.test(url)
+      (url, method) => method === 'POST' && /\/api\/v2\/mobile\/sync\/push/.test(url)
     );
     const distributePosts = trackApi(
       page,
@@ -273,7 +278,7 @@ test.describe('Tontine delivery order vs direct @smoke', () => {
     );
     const deliverPatches = trackApi(
       page,
-      (url, method) => method === 'PATCH' && /\/api\/v1\/tontines\/deliveries\/\d+\/deliver/.test(url)
+      (url, method) => method === 'POST' && /\/api\/v2\/mobile\/sync\/push/.test(url)
     );
 
     await openMemberByName(page, /VITOR NOUHNA/i);
@@ -326,6 +331,7 @@ test.describe('Tontine delivery order vs direct @smoke', () => {
       contentType: 'application/json',
       body: JSON.stringify({ status: 'BAD_REQUEST', statusCode: 400, message: refusal, service: 'MOCK-SERVICE', data: null })
     }));
+    rejectNextTontineItemReplace(refusal);
     const save = page.getByTestId('e2e-tontine-save-order');
     if (await save.isEnabled()) {
       await save.click();

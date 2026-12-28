@@ -118,8 +118,8 @@ public class CommercialMonthlyStockController {
     public ResponseEntity<List<CommercialStockItemDto>> getAvailableItems(@PathVariable String collector) {
         String scoped = scopedCollector(collector);
         if (continuousStock == null || saleGateway == null || articlesService == null) {
-            LocalDate now = LocalDate.now();
-            return ResponseEntity.ok(repository.findAvailableItemsByCollector(scoped, now.getMonthValue(), now.getYear()));
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Le stock commercial continu est indisponible.");
         }
         boolean catalog = saleGateway.currentPriceSource()
                 == com.optimize.elykia.commercialstock.api.CommercialSalePriceSource.CURRENT_CATALOG;

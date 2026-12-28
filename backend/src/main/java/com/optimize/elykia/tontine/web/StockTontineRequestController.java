@@ -42,7 +42,8 @@ public class StockTontineRequestController {
     @PostMapping("/create")
     @PreAuthorize("hasAnyAuthority('ROLE_STOCK_MANAGEMENT', 'ROLE_EDIT_TONTINE', 'ROLE_ADMIN')")
     public ResponseEntity<StockTontineRequest> createRequest(@RequestBody StockTontineRequest request) {
-        return ResponseEntity.ok(manualCreateService.create(request));
+        throw new com.optimize.common.entities.exception.CustomValidationException(
+                "Les demandes de sortie tontine se créent désormais via /api/v2/commercial-stock-requests.");
     }
 
     @PostMapping("/from-deliveries/preview")
@@ -54,7 +55,7 @@ public class StockTontineRequestController {
 
     @PostMapping("/from-deliveries")
     @PreAuthorize("hasAuthority('" + UserPermissionConstant.ORDER_STOCK_REQUEST + "')")
-    public ResponseEntity<List<StockTontineRequest>> createFromDeliveries(
+    public ResponseEntity<List<com.optimize.elykia.commercialstock.api.CommercialStockRequestFacade.CommercialStockRequestView>> createFromDeliveries(
             @RequestBody @Valid CreateStockRequestFromDeliveriesDto dto) {
         return ResponseEntity.ok(deliveryStockRequestService.create(dto.getDeliveryIds()));
     }
@@ -74,7 +75,7 @@ public class StockTontineRequestController {
 
     @PostMapping("/from-pending-deliveries")
     @PreAuthorize("hasAuthority('" + UserPermissionConstant.ORDER_STOCK_REQUEST + "')")
-    public ResponseEntity<List<StockTontineRequest>> createFromPendingDeliveries(
+    public ResponseEntity<List<com.optimize.elykia.commercialstock.api.CommercialStockRequestFacade.CommercialStockRequestView>> createFromPendingDeliveries(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateTo,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate plannedFrom,

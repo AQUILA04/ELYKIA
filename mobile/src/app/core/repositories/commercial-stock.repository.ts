@@ -14,7 +14,7 @@ export class CommercialStockRepository {
     private log: LoggerService
   ) {}
 
-  async saveWithCommercialUsername(items: CommercialStockItemDto[], username: string): Promise<void> {
+  async saveWithCommercialUsername(items: CommercialStockItemDto[], username: string, activityType: 'CREDIT' | 'TONTINE' = 'CREDIT'): Promise<void> {
     try {
       await this.db.ensureReady();
       this.log.log(`[CommercialStockRepository] Starting saveWithCommercialUsername for ${username} with ${items.length} items (dbReady=${this.db.isReady()}).`);
@@ -23,8 +23,8 @@ export class CommercialStockRepository {
 
       // 1. Delete existing stock for this user
       batch.push({
-        statement: 'DELETE FROM commercial_stock_items WHERE commercialUsername = ?',
-        values: [username]
+        statement: `DELETE FROM commercial_stock_items WHERE commercialUsername = ? AND COALESCE(activityType, 'CREDIT') = ?`,
+        values: [username, activityType]
       });
 
       // 2. Prepare insert statements
@@ -33,7 +33,7 @@ export class CommercialStockRepository {
       const currentYear = now.getFullYear();
       const timestamp = now.toISOString();
 
-      const insertSql = `INSERT INTO commercial_stock_items (articleId, quantityRemaining, quantityTaken, quantitySold, quantityReturned, commercialUsername, month, year, updatedAt, unitPrice) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+      const insertSql = `INSERT INTO commercial_stock_items (articleId, quantityRemaining, quantityTaken, quantitySold, quantityReturned, commercialUsername, month, year, updatedAt, unitPrice, activityType) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
       for (const item of items) {
         batch.push({
@@ -48,7 +48,8 @@ export class CommercialStockRepository {
             item.month || currentMonth,
             item.year || currentYear,
             timestamp,
-            item.creditSalePrice || 0
+            item.creditSalePrice || 0,
+            activityType
           ]
         });
       }
@@ -87,7 +88,7 @@ export class CommercialStockRepository {
       this.log.log(`[CommercialStockRepository] Total items in DB for ${username}: ${totalCount}`);
 
       const result = await this.db.query(
-        'SELECT * FROM commercial_stock_items WHERE commercialUsername = ? AND quantityRemaining > 0',
+        `SELECT * FROM commercial_stock_items WHERE commercialUsername = ? AND quantityRemaining > 0 AND COALESCE(activityType, 'CREDIT') = 'CREDIT'`,
         [username]
       );
 
@@ -116,7 +117,7 @@ export class CommercialStockRepository {
               params.push(Math.abs(quantityChange));
           }
 
-          sql += ` WHERE articleId = ? AND commercialUsername = ?`;
+          sql += ` WHERE articleId = ? AND commercialUsername = ? AND COALESCE(activityType, 'CREDIT') = 'CREDIT'`;
           params.push(String(articleId), username); // Ensure articleId is string
 
       // UPDATE is not a query, so executeSql (which calls run) is correct here
@@ -130,7 +131,7 @@ export class CommercialStockRepository {
   async getCurrentStock(articleId: string, username: string): Promise<number> {
     try {
       const result = await this.db.query(
-        'SELECT quantityRemaining FROM commercial_stock_items WHERE articleId = ? AND commercialUsername = ?',
+        `SELECT quantityRemaining FROM commercial_stock_items WHERE articleId = ? AND commercialUsername = ? AND COALESCE(activityType, 'CREDIT') = 'CREDIT'`,
         [String(articleId), username]
       );
 
@@ -147,7 +148,7 @@ export class CommercialStockRepository {
   async getStockItem(articleId: string, username: string): Promise<CommercialStockItem | null> {
     try {
       const result = await this.db.query(
-        'SELECT * FROM commercial_stock_items WHERE articleId = ? AND commercialUsername = ?',
+        `SELECT * FROM commercial_stock_items WHERE articleId = ? AND commercialUsername = ? AND COALESCE(activityType, 'CREDIT') = 'CREDIT'`,
         [String(articleId), username]
       );
 
@@ -174,7 +175,7 @@ export class CommercialStockRepository {
               SELECT COALESCE(SUM(s.quantityRemaining * a.creditSalePrice), 0) as totalValue
               FROM commercial_stock_items s
               JOIN articles a ON s.articleId = a.id
-              WHERE s.commercialUsername = ?
+              WHERE s.commercialUsername = ? AND COALESCE(s.activityType, 'CREDIT') = 'CREDIT'
           `;
       const result = await this.db.query(query, [username]);
       return result?.values?.[0]?.totalValue || 0;
@@ -223,7 +224,7 @@ export class CommercialStockRepository {
         quantityRemaining: Math.max(0, (item.quantityRemaining || 0) - unsyncedQty)
       };
     });
-    await this.saveWithCommercialUsername(reconciledItems, username);
+    await this.saveWithCommercialUsername(reconciledItems, username, 'CREDIT');
   }
 
   /**
@@ -248,7 +249,7 @@ export class CommercialStockRepository {
       let baseQuery = `
         FROM commercial_stock_items s
         JOIN articles a ON s.articleId = a.id
-        WHERE s.commercialUsername = ? AND s.quantityRemaining > 0
+        WHERE s.commercialUsername = ? AND s.quantityRemaining > 0 AND COALESCE(s.activityType, 'CREDIT') = 'CREDIT'
       `;
 
       if (filters?.searchQuery?.trim()) {

@@ -1,4 +1,4 @@
-# Stock commercial (Demandes, Suivi Mensuel & Retours)
+# Stock commercial (Demandes, Suivi & Retours)
 
 Le **Stock Commercial** représente la marchandise physique effectivement confiée à un agent commercial pour réaliser ses ventes sur le terrain. L'agent est personnellement et financièrement comptable des articles mis à sa disposition jusqu'à leur vente enregistrée ou leur réintégration au magasin central.
 
@@ -29,13 +29,13 @@ Sous le titre de **Demandes de sortie**, **Stock** et **Retours**, le sélecteur
   * Les articles sont physiquement préparés par le magasinier.
 * **Remise** :
   * Le magasin prépare la demande, puis la remet. Vous indiquez votre nom lorsque la marchandise vous est confiée.
-  * **Effet immédiat** : Les articles sont crédités dans votre **Stock** du mois. La date et l'heure de remise sont figées.
+  * **Effet immédiat** : Les articles sont crédités dans votre **Stock**. Le sélecteur **Crédit** / **Tontine** sépare le stock des ventes et le stock des livraisons tontine. La date et l'heure de remise sont figées.
 
 ---
 
-## 2. Stock commercial mensuel (Menu Stock Commercial > Stock)
+## 2. Stock commercial (Menu Stock Commercial > Stock)
 
-Le menu **Stock Commercial > Stock** ouvre le stock du mois. Un gestionnaire voit toute l'équipe ; un commercial arrive directement sur **sa fiche**.
+Le menu **Stock Commercial > Stock** ouvre le stock confié au commercial. Un gestionnaire voit toute l'équipe ; un commercial arrive directement sur **sa fiche**. Le sélecteur **Crédit** / **Tontine** affiche le stock de l'activité choisie.
 
 La première fois, une **visite guidée** présente l'écran. Le bouton **Visite guidée** la relance. Le lien **Ancienne présentation**, en haut de l'écran, ouvre l'ancien tableau de bord par panneaux mensuels ; un lien **Nouvelle présentation** permet d'y revenir.
 

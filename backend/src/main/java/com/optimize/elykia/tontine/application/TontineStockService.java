@@ -26,7 +26,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -45,10 +47,29 @@ public class TontineStockService extends GenericService<TontineStock, Long> {
     private final UserService userService;
     private final TontineStockMovementService tontineStockMovementService;
     private ApplicationEventPublisher eventPublisher;
+    private com.optimize.elykia.commercialstock.api.CommercialStockFacade commercialStockFacade;
+    private com.optimize.elykia.inventory.infrastructure.persistence.ArticlesRepository articlesRepository;
+    private static final ZoneId BUSINESS_ZONE = ZoneId.of("Africa/Lome");
+    private Clock clock = Clock.system(BUSINESS_ZONE);
+
+    @Autowired
+    public void setCommercialStockFacade(com.optimize.elykia.commercialstock.api.CommercialStockFacade commercialStockFacade) {
+        this.commercialStockFacade = commercialStockFacade;
+    }
+
+    @Autowired
+    public void setArticlesRepository(com.optimize.elykia.inventory.infrastructure.persistence.ArticlesRepository articlesRepository) {
+        this.articlesRepository = articlesRepository;
+    }
 
     @Autowired(required = false)
     public void setEventPublisher(ApplicationEventPublisher eventPublisher) {
         this.eventPublisher = eventPublisher;
+    }
+
+    @Autowired
+    public void setClock(Clock clock) {
+        this.clock = clock;
     }
 
     /** Double écriture vers le ledger continu `commercialstock` (traité après commit, sans effet sur ce flux). */
@@ -64,7 +85,7 @@ public class TontineStockService extends GenericService<TontineStock, Long> {
         if (eventPublisher != null) {
             eventPublisher.publishEvent(new LegacyStockMovementEvent(kind, StockActivityType.TONTINE, collector,
                     articleId, quantity, purchaseCost, salePrice, refType, refId, refCode, tontineSessionId,
-                    LocalDate.now(), null));
+                    LocalDate.now(clock.withZone(BUSINESS_ZONE)), null));
         }
     }
 
@@ -308,11 +329,12 @@ public class TontineStockService extends GenericService<TontineStock, Long> {
     }
 
     public List<TontineStock> getStock(String commercial) {
-        return getRepository()
-                .findByCommercialAndYear(commercial,
-                        LocalDate.now().getYear())
-                .stream()
-                .filter(stock -> stock.getAvailableQuantity() > 0)
+        if (commercialStockFacade == null) {
+            throw new CustomValidationException("Le stock commercial continu est indisponible.");
+        }
+        return commercialStockFacade.getPositions(commercial, StockActivityType.TONTINE, true).stream()
+                .map(position -> toLegacyView(commercial, position))
+                .filter(stock -> stock.getAvailableQuantity() != null && stock.getAvailableQuantity() > 0)
                 .toList();
     }
 
@@ -321,25 +343,46 @@ public class TontineStockService extends GenericService<TontineStock, Long> {
     }
 
     public Page<TontineStock> getAll(String collector, Pageable pageable, Boolean historic) {
-        LocalDate now = LocalDate.now();
+        if (commercialStockFacade == null) {
+            throw new CustomValidationException("Le stock commercial continu est indisponible.");
+        }
         User currentUser = userService.getCurrentUser();
-        
         String targetCollector = collector;
         if (targetCollector == null && currentUser.is(UserProfilConstant.PROMOTER)) {
             targetCollector = currentUser.getUsername();
         }
-
-        if (Objects.nonNull(historic) && Boolean.TRUE.equals(historic)) {
-            if (targetCollector != null) {
-                return getRepository().findByCommercialAndYearNotOrderByYearDesc(targetCollector, now.getYear(), pageable);
-            }
-            return getRepository().findByYearNotOrderByCommercialAscYearDesc(now.getYear(), pageable);
-        } else {
-            if (targetCollector != null) {
-                return getRepository().findByCommercialAndYearOrderByCommercialAscIdAsc(targetCollector, now.getYear(), pageable);
-            }
-            return getRepository().findByYearOrderByCommercialAscIdAsc(now.getYear(), pageable);
+        if (Boolean.TRUE.equals(historic) || targetCollector == null) {
+            return Page.empty(pageable);
         }
+        final String commercial = targetCollector;
+        List<TontineStock> rows = commercialStockFacade.getPositions(
+                        commercial, StockActivityType.TONTINE, true)
+                .stream()
+                .map(position -> toLegacyView(commercial, position))
+                .toList();
+        int start = (int) pageable.getOffset();
+        int end = Math.min(start + pageable.getPageSize(), rows.size());
+        List<TontineStock> slice = start >= rows.size() ? List.of() : rows.subList(start, end);
+        return new org.springframework.data.domain.PageImpl<>(slice, pageable, rows.size());
+    }
+
+    private TontineStock toLegacyView(String collector,
+            com.optimize.elykia.commercialstock.api.CommercialStockPositionView position) {
+        TontineStock stock = new TontineStock();
+        stock.setId(position.positionId());
+        stock.setCommercialUsername(collector);
+        stock.setArticleId(position.articleId());
+        stock.setAvailableQuantity(commercialStockFacade.availableForSale(
+                collector, position.articleId(), StockActivityType.TONTINE));
+        stock.setTotalQuantity(position.quantityOnHand());
+        stock.setDistributedQuantity(Math.max(0, position.quantityOnHand() - stock.getAvailableQuantity()));
+        stock.setUnitPrice(position.currentSaleUnitPrice());
+        stock.setYear(LocalDate.now(clock.withZone(BUSINESS_ZONE)).getYear());
+        if (articlesRepository != null) {
+            articlesRepository.findById(position.articleId()).ifPresent(article ->
+                    stock.setArticleName(article.getCommercialName()));
+        }
+        return stock;
     }
 
     @Override

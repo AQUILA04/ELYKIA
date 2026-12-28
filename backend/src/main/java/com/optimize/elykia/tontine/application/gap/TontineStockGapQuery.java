@@ -47,7 +47,8 @@ public class TontineStockGapQuery {
             """ + ON_THIS_DAY + """
               AND (
                     :onlyUnlinked = 0
-                    OR NOT EXISTS (
+                    OR (
+                      NOT EXISTS (
                         SELECT 1
                         FROM stock_tontine_request_delivery link
                         JOIN stock_tontine_request req ON req.id = link.stock_tontine_request_id
@@ -55,6 +56,15 @@ public class TontineStockGapQuery {
                           AND link.visibility = 'ENABLED'
                           AND req.visibility = 'ENABLED'
                           AND req.status IN ('CREATED', 'VALIDATED', 'DELIVERED')
+                      )
+                      AND NOT EXISTS (
+                        SELECT 1
+                        FROM stock_tontine_request_delivery link
+                        JOIN commercial_stock_request req ON req.id = link.commercial_stock_request_id
+                        WHERE link.tontine_delivery_id = d.id
+                          AND link.visibility = 'ENABLED'
+                          AND req.status IN ('CREATED', 'VALIDATED', 'PREPARED', 'DELIVERED')
+                      )
                     )
                   )
             GROUP BY d.commercial_username, i.article_id
@@ -93,6 +103,16 @@ public class TontineStockGapQuery {
               AND r.status IN ('CREATED', 'VALIDATED')
               AND (:commercial = '' OR r.collector = :commercial)
             GROUP BY r.collector, i.article_id, r.status
+            UNION ALL
+            SELECT r.commercial_username AS commercial, i.article_id AS article_id,
+                   CASE WHEN r.status = 'PREPARED' THEN 'VALIDATED' ELSE r.status END AS request_status,
+                   SUM(i.quantity_requested) AS qty
+            FROM commercial_stock_request_item i
+            JOIN commercial_stock_request r ON r.id = i.request_id
+            WHERE r.activity_type = 'TONTINE'
+              AND r.status IN ('CREATED', 'VALIDATED', 'PREPARED')
+              AND (:commercial = '' OR r.commercial_username = :commercial)
+            GROUP BY r.commercial_username, i.article_id, r.status
             """;
 
     private static final String OPEN_REQUESTS = """
@@ -102,7 +122,14 @@ public class TontineStockGapQuery {
             WHERE r.visibility = 'ENABLED'
               AND r.status IN ('CREATED', 'VALIDATED')
               AND (:commercial = '' OR r.collector = :commercial)
-            ORDER BY r.request_date NULLS LAST, r.id
+            UNION ALL
+            SELECT r.id AS id, r.reference AS reference, r.status AS request_status,
+                   r.request_date AS request_date, r.commercial_username AS commercial
+            FROM commercial_stock_request r
+            WHERE r.activity_type = 'TONTINE'
+              AND r.status IN ('CREATED', 'VALIDATED', 'PREPARED')
+              AND (:commercial = '' OR r.commercial_username = :commercial)
+            ORDER BY request_date NULLS LAST, id
             LIMIT 200
             """;
 
@@ -113,7 +140,7 @@ public class TontineStockGapQuery {
             FROM stock_tontine_request_delivery link
             JOIN tontine_delivery d ON d.id = link.tontine_delivery_id
             JOIN tontine_delivery_item di ON di.delivery_id = d.id
-            WHERE link.stock_tontine_request_id = :requestId
+            WHERE (link.stock_tontine_request_id = :requestId OR link.commercial_stock_request_id = :requestId)
               AND link.visibility = 'ENABLED'
               AND d.visibility = 'ENABLED'
               AND d.order_status = 'OPEN'
@@ -174,6 +201,24 @@ public class TontineStockGapQuery {
                     """ + ON_THIS_DAY + """
                   )
             GROUP BY ri.article_id
+            """;
+
+    private static final String TO_SHIP_UNIFIED = """
+            SELECT di.article_id AS article_id,
+                   MAX(di.article_name) AS article_name,
+                   SUM(di.quantity) AS qty
+            FROM stock_tontine_request_delivery link
+            JOIN commercial_stock_request r ON r.id = link.commercial_stock_request_id
+            JOIN tontine_delivery d ON d.id = link.tontine_delivery_id
+            JOIN tontine_member tm ON tm.id = d.tontine_member_id
+            JOIN tontine_delivery_item di ON di.delivery_id = d.id
+            WHERE link.visibility = 'ENABLED'
+              AND r.activity_type = 'TONTINE'
+              AND r.status IN ('CREATED', 'VALIDATED', 'PREPARED')
+              AND d.order_status = 'OPEN'
+              AND tm.delivery_status IN (:statuses)
+            """ + ON_THIS_DAY + """
+            GROUP BY di.article_id
             """;
 
     private static final String ORDER_LINES = """
@@ -281,6 +326,8 @@ public class TontineStockGapQuery {
         List<ArticleQty> rows = new ArrayList<>(jdbc.query(TO_SHIP_SOURCES, params, (rs, row) -> new ArticleQty(
                 rs.getLong("article_id"), rs.getString("article_name"), asInt(rs.getObject("qty")))));
         rows.addAll(jdbc.query(TO_SHIP_LEGACY, params, (rs, row) -> new ArticleQty(
+                rs.getLong("article_id"), rs.getString("article_name"), asInt(rs.getObject("qty")))));
+        rows.addAll(jdbc.query(TO_SHIP_UNIFIED, params, (rs, row) -> new ArticleQty(
                 rs.getLong("article_id"), rs.getString("article_name"), asInt(rs.getObject("qty")))));
         return rows;
     }

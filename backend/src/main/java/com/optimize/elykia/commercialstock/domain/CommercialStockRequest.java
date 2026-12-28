@@ -78,6 +78,9 @@ public class CommercialStockRequest {
     @Column(name = "legacy_tontine_request_id", unique = true)
     private Long legacyTontineRequestId;
 
+    @Column(name = "client_request_id", length = 64, unique = true)
+    private String clientRequestId;
+
     @Column(name = "created_by", length = 100)
     private String createdBy;
 

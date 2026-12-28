@@ -14,6 +14,8 @@ import { SaleSettings, SalesService } from '../sales.service';
 import { SALE_PAGE_STYLES } from '../sale-page.styles';
 import { ArticleSubstitutePickerComponent } from '@shared/components/article-substitute-picker/article-substitute-picker.component';
 import { ArticleSubstituteOption } from '@shared/service/article-substitute.service';
+import { ItemService } from '@features/article/service/item.service';
+import { forkJoin } from 'rxjs';
 
 interface CartLine {
   articleId: number;
@@ -177,6 +179,7 @@ export class SalesNewComponent implements OnInit {
   private readonly sales = inject(SalesService);
   private readonly alerts = inject(AlertService);
   private readonly router = inject(Router);
+  private readonly articles = inject(ItemService);
 
   readonly settings = signal<SaleSettings | null>(null);
   readonly clientQuery = signal('');
@@ -234,8 +237,21 @@ export class SalesNewComponent implements OnInit {
       this.alerts.showError('Ce client n’a pas de commercial : affectez-le avant de vendre.');
       return;
     }
-    this.ops.commercialStock(option.collector).subscribe({
-      next: (rows) => this.stock.set(rows),
+    forkJoin({
+      rows: this.ops.commercialStock(option.collector),
+      catalog: this.articles.getEnabledArticlesPage(0, 500),
+    }).subscribe({
+      next: ({ rows, catalog }) => {
+        const names = new Map<number, string>();
+        for (const article of catalog?.data?.content ?? []) {
+          names.set(article.id, article.commercialName || article.name);
+        }
+        this.stock.set(rows.map((row) => ({
+          ...row,
+          articleName: names.get(row.articleId) || row.articleName,
+          commercialName: names.get(row.articleId) || row.commercialName,
+        })));
+      },
       error: () => this.stock.set([]),
     });
   }

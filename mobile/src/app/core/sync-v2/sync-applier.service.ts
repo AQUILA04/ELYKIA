@@ -228,7 +228,7 @@ export class SyncApplierService {
           columns: [
             'id', 'serverId', 'name', 'commercialName', 'marque', 'model', 'type',
             'creditSalePrice', 'sellingPrice', 'warehouseOnHandQuantity',
-            'warehouseReservedQuantity', 'warehouseAvailableQuantity',
+            'warehouseReservedQuantity', 'warehouseAvailableQuantity', 'warehouseStockAt',
             'state', 'isSync', 'lastUpdate', 'serverSeq', 'syncState'
           ],
           values: [
@@ -236,7 +236,7 @@ export class SyncApplierService {
             p['marque'] ?? null, p['model'] ?? null, p['type'] ?? null,
             p['creditSalePrice'] ?? 0, p['sellingPrice'] ?? 0,
             p['warehouseOnHandQuantity'] ?? 0, p['warehouseReservedQuantity'] ?? 0,
-            p['warehouseAvailableQuantity'] ?? 0, p['state'] ?? 'ENABLED',
+            p['warehouseAvailableQuantity'] ?? 0, now, p['state'] ?? 'ENABLED',
             1, now, record.serverSeq, 'SYNCED'
           ],
           forceAcceptServerAck: forceAck

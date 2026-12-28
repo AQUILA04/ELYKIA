@@ -5,6 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideMockStore } from '@ngrx/store/testing';
 import { SequentialSyncManager } from './sequential-sync-manager.service';
 import { DatabaseService } from '../database.service';
+import { CommercialStockRepository } from '../../repositories/commercial-stock.repository';
 import { LoggerService } from '../logger.service';
 import { environment } from 'src/environments/environment';
 import { selectToken } from '../../../store/auth/auth.selectors';
@@ -14,6 +15,7 @@ describe('SequentialSyncManager', () => {
     let service: SequentialSyncManager;
     let httpMock: HttpTestingController;
     let dbService: MockedObject<DatabaseService>;
+    let commercialStockRepository: MockedObject<CommercialStockRepository>;
     let logService: MockedObject<LoggerService>;
 
     const mockToken = 'test-token-123';
@@ -41,6 +43,9 @@ describe('SequentialSyncManager', () => {
         const logServiceSpy = {
             log: vi.fn().mockName("LoggerService.log")
         };
+        const commercialStockRepositorySpy = {
+            saveWithCommercialUsername: vi.fn().mockName("CommercialStockRepository.saveWithCommercialUsername")
+        };
 
         TestBed.configureTestingModule({
             imports: [],
@@ -49,6 +54,7 @@ describe('SequentialSyncManager', () => {
         provideHttpClientTesting(),
                 SequentialSyncManager,
                 { provide: DatabaseService, useValue: dbServiceSpy },
+                { provide: CommercialStockRepository, useValue: commercialStockRepositorySpy },
                 { provide: LoggerService, useValue: logServiceSpy },
                 provideMockStore({
                     initialState: {},
@@ -62,6 +68,8 @@ describe('SequentialSyncManager', () => {
         service = TestBed.inject(SequentialSyncManager);
         httpMock = TestBed.inject(HttpTestingController);
         dbService = TestBed.inject(DatabaseService) as MockedObject<DatabaseService>;
+        commercialStockRepository = TestBed.inject(CommercialStockRepository) as MockedObject<CommercialStockRepository>;
+        commercialStockRepository.saveWithCommercialUsername.mockReturnValue(Promise.resolve());
         dbService.getUnsyncedCollectionsTotals.mockReturnValue(Promise.resolve([]));
         dbService.getUnsyncedLocalCollectionIds.mockReturnValue(Promise.resolve([]));
         dbService.getSyncedTontineCollectionIds.mockReturnValue(Promise.resolve([]));
@@ -538,25 +546,11 @@ describe('SequentialSyncManager', () => {
             const sessionId = 'session-123';
             const mockStocks = [
                 {
-                    id: 1,
-                    commercial: 'testuser',
                     articleId: 'a1',
-                    articleName: 'Article 1',
-                    unitPrice: 100,
-                    totalQuantity: 50,
-                    availableQuantity: 30,
-                    distributedQuantity: 20,
-                    year: 2024
+                    quantityOnHand: 30,
+                    currentSaleUnitPrice: 100
                 }
             ];
-
-            const mockResponse = {
-                data: {
-                    content: mockStocks
-                }
-            };
-
-            dbService.saveTontineStocks.mockReturnValue(Promise.resolve());
 
             let result: any;
             service.syncStocks(sessionId, defaultOptions).subscribe({
@@ -564,9 +558,12 @@ describe('SequentialSyncManager', () => {
                 error: (err: unknown) => expect.fail(String(err))
             });
 
-            const req = httpMock.expectOne(`${apiUrl}/tontines/stock?page=0&size=100&sort=id,asc`);
+            const req = httpMock.expectOne((request) =>
+                request.url === `${environment.apiUrl}/api/v2/commercial-stocks/positions`
+                && request.params.get('activityType') === 'TONTINE'
+            );
             expect(req.request.method).toBe('GET');
-            req.flush(mockResponse);
+            req.flush(mockStocks);
             await new Promise((r) => setTimeout(r, 0));
 
             expect(result.sessionId).toBe(sessionId);
@@ -575,27 +572,26 @@ describe('SequentialSyncManager', () => {
             expect(result.totalItems).toBe(1);
             expect(result.savedItems).toBe(1);
             expect(result.errors.length).toBe(0);
-            expect(dbService.saveTontineStocks).toHaveBeenCalledTimes(1);
+            expect(commercialStockRepository.saveWithCommercialUsername).toHaveBeenCalledWith(
+                [{ articleId: 'a1', quantityRemaining: 30, creditSalePrice: 100 }],
+                'testuser',
+                'TONTINE'
+            );
         });
 
         it('should handle empty stocks response', async () => {
             const sessionId = 'session-123';
-            const mockResponse = {
-                data: {
-                    content: []
-                }
-            };
-
-            dbService.saveTontineStocks.mockReturnValue(Promise.resolve());
-
             let result: any;
             service.syncStocks(sessionId, defaultOptions).subscribe({
                 next: (value) => result = value,
                 error: (err: unknown) => expect.fail(String(err))
             });
 
-            const req = httpMock.expectOne(`${apiUrl}/tontines/stock?page=0&size=100&sort=id,asc`);
-            req.flush(mockResponse);
+            const req = httpMock.expectOne((request) =>
+                request.url === `${environment.apiUrl}/api/v2/commercial-stocks/positions`
+                && request.params.get('activityType') === 'TONTINE'
+            );
+            req.flush([]);
             await new Promise((r) => setTimeout(r, 0));
 
             expect(result.totalItems).toBe(0);
@@ -605,8 +601,6 @@ describe('SequentialSyncManager', () => {
 
         it('should prevent concurrent stock synchronizations', async () => {
             const sessionId = 'session-123';
-
-            dbService.saveTontineStocks.mockReturnValue(Promise.resolve());
 
             let concurrentError: any;
             service.syncStocks(sessionId, defaultOptions).subscribe();
@@ -618,12 +612,11 @@ describe('SequentialSyncManager', () => {
             expect(concurrentError.type).toBe(SyncErrorType.VALIDATION);
             expect(concurrentError.message).toContain('déjà en cours');
 
-            const req = httpMock.expectOne(`${apiUrl}/tontines/stock?page=0&size=100&sort=id,asc`);
-            req.flush({
-                data: {
-                    content: []
-                }
-            });
+            const req = httpMock.expectOne((request) =>
+                request.url === `${environment.apiUrl}/api/v2/commercial-stocks/positions`
+                && request.params.get('activityType') === 'TONTINE'
+            );
+            req.flush([]);
             await new Promise((r) => setTimeout(r, 0));
         });
     });

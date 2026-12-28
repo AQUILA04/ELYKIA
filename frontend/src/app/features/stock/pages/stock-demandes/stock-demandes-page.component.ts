@@ -81,7 +81,7 @@ export function coverageLabel(row: Pick<RequestBoardRow, 'coverage' | 'quantityR
         icon="outbox"
       >
         <div elyHeaderActions class="stock-v2-actions">
-          <a class="ely-btn" routerLink="/stock/request">Ancienne liste</a>
+          <a class="ely-btn" routerLink="/stock/request/create" data-testid="e2e-stock-request-new-btn">Nouvelle demande</a>
           @if (stage() === 'TO_VALIDATE') {
             <button type="button" class="ely-btn ely-btn--primary" [disabled]="selected().size === 0 || busy()" (click)="validateSelection()">
               Valider la sélection ({{ selected().size }})

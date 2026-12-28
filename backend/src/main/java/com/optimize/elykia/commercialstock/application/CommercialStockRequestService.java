@@ -1,5 +1,6 @@
 package com.optimize.elykia.commercialstock.application;
 
+import com.optimize.common.entities.enums.State;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.exception.ResourceNotFoundException;
 import com.optimize.common.securities.models.User;
@@ -17,6 +18,7 @@ import com.optimize.elykia.inventory.web.dto.FifoConsumptionResult;
 import com.optimize.elykia.inventory.web.dto.FifoLotSlice;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -53,6 +55,7 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
     private final FifoStockValuationService fifoStockValuationService;
     private final ArticlesRepository articlesRepository;
     private final UserService userService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     public CommercialStockRequestView createRequest(CreateRequestCommand command) {
@@ -65,6 +68,15 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
                 ? command.commercialUsername()
                 : currentUsername();
 
+        if (command.clientRequestId() != null && !command.clientRequestId().isBlank()) {
+            Optional<CommercialStockRequest> existing = requestRepository.findByClientRequestId(command.clientRequestId().trim());
+            if (existing.isPresent()) {
+                return requestRepository.findByIdWithItems(existing.get().getId())
+                        .map(this::toRequestView)
+                        .orElseGet(() -> toRequestView(existing.get()));
+            }
+        }
+
         CommercialStockRequest request = new CommercialStockRequest();
         request.setAgencyId(effectiveAgencyId);
         request.setCommercialUsername(commercial);
@@ -75,6 +87,8 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
         request.setNote(command.note());
         request.setLegacyCreditRequestId(command.legacyCreditRequestId());
         request.setLegacyTontineRequestId(command.legacyTontineRequestId());
+        request.setClientRequestId(command.clientRequestId() != null && !command.clientRequestId().isBlank()
+                ? command.clientRequestId().trim() : null);
         request.setCreatedBy(currentUsername());
         request.setReference(generateRequestReference(activityType));
 
@@ -82,8 +96,7 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
             if (line.quantity() <= 0) {
                 throw new CustomValidationException("La quantité demandée doit être strictement positive.");
             }
-            Articles article = articlesRepository.findById(line.articleId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Article introuvable : " + line.articleId()));
+            Articles article = requireEnabledArticle(line.articleId());
             CommercialStockRequestItem item = new CommercialStockRequestItem();
             item.setArticleId(article.getId());
             item.setItemName((article.getCommercialName() + " " + article.getName()).trim());
@@ -103,6 +116,44 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
         request.recalculateTotals();
         CommercialStockRequest saved = requestRepository.save(request);
         return toRequestView(saved);
+    }
+
+    @Override
+    public CommercialStockRequestView updateRequest(Long requestId, CreateRequestCommand command) {
+        CommercialStockRequest request = requestRepository.findByIdForUpdate(requestId)
+                .orElseThrow(() -> new ResourceNotFoundException("Demande de stock introuvable : " + requestId));
+        if (request.getStatus() != CommercialStockRequestStatus.CREATED) {
+            throw new CustomValidationException("Seule une demande au statut CREATED peut être modifiée.");
+        }
+        if (command.items() == null || command.items().isEmpty()) {
+            throw new CustomValidationException("Une demande de sortie doit contenir au moins un article.");
+        }
+        request.getItems().clear();
+        StockActivityType activityType = request.getActivityType();
+        for (RequestLineInput line : command.items()) {
+            if (line.quantity() <= 0) {
+                throw new CustomValidationException("La quantité demandée doit être strictement positive.");
+            }
+            Articles article = requireEnabledArticle(line.articleId());
+            CommercialStockRequestItem item = new CommercialStockRequestItem();
+            item.setArticleId(article.getId());
+            item.setItemName((article.getCommercialName() + " " + article.getName()).trim());
+            item.setQuantityRequested(line.quantity());
+            item.setQuantityReserved(0);
+            item.setQuantityDelivered(0);
+            item.setShortageQuantity(line.quantity());
+            double defaultSalePrice = activityType == StockActivityType.TONTINE
+                    ? article.getSellingPrice()
+                    : article.getCreditSalePrice();
+            item.setUnitSalePrice(line.unitSalePrice() != null && line.unitSalePrice() > 0 ? line.unitSalePrice() : defaultSalePrice);
+            item.setUnitPurchaseCost(line.unitPurchaseCost() != null && line.unitPurchaseCost() > 0 ? line.unitPurchaseCost() : article.getPurchasePrice());
+            request.addItem(item);
+        }
+        if (command.note() != null) {
+            request.setNote(command.note());
+        }
+        request.recalculateTotals();
+        return toRequestView(requestRepository.save(request));
     }
 
     @Override
@@ -133,6 +184,7 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
         request.setValidationDate(LocalDate.now(ZoneOffset.UTC));
         request.recalculateTotals();
         CommercialStockRequest saved = requestRepository.save(request);
+        eventPublisher.publishEvent(new CommercialStockRequestValidatedEvent(saved.getId(), saved.getActivityType()));
         return toRequestView(saved);
     }
 
@@ -426,8 +478,7 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
             if (line.quantity() <= 0) {
                 throw new CustomValidationException("La quantité retournée doit être strictement positive.");
             }
-            Articles article = articlesRepository.findById(line.articleId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Article introuvable : " + line.articleId()));
+            Articles article = requireEnabledArticle(line.articleId());
             CommercialStockReturnItem item = new CommercialStockReturnItem();
             item.setArticleId(article.getId());
             item.setItemName((article.getCommercialName() + " " + article.getName()).trim());
@@ -907,6 +958,16 @@ public class CommercialStockRequestService implements CommercialStockRequestFaca
         long nextId = (maxId != null ? maxId : 0) + 1;
         LocalDate now = LocalDate.now(ZoneOffset.UTC);
         return String.format("RET-%04d-%02d-%08X", now.getYear(), now.getMonthValue(), nextId);
+    }
+
+    private Articles requireEnabledArticle(Long articleId) {
+        Articles article = articlesRepository.findById(articleId)
+                .orElseThrow(() -> new ResourceNotFoundException("Article introuvable : " + articleId));
+        if (article.getState() != State.ENABLED) {
+            throw new CustomValidationException("L'article " + article.getCommercialName()
+                    + " est désactivé et ne peut pas entrer dans une demande.");
+        }
+        return article;
     }
 
     private String currentUsername() {

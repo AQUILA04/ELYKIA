@@ -39,7 +39,8 @@ public class StockReturnController  {
 
     @PostMapping("/create")
     public ResponseEntity<StockReturn> createReturn(@RequestBody StockReturn stockReturn) {
-        return ResponseEntity.ok(service.createReturn(stockReturn));
+        throw new com.optimize.common.entities.exception.CustomValidationException(
+                "Les retours de stock se créent désormais via /api/v2/commercial-stock-requests/returns.");
     }
 
     @PostMapping(value = { "/historique", "/v1/historique" })

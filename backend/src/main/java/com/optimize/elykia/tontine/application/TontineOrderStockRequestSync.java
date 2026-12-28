@@ -40,6 +40,7 @@ public class TontineOrderStockRequestSync {
     private final StockTontineRequestDeliveryLinkRepository linkRepository;
     private final StockTontineRequestItemSourceRepository sourceRepository;
     private final StockTontineRequestService stockTontineRequestService;
+    private final com.optimize.elykia.commercialstock.api.CommercialStockRequestFacade commercialStockRequestFacade;
     private final EntityManager entityManager;
 
     /** Ce que la modification de la commande ferait, sans rien changer. */
@@ -47,10 +48,18 @@ public class TontineOrderStockRequestSync {
     public StockRequestOrderImpactDto.Summary preview(Long deliveryId) {
         List<StockRequestOrderImpactDto> impacts = new ArrayList<>();
         for (StockTontineRequestDeliveryLink link : linkRepository.findByDeliveryId(deliveryId)) {
-            StockTontineRequest request = link.getStockTontineRequest();
-            String action = actionFor(request.getStatus(), linkRepository.findByStockRequestId(request.getId()).size());
-            if (action != null) {
-                impacts.add(impact(request, action));
+            if (link.getStockTontineRequest() != null) {
+                StockTontineRequest request = link.getStockTontineRequest();
+                String action = actionFor(request.getStatus(), linkRepository.findByStockRequestId(request.getId()).size());
+                if (action != null) {
+                    impacts.add(impact(request, action));
+                }
+            } else if (link.getCommercialStockRequestId() != null) {
+                var view = commercialStockRequestFacade.getRequestById(link.getCommercialStockRequestId());
+                String action = unifiedAction(view.status());
+                if (action != null) {
+                    impacts.add(unifiedImpact(view, action));
+                }
             }
         }
         return summary(impacts);
@@ -76,6 +85,13 @@ public class TontineOrderStockRequestSync {
         Long deliveryId = delivery.getId();
         List<StockRequestOrderImpactDto> impacts = new ArrayList<>();
         for (StockTontineRequestDeliveryLink link : linkRepository.findByDeliveryId(deliveryId)) {
+            if (link.getStockTontineRequest() == null && link.getCommercialStockRequestId() != null) {
+                impacts.addAll(detachUnified(link, cancellation));
+                continue;
+            }
+            if (link.getStockTontineRequest() == null) {
+                continue;
+            }
             StockTontineRequest request = stockTontineRequestService.getById(link.getStockTontineRequest().getId());
             StockRequestStatus status = request.getStatus();
             int linkCount = linkRepository.findByStockRequestId(request.getId()).size();
@@ -119,6 +135,50 @@ public class TontineOrderStockRequestSync {
         }
         entityManager.flush();
         return summary(impacts);
+    }
+
+    private List<StockRequestOrderImpactDto> detachUnified(StockTontineRequestDeliveryLink link, boolean cancellation) {
+        var view = commercialStockRequestFacade.getRequestById(link.getCommercialStockRequestId());
+        String action = unifiedAction(view.status());
+        List<StockRequestOrderImpactDto> impacts = new ArrayList<>();
+        if (StockRequestOrderImpactDto.CANCEL.equals(action) || StockRequestOrderImpactDto.REMOVE_ORDER.equals(action)) {
+            commercialStockRequestFacade.cancelRequest(view.id());
+            for (StockTontineRequestDeliveryLink other : linkRepository.findByCommercialStockRequestId(view.id())) {
+                other.setState(com.optimize.common.entities.enums.State.DELETED);
+                linkRepository.save(other);
+            }
+            impacts.add(unifiedImpact(view, StockRequestOrderImpactDto.CANCEL));
+        } else if (cancellation && view.status() == com.optimize.elykia.commercialstock.api.CommercialStockRequestStatus.DELIVERED) {
+            link.setState(com.optimize.common.entities.enums.State.DELETED);
+            linkRepository.save(link);
+            impacts.add(unifiedImpact(view, StockRequestOrderImpactDto.UNCHANGED));
+        } else if (action != null) {
+            impacts.add(unifiedImpact(view, action));
+        }
+        return impacts;
+    }
+
+    private static String unifiedAction(com.optimize.elykia.commercialstock.api.CommercialStockRequestStatus status) {
+        if (status == com.optimize.elykia.commercialstock.api.CommercialStockRequestStatus.CREATED
+                || status == com.optimize.elykia.commercialstock.api.CommercialStockRequestStatus.VALIDATED
+                || status == com.optimize.elykia.commercialstock.api.CommercialStockRequestStatus.PREPARED) {
+            return StockRequestOrderImpactDto.CANCEL;
+        }
+        if (status == com.optimize.elykia.commercialstock.api.CommercialStockRequestStatus.DELIVERED) {
+            return StockRequestOrderImpactDto.UNCHANGED;
+        }
+        return null;
+    }
+
+    private static StockRequestOrderImpactDto unifiedImpact(
+            com.optimize.elykia.commercialstock.api.CommercialStockRequestFacade.CommercialStockRequestView view,
+            String action) {
+        return StockRequestOrderImpactDto.builder()
+                .requestId(view.id())
+                .reference(view.reference())
+                .status(view.status() == null ? null : view.status().name())
+                .action(action)
+                .build();
     }
 
     private static String actionFor(StockRequestStatus status, int linkCount) {

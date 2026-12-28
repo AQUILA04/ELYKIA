@@ -62,6 +62,43 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.54.3] — 2026-12-28
+
+### Fixed
+
+- L'année du stock tontine et le commentaire de réalignement de prix lisent la date métier `Africa/Lome` via l'horloge de l'application.
+
+## Backend — [2.54.2] — 2026-12-28
+
+### Fixed
+
+- La projection du stock tontine lit l'année sur l'horloge de l'application.
+
+## Backend — [2.54.1] — 2026-12-28
+
+### Fixed
+
+- Le test de lecture du stock tontine suit les positions continues, plus la table historique.
+
+## Backend — [2.54.0] — 2026-12-28
+
+### Added
+
+- Les demandes de sortie unifiées portent une clé d'envoi `client_request_id` unique. Un rejeu du téléphone retrouve la même demande.
+- La validation d'une demande unifiée prévient les commandes crédit et les livraisons tontine liées.
+
+### Changed
+
+- Les commandes et les livraisons tontine créent une demande de sortie unifiée. Les manques magasin lisent aussi ces demandes.
+- Un article désactivé est refusé à la création d'une demande ou d'un retour.
+- Le réalignement de prix met à jour les positions continues crédit et tontine.
+- La lecture du stock tontine historique projette les positions continues. La synchro fantôme du stock legacy est coupée par défaut.
+- Les créations v1 de demandes et de retours sont refusées : le circuit d'écriture est `/api/v2/commercial-stock-requests`.
+
+### Deprecated
+
+- Les contrôleurs et services de stock mensuel, de demandes v1 et de stock tontine restent marqués pour suppression.
+
 ## Backend — [2.53.6] — 2026-12-28
 
 ### Changed
@@ -187,6 +224,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
 
+## Frontend — [3.35.0] — 2026-12-28
+
+### Changed
+
+- La nouvelle vente lit le stock crédit du commercial. Les demandes et retours se créent et se modifient sur le circuit unifié.
+- Les anciennes listes de demandes et de retours redirigent vers les tableaux Demandes et Retours.
+- La fiche article et la liste affichent le disponible magasin de l'agence.
+
 ## Frontend — [3.34.5] — 2026-12-28
 
 ### Changed
@@ -258,6 +303,18 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
+
+## Mobile — [3.14.0] — 2026-12-28
+
+### Changed
+
+- Le stock crédit et le stock tontine viennent des positions continues. Les demandes et retours partent vers le circuit unifié.
+- L'initialisation s'arrête si la synchronisation v2 échoue. La fiche commerciale est rechargée ensuite.
+- Une commande tontine déjà envoyée conserve son numéro serveur.
+
+### Fixed
+
+- L'enregistrement local du stock commercial s'appuie sur l'index unique d'upsert.
 
 ## Mobile — [3.13.4] — 2026-12-28
 

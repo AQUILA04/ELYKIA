@@ -22,10 +22,23 @@ public interface StockRequestOrderLinkRepository extends GenericRepository<Stock
 
     @Query("""
             SELECT l FROM StockRequestOrderLink l
-            JOIN FETCH l.stockRequest sr
+            JOIN FETCH l.order o
+            WHERE l.commercialStockRequestId = :commercialStockRequestId
+              AND l.state <> 'DELETED'
+            """)
+    List<StockRequestOrderLink> findByCommercialStockRequestId(
+            @Param("commercialStockRequestId") Long commercialStockRequestId);
+
+    @Query("""
+            SELECT l FROM StockRequestOrderLink l
+            LEFT JOIN FETCH l.stockRequest sr
+            JOIN FETCH l.order o
             WHERE l.order.id IN :orderIds
               AND l.state <> 'DELETED'
-              AND sr.status IN :activeStatuses
+              AND (
+                    (sr IS NOT NULL AND sr.status IN :activeStatuses)
+                    OR l.commercialStockRequestId IS NOT NULL
+                  )
             """)
     List<StockRequestOrderLink> findActiveByOrderIds(
             @Param("orderIds") Collection<Long> orderIds,
@@ -51,4 +64,22 @@ public interface StockRequestOrderLinkRepository extends GenericRepository<Stock
     boolean existsActiveForOrder(
             @Param("orderId") Long orderId,
             @Param("activeStatuses") Collection<StockRequestStatus> activeStatuses);
+
+    @Query("""
+            SELECT CASE WHEN COUNT(l) > 0 THEN true ELSE false END
+            FROM StockRequestOrderLink l
+            WHERE l.order.id = :orderId
+              AND l.state <> 'DELETED'
+              AND l.commercialStockRequestId IS NOT NULL
+            """)
+    boolean existsUnifiedLinkForOrder(@Param("orderId") Long orderId);
+
+    @Query("""
+            SELECT l.commercialStockRequestId
+            FROM StockRequestOrderLink l
+            WHERE l.order.id = :orderId
+              AND l.state <> 'DELETED'
+              AND l.commercialStockRequestId IS NOT NULL
+            """)
+    java.util.List<Long> findUnifiedRequestIdsByOrderId(@Param("orderId") Long orderId);
 }

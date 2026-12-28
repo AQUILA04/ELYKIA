@@ -48,7 +48,8 @@ class TontineStockGapServiceTest {
 
     @Mock private TontineStockGapQuery query;
     @Mock private UserService userService;
-    @Mock private StockTontineRequestService stockTontineRequestService;
+    @Mock private com.optimize.elykia.commercialstock.api.CommercialStockRequestFacade commercialStockRequestFacade;
+    @Mock private com.optimize.elykia.inventory.infrastructure.persistence.ArticlesRepository articlesRepository;
     @Mock private StockTontineRequestDeliveryLinkRepository linkRepository;
     @Mock private EntityManager entityManager;
 
@@ -57,8 +58,8 @@ class TontineStockGapServiceTest {
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(Instant.parse("2026-12-28T08:00:00Z"), ZoneOffset.UTC);
-        service = new TontineStockGapService(query, clock, userService, stockTontineRequestService,
-                linkRepository, entityManager);
+        service = new TontineStockGapService(query, clock, userService, commercialStockRequestFacade,
+                articlesRepository, linkRepository, entityManager);
         when(userService.getCurrentUser()).thenReturn(null);
     }
 

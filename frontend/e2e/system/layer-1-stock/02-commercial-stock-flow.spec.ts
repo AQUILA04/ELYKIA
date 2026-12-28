@@ -437,5 +437,60 @@ test.describe('Layer 1 — Commercial Stock Continuous Flow (ACID Cascades) @lay
         expectFifoLayerWithOriginLot: true,
       });
     });
+
+    test('credit positions do not include tontine stock for the same commercial and article', async () => {
+      const adminAuth = await signInAs('admin');
+      const { agencyId, articleId } = await ensureWarehouseStock(adminAuth.token, 12);
+      const creditBefore = await rawApi<Array<{ articleId: number; quantityOnHand: number }>>(
+        `/api/v2/commercial-stocks/positions?commercialUsername=COM020&activityType=CREDIT&onlyPositive=true`,
+        { token: adminAuth.token },
+      );
+      const tontineBefore = await rawApi<Array<{ articleId: number; quantityOnHand: number }>>(
+        `/api/v2/commercial-stocks/positions?commercialUsername=COM020&activityType=TONTINE&onlyPositive=true`,
+        { token: adminAuth.token },
+      );
+      expect(creditBefore.ok).toBe(true);
+      expect(tontineBefore.ok).toBe(true);
+
+      const created = await rawApi<{ id: number }>('/api/v2/commercial-stock-requests', {
+        method: 'POST',
+        token: adminAuth.token,
+        body: {
+          agencyId,
+          commercialUsername: 'COM020',
+          activityType: 'TONTINE',
+          items: [{ articleId, quantity: 3 }],
+        },
+      });
+      expect(created.status).toBe(201);
+      const reqId = unwrapData<{ id: number }>(created.data).id;
+      expect((await rawApi(`/api/v2/commercial-stock-requests/${reqId}/validate`, { method: 'POST', token: adminAuth.token })).ok).toBe(true);
+      const itemId = await resolvePrepLineItemId(adminAuth.token, reqId);
+      expect((await rawApi(`/api/v2/commercial-stock-requests/${reqId}/prepare`, {
+        method: 'POST',
+        token: adminAuth.token,
+        body: { lines: [{ itemId, quantityPrepared: 3 }] },
+      })).ok).toBe(true);
+      expect((await rawApi(`/api/v2/commercial-stock-requests/${reqId}/hand-over`, {
+        method: 'POST',
+        token: adminAuth.token,
+        body: { receivedBy: 'COM020' },
+      })).ok).toBe(true);
+
+      const creditAfter = unwrapList<{ articleId: number; quantityOnHand: number }>(
+        (await rawApi(`/api/v2/commercial-stocks/positions?commercialUsername=COM020&activityType=CREDIT&onlyPositive=true`, { token: adminAuth.token })).data,
+      );
+      const tontineAfter = unwrapList<{ articleId: number; quantityOnHand: number }>(
+        (await rawApi(`/api/v2/commercial-stocks/positions?commercialUsername=COM020&activityType=TONTINE&onlyPositive=true`, { token: adminAuth.token })).data,
+      );
+      const creditQty = creditAfter.find((row) => row.articleId === articleId)?.quantityOnHand ?? 0;
+      const tontineQty = tontineAfter.find((row) => row.articleId === articleId)?.quantityOnHand ?? 0;
+      const creditBeforeQty = unwrapList<{ articleId: number; quantityOnHand: number }>(creditBefore.data)
+        .find((row) => row.articleId === articleId)?.quantityOnHand ?? 0;
+      const tontineBeforeQty = unwrapList<{ articleId: number; quantityOnHand: number }>(tontineBefore.data)
+        .find((row) => row.articleId === articleId)?.quantityOnHand ?? 0;
+      expect(creditQty).toBe(creditBeforeQty);
+      expect(tontineQty).toBe(tontineBeforeQty + 3);
+    });
   });
 });

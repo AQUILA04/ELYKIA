@@ -71,7 +71,7 @@ export function inspectionSummary(row: Pick<ReturnRow, 'quantityGood' | 'quantit
         icon="assignment_return"
       >
         <div elyHeaderActions class="stock-v2-actions">
-          <a class="ely-btn" routerLink="/stock/return">Ancienne liste</a>
+          <a class="ely-btn" routerLink="/stock/return/create">Nouveau retour</a>
           <button type="button" class="ely-btn" (click)="load()">Actualiser</button>
         </div>
       </ely-page-header>

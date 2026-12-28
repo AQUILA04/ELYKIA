@@ -62,6 +62,14 @@ public class CommercialStockRequestController {
                 HttpStatus.CREATED);
     }
 
+    @PutMapping("/{id}")
+    @Operation(summary = "Modifier une demande commerciale unifiée encore au statut CREATED")
+    public ResponseEntity<Response> updateRequest(
+            @PathVariable Long id,
+            @RequestBody CommercialStockRequestFacade.CreateRequestCommand command) {
+        return ResponseEntity.ok(ResponseUtil.successResponse(facade.updateRequest(id, command)));
+    }
+
     @PostMapping("/{id}/validate")
     @Operation(summary = "Valider une demande commerciale unifiée et réserver le stock magasin (Option A)")
     public ResponseEntity<Response> validateRequest(@PathVariable Long id) {

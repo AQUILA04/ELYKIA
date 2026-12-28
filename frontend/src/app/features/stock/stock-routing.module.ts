@@ -16,7 +16,8 @@ import { StockReturnHistoriqueComponent } from './stock-return-historique/stock-
 const routes: Routes = [
   {
     path: 'request',
-    component: StockRequestListComponent
+    redirectTo: 'demandes',
+    pathMatch: 'full'
   },
   {
     path: 'request/create',
@@ -46,7 +47,8 @@ const routes: Routes = [
   },
   {
     path: 'return',
-    component: StockReturnListComponent
+    redirectTo: 'retours',
+    pathMatch: 'full'
   },
   {
     path: 'return/create',

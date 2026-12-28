@@ -25,7 +25,7 @@ export class CommercialStockPage extends BasePage {
     await this.selectNgOption('[data-testid="e2e-stock-request-collector"]', commercialUsername);
     await selectArticleInSelector(this.page, 0, articleLabel, quantity, articleId);
     await this.page.getByTestId('e2e-stock-request-submit').click();
-    await expect(this.page).not.toHaveURL(/\/request\/create/, { timeout: 30_000 });
+    await expect(this.page).toHaveURL(/\/stock\/demandes/, { timeout: 30_000 });
   }
 
   async latestRequest(token: string, commercialUsername: string): Promise<CommercialRequestRef> {

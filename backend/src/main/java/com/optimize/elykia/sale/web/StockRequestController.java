@@ -43,14 +43,13 @@ public class StockRequestController {
 
     @PostMapping("/create")
     public ResponseEntity<StockRequest> createRequest(@RequestBody StockRequestCreateDto dto) {
-        StockRequest request = dto.getRequest();
-        boolean forNextMonth = dto.getForNextMonth() != null ? dto.getForNextMonth() : false;
-        return ResponseEntity.ok(service.createRequest(request, forNextMonth));
+        throw new com.optimize.common.entities.exception.CustomValidationException(
+                "Les demandes de sortie se créent désormais via /api/v2/commercial-stock-requests.");
     }
 
     @PostMapping("/from-orders")
     @PreAuthorize("hasAuthority('" + UserPermissionConstant.ORDER_STOCK_REQUEST + "')")
-    public ResponseEntity<List<StockRequest>> createFromOrders(
+    public ResponseEntity<List<com.optimize.elykia.commercialstock.api.CommercialStockRequestFacade.CommercialStockRequestView>> createFromOrders(
             @RequestBody @jakarta.validation.Valid com.optimize.elykia.sale.web.dto.CreateStockRequestFromOrdersDto dto) {
         boolean forNextMonth = dto.getForNextMonth() != null && dto.getForNextMonth();
         return ResponseEntity.ok(orderStockRequestService.createFromOrders(dto.getOrderIds(), forNextMonth));
@@ -65,7 +64,7 @@ public class StockRequestController {
 
     @PostMapping("/from-pending-orders")
     @PreAuthorize("hasAuthority('" + UserPermissionConstant.ORDER_STOCK_REQUEST + "')")
-    public ResponseEntity<List<StockRequest>> createFromPendingOrders(
+    public ResponseEntity<List<com.optimize.elykia.commercialstock.api.CommercialStockRequestFacade.CommercialStockRequestView>> createFromPendingOrders(
             @RequestBody(required = false) com.optimize.elykia.sale.web.dto.CreatePendingStockRequestDto dto) {
         boolean forNextMonth = dto != null && Boolean.TRUE.equals(dto.getForNextMonth());
         com.optimize.elykia.sale.domain.OrderSource source = dto == null ? null : dto.getSource();
@@ -74,7 +73,8 @@ public class StockRequestController {
 
     @PutMapping("/{id}")
     public ResponseEntity<StockRequest> updateRequest(@PathVariable Long id, @RequestBody StockRequest updateDto) {
-        return ResponseEntity.ok(service.updateRequest(id, updateDto));
+        throw new com.optimize.common.entities.exception.CustomValidationException(
+                "Les demandes de sortie se modifient désormais via /api/v2/commercial-stock-requests.");
     }
 
     @GetMapping("/{id}")

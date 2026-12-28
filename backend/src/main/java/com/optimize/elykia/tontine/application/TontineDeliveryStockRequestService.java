@@ -5,7 +5,9 @@ import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.security.services.UserService;
 import com.optimize.elykia.sale.web.dto.PendingOrderStockPreviewDto;
 import com.optimize.elykia.inventory.domain.Articles;
-import com.optimize.elykia.tontine.domain.StockTontineRequest;
+import com.optimize.elykia.commercialstock.api.CommercialStockRequestFacade;
+import com.optimize.elykia.commercialstock.api.CommercialStockRequestStatus;
+import com.optimize.elykia.commercialstock.api.StockActivityType;
 import com.optimize.elykia.tontine.domain.StockTontineRequestDeliveryLink;
 import com.optimize.elykia.tontine.domain.TontineDelivery;
 import com.optimize.elykia.sale.domain.StockRequestStatus;
@@ -42,7 +44,7 @@ public class TontineDeliveryStockRequestService {
 
     private final TontineDeliveryRepository deliveryRepository;
     private final TontineDeliveryWebService deliveryWebService;
-    private final StockTontineRequestService stockTontineRequestService;
+    private final CommercialStockRequestFacade commercialStockRequestFacade;
     private final StockTontineRequestDeliveryLinkRepository linkRepository;
     private final UserService userService;
 
@@ -51,7 +53,7 @@ public class TontineDeliveryStockRequestService {
         return previewOf(groups);
     }
 
-    public List<StockTontineRequest> create(List<Long> deliveryIds) {
+    public List<CommercialStockRequestFacade.CommercialStockRequestView> create(List<Long> deliveryIds) {
         return createFor(loadEligible(deliveryIds, true));
     }
 
@@ -65,12 +67,12 @@ public class TontineDeliveryStockRequestService {
         return previewOf(toPreviewGroups(loadEligiblePending(dateFrom, dateTo, plannedFrom, plannedTo, commercial, search)));
     }
 
-    public List<StockTontineRequest> createFromPending(LocalDateTime dateFrom, LocalDateTime dateTo,
+    public List<CommercialStockRequestFacade.CommercialStockRequestView> createFromPending(LocalDateTime dateFrom, LocalDateTime dateTo,
             String commercial, String search) {
         return createFromPending(dateFrom, dateTo, null, null, commercial, search);
     }
 
-    public List<StockTontineRequest> createFromPending(LocalDateTime dateFrom, LocalDateTime dateTo,
+    public List<CommercialStockRequestFacade.CommercialStockRequestView> createFromPending(LocalDateTime dateFrom, LocalDateTime dateTo,
             LocalDate plannedFrom, LocalDate plannedTo, String commercial, String search) {
         List<TontineDelivery> deliveries = loadEligiblePending(dateFrom, dateTo, plannedFrom, plannedTo, commercial, search);
         if (deliveries.isEmpty()) {
@@ -88,13 +90,13 @@ public class TontineDeliveryStockRequestService {
                 .build();
     }
 
-    private List<StockTontineRequest> createFor(List<TontineDelivery> deliveries) {
+    private List<CommercialStockRequestFacade.CommercialStockRequestView> createFor(List<TontineDelivery> deliveries) {
         Map<String, List<TontineDelivery>> byCommercial = deliveries.stream()
                 .collect(Collectors.groupingBy(
                         delivery -> delivery.getCommercialUsername().trim(),
                         LinkedHashMap::new,
                         Collectors.toList()));
-        List<StockTontineRequest> created = new ArrayList<>();
+        List<CommercialStockRequestFacade.CommercialStockRequestView> created = new ArrayList<>();
         for (Map.Entry<String, List<TontineDelivery>> entry : byCommercial.entrySet()) {
             created.add(createForCommercial(entry.getKey(), entry.getValue()));
         }
@@ -128,7 +130,7 @@ public class TontineDeliveryStockRequestService {
             if (delivery.getItems() == null || delivery.getItems().isEmpty()) {
                 continue;
             }
-            if (linkRepository.existsActiveForDelivery(delivery.getId(), ACTIVE_STATUSES)) {
+            if (hasActiveStockRequest(delivery.getId())) {
                 continue;
             }
             eligible.add(delivery);
@@ -166,7 +168,8 @@ public class TontineDeliveryStockRequestService {
         return eligible;
     }
 
-    private StockTontineRequest createForCommercial(String commercial, List<TontineDelivery> deliveries) {
+    private CommercialStockRequestFacade.CommercialStockRequestView createForCommercial(
+            String commercial, List<TontineDelivery> deliveries) {
         List<Draft> slices = TontineStockRequestSlices.aggregate(deliveries);
         if (slices.isEmpty()) {
             throw new CustomValidationException(
@@ -177,21 +180,36 @@ public class TontineDeliveryStockRequestService {
                 .map(this::label)
                 .collect(Collectors.joining(", "));
 
-        StockTontineRequest request = new StockTontineRequest();
-        request.setCollector(commercial);
-        request.setNote(note.length() > 255 ? note.substring(0, 252) + "..." : note);
-        for (Draft slice : slices) {
-            request.addItem(TontineStockRequestSlices.toItem(slice));
-        }
-
-        StockTontineRequest saved = stockTontineRequestService.save(request);
+        List<CommercialStockRequestFacade.RequestLineInput> lines = slices.stream()
+                .map(slice -> new CommercialStockRequestFacade.RequestLineInput(
+                        slice.article().getId(),
+                        slice.quantity(),
+                        slice.article().getSellingPrice(),
+                        slice.article().getPurchasePrice()))
+                .toList();
+        CommercialStockRequestFacade.CommercialStockRequestView saved = commercialStockRequestFacade.createRequest(
+                new CommercialStockRequestFacade.CreateRequestCommand(
+                        null, commercial, StockActivityType.TONTINE, null,
+                        note.length() > 500 ? note.substring(0, 497) + "..." : note,
+                        null, null, lines));
         for (TontineDelivery delivery : deliveries) {
             StockTontineRequestDeliveryLink link = new StockTontineRequestDeliveryLink();
-            link.setStockTontineRequest(saved);
+            link.setCommercialStockRequestId(saved.id());
             link.setDelivery(delivery);
             linkRepository.save(link);
         }
         return saved;
+    }
+
+    private boolean hasActiveStockRequest(Long deliveryId) {
+        if (linkRepository.existsActiveForDelivery(deliveryId, ACTIVE_STATUSES)) {
+            return true;
+        }
+        return linkRepository.findUnifiedRequestIdsByDeliveryId(deliveryId).stream()
+                .map(commercialStockRequestFacade::getRequestById)
+                .anyMatch(view -> view.status() == CommercialStockRequestStatus.CREATED
+                        || view.status() == CommercialStockRequestStatus.VALIDATED
+                        || view.status() == CommercialStockRequestStatus.PREPARED);
     }
 
     private List<PendingOrderStockPreviewDto.Group> toPreviewGroups(List<TontineDelivery> deliveries) {
@@ -244,7 +262,7 @@ public class TontineDeliveryStockRequestService {
             throw new CustomValidationException(
                     "La livraison " + label(delivery) + " n'a pas de commercial associé.");
         }
-        if (linkRepository.existsActiveForDelivery(delivery.getId(), ACTIVE_STATUSES)) {
+        if (hasActiveStockRequest(delivery.getId())) {
             throw new CustomValidationException(
                     "La livraison " + label(delivery) + " est déjà liée à une demande de stock active.");
         }

@@ -41,6 +41,7 @@ class CommercialStockRequestServiceTest {
     @Mock private FifoStockValuationService fifoStockValuationService;
     @Mock private ArticlesRepository articlesRepository;
     @Mock private UserService userService;
+    @Mock private org.springframework.context.ApplicationEventPublisher eventPublisher;
 
     private CommercialStockRequestService service;
     private final AtomicLong idGen = new AtomicLong(100);
@@ -57,7 +58,8 @@ class CommercialStockRequestServiceTest {
                 warehouseStockService,
                 fifoStockValuationService,
                 articlesRepository,
-                userService);
+                userService,
+                eventPublisher);
 
         when(warehouseStockService.resolveAgencyId(any())).thenAnswer(inv -> {
             Long arg = inv.getArgument(0);

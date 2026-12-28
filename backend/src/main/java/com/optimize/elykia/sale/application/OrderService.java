@@ -73,6 +73,13 @@ public class OrderService extends GenericService<Order, Long> {
     private SaleSettings saleSettings;
     private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;
     private com.optimize.elykia.commercialstock.api.CommercialStockFacade commercialStock;
+    private com.optimize.elykia.commercialstock.api.CommercialStockRequestFacade commercialStockRequestFacade;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setCommercialStockRequestFacade(
+            com.optimize.elykia.commercialstock.api.CommercialStockRequestFacade commercialStockRequestFacade) {
+        this.commercialStockRequestFacade = commercialStockRequestFacade;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setSaleSettings(SaleSettings saleSettings) {
@@ -659,8 +666,31 @@ public class OrderService extends GenericService<Order, Long> {
                         .reference(link.getStockRequest().getReference())
                         .status(link.getStockRequest().getStatus())
                         .build());
+            } else if (link != null && link.getCommercialStockRequestId() != null && commercialStockRequestFacade != null) {
+                var view = commercialStockRequestFacade.getRequestById(link.getCommercialStockRequestId());
+                if (view.status() == com.optimize.elykia.commercialstock.api.CommercialStockRequestStatus.CREATED
+                        || view.status() == com.optimize.elykia.commercialstock.api.CommercialStockRequestStatus.VALIDATED
+                        || view.status() == com.optimize.elykia.commercialstock.api.CommercialStockRequestStatus.PREPARED
+                        || view.status() == com.optimize.elykia.commercialstock.api.CommercialStockRequestStatus.DELIVERED) {
+                    order.setActiveStockRequest(ActiveStockRequestInfo.builder()
+                            .id(view.id())
+                            .reference(view.reference())
+                            .status(mapUnifiedStatus(view.status()))
+                            .build());
+                }
             }
         }
+    }
+
+    private static StockRequestStatus mapUnifiedStatus(
+            com.optimize.elykia.commercialstock.api.CommercialStockRequestStatus status) {
+        if (status == com.optimize.elykia.commercialstock.api.CommercialStockRequestStatus.DELIVERED) {
+            return StockRequestStatus.DELIVERED;
+        }
+        if (status == com.optimize.elykia.commercialstock.api.CommercialStockRequestStatus.CREATED) {
+            return StockRequestStatus.CREATED;
+        }
+        return StockRequestStatus.VALIDATED;
     }
 
     @Override

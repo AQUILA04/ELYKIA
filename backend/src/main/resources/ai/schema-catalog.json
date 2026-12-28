@@ -1931,6 +1931,11 @@
           "type": "bigint"
         },
         {
+          "name": "commercial_stock_request_id",
+          "type": "bigint",
+          "description": "Demande de sortie unifiée liée à la commande"
+        },
+        {
           "name": "order_id",
           "type": "bigint"
         }
@@ -1939,6 +1944,11 @@
         {
           "column": "stock_request_id",
           "refTable": "stock_request",
+          "refColumn": "id"
+        },
+        {
+          "column": "commercial_stock_request_id",
+          "refTable": "commercial_stock_request",
           "refColumn": "id"
         },
         {
@@ -1964,6 +1974,11 @@
           "type": "bigint"
         },
         {
+          "name": "commercial_stock_request_id",
+          "type": "bigint",
+          "description": "Demande de sortie unifiée liée à la commande tontine"
+        },
+        {
           "name": "tontine_delivery_id",
           "type": "bigint"
         }
@@ -1972,6 +1987,11 @@
         {
           "column": "stock_tontine_request_id",
           "refTable": "stock_tontine_request",
+          "refColumn": "id"
+        },
+        {
+          "column": "commercial_stock_request_id",
+          "refTable": "commercial_stock_request",
           "refColumn": "id"
         },
         {
@@ -5219,6 +5239,11 @@
           "name": "parent_request_id",
           "type": "bigint",
           "description": "Demande parente si cette demande est un reliquat généré après livraison partielle"
+        },
+        {
+          "name": "client_request_id",
+          "type": "varchar",
+          "description": "Clé d'envoi unique du téléphone pour une demande unifiée"
         },
         {
           "name": "validation_date",

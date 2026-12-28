@@ -24,9 +24,12 @@ public class StockTontineRequestDeliveryLink extends Auditable<String> {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(optional = false, fetch = FetchType.LAZY)
-    @JoinColumn(name = "stock_tontine_request_id", nullable = false)
+    @ManyToOne(optional = true, fetch = FetchType.LAZY)
+    @JoinColumn(name = "stock_tontine_request_id", nullable = true)
     private StockTontineRequest stockTontineRequest;
+
+    @jakarta.persistence.Column(name = "commercial_stock_request_id")
+    private Long commercialStockRequestId;
 
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "tontine_delivery_id", nullable = false)

@@ -9,8 +9,9 @@ import com.optimize.elykia.sale.web.dto.PendingOrderStockPreviewDto;
 import com.optimize.elykia.inventory.domain.Articles;
 import com.optimize.elykia.sale.domain.Order;
 import com.optimize.elykia.sale.domain.OrderItem;
-import com.optimize.elykia.sale.domain.StockRequest;
-import com.optimize.elykia.sale.domain.StockRequestItem;
+import com.optimize.elykia.commercialstock.api.CommercialStockRequestFacade;
+import com.optimize.elykia.commercialstock.api.CommercialStockRequestStatus;
+import com.optimize.elykia.commercialstock.api.StockActivityType;
 import com.optimize.elykia.sale.domain.StockRequestOrderLink;
 import com.optimize.elykia.sale.domain.OrderSource;
 import com.optimize.elykia.sale.domain.OrderStatus;
@@ -37,11 +38,11 @@ public class OrderStockRequestService {
 
     private final OrderRepository orderRepository;
     private final OrderService orderService;
-    private final StockRequestService stockRequestService;
+    private final CommercialStockRequestFacade commercialStockRequestFacade;
     private final StockRequestOrderLinkRepository linkRepository;
     private final UserService userService;
 
-    public List<StockRequest> createFromOrders(List<Long> orderIds, boolean forNextMonth) {
+    public List<CommercialStockRequestFacade.CommercialStockRequestView> createFromOrders(List<Long> orderIds, boolean forNextMonth) {
         if (orderIds == null || orderIds.isEmpty()) {
             throw new CustomValidationException("Au moins une commande est requise.");
         }
@@ -65,7 +66,7 @@ public class OrderStockRequestService {
                         LinkedHashMap::new,
                         Collectors.toList()));
 
-        List<StockRequest> created = new ArrayList<>();
+        List<CommercialStockRequestFacade.CommercialStockRequestView> created = new ArrayList<>();
         for (Map.Entry<String, List<Order>> entry : byCollector.entrySet()) {
             created.add(createForCollector(entry.getKey(), entry.getValue(), forNextMonth));
         }
@@ -83,7 +84,7 @@ public class OrderStockRequestService {
                 .build();
     }
 
-    public List<StockRequest> createFromPending(OrderSource source, boolean forNextMonth) {
+    public List<CommercialStockRequestFacade.CommercialStockRequestView> createFromPending(OrderSource source, boolean forNextMonth) {
         List<Order> orders = loadEligiblePending(source).stream()
                 .filter(order -> order.getItems() != null && !order.getItems().isEmpty())
                 .toList();
@@ -98,7 +99,7 @@ public class OrderStockRequestService {
                         LinkedHashMap::new,
                         Collectors.toList()));
 
-        List<StockRequest> created = new ArrayList<>();
+        List<CommercialStockRequestFacade.CommercialStockRequestView> created = new ArrayList<>();
         for (Map.Entry<String, List<Order>> entry : byCollector.entrySet()) {
             created.add(createForCollector(entry.getKey(), entry.getValue(), forNextMonth));
         }
@@ -132,6 +133,9 @@ public class OrderStockRequestService {
             }
             if (order.getItems() != null) {
                 Hibernate.initialize(order.getItems());
+            }
+            if (hasActiveUnifiedRequest(order.getId())) {
+                continue;
             }
             unique.putIfAbsent(order.getId(), order);
         }
@@ -178,7 +182,8 @@ public class OrderStockRequestService {
         return groups;
     }
 
-    private StockRequest createForCollector(String collector, List<Order> orders, boolean forNextMonth) {
+    private CommercialStockRequestFacade.CommercialStockRequestView createForCollector(
+            String collector, List<Order> orders, boolean forNextMonth) {
         Map<Long, AggregatedItem> aggregated = new LinkedHashMap<>();
         for (Order order : orders) {
             if (order.getItems() == null) {
@@ -198,21 +203,22 @@ public class OrderStockRequestService {
         String note = "Commandes " + orders.stream()
                 .map(o -> "CMD-" + o.getId())
                 .collect(Collectors.joining(", "));
-
-        StockRequest request = new StockRequest();
-        request.setCollector(collector);
-        request.setNote(note.length() > 255 ? note.substring(0, 252) + "..." : note);
-        for (AggregatedItem agg : aggregated.values()) {
-            StockRequestItem item = new StockRequestItem();
-            item.setArticle(agg.article);
-            item.setQuantity(agg.quantity);
-            request.addItem(item);
+        if (forNextMonth) {
+            note = note + " (mois suivant)";
         }
 
-        StockRequest saved = stockRequestService.createRequest(request, forNextMonth);
+        List<CommercialStockRequestFacade.RequestLineInput> lines = aggregated.values().stream()
+                .map(agg -> new CommercialStockRequestFacade.RequestLineInput(
+                        agg.article.getId(), agg.quantity, agg.article.getCreditSalePrice(), agg.article.getPurchasePrice()))
+                .toList();
+        CommercialStockRequestFacade.CommercialStockRequestView saved = commercialStockRequestFacade.createRequest(
+                new CommercialStockRequestFacade.CreateRequestCommand(
+                        null, collector, StockActivityType.CREDIT, null,
+                        note.length() > 500 ? note.substring(0, 497) + "..." : note,
+                        null, null, lines));
         for (Order order : orders) {
             StockRequestOrderLink link = new StockRequestOrderLink();
-            link.setStockRequest(saved);
+            link.setCommercialStockRequestId(saved.id());
             link.setOrder(order);
             linkRepository.save(link);
         }
@@ -239,11 +245,23 @@ public class OrderStockRequestService {
             throw new CustomValidationException(
                     "La commande CMD-" + order.getId() + " n'a pas de commercial associé.");
         }
-        if (linkRepository.existsActiveForOrder(order.getId(), OrderService.ACTIVE_STOCK_REQUEST_STATUSES)) {
+        if (linkRepository.existsActiveForOrder(order.getId(), OrderService.ACTIVE_STOCK_REQUEST_STATUSES)
+                || hasActiveUnifiedRequest(order.getId())) {
             throw new CustomValidationException(
                     "La commande CMD-" + order.getId()
                             + " est déjà liée à une demande de stock active.");
         }
+    }
+
+    private boolean hasActiveUnifiedRequest(Long orderId) {
+        if (!linkRepository.existsUnifiedLinkForOrder(orderId)) {
+            return false;
+        }
+        return linkRepository.findUnifiedRequestIdsByOrderId(orderId).stream()
+                .map(commercialStockRequestFacade::getRequestById)
+                .anyMatch(view -> view.status() == CommercialStockRequestStatus.CREATED
+                        || view.status() == CommercialStockRequestStatus.VALIDATED
+                        || view.status() == CommercialStockRequestStatus.PREPARED);
     }
 
     private static final class AggregatedItem {

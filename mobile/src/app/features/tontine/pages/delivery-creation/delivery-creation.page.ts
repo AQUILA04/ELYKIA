@@ -624,7 +624,7 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
     }
 
     warehouseLabel(article: Article): string {
-        return warehouseStockLabel(article.warehouseStock, article.warehouseStockAt);
+        return warehouseStockLabel(article.warehouseAvailableQuantity, article.warehouseStockAt);
     }
 
     catalogueUnitPrice(article: Article): number {
