@@ -15,6 +15,9 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **Docs —** plan V2 personnel et packs (`.cursor/plans/plan_v2_personnel_packs.plan.md`) : complément du plan d'implémentation 2027 après la revue métier du 28 décembre 2026, écart entre le cahier packs tontine v1.0 et le cahier packs v3.0, inscription avec pack sur le web et le mobile dans le même lot, et remise sans espèces pour un pack à mise de 100 FCFA/jour. Aucun code applicatif.
 - **Docs —** plan des écarts d'audit (`.cursor/plans/plan_audit_gaps_migration_develop.plan.md`) : lots G1 à G15 pour les 66 écarts relevés sur `migration-develop`, renvoi aux lots V2 déjà prévus, et décision à prendre sur le report des correctifs de `main`. Aucun code applicatif.
 
+### Modifié
+- **Docs —** plan des écarts d'audit : décisions D1 à D4 prises. Les correctifs de `main` sont réécrits pour `migration-develop` (G1 scindé en G1a et G1b). Un client rejeté ne crée plus de commande tant que le secrétariat n'a pas revu le dossier. Les gains sont figés à la clôture de journée. L'espace client passe par la file d'adhésion. Le droit d'entrée tontine devient configurable par session et par source (lot G16). Aucun code applicatif.
+
 ## Docs & Infra — 2026-12-27
 
 ### Modifié

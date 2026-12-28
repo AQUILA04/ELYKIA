@@ -1,7 +1,7 @@
 ---
 name: Plan des écarts d'audit — migration-develop face à main
-overview: Plan d'implémentation des 66 écarts E01–E66 relevés par l'audit du 28 décembre 2026 sur migration-develop f0a05d160. Les écarts déjà couverts par le plan V2 personnel et packs sont renvoyés à ce plan. Les correctifs de main absents sont isolés pour que le propriétaire décide d'un report ciblé ou d'un report de tout main.
-status: Proposition — plan seulement, aucun code d'implémentation.
+overview: Plan d'implémentation des 66 écarts E01–E66 relevés par l'audit du 28 décembre 2026 sur migration-develop f0a05d160. Les décisions D1 à D4 sont prises. Les correctifs de main sont réécrits dans l'architecture de la migration, jamais cherry-pickés. Les écarts déjà couverts par le plan V2 personnel et packs sont renvoyés à ce plan.
+status: Décisions prises — plan seulement, aucun code d'implémentation.
 branch: cursor/plan-v2-personnel-packs-d351
 base_commit: f0a05d160d35d2bae297ed80d059a125a824c964
 audit: audit-gaps-migration-develop.md (28 décembre 2026, main 3f06c821e)
@@ -14,6 +14,8 @@ related_plan: .cursor/plans/plan_v2_personnel_packs.plan.md
 >
 > **Règles :** mêmes règles transverses que le plan V2 (rigueur opérationnelle, web standalone, mobile local-first, guide et changelog). Web et mobile d'un même parcours sont livrés dans le même lot.
 >
+> **Règle permanente D1.** Les correctifs de `main` sont toujours repensés pour entrer dans les évolutions de `migration-develop`. On ne cherry-pick pas un commit de `main`, on ne fusionne pas `main` tel quel, et on ne rejoue pas un fichier Flyway de `main` dont le numéro est déjà pris. Chaque correctif retenu est réécrit dans les modules Modulith, les écrans standalone et la synchro locale de la migration.
+>
 > Ce plan **ne remplace pas** [`.cursor/plans/plan_v2_personnel_packs.plan.md`](plan_v2_personnel_packs.plan.md). Quand un écart est déjà entièrement dans un lot V2, ce plan le cite et ne le redécrit pas.
 
 ---
@@ -21,7 +23,7 @@ related_plan: .cursor/plans/plan_v2_personnel_packs.plan.md
 ## Sommaire
 
 1. [Relecture de l'audit contre le code](#1-relecture-de-laudit-contre-le-code)
-2. [Décisions préalables](#2-décisions-préalables)
+2. [Décisions prises](#2-décisions-prises)
 3. [Lots](#3-lots)
 4. [Hors lots — points intentionnels ou différés](#4-hors-lots--points-intentionnels-ou-différés)
 5. [Traçabilité E01–E66](#5-traçabilité-e01e66)
@@ -33,54 +35,137 @@ related_plan: .cursor/plans/plan_v2_personnel_packs.plan.md
 Contrôles refaits sur l'arbre de la branche (code applicatif identique à `f0a05d160`). Les constats suivants tiennent :
 
 - E20 : `staff.routes.ts` envoie `/equipe/contracts` vers `StaffDirectoryComponent`, et `/equipe/remuneration/daily` ainsi que `/equipe/deductions` vers `PayrollRunsComponent`.
-- E41 : `ClientSecretaryVerificationGuard.assertCanCreateOrder` sort dès que `CLIENT_ORDER_ALLOWED_BEFORE_VERIFICATION` est vrai, sans regarder le rejet. `assertCanValidateOrSell` bloque bien `PENDING` et `REJECTED`.
+- E41 : `ClientSecretaryVerificationGuard.assertCanCreateOrder` sort dès que `CLIENT_ORDER_ALLOWED_BEFORE_VERIFICATION` est vrai, sans regarder le rejet. `assertCanValidateOrSell` bloque bien `PENDING` et `REJECTED`. `OrderService.createOrder` est le seul appelant de `assertCanCreateOrder`. Il sert la création web staff, l'espace client (`CustomerPortalService.submitOrder`) et la synchro mobile (`MobileSyncPushService`).
 - E49 : `V061` pose le droit ; aucun contrôleur `cancel-delivered`.
 - E50 : `TontineSaleService.recordInitialRecovery` enregistre `RecoverySource.INITIAL_SALE`. Le troisième indicateur vaut `true`, donc `publishesCommercialDailyReport` est vrai hors vente comptant, et `CreditRecoveryApplicationService` publie `CreditCollectionEvent`.
 - E51 : `TontineDeliveryService` ligne 382 pose `client.getCollector()`.
 - E16 / E19 : `PayrollMirrorRepository` n'est injecté que dans son spec.
 - E05 : `packInsufficientMode()` n'a pas d'appelant hors de sa définition.
 - E27 : `PayrollRunService.prepare` ne lit ni `FinanceDay` ni `CashGap`.
-- E33 : `ClientSecretaryVerificationService` passe le statut à `VERIFIED` sans appeler `validateForRegistrationActivation`, alors que `ClientRegistrationAdminService` l'appelle.
+- E18 : `PayrollRunService` passe les gains à `FROZEN` à la validation de campagne. `DailyEarningsCalculator` refuse déjà de modifier un gain figé. Aucun gel n'est branché sur la clôture de `FinanceDay`.
+- E33 : `ClientSecretaryVerificationService` passe le statut à `VERIFIED` sans appeler `validateForRegistrationActivation`, alors que `ClientRegistrationAdminService` l'appelle. `verify` accepte aujourd'hui un dossier déjà rejeté et le passe à `VERIFIED`, sans historique de vérification dédié : seul le changement d'activation est tracé.
+- E35 : `CustomerPortalService.joinTontineSession` appelle `tontineService.registerMember(..., CUSTOMER_SPACE)` et crée le membre tout de suite. La file `TontineMembershipRequestService` existe, mais l'espace client ne l'alimente pas.
 - E40 : `tontine-join.page.ts` plafonne `remainingSessionMonths` à 10 ; `tontine-detail.page.ts` divise encore par 10.
 - E42 : `replaceLocalSubstitutes` n'est appelé nulle part.
 - E57 : le mobile appelle `refreshTontineStocksPage`, pas une relecture de toutes les pages.
-- `origin/main` a bien **134** commits absents de `migration-develop`, dont 84 hors fusions.
+- JWT : sur la migration, `JwtUtils.generateTokenFromUsername` signe encore en `HS256`. Sur `main`, le même renouvellement passe par `sign(...)`, donc par l'algorithme de la clé réelle (`5184585d1`). L'équivalence citée par l'audit est fausse.
+- `origin/main` a bien **134** commits absents de `migration-develop`, dont **79** hors fusions au recomptage de cette mise à jour (l'audit en comptait 84).
 
 **Écart de formulation, pas de fond.** L'audit dit que `INITIAL_SALE(false, false, true)` « publie l'événement » et que `publishesCommercialDailyReport` « renvoie vrai dès que la vente n'est pas au comptant ». La seconde phrase est juste seulement parce que le troisième indicateur est vrai. Le correctif de `main` (`2141292c5`) reste le bon report : la remise tontine ne doit plus publier ce recouvrement.
 
-**Non rejugé un par un.** Les équivalences citées par l'audit (verrou de remise, demi-gros, articles à l'initialisation, JWT de renouvellement) n'ont pas été rouvertes. Si un lot G1 constate qu'une équivalence est fausse, le correctif de `main` correspondant rejoint G1.
+**Montant d'adhésion, état actuel.** Voir la section 2.4. Il n'existe pas de « montant de l'adhésion » tontine configurable. `TontineMember.amount` et `TontineMembershipRequest.proposedAmount` sont la mise. Les frais `ClientAdhesion` sont l'adhésion crédit, un autre objet.
 
 **V2 et l'audit.** L'audit classe le surplus espèces en section 4, parce que le défaut du plan d'origine était le compte client. Le plan V2 a depuis retenu les espèces à partir d'une mise de 200. Ce n'est pas un 67ᵉ écart : c'est le lot **V2-K5**.
 
 ---
 
-## 2. Décisions préalables
+## 2. Décisions prises
 
-| Décision | Pourquoi elle bloque | Défaut proposé tant qu'elle n'est pas prise |
+Les quatre décisions sont prises le 28 décembre 2026. Il n'y a plus de défaut provisoire.
+
+| Décision | Réponse du propriétaire | Effet sur le plan |
 |---|---|---|
-| **D1 — Report de `main`.** Reporter seulement E49–E57, ou les 84 commits hors fusion de `main` absents de `migration-develop`. | Un report total mélange des correctifs utiles (tournée, reçus, filtres) et des règles que la refonte a volontairement changées (rattrapage après clôture). Un report ciblé laisse ces autres correctifs hors de la branche. | Le lot G1 décrit le report **ciblé** E49–E57. La liste de la section 2.1 est jointe pour que le propriétaire tranche. Rien n'est fusionné depuis `main` dans cette PR de plan. |
-| **D2 — E41.** Un client rejeté par le secrétariat peut-il encore faire créer une commande quand la saisie avant vérification est autorisée ? | Le code de création et le message de rejet se contredisent. | Aucun défaut d'implémentation. Le lot G8 attend la décision. |
-| **D3 — E18.** Gel des gains à la clôture de `FinanceDay` (plan d'origine) ou à la validation de campagne (guide et code actuels) ? | Les deux textes ne disent pas la même chose. | Le lot G3 suit le **plan d'origine** : gel à la clôture de journée, la validation de campagne figeant ensuite le mois. Si le propriétaire retient le guide, E18 sort du lot. |
-| **D4 — E35.** L'espace client doit-il repasser par la file de demandes, ou l'adhésion directe actuelle est-elle conservée ? | Le plan de refonte lot 10 décrit la file ; le code adhère directement et transmet déjà le pack. | Le lot G10 rétablit la file, parce que c'est le parcours écrit. Si le propriétaire conserve l'adhésion directe, E35 se réduit à l'écran web de file, qui peut rester vide. |
+| **D1 — Report de `main`.** | « Les correctifs de `main` doivent toujours être repensés pour être intégrés aux évolutions de `migration-develop`. » | Règle permanente. G1 est scindé en **G1a** (E49–E57) et **G1b** (autres correctifs produit de `main`). Chaque correctif retenu est réécrit. On n'écarte que l'équivalent déjà en place, ou ce qui contredit une règle voulue de la migration. |
+| **D2 — E41.** | Un client rejeté ne peut plus créer de commande, tant que son dossier n'a pas été revu et accepté. | G8 bloque la création sur tous les chemins de commande, et ajoute la revue qui rouvre le droit, avec le rôle et la trace. |
+| **D3 — E18.** | Les gains sont figés à la clôture de journée. | G3 fige les gains du jour quand `FinanceDay` passe à clos. Le guide est aligné dans le même lot. |
+| **D4 — E35.** | L'espace client passe par la file de demandes. Le montant de l'adhésion doit être configurable par session et par source (Staff, espace client). | G10 rétablit la file. **G16** porte la configuration du montant, de bout en bout. |
 
-### 2.1 Correctifs de `main` hors E49–E57, pour la décision D1
+### 2.1 Règle permanente D1
 
-Présents sur `main`, absents de `migration-develop`, non retenus comme cassant une évolution de la migration. Le propriétaire dit s'ils entrent dans un report complet.
+À chaque report futur depuis `main` :
 
-- Reçus mobile : nom complet des articles, colonnes fixes, une seule taille de caractères.
-- Consentement du jour avant changement de date de livraison.
-- Feuille de tournée tontine et reliquat imprimé.
-- Filtres du tableau de bord tontine mobile après clôture.
-- Commandes sans date prévue, prix de commande conservé, collectes envoyées avant la commande, plafond après complément.
-- Annulation d'une commande dont la sortie est déjà livrée (distinct de E52, qui est l'annulation elle-même).
-- Manque magasin : séparation du total et des demandes non livrées, ancienneté, membres en manque (le board et le calcul par date sont E53).
-- Fiches PDF de sortie tontine, commandes liées au détail, tri des membres livrés.
-- Sérialisation d'une collecte liée à une commande.
-- Stock tontine paginé à l'initialisation, tri stable.
-- JWT de renouvellement : l'audit le compte comme déjà équivalent sur la migration ; à revérifier si D1 est un report complet.
-- CI Maven / 429, commits de version, skills.
+1. Lire le correctif de `main` comme un comportement métier, pas comme un diff à coller.
+2. Le réécrire dans le module, le DTO, l'écran et le chemin de synchro de `migration-develop`.
+3. Garder les invariants déjà voulus de la migration (Modulith, stock continu, journée de caisse, session tontine non inscriptible après clôture, collecte ordinaire refusée hors session active).
+4. Écarter seulement si le comportement est déjà le même sur la migration, ou s'il contredit une de ces règles voulues. Dire lequel et pourquoi.
+5. Ne pas rejouer un numéro Flyway de `main` déjà appliqué. Le droit ou la colonne, s'ils manquent encore, prennent le prochain numéro libre de la migration.
 
-Les règles que l'audit dit déjà équivalentes sur la migration (verrou de remise concurrente, demi-gros, articles de commande à l'initialisation, livraison partielle des sources, réservations magasin) ne sont pas dans cette liste.
+### 2.2 Correctifs de `main` hors E49–E57
+
+Recomptage : `origin/migration-develop..origin/main`, commits hors fusion. Les lots G1a et G1b réécrivent le comportement. Les commits de test, de version, de changelog et de skill suivent le correctif produit ; ils ne sont pas des lots.
+
+**À réécrire dans G1a** (déjà E49–E57, plus le consentement de date qui dépend de E54) :
+
+| Commit `main` | Comportement | Adaptation migration |
+|---|---|---|
+| `772344a62`, `c62b2120e` | Stock et commande sous le commercial tontine | E51, résolution `tontineCollector` dans `tontine` |
+| `2141292c5` | Remise hors rapport de caisse | E50, plus d'événement de recouvrement depuis `TontineSaleService` |
+| `f2098e70d` | Annuler une livraison déjà remise | E49, endpoint dans le module `tontine`, droit `V061` déjà là |
+| `e5f39bded` | Annuler une commande, lier la collecte de livraison | E52 |
+| `0c54f11f0`, `488d39bac` | Changer seulement la date prévue, consentement du jour | E54, `PATCH` et trace déjà en `V059` |
+| `27b327e4a`, `d9a7ea465`, `75fe608b3` | Board et manque par date | E53 |
+| `e434d560b`, `01c9b7442` | Pas de doublon de demande de sortie, clé d'envoi | E55 |
+| `3e1bd4e1f` | Solder le crédit couvert par le reliquat | E56 |
+| `e4234d5f3` | Relire le stock tontine avant remise | E57, toutes les pages |
+
+**À réécrire dans G1b** (section 2.1 de l'audit, hors E49–E57) :
+
+| Commit `main` | Comportement | Pourquoi ce n'est pas un collage |
+|---|---|---|
+| `d5512db35` | Nom complet des articles sur les reçus mobile | Le ticket mobile lit déjà `commercialName` ; contrôler le nom réellement imprimé et aligner le reçu tontine sur le même libellé que le catalogue migration. |
+| `4f21e8602`, `895c4d0a5` | Reçu tontine à colonnes fixes, une seule taille | Le service d'impression migration a d'autres gabarits ; réécrire le ticket, pas le HTML de `main`. |
+| `0649cde30`, `e5db0933b` | Feuille de tournée et reliquat imprimé | Absent des services d'impression migration. |
+| `37e4e1b82`, `523ab6d35` | Filtres tableau de bord et commandes après clôture, filtre par date prévue | Écrans tontine migration, y compris session close en lecture. |
+| `a08d0f913` | Lister les commandes sans date prévue | Le dépôt filtre `plannedFrom` / `plannedTo` ; ajouter le cas « sans date », sans changer le modèle de liste v2. |
+| `cf2e01704`, `d3848adf9`, `13337af9c` | Garder le prix déjà enregistré, proposer le catalogue | `TontineDeliveryService.buildItems` recalcule encore `quoteTontine` à l'édition. Garder le prix de ligne déjà enregistré, dans le devis migration. |
+| `9788d9e1e` | Collectes envoyées avant la commande | `sync-master.service.ts` envoie déjà les collectes tontine avant les livraisons. Revérifier le plafond de commande ; si l'ordre tient, le point est équivalent et sort de G1b. |
+| `6e11a7cd4`, `1527e6644`, `0b7f5d7d2` | Complément de solde à la commande, plafond hors ligne, session encore lisible après détachement | La migration a déjà `TontineBalanceTopUp` pour la session clôturée. Réécrire le complément de commande dans ce modèle, sans rouvrir une session close à l'écriture. |
+| `480b9b260` | Annuler une commande dont la sortie est déjà livrée | Distinct de E52. À brancher sur l'annulation G1a et le stock magasin migration. |
+| `276a2cf90`, `ca4c793d1`, `a408aca20` | Manque : total séparé, ancienneté serveur, membres en manque | Complète E53, écrans web migration. |
+| `5b8376714`, `c93255918`, `ca06a6351` | Fiches PDF de sortie tontine, commandes liées au détail | PDF migration, thème document Elykia. |
+| `5c5fc2487` | Ne plus sérialiser le proxy de commande d'une collecte | Réécrire le DTO de collecte migration. |
+| `95f588c70` | Stock tontine paginé et tri stable à l'initialisation | `TontineStockService.getAll` pagine déjà ; contrôler le tri stable et l'init mobile, réécrire seulement l'écart restant. |
+| `5184585d1` | Renouvellement JWT signé avec la clé réelle | **Pas équivalent.** `generateTokenFromUsername` force `HS256`. Réécrire dans `JwtUtils` de la migration, sans reprendre le `backend-lib` de `main`. |
+| `290eab825` | Tri `commercialName` sans 500 | Contrôler la liste articles migration ; réécrire le tri s'il 500 encore. |
+| `54a8b8c56`, `c98bfa8e7` | Articles du retour stock : nom, pas le username | L'historique affiche déjà `commercialName`. Contrôler le formulaire de création ; réécrire s'il montre encore le compte. |
+| `a28c3c788` | Filtre localité `TRIM`, reset, quartiers | Écran mobile migration. |
+| `89bd9ab26`, `e0e6b1919` | Prix hors ligne aligné, conditionnement hors ligne | Catalogue et commande tontine mobile migration. |
+| `b5b241971` | Injection `TontineMemberRepository` | Les pages actuelles importent le dépôt. Contrôler ; réécrire seulement si une injection NG2003 reste. |
+
+**Écartés, déjà équivalents sur la migration** (ne pas reporter) :
+
+| Commit `main` | Pourquoi c'est déjà là |
+|---|---|
+| `47ce12ff6` | Verrou de seconde remise simultanée, déjà compté équivalent par l'audit ; G1a le revérifie avec E49. |
+| `374a4e2ee` | Demi-gros à la moitié du colis, déjà équivalent. |
+| `7f44f9884` | Articles de commande à l'initialisation, déjà équivalent. |
+| `5f669160f` | Livraison partielle sans doublon de sources, déjà équivalent. |
+| `9fdcd3499` | Origine des réservations magasin, déjà reportée (décision du 2026-12-17). |
+| `714009877` | Trace du retrait de reliquat : à revérifier dans G1a avec l'annulation ; s'il est déjà tracé, ne pas reporter. |
+| `07995a83b` | Doublon d'inscription : `registerMember` refuse déjà un membre `ENABLED` de la session, et refuse une session non `ACTIVE`. L'effet utile est déjà là. |
+| `fdcae544d`, `57a402707` | Droits du manque : `V054` / `V058` sont déjà sur la migration. |
+| `0897134ab` | Ne pas faire passer `V061` pour une autre contrainte : les numéros Flyway de `main` sont déjà réservés. |
+| `9788d9e1e` | Seulement si la revérification G1b confirme que les collectes partent déjà avant la commande tontine. |
+
+**Écartés, parce qu'ils contredisent une règle voulue de la migration** :
+
+| Sujet | Règle migration | Pourquoi on ne reporte pas le comportement `main` |
+|---|---|---|
+| Rattrapage de collecte ordinaire après clôture | `requireWritableSession` refuse toute collecte si la session n'est plus `ACTIVE`. Le contrôle de carnet a son propre chemin, y compris session `CLOSED`. | Rouvrir la collecte ordinaire après clôture casserait la clôture de session. |
+| Inscription après fin de session | `registerMember` refuse une session non `ACTIVE` ou dont la date de fin est passée. | Un correctif `main` qui réinscrirait après la fin de session ne s'applique pas. |
+| Recalcul du prix à chaque édition de commande | La migration a une grille tontine d'agence et un devis `quoteTontine`. | On ne fige pas le prix en ignorant la grille : G1b garde le prix **déjà enregistré sur la ligne**, et n'applique la grille qu'aux lignes nouvelles ou modifiées. |
+
+**Écartés, hors produit** : `5f7ff6521`, `7a60c24db` (CI Maven / 429), commits `chore` de version, `37821f895`, `9a6c958fe` (skills), commits `docs` seuls, tests qui ne font que dater une fixture. La CI de `migration-develop` a son propre workflow.
+
+### 2.3 D2 — client rejeté et commande
+
+Un client `REJECTED` ne crée plus de commande, que `CLIENT_ORDER_ALLOWED_BEFORE_VERIFICATION` soit vrai ou faux. `PENDING` reste soumis à ce paramètre, comme aujourd'hui. La validation et la vente restent bloquées pour `PENDING` et `REJECTED`.
+
+La réouverture passe par une revue : le même droit que la file actuelle, `ROLE_VERIFY_CLIENT` (secrétaire, et les profils à qui ce droit est donné). Deux issues : renvoyer en `PENDING`, ou accepter (`VERIFIED`) après contrôle. Un motif est obligatoire. Chaque revue écrit une ligne d'historique (acteur, date, ancien statut, nouveau statut, motif). Tant que le statut n'est pas redevenu `PENDING` ou `VERIFIED`, aucun chemin de création ne passe.
+
+### 2.4 D4 — file, et sens du « montant de l'adhésion »
+
+**File.** `joinTontineSession` ne crée plus le membre. Il crée une `TontineMembershipRequest`. Le pack choisi est enregistré sur la demande. La décision staff crée le membre et recopie le pack (E03, V2-K2).
+
+**Ambiguïté dans le code, et interprétation retenue.** Trois montants portent un nom voisin :
+
+1. **Mise tontine.** `TontineMember.amount`, `TontineMembershipRequest.proposedAmount`, `dailyStake` de l'espace client. C'est la cotisation, pas un droit d'entrée. Le plan V2 fixe déjà le minimum à 100.
+2. **Frais d'adhésion crédit.** `AdhesionService.feeFor` : 500 / 2000 / 2000 selon le type, `ClientAdhesion.adhesionFee`. Ce frais ouvre le plafond de crédit. Il n'est pas par session tontine, et il n'est pas distinct Staff / espace client.
+3. **Date d'adhésion tontine.** `registrationDate`, droit `ROLE_EDIT_TONTINE_ADHESION_DATE`. Ce n'est pas un montant.
+
+Le propriétaire demande un montant configurable **par session** et **par source** (Staff, espace client). Ni la mise, ni le frais crédit, ni la date ne répondent à ça. **Interprétation utilisée :** le « montant de l'adhésion » est un droit d'entrée tontine, distinct de la mise. Il est fixé sur la session, avec une valeur Staff et une valeur espace client. `0` veut dire « pas de droit d'entrée », pour ne pas changer les sessions déjà ouvertes tant que personne n'a saisi un montant. Il n'entre pas dans le solde cotisé, ni dans la part société, ni dans le plafond de remise. Il n'est pas le frais d'adhésion crédit.
+
+Si le propriétaire voulait en réalité un minimum de mise différent selon la source, G16 ne doit pas être codé tel quel : la mise resterait `amount` / `proposedAmount`, et seul le plancher changerait.
 
 ---
 
@@ -88,9 +173,9 @@ Les règles que l'audit dit déjà équivalentes sur la migration (verrou de rem
 
 Ordre : d'abord ce qui bloque la remise, la caisse et la paie, puis les parcours packs déjà planifiés en V2, puis le reste. Un lot qui touche le web et le mobile les livre ensemble.
 
-### G1 — Correctifs de `main` qui cassent la migration (E49–E57)
+### G1a — Correctifs de `main` qui cassent la migration (E49–E57)
 
-**Objectif.** Remettre sur `migration-develop` les comportements de production dont l'absence casse la remise tontine, la caisse, le stock ou le crédit. Ne pas rejouer les fichiers Flyway de `main` : `V054`, `V055`, `V058`, `V059`, `V061` et `V062` sont déjà sur la migration. Reporter le **code** et les écrans.
+**Objectif.** Remettre sur `migration-develop` les comportements de production dont l'absence casse la remise tontine, la caisse, le stock ou le crédit. Réécrire chaque correctif dans les modules de la migration. Ne pas rejouer les fichiers Flyway de `main` : `V054`, `V055`, `V058`, `V059`, `V061` et `V062` sont déjà sur la migration.
 
 **Écarts.** E49, E50, E51, E52, E53, E54, E55, E56, E57.
 
@@ -101,7 +186,7 @@ Ordre : d'abord ce qui bloque la remise, la caisse et la paie, puis les parcours
 - E50 : la remise tontine n'émet plus `CreditCollectionEvent`. La vente comptant continue. L'annulation ne retire un recouvrement du rapport que s'il y figure encore.
 - E49 : `POST …/cancel-delivered`, droit déjà en `V061`, extourne vente, stock, reliquat, rapport. Écran web. Le mobile réaligne la remise locale si le serveur n'a plus de commande ouverte.
 - E52 : annulation d'une commande non remise, droit `V055`, détachement de la demande de stock, web et mobile.
-- E54 : `PATCH` de la seule date prévue, trace `V059`, web et mobile. Le consentement du jour avant ce changement, présent sur `main`, part avec ce lot parce que l'écran mobile de date en dépend.
+- E54 : `PATCH` de la seule date prévue, trace `V059`, web et mobile. Le consentement du jour avant ce changement part avec ce lot, réécrit sur l'écran mobile de date de la migration.
 - E53 : calcul du manque par date et board de pilotage, droits `V054` / `V058`, écrans web. Les besoins packs (V2 et E10) s'appuient sur ce stock.
 - E55 : `clientRequestId` à la création manuelle de demande de sortie, index `V062`, mobile.
 - E56 : solder le crédit quand le reliquat couvre tout le reste. L'affichage du reste net existe déjà ; le statut du crédit doit suivre.
@@ -115,7 +200,27 @@ Ordre : d'abord ce qui bloque la remise, la caisse et la paie, puis les parcours
 - Annuler une remise livrée : vente annulée, stock revenu, seconde remise à nouveau possible seulement après cette annulation.
 - Crédit dont le reliquat couvre le reste : statut soldé, plus dans les retards.
 - Double envoi mobile de la même demande de sortie : une seule demande.
-- Si D1 devient « tout main », ce lot s'élargit à la section 2.1, en écartant les règles que la refonte a volontairement changées (section 4).
+
+### G1b — Autres correctifs de `main`, réécrits pour la migration
+
+**Objectif.** Reprendre les comportements utiles de `main` listés en 2.2, chacun réécrit pour Modulith, le web standalone, le mobile local-first et les PDF Elykia. G1a reste le premier lot : G1b ne commence pas par un correctif qui dépend d'une annulation ou d'un board encore absent.
+
+**Écarts.** Aucun numéro E nouveau. Ce lot ferme la dette de report D1 hors E49–E57.
+
+**Côtés.** Backend, web, mobile. Le renouvellement JWT est backend, avec contrôle login web, mobile et espace client.
+
+**Dépend.** G1a pour l'annulation de commande dont la sortie est livrée, et pour le board de manque dont G1b complète les totaux.
+
+**Changements.** Ceux de la table « À réécrire dans G1b ». Au début du lot, revérifier chaque ligne « déjà équivalent ». Si l'équivalence est fausse, le comportement entre dans G1b, toujours réécrit.
+
+**Migrations.** Aucune reprise de numéro `main`. Une colonne seulement si un comportement retenu l'exige encore, au prochain numéro libre.
+
+**Acceptation.**
+- Renouvellement de session : le jeton est signé avec l'algorithme de la clé configurée, plus un `HS256` forcé.
+- Édition d'une commande tontine : une ligne inchangée garde son prix enregistré ; une ligne nouvelle suit la grille d'agence.
+- Liste des commandes : le filtre « sans date prévue » rend les commandes dont la date est vide.
+- Reçu tontine : nom d'article lisible, colonnes stables, une taille de caractères.
+- Session close : le tableau de bord mobile se filtre encore ; aucune collecte ordinaire ne s'écrit.
 
 ### G2 — Paie : volumes réels, reste du calcul (E16, E17, E48, et la part V2)
 
@@ -131,16 +236,17 @@ Ordre : d'abord ce qui bloque la remise, la caisse et la paie, puis les parcours
 
 ### G3 — Paie : gel, préparation, paiement, écrans web (E18, E20, E21, E24, E25, E26, E27)
 
-**Objectif.** Les routes web ouvrent l'écran annoncé. La préparation refuse un mois dont les journées ou les écarts ne sont pas tranchés. Le paiement écrit la dépense salaire. Les bulletins, le livre et le solde de sortie ont un PDF vérifiable.
+**Objectif.** Les routes web ouvrent l'écran annoncé. La préparation refuse un mois dont les journées ou les écarts ne sont pas tranchés. Le paiement écrit la dépense salaire. Les bulletins, le livre et le solde de sortie ont un PDF vérifiable. Les gains du jour sont figés à la clôture de journée.
 
-**Écarts.** E18 (sous réserve de D3), E20, E21, E24, E25, E26, E27.
+**Écarts.** E18, E20, E21, E24, E25, E26, E27. D3 est prise.
 
 **Côtés.** Backend, web. Le PDF mobile est dans G4.
 
 **Changements.**
 - E20 : `/equipe/contracts`, `/equipe/remuneration/daily` et `/equipe/deductions` chargent chacun leur écran.
 - E27 : `prepare` liste les `FinanceDay` non arrêtées et les `CashGap` non décidés, et refuse.
-- E18 : si D3 retient le plan, le passage de `FinanceDay` à clos fige les gains du jour. La validation de campagne continue de figer le mois.
+- E18 : le passage de `FinanceDay` à clos fige (`FROZEN`) les gains du jour de cette agence. Un recalcul ultérieur ne les modifie plus (`DailyEarningsCalculator` le refuse déjà pour un gain figé). La validation de campagne continue de figer le mois, y compris un gain qui serait resté provisoire. Rouvrir la journée ne défige pas un gain déjà pris dans une campagne validée ; hors campagne validée, la réouverture peut remettre le jour en provisoire pour correction, puis le regel à la clôture suivante.
+- Guide : `user-guide/docs/personnel_paie.md` dit aujourd'hui que les gains sont figés à la validation de campagne. Le lot réécrit cette phrase : le jour clos fige le gain du jour ; la campagne validée fige le mois. Même chaîne guide : index RAG, HTML `frontend/src/user-guide/`.
 - E26 : le paiement crée la dépense du type salaire semé par `V127`, liée à l'agent et au mois, en plus du mouvement de trésorerie déjà écrit.
 - E25 : l'écran des dettes propose « Retenue sur salaire », branché sur `DebtService.settleFromPayroll`.
 - E24 : pages avances, prêts, retenues, et assistant `/equipe/exit/:contractId` qui exécute la checklist au lieu de seulement la déclarer.
@@ -148,7 +254,7 @@ Ordre : d'abord ce qui bloque la remise, la caisse et la paie, puis les parcours
 
 **Migrations.** Aucune si les tables `V119`–`V121` suffisent. Une colonne de lien dépense sur `payroll_payment` seulement si `expense_id` manque vraiment : le plan V2 la prévoyait ; vérifier `V121` avant d'ajouter une migration.
 
-**Acceptation.** Ouvrir `/equipe/contracts` montre les contrats, pas l'annuaire. Préparer un mois avec une journée ouverte : refus et liste. Payer un bulletin : une dépense salaire et un mouvement. Télécharger le bulletin : PDF avec le code, vérifiable. Dette retenue sur salaire : le reste de la dette baisse, sans second règlement en espèces.
+**Acceptation.** Ouvrir `/equipe/contracts` montre les contrats, pas l'annuaire. Clôturer la journée : le gain du jour passe à figé, un recalcul ne le change plus. Préparer un mois avec une journée ouverte : refus et liste. Payer un bulletin : une dépense salaire et un mouvement. Télécharger le bulletin : PDF avec le code, vérifiable. Dette retenue sur salaire : le reste de la dette baisse, sans second règlement en espèces. Le guide du personnel décrit le gel à la clôture de journée.
 
 ### G4 — Paie mobile (E19, et la part mobile de E21)
 
@@ -156,13 +262,13 @@ Ordre : d'abord ce qui bloque la remise, la caisse et la paie, puis les parcours
 
 **Écarts.** E19. Reste de E21 côté mobile : consultation du bulletin PDF déjà produit par G3.
 
-**Côtés.** Mobile. Dépend de G2 pour que le miroir ait des montants réels.
+**Côtés.** Mobile. Dépend de G2 pour que le miroir ait des montants réels, et de G3 pour que le gain d'un jour clos arrive déjà figé.
 
-**Changements.** Brancher `PayrollMirrorRepository` sur la synchro. Écrans rémunération et dossier. Estimation hors ligne selon V2-P1. Pas de second calcul divergent du serveur.
+**Changements.** Brancher `PayrollMirrorRepository` sur la synchro. Écrans rémunération et dossier. Estimation hors ligne selon V2-P1. Pas de second calcul divergent du serveur. Un gain figé à la clôture s'affiche comme figé.
 
 **Migrations.** SQLite : `v55` du plan V2 si les taux V2 ne sont pas encore là ; sinon la version suivante.
 
-**Acceptation.** Après synchro, le commercial voit le même gain du jour que le web. Hors ligne, l'estimation est marquée comme telle. Le bulletin d'un mois validé s'ouvre.
+**Acceptation.** Après synchro, le commercial voit le même gain du jour que le web. Hors ligne, l'estimation est marquée comme telle. Le bulletin d'un mois validé s'ouvre. Jour clos : le téléphone montre le gain figé.
 
 ### G5 — Suspension, alertes, profil (E22, E23, E28, E29)
 
@@ -203,7 +309,7 @@ E06, E07, E11 sont seulement partiels dans V2 : le reliquat est en G7.
 
 **Écarts.** E06 (reste), E07, E08, E10, E11, E14 (reste).
 
-**Côtés.** Backend, web, mobile. Dépend de V2-C2 (offre d'édition) et de V2-K2 (adhésion). La remise mobile dépend aussi de G1 (commercial tontine, stock relu) et de V2-K5.
+**Côtés.** Backend, web, mobile. Dépend de V2-C2 (offre d'édition) et de V2-K2 (adhésion). La remise mobile dépend aussi de G1a (commercial tontine, stock relu) et de V2-K5. Le reçu d'adhésion cite aussi le droit d'entrée quand G16 en a posé un.
 
 **Changements.**
 - E08 : à l'adhésion pack, comparer le solde prévisionnel au prix. Le plan d'origine (`RG-12`) refusait ou alertait ; le cahier v3.0 (`RG-28`) dit qu'une adhésion tardive garde la mise normale et que l'écart se comble plus tard. **Retenir v3.0** : ne pas bloquer, afficher le manque. E08 se ferme par cet affichage, pas par un refus.
@@ -219,9 +325,9 @@ E06, E07, E11 sont seulement partiels dans V2 : le reliquat est en G7.
 
 ### G8 — Clients, secrétaire, saisie web (E30, E31, E32, E33, E34, E41)
 
-**Objectif.** Les mêmes règles de validation s'appliquent à l'inscription espace client, à l'activation et à la vérification secrétaire. Le téléphone signale un renouvellement local refusé.
+**Objectif.** Les mêmes règles de validation s'appliquent à l'inscription espace client, à l'activation et à la vérification secrétaire. Le téléphone signale un renouvellement local refusé. Un client rejeté ne crée plus de commande tant que son dossier n'a pas été revu et accepté.
 
-**Écarts.** E30, E31, E32, E33, E34. **E41 attend D2** et n'est pas codé avant.
+**Écarts.** E30, E31, E32, E33, E34, E41. D2 est prise.
 
 **Côtés.** Backend, web, mobile, espace client.
 
@@ -231,10 +337,13 @@ E06, E07, E11 sont seulement partiels dans V2 : le reliquat est en G7.
 - E32 : le mobile envoie `X-Local-Renewal-Attempt-Id` quand un renouvellement local est suivi d'une opération.
 - E31 : un client `ARCHIVED` déjà en SQLite est retiré, pas seulement ignoré à l'upsert.
 - E34 : l'adhésion web ne garde pas un `clientId` numérique libre ; la recherche reste le seul choix. Le serveur refuse déjà un client non actif.
+- E41, blocage : `assertCanCreateOrder` refuse `REJECTED` même si `CLIENT_ORDER_ALLOWED_BEFORE_VERIFICATION` est vrai. Le paramètre continue de ne régler que `PENDING`. Chemins couverts, tous via `OrderService.createOrder` : création web staff, `CustomerPortalService.submitOrder`, `MobileSyncPushService`. `resolveClientForOrderSubmission` refuse déjà un rejeté côté espace client ; le garde serveur reste la règle, y compris si un autre appelant apparaît. La commande tontine (`TontineDeliveryService`) n'est pas une commande de vente ; la section 4 la laisse hors vérification secrétaire, comme le plan d'évolutions.
+- E41, revue : `POST /api/v1/clients/secretary-verification/{clientId}/review`, droit `ROLE_VERIFY_CLIENT`. Corps : issue `PENDING` ou `VERIFIED`, motif obligatoire. Un dossier qui n'est pas `REJECTED` est refusé. `VERIFIED` rejoue `validateForRegistrationActivation` (E33). L'écran **Clients à vérifier** ajoute le filtre Rejetés, l'action **Rouvrir** et l'action **Accepter après revue**.
+- E41, trace : table d'historique de vérification (client, acteur, date, statut avant, statut après, motif). `verify` et `reject` y écrivent aussi, pour que la revue ne soit pas la seule ligne. `client_status_history` reste l'historique d'activation ; il ne remplace pas cette trace.
 
-**Acceptation.** Préfixe retiré du paramétrage : l'inscription espace client est refusée par le serveur, comme l'écran. Activation secrétaire d'une fiche sans pièce valide : refus. Renouvellement local refusé puis vente déjà saisie : anomalie `V112` créée. Client archivé : absent de la fiche mobile après synchro.
+**Migrations.** Prochain numéro libre après les réservations V2 (`V145` si `V135`–`V144` sont pris) : historique de vérification secrétaire. Catalogue IA si la table est interrogeable ; sinon la laisser hors whitelist, comme les journaux techniques.
 
-**E41.** Si D2 dit que le rejet ferme aussi la création : `assertCanCreateOrder` refuse `REJECTED` même quand la saisie avant vérification est autorisée. Si D2 dit que la création reste ouverte et que seule la vente est bloquée : aligner le message de rejet, sans changer le garde. Ne pas livrer l'un des deux avant la décision.
+**Acceptation.** Préfixe retiré du paramétrage : l'inscription espace client est refusée par le serveur, comme l'écran. Activation secrétaire d'une fiche sans pièce valide : refus. Renouvellement local refusé puis vente déjà saisie : anomalie `V112` créée. Client archivé : absent de la fiche mobile après synchro. Client rejeté, saisie avant vérification autorisée : création web, espace client et synchro mobile refusées, message de rejet. Revue sans motif : refus. Revue `VERIFIED` par un compte `ROLE_VERIFY_CLIENT` : commande à nouveau possible, ligne d'historique visible. Un commercial sans ce droit ne rouvre pas le dossier.
 
 ### G9 — Espace client tontine (E12, E13, E40)
 
@@ -246,22 +355,47 @@ E06, E07, E11 sont seulement partiels dans V2 : le reliquat est en G7.
 
 **Acceptation.** Session du 1er janvier au 30 novembre : l'estimation d'adhésion compte 11 mois. Membre pack à mi-parcours : la jauge suit le net sur le prix du pack, pas le temps écoulé. Statut `READY` : libellé français, pas le code brut. Version bureau et téléphone.
 
-### G10 — Tontine mobile et file d'adhésion (E35, E36, E37, E38, E39)
+### G10 — Tontine mobile et file d'adhésion (E15, E35, E36, E37, E38, E39)
 
-**Objectif.** Le téléphone fait ce que le web v2 fait déjà : demander l'annulation d'une collecte, solder sans livraison, voir les rejets de synchro, lire la grille de prix. L'espace client suit D4.
+**Objectif.** Le téléphone fait ce que le web v2 fait déjà : demander l'annulation d'une collecte, solder sans livraison, voir les rejets de synchro, lire la grille de prix. L'espace client passe par la file de demandes.
 
-**Écarts.** E15, E35, E36, E37, E38, E39.
+**Écarts.** E15, E35, E36, E37, E38, E39. D4 est prise.
 
 **Côtés.** Mobile, web, espace client, backend.
+
+**Dépend.** G16 pour afficher et encaisser le droit d'entrée de la source espace client. G10 peut livrer la file d'abord si G16 n'est pas encore là, avec un droit d'entrée à 0.
 
 **Changements.**
 - E15 : l'écran de collecte mobile affiche la date de cotisation et la date de réception, déjà stockées depuis SQLite `v48`.
 - E36, E37 : actions mobile, mêmes API que le web. Livrer avec le web seulement si un écart d'écran web apparaît ; aujourd'hui le web a déjà la file et le solde.
 - E38 : consultation mobile de `tontine_sync_rejection`, en plus de la liste générique.
 - E39 : la commande mobile lit la grille tontine de l'agence, comme le web. Le serveur reste le contrôle à la remise.
-- E35 : si D4 retient la file, `join` crée une demande, le pack est enregistré sur la demande, l'écran web de validation l'affiche, et la décision recopie le pack (E03). Si D4 conserve l'adhésion directe, documenter que la file ne sert qu'aux demandes qui y entrent encore.
+- E35 : `CustomerPortalService.joinTontineSession` appelle `TontineMembershipRequestService.submit`, plus `registerMember`. La mise proposée reste `dailyStake` / `proposedAmount`. Le pack est enregistré sur la demande (colonne à ajouter si `V114` ne l'a pas). L'écran web **Demandes d'adhésion** affiche le pack, la source espace client, et le droit d'entrée G16. La décision crée le membre, recopie le pack (E03) et n'encaisse le droit d'entrée qu'une fois, selon G16. Une demande refusée ne crée pas de membre. L'adhésion directe staff (web et mobile) reste une inscription staff, hors file, avec le droit d'entrée source Staff.
 
-**Acceptation.** Collecte saisie un jour et reçue un autre : les deux dates restent visibles sur le téléphone après synchro. Commercial hors ligne : demande d'annulation en file, visible sur le web après synchro. Membre soldé sans livraison depuis le téléphone : même statut que depuis le web. Commande mobile d'un article : prix de la grille d'agence. Parcours client, si D4 = file : la demande apparaît dans la boîte web avec le pack choisi.
+**Acceptation.** Collecte saisie un jour et reçue un autre : les deux dates restent visibles sur le téléphone après synchro. Commercial hors ligne : demande d'annulation en file, visible sur le web après synchro. Membre soldé sans livraison depuis le téléphone : même statut que depuis le web. Commande mobile d'un article : prix de la grille d'agence. Parcours client : la demande apparaît dans la boîte web avec le pack choisi ; aucun membre n'est créé avant la décision.
+
+### G16 — Droit d'entrée tontine par session et par source
+
+**Objectif.** Chaque session porte un montant d'adhésion Staff et un montant d'adhésion espace client. Les parcours d'inscription lisent le montant de leur source. La caisse l'enregistre à part de la mise.
+
+**Écarts.** Aucun numéro E. Exigence nouvelle liée à D4.
+
+**Côtés.** Backend, web admin, inscription staff web et mobile, espace client, file de demandes, caisse.
+
+**Interprétation.** Droit d'entrée tontine, distinct de la mise et du frais d'adhésion crédit. Voir section 2.4.
+
+**Changements.**
+- Backend : sur `tontine_session`, `membership_fee_staff` et `membership_fee_customer_space`, `numeric(19,2)`, défaut `0`, `CHECK` `>= 0`. Lecture à l'inscription. Le serveur refuse un montant déclaré différent du tarif de la source, comme `CustomerAdhesionRequestService` refuse déjà un frais crédit inexact.
+- Web admin : création et modification de session, deux champs « Montant d'adhésion — inscription interne » et « Montant d'adhésion — espace client ». Une session déjà commencée : le gestionnaire peut encore corriger le tarif ; les membres déjà inscrits gardent le montant figé sur leur fiche.
+- Inscription staff web et mobile : afficher le tarif Staff de la session, le faire confirmer, l'enregistrer sur le membre (`membership_fee_amount`, `membership_fee_source`). Hors ligne, le mobile copie les deux tarifs avec la session.
+- Espace client : l'écran d'adhésion affiche le tarif espace client, distinct de la mise. La demande porte ce montant. Le paiement initial éventuel reste la première cotisation ; le droit d'entrée est une ligne à part, Mobile Money ou déclaration, selon le mode déjà ouvert pour la tontine.
+- File : la décision n'accepte que si le droit d'entrée exigé est déclaré ou encaissé, ou si le tarif vaut 0. Un rejet de demande n'encaisse rien.
+- Comptabilité : encaissement dans le registre de caisse commercial, catégorie distincte de `TONTINE` et de `ADHESION` crédit. Ne pas gonfler `FinanceDaySheet.tontineAmount` ni `adhesionAmount` (ce dernier reste le frais crédit). Ajouter `tontine_membership_fee_amount` sur la feuille de journée, web et mobile. Le reçu d'adhésion (G7 / E11) montre le droit d'entrée s'il est non nul, avec le code d'authenticité déjà prévu pour ce reçu.
+- Ce montant n'augmente pas `totalContribution`, ni `availableContribution`, ni la part société.
+
+**Migrations.** Même prochain numéro libre que G8, ou le suivant : colonnes de session, colonnes membre, colonne de feuille de journée. SQLite : prochaine version après celles de V2 et G4. Catalogue IA : colonnes de session et de membre.
+
+**Acceptation.** Session à 0 / 0 : inscription staff et demande client inchangées, aucun encaissement nouveau. Session à 500 Staff et 300 espace client : l'écran staff exige 500, l'espace client affiche 300, la file montre 300. Un client qui déclare 500 est refusé. Après acceptation, le membre porte 300, la mise reste la mise, la feuille de journée montre 300 hors cotisation tontine et hors adhésion crédit. Mobile hors ligne : le tarif Staff copié est celui de la session.
 
 ### G11 — Substituts d'articles (E42, E43, E44, E45)
 
@@ -283,7 +417,7 @@ E06, E07, E11 sont seulement partiels dans V2 : le reliquat est en G7.
 
 **Objectif.** Annuler une remise déjà livrée défait aussi l'imputation du crédit échu.
 
-**Écarts.** E46. Dépend de G1 / E49 : sans annulation de remise livrée, l'extourne n'a pas de déclencheur.
+**Écarts.** E46. Dépend de G1a / E49 : sans annulation de remise livrée, l'extourne n'a pas de déclencheur.
 
 **Côtés.** Backend, web, mobile.
 
@@ -338,9 +472,9 @@ Repris de la section 4 de l'audit. Ils ne sont pas des lots.
 - Clôture d'exercice, lots 2 à 8.
 - Déploiement multi-serveurs après le lot 1.
 - `UI_NAVIGATION_V2` désactivé par défaut.
-- Rattrapage de cotisation après clôture : règle assumée de la refonte, différente de `main`.
+- Rattrapage de cotisation après clôture : règle assumée de la refonte, différente de `main`. D1 confirme qu'on ne reporte pas ce comportement.
 - Maquettes d'étape 0 non produites.
-- Vérification secrétaire avant adhésion ou commande tontine : hors lot du plan d'évolutions.
+- Vérification secrétaire avant adhésion ou commande tontine : hors lot du plan d'évolutions. E41 ne l'étend pas.
 - Fin de session au 31 décembre : hors lot.
 - Espace client sans écran de livraison ni de crédit échu.
 - Catalogue commun, multi-packs, inscription par le chef de recouvrement, base crédit / comptant, mise à 100, surplus selon la mise : plan V2, pas cet audit.
@@ -348,6 +482,7 @@ Repris de la section 4 de l'audit. Ils ne sont pas des lots.
 - Elykia IA, lot 3 de l'interface.
 - Caisse comptant sur le mobile : hors périmètre du plan stock.
 - CI, OAuth des routes publiques, pré-déploiement, Java 25, Modulith.
+- Frais d'adhésion crédit (`ClientAdhesion`) : hors G16. Ce n'est pas le droit d'entrée tontine.
 
 Le surplus espèces n'est plus « hors lot » : voir plan V2, V2-K5. Il reste hors **ce** plan d'audit.
 
@@ -367,14 +502,14 @@ Le surplus espèces n'est plus « hors lot » : voir plan V2, V2-K5. Il reste ho
 | E08 | **G7** | Affichage du manque, pas un refus (cahier v3.0) |
 | E09 | V2-K7 | Entier |
 | E10 | **G7** | Job quotidien |
-| E11 | **G7** | Reçus et fiche pack |
+| E11 | **G7** | Reçus et fiche pack ; droit d'entrée si G16 non nul |
 | E12 | **G9** | |
 | E13 | **G9** | |
 | E14 | V2-K7, **G7** | Exports v1.0 en G7 |
 | E15 | **G10** | Deux dates à l'écran de collecte mobile |
 | E16 | V2-P1, **G2** | V2 porte le calcul ; G2 exige qu'il soit le véhicule |
 | E17 | V2-P1, **G2** | |
-| E18 | **G3** | Sous réserve de D3 |
+| E18 | **G3** | D3 : gel à la clôture de `FinanceDay` ; guide aligné |
 | E19 | **G4** | V2-P1 ne livre pas l'écran |
 | E20 | **G3** | |
 | E21 | **G3**, **G4** | PDF web puis mobile |
@@ -391,13 +526,13 @@ Le surplus espèces n'est plus « hors lot » : voir plan V2, V2-K5. Il reste ho
 | E32 | **G8** | |
 | E33 | **G8** | |
 | E34 | **G8** | |
-| E35 | **G10** | Sous réserve de D4 |
+| E35 | **G10**, **G16** | D4 : file ; droit d'entrée en G16 |
 | E36 | **G10** | |
 | E37 | **G10** | |
 | E38 | **G10** | |
 | E39 | **G10** | |
 | E40 | **G9** | |
-| E41 | **G8** | Bloqué par D2 |
+| E41 | **G8** | D2 : rejet bloque la création ; revue `ROLE_VERIFY_CLIENT` |
 | E42 | **G11** | |
 | E43 | **G11** | |
 | E44 | **G11** | |
@@ -405,15 +540,15 @@ Le surplus espèces n'est plus « hors lot » : voir plan V2, V2-K5. Il reste ho
 | E46 | **G12** | Après E49 |
 | E47 | **G13** | |
 | E48 | **G2** | Après E16 |
-| E49 | **G1** | |
-| E50 | **G1** | |
-| E51 | **G1** | |
-| E52 | **G1** | |
-| E53 | **G1** | |
-| E54 | **G1** | |
-| E55 | **G1** | |
-| E56 | **G1** | |
-| E57 | **G1** | |
+| E49 | **G1a** | Réécrit, pas cherry-pick |
+| E50 | **G1a** | |
+| E51 | **G1a** | |
+| E52 | **G1a** | |
+| E53 | **G1a**, **G1b** | Board en G1a ; totaux, ancienneté, membres en manque en G1b |
+| E54 | **G1a** | Consentement du jour inclus |
+| E55 | **G1a** | |
+| E56 | **G1a** | |
+| E57 | **G1a** | |
 | E58 | **G14** | |
 | E59 | **G14** | Constat, pas de réécriture avant le nettoyage différé |
 | E60 | **G14** | Test anti double écriture ; retrait legacy différé |
@@ -424,4 +559,6 @@ Le surplus espèces n'est plus « hors lot » : voir plan V2, V2-K5. Il reste ho
 | E65 | **G14** | |
 | E66 | **G15** | |
 
-Ordre conseillé : D1 puis **G1** ; **G2** puis G3 puis G4 ; G5 en parallèle de G3 ; lots V2 packs selon leur propre ordre, **G7** après V2-K2 et V2-K5 ; G8 après D2 pour E41 seulement ; G9 ; G10 après D4 ; G11 ; G12 après G1 ; G13 ; G14 ; G15.
+Correctifs `main` hors E : **G1b**, selon la section 2.2. Droit d'entrée tontine : **G16**.
+
+Ordre conseillé : **G1a** puis **G1b** ; **G2** puis G3 puis G4 ; G5 en parallèle de G3 ; lots V2 packs selon leur propre ordre, **G7** après V2-K2 et V2-K5 ; G8 ; **G16** puis G10 ; G9 ; G11 ; G12 après G1a ; G13 ; G14 ; G15.
