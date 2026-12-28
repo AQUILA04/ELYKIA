@@ -1,8 +1,10 @@
 package com.optimize.common.securities.security.jwt;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import javax.crypto.SecretKey;
 
+import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,16 +14,22 @@ import org.springframework.stereotype.Component;
 import com.optimize.common.securities.security.services.UserDetailsImpl;
 
 import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.MalformedJwtException;
 import io.jsonwebtoken.UnsupportedJwtException;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import io.jsonwebtoken.security.MacAlgorithm;
 import io.jsonwebtoken.security.SecurityException;
 
 @Component
 public class JwtUtils {
   private static final Logger logger = LoggerFactory.getLogger(JwtUtils.class);
+
+  static final int HS256_MIN_BYTES = 32;
+  static final int HS384_MIN_BYTES = 48;
+  static final int HS512_MIN_BYTES = 64;
 
   @Value("${bezkoder.app.jwtSecret}")
   private String jwtSecret;
@@ -29,19 +37,41 @@ public class JwtUtils {
   @Value("${bezkoder.app.jwtExpirationMs}")
   private int jwtExpirationMs;
 
+  private SecretKey signingKey;
+  private MacAlgorithm algorithm;
+
+  @PostConstruct
+  public void initSigningKey() {
+    byte[] keyBytes = decodeSecret(jwtSecret);
+    this.algorithm = algorithmFor(keyBytes.length);
+    this.signingKey = Keys.hmacShaKeyFor(keyBytes);
+    logger.info(
+        "Signature des jetons de session : {} (clé de {} bits).",
+        algorithm.getId(), keyBytes.length * 8);
+  }
+
   public String generateJwtToken(Authentication authentication) {
     UserDetailsImpl userPrincipal = (UserDetailsImpl) authentication.getPrincipal();
     return generateJwtToken(userPrincipal);
   }
 
   public String generateJwtToken(UserDetailsImpl userPrincipal) {
-    return Jwts.builder()
+    return sign(Jwts.builder()
             .subject(userPrincipal.getUsername())
-            .issuedAt(new Date())
             .claim("authorities", userPrincipal.getAuthorities())
-            .claim("agencyId", userPrincipal.getAgencyId())
-            .expiration(new Date((new Date()).getTime() + jwtExpirationMs))
-            .signWith(key(), Jwts.SIG.HS256)
+            .claim("agencyId", userPrincipal.getAgencyId()));
+  }
+
+  public String generateTokenFromUsername(String username) {
+    return sign(Jwts.builder().subject(username));
+  }
+
+  private String sign(JwtBuilder builder) {
+    ensureReady();
+    return builder
+            .issuedAt(new Date())
+            .expiration(new Date(System.currentTimeMillis() + jwtExpirationMs))
+            .signWith(signingKey, algorithm)
             .compact();
   }
 
@@ -59,7 +89,14 @@ public class JwtUtils {
   }
 
   private SecretKey key() {
-    return Keys.hmacShaKeyFor(Decoders.BASE64.decode(jwtSecret));
+    ensureReady();
+    return signingKey;
+  }
+
+  private void ensureReady() {
+    if (signingKey == null || algorithm == null) {
+      initSigningKey();
+    }
   }
 
   public String getUserNameFromJwtToken(String token) {
@@ -88,15 +125,6 @@ public class JwtUtils {
     return false;
   }
 
-  public String generateTokenFromUsername(String username) {
-    return Jwts.builder()
-            .subject(username)
-            .issuedAt(new Date())
-            .expiration(new Date((new Date()).getTime() + jwtExpirationMs))
-            .signWith(key(), Jwts.SIG.HS256)
-            .compact();
-  }
-
   public java.time.Instant getExpirationFromJwtToken(String token) {
     Date exp = Jwts.parser()
             .verifyWith(key())
@@ -109,5 +137,43 @@ public class JwtUtils {
 
   public int getJwtExpirationMs() {
     return jwtExpirationMs;
+  }
+
+  MacAlgorithm currentAlgorithm() {
+    ensureReady();
+    return algorithm;
+  }
+
+  static byte[] decodeSecret(String secret) {
+    if (secret == null || secret.isBlank()) {
+      throw new IllegalStateException("JWT_SECRET est absent.");
+    }
+    String trimmed = secret.trim();
+    try {
+      byte[] decoded = Decoders.BASE64.decode(trimmed);
+      if (decoded.length >= HS256_MIN_BYTES) {
+        return decoded;
+      }
+    } catch (RuntimeException ignored) {
+      // Valeur littérale, pas un Base64.
+    }
+    byte[] raw = trimmed.getBytes(StandardCharsets.UTF_8);
+    if (raw.length >= HS256_MIN_BYTES) {
+      return raw;
+    }
+    throw new IllegalStateException("JWT_SECRET est trop court pour signer une session.");
+  }
+
+  static MacAlgorithm algorithmFor(int keyBytes) {
+    if (keyBytes >= HS512_MIN_BYTES) {
+      return Jwts.SIG.HS512;
+    }
+    if (keyBytes >= HS384_MIN_BYTES) {
+      return Jwts.SIG.HS384;
+    }
+    if (keyBytes >= HS256_MIN_BYTES) {
+      return Jwts.SIG.HS256;
+    }
+    throw new IllegalStateException("JWT_SECRET est trop court pour signer une session.");
   }
 }

@@ -70,9 +70,10 @@ export class TontineDeliveryListComponent implements OnInit, OnDestroy {
   /** Filtre « livraison prévue » : quand il est actif, il remplace la période. */
   plannedFrom = '';
   plannedTo = '';
+  plannedMissing = false;
 
   get plannedFilterActive(): boolean {
-    return !!(this.plannedFrom || this.plannedTo);
+    return !!(this.plannedFrom || this.plannedTo || this.plannedMissing);
   }
 
   /** Période envoyée au serveur : vide tant qu'une date prévue est filtrée. */
@@ -84,8 +85,8 @@ export class TontineDeliveryListComponent implements OnInit, OnDestroy {
     return this.plannedFilterActive ? '' : this.dateTo;
   }
 
-  private get plannedRange(): { from: string; to: string } {
-    return { from: this.plannedFrom, to: this.plannedTo };
+  private get plannedRange(): { from: string; to: string; missing: boolean } {
+    return { from: this.plannedFrom, to: this.plannedTo, missing: this.plannedMissing };
   }
 
   currentDate = new Date();
@@ -297,6 +298,7 @@ export class TontineDeliveryListComponent implements OnInit, OnDestroy {
   clearPlannedFilter(): void {
     this.plannedFrom = '';
     this.plannedTo = '';
+    this.plannedMissing = false;
     this.onPlannedFilterChange();
   }
 

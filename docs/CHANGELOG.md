@@ -50,6 +50,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend — [2.53.2] — 2026-12-28
 
+### Changed
+
+- Le renouvellement de session signe le jeton avec l'algorithme de la clé configurée (HS256, HS384 ou HS512), comme la connexion.
+- L'édition d'une commande tontine garde le prix déjà enregistré d'une ligne inchangée ; une ligne nouvelle ou modifiée suit la grille d'agence.
+- La liste des commandes peut ne montrer que celles sans date prévue.
+
 ### Fixed
 
 - Les calculs du board de pilotage et des manques magasin sont couverts par des tests, pour respecter le seuil de couverture des paquets de service.
@@ -133,6 +139,10 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
 
 ## Frontend — [3.34.2] — 2026-12-28
+
+### Added
+
+- Filtre **Sans date prévue** sur les commandes tontine et sur la liste des livraisons.
 
 ### Fixed
 

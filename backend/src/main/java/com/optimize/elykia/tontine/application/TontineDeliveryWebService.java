@@ -46,6 +46,11 @@ public class TontineDeliveryWebService {
 
     public Page<TontineDeliveryListDto> getDeliveriesForWeb(LocalDateTime dateFrom, LocalDateTime dateTo,
             LocalDate plannedFrom, LocalDate plannedTo, String commercial, String search, Pageable pageable) {
+        return getDeliveriesForWeb(dateFrom, dateTo, plannedFrom, plannedTo, false, commercial, search, pageable);
+    }
+
+    public Page<TontineDeliveryListDto> getDeliveriesForWeb(LocalDateTime dateFrom, LocalDateTime dateTo,
+            LocalDate plannedFrom, LocalDate plannedTo, boolean plannedMissing, String commercial, String search, Pageable pageable) {
         log.info("Fetching Tontine Deliveries between {} and {} for commercial: {}, search: {}",
                 dateFrom, dateTo, commercial != null ? commercial : "ALL", search);
 
@@ -55,6 +60,7 @@ public class TontineDeliveryWebService {
                         dateTo,
                         plannedFrom,
                         plannedTo,
+                        plannedMissing,
                         normalizeSearch(search),
                         pageable)
                 .map(this::mapToListDto);
