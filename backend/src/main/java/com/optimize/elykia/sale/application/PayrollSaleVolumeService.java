@@ -44,18 +44,73 @@ public class PayrollSaleVolumeService implements PayrollSaleVolumeApi {
                           AND COALESCE(ct.visibility, 'ENABLED') <> 'DELETED'
                           AND c.type = 'CREDIT'
                           AND (ct.reference IS NULL OR ct.reference NOT LIKE 'TONTINE-CREDIT-SETTLE:%')
+                          AND NOT EXISTS (SELECT 1 FROM recovery_manager_operation o
+                                          WHERE o.credit_timeline_id = ct.id
+                                            AND COALESCE(o.visibility, 'ENABLED') <> 'DELETED')
                           AND COALESCE(ct.accounting_date, CAST(ct.operation_date AS date)) = :day
                         """)
                 .setParameter("names", names)
                 .setParameter("day", businessDate)
                 .getResultList();
-        List<Piece> pieces = rows.stream()
-                .map(Object[].class::cast)
-                .map(row -> new Piece("credit-collection:" + row[0],
-                        row[1] == null ? BigDecimal.ZERO : new BigDecimal(row[1].toString())))
-                .toList();
-        return new Volume(pieces.stream().map(Piece::amount).reduce(BigDecimal.ZERO, BigDecimal::add),
-                pieces.size(), pieces);
+        return volume(rows);
+    }
+
+    @Override
+    public Volume recoveryManagerCollections(Collection<String> recoveryManagerUsernames,
+                                             LocalDate businessDate, boolean late) {
+        List<String> names = normalized(recoveryManagerUsernames);
+        if (names.isEmpty() || businessDate == null) {
+            return Volume.zero();
+        }
+        List<?> rows = entityManager.createNativeQuery("""
+                        SELECT ct.reference, o.amount_collected
+                        FROM recovery_manager_operation o
+                        JOIN credit_timeline ct ON ct.id = o.credit_timeline_id
+                        JOIN credit c ON c.id = o.credit_id
+                        WHERE LOWER(o.recovery_manager_username) IN (:names)
+                          AND o.operation_date = :day
+                          AND COALESCE(o.visibility, 'ENABLED') <> 'DELETED'
+                          AND COALESCE(ct.visibility, 'ENABLED') <> 'DELETED'
+                          AND COALESCE(c.expected_end_date < o.operation_date, FALSE) = :late
+                        """)
+                .setParameter("names", names)
+                .setParameter("day", businessDate)
+                .setParameter("late", late)
+                .getResultList();
+        return volume(rows);
+    }
+
+    @Override
+    public Optional<String> recoveryManagerOf(String recoveryReference) {
+        if (recoveryReference == null || recoveryReference.isBlank()) {
+            return Optional.empty();
+        }
+        List<?> rows = entityManager.createNativeQuery("""
+                        SELECT o.recovery_manager_username
+                        FROM recovery_manager_operation o
+                        JOIN credit_timeline ct ON ct.id = o.credit_timeline_id
+                        WHERE ct.reference = :reference
+                        """)
+                .setParameter("reference", recoveryReference)
+                .setMaxResults(1)
+                .getResultList();
+        return rows.stream().findFirst().map(Object::toString);
+    }
+
+    @Override
+    public List<String> recoveryManagersFor(String commercialUsername, LocalDate from) {
+        if (commercialUsername == null || commercialUsername.isBlank() || from == null) {
+            return List.of();
+        }
+        List<?> rows = entityManager.createNativeQuery("""
+                        SELECT DISTINCT recovery_manager_username
+                        FROM recovery_manager_operation
+                        WHERE LOWER(commercial_username) = :name AND operation_date >= :from
+                        """)
+                .setParameter("name", commercialUsername.trim().toLowerCase())
+                .setParameter("from", from)
+                .getResultList();
+        return rows.stream().map(Object::toString).toList();
     }
 
     @Override
@@ -122,6 +177,16 @@ public class PayrollSaleVolumeService implements PayrollSaleVolumeApi {
                 .map(name -> name.trim().toLowerCase())
                 .distinct()
                 .toList();
+    }
+
+    private static Volume volume(List<?> rows) {
+        List<Piece> pieces = rows.stream()
+                .map(Object[].class::cast)
+                .map(row -> new Piece("credit-collection:" + row[0],
+                        row[1] == null ? BigDecimal.ZERO : new BigDecimal(row[1].toString())))
+                .toList();
+        return new Volume(pieces.stream().map(Piece::amount).reduce(BigDecimal.ZERO, BigDecimal::add),
+                pieces.size(), pieces);
     }
 
     private static Volume volume(Object[] row) {

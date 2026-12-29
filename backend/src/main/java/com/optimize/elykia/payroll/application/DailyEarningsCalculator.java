@@ -8,6 +8,7 @@ import com.optimize.elykia.organization.application.StaffDirectoryService;
 import com.optimize.elykia.organization.domain.StaffContract;
 import com.optimize.elykia.organization.domain.StaffMember;
 import com.optimize.elykia.payroll.domain.PayrollActivityType;
+import com.optimize.elykia.payroll.domain.PayrollCalcMode;
 import com.optimize.elykia.payroll.domain.PayrollContractRateOverride;
 import com.optimize.elykia.payroll.domain.PayrollDailyEarning;
 import com.optimize.elykia.payroll.domain.PayrollDailyEarningLine;
@@ -31,6 +32,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -91,11 +93,12 @@ public class DailyEarningsCalculator {
                     "Les gains du " + cmd.businessDate() + " sont figés.");
         }
 
+        ComputeDailyEarningCommand effective = withEffectiveActivities(member, cmd);
         earning.setCommercialUsername(cmd.commercialUsername());
         earning.getLines().clear();
 
         BigDecimal grossVariable = BigDecimal.ZERO;
-        for (PayrollDailyEarningLine line : computeLines(member, cmd)) {
+        for (PayrollDailyEarningLine line : computeLines(member, effective)) {
             earning.addLine(line);
             grossVariable = grossVariable.add(line.getEarnedAmount());
         }
@@ -122,13 +125,14 @@ public class DailyEarningsCalculator {
     @Transactional
     public PayrollDailyEarning correctFrozenDay(PayrollDailyEarning earning, ComputeDailyEarningCommand cmd) {
         StaffMember member = staffDirectoryService.getById(earning.getStaffMemberId());
-        Map<PayrollActivityType, PayrollDailyEarningLine> fresh = computeLines(member, cmd).stream()
+        ComputeDailyEarningCommand effective = withEffectiveActivities(member, cmd);
+        Map<PayrollActivityType, PayrollDailyEarningLine> fresh = computeLines(member, effective).stream()
                 .collect(Collectors.toMap(PayrollDailyEarningLine::getActivityType, Function.identity()));
         BigDecimal delta = BigDecimal.ZERO;
         boolean changed = false;
         for (PayrollActivityType type : PayrollActivityType.values()) {
-            BigDecimal volume = cmd.activityVolumes() == null ? BigDecimal.ZERO
-                    : cmd.activityVolumes().getOrDefault(type, BigDecimal.ZERO);
+            BigDecimal volume = effective.activityVolumes() == null ? BigDecimal.ZERO
+                    : effective.activityVolumes().getOrDefault(type, BigDecimal.ZERO);
             List<PayrollDailyEarningLine> known = earning.getLines().stream()
                     .filter(l -> l.getActivityType() == type)
                     .toList();
@@ -160,6 +164,53 @@ public class DailyEarningsCalculator {
         earning.setNetVariable(earning.getNetVariable().add(delta));
         earning.setCalculatedAt(LocalDateTime.now(clock));
         return dailyEarningRepository.save(earning);
+    }
+
+    /**
+     * Sans taux « recouvrement en retard » au barème ni au contrat, l'encaissement d'un crédit échu
+     * compte comme un recouvrement ordinaire : il n'est jamais perdu ni compté deux fois.
+     */
+    private ComputeDailyEarningCommand withEffectiveActivities(StaffMember member, ComputeDailyEarningCommand cmd) {
+        Map<PayrollActivityType, BigDecimal> volumes = cmd.activityVolumes();
+        if (volumes == null || !volumes.containsKey(PayrollActivityType.RM_LATE_RECOVERY)
+                || hasLateRate(member, cmd.businessDate())) {
+            return cmd;
+        }
+        Map<PayrollActivityType, BigDecimal> merged = new EnumMap<>(volumes);
+        merged.merge(PayrollActivityType.CREDIT_RECOVERY,
+                merged.remove(PayrollActivityType.RM_LATE_RECOVERY), BigDecimal::add);
+        Map<PayrollActivityType, Integer> counts = null;
+        if (cmd.operationCounts() != null) {
+            counts = new EnumMap<>(PayrollActivityType.class);
+            counts.putAll(cmd.operationCounts());
+            Integer late = counts.remove(PayrollActivityType.RM_LATE_RECOVERY);
+            if (late != null) {
+                counts.merge(PayrollActivityType.CREDIT_RECOVERY, late, Integer::sum);
+            }
+        }
+        return new ComputeDailyEarningCommand(cmd.staffMemberId(), cmd.businessDate(), cmd.commercialUsername(),
+                cmd.sourceReference(), merged, counts);
+    }
+
+    private boolean hasLateRate(StaffMember member, LocalDate day) {
+        StaffContract contract = staffDirectoryService.getActiveContract(member.getId());
+        String roleCode = contract != null ? contract.getJobRoleCode() : member.getJobRoleCode();
+        PayrollScaleRule rule = commissionScaleService.resolveEffectiveScale(roleCode, member.getAgencyId(), day)
+                .flatMap(scale -> scale.getRules().stream()
+                        .filter(r -> r.isActive() && r.getActivityType() == PayrollActivityType.RM_LATE_RECOVERY)
+                        .findFirst())
+                .orElse(null);
+        if (rule == null) {
+            return false;
+        }
+        PayrollContractRateOverride override = contract == null ? null
+                : commissionScaleService.activeOverrides(contract.getId(), day).stream()
+                        .filter(o -> o.getActivityType() == PayrollActivityType.RM_LATE_RECOVERY)
+                        .findFirst().orElse(null);
+        // Un barème au forfait garde sa ligne ; au pourcentage il faut un taux non nul.
+        BigDecimal rate = override != null && override.getOverrideRate() != null
+                ? override.getOverrideRate() : rule.getRatePercent();
+        return rule.getCalcMode() == PayrollCalcMode.FLAT_PER_OP || (rate != null && rate.signum() > 0);
     }
 
     private List<PayrollDailyEarningLine> computeLines(StaffMember member, ComputeDailyEarningCommand cmd) {

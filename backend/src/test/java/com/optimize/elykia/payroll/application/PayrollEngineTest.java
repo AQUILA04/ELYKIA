@@ -332,6 +332,41 @@ class PayrollEngineTest {
     }
 
     @Test
+    void lateRateReplacesTheOrdinaryRateAndZeroFallsBackToIt() {
+        StaffMember member = staffMember(1L, "EMP-001", "Chef");
+        PayrollRoleScale scale = new PayrollRoleScale();
+        scale.setStatus(PayrollScaleStatus.ACTIVE);
+        PayrollScaleRule ordinary = percentRule(PayrollActivityType.CREDIT_RECOVERY, "1");
+        PayrollScaleRule late = percentRule(PayrollActivityType.RM_LATE_RECOVERY, "2");
+        scale.addRule(ordinary);
+        scale.addRule(late);
+        LocalDate day = LocalDate.of(2026, 6, 10);
+        when(staffDirectoryService.getById(1L)).thenReturn(member);
+        when(scaleRepository.findApplicableScales(any(), any(), any())).thenReturn(List.of(scale));
+        when(dailyEarningRepository.findByStaffMemberIdAndBusinessDate(1L, day)).thenReturn(Optional.empty());
+        when(dailyEarningRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        var command = new DailyEarningsCalculator.ComputeDailyEarningCommand(1L, day, "chef", "SOURCES",
+                Map.of(PayrollActivityType.RM_LATE_RECOVERY, new BigDecimal("20000")), Map.of());
+
+        // 20 000 en retard à 2 % : 400, et non 600
+        assertEquals(new BigDecimal("400.00"),
+                dailyEarningsCalculator.computeForDay(command).getGrossVariable());
+
+        late.setRatePercent(BigDecimal.ZERO);
+        assertEquals(new BigDecimal("200.00"),
+                dailyEarningsCalculator.computeForDay(command).getGrossVariable());
+    }
+
+    private static PayrollScaleRule percentRule(PayrollActivityType type, String rate) {
+        PayrollScaleRule rule = new PayrollScaleRule();
+        rule.setActivityType(type);
+        rule.setCalcMode(PayrollCalcMode.PERCENTAGE);
+        rule.setRatePercent(new BigDecimal(rate));
+        rule.setMinThreshold(BigDecimal.ZERO);
+        return rule;
+    }
+
+    @Test
     void reversalLargerThanThePayIsCarriedToTheNextMonth() {
         StaffMember m = staffMember(1L, "EMP-001", "Jean Koffi");
         StaffContract c = fullMonthContract(1000);

@@ -67,6 +67,8 @@ class DailyEarningsVolumeServiceTest {
         when(saleVolumes.cashSales(any(), eq(day))).thenReturn(PayrollSaleVolumeApi.Volume.zero());
         when(saleVolumes.creditRecoveries(any(), eq(day))).thenReturn(PayrollSaleVolumeApi.Volume.zero());
         when(tontineVolumes.collections(any(), eq(day))).thenReturn(PayrollTontineVolumeApi.Volume.zero());
+        when(saleVolumes.recoveryManagerCollections(any(), eq(day), org.mockito.ArgumentMatchers.anyBoolean()))
+                .thenReturn(PayrollSaleVolumeApi.Volume.zero());
         PayrollDailyEarning saved = new PayrollDailyEarning();
         saved.setGrossVariable(new BigDecimal("2000.00"));
         when(calculator.computeForDay(any())).thenReturn(saved);
