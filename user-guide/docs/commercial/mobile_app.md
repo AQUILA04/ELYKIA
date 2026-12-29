@@ -165,6 +165,8 @@ Une fois la cliente enregistrée, vous pouvez lui remettre des articles à créd
 ### C. Droit à l'erreur (Corriger ou annuler une vente)
 Vous vous êtes trompé d'article ou de quantité ? Pas de panique :
 * Tant que la vente porte le badge **Local** (non synchronisée), ouvrez la vente et touchez **Modifier** pour corriger, ou touchez la corbeille rouge **Supprimer**.
+* En modifiant, chaque article déjà vendu garde son prix. Le **Stock disponible** affiché compte ce que vous avez sur vous, plus ce que cette vente contient déjà.
+* La correction n'est plus possible si la vente est déjà partie au serveur ou en cours d'envoi, ou si un recouvrement est enregistré dessus. L'application vous indique le motif.
 * En cas de suppression, la dette de la cliente est effacée et **les articles retournent automatiquement dans votre stock sur le téléphone** !
 
 ---

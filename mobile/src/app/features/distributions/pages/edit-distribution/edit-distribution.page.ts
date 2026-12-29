@@ -18,6 +18,8 @@ import * as DistributionActions from '../../../../store/distribution/distributio
 import { selectAvailableArticles, selectSelectedClient, selectArticleQuantities, selectDistributionTotalAmount } from '../../../../store/distribution/distribution.selectors';
 import { CanComponentDeactivate } from '../../../../core/guards/unsaved-changes.guard';
 import { LoggerService } from '../../../../core/services/logger.service';
+import { PendingDistributionService } from '../../../../core/services/pending-distribution.service';
+import { selectAuthUser } from '../../../../store/auth/auth.selectors';
 
 interface DistributionViewModel {
   client: Client | null;
@@ -62,7 +64,8 @@ export class EditDistributionPage implements OnInit, OnDestroy, CanComponentDeac
     private alertController: AlertController,
     private loadingController: LoadingController,
     private toastController: ToastController,
-    private log: LoggerService
+    private log: LoggerService,
+    private pendingDistributions: PendingDistributionService
   ) {
     this.distributionForm = this.fb.group({ advance: [0] });
   }
@@ -127,7 +130,11 @@ export class EditDistributionPage implements OnInit, OnDestroy, CanComponentDeac
 
 
 
-      this.store.dispatch(DistributionActions.loadAvailableArticles());
+      const username = (await firstValueFrom(this.store.select(selectAuthUser).pipe(take(1))))?.username ?? '';
+      const articles = await this.pendingDistributions.editableArticles(this.distributionId, username);
+      this.store.dispatch(DistributionActions.loadFirstPageAvailableArticlesSuccess({
+        articles, totalElements: articles.length, totalPages: 1
+      }));
 
       if (distribution.client) {
         this.store.dispatch(DistributionActions.setSelectedClient({ client: distribution.client }));
@@ -144,7 +151,7 @@ export class EditDistributionPage implements OnInit, OnDestroy, CanComponentDeac
       }, 100);
 
     } catch (error) {
-      this.presentErrorAlert('Erreur', 'Impossible de charger les données de la distribution.');
+      this.presentErrorAlert('Erreur', error instanceof Error ? error.message : 'Impossible de charger les données de la distribution.');
       this.router.navigate(['/tabs/distributions']);
     } finally {
       await loading.dismiss();
@@ -211,6 +218,10 @@ export class EditDistributionPage implements OnInit, OnDestroy, CanComponentDeac
       this.store.dispatch(DistributionActions.resetDistributionState());
       this.router.navigate(['/tabs/distributions']);
     });
+    this.actions$.pipe(
+      ofType(DistributionActions.updateDistributionFailure),
+      takeUntil(this.destroy$)
+    ).subscribe(({ error }) => this.presentErrorAlert('Modification refusée', error));
   }
 
   async openClientSelector() {

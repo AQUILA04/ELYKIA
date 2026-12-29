@@ -609,6 +609,17 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
 
+## Mobile — [3.15.51] — 2026-12-29
+
+### Fixed
+
+- Modifier une vente pas encore envoyée change aussi ce qui part au serveur ; avant, le serveur recevait la première saisie.
+- Supprimer une vente pas encore envoyée l’empêche de partir ; avant, elle était quand même créée sur le serveur.
+- La modification garde le prix enregistré de chaque article et contrôle la quantité sur votre stock commercial, plus sur le prix et la quantité du catalogue.
+- Une vente déjà envoyée, en cours d’envoi ou portant un recouvrement ne peut plus être modifiée ni supprimée, et le motif est affiché.
+- Après un rafraîchissement du stock, les ventes pas encore envoyées sont bien retirées du disponible et un article n’est plus compté deux fois.
+- Les demandes et retours de stock désignent les bons articles.
+
 ## Mobile — [3.15.50] — 2026-12-29
 
 ### Added
