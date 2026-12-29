@@ -45,3 +45,27 @@ export function estimateCommissionLikeServer(
   }
   return halfUp2(total);
 }
+
+export interface DayVolumes {
+  volumes: Record<string, number>;
+  counts: Record<string, number>;
+}
+
+/**
+ * Volumes du jour à estimer. Le serveur connaît aussi les opérations saisies ailleurs ; le
+ * téléphone connaît celles qui sont parties depuis la dernière lecture. Par activité, on
+ * retient le plus complet des deux : « serveur + non envoyé » ou « tout le téléphone ».
+ */
+export function combineDayVolumes(server: DayVolumes, unsynced: DayVolumes, local: DayVolumes): DayVolumes {
+  const activities = new Set([
+    ...Object.keys(server.volumes), ...Object.keys(unsynced.volumes), ...Object.keys(local.volumes),
+  ]);
+  const result: DayVolumes = { volumes: {}, counts: {} };
+  for (const activity of activities) {
+    result.volumes[activity] = Math.max(
+      (server.volumes[activity] ?? 0) + (unsynced.volumes[activity] ?? 0), local.volumes[activity] ?? 0);
+    result.counts[activity] = Math.max(
+      (server.counts[activity] ?? 0) + (unsynced.counts[activity] ?? 0), local.counts[activity] ?? 0);
+  }
+  return result;
+}

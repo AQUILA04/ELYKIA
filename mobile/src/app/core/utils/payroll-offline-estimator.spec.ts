@@ -1,4 +1,4 @@
-import { estimateCommissionLikeServer, halfUp2 } from './payroll-offline-estimator';
+import { combineDayVolumes, estimateCommissionLikeServer, halfUp2 } from './payroll-offline-estimator';
 
 describe('payroll offline estimator', () => {
   it('rounds HALF_UP like the server, not Math.round on binary floats alone', () => {
@@ -56,5 +56,16 @@ describe('payroll offline estimator', () => {
       }],
       { CREDIT_SALE: 9999 },
     )).toBe(0);
+  });
+
+  it('ajoute les opérations non envoyées au volume déjà connu du serveur', () => {
+    const day = combineDayVolumes(
+      { volumes: { CREDIT_RECOVERY: 40000 }, counts: { CREDIT_RECOVERY: 4 } },
+      { volumes: { CREDIT_RECOVERY: 20000 }, counts: { CREDIT_RECOVERY: 1 } },
+      { volumes: { CREDIT_RECOVERY: 30000 }, counts: { CREDIT_RECOVERY: 2 } },
+    );
+
+    expect(day.volumes['CREDIT_RECOVERY']).toBe(60000);
+    expect(day.counts['CREDIT_RECOVERY']).toBe(5);
   });
 });

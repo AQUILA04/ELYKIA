@@ -67,9 +67,20 @@ public class PayrollDeductionService {
     }
 
     @Transactional
-    public PayrollSalaryAdvance requestMyAdvance(String payrollMonth, BigDecimal amount, String reason) {
+    public PayrollSalaryAdvance requestMyAdvance(String payrollMonth, BigDecimal amount, String reason,
+                                                 String clientRequestId) {
         StaffMember me = staffDirectoryService.getMyProfile();
-        return createAdvanceInternal(me, payrollMonth, amount, reason);
+        String key = clientRequestId == null || clientRequestId.isBlank() ? null : clientRequestId.trim();
+        if (key != null) {
+            // Renvoi après une réponse perdue : la demande existe déjà, le plafond n'est pas recompté.
+            var existing = advanceRepository.findByStaffMemberIdAndClientRequestId(me.getId(), key);
+            if (existing.isPresent()) {
+                return existing.get();
+            }
+        }
+        PayrollSalaryAdvance advance = createAdvanceInternal(me, payrollMonth, amount, reason);
+        advance.setClientRequestId(key);
+        return advance;
     }
 
     private PayrollSalaryAdvance createAdvanceInternal(StaffMember member, String payrollMonth, BigDecimal amount, String reason) {

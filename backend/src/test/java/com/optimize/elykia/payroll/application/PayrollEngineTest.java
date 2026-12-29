@@ -132,7 +132,8 @@ class PayrollEngineTest {
                 runRepository, payslipRepository, paymentRepository, dailyEarningRepository,
                 adjustmentRepository, advanceRepository, loanInstallmentRepository, loanRepository,
                 deductionRepository, staffDirectoryService, debtService, userService, treasuryGateway, fixedClock,
-                monthReadiness, salaryExpense, scaleService);
+                monthReadiness, salaryExpense, scaleService,
+                org.mockito.Mockito.mock(DailyEarningsVolumeService.class));
         exitService = new StaffExitSettlementService(
                 exitSettlementRepository, staffDirectoryService, userService, treasuryGateway, fixedClock,
                 contractLifecycle, loanRepository, userRepository, assignmentRepository,
@@ -442,6 +443,22 @@ class PayrollEngineTest {
                 new PayrollDeductionService.DeductionCreateCommand(
                         1L, "2026-06", PayrollDeductionType.COMMERCIAL_DEBT, null, "Dette caisse", new BigDecimal("15000"), 77L));
         assertEquals(30, item.getPriorityOrder());
+    }
+
+    @Test
+    void replayedSelfServiceAdvanceReturnsTheSameOne() {
+        StaffMember m = new StaffMember();
+        m.setId(1L);
+        PayrollSalaryAdvance first = new PayrollSalaryAdvance();
+        first.setId(42L);
+        when(staffDirectoryService.getMyProfile()).thenReturn(m);
+        when(advanceRepository.findByStaffMemberIdAndClientRequestId(1L, "adv-cle")).thenReturn(Optional.of(first));
+
+        PayrollSalaryAdvance replay = deductionService.requestMyAdvance(
+                "2026-06", new BigDecimal("25000"), "Urgence", "adv-cle");
+
+        assertEquals(42L, replay.getId());
+        org.mockito.Mockito.verify(advanceRepository, org.mockito.Mockito.never()).save(any());
     }
 
     // ─── PayrollRunService ───────────────────────────────────────────────────

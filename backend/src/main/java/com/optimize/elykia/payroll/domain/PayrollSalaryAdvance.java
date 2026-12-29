@@ -58,4 +58,8 @@ public class PayrollSalaryAdvance extends BaseEntity<String> {
 
     @Column(name = "deducted_in_run_id")
     private Long deductedInRunId;
+
+    /** Clé d'idempotence fournie par le téléphone : un renvoi rend la même avance. */
+    @Column(name = "client_request_id", length = 120)
+    private String clientRequestId;
 }

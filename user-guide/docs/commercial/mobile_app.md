@@ -478,8 +478,8 @@ Ce montant correspond très exactement aux espèces physiques que le caissier va
 ### E. Ma rémunération et Mon dossier
 1. Ouvrez **Plus**, section **Personnel**, puis **Ma rémunération**. Vous pouvez aussi toucher **Ma rémunération** sur le tableau de bord.
 2. Après synchronisation, l'écran reprend le salaire de base, le variable du mois, le gain du jour et les bulletins des campagnes validées. Un jour clos s'affiche **Figé**.
-3. Hors ligne, si des ventes, mises ou collectes du jour ne sont pas encore parties, le gain du jour porte la mention **Estimation**.
-4. Touchez **Ouvrir** sur un bulletin pour enregistrer le PDF. Le code d'authenticité est celui du bulletin.
+3. Hors ligne, si des ventes, mises ou collectes du jour ne sont pas encore parties, le gain du jour porte la mention **Estimation**. L'estimation ajoute ces opérations à ce qui était déjà synchronisé.
+4. Touchez **Ouvrir** sur un bulletin pour enregistrer le PDF. Le code d'authenticité est celui du bulletin. Une **demande d'avance** saisie sans réseau reste sur le téléphone et part à la prochaine actualisation ; la ressaisir à l'identique n'en crée pas une seconde.
 5. **Mon dossier** montre votre identité et le contrat actif. Ces deux écrans se relisent ensuite sans réseau.
 
 ---

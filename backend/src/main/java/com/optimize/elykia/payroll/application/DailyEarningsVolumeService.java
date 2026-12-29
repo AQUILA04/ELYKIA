@@ -99,6 +99,28 @@ public class DailyEarningsVolumeService {
         return recompute(member, businessDate, username);
     }
 
+    /** Volume et nombre d'opérations d'une activité, y compris sous le seuil du barème. */
+    public record ActivityVolume(PayrollActivityType activityType, BigDecimal amount, int operationCount) {}
+
+    /** Volumes du jour connus du serveur : base de l'estimation hors ligne du téléphone. */
+    @Transactional(readOnly = true)
+    public List<ActivityVolume> volumesForDay(StaffMember member, LocalDate businessDate) {
+        Set<String> usernames = usernamesOf(member, businessDate);
+        String primary = primaryUsername(member, businessDate);
+        if (StringUtils.hasText(primary)) {
+            usernames.add(primary);
+        }
+        PayrollSaleVolumeApi.Volume creditSales = saleVolumes.creditSales(usernames, businessDate);
+        PayrollSaleVolumeApi.Volume cashSales = saleVolumes.cashSales(usernames, businessDate);
+        PayrollSaleVolumeApi.Volume recoveries = saleVolumes.creditRecoveries(usernames, businessDate);
+        PayrollTontineVolumeApi.Volume stakes = tontineVolumes.collections(usernames, businessDate);
+        return List.of(
+                new ActivityVolume(PayrollActivityType.CREDIT_SALE, creditSales.amount(), creditSales.operationCount()),
+                new ActivityVolume(PayrollActivityType.CASH_SALE, cashSales.amount(), cashSales.operationCount()),
+                new ActivityVolume(PayrollActivityType.CREDIT_RECOVERY, recoveries.amount(), recoveries.operationCount()),
+                new ActivityVolume(PayrollActivityType.TONTINE_COLLECTION, stakes.amount(), stakes.operationCount()));
+    }
+
     private PayrollDailyEarning recompute(StaffMember member, LocalDate businessDate, String commercialUsername) {
         Optional<PayrollDailyEarning> existing = dailyEarningRepository
                 .findByStaffMemberIdAndBusinessDate(member.getId(), businessDate);

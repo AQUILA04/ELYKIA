@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { DatabaseService } from '../services/database.service';
-import { estimateCommissionLikeServer } from '../utils/payroll-offline-estimator';
+import { DayVolumes, estimateCommissionLikeServer } from '../utils/payroll-offline-estimator';
 
 export interface PayrollSummaryCopy {
   commercialUsername: string;
@@ -10,6 +10,8 @@ export interface PayrollSummaryCopy {
   fullName?: string | null;
   baseSalary: number;
   variableEarningsMtd: number;
+  /** Volumes du jour connus du serveur à la dernière lecture (JSON {date, volumes, counts}). */
+  dayVolumes?: string | null;
   syncedAt?: string | null;
 }
 
@@ -110,8 +112,8 @@ export class PayrollMirrorRepository {
     try {
       await db.run(
         `INSERT OR REPLACE INTO payroll_remuneration_summary_copy
-         (commercialUsername, payrollMonth, staffMemberId, matricule, fullName, baseSalary, variableEarningsMtd, syncedAt)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+         (commercialUsername, payrollMonth, staffMemberId, matricule, fullName, baseSalary, variableEarningsMtd, dayVolumes, syncedAt)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           commercialUsername,
           summary.payrollMonth,
@@ -120,6 +122,7 @@ export class PayrollMirrorRepository {
           summary.fullName ?? null,
           summary.baseSalary,
           summary.variableEarningsMtd,
+          summary.dayVolumes ?? null,
           now,
         ],
       );
@@ -326,25 +329,35 @@ export class PayrollMirrorRepository {
     );
   }
 
-  async localUnsyncedVolumes(commercialUsername: string, businessDate: string): Promise<{
-    volumes: Record<string, number>;
-    counts: Record<string, number>;
+  async localUnsyncedVolumes(commercialUsername: string, businessDate: string): Promise<DayVolumes & {
     hasUnsynced: boolean;
   }> {
+    const found = await this.localVolumes(commercialUsername, businessDate, true);
+    const hasUnsynced = Object.values(found.counts).some(count => count > 0);
+    return { ...found, hasUnsynced };
+  }
+
+  /** Toutes les opérations du jour présentes sur le téléphone, parties ou non. */
+  async localDayVolumes(commercialUsername: string, businessDate: string): Promise<DayVolumes> {
+    return this.localVolumes(commercialUsername, businessDate, false);
+  }
+
+  private async localVolumes(commercialUsername: string, businessDate: string, unsyncedOnly: boolean): Promise<DayVolumes> {
+    const syncFilter = unsyncedOnly ? 'AND IFNULL(isSync, 0) = 0' : '';
     const db = this.requireDb();
     const credit = await db.query(
       `SELECT COALESCE(SUM(totalAmount), 0) AS amount, COUNT(*) AS cnt
        FROM distributions
        WHERE commercialId = ? AND substr(COALESCE(startDate, createdAt), 1, 10) = ?
          AND status IN ('VALIDATED', 'INPROGRESS', 'DELIVERED', 'ENDED', 'SETTLED')
-         AND IFNULL(isSync, 0) = 0`,
+         ${syncFilter}`,
       [commercialUsername, businessDate],
     );
     const recoveries = await db.query(
       `SELECT COALESCE(SUM(amount), 0) AS amount, COUNT(*) AS cnt
        FROM recoveries
        WHERE commercialId = ? AND substr(COALESCE(paymentDate, createdAt), 1, 10) = ?
-         AND IFNULL(isSync, 0) = 0`,
+         ${syncFilter}`,
       [commercialUsername, businessDate],
     );
     const tontine = await db.query(
@@ -352,7 +365,7 @@ export class PayrollMirrorRepository {
        FROM tontine_collections
        WHERE commercialUsername = ?
          AND substr(COALESCE(cotisationDate, collectionDate), 1, 10) = ?
-         AND IFNULL(isSync, 0) = 0`,
+         ${syncFilter}`,
       [commercialUsername, businessDate],
     );
     const creditRow = credit.values?.[0] ?? { amount: 0, cnt: 0 };
@@ -370,8 +383,7 @@ export class PayrollMirrorRepository {
       TONTINE_COLLECTION: Number(tontineRow.cnt) || 0,
       CASH_SALE: 0,
     };
-    const hasUnsynced = counts.CREDIT_SALE + counts.CREDIT_RECOVERY + counts.TONTINE_COLLECTION > 0;
-    return { volumes, counts, hasUnsynced };
+    return { volumes, counts };
   }
 
   /**

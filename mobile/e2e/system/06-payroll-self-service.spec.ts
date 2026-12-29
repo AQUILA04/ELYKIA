@@ -93,3 +93,20 @@ test.describe('Mobile payroll self-service @layer-3', () => {
     expect([401, 403]).toContain(auditPdf.status);
   });
 });
+
+test.describe('Mobile payroll — demande d’avance renvoyée @layer-3', () => {
+  test('deux envois avec la même clé ne créent qu’une avance', async () => {
+    const commercial = await signIn('COM020');
+    await ensureStaffProfile(commercial.token, commercial.id);
+    const body = JSON.stringify({ amount: 1000, reason: 'E2E renvoi', clientRequestId: `e2e-adv-${Date.now()}` });
+    const post = () => api('/api/v2/payroll/my-remuneration/advances', commercial.token, { method: 'POST', body });
+
+    const first = await post();
+    // Sans contrat actif avec salaire de base, le serveur refuse : rien à comparer.
+    test.skip(!first.ok, `Avance refusée par le jeu de données : ${first.text}`);
+    const replay = await post();
+
+    expect(replay.ok, replay.text).toBe(true);
+    expect(unwrap<{ id: number }>(replay.data).id).toBe(unwrap<{ id: number }>(first.data).id);
+  });
+});

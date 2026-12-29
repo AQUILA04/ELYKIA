@@ -122,7 +122,7 @@ export class DatabaseService {
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 61; // v61 : part de commission en attente de versement (V2-P1).
+    const targetVersion = 69; // v69 : volumes du jour du serveur pour l'estimation de la paie (G4).
     const dbVersion = currentVersion.version ?? 2;
 
     console.log('=== DATABASE VERSION CHECK ===');
@@ -735,6 +735,7 @@ export class DatabaseService {
             fullName TEXT,
             baseSalary REAL NOT NULL DEFAULT 0,
             variableEarningsMtd REAL NOT NULL DEFAULT 0,
+            dayVolumes TEXT,
             syncedAt TEXT,
             PRIMARY KEY (commercialUsername, payrollMonth)
         );
