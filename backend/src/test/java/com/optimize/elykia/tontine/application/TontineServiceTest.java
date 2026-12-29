@@ -1121,7 +1121,10 @@ class TontineServiceTest {
     void registerMember_refusesFreeStakeUnderHundredPerDay() {
         int year = LocalDate.now().getYear();
         TontineSession session = session(1L, year, TontineSessionStatus.ACTIVE);
-        Client client = enrollableClient("COM001", "TCOM07");
+        Client client = new Client();
+        client.setId(55L);
+        client.setCollector("COM001");
+        client.setTontineCollector("COM001");
         when(clientService.getById(55L)).thenReturn(client);
         when(tontineSessionRepository.findByYearAndKind(year, TontineSessionKind.ANNUAL)).thenReturn(Optional.of(session));
         when(tontineMemberRepository.findByTontineSession_IdAndClient_IdAndState(session.getId(), 55L, State.ENABLED))
