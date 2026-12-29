@@ -22,6 +22,17 @@ public class CustomerTontineContributionSummaryDto {
     private String sessionEndDate;
     private String sessionStatus;
     private String sessionName;
+    private String deliveryStatusLabel;
+    private Long packId;
+    private String packName;
+    private Double packPrice;
+    private Integer packProgressPercent;
+    private String packProgressStatus;
+    private String packProgressStatusLabel;
+    private Integer sessionMonthCount;
+    private Integer remainingSessionMonths;
+    private Integer progressPercent;
+    private String progressKind;
 
     public CustomerTontineContributionSummaryDto(
             Long memberId,
@@ -50,5 +61,25 @@ public class CustomerTontineContributionSummaryDto {
         this.sessionEndDate = sessionEndDate != null ? sessionEndDate.toString() : null;
         this.sessionStatus = sessionStatus != null ? sessionStatus.name() : null;
         this.sessionName = sessionName;
+        this.deliveryStatusLabel = deliveryStatus != null
+                ? com.optimize.elykia.customer.application.CustomerTontineLabels.deliveryStatus(deliveryStatus)
+                : null;
+    }
+
+    public void applyProgress(com.optimize.elykia.customer.web.dto.CustomerTontinePackProgressDto progress) {
+        if (progress == null) {
+            return;
+        }
+        this.deliveryStatusLabel = progress.getDeliveryStatusLabel();
+        this.packId = progress.getPackId();
+        this.packName = progress.getPackName();
+        this.packPrice = progress.getPackPrice();
+        this.packProgressPercent = progress.getPackProgressPercent();
+        this.packProgressStatus = progress.getPackProgressStatus();
+        this.packProgressStatusLabel = progress.getPackProgressStatusLabel();
+        this.sessionMonthCount = progress.getSessionMonthCount();
+        this.remainingSessionMonths = progress.getRemainingSessionMonths();
+        this.progressPercent = progress.getProgressPercent();
+        this.progressKind = progress.getProgressKind();
     }
 }

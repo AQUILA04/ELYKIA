@@ -16,6 +16,10 @@ import { LayoutService } from '../../shared/layout/layout.service';
 import { CustomerBrandingService } from '../../shared/services/customer-branding.service';
 import { CustomerCompanyPackService } from '../../shared/services/customer-company-pack.service';
 import { packCardImage } from '../../shared/utils/pack-card-image';
+import {
+  tontineDeliveryStatusLabel,
+  tontineGaugePercent,
+} from '../../shared/utils/tontine-progress.util';
 import { TontinesDesktopComponent } from './desktop/tontines-desktop.component';
 @Component({
   selector: 'app-tontines',
@@ -91,17 +95,7 @@ export class TontinesPage implements ViewWillEnter {
   }
 
   progressPercent(): number {
-    if (!this.session?.startDate || !this.session?.endDate) {
-      return 0;
-    }
-    const start = new Date(this.session.startDate).getTime();
-    const end = new Date(this.session.endDate).getTime();
-    const now = Date.now();
-    if (end <= start) {
-      return 0;
-    }
-    const pct = ((now - start) / (end - start)) * 100;
-    return Math.max(0, Math.min(100, Math.round(pct)));
+    return tontineGaugePercent(this.tontines[0]);
   }
 
   daysRemaining(): number | null {
@@ -139,12 +133,8 @@ export class TontinesPage implements ViewWillEnter {
     return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
   }
 
-  statusLabel(status: string): string {
-    if (status === 'SESSION_INPROGRESS') return 'Session active';
-    if (status === 'PENDING') return 'En attente livraison';
-    if (status === 'VALIDATED') return 'Livraison validée';
-    if (status === 'DELIVERED') return 'Livrée';
-    return status;
+  statusLabel(status: string, serverLabel?: string): string {
+    return tontineDeliveryStatusLabel(status, serverLabel);
   }
 
   packImage(name: string): string | null {

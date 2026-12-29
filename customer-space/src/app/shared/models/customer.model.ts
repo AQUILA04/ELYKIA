@@ -170,6 +170,17 @@ export interface CustomerTontineContributionSummary {
   sessionStartDate: string;
   sessionEndDate: string;
   sessionStatus: TontineSessionStatus;
+  deliveryStatusLabel?: string;
+  packId?: number;
+  packName?: string;
+  packPrice?: number;
+  packProgressPercent?: number;
+  packProgressStatus?: string;
+  packProgressStatusLabel?: string;
+  sessionMonthCount?: number;
+  remainingSessionMonths?: number;
+  progressPercent?: number;
+  progressKind?: 'PACK' | 'SESSION';
 }
 
 export interface CustomerTontineMonthlySummary {
@@ -216,6 +227,8 @@ export interface CustomerTontineSession {
   alreadyMember: boolean;
   memberId?: string;
   minDailyStake: number;
+  sessionMonthCount?: number;
+  remainingSessionMonths?: number;
 }
 
 export interface CustomerTontineInitialPaymentRequest {

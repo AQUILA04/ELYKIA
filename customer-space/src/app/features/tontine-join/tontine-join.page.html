@@ -125,6 +125,10 @@
         <p class="stake-recap" data-testid="e2e-tontine-stake-recap" *ngIf="dailyStake >= 100">
           Soit environ <strong>{{ monthlyEstimate | number:'1.0-0' }} FCFA</strong> par mois
         </p>
+        <p class="stake-recap" data-testid="e2e-tontine-join-remaining-months" *ngIf="remainingSessionMonths > 0">
+          Estimation sur {{ remainingSessionMonths }} mois :
+          <strong>{{ sessionEstimate | number:'1.0-0' }} FCFA</strong>
+        </p>
       </section>
 
       <p class="stake-recap" data-testid="e2e-tontine-join-request-hint">

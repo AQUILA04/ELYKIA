@@ -11,6 +11,7 @@ test.describe('Tontine customer flow', () => {
     await page.getByTestId('e2e-tontine-row-77').click();
 
     await expect(page.getByTestId('e2e-tontine-detail-page')).toBeVisible();
+    await expect(page.getByTestId('e2e-tontine-detail-progress-caption')).toContainText('4/11');
     await expect(page.getByTestId('e2e-tontine-carnet-pills')).toBeVisible();
     await expect(page.getByTestId('e2e-tontine-detail-pay-btn')).toBeVisible();
     await page.getByTestId('e2e-tontine-detail-timeline-btn').click();

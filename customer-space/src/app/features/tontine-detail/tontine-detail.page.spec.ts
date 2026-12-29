@@ -14,7 +14,16 @@ describe('TontineDetailPage', () => {
   beforeEach(async () => {
     api = {
       getTontineContributionById: jasmine.createSpy('getTontineContributionById').and.returnValue(
-        of({ memberId: '77', validatedMonths: 5, monthlySummaries: [] }),
+        of({
+          memberId: '77',
+          validatedMonths: 5,
+          sessionStartDate: '2026-01-01',
+          sessionEndDate: '2026-11-30',
+          sessionMonthCount: 11,
+          progressPercent: 45,
+          progressKind: 'SESSION',
+          monthlySummaries: [],
+        }),
       ),
     };
     await TestBed.configureTestingModule({
@@ -28,33 +37,38 @@ describe('TontineDetailPage', () => {
     fixture = TestBed.createComponent(TontineDetailPage);
   });
 
-  it('loads tontine detail and falls back to 10 months when booklet is empty', () => {
+  it('uses the real session length instead of a 10-month booklet', () => {
     fixture.detectChanges();
     expect(fixture.componentInstance.detail?.memberId).toBe('77');
-    expect(fixture.componentInstance.memberMonths).toBe(10);
-    expect(fixture.componentInstance.progressPercent()).toBe(50);
+    expect(fixture.componentInstance.memberMonths).toBe(11);
+    expect(fixture.componentInstance.progressPercent()).toBe(45);
   });
 
-  it('uses booklet row count for memberMonths and desktop progress', () => {
+  it('pack member gauge follows net over pack price, not elapsed months', () => {
     api.getTontineContributionById.and.returnValue(
       of({
         memberId: '77',
         validatedMonths: 3,
+        sessionStartDate: '2026-01-01',
+        sessionEndDate: '2026-11-30',
+        sessionMonthCount: 11,
+        progressKind: 'PACK',
+        packId: 9,
+        packName: 'Pack G9',
+        packPrice: 80_000,
+        availableContribution: 40_000,
+        packProgressPercent: 50,
+        progressPercent: 50,
         monthlySummaries: [
-          { month: 'Juin', year: 2026 },
-          { month: 'Juillet', year: 2026 },
-          { month: 'Août', year: 2026 },
-          { month: 'Septembre', year: 2026 },
-          { month: 'Octobre', year: 2026 },
-          { month: 'Novembre', year: 2026 },
-          { month: 'Décembre', year: 2026 },
+          { month: 'Janvier', year: 2026 },
+          { month: 'Février', year: 2026 },
         ],
       }),
     );
     fixture = TestBed.createComponent(TontineDetailPage);
     fixture.detectChanges();
-    expect(fixture.componentInstance.memberMonths).toBe(7);
-    expect(fixture.componentInstance.desktopProgressPercent()).toBe(43);
-    expect(fixture.componentInstance.progressPercent()).toBe(30);
+    expect(fixture.componentInstance.progressPercent()).toBe(50);
+    expect(fixture.componentInstance.desktopProgressPercent()).toBe(50);
+    expect(fixture.componentInstance.gaugeCaption()).toContain('50 % du pack');
   });
 });

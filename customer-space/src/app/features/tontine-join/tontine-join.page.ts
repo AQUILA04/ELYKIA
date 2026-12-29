@@ -22,6 +22,7 @@ import { MobileHeaderComponent } from '../../shared/layout/mobile-header/mobile-
 import { MobileMoneyRecipientsCardComponent } from '../../shared/components/mobile-money-recipients-card/mobile-money-recipients-card.component';
 import { PaymentProofPickerComponent } from '../../shared/components/payment-proof-picker/payment-proof-picker.component';
 import { PaymentCollectionComponent } from '../../shared/components/payment-collection/payment-collection.component';
+import { remainingSessionMonths as remainingMonthsUntil } from '../../shared/utils/tontine-progress.util';
 
 const STAKE_SHORTCUTS = [100, 200, 500, 1000];
 /** Numéro agence affiché si aucun destinataire Mixx/Moov n'est configuré. */
@@ -186,45 +187,19 @@ export class TontineJoinPage implements ViewWillEnter {
   }
 
   /**
-   * Mois restants jusqu'à la fin de session (même règle que le carnet mobile) :
-   * début = max(aujourd'hui, début de session), fin = fin de session, plafond 10.
+   * Mois restants jusqu'à la fin de session : durée réelle, sans plafond à 10.
+   * Le serveur calcule avec l'horloge Africa/Lome ; le repli local reprend la même règle.
    */
   get remainingSessionMonths(): number {
-    if (!this.session?.startDate || !this.session?.endDate) {
-      return 0;
+    if (typeof this.session?.remainingSessionMonths === 'number') {
+      return Math.max(0, this.session.remainingSessionMonths);
     }
-    const today = this.startOfLocalDay(new Date());
-    const sessionStart = this.parseLocalDate(this.session.startDate);
-    const sessionEnd = this.parseLocalDate(this.session.endDate);
-    if (!sessionStart || !sessionEnd) {
-      return 0;
-    }
-    const effectiveStart = today.getTime() > sessionStart.getTime() ? today : sessionStart;
-    if (effectiveStart.getTime() > sessionEnd.getTime()) {
-      return 0;
-    }
-    let months = (sessionEnd.getFullYear() - effectiveStart.getFullYear()) * 12
-      + (sessionEnd.getMonth() - effectiveStart.getMonth())
-      + 1;
-    return Math.max(0, Math.min(10, months));
+    return remainingMonthsUntil(this.session?.startDate, this.session?.endDate, new Date());
   }
 
   /** Estimation totale = mois restants × 31 × mise journalière. */
   get sessionEstimate(): number {
     return this.remainingSessionMonths * this.monthlyEstimate;
-  }
-
-  private parseLocalDate(iso: string): Date | null {
-    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
-    if (!match) {
-      const d = new Date(iso);
-      return Number.isNaN(d.getTime()) ? null : this.startOfLocalDay(d);
-    }
-    return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  }
-
-  private startOfLocalDay(d: Date): Date {
-    return new Date(d.getFullYear(), d.getMonth(), d.getDate());
   }
 
   /**

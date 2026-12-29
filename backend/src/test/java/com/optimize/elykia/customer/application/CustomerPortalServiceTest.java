@@ -169,6 +169,22 @@ class CustomerPortalServiceTest {
     }
 
     @Test
+    void getTontinePackProgress_refusesAnotherClientsMember() {
+        TontineMember member = new TontineMember();
+        member.setId(99L);
+        member.setState(State.ENABLED);
+        Client other = new Client();
+        other.setId(2L);
+        member.setClient(other);
+        when(tontineMemberRepository.findById(99L)).thenReturn(Optional.of(member));
+
+        CustomValidationException error = assertThrows(
+                CustomValidationException.class,
+                () -> service().getTontinePackProgress(99L));
+        assertEquals("Accès non autorisé à cette tontine.", error.getMessage());
+    }
+
+    @Test
     void joinTontineSession_withoutPayment_createsMembershipRequestNotMember() {
         int year = TODAY.getYear();
         stubJoinableSession(year);
@@ -351,6 +367,7 @@ class CustomerPortalServiceTest {
                 mock(CustomerAutomaticPaymentService.class),
                 mock(AdhesionService.class),
                 mock(CustomerAdhesionRequestService.class),
+                mock(CustomerTontineProgressService.class),
                 CLOCK);
     }
 

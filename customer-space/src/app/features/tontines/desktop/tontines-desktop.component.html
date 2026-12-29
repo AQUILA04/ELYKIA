@@ -80,7 +80,7 @@
       <a class="tontine-card-d" *ngFor="let t of tontines()" [routerLink]="['/tontines', t.memberId]" [attr.data-testid]="'e2e-tontine-row-' + t.memberId">
         <div class="tontine-card-d__top">
           <span>{{ t.sessionName || ('Session ' + t.sessionYear) }}</span>
-          <span class="elyk-chip elyk-chip--gold">{{ statusLabel()(t.deliveryStatus) }}</span>
+          <span class="elyk-chip elyk-chip--gold" data-testid="e2e-tontine-status">{{ statusLabel()(t.deliveryStatus, t.deliveryStatusLabel) }}</span>
         </div>
         <div class="tontine-card-d__amount">{{ t.totalContribution | number:'1.0-0' }} FCFA</div>
         <p class="desk-muted">Mise : {{ t.dailyStake | number:'1.0-0' }} FCFA/jour</p>

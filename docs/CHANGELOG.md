@@ -62,6 +62,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.57.1] — 2026-12-29
+
+### Added
+
+- L’espace client lit la progression tontine (`GET /api/customer/tontine/contributions/{id}/pack-progress` et champs sur les cotisations) : pour un pack, le pourcentage suit le net disponible sur le prix du pack ; en formule libre, les mois validés sur la durée réelle de session. Les mois restants d’une session du 1er janvier au 30 novembre comptent 11, sans plafond à 10. Aucun coût, aucune marge, aucune part société.
+
 ## Backend — [2.57.0] — 2026-12-29
 
 ### Added
@@ -300,6 +306,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
+
+## Frontend — [3.37.1] — 2026-12-29
+
+### Changed
+
+- Le guide Espace Client décrit la jauge pack ou session, le statut **Prête**, et l’estimation d’adhésion sur la durée réelle de session.
 
 ## Frontend — [3.37.0] — 2026-12-29
 
@@ -575,6 +587,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Corrigé
 - Le téléchargement des clients demande aussi les fiches inactives (`activeOnly=false`).
 - L'écran de synchronisation revérifie la caisse à l'entrée, et la réinitialisation de synchro conserve l'état de caisse.
+
+## Customer-space — [0.27.2] — 2026-12-29
+
+### Fixed
+
+- L’estimation d’adhésion compte les mois restants réels de la session, sans plafond à 10 mois.
+- La jauge tontine suit le pack (net / prix du pack) ou, en formule libre, les mois validés sur la durée de session, plus le seul temps écoulé.
+- Le statut `READY` s’affiche **Prête**, sur téléphone et sur ordinateur.
 
 ## Customer-space — [0.27.1] — 2026-12-29
 

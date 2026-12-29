@@ -25,6 +25,11 @@ test.describe('Layer 3 Customer-Space — Tontine Sessions, Packs & Client Isola
     for (const row of Array.isArray(rows) ? rows : []) {
       expect(row.societyShare, 'customer contribution must not expose societyShare').toBeUndefined();
       expect(row.societyShareAmount, 'customer contribution must not expose societyShareAmount').toBeUndefined();
+      expect(row.estimatedCost, 'customer contribution must not expose estimatedCost').toBeUndefined();
+      expect(row.estimatedMargin, 'customer contribution must not expose estimatedMargin').toBeUndefined();
+      if (row.deliveryStatus === 'READY') {
+        expect(row.deliveryStatusLabel).toBe('Prête');
+      }
     }
 
     const payOptsRes = await fetch(`${API_URL}/api/customer/payments/collection-options?amount=5000`, {

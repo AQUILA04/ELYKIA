@@ -97,7 +97,7 @@ describe('TontineJoinPage', () => {
     expect(fixture.componentInstance.monthlyEstimate).toBe(15500);
   });
 
-  it('estimates remaining months from today to session end, capped at 10', async () => {
+  it('estimates remaining months from today to session end, without a 10-month cap', async () => {
     jasmine.clock().install();
     try {
       jasmine.clock().mockDate(new Date(2026, 5, 15)); // 15 juin 2026
@@ -135,7 +135,7 @@ describe('TontineJoinPage', () => {
     }
   });
 
-  it('caps remaining months at 10 for a long session', async () => {
+  async function remainingMonthsOnNewYearDay(endDate: string): Promise<number> {
     jasmine.clock().install();
     try {
       jasmine.clock().mockDate(new Date(2026, 0, 1));
@@ -144,7 +144,7 @@ describe('TontineJoinPage', () => {
           available: true,
           year: 2026,
           startDate: '2026-01-01',
-          endDate: '2027-06-30',
+          endDate,
           status: 'ACTIVE',
           joinable: true,
           alreadyMember: false,
@@ -152,10 +152,21 @@ describe('TontineJoinPage', () => {
         }),
       );
       await enterPage();
-      expect(fixture.componentInstance.remainingSessionMonths).toBe(10);
+      fixture.componentInstance.selectShortcut(100);
+      return fixture.componentInstance.remainingSessionMonths;
     } finally {
       jasmine.clock().uninstall();
     }
+  }
+
+  it('counts the real remaining months of a long session', async () => {
+    expect(await remainingMonthsOnNewYearDay('2027-06-30')).toBe(18);
+  });
+
+  it('counts 11 months for a session from 1 January to 30 November', async () => {
+    const months = await remainingMonthsOnNewYearDay('2026-11-30');
+    expect(months).toBe(11);
+    expect(months * 31 * 100).toBe(34100);
   });
 
   it('prefers Mixx then Moov then fallback for deposit destination', async () => {

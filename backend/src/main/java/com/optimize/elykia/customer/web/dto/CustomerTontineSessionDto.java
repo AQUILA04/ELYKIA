@@ -18,4 +18,6 @@ public class CustomerTontineSessionDto {
     private boolean alreadyMember;
     private String memberId;
     private double minDailyStake;
+    private Integer sessionMonthCount;
+    private Integer remainingSessionMonths;
 }

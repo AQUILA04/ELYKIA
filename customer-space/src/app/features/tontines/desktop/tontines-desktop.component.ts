@@ -33,7 +33,7 @@ export class TontinesDesktopComponent {
   readonly daysRemaining = input<number | null>(null);
   readonly retry = output<void>();
   readonly formatFrDate = input<(iso?: string) => string>((s) => s || '—');
-  readonly statusLabel = input<(s: string) => string>((s) => s);
+  readonly statusLabel = input<(s: string, serverLabel?: string) => string>((s) => s);
 
   pageTitle(): string {
     const session = this.session();

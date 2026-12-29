@@ -129,6 +129,12 @@ public class CustomerApiController {
         return ResponseEntity.ok(customerPortalService.getTontineContribution(memberId));
     }
 
+    @GetMapping("/tontine/contributions/{memberId}/pack-progress")
+    public ResponseEntity<com.optimize.elykia.customer.web.dto.CustomerTontinePackProgressDto> getTontinePackProgress(
+            @PathVariable Long memberId) {
+        return ResponseEntity.ok(customerPortalService.getTontinePackProgress(memberId));
+    }
+
     @GetMapping("/tontine/contributions/{memberId}/payments")
     public ResponseEntity<CustomerTontinePaymentPageDto> getTontineContributionPayments(
             @PathVariable Long memberId,

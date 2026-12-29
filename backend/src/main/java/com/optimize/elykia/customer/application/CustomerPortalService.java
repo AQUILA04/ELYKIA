@@ -138,6 +138,7 @@ public class CustomerPortalService {
     private final CustomerAutomaticPaymentService customerAutomaticPaymentService;
     private final AdhesionService adhesionService;
     private final CustomerAdhesionRequestService customerAdhesionRequestService;
+    private final CustomerTontineProgressService customerTontineProgressService;
     private final java.time.Clock clock;
 
     private com.optimize.elykia.tontine.application.TontinePackCatalogService packCatalogService;
@@ -254,9 +255,28 @@ public class CustomerPortalService {
 
     public List<CustomerTontineContributionSummaryDto> getTontineContributions() {
         Client client = requireConsultableClient();
-        return customerTontineQueryRepository.findCustomerContributionSummariesByClientId(
-                client.getId(),
-                com.optimize.common.entities.enums.State.ENABLED);
+        List<CustomerTontineContributionSummaryDto> summaries =
+                customerTontineQueryRepository.findCustomerContributionSummariesByClientId(
+                        client.getId(),
+                        com.optimize.common.entities.enums.State.ENABLED);
+        Map<Long, TontineMember> membersById = tontineMemberRepository
+                .findByClient_IdAndStateOrderByRegistrationDateDesc(
+                        client.getId(), com.optimize.common.entities.enums.State.ENABLED)
+                .stream()
+                .collect(Collectors.toMap(TontineMember::getId, member -> member, (left, right) -> left));
+        for (CustomerTontineContributionSummaryDto summary : summaries) {
+            if (summary.getMemberId() == null) {
+                continue;
+            }
+            TontineMember member = membersById.get(Long.valueOf(summary.getMemberId()));
+            customerTontineProgressService.enrich(summary, member);
+        }
+        return summaries;
+    }
+
+    public com.optimize.elykia.customer.web.dto.CustomerTontinePackProgressDto getTontinePackProgress(Long memberId) {
+        TontineMember member = requireOwnedTontineMember(memberId);
+        return customerTontineProgressService.progressFor(member);
     }
 
     /**
@@ -335,6 +355,8 @@ public class CustomerPortalService {
                 .alreadyMember(alreadyMember)
                 .memberId(alreadyMember ? String.valueOf(memberOpt.get().getId()) : null)
                 .minDailyStake(TONTINE_MIN_DAILY_STAKE)
+                .sessionMonthCount(customerTontineProgressService.sessionMonthCount(session))
+                .remainingSessionMonths(customerTontineProgressService.remainingSessionMonths(session))
                 .build();
     }
 
@@ -387,7 +409,7 @@ public class CustomerPortalService {
     public CustomerTontineContributionDetailDto getTontineContribution(Long memberId) {
         TontineMember member = requireOwnedTontineMember(memberId);
         List<CustomerTontineMonthlySummaryDto> monthlySummaries = buildMonthlySummaries(member);
-        return CustomerTontineContributionDetailDto.builder()
+        CustomerTontineContributionDetailDto detail = CustomerTontineContributionDetailDto.builder()
                 .memberId(String.valueOf(member.getId()))
                 .sessionYear(member.getTontineSession() != null ? member.getTontineSession().getYear() : null)
                 .sessionName(member.getTontineSession() != null ? member.getTontineSession().getName() : null)
@@ -409,6 +431,8 @@ public class CustomerPortalService {
                         : null)
                 .monthlySummaries(monthlySummaries)
                 .build();
+        customerTontineProgressService.enrich(detail, member);
+        return detail;
     }
 
     public CustomerTontinePaymentPageDto getTontinePayments(Long memberId, int page, int size) {

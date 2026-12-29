@@ -9,6 +9,7 @@ import {
 import { CompanyPackCard, CompanyPackSlide, CustomerCompanyPackService } from '../../../shared/services/customer-company-pack.service';
 import { MobileHeaderComponent } from '../../../shared/layout/mobile-header/mobile-header.component';
 import { CustomerTabBarComponent } from '../../../shared/layout/customer-tab-bar/customer-tab-bar.component';
+import { tontineGaugePercent } from '../../../shared/utils/tontine-progress.util';
 
 @Component({
   selector: 'app-home-mobile',
@@ -64,15 +65,6 @@ export class HomeMobileComponent {
   }
 
   tontineProgress(): number {
-    const member = this.tontine();
-    if (!member?.sessionStartDate || !member?.sessionEndDate) {
-      return 0;
-    }
-    const start = new Date(member.sessionStartDate).getTime();
-    const end = new Date(member.sessionEndDate).getTime();
-    if (end <= start) {
-      return 0;
-    }
-    return Math.max(0, Math.min(100, Math.round(((Date.now() - start) / (end - start)) * 100)));
+    return tontineGaugePercent(this.tontine());
   }
 }

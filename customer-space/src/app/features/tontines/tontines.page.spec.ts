@@ -88,6 +88,40 @@ describe('TontinesPage', () => {
     expect(el.querySelector('[data-testid="e2e-tontine-row-1"]')).toBeTruthy();
   });
 
+  it('shows READY as Prête and uses pack progress rather than calendar time', () => {
+    api.getCurrentTontineSession.and.returnValue(
+      of({
+        available: true,
+        year: 2026,
+        startDate: '2026-01-01',
+        endDate: '2026-11-30',
+        status: 'ACTIVE',
+        joinable: false,
+        alreadyMember: true,
+        memberId: '1',
+        minDailyStake: 100,
+      }),
+    );
+    api.getTontineContributions.and.returnValue(
+      of([{
+        memberId: '1',
+        sessionYear: 2026,
+        deliveryStatus: 'READY',
+        sessionStartDate: '2026-01-01',
+        sessionEndDate: '2026-11-30',
+        progressKind: 'PACK',
+        progressPercent: 50,
+        packProgressPercent: 50,
+      }]),
+    );
+    fixture.componentInstance.ionViewWillEnter();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.statusLabel('READY')).toBe('Prête');
+    expect(fixture.componentInstance.progressPercent()).toBe(50);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="e2e-tontine-progress-percent"]')?.textContent).toContain('50');
+  });
+
   it('reloads session and contributions on ionViewWillEnter', () => {
     fixture.componentInstance.ionViewWillEnter();
     fixture.detectChanges();
