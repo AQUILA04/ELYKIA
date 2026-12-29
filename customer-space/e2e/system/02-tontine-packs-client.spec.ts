@@ -20,6 +20,12 @@ test.describe('Layer 3 Customer-Space — Tontine Sessions, Packs & Client Isola
       headers: { Authorization: `Bearer ${token}` },
     });
     expect(contribRes.ok, `customer tontine contributions failed: ${contribRes.status}`).toBe(true);
+    const contributions = await contribRes.json();
+    const rows = Array.isArray(contributions?.data) ? contributions.data : contributions;
+    for (const row of Array.isArray(rows) ? rows : []) {
+      expect(row.societyShare, 'customer contribution must not expose societyShare').toBeUndefined();
+      expect(row.societyShareAmount, 'customer contribution must not expose societyShareAmount').toBeUndefined();
+    }
 
     const payOptsRes = await fetch(`${API_URL}/api/customer/payments/collection-options?amount=5000`, {
       headers: { Authorization: `Bearer ${token}` },

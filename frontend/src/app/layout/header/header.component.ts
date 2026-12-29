@@ -1,5 +1,6 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatBadgeModule } from '@angular/material/badge';
@@ -37,6 +38,9 @@ export class HeaderComponent implements OnInit, OnDestroy {
   notificationGroups: AppNotificationGroup[] = [];
   notificationsLoading = false;
   quickSearchQuery = '';
+  agencies: Array<{ id: number; name?: string; code?: string }> = [];
+  selectedAgencyId = '';
+  showAgencySelector = false;
   private pollSub?: Subscription;
 
   constructor(private router: Router,
@@ -49,7 +53,8 @@ export class HeaderComponent implements OnInit, OnDestroy {
     private userService: UserService,
     private appNotificationService: AppNotificationService,
     private pendingOpsToastService: PendingOpsToastService,
-    public readonly nav: NavigationService
+    public readonly nav: NavigationService,
+    private http: HttpClient
   ) {
   }
 
@@ -90,6 +95,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.username = this.authService.getUsername();
+    this.loadAgencySelector();
     this.refreshElykiaAiVisibility();
     this.featureFlagService.flags$.subscribe(() => this.refreshElykiaAiVisibility());
 
@@ -196,6 +202,41 @@ export class HeaderComponent implements OnInit, OnDestroy {
       default:
         return 'Notification';
     }
+  }
+
+  onAgencyChange(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    if (!value) {
+      return;
+    }
+    this.selectedAgencyId = value;
+    this.tokenStorage.saveAgencyId(value);
+  }
+
+  private loadAgencySelector(): void {
+    this.showAgencySelector =
+      this.userService.hasProfile(UserProfile.GESTIONNAIRE)
+      || this.userService.hasProfile(UserProfile.ADMIN)
+      || this.userService.hasProfile(UserProfile.SUPER_ADMIN)
+      || this.userService.hasProfile(UserProfile.STOREKEEPER_MANAGER);
+    this.selectedAgencyId = this.tokenStorage.getAgencyId() ?? '';
+    if (!this.showAgencySelector) {
+      return;
+    }
+    this.http.get<{ data?: Array<{ id: number; name?: string; code?: string }> }>(
+      `${environment.apiUrl}/api/v1/agencies/all`
+    ).subscribe({
+      next: (response) => {
+        this.agencies = response?.data ?? [];
+        if (!this.selectedAgencyId && this.agencies.length === 1) {
+          this.selectedAgencyId = String(this.agencies[0].id);
+          this.tokenStorage.saveAgencyId(this.selectedAgencyId);
+        }
+      },
+      error: () => {
+        this.agencies = [];
+      }
+    });
   }
 
   confirmLogout(): void {

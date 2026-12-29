@@ -560,9 +560,10 @@ public class CreditSaleService {
                 agencyId = details.getAgencyId();
             }
         }
-        if (agencyId != null) {
-            credit.setAgencyId(agencyId);
+        if (agencyId == null && credit.getClient() != null) {
+            agencyId = credit.getClient().getAgencyId();
         }
+        credit.setAgencyId(com.optimize.common.securities.security.agency.AgencyWriteAccess.requireAgency(agencyId));
     }
 
     private void markPurposeInProgress(Long clientId, CreditPurpose purpose) {

@@ -83,6 +83,7 @@ class CustomerPortalServiceTest {
     @Mock private TontineCollectionRepository tontineCollectionRepository;
     @Mock private TontineSessionRepository tontineSessionRepository;
     @Mock private TontineService tontineService;
+    @Mock private com.optimize.elykia.tontine.application.TontineMembershipRequestService membershipRequestService;
     @Mock private CommercialMobileMoneyConfigService commercialMobileMoneyConfigService;
     @Mock private AppNotificationFacade appNotificationService;
     @Mock private com.optimize.elykia.customer.infrastructure.persistence.CustomerTontineMmSubmissionRepository tontineMmSubmissionRepository;
@@ -168,41 +169,35 @@ class CustomerPortalServiceTest {
     }
 
     @Test
-    void joinTontineSession_withoutPayment_registersWithCustomerSpaceSource() {
+    void joinTontineSession_withoutPayment_createsMembershipRequestNotMember() {
         int year = TODAY.getYear();
         stubJoinableSession(year);
-        when(tontineService.registerMember(any(TontineMemberDto.class), eq(TontineMemberRegistrationSource.CUSTOMER_SPACE)))
-                .thenReturn(memberResp(99L));
+        com.optimize.elykia.tontine.domain.TontineMembershipRequest pending =
+                new com.optimize.elykia.tontine.domain.TontineMembershipRequest();
+        pending.setId(55L);
+        pending.setStatus(com.optimize.elykia.tontine.domain.TontineRequestStatus.PENDING);
+        when(membershipRequestService.submit(
+                eq(1L), eq(10L), eq(TontineMemberFrequency.DAILY), any(), eq(null), eq(null)))
+                .thenReturn(pending);
 
         CustomerTontineJoinRequest request = new CustomerTontineJoinRequest();
         request.setDailyStake(200.0);
 
         CustomerTontineJoinResponse response = service().joinTontineSession(request);
 
-        assertEquals("99", response.getMemberId());
+        assertEquals("55", response.getRequestId());
+        assertEquals("PENDING", response.getRequestStatus());
+        assertNull(response.getMemberId());
         assertEquals(year, response.getSessionYear());
         assertEquals(200.0, response.getDailyStake());
-        assertNull(response.getInitialPaymentStatus());
-
-        ArgumentCaptor<TontineMemberDto> dtoCaptor = ArgumentCaptor.forClass(TontineMemberDto.class);
-        verify(tontineService).registerMember(dtoCaptor.capture(), eq(TontineMemberRegistrationSource.CUSTOMER_SPACE));
-        assertEquals(1L, dtoCaptor.getValue().getClientId());
-        assertEquals(TontineMemberFrequency.DAILY, dtoCaptor.getValue().getFrequency());
-        assertEquals(200.0, dtoCaptor.getValue().getAmount());
+        verify(tontineService, never()).registerMember(any(TontineMemberDto.class), any());
         verify(tontineMmSubmissionRepository, never()).save(any());
     }
 
     @Test
-    void joinTontineSession_withPayment_createsInitieSubmissionAndNotification() {
+    void joinTontineSession_withPayment_isRefusedUntilRequestAccepted() {
         int year = TODAY.getYear();
         stubJoinableSession(year);
-        when(tontineService.registerMember(any(TontineMemberDto.class), eq(TontineMemberRegistrationSource.CUSTOMER_SPACE)))
-                .thenReturn(memberResp(77L));
-        when(tontineMmSubmissionRepository.save(any(CustomerTontineMmSubmission.class))).thenAnswer(inv -> {
-            CustomerTontineMmSubmission sub = inv.getArgument(0);
-            sub.setId(5L);
-            return sub;
-        });
 
         CustomerTontineInitialPaymentRequest payment = new CustomerTontineInitialPaymentRequest();
         payment.setMobileMoneyPhone("90112233");
@@ -212,17 +207,12 @@ class CustomerPortalServiceTest {
         request.setDailyStake(500.0);
         request.setInitialPayment(payment);
 
-        CustomerTontineJoinResponse response = service().joinTontineSession(request);
-
-        assertEquals("INITIE", response.getInitialPaymentStatus());
-        ArgumentCaptor<CustomerTontineMmSubmission> subCaptor = ArgumentCaptor.forClass(CustomerTontineMmSubmission.class);
-        verify(tontineMmSubmissionRepository).save(subCaptor.capture());
-        CustomerTontineMmSubmission saved = subCaptor.getValue();
-        assertEquals(77L, saved.getTontineMemberId());
-        assertEquals(500.0, saved.getExpectedAmount());
-        assertEquals(CustomerSubmissionStatus.INITIE, saved.getStatus());
-        verify(appNotificationService).createTontinePaymentDeclaration(
-                any(com.optimize.elykia.notification.api.TontinePaymentDeclarationNotificationCommand.class));
+        CustomValidationException ex = assertThrows(CustomValidationException.class,
+                () -> service().joinTontineSession(request));
+        assertTrue(ex.getMessage().contains("après acceptation"));
+        verify(membershipRequestService, never()).submit(any(), any(), any(), any(), any(), any());
+        verify(tontineService, never()).registerMember(any(TontineMemberDto.class), any());
+        verify(tontineMmSubmissionRepository, never()).save(any());
     }
 
     @Test
@@ -350,6 +340,7 @@ class CustomerPortalServiceTest {
                 mock(com.optimize.elykia.customer.infrastructure.persistence.CustomerTontineQueryRepository.class),
                 tontineSessionRepository,
                 tontineService,
+                membershipRequestService,
                 commercialMobileMoneyConfigService,
                 appNotificationService,
                 tontineMmSubmissionRepository,

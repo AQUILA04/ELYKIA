@@ -255,10 +255,10 @@ export async function mockCustomerApi(page: Page): Promise<void> {
 
     if (url.endsWith('/tontine/join') && method === 'POST') {
       await route.fulfill(jsonResponse({
-        memberId: '88',
+        requestId: '88',
+        requestStatus: 'PENDING',
         sessionYear: 2026,
         dailyStake: 200,
-        initialPaymentStatus: null,
       }, 201));
       return;
     }
@@ -280,7 +280,6 @@ export async function mockCustomerApi(page: Page): Promise<void> {
         amount: 500,
         collectionDate: '2026-09-17T10:00:00',
         deliveryCollection: false,
-        societyShareAmount: 0,
         status: 'INITIE',
       }, 201));
       return;

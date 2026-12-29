@@ -39,6 +39,12 @@ export class AuthInterceptor implements HttpInterceptor {
         headers: req.headers.set('Authorization', `Bearer ${token}`)
       });
     }
+    const agencyId = this.tokenStorage.getAgencyId();
+    if (agencyId && !isPublicAuthUrl && !authReq.headers.has('X-Agency-Id')) {
+      authReq = authReq.clone({
+        headers: authReq.headers.set('X-Agency-Id', agencyId)
+      });
+    }
 
     return next.handle(authReq).pipe(
       catchError((error: HttpErrorResponse) => {

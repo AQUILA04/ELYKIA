@@ -12,6 +12,11 @@ const gestionnaireState = path.resolve(__dirname, '../../.auth/gestionnaire.json
 test.describe('Layer 0 — Organization & Staff @layer-0', () => {
   test.use({ storageState: adminState });
 
+  test('working agency selector is present for an administrator', async ({ page }) => {
+    await page.goto('/home');
+    await expect(page.getByTestId('e2e-agency-selector')).toBeVisible();
+  });
+
   const invariants = new InvariantAsserter();
   const seeder = new ScenarioSeeder();
 

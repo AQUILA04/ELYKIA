@@ -14,7 +14,6 @@ public class CustomerTontineContributionSummaryDto {
     private String deliveryStatus;
     private Double dailyStake;
     private Double totalContribution;
-    private Double societyShare;
     private Double availableContribution;
     private Integer validatedMonths;
     private Integer currentMonthDays;
@@ -30,7 +29,6 @@ public class CustomerTontineContributionSummaryDto {
             TontineMemberDeliveryStatus deliveryStatus,
             Double dailyStake,
             Double totalContribution,
-            Double societyShare,
             Double availableContribution,
             Integer validatedMonths,
             Integer currentMonthDays,
@@ -44,7 +42,6 @@ public class CustomerTontineContributionSummaryDto {
         this.deliveryStatus = deliveryStatus != null ? deliveryStatus.name() : null;
         this.dailyStake = dailyStake;
         this.totalContribution = totalContribution;
-        this.societyShare = societyShare;
         this.availableContribution = availableContribution;
         this.validatedMonths = validatedMonths;
         this.currentMonthDays = currentMonthDays;

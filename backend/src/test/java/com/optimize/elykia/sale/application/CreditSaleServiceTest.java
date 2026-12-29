@@ -217,6 +217,7 @@ class CreditSaleServiceTest {
         client.setLastname("Agbo");
         client.setClientType(ClientType.CLIENT);
         client.setCollector("COM001");
+        client.setAgencyId(1L);
         return client;
     }
 }

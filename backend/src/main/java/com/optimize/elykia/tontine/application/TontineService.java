@@ -435,7 +435,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
             throw new CustomValidationException(
                     "La session « " + activeSession.getName() + " » n'accepte plus d'inscription.");
         }
-        if (activeSession.getEndDate() != null && LocalDate.now().isAfter(activeSession.getEndDate())) {
+        if (activeSession.getEndDate() != null && LocalDate.now(clock).isAfter(activeSession.getEndDate())) {
             throw new CustomValidationException(
                     "La session « " + activeSession.getName() + " » est terminée.");
         }

@@ -79,6 +79,17 @@ public class TontineMembershipRequestService {
             TontineMemberFrequency frequency,
             BigDecimal proposedAmount,
             String notes) {
+        return submit(clientId, sessionId, frequency, proposedAmount, notes, null);
+    }
+
+    @Transactional
+    public TontineMembershipRequest submit(
+            Long clientId,
+            Long sessionId,
+            TontineMemberFrequency frequency,
+            BigDecimal proposedAmount,
+            String notes,
+            Long tontinePackId) {
         if (clientId == null) {
             throw new CustomValidationException("Client obligatoire.");
         }
@@ -106,7 +117,8 @@ public class TontineMembershipRequestService {
         }
 
         TontineMembershipRequest request = new TontineMembershipRequest();
-        request.setAgencyId(session.getAgencyId() != null ? session.getAgencyId() : client.getAgencyId());
+        Long agencyId = session.getAgencyId() != null ? session.getAgencyId() : client.getAgencyId();
+        request.setAgencyId(com.optimize.common.securities.security.agency.AgencyWriteAccess.requireAgency(agencyId));
         request.setClientId(client.getId());
         request.setTontineSessionId(session.getId());
         request.setFrequency(frequency != null ? frequency : TontineMemberFrequency.DAILY);
@@ -114,6 +126,7 @@ public class TontineMembershipRequestService {
         request.setNotes(StringUtils.hasText(notes) ? notes.trim() : null);
         request.setStatus(TontineRequestStatus.PENDING);
         request.setRequestedAt(LocalDateTime.now(clock));
+        request.setTontinePackId(tontinePackId);
         return requestRepository.save(request);
     }
 
@@ -150,6 +163,7 @@ public class TontineMembershipRequestService {
             memberDto.setFrequency(request.getFrequency());
             memberDto.setAmount(TontineMoney.toDouble(request.getProposedAmount()));
             memberDto.setNotes(request.getNotes());
+            memberDto.setTontinePackId(request.getTontinePackId());
 
             TontineMemberRespDto created = tontineService.registerMember(
                     memberDto, TontineMemberRegistrationSource.CUSTOMER_SPACE);

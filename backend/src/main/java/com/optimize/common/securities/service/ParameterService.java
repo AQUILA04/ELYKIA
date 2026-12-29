@@ -16,16 +16,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 public class ParameterService {
-
-    private static final Set<String> SOCIETY_SHARE_VERSIONS = Set.of(
-            TontineParameterConstant.SOCIETY_SHARE_VERSION_V1,
-            TontineParameterConstant.SOCIETY_SHARE_VERSION_V2,
-            TontineParameterConstant.SOCIETY_SHARE_VERSION_V3);
 
     private final ParameterRepository parameterRepository;
     private final ApplicationEventPublisher eventPublisher;
@@ -111,9 +105,9 @@ public class ParameterService {
             return;
         }
         String normalized = value.trim().toUpperCase();
-        if (!SOCIETY_SHARE_VERSIONS.contains(normalized)) {
+        if (!TontineParameterConstant.SOCIETY_SHARE_VERSION_V3.equals(normalized)) {
             throw new CustomValidationException(
-                    "La valeur de TONTINE_SOCIETY_SHARE_VERSION doit être V1, V2 ou V3.");
+                    "La part société tontine est calculée uniquement en V3.");
         }
     }
 

@@ -906,12 +906,12 @@ public class ClientService extends GenericService<Client, Long> {
     }
 
     public Page<Client> getByOperator(String username, Pageable pageable) {
-        return getRepository().findByCollectorAndCreditInProgressIsTrueAndStateOrderByQuarterAsc(username,
+        return getRepository().findByCreditCommercialUsernameAndCreditInProgressIsTrueAndStateOrderByQuarterAsc(username,
                 State.ENABLED, pageable);
     }
 
     public List<Client> getByCollector(String username) {
-        return getRepository().findByCollectorAndCreditInProgressIsTrueAndStateOrderByQuarterAsc(username,
+        return getRepository().findByCreditCommercialUsernameAndCreditInProgressIsTrueAndStateOrderByQuarterAsc(username,
                 State.ENABLED);
     }
 

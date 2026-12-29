@@ -127,7 +127,7 @@
         </p>
       </section>
 
-      <section class="join-card elyk-animate" data-testid="e2e-tontine-join-payment">
+      <section class="join-card elyk-animate" data-testid="e2e-tontine-join-payment" *ngIf="false">
         <div class="payment-toggle">
           <div>
             <h2>Premier paiement (facultatif)</h2>
@@ -216,10 +216,11 @@
       <div class="success-icon" aria-hidden="true">
         <ion-icon name="checkmark-circle-outline"></ion-icon>
       </div>
-      <h2>Bienvenue dans la tontine {{ success.sessionYear }}</h2>
+      <h2>Demande envoyée pour la tontine {{ success.sessionYear }}</h2>
       <p>
-        Votre inscription est confirmée avec une mise de
+        Votre demande d’adhésion est en attente de validation, avec une mise de
         <strong>{{ success.dailyStake | number:'1.0-0' }} FCFA</strong> par jour.
+        Le premier versement se fait après acceptation.
       </p>
       <p *ngIf="success.initialPaymentStatus === 'INITIE'" class="payment-pending">
         Votre premier paiement est en cours de vérification.
@@ -231,7 +232,7 @@
         Votre premier paiement est enregistré.
       </p>
       <ion-button expand="block" class="elyk-btn-gold" data-testid="e2e-tontine-join-see" (click)="goToTontine()">
-        Voir ma tontine
+        Voir mes tontines
       </ion-button>
       <ion-button expand="block" fill="outline" class="elyk-btn-outline" data-testid="e2e-tontine-join-home" (click)="goHome()">
         Accueil

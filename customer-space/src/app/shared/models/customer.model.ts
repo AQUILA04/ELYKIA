@@ -163,7 +163,6 @@ export interface CustomerTontineContributionSummary {
   deliveryStatus: TontineDeliveryStatus;
   dailyStake: number;
   totalContribution: number;
-  societyShare: number;
   availableContribution: number;
   validatedMonths: number;
   currentMonthDays: number;
@@ -193,7 +192,6 @@ export interface CustomerTontinePayment {
   amount: number;
   collectionDate: string;
   deliveryCollection: boolean;
-  societyShareAmount: number;
   status: RecoveryStatus | 'VALIDE';
 }
 
@@ -300,7 +298,9 @@ export interface AutomaticPaymentResult {
 }
 
 export interface CustomerTontineJoinResponse {
-  memberId: string;
+  memberId?: string | null;
+  requestId?: string | null;
+  requestStatus?: string | null;
   sessionYear: number;
   dailyStake: number;
   initialPaymentStatus?: string | null;

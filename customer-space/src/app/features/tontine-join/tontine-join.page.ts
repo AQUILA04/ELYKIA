@@ -322,17 +322,6 @@ export class TontineJoinPage implements ViewWillEnter {
       if (this.selectedPackId != null) {
         payload.tontinePackId = this.selectedPackId;
       }
-      if (this.includeInitialPayment && !this.showManualPayment && this.automaticSelection) {
-        payload.automaticInitialPayment = this.automaticSelection;
-      } else if (this.includeInitialPayment) {
-        payload.initialPayment = {
-          mobileMoneyPhone: this.paymentForm.value.mobileMoneyPhone,
-          mobileMoneyAmount: this.paymentForm.value.mobileMoneyAmount,
-          mobileMoneyReference: this.paymentForm.value.mobileMoneyReference,
-          notes: this.paymentForm.value.notes || undefined,
-          paymentProofId: this.paymentForm.value.paymentProofId,
-        };
-      }
       this.success = await firstValueFrom(this.api.joinTontineSession(payload));
       this.journal.track('TONTINE_JOIN', 'BUSINESS', {
         dailyStake: this.dailyStake,
@@ -346,10 +335,11 @@ export class TontineJoinPage implements ViewWillEnter {
   }
 
   goToTontine(): void {
-    if (!this.success?.memberId) {
+    if (this.success?.memberId) {
+      void this.router.navigate(['/tontines', this.success.memberId]);
       return;
     }
-    void this.router.navigate(['/tontines', this.success.memberId]);
+    void this.router.navigate(['/tontines']);
   }
 
   goHome(): void {
