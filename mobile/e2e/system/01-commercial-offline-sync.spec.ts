@@ -38,10 +38,24 @@ function unwrapList<T>(payload: unknown): T[] {
   return [];
 }
 
+/** Un profil global n'écrit qu'avec une agence de travail choisie (L4-02). */
+async function workingAgencyHeader(token: string): Promise<Record<string, string>> {
+  const res = await fetch(`${API_URL}/api/v1/agencies/all`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) {
+    return {};
+  }
+  const body = (await res.json()) as { data?: Array<{ id: number; code?: string }> };
+  const agencies = body.data ?? [];
+  const agency = agencies.find((item) => item.code === 'DEFAULT') ?? agencies[0];
+  return agency ? { 'X-Agency-Id': String(agency.id) } : {};
+}
+
 async function api(path: string, token: string, init: RequestInit = {}): Promise<{ ok: boolean; status: number; data: unknown; text: string }> {
+  const write = !!init.method && init.method !== 'GET';
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
     headers: {
+      ...(write ? await workingAgencyHeader(token) : {}),
       Authorization: `Bearer ${token}`,
       ...(init.body && !(init.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
       ...(init.headers ?? {}),

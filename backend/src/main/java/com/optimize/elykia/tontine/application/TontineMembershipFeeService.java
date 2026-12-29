@@ -498,7 +498,10 @@ public class TontineMembershipFeeService {
             TontineMemberRegistrationSource source,
             TontineMembershipFeeChannel channel) {
         TontineMembershipFeePayment payment = new TontineMembershipFeePayment();
-        payment.setAgencyId(session.getAgencyId() != null ? session.getAgencyId() : client.getAgencyId());
+        // Hors espace client, l'agence de travail choisie passe avant celle du client.
+        Long chosenAgencyId = com.optimize.common.securities.security.agency.AgencyContext.getCurrentAgencyId();
+        payment.setAgencyId(session.getAgencyId() != null ? session.getAgencyId()
+                : chosenAgencyId != null ? chosenAgencyId : client.getAgencyId());
         payment.setClientId(client.getId());
         payment.setTontineSessionId(session.getId());
         payment.setAmount(TontineMoney.of(amount));

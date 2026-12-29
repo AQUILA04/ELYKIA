@@ -135,7 +135,8 @@ public class TontineMembershipRequestService {
         BigDecimal stake = resolveRequestedStake(session, client, tontinePackId, proposedAmount);
 
         TontineMembershipRequest request = new TontineMembershipRequest();
-        Long agencyId = session.getAgencyId() != null ? session.getAgencyId() : client.getAgencyId();
+        Long agencyId = session.getAgencyId() != null ? session.getAgencyId()
+                : AgencyContext.getCurrentAgencyId() != null ? AgencyContext.getCurrentAgencyId() : client.getAgencyId();
         request.setAgencyId(com.optimize.common.securities.security.agency.AgencyWriteAccess.requireAgency(agencyId));
         request.setClientId(client.getId());
         request.setTontineSessionId(session.getId());
