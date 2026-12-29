@@ -25,6 +25,9 @@ export interface LocalTontinePack {
   quota?: number | null;
   enrolledCount: number;
   status: string;
+  enrollmentStartDate?: string | null;
+  enrollmentEndDate?: string | null;
+  serverId?: number | null;
   syncedAt?: string | null;
   items: LocalTontinePackItem[];
 }
@@ -37,7 +40,7 @@ export interface LocalTontinePack {
 export class TontinePackRepository {
   constructor(private readonly dbService: DatabaseService) {}
 
-  async listPublished(sessionId?: number | null): Promise<LocalTontinePack[]> {
+  async listPublished(sessionId?: number | string | null): Promise<LocalTontinePack[]> {
     const db = this.dbService.getDb();
     if (!db) {
       return [];

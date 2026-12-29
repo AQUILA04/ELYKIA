@@ -157,6 +157,13 @@ export interface TontinePackDashboardView {
   packs: TontinePackBreakdownRow[];
 }
 
+export interface TontineMemberPackView {
+  packId: number;
+  packName: string | null;
+  dailyStake: number;
+  startDate: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class TontinePackV2Service {
   private readonly http = inject(HttpClient);
@@ -167,6 +174,12 @@ export class TontinePackV2Service {
     if (sessionId) params = params.set('sessionId', String(sessionId));
     if (status) params = params.set('status', status);
     return this.http.get<ApiEnvelope<ElyPage<TontinePackView>>>(this.baseUrl, { params }).pipe(map((r) => r.data));
+  }
+
+  memberPacks(memberId: number): Observable<TontineMemberPackView[]> {
+    return this.http
+      .get<ApiEnvelope<TontineMemberPackView[]>>(`${this.baseUrl}/members/${memberId}/packs`)
+      .pipe(map((r) => r.data ?? []));
   }
 
   listPublished(sessionId?: number | null, agencyId?: number | null): Observable<TontinePackView[]> {

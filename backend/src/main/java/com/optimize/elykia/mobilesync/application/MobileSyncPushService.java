@@ -80,6 +80,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.Collection;
 import java.util.UUID;
 
 /**
@@ -920,6 +921,11 @@ public class MobileSyncPushService {
             dto.setTontinePackId(longVal(payload, "tontinePackId"));
         }
 
+        List<Long> packIds = serverIds(SyncEntityType.TONTINE_PACK, payload.get("tontinePackUids"), "Pack tontine introuvable");
+        if (!packIds.isEmpty()) {
+            dto.setTontinePackIds(packIds);
+        }
+
         if ("UPDATE".equals(op)) {
             Long memberId = requireServerId(SyncEntityType.TONTINE_MEMBER, item.aggregateUid(), "Membre tontine introuvable");
             tontineService.updateMember(memberId, dto);
@@ -934,6 +940,15 @@ public class MobileSyncPushService {
         long seq = uidResolver.bindSyncUid(SyncEntityType.TONTINE_MEMBER, created.id(), item.aggregateUid());
         SyncRecord canonical = hydratorService.hydrateSingle(SyncEntityType.TONTINE_MEMBER, item.aggregateUid(), seq, commercialUsername, agencyId);
         return MutationResult.applied(item.mutationId(), item.aggregateUid(), created.id(), seq, canonical, List.of(), List.of());
+    }
+
+    private List<Long> serverIds(SyncEntityType type, Object uids, String notFound) {
+        if (!(uids instanceof Collection<?> values)) {
+            return List.of();
+        }
+        return values.stream()
+                .map(value -> requireServerId(type, UUID.fromString(value.toString()), notFound))
+                .toList();
     }
 
     private MutationResult handleTontineCollection(
@@ -957,6 +972,8 @@ public class MobileSyncPushService {
         TontineCollectionDto dto = new TontineCollectionDto();
         dto.setMemberId(memberId);
         dto.setAmount(dbl(payload, "amount"));
+        dto.setCoveredPackIds(new LinkedHashSet<>(
+                serverIds(SyncEntityType.TONTINE_PACK, payload.get("coveredPackUids"), "Pack tontine introuvable")));
         dto.setIsDeliveryCollection(Boolean.TRUE.equals(bool(payload, "isDeliveryCollection")));
         dto.setDeliveryReference(str(payload, "deliveryReference"));
         dto.setReference(nonBlank(str(payload, "reference"), item.aggregateUid().toString()));

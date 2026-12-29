@@ -118,11 +118,12 @@ export class DatabaseService {
     await this.ensureG8Columns();
     await this.ensureG10Tables();
     await this.ensureG4PayrollSchema();
+    await this.ensureK2PackColumns();
 
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 60; // v60 : droit d'entrée tontine. Un téléphone en v59 (G4) passe directement à v60.
+    const targetVersion = 63; // v63 : plusieurs packs par membre et fenêtre d'adhésion des offres.
     const dbVersion = currentVersion.version ?? 2;
 
     console.log('=== DATABASE VERSION CHECK ===');
@@ -1056,6 +1057,24 @@ export class DatabaseService {
     `;
     await this.db?.execute(createTables + rmSqliteDdl() + syncV2SqliteDdl());
     await this.ensureG10Tables();
+  }
+
+  /** v63 : colonnes ajoutées à chaque démarrage si absentes (web, installation neuve et mise à jour). */
+  private async ensureK2PackColumns(): Promise<void> {
+    if (!this.db) {
+      return;
+    }
+    const wanted: Array<[string, string]> = [
+      ['tontine_members', 'packsJson'],
+      ['tontine_packs', 'enrollmentStartDate'],
+      ['tontine_packs', 'enrollmentEndDate'],
+    ];
+    for (const [table, column] of wanted) {
+      const info = await this.db.query(`PRAGMA table_info(${table})`);
+      if (!(info?.values ?? []).some((row: { name: string }) => row.name === column)) {
+        await this.db.execute(`ALTER TABLE ${table} ADD COLUMN ${column} TEXT`);
+      }
+    }
   }
 
   private async ensureG10Tables(): Promise<void> {

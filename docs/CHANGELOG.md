@@ -47,6 +47,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Frontend
 
+### [3.37.32] - 2026-12-30
+
+#### Ajouté
+- **V2-K2 —** choix d'un ou plusieurs packs à l'inscription, mise imposée, et désignation des packs couverts à la saisie d'une collecte.
+
 ### [3.37.31] - 2026-12-29
 
 #### Modifié
@@ -58,6 +63,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **V2-C2 —** Tontine > Packs de l'édition : ajout depuis le catalogue, modification du brouillon, dates d'adhésion, filtre par édition et reprise d'édition. La saisie libre de composition et la duplication ne sont plus proposées.
 
 ## Mobile
+
+### [3.15.32] - 2026-12-30
+
+#### Ajouté
+- **V2-K2 —** packs à l'inscription et à la collecte, hors ligne (SQLite `v63`) : mise imposée, versement non multiple refusé avant enregistrement.
 
 ### [3.15.30] - 2026-12-29
 

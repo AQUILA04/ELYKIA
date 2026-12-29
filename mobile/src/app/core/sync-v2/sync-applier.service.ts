@@ -475,13 +475,14 @@ export class SyncApplierService {
             columns: [
               'id', 'serverId', 'tontineSessionId', 'code', 'name', 'retailValue',
               'packPrice', 'discountAmount', 'associatedDailyStake', 'quota',
-              'enrolledCount', 'status', 'serverSeq', 'syncState'
+              'enrolledCount', 'status', 'enrollmentStartDate', 'enrollmentEndDate', 'serverSeq', 'syncState'
             ],
             values: [
               record.uid, record.serverId, p['tontineSessionUid'] ?? null, p['code'] ?? '',
               p['name'] ?? '', p['retailValue'] ?? 0, p['packPrice'] ?? 0,
               p['discountAmount'] ?? 0, p['associatedDailyStake'] ?? 0, p['quota'] ?? null,
-              p['enrolledCount'] ?? 0, p['status'] ?? 'PUBLISHED', record.serverSeq, 'SYNCED'
+              p['enrolledCount'] ?? 0, p['status'] ?? 'PUBLISHED',
+              p['enrollmentStartDate'] ?? null, p['enrollmentEndDate'] ?? null, record.serverSeq, 'SYNCED'
             ],
             forceAcceptServerAck: forceAck
           })
@@ -677,6 +678,7 @@ export class SyncApplierService {
       formulaType: p['formulaType'] ?? 'FREE',
       packName: p['packName'] ?? null,
       packPrice: p['packPrice'] ?? null,
+      packsJson: JSON.stringify(p['packs'] ?? []),
       membershipFeeAmount: p['membershipFeeAmount'] ?? 0,
       membershipFeeSource: p['membershipFeeSource'] ?? null
     };

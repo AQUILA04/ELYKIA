@@ -37,6 +37,8 @@ interface MemberWithClient extends TontineMember {
     clientQuarter?: string;
 }
 
+import { MemberPack, packPaymentError, parseMemberPacks } from '../../member-packs';
+
 @Component({
     selector: 'app-collection-recording',
     templateUrl: './collection-recording.page.html',
@@ -57,6 +59,15 @@ export class CollectionRecordingPage implements OnInit, OnDestroy {
     loading = false;
     /** Complément à la livraison : montant minimal = reste à payer (jamais moins). */
     requiredAmount: number | null = null;
+
+    memberPacks: MemberPack[] = [];
+    coveredPackUids: string[] = [];
+
+    togglePack(packUid: string): void {
+        this.coveredPackUids = this.coveredPackUids.includes(packUid)
+            ? this.coveredPackUids.filter(uid => uid !== packUid)
+            : [...this.coveredPackUids, packUid];
+    }
 
     constructor(
         private fb: FormBuilder,
@@ -227,6 +238,8 @@ export class CollectionRecordingPage implements OnInit, OnDestroy {
 
     selectMember(member: MemberWithClient) {
         this.selectedMember = member;
+        this.memberPacks = parseMemberPacks(member);
+        this.coveredPackUids = [];
         // Pre-fill amount with member's expected amount
         if (member.amount) {
             this.collectionForm.patchValue({ amount: member.amount });
@@ -235,6 +248,8 @@ export class CollectionRecordingPage implements OnInit, OnDestroy {
 
     removeMember() {
         this.selectedMember = null;
+        this.memberPacks = [];
+        this.coveredPackUids = [];
         this.collectionForm.patchValue({ amount: null });
     }
 
@@ -264,6 +279,15 @@ export class CollectionRecordingPage implements OnInit, OnDestroy {
 
         try {
             const formValue = this.collectionForm.value;
+
+            // Refus avant tout enregistrement : hors ligne, le serveur ne le dirait qu'à la synchronisation.
+            const packError = this.isDeliveryCollectionFlow()
+                ? null
+                : packPaymentError(formValue.amount, this.memberPacks, this.coveredPackUids);
+            if (packError) {
+                await this.showAlert('Versement multi-packs', packError);
+                return;
+            }
 
             await this.dailyConsentGuard.requireDailyConsent();
             const confirmedAmount = await this.amountConfirmation.confirmAmount(formValue.amount);
@@ -334,7 +358,8 @@ export class CollectionRecordingPage implements OnInit, OnDestroy {
         }
 
         try {
-            const savedCollection = await this.tontineWriteService.recordCollection(newCollection, forceOffline);
+            const savedCollection = await this.tontineWriteService.recordCollection(newCollection, forceOffline,
+                this.coveredPackUids);
 
             this.store.dispatch(TontineActions.loadTontineCollections());
 

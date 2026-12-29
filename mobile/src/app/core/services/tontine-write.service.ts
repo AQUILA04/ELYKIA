@@ -34,6 +34,8 @@ export interface MarkTontineDeliveryDeliveredParams {
   deliveryDate?: string;
 }
 
+import { parseMemberPacks } from '../../features/tontine/member-packs';
+
 @Injectable({
   providedIn: 'root'
 })
@@ -79,7 +81,8 @@ export class TontineWriteService {
             membershipFeeConfirmed: localMember.membershipFeeConfirmed ?? false,
             notes: localMember.notes,
             operationConsentCode: localMember.operationConsentCode,
-            tontinePackId: (localMember as any).tontinePackId ?? null
+            tontinePackId: localMember.tontinePackId ?? null,
+            tontinePackUids: parseMemberPacks(localMember).map((pack) => pack.packUid)
           }
         },
         localResult: localMember,
@@ -119,7 +122,11 @@ export class TontineWriteService {
     }
   }
 
-  async recordCollection(collection: TontineCollection, forceOffline = false): Promise<TontineCollection> {
+  async recordCollection(
+    collection: TontineCollection,
+    forceOffline = false,
+    coveredPackUids: string[] = []
+  ): Promise<TontineCollection> {
     const engine = requireSyncEngine(this.syncEngine);
     if (collection.tontineMemberId) {
       const member = await this.memberRepository.findById(collection.tontineMemberId);
@@ -139,6 +146,7 @@ export class TontineWriteService {
           operationConsentCode: localCol.operationConsentCode ?? null,
           payload: {
             tontineMemberUid: localCol.tontineMemberId,
+            coveredPackUids,
             amount: localCol.amount,
             isDeliveryCollection: localCol.isDeliveryCollection ?? false,
             deliveryReference: localCol.deliveryClientReference ?? null,

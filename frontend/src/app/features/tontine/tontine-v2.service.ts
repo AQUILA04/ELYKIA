@@ -538,6 +538,7 @@ export class TontineV2Service {
     sessionId?: number | null;
     frequency: string;
     amount: number;
+    tontinePackIds?: number[];
     notes?: string;
     membershipFeeAmount?: number;
     membershipFeeConfirmed?: boolean;
@@ -619,6 +620,7 @@ export class TontineV2Service {
   recordCollection(body: {
     memberId: number;
     amount: number;
+    coveredPackIds?: number[];
     cotisationDate?: string;
     receivedOn?: string;
     reference?: string;
