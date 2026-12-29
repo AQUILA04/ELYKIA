@@ -1,5 +1,6 @@
 package com.optimize.elykia.payroll.application;
 
+import com.optimize.elykia.finance.event.CashDepositChangedEvent;
 import com.optimize.elykia.sale.api.PayrollSaleVolumeApi;
 import com.optimize.elykia.sale.event.CreditCollectionCancelledEvent;
 import com.optimize.elykia.sale.event.CreditCollectionEvent;
@@ -69,6 +70,16 @@ public class DailyEarningsSourceListener {
                 : event.getCaptureDate() != null ? event.getCaptureDate()
                 : LocalDate.now(clock);
         recompute(event.getCollector(), day, event.getReference());
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void onCashDepositChanged(CashDepositChangedEvent event) {
+        try {
+            volumeService.refreshPending(event.commercialUsername(), event.earliestDate());
+        } catch (RuntimeException ex) {
+            log.error("Échec de la mise à jour des commissions en attente de {}. Le versement est conservé.",
+                    event.commercialUsername(), ex);
+        }
     }
 
     private void recompute(String collector, LocalDate day, String reference) {

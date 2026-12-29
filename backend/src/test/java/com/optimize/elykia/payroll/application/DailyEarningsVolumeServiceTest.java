@@ -41,6 +41,7 @@ class DailyEarningsVolumeServiceTest {
     @Mock private PayrollTontineVolumeApi tontineVolumes;
     @Mock private DailyEarningsCalculator calculator;
     @Mock private PayrollDailyEarningRepository dailyEarningRepository;
+    @Mock private com.optimize.elykia.finance.api.CashDepositCoveragePort depositCoverage;
 
     private DailyEarningsVolumeService service;
 
@@ -48,7 +49,7 @@ class DailyEarningsVolumeServiceTest {
     void setUp() {
         service = new DailyEarningsVolumeService(
                 staffMemberRepository, assignmentRepository, userRepository,
-                saleVolumes, tontineVolumes, calculator, dailyEarningRepository);
+                saleVolumes, tontineVolumes, calculator, dailyEarningRepository, depositCoverage);
     }
 
     @Test
@@ -88,6 +89,40 @@ class DailyEarningsVolumeServiceTest {
 
         assertThat(service.recomputeForCollector("inconnu", day)).isEmpty();
         verify(calculator, never()).computeForDay(any());
+    }
+
+    @Test
+    void stakeCommissionWaitsForTheDepositThenIsAcquired() {
+        LocalDate day = LocalDate.of(2026, 12, 29);
+        User user = user("com01", 7L);
+        StaffMember staff = staff(3L, 7L);
+        PayrollDailyEarning earning = new PayrollDailyEarning();
+        earning.setStaffMemberId(3L);
+        earning.setBusinessDate(day);
+        var line = new com.optimize.elykia.payroll.domain.PayrollDailyEarningLine();
+        line.setActivityType(PayrollActivityType.TONTINE_COLLECTION);
+        line.setEarnedAmount(new BigDecimal("100"));
+        earning.addLine(line);
+        var piece = new PayrollTontineVolumeApi.Piece("tontine-collection:5", new BigDecimal("10000"));
+        when(userRepository.findByUserAccount_usernameIgnoreCase("com01")).thenReturn(Optional.of(user));
+        when(assignmentRepository.findByUserIdAndState(7L, State.ENABLED)).thenReturn(List.of());
+        when(staffMemberRepository.findByUserId(7L)).thenReturn(Optional.of(staff));
+        when(userRepository.findById(7L)).thenReturn(Optional.of(user));
+        when(dailyEarningRepository.findForPendingRefresh(eq(3L), any())).thenReturn(List.of(earning));
+        when(saleVolumes.creditRecoveries(any(), eq(day))).thenReturn(PayrollSaleVolumeApi.Volume.zero());
+        when(tontineVolumes.collections(any(), eq(day))).thenReturn(
+                new PayrollTontineVolumeApi.Volume(new BigDecimal("10000"), 1, List.of(piece)));
+        when(depositCoverage.undepositedShares(any()))
+                .thenReturn(java.util.Map.of("tontine-collection:5", BigDecimal.ONE))
+                .thenReturn(java.util.Map.of("tontine-collection:5", BigDecimal.ZERO));
+
+        service.refreshPending("com01", day);
+        assertThat(earning.getPendingAmount()).isEqualByComparingTo("100");
+        assertThat(line.getPayableAmount()).isEqualByComparingTo("0");
+
+        service.refreshPending("com01", day);
+        assertThat(earning.getPendingAmount()).isEqualByComparingTo("0");
+        assertThat(line.getPayableAmount()).isEqualByComparingTo("100");
     }
 
     private static User user(String username, Long id) {
