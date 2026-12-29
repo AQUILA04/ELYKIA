@@ -36,6 +36,7 @@ class TontinePackCatalogServiceTest {
     @Mock private ArticlesRepository articlesRepository;
     @Mock private TontinePriceGridService priceGridService;
     @Mock private TontineSettings settings;
+    @Mock private com.optimize.elykia.inventory.application.CatalogPackService catalogPackService;
 
     private TontinePackCatalogService service;
 
@@ -44,7 +45,19 @@ class TontinePackCatalogServiceTest {
         Clock clock = Clock.fixed(Instant.parse("2027-01-10T09:00:00Z"), ZoneOffset.UTC);
         service = new TontinePackCatalogService(
                 packRepository, historyRepository, sessionRepository,
-                articlesRepository, priceGridService, settings, clock);
+                articlesRepository, priceGridService, settings, clock, catalogPackService);
+        com.optimize.elykia.inventory.domain.CatalogPack catalog = new com.optimize.elykia.inventory.domain.CatalogPack();
+        catalog.setId(501L);
+        catalog.setCode("PACK-FAM");
+        catalog.setCurrentVersionId(601L);
+        org.mockito.Mockito.lenient().when(catalogPackService.ensureForTontineOffer(
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyBoolean()))
+                .thenReturn(catalog);
+        org.mockito.Mockito.lenient().when(packRepository.existsByTontineSessionIdAndCatalogPackId(
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(false);
     }
 
     private static Articles article(Long id, String name, double sell, double cost) {

@@ -183,6 +183,14 @@ const routes: Routes = [
         (m) => m.StockSettingsPageComponent
       ),
     data: { title: 'Paramètres du stock' }
+  },
+  {
+    path: 'packs',
+    loadComponent: () =>
+      import('./pages/catalog-packs/catalog-packs-page.component').then(
+        (m) => m.CatalogPacksPageComponent
+      ),
+    data: { title: 'Packs' }
   }
 ];
 

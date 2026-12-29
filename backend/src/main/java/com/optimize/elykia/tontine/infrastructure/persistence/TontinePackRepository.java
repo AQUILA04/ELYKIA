@@ -21,6 +21,14 @@ public interface TontinePackRepository extends JpaRepository<TontinePack, Long> 
 
     boolean existsByTontineSessionIdAndCodeIgnoreCase(Long tontineSessionId, String code);
 
+    boolean existsByCatalogPackId(Long catalogPackId);
+
+    boolean existsByCatalogPackVersionId(Long catalogPackVersionId);
+
+    long countByCatalogPackId(Long catalogPackId);
+
+    boolean existsByTontineSessionIdAndCatalogPackId(Long tontineSessionId, Long catalogPackId);
+
     List<TontinePack> findByTontineSessionIdOrderByPackPriceAsc(Long tontineSessionId);
 
     List<TontinePack> findByTontineSessionIdAndStatusOrderByPackPriceAsc(

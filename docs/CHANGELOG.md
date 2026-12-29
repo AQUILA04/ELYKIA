@@ -67,6 +67,19 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.57.14] — 2026-12-29
+
+### Added
+
+- Catalogue commun des packs (`V145`) : `catalog_pack`, versions, articles, usages `TONTINE` / `CREDIT` / `CASH` et historique. Le pack n’a pas de prix de vente.
+- Droits `ROLE_CATALOG_PACK_DRAFT` (magasinier, responsable magasinier, gestionnaire) et `ROLE_CATALOG_PACK_ACTIVATE` (gestionnaire). Un magasinier peut préparer un brouillon ; seul le gestionnaire active.
+- API `/api/v2/stock/packs` : liste, brouillon, activation, archivage, versions. Un article désactivé bloque l’activation. Un pack déjà lié à une offre ne se supprime pas.
+- Reprise des `tontine_pack` existants : chaque offre est liée à une version de catalogue. Deux éditions au même code et à la même composition partagent le pack. Le membre reste sur la même offre, composition inchangée.
+
+### Changed
+
+- La création, la modification, la publication et la duplication d’une offre tontine maintiennent le lien catalogue (`catalog_pack_id`, `catalog_pack_version_id` obligatoires). L’écran Tontine > Packs prédéfinis reste en place jusqu’au lot V2-C2.
+
 ## Backend — [2.57.13] — 2026-12-29
 
 ### Added
@@ -391,6 +404,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
+
+## Frontend — [3.37.14] — 2026-12-29
+
+### Added
+
+- Écran **Stock & Logistique → Packs** (`/stock/packs`) : liste, brouillon, versions, activation et archivage. Le magasinier prépare le brouillon ; le gestionnaire active. Aucun prix de vente sur cette fiche.
 
 ## Frontend — [3.37.13] — 2026-12-29
 

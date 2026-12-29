@@ -10,7 +10,8 @@ Les **Packs Tontine** permettent de proposer aux clients, dès l’adhésion à 
 2. Chaque pack regroupe au moins **2 articles distincts** valorisés sur la grille tarifaire tontine, avec un prix pack inférieur ou égal à la valeur au détail et une mise journalière associée (plancher 200 FCFA/j).
 3. Une fois **publié**, un pack est figé pour l’édition en cours afin de garantir les conditions aux membres déjà inscrits. Pour créer une variante ou préparer l’édition suivante, utilisez **Dupliquer**.
 4. Lorsqu’un quota est atteint, le pack se ferme automatiquement aux nouvelles adhésions. Un gestionnaire peut également le **Fermer** manuellement avec un motif.
-5. Les coûts et marges prévisionnelles ne sont visibles que pour les profils autorisés (`ROLE_TONTINE_PACK_MANAGE` ou `ADMIN`).
+5. Les coûts et marges prévisionnelles restent réservés au gestionnaire.
+6. Les packs réutilisables se préparent dans **Stock & Logistique → Packs**. Les offres déjà présentes dans une édition ont été reprises et restent liées à ces packs.
 
 ---
 

@@ -30,6 +30,12 @@ public class TontinePack {
     @Column(name = "tontine_session_id", nullable = false)
     private Long tontineSessionId;
 
+    @Column(name = "catalog_pack_id", nullable = false)
+    private Long catalogPackId;
+
+    @Column(name = "catalog_pack_version_id", nullable = false)
+    private Long catalogPackVersionId;
+
     @Column(name = "code", nullable = false, length = 60)
     private String code;
 
