@@ -43,6 +43,8 @@ class CustomerTontineProgressIntegrationTest extends IntegrationTestSupport {
     @Autowired private TontineSessionRepository sessionRepository;
     @Autowired private TontineMemberRepository memberRepository;
     @Autowired private TontinePackRepository packRepository;
+    @Autowired private com.optimize.elykia.inventory.infrastructure.persistence.CatalogPackRepository catalogPackRepository;
+    @Autowired private com.optimize.elykia.inventory.infrastructure.persistence.CatalogPackVersionRepository catalogPackVersionRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Test
@@ -120,6 +122,27 @@ class CustomerTontineProgressIntegrationTest extends IntegrationTestSupport {
         pack.setUpdatedAt(LocalDateTime.now());
         pack.setCreatedBy("test");
         pack.setUpdatedBy("test");
+        com.optimize.elykia.inventory.domain.CatalogPack catalog = new com.optimize.elykia.inventory.domain.CatalogPack();
+        catalog.setCode(code);
+        catalog.setName("Pack G9");
+        catalog.setStatus(com.optimize.elykia.inventory.domain.CatalogPackStatus.ACTIVE);
+        catalog.setCreatedAt(LocalDateTime.now());
+        catalog.setUpdatedAt(LocalDateTime.now());
+        catalog.setCreatedBy("test");
+        catalog.setUpdatedBy("test");
+        catalog.getUsages().add(com.optimize.elykia.inventory.domain.CatalogPackUsage.TONTINE);
+        catalog = catalogPackRepository.saveAndFlush(catalog);
+        com.optimize.elykia.inventory.domain.CatalogPackVersion version =
+                new com.optimize.elykia.inventory.domain.CatalogPackVersion();
+        version.setCatalogPackId(catalog.getId());
+        version.setVersionNumber(1);
+        version.setCreatedAt(LocalDateTime.now());
+        version.setCreatedBy("test");
+        version = catalogPackVersionRepository.saveAndFlush(version);
+        catalog.setCurrentVersionId(version.getId());
+        catalogPackRepository.saveAndFlush(catalog);
+        pack.setCatalogPackId(catalog.getId());
+        pack.setCatalogPackVersionId(version.getId());
         return packRepository.saveAndFlush(pack);
     }
 

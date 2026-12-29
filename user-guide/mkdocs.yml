@@ -26,6 +26,7 @@ nav:
     - Commerciaux: manager/commerciaux.md
     - Inscriptions clients: manager/client_registrations.md
     - Stocks & Ventes: manager/stock_sales.md
+    - Packs du catalogue: manager/catalog_packs.md
     - Dettes: manager/debts.md
     - Finances & Tontines: manager/finance.md
     - Doublons tontine: manager/tontine_doublons.md
@@ -35,6 +36,7 @@ nav:
   - Guide Magasinier:
     - Vue d'ensemble: storekeeper/index.md
     - Gestion des Articles: storekeeper/articles.md
+    - Packs du catalogue: storekeeper/catalog_packs.md
     - Inventaire: storekeeper/inventory.md
     - Dettes: storekeeper/debts.md
     - Stock Commercial: storekeeper/stock_commercial.md

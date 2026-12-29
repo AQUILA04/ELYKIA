@@ -515,6 +515,7 @@ export const APP_MODULES: readonly AppModule[] = [
       '/article',
       '/stock-tontine',
       '/stock',
+      '/stock/packs',
       '/inventory',
       '/out',
       '/history',
@@ -657,6 +658,13 @@ export const APP_MODULES: readonly AppModule[] = [
             icon: 'category',
             route: '/article/list',
             permissions: ['ROLE_EDIT_ARTICLE', 'ROLE_STOREKEEPER'],
+          },
+          {
+            id: 'stock.packs',
+            label: 'Packs',
+            icon: 'inventory_2',
+            route: '/stock/packs',
+            permissions: ['ROLE_CATALOG_PACK_DRAFT', 'ROLE_CATALOG_PACK_ACTIVATE', 'ROLE_TONTINE_PACK_MANAGE', 'ROLE_ADMIN'],
           },
           {
             id: 'stock.types-articles',

@@ -7897,7 +7897,57 @@
           "name": "status",
           "type": "VARCHAR",
           "description": "DRAFT, PUBLISHED, CLOSED_TO_ENROLLMENT, ARCHIVED"
+        },
+        {
+          "name": "catalog_pack_id",
+          "type": "BIGINT",
+          "description": "Pack du catalogue commun lié à cette offre"
+        },
+        {
+          "name": "catalog_pack_version_id",
+          "type": "BIGINT",
+          "description": "Version du pack catalogue figée sur l'offre"
         }
+      ]
+    },
+    {
+      "name": "catalog_pack",
+      "description": "Catalogue commun des packs (Stock > Packs), sans prix de vente (V145).",
+      "synonyms": ["pack catalogue", "packs stock"],
+      "columns": [
+        { "name": "id", "type": "BIGINT", "description": "Identifiant" },
+        { "name": "code", "type": "VARCHAR", "description": "Code unique du pack" },
+        { "name": "name", "type": "VARCHAR", "description": "Nom du pack" },
+        { "name": "category", "type": "VARCHAR", "description": "Catégorie" },
+        { "name": "status", "type": "VARCHAR", "description": "DRAFT, ACTIVE, ARCHIVED" },
+        { "name": "current_version_id", "type": "BIGINT", "description": "Version courante" }
+      ]
+    },
+    {
+      "name": "catalog_pack_version",
+      "description": "Versions d'un pack du catalogue commun (V145).",
+      "columns": [
+        { "name": "id", "type": "BIGINT", "description": "Identifiant" },
+        { "name": "catalog_pack_id", "type": "BIGINT", "description": "Pack catalogue" },
+        { "name": "version_number", "type": "INTEGER", "description": "Numéro de version" }
+      ]
+    },
+    {
+      "name": "catalog_pack_item",
+      "description": "Composition d'une version de pack catalogue (V145).",
+      "columns": [
+        { "name": "id", "type": "BIGINT", "description": "Identifiant" },
+        { "name": "version_id", "type": "BIGINT", "description": "Version" },
+        { "name": "article_id", "type": "BIGINT", "description": "Article" },
+        { "name": "quantity", "type": "INTEGER", "description": "Quantité" }
+      ]
+    },
+    {
+      "name": "catalog_pack_usage",
+      "description": "Usages autorisés d'un pack catalogue : TONTINE, CREDIT, CASH (V145).",
+      "columns": [
+        { "name": "catalog_pack_id", "type": "BIGINT", "description": "Pack catalogue" },
+        { "name": "usage", "type": "VARCHAR", "description": "TONTINE, CREDIT ou CASH" }
       ]
     },
     {
