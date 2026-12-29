@@ -104,7 +104,9 @@ export class StockApiService {
     return this.http.post<any>(`${this.baseUrl}/api/v2/commercial-stock-requests`, {
       commercialUsername: payload.collector ?? this.currentCollector(),
       activityType: 'TONTINE',
-      items: payload.items.map(item => ({ articleId: Number(item.article.id), quantity: item.quantity }))
+      items: payload.items.map(item => ({ articleId: Number(item.article.id), quantity: item.quantity })),
+      // Sans la clé, un renvoi après une coupure réseau créait une seconde demande.
+      clientRequestId: payload.clientRequestId
     }).pipe(map(body => body?.data ?? body));
   }
 

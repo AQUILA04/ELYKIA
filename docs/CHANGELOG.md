@@ -626,6 +626,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
 
+## Mobile — [3.15.72] — 2026-12-29
+
+### Fixed
+
+- La demande de stock tontine transmet sa clé d’idempotence : renvoyer la même saisie après une coupure réseau ne crée plus de seconde demande. Guide utilisateur régénéré.
+
 ## Mobile — [3.15.70] — 2026-12-29
 
 ### Fixed

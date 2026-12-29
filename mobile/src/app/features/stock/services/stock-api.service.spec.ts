@@ -86,4 +86,12 @@ describe('StockApiService', () => {
       req.flush({ id: 2, status: 'CREATED' });
     });
   });
+
+  it('transmet la clé d’idempotence d’une demande de stock tontine', () => {
+    service.createTontineRequest({ items: [{ article: { id: 7 }, quantity: 2 }], clientRequestId: 'cle-1' }).subscribe();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/api/v2/commercial-stock-requests`);
+    expect(req.request.body.clientRequestId).toBe('cle-1');
+    req.flush({ data: { id: 1 } });
+  });
 });

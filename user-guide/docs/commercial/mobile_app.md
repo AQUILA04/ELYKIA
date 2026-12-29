@@ -324,7 +324,7 @@ Pendant la campagne, la membre peut déjà choisir ses articles. La remise en ma
 * Touchez **Imprimer** pour sortir le ticket sur l'imprimante de ceinture. Si l'imprimante n'est pas disponible, le reçu est enregistré en PDF, un message indique où, et l'aperçu se ferme. Touchez **Fermer** pour revenir au tableau de bord.
 * Le code est reconnu dans Elykia une fois la commande transmise à l'agence.
 * Pendant la session ouverte, l'option **Livraison directe** apparaît grisée : la remise attend la clôture de la session.
-* Ensuite, préparez vos cartons au dépôt (demande de stock tontine) pour être prêt le jour de la remise.
+* Ensuite, préparez vos cartons au dépôt (demande de stock tontine) pour être prêt le jour de la remise. Si l'envoi de la demande échoue faute de réseau, renvoyez la même saisie sans quitter l'écran : une seule demande est créée.
 * Pour imprimer à nouveau, ouvrez la fiche de la membre et touchez **Imprimer le reçu**. Après une modification, le message **Commande mise à jour** propose **Voir le reçu**.
 
 #### Remettre les articles (après la clôture de la session)
