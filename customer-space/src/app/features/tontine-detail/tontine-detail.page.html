@@ -5,6 +5,8 @@
     [isLoading]="isLoading"
     [progressPercent]="desktopProgressPercent()"
     [memberMonths]="memberMonths"
+    [gaugeCaption]="gaugeCaption()"
+    [statusLabel]="statusLabel()"
     (back)="goBack()">
   </app-tontine-detail-desktop>
 </ng-container>
@@ -29,7 +31,7 @@
       <section class="summary-card elyk-animate">
         <div class="summary-card__head">
           <h2>{{ detail.sessionName || ('Session ' + detail.sessionYear) }}</h2>
-          <span class="elyk-chip elyk-chip--gold">Active</span>
+          <span class="elyk-chip elyk-chip--gold" data-testid="e2e-tontine-detail-status">{{ statusLabel() }}</span>
         </div>
 
         <div class="summary-line">
@@ -45,14 +47,15 @@
           <strong>{{ detail.dailyStake | number:'1.0-0' }} FCFA</strong>
         </div>
 
-        <div class="progress-wrap">
+        <div class="progress-wrap" data-testid="e2e-tontine-detail-progress">
           <div class="progress-head">
-            <span>Progression mois</span>
-            <span>{{ detail.validatedMonths }}/10</span>
+            <span>{{ detail.progressKind === 'PACK' ? 'Progression du pack' : 'Progression' }}</span>
+            <span data-testid="e2e-tontine-detail-progress-caption">{{ gaugeCaption() }}</span>
           </div>
           <div class="elyk-progress" aria-hidden="true">
             <div class="elyk-progress__bar" [style.width.%]="progressPercent()"></div>
           </div>
+          <p class="progress-hint" *ngIf="detail.packProgressStatusLabel">{{ detail.packProgressStatusLabel }}</p>
         </div>
 
         <ion-button

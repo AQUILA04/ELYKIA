@@ -19,7 +19,9 @@ export class TontineDetailDesktopComponent {
   readonly detail = input<CustomerTontineContributionDetail | null>(null);
   readonly isLoading = input(false);
   readonly progressPercent = input(0);
-  readonly memberMonths = input(10);
+  readonly memberMonths = input(0);
+  readonly gaugeCaption = input('');
+  readonly statusLabel = input('');
   readonly back = output<void>();
 
   fmt(n: number | undefined): string {

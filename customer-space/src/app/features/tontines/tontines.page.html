@@ -147,7 +147,7 @@
       <section class="member-progress elyk-animate" *ngIf="tontines[0] as current" data-testid="e2e-tontine-member-progress">
         <div class="member-progress__head">
           <strong>{{ contributionHeading(current) }}</strong>
-          <span>{{ progressPercent() }} %</span>
+          <span data-testid="e2e-tontine-progress-percent">{{ progressPercent() }} %</span>
         </div>
         <div class="elyk-progress" aria-hidden="true">
           <div class="elyk-progress__bar" [style.width.%]="progressPercent()"></div>
@@ -198,7 +198,7 @@
         [attr.data-testid]="'e2e-tontine-row-' + t.memberId">
         <div class="tc-head">
           <span class="tc-year">{{ contributionHeading(t) }}</span>
-          <span class="tc-status">{{ statusLabel(t.deliveryStatus) }}</span>
+          <span class="tc-status" data-testid="e2e-tontine-status">{{ statusLabel(t.deliveryStatus, t.deliveryStatusLabel) }}</span>
         </div>
         <div class="tc-amount">{{ t.totalContribution | number:'1.0-0' }} FCFA</div>
         <div class="tc-meta">

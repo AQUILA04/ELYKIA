@@ -4,6 +4,12 @@ import { IonicModule } from '@ionic/angular';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { CustomerApiService } from '../../shared/services/customer-api.service';
 import { CustomerTontineContributionDetail } from '../../shared/models/customer.model';
+import {
+  inclusiveMonthCount,
+  tontineDeliveryStatusLabel,
+  tontineGaugeCaption,
+  tontineGaugePercent,
+} from '../../shared/utils/tontine-progress.util';
 import { TontineMonthlyPillsComponent } from '../../shared/components/tontine-monthly-pills/tontine-monthly-pills.component';
 import { MobileHeaderComponent } from '../../shared/layout/mobile-header/mobile-header.component';
 
@@ -49,27 +55,31 @@ export class TontineDetailPage implements OnInit {
   }
 
   progressPercent(): number {
-    if (!this.detail) return 0;
-    const validated = this.detail.validatedMonths ?? 0;
-    return Math.min(100, (validated / 10) * 100);
+    return tontineGaugePercent(this.detail);
   }
 
-  /** Progression desktop : dénominateur = mois du carnet du membre. */
   desktopProgressPercent(): number {
-    if (!this.detail) return 0;
-    const validated = this.detail.validatedMonths ?? 0;
-    const total = this.memberMonths;
-    if (total <= 0) return 0;
-    return Math.min(100, Math.round((validated / total) * 100));
+    return this.progressPercent();
   }
 
-  /** Nombre de mois du carnet du membre (même source que le carnet mobile). */
+  gaugeCaption(): string {
+    return tontineGaugeCaption(this.detail);
+  }
+
+  statusLabel(): string {
+    return tontineDeliveryStatusLabel(this.detail?.deliveryStatus, this.detail?.deliveryStatusLabel);
+  }
+
+  /** Nombre de mois de la session (durée réelle, plus de plafond à 10). */
   get memberMonths(): number {
-    const rows = this.detail?.monthlySummaries?.length ?? 0;
-    if (rows <= 0) {
-      return 10;
+    if (typeof this.detail?.sessionMonthCount === 'number' && this.detail.sessionMonthCount > 0) {
+      return this.detail.sessionMonthCount;
     }
-    return Math.min(10, rows);
+    const fromDates = inclusiveMonthCount(this.detail?.sessionStartDate, this.detail?.sessionEndDate);
+    if (fromDates > 0) {
+      return fromDates;
+    }
+    return this.detail?.monthlySummaries?.length ?? 0;
   }
 
   goBack(): void {

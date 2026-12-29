@@ -161,8 +161,12 @@ export const MOCK_TONTINES = [
     currentMonthDays: 10,
     registrationDate: '2026-01-10T09:00:00',
     sessionStartDate: '2026-01-01',
-    sessionEndDate: '2026-12-31',
+    sessionEndDate: '2026-11-30',
     sessionStatus: 'ACTIVE',
+    sessionMonthCount: 11,
+    progressPercent: 36,
+    progressKind: 'SESSION',
+    deliveryStatusLabel: 'Session active',
   },
 ];
 

@@ -102,7 +102,7 @@
       <p class="desk-muted" *ngIf="estimatedMonths() > 0">
         Soit environ <strong>{{ monthlyEstimate() | number:'1.0-0' }} F</strong> par mois
       </p>
-      <p class="desk-muted" *ngIf="estimatedMonths() > 0" style="margin-bottom:12px;">
+      <p class="desk-muted" *ngIf="estimatedMonths() > 0" style="margin-bottom:12px;" data-testid="e2e-tontine-join-remaining-months">
         Estimation sur {{ estimatedMonths() }} mois :
         <strong>{{ estimatedTotal() | number:'1.0-0' }} F</strong>
       </p>

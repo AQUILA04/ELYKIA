@@ -97,7 +97,7 @@ describe('TontineJoinPage', () => {
     expect(fixture.componentInstance.monthlyEstimate).toBe(15500);
   });
 
-  it('estimates remaining months from today to session end, capped at 10', async () => {
+  it('estimates remaining months from today to session end, without a 10-month cap', async () => {
     jasmine.clock().install();
     try {
       jasmine.clock().mockDate(new Date(2026, 5, 15)); // 15 juin 2026
@@ -135,7 +135,7 @@ describe('TontineJoinPage', () => {
     }
   });
 
-  it('caps remaining months at 10 for a long session', async () => {
+  it('counts the real remaining months of a long session', async () => {
     jasmine.clock().install();
     try {
       jasmine.clock().mockDate(new Date(2026, 0, 1));
@@ -152,7 +152,31 @@ describe('TontineJoinPage', () => {
         }),
       );
       await enterPage();
-      expect(fixture.componentInstance.remainingSessionMonths).toBe(10);
+      expect(fixture.componentInstance.remainingSessionMonths).toBe(18);
+    } finally {
+      jasmine.clock().uninstall();
+    }
+  });
+
+  it('counts 11 months for a session from 1 January to 30 November', async () => {
+    jasmine.clock().install();
+    try {
+      jasmine.clock().mockDate(new Date(2026, 0, 1));
+      api.getCurrentTontineSession.and.returnValue(
+        of({
+          available: true,
+          year: 2026,
+          startDate: '2026-01-01',
+          endDate: '2026-11-30',
+          status: 'ACTIVE',
+          joinable: true,
+          alreadyMember: false,
+          minDailyStake: 100,
+        }),
+      );
+      await enterPage();
+      expect(fixture.componentInstance.remainingSessionMonths).toBe(11);
+      expect(fixture.componentInstance.sessionEstimate).toBe(11 * 31 * 100);
     } finally {
       jasmine.clock().uninstall();
     }
