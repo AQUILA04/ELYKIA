@@ -151,7 +151,7 @@ export class EditDistributionPage implements OnInit, OnDestroy, CanComponentDeac
       }, 100);
 
     } catch (error) {
-      this.presentErrorAlert('Erreur', error instanceof Error ? error.message : 'Impossible de charger les données de la distribution.');
+      await this.presentErrorAlert('Erreur', error instanceof Error ? error.message : 'Impossible de charger les données de la distribution.');
       this.router.navigate(['/tabs/distributions']);
     } finally {
       await loading.dismiss();
