@@ -77,6 +77,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - Le rapport de réassort compare les commandes acceptées au stock magasin, en gardant ce qu’elles ont déjà réservé. Les compteurs, listes de rupture et de stock faible et la valorisation lisent les positions magasin de l’agence de travail, plus la colonne historique de l’article.
 
+## Backend — [2.57.16] — 2026-12-29
+
+### Fixed
+
+- Synthèse de clôture d'exercice : limitée à une agence, elle renvoie désormais les dettes du personnel de cette agence au lieu d'un montant vide.
+- La synthèse est ouverte au droit `ROLE_FINANCE_VIEW`. Sans droit de paie, les avances et les prêts ne sont ni lus ni renvoyés.
+- Le champ `openStaffDebtsGlobal` devient `openStaffDebts`.
+
 ## Backend — [2.57.15] — 2026-12-29
 
 ### Fixed
@@ -422,6 +430,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
+
+## Frontend — [3.37.16] — 2026-12-29
+
+### Added
+
+- **Clôture de l'exercice —** bloc « Soldes à traiter avant la clôture » : dettes du personnel, avances et prêts (avec droit de paie), avoirs des commerciaux, soldes clients, clients archivés (E47).
 
 ## Frontend — [3.37.15] — 2026-12-29
 
