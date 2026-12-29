@@ -91,6 +91,23 @@ class TontinePackEnrollmentAndTrackingTest {
     }
 
     @Test
+    void attachPackOnEnrollment_rejectsOfferOutsideItsEnrollmentWindow() {
+        TontineMember member = new TontineMember();
+        member.setId(10L);
+        member.setAmount(new BigDecimal("300"));
+        TontinePack pack = new TontinePack();
+        pack.setId(7L);
+        pack.setName("Pack Or");
+        pack.setStatus(TontinePackStatus.PUBLISHED);
+        pack.setEnrollmentEndDate(java.time.LocalDate.of(2027, 3, 14));
+        when(packRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(pack));
+
+        assertThrows(CustomValidationException.class,
+                () -> enrollmentService.attachPackOnEnrollment(member, 7L));
+        assertEquals(0, pack.getEnrolledCount());
+    }
+
+    @Test
     void attachPackOnEnrollment_rejectsStakeBelowMinimum() {
         TontineSession session = new TontineSession();
         session.setId(1L);

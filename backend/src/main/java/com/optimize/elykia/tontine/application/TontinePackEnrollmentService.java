@@ -16,6 +16,7 @@ import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -53,7 +54,9 @@ public class TontinePackEnrollmentService {
         TontinePack pack = packRepository.findByIdForUpdate(packId)
                 .orElseThrow(() -> new ResourceNotFoundException("Pack tontine introuvable : " + packId));
 
-        validatePackForMember(member, pack);
+        validatePackForMember(member, pack, member.getRegistrationDate() != null
+                ? member.getRegistrationDate().toLocalDate()
+                : LocalDate.now(clock));
 
         LocalDateTime now = LocalDateTime.now(clock);
         pack.setEnrolledCount(pack.getEnrolledCount() + 1);
@@ -128,7 +131,7 @@ public class TontinePackEnrollmentService {
             if (newPackId != null) {
                 TontinePack targetPack = packRepository.findById(newPackId)
                         .orElseThrow(() -> new ResourceNotFoundException("Pack cible introuvable : " + newPackId));
-                validatePackForMember(member, targetPack);
+                validatePackForMember(member, targetPack, now.toLocalDate());
             }
             history.setStatus(TontinePackChangeStatus.PENDING_APPROVAL);
         }
@@ -213,7 +216,7 @@ public class TontinePackEnrollmentService {
             if (newPack == null) {
                 throw new ResourceNotFoundException("Pack cible introuvable : " + newPackId);
             }
-            validatePackForMember(member, newPack);
+            validatePackForMember(member, newPack, now.toLocalDate());
         }
 
         if (oldPack != null) {
@@ -276,10 +279,14 @@ public class TontinePackEnrollmentService {
         }
     }
 
-    private void validatePackForMember(TontineMember member, TontinePack pack) {
+    private void validatePackForMember(TontineMember member, TontinePack pack, LocalDate enrollmentDate) {
         if (pack.getStatus() != TontinePackStatus.PUBLISHED) {
             throw new CustomValidationException(
                     "Le pack « " + pack.getName() + " » n'est pas ouvert aux adhésions.");
+        }
+        if (!pack.isOpenOn(enrollmentDate)) {
+            throw new CustomValidationException(
+                    "Le pack « " + pack.getName() + " » n'est pas ouvert aux adhésions à cette date.");
         }
         if (member.getTontineSession() != null
                 && !pack.getTontineSessionId().equals(member.getTontineSession().getId())) {
