@@ -256,4 +256,85 @@ describe('SyncEngineService (Sync Engine v2)', () => {
     expect(compensate).toHaveBeenCalledTimes(1);
     expect(dbMock.execute).toHaveBeenCalledWith('DELETE FROM sync_outbox WHERE mutationId = ?', ['mut-2']);
   });
+
+  it('renouvellement local refuse puis vente deja saisie : la vente part avec le marqueur V112', async () => {
+    const renewMutation = {
+      mutationId: 'mut-renew-1',
+      commercialUsername: 'comm1',
+      aggregateType: 'CLIENT',
+      aggregateUid: 'client-uid-dormant',
+      operation: 'RENEW',
+      payload: { firstname: 'Afi' },
+      dirtyFields: [],
+      dependsOnUid: null,
+      baseServerSeq: 1,
+      status: 'PENDING',
+      priority: 10,
+      retryCount: 0
+    };
+    const saleMutation = {
+      mutationId: 'mut-dist-1',
+      commercialUsername: 'comm1',
+      aggregateType: 'DISTRIBUTION',
+      aggregateUid: 'dist-uid-1',
+      operation: 'CREATE',
+      payload: { clientUid: 'client-uid-dormant', totalAmount: 12000 },
+      dirtyFields: [],
+      dependsOnUid: 'client-uid-dormant',
+      baseServerSeq: 0,
+      status: 'PENDING',
+      priority: 50,
+      retryCount: 0
+    };
+
+    outboxMock.fetchReadyBatch
+      .mockResolvedValueOnce([renewMutation])
+      .mockResolvedValueOnce([saleMutation])
+      .mockResolvedValue([]);
+    apiMock.pushBatch
+      .mockResolvedValueOnce({
+        serverTimeUtc: '2026-12-29T08:00:00Z',
+        latestCursor: 80,
+        results: [{
+          mutationId: 'mut-renew-1',
+          status: 'REJECTED',
+          uid: 'client-uid-dormant',
+          errorCode: 'BUSINESS_ERROR',
+          errorMessage: 'Renouvellement refusé'
+        }]
+      })
+      .mockResolvedValueOnce({
+        serverTimeUtc: '2026-12-29T08:00:00Z',
+        latestCursor: 81,
+        results: [{
+          mutationId: 'mut-dist-1',
+          status: 'APPLIED',
+          uid: 'dist-uid-1',
+          serverId: 501,
+          serverSeq: 81
+        }]
+      });
+    dbMock.query.mockImplementation(async (sql: string) => {
+      if (String(sql).includes('localRenewalAttemptId')) {
+        return { values: [{ localRenewalAttemptId: 'attempt-local-e32' }] };
+      }
+      return { values: [] };
+    });
+
+    const summary = await engine.syncNow({ commercialUsername: 'comm1', requireConsentIfNeeded: false });
+
+    expect(summary.errors.some(e => e.message.includes('Renouvellement refusé'))).toBe(true);
+    expect(dbMock.execute).toHaveBeenCalledWith(
+      expect.stringContaining(`activationStatus = 'DORMANT'`),
+      ['client-uid-dormant']
+    );
+    expect(apiMock.pushBatch).toHaveBeenCalledTimes(2);
+    const salePush = apiMock.pushBatch.mock.calls[1][0];
+    expect(salePush.mutations[0].payload.localRenewalAttemptId).toBe('attempt-local-e32');
+    expect(applierMock.applyPushAck).toHaveBeenCalledWith(
+      expect.objectContaining({ mutationId: 'mut-dist-1', status: 'APPLIED' }),
+      'DISTRIBUTION',
+      'comm1'
+    );
+  });
 });

@@ -82,6 +82,21 @@ describe('SyncOutboxRepository (Sync Engine v2)', () => {
   });
 
   it('cascades BLOCKED_BY_PARENT when a parent mutation fails permanently', async () => {
+    dbMock.query.mockResolvedValueOnce({
+      values: [{
+        mutationId: 'mut-client-1',
+        commercialUsername: 'comm1',
+        aggregateType: 'CLIENT',
+        aggregateUid: 'client-uid-1',
+        operation: 'CREATE',
+        payloadJson: '{}',
+        dirtyFieldsJson: '[]',
+        status: 'PENDING',
+        createdAt: '2026-12-29T08:00:00Z',
+        updatedAt: '2026-12-29T08:00:00Z'
+      }]
+    });
+
     await repo.markPermanentFailure(
       'mut-client-1',
       'client-uid-1',
@@ -98,6 +113,36 @@ describe('SyncOutboxRepository (Sync Engine v2)', () => {
     expect(statements[0].values).toContain('existing-client-uid-99');
     expect(statements[1].statement).toContain(`status = 'BLOCKED_BY_PARENT'`);
     expect(statements[1].values).toContain('client-uid-1');
+  });
+
+  it('renouvellement refuse puis vente deja saisie : la vente n est pas bloquee par le parent', async () => {
+    dbMock.query.mockResolvedValueOnce({
+      values: [{
+        mutationId: 'mut-renew-1',
+        commercialUsername: 'comm1',
+        aggregateType: 'CLIENT',
+        aggregateUid: 'client-uid-dormant',
+        operation: 'RENEW',
+        payloadJson: '{}',
+        dirtyFieldsJson: '[]',
+        status: 'PENDING',
+        createdAt: '2026-12-29T08:00:00Z',
+        updatedAt: '2026-12-29T08:00:00Z'
+      }]
+    });
+
+    await repo.markPermanentFailure(
+      'mut-renew-1',
+      'client-uid-dormant',
+      'comm1',
+      'BUSINESS_ERROR',
+      'Renouvellement refusé'
+    );
+
+    const statements = dbMock.executeSet.mock.calls[0][0];
+    expect(statements).toHaveLength(1);
+    expect(statements[0].statement).toContain(`status = 'FAILED_PERMANENT'`);
+    expect(statements.some((s: { statement: string }) => s.statement.includes('BLOCKED_BY_PARENT'))).toBe(false);
   });
 
   it('reattaches child tables and blocked outbox payloads to an existing canonical clientUid', async () => {
@@ -129,5 +174,32 @@ describe('SyncOutboxRepository (Sync Engine v2)', () => {
     );
     const sql: string = dbMock.query.mock.calls[0][0];
     expect(sql).toContain('ORDER BY priority ASC, createdAt ASC');
+  });
+
+  it('fetchReadyBatch ne retient pas une vente dont le renouvellement parent a ete refuse', async () => {
+    dbMock.query
+      .mockResolvedValueOnce({
+        values: [{
+          mutationId: 'mut-dist-1',
+          commercialUsername: 'comm1',
+          aggregateType: 'DISTRIBUTION',
+          aggregateUid: 'dist-uid-1',
+          operation: 'CREATE',
+          payloadJson: JSON.stringify({ clientUid: 'client-uid-dormant' }),
+          dirtyFieldsJson: '[]',
+          dependsOnUid: 'client-uid-dormant',
+          status: 'PENDING',
+          createdAt: '2026-12-29T08:00:00Z',
+          updatedAt: '2026-12-29T08:00:00Z'
+        }]
+      })
+      .mockResolvedValueOnce({ values: [] });
+
+    const batch = await repo.fetchReadyBatch('comm1', 50);
+
+    const blockedSql: string = dbMock.query.mock.calls[1][0];
+    expect(blockedSql).toContain(`NOT (aggregateType = 'CLIENT' AND operation = 'RENEW')`);
+    expect(batch).toHaveLength(1);
+    expect(batch[0].mutationId).toBe('mut-dist-1');
   });
 });

@@ -275,6 +275,7 @@ export class SyncEngineService {
                 res.errorMessage ?? 'Opération refusée par le serveur.',
                 res.existingEntityUid
               );
+              await this.restoreClientAfterRejectedRenewal(mutation);
             }
             await this.refreshBadges(mutation.commercialUsername);
             throw new OnlineWriteError(
@@ -521,6 +522,7 @@ export class SyncEngineService {
               res.errorMessage ?? 'Mutation refusée par le serveur.',
               res.existingEntityUid
             );
+            await this.restoreClientAfterRejectedRenewal(original);
             summary.pushedRejected++;
             summary.errors.push({
               mutationId: original.mutationId,
@@ -668,6 +670,23 @@ export class SyncEngineService {
       baseServerSeq: m.baseServerSeq,
       operationConsentCode: m.operationConsentCode
     };
+  }
+
+  /**
+   * RG-22 : un renouvellement refusé remet la fiche en DORMANT.
+   * Le marqueur localRenewalAttemptId reste pour que la vente déjà saisie
+   * parte encore avec X-Local-Renewal-Attempt-Id et crée l'anomalie V112.
+   */
+  private async restoreClientAfterRejectedRenewal(mutation: OutboxMutation): Promise<void> {
+    if (mutation.aggregateType !== 'CLIENT' || mutation.operation !== 'RENEW') {
+      return;
+    }
+    await this.databaseService.execute(
+      `UPDATE clients
+       SET activationStatus = 'DORMANT', pendingRenewal = 0, updatedInfo = 0
+       WHERE id = ?`,
+      [mutation.aggregateUid]
+    );
   }
 
   private async resolveLocalRenewalAttemptId(

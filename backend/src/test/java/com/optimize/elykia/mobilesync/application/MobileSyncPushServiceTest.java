@@ -347,4 +347,56 @@ class MobileSyncPushServiceTest {
         assertThat(response.results()).allMatch(r -> "APPLIED".equals(r.status()) && canonicalReliquatUid.equals(r.uid()));
         verify(uidResolver, org.mockito.Mockito.times(2)).registerAlias(localReliquatUid, SyncEntityType.RELIQUAT, canonicalReliquatUid);
     }
+
+    @Test
+    void renouvellementRefusePuisVenteAvecMarqueurLocalPoseLeContextePourAnomalieV112() {
+        UUID clientUid = UUID.randomUUID();
+        UUID distUid = UUID.randomUUID();
+        UUID articleUid = UUID.randomUUID();
+        UUID renewMutationId = UUID.randomUUID();
+        UUID saleMutationId = UUID.randomUUID();
+
+        when(eventRepository.findReceipt(any())).thenReturn(Optional.empty());
+        when(uidResolver.resolveServerId(SyncEntityType.CLIENT, clientUid)).thenReturn(Optional.of(20L));
+        when(clientRenewalService.renew(eq(20L), any()))
+                .thenThrow(new com.optimize.common.entities.exception.CustomValidationException("Renouvellement refusé"));
+
+        when(uidResolver.resolveServerId(SyncEntityType.DISTRIBUTION, distUid)).thenReturn(Optional.empty());
+        when(uidResolver.resolveServerId(SyncEntityType.ARTICLE, articleUid)).thenReturn(Optional.of(77L));
+        CreditRespDto savedCredit = mock(CreditRespDto.class);
+        when(savedCredit.id()).thenReturn(30L);
+        when(creditSaleService.distributeArticlesV2(any())).thenAnswer(inv -> {
+            assertThat(com.optimize.elykia.client.service.LocalRenewalAttemptContext.get())
+                    .isEqualTo("attempt-local-e32");
+            return savedCredit;
+        });
+        when(uidResolver.bindSyncUid(SyncEntityType.DISTRIBUTION, 30L, distUid)).thenReturn(13L);
+        when(hydratorService.hydrateSingle(eq(SyncEntityType.DISTRIBUTION), eq(distUid), eq(13L), eq("comm1"), eq(1L)))
+                .thenReturn(new SyncRecord("DISTRIBUTION", distUid, 30L, 13L, Map.of()));
+
+        MutationItem renew = new MutationItem(
+                renewMutationId, "CLIENT", clientUid, "RENEW",
+                Map.of("firstname", "Afi", "lastname", "Koffi"),
+                List.of(), null, null
+        );
+        MutationItem sale = new MutationItem(
+                saleMutationId, "DISTRIBUTION", distUid, "CREATE",
+                Map.of(
+                        "clientUid", clientUid.toString(),
+                        "totalAmount", 12000.0,
+                        "dailyPayment", 400.0,
+                        "localRenewalAttemptId", "attempt-local-e32",
+                        "items", List.of(Map.of("articleUid", articleUid.toString(), "quantity", 1, "unitPrice", 12000.0))
+                ),
+                List.of(), null, null
+        );
+
+        PushResponse response = pushService.push(new PushRequest(null, "dev-1", List.of(renew, sale)), "comm1", 1L);
+
+        assertThat(response.results()).hasSize(2);
+        assertThat(response.results().get(0).status()).isEqualTo("REJECTED");
+        assertThat(response.results().get(1).status()).isEqualTo("APPLIED");
+        verify(creditSaleService).distributeArticlesV2(any());
+        assertThat(com.optimize.elykia.client.service.LocalRenewalAttemptContext.get()).isNull();
+    }
 }

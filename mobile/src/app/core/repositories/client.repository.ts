@@ -795,6 +795,7 @@ export class ClientRepository extends BaseRepository<Client, string> {
     /**
      * RG-22 : En cas de refus serveur lors de la synchro d'un renouvellement hors ligne,
      * repasse le client à DORMANT sans bloquer les autres opérations du lot.
+     * Conserve localRenewalAttemptId pour que la vente déjà saisie crée l'anomalie V112.
      */
     async rollbackPendingRenewal(clientId: string): Promise<void> {
         if (!this.databaseService['db']) {

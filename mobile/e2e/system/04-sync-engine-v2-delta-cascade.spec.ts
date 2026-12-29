@@ -174,6 +174,56 @@ test.describe('Mobile System — Sync Engine v2 (capabilities, bootstrap, cascad
     expect(delta2.data.upserts.filter((u) => u.uid === clientUid)).toHaveLength(0);
   });
 
+  test('un renouvellement refuse n empeche pas le push suivant de porter localRenewalAttemptId', async () => {
+    const token = await signIn(COMMERCIAL);
+    const clientUid = randomUUID();
+    const distUid = randomUUID();
+    const renew = await v2Api<{ results: Array<{ status: string }> }>(
+      '/api/v2/mobile/sync/push',
+      token,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          mutations: [{
+            mutationId: randomUUID(),
+            aggregateType: 'CLIENT',
+            aggregateUid: clientUid,
+            operation: 'RENEW',
+            payload: { firstname: 'Afi', lastname: 'Koffi' },
+          }],
+        }),
+      },
+    );
+    expect(renew.ok, renew.text).toBe(true);
+    expect(renew.data.results[0].status).toBe('REJECTED');
+
+    const sale = await v2Api<{ results: Array<{ status: string }> }>(
+      '/api/v2/mobile/sync/push',
+      token,
+      {
+        method: 'POST',
+        headers: { 'X-Local-Renewal-Attempt-Id': 'attempt-e2e-e32' },
+        body: JSON.stringify({
+          mutations: [{
+            mutationId: randomUUID(),
+            aggregateType: 'DISTRIBUTION',
+            aggregateUid: distUid,
+            operation: 'CREATE',
+            payload: {
+              clientUid,
+              localRenewalAttemptId: 'attempt-e2e-e32',
+              totalAmount: 1000,
+              items: [],
+            },
+          }],
+        }),
+      },
+    );
+    expect(sale.ok, sale.text).toBe(true);
+    expect(sale.data.results).toHaveLength(1);
+    expect(sale.data.results[0].status).toBe('REJECTED');
+  });
+
   test('a 404 on sync v2 does not open a v1 write path', async () => {
     const token = await signIn(COMMERCIAL);
     const missing = await fetch(`${API_URL}/api/v2/mobile/sync/does-not-exist`, {

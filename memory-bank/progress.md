@@ -31,6 +31,6 @@
 
 ## Suite
 
-- G8 clients / secrétaire / saisie web en cours de PR vers `migration-develop` (Backend `2.57.2`, Frontend `3.37.2`, Mobile `3.15.2`, Flyway `V140`, SQLite `v56`). G9 espace client tontine mergé (Backend `2.57.1`, Frontend `3.37.1`, Espace client `0.27.2`). Suite : lots suivants du plan d’audit. Plan V2 personnel et packs encore non implémenté.
+- G8 clients / secrétaire / saisie web en cours de PR vers `migration-develop` (Backend `2.57.3`, Frontend `3.37.3`, Mobile `3.15.3`, Flyway `V140`, SQLite `v56`). Un renouvellement local refusé n’empêche plus l’envoi de la vente déjà saisie ni la création de l’anomalie `V112`. G9 espace client tontine mergé (Backend `2.57.1`, Frontend `3.37.1`, Espace client `0.27.2`). Suite : lots suivants du plan d’audit. Plan V2 personnel et packs encore non implémenté.
 
 Feuille de route 2027 structurée et vérifiée sur `migration-develop` dans [`.cursor/plans/plan_implementation_migration_2027.plan.md`](../.cursor/plans/plan_implementation_migration_2027.plan.md) (complétant `ordre_migration_frontend_2027.plan.md`) : Étape 0 (arbitrages `CH/Q` + maquettes HTML), Étapes 1–2 (Validation clients 2027 + migration `clients` + mobile `v47` + espace client), Étape 3 (Packs tontine sur Tontine v2 + alignement mobile Lot 9 `v48`), Étape 4 (Personnel & Paie, nouveau module `payroll` + `equipe` + mobile `v49`), Étape 5 (`pilotage`), Étape 6 (`admin`, suppression code `@Deprecated(forRemoval = true)`, raccordement `year_end_closure.plan.md`). Prochaine migration Flyway libre : `V110`.

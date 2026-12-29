@@ -175,11 +175,14 @@ export class SyncOutboxRepository {
       return [];
     }
 
-    // Récupère les aggregateUid parents actuellement bloqués/échoués
+    // Récupère les aggregateUid parents actuellement bloqués/échoués.
+    // CLIENT:RENEW porte l'UID d'un client déjà connu du serveur : son refus
+    // ne doit pas retenir la vente déjà saisie (CH-05 A / anomalie V112).
     const blockedRes = await this.databaseService.query(
       `SELECT DISTINCT aggregateUid FROM sync_outbox
        WHERE commercialUsername = ?
-         AND status IN ('FAILED_PERMANENT', 'CONFLICT', 'BLOCKED_BY_PARENT')`,
+         AND status IN ('FAILED_PERMANENT', 'CONFLICT', 'BLOCKED_BY_PARENT')
+         AND NOT (aggregateType = 'CLIENT' AND operation = 'RENEW')`,
       [commercialUsername]
     );
     const blockedParentUids = new Set<string>(
@@ -296,23 +299,28 @@ export class SyncOutboxRepository {
     existingEntityUid?: string | null
   ): Promise<void> {
     const now = new Date().toISOString();
-    await this.databaseService.executeSet([
+    const failed = await this.findById(mutationId);
+    const renewRefusalKeepsClientKnown = failed?.aggregateType === 'CLIENT' && failed.operation === 'RENEW';
+    const statements: capSQLiteSet[] = [
       {
         statement: `UPDATE sync_outbox
                     SET status = 'FAILED_PERMANENT', lastErrorCode = ?, lastErrorMessage = ?,
                         existingEntityUid = ?, nextRetryAt = NULL, updatedAt = ?
                     WHERE mutationId = ?`,
         values: [errorCode, errorMessage.slice(0, 500), existingEntityUid ?? null, now, mutationId]
-      },
-      {
+      }
+    ];
+    if (!renewRefusalKeepsClientKnown) {
+      statements.push({
         statement: `UPDATE sync_outbox
                     SET status = 'BLOCKED_BY_PARENT', lastErrorCode = 'PARENT_FAILED',
                         lastErrorMessage = ?, updatedAt = ?
                     WHERE commercialUsername = ? AND dependsOnUid = ?
                       AND status IN ('PENDING', 'FAILED_RETRYABLE')`,
         values: [`Bloqué par le parent (${errorMessage.slice(0, 180)})`, now, commercialUsername, aggregateUid]
-      }
-    ]);
+      });
+    }
+    await this.databaseService.executeSet(statements);
   }
 
   /**
