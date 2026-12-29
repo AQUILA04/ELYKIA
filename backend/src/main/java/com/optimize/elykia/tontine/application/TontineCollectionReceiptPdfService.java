@@ -79,7 +79,6 @@ public class TontineCollectionReceiptPdfService {
         context.setVariable("recordedAt", collection.getOperationDate() != null
                 ? DATE_TIME.format(collection.getOperationDate()) : "—");
         context.setVariable("amount", TontineMoney.formatFcfa(TontineMoney.of(collection.getAmount())) + " FCFA");
-        context.setVariable("societyShare", TontineMoney.formatFcfa(TontineMoney.of(collection.getSocietyShareAmount())) + " FCFA");
         context.setVariable("memberAvailable", TontineMoney.formatFcfa(
                 TontineMoney.of(member != null ? member.getAvailableContribution() : null)) + " FCFA");
         context.setVariable("memberTotal", TontineMoney.formatFcfa(

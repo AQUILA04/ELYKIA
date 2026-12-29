@@ -11,6 +11,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.57.34] - 2026-12-30
+
+#### Modifié
+- **V2-K8 —** le reçu de collecte et le relevé client ne montrent plus la part société. Les vues et exports internes la gardent.
+
 ### [2.57.32] - 2026-12-29
 
 #### Modifié
@@ -50,6 +55,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **V2-C2 —** Tontine > Packs de l'édition : ajout depuis le catalogue, modification du brouillon, dates d'adhésion, filtre par édition et reprise d'édition. La saisie libre de composition et la duplication ne sont plus proposées.
 
 ## Mobile
+
+### [3.15.31] - 2026-12-30
+
+#### Modifié
+- Le reçu de collecte hors ligne ne mentionne plus la part société.
 
 ### [3.15.30] - 2026-12-29
 

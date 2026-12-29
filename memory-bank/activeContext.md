@@ -8,6 +8,7 @@ Arrêt au **2026-12-29** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Travail en cours
 
+- **V2-K8 (Backend `2.57.34`, Mobile `3.15.31`)** : aucun document remis au client (reçu de collecte, relevé) ne montre la part société ; ne pas la réintroduire dans un nouveau document client.
 - **V2-K1 — mise minimale (Backend `2.57.32`, Frontend `3.37.31`, Mobile `3.15.30`, Flyway `V152`)** : 100 FCFA par jour, libre ou pack ; `TontineStakeRules` ; la mise d’un membre est toujours par jour quel que soit le rythme.
 - **V2-C3 — base crédit / comptant (Backend `2.57.31`, Flyway `V151`)** : `pack_offer` en brouillon seulement, répartition par opération (`/api/v2/stock/pack-offers/allocation`), bilan packs filtrable. Aucun écran.
 - **V2-C2 — offres d’édition (Backend `2.57.30`, Frontend `3.37.30`, Flyway `V150`)** : une offre tontine se crée depuis le catalogue (composition reprise), mise proposée `ceil(prix/300)` à la centaine, fenêtre d’adhésion, reprise d’édition. `createPack`/`duplicatePack` dépréciés. Plan : `.cursor/plans/plan_v2_personnel_packs.plan.md`.
