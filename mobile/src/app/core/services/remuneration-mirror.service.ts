@@ -279,9 +279,11 @@ function toDayVolumesJson(view: MyRemunerationPayload): string | null {
 
 /** Clé d'idempotence d'une demande, stable tant qu'elle n'est pas partie. */
 function createRequestKey(): string {
-  return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-    ? crypto.randomUUID()
-    : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+  if (typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
 function isRefusal(error: unknown): boolean {

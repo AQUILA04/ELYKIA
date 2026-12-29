@@ -39,3 +39,20 @@ describe('RemunerationMirrorService — demande d’avance', () => {
     expect([...rows.values()].map(r => r.syncStatus)).toEqual(['SYNCED']);
   });
 });
+
+describe('RemunerationMirrorService — clé sans randomUUID', () => {
+  it('forme la clé avec le générateur sûr', async () => {
+    const http = { post: vi.fn().mockReturnValue(throwError(() => ({ status: 0 }))), get: vi.fn() };
+    const mirror = { queueLocalAdvanceRequest: vi.fn(), listPendingLocalAdvances: vi.fn().mockResolvedValue([]) };
+    const original = crypto.randomUUID;
+    Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true });
+    try {
+      const service = new RemunerationMirrorService(http as any, { currentUser: { username: 'COM1' } } as any, mirror as any);
+      await service.requestAdvance(25000, 'Urgence', '2026-12');
+    } finally {
+      Object.defineProperty(crypto, 'randomUUID', { value: original, configurable: true });
+    }
+
+    expect(http.post.mock.calls[0][1].clientRequestId).toMatch(/^adv-[0-9a-f]{32}$/);
+  });
+});
