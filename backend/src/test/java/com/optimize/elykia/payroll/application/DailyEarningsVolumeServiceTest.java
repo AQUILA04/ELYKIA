@@ -112,6 +112,8 @@ class DailyEarningsVolumeServiceTest {
         when(userRepository.findById(7L)).thenReturn(Optional.of(user));
         when(dailyEarningRepository.findForPendingRefresh(eq(3L), any())).thenReturn(List.of(earning));
         when(saleVolumes.creditRecoveries(any(), eq(day))).thenReturn(PayrollSaleVolumeApi.Volume.zero());
+        when(saleVolumes.recoveryManagerCollections(any(), eq(day), org.mockito.ArgumentMatchers.anyBoolean()))
+                .thenReturn(PayrollSaleVolumeApi.Volume.zero());
         when(tontineVolumes.collections(any(), eq(day))).thenReturn(
                 new PayrollTontineVolumeApi.Volume(new BigDecimal("10000"), 1, List.of(piece)));
         when(depositCoverage.undepositedShares(any()))
