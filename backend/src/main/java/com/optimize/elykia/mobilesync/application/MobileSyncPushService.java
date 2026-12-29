@@ -176,16 +176,27 @@ public class MobileSyncPushService {
     }
 
     public PushResponse push(PushRequest request, String commercialUsername, Long agencyId) {
-        List<MutationItem> mutations = request.mutations() != null ? request.mutations() : List.of();
-        List<MutationResult> results = new ArrayList<>(mutations.size());
-
-        for (MutationItem item : mutations) {
-            MutationResult outcome = executeSingleMutation(item, request.syncConsentCode(), commercialUsername, agencyId);
-            results.add(outcome);
+        boolean agencyOwned = false;
+        if (com.optimize.common.securities.security.agency.AgencyContext.getCurrentAgencyId() == null && agencyId != null) {
+            com.optimize.common.securities.security.agency.AgencyContext.setCurrentAgencyId(agencyId);
+            agencyOwned = true;
         }
+        try {
+            List<MutationItem> mutations = request.mutations() != null ? request.mutations() : List.of();
+            List<MutationResult> results = new ArrayList<>(mutations.size());
 
-        long latestCursor = eventRepository.getSafeLatestCursor();
-        return new PushResponse(Instant.now(clock), latestCursor, results);
+            for (MutationItem item : mutations) {
+                MutationResult outcome = executeSingleMutation(item, request.syncConsentCode(), commercialUsername, agencyId);
+                results.add(outcome);
+            }
+
+            long latestCursor = eventRepository.getSafeLatestCursor();
+            return new PushResponse(Instant.now(clock), latestCursor, results);
+        } finally {
+            if (agencyOwned) {
+                com.optimize.common.securities.security.agency.AgencyContext.clear();
+            }
+        }
     }
 
     /**

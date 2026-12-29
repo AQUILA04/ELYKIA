@@ -201,6 +201,11 @@ class CreditPaymentAccountingIntegrationTest extends IntegrationTestSupport {
         client.setCollector(COLLECTOR);
         client.setClientType(ClientType.CLIENT);
         client.setCreditInProgress(false);
+        // Après V069, tout client porte l'agence DEFAULT. Une fiche sans agence n'est pas un dossier de production.
+        Number agencyId = (Number) entityManager
+                .createNativeQuery("SELECT id FROM agency WHERE code = 'DEFAULT'")
+                .getSingleResult();
+        client.setAgencyId(agencyId.longValue());
         return clientRepository.saveAndFlush(client);
     }
 

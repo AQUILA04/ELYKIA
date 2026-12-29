@@ -134,7 +134,7 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
         tontineDeliveryService.distributeTontineDelivery(delivery);
         entityManager.clear();
 
-        // Then: the contribution is idempotent and its V1 allocation updates member and session aggregates exactly once.
+        // Then: the contribution is idempotent and its V3 allocation updates member and session aggregates exactly once.
         List<TontineCollection> collections = collectionRepository.findByTontineMember_IdAndStateOrderByCollectionDateAscIdAsc(member.getId(),
                 com.optimize.common.entities.enums.State.ENABLED);
         assertEquals(1, collections.size());
@@ -151,7 +151,8 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
         assertEquals(EXPECTED_SOCIETY_SHARE, TontineMoney.toDouble(persistedMember.getSocietyShare()));
         assertEquals(EXPECTED_AVAILABLE_CONTRIBUTION, TontineMoney.toDouble(persistedMember.getAvailableContribution()));
         assertEquals(0, persistedMember.getValidatedMonths());
-        assertEquals(30, persistedMember.getCurrentMonthDays());
+        // V3 ne tient plus le compteur de jours du mois courant : il reste à 0 après le recalcul.
+        assertEquals(0, persistedMember.getCurrentMonthDays());
         assertEquals(TontineMemberDeliveryStatus.DELIVERED, persistedMember.getDeliveryStatus());
 
         TontineSession persistedSession = sessionRepository.findById(session.getId()).orElseThrow();
@@ -283,16 +284,16 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
     }
 
     private void ensureSocietyShareVersionV2() {
-        // Profil test : auto-initialize désactivé — forcer V2 sans event de migration.
+        // Le calcul est V3 uniquement. Le paramètre est aligné pour que la fixture reste lisible.
         parameterRepository.findByKey(TontineParameterConstant.SOCIETY_SHARE_VERSION)
                 .ifPresentOrElse(existing -> {
-                    existing.setValue(TontineParameterConstant.SOCIETY_SHARE_VERSION_V2);
+                    existing.setValue(TontineParameterConstant.SOCIETY_SHARE_VERSION_V3);
                     parameterRepository.saveAndFlush(existing);
                 }, () -> {
                     Parameter parameter = new Parameter();
                     parameter.setKey(TontineParameterConstant.SOCIETY_SHARE_VERSION);
-                    parameter.setValue(TontineParameterConstant.SOCIETY_SHARE_VERSION_V2);
-                    parameter.setDescription("Forced V2 for contribution/delivery IT");
+                    parameter.setValue(TontineParameterConstant.SOCIETY_SHARE_VERSION_V3);
+                    parameter.setDescription("Forced V3 for contribution/delivery IT");
                     parameterRepository.saveAndFlush(parameter);
                 });
     }

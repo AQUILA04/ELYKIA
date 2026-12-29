@@ -166,6 +166,9 @@ public class ClientService extends GenericService<Client, Long> {
             client.setActiveCycleYear(validationRulesService.getOrDefaultConfig().getActiveCycleYear());
         }
 
+        if (client.getAgencyId() == null) {
+            client.setAgencyId(com.optimize.common.securities.security.agency.AgencyContext.getCurrentAgencyId());
+        }
         client.setActivationStatus(classifyNewClient(client, capturedAt));
         client.setSecretaryVerificationStatus(secretaryVerificationGuard != null
                 ? secretaryVerificationGuard.initialStatusForNewClient()

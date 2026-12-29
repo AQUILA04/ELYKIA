@@ -27,6 +27,7 @@ Lorsque une session est ouverte et que vous n’y êtes pas encore inscrit :
 
 1. Choisissez un montant suggéré (**100**, **200**, **500** ou **1 000** FCFA) ou saisissez un montant libre (minimum **100 FCFA**).
 2. Consultez le rappel du montant mensuel (calculé sur **31 jours** par mois).
+3. Le texte sous la mise rappelle que le premier versement se fait après acceptation de la demande.
 
 ### Envoyer la demande
 

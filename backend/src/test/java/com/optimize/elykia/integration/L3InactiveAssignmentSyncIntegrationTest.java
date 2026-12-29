@@ -35,7 +35,10 @@ class L3InactiveAssignmentSyncIntegrationTest extends IntegrationTestSupport {
         String url = freshDatabase("l3_inactive_assignment");
         Flyway flyway = flyway(url);
         flyway.migrate();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("137");
+        assertThat(Integer.parseInt(flyway.info().current().getVersion().getVersion()))
+                .as("le schéma L3 (V137) doit être présent, quelle que soit la dernière migration")
+                .isGreaterThanOrEqualTo(137);
+        assertThat(flyway.info().pending()).isEmpty();
 
         DriverManagerDataSource ds = new DriverManagerDataSource(url, "elykia", "elykia");
         JdbcClient jdbc = JdbcClient.create(ds);

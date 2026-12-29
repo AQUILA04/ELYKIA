@@ -31,6 +31,6 @@
 
 ## Suite
 
-- L3 sync v2 mergé dans `migration-develop` (PR #416). L4 multi-agence, V3 et espace client livré en PR vers `migration-develop` (Backend `2.56.0`, Frontend `3.36.0`, Espace client `0.27.0`, Flyway `V138`). Suite : G2–G16. Plan V2 personnel et packs encore non implémenté.
+- L3 sync v2 mergé dans `migration-develop` (PR #416). L4 multi-agence, V3 et espace client en PR vers `migration-develop` (Backend `2.56.1`, Frontend `3.36.1`, Espace client `0.27.1`, Flyway `V138`). Suite : G2–G16. Plan V2 personnel et packs encore non implémenté.
 
 Feuille de route 2027 structurée et vérifiée sur `migration-develop` dans [`.cursor/plans/plan_implementation_migration_2027.plan.md`](../.cursor/plans/plan_implementation_migration_2027.plan.md) (complétant `ordre_migration_frontend_2027.plan.md`) : Étape 0 (arbitrages `CH/Q` + maquettes HTML), Étapes 1–2 (Validation clients 2027 + migration `clients` + mobile `v47` + espace client), Étape 3 (Packs tontine sur Tontine v2 + alignement mobile Lot 9 `v48`), Étape 4 (Personnel & Paie, nouveau module `payroll` + `equipe` + mobile `v49`), Étape 5 (`pilotage`), Étape 6 (`admin`, suppression code `@Deprecated(forRemoval = true)`, raccordement `year_end_closure.plan.md`). Prochaine migration Flyway libre : `V110`.
