@@ -7,6 +7,7 @@ import { CrashlyticsReporterService } from './crashlytics-reporter.service';
 import { updateSyncProgress } from '../../store/sync/sync.actions';
 import { ClientService } from './client.service';
 import { FinanceMirrorService } from './finance-mirror.service';
+import { RemunerationMirrorService } from './remuneration-mirror.service';
 import { SyncResult } from '../../models/sync.model';
 import { DateFilter } from '../models/date-filter.model';
 import { SyncEngineService } from '../sync-v2/sync-engine.service';
@@ -26,6 +27,7 @@ export class SyncMasterService {
     private readonly syncErrorService: SyncErrorService,
     private readonly crashlyticsReporterService: CrashlyticsReporterService,
     private readonly financeMirror: FinanceMirrorService,
+    private readonly remunerationMirror: RemunerationMirrorService,
     private readonly clientService: ClientService,
     private readonly syncEngine: SyncEngineService
   ) { }
@@ -58,6 +60,19 @@ export class SyncMasterService {
           await this.financeMirror.pull();
         } catch (error) {
           console.error('[SyncMaster] Copie des versements impossible', error);
+        }
+        try {
+          await this.remunerationMirror.pull();
+        } catch (error) {
+          await this.syncErrorService.logSyncError(
+            'PAYROLL_MIRROR',
+            commercialUsername,
+            'PULL',
+            error,
+            { month: 'current' },
+            'Ma rémunération',
+            { commercialUsername },
+          );
         }
       }
 

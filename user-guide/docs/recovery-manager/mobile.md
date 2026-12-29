@@ -132,6 +132,8 @@ L’onglet **Plus** est le point de contrôle de la journée. Il présente le pl
 | **Actualiser le pack** | Lorsque le périmètre ou les informations téléchargées doivent être renouvelés. |
 | **Changer le plan du jour** | Lorsque les commerciaux ou les localités à traiter changent. L'écran du plan s'ouvre à nouveau pour préparer un nouveau pack. |
 | **Sauvegarder les données** | Pour enregistrer tout de suite une copie du plan, du pack et des opérations encore sur le téléphone. |
+| **Ma rémunération** | Pour consulter vos gains, vos bulletins validés et demander une avance. |
+| **Mon dossier** | Pour relire votre identité et votre contrat actif. |
 | **Mettre à jour l’application** | Pour relancer vous-même la vérification et l’installation. |
 
 Traitez les erreurs affichées avant de recommencer une opération. Une opération placée dans la file est déjà enregistrée localement avec un identifiant unique d’idempotence : même en cas de coupure réseau pendant l’envoi, le serveur reconnaît l’opération et évite tout doublon. La synchronisation envoie toutes les opérations en un lot ordonné (transferts de commerciaux, contacts, contrôles crédit et tontine, vérifications de carnets, part société, puis clôtures) afin de conserver la cohérence du compte rendu terrain.

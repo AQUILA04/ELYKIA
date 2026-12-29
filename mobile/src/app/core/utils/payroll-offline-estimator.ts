@@ -1,0 +1,46 @@
+import { PayrollActiveScaleRuleCopy } from '../repositories/payroll-mirror.repository';
+
+/** Arrondi HALF_UP à 2 décimales, comme CommissionScaleService.calculateAmount. */
+export function halfUp2(value: number): number {
+  if (!Number.isFinite(value)) {
+    return 0;
+  }
+  const sign = value < 0 ? -1 : 1;
+  const scaled = Math.abs(value) * 100;
+  const truncated = Math.floor(scaled + 1e-9);
+  const remainder = scaled - truncated;
+  const rounded = remainder >= 0.5 - 1e-9 ? truncated + 1 : truncated;
+  return (sign * rounded) / 100;
+}
+
+/**
+ * Même formule que le serveur : seuil, pourcentage HALF_UP ou forfait × opérations,
+ * plafond, override de contrat s'il est présent. TIERED suit le pourcentage, comme le serveur.
+ */
+export function estimateCommissionLikeServer(
+  rules: PayrollActiveScaleRuleCopy[],
+  volumesByActivity: Record<string, number>,
+  opCountsByActivity: Record<string, number> = {},
+): number {
+  let total = 0;
+  for (const rule of rules) {
+    const volume = volumesByActivity[rule.activityType] ?? 0;
+    if (volume < (rule.minThreshold ?? 0)) {
+      continue;
+    }
+    let earned = 0;
+    if (rule.calcMode === 'FLAT_PER_OP') {
+      const unit = rule.overrideFlat != null ? rule.overrideFlat : rule.flatAmount;
+      const count = Math.max(opCountsByActivity[rule.activityType] ?? 0, 0);
+      earned = unit * count;
+    } else {
+      const rate = rule.overrideRate != null ? rule.overrideRate : rule.ratePercent;
+      earned = halfUp2((volume * rate) / 100);
+    }
+    if (rule.maxCap != null && earned > rule.maxCap) {
+      earned = rule.maxCap;
+    }
+    total += halfUp2(earned);
+  }
+  return halfUp2(total);
+}

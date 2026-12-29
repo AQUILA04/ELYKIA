@@ -34,4 +34,4 @@ Le module **Organisation & Équipe** regroupe la gestion complète de l'annuaire
 ## 4. Espace personnel & application mobile
 
 - **Web (`/my-remuneration`)** : chaque collaborateur (`ROLE_STAFF_SELF_VIEW`) consulte uniquement son propre profil, ses gains, ses demandes d'avance et ses bulletins de paie (code d'authenticité `ELY-PAY-YYYYMM-XXXX`).
-- **Mobile (SQLite `v49`, local-first)** : miroir hors ligne filtré sur le commercial connecté avec estimation locale des commissions à partir du barème actif mis en cache et file de demandes d'avance hors ligne.
+- **Mobile** : **Plus > Ma rémunération** et **Plus > Mon dossier**. Après synchronisation, le téléphone reprend les mêmes gains que le web. Un jour clos s'affiche **Figé**. Hors ligne, une estimation est marquée **Estimation**. Le bulletin d'un mois validé s'ouvre en PDF.

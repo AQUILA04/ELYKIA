@@ -94,3 +94,48 @@ describe('MigrationService v43', () => {
         expect(executes.some(sql => sql.includes('ALTER TABLE tontine_sessions ADD COLUMN societyShareAdjustmentMode TEXT'))).toBe(true);
     });
 });
+
+describe('MigrationService v59 payroll after G10 v58', () => {
+    function fakeDb(executes: string[]) {
+        return {
+            query: async () => ({ values: [] }),
+            execute: async (sql: string) => {
+                executes.push(sql);
+            }
+        } as any;
+    }
+
+    it('applies the payroll schema on a phone already at v58 without replaying a v57 hole', async () => {
+        const executes: string[] = [];
+        const service = new MigrationService({ log: () => undefined } as unknown as LoggerService);
+        await service.runMigrations(fakeDb(executes), 58, 59);
+
+        expect(executes.some(sql => sql.includes('CREATE TABLE IF NOT EXISTS payroll_staff_profile_copy'))).toBe(true);
+        expect(executes.some(sql => sql.includes('ALTER TABLE payroll_active_scale_copy ADD COLUMN overrideRate REAL'))).toBe(true);
+        expect(executes.some(sql => sql.includes('ALTER TABLE payroll_active_scale_copy ADD COLUMN overrideFlat REAL'))).toBe(true);
+        expect(executes.some(sql => sql.includes('ALTER TABLE payroll_payslip_copy ADD COLUMN pdfPath TEXT'))).toBe(true);
+        expect(executes.some(sql => sql.includes('uq_payroll_daily_earning_copy_user_date'))).toBe(true);
+        expect(executes.some(sql => sql.includes('CREATE TABLE IF NOT EXISTS tontine_article_prices'))).toBe(false);
+    });
+
+    it('walks the v57 hole then v58 then v59 when the phone is still at v56', async () => {
+        const executes: string[] = [];
+        const service = new MigrationService({ log: () => undefined } as unknown as LoggerService);
+        await service.runMigrations(fakeDb(executes), 56, 59);
+
+        expect(executes.some(sql => sql.includes('CREATE TABLE IF NOT EXISTS tontine_article_prices'))).toBe(true);
+        expect(executes.some(sql => sql.includes('CREATE TABLE IF NOT EXISTS tontine_collection_cancel_requests'))).toBe(true);
+        expect(executes.some(sql => sql.includes('CREATE TABLE IF NOT EXISTS payroll_staff_profile_copy'))).toBe(true);
+        expect(executes.some(sql => sql.includes('ALTER TABLE payroll_payslip_copy ADD COLUMN pdfPath TEXT'))).toBe(true);
+    });
+
+    it('does not apply the payroll schema when the runner stops at v58', async () => {
+        const executes: string[] = [];
+        const service = new MigrationService({ log: () => undefined } as unknown as LoggerService);
+        await service.runMigrations(fakeDb(executes), 56, 58);
+
+        expect(executes.some(sql => sql.includes('CREATE TABLE IF NOT EXISTS tontine_article_prices'))).toBe(true);
+        expect(executes.some(sql => sql.includes('CREATE TABLE IF NOT EXISTS payroll_staff_profile_copy'))).toBe(false);
+        expect(executes.some(sql => sql.includes('overrideRate'))).toBe(false);
+    });
+});

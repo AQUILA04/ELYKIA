@@ -62,6 +62,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.57.10] — 2026-12-29
+
+### Added
+
+- Le collaborateur télécharge le PDF de son propre bulletin validé (`GET /api/v2/payroll/my-remuneration/payslips/{id}/pdf`). Un bulletin d'un autre agent, ou d'une campagne encore préparée, est introuvable.
+- `GET /api/v2/payroll/my-remuneration` renvoie aussi le barème actif du collaborateur, avec les overrides de contrat, pour l'estimation hors ligne du téléphone.
+
 ## Backend — [2.57.8] — 2026-12-29
 
 ### Added
@@ -340,6 +347,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
 
+## Frontend — [3.37.10] — 2026-12-29
+
+### Changed
+
+- Guide HTML : le commercial et le chef de recouvrement ouvrent **Ma rémunération** et **Mon dossier** sur le téléphone.
+
 ## Frontend — [3.37.8] — 2026-12-29
 
 ### Changed
@@ -484,6 +497,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
+
+## Mobile — [3.15.6] — 2026-12-29
+
+### Added
+
+- **Plus > Ma rémunération** et **Plus > Mon dossier** : gains du jour, bulletins PDF, dossier et contrat, y compris hors ligne après synchronisation.
+- SQLite `v59` : copie du dossier, overrides de barème et chemin du PDF bulletin. Un téléphone déjà en `v58` reçoit ce schéma sans rejouer `v57`. La synchro remplit le miroir de paie. Un jour clos s'affiche **Figé**. Hors ligne, le gain estimé est marqué **Estimation**.
 
 ## Mobile — [3.15.5] — 2026-12-29
 

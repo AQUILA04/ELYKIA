@@ -81,6 +81,7 @@ public class PayrollRunService {
     private final Clock clock;
     private final PayrollMonthReadinessService monthReadiness;
     private final PayrollSalaryExpenseService salaryExpense;
+    private final CommissionScaleService commissionScaleService;
 
     public List<PayrollRun> listRuns(Long agencyId) {
         Long scopedAgency = staffDirectoryService.resolveAgencyScope(agencyId);
@@ -364,8 +365,60 @@ public class PayrollRunService {
                 dailyEarnings.stream().map(MyDailyEarningView::of).toList(),
                 advances.stream().map(MyAdvanceView::of).toList(),
                 loans.stream().map(MyLoanView::of).toList(),
-                visiblePayslips.stream().map(MyPayslipView::of).toList()
+                visiblePayslips.stream().map(MyPayslipView::of).toList(),
+                myScaleRules(me, activeContract)
         );
+    }
+
+    public PayrollPayslip requireVisibleOwnPayslip(Long payslipId) {
+        StaffMember me = staffDirectoryService.getMyProfile();
+        PayrollPayslip slip = payslipRepository.findById(payslipId)
+                .orElseThrow(() -> new ResourceNotFoundException("Bulletin de paie introuvable."));
+        if (!me.getId().equals(slip.getStaffMemberId())) {
+            throw new ResourceNotFoundException("Bulletin de paie introuvable.");
+        }
+        PayrollRun run = runRepository.findById(slip.getPayrollRunId())
+                .orElseThrow(() -> new ResourceNotFoundException("Bulletin de paie introuvable."));
+        if (run.getStatus() == PayrollRunStatus.DRAFT || run.getStatus() == PayrollRunStatus.PREPARED) {
+            throw new ResourceNotFoundException("Bulletin de paie introuvable.");
+        }
+        return slip;
+    }
+
+    private List<MyScaleRuleView> myScaleRules(StaffMember me, StaffContract activeContract) {
+        String roleCode = activeContract != null ? activeContract.getJobRoleCode() : me.getJobRoleCode();
+        LocalDate today = LocalDate.now(clock);
+        var scale = commissionScaleService.resolveEffectiveScale(roleCode, me.getAgencyId(), today).orElse(null);
+        if (scale == null) {
+            return List.of();
+        }
+        Map<com.optimize.elykia.payroll.domain.PayrollActivityType, com.optimize.elykia.payroll.domain.PayrollContractRateOverride> overrides =
+                activeContract != null
+                        ? commissionScaleService.activeOverrides(activeContract.getId(), today).stream()
+                        .collect(Collectors.toMap(
+                                com.optimize.elykia.payroll.domain.PayrollContractRateOverride::getActivityType,
+                                Function.identity(),
+                                (a, b) -> a))
+                        : Map.of();
+        List<MyScaleRuleView> rules = new ArrayList<>();
+        for (var rule : scale.getRules()) {
+            if (!rule.isActive()) {
+                continue;
+            }
+            var override = overrides.get(rule.getActivityType());
+            rules.add(new MyScaleRuleView(
+                    scale.getCode(),
+                    rule.getActivityType().name(),
+                    rule.getCalcMode().name(),
+                    rule.getRatePercent(),
+                    rule.getFlatAmount(),
+                    rule.getMinThreshold(),
+                    rule.getMaxCap(),
+                    override != null ? override.getOverrideRate() : null,
+                    override != null ? override.getOverrideFlat() : null,
+                    true));
+        }
+        return rules;
     }
 
     // ─── Calcul des bulletins ────────────────────────────────────────────────
@@ -642,8 +695,21 @@ public class PayrollRunService {
             List<MyDailyEarningView> dailyEarnings,
             List<MyAdvanceView> advances,
             List<MyLoanView> loans,
-            List<MyPayslipView> payslips
+            List<MyPayslipView> payslips,
+            List<MyScaleRuleView> scaleRules
     ) {}
+
+    public record MyScaleRuleView(
+            String scaleCode,
+            String activityType,
+            String calcMode,
+            BigDecimal ratePercent,
+            BigDecimal flatAmount,
+            BigDecimal minThreshold,
+            BigDecimal maxCap,
+            BigDecimal overrideRate,
+            BigDecimal overrideFlat,
+            boolean active) {}
 
     public record MyDailyEarningView(
             Long id, Long staffMemberId, LocalDate businessDate, BigDecimal grossVariable,

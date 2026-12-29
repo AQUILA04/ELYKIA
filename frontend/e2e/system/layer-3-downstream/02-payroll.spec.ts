@@ -167,6 +167,9 @@ test.describe('Layer 3 — Payroll v2 (Scales, Advances <=50%, Payroll Run & RG-
       const forbAdv = await rawApi('/api/v2/payroll/advances', { token: commercialAuth.token });
       expect([401, 403]).toContain(forbAdv.status);
 
+      const ownRemuneration = await rawApi('/api/v2/payroll/my-remuneration', { token: commercialAuth.token });
+      expect([200, 404]).toContain(ownRemuneration.status);
+
       const forbScale = await rawApi('/api/v2/payroll/scales', {
         method: 'POST',
         token: commercialAuth.token,

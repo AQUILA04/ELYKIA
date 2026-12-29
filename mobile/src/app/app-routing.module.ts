@@ -44,6 +44,16 @@ const routes: Routes = [
     canActivate: [AuthGuard]
   },
   {
+    path: 'my-remuneration',
+    loadComponent: () => import('./features/payroll/my-remuneration.page').then(m => m.MyRemunerationPage),
+    canActivate: [AuthGuard]
+  },
+  {
+    path: 'my-profile',
+    loadComponent: () => import('./features/payroll/my-profile.page').then(m => m.MyProfilePage),
+    canActivate: [AuthGuard]
+  },
+  {
     path: 'distributions/new',
     loadChildren: () => import('./features/distributions/pages/new-distribution/new-distribution.module').then(m => m.NewDistributionPageModule),
     canActivate: [AuthGuard, distributionOrderOnlyGuard]

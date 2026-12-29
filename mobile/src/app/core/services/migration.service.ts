@@ -219,10 +219,13 @@ export class MigrationService {
         await this.migrateToV56(db);
         break;
       case 57:
-        // Réservé à G4 (paie mobile).
+        // Trou volontaire : G10 a livré v58 sans rejouer v57.
         break;
       case 58:
         await this.migrateToV58(db);
+        break;
+      case 59:
+        await this.migrateToV59(db);
         break;
       default:
         console.log(`No migration needed for version ${version}`);
@@ -1398,6 +1401,42 @@ export class MigrationService {
 
   private async migrateToV56(db: SQLiteDBConnection): Promise<void> {
     await this.addColumnIfNotExists(db, 'clients', 'localRenewalAttemptId', 'TEXT');
+  }
+
+  /**
+   * v59 : schéma paie mobile. v57 est un trou (G10 a sauté à v58) :
+   * un téléphone déjà en v58 ne rejoue jamais v57, donc le schéma vit ici.
+   */
+  private async migrateToV59(db: SQLiteDBConnection): Promise<void> {
+    await this.log.log('Running migration to v59: payroll staff profile, scale overrides, payslip PDF path...');
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS payroll_staff_profile_copy (
+        commercialUsername TEXT PRIMARY KEY,
+        staffMemberId INTEGER,
+        matricule TEXT,
+        fullName TEXT,
+        jobRoleCode TEXT,
+        phoneNumber TEXT,
+        email TEXT,
+        status TEXT,
+        contractNumber TEXT,
+        contractTypeCode TEXT,
+        remunerationMode TEXT,
+        baseSalary REAL,
+        contractStartDate TEXT,
+        contractEndDate TEXT,
+        contractStatus TEXT,
+        syncedAt TEXT
+      );
+    `);
+    await this.addColumnIfNotExists(db, 'payroll_active_scale_copy', 'overrideRate', 'REAL');
+    await this.addColumnIfNotExists(db, 'payroll_active_scale_copy', 'overrideFlat', 'REAL');
+    await this.addColumnIfNotExists(db, 'payroll_payslip_copy', 'pdfPath', 'TEXT');
+    await db.execute(`
+      CREATE UNIQUE INDEX IF NOT EXISTS uq_payroll_daily_earning_copy_user_date
+        ON payroll_daily_earning_copy (commercialUsername, businessDate);
+    `);
+    await this.log.log('Migration to v59 successful.');
   }
 
   private async migrateToV54(db: SQLiteDBConnection): Promise<void> {

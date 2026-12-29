@@ -81,4 +81,12 @@ describe('PayrollMirrorRepository', () => {
     // 200,000 * 2.5% = 5,000 + 15 * 100 = 1,500 => 6,500
     expect(estimated).toBe(6500);
   });
+
+  it('reads daily earnings only for the connected commercial', async () => {
+    await repo.getDailyEarning('com01', '2026-12-29');
+    expect(dbMock.query).toHaveBeenCalledWith(
+      expect.stringContaining('WHERE commercialUsername = ? AND businessDate = ?'),
+      ['com01', '2026-12-29'],
+    );
+  });
 });
