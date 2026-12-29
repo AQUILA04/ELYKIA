@@ -31,6 +31,8 @@ public class PilotageInsightsController {
             "hasAnyAuthority('ROLE_ADMIN','ROLE_ROOT','ROLE_GESTIONNAIRE','ROLE_RECOVERY_MANAGER','ROLE_REPORT')";
     private static final String PAYROLL =
             "hasAnyAuthority('ROLE_PAYROLL_AUDIT','ROLE_PAYROLL_PREPARE','ROLE_PAYROLL_VALIDATE','ROLE_ADMIN','ROLE_ROOT')";
+    private static final java.util.Set<String> PAYROLL_AUTHORITIES = java.util.Set.of(
+            "ROLE_PAYROLL_AUDIT", "ROLE_PAYROLL_PREPARE", "ROLE_PAYROLL_VALIDATE", "ROLE_ADMIN", "ROLE_ROOT");
     private static final String STAFF =
             "hasAnyAuthority('ROLE_STAFF_VIEW','ROLE_STAFF_MANAGE','ROLE_PAYROLL_AUDIT','ROLE_ADMIN','ROLE_ROOT')";
 
@@ -77,9 +79,16 @@ public class PilotageInsightsController {
     }
 
     @GetMapping("/year-end-readiness")
-    @PreAuthorize(PAYROLL)
-    public ResponseEntity<Response> yearEndReadiness(@RequestParam(required = false) Long agencyId) {
-        return ResponseEntity.ok(ResponseUtil.successResponse(yearEndClosureReadinessService.snapshot(agencyId)));
+    @PreAuthorize("hasAuthority('ROLE_FINANCE_VIEW') or " + PAYROLL)
+    public ResponseEntity<Response> yearEndReadiness(@RequestParam(required = false) Long agencyId,
+                                                     Authentication authentication) {
+        return ResponseEntity.ok(ResponseUtil.successResponse(
+                yearEndClosureReadinessService.snapshot(agencyId, canSeePayroll(authentication))));
+    }
+
+    private static boolean canSeePayroll(Authentication auth) {
+        return auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> PAYROLL_AUTHORITIES.contains(a.getAuthority()));
     }
 
     private static boolean canSeeFinancials(Authentication auth) {
