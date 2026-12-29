@@ -7953,6 +7953,21 @@
       ]
     },
     {
+      "name": "pack_offer",
+      "description": "Offres crédit ou comptant en brouillon (V151). Aucune vente : ne pas compter dans un chiffre d'affaires.",
+      "columns": [
+        { "name": "id", "type": "BIGINT", "description": "Identifiant" },
+        { "name": "catalog_pack_id", "type": "BIGINT", "description": "Pack catalogue" },
+        { "name": "catalog_pack_version_id", "type": "BIGINT", "description": "Version du pack" },
+        { "name": "operation", "type": "VARCHAR", "description": "CREDIT ou CASH" },
+        { "name": "agency_id", "type": "BIGINT", "description": "Agence (vide : toutes)" },
+        { "name": "period_start", "type": "DATE", "description": "Début de période" },
+        { "name": "period_end", "type": "DATE", "description": "Fin de période" },
+        { "name": "pack_price", "type": "NUMERIC", "description": "Prix du pack" },
+        { "name": "status", "type": "VARCHAR", "description": "DRAFT seulement" }
+      ]
+    },
+    {
       "name": "catalog_pack_usage",
       "description": "Usages autorisés d'un pack catalogue : TONTINE, CREDIT, CASH (V145).",
       "columns": [

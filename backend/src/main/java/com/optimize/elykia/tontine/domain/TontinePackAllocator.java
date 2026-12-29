@@ -1,8 +1,9 @@
 package com.optimize.elykia.tontine.domain;
 
+import com.optimize.elykia.inventory.api.PackPriceAllocation;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -15,51 +16,9 @@ public final class TontinePackAllocator {
     private TontinePackAllocator() {
     }
 
-    /**
-     * Répartit {@code packPrice} (entier FCFA) au prorata de {@code retailLineAmounts}.
-     * Retourne une liste de même taille dont la somme vaut strictement {@code packPrice} (échelle 2).
-     */
+    /** Voir {@link PackPriceAllocation#prorata} : même règle pour toutes les opérations. */
     public static List<BigDecimal> allocateProrata(List<BigDecimal> retailLineAmounts, BigDecimal packPrice) {
-        if (retailLineAmounts == null || retailLineAmounts.isEmpty()) {
-            return List.of();
-        }
-        BigDecimal target = packPrice.setScale(0, RoundingMode.HALF_UP);
-        BigDecimal totalRetail = retailLineAmounts.stream()
-                .map(v -> v == null ? BigDecimal.ZERO : v)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        List<BigDecimal> result = new ArrayList<>(retailLineAmounts.size());
-        if (totalRetail.compareTo(BigDecimal.ZERO) <= 0) {
-            for (int i = 0; i < retailLineAmounts.size(); i++) {
-                result.add(i == 0 ? target.setScale(2, RoundingMode.UNNECESSARY) : TontineMoney.ZERO);
-            }
-            return result;
-        }
-
-        int largestIdx = 0;
-        BigDecimal largestRetail = BigDecimal.ZERO;
-        BigDecimal allocatedSum = BigDecimal.ZERO;
-
-        for (int i = 0; i < retailLineAmounts.size(); i++) {
-            BigDecimal retail = retailLineAmounts.get(i) == null ? BigDecimal.ZERO : retailLineAmounts.get(i);
-            if (retail.compareTo(largestRetail) > 0) {
-                largestRetail = retail;
-                largestIdx = i;
-            }
-            BigDecimal share = retail.multiply(target)
-                    .divide(totalRetail, 0, RoundingMode.DOWN);
-            result.add(share);
-            allocatedSum = allocatedSum.add(share);
-        }
-
-        BigDecimal remainder = target.subtract(allocatedSum);
-        if (remainder.compareTo(BigDecimal.ZERO) != 0) {
-            result.set(largestIdx, result.get(largestIdx).add(remainder));
-        }
-
-        return result.stream()
-                .map(v -> v.setScale(2, RoundingMode.HALF_UP))
-                .toList();
+        return PackPriceAllocation.prorata(retailLineAmounts, packPrice);
     }
 
     /** 31 jours × 10 mois de cotisation, moins un jour de part société par mois. */

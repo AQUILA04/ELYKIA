@@ -11,6 +11,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.57.31] - 2026-12-29
+
+#### Ajouté
+- **V2-C3 —** base du Module 10 (Flyway `V151`) : répartition du prix d'un pack selon l'opération, offres crédit et comptant en brouillon non publiables, filtre d'opération du bilan packs. Aucun écran, aucune vente.
+
 ### [2.57.30] - 2026-12-29
 
 #### Ajouté
