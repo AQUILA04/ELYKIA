@@ -15,7 +15,7 @@ Le module **Organisation & Équipe** regroupe la gestion complète de l'annuaire
 
 - **Barèmes versionnés (`/equipe/remuneration/scales`)** : paramétrage par poste métier (avec priorité d'un barème d'agence sur un barème global), date d'effet, taux en pourcentage ou forfait par opération, seuil minimal et plafond.
 - **Simulateur** : permet d'estimer la commission sans écriture en base à partir de volumes de recouvrement crédit et de collecte tontine.
-- **Gains quotidiens & contestations** : les gains sont d'abord `PROVISIONAL` puis figés (`FROZEN`) lors de la validation de la campagne mensuelle. Un collaborateur peut contester un gain depuis son espace personnel.
+- **Gains quotidiens & contestations** : le gain du jour est calculé à partir des ventes validées et des mises enregistrées. Il n'y a plus de saisie manuelle des volumes. Les gains restent provisoires jusqu'au gel prévu par la campagne. Un collaborateur peut contester un gain depuis son espace personnel.
 
 ## 3. Campagnes de paie, retenues et solde de tout compte
 

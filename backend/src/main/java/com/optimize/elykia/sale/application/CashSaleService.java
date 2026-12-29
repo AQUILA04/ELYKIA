@@ -55,6 +55,12 @@ public class CashSaleService {
     private final StockRequestService stockRequestService;
     private final CreditRecoveryUseCase creditRecoveryUseCase;
     private CashSalesRegisterPort cashSalesRegisterPort;
+    private org.springframework.context.ApplicationEventPublisher eventPublisher;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setEventPublisher(org.springframework.context.ApplicationEventPublisher eventPublisher) {
+        this.eventPublisher = eventPublisher;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setCashSalesRegisterPort(CashSalesRegisterPort cashSalesRegisterPort) {
@@ -155,6 +161,7 @@ public class CashSaleService {
         credit.settleAfterWarehouseDelivery();
         creditRepository.saveAndFlush(credit);
         metricsPublisher.ifPresent(m -> m.creditSettled(credit.getCollector()));
+        publishPayrollTouch(credit);
     }
 
     @PreAuthorize("hasAuthority('" + UserPermissionConstant.CASH_REGISTER_SALE + "')")
@@ -181,6 +188,7 @@ public class CashSaleService {
             credit.setRemainingDaysCount(0);
             credit.setEffectiveEndDate(null);
             creditRepository.saveAndFlush(credit);
+            publishPayrollTouch(credit);
             return;
         }
         credit.setStatus(CreditStatus.CANCELLED);
@@ -190,6 +198,18 @@ public class CashSaleService {
         credit.setEffectiveEndDate(null);
         creditRepository.saveAndFlush(credit);
         recordCashRegisterReversal(credit);
+        publishPayrollTouch(credit);
+    }
+
+    private void publishPayrollTouch(Credit credit) {
+        if (eventPublisher == null || credit == null) {
+            return;
+        }
+        java.time.LocalDate day = credit.getAccountingDate() != null
+                ? credit.getAccountingDate()
+                : credit.getBeginDate();
+        eventPublisher.publishEvent(new com.optimize.elykia.sale.event.SalePayrollTouchEvent(
+                this, credit.getCommercialUsername(), day, credit.getReference()));
     }
 
     private void recordCashRegisterReceipt(Credit credit, Client client) {

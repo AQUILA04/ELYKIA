@@ -105,6 +105,12 @@ public class CreditSaleService {
     private com.optimize.common.securities.security.services.UserService userService;
     private com.optimize.elykia.client.api.CommercialPortfolioAccessPort portfolioAccessPort;
     private java.time.Clock clock;
+    private org.springframework.context.ApplicationEventPublisher eventPublisher;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setEventPublisher(org.springframework.context.ApplicationEventPublisher eventPublisher) {
+        this.eventPublisher = eventPublisher;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired
     public void setUserService(com.optimize.common.securities.security.services.UserService userService) {
@@ -379,6 +385,16 @@ public class CreditSaleService {
         Credit credit = getById(creditId);
         credit.validate();
         creditRepository.saveAndFlush(credit);
+        if (eventPublisher != null) {
+            java.time.LocalDate day = credit.getAccountingDate() != null
+                    ? credit.getAccountingDate()
+                    : credit.getBeginDate();
+            if (day == null && clock != null) {
+                day = businessToday();
+            }
+            eventPublisher.publishEvent(new com.optimize.elykia.sale.event.SalePayrollTouchEvent(
+                    this, credit.getCommercialUsername(), day, credit.getReference()));
+        }
         return Boolean.TRUE;
     }
 

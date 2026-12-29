@@ -69,6 +69,12 @@ public class SaleCancellationService {
     private final SaleCancellationStorageService storageService;
     private final ObjectMapper objectMapper;
     private CommercialStockSaleGateway commercialStockSaleGateway;
+    private org.springframework.context.ApplicationEventPublisher eventPublisher;
+
+    @Autowired
+    public void setEventPublisher(org.springframework.context.ApplicationEventPublisher eventPublisher) {
+        this.eventPublisher = eventPublisher;
+    }
 
     @Autowired
     public void setCommercialStockSaleGateway(CommercialStockSaleGateway commercialStockSaleGateway) {
@@ -317,6 +323,13 @@ public class SaleCancellationService {
             credit.setStatus(CreditStatus.CANCELLED);
             credit.setState(State.DELETED);
             creditRepository.save(credit);
+            if (eventPublisher != null) {
+                LocalDate earningDay = credit.getAccountingDate() != null
+                        ? credit.getAccountingDate()
+                        : credit.getBeginDate() != null ? credit.getBeginDate() : now;
+                eventPublisher.publishEvent(new com.optimize.elykia.sale.event.SalePayrollTouchEvent(
+                        this, credit.getCommercialUsername(), earningDay, credit.getReference()));
+            }
 
             if (credit.getClientId() != null && ClientType.CLIENT.equals(credit.getClientType())) {
                 CreditPurpose purpose = credit.getCreditPurpose() != null ? credit.getCreditPurpose() : CreditPurpose.PERSONAL;

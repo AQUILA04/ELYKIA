@@ -339,8 +339,8 @@
                   <td class="num">{{ a.salesAmount | number: '1.0-0' }} FCFA</td>
                   <td class="num">{{ a.collectedAmount | number: '1.0-0' }} FCFA</td>
                   <td class="num">{{ a.generatedMargin | number: '1.0-0' }} FCFA</td>
-                  <td class="num">{{ a.variableCost | number: '1.0-0' }} FCFA</td>
-                  <td class="num">{{ a.netContribution | number: '1.0-0' }} FCFA</td>
+                  <td class="num">{{ a.variableCost === null ? 'gains non calculés' : ((a.variableCost | number: '1.0-0') + ' FCFA') }}</td>
+                  <td class="num">{{ a.netContribution === null ? '—' : ((a.netContribution | number: '1.0-0') + ' FCFA') }}</td>
                   <td class="num mono">{{ a.marginToCostRatio !== null ? (a.marginToCostRatio | number: '1.2-2') + 'x' : '—' }}</td>
                 </tr>
               } @empty {
