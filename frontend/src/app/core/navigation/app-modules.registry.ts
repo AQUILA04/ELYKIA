@@ -284,7 +284,7 @@ export const APP_MODULES: readonly AppModule[] = [
         items: [
           {
             id: 'tontine.packs',
-            label: 'Catalogue des packs',
+            label: "Packs de l'édition",
             icon: 'inventory_2',
             route: '/tontine/packs',
             permissions: ['ROLE_TONTINE', 'ROLE_CONSULT_TONTINE', 'ROLE_TONTINE_PACK_MANAGE', 'ROLE_ADMIN'],

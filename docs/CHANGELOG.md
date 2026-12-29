@@ -9,6 +9,28 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend
+
+### [2.57.30] - 2026-12-29
+
+#### Ajouté
+- **V2-C2 —** offres d'édition créées depuis le catalogue commun (`/api/v2/tontine/packs/offers`), aperçu avec mise proposée, fenêtre d'adhésion (Flyway `V150`) et reprise d'édition en brouillon.
+
+#### Modifié
+- **Mise proposée —** `ceil(prix / 300)` arrondi à la centaine supérieure ; la publication refuse une mise sous cette valeur.
+- **Publication —** une offre publiée garde la version de catalogue de son brouillon ; une saisie libre ne peut plus réécrire un pack de catalogue actif.
+- **Archivage —** une offre archivée ne réserve plus son code ni son pack dans l'édition.
+
+#### Déprécié
+- `createPack`, `updatePack` et `duplicatePack` (composition libre), à retirer après la mise en production.
+
+## Frontend
+
+### [3.37.30] - 2026-12-29
+
+#### Modifié
+- **V2-C2 —** Tontine > Packs de l'édition : ajout depuis le catalogue, modification du brouillon, dates d'adhésion, filtre par édition et reprise d'édition. La saisie libre de composition et la duplication ne sont plus proposées.
+
 ## Docs & Infra — 2026-12-29
 
 ### Modifié

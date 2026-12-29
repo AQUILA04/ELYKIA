@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -16,9 +17,7 @@ import java.util.Set;
  * Figé à la publication (RG-06, CH-09) ; quota protégé par verrou optimiste/pessimiste (RG-05).
  */
 @Entity
-@Table(name = "tontine_pack", uniqueConstraints = {
-        @UniqueConstraint(name = "uq_tontine_pack_session_code", columnNames = {"tontine_session_id", "code"})
-})
+@Table(name = "tontine_pack")
 @Getter
 @Setter
 public class TontinePack {
@@ -80,6 +79,13 @@ public class TontinePack {
     @Column(name = "quota")
     private Integer quota;
 
+    /** Fenêtre d'adhésion de l'offre ; une borne absente ne limite pas. */
+    @Column(name = "enrollment_start_date")
+    private LocalDate enrollmentStartDate;
+
+    @Column(name = "enrollment_end_date")
+    private LocalDate enrollmentEndDate;
+
     @Column(name = "enrolled_count", nullable = false)
     private int enrolledCount = 0;
 
@@ -121,6 +127,11 @@ public class TontinePack {
             return true;
         }
         return agencyId != null && agencyIds != null && agencyIds.contains(agencyId);
+    }
+
+    public boolean isOpenOn(LocalDate date) {
+        return (enrollmentStartDate == null || !date.isBefore(enrollmentStartDate))
+                && (enrollmentEndDate == null || !date.isAfter(enrollmentEndDate));
     }
 
     public boolean isQuotaReached() {

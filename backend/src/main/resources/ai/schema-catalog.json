@@ -7907,6 +7907,16 @@
           "name": "catalog_pack_version_id",
           "type": "BIGINT",
           "description": "Version du pack catalogue figée sur l'offre"
+        },
+        {
+          "name": "enrollment_start_date",
+          "type": "DATE",
+          "description": "Début d'adhésion de l'offre (vide : toute l'édition)"
+        },
+        {
+          "name": "enrollment_end_date",
+          "type": "DATE",
+          "description": "Fin d'adhésion de l'offre (vide : toute l'édition)"
         }
       ]
     },
