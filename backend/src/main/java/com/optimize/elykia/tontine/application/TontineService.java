@@ -586,7 +586,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
         BigDecimal newStake = TontineMoney.of(member.getAmount()).add(addedStake);
         handleAmountChange(member, newStake.doubleValue(), TontineMemberUpdateScope.CURRENT_AND_FUTURE,
                 "Pack ajouté");
-        member.setAmount(TontineMoney.of(getApplicableAmountForDate(member, LocalDate.now(), LocalDate.now())));
+        member.setAmount(TontineMoney.of(getApplicableAmountForDate(member, LocalDate.now(clock), LocalDate.now(clock))));
         return TontineMemberRespDto.fromTontineMember(this.update(member));
     }
 
