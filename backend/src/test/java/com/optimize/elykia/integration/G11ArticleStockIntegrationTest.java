@@ -24,8 +24,8 @@ class G11ArticleStockIntegrationTest extends IntegrationTestSupport {
     private Long insertArticle(String name, int historicalStockQuantity) {
         return jdbc.queryForObject("""
                 INSERT INTO articles (name, marque, model, type, purchase_price, selling_price, credit_sale_price,
-                                      stock_quantity, visibility)
-                VALUES (?, 'G11', ?, 'G11', 100, 120, 150, ?, 'ENABLED') RETURNING id
+                                      stock_quantity, visibility, reg_user_id, date_reg)
+                VALUES (?, 'G11', ?, 'G11', 100, 120, 150, ?, 'ENABLED', 'g11', now()) RETURNING id
                 """, Long.class, name, name, historicalStockQuantity);
     }
 

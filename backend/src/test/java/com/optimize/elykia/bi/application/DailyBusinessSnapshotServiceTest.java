@@ -3,7 +3,6 @@ package com.optimize.elykia.bi.application;
 import com.optimize.elykia.bi.web.dto.PortfolioMetricsProjection;
 import com.optimize.elykia.bi.web.dto.SalesMetricsProjection;
 import com.optimize.elykia.bi.domain.DailyBusinessSnapshot;
-import com.optimize.elykia.inventory.infrastructure.persistence.ArticlesRepository;
 import com.optimize.elykia.bi.infrastructure.persistence.BiCreditQueryRepository;
 import com.optimize.elykia.sale.infrastructure.persistence.CreditRepository;
 import com.optimize.elykia.sale.infrastructure.persistence.CreditTimelineRepository;
@@ -31,7 +30,6 @@ class DailyBusinessSnapshotServiceTest {
     @Mock private BiCreditQueryRepository biCreditQueryRepository;
     @Mock private CreditTimelineRepository timelineRepository;
     @Mock private ArticlesService articlesService;
-    @Mock private ArticlesRepository articlesRepository;
     @Mock private SalesMetricsProjection salesMetrics;
     @Mock private PortfolioMetricsProjection portfolioMetrics;
 
@@ -48,7 +46,6 @@ class DailyBusinessSnapshotServiceTest {
         when(salesMetrics.getTotalProfit()).thenReturn(9_500.0);
         when(timelineRepository.sumAmountByDate(date.atStartOfDay(), date.atTime(23, 59, 59))).thenReturn(14_000.0);
         when(articlesService.getDetailedStockValues()).thenReturn(Map.of("purchaseTotal", 75_000.0));
-        when(articlesService.getRepository()).thenReturn(articlesRepository);
         when(articlesService.countOutOfStockItems()).thenReturn(4L);
         when(articlesService.countLowStockItems()).thenReturn(7L);
         when(biCreditQueryRepository.getPortfolioMetricsAsOf(date)).thenReturn(portfolioMetrics);
@@ -86,7 +83,6 @@ class DailyBusinessSnapshotServiceTest {
         when(biCreditQueryRepository.getDailySalesMetricsForAccountingDate(date)).thenReturn(null);
         when(timelineRepository.sumAmountByDate(date.atStartOfDay(), date.atTime(23, 59, 59))).thenReturn(null);
         when(articlesService.getDetailedStockValues()).thenReturn(Map.of());
-        when(articlesService.getRepository()).thenReturn(articlesRepository);
         when(articlesService.countOutOfStockItems()).thenReturn(0L);
         when(articlesService.countLowStockItems()).thenReturn(0L);
         when(biCreditQueryRepository.getPortfolioMetricsAsOf(date)).thenReturn(null);
