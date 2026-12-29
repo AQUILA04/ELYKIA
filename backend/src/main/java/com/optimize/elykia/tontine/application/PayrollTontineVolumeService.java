@@ -28,8 +28,8 @@ public class PayrollTontineVolumeService implements PayrollTontineVolumeApi {
         if (names.isEmpty() || businessDate == null) {
             return Volume.zero();
         }
-        Object[] row = (Object[]) entityManager.createNativeQuery("""
-                        SELECT COALESCE(SUM(amount), 0), COUNT(*)
+        List<?> rows = entityManager.createNativeQuery("""
+                        SELECT id, amount
                         FROM tontine_collection
                         WHERE LOWER(commercial_username) IN (:names)
                           AND COALESCE(visibility, 'ENABLED') <> 'DELETED'
@@ -37,9 +37,13 @@ public class PayrollTontineVolumeService implements PayrollTontineVolumeApi {
                         """)
                 .setParameter("names", names)
                 .setParameter("day", businessDate)
-                .getSingleResult();
-        BigDecimal amount = row[0] == null ? BigDecimal.ZERO : new BigDecimal(row[0].toString());
-        int count = row[1] == null ? 0 : ((Number) row[1]).intValue();
-        return new Volume(amount, count);
+                .getResultList();
+        List<Piece> pieces = rows.stream()
+                .map(Object[].class::cast)
+                .map(row -> new Piece("tontine-collection:" + row[0],
+                        row[1] == null ? BigDecimal.ZERO : new BigDecimal(row[1].toString())))
+                .toList();
+        return new Volume(pieces.stream().map(Piece::amount).reduce(BigDecimal.ZERO, BigDecimal::add),
+                pieces.size(), pieces);
     }
 }

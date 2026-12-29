@@ -50,4 +50,22 @@ public class PayrollDailyEarningLine {
 
     @Column(name = "scale_rule_id")
     private Long scaleRuleId;
+
+    /** Part qui attend le versement à la caisse : elle n'est pas payable. */
+    @Column(name = "pending_amount", nullable = false, precision = 15, scale = 2)
+    private BigDecimal pendingAmount = BigDecimal.ZERO;
+
+    /** Part déjà prise dans une campagne validée. */
+    @Column(name = "paid_amount", nullable = false, precision = 15, scale = 2)
+    private BigDecimal paidAmount = BigDecimal.ZERO;
+
+    /** Écart constaté après le gel de la journée (annulation ou pièce arrivée en retard). */
+    @Column(name = "correction", nullable = false)
+    private boolean correction;
+
+    /** Ce qu'une campagne doit encore payer ; négatif après une annulation d'un montant déjà payé. */
+    @JsonIgnore
+    public BigDecimal getPayableAmount() {
+        return earnedAmount.subtract(pendingAmount).subtract(paidAmount);
+    }
 }
