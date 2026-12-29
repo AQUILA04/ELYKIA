@@ -299,6 +299,8 @@ Les anciens écrans « Crédit » et « Commandes » sont remplacés. Les ancien
 
 La clôture annuelle s'applique à partir de l'exercice **2027**. Ouvrez **Finance & Caisse > Exercice > Clôture de l'exercice**.
 
+Le bloc **Soldes à traiter avant la clôture** donne la situation du jour : les dettes du personnel ouvertes, les avoirs des commerciaux, les soldes des comptes clients et le nombre de clients archivés. Avec un droit de paie, il ajoute les avances et les prêts en cours. Si une agence de travail est choisie, les montants sont ceux de cette agence.
+
 1. Avant décembre, saisissez les jours fériés dans **Calendrier de l'exercice** : ils fixent le dernier jour ouvré de l'année. Les dimanches sont déjà non ouvrés.
 2. À partir du 1er décembre, traitez les points de chaque agence et cliquez sur **Confirmer** pour ceux qui se vérifient à la main (session tontine, inventaire du dernier jour ouvré, avoirs des commerciaux, crédits de plus de 90 jours, commandes en attente, relevés bancaires).
 3. Une fois l'année terminée, l'agence peut être close : les douze mois clos, aucun écart sans décision, aucune remise en attente et tous les points bloquants confirmés. Cliquez sur **Clôturer l'agence**.

@@ -106,6 +106,16 @@ public interface DebtDocumentRepository extends JpaRepository<DebtDocument, Long
             """)
     double sumOpenDebtRemaining();
 
+    /** Même total, limité aux dettes dont le titulaire du compte est rattaché à l'agence. */
+    @Query(nativeQuery = true, value = """
+            SELECT COALESCE(SUM(d.remaining_amount), 0) FROM debt_document d
+            WHERE d.debt_type <> 'CASH_SURPLUS'
+              AND d.status IN ('OPEN', 'PARTIALLY_SETTLED')
+              AND EXISTS (SELECT 1 FROM uacc u
+                          WHERE u.accuser = d.holder_username AND u.current_agency_id = :agencyId)
+            """)
+    double sumOpenDebtRemainingByAgency(@org.springframework.data.repository.query.Param("agencyId") Long agencyId);
+
     @Query("""
             SELECT COALESCE(SUM(d.remainingAmount), 0)
             FROM DebtDocument d
