@@ -9,7 +9,7 @@ export const STAFF_ROUTES: Routes = [
   {
     path: 'contracts',
     loadComponent: () =>
-      import('./pages/staff-directory/staff-directory.component').then((m) => m.StaffDirectoryComponent),
+      import('./pages/staff-contracts/staff-contracts.component').then((m) => m.StaffContractsComponent),
   },
   {
     path: 'remuneration/scales',
@@ -19,17 +19,22 @@ export const STAFF_ROUTES: Routes = [
   {
     path: 'remuneration/daily',
     loadComponent: () =>
-      import('./pages/payroll-runs/payroll-runs.component').then((m) => m.PayrollRunsComponent),
+      import('./pages/payroll-daily/payroll-daily.component').then((m) => m.PayrollDailyComponent),
   },
   {
     path: 'deductions',
     loadComponent: () =>
-      import('./pages/payroll-runs/payroll-runs.component').then((m) => m.PayrollRunsComponent),
+      import('./pages/payroll-deductions/payroll-deductions.component').then((m) => m.PayrollDeductionsComponent),
   },
   {
     path: 'payroll',
     loadComponent: () =>
       import('./pages/payroll-runs/payroll-runs.component').then((m) => m.PayrollRunsComponent),
+  },
+  {
+    path: 'exit/:contractId',
+    loadComponent: () =>
+      import('./pages/staff-exit/staff-exit.component').then((m) => m.StaffExitComponent),
   },
   {
     path: '',

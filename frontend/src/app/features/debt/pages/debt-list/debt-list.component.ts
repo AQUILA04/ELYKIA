@@ -1,5 +1,7 @@
 import { Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
+import { environment } from '@env/environment';
 import { DebtService } from '../../services/debt.service';
 import { DebtDocument, DebtStatus, DebtSummary, DebtType } from '../../models/debt.model';
 import { AlertService } from '@shared/service/alert.service';
@@ -26,7 +28,7 @@ export class DebtListComponent implements OnInit, OnDestroy {
   filterMonth: number | null = null;
 
   selectedIds = new Set<number>();
-  settleMode: 'CASH' | 'SURPLUS_OFFSET' | 'WRITE_OFF' = 'CASH';
+  settleMode: 'CASH' | 'SURPLUS_OFFSET' | 'WRITE_OFF' | 'SALARY_DEDUCTION' = 'CASH';
   settleAmount: number | null = null;
   settleNote = '';
   showSettleModal = false;
@@ -53,7 +55,8 @@ export class DebtListComponent implements OnInit, OnDestroy {
     private debtService: DebtService,
     private router: Router,
     private alertService: AlertService,
-    private spinner: NgxSpinnerService
+    private spinner: NgxSpinnerService,
+    private http: HttpClient
   ) {}
 
   ngOnInit(): void {
@@ -160,6 +163,31 @@ export class DebtListComponent implements OnInit, OnDestroy {
   }
 
   confirmSettle(): void {
+    if (this.settleMode === 'SALARY_DEDUCTION') {
+      const ids = Array.from(this.selectedIds);
+      if (ids.length !== 1) {
+        this.alertService.showError('La retenue sur salaire se fait sur une seule dette.');
+        return;
+      }
+      this.spinner.show();
+      this.http.post(`${environment.apiUrl}/api/v2/payroll/debts/${ids[0]}/salary-deduction`, {
+        amount: this.settleAmount ?? undefined,
+      }).subscribe({
+        next: () => {
+          this.spinner.hide();
+          this.showSettleModal = false;
+          this.selectedIds.clear();
+          this.alertService.showSuccess('Retenue enregistrée. Le reste de la dette baissera à la validation de la paie, sans règlement en espèces.');
+          this.loadSummary();
+          this.load();
+        },
+        error: (err) => {
+          this.spinner.hide();
+          this.alertService.showError(err?.error?.message || 'La retenue sur salaire a été refusée.');
+        },
+      });
+      return;
+    }
     this.spinner.show();
     this.debtService.settle({
       debtIds: Array.from(this.selectedIds),

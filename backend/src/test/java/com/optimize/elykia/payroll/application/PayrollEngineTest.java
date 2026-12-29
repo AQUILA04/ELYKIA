@@ -102,6 +102,14 @@ class PayrollEngineTest {
     @Mock private DebtService debtService;
     @Mock private UserService userService;
     @Mock private PayrollTreasuryGateway treasuryGateway;
+    @Mock private PayrollMonthReadinessService monthReadiness;
+    @Mock private PayrollSalaryExpenseService salaryExpense;
+    @Mock private com.optimize.elykia.organization.application.StaffContractLifecycleService contractLifecycle;
+    @Mock private com.optimize.common.securities.repository.UserRepository userRepository;
+    @Mock private com.optimize.elykia.organization.infrastructure.persistence.CommercialAccountAssignmentRepository assignmentRepository;
+    @Mock private com.optimize.elykia.commercialstock.api.CommercialStockFacade commercialStockFacade;
+    @Mock private com.optimize.elykia.finance.infrastructure.persistence.CashGapRepository cashGapRepository;
+    @Mock private com.optimize.elykia.sale.infrastructure.persistence.DebtDocumentRepository debtDocumentRepository;
 
     private final Clock fixedClock = Clock.fixed(Instant.parse("2026-06-28T10:00:00Z"), ZoneOffset.UTC);
 
@@ -123,11 +131,17 @@ class PayrollEngineTest {
         runService = new PayrollRunService(
                 runRepository, payslipRepository, paymentRepository, dailyEarningRepository,
                 adjustmentRepository, advanceRepository, loanInstallmentRepository, loanRepository,
-                deductionRepository, staffDirectoryService, debtService, userService, treasuryGateway, fixedClock);
+                deductionRepository, staffDirectoryService, debtService, userService, treasuryGateway, fixedClock,
+                monthReadiness, salaryExpense);
         exitService = new StaffExitSettlementService(
-                exitSettlementRepository, staffDirectoryService, userService, treasuryGateway, fixedClock);
+                exitSettlementRepository, staffDirectoryService, userService, treasuryGateway, fixedClock,
+                contractLifecycle, loanRepository, userRepository, assignmentRepository,
+                commercialStockFacade, cashGapRepository, debtDocumentRepository);
 
         lenient().when(userService.getCurrentUser()).thenReturn(userWithUsername("manager1"));
+        lenient().when(salaryExpense.record(any(), any(), any(), any(), any(), any())).thenReturn(77L);
+        lenient().when(staffDirectoryService.getActiveContract(any())).thenReturn(null);
+        lenient().when(loanRepository.findByStaffMemberIdAndStatusOrderByIdDesc(any(), any())).thenReturn(List.of());
     }
 
     // ─── CommissionScaleService ──────────────────────────────────────────────
@@ -458,6 +472,7 @@ class PayrollEngineTest {
         assertEquals("MVT-1", p1.getTreasuryMovementRef());
         assertEquals(PayrollPaymentStatus.PARTIAL, capturedSlip[0].getPaymentStatus());
         assertEquals(PayrollRunStatus.PARTIALLY_PAID, validated.getStatus());
+        assertEquals(77L, p1.getExpenseId());
 
         runService.payPayslip(500L, StaffPaymentMode.CASH, new BigDecimal("30000"), null, "Solde");
         assertEquals(PayrollPaymentStatus.PAID, capturedSlip[0].getPaymentStatus());
@@ -690,8 +705,12 @@ class PayrollEngineTest {
         assertEquals(new BigDecimal("90000.00"), draft.getNetExitAmount());
 
         when(exitSettlementRepository.findById(3L)).thenReturn(Optional.of(draft));
+        when(loanRepository.findByStaffMemberIdAndStatusOrderByIdDesc(1L, PayrollLoanStatus.ACTIVE))
+                .thenReturn(List.of(new PayrollStaffLoan()));
         assertThrows(CustomValidationException.class, () -> exitService.validate(3L));
 
+        when(loanRepository.findByStaffMemberIdAndStatusOrderByIdDesc(1L, PayrollLoanStatus.ACTIVE))
+                .thenReturn(List.of());
         when(exitSettlementRepository.lockById(3L)).thenReturn(Optional.of(draft));
         exitService.updateChecklist(3L, new StaffExitSettlementService.ExitSettlementCommand(
                 1L, LocalDate.of(2026, 6, 30), "Démission",

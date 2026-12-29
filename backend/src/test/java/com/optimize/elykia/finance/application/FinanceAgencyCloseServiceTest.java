@@ -106,7 +106,7 @@ class FinanceAgencyCloseServiceTest {
 
     private FinanceAgencyCloseService service() {
         return new FinanceAgencyCloseService(
-                treasury, closures, financeDays, sessionRemittances, commercialDays, pdf, users);
+                treasury, closures, financeDays, sessionRemittances, commercialDays, pdf, users, event -> { });
     }
 
     private static TreasuryAccount account(Long id, TreasuryAccountKind kind) {

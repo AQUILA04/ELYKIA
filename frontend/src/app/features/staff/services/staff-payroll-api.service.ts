@@ -69,6 +69,10 @@ export class StaffPayrollApiService {
     return this.http.post<StaffContract>(`${this.staffBase}/contracts/${contractId}/validate`, {});
   }
 
+  getContract(contractId: number): Observable<StaffContract> {
+    return this.http.get<StaffContract>(`${this.staffBase}/contracts/${contractId}`);
+  }
+
   // ─── Payroll Scales ────────────────────────────────────────────────────────
   listScales(): Observable<PayrollRoleScale[]> {
     return this.http.get<PayrollRoleScale[]>(`${this.payrollBase}/scales`);
@@ -116,6 +120,68 @@ export class StaffPayrollApiService {
 
   disburseAdvance(id: number): Observable<PayrollSalaryAdvance> {
     return this.http.post<PayrollSalaryAdvance>(`${this.payrollBase}/advances/${id}/disburse`, {});
+  }
+
+  listLoans(): Observable<Array<{ id: number; staffMemberId: number; principalAmount: number; remainingAmount: number; status: string }>> {
+    return this.http.get<Array<{ id: number; staffMemberId: number; principalAmount: number; remainingAmount: number; status: string }>>(
+      `${this.payrollBase}/loans`,
+    );
+  }
+
+  listDeductions(month?: string): Observable<Array<{ id: number; staffMemberId: number; label: string; amount: number; status: string }>> {
+    let params = new HttpParams();
+    if (month) params = params.set('month', month);
+    return this.http.get<Array<{ id: number; staffMemberId: number; label: string; amount: number; status: string }>>(
+      `${this.payrollBase}/deductions`,
+      { params },
+    );
+  }
+
+  scheduleSalaryDeduction(debtId: number, amount?: number, payrollMonth?: string): Observable<unknown> {
+    return this.http.post(`${this.payrollBase}/debts/${debtId}/salary-deduction`, { amount, payrollMonth });
+  }
+
+  payslipPdf(payslipId: number): Observable<Blob> {
+    return this.http.get(`${this.payrollBase}/payslips/${payslipId}/pdf`, { responseType: 'blob' });
+  }
+
+  ledgerPdf(runId: number): Observable<Blob> {
+    return this.http.get(`${this.payrollBase}/runs/${runId}/ledger.pdf`, { responseType: 'blob' });
+  }
+
+  verifyPayslip(code: string): Observable<PayrollPayslip> {
+    const params = new HttpParams().set('code', code);
+    return this.http.get<PayrollPayslip>(`${this.payrollBase}/payslips/verify`, { params });
+  }
+
+  createExitSettlement(payload: {
+    staffMemberId: number;
+    exitDate: string;
+    exitReason: string;
+    proratedSalary?: number;
+    unpaidCommissions?: number;
+    exitIndemnity?: number;
+  }): Observable<{ id: number; status: string; netExitAmount: number }> {
+    return this.http.post<{ id: number; status: string; netExitAmount: number }>(`${this.payrollBase}/exit-settlements`, {
+      ...payload,
+      chkContractTerminated: false,
+      chkAccountRevoked: false,
+      chkStockReturned: false,
+      chkCashGapsCleared: false,
+      chkCreditBalanceRefunded: false,
+      chkLoansAndDebtsSettled: false,
+    });
+  }
+
+  validateExitSettlement(id: number): Observable<{ id: number; status: string; netExitAmount: number }> {
+    return this.http.post<{ id: number; status: string; netExitAmount: number }>(
+      `${this.payrollBase}/exit-settlements/${id}/validate`,
+      {},
+    );
+  }
+
+  exitPdf(id: number): Observable<Blob> {
+    return this.http.get(`${this.payrollBase}/exit-settlements/${id}/pdf`, { responseType: 'blob' });
   }
 
   // ─── Payroll Runs & Payslips ───────────────────────────────────────────────

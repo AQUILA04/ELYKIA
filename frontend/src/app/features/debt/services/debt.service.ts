@@ -37,6 +37,10 @@ export class DebtService {
     return this.http.get<{ content: DebtDocument[]; totalElements: number }>(this.apiUrl, { params });
   }
 
+  retainOnSalary(debtId: number): Observable<unknown> {
+    return this.http.post(`${environment.apiUrl}/api/v2/payroll/debts/${debtId}/salary-deduction`, {});
+  }
+
   summary(): Observable<DebtSummary> {
     return this.http.get<DebtSummary>(`${this.apiUrl}/summary`);
   }

@@ -89,6 +89,22 @@ export class DebtDetailComponent implements OnInit, OnDestroy {
     });
   }
 
+  retainOnSalary(): void {
+    if (!this.debt) return;
+    this.spinner.show();
+    this.debtService.retainOnSalary(this.debt.id).subscribe({
+      next: () => {
+        this.spinner.hide();
+        this.alertService.showSuccess('Retenue sur salaire enregistrée. Le reste baissera à la validation de la paie.');
+        this.load(this.debt!.id);
+      },
+      error: (err) => {
+        this.spinner.hide();
+        this.alertService.showError(err?.error?.message || 'Retenue impossible.');
+      }
+    });
+  }
+
   back(): void {
     this.router.navigate(['/debts']);
   }
@@ -133,7 +149,8 @@ export class DebtDetailComponent implements OnInit, OnDestroy {
     const labels: Record<string, string> = {
       CASH: 'Espèces',
       SURPLUS_OFFSET: 'Avoir',
-      WRITE_OFF: 'Abandon'
+      WRITE_OFF: 'Abandon',
+      SALARY_DEDUCTION: 'Retenue sur salaire'
     };
     return labels[mode] || mode;
   }

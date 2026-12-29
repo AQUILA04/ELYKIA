@@ -19,7 +19,7 @@
     
     
       
-        <title>Personnel, Contrats & Paie (Module Organisation & Équipe) - Guide Utilisateur {{COMPANY_NAME}}</title>
+        <title>Personnel, Contrats & Paie (Module Organisation & Équipe) - Guide Utilisateur AMENOUVEVE-YAVEH</title>
       
     
     
@@ -84,7 +84,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="En-tête">
-    <a href=".." title="Guide Utilisateur {{COMPANY_NAME}}" class="md-header__button md-logo" aria-label="Guide Utilisateur {{COMPANY_NAME}}" data-md-component="logo">
+    <a href=".." title="Guide Utilisateur AMENOUVEVE-YAVEH" class="md-header__button md-logo" aria-label="Guide Utilisateur AMENOUVEVE-YAVEH" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
@@ -98,7 +98,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Guide Utilisateur {{COMPANY_NAME}}
+            Guide Utilisateur AMENOUVEVE-YAVEH
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -182,13 +182,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href=".." title="Guide Utilisateur {{COMPANY_NAME}}" class="md-nav__button md-logo" aria-label="Guide Utilisateur {{COMPANY_NAME}}" data-md-component="logo">
+    <a href=".." title="Guide Utilisateur AMENOUVEVE-YAVEH" class="md-nav__button md-logo" aria-label="Guide Utilisateur AMENOUVEVE-YAVEH" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
 
     </a>
-    Guide Utilisateur {{COMPANY_NAME}}
+    Guide Utilisateur AMENOUVEVE-YAVEH
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -1915,7 +1915,10 @@
 <ul>
 <li><strong>Fiches collaborateurs (<code>/equipe/personnel</code>)</strong> : chaque membre du personnel dispose d'un matricule unique, d'un poste métier (<code>COMMERCIAL</code>, <code>CAISSIER</code>, <code>MAGASINIER</code>, <code>SECRETAIRE</code>, <code>GESTIONNAIRE</code>, etc.), d'une agence de rattachement et d'un mode de règlement préféré (<code>CASH</code>, <code>MOBILE_MONEY</code>, <code>BANK_TRANSFER</code>).</li>
 <li><strong>Suspension immédiate (<code>ROLE_STAFF_SUSPEND</code>)</strong> : la suspension d'un collaborateur désactive immédiatement son compte applicatif et révoque ses jetons de rafraîchissement (<code>RG-05</code>).</li>
-<li><strong>Contrats &amp; avenants (<code>/equipe/contracts</code>)</strong> :</li>
+<li><strong>Contrats &amp; avenants (<code>/equipe/contracts</code>)</strong> : l'écran liste les contrats, distinct de l'annuaire. La sortie se prépare sur <code>/equipe/exit/:contractId</code>.</li>
+<li><strong>Gains du jour (<code>/equipe/remuneration/daily</code>)</strong> : liste des gains, provisoires ou figés.</li>
+<li><strong>Avances, prêts et retenues (<code>/equipe/deductions</code>)</strong> : suivi des avances, prêts et retenues du mois.</li>
+<li><strong>Règles des contrats</strong> :</li>
 <li>Un collaborateur ne peut pas avoir deux contrats actifs ou suspendus qui se chevauchent dans le temps.</li>
 <li>Les avenants (salaire de base, poste, date de fin) sont versionnés et soumis à validation (<code>ROLE_STAFF_CONTRACT_DECIDE</code>).</li>
 <li>Des alertes automatiques idempotentes sont émises aux jalons <strong>J-30, J-15, J-7 et J0</strong> avant la fin de contrat ou de période d'essai.</li>
@@ -1924,7 +1927,7 @@
 <ul>
 <li><strong>Barèmes versionnés (<code>/equipe/remuneration/scales</code>)</strong> : paramétrage par poste métier (avec priorité d'un barème d'agence sur un barème global), date d'effet, taux en pourcentage ou forfait par opération, seuil minimal et plafond.</li>
 <li><strong>Simulateur</strong> : permet d'estimer la commission sans écriture en base à partir de volumes de recouvrement crédit et de collecte tontine.</li>
-<li><strong>Gains quotidiens &amp; contestations</strong> : le gain du jour est calculé à partir des ventes validées et des mises enregistrées. Il n'y a plus de saisie manuelle des volumes. Les gains restent provisoires jusqu'au gel prévu par la campagne. Un collaborateur peut contester un gain depuis son espace personnel.</li>
+<li><strong>Gains quotidiens &amp; contestations</strong> : le gain du jour est calculé à partir des ventes validées et des mises enregistrées. Il n'y a plus de saisie manuelle des volumes. La clôture de la journée de caisse fige le gain du jour. La validation de campagne fige le mois, y compris un gain resté provisoire. Rouvrir la journée remet le gain en provisoire seulement s'il n'est pas déjà pris dans une campagne validée. Un collaborateur peut contester un gain depuis son espace personnel.</li>
 </ul>
 <h2 id="3-campagnes-de-paie-retenues-et-solde-de-tout-compte">3. Campagnes de paie, retenues et solde de tout compte</h2>
 <ul>
@@ -1934,7 +1937,8 @@
 <li>Les dettes commerciales peuvent être imputées en mode <strong>Retenue sur salaire (<code>SALARY_DEDUCTION</code>)</strong>.</li>
 <li>Les retenues sont appliquées par ordre de priorité avec plafonnement garantissant un <strong>net à payer ≥ 0</strong> (report automatique du reliquat).</li>
 <li><strong>Double contrôle de validation (<code>/equipe/payroll</code>)</strong> : la personne qui valide une campagne de paie (<code>ROLE_PAYROLL_VALIDATE</code>) doit obligatoirement être différente de la personne qui l'a préparée (<code>ROLE_PAYROLL_PREPARE</code>).</li>
-<li><strong>Solde de tout compte</strong> : la validation d'une sortie exige la vérification des <strong>6 points de contrôle</strong> (résiliation contrat, révocation accès, retour stock, apurement écarts caisse, restitution avoir, règlement prêts/dettes).</li>
+<li><strong>Solde de tout compte</strong> : la validation d'une sortie exécute les <strong>6 points de contrôle</strong> (résiliation contrat, révocation accès, retour stock, apurement écarts caisse, restitution avoir, règlement prêts/dettes). Un point encore ouvert refuse la validation.</li>
+<li><strong>Documents</strong> : le bulletin, le livre de paie et le solde de tout compte se téléchargent en PDF. Le code <code>ELY-PAY-…</code> se vérifie depuis l'écran des campagnes.</li>
 </ul>
 <h2 id="4-espace-personnel-application-mobile">4. Espace personnel &amp; application mobile</h2>
 <ul>

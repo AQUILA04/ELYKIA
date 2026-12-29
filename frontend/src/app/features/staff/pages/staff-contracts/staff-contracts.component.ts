@@ -1,0 +1,97 @@
+import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { AlertService } from '@shared/service/alert.service';
+import { StaffContract } from '../../models/staff-payroll.models';
+import { StaffPayrollApiService } from '../../services/staff-payroll-api.service';
+
+@Component({
+  selector: 'app-staff-contracts',
+  standalone: true,
+  imports: [CommonModule, RouterLink],
+  template: `
+    <section class="staff-page">
+      <nav class="breadcrumb"><span>Organisation &amp; Équipe</span><span>/</span><strong>Contrats</strong></nav>
+      <header class="page-header">
+        <div>
+          <h1>Contrats</h1>
+          <p>Cycle de vie des contrats, validation et sortie du collaborateur.</p>
+        </div>
+      </header>
+      <div class="card">
+        @if (contracts().length === 0) {
+          <p class="muted">Aucun contrat enregistré.</p>
+        } @else {
+          <table class="ely-table">
+            <thead>
+              <tr>
+                <th>Numéro</th><th>Collaborateur</th><th>Type</th><th>Poste</th>
+                <th>Base (FCFA)</th><th>Début</th><th>Statut</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of contracts(); track c.id) {
+                <tr>
+                  <td><code>{{ c.contractNumber }}</code></td>
+                  <td>{{ c.staffMemberId }}</td>
+                  <td>{{ c.contractTypeCode }}</td>
+                  <td>{{ c.jobRoleCode }}</td>
+                  <td>{{ c.baseSalary | number: '1.0-0' }}</td>
+                  <td>{{ c.startDate }}</td>
+                  <td>{{ c.status }}</td>
+                  <td class="actions">
+                    @if (c.status === 'DRAFT' || c.status === 'PENDING_VALIDATION') {
+                      <button type="button" class="btn-ely-primary" (click)="validate(c)">Valider</button>
+                    }
+                    @if (c.status === 'ACTIVE' || c.status === 'SUSPENDED') {
+                      <a class="btn-ely-ghost" [routerLink]="['/equipe/exit', c.id]">Sortie</a>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+    </section>
+  `,
+  styles: [`
+    .staff-page { display: flex; flex-direction: column; gap: 1rem; padding: 1.25rem; }
+    .breadcrumb { display: flex; gap: 0.5rem; color: var(--ely-text-muted); font-size: 0.85rem; }
+    .page-header h1 { margin: 0 0 0.25rem; }
+    .muted { color: var(--ely-text-muted); }
+    .card { background: var(--ely-surface-card); border: 1px solid var(--ely-border-subtle); border-radius: 0.75rem; padding: 1rem; overflow-x: auto; }
+    .ely-table { width: 100%; border-collapse: collapse; }
+    .ely-table th, .ely-table td { text-align: left; padding: 0.65rem 0.75rem; border-bottom: 1px solid var(--ely-border-subtle); }
+    .actions { display: flex; gap: 0.5rem; }
+    .btn-ely-primary, .btn-ely-ghost { border-radius: 0.5rem; padding: 0.4rem 0.75rem; cursor: pointer; }
+    .btn-ely-primary { background: var(--ely-primary); color: var(--ely-text-on-primary); border: none; }
+    .btn-ely-ghost { border: 1px solid var(--ely-border-subtle); color: var(--ely-primary); text-decoration: none; }
+  `],
+})
+export class StaffContractsComponent implements OnInit {
+  private readonly api = inject(StaffPayrollApiService);
+  private readonly alert = inject(AlertService);
+  readonly contracts = signal<StaffContract[]>([]);
+
+  ngOnInit(): void {
+    this.reload();
+  }
+
+  reload(): void {
+    this.api.listContracts().subscribe({
+      next: (list) => this.contracts.set(list),
+      error: (err) => this.alert.showError(err?.error?.message || 'Chargement des contrats impossible.'),
+    });
+  }
+
+  validate(contract: StaffContract): void {
+    this.api.validateContract(contract.id).subscribe({
+      next: () => {
+        this.alert.showSuccess(`Contrat ${contract.contractNumber} activé.`);
+        this.reload();
+      },
+      error: (err) => this.alert.showError(err?.error?.message || 'Validation refusée.'),
+    });
+  }
+}

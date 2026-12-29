@@ -392,6 +392,10 @@ public class DebtService {
         if (request.getDebtIds() == null || request.getDebtIds().isEmpty()) {
             throw new CustomValidationException("Sélectionnez au moins une dette.");
         }
+        if (request.getSettlementMode() == DebtSettlementMode.SALARY_DEDUCTION) {
+            throw new CustomValidationException(
+                    "La retenue sur salaire se programme depuis la paie. Elle ne se règle pas comme un encaissement.");
+        }
 
         List<DebtDocument> debts = request.getDebtIds().stream()
                 .map(id -> debtDocumentRepository.findById(id)

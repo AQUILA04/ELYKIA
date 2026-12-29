@@ -64,7 +64,8 @@ public class FinanceAgencyCloseService implements AgencyDayClosePort {
             FinanceSessionRemittanceRepository sessionRemittances,
             CommercialCashDayRepository commercialDays,
             PdfHtmlRenderer pdf,
-            UserService users) {
+            UserService users,
+            org.springframework.context.ApplicationEventPublisher events) {
         this.treasury = treasury;
         this.closures = closures;
         this.financeDays = financeDays;
@@ -72,7 +73,10 @@ public class FinanceAgencyCloseService implements AgencyDayClosePort {
         this.commercialDays = commercialDays;
         this.pdf = pdf;
         this.users = users;
+        this.events = events;
     }
+
+    private final org.springframework.context.ApplicationEventPublisher events;
 
     public AgencyClosureSheet sheet(LocalDate date) {
         Long agencyId = requireAgency();
@@ -221,6 +225,7 @@ public class FinanceAgencyCloseService implements AgencyDayClosePort {
         day.setClosedAt(now);
         day.setWaiverNote(blank(waiverNote));
         financeDays.save(day);
+        events.publishEvent(new com.optimize.elykia.finance.event.FinanceDayClosedEvent(agencyId, businessDate));
     }
 
     @Override
@@ -238,6 +243,7 @@ public class FinanceAgencyCloseService implements AgencyDayClosePort {
         day.setReopenedAt(LocalDateTime.now());
         day.setReopenReason(blank(reason));
         financeDays.save(day);
+        events.publishEvent(new com.optimize.elykia.finance.event.FinanceDayReopenedEvent(agencyId, businessDate));
     }
 
     private AgencyClosureSheet sheet(Long agencyId, LocalDate businessDate) {

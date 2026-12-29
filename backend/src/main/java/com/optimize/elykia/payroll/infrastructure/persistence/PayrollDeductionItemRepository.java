@@ -18,4 +18,6 @@ public interface PayrollDeductionItemRepository extends JpaRepository<PayrollDed
     /** Retenues en attente jusqu'au mois donné inclus (reports des mois précédents compris). */
     List<PayrollDeductionItem> findByStaffMemberIdAndPayrollMonthLessThanEqualAndStatusOrderByPayrollMonthAscPriorityOrderAscIdAsc(
             Long staffMemberId, String payrollMonth, PayrollDeductionStatus status);
+
+    boolean existsByDebtDocumentIdAndStatus(Long debtDocumentId, PayrollDeductionStatus status);
 }
