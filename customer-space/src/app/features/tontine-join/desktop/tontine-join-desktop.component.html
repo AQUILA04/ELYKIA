@@ -12,6 +12,26 @@
     <div class="success-icon"><ion-icon name="checkmark-circle-outline"></ion-icon></div>
     <h2>Demande envoyée</h2>
     <p class="desk-muted" style="margin-bottom:16px;">Votre demande d’adhésion est en attente de validation. Le premier versement se fait après acceptation.</p>
+    <p class="desk-muted" *ngIf="membershipFee() > 0 && feePaymentStatus() !== 'COLLECTED' && feePaymentStatus() !== 'DECLARED'">
+      Droit d’entrée : {{ membershipFee() | number:'1.0-0' }} FCFA. Un paiement Mobile Money validé est encaissé tout de suite.
+    </p>
+    <app-payment-collection
+      *ngIf="membershipFee() > 0 && feePaymentStatus() !== 'COLLECTED' && feePaymentStatus() !== 'DECLARED'"
+      [amount]="membershipFee()"
+      (manualActive)="manualActive.emit($event)"
+      (selectionChange)="selectionChange.emit($event)">
+    </app-payment-collection>
+    <ion-button
+      *ngIf="membershipFee() > 0 && feePaymentStatus() !== 'COLLECTED' && feePaymentStatus() !== 'DECLARED'"
+      expand="block"
+      class="elyk-btn-gold"
+      [disabled]="feePaying()"
+      (click)="payFee.emit()">
+      Payer le droit d’entrée
+    </ion-button>
+    <p class="desk-muted" *ngIf="feePaymentStatus() === 'COLLECTED'">Le droit d’entrée est encaissé.</p>
+    <p class="desk-muted" *ngIf="feePaymentStatus() === 'DECLARED'">Le droit d’entrée est déclaré.</p>
+    <p *ngIf="feeError()" class="desk-muted">{{ feeError() }}</p>
     <ion-button expand="block" class="elyk-btn-gold" (click)="goDetail.emit()">Voir mes tontines</ion-button>
   </div>
 
@@ -52,6 +72,10 @@
         </app-elyk-outlined-field>
       </form>
 
+      <p class="desk-muted" style="margin:16px 0;" *ngIf="(session()?.membershipFeeAmount || 0) > 0">
+        Droit d’entrée : {{ session()?.membershipFeeAmount | number:'1.0-0' }} FCFA. Distinct de la mise.
+      </p>
+      <p class="desk-muted" style="margin:16px 0;" *ngIf="(session()?.membershipFeeAmount || 0) <= 0">Adhésion gratuite pour cette session.</p>
       <p class="desk-muted" style="margin:16px 0;">Le premier versement se fait après acceptation de la demande.</p>
 
       <ng-container *ngIf="includeInitialPayment()">

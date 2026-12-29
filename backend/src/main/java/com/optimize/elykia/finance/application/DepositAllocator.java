@@ -20,6 +20,7 @@ public final class DepositAllocator {
             CommercialCashCategory.CREDIT,
             CommercialCashCategory.TONTINE,
             CommercialCashCategory.ADHESION,
+            CommercialCashCategory.TONTINE_MEMBERSHIP_FEE,
             CommercialCashCategory.FIELD_CONTROL);
 
     public record Slice(LocalDate date, CommercialCashCategory category, BigDecimal remaining) {

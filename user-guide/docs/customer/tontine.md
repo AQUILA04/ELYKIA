@@ -29,12 +29,14 @@ Lorsque une session est ouverte et que vous n’y êtes pas encore inscrit :
 2. Consultez le rappel du montant mensuel (calculé sur **31 jours** par mois).
 3. L’estimation jusqu’à la fin de session compte les mois restants réels (par exemple **11 mois** pour une session du 1er janvier au 30 novembre).
 4. Le texte sous la mise rappelle que le premier versement se fait après acceptation de la demande.
+5. Le **droit d’entrée** s’affiche à part de la mise. S’il vaut 0, l’écran indique **Adhésion gratuite**.
 
 ### Envoyer la demande
 
 1. Appuyez sur **Confirmer mon inscription** (bouton en bas de l’écran).
 2. La demande part en attente de validation. Aucun membre n’est créé tant que l’agence n’a pas accepté.
 3. Le premier versement se fait après cette acceptation, depuis **Tontine**.
+4. Si un droit d’entrée est demandé, payez-le depuis l’écran de confirmation : déclaration Mobile Money, ou paiement automatique. Dès que le paiement automatique est validé, le droit d’entrée est affiché comme encaissé.
 
 ### Après la demande
 

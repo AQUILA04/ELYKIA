@@ -108,6 +108,22 @@ public class CommercialCashLedgerRecorder {
 
     @EventListener
     @Transactional
+    public void onTontineMembershipFee(com.optimize.elykia.tontine.event.TontineMembershipFeeCashEvent event) {
+        double amount = event.getAmount() == null ? 0.0 : event.getAmount().doubleValue();
+        if (event.isReversal()) {
+            amount = -amount;
+        }
+        String sourceId = event.getPaymentId() != null ? String.valueOf(event.getPaymentId()) : "missing";
+        String key = event.isReversal()
+                ? "tontine-membership-fee-refund:" + sourceId
+                : "tontine-membership-fee:" + sourceId;
+        record(event.getCollector(), event.getBusinessDate(), CommercialCashCategory.TONTINE_MEMBERSHIP_FEE, amount,
+                event.isReversal() ? "TONTINE_MEMBERSHIP_FEE_REFUND" : "TONTINE_MEMBERSHIP_FEE",
+                sourceId, key);
+    }
+
+    @EventListener
+    @Transactional
     public void onAdhesion(AdhesionCashEvent event) {
         if (event.getOperationType() == null) {
             return;

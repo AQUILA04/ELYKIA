@@ -12,6 +12,7 @@ public class CustomerTontineJoinResponse {
     private Integer sessionYear;
     private Double dailyStake;
     private Double membershipFeeAmount;
+    private String membershipFeeStatus;
     /** "INITIE" ou "EN_COURS" si un premier paiement a été lancé, sinon null. */
     private String initialPaymentStatus;
     private Long automaticPaymentId;

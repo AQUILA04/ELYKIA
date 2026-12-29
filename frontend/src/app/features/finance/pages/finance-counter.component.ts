@@ -43,7 +43,7 @@ import { FINANCE_PAGE_STYLES } from '../finance-page.styles';
         @if (preview(); as sheet) {
           <table class="finance-table">
             <thead>
-              <tr><th>Jour</th><th class="finance-num">Crédit</th><th class="finance-num">Tontine</th><th class="finance-num">Adhésions</th><th class="finance-num">Contrôle</th><th class="finance-num">Reste</th></tr>
+              <tr><th>Jour</th><th class="finance-num">Crédit</th><th class="finance-num">Tontine</th><th class="finance-num">Adhésions</th><th class="finance-num">Droit d'entrée</th><th class="finance-num">Contrôle</th><th class="finance-num">Reste</th></tr>
             </thead>
             <tbody>
               @for (day of sheet.days; track day.businessDate) {
@@ -52,6 +52,7 @@ import { FINANCE_PAGE_STYLES } from '../finance-page.styles';
                   <td class="finance-num">{{ fcfa(day.credit) }}</td>
                   <td class="finance-num">{{ fcfa(day.tontine) }}</td>
                   <td class="finance-num">{{ fcfa(day.adhesion) }}</td>
+                  <td class="finance-num">{{ fcfa(day.tontineMembershipFee) }}</td>
                   <td class="finance-num">{{ fcfa(day.fieldControl) }}</td>
                   <td class="finance-num">{{ fcfa(day.remaining) }}</td>
                 </tr>

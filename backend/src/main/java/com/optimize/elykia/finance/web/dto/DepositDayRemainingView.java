@@ -9,6 +9,7 @@ public record DepositDayRemainingView(
         BigDecimal credit,
         BigDecimal tontine,
         BigDecimal adhesion,
+        BigDecimal tontineMembershipFee,
         BigDecimal fieldControl,
         BigDecimal remaining) {
 }

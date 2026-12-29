@@ -46,6 +46,9 @@ public class FinanceDaySheet {
     @Column(name = "field_control_amount", nullable = false, precision = 19, scale = 2)
     private BigDecimal fieldControlAmount = BigDecimal.ZERO;
 
+    @Column(name = "tontine_membership_fee_amount", nullable = false, precision = 19, scale = 2)
+    private BigDecimal tontineMembershipFeeAmount = BigDecimal.ZERO;
+
     @Column(length = 500)
     private String note;
 

@@ -227,6 +227,9 @@ export class MigrationService {
       case 59:
         await this.migrateToV59(db);
         break;
+      case 60:
+        await this.migrateToV60(db);
+        break;
       default:
         console.log(`No migration needed for version ${version}`);
     }
@@ -1391,6 +1394,14 @@ export class MigrationService {
       );
     `);
     await this.addColumnIfNotExists(db, 'tontine_collections', 'cancelRequestPending', 'INTEGER DEFAULT 0');
+  }
+
+  private async migrateToV60(db: SQLiteDBConnection): Promise<void> {
+    await this.addColumnIfNotExists(db, 'tontine_sessions', 'membershipFeeStaff', 'REAL DEFAULT 0');
+    await this.addColumnIfNotExists(db, 'tontine_sessions', 'membershipFeeCustomerSpace', 'REAL DEFAULT 0');
+    await this.addColumnIfNotExists(db, 'tontine_members', 'membershipFeeAmount', 'REAL DEFAULT 0');
+    await this.addColumnIfNotExists(db, 'tontine_members', 'membershipFeeSource', 'TEXT');
+    await this.addColumnIfNotExists(db, 'finance_day_sheet_local', 'tontineMembershipFeeAmount', 'REAL NOT NULL DEFAULT 0');
   }
 
   private async migrateToV55(db: SQLiteDBConnection): Promise<void> {

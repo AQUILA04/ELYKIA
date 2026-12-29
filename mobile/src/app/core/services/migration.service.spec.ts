@@ -139,3 +139,36 @@ describe('MigrationService v59 payroll after G10 v58', () => {
         expect(executes.some(sql => sql.includes('overrideRate'))).toBe(false);
     });
 });
+
+describe('MigrationService v60 membership fee after G4 v59', () => {
+    function fakeDb(executes: string[]) {
+        return {
+            query: async () => ({ values: [] }),
+            execute: async (sql: string) => {
+                executes.push(sql);
+            }
+        } as any;
+    }
+
+    it('applies the membership fee columns on a phone already at v59 without replaying payroll', async () => {
+        const executes: string[] = [];
+        const service = new MigrationService({ log: () => undefined } as unknown as LoggerService);
+        await service.runMigrations(fakeDb(executes), 59, 60);
+
+        expect(executes.some(sql => sql.includes('ALTER TABLE tontine_sessions ADD COLUMN membershipFeeStaff REAL DEFAULT 0'))).toBe(true);
+        expect(executes.some(sql => sql.includes('ALTER TABLE tontine_sessions ADD COLUMN membershipFeeCustomerSpace REAL DEFAULT 0'))).toBe(true);
+        expect(executes.some(sql => sql.includes('ALTER TABLE tontine_members ADD COLUMN membershipFeeAmount REAL DEFAULT 0'))).toBe(true);
+        expect(executes.some(sql => sql.includes('ALTER TABLE tontine_members ADD COLUMN membershipFeeSource TEXT'))).toBe(true);
+        expect(executes.some(sql => sql.includes('ALTER TABLE finance_day_sheet_local ADD COLUMN tontineMembershipFeeAmount REAL NOT NULL DEFAULT 0'))).toBe(true);
+        expect(executes.some(sql => sql.includes('CREATE TABLE IF NOT EXISTS payroll_staff_profile_copy'))).toBe(false);
+    });
+
+    it('walks v59 then v60 when the phone is still at v58', async () => {
+        const executes: string[] = [];
+        const service = new MigrationService({ log: () => undefined } as unknown as LoggerService);
+        await service.runMigrations(fakeDb(executes), 58, 60);
+
+        expect(executes.some(sql => sql.includes('CREATE TABLE IF NOT EXISTS payroll_staff_profile_copy'))).toBe(true);
+        expect(executes.some(sql => sql.includes('ALTER TABLE tontine_sessions ADD COLUMN membershipFeeStaff REAL DEFAULT 0'))).toBe(true);
+    });
+});

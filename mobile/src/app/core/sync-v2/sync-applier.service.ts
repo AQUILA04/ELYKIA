@@ -452,14 +452,17 @@ export class SyncApplierService {
           table: 'tontine_sessions',
           columns: [
             'id', 'serverId', 'year', 'name', 'code', 'kind', 'startDate', 'endDate',
-            'status', 'totalCollected', 'societyShareAdjustmentMode', 'isSync',
+            'status', 'totalCollected', 'societyShareAdjustmentMode',
+            'membershipFeeStaff', 'membershipFeeCustomerSpace', 'isSync',
             'syncDate', 'serverSeq', 'syncState'
           ],
           values: [
             record.uid, record.serverId, p['year'] ?? null, p['name'] ?? null,
             p['code'] ?? null, p['kind'] ?? 'ANNUAL', p['startDate'] ?? null,
             p['endDate'] ?? null, p['status'] ?? 'ACTIVE', p['totalCollected'] ?? 0,
-            p['societyShareAdjustmentMode'] ?? null, 1, now, record.serverSeq, 'SYNCED'
+            p['societyShareAdjustmentMode'] ?? null,
+            p['membershipFeeStaff'] ?? 0, p['membershipFeeCustomerSpace'] ?? 0,
+            1, now, record.serverSeq, 'SYNCED'
           ],
           forceAcceptServerAck: forceAck
         })];
@@ -673,7 +676,9 @@ export class SyncApplierService {
       tontinePackId: p['tontinePackId'] ?? null,
       formulaType: p['formulaType'] ?? 'FREE',
       packName: p['packName'] ?? null,
-      packPrice: p['packPrice'] ?? null
+      packPrice: p['packPrice'] ?? null,
+      membershipFeeAmount: p['membershipFeeAmount'] ?? 0,
+      membershipFeeSource: p['membershipFeeSource'] ?? null
     };
   }
 

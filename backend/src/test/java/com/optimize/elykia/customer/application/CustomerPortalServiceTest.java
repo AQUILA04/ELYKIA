@@ -194,7 +194,7 @@ class CustomerPortalServiceTest {
         pending.setStatus(com.optimize.elykia.tontine.domain.TontineRequestStatus.PENDING);
         pending.setProposedAmount(new java.math.BigDecimal("200"));
         when(membershipRequestService.submit(
-                eq(1L), eq(10L), eq(TontineMemberFrequency.DAILY), any(), eq(null), eq(null)))
+                eq(1L), eq(10L), eq(TontineMemberFrequency.DAILY), any(), eq(null), eq(null), any()))
                 .thenReturn(pending);
 
         CustomerTontineJoinRequest request = new CustomerTontineJoinRequest();
@@ -227,7 +227,7 @@ class CustomerPortalServiceTest {
         CustomValidationException ex = assertThrows(CustomValidationException.class,
                 () -> service().joinTontineSession(request));
         assertTrue(ex.getMessage().contains("après acceptation"));
-        verify(membershipRequestService, never()).submit(any(), any(), any(), any(), any(), any());
+        verify(membershipRequestService, never()).submit(any(), any(), any(), any(), any(), any(), any());
         verify(tontineService, never()).registerMember(any(TontineMemberDto.class), any());
         verify(tontineMmSubmissionRepository, never()).save(any());
     }

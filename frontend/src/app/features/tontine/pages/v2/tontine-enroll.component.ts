@@ -82,6 +82,17 @@ import { TontineSessionRow, TontineV2Service, apiMessage } from '../../tontine-v
               <input class="tontine-input tontine-mono" type="number" min="100" step="100" [(ngModel)]="amount" />
             </label>
           </div>
+          <div class="tontine-note">
+            <span>{{ staffFeeLabel() }}</span>
+          </div>
+          @if (staffFee() > 0) {
+            <label class="tontine-field">
+              <span>
+                <input type="checkbox" [(ngModel)]="feeConfirmed" />
+                J'ai encaissé le droit d'entrée de {{ staffFee() }} F CFA
+              </span>
+            </label>
+          }
           <label class="tontine-field">
             <span>Observations (optionnel)</span>
             <input class="tontine-input" [(ngModel)]="notes" placeholder="Note conservée sur la première période de mise" />
@@ -126,6 +137,19 @@ export class TontineEnrollComponent implements OnInit {
   frequency = 'DAILY';
   amount = 1000;
   notes = '';
+  feeConfirmed = false;
+
+  staffFee(): number {
+    const session = this.sessions().find((row) => row.id === this.sessionId);
+    return Number(session?.membershipFeeStaff ?? 0);
+  }
+
+  staffFeeLabel(): string {
+    const fee = this.staffFee();
+    return fee > 0
+      ? `Droit d'entrée — inscription interne : ${fee} F CFA. Distinct de la mise.`
+      : 'Adhésion gratuite pour l’inscription interne.';
+  }
 
   ngOnInit(): void {
     this.api.sessions({ status: 'ACTIVE', page: 0, size: 50 }).subscribe({
@@ -167,6 +191,10 @@ export class TontineEnrollComponent implements OnInit {
       this.alerts.showWarning('Choisissez un client dans la recherche et indiquez une mise strictement positive.');
       return;
     }
+    if (this.staffFee() > 0 && !this.feeConfirmed) {
+      this.alerts.showWarning("Confirmez l'encaissement du droit d'entrée.");
+      return;
+    }
     this.saving.set(true);
     this.api
       .enrollMember({
@@ -175,6 +203,8 @@ export class TontineEnrollComponent implements OnInit {
         frequency: this.frequency,
         amount: this.amount,
         notes: this.notes.trim() || undefined,
+        membershipFeeAmount: this.staffFee(),
+        membershipFeeConfirmed: this.staffFee() > 0 ? this.feeConfirmed : false,
       })
       .subscribe({
         next: () => {

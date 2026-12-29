@@ -62,6 +62,18 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.57.11] — 2026-12-29
+
+### Added
+
+- Chaque session porte un droit d’entrée interne et un droit d’entrée espace client (`V143`). Un tarif à 0 rend l’adhésion gratuite pour cette source. Le montant est figé sur le membre et n’entre ni dans le solde cotisé ni dans la part société.
+- Un droit d’entrée payé par la gateway Mobile Money est encaissé dès que la gateway valide le paiement. Le callback est idempotent, un rapprochement relit les paiements encore en cours, et un refus ou une expiration après paiement ouvre un remboursement ou une action manuelle tracée.
+- La feuille de journée et le registre à verser distinguent le droit d’entrée tontine de la cotisation et du frais d’adhésion crédit.
+
+### Changed
+
+- L’acceptation d’une demande n’est possible, lorsque le tarif espace client est supérieur à 0, que si le droit d’entrée est déclaré ou encaissé. Un rejet n’encaisse rien.
+
 ## Backend — [2.57.10] — 2026-12-29
 
 ### Added
@@ -347,6 +359,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
 
+## Frontend — [3.37.11] — 2026-12-29
+
+### Added
+
+- Les sessions affichent et permettent de corriger les deux montants d’adhésion. **0** s’affiche **Adhésion gratuite**.
+- L’inscription interne affiche le droit d’entrée et demande sa confirmation lorsqu’il est supérieur à 0.
+- La boîte des demandes montre l’état du droit d’entrée et permet de tracer un remboursement ou une action manuelle.
+
 ## Frontend — [3.37.10] — 2026-12-29
 
 ### Changed
@@ -497,6 +517,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
+
+## Mobile — [3.15.7] — 2026-12-29
+
+### Added
+
+- L’inscription tontine copie les tarifs de la session (SQLite `v60`) et applique le droit d’entrée interne, y compris hors ligne. Un tarif à 0 n’affiche aucune confirmation de paiement. Un téléphone déjà en `v59` passe directement à `v60`.
+- La feuille de journée signée peut porter le droit d’entrée tontine, distinct de la cotisation.
 
 ## Mobile — [3.15.6] — 2026-12-29
 
@@ -689,6 +716,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Corrigé
 - Le téléchargement des clients demande aussi les fiches inactives (`activeOnly=false`).
 - L'écran de synchronisation revérifie la caisse à l'entrée, et la réinitialisation de synchro conserve l'état de caisse.
+
+## Customer-space — [0.27.5] — 2026-12-29
+
+### Added
+
+- L’écran d’adhésion affiche le droit d’entrée de la session, distinct de la mise. Un tarif à 0 indique une adhésion gratuite. Après la demande, le client peut déclarer ou payer ce droit. Un paiement Mobile Money validé est affiché comme encaissé.
 
 ## Customer-space — [0.27.4] — 2026-12-29
 

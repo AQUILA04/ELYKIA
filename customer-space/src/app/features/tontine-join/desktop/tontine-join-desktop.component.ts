@@ -45,6 +45,10 @@ export class TontineJoinDesktopComponent {
   readonly renewalRequired = input(false);
   readonly error = input('');
   readonly success = input<CustomerTontineJoinResponse | null>(null);
+  readonly membershipFee = input(0);
+  readonly feePaymentStatus = input('');
+  readonly feeError = input('');
+  readonly feePaying = input(false);
   readonly selectedShortcut = input<number | null>(null);
   readonly depositDestinationNumber = input('');
   readonly estimatedTotal = input(0);
@@ -58,4 +62,5 @@ export class TontineJoinDesktopComponent {
   readonly togglePayment = output<boolean>();
   readonly submit = output<void>();
   readonly goDetail = output<void>();
+  readonly payFee = output<void>();
 }

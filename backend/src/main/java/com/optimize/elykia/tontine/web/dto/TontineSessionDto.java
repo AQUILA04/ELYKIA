@@ -21,4 +21,6 @@ public class TontineSessionDto {
     private Double totalCollected;
     private Double totalRevenue;
     private String societyShareAdjustmentMode;
+    private Double membershipFeeStaff;
+    private Double membershipFeeCustomerSpace;
 }

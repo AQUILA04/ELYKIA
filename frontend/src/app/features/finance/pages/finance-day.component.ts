@@ -27,7 +27,7 @@ import { FINANCE_PAGE_STYLES } from '../finance-page.styles';
         @if (sheet()?.signed) {
           <section class="finance-card">
             <h2>Fin de journée signée</h2>
-            <p>Crédit {{ fcfa(sheet()!.credit) }} · Tontine {{ fcfa(sheet()!.tontine) }} · Adhésions {{ fcfa(sheet()!.adhesion) }} · Contrôle terrain {{ fcfa(sheet()!.fieldControl) }}</p>
+            <p>Crédit {{ fcfa(sheet()!.credit) }} · Tontine {{ fcfa(sheet()!.tontine) }} · Adhésions {{ fcfa(sheet()!.adhesion) }} · Droit d'entrée tontine {{ fcfa(sheet()!.tontineMembershipFee) }} · Contrôle terrain {{ fcfa(sheet()!.fieldControl) }}</p>
             @if (sheet()!.note) {
               <p>{{ sheet()!.note }}</p>
             }

@@ -20,6 +20,7 @@ public class CustomerTontineSessionDto {
     private boolean pendingMembershipRequest;
     private String pendingRequestId;
     private double membershipFeeAmount;
+    private String membershipFeeStatus;
     private double minDailyStake;
     private Integer sessionMonthCount;
     private Integer remainingSessionMonths;

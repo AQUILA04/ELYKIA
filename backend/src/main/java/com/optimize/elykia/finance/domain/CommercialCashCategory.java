@@ -5,5 +5,6 @@ public enum CommercialCashCategory {
     CREDIT,
     TONTINE,
     ADHESION,
-    FIELD_CONTROL
+    FIELD_CONTROL,
+    TONTINE_MEMBERSHIP_FEE
 }

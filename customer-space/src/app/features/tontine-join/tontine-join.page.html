@@ -17,6 +17,10 @@
     [renewalRequired]="isRenewalRequired"
     [error]="error"
     [success]="success"
+    [membershipFee]="membershipFee"
+    [feePaymentStatus]="feePaymentStatus"
+    [feeError]="feeError"
+    [feePaying]="feePaying"
     [selectedShortcut]="selectedShortcut"
     [depositDestinationNumber]="depositDestinationNumber"
     [estimatedTotal]="sessionEstimate"
@@ -29,6 +33,7 @@
     (selectPack)="selectPack($event)"
     (togglePayment)="toggleInitialPayment($event)"
     (submit)="submit()"
+    (payFee)="payMembershipFee()"
     (goDetail)="goToTontine()">
   </app-tontine-join-desktop>
 </ng-container>
@@ -131,6 +136,12 @@
         </p>
       </section>
 
+      <p class="stake-recap" data-testid="e2e-tontine-join-fee" *ngIf="membershipFee > 0">
+        Droit d’entrée : <strong>{{ membershipFee | number:'1.0-0' }} FCFA</strong>. Distinct de la mise. Vous le réglez après l’envoi de la demande.
+      </p>
+      <p class="stake-recap" data-testid="e2e-tontine-join-fee-free" *ngIf="membershipFee <= 0">
+        Adhésion gratuite pour cette session.
+      </p>
       <p class="stake-recap" data-testid="e2e-tontine-join-request-hint">
         Votre demande sera examinée par l’agence. Le premier versement se fait après acceptation.
       </p>
@@ -229,6 +240,30 @@
         Votre demande d’adhésion est en attente de validation, avec une mise de
         <strong>{{ success.dailyStake | number:'1.0-0' }} FCFA</strong> par jour.
         Le premier versement se fait après acceptation.
+      </p>
+      <section *ngIf="membershipFee > 0 && feePaymentStatus !== 'COLLECTED'" class="join-card" data-testid="e2e-tontine-join-fee-pay">
+        <h2>Droit d’entrée</h2>
+        <p>{{ membershipFee | number:'1.0-0' }} FCFA. Le paiement validé par Mobile Money est encaissé tout de suite.</p>
+        <app-payment-collection
+          [amount]="membershipFee"
+          (manualActive)="showManualPayment = $event"
+          (selectionChange)="automaticSelection = $event">
+        </app-payment-collection>
+        <form *ngIf="showManualPayment" [formGroup]="paymentForm">
+          <app-elyk-outlined-field label="Téléphone Mobile Money">
+            <ion-input formControlName="mobileMoneyPhone"></ion-input>
+          </app-elyk-outlined-field>
+          <app-elyk-outlined-field label="Référence">
+            <ion-input formControlName="mobileMoneyReference"></ion-input>
+          </app-elyk-outlined-field>
+        </form>
+        <ion-button expand="block" class="elyk-btn-gold" data-testid="e2e-tontine-join-fee-submit" [disabled]="feePaying" (click)="payMembershipFee()">
+          Payer le droit d’entrée
+        </ion-button>
+        <p class="elyk-form-error" *ngIf="feeError">{{ feeError }}</p>
+      </section>
+      <p *ngIf="feePaymentStatus === 'COLLECTED'" class="payment-pending" data-testid="e2e-tontine-join-fee-collected">
+        Le droit d’entrée est encaissé.
       </p>
       <p *ngIf="success.initialPaymentStatus === 'INITIE'" class="payment-pending">
         Votre premier paiement est en cours de vérification.

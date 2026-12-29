@@ -19,7 +19,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -27,10 +27,10 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -49,7 +49,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -3030,7 +3030,7 @@
 </tr>
 <tr>
 <td><strong>Sessions</strong> (<code>/tontine/sessions</code>)</td>
-<td>Une <strong>session annuelle par agence et par année</strong> plus les sessions extraordinaires (ex. Tabaski, Noël).</td>
+<td>Une <strong>session annuelle par agence et par année</strong> plus les sessions extraordinaires (ex. Tabaski, Noël). Chaque session affiche le droit d’entrée de l’inscription interne et celui de l’espace client. <strong>0</strong> s’affiche <strong>Adhésion gratuite</strong>. Le bouton <strong>Tarifs</strong> permet de corriger ces montants tant que la session est ouverte. Les membres déjà inscrits gardent le montant de leur fiche.</td>
 </tr>
 <tr>
 <td><strong>Membres &amp; Fiche membre</strong> (<code>/tontine/members</code>, <code>/tontine/members/:id</code>)</td>
@@ -3038,7 +3038,7 @@
 </tr>
 <tr>
 <td><strong>Nouvelle adhésion</strong> (<code>/tontine/enroll</code>)</td>
-<td>Inscription d'un client dans une session ouverte (unicité par client et par session). Le client se choisit uniquement dans la recherche.</td>
+<td>Inscription d'un client dans une session ouverte (unicité par client et par session). Le client se choisit uniquement dans la recherche. Si le droit d’entrée interne est supérieur à 0, l’écran l’affiche et demande de confirmer l’encaissement. S’il vaut 0, l’inscription se fait sans cette confirmation.</td>
 </tr>
 <tr>
 <td><strong>Collectes &amp; Saisir une collecte</strong> (<code>/tontine/collections</code>, <code>/tontine/collections/new</code>)</td>
@@ -3062,7 +3062,7 @@
 </tr>
 <tr>
 <td><strong>Demandes et rejets</strong> (<code>/tontine/inbox</code>)</td>
-<td>Trois onglets : <strong>Demandes d'annulation de collecte</strong> (demandées par le commercial, visibles par gestionnaire / chef de recouvrement / secrétaire, décidées par l'<strong>administrateur seul</strong>, permises même après versement au guichet mais refusées si une commande validée n'est plus couverte), <strong>Demandes d'adhésion</strong> issues de l'espace client (client, pack ou formule libre, mise, droit d'entrée affiché <strong>Adhésion gratuite</strong> tant que la session n'a pas de tarif, à valider avec attribution du commercial initiateur) et <strong>Synchronisations rejetées</strong> (historique en lecture seule sans litige : le commercial corrige et renvoie).</td>
+<td>Trois onglets : <strong>Demandes d'annulation de collecte</strong> (demandées par le commercial, visibles par gestionnaire / chef de recouvrement / secrétaire, décidées par l'<strong>administrateur seul</strong>, permises même après versement au guichet mais refusées si une commande validée n'est plus couverte), <strong>Demandes d'adhésion</strong> issues de l'espace client (client, pack ou formule libre, mise, droit d'entrée de la session — <strong>Adhésion gratuite</strong> si le tarif vaut 0 — avec l'état du paiement : à payer, déclaré, encaissé ou à régulariser. L'acceptation exige un droit déclaré ou encaissé lorsque le tarif est supérieur à 0. Un refus ou une expiration après paiement affiche <strong>Remboursé</strong> ou <strong>Action manuelle</strong>) et <strong>Synchronisations rejetées</strong> (historique en lecture seule sans litige : le commercial corrige et renvoie).</td>
 </tr>
 <tr>
 <td><strong>Clôture de session</strong> (<code>/tontine/closure</code>)</td>
@@ -3141,10 +3141,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.expand", "navigation.sections"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copi\u00e9 dans le presse-papier", "clipboard.copy": "Copier dans le presse-papier", "search.result.more.one": "1 de plus sur cette page", "search.result.more.other": "# de plus sur cette page", "search.result.none": "Aucun document trouv\u00e9", "search.result.one": "1 document trouv\u00e9", "search.result.other": "# documents trouv\u00e9s", "search.result.placeholder": "Taper pour d\u00e9marrer la recherche", "search.result.term.missing": "Non trouv\u00e9", "select.version": "S\u00e9lectionner la version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.expand", "navigation.sections"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copi\u00e9 dans le presse-papier", "clipboard.copy": "Copier dans le presse-papier", "search.result.more.one": "1 de plus sur cette page", "search.result.more.other": "# de plus sur cette page", "search.result.none": "Aucun document trouv\u00e9", "search.result.one": "1 document trouv\u00e9", "search.result.other": "# documents trouv\u00e9s", "search.result.placeholder": "Taper pour d\u00e9marrer la recherche", "search.result.term.missing": "Non trouv\u00e9", "select.version": "S\u00e9lectionner la version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

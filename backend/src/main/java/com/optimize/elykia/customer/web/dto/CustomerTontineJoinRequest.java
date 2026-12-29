@@ -25,4 +25,7 @@ public class CustomerTontineJoinRequest {
 
     @Valid
     private CustomerAutomaticInitialPaymentRequest automaticInitialPayment;
+
+    /** Droit d'entrée déclaré. Doit égaler le tarif espace client de la session. */
+    private Double membershipFeeAmount;
 }

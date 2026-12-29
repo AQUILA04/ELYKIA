@@ -93,6 +93,15 @@ public class TontineV2SessionAndDashboardController {
         return ResponseEntity.status(HttpStatus.CREATED).body(SessionRowView.from(created));
     }
 
+    @PutMapping("/sessions/{id}")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.TONTINE_SESSION_MANAGE + "', '" + UserPermissionConstant.ADMIN + "')")
+    @Operation(summary = "Modifier une session ouverte, y compris les droits d'entrée")
+    public ResponseEntity<SessionRowView> updateSession(
+            @PathVariable Long id,
+            @RequestBody @Valid com.optimize.elykia.tontine.web.dto.TontineSessionUpdateDto dto) {
+        return ResponseEntity.ok(SessionRowView.from(tontineService.updateSession(id, dto)));
+    }
+
     @GetMapping("/sessions/{id}/close-checks")
     @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.TONTINE_SESSION_CLOSE + "', '" + UserPermissionConstant.TONTINE_SESSION_MANAGE + "', '" + UserPermissionConstant.ADMIN + "')")
     @Operation(summary = "Préparation de clôture de session en lecture seule (7 points de contrôle)")
@@ -278,7 +287,9 @@ public class TontineV2SessionAndDashboardController {
             String societyShareAdjustmentMode,
             boolean autoCloseEnabled,
             String closureRule,
-            String extensionReason) {
+            String extensionReason,
+            BigDecimal membershipFeeStaff,
+            BigDecimal membershipFeeCustomerSpace) {
 
         static SessionRowView from(TontineSession s) {
             return new SessionRowView(
@@ -296,7 +307,9 @@ public class TontineV2SessionAndDashboardController {
                     s.getSocietyShareAdjustmentMode() != null ? s.getSocietyShareAdjustmentMode().name() : null,
                     Boolean.TRUE.equals(s.getAutoCloseEnabled()),
                     s.getClosureRule(),
-                    s.getExtensionReason());
+                    s.getExtensionReason(),
+                    TontineMoney.of(s.getMembershipFeeStaff()),
+                    TontineMoney.of(s.getMembershipFeeCustomerSpace()));
         }
     }
 }

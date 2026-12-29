@@ -908,6 +908,8 @@ public class MobileSyncPushService {
         }
         dto.setFrequency(parseEnum(str(payload, "frequency"), TontineMemberFrequency.class, TontineMemberFrequency.DAILY));
         dto.setAmount(dbl(payload, "amount"));
+        dto.setMembershipFeeAmount(dbl(payload, "membershipFeeAmount"));
+        dto.setMembershipFeeConfirmed(bool(payload, "membershipFeeConfirmed"));
         dto.setNotes(str(payload, "notes"));
         dto.setUpdateScope(parseEnum(str(payload, "updateScope"), TontineMemberUpdateScope.class, null));
         dto.setOperationConsentCode(item.operationConsentCode() != null ? item.operationConsentCode() : str(payload, "operationConsentCode"));

@@ -352,6 +352,8 @@ public class TontineSessionService {
                                 .totalRevenue(TontineMoney.toNullableDouble(session.getTotalRevenue()))
                                 .societyShareAdjustmentMode(com.optimize.elykia.tontine.domain.TontineSocietyShareAdjustmentMode
                                                 .orDefault(session.getSocietyShareAdjustmentMode()).name())
+                                .membershipFeeStaff(TontineMoney.toNullableDouble(session.getMembershipFeeStaff()))
+                                .membershipFeeCustomerSpace(TontineMoney.toNullableDouble(session.getMembershipFeeCustomerSpace()))
                                 .build();
         }
 }

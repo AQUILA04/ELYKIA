@@ -22,4 +22,10 @@ public class CreateTontineSessionDto {
 
     @NotNull(message = "La date de fin est obligatoire.")
     private LocalDate endDate;
+
+    /** Droit d'entrée inscription interne. Absent ou 0 = adhésion gratuite pour le staff. */
+    private java.math.BigDecimal membershipFeeStaff;
+
+    /** Droit d'entrée espace client. Absent ou 0 = adhésion gratuite pour l'espace client. */
+    private java.math.BigDecimal membershipFeeCustomerSpace;
 }

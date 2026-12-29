@@ -233,6 +233,18 @@ export class CustomerApiService {
     return this.http.post<CustomerTontineJoinResponse>(`${this.base}/tontine/join`, payload);
   }
 
+  declareMembershipFee(payload: { requestId: string; mobileMoneyPhone: string; mobileMoneyReference: string }): Observable<{ paymentId: number; status: string; amount: number }> {
+    return this.http.post<{ paymentId: number; status: string; amount: number }>(`${this.base}/tontine/membership-fee/declare`, payload);
+  }
+
+  startMembershipFeePayment(payload: { requestId: string; network: string; phone: string }): Observable<AutomaticPaymentResult> {
+    return this.http.post<AutomaticPaymentResult>(`${this.base}/tontine/membership-fee/automatic`, payload);
+  }
+
+  membershipFeePaymentStatus(id: number): Observable<AutomaticPaymentResult> {
+    return this.http.get<AutomaticPaymentResult>(`${this.base}/tontine/membership-fee/automatic/${id}`);
+  }
+
   getTontineContributionById(memberId: string): Observable<CustomerTontineContributionDetail> {
     return this.http.get<CustomerTontineContributionDetail>(`${this.base}/tontine/contributions/${memberId}`);
   }

@@ -35,6 +35,7 @@ export class TontineSessionRepository extends BaseRepository<TontineSession, str
                 columns: [
                     'id', 'year', 'name', 'code', 'kind', 'startDate', 'endDate', 'status',
                     'memberCount', 'totalCollected', 'societyShareAdjustmentMode',
+                    'membershipFeeStaff', 'membershipFeeCustomerSpace',
                     'isSync', 'syncDate', 'serverSeq', 'syncState', 'deletedAt'
                 ],
                 values: [
@@ -49,6 +50,8 @@ export class TontineSessionRepository extends BaseRepository<TontineSession, str
                     s.memberCount ?? 0,
                     s.totalCollected ?? 0,
                     s.societyShareAdjustmentMode || 'DISABLED',
+                    s.membershipFeeStaff ?? 0,
+                    s.membershipFeeCustomerSpace ?? 0,
                     1,
                     now,
                     s.serverSeq ?? 0,

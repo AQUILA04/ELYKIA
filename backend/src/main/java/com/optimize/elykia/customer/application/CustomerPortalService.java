@@ -359,7 +359,10 @@ public class CustomerPortalService {
                 .memberId(alreadyMember ? String.valueOf(memberOpt.get().getId()) : null)
                 .pendingMembershipRequest(pendingRequest)
                 .pendingRequestId(pending.map(r -> String.valueOf(r.getId())).orElse(null))
-                .membershipFeeAmount(0d)
+                .membershipFeeAmount(session.getMembershipFeeCustomerSpace() != null
+                        ? session.getMembershipFeeCustomerSpace().doubleValue() : 0d)
+                .membershipFeeStatus(pending.map(r -> r.getMembershipFeeStatus() != null
+                        ? r.getMembershipFeeStatus().name() : null).orElse(null))
                 .minDailyStake(TONTINE_MIN_DAILY_STAKE)
                 .sessionMonthCount(customerTontineProgressService.sessionMonthCount(session))
                 .remainingSessionMonths(customerTontineProgressService.remainingSessionMonths(session))
@@ -402,7 +405,10 @@ public class CustomerPortalService {
                 TontineMemberFrequency.DAILY,
                 java.math.BigDecimal.valueOf(request.getDailyStake()),
                 null,
-                request.getTontinePackId());
+                request.getTontinePackId(),
+                request.getMembershipFeeAmount() == null
+                        ? null
+                        : java.math.BigDecimal.valueOf(request.getMembershipFeeAmount()));
 
         return CustomerTontineJoinResponse.builder()
                 .requestId(String.valueOf(membershipRequest.getId()))
@@ -411,7 +417,10 @@ public class CustomerPortalService {
                 .dailyStake(membershipRequest.getProposedAmount() != null
                         ? membershipRequest.getProposedAmount().doubleValue()
                         : request.getDailyStake())
-                .membershipFeeAmount(0d)
+                .membershipFeeAmount(membershipRequest.getMembershipFeeAmount() != null
+                        ? membershipRequest.getMembershipFeeAmount().doubleValue() : 0d)
+                .membershipFeeStatus(membershipRequest.getMembershipFeeStatus() != null
+                        ? membershipRequest.getMembershipFeeStatus().name() : null)
                 .build();
     }
 

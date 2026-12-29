@@ -12,6 +12,7 @@ public record DaySheetView(
         BigDecimal tontine,
         BigDecimal adhesion,
         BigDecimal fieldControl,
+        BigDecimal tontineMembershipFee,
         String note,
         LocalDateTime signedAt) {
 }
