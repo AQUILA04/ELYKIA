@@ -17,6 +17,92 @@ test.describe('Layer 0 — Organization & Staff @layer-0', () => {
     await expect(page.getByTestId('e2e-agency-selector')).toBeVisible();
   });
 
+  test('manager of two agencies sees stock and tontine lists change with the shell selector', async ({ browser }) => {
+    const adminAuth = await signInAs('admin');
+    const code = `G15${Date.now().toString().slice(-5)}`;
+    const agencyRes = await rawApi<{ id: number; name?: string }>('/api/v1/agencies', {
+      method: 'POST',
+      token: adminAuth.token,
+      body: { name: `Agence ${code}`, code, phone: uniqueTogoPhone(41) },
+    });
+    expect(agencyRes.ok, `agency create failed: ${agencyRes.status} ${agencyRes.text}`).toBe(true);
+    const agency = unwrapData<{ id: number; name?: string }>(agencyRes.data);
+
+    const today = new Date().toISOString().slice(0, 10);
+    const endDate = new Date(Date.now() + 60 * 86_400_000).toISOString().slice(0, 10);
+    const sessionName = `Session ${code}`;
+    const sessionRes = await rawApi('/api/v2/tontine/sessions', {
+      method: 'POST',
+      token: adminAuth.token,
+      headers: { 'X-Agency-Id': String(agency.id) },
+      body: { name: sessionName, code: `S-${code}`, startDate: today, endDate },
+    });
+    expect(sessionRes.status, `session create failed: ${sessionRes.status} ${sessionRes.text}`).toBe(201);
+
+    const gesCtx = await browser.newContext({ storageState: gestionnaireState });
+    const gesPage = await gesCtx.newPage();
+    try {
+      await gesPage.goto('/home');
+      const selector = gesPage.getByTestId('e2e-agency-selector');
+      await expect(selector).toBeVisible({ timeout: 20_000 });
+      await selector.selectOption(String(agency.id));
+      await expect(selector).toHaveValue(String(agency.id), { timeout: 20_000 });
+
+      await gesPage.goto('/tontine/sessions');
+      await expect(gesPage.getByTestId('e2e-tontine-sessions')).toBeVisible({ timeout: 20_000 });
+      await expect(gesPage.getByTestId('e2e-tontine-sessions')).toContainText(sessionName, { timeout: 20_000 });
+
+      await gesPage.goto('/stock/magasin');
+      await expect(gesPage.getByTestId('e2e-warehouse-stock-list')).toBeVisible({ timeout: 20_000 });
+      const secondAgencyStock = await gesPage.getByTestId('e2e-warehouse-stock-list').innerText();
+
+      const agencies = await rawApi<{ data?: Array<{ id: number; code?: string }> }>('/api/v1/agencies/all', {
+        token: adminAuth.token,
+      });
+      const listed = unwrapList<{ id: number; code?: string }>(agencies.data);
+      const other = listed.find((item) => item.id !== agency.id);
+      expect(other?.id, 'une seconde agence est requise').toBeTruthy();
+
+      await selector.selectOption(String(other!.id));
+      await expect(gesPage.getByTestId('e2e-agency-selector')).toHaveValue(String(other!.id), { timeout: 20_000 });
+      await gesPage.goto('/tontine/sessions');
+      await expect(gesPage.getByTestId('e2e-tontine-sessions')).toBeVisible({ timeout: 20_000 });
+      await expect(gesPage.getByTestId('e2e-tontine-sessions')).not.toContainText(sessionName);
+
+      await gesPage.goto('/stock/magasin');
+      await expect(gesPage.getByTestId('e2e-warehouse-stock-list')).toBeVisible({ timeout: 20_000 });
+      const firstAgencyStock = await gesPage.getByTestId('e2e-warehouse-stock-list').innerText();
+      expect(firstAgencyStock).not.toEqual(secondAgencyStock);
+    } finally {
+      await gesCtx.close();
+    }
+  });
+
+  test('user form offers OAuth2 unlink and the API clears the link', async ({ page }) => {
+    const adminAuth = await signInAs('admin');
+    const usersRes = await rawApi('/api/v1/users/all', { token: adminAuth.token });
+    expect(usersRes.ok, `users list failed: ${usersRes.status} ${usersRes.text}`).toBe(true);
+    const users = unwrapList<{ id: number; username?: string }>(usersRes.data);
+    const target = users.find((user) => user.username && user.username !== 'admin') ?? users[0];
+    expect(target?.id).toBeTruthy();
+
+    const unlinkRes = await rawApi(`/api/v1/users/${target!.id}/oauth2-link`, {
+      method: 'DELETE',
+      token: adminAuth.token,
+    });
+    expect(unlinkRes.ok, `oauth2 unlink failed: ${unlinkRes.status} ${unlinkRes.text}`).toBe(true);
+
+    const detailRes = await rawApi<{ data?: { oauth2Linked?: boolean } }>(`/api/v1/users/${target!.id}`, {
+      token: adminAuth.token,
+    });
+    expect(detailRes.ok).toBe(true);
+    expect(unwrapData<{ oauth2Linked?: boolean }>(detailRes.data).oauth2Linked).toBe(false);
+
+    await page.goto(`/user/details/${target!.id}`);
+    await expect(page.getByTestId('e2e-user-oauth2-link')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('e2e-user-oauth2-link')).toContainText('Non liée');
+  });
+
   const invariants = new InvariantAsserter();
   const seeder = new ScenarioSeeder();
 

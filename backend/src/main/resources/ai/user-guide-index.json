@@ -33,7 +33,7 @@
     "roles": [
       "admin"
     ],
-    "content": "Entreprise & Charte graphique\nInformations de l'entreprise\n\nDans la carte Informations de l'entreprise , renseignez ou modifiez :\n Nom officiel de l'entreprise (obligatoire) : affiché sur l'écran de connexion, dans les en-têtes/pieds de page PDF et dans l'Espace Client.\n Nom court / Onglet navigateur : utilisé comme titre de l'onglet du navigateur, sur le splash screen et les mentions courtes.\n Slogan / Sous-titre : affiché sous le nom de l'entreprise sur l'écran de connexion.\n Coordonnées : adresse du siège, téléphone, e-mail, site web et identifiant fiscal (NIF / RCCM), repris automatiquement dans les en-têtes de documents PDF."
+    "content": "Entreprise & Charte graphique\nInformations de l'entreprise\n\nDans la carte Informations de l'entreprise , renseignez ou modifiez :\n Nom officiel de l'entreprise (obligatoire) : affiché sur l'écran de connexion, dans les en-têtes/pieds de page PDF, dans l'Espace Client et sur le site vitrine.\n Nom court / Onglet navigateur : utilisé comme titre de l'onglet du navigateur, sur le splash screen et les mentions courtes.\n Slogan / Sous-titre : affiché sous le nom de l'entreprise sur l'écran de connexion.\n Coordonnées : adresse du siège, téléphone, e-mail, site web et identifiant fiscal (NIF / RCCM), repris automatiquement dans les en-têtes de documents PDF."
   },
   {
     "id": "admin_company_branding__charte_graphique_et_couleurs",
@@ -150,7 +150,16 @@
     "roles": [
       "admin"
     ],
-    "content": "Guide Administrateur\nLe menu Administration\nDans le menu latéral, descendez jusqu’au dernier menu et cliquez sur Administration .\nLes sous-menus se déplient :\n Entreprise & Charte : personnalise les informations de l’entreprise, le logo et les couleurs de la charte graphique (réservé à ROLE_ADMIN).\n Audit : ouvre le Journal espace client .\n Utilisateurs : ouvre la liste des comptes utilisateurs de l’application.\n Sécurité : cliquez dessus pour afficher Profils et Permissions .\nCliquez à nouveau sur Administration pour replier le menu.\n\n Sous-menu Écran Finalité \n --- --- --- \n Entreprise & Charte Entreprise & Charte graphique Configurer le nom de l’entreprise, le logo et la palette de couleurs de la plateforme. \n Audit Journal espace client Analyser les connexions, parcours, paiements et erreurs de l’espace client. \n Utilisateurs Liste des utilisateurs Créer, consulter, modifier, activer ou désactiver et supprimer les comptes ; la fiche utilisateur affiche le lien direct vers le dossier personnel (/equipe/personnel) ainsi que le statut RH (Actif, Suspendu, Sorti). \n Sécurité > Profils Liste des Profils Créer, modifier ou supprimer les profils d’utilisateur. \n Sécurité > Permissions Liste des Permissions Créer ou supprimer les permissions. \n\nConsultez les pages suivantes selon la tâche à accomplir :\nEntreprise & Charte graphique pour personnaliser l’identité, le logo et la charte de couleurs de l’entreprise.\nJournal espace client (Audit) pour consulter les actions, erreurs et parcours de l’espace client.\nAnnulation de ventes pour annuler une ou plusieurs ventes à crédit d’un commercial (menu Ventes > Annulation Ventes ).\nAnnulation d'une dépense pour retirer une ou plusieurs dépenses qui ne sont pas encore dans une remise.\nAnnulation d'un versement pour annuler un versement espèce du rapport journalier.\nDate d'adhésion d'un membre de tontine pour rattacher un membre à son vrai jour de début et saisir les cotisations depuis cette date.\nAnnuler les collectes d'un commercial pour retirer les collectes d'un seul commercial sur la session annuelle, en conservant celles des autres."
+    "content": "Guide Administrateur\nLe menu Administration\nDans le menu latéral, descendez jusqu’au dernier menu et cliquez sur Administration .\nLes sous-menus se déplient :\nEntreprise & Charte : personnalise les informations de l’entreprise, le logo et les couleurs de la charte graphique (réservé à ROLE_ADMIN).\nAudit : ouvre le Journal espace client .\nUtilisateurs : ouvre la liste des comptes utilisateurs de l’application.\nSécurité : cliquez dessus pour afficher Profils et Permissions .\nCliquez à nouveau sur Administration pour replier le menu.\nSous-menu Écran Finalité\n--- --- ---\nEntreprise & Charte Entreprise & Charte graphique Configurer le nom de l’entreprise, le logo et la palette de couleurs de la plateforme.\nAudit Journal espace client Analyser les connexions, parcours, paiements et erreurs de l’espace client.\nUtilisateurs Liste des utilisateurs Créer, consulter, modifier, activer ou désactiver et supprimer les comptes ; la fiche utilisateur affiche le lien direct vers le dossier personnel (/equipe/personnel) ainsi que le statut RH (Actif, Suspendu, Sorti). Si le compte est lié à une connexion SSO, la fiche propose Retirer le lien OAuth2 . Une nouvelle connexion SSO recrée ensuite le lien.\nSécurité > Profils Liste des Profils Créer, modifier ou supprimer les profils d’utilisateur.\nSécurité > Permissions Liste des Permissions Créer ou supprimer les permissions.\nConsultez les pages suivantes selon la tâche à accomplir :\nEntreprise & Charte graphique pour personnaliser l’identité, le logo et la charte de couleurs de l’entreprise.\nJournal espace client (Audit) pour consulter les actions, erreurs et parcours de l’espace client.\nAnnulation de ventes pour annuler une ou plusieurs ventes à crédit d’un commercial (menu Ventes > Annulation Ventes ).\nAnnulation d'une dépense pour retirer une ou plusieurs dépenses qui ne sont pas encore dans une remise.\nAnnulation d'un versement pour annuler un versement espèce du rapport journalier.\nDate d'adhésion d'un membre de tontine pour rattacher un membre à son vrai jour de début et saisir les cotisations depuis cette date."
+  },
+  {
+    "id": "admin__le_menu_administration_suite_1",
+    "title": "Guide Administrateur — Le menu Administration (suite 1)",
+    "path": "/user-guide/admin/index.html",
+    "roles": [
+      "admin"
+    ],
+    "content": "Annuler les collectes d'un commercial pour retirer les collectes d'un seul commercial sur la session annuelle, en conservant celles des autres."
   },
   {
     "id": "admin_sale_cancellation",
@@ -274,7 +283,7 @@
     "content": "Clients et comptes (Répertoire, Enrôlement & Suivi)\nEnrôlement et renouvellement d'un client (Bouton + Ajouter / Mettre à jour pour continuer)\n\nPour créer un nouveau client, cliquez sur le bouton « + Ajouter » en haut à droite de la liste. Pour réactiver un client au statut Dormant , cliquez sur « Renouveler » depuis la liste ou sur « Mettre à jour pour continuer » sur sa fiche. Un récapitulatif en haut du formulaire indique en direct les éventuels critères manquants avant l'enregistrement."
   },
   {
-    "id": "commercial_clients_accounts__2_enr_lement_et_renouvellement_d_un_client_bouto_30",
+    "id": "commercial_clients_accounts__2_enr_lement_et_renouvellement_d_un_client_bouto_31",
     "title": "Clients et comptes (Répertoire, Enrôlement & Suivi) — 2. Enrôlement et renouvellement d'un client (Bouton + Ajouter / Mettre à jour pour continuer) — Section 1 : Identité",
     "path": "/user-guide/commercial/clients_accounts.html",
     "roles": [
@@ -284,7 +293,7 @@
     "content": "Clients et comptes (Répertoire, Enrôlement & Suivi)\nEnrôlement et renouvellement d'un client (Bouton + Ajouter / Mettre à jour pour continuer)\nSection 1 : Identité\n Photo de profil :\nCliquez sur l'icône de l'appareil photo pour téléverser une photo d'identité (format JPG ou PNG, recadrage carré recommandé).\nLa photo est automatiquement convertie et enregistrée en base de données. Un bouton permet de la retirer ou de la remplacer si besoin.\n Nom & Prénom (Obligatoires) : Identité civile complète du client (les valeurs génériques ou incomplètes sont refusées). En mode renouvellement, le nom et le prénom d'une fiche déjà synchronisée sont vérifiés et protégés s'il existe déjà des opérations.\n Adresse (Obligatoire) : Adresse physique de résidence ou de commerce.\n Numéro de téléphone (Obligatoire) : Numéro principal du client (8 chiffres commençant par un préfixe national autorisé).\n Confirmation téléphone : Cochez la case « Numéro vérifié avec le client » après vérification directe avec la personne."
   },
   {
-    "id": "commercial_clients_accounts__2_enr_lement_et_renouvellement_d_un_client_bouto_31",
+    "id": "commercial_clients_accounts__2_enr_lement_et_renouvellement_d_un_client_bouto_32",
     "title": "Clients et comptes (Répertoire, Enrôlement & Suivi) — 2. Enrôlement et renouvellement d'un client (Bouton + Ajouter / Mettre à jour pour continuer) — Section 2 : Pièce d'identité",
     "path": "/user-guide/commercial/clients_accounts.html",
     "roles": [
@@ -294,7 +303,7 @@
     "content": "Clients et comptes (Répertoire, Enrôlement & Suivi)\nEnrôlement et renouvellement d'un client (Bouton + Ajouter / Mettre à jour pour continuer)\nSection 2 : Pièce d'identité\n Type de pièce (Obligatoire) : Sélection parmi les formats d'identification légaux actifs configurés par l'agence (par exemple : Carte nationale d'identité, Carte d'électeur, Passeport, Carte e-ID, Permis de conduire).\n Numéro de pièce (Obligatoire) : Numéro officiel d'enregistrement de la pièce d'identité (conforme à la longueur minimale requise).\n Document numérisé (Fichier ou Webcam) (Obligatoire) : Téléversez le scan/photo de la pièce d'identité (PDF, JPEG, PNG) ou capturez-le directement avec la webcam du poste."
   },
   {
-    "id": "commercial_clients_accounts__2_enr_lement_et_renouvellement_d_un_client_bouto_32",
+    "id": "commercial_clients_accounts__2_enr_lement_et_renouvellement_d_un_client_bouto_33",
     "title": "Clients et comptes (Répertoire, Enrôlement & Suivi) — 2. Enrôlement et renouvellement d'un client (Bouton + Ajouter / Mettre à jour pour continuer) — Section 3 : Informations personnelles",
     "path": "/user-guide/commercial/clients_accounts.html",
     "roles": [
@@ -304,7 +313,7 @@
     "content": "Clients et comptes (Répertoire, Enrôlement & Suivi)\nEnrôlement et renouvellement d'un client (Bouton + Ajouter / Mettre à jour pour continuer)\nSection 3 : Informations personnelles\n Date de naissance (Obligatoire) :\n Contrôle d'âge minimum (18 ans par défaut) : L'application vérifie automatiquement que le client atteint l'âge légal paramétré par l'agence à la date du jour.\n Occupation (Obligatoire) : Profession ou activité génératrice de revenus du client (ex: commerçante, couturière, artisan, etc.).\n Localité (Obligatoire) : Sélection avec autocomplétion intelligente parmi le référentiel des localités et quartiers enregistrés dans ELYKIA."
   },
   {
-    "id": "commercial_clients_accounts__2_enr_lement_et_renouvellement_d_un_client_bouto_33",
+    "id": "commercial_clients_accounts__2_enr_lement_et_renouvellement_d_un_client_bouto_34",
     "title": "Clients et comptes (Répertoire, Enrôlement & Suivi) — 2. Enrôlement et renouvellement d'un client (Bouton + Ajouter / Mettre à jour pour continuer) — Section 4 : Personne à contacter (Garant / Proche)",
     "path": "/user-guide/commercial/clients_accounts.html",
     "roles": [
@@ -314,7 +323,7 @@
     "content": "Clients et comptes (Répertoire, Enrôlement & Suivi)\nEnrôlement et renouvellement d'un client (Bouton + Ajouter / Mettre à jour pour continuer)\nSection 4 : Personne à contacter (Garant / Proche)\n Nom complet (Obligatoire) : Identité de la personne de confiance à contacter en cas d'injoignabilité.\n Téléphone & Adresse (Obligatoires) : Numéro valide (8 chiffres, préfixe national autorisé) et adresse de la personne à contacter."
   },
   {
-    "id": "commercial_clients_accounts__2_enr_lement_et_renouvellement_d_un_client_bouto_34",
+    "id": "commercial_clients_accounts__2_enr_lement_et_renouvellement_d_un_client_bouto_35",
     "title": "Clients et comptes (Répertoire, Enrôlement & Suivi) — 2. Enrôlement et renouvellement d'un client (Bouton + Ajouter / Mettre à jour pour continuer) — Section 5 : Géolocalisation",
     "path": "/user-guide/commercial/clients_accounts.html",
     "roles": [
@@ -324,7 +333,7 @@
     "content": "Clients et comptes (Répertoire, Enrôlement & Suivi)\nEnrôlement et renouvellement d'un client (Bouton + Ajouter / Mettre à jour pour continuer)\nSection 5 : Géolocalisation\n Mode Automatique GPS : Cliquez sur le bouton « Obtenir la position GPS » pour capturer automatiquement les coordonnées géographiques actuelles depuis le navigateur ou l'appareil.\n Mode Saisie Manuelle : Activez l'interrupteur à bascule pour saisir directement la Latitude et la Longitude (utile pour les enregistrements a posteriori au bureau)."
   },
   {
-    "id": "commercial_clients_accounts__2_enr_lement_et_renouvellement_d_un_client_bouto_35",
+    "id": "commercial_clients_accounts__2_enr_lement_et_renouvellement_d_un_client_bouto_36",
     "title": "Clients et comptes (Répertoire, Enrôlement & Suivi) — 2. Enrôlement et renouvellement d'un client (Bouton + Ajouter / Mettre à jour pour continuer) — Section 6 : Commerciaux associés",
     "path": "/user-guide/commercial/clients_accounts.html",
     "roles": [
@@ -334,7 +343,7 @@
     "content": "Clients et comptes (Répertoire, Enrôlement & Suivi)\nEnrôlement et renouvellement d'un client (Bouton + Ajouter / Mettre à jour pour continuer)\nSection 6 : Commerciaux associés\n\nL'application sépare strictement les responsabilités commerciales pour une traçabilité optimale :\n Commercial crédit (Obligatoire) : Commercial chargé du recouvrement des crédits et de la distribution des articles.\n Commercial tontine (Obligatoire) : Commercial chargé des collectes de cotisations d'épargne.\n Commercial agence : Commercial référent rattaché à l'agence."
   },
   {
-    "id": "commercial_clients_accounts__2_enr_lement_et_renouvellement_d_un_client_bouto_36",
+    "id": "commercial_clients_accounts__2_enr_lement_et_renouvellement_d_un_client_bouto_37",
     "title": "Clients et comptes (Répertoire, Enrôlement & Suivi) — 2. Enrôlement et renouvellement d'un client (Bouton + Ajouter / Mettre à jour pour continuer) — Section 7 : Type & Compte",
     "path": "/user-guide/commercial/clients_accounts.html",
     "roles": [
@@ -354,7 +363,7 @@
     "content": "Clients et comptes (Répertoire, Enrôlement & Suivi)\nConsultation détaillée du client (Fiche client 360°)\n\nEn cliquant sur le nom d'un client dans la liste, vous accédez à sa Fiche Client Détaillée , structurée pour offrir une vue à 360 degrés de sa solvabilité :"
   },
   {
-    "id": "commercial_clients_accounts__3_consultation_d_taill_e_du_client_fiche_client__38",
+    "id": "commercial_clients_accounts__3_consultation_d_taill_e_du_client_fiche_client__39",
     "title": "Clients et comptes (Répertoire, Enrôlement & Suivi) — 3. Consultation détaillée du client (Fiche client 360°) — A. Synthèse d'en-tête",
     "path": "/user-guide/commercial/clients_accounts.html",
     "roles": [
@@ -364,7 +373,7 @@
     "content": "Clients et comptes (Répertoire, Enrôlement & Suivi)\nConsultation détaillée du client (Fiche client 360°)\nA. Synthèse d'en-tête\n Bandeau de statut : Si le client est Dormant , un bandeau d'avertissement propose le bouton « Mettre à jour pour continuer » afin de renouveler sa fiche avant toute nouvelle vente, commande ou adhésion tontine. Les encaissements sur les opérations déjà ouvertes restent possibles. Un client sans opération en cours peut également être Archivé par un profil autorisé.\n Informations de profil : Nom, téléphone, adresse, profession, numéro de compte et lien vers le commercial référent.\n Badge « Inscrit via l'Espace client » : Affiché sous le nom lorsque le client a créé son dossier depuis l'application Espace Client.\n Indicateurs financiers en temps réel :\n Achats en cours : Nombre de crédits actifs.\n Montant total de l'achat en cours (FCFA).\n Montant total dû à date (FCFA) : Montant théorique qui devrait être remboursé selon le calendrier d'échéances.\n Montant total payé à date (FCFA) : Somme réelle des remboursements déjà perçus.\n Achats terminés : Nombre de crédits entièrement soldés avec succès.\n Achats en retard : Nombre de crédits en défaut de paiement.\n\nLorsque le bloc Adhésions est affiché, il liste chaque type ouvert (personnel, business, événement) avec son statut, son solde et son plafond de crédit. Le crédit personnel est plafonné à 35 000 FCFA. Le crédit professionnel et le crédit événement sont plafonnés à 6 fois le solde du type correspondant. Sans ce bloc, un seul crédit personnel est possible et le montant autorisé dépend du solde du compte."
   },
   {
-    "id": "commercial_clients_accounts__3_consultation_d_taill_e_du_client_fiche_client__39",
+    "id": "commercial_clients_accounts__3_consultation_d_taill_e_du_client_fiche_client__40",
     "title": "Clients et comptes (Répertoire, Enrôlement & Suivi) — 3. Consultation détaillée du client (Fiche client 360°) — B. Onglets chronologiques et historique des modifications",
     "path": "/user-guide/commercial/clients_accounts.html",
     "roles": [
@@ -554,7 +563,7 @@
     "content": "Application mobile de terrain\nModule Clients : gérer vos clientes sur le terrain\n\nAvant de vendre un article ou d'inscrire quelqu'un à la tontine, la personne doit obligatoirement être enregistrée dans votre liste de clientes."
   },
   {
-    "id": "commercial_mobile_app__2_module_clients_g_rer_vos_clientes_sur_le_terra_58",
+    "id": "commercial_mobile_app__2_module_clients_g_rer_vos_clientes_sur_le_terra_59",
     "title": "Application mobile de terrain — 2. Module Clients : gérer vos clientes sur le terrain — A. Consulter et rechercher une cliente (Clients 2027 & Clients existants)",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -564,7 +573,7 @@
     "content": "Application mobile de terrain\nModule Clients : gérer vos clientes sur le terrain\nA. Consulter et rechercher une cliente (Clients 2027 & Clients existants)\nDans la barre du bas de l'écran, touchez l'onglet Clients .\nDeux onglets séparent votre portefeuille :\n Clients 2027 (ouvert par défaut à chaque visite) : affiche uniquement vos clientes actives pour le cycle en cours (nouvelles clientes ou clientes existantes déjà renouvelées). Si la liste est vide au démarrage d'un nouveau cycle, touchez « Voir les clients existants » pour réactiver vos clientes fidèles ou « + » pour enrôler une nouvelle cliente.\n Clients existants : affiche vos clientes au statut Dormant issues de l'exercice précédent. Les clientes archivées ne sont pas affichées sur le téléphone.\n Pour retrouver une cliente rapidement : tapez son nom, son prénom, son numéro de téléphone ou son numéro de pièce d'identité dans la barre de recherche tout en haut.\n Retrouver une cliente de l'agence : touchez le bouton « Rechercher dans l'agence » et saisissez son numéro de téléphone ou son numéro de pièce exact (connexion requise) pour retrouver une cliente de l'agence et la rattacher à votre tournée avant de la renouveler.\n Utiliser les filtres rapides (pastilles sous la recherche) :\n Tous : affiche l'ensemble des clientes de l'onglet choisi.\n Crédit en cours : n'affiche que les clientes qui ont un achat à crédit en train d'être remboursé.\n Nouveau : affiche les clientes que vous venez d'inscrire sur votre téléphone et qui ne sont pas encore synchronisées.\n Par Quartier : classe vos clientes par ordre alphabétique de quartier pour organiser votre tournée.\n Comprendre les badges colorés sur chaque fiche cliente :\nBadge Dormant : la cliente doit être mise à jour avant une nouvelle vente, commande ou adhésion tontine.\nBadge Renouvellement en attente : la fiche a été renouvelée hors ligne et partira en priorité à la prochaine synchronisation.\nBadge Crédit : la cliente a une vente en cours de remboursement.\nBadge Local (Orange) : la cliente est enregistrée sur votre smartphone mais pas encore envoyée au serveur central.\nBadge Synchronisé (Bleu) : la cliente est validée et enregistrée sur le serveur de l'agence."
   },
   {
-    "id": "commercial_mobile_app__2_module_clients_g_rer_vos_clientes_sur_le_terra_59",
+    "id": "commercial_mobile_app__2_module_clients_g_rer_vos_clientes_sur_le_terra_60",
     "title": "Application mobile de terrain — 2. Module Clients : gérer vos clientes sur le terrain — B. Voir le dossier complet et renouveler une cliente existante",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -574,7 +583,7 @@
     "content": "Application mobile de terrain\nModule Clients : gérer vos clientes sur le terrain\nB. Voir le dossier complet et renouveler une cliente existante\nTouchez le nom d'une cliente dans la liste pour ouvrir son dossier. Vous y trouvez trois onglets faciles à lire :\nBandeau de renouvellement (cliente Dormante) : si la cliente est au statut Dormant , un bandeau propose le bouton « Mettre à jour pour continuer » . Tant qu'elle n'est pas renouvelée, vous pouvez toujours encaisser ses crédits ou cotisations déjà en cours, mais aucune nouvelle vente ou adhésion tontine n'est autorisée.\nRenouveler même sans réseau : touchez « Mettre à jour pour continuer » , complétez ou vérifiez tous les champs demandés (identité, téléphone vérifié avec la cliente, pièce d'identité avec photo, date de naissance, garant et GPS), puis enregistrez. La cliente passe immédiatement dans Clients 2027 et vous pouvez lui faire une vente dans la foulée. Lors de la synchronisation, le renouvellement est envoyé en premier avant la nouvelle vente. Si le serveur refuse le renouvellement (par exemple un champ invalide), la cliente repasse en Dormant avec la raison affichée. La vente déjà saisie part quand même : elle n’est ni effacée ni bloquée.\nAppel en un clic : touchez l'icône bleue de téléphone à côté de son nom pour composer directement son numéro sans quitter l'application !\nOnglet 1 : Informations :\nSon état civil, son métier, son adresse et sa photo de pièce d'identité (touchez « Voir la photo de la pièce » pour la vérifier).\nLe nom et le numéro de sa personne de confiance (le garant).\nSon Reliquat disponible (affiché en vert) : c'est la monnaie ou l'avoir en FCFA que la cliente a laissé chez vous et qui peut servir à payer ses prochaines mises !\nSa position géographique : touchez « Voir sur la carte » pour voir précisément où se trouve sa maison ou sa boutique sur le plan.\nOnglet 2 : Crédits :\nLa liste de tous ses achats à crédit avec une jauge colorée qui montre le pourcentage déjà remboursé et le montant qui reste à payer.\nSur chaque carte crédit, le badge Vérifié apparaît lorsque le carnet de cette vente a déjà été contrôlé et certifié."
   },
   {
-    "id": "commercial_mobile_app__2_module_clients_g_rer_vos_clientes_sur_le_terra_60",
+    "id": "commercial_mobile_app__2_module_clients_g_rer_vos_clientes_sur_le_terra_61",
     "title": "Application mobile de terrain — 2. Module Clients : gérer vos clientes sur le terrain — B. Voir le dossier complet et renouveler une cliente existante (suite 1)",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -584,7 +593,7 @@
     "content": "Sur chaque carte crédit, la ligne Reste effectif chez le client vous donne ce que la cliente doit encore vraiment payer une fois son reliquat déduit (Restant − Reliquat disponible, jamais en dessous de 0).\nSi vous touchez un crédit ici, l'application vous amène directement sur l'écran pour encaisser sa mise !\nOnglet 3 : Historique :\nLa liste de toutes les opérations passées avec la date, l'heure et le numéro de reçu : en bleu les marchandises remises, en vert l'argent encaissé."
   },
   {
-    "id": "commercial_mobile_app__2_module_clients_g_rer_vos_clientes_sur_le_terra_61",
+    "id": "commercial_mobile_app__2_module_clients_g_rer_vos_clientes_sur_le_terra_62",
     "title": "Application mobile de terrain — 2. Module Clients : gérer vos clientes sur le terrain — C. Inscrire une nouvelle cliente pas à pas (Tutoriel en direct)",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -594,7 +603,7 @@
     "content": "Application mobile de terrain\nModule Clients : gérer vos clientes sur le terrain\nC. Inscrire une nouvelle cliente pas à pas (Tutoriel en direct)\nVoici comment enregistrer une nouvelle cliente en moins de deux minutes :\nOuvrez le formulaire :\nSoit depuis l'accueil, en touchant la case Nouveau Client .\nSoit depuis l'onglet Clients en bas, en touchant le gros bouton rond jaune avec un plus ( + ) en bas à droite.\nPrenez la cliente en photo : touchez le cadre de photo pour ouvrir l'appareil photo du smartphone et prenez un portrait net du visage de la cliente.\nRemplissez son identité :\nTapez son Nom, son Prénom et son Métier (les mentions génériques ou incomplètes sont refusées).\nIndiquez sa date de naissance : l'application vérifie automatiquement que la cliente atteint l'âge légal requis (18 ans par défaut).\nÉcrivez son numéro de téléphone (8 chiffres avec un préfixe national autorisé) et activez l'interrupteur « Numéro vérifié avec le client » . L'application vérifie immédiatement que ce numéro n'appartient pas déjà à une autre cliente.\nPhotographiez sa pièce d'identité (Obligatoire) :\nChoisissez le type de pièce dans la liste configurée par l'agence (par exemple CNI , Passeport , Carte d'électeur , Carte e-ID ou Permis de conduire ).\nTapez le numéro inscrit sur sa pièce.\nTouchez le bouton photo pour photographier le document.\nEnregistrez son adresse et sa position géographique :\nTapez son adresse exacte et choisissez son quartier dans la liste déroulante.\nAppuyez sur le bouton vert « Obtenir la position GPS » : le téléphone capte automatiquement les coordonnées précises de son domicile ou de sa boutique.\nIndiquez son garant (Obligatoire) : écrivez le nom complet, le numéro de téléphone valide et l'adresse de sa personne garante.\nVérifiez la liste de contrôle et validez : le bandeau de contrôle en bas du formulaire vous indique immédiatement s'il manque un critère obligatoire. Appuyez sur le bouton vert Enregistrer .\nLa cliente est instantanément créée dans Clients 2027 avec le badge Local . Vous pouvez immédiatement lui faire une vente ou l'inscrire à la tontine, même au fin fond d'un village sans réseau Internet !"
   },
   {
-    "id": "commercial_mobile_app__2_module_clients_g_rer_vos_clientes_sur_le_terra_62",
+    "id": "commercial_mobile_app__2_module_clients_g_rer_vos_clientes_sur_le_terra_63",
     "title": "Application mobile de terrain — 2. Module Clients : gérer vos clientes sur le terrain — C. Inscrire une nouvelle cliente pas à pas (Tutoriel en direct) (suite 1)",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -614,7 +623,7 @@
     "content": "Application mobile de terrain\nModule Ventes à crédit (Distributions de marchandises)\n\nUne fois la cliente enregistrée, vous pouvez lui remettre des articles à crédit prélevés directement dans votre sacoche ou votre coffre."
   },
   {
-    "id": "commercial_mobile_app__3_module_ventes_cr_dit_distributions_de_marchand_64",
+    "id": "commercial_mobile_app__3_module_ventes_cr_dit_distributions_de_marchand_65",
     "title": "Application mobile de terrain — 3. Module Ventes à crédit (Distributions de marchandises) — A. Consulter vos contrats de vente",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -624,7 +633,7 @@
     "content": "Application mobile de terrain\nModule Ventes à crédit (Distributions de marchandises)\nA. Consulter vos contrats de vente\nDans la barre du bas de l'écran, touchez l'onglet Distributions .\nVous retrouvez toutes les ventes que vous avez réalisées avec le nom de la cliente, les articles remis, le montant total et la mise à payer chaque jour.\nLes statuts affichés :\n En cours : la cliente a reçu sa marchandise et rembourse ses mises tous les jours.\n Terminé (Soldé) : la cliente a totalement remboursé sa dette. Bravo !\n En retard : la cliente n'a pas versé ses dernières échéances.\n Refusée : la vente n'a pas été acceptée à la synchronisation. Le motif s'affiche sous la ligne. Corrigez la vente, puis renvoyez-la.\nBadge Local : la vente est enregistrée sur votre téléphone en attente de synchronisation.\nBadge Synchronisé : la vente est scellée sur le serveur central."
   },
   {
-    "id": "commercial_mobile_app__3_module_ventes_cr_dit_distributions_de_marchand_65",
+    "id": "commercial_mobile_app__3_module_ventes_cr_dit_distributions_de_marchand_66",
     "title": "Application mobile de terrain — 3. Module Ventes à crédit (Distributions de marchandises) — B. Enregistrer une nouvelle vente à crédit pas à pas",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -634,7 +643,7 @@
     "content": "Application mobile de terrain\nModule Ventes à crédit (Distributions de marchandises)\nB. Enregistrer une nouvelle vente à crédit pas à pas\nOuvrez la vente :\nSur l'accueil, touchez la case Nouvelle Distribution , ou dans l'onglet Distributions , appuyez sur le bouton rond jaune ( + ).\nSi la vente directe est fermée, ouvrez Commandes , créez la commande, puis livrez-la.\nUn dossier marqué inactif reste visible. Vous pouvez le consulter. Vous ne pouvez plus y enregistrer une nouvelle vente, une commande, une mise ou une opération tontine tant que le gestionnaire ne l’a pas réactivé.\nChoisissez la cliente :\nTouchez Sélectionner un client .\nTapez son nom et touchez sa fiche.\nRègle de protection : si la cliente a déjà un crédit non terminé, l'application vous avertit. Tant que les crédits professionnel et événement ne sont pas proposés, un seul crédit personnel est possible.\nLorsque l'écran propose Personnel , Professionnel ou Événement , choisissez le type. Un seul crédit ouvert est possible pour chacun. L'écran indique le plafond du type choisi. Le personnel reste plafonné à 35 000 FCFA. Le professionnel et l'événement sont plafonnés à 6 fois le solde de l'adhésion. Synchronisez vos données pour récupérer les adhésions à jour.\nChoisissez les articles dans votre sacoche :\nLa liste affiche les articles que vous avez physiquement sur vous pour les ventes à crédit.\nAppuyez sur + ou - pour régler les quantités. Vous ne pouvez pas vendre plus d'articles que ce que vous avez réellement dans votre stock crédit.\nRegardez le calcul automatique de la mise par jour :\nVous n'avez aucun calcul à faire dans votre tête ! L'application calcule automatiquement la mise journalière sur 30 jours, arrondie aux 50 FCFA supérieurs, avec un plancher minimum de 200 FCFA par jour.\nElle calcule aussi l'avance minimale requise si nécessaire.\nSi la cliente donne une avance en espèces plus importante :\nÉcrivez simplement la somme versée dans le champ Avance . L'application recalcule aussitôt le reste à payer et raccourcit la durée du crédit.\nConfirmez et imprimez le ticket :\nTouchez le bouton vert Confirmer la distribution .\nLes articles sont automatiquement déduits du stock de votre sacoche."
   },
   {
-    "id": "commercial_mobile_app__3_module_ventes_cr_dit_distributions_de_marchand_66",
+    "id": "commercial_mobile_app__3_module_ventes_cr_dit_distributions_de_marchand_67",
     "title": "Application mobile de terrain — 3. Module Ventes à crédit (Distributions de marchandises) — B. Enregistrer une nouvelle vente à crédit pas à pas (suite 1)",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -644,7 +653,7 @@
     "content": "Le contrat s'affiche sur votre écran avec un code sécurisé (QR code).\nTouchez Imprimer : votre imprimante portable Bluetooth de ceinture sort immédiatement le reçu officiel en double exemplaire pour la cliente et pour vous !"
   },
   {
-    "id": "commercial_mobile_app__3_module_ventes_cr_dit_distributions_de_marchand_67",
+    "id": "commercial_mobile_app__3_module_ventes_cr_dit_distributions_de_marchand_68",
     "title": "Application mobile de terrain — 3. Module Ventes à crédit (Distributions de marchandises) — C. Droit à l'erreur (Corriger ou annuler une vente)",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -664,7 +673,7 @@
     "content": "Application mobile de terrain\nModule Recouvrement : encaisser les mises journalières\n\nC'est votre tâche principale lors de votre tournée quotidienne : collecter l'argent des clientes qui ont une vente en cours."
   },
   {
-    "id": "commercial_mobile_app__4_module_recouvrement_encaisser_les_mises_journa_69",
+    "id": "commercial_mobile_app__4_module_recouvrement_encaisser_les_mises_journa_70",
     "title": "Application mobile de terrain — 4. Module Recouvrement : encaisser les mises journalières — A. Préparer votre tournée avec « Clients à Recouvrer »",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -674,7 +683,7 @@
     "content": "Application mobile de terrain\nModule Recouvrement : encaisser les mises journalières\nA. Préparer votre tournée avec « Clients à Recouvrer »\n\nNe perdez pas de temps à chercher qui doit payer aujourd'hui :\nDans la barre du bas, allez sur l'onglet Clients .\nTouchez les trois petits points (⋮) tout en haut à droite.\nChoisissez « Clients à Recouvrer » (vous pouvez aussi toucher directement la case Recouvrement sur l'écran d'accueil).\nCette liste magique classe vos clientes par quartier et n'affiche que celles qui ont une dette active.\nDès que vous encaissez une cliente, elle disparaît automatiquement de la liste du jour ! Vous voyez votre liste diminuer au fur et à mesure de votre tournée."
   },
   {
-    "id": "commercial_mobile_app__4_module_recouvrement_encaisser_les_mises_journa_70",
+    "id": "commercial_mobile_app__4_module_recouvrement_encaisser_les_mises_journa_71",
     "title": "Application mobile de terrain — 4. Module Recouvrement : encaisser les mises journalières — B. Encaisser une cliente pas à pas",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -724,7 +733,7 @@
     "content": "Application mobile de terrain\nModule Tontine : l'épargne collective\nC. Consulter la fiche complète d'une membre tontine\nDans la liste de tontine, touchez le nom d'une membre pour ouvrir son carnet :\nVous voyez le montant de sa mise, le total déjà cotisé en vert et son quartier.\nLe badge sous son nom (aussi visible dans la liste de tontine) :\nCommande ou Validée : une commande est enregistrée pour elle. La carte Livraison de la fiche liste ses articles et le total.\nLivré : ses articles lui ont été remis.\nÀ livrer : la session est clôturée et elle attend sa remise de fin d'année, sans commande enregistrée pour l'instant. Utilisez Livraison Fin d'Année dans le menu ⋮.\nL'historique des cotisations : la liste numérotée de tous ses versements passés. Chaque ligne montre la date de cotisation et la date de réception .\nDroit à l'erreur : si vous venez d'enregistrer une cotisation par erreur avec le badge Local , touchez la petite corbeille rouge sur la ligne pour l'annuler aussitôt. Le total est recalculé sans aucune fausse note.\nDemander l'annulation : pour une cotisation déjà synchronisée, touchez Annuler , indiquez le motif, puis envoyez. La demande part tout de suite ou à la prochaine synchronisation. L'administrateur décide ensuite. La ligne affiche Annulation demandée .\nLe menu d'options (trois petits points ⋮ en haut à droite) :\nCotiser / Enregistrer une cotisation : pour enregistrer un versement pendant la session ouverte. Après la clôture, cette action n'apparaît plus sur la fiche.\nVoir le client : pour voir la fiche générale de la cliente.\nCommande de tontine : pendant la session ouverte, pour choisir les articles de la membre. Après la clôture, la même action s'appelle Livraison Fin d'Année : vous pouvez y enregistrer une Commande (catalogue) ou faire la remise en mains propres ( Livraison directe , stock tontine).\nModifier la commande : si une commande est déjà enregistrée et pas encore livrée, pour ajuster les articles. Si la carte Livraison indique que les articles ne sont pas encore sur le téléphone, lancez d'abord une synchronisation : le bouton apparaît dès que les articles sont affichés."
   },
   {
-    "id": "commercial_mobile_app__5_module_tontine_l_pargne_collective_c_consulter_75",
+    "id": "commercial_mobile_app__5_module_tontine_l_pargne_collective_c_consulter_76",
     "title": "Application mobile de terrain — 5. Module Tontine : l'épargne collective — C. Consulter la fiche complète d'une membre tontine (suite 1)",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -754,7 +763,7 @@
     "content": "Application mobile de terrain\nModule Tontine : l'épargne collective\nE. Remettre les articles de fin d'année (Livraison tontine)\nPendant la campagne, la membre peut déjà choisir ses articles. La remise en mains propres se fait après la clôture de la session.\nOuvrez la commande ou la livraison :\nSur la fiche de la membre, touchez les trois petits points ( ⋮ ) en haut à droite.\nPendant la session ouverte, choisissez Commande de tontine .\nAprès la clôture, choisissez Livraison Fin d'Année .\nRegardez le bandeau en haut :\nSolde disponible : ce qui est déjà encaissé pour la membre.\nSolde prévisionnel : l'estimation de fin d'année si chaque mois de la session est cotisé en entier. C'est le plafond du panier, que la session soit encore ouverte ou déjà clôturée.\nReste au plafond : ce qu'il reste avant d'atteindre ce plafond.\nRéajustement obligatoire : quand l'agence l'a rendu obligatoire pour la session, le formulaire de part société s'ouvre tout seul à l'arrivée sur l'écran, avant les articles, pour une commande comme pour une livraison directe. Touchez Enregistrer et continuer . Si vous annulez, l'écran se ferme. L'étape est sautée si la part est déjà validée ou corrigée (par vous ou le chef de recouvrement).\nRéajuster la part société : si la part société de la membre est fausse, corrigez-la ici avant de choisir les articles. Saisissez la part de toute l'année : le solde disponible et le plafond se recalculent aussitôt, et la part est enregistrée avec la commande (dans le même envoi). Si elle est conforme, elle est simplement validée.\nChoisissez les articles avec la cliente :\nEn haut de la liste, choisissez Mon stock tontine (les articles reçus du magasin) ou Catalogue général (tous les articles de l'agence).\nPendant la session ouverte : l'écran s'ouvre sur le Catalogue général . Vous pouvez aussi passer sur Mon stock tontine pour commander ce que vous avez déjà en main : la commande ne sort rien de votre stock.\nAprès la clôture : l'écran s'ouvre sur Mon stock tontine . La Livraison directe ne se fait qu'à partir de votre stock, puisque la remise le décompte. Une Commande peut venir du stock ou du Catalogue général ."
   },
   {
-    "id": "commercial_mobile_app__5_module_tontine_l_pargne_collective_e_remettre__78",
+    "id": "commercial_mobile_app__5_module_tontine_l_pargne_collective_e_remettre__79",
     "title": "Application mobile de terrain — 5. Module Tontine : l'épargne collective — E. Remettre les articles de fin d'année (Livraison tontine) (suite 1)",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -764,7 +773,7 @@
     "content": "Dans Mon stock tontine , chaque article indique Disponible , puis Réservé (quantité déjà commandée par vos autres membres pas encore livrés) et Libre (ce qui reste après ces commandes). Ces chiffres sont indicatifs : ils ne bloquent rien. Libre : 0 en orange signale qu'il faudra une nouvelle demande de stock pour servir tout le monde.\nLes prix affichés sont ceux de la grille tontine de l’agence. Si cette grille n’est pas disponible, un message l’indique et l’article ne s’ajoute pas au panier.\nTouchez + pour ajouter les articles. Si l'article a plusieurs offres (unité, gros, demi-gros ou une offre libre), choisissez-la dans la liste avant d'augmenter la quantité.\nPour revoir ce que vous avez choisi, touchez Panier en bas de l'écran : la liste affiche chaque article avec sa quantité et le total. Vous pouvez y ajouter ou retirer une unité, ou supprimer une ligne.\nLe panier peut dépasser le solde déjà encaissé. Il ne peut pas dépasser le plafond : le solde prévisionnel , ou le solde disponible s'il est plus élevé (par exemple une membre qui a déjà cotisé 40 000 alors que l'estimation est de 39 000 peut commander jusqu'à 40 000). Au-delà, Valider reste indisponible : retirez ou diminuez des articles.\nSi le solde déjà encaissé ne couvre pas le panier :\nPendant la session ouverte, vous pouvez quand même enregistrer la Commande . Compléter le solde est proposé, sans être obligatoire.\nAu moment de la remise, deux possibilités :\nCompléter le solde : l'écran de cotisation s'ouvre avec le montant manquant (ou le montant que la cliente souhaite verser). Ce complément n'est pas limité par le solde prévisionnel : vous pouvez encaisser le montant convenu, même s'il est élevé. Revenez ensuite sur le panier.\nModifier la commande / Modifier le panier : diminuez les quantités ou retirez des articles, puis enregistrez."
   },
   {
-    "id": "commercial_mobile_app__5_module_tontine_l_pargne_collective_e_remettre__79",
+    "id": "commercial_mobile_app__5_module_tontine_l_pargne_collective_e_remettre__80",
     "title": "Application mobile de terrain — 5. Module Tontine : l'épargne collective — E. Remettre les articles de fin d'année (Livraison tontine) — Enregistrer une commande (session ouverte ou clôturée)",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -774,7 +783,7 @@
     "content": "Application mobile de terrain\nModule Tontine : l'épargne collective\nEnregistrer une commande (session ouverte ou clôturée)\nTouchez Valider , puis Commande . La fenêtre de confirmation propose une date de livraison prévue , facultative : choisissez le jour convenu avec la membre, ou laissez le champ vide. Touchez Confirmer : le dossier passe au statut Commande et votre stock n'est pas encore touché.\nLa date prévue s'affiche sur le reçu de commande et sur la fiche de la membre ( Livraison prévue le ). Elle est transmise à l'agence à la synchronisation.\nL'aperçu du reçu s'ouvre. Il reprend la référence, la date, la membre, les articles avec leur nom complet, les quantités et le montant de la commande. Un code discret en bas du reçu permet de le vérifier plus tard dans Elykia.\nSous le montant, le reçu indique le Solde net cotisé de la membre, puis :\n Reste à payer quand la commande dépasse ce solde : c'est le complément à encaisser avant la remise ;\n Reliquat à restituer quand la commande est inférieure au solde : c'est ce qui reste à la membre après la remise.\nLa fiche de la membre affiche les mêmes montants sous le total de la commande. Pendant Modifier la commande , ils suivent le nouveau total.\nÀ l'ouverture de l'aperçu, le reçu est enregistré en PDF sur la tablette (dossier Documents/elykia/receipt).\nTouchez Imprimer pour sortir le ticket sur l'imprimante de ceinture. Si l'imprimante n'est pas disponible, le reçu est enregistré en PDF, un message indique où, et l'aperçu se ferme. Touchez Fermer pour revenir au tableau de bord.\nLe code est reconnu dans Elykia une fois la commande transmise à l'agence.\nPendant la session ouverte, l'option Livraison directe apparaît grisée : la remise attend la clôture de la session.\nEnsuite, préparez vos cartons au dépôt (demande de stock tontine) pour être prêt le jour de la remise.\nPour imprimer à nouveau, ouvrez la fiche de la membre et touchez Imprimer le reçu . Après une modification, le message Commande mise à jour propose Voir le reçu ."
   },
   {
-    "id": "commercial_mobile_app__5_module_tontine_l_pargne_collective_e_remettre__80",
+    "id": "commercial_mobile_app__5_module_tontine_l_pargne_collective_e_remettre__81",
     "title": "Application mobile de terrain — 5. Module Tontine : l'épargne collective — E. Remettre les articles de fin d'année (Livraison tontine) — Remettre les articles (après la clôture de la session)",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -784,7 +793,7 @@
     "content": "Application mobile de terrain\nModule Tontine : l'épargne collective\nRemettre les articles (après la clôture de la session)\nLe panier, en livraison directe comme pour une commande déjà posée, peut aller jusqu'au solde prévisionnel de l'année.\nLivraison directe : si vous avez les articles dans votre stock tontine et que le solde disponible couvre le panier, validez en Livraison directe . Les articles sortent de votre stock, le dossier passe à Livré et vous imprimez le bon de remise. Le bon indique le Total cotisé (net) , le Total utilisé par la livraison et le Total restant .\nPlafond de la commande : la carte Livraison de la fiche affiche le plafond tant que la commande n'est pas livrée. C'est le plus grand du solde prévisionnel et du solde net cotisé . Livrée le n'apparaît qu'une fois la commande remise.\nChanger la date prévue : tant que la commande n'est pas livrée, Changer la date prévue enregistre seulement le jour convenu. Le consentement du jour est demandé avant l'enregistrement.\nAnnuler la commande : tant qu'elle n'est pas livrée, Annuler la commande retire la commande. Une nouvelle commande peut ensuite être saisie. Si l'agence a déjà annulé la commande, la fiche se réaligne dès que le serveur répond : la commande annulée n'occupe plus le dossier.\nAvant Livrer , le téléphone relit tout le stock tontine quand le serveur est joignable, page après page.\nModifier la commande : la fiche membre affiche la commande sans la modifier. Tant qu'elle n'est pas livrée, touchez le crayon de la carte Livraison , le bouton Modifier la commande ou le menu ⋮ : la page Modifier la commande s'ouvre. Vous ajustez les quantités avec − et + , ou touchez Ajouter un article : choisissez Mon stock (stock tontine) ou Catalogue , cherchez l'article, touchez-le. La fenêtre rappelle ce qu'il reste sous le plafond. Touchez ensuite Enregistrer . Si la commande est déjà dans une demande de stock, un message l'annonce d'abord : la demande est annulée quand elle ne contient que cette commande, ou la commande en sort quand la demande en regroupe d'autres. Le message Commande mise à jour propose Voir le reçu , puis vous revenez à la fiche."
   },
   {
-    "id": "commercial_mobile_app__5_module_tontine_l_pargne_collective_e_remettre__81",
+    "id": "commercial_mobile_app__5_module_tontine_l_pargne_collective_e_remettre__82",
     "title": "Application mobile de terrain — 5. Module Tontine : l'épargne collective — E. Remettre les articles de fin d'année (Livraison tontine) — Remettre les articles (après la clôture de la session) (suite 1)",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -794,7 +803,7 @@
     "content": "Au-dessus du plafond, le dépassement s'affiche en rouge et Enregistrer reste grisé : réduisez la commande.\nSans réseau , la modification est enregistrée sur le téléphone et le message Commande mise à jour précise qu'elle sera envoyée à la prochaine synchronisation. Une commande pas encore synchronisée se modifie de la même façon : c'est la version modifiée qui est envoyée. Si vous remettez la commande avant la synchronisation, les nouveaux articles partent d'abord, puis la remise.\nQuand le réseau répond, la modification part tout de suite. Si le serveur la refuse (par exemple le plafond), un message en clair l'explique et la commande reste telle qu'elle était. Annuler (ou la flèche retour) demande confirmation si vous avez changé quelque chose ; rien n'est enregistré.\nLe total peut rester au-dessus du solde déjà encaissé : le contrôle du solde réel se fait à la remise.\nLivrer une commande déjà enregistrée : sur la fiche membre, touchez Livrer (bouton sous la commande ou menu ⋮). Le Récapitulatif avant remise s'ouvre :\nles articles, avec votre stock tontine pour chacun ;\nle Plafond de la commande , le Solde net cotisé , le Montant de la commande , puis le Reste à payer ou le Reliquat à restituer .\nSi le solde ne couvre pas la commande : touchez Compléter le solde pour encaisser le montant manquant (sans plafond). Après l'enregistrement de la cotisation, le récapitulatif se rouvre avec le nouveau solde. Vous pouvez aussi réduire la commande directement dans le récapitulatif avec le bouton − de chaque article.\nAjouter un article de mon stock : à la livraison, seuls les articles de votre stock tontine peuvent être ajoutés. Le bouton + et l'ajout s'arrêtent quand votre stock ne couvre plus une unité de plus. Une commande modifiée dans le récapitulatif est enregistrée avant la remise, ou avant d'aller Compléter le solde .\nConfirmer la livraison s'active quand le solde couvre la commande, que la commande reste sous le plafond et que votre stock tontine suffit pour chaque article. Si un article manque, réduisez-le ou faites d'abord une demande de stock tontine au magasin. Une commande réduite est enregistrée avec les nouvelles quantités au moment de la livraison."
   },
   {
-    "id": "commercial_mobile_app__5_module_tontine_l_pargne_collective_e_remettre__82",
+    "id": "commercial_mobile_app__5_module_tontine_l_pargne_collective_e_remettre__83",
     "title": "Application mobile de terrain — 5. Module Tontine : l'épargne collective — E. Remettre les articles de fin d'année (Livraison tontine) — Remettre les articles (après la clôture de la session) (suite 2)",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -804,7 +813,7 @@
     "content": "Après la confirmation, le bon de remise s'affiche : Total cotisé (net) , Total utilisé et Total restant . Il est enregistré en PDF à l'ouverture. Touchez Imprimer pour sortir le ticket ; sans imprimante, le PDF reste sur la tablette et un message l'indique. Le stock tontine n'est décompté qu'à ce moment-là.\nMessages d'erreur : une fenêtre Opération impossible (ou Commande refusée , Livraison refusée ) donne la raison en clair, par exemple le plafond et le dépassement. Quand le serveur refuse une saisie, rien n'est enregistré, même hors ligne : corrigez puis recommencez.\nLorsque la campagne est terminée pour tout le monde, il n'y a plus de commande, plus de complément et plus de remise."
   },
   {
-    "id": "commercial_mobile_app__5_module_tontine_l_pargne_collective_e_remettre__83",
+    "id": "commercial_mobile_app__5_module_tontine_l_pargne_collective_e_remettre__84",
     "title": "Application mobile de terrain — 5. Module Tontine : l'épargne collective — E. Remettre les articles de fin d'année (Livraison tontine) — Plusieurs téléphones sur le même compte",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -824,7 +833,7 @@
     "content": "Application mobile de terrain\nArticles, commandes clients et stock de la sacoche\n\nCe module vous permet de surveiller votre dotation de marchandises et d'échanger avec le magasinier de l'agence."
   },
   {
-    "id": "commercial_mobile_app__6_articles_commandes_clients_et_stock_de_la_saco_85",
+    "id": "commercial_mobile_app__6_articles_commandes_clients_et_stock_de_la_saco_86",
     "title": "Application mobile de terrain — 6. Articles, commandes clients et stock de la sacoche — A. Consulter les articles et votre stock disponible",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -834,7 +843,7 @@
     "content": "Application mobile de terrain\nArticles, commandes clients et stock de la sacoche\nA. Consulter les articles et votre stock disponible\nDans la barre du bas, appuyez sur l'onglet Plus , puis touchez Articles (ou sur l'accueil, touchez la case Stock ).\nDeux onglets vous permettent de tout voir :\n Onglet « Mon Stock » : affiche uniquement ce que vous avez physiquement sur vous dans votre sacoche ou votre voiture. Pour chaque article, vous voyez la quantité exacte disponible.\n Onglet « Catalogue » : affiche tous les articles vendus par l'agence. Très pratique pour montrer les nouveautés aux clientes sans avoir besoin de tout transporter !"
   },
   {
-    "id": "commercial_mobile_app__6_articles_commandes_clients_et_stock_de_la_saco_86",
+    "id": "commercial_mobile_app__6_articles_commandes_clients_et_stock_de_la_saco_87",
     "title": "Application mobile de terrain — 6. Articles, commandes clients et stock de la sacoche — B. Prendre une commande client sur catalogue",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -844,7 +853,7 @@
     "content": "Application mobile de terrain\nArticles, commandes clients et stock de la sacoche\nB. Prendre une commande client sur catalogue\n\nParfois, une cliente veut un congélateur ou une télévision que vous n'avez pas sur vous. Vous pouvez lui réserver l'article grâce aux Commandes :\nDans la barre du bas, allez dans Plus . Dans la section Commandes , touchez Liste des commandes .\nTouchez le bouton rond jaune ( + ) en bas à droite. Vous pouvez aussi ouvrir le formulaire tout de suite : Nouvelle commande dans Plus , ou la carte Nouvelle Commande dans l’onglet Distributions . Si un article n’a plus de stock, touchez Voir les substituts et choisissez un article de la même catégorie encore disponible.\nSélectionnez votre cliente, puis choisissez les articles dans le catalogue général avec les quantités.\nTouchez le bouton Valider en bas de l’écran pour enregistrer la commande.\nL’aperçu du reçu s’ouvre. Il reprend la référence, la date, la cliente, les articles, les quantités et le montant total.\nTouchez Imprimer pour sortir le ticket sur l’imprimante de ceinture. Touchez Fermer pour revenir à la liste sans imprimer.\nLa commande est enregistrée avec le statut En attente . Dès que le magasinier prépare le produit et que la vente est conclue, un simple appui sur le bouton Vendre transformera la commande en contrat de vente sans rien avoir à retaper !\n\nPour imprimer à nouveau, ouvrez la commande dans la liste, puis touchez Imprimer en bas de l’écran. Après une modification d’une commande En attente , le même aperçu s’affiche quand vous touchez Enregistrer ."
   },
   {
-    "id": "commercial_mobile_app__6_articles_commandes_clients_et_stock_de_la_saco_87",
+    "id": "commercial_mobile_app__6_articles_commandes_clients_et_stock_de_la_saco_88",
     "title": "Application mobile de terrain — 6. Articles, commandes clients et stock de la sacoche — C. Gérer vos échanges avec le magasinier (Demandes et Retours)",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -874,7 +883,7 @@
     "content": "Application mobile de terrain\nSynchronisation : envoyer vos données au bureau\nA. La bulle de notification\n\nSur l'écran d'accueil, l'icône de synchronisation en haut à droite affiche une bulle avec un chiffre (par exemple 12). Cela signifie que vous avez 12 opérations enregistrées sur votre téléphone qui attendent de partir vers le serveur central."
   },
   {
-    "id": "commercial_mobile_app__7_synchronisation_envoyer_vos_donn_es_au_bureau__90",
+    "id": "commercial_mobile_app__7_synchronisation_envoyer_vos_donn_es_au_bureau__91",
     "title": "Application mobile de terrain — 7. Synchronisation : envoyer vos données au bureau — B. Comment lancer la synchronisation pas à pas",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -884,7 +893,7 @@
     "content": "Application mobile de terrain\nSynchronisation : envoyer vos données au bureau\nB. Comment lancer la synchronisation pas à pas\n Ouvrez l'écran de synchronisation :\nTouchez l'icône de synchronisation en haut à droite du tableau de bord (ou allez dans Plus > Synchronisation manuelle ).\n Sélectionnez les données à envoyer :\nVous voyez des onglets pour chaque catégorie : Clients , Distributions , Recouvrements , Membres , Collectes , Livraisons .\nVous pouvez cocher individuellement les lignes de votre choix, ou simplement appuyer sur « Tout sélectionner » .\n Lancez l'envoi :\nTouchez le gros bouton rond de synchronisation en bas à droite.\n La sécurité en 3 étapes simples :\n Transférer de l'argent et des contrats est un acte important. L'application vous demande trois confirmations rapides :\nTapez votre mot de passe de session.\nRecopiez le petit code à l'écran.\nCochez la case certifiant que vous avez bien vérifié vos montants.\nTouchez Valider : une jauge défile pendant que vos données partent vers le serveur.\n Résultat immédiat :\nToutes vos opérations validées prennent le badge Synchronisé (Bleu) . Elles sont désormais enregistrées pour toujours à l'agence !"
   },
   {
-    "id": "commercial_mobile_app__7_synchronisation_envoyer_vos_donn_es_au_bureau__91",
+    "id": "commercial_mobile_app__7_synchronisation_envoyer_vos_donn_es_au_bureau__92",
     "title": "Application mobile de terrain — 7. Synchronisation : envoyer vos données au bureau — C. Démarrage rapide et gestion automatique des mises à jour",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -894,7 +903,7 @@
     "content": "Application mobile de terrain\nSynchronisation : envoyer vos données au bureau\nC. Démarrage rapide et gestion automatique des mises à jour\n Démarrage rapide par delta : lors de la toute première connexion, l'application télécharge l'ensemble de votre portefeuille (et reprend là où elle s'est arrêtée en cas de coupure réseau). Si cette synchronisation n'aboutit pas, l'initialisation s'arrête et un message d'erreur s'affiche : reconnectez-vous au réseau puis relancez. Aux ouvertures suivantes, seuls les changements intervenus depuis votre dernière synchronisation sont récupérés en quelques secondes, sans jamais effacer vos saisies locales. Si vous restez plus de 35 jours sans connexion, l'application recharge automatiquement un instantané frais tout en préservant vos opérations en attente d'envoi.\n Fusion automatique par champ (priorité serveur) : si l'agence modifie une information d'une cliente (par exemple son téléphone) pendant que vous modifiez un autre champ hors ligne (par exemple son adresse), les deux modifications sont automatiquement fusionnées sans perte. Si un même champ a été modifié des deux côtés, la valeur validée par l'agence l'emporte et une notice non bloquante « Mise à jour serveur prioritaire » vous en informe dans Plus > Erreurs de synchronisation ."
   },
   {
-    "id": "commercial_mobile_app__7_synchronisation_envoyer_vos_donn_es_au_bureau__92",
+    "id": "commercial_mobile_app__7_synchronisation_envoyer_vos_donn_es_au_bureau__93",
     "title": "Application mobile de terrain — 7. Synchronisation : envoyer vos données au bureau — D. Que faire en cas d'erreur de synchronisation ?",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -914,7 +923,7 @@
     "content": "Application mobile de terrain\nFin de journée : bilan, rapport et versement de caisse\n\nEn fin de tournée, avant de remettre les espèces au caissier de l'agence, vous devez imprimer votre feuille de clôture journalière."
   },
   {
-    "id": "commercial_mobile_app__8_fin_de_journ_e_bilan_rapport_et_versement_de_c_94",
+    "id": "commercial_mobile_app__8_fin_de_journ_e_bilan_rapport_et_versement_de_c_95",
     "title": "Application mobile de terrain — 8. Fin de journée : bilan, rapport et versement de caisse — A. Ouvrir votre rapport d'activité",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -924,7 +933,7 @@
     "content": "Application mobile de terrain\nFin de journée : bilan, rapport et versement de caisse\nA. Ouvrir votre rapport d'activité\nSur l'écran d'accueil, touchez la case Rapport (ou allez dans Plus > Rapport Journalier ).\nL'écran affiche la date du jour et calcule instantanément le résumé de tout ce que vous avez accompli :\n Distributions : nombre de ventes et valeur totale des marchandises remises.\n Recouvrements : nombre de clientes encaissées et total des mises perçues.\n Nouveaux clients : nombre de nouvelles personnes enrôlées dans la journée.\n Avances encaissées : acomptes en espèces perçus lors des ventes.\n Tontine : cotisations d'épargne collectées aujourd'hui. Les onglets du bas séparent les Commandes (passées aujourd'hui et pas encore remises : rien n'est encaissé) des Livraisons (remises aujourd'hui, même si la commande date d'un autre jour). Une commande remise plus tard passe des Commandes aux Livraisons du jour de la remise.\n Reliquats nets : solde des monnaies laissées ou déduites."
   },
   {
-    "id": "commercial_mobile_app__8_fin_de_journ_e_bilan_rapport_et_versement_de_c_95",
+    "id": "commercial_mobile_app__8_fin_de_journ_e_bilan_rapport_et_versement_de_c_96",
     "title": "Application mobile de terrain — 8. Fin de journée : bilan, rapport et versement de caisse — B. Le chiffre le plus important : « Montant total à verser »",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -934,7 +943,7 @@
     "content": "Application mobile de terrain\nFin de journée : bilan, rapport et versement de caisse\nB. Le chiffre le plus important : « Montant total à verser »\n\nAu milieu de l'écran, un grand encadré bleu clair calcule automatiquement la somme exacte en espèces que vous devez avoir dans votre sacoche et remettre au caissier :\n\n$$\\text{Montant total à verser} = \\text{Recouvrements} + \\text{Avances} + \\text{Tontine} + \\text{Monnaie conservée} - \\text{Avoirs utilisés}$$\n\nCe montant correspond très exactement aux espèces physiques que le caissier va compter dans vos mains. Aucun litige possible !"
   },
   {
-    "id": "commercial_mobile_app__8_fin_de_journ_e_bilan_rapport_et_versement_de_c_96",
+    "id": "commercial_mobile_app__8_fin_de_journ_e_bilan_rapport_et_versement_de_c_97",
     "title": "Application mobile de terrain — 8. Fin de journée : bilan, rapport et versement de caisse — C. Imprimer le ticket de clôture",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -944,7 +953,7 @@
     "content": "Application mobile de terrain\nFin de journée : bilan, rapport et versement de caisse\nC. Imprimer le ticket de clôture\nEn bas de l'écran, touchez le gros bouton vert « Imprimer le Rapport » (ou l'icône d'imprimante en haut).\nVotre imprimante Bluetooth sort un ticket récapitulatif détaillé avec les totaux par catégorie, le montant net à verser et deux lignes de signature en bas : une pour vous, une pour le caissier.\nDonnez les espèces et le ticket au caissier : votre journée de tournée est officiellement et parfaitement clôturée !"
   },
   {
-    "id": "commercial_mobile_app__8_fin_de_journ_e_bilan_rapport_et_versement_de_c_97",
+    "id": "commercial_mobile_app__8_fin_de_journ_e_bilan_rapport_et_versement_de_c_98",
     "title": "Application mobile de terrain — 8. Fin de journée : bilan, rapport et versement de caisse — D. Signer la journée sur le téléphone",
     "path": "/user-guide/commercial/mobile_app.html",
     "roles": [
@@ -2752,7 +2761,7 @@
     "roles": [
       "manager"
     ],
-    "content": "Guide Gestionnaire\nVotre espace de pilotage\n\nLe menu peut notamment donner accès au Dashboard , aux Clients , aux Commerciaux , aux Articles , au Stock Commercial (sélecteur Crédit / Tontine ), aux Ventes , aux Tontines , aux Dépenses , à la Configuration , au Rapport Journalier et aux Inventaires . Certains éléments, comme les rapports mensuels, le recrutement ou ELYKIA IA, ne s’affichent que si la permission et le paramétrage nécessaires sont actifs.\n\nDans la barre du haut, le sélecteur Agence de travail indique l’agence sur laquelle vous enregistrez. Choisissez-la avant une vente, une session ou une demande. Sans agence, l’enregistrement est refusé.\n\n Priorité Où intervenir Finalité \n --- --- --- \n Démarrer et contrôler l’activité Caisse, Clients, Ventes Sécuriser les opérations du jour et les portefeuilles. \n Garantir la disponibilité des articles Articles, Inventaires, Stock Commercial, Traçabilité des Lots, Transferts Inter-Agences Suivre par agence le stock physique ( En stock ), les engagements ( Réservé ) et le disponible ( Disponible ), éditer le Bon de Commande Fournisseur (PDF) , tracer la liquidation de chaque lot et piloter les transferts inter-agences. \n Suivre et régler les dettes Dettes, Stock mensuel, Rapport journalier, Inventaires Constituer les dettes marchandise / caisse / inventaire et enregistrer les règlements. \n Contrôler l’argent et la performance Rapport Journalier, Dépenses Lire les indicateurs, les versements et les remises. \n Suivre l’espace client Inscriptions clients Valider les inscriptions de l’espace client. \n Paramétrer l’agence Configuration Maintenir les référentiels et les paramètres."
+    "content": "Guide Gestionnaire\nVotre espace de pilotage\n\nLe menu peut notamment donner accès au Dashboard , aux Clients , aux Commerciaux , aux Articles , au Stock Commercial (sélecteur Crédit / Tontine ), aux Ventes , aux Tontines , aux Dépenses , à la Configuration , au Rapport Journalier et aux Inventaires . Certains éléments, comme les rapports mensuels, le recrutement ou ELYKIA IA, ne s’affichent que si la permission et le paramétrage nécessaires sont actifs.\n\nDans la barre du haut, le sélecteur Agence de travail indique l’agence sur laquelle vous enregistrez. Choisissez-la avant une vente, une session ou une demande. Sans agence, l’enregistrement est refusé. Un changement d’agence recharge les listes de stock et de tontine de l’agence choisie.\n\n Priorité Où intervenir Finalité \n --- --- --- \n Démarrer et contrôler l’activité Caisse, Clients, Ventes Sécuriser les opérations du jour et les portefeuilles. \n Garantir la disponibilité des articles Articles, Inventaires, Stock Commercial, Traçabilité des Lots, Transferts Inter-Agences Suivre par agence le stock physique ( En stock ), les engagements ( Réservé ) et le disponible ( Disponible ), éditer le Bon de Commande Fournisseur (PDF) , tracer la liquidation de chaque lot et piloter les transferts inter-agences. \n Suivre et régler les dettes Dettes, Stock mensuel, Rapport journalier, Inventaires Constituer les dettes marchandise / caisse / inventaire et enregistrer les règlements. \n Contrôler l’argent et la performance Rapport Journalier, Dépenses Lire les indicateurs, les versements et les remises. \n Suivre l’espace client Inscriptions clients Valider les inscriptions de l’espace client. \n Paramétrer l’agence Configuration Maintenir les référentiels et les paramètres."
   },
   {
     "id": "manager__connexion_s_curis_e",

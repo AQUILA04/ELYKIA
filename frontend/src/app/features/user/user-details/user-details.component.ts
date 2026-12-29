@@ -334,6 +334,26 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
     });
   }
 
+  unlinkOAuth2Identity(): Promise<void> {
+    if (!this.userId || !this.user?.oauth2Linked) {
+      return Promise.resolve();
+    }
+    return this.alertService.showConfirmation(
+      'Retirer le lien OAuth2',
+      `Le compte « ${this.user.username} » ne sera plus lié à l'identité SSO actuelle. Une nouvelle connexion SSO recréera le lien. Continuer ?`
+    ).then((confirmed) => {
+      if (!confirmed) {
+        return;
+      }
+      return firstValueFrom(this.userService.unlinkOAuth2Identity(this.userId!)).then(() => {
+        this.alertService.showDefaultSucces('Lien OAuth2 retiré. Une nouvelle connexion SSO recréera la liaison.');
+        this.loadUserDetails(this.userId!);
+      }).catch((err) => {
+        this.alertService.showError(err?.error?.message || 'Erreur lors du retrait du lien OAuth2.');
+      });
+    });
+  }
+
   resetPassword(): void {
     if (!this.userId || !this.user) {
       return;

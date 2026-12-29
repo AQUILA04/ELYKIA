@@ -282,12 +282,19 @@ public class UserService extends GenericService<User, Long> {
     public void unlinkOAuth2Identity(Long userId) {
         User user = getById(userId);
         UserAccount userAccount = user.getUserAccount();
-        if (userAccount != null) {
-            userAccount.setOauth2Issuer(null);
-            userAccount.setOauth2Subject(null);
-            userAccount.setOauth2LinkedAt(null);
-            userAccountService.update(userAccount);
+        if (userAccount == null) {
+            throw new CustomValidationException("Ce compte n'a pas d'identifiant de connexion.");
         }
+        boolean alreadyUnlinked = !StringUtils.hasText(userAccount.getOauth2Subject())
+                && !StringUtils.hasText(userAccount.getOauth2Issuer())
+                && userAccount.getOauth2LinkedAt() == null;
+        if (alreadyUnlinked) {
+            return;
+        }
+        userAccount.setOauth2Issuer(null);
+        userAccount.setOauth2Subject(null);
+        userAccount.setOauth2LinkedAt(null);
+        userAccountService.update(userAccount);
     }
 
     public UserRepository getRepository() {
