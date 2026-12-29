@@ -70,6 +70,13 @@ export class TontineJoinPage implements ViewWillEnter {
   error = '';
   success: CustomerTontineJoinResponse | null = null;
   selectedShortcut: number | null = 100;
+  feePaying = false;
+  feeError = '';
+  feePaymentStatus = '';
+
+  get membershipFee(): number {
+    return Number(this.session?.membershipFeeAmount ?? this.success?.membershipFeeAmount ?? 0);
+  }
 
   get isRenewalRequired(): boolean { return this.customerSession.requiresRenewal; }
 
@@ -295,6 +302,7 @@ export class TontineJoinPage implements ViewWillEnter {
           paymentProofId?: number | null;
         };
         automaticInitialPayment?: { network: string; phone: string };
+        membershipFeeAmount?: number;
       } = { dailyStake: this.dailyStake };
       if (this.session?.id) {
         payload.sessionId = Number(this.session.id);
@@ -302,7 +310,9 @@ export class TontineJoinPage implements ViewWillEnter {
       if (this.selectedPackId != null) {
         payload.tontinePackId = this.selectedPackId;
       }
+      payload.membershipFeeAmount = this.membershipFee;
       this.success = await firstValueFrom(this.api.joinTontineSession(payload));
+      this.feePaymentStatus = this.success.membershipFeeStatus || '';
       this.journal.track('TONTINE_JOIN', 'BUSINESS', {
         dailyStake: this.dailyStake,
         withInitialPayment: this.includeInitialPayment,
@@ -311,6 +321,44 @@ export class TontineJoinPage implements ViewWillEnter {
       this.error = mobileMoneySubmitErrorMessage(e, 'Impossible de finaliser l’inscription.');
     } finally {
       this.isSubmitting = false;
+    }
+  }
+
+  async payMembershipFee(): Promise<void> {
+    if (!this.success?.requestId || this.membershipFee <= 0) {
+      return;
+    }
+    this.feePaying = true;
+    this.feeError = '';
+    try {
+      if (!this.showManualPayment && !this.automaticSelection) {
+        this.feeError = 'Choisissez le réseau et le numéro pour payer le droit d’entrée.';
+        return;
+      }
+      if (!this.showManualPayment && this.automaticSelection) {
+        const started = await firstValueFrom(this.api.startMembershipFeePayment({
+          requestId: this.success.requestId,
+          network: this.automaticSelection.network,
+          phone: this.automaticSelection.phone,
+        }));
+        const refreshed = started.submissionId
+          ? await firstValueFrom(this.api.membershipFeePaymentStatus(started.submissionId))
+          : started;
+        this.feePaymentStatus = refreshed.status === 'VALIDE' ? 'COLLECTED' : (refreshed.status || 'IN_PROGRESS');
+      } else {
+        const phone = String(this.paymentForm.value.mobileMoneyPhone || '');
+        const reference = String(this.paymentForm.value.mobileMoneyReference || '');
+        const declared = await firstValueFrom(this.api.declareMembershipFee({
+          requestId: this.success.requestId,
+          mobileMoneyPhone: phone,
+          mobileMoneyReference: reference,
+        }));
+        this.feePaymentStatus = declared.status;
+      }
+    } catch (e: unknown) {
+      this.feeError = mobileMoneySubmitErrorMessage(e, 'Le droit d’entrée n’a pas pu être payé.');
+    } finally {
+      this.feePaying = false;
     }
   }
 

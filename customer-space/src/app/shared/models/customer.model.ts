@@ -229,6 +229,7 @@ export interface CustomerTontineSession {
   pendingMembershipRequest?: boolean;
   pendingRequestId?: string | null;
   membershipFeeAmount?: number;
+  membershipFeeStatus?: string | null;
   minDailyStake: number;
   sessionMonthCount?: number;
   remainingSessionMonths?: number;
@@ -272,6 +273,7 @@ export interface CustomerTontineJoinRequest {
   tontinePackId?: number;
   initialPayment?: CustomerTontineInitialPaymentRequest;
   automaticInitialPayment?: { network: string; phone: string };
+  membershipFeeAmount?: number;
 }
 
 export interface PaymentNetworkQuote {
@@ -319,6 +321,8 @@ export interface CustomerTontineJoinResponse {
   requestStatus?: string | null;
   sessionYear: number;
   dailyStake: number;
+  membershipFeeAmount?: number;
+  membershipFeeStatus?: string | null;
   initialPaymentStatus?: string | null;
   automaticPaymentId?: number | null;
 }

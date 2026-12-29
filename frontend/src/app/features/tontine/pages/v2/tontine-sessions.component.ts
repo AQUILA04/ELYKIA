@@ -66,6 +66,16 @@ import { TontineSessionRow, TontineV2Service, apiMessage, fcfa } from '../../ton
               <span>Fin de collecte (clôture auto)</span>
               <input class="tontine-input tontine-mono" type="date" [(ngModel)]="formEndDate" />
             </label>
+            <label class="tontine-field">
+              <span>Montant d'adhésion — inscription interne</span>
+              <input class="tontine-input tontine-mono" type="number" min="0" step="50" [(ngModel)]="formFeeStaff" />
+              <small>{{ formFeeStaff > 0 ? '' : 'Adhésion gratuite' }}</small>
+            </label>
+            <label class="tontine-field">
+              <span>Montant d'adhésion — espace client</span>
+              <input class="tontine-input tontine-mono" type="number" min="0" step="50" [(ngModel)]="formFeeCustomer" />
+              <small>{{ formFeeCustomer > 0 ? '' : 'Adhésion gratuite' }}</small>
+            </label>
           </div>
           <div class="tontine-note">
             <span>La part société suit la règle unique V3 : une mise par mois entamé, puis une par bloc de 31 jours.</span>
@@ -111,6 +121,7 @@ import { TontineSessionRow, TontineV2Service, apiMessage, fcfa } from '../../ton
                   <th>Début</th>
                   <th>Fin effective</th>
                   <th class="tontine-num">Revenu société</th>
+                  <th>Droit d'entrée</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -125,9 +136,16 @@ import { TontineSessionRow, TontineV2Service, apiMessage, fcfa } from '../../ton
                     <td class="tontine-mono">{{ row.effectiveEndDate }} @if (row.autoCloseEnabled) { <span class="tontine-muted">· auto</span> }</td>
                     <td class="tontine-num">{{ money(row.totalRevenue) }}</td>
                     <td>
+                      Interne {{ feeLabel(row.membershipFeeStaff) }}
+                      · Client {{ feeLabel(row.membershipFeeCustomerSpace) }}
+                    </td>
+                    <td>
                       <div class="tontine-actions">
                         <a class="tontine-link" routerLink="/tontine/members" [queryParams]="{ sessionId: row.id }">Membres</a>
                         <a class="tontine-link" routerLink="/tontine/closure" [queryParams]="{ sessionId: row.id }">Clôture</a>
+                        @if (row.status === 'ACTIVE') {
+                          <button type="button" class="tontine-link" (click)="editFees(row)">Tarifs</button>
+                        }
                       </div>
                     </td>
                   </tr>
@@ -165,6 +183,8 @@ export class TontineSessionsComponent implements OnInit {
   formCode = '';
   formStartDate = '';
   formEndDate = '';
+  formFeeStaff = 0;
+  formFeeCustomer = 0;
 
   readonly kindOptions: readonly ElySegmentedOption<'ALL' | 'ANNUAL' | 'EXTRA'>[] = [
     { value: 'ALL', label: 'Toutes' },
@@ -227,6 +247,8 @@ export class TontineSessionsComponent implements OnInit {
         code: this.formCode.trim() || undefined,
         startDate: this.formStartDate,
         endDate: this.formEndDate,
+        membershipFeeStaff: Number(this.formFeeStaff) || 0,
+        membershipFeeCustomerSpace: Number(this.formFeeCustomer) || 0,
       })
       .subscribe({
         next: () => {
@@ -246,6 +268,44 @@ export class TontineSessionsComponent implements OnInit {
 
   money(v: number): string {
     return fcfa(v);
+  }
+
+  feeLabel(value: number | undefined): string {
+    return !value ? 'Adhésion gratuite' : this.money(value);
+  }
+
+  async editFees(row: TontineSessionRow): Promise<void> {
+    const staff = await this.alerts.showPrompt({
+      title: "Montant d'adhésion — inscription interne",
+      message: 'Saisir 0 rend l’adhésion gratuite pour l’inscription interne. Les membres déjà inscrits gardent le montant de leur fiche.',
+      inputLabel: 'Montant (F CFA)',
+      initialValue: String(row.membershipFeeStaff ?? 0),
+    });
+    if (staff == null) {
+      return;
+    }
+    const customer = await this.alerts.showPrompt({
+      title: "Montant d'adhésion — espace client",
+      message: 'Saisir 0 rend l’adhésion gratuite pour l’espace client.',
+      inputLabel: 'Montant (F CFA)',
+      initialValue: String(row.membershipFeeCustomerSpace ?? 0),
+    });
+    if (customer == null) {
+      return;
+    }
+    this.api.updateSession(row.id, {
+      name: row.name,
+      startDate: row.startDate,
+      endDate: row.endDate,
+      membershipFeeStaff: Number(staff) || 0,
+      membershipFeeCustomerSpace: Number(customer) || 0,
+    }).subscribe({
+      next: () => {
+        this.alerts.showSuccess('Tarifs de la session mis à jour. Les membres déjà inscrits gardent le montant de leur fiche.');
+        this.load();
+      },
+      error: (err) => this.alerts.showError(apiMessage(err, 'Mise à jour des tarifs refusée.')),
+    });
   }
 
   labelStatus(s: string): string {

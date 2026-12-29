@@ -235,6 +235,7 @@ Le module **Tontine** permet aux clientes de mettre de l'argent de côté chaque
    * **Hebdomadaire** : si elle verse son épargne chaque semaine.
    * **Mensuel** : si elle cotise une fois par mois.
 4. **Indiquez le montant de la mise** : écrivez la somme versée à chaque échéance (par exemple 500 ou 1 000 FCFA).
+   * Le **droit d'entrée** de la session s'affiche sous la mise. S'il vaut 0, l'écran indique **Adhésion gratuite**. S'il est supérieur à 0, cochez que vous l'avez encaissé. Ce montant est distinct de la mise. Hors ligne, le téléphone reprend le tarif déjà copié avec la session.
 5. **Si vous modifiez une membre existante** : un choix **« Portée de la modification »** vous demande à quel moment appliquer le nouveau montant (*Mois en cours et futurs*, *Mois futurs uniquement* ou *Tout recalculer depuis le début*).
 6. **Ajoutez une observation si besoin** : dans **Notes / Observations**, écrivez ce que la membre demande (par exemple les articles visés). La note est conservée et reste visible sur sa fiche, sous **Notes**.
 7. **Enregistrez** : touchez le bouton vert **Enregistrer**. La membre apparaît immédiatement dans votre carnet tontine avec le badge **Local** !

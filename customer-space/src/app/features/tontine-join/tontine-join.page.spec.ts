@@ -218,7 +218,7 @@ describe('TontineJoinPage', () => {
     await enterPage();
     fixture.componentInstance.selectShortcut(200);
     await fixture.componentInstance.submit();
-    expect(api.joinTontineSession).toHaveBeenCalledWith({ dailyStake: 200 });
+    expect(api.joinTontineSession).toHaveBeenCalledWith({ dailyStake: 200, membershipFeeAmount: 0 });
     expect(fixture.componentInstance.success?.requestId).toBe('42');
   });
 
@@ -237,6 +237,6 @@ describe('TontineJoinPage', () => {
       items: [],
     });
     await fixture.componentInstance.submit();
-    expect(api.joinTontineSession).toHaveBeenCalledWith({ dailyStake: 300, tontinePackId: 7 });
+    expect(api.joinTontineSession).toHaveBeenCalledWith({ dailyStake: 300, tontinePackId: 7, membershipFeeAmount: 0 });
   });
 });

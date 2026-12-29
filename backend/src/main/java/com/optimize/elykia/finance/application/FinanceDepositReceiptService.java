@@ -89,6 +89,7 @@ public class FinanceDepositReceiptService {
             case "CREDIT" -> "Crédit";
             case "TONTINE" -> "Tontine";
             case "ADHESION" -> "Adhésions";
+            case "TONTINE_MEMBERSHIP_FEE" -> "Droit d'entrée tontine";
             case "FIELD_CONTROL" -> "Contrôle terrain";
             default -> category;
         };

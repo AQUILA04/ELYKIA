@@ -551,7 +551,8 @@ class TontineOperationsRigorTest {
         TontineMembershipRequestService reqService = new TontineMembershipRequestService(
                 membershipRequestRepository, sessionRepository, memberRepository,
                 collectionRepository, deliveryRepository, proj,
-                clientService, mockedTontine, userService, mock(TontinePackRepository.class));
+                clientService, mockedTontine, userService, mock(TontinePackRepository.class),
+                mock(TontineMembershipFeeService.class));
         reqService.setClock(FIXED_CLOCK);
 
         TontineSession session = activeSession(1L, 10L);

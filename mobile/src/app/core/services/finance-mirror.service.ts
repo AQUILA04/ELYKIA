@@ -37,6 +37,7 @@ export class FinanceMirrorService {
           tontine: row.tontineAmount,
           adhesion: row.adhesionAmount ?? 0,
           fieldControl: row.fieldControlAmount ?? 0,
+          tontineMembershipFee: row.tontineMembershipFeeAmount ?? 0,
           note: row.note,
         }));
         await this.database.markDaySheetSynced(username, row.businessDate);
@@ -68,6 +69,7 @@ export class FinanceMirrorService {
       businessDate: day,
       creditAmount: due.credit,
       tontineAmount: due.tontine,
+      membershipFeeAmount: due.membershipFee,
       note,
     };
     try {
@@ -77,6 +79,7 @@ export class FinanceMirrorService {
         tontine: due.tontine,
         adhesion: 0,
         fieldControl: 0,
+        tontineMembershipFee: due.membershipFee,
         note,
       }));
       await this.database.saveLocalDaySheet({ ...row, synced: 1 });

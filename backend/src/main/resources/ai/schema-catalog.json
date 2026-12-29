@@ -1185,6 +1185,18 @@
           "name": "extended_at",
           "type": "timestamp",
           "description": "Horodatage de prolongation"
+        },
+        {
+          "name": "membership_fee_staff",
+          "type": "numeric",
+          "description": "Droit d'entrée des inscriptions internes. 0 = adhésion gratuite pour cette source",
+          "synonyms": ["droit d'entrée staff", "montant d'adhésion interne"]
+        },
+        {
+          "name": "membership_fee_customer_space",
+          "type": "numeric",
+          "description": "Droit d'entrée des demandes espace client. 0 = adhésion gratuite pour cette source",
+          "synonyms": ["droit d'entrée espace client", "montant d'adhésion client"]
         }
       ]
     },
@@ -1266,6 +1278,17 @@
           "name": "pack_chosen_at",
           "type": "TIMESTAMP",
           "description": "Date de choix du pack"
+        },
+        {
+          "name": "membership_fee_amount",
+          "type": "numeric",
+          "description": "Droit d'entrée figé à l'inscription. Hors solde cotisé et hors part société",
+          "synonyms": ["droit d'entrée", "montant d'adhésion tontine"]
+        },
+        {
+          "name": "membership_fee_source",
+          "type": "varchar",
+          "description": "Source du droit d'entrée : STAFF ou CUSTOMER_SPACE"
         }
       ]
     },
@@ -6267,6 +6290,11 @@
           "description": "Contrôle terrain déclaré"
         },
         {
+          "name": "tontine_membership_fee_amount",
+          "type": "numeric",
+          "description": "Droit d'entrée tontine déclaré, distinct de la cotisation et de l'adhésion crédit"
+        },
+        {
           "name": "note",
           "type": "varchar",
           "description": "Note"
@@ -7608,7 +7636,17 @@
         {
           "name": "status",
           "type": "varchar",
-          "description": "PENDING, APPROVED ou REJECTED"
+          "description": "PENDING, APPROVED, REJECTED ou EXPIRED"
+        },
+        {
+          "name": "membership_fee_amount",
+          "type": "numeric",
+          "description": "Droit d'entrée exigé pour cette demande"
+        },
+        {
+          "name": "membership_fee_status",
+          "type": "varchar",
+          "description": "NOT_REQUIRED, DUE, DECLARED, IN_PROGRESS, COLLECTED, REFUND_DUE, REFUNDED ou MANUAL_SETTLED"
         },
         {
           "name": "assigned_commercial_username",

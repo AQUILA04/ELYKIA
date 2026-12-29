@@ -55,6 +55,7 @@ public class TontineV2OrderAndSelfServiceController {
     private final TontineDeliveryService deliveryService;
     private final TontineSyncRejectionService syncRejectionService;
     private final TontineMembershipRequestService membershipRequestService;
+    private final TontineMembershipFeeService membershipFeeService;
     private final UserService userService;
     private final org.springframework.beans.factory.ObjectProvider<com.optimize.elykia.tontine.api.TontineSelfServiceClientPort> selfServiceClientPort;
 
@@ -233,6 +234,22 @@ public class TontineV2OrderAndSelfServiceController {
         return ResponseEntity.ok(membershipRequestService.decide(
                 id, body.approve(), body.assignedCommercialUsername(), body.decisionNote()));
     }
+
+    @PostMapping("/membership-fee-payments/{id}/settle")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.TONTINE_SESSION_MANAGE + "', '" + UserPermissionConstant.ADMIN + "')")
+    @Operation(summary = "Régulariser un droit d'entrée reçu après refus ou expiration")
+    public ResponseEntity<com.optimize.elykia.tontine.domain.TontineMembershipFeePayment> settleMembershipFee(
+            @PathVariable Long id,
+            @RequestBody MembershipFeeSettleRequest body) {
+        var user = userService.getCurrentUser();
+        return ResponseEntity.ok(membershipFeeService.settleRefund(
+                id,
+                body != null && body.refunded(),
+                body != null ? body.note() : null,
+                user != null ? user.getUsername() : "system"));
+    }
+
+    public record MembershipFeeSettleRequest(boolean refunded, String note) {}
 
     /**
      * Un client final n'agit que pour lui-même : l'identifiant vient de sa session, jamais de la requête.

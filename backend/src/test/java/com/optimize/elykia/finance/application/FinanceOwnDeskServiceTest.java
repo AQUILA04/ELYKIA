@@ -53,7 +53,7 @@ class FinanceOwnDeskServiceTest {
 
         CustomValidationException error = assertThrows(CustomValidationException.class, () -> service().sign(
                 new SignDaySheetRequest(LocalDate.of(2026, 11, 18),
-                        new BigDecimal("100"), BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, null)));
+                        new BigDecimal("100"), BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, null)));
         assertTrue(error.getMessage().contains("mois de caisse est clos"));
     }
 
@@ -70,6 +70,7 @@ class FinanceOwnDeskServiceTest {
                 LocalDate.of(2026, 12, 2),
                 new BigDecimal("1500"),
                 new BigDecimal("800"),
+                BigDecimal.ZERO,
                 BigDecimal.ZERO,
                 BigDecimal.ZERO,
                 "Fin de marché"));

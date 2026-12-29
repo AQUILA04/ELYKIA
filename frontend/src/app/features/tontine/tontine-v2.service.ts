@@ -87,6 +87,8 @@ export interface TontineSessionRow {
   status: 'ACTIVE' | 'CLOSED' | 'ENDED' | string;
   totalRevenue: number;
   societyShareAdjustmentMode: string | null;
+  membershipFeeStaff?: number;
+  membershipFeeCustomerSpace?: number;
   autoCloseEnabled: boolean;
   closureRule: string | null;
   extensionReason: string | null;
@@ -203,6 +205,8 @@ export interface TontineMembershipRequestRow {
   packName: string | null;
   source: string | null;
   membershipFeeAmount: number;
+  membershipFeeStatus?: string | null;
+  membershipFeePaymentId?: number | null;
 }
 
 export interface TontineSyncRejectionRow {
@@ -436,8 +440,29 @@ export class TontineV2Service {
     return this.http.get<ElyPage<TontineSessionRow>>(`${this.baseV2}/sessions`, { params });
   }
 
-  createExtraSession(body: { name: string; code?: string; startDate: string; endDate: string }): Observable<TontineSessionRow> {
+  createExtraSession(body: {
+    name: string;
+    code?: string;
+    startDate: string;
+    endDate: string;
+    membershipFeeStaff?: number;
+    membershipFeeCustomerSpace?: number;
+  }): Observable<TontineSessionRow> {
     return this.http.post<TontineSessionRow>(`${this.baseV2}/sessions`, body);
+  }
+
+  updateSession(sessionId: number, body: {
+    name?: string;
+    startDate: string;
+    endDate: string;
+    membershipFeeStaff?: number;
+    membershipFeeCustomerSpace?: number;
+  }): Observable<TontineSessionRow> {
+    return this.http.put<TontineSessionRow>(`${this.baseV2}/sessions/${sessionId}`, body);
+  }
+
+  settleMembershipFee(paymentId: number, refunded: boolean, note: string): Observable<unknown> {
+    return this.http.post(`${this.baseV2}/membership-fee-payments/${paymentId}/settle`, { refunded, note });
   }
 
   closeChecks(sessionId: number): Observable<TontineClosureCheckReport> {
@@ -508,7 +533,15 @@ export class TontineV2Service {
     return this.http.get<TontineMembersSummary>(`${this.baseV2}/members/summary`, { params });
   }
 
-  enrollMember(body: { clientId: number; sessionId?: number | null; frequency: string; amount: number; notes?: string }): Observable<unknown> {
+  enrollMember(body: {
+    clientId: number;
+    sessionId?: number | null;
+    frequency: string;
+    amount: number;
+    notes?: string;
+    membershipFeeAmount?: number;
+    membershipFeeConfirmed?: boolean;
+  }): Observable<unknown> {
     return this.http.post(`${this.baseV1}/members`, body);
   }
 

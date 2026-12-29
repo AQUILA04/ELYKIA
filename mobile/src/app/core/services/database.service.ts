@@ -122,7 +122,7 @@ export class DatabaseService {
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 59; // v59 : miroir paie (dossier, barème, PDF). v57 trou, v58 G10.
+    const targetVersion = 60; // v60 : droit d'entrée tontine. Un téléphone en v59 (G4) passe directement à v60.
     const dbVersion = currentVersion.version ?? 2;
 
     console.log('=== DATABASE VERSION CHECK ===');
@@ -576,6 +576,8 @@ export class DatabaseService {
             memberCount INTEGER,
             totalCollected REAL,
             societyShareAdjustmentMode TEXT,
+            membershipFeeStaff REAL DEFAULT 0,
+            membershipFeeCustomerSpace REAL DEFAULT 0,
             isSync BOOLEAN DEFAULT 0,
             syncDate DATETIME,
             syncHash TEXT
@@ -611,6 +613,8 @@ export class DatabaseService {
             formulaType TEXT DEFAULT 'FREE',
             packName TEXT,
             packPrice REAL,
+            membershipFeeAmount REAL DEFAULT 0,
+            membershipFeeSource TEXT,
             FOREIGN KEY(tontineSessionId) REFERENCES tontine_sessions(id)
             -- IMPORTANT:
             -- On ne met plus de contrainte FOREIGN KEY(clientId) ici, car l'ID du client
@@ -957,6 +961,7 @@ export class DatabaseService {
             tontineAmount REAL NOT NULL DEFAULT 0,
             adhesionAmount REAL NOT NULL DEFAULT 0,
             fieldControlAmount REAL NOT NULL DEFAULT 0,
+            tontineMembershipFeeAmount REAL NOT NULL DEFAULT 0,
             note TEXT,
             signedAt TEXT,
             synced INTEGER NOT NULL DEFAULT 0,
@@ -3731,9 +3736,9 @@ export class DatabaseService {
     return result.values && result.values.length > 0 ? Number(result.values[0].balance) : 0;
   }
 
-  async localDue(commercialUsername: string, day: string): Promise<{ credit: number; tontine: number }> {
+  async localDue(commercialUsername: string, day: string): Promise<{ credit: number; tontine: number; membershipFee: number }> {
     if (!this.db) {
-      return { credit: 0, tontine: 0 };
+      return { credit: 0, tontine: 0, membershipFee: 0 };
     }
     const credit = await this.db.query(
       // Même règle que le registre du serveur : l'encaissé plus le reliquat généré, moins le reliquat utilisé.
@@ -3747,9 +3752,15 @@ export class DatabaseService {
        WHERE commercialUsername = ? AND substr(collectionDate, 1, 10) = ?`,
       [commercialUsername, day]
     );
+    const membershipFee = await this.db.query(
+      `SELECT COALESCE(SUM(membershipFeeAmount), 0) AS total FROM tontine_members
+       WHERE commercialUsername = ? AND substr(registrationDate, 1, 10) = ?`,
+      [commercialUsername, day]
+    );
     return {
       credit: credit.values && credit.values.length > 0 ? Number(credit.values[0].total) : 0,
       tontine: tontine.values && tontine.values.length > 0 ? Number(tontine.values[0].total) : 0,
+      membershipFee: membershipFee.values && membershipFee.values.length > 0 ? Number(membershipFee.values[0].total) : 0,
     };
   }
 
@@ -3758,6 +3769,7 @@ export class DatabaseService {
     businessDate: string;
     creditAmount: number;
     tontineAmount: number;
+    membershipFeeAmount?: number;
     note: string;
     synced: number;
   }): Promise<void> {
@@ -3766,9 +3778,9 @@ export class DatabaseService {
     }
     await this.db.run(
       `INSERT OR REPLACE INTO finance_day_sheet_local
-        (businessDate, commercialUsername, creditAmount, tontineAmount, adhesionAmount, fieldControlAmount, note, signedAt, synced)
-       VALUES (?, ?, ?, ?, 0, 0, ?, ?, ?)`,
-      [row.businessDate, row.commercialUsername, row.creditAmount, row.tontineAmount, row.note, new Date().toISOString(), row.synced]
+        (businessDate, commercialUsername, creditAmount, tontineAmount, adhesionAmount, fieldControlAmount, tontineMembershipFeeAmount, note, signedAt, synced)
+       VALUES (?, ?, ?, ?, 0, 0, ?, ?, ?, ?)`,
+      [row.businessDate, row.commercialUsername, row.creditAmount, row.tontineAmount, row.membershipFeeAmount ?? 0, row.note, new Date().toISOString(), row.synced]
     );
   }
 

@@ -75,6 +75,8 @@ export class TontineWriteService {
             tontineSessionUid: localMember.tontineSessionId,
             frequency: localMember.frequency,
             amount: localMember.amount,
+            membershipFeeAmount: localMember.membershipFeeAmount ?? 0,
+            membershipFeeConfirmed: localMember.membershipFeeConfirmed ?? false,
             notes: localMember.notes,
             operationConsentCode: localMember.operationConsentCode,
             tontinePackId: (localMember as any).tontinePackId ?? null

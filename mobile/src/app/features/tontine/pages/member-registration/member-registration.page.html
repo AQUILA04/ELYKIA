@@ -80,6 +80,17 @@
       </ion-card>
     </div>
 
+    <p class="elyk-quarter-title" *ngIf="!isEditMode">Droit d'entrée</p>
+    <ion-card class="elyk-card" *ngIf="!isEditMode">
+      <ion-card-content>
+        <p *ngIf="staffFee <= 0">Adhésion gratuite pour cette session.</p>
+        <ion-item *ngIf="staffFee > 0" lines="none">
+          <ion-checkbox slot="start" [(ngModel)]="feeConfirmed" [ngModelOptions]="{standalone: true}"></ion-checkbox>
+          <ion-label class="ion-text-wrap">J'ai encaissé le droit d'entrée de {{ staffFee }} FCFA. Ce montant est distinct de la mise.</ion-label>
+        </ion-item>
+      </ion-card-content>
+    </ion-card>
+
     <p class="elyk-quarter-title">Notes / Observations</p>
     <ion-card class="elyk-card">
       <ion-card-content>

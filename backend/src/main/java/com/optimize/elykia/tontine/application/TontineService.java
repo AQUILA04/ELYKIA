@@ -65,6 +65,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -115,6 +116,12 @@ public class TontineService extends GenericService<TontineMember, Long> {
     private com.optimize.elykia.tontine.infrastructure.persistence.TontineDeliveryRepository tontineDeliveryRepository;
     private TontineAvailableContributionAdjuster availableContributionAdjuster;
     private com.optimize.elykia.client.api.CommercialPortfolioAccessPort portfolioAccessPort;
+    private TontineMembershipFeeService membershipFeeService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setMembershipFeeService(TontineMembershipFeeService membershipFeeService) {
+        this.membershipFeeService = membershipFeeService;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired
     public void setPortfolioAccessPort(com.optimize.elykia.client.api.CommercialPortfolioAccessPort portfolioAccessPort) {
@@ -282,7 +289,17 @@ public class TontineService extends GenericService<TontineMember, Long> {
         session.setTotalRevenue(TontineMoney.ZERO);
         session.setAutoCloseEnabled(Boolean.TRUE);
         session.setClosureRule("END_DATE");
+        session.setMembershipFeeStaff(requireNonNegativeFee(dto.getMembershipFeeStaff()));
+        session.setMembershipFeeCustomerSpace(requireNonNegativeFee(dto.getMembershipFeeCustomerSpace()));
         return tontineSessionRepository.save(session);
+    }
+
+    private static BigDecimal requireNonNegativeFee(BigDecimal fee) {
+        BigDecimal amount = TontineMoney.of(fee);
+        if (amount.signum() < 0) {
+            throw new CustomValidationException("Le droit d'entrée ne peut pas être négatif.");
+        }
+        return amount;
     }
 
     public TontineSession updateCurrentSession(TontineSessionUpdateDto dto) {
@@ -333,6 +350,12 @@ public class TontineService extends GenericService<TontineMember, Long> {
                         "La session est terminée : le réajustement de la part société ne peut plus être modifié.");
             }
             session.setSocietyShareAdjustmentMode(dto.getSocietyShareAdjustmentMode());
+        }
+        if (dto.getMembershipFeeStaff() != null) {
+            session.setMembershipFeeStaff(requireNonNegativeFee(dto.getMembershipFeeStaff()));
+        }
+        if (dto.getMembershipFeeCustomerSpace() != null) {
+            session.setMembershipFeeCustomerSpace(requireNonNegativeFee(dto.getMembershipFeeCustomerSpace()));
         }
         return tontineSessionRepository.save(session);
     }
@@ -474,6 +497,25 @@ public class TontineService extends GenericService<TontineMember, Long> {
         newMember.getAmountHistory().add(history);
 
         TontineMember savedMember = this.create(newMember);
+        if (membershipFeeService != null) {
+            if (source == TontineMemberRegistrationSource.STAFF) {
+                membershipFeeService.collectStaffFee(
+                        savedMember,
+                        activeSession,
+                        client,
+                        dto.getMembershipFeeAmount() == null ? null : TontineMoney.of(dto.getMembershipFeeAmount()),
+                        Boolean.TRUE.equals(dto.getMembershipFeeConfirmed()));
+                this.create(savedMember);
+            } else {
+                savedMember.setMembershipFeeAmount(membershipFeeService.feeFor(
+                        activeSession, TontineMemberRegistrationSource.CUSTOMER_SPACE));
+                savedMember.setMembershipFeeSource(TontineMemberRegistrationSource.CUSTOMER_SPACE);
+                this.create(savedMember);
+            }
+        } else {
+            savedMember.setMembershipFeeAmount(TontineMoney.ZERO);
+            savedMember.setMembershipFeeSource(source);
+        }
         if (dto.getTontinePackId() != null && packEnrollmentService != null) {
             packEnrollmentService.attachPackOnEnrollment(savedMember, dto.getTontinePackId());
         }

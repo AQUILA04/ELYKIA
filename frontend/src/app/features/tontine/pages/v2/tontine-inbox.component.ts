@@ -149,7 +149,12 @@ import {
                       <td>{{ req.packName || (req.tontinePackId ? ('Pack #' + req.tontinePackId) : 'Formule libre') }}</td>
                       <td>{{ req.source === 'CUSTOMER_SPACE' ? 'Espace client' : (req.source || 'Espace client') }}</td>
                       <td class="tontine-num">{{ money(req.proposedAmount) }}</td>
-                      <td class="tontine-num">{{ req.membershipFeeAmount ? money(req.membershipFeeAmount) : 'Adhésion gratuite' }}</td>
+                      <td class="tontine-num">
+                        {{ req.membershipFeeAmount ? money(req.membershipFeeAmount) : 'Adhésion gratuite' }}
+                        @if (req.membershipFeeStatus && req.membershipFeeAmount) {
+                          <div class="tontine-muted">{{ feeStatusLabel(req.membershipFeeStatus) }}</div>
+                        }
+                      </td>
                       <td>
                         @if (req.status === 'PENDING') {
                           <input
@@ -168,6 +173,11 @@ import {
                           <div class="tontine-actions">
                             <button type="button" class="tontine-btn tontine-btn--sm" [disabled]="busy()" (click)="decideMembership(req.id, false)">Refuser</button>
                             <button type="button" class="tontine-btn tontine-btn--sm tontine-btn--primary" [disabled]="busy()" (click)="decideMembership(req.id, true)">Valider</button>
+                          </div>
+                        } @else if (req.membershipFeeStatus === 'REFUND_DUE' && req.membershipFeePaymentId) {
+                          <div class="tontine-actions">
+                            <button type="button" class="tontine-btn tontine-btn--sm" [disabled]="busy()" (click)="settleFee(req.membershipFeePaymentId, true)">Remboursé</button>
+                            <button type="button" class="tontine-btn tontine-btn--sm" [disabled]="busy()" (click)="settleFee(req.membershipFeePaymentId, false)">Action manuelle</button>
                           </div>
                         } @else {
                           <span class="tontine-muted">{{ req.decidedBy || '—' }}</span>
@@ -367,6 +377,42 @@ export class TontineInboxComponent implements OnInit {
     if (status === 'PENDING') return 'En attente';
     if (status === 'APPROVED') return 'Acceptée';
     if (status === 'REJECTED') return 'Refusée';
+    if (status === 'EXPIRED') return 'Expirée';
     return status;
+  }
+
+  feeStatusLabel(status: string): string {
+    if (status === 'DUE') return 'À payer';
+    if (status === 'DECLARED') return 'Déclaré';
+    if (status === 'IN_PROGRESS') return 'Paiement en cours';
+    if (status === 'COLLECTED') return 'Encaissé';
+    if (status === 'REFUND_DUE') return 'À régulariser';
+    if (status === 'REFUNDED') return 'Remboursé';
+    if (status === 'MANUAL_SETTLED') return 'Action manuelle tracée';
+    return status;
+  }
+
+  async settleFee(paymentId: number, refunded: boolean): Promise<void> {
+    const note = await this.alerts.showPrompt({
+      title: refunded ? 'Remboursement du droit d’entrée' : 'Action manuelle',
+      message: 'Indiquez le motif. Le paiement reçu ne doit pas rester sans suite.',
+      inputLabel: 'Motif',
+      minLength: 3,
+    });
+    if (!note) {
+      return;
+    }
+    this.busy.set(true);
+    this.api.settleMembershipFee(paymentId, refunded, note).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.alerts.showSuccess(refunded ? 'Remboursement tracé.' : 'Action manuelle tracée.');
+        this.load();
+      },
+      error: (err) => {
+        this.busy.set(false);
+        this.alerts.showError(apiMessage(err, 'Régularisation refusée.'));
+      },
+    });
   }
 }

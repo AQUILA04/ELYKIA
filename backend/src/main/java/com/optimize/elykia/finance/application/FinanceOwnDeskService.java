@@ -133,8 +133,9 @@ public class FinanceOwnDeskService {
         sheet.setTontineAmount(money(request.tontine()));
         sheet.setAdhesionAmount(money(request.adhesion()));
         sheet.setFieldControlAmount(money(request.fieldControl()));
+        sheet.setTontineMembershipFeeAmount(money(request.tontineMembershipFee()));
         sheet.setNote(StringUtils.hasText(request.note()) ? request.note().trim() : null);
-        sheet.setSignedAt(LocalDateTime.now());
+        sheet.setSignedAt(LocalDateTime.now(clock));
         return toView(sheets.save(sheet));
     }
 
@@ -168,13 +169,14 @@ public class FinanceOwnDeskService {
                 money(sheet.getTontineAmount()),
                 money(sheet.getAdhesionAmount()),
                 money(sheet.getFieldControlAmount()),
+                money(sheet.getTontineMembershipFeeAmount()),
                 sheet.getNote(),
                 sheet.getSignedAt());
     }
 
     private static DaySheetView unsigned(String username, LocalDate date) {
         BigDecimal zero = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
-        return new DaySheetView(false, username, date, zero, zero, zero, zero, null, null);
+        return new DaySheetView(false, username, date, zero, zero, zero, zero, zero, null, null);
     }
 
     private static BigDecimal money(BigDecimal value) {

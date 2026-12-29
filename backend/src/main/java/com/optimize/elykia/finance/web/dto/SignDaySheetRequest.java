@@ -9,5 +9,6 @@ public record SignDaySheetRequest(
         BigDecimal tontine,
         BigDecimal adhesion,
         BigDecimal fieldControl,
+        BigDecimal tontineMembershipFee,
         String note) {
 }

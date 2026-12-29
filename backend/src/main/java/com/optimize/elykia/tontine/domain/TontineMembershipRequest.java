@@ -62,4 +62,11 @@ public class TontineMembershipRequest {
 
     @Column(name = "tontine_pack_id")
     private Long tontinePackId;
+
+    @Column(name = "membership_fee_amount", nullable = false, precision = 19, scale = 2)
+    private BigDecimal membershipFeeAmount = TontineMoney.ZERO;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "membership_fee_status", nullable = false, length = 30)
+    private TontineMembershipFeeStatus membershipFeeStatus = TontineMembershipFeeStatus.NOT_REQUIRED;
 }

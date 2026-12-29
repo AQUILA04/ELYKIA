@@ -160,6 +160,14 @@ public class TontineMember extends BaseEntity<String> implements CarnetVerifiabl
     @Column(name = "pack_chosen_at")
     private LocalDateTime packChosenAt;
 
+    /** Droit d'entrée figé à l'inscription. N'entre pas dans le solde cotisé. */
+    @Column(name = "membership_fee_amount", nullable = false, precision = 19, scale = 2)
+    private BigDecimal membershipFeeAmount = TontineMoney.ZERO;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "membership_fee_source", length = 30)
+    private TontineMemberRegistrationSource membershipFeeSource;
+
     @OneToMany(mappedBy = "tontineMember", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
     private List<TontineMemberAmountHistory> amountHistory = new ArrayList<>();

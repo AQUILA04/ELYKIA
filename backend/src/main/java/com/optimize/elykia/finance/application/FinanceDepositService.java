@@ -342,11 +342,12 @@ public class FinanceDepositService {
             BigDecimal credit = remaining(slices, day.getBusinessDate(), CommercialCashCategory.CREDIT);
             BigDecimal tontine = remaining(slices, day.getBusinessDate(), CommercialCashCategory.TONTINE);
             BigDecimal adhesion = remaining(slices, day.getBusinessDate(), CommercialCashCategory.ADHESION);
+            BigDecimal membershipFee = remaining(slices, day.getBusinessDate(), CommercialCashCategory.TONTINE_MEMBERSHIP_FEE);
             BigDecimal field = remaining(slices, day.getBusinessDate(), CommercialCashCategory.FIELD_CONTROL);
-            BigDecimal total = credit.add(tontine).add(adhesion).add(field);
+            BigDecimal total = credit.add(tontine).add(adhesion).add(membershipFee).add(field);
             if (total.signum() > 0) {
                 views.add(new DepositDayRemainingView(
-                        day.getBusinessDate(), day.getState().name(), credit, tontine, adhesion, field, total));
+                        day.getBusinessDate(), day.getState().name(), credit, tontine, adhesion, membershipFee, field, total));
             }
         }
         return views;

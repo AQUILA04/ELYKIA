@@ -34,6 +34,7 @@ export interface DaySheet {
   tontine: number;
   adhesion: number;
   fieldControl: number;
+  tontineMembershipFee: number;
   note: string | null;
   signedAt: string | null;
 }
@@ -51,6 +52,7 @@ export interface DepositDayRemaining {
   credit: number;
   tontine: number;
   adhesion: number;
+  tontineMembershipFee: number;
   fieldControl: number;
   remaining: number;
 }
@@ -328,6 +330,7 @@ export const CATEGORY_LABEL: Record<string, string> = {
   CREDIT: 'Crédit',
   TONTINE: 'Tontine',
   ADHESION: 'Adhésions',
+  TONTINE_MEMBERSHIP_FEE: "Droit d'entrée tontine",
   FIELD_CONTROL: 'Contrôle terrain',
 };
 

@@ -95,6 +95,14 @@ public class TontineSession extends BaseEntity<String> {
     @Column(name = "extended_at")
     private java.time.LocalDateTime extendedAt;
 
+    /** Droit d'entrée des inscriptions staff. {@code 0} = adhésion gratuite pour cette source. */
+    @Column(name = "membership_fee_staff", nullable = false, precision = 19, scale = 2)
+    private BigDecimal membershipFeeStaff = TontineMoney.ZERO;
+
+    /** Droit d'entrée des demandes espace client. {@code 0} = adhésion gratuite pour cette source. */
+    @Column(name = "membership_fee_customer_space", nullable = false, precision = 19, scale = 2)
+    private BigDecimal membershipFeeCustomerSpace = TontineMoney.ZERO;
+
     public LocalDate effectiveEndDate() {
         if (extendedUntil != null && (endDate == null || extendedUntil.isAfter(endDate))) {
             return extendedUntil;

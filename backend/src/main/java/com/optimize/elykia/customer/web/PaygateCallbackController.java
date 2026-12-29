@@ -23,14 +23,17 @@ public class PaygateCallbackController {
 
     private final OptimizePaygateClient paygateClient;
     private final CustomerAutomaticPaymentService automaticPaymentService;
+    private final com.optimize.elykia.customer.application.CustomerMembershipFeePaymentService membershipFeePaymentService;
     private final ObjectMapper objectMapper;
 
     public PaygateCallbackController(
             OptimizePaygateClient paygateClient,
             CustomerAutomaticPaymentService automaticPaymentService,
+            com.optimize.elykia.customer.application.CustomerMembershipFeePaymentService membershipFeePaymentService,
             ObjectMapper objectMapper) {
         this.paygateClient = paygateClient;
         this.automaticPaymentService = automaticPaymentService;
+        this.membershipFeePaymentService = membershipFeePaymentService;
         this.objectMapper = objectMapper;
     }
 
@@ -42,11 +45,15 @@ public class PaygateCallbackController {
             return ResponseEntity.status(401).build();
         }
         JsonNode node = objectMapper.readTree(raw);
-        automaticPaymentService.applyCallback(
-                text(node, "merchantReference"),
-                text(node, "paymentId"),
-                text(node, "status"),
-                text(node, "operatorReference"));
+        String merchantReference = text(node, "merchantReference");
+        String paymentId = text(node, "paymentId");
+        String status = text(node, "status");
+        String operatorReference = text(node, "operatorReference");
+        if (merchantReference != null && merchantReference.startsWith("TONTINE-FEE-")) {
+            membershipFeePaymentService.applyCallback(merchantReference, paymentId, status, operatorReference);
+        } else {
+            automaticPaymentService.applyCallback(merchantReference, paymentId, status, operatorReference);
+        }
         return ResponseEntity.ok().build();
     }
 

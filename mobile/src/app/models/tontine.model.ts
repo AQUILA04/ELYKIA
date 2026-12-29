@@ -11,6 +11,8 @@ export interface TontineSession {
     totalCollected: number;
     /** Réajustement de la part société : obligatoire, facultatif ou aucun (DISABLED par défaut). */
     societyShareAdjustmentMode?: TontineSocietyShareAdjustmentMode | null;
+    membershipFeeStaff?: number;
+    membershipFeeCustomerSpace?: number;
     isSync: boolean;
     syncDate?: string;
     syncHash?: string;
@@ -38,6 +40,9 @@ export interface TontineMember {
     syncHash?: string;
     frequency?: 'DAILY' | 'WEEKLY' | 'MONTHLY';
     amount?: number;
+    membershipFeeAmount?: number;
+    membershipFeeSource?: string | null;
+    membershipFeeConfirmed?: boolean;
     notes?: string;
     clientName?: string;
     updateScope?: 'GLOBAL' | 'CURRENT_AND_FUTURE' | 'FUTURE_ONLY';

@@ -36,6 +36,8 @@ export class MemberRegistrationPage implements OnInit, OnDestroy {
     private commercialUsername: string | null = null;
     private initialAmount: number | null = null;
     showUpdateScope = false;
+    staffFee = 0;
+    feeConfirmed = false;
 
     frequencyOptions = [
         { value: 'DAILY', label: 'Quotidien' },
@@ -74,6 +76,7 @@ export class MemberRegistrationPage implements OnInit, OnDestroy {
             .subscribe(session => {
                 if (session) {
                     this.sessionId = session.id;
+                    this.staffFee = Number(session.membershipFeeStaff ?? 0);
                 }
             });
 
@@ -255,6 +258,17 @@ export class MemberRegistrationPage implements OnInit, OnDestroy {
                 await this.dailyConsentGuard.requireDailyConsent();
             }
 
+            if (!this.isEditMode && this.staffFee > 0 && !this.feeConfirmed) {
+                const alert = await this.alertCtrl.create({
+                    header: "Droit d'entrée",
+                    message: "Confirmez l'encaissement du droit d'entrée de " + this.staffFee + " FCFA.",
+                    buttons: ['OK'],
+                    cssClass: 'elyk-alert'
+                });
+                await alert.present();
+                return;
+            }
+
             await loading.present();
 
             const formValue = this.registrationForm.value;
@@ -286,6 +300,9 @@ export class MemberRegistrationPage implements OnInit, OnDestroy {
                 isSync: false,
                 frequency: formValue.frequency,
                 amount: formValue.amount,
+                membershipFeeAmount: this.staffFee,
+                membershipFeeSource: 'STAFF',
+                membershipFeeConfirmed: this.staffFee > 0 ? this.feeConfirmed : false,
                 notes: formValue.notes || null,
                 operationConsentCode: this.dailyConsentState.getActiveConsentCode() ?? undefined
             };

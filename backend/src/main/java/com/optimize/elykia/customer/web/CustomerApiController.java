@@ -58,6 +58,7 @@ public class CustomerApiController {
     private final PaymentProofService paymentProofService;
     private final CustomerContextService customerContextService;
     private final CustomerAutomaticPaymentService customerAutomaticPaymentService;
+    private final com.optimize.elykia.customer.application.CustomerMembershipFeePaymentService membershipFeePaymentService;
 
     @GetMapping("/dashboard")
     public ResponseEntity<CustomerDashboardDto> getDashboard() {
@@ -121,6 +122,31 @@ public class CustomerApiController {
             @Valid @RequestBody CustomerTontineJoinRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(customerPortalService.joinTontineSession(request));
+    }
+
+    @PostMapping("/tontine/membership-fee/declare")
+    public ResponseEntity<Map<String, Object>> declareMembershipFee(@RequestBody Map<String, String> body) {
+        var payment = membershipFeePaymentService.declare(
+                Long.valueOf(body.get("requestId")),
+                body.get("mobileMoneyPhone"),
+                body.get("mobileMoneyReference"));
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                "paymentId", payment.getId(),
+                "status", payment.getStatus().name(),
+                "amount", payment.getAmount()));
+    }
+
+    @PostMapping("/tontine/membership-fee/automatic")
+    public ResponseEntity<CustomerAutomaticPaymentDto> startMembershipFeePayment(@RequestBody Map<String, String> body) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(membershipFeePaymentService.start(
+                Long.valueOf(body.get("requestId")),
+                body.get("network"),
+                body.get("phone")));
+    }
+
+    @GetMapping("/tontine/membership-fee/automatic/{id}")
+    public ResponseEntity<CustomerAutomaticPaymentDto> membershipFeePaymentStatus(@PathVariable Long id) {
+        return ResponseEntity.ok(membershipFeePaymentService.refresh(id));
     }
 
     @GetMapping("/tontine/contributions/{memberId}")

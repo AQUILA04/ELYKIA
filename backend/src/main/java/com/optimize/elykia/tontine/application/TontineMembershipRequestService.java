@@ -42,6 +42,7 @@ public class TontineMembershipRequestService {
     private final TontineService tontineService;
     private final UserService userService;
     private final TontinePackRepository packRepository;
+    private final TontineMembershipFeeService membershipFeeService;
     private Clock clock = Clock.systemDefaultZone();
 
     @Autowired
@@ -55,7 +56,8 @@ public class TontineMembershipRequestService {
             ClientService clientService,
             TontineService tontineService,
             UserService userService,
-            TontinePackRepository packRepository) {
+            TontinePackRepository packRepository,
+            TontineMembershipFeeService membershipFeeService) {
         this.requestRepository = requestRepository;
         this.sessionRepository = sessionRepository;
         this.memberRepository = memberRepository;
@@ -66,6 +68,7 @@ public class TontineMembershipRequestService {
         this.tontineService = tontineService;
         this.userService = userService;
         this.packRepository = packRepository;
+        this.membershipFeeService = membershipFeeService;
     }
 
     @Autowired(required = false)
@@ -93,6 +96,18 @@ public class TontineMembershipRequestService {
             BigDecimal proposedAmount,
             String notes,
             Long tontinePackId) {
+        return submit(clientId, sessionId, frequency, proposedAmount, notes, tontinePackId, null);
+    }
+
+    @Transactional
+    public TontineMembershipRequest submit(
+            Long clientId,
+            Long sessionId,
+            TontineMemberFrequency frequency,
+            BigDecimal proposedAmount,
+            String notes,
+            Long tontinePackId,
+            BigDecimal membershipFeeAmount) {
         if (clientId == null) {
             throw new CustomValidationException("Client obligatoire.");
         }
@@ -115,6 +130,7 @@ public class TontineMembershipRequestService {
                 client.getId(), session.getId(), TontineRequestStatus.PENDING)) {
             throw new CustomValidationException("Une demande d'adhésion est déjà en cours pour cette session.");
         }
+        membershipFeeService.assertNoUnsettledPayment(client.getId(), session.getId());
 
         BigDecimal stake = resolveRequestedStake(session, client, tontinePackId, proposedAmount);
 
@@ -129,6 +145,7 @@ public class TontineMembershipRequestService {
         request.setStatus(TontineRequestStatus.PENDING);
         request.setRequestedAt(LocalDateTime.now(clock));
         request.setTontinePackId(tontinePackId);
+        membershipFeeService.attachCustomerFeeOnSubmit(request, session, membershipFeeAmount);
         try {
             return requestRepository.save(request);
         } catch (org.springframework.dao.DataIntegrityViolationException ex) {
@@ -194,8 +211,14 @@ public class TontineMembershipRequestService {
             memberDto.setNotes(request.getNotes());
             memberDto.setTontinePackId(request.getTontinePackId());
 
+            membershipFeeService.assertCustomerFeeReadyForApproval(request);
+
             TontineMemberRespDto created = tontineService.registerMember(
                     memberDto, TontineMemberRegistrationSource.CUSTOMER_SPACE);
+            membershipFeeService.collectDeclaredFeeOnApproval(
+                    request,
+                    tontineService.getById(created.id()),
+                    assignedCommercialUsername.trim());
 
             request.setStatus(TontineRequestStatus.APPROVED);
             request.setAssignedCommercialUsername(assignedCommercialUsername.trim());
@@ -205,6 +228,8 @@ public class TontineMembershipRequestService {
                 throw new CustomValidationException("Indiquez le motif du refus.");
             }
             request.setStatus(TontineRequestStatus.REJECTED);
+            membershipFeeService.onRequestClosedWithoutMember(
+                    request, "Demande refusée après paiement du droit d'entrée.");
         }
 
         request.setDecidedBy(deciderUsername);
@@ -260,7 +285,9 @@ public class TontineMembershipRequestService {
                 request.getTontinePackId(),
                 packName,
                 "CUSTOMER_SPACE",
-                TontineMoney.ZERO);
+                TontineMoney.of(request.getMembershipFeeAmount()),
+                request.getMembershipFeeStatus() != null ? request.getMembershipFeeStatus().name() : null,
+                membershipFeeService.requireOpenPaymentId(request.getId()));
     }
 
     private BigDecimal resolveRequestedStake(
@@ -318,7 +345,9 @@ public class TontineMembershipRequestService {
             Long tontinePackId,
             String packName,
             String source,
-            BigDecimal membershipFeeAmount) {
+            BigDecimal membershipFeeAmount,
+            String membershipFeeStatus,
+            Long membershipFeePaymentId) {
     }
 
     @Transactional(readOnly = true)

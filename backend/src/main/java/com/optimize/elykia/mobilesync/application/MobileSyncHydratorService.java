@@ -572,7 +572,8 @@ public class MobileSyncHydratorService {
         var spec = jdbc.sql("""
                 SELECT s.id, s.sync_uid, s.year, s.name, s.code, s.kind,
                        s.start_date, s.end_date, s.status, s.total_revenue,
-                       s.society_share_adjustment_mode
+                       s.society_share_adjustment_mode,
+                       s.membership_fee_staff, s.membership_fee_customer_space
                 FROM public.tontine_session s
                 WHERE upper(COALESCE(s.visibility, 'ENABLED')) <> 'DELETED'
                   AND (s.agency_id IS NULL OR s.agency_id = :agencyId)
@@ -591,6 +592,8 @@ public class MobileSyncHydratorService {
             payload.put("status", rs.getString("status"));
             payload.put("totalCollected", rs.getObject("total_revenue"));
             payload.put("societyShareAdjustmentMode", rs.getString("society_share_adjustment_mode"));
+            payload.put("membershipFeeStaff", rs.getObject("membership_fee_staff"));
+            payload.put("membershipFeeCustomerSpace", rs.getObject("membership_fee_customer_space"));
             return new SyncRecord(SyncEntityType.TONTINE_SESSION.name(), rs.getObject("sync_uid", UUID.class), rs.getLong("id"), seq, payload);
         }).list();
     }
@@ -667,7 +670,8 @@ public class MobileSyncHydratorService {
                        tm.society_share, tm.available_contribution, tm.validated_months, tm.current_month_days,
                        tm.society_share_override, tm.society_share_status, tm.society_share_locked,
                        tm.society_share_computed, tm.tontine_pack_id, tp.sync_uid AS pack_uid,
-                       tm.formula_type, tp.name AS pack_name, tp.pack_price
+                       tm.formula_type, tp.name AS pack_name, tp.pack_price,
+                       tm.membership_fee_amount, tm.membership_fee_source
                 FROM public.tontine_member tm
                 JOIN public.tontine_session ts ON ts.id = tm.tontine_session_id
                 JOIN public.client c ON c.id = tm.client_id
@@ -715,6 +719,8 @@ public class MobileSyncHydratorService {
             payload.put("formulaType", rs.getString("formula_type"));
             payload.put("packName", rs.getString("pack_name"));
             payload.put("packPrice", rs.getObject("pack_price"));
+            payload.put("membershipFeeAmount", rs.getObject("membership_fee_amount"));
+            payload.put("membershipFeeSource", rs.getString("membership_fee_source"));
             return new SyncRecord(SyncEntityType.TONTINE_MEMBER.name(), rs.getObject("sync_uid", UUID.class), rs.getLong("id"), seq, payload);
         }).list();
     }
