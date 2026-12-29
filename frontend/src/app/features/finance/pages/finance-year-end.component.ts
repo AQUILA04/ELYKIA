@@ -12,7 +12,7 @@ import {
   ElySegmentedComponent,
 } from '@shared/ui';
 import { AlertService } from '@shared/service/alert.service';
-import { apiMessage } from '../finance-desk.service';
+import { apiMessage, fcfa } from '../finance-desk.service';
 import { FINANCE_PAGE_STYLES } from '../finance-page.styles';
 import {
   FiscalAgency,
@@ -20,6 +20,7 @@ import {
   FiscalOverview,
   FiscalYearService,
   FiscalYearStatus,
+  YearEndReadiness,
   frDate,
 } from '../fiscal-year.service';
 
@@ -82,6 +83,37 @@ const STATUS: Record<FiscalYearStatus, { label: string; tone: ElyPillTone }> = {
             [value]="date(sheet.complementaryEnd)"
             [subtext]="'Du ' + date(sheet.complementaryStart) + ' à cette date'" />
         </div>
+
+        @if (readiness(); as figures) {
+          <ely-panel
+            title="Soldes à traiter avant la clôture"
+            [subtitle]="figures.agencyId ? 'Situation du jour de votre agence.' : 'Situation du jour, toutes agences.'">
+            <div class="finance-kpis">
+              <ely-kpi-card label="Dettes du personnel ouvertes" [value]="money(figures.openStaffDebts)" />
+              @if (figures.payrollTotalOutstanding !== null) {
+                <ely-kpi-card
+                  label="Avances et prêts en cours"
+                  [value]="money(figures.payrollTotalOutstanding)"
+                  [subtext]="
+                    'Avances ' + money(figures.payrollAdvancesOutstanding) + ' · Prêts ' + money(figures.payrollLoansOutstanding)
+                  " />
+              }
+              <ely-kpi-card label="Avoirs des commerciaux" [value]="money(figures.commercialCreditBalances)" />
+              <ely-kpi-card label="Soldes des comptes clients" [value]="money(figures.clientAccountsBalance)" />
+              <ely-kpi-card
+                label="Clients archivés"
+                [value]="'' + figures.archivedClientsCount"
+                [subtext]="figures.activeClientsCount + ' actifs · ' + figures.dormantClientsCount + ' dormants'" />
+            </div>
+          </ely-panel>
+        } @else if (readinessFailed()) {
+          <ely-panel title="Soldes à traiter avant la clôture">
+            <div class="finance-actions">
+              <span class="finance-muted">Les soldes n’ont pas pu être chargés.</span>
+              <button type="button" class="finance-btn" (click)="loadReadiness()">Réessayer</button>
+            </div>
+          </ely-panel>
+        }
 
         @for (agency of sheet.agencies; track agency.agencyId) {
           <ely-panel [title]="agency.name" [subtitle]="agencySubtitle(agency)">
@@ -196,6 +228,8 @@ export class FinanceYearEndComponent implements OnInit {
   readonly overview = signal<FiscalOverview | null>(null);
   readonly busy = signal(false);
   readonly failed = signal(false);
+  readonly readiness = signal<YearEndReadiness | null>(null);
+  readonly readinessFailed = signal(false);
 
   readonly yearOptions = computed(() => this.years().map((year) => ({ value: String(year), label: String(year) })));
   readonly status = computed(() => STATUS[this.overview()?.status ?? 'OPEN']);
@@ -222,7 +256,16 @@ export class FinanceYearEndComponent implements OnInit {
       : 'Possible une fois l’année terminée et toutes les agences closes.';
   });
 
+  loadReadiness(): void {
+    this.readinessFailed.set(false);
+    this.service.readiness().subscribe({
+      next: (figures) => this.readiness.set(figures),
+      error: () => this.readinessFailed.set(true),
+    });
+  }
+
   ngOnInit(): void {
+    this.loadReadiness();
     this.service.years().subscribe({
       next: (result) => {
         this.years.set(result.years);
@@ -240,6 +283,10 @@ export class FinanceYearEndComponent implements OnInit {
       next: (sheet) => this.overview.set(sheet),
       error: (error) => this.fail(error),
     });
+  }
+
+  money(value: number | null): string {
+    return fcfa(value ?? 0);
   }
 
   date(value: string | null): string {
