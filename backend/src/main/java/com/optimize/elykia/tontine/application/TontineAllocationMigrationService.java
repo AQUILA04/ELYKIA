@@ -63,6 +63,7 @@ public class TontineAllocationMigrationService {
     private final TontineAvailableContributionAdjuster availableContributionAdjuster;
     private final TontineAllocationMigrationJobRunner jobRunner;
     private final PlatformTransactionManager transactionManager;
+    private final com.optimize.common.securities.service.ParameterService parameterService;
 
     public boolean isMigrationRunning() {
         return runRepository.findLatestByStatusIn(List.of(
@@ -79,9 +80,6 @@ public class TontineAllocationMigrationService {
     }
 
     private boolean cutoverBlocksWrites() {
-        if (parameterService == null) {
-            return false;
-        }
         String marker = parameterService.getValue(TontineParameterConstant.SOCIETY_SHARE_V3_CUTOVER);
         if (marker == null || marker.isBlank()) {
             return false;
@@ -89,9 +87,6 @@ public class TontineAllocationMigrationService {
         String normalized = marker.trim().toUpperCase();
         return !TontineParameterConstant.SOCIETY_SHARE_V3_CUTOVER_DONE.equals(normalized);
     }
-
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.optimize.common.securities.service.ParameterService parameterService;
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onParameterUpdated(ParameterUpdatedEvent event) {

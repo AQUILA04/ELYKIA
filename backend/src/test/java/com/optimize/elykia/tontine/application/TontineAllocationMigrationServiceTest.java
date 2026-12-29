@@ -223,7 +223,8 @@ class TontineAllocationMigrationServiceTest {
         return new TontineAllocationMigrationService(runRepository, failureRepository, snapshotRepository, memberRepository,
                 collectionRepository, sessionRepository, policyResolver,
                 org.mockito.Mockito.mock(TontineAvailableContributionAdjuster.class), jobRunner,
-                org.mockito.Mockito.mock(org.springframework.transaction.PlatformTransactionManager.class));
+                org.mockito.Mockito.mock(org.springframework.transaction.PlatformTransactionManager.class),
+                org.mockito.Mockito.mock(com.optimize.common.securities.service.ParameterService.class));
     }
 
     @Test
