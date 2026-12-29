@@ -1,0 +1,82 @@
+package com.optimize.elykia.payroll.application;
+
+import com.optimize.elykia.sale.api.PayrollSaleVolumeApi;
+import com.optimize.elykia.sale.event.CreditCollectionCancelledEvent;
+import com.optimize.elykia.sale.event.CreditCollectionEvent;
+import com.optimize.elykia.sale.event.CreditStartedEvent;
+import com.optimize.elykia.sale.event.SalePayrollTouchEvent;
+import com.optimize.elykia.tontine.event.TontineCollectionCancelledEvent;
+import com.optimize.elykia.tontine.event.TontineCollectionEvent;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
+
+import java.time.Clock;
+import java.time.LocalDate;
+
+/**
+ * Après validation d'une vente ou d'une mise, recalcule le gain du jour.
+ * L'échec du calcul est journalisé : il n'annule pas l'opération déjà enregistrée.
+ */
+@Component
+@RequiredArgsConstructor
+@Slf4j
+public class DailyEarningsSourceListener {
+
+    private final DailyEarningsVolumeService volumeService;
+    private final PayrollSaleVolumeApi saleVolumes;
+    private final Clock clock;
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void onSaleTouch(SalePayrollTouchEvent event) {
+        recompute(event.getCommercialUsername(), event.getBusinessDate(), event.getReference());
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void onCreditStarted(CreditStartedEvent event) {
+        LocalDate day = saleVolumes.saleBusinessDate(event.getReference()).orElse(LocalDate.now(clock));
+        recompute(event.getCollector(), day, event.getReference());
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void onCreditCollection(CreditCollectionEvent event) {
+        LocalDate day = event.getOperationDate();
+        if (day == null) {
+            day = saleVolumes.recoveryBusinessDate(event.getRecoveryReference()).orElse(LocalDate.now(clock));
+        }
+        recompute(event.getCollector(), day, event.getRecoveryReference());
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void onCreditCollectionCancelled(CreditCollectionCancelledEvent event) {
+        LocalDate day = event.getOperationDate() != null ? event.getOperationDate() : LocalDate.now(clock);
+        recompute(event.getCollector(), day, event.getRecoveryReference());
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void onTontineCollection(TontineCollectionEvent event) {
+        LocalDate day = event.getReceivedOn() != null ? event.getReceivedOn()
+                : event.getCaptureDate() != null ? event.getCaptureDate()
+                : LocalDate.now(clock);
+        recompute(event.getCollector(), day, event.getCollectionReference());
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void onTontineCollectionCancelled(TontineCollectionCancelledEvent event) {
+        LocalDate day = event.getReceivedOn() != null ? event.getReceivedOn()
+                : event.getCaptureDate() != null ? event.getCaptureDate()
+                : LocalDate.now(clock);
+        recompute(event.getCollector(), day, event.getReference());
+    }
+
+    private void recompute(String collector, LocalDate day, String reference) {
+        try {
+            volumeService.recomputeForCollector(collector, day);
+        } catch (RuntimeException ex) {
+            log.error("Échec du recalcul du gain du {} pour {} (pièce {}). L'opération source est conservée.",
+                    day, collector, reference, ex);
+        }
+    }
+}

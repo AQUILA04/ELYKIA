@@ -104,8 +104,8 @@ export interface AgentProfitability {
   salesAmount: number;
   collectedAmount: number;
   generatedMargin: number;
-  variableCost: number;
-  netContribution: number;
+  variableCost: number | null;
+  netContribution: number | null;
   marginToCostRatio: number | null;
 }
 

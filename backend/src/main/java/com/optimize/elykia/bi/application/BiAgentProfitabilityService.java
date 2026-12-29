@@ -62,15 +62,19 @@ public class BiAgentProfitabilityService {
 
         List<AgentProfitability> rows = keys.stream().map(k -> {
             double[] perf = performance.getOrDefault(k, new double[3]);
-            BigDecimal variableCost = costs.getOrDefault(k, BigDecimal.ZERO);
+            BigDecimal variableCost = costs.get(k);
             BigDecimal margin = money(perf[2]);
-            BigDecimal contribution = margin.subtract(variableCost);
-            BigDecimal ratio = variableCost.signum() == 0
+            BigDecimal contribution = variableCost == null ? null : margin.subtract(variableCost);
+            BigDecimal ratio = variableCost == null || variableCost.signum() == 0
                     ? null
                     : margin.divide(variableCost, 2, RoundingMode.HALF_UP);
             return new AgentProfitability(0, k, money(perf[0]), money(perf[1]), margin, variableCost,
                     contribution, ratio);
-        }).sorted(Comparator.comparing(AgentProfitability::netContribution).reversed()).toList();
+        }).sorted(Comparator.comparing(
+                (AgentProfitability row) -> row.netContribution() == null
+                        ? row.generatedMargin()
+                        : row.netContribution(),
+                Comparator.nullsLast(Comparator.reverseOrder()))).toList();
 
         List<AgentProfitability> ranked = new ArrayList<>(rows.size());
         for (int i = 0; i < rows.size(); i++) {

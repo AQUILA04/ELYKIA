@@ -34,6 +34,12 @@ test.describe('Layer 4 — BI Dashboard, Collections Analytics & Agent Profitabi
         token: adminAuth.token,
       });
       expect(profRes.ok, `BI agent profitability failed: ${profRes.status} ${profRes.text}`).toBe(true);
+      const ranking = JSON.parse(profRes.text)?.data ?? JSON.parse(profRes.text);
+      for (const row of Array.isArray(ranking) ? ranking : []) {
+        if (row.variableCost === null) {
+          expect(row.netContribution, 'sans gain calculé, la contribution n’est pas une marge').toBeNull();
+        }
+      }
     });
   });
 

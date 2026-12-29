@@ -237,13 +237,9 @@ public class DailyEarningsCalculator {
     }
 
     private String currentUsername() {
-        try {
-            User u = userService.getCurrentUser();
-            if (u != null && StringUtils.hasText(u.getUsername())) {
-                return u.getUsername();
-            }
-        } catch (Exception ignored) {
-            // fallback
+        User u = userService.getCurrentUser();
+        if (u != null && StringUtils.hasText(u.getUsername())) {
+            return u.getUsername();
         }
         return "System";
     }

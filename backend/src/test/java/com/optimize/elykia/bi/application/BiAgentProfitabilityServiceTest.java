@@ -83,6 +83,8 @@ class BiAgentProfitabilityServiceTest {
         List<BiAgentProfitabilityService.AgentProfitability> scoped = service.ranking(from, to, 10L);
         assertThat(scoped).extracting(BiAgentProfitabilityService.AgentProfitability::commercialUsername)
                 .containsExactly("sans_commission");
+        assertThat(scoped.get(0).variableCost()).isNull();
+        assertThat(scoped.get(0).netContribution()).isNull();
         assertThat(scoped.get(0).marginToCostRatio()).isNull();
 
         assertThatThrownBy(() -> service.ranking(to, from, null))

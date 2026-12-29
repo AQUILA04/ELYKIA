@@ -75,6 +75,12 @@ public class PosCashSaleService {
     private SaleSettings settings;
     private Optional<WarehouseCashSalePricingPort> pricing = Optional.empty();
     private com.optimize.elykia.client.service.ClientSecretaryVerificationGuard secretaryVerificationGuard;
+    private org.springframework.context.ApplicationEventPublisher eventPublisher;
+
+    @Autowired(required = false)
+    public void setEventPublisher(org.springframework.context.ApplicationEventPublisher eventPublisher) {
+        this.eventPublisher = eventPublisher;
+    }
 
     public PosCashSaleService(CreditRepository creditRepository,
                               ClientService clientService,
@@ -196,6 +202,7 @@ public class PosCashSaleService {
                 agencyId,
                 payments,
                 discount);
+        publishPayrollTouch(credit);
         return new PosCashSaleResponse(
                 credit.getId(),
                 credit.getReference(),
@@ -271,6 +278,7 @@ public class PosCashSaleService {
         credit.settleAfterWarehouseDelivery();
         credit.getTotalAmountByCalcul();
         creditRepository.saveAndFlush(credit);
+        publishPayrollTouch(credit);
         return new PosDeliveryView(credit.getId(), credit.getReference(), credit.getAuthenticityCode(), beneficiary,
                 credit.getBeginDate(), credit.getTotalAmount() != null ? credit.getTotalAmount() : 0.0,
                 lineLabels(credit));
@@ -536,6 +544,15 @@ public class PosCashSaleService {
         } catch (RuntimeException ex) {
             return 0;
         }
+    }
+
+    private void publishPayrollTouch(Credit credit) {
+        if (eventPublisher == null || credit == null) {
+            return;
+        }
+        LocalDate day = credit.getAccountingDate() != null ? credit.getAccountingDate() : credit.getBeginDate();
+        eventPublisher.publishEvent(new com.optimize.elykia.sale.event.SalePayrollTouchEvent(
+                this, credit.getCommercialUsername(), day, credit.getReference()));
     }
 
     private void requireStockPort() {

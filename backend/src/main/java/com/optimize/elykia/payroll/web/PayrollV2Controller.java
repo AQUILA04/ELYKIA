@@ -58,6 +58,7 @@ public class PayrollV2Controller {
 
     private final CommissionScaleService commissionScaleService;
     private final DailyEarningsCalculator dailyEarningsCalculator;
+    private final com.optimize.elykia.payroll.application.DailyEarningsVolumeService dailyEarningsVolumeService;
     private final PayrollDeductionService deductionService;
     private final PayrollRunService payrollRunService;
     private final StaffExitSettlementService exitSettlementService;
@@ -153,7 +154,16 @@ public class PayrollV2Controller {
     @PreAuthorize(PREPARE)
     public ResponseEntity<PayrollDailyEarning> computeDailyEarning(
             @RequestBody DailyEarningsCalculator.ComputeDailyEarningCommand body) {
-        return ResponseEntity.ok(dailyEarningsCalculator.computeForDay(body));
+        if (body.activityVolumes() != null && !body.activityVolumes().isEmpty()) {
+            throw new com.optimize.common.entities.exception.CustomValidationException(
+                    "Les volumes du jour sont lus sur les ventes et les mises. Ils ne se saisissent plus.");
+        }
+        PayrollDailyEarning earning = dailyEarningsVolumeService.recompute(body.staffMemberId(), body.businessDate());
+        if (earning == null) {
+            throw new com.optimize.common.entities.exception.CustomValidationException(
+                    "Aucune vente ni mise enregistrée pour cette journée : le gain n'est pas calculé.");
+        }
+        return ResponseEntity.ok(earning);
     }
 
     @PostMapping("/daily-earnings/adjustments")

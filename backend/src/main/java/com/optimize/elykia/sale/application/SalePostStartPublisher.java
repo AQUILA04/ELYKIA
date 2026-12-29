@@ -3,6 +3,7 @@ package com.optimize.elykia.sale.application;
 import com.optimize.elykia.sale.api.SaleBiAggregationPort;
 import com.optimize.elykia.sale.domain.Credit;
 import com.optimize.elykia.sale.event.CreditStartedEvent;
+import com.optimize.elykia.sale.event.SalePayrollTouchEvent;
 import com.optimize.elykia.shared.monitoring.BusinessMetricsPublisher;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -48,6 +49,13 @@ public class SalePostStartPublisher {
                     margin,
                     credit.getClient().getFullName(),
                     credit.getReference()));
+        }
+        if (eventPublisher != null && credit.isCredit()) {
+            java.time.LocalDate day = credit.getAccountingDate() != null
+                    ? credit.getAccountingDate()
+                    : credit.getBeginDate();
+            eventPublisher.publishEvent(new SalePayrollTouchEvent(
+                    this, credit.getCommercialUsername(), day, credit.getReference()));
         }
 
         biAggregationService.ifPresent(port -> {
