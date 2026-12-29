@@ -6,7 +6,10 @@ Le module **Organisation & Équipe** regroupe la gestion complète de l'annuaire
 
 - **Fiches collaborateurs (`/equipe/personnel`)** : chaque membre du personnel dispose d'un matricule unique, d'un poste métier (`COMMERCIAL`, `CAISSIER`, `MAGASINIER`, `SECRETAIRE`, `GESTIONNAIRE`, etc.), d'une agence de rattachement et d'un mode de règlement préféré (`CASH`, `MOBILE_MONEY`, `BANK_TRANSFER`).
 - **Suspension immédiate (`ROLE_STAFF_SUSPEND`)** : la suspension d'un collaborateur désactive immédiatement son compte applicatif et révoque ses jetons de rafraîchissement (`RG-05`).
-- **Contrats & avenants (`/equipe/contracts`)** :
+- **Contrats & avenants (`/equipe/contracts`)** : l'écran liste les contrats, distinct de l'annuaire. La sortie se prépare sur `/equipe/exit/:contractId`.
+- **Gains du jour (`/equipe/remuneration/daily`)** : liste des gains, provisoires ou figés.
+- **Avances, prêts et retenues (`/equipe/deductions`)** : suivi des avances, prêts et retenues du mois.
+- **Règles des contrats** :
   - Un collaborateur ne peut pas avoir deux contrats actifs ou suspendus qui se chevauchent dans le temps.
   - Les avenants (salaire de base, poste, date de fin) sont versionnés et soumis à validation (`ROLE_STAFF_CONTRACT_DECIDE`).
   - Des alertes automatiques idempotentes sont émises aux jalons **J-30, J-15, J-7 et J0** avant la fin de contrat ou de période d'essai.
@@ -15,7 +18,7 @@ Le module **Organisation & Équipe** regroupe la gestion complète de l'annuaire
 
 - **Barèmes versionnés (`/equipe/remuneration/scales`)** : paramétrage par poste métier (avec priorité d'un barème d'agence sur un barème global), date d'effet, taux en pourcentage ou forfait par opération, seuil minimal et plafond.
 - **Simulateur** : permet d'estimer la commission sans écriture en base à partir de volumes de recouvrement crédit et de collecte tontine.
-- **Gains quotidiens & contestations** : le gain du jour est calculé à partir des ventes validées et des mises enregistrées. Il n'y a plus de saisie manuelle des volumes. Les gains restent provisoires jusqu'au gel prévu par la campagne. Un collaborateur peut contester un gain depuis son espace personnel.
+- **Gains quotidiens & contestations** : le gain du jour est calculé à partir des ventes validées et des mises enregistrées. Il n'y a plus de saisie manuelle des volumes. La clôture de la journée de caisse fige le gain du jour. La validation de campagne fige le mois, y compris un gain resté provisoire. Rouvrir la journée remet le gain en provisoire seulement s'il n'est pas déjà pris dans une campagne validée. Un collaborateur peut contester un gain depuis son espace personnel.
 
 ## 3. Campagnes de paie, retenues et solde de tout compte
 
@@ -25,7 +28,8 @@ Le module **Organisation & Équipe** regroupe la gestion complète de l'annuaire
   - Les dettes commerciales peuvent être imputées en mode **Retenue sur salaire (`SALARY_DEDUCTION`)**.
   - Les retenues sont appliquées par ordre de priorité avec plafonnement garantissant un **net à payer ≥ 0** (report automatique du reliquat).
 - **Double contrôle de validation (`/equipe/payroll`)** : la personne qui valide une campagne de paie (`ROLE_PAYROLL_VALIDATE`) doit obligatoirement être différente de la personne qui l'a préparée (`ROLE_PAYROLL_PREPARE`).
-- **Solde de tout compte** : la validation d'une sortie exige la vérification des **6 points de contrôle** (résiliation contrat, révocation accès, retour stock, apurement écarts caisse, restitution avoir, règlement prêts/dettes).
+- **Solde de tout compte** : la validation d'une sortie exécute les **6 points de contrôle** (résiliation contrat, révocation accès, retour stock, apurement écarts caisse, restitution avoir, règlement prêts/dettes). Un point encore ouvert refuse la validation.
+- **Documents** : le bulletin, le livre de paie et le solde de tout compte se téléchargent en PDF. Le code `ELY-PAY-…` se vérifie depuis l'écran des campagnes.
 
 ## 4. Espace personnel & application mobile
 

@@ -50,6 +50,9 @@ public class PayrollPayment {
     @Column(name = "treasury_movement_ref", length = 120)
     private String treasuryMovementRef;
 
+    @Column(name = "expense_id")
+    private Long expenseId;
+
     @Column(name = "paid_by", nullable = false, length = 120)
     private String paidBy;
 

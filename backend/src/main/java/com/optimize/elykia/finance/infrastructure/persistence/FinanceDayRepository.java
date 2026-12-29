@@ -12,4 +12,6 @@ public interface FinanceDayRepository extends JpaRepository<FinanceDay, Long> {
     Optional<FinanceDay> findByAgencyIdAndBusinessDate(Long agencyId, LocalDate businessDate);
 
     List<FinanceDay> findByAgencyIdAndBusinessDateBetween(Long agencyId, LocalDate start, LocalDate end);
+
+    List<FinanceDay> findByBusinessDateBetween(LocalDate start, LocalDate end);
 }

@@ -140,6 +140,12 @@ public class StaffV2Controller {
         return ResponseEntity.ok(staffDirectoryService.addDocument(id, body));
     }
 
+    @GetMapping("/contracts/{contractId}")
+    @PreAuthorize(VIEW)
+    public ResponseEntity<StaffContract> getContract(@PathVariable Long contractId) {
+        return ResponseEntity.ok(contractLifecycleService.getById(contractId));
+    }
+
     @GetMapping("/contracts")
     @PreAuthorize(VIEW)
     public ResponseEntity<List<StaffContract>> listContracts(

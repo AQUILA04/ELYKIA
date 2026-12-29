@@ -5,6 +5,8 @@ import com.optimize.elykia.payroll.application.CommissionScaleService;
 import com.optimize.elykia.payroll.application.DailyEarningsCalculator;
 import com.optimize.elykia.payroll.application.PayrollDeductionService;
 import com.optimize.elykia.payroll.application.PayrollRunService;
+import com.optimize.elykia.payroll.application.DebtSalaryDeductionService;
+import com.optimize.elykia.payroll.application.PayrollPdfService;
 import com.optimize.elykia.payroll.application.StaffExitSettlementService;
 import com.optimize.elykia.payroll.domain.PayrollContractRateOverride;
 import com.optimize.elykia.payroll.domain.PayrollDailyEarning;
@@ -62,6 +64,8 @@ public class PayrollV2Controller {
     private final PayrollDeductionService deductionService;
     private final PayrollRunService payrollRunService;
     private final StaffExitSettlementService exitSettlementService;
+    private final PayrollPdfService payrollPdfService;
+    private final DebtSalaryDeductionService debtSalaryDeductionService;
 
     // ─── Self-service (RG-28) ────────────────────────────────────────────────
     @GetMapping("/my-remuneration")
@@ -288,6 +292,48 @@ public class PayrollV2Controller {
         return ResponseEntity.ok(payrollRunService.listPayments(runId));
     }
 
+    @GetMapping("/payslips/{payslipId}/pdf")
+    @PreAuthorize(AUDIT)
+    public ResponseEntity<byte[]> payslipPdf(@PathVariable Long payslipId) {
+        return ResponseEntity.ok()
+                .header("Content-Type", "application/pdf")
+                .body(payrollPdfService.payslip(payslipId));
+    }
+
+    @GetMapping("/runs/{runId}/ledger.pdf")
+    @PreAuthorize(AUDIT)
+    public ResponseEntity<byte[]> ledgerPdf(@PathVariable Long runId) {
+        return ResponseEntity.ok()
+                .header("Content-Type", "application/pdf")
+                .body(payrollPdfService.ledger(runId));
+    }
+
+    @GetMapping("/payslips/verify")
+    @PreAuthorize(AUDIT)
+    public ResponseEntity<com.optimize.elykia.payroll.domain.PayrollPayslip> verifyPayslip(
+            @RequestParam String code) {
+        return ResponseEntity.ok(payrollPdfService.verify(code));
+    }
+
+    @GetMapping("/exit-settlements/{id}/pdf")
+    @PreAuthorize(AUDIT)
+    public ResponseEntity<byte[]> exitPdf(@PathVariable Long id) {
+        return ResponseEntity.ok()
+                .header("Content-Type", "application/pdf")
+                .body(payrollPdfService.exitSettlement(id));
+    }
+
+    @PostMapping("/debts/{debtId}/salary-deduction")
+    @PreAuthorize(PREPARE)
+    public ResponseEntity<PayrollDeductionItem> salaryDeduction(
+            @PathVariable Long debtId,
+            @RequestBody(required = false) SalaryDeductionRequest body) {
+        return ResponseEntity.ok(debtSalaryDeductionService.schedule(
+                debtId,
+                body != null ? body.amount() : null,
+                body != null ? body.payrollMonth() : null));
+    }
+
     @PostMapping("/payslips/{payslipId}/pay")
     @PreAuthorize(PAY)
     public ResponseEntity<PayrollPayment> payPayslip(
@@ -346,4 +392,5 @@ public class PayrollV2Controller {
     public record DecideBooleanRequest(boolean approved) {}
     public record PrepareRunRequest(Long agencyId, String payrollMonth, String notes) {}
     public record PayPayslipRequest(StaffPaymentMode paymentMode, BigDecimal amount, String externalReference, String notes) {}
+    public record SalaryDeductionRequest(BigDecimal amount, String payrollMonth) {}
 }

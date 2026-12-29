@@ -22,6 +22,16 @@ public interface CashGapRepository extends JpaRepository<CashGap, Long> {
 
     List<CashGap> findByAgencyIdAndStatusNot(Long agencyId, CashGapStatus status);
 
+    List<CashGap> findByBusinessDateBetweenAndStatusNot(LocalDate start, LocalDate end, CashGapStatus status);
+
+    List<CashGap> findByAgencyIdAndBusinessDateBetweenAndStatusNot(
+            Long agencyId, LocalDate start, LocalDate end, CashGapStatus status);
+
+    List<CashGap> findByBusinessDateBetweenAndStatus(LocalDate start, LocalDate end, CashGapStatus status);
+
+    List<CashGap> findByAgencyIdAndBusinessDateBetweenAndStatus(
+            Long agencyId, LocalDate start, LocalDate end, CashGapStatus status);
+
     long countByAgencyIdAndStatusAndBusinessDateBetween(
             Long agencyId, CashGapStatus status, LocalDate start, LocalDate end);
 

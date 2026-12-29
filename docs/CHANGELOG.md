@@ -62,6 +62,20 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.57.0] — 2026-12-29
+
+### Added
+
+- La clôture de journée fige les gains du jour de l'agence. La réouverture les remet en provisoire seulement s'ils ne sont pas déjà pris dans une campagne validée. Flyway `V139` lie chaque paiement de salaire à une dépense `SALAIRE`.
+- La préparation de paie refuse un mois dont une journée d'activité n'est pas arrêtée ou dont un écart de caisse est encore ouvert, et liste ces points.
+- Le paiement d'un bulletin crée la dépense salaire liée à l'agent et au mois, en plus du mouvement de trésorerie.
+- Les bulletins, le livre de paie et le solde de tout compte ont un PDF. Le code `ELY-PAY-…` se vérifie.
+- La validation d'une sortie exécute la checklist des 6 points au lieu de seulement la déclarer.
+
+### Changed
+
+- Un règlement de dette en mode `SALARY_DEDUCTION` est refusé sur `/api/debts/settle` : la retenue se programme depuis la paie, sans second encaissement.
+
 ## Backend — [2.56.5] — 2026-12-29
 
 ### Added
@@ -286,6 +300,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
+
+## Frontend — [3.37.0] — 2026-12-29
+
+### Added
+
+- `/equipe/contracts`, `/equipe/remuneration/daily` et `/equipe/deductions` ouvrent chacun leur écran. `/equipe/exit/:contractId` prépare la sortie et exécute la checklist à la validation.
+- L'écran des dettes propose « Retenue sur salaire ». Les campagnes téléchargent le bulletin et le livre de paie, et vérifient le code d'authenticité.
 
 ## Frontend — [3.36.3] — 2026-12-29
 

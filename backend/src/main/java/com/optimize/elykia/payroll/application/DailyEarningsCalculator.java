@@ -87,7 +87,7 @@ public class DailyEarningsCalculator {
 
         if (earning.getStatus() == PayrollEarningStatus.FROZEN) {
             throw new CustomValidationException(
-                    "Les gains du " + cmd.businessDate() + " sont figés par une campagne de paie validée.");
+                    "Les gains du " + cmd.businessDate() + " sont figés.");
         }
 
         earning.setCommercialUsername(cmd.commercialUsername());

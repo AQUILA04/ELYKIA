@@ -27,6 +27,8 @@ import { StaffPayrollApiService } from '../../services/staff-payroll-api.service
           <button type="button" class="btn-ely-primary" (click)="prepareRun()">
             Préparer la paie
           </button>
+          <input [(ngModel)]="verifyCode" name="verifyCode" placeholder="Code ELY-PAY-…" />
+          <button type="button" class="btn-ely-ghost" (click)="verifyPayslip()">Vérifier</button>
         </div>
       </header>
 
@@ -62,6 +64,7 @@ import { StaffPayrollApiService } from '../../services/staff-payroll-api.service
                   <td><span class="pill">{{ r.status }}</span></td>
                   <td class="actions-cell">
                     <button type="button" class="btn-ely-ghost" (click)="selectRun(r)">Bulletins</button>
+                    <button type="button" class="btn-ely-ghost" (click)="downloadLedger(r)">Livre PDF</button>
                     @if (r.status === 'PREPARED') {
                       <button type="button" class="btn-ely-primary" (click)="validateRun(r)">Valider</button>
                     }
@@ -101,7 +104,8 @@ import { StaffPayrollApiService } from '../../services/staff-payroll-api.service
                   <td><strong>{{ s.netPayable | number: '1.0-0' }}</strong></td>
                   <td><code>{{ s.authenticityCode }}</code></td>
                   <td><span class="pill">{{ s.paymentStatus }}</span></td>
-                  <td>
+                  <td class="actions-cell">
+                    <button type="button" class="btn-ely-ghost" (click)="downloadPayslip(s)">PDF</button>
                     @if (selectedRun()?.status !== 'PREPARED' && s.paymentStatus !== 'PAID') {
                       <button type="button" class="btn-ely-primary" (click)="paySlip(s)">Payer (Espèces)</button>
                     }
@@ -139,7 +143,8 @@ export class PayrollRunsComponent implements OnInit {
   readonly selectedRun = signal<PayrollRun | null>(null);
   readonly payslips = signal<PayrollPayslip[]>([]);
 
-  targetMonth = new Date().toISOString().slice(0, 7);
+  targetMonth = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+  verifyCode = '';
 
   ngOnInit(): void {
     this.loadRuns();
@@ -180,6 +185,36 @@ export class PayrollRunsComponent implements OnInit {
       next: (list) => this.payslips.set(list),
       error: (err) => this.alert.showError(err?.error?.message || 'Erreur chargement bulletins.'),
     });
+  }
+
+  downloadLedger(run: PayrollRun): void {
+    this.api.ledgerPdf(run.id).subscribe({
+      next: (blob) => this.openBlob(blob, `${run.reference}.pdf`),
+      error: (err) => this.alert.showError(err?.error?.message || 'Livre de paie indisponible.'),
+    });
+  }
+
+  downloadPayslip(slip: PayrollPayslip): void {
+    this.api.payslipPdf(slip.id).subscribe({
+      next: (blob) => this.openBlob(blob, `${slip.authenticityCode}.pdf`),
+      error: (err) => this.alert.showError(err?.error?.message || 'Bulletin indisponible.'),
+    });
+  }
+
+  verifyPayslip(): void {
+    this.api.verifyPayslip(this.verifyCode).subscribe({
+      next: (slip) => this.alert.showSuccess(`Bulletin authentique : ${slip.staffFullName} · ${slip.payrollMonth}.`),
+      error: (err) => this.alert.showError(err?.error?.message || 'Code inconnu.'),
+    });
+  }
+
+  private openBlob(blob: Blob, filename: string): void {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
   }
 
   paySlip(slip: PayrollPayslip): void {

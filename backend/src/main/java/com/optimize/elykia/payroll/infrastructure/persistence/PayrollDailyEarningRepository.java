@@ -17,6 +17,8 @@ public interface PayrollDailyEarningRepository extends JpaRepository<PayrollDail
     List<PayrollDailyEarning> findByAgencyIdAndBusinessDateBetweenOrderByBusinessDateDesc(
             Long agencyId, LocalDate from, LocalDate to);
 
+    List<PayrollDailyEarning> findByAgencyIdAndBusinessDate(Long agencyId, LocalDate businessDate);
+
     List<PayrollDailyEarning> findByBusinessDateBetweenOrderByBusinessDateDesc(LocalDate from, LocalDate to);
 
     /** Coût variable agrégé par commercial : [commercialUsername, nombre de jours, somme netVariable]. */

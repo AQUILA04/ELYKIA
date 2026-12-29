@@ -66,6 +66,11 @@
             (click)="cancelDebt()">
             Annuler la dette
           </button>
+          @if (debt.debtType !== 'CASH_SURPLUS' && (debt.status === 'OPEN' || debt.status === 'PARTIALLY_SETTLED')) {
+            <button type="button" class="btn-primary" (click)="retainOnSalary()">
+              Retenue sur salaire
+            </button>
+          }
         </div>
       </div>
       <div class="table-card a5">

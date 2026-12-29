@@ -79,6 +79,8 @@ public class PayrollRunService {
     private final UserService userService;
     private final PayrollTreasuryGateway treasuryGateway;
     private final Clock clock;
+    private final PayrollMonthReadinessService monthReadiness;
+    private final PayrollSalaryExpenseService salaryExpense;
 
     public List<PayrollRun> listRuns(Long agencyId) {
         Long scopedAgency = staffDirectoryService.resolveAgencyScope(agencyId);
@@ -130,6 +132,8 @@ public class PayrollRunService {
                     + " : elle couvre déjà les collaborateurs de cette agence.");
         }
 
+        monthReadiness.assertReady(scopedAgency, ym);
+
         LocalDate periodStart = ym.atDay(1);
         LocalDate periodEnd = ym.atEndOfMonth();
         List<StaffMember> staff = staffDirectoryService.search(scopedAgency, StaffStatus.ACTIVE, null, null);
@@ -163,6 +167,7 @@ public class PayrollRunService {
         if (run.getStatus() != PayrollRunStatus.PREPARED) {
             throw new CustomValidationException("Seule une campagne préparée peut être régénérée.");
         }
+        monthReadiness.assertReady(run.getAgencyId(), YearMonth.parse(run.getPayrollMonth()));
         List<PayrollPayslip> existing = payslipRepository.findByPayrollRunIdOrderByStaffFullNameAsc(run.getId());
         payslipRepository.deleteAll(existing);
         payslipRepository.flush();
@@ -290,6 +295,10 @@ public class PayrollRunService {
                 "PAYROLL_PAYMENT", "payroll-payment-" + payment.getId(), slip.getAuthenticityCode(),
                 "Paie " + run.getReference() + " - " + slip.getStaffFullName(), actor,
                 LocalDate.now(clock)));
+        payment = paymentRepository.save(payment);
+        payment.setExpenseId(salaryExpense.record(
+                slip.getAgencyId(), slip.getStaffMemberId(), slip.getStaffFullName(),
+                run.getPayrollMonth(), toPay, payment.getId()));
         payment = paymentRepository.save(payment);
 
         slip.setPaidAmount(slip.getPaidAmount().add(toPay).setScale(2, RoundingMode.HALF_UP));
@@ -468,9 +477,9 @@ public class PayrollRunService {
             if (e.getStatus() == PayrollEarningStatus.PROVISIONAL) {
                 e.setStatus(PayrollEarningStatus.FROZEN);
                 e.setFrozenAt(now);
-                e.setPayrollRunId(run.getId());
-                dailyEarningRepository.save(e);
             }
+            e.setPayrollRunId(run.getId());
+            dailyEarningRepository.save(e);
         }
         List<PayrollEarningAdjustment> adjustments = adjustmentRepository
                 .findByStaffMemberIdAndAppliedInRunIdIsNullAndTargetDateBetween(

@@ -4,14 +4,31 @@ import com.optimize.common.entities.enums.State;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.exception.ResourceNotFoundException;
 import com.optimize.common.securities.models.User;
+import com.optimize.common.securities.repository.UserRepository;
 import com.optimize.common.securities.security.services.UserService;
+import com.optimize.elykia.commercialstock.api.CommercialStockFacade;
+import com.optimize.elykia.commercialstock.api.CommercialStockPositionView;
+import com.optimize.elykia.commercialstock.api.StockActivityType;
+import com.optimize.elykia.finance.domain.CashGap;
+import com.optimize.elykia.finance.domain.CashGapStatus;
 import com.optimize.elykia.finance.domain.TreasuryMovementNature;
+import com.optimize.elykia.finance.infrastructure.persistence.CashGapRepository;
+import com.optimize.elykia.organization.application.StaffContractLifecycleService;
 import com.optimize.elykia.organization.application.StaffDirectoryService;
+import com.optimize.elykia.organization.domain.CommercialAccountAssignment;
+import com.optimize.elykia.organization.domain.StaffContract;
 import com.optimize.elykia.organization.domain.StaffMember;
 import com.optimize.elykia.organization.domain.StaffPaymentMode;
+import com.optimize.elykia.organization.infrastructure.persistence.CommercialAccountAssignmentRepository;
+import com.optimize.elykia.payroll.domain.PayrollLoanStatus;
 import com.optimize.elykia.payroll.domain.StaffExitSettlement;
 import com.optimize.elykia.payroll.domain.StaffExitSettlementStatus;
+import com.optimize.elykia.payroll.infrastructure.persistence.PayrollStaffLoanRepository;
 import com.optimize.elykia.payroll.infrastructure.persistence.StaffExitSettlementRepository;
+import com.optimize.elykia.sale.domain.DebtDocument;
+import com.optimize.elykia.sale.domain.DebtStatus;
+import com.optimize.elykia.sale.domain.DebtType;
+import com.optimize.elykia.sale.infrastructure.persistence.DebtDocumentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,18 +39,31 @@ import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.EnumSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class StaffExitSettlementService {
 
+    private static final EnumSet<DebtStatus> OPEN_DEBTS =
+            EnumSet.of(DebtStatus.OPEN, DebtStatus.PARTIALLY_SETTLED);
+
     private final StaffExitSettlementRepository settlementRepository;
     private final StaffDirectoryService staffDirectoryService;
     private final UserService userService;
     private final PayrollTreasuryGateway treasuryGateway;
     private final Clock clock;
+    private final StaffContractLifecycleService contractLifecycle;
+    private final PayrollStaffLoanRepository loanRepository;
+    private final UserRepository userRepository;
+    private final CommercialAccountAssignmentRepository assignmentRepository;
+    private final CommercialStockFacade commercialStockFacade;
+    private final CashGapRepository cashGapRepository;
+    private final DebtDocumentRepository debtDocumentRepository;
 
     public List<StaffExitSettlement> list(Long agencyId) {
         Long scopedAgency = staffDirectoryService.resolveAgencyScope(agencyId);
@@ -106,6 +136,7 @@ public class StaffExitSettlementService {
         if (s.getStatus() != StaffExitSettlementStatus.DRAFT) {
             throw new CustomValidationException("Seul un brouillon peut être validé.");
         }
+        executeChecklist(s);
         if (!s.isChecklistComplete()) {
             throw new CustomValidationException(
                     "Les 6 points de la checklist de sortie doivent être vérifiés avant validation.");
@@ -137,6 +168,97 @@ public class StaffExitSettlementService {
         s.setPaidBy(actor);
         s.setPaidAt(LocalDateTime.now(clock));
         return settlementRepository.save(s);
+    }
+
+    private void executeChecklist(StaffExitSettlement settlement) {
+        StaffMember member = staffDirectoryService.getById(settlement.getStaffMemberId());
+        StaffContract contract = staffDirectoryService.getActiveContract(member.getId());
+        if (contract != null) {
+            contractLifecycle.terminate(contract.getId(), settlement.getExitDate(), settlement.getExitReason());
+        }
+        settlement.setChkContractTerminated(staffDirectoryService.getActiveContract(member.getId()) == null);
+
+        if (member.getUserId() != null) {
+            userService.setActive(member.getUserId(), false);
+            User user = userRepository.findById(member.getUserId())
+                    .orElseThrow(() -> new CustomValidationException("Compte applicatif introuvable."));
+            boolean revoked = user.getUserAccount() == null || !Boolean.TRUE.equals(user.getUserAccount().getActive());
+            if (!revoked) {
+                throw new CustomValidationException("Le compte applicatif n'a pas pu être révoqué.");
+            }
+        }
+        settlement.setChkAccountRevoked(true);
+
+        Set<String> usernames = commercialUsernames(member);
+        int remainingStock = 0;
+        for (String username : usernames) {
+            remainingStock += positivePositions(username, StockActivityType.CREDIT);
+            remainingStock += positivePositions(username, StockActivityType.TONTINE);
+        }
+        if (remainingStock > 0) {
+            throw new CustomValidationException(
+                    "Le stock commercial n'est pas rendu (" + remainingStock + " unité(s) encore en position).");
+        }
+        settlement.setChkStockReturned(true);
+
+        if (settlement.getAgencyId() != null) {
+            for (String username : usernames) {
+                for (CashGap gap : cashGapRepository
+                        .findByAgencyIdAndCommercialUsernameOrderByBusinessDateDesc(settlement.getAgencyId(), username)) {
+                    if (gap.getStatus() == CashGapStatus.OPEN) {
+                        throw new CustomValidationException(
+                                "Un écart de caisse du " + gap.getBusinessDate() + " n'est pas tranché.");
+                    }
+                }
+            }
+        }
+        settlement.setChkCashGapsCleared(true);
+
+        for (String username : usernames) {
+            List<DebtDocument> surplus = debtDocumentRepository.findOpenByHolderAndType(
+                    username, DebtType.CASH_SURPLUS, OPEN_DEBTS);
+            if (!surplus.isEmpty()) {
+                throw new CustomValidationException(
+                        "Un avoir de caisse reste ouvert pour " + username + ".");
+            }
+        }
+        settlement.setChkCreditBalanceRefunded(true);
+
+        if (!loanRepository.findByStaffMemberIdAndStatusOrderByIdDesc(member.getId(), PayrollLoanStatus.ACTIVE).isEmpty()) {
+            throw new CustomValidationException("Des prêts restent ouverts : la sortie ne peut pas être validée.");
+        }
+        for (String username : usernames) {
+            for (DebtType type : List.of(DebtType.CASH_SHORTAGE, DebtType.MERCHANDISE, DebtType.INVENTORY_SHORTAGE)) {
+                if (!debtDocumentRepository.findOpenByHolderAndType(username, type, OPEN_DEBTS).isEmpty()) {
+                    throw new CustomValidationException(
+                            "Une dette reste ouverte pour " + username + ".");
+                }
+            }
+        }
+        settlement.setChkLoansAndDebtsSettled(true);
+        settlementRepository.save(settlement);
+    }
+
+    private int positivePositions(String username, StockActivityType activityType) {
+        int total = 0;
+        for (CommercialStockPositionView position : commercialStockFacade.getPositions(username, activityType, true)) {
+            total += Math.max(position.quantityOnHand(), 0);
+        }
+        return total;
+    }
+
+    private Set<String> commercialUsernames(StaffMember member) {
+        Set<String> names = new LinkedHashSet<>();
+        if (member.getUserId() != null) {
+            userRepository.findById(member.getUserId()).map(User::getUsername).ifPresent(names::add);
+        }
+        if (member.getPromoterId() != null) {
+            for (CommercialAccountAssignment assignment : assignmentRepository
+                    .findByPromoterIdAndState(member.getPromoterId(), State.ENABLED)) {
+                userRepository.findById(assignment.getUserId()).map(User::getUsername).ifPresent(names::add);
+            }
+        }
+        return names;
     }
 
     private BigDecimal computeNet(StaffExitSettlement s) {
