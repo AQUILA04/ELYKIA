@@ -806,7 +806,8 @@ public class MobileSyncHydratorService {
             Map<Long, List<Map<String, Object>>> itemsByDel = new LinkedHashMap<>();
             jdbc.sql("""
                     SELECT tdi.id, tdi.sync_uid, tdi.delivery_id, tdi.article_id, a.sync_uid AS article_uid,
-                           tdi.quantity, tdi.unit_price, tdi.total_price, tdi.substituted_from_article_id
+                           tdi.quantity, tdi.unit_price, tdi.total_price, tdi.substituted_from_article_id,
+                           tdi.sale_pack_mode, tdi.pack_count, tdi.units_per_pack, tdi.pack_label
                     FROM public.tontine_delivery_item tdi
                     LEFT JOIN public.articles a ON a.id = tdi.article_id
                     WHERE tdi.delivery_id = ANY(:delIds)
@@ -823,6 +824,10 @@ public class MobileSyncHydratorService {
                         item.put("unitPrice", rs.getDouble("unit_price"));
                         item.put("totalPrice", rs.getDouble("total_price"));
                         item.put("substitutedFromArticleId", rs.getObject("substituted_from_article_id"));
+                        item.put("salePackMode", rs.getString("sale_pack_mode"));
+                        item.put("packCount", rs.getObject("pack_count"));
+                        item.put("unitsPerPack", rs.getObject("units_per_pack"));
+                        item.put("packLabel", rs.getString("pack_label"));
                         itemsByDel.computeIfAbsent(rs.getLong("delivery_id"), k -> new ArrayList<>()).add(item);
                         return item;
                     }).list();

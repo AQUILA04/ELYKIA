@@ -102,3 +102,19 @@ function defaultLineId(): string {
   globalThis.crypto.getRandomValues(bytes);
   return `tdi-new-${Date.now()}-${Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')}`;
 }
+
+/**
+ * Ligne envoyée au serveur. Le conditionnement fait partie de la ligne : sans lui, un pack est
+ * retarifé à l’unité par le serveur.
+ */
+export function toPushDeliveryItem(item: any) {
+  return {
+    articleUid: item.articleId,
+    quantity: item.quantity,
+    unitPrice: item.unitPrice,
+    salePackMode: item.salePackMode ?? null,
+    packCount: item.packCount ?? null,
+    unitsPerPack: item.unitsPerPack ?? null,
+    substitutedFromArticleId: item.substitutedFromArticleId ?? null
+  };
+}

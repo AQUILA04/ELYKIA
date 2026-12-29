@@ -1,3 +1,4 @@
+import { toPushDeliveryItem } from '../utils/tontine-delivery-item-quantity.util';
 import { Injectable, Optional } from '@angular/core';
 import { TontineMemberRepository } from '../repositories/tontine-member.repository';
 import { TontineCollectionRepository } from '../repositories/tontine-collection.repository';
@@ -147,6 +148,9 @@ export class TontineWriteService {
             operationConsentCode: localCol.operationConsentCode,
             confirmedAmount: localCol.confirmedAmount,
             collectionDate: localCol.collectionDate,
+            cotisationDate: localCol.cotisationDate ?? null,
+            receivedOn: localCol.receivedOn ?? null,
+            operationDate: localCol.collectionDate,
             advanceToNextMonth: localCol.advanceToNextMonth ?? false
           }
         },
@@ -192,12 +196,7 @@ export class TontineWriteService {
               plannedDeliveryDate: localDelivery.plannedDeliveryDate,
               status: localDelivery.status,
               operationConsentCode: localDelivery.operationConsentCode,
-              items: params.items.map(i => ({
-                articleUid: i.articleId,
-                quantity: i.quantity,
-                unitPrice: i.unitPrice,
-                substitutedFromArticleId: i.substitutedFromArticleId ?? null
-              }))
+              items: params.items.map(toPushDeliveryItem)
             }
           },
           localResult: localDelivery,
@@ -627,12 +626,7 @@ export class TontineWriteService {
         operation: 'REPLACE_ITEMS',
         dependsOnUid: delivery.tontineMemberId,
         payload: {
-          items: kept.map(item => ({
-            articleUid: item.articleId,
-            quantity: item.quantity,
-            unitPrice: item.unitPrice,
-            substitutedFromArticleId: item.substitutedFromArticleId ?? null
-          })),
+          items: kept.map(toPushDeliveryItem),
           plannedDeliveryDate: planned?.plannedDeliveryDate ?? delivery.plannedDeliveryDate ?? null
         }
       },
@@ -663,12 +657,7 @@ export class TontineWriteService {
         operation: 'REPLACE_ITEMS',
         dependsOnUid: delivery.tontineMemberId,
         payload: {
-          items: items.map(item => ({
-            articleUid: item.articleId,
-            quantity: item.quantity,
-            unitPrice: item.unitPrice,
-            substitutedFromArticleId: item.substitutedFromArticleId ?? null
-          })),
+          items: items.map(toPushDeliveryItem),
           plannedDeliveryDate: delivery.plannedDeliveryDate ?? stored?.plannedDeliveryDate ?? null
         }
       },

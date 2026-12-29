@@ -324,7 +324,7 @@ Le module **Tontine** propose un espace unifié découpé en **15 écrans** acce
 | **Outils d'administration** (`/tontine/admin-tools`) | Double validation obligatoire (**Gestionnaire + Administrateur**, deux utilisateurs distincts) avec aperçu chiffré et motif pour les opérations lourdes. |
 
 ### Solder un membre sans livraison
-Lorsqu'un membre d'une session clôturée renonce à la marchandise (déménagement, motif motivé), un responsable habilité peut **Solder sans livraison** depuis la fiche membre :
+Lorsqu'un membre d'une session clôturée renonce à la marchandise (déménagement, motif motivé), un responsable habilité peut **Solder sans livraison** depuis la fiche membre. Sur le téléphone, il faut du réseau, et le membre comme ses cotisations doivent déjà être synchronisés :
 1. La part société acquise est retenue.
 2. Le solde disponible est crédité sur le **compte client**.
 3. Le membre passe à l'état **Soldé sans livraison**. Lorsque tous les membres d'une session sont livrés ou soldés sans livraison, la session passe automatiquement à l'état **Soldée**.

@@ -16,6 +16,17 @@ export interface TontineArticlePriceRow {
 export type TontinePriceGridRefresh = 'fresh' | 'cached';
 
 /**
+ * Prix d'un pack selon la grille tontine, même règle que le serveur (`TontinePriceGridService.reprice`) :
+ * le prix de pack de la grille pour ce conditionnement, sinon le prix unitaire multiplié par la taille du pack.
+ */
+export function tontineGridPackPrice(row: TontineArticlePriceRow, mode: string, unitsPerPack: number): number | null {
+  if (row.packMode === mode && Number(row.packPrice) > 0) {
+    return Number(row.packPrice);
+  }
+  return Number(row.unitPrice) > 0 ? Number(row.unitPrice) * (unitsPerPack > 0 ? unitsPerPack : 1) : null;
+}
+
+/**
  * Grille tontine de l'agence, distincte du prix crédit.
  * En ligne : relit `/api/v2/tontine/pricing` et met à jour SQLite.
  * Hors ligne : lit la dernière grille copiée. Sans copie locale, l'appelant doit afficher l'échec.
@@ -63,18 +74,9 @@ export class TontinePriceGridService {
     return null;
   }
 
-  async packPriceFor(articleId: string | number, packMode: string | undefined): Promise<number | null> {
-    const row = await this.findLocal(Number(articleId));
-    if (!row) {
-      return null;
-    }
-    if (packMode && row.packMode === packMode && Number(row.packPrice) > 0) {
-      return Number(row.packPrice);
-    }
-    if (Number(row.unitPrice) > 0 && row.unitsPerPack && row.unitsPerPack > 0 && packMode && packMode !== 'UNIT') {
-      return Number(row.unitPrice) * row.unitsPerPack;
-    }
-    return null;
+  async rowFor(articleId: string | number): Promise<TontineArticlePriceRow | null> {
+    const id = Number(articleId);
+    return Number.isFinite(id) ? this.findLocal(id) : null;
   }
 
   private asPriceRows(payload: unknown): TontineArticlePriceRow[] | null {

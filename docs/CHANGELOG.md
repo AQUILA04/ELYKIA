@@ -67,6 +67,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.57.70] — 2026-12-29
+
+### Fixed
+
+- Une collecte tontine saisie hors ligne sur le téléphone garde sa date de cotisation et sa date de réception à la synchronisation, y compris quand elle vient d’un envoi qui ne portait que la date de saisie.
+- La synchro v2 conserve le conditionnement (unité, gros, demi-gros, lot) des lignes de commande tontine, à l’envoi comme au retour.
+
 ## Backend — [2.57.15] — 2026-12-29
 
 ### Fixed
@@ -413,6 +420,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
 
+## Frontend — [3.37.70] — 2026-12-29
+
+### Changed
+
+- Guide utilisateur régénéré (collecte hors ligne, prix des packs, solde sans livraison sur téléphone).
+
 ## Frontend — [3.37.15] — 2026-12-29
 
 ### Changed
@@ -598,6 +611,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
+
+## Mobile — [3.15.70] — 2026-12-29
+
+### Fixed
+
+- **Solder sans livraison** envoie l’identifiant serveur du membre ; l’action demande une synchronisation tant que le membre ou ses cotisations ne sont pas envoyés.
+- La collecte hors ligne transmet ses deux dates.
+- Le panier tontine affiche le prix des packs de la grille tontine, et la commande envoie le conditionnement : un pack n’est plus enregistré au prix à l’unité.
 
 ## Mobile — [3.15.8] — 2026-12-29
 
