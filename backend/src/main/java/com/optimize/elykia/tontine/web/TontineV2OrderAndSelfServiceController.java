@@ -209,18 +209,19 @@ public class TontineV2OrderAndSelfServiceController {
     public ResponseEntity<TontineMembershipRequest> submitMembershipRequest(
             @RequestBody @Valid SubmitMembershipRequest body) {
         return ResponseEntity.status(HttpStatus.CREATED).body(membershipRequestService.submit(
-                resolveSelfServiceClientId(body.clientId()), body.sessionId(), body.frequency(), body.proposedAmount(), body.notes()));
+                resolveSelfServiceClientId(body.clientId()), body.sessionId(), body.frequency(),
+                body.proposedAmount(), body.notes(), body.tontinePackId()));
     }
 
     @GetMapping("/membership-requests")
     @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.ADMIN + "')")
     @Operation(summary = "Lister les demandes d'adhésion issues de l'espace client")
-    public ResponseEntity<PageResponse<TontineMembershipRequest>> listMembershipRequests(
+    public ResponseEntity<PageResponse<TontineMembershipRequestService.MembershipRequestView>> listMembershipRequests(
             @RequestParam(required = false) TontineRequestStatus status,
             @RequestParam(required = false) Long sessionId,
             Pageable pageable) {
         Pageable safe = MEMBERSHIP_SORT.apply(pageable);
-        return ResponseEntity.ok(PageResponse.of(membershipRequestService.search(null, status, sessionId, safe)));
+        return ResponseEntity.ok(PageResponse.of(membershipRequestService.searchViews(null, status, sessionId, safe)));
     }
 
     @PostMapping("/membership-requests/{id}/decision")
@@ -353,7 +354,8 @@ public class TontineV2OrderAndSelfServiceController {
             @NotNull Long sessionId,
             TontineMemberFrequency frequency,
             @NotNull BigDecimal proposedAmount,
-            String notes) {}
+            String notes,
+            Long tontinePackId) {}
     public record MembershipDecisionRequest(
             boolean approve,
             String assignedCommercialUsername,

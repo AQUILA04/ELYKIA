@@ -116,11 +116,12 @@ export class DatabaseService {
     await this.ensureG1bColumns();
     await this.ensureL3Columns();
     await this.ensureG8Columns();
+    await this.ensureG10Tables();
 
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 56; // v56 : marqueur de renouvellement local (CH-05 A)
+    const targetVersion = 58; // v58 : grille tontine locale et file des demandes d'annulation (v57 réservé G4)
     const dbVersion = currentVersion.version ?? 2;
 
     console.log('=== DATABASE VERSION CHECK ===');
@@ -653,7 +654,8 @@ export class DatabaseService {
             advanceToNextMonth BOOLEAN DEFAULT 0,
             cotisationDate TEXT,
             receivedOn TEXT,
-            deliveryClientReference TEXT
+            deliveryClientReference TEXT,
+            cancelRequestPending INTEGER DEFAULT 0
             -- IMPORTANT:
             -- Pas de contrainte FOREIGN KEY(tontineMemberId) ici pour éviter les erreurs
             -- lors du passage de l'ID membre de tontine local à l'ID serveur pendant la synchro.
@@ -1022,6 +1024,38 @@ export class DatabaseService {
         );
     `;
     await this.db?.execute(createTables + rmSqliteDdl() + syncV2SqliteDdl());
+    await this.ensureG10Tables();
+  }
+
+  private async ensureG10Tables(): Promise<void> {
+    await this.db?.execute(`
+      CREATE TABLE IF NOT EXISTS tontine_article_prices (
+        articleId INTEGER PRIMARY KEY,
+        agencyId INTEGER,
+        unitPrice REAL NOT NULL,
+        packMode TEXT,
+        packPrice REAL,
+        unitsPerPack INTEGER
+      );
+      CREATE TABLE IF NOT EXISTS tontine_collection_cancel_requests (
+        id TEXT PRIMARY KEY,
+        collectionId TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        commercialUsername TEXT,
+        status TEXT NOT NULL DEFAULT 'PENDING',
+        isSync INTEGER DEFAULT 0,
+        createdAt TEXT
+      );
+    `);
+    await this.addColumnIfMissing('tontine_collections', 'cancelRequestPending', 'INTEGER DEFAULT 0');
+  }
+
+  private async addColumnIfMissing(table: string, column: string, definition: string): Promise<void> {
+    const info = await this.db?.query(`PRAGMA table_info(${table})`);
+    const exists = (info?.values ?? []).some((row: { name?: string }) => row.name === column);
+    if (!exists) {
+      await this.db?.execute(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+    }
   }
 
   private async verifyTables(): Promise<void> {

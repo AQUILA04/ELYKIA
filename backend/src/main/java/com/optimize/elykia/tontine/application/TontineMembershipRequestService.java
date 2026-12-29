@@ -41,6 +41,7 @@ public class TontineMembershipRequestService {
     private final ClientService clientService;
     private final TontineService tontineService;
     private final UserService userService;
+    private final TontinePackRepository packRepository;
     private Clock clock = Clock.systemDefaultZone();
 
     @Autowired
@@ -53,7 +54,8 @@ public class TontineMembershipRequestService {
             TontineProjectedBalanceCalculator projectedBalanceCalculator,
             ClientService clientService,
             TontineService tontineService,
-            UserService userService) {
+            UserService userService,
+            TontinePackRepository packRepository) {
         this.requestRepository = requestRepository;
         this.sessionRepository = sessionRepository;
         this.memberRepository = memberRepository;
@@ -63,6 +65,7 @@ public class TontineMembershipRequestService {
         this.clientService = clientService;
         this.tontineService = tontineService;
         this.userService = userService;
+        this.packRepository = packRepository;
     }
 
     @Autowired(required = false)
@@ -93,9 +96,6 @@ public class TontineMembershipRequestService {
         if (clientId == null) {
             throw new CustomValidationException("Client obligatoire.");
         }
-        if (!TontineMoney.isPositive(proposedAmount)) {
-            throw new CustomValidationException("La mise proposée doit être strictement positive.");
-        }
         Client client = clientService.getById(clientId);
         client.requireActiveForNewOperation();
         TontineSession session = sessionRepository.findById(sessionId)
@@ -116,18 +116,42 @@ public class TontineMembershipRequestService {
             throw new CustomValidationException("Une demande d'adhésion est déjà en cours pour cette session.");
         }
 
+        BigDecimal stake = resolveRequestedStake(session, client, tontinePackId, proposedAmount);
+
         TontineMembershipRequest request = new TontineMembershipRequest();
         Long agencyId = session.getAgencyId() != null ? session.getAgencyId() : client.getAgencyId();
         request.setAgencyId(com.optimize.common.securities.security.agency.AgencyWriteAccess.requireAgency(agencyId));
         request.setClientId(client.getId());
         request.setTontineSessionId(session.getId());
         request.setFrequency(frequency != null ? frequency : TontineMemberFrequency.DAILY);
-        request.setProposedAmount(TontineMoney.of(proposedAmount));
+        request.setProposedAmount(stake);
         request.setNotes(StringUtils.hasText(notes) ? notes.trim() : null);
         request.setStatus(TontineRequestStatus.PENDING);
         request.setRequestedAt(LocalDateTime.now(clock));
         request.setTontinePackId(tontinePackId);
-        return requestRepository.save(request);
+        try {
+            return requestRepository.save(request);
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            String detail = ex.getMostSpecificCause() != null ? ex.getMostSpecificCause().getMessage() : ex.getMessage();
+            if (detail != null && detail.contains("uk_tontine_membership_req_pending")) {
+                throw new CustomValidationException("Une demande d'adhésion est déjà en cours pour cette session.");
+            }
+            throw ex;
+        }
+    }
+
+    public boolean hasPendingRequest(Long clientId, Long sessionId) {
+        return clientId != null && sessionId != null
+                && requestRepository.existsByClientIdAndTontineSessionIdAndStatus(
+                        clientId, sessionId, TontineRequestStatus.PENDING);
+    }
+
+    public java.util.Optional<TontineMembershipRequest> findPendingRequest(Long clientId, Long sessionId) {
+        if (clientId == null || sessionId == null) {
+            return java.util.Optional.empty();
+        }
+        return requestRepository.findFirstByClientIdAndTontineSessionIdAndStatusOrderByRequestedAtDesc(
+                clientId, sessionId, TontineRequestStatus.PENDING);
     }
 
     @Transactional
@@ -157,11 +181,16 @@ public class TontineMembershipRequestService {
                 clientService.update(client);
             }
 
+            BigDecimal stake = request.getProposedAmount();
+            if (request.getTontinePackId() != null) {
+                stake = requirePackStake(request.getTontineSessionId(), client, request.getTontinePackId(), stake);
+            }
+
             TontineMemberDto memberDto = new TontineMemberDto();
             memberDto.setClientId(request.getClientId());
             memberDto.setSessionId(request.getTontineSessionId());
             memberDto.setFrequency(request.getFrequency());
-            memberDto.setAmount(TontineMoney.toDouble(request.getProposedAmount()));
+            memberDto.setAmount(TontineMoney.toDouble(stake));
             memberDto.setNotes(request.getNotes());
             memberDto.setTontinePackId(request.getTontinePackId());
 
@@ -192,6 +221,104 @@ public class TontineMembershipRequestService {
             Pageable pageable) {
         Long effectiveAgency = agencyId != null ? agencyId : AgencyContext.getCurrentAgencyId();
         return requestRepository.search(effectiveAgency, status, sessionId, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<MembershipRequestView> searchViews(
+            Long agencyId,
+            TontineRequestStatus status,
+            Long sessionId,
+            Pageable pageable) {
+        return search(agencyId, status, sessionId, pageable).map(this::toView);
+    }
+
+    public MembershipRequestView toView(TontineMembershipRequest request) {
+        Client client = clientService.getById(request.getClientId());
+        String clientName = client != null ? client.getFullName() : null;
+        String packName = null;
+        if (request.getTontinePackId() != null) {
+            packName = packRepository.findById(request.getTontinePackId())
+                    .map(TontinePack::getName)
+                    .orElse(null);
+        }
+        return new MembershipRequestView(
+                request.getId(),
+                request.getAgencyId(),
+                request.getClientId(),
+                clientName,
+                request.getTontineSessionId(),
+                request.getFrequency() != null ? request.getFrequency().name() : null,
+                request.getProposedAmount(),
+                request.getNotes(),
+                request.getStatus() != null ? request.getStatus().name() : null,
+                request.getAssignedCommercialUsername(),
+                request.getCreatedMemberId(),
+                request.getRequestedAt(),
+                request.getDecidedBy(),
+                request.getDecidedAt(),
+                request.getDecisionNote(),
+                request.getTontinePackId(),
+                packName,
+                "CUSTOMER_SPACE",
+                TontineMoney.ZERO);
+    }
+
+    private BigDecimal resolveRequestedStake(
+            TontineSession session, Client client, Long tontinePackId, BigDecimal proposedAmount) {
+        if (tontinePackId == null) {
+            if (!TontineMoney.isPositive(proposedAmount)) {
+                throw new CustomValidationException("La mise proposée doit être strictement positive.");
+            }
+            return TontineMoney.of(proposedAmount);
+        }
+        return requirePackStake(session.getId(), client, tontinePackId, proposedAmount);
+    }
+
+    private BigDecimal requirePackStake(Long sessionId, Client client, Long packId, BigDecimal declaredStake) {
+        TontinePack pack = packRepository.findById(packId)
+                .orElseThrow(() -> new ResourceNotFoundException("Pack tontine introuvable."));
+        if (pack.getStatus() != TontinePackStatus.PUBLISHED) {
+            throw new CustomValidationException("Le pack « " + pack.getName() + " » n'est pas ouvert aux adhésions.");
+        }
+        if (!pack.getTontineSessionId().equals(sessionId)) {
+            throw new CustomValidationException("Ce pack appartient à une autre édition de tontine.");
+        }
+        Long agencyId = client.getAgencyId();
+        if (!pack.isAvailableForAgency(agencyId)) {
+            throw new CustomValidationException("Ce pack n'est pas disponible dans l'agence du client.");
+        }
+        BigDecimal packStake = TontineMoney.of(pack.getAssociatedDailyStake());
+        if (!TontineMoney.isPositive(packStake)) {
+            throw new CustomValidationException("La mise du pack « " + pack.getName() + " » n'est pas configurée.");
+        }
+        if (declaredStake != null && TontineMoney.of(declaredStake).compareTo(packStake) != 0) {
+            throw new CustomValidationException(
+                    "La mise du pack « " + pack.getName() + " » est de "
+                            + packStake.stripTrailingZeros().toPlainString() + " FCFA.");
+        }
+        return packStake;
+    }
+
+    public record MembershipRequestView(
+            Long id,
+            Long agencyId,
+            Long clientId,
+            String clientName,
+            Long tontineSessionId,
+            String frequency,
+            BigDecimal proposedAmount,
+            String notes,
+            String status,
+            String assignedCommercialUsername,
+            Long createdMemberId,
+            LocalDateTime requestedAt,
+            String decidedBy,
+            LocalDateTime decidedAt,
+            String decisionNote,
+            Long tontinePackId,
+            String packName,
+            String source,
+            BigDecimal membershipFeeAmount) {
     }
 
     @Transactional(readOnly = true)

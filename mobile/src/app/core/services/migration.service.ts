@@ -218,6 +218,12 @@ export class MigrationService {
       case 56:
         await this.migrateToV56(db);
         break;
+      case 57:
+        // Réservé à G4 (paie mobile).
+        break;
+      case 58:
+        await this.migrateToV58(db);
+        break;
       default:
         console.log(`No migration needed for version ${version}`);
     }
@@ -1357,6 +1363,31 @@ export class MigrationService {
     await this.addColumnIfNotExists(db, 'distribution_items', 'substitutedFromArticleId', 'INTEGER');
     await this.addColumnIfNotExists(db, 'tontine_delivery_items', 'substitutedFromArticleId', 'INTEGER');
     await this.log.log('Migration to v52 successful.');
+  }
+
+  private async migrateToV58(db: SQLiteDBConnection): Promise<void> {
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS tontine_article_prices (
+        articleId INTEGER PRIMARY KEY,
+        agencyId INTEGER,
+        unitPrice REAL NOT NULL,
+        packMode TEXT,
+        packPrice REAL,
+        unitsPerPack INTEGER
+      );
+    `);
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS tontine_collection_cancel_requests (
+        id TEXT PRIMARY KEY,
+        collectionId TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        commercialUsername TEXT,
+        status TEXT NOT NULL DEFAULT 'PENDING',
+        isSync INTEGER DEFAULT 0,
+        createdAt TEXT
+      );
+    `);
+    await this.addColumnIfNotExists(db, 'tontine_collections', 'cancelRequestPending', 'INTEGER DEFAULT 0');
   }
 
   private async migrateToV55(db: SQLiteDBConnection): Promise<void> {

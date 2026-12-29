@@ -420,5 +420,17 @@ test.describe('Layer 3 Mobile — Commercial Offline-First & Sync Contract @laye
       headers: { Authorization: `Bearer ${comAuth.token}` },
     });
     expect([401, 403]).toContain(forbiddenPayroll.status);
+
+    const pricing = await api('/api/v2/tontine/pricing', comAuth.token);
+    expect(pricing.ok, `tontine pricing: ${pricing.status} ${pricing.text}`).toBe(true);
+
+    const rejections = await api('/api/v2/tontine/sync-rejections?unresolvedOnly=true&size=5', comAuth.token);
+    expect(rejections.ok, `tontine sync rejections: ${rejections.status} ${rejections.text}`).toBe(true);
+
+    const settle = await api('/api/v2/tontine/members/1/settle-without-delivery', comAuth.token, {
+      method: 'POST',
+      body: JSON.stringify({ reason: 'tentative commercial' }),
+    });
+    expect([401, 403]).toContain(settle.status);
   });
 });

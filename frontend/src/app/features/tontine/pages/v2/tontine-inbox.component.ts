@@ -131,7 +131,10 @@ import {
                     <th>Demande</th>
                     <th>Client</th>
                     <th>Session</th>
+                    <th>Pack</th>
+                    <th>Source</th>
                     <th class="tontine-num">Mise proposée</th>
+                    <th class="tontine-num">Droit d'entrée</th>
                     <th>Commercial attribué</th>
                     <th>État</th>
                     <th>Décision</th>
@@ -141,9 +144,12 @@ import {
                   @for (req of memberships().content; track req.id) {
                     <tr>
                       <td class="tontine-mono">#{{ req.id }}</td>
-                      <td class="tontine-mono">Client #{{ req.clientId }}</td>
+                      <td>{{ req.clientName || ('Client #' + req.clientId) }}</td>
                       <td class="tontine-mono">Session #{{ req.tontineSessionId }}</td>
+                      <td>{{ req.packName || (req.tontinePackId ? ('Pack #' + req.tontinePackId) : 'Formule libre') }}</td>
+                      <td>{{ req.source === 'CUSTOMER_SPACE' ? 'Espace client' : (req.source || 'Espace client') }}</td>
                       <td class="tontine-num">{{ money(req.proposedAmount) }}</td>
+                      <td class="tontine-num">{{ req.membershipFeeAmount ? money(req.membershipFeeAmount) : 'Adhésion gratuite' }}</td>
                       <td>
                         @if (req.status === 'PENDING') {
                           <input
@@ -156,7 +162,7 @@ import {
                           <span class="tontine-mono">{{ req.assignedCommercialUsername || '—' }}</span>
                         }
                       </td>
-                      <td><ely-pill [tone]="req.status === 'PENDING' ? 'warn' : req.status === 'APPROVED' ? 'ok' : 'late'">{{ req.status }}</ely-pill></td>
+                      <td><ely-pill [tone]="req.status === 'PENDING' ? 'warn' : req.status === 'APPROVED' ? 'ok' : 'late'">{{ membershipStatusLabel(req.status) }}</ely-pill></td>
                       <td>
                         @if (req.status === 'PENDING') {
                           <div class="tontine-actions">
@@ -355,5 +361,12 @@ export class TontineInboxComponent implements OnInit {
 
   money(v: number): string {
     return fcfa(v);
+  }
+
+  membershipStatusLabel(status: string): string {
+    if (status === 'PENDING') return 'En attente';
+    if (status === 'APPROVED') return 'Acceptée';
+    if (status === 'REJECTED') return 'Refusée';
+    return status;
   }
 }

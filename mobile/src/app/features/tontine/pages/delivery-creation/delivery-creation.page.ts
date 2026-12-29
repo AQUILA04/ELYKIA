@@ -28,6 +28,7 @@ import { ArticleService } from 'src/app/core/services/article.service';
 import { ArticleRepository } from 'src/app/core/repositories/article.repository';
 import { overlayServerPrices, saleOffersFromArticle } from 'src/app/core/utils/article-sale-offers';
 import { TontineCalculationService } from 'src/app/core/services/tontine-calculation.service';
+import { TontinePriceGridService } from 'src/app/core/services/tontine-price-grid.service';
 
 import { TontineMember, TontineSession, TontineDelivery, TontineDeliveryItem, TontineStock, TontineDeliveryCreationMode, societyShareModeOf } from 'src/app/models/tontine.model';
 import { Article } from 'src/app/models/article.model';
@@ -180,7 +181,8 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
         private dailyConsentState: DailyConsentStateService,
         private feedback: FeedbackService,
         @Optional() private societyShareService?: TontineSocietyShareService,
-        @Optional() private logger?: LoggerService
+        @Optional() private logger?: LoggerService,
+        @Optional() private priceGrid?: TontinePriceGridService
     ) {
         this.stocks$ = this.store.select(selectPaginatedTontineStocks);
         this.catalogue$ = this.store.select(selectCatalogueArticles);
@@ -263,6 +265,11 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
     }
 
     async ngOnInit() {
+        try {
+            await this.priceGrid?.refreshFromServerIfOnline();
+        } catch (error) {
+            this.showError(error);
+        }
         this.memberId = this.route.snapshot.queryParamMap.get('memberId');
         this.flow('page commande/livraison : ouverture', { memberId: this.memberId });
 
@@ -293,6 +300,24 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
                     this.commercialUsername = user.username;
                     this.refreshArticleSource();
                 }
+            });
+
+        this.store.select(selectCatalogueArticles)
+            .pipe(takeUntil(this.destroy$))
+            .subscribe(articles => {
+                void this.hydrateGridPrices((articles || []).map(article => article.id));
+            });
+        this.store.select(selectPaginatedTontineStocks)
+            .pipe(takeUntil(this.destroy$))
+            .subscribe(stocks => {
+                void this.hydrateGridPrices((stocks || []).map(stock => stock.articleId)).then(() => {
+                    for (const stock of stocks || []) {
+                        const grid = this.gridUnitPrices.get(String(stock.articleId));
+                        if (grid && grid > 0) {
+                            stock.unitPrice = grid;
+                        }
+                    }
+                });
             });
 
         await this.loadMemberData();
@@ -628,7 +653,27 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
     }
 
     catalogueUnitPrice(article: Article): number {
-        return article.sellingPrice ?? article.creditSalePrice ?? 0;
+        const fallback = article.sellingPrice ?? article.creditSalePrice ?? 0;
+        const cached = this.gridUnitPrices?.get(String(article.id));
+        return cached && cached > 0 ? cached : fallback;
+    }
+
+    private gridUnitPrices = new Map<string, number>();
+
+    private async hydrateGridPrices(articleIds: Array<string | number | undefined>): Promise<void> {
+        if (!this.priceGrid) {
+            return;
+        }
+        for (const articleId of articleIds) {
+            if (articleId == null) {
+                continue;
+            }
+            const fallback = 0;
+            const price = await this.priceGrid.unitPriceFor(articleId, fallback);
+            if (price > 0) {
+                this.gridUnitPrices.set(String(articleId), price);
+            }
+        }
     }
 
     getQuantity(cartKey: string): number {

@@ -64,6 +64,7 @@ public class MobileSyncHydratorService {
             case TONTINE_COLLECTION -> loadTontineCollections(null, commercialUsername, afterId, fetchLimit, snapshotCursor);
             case TONTINE_DELIVERY -> loadTontineDeliveries(null, commercialUsername, afterId, fetchLimit, snapshotCursor);
             case TONTINE_AMOUNT_HISTORY -> loadTontineAmountHistory(null, commercialUsername, afterId, fetchLimit, snapshotCursor);
+            case TONTINE_COLLECTION_CANCEL_REQUEST -> List.of();
         };
 
         boolean hasMore = fetched.size() > limit;
@@ -99,6 +100,7 @@ public class MobileSyncHydratorService {
             case TONTINE_COLLECTION -> loadTontineCollections(uids, commercialUsername, 0L, uids.size(), 0L);
             case TONTINE_DELIVERY -> loadTontineDeliveries(uids, commercialUsername, 0L, uids.size(), 0L);
             case TONTINE_AMOUNT_HISTORY -> loadTontineAmountHistory(uids, commercialUsername, 0L, uids.size(), 0L);
+            case TONTINE_COLLECTION_CANCEL_REQUEST -> List.of();
         };
         if (seqByUid == null || seqByUid.isEmpty()) {
             return raw;

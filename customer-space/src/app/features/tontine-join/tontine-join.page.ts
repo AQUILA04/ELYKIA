@@ -118,7 +118,9 @@ export class TontineJoinPage implements ViewWillEnter {
         void this.router.navigate(['/tontines', this.session.memberId], { replaceUrl: true });
         return;
       }
-      if (!this.session.joinable) {
+      if (this.session.pendingMembershipRequest) {
+        this.error = 'Votre demande d’adhésion est déjà en attente de validation.';
+      } else if (!this.session.joinable) {
         this.error = 'Aucune session de tontine ouverte.';
       }
       const min = this.session.minDailyStake || 100;
@@ -159,9 +161,12 @@ export class TontineJoinPage implements ViewWillEnter {
     this.selectedPackId = pack ? pack.id : null;
     if (pack && pack.associatedDailyStake > 0) {
       this.stakeForm.patchValue({ dailyStake: pack.associatedDailyStake });
+      this.stakeForm.get('dailyStake')?.disable({ emitEvent: false });
       this.selectedShortcut = this.stakeShortcuts.includes(pack.associatedDailyStake)
         ? pack.associatedDailyStake
         : null;
+    } else {
+      this.stakeForm.get('dailyStake')?.enable({ emitEvent: false });
     }
   }
 
@@ -178,7 +183,7 @@ export class TontineJoinPage implements ViewWillEnter {
   }
 
   get dailyStake(): number {
-    return Number(this.stakeForm.value.dailyStake) || 0;
+    return Number(this.stakeForm.getRawValue().dailyStake) || 0;
   }
 
   /** Un mois tontine compte toujours 31 jours de mise. */

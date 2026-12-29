@@ -79,7 +79,11 @@ export class TontinesPage implements ViewWillEnter {
   }
 
   get showJoinHero(): boolean {
-    return !!this.session?.joinable && !this.session?.alreadyMember;
+    return !!this.session?.joinable && !this.session?.alreadyMember && !this.session?.pendingMembershipRequest;
+  }
+
+  get showPendingRequest(): boolean {
+    return !!this.session?.pendingMembershipRequest && !this.session?.alreadyMember;
   }
 
   get showMemberBanner(): boolean {

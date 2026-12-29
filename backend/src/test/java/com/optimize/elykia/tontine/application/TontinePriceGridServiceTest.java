@@ -76,4 +76,22 @@ class TontinePriceGridServiceTest {
         assertThat(withoutPack.getLineAmount()).isEqualTo(24000.0);
         assertThat(withoutPack.getLineMargin()).isEqualTo(6000.0);
     }
+
+    @Test
+    void listApplicablePricesPrefersAgencyThenCommonAndIgnoresOtherAgency() {
+        TontineArticlePrice common = price("1000", null, null);
+        common.setAgencyId(null);
+        TontineArticlePrice agency = price("1200", null, null);
+        agency.setAgencyId(2L);
+        TontineArticlePrice other = price("900", null, null);
+        other.setArticleId(8L);
+        other.setAgencyId(9L);
+        when(repository.findByActiveTrueOrderByArticleIdAsc()).thenReturn(java.util.List.of(common, agency, other));
+
+        var rows = new TontinePriceGridService(repository).listApplicablePrices(2L);
+
+        assertThat(rows).hasSize(1);
+        assertThat(rows.get(0).getUnitPrice()).isEqualByComparingTo("1200");
+        assertThat(rows.get(0).getAgencyId()).isEqualTo(2L);
+    }
 }

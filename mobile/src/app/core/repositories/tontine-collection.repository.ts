@@ -91,7 +91,7 @@ export class TontineCollectionRepository extends BaseRepository<TontineCollectio
                     'isLocal', 'isSync', 'syncDate', 'isDeliveryCollection', 'notes',
                     'operationConsentCode', 'confirmedAmount', 'societyShareAmount',
                     'contributionMonth', 'advanceToNextMonth',                     'cotisationDate', 'receivedOn', 'deliveryClientReference',
-                    'serverSeq', 'syncState'
+                    'cancelRequestPending', 'serverSeq', 'syncState'
                 ],
                 values: [
                     col.id, col.tontineMemberId, col.amount, col.collectionDate, col.commercialUsername,
@@ -102,6 +102,7 @@ export class TontineCollectionRepository extends BaseRepository<TontineCollectio
                     col.contributionMonth || toContributionMonth(null, col.collectionDate) || null,
                     toSqliteBool(col.advanceToNextMonth),
                     col.cotisationDate ?? null, col.receivedOn ?? null, col.deliveryClientReference ?? null,
+                    toSqliteBool(col.cancelRequestPending),
                     serverSeq, syncState
                 ],
                 forceAcceptServerAck: !isSynced

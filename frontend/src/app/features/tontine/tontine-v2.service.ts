@@ -187,6 +187,7 @@ export interface TontineMembershipRequestRow {
   id: number;
   agencyId: number | null;
   clientId: number;
+  clientName: string | null;
   tontineSessionId: number;
   frequency: string;
   proposedAmount: number;
@@ -198,6 +199,10 @@ export interface TontineMembershipRequestRow {
   decidedBy: string | null;
   decidedAt: string | null;
   decisionNote: string | null;
+  tontinePackId: number | null;
+  packName: string | null;
+  source: string | null;
+  membershipFeeAmount: number;
 }
 
 export interface TontineSyncRejectionRow {

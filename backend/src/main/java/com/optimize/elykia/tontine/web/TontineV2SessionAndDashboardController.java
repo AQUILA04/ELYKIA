@@ -57,6 +57,7 @@ public class TontineV2SessionAndDashboardController {
     private final TontineSettings settings;
     private final TontineAdminToolApprovalService adminToolApprovalService;
     private final TontineArticlePriceRepository articlePriceRepository;
+    private final TontinePriceGridService priceGridService;
     private final UserService userService;
     private final Clock clock;
 
@@ -176,7 +177,7 @@ public class TontineV2SessionAndDashboardController {
     @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.TONTINE_SETTINGS + "', '" + UserPermissionConstant.ADMIN + "')")
     @Operation(summary = "Lister la grille tarifaire spécifique tontine (distincte du crédit)")
     public ResponseEntity<List<TontineArticlePrice>> listPricing() {
-        return ResponseEntity.ok(articlePriceRepository.findByActiveTrueOrderByArticleIdAsc());
+        return ResponseEntity.ok(priceGridService.listApplicablePrices(AgencyContext.getCurrentAgencyId()));
     }
 
     @PostMapping("/pricing")

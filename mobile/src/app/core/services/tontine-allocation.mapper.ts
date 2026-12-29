@@ -74,6 +74,8 @@ export function mapApiCollectionToLocal(
     ),
     amount: collection.amount,
     collectionDate,
+    cotisationDate: collection.cotisationDate ?? collectionDate,
+    receivedOn: collection.receivedOn ?? collectionDate,
     commercialUsername: collection.commercialUsername || commercialUsername,
     isLocal: false,
     isSync: true,
@@ -104,6 +106,7 @@ export function mapCollectionRow(row: any): TontineCollection {
     isSync: fromSqliteBool(row.isSync),
     isDeliveryCollection: fromSqliteBool(row.isDeliveryCollection),
     advanceToNextMonth: fromSqliteBool(row.advanceToNextMonth),
+    cancelRequestPending: fromSqliteBool(row.cancelRequestPending),
     societyShareAmount: row.societyShareAmount ?? 0
   };
 }
