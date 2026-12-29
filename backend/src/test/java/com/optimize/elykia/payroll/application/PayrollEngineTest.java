@@ -773,7 +773,7 @@ class PayrollEngineTest {
         when(staffDirectoryService.resolveAgencyScope(1L)).thenReturn(1L);
         when(staffDirectoryService.search(1L, StaffStatus.ACTIVE, null, null)).thenReturn(List.of(m));
         when(staffDirectoryService.getActiveContract(1L)).thenReturn(c);
-        when(staffDirectoryService.getById(1L)).thenReturn(m);
+        lenient().when(staffDirectoryService.getById(1L)).thenReturn(m);
         when(dailyEarningRepository.findByStaffMemberIdAndBusinessDateLessThanEqualOrderByBusinessDateAsc(any(), any()))
                 .thenReturn(List.of());
         when(runRepository.save(any())).thenAnswer(inv -> {
