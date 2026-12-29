@@ -58,6 +58,9 @@ import { Directory } from '@capacitor/filesystem';
             <ion-label>
               <h3>{{ day.netVariable | number:'1.0-0' }} F</h3>
               <p>{{ day.businessDate }} · {{ day.status === 'FROZEN' ? 'Figé' : 'Provisoire' }}</p>
+              @if (day.pendingAmount) {
+                <p>dont {{ day.pendingAmount | number:'1.0-0' }} F en attente du versement à la caisse</p>
+              }
             </ion-label>
           </ion-item>
         }

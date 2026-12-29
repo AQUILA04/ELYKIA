@@ -3,12 +3,14 @@ package com.optimize.elykia.payroll.application;
 import com.optimize.common.entities.enums.State;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.repository.UserRepository;
+import com.optimize.elykia.finance.api.CashDepositCoveragePort;
 import com.optimize.elykia.organization.domain.CommercialAccountAssignment;
 import com.optimize.elykia.organization.domain.StaffMember;
 import com.optimize.elykia.organization.infrastructure.persistence.CommercialAccountAssignmentRepository;
 import com.optimize.elykia.organization.infrastructure.persistence.StaffMemberRepository;
 import com.optimize.elykia.payroll.domain.PayrollActivityType;
 import com.optimize.elykia.payroll.domain.PayrollDailyEarning;
+import com.optimize.elykia.payroll.domain.PayrollDailyEarningLine;
 import com.optimize.elykia.payroll.domain.PayrollEarningStatus;
 import com.optimize.elykia.payroll.infrastructure.persistence.PayrollDailyEarningRepository;
 import com.optimize.elykia.sale.api.PayrollSaleVolumeApi;
@@ -16,16 +18,20 @@ import com.optimize.elykia.tontine.api.PayrollTontineVolumeApi;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.EnumMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Recalcule le gain d'une journée à partir des ventes et des mises enregistrées.
@@ -43,8 +49,10 @@ public class DailyEarningsVolumeService {
     private final PayrollTontineVolumeApi tontineVolumes;
     private final DailyEarningsCalculator calculator;
     private final PayrollDailyEarningRepository dailyEarningRepository;
+    private final CashDepositCoveragePort depositCoverage;
 
-    @Transactional
+    /** Appelé après commit de l'opération source : il lui faut sa propre transaction pour écrire. */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public Optional<PayrollDailyEarning> recomputeForCollector(String commercialUsername, LocalDate businessDate) {
         if (!StringUtils.hasText(commercialUsername) || businessDate == null) {
             log.error("Gain du jour non recalculé : commercial ou date métier manquant (commercial={}, date={}).",
@@ -57,7 +65,28 @@ public class DailyEarningsVolumeService {
                     commercialUsername, businessDate);
             return Optional.empty();
         }
-        return Optional.of(recompute(staff.get(), businessDate, commercialUsername.trim()));
+        return Optional.ofNullable(recompute(staff.get(), businessDate, commercialUsername.trim()));
+    }
+
+    /**
+     * Après un versement ou son annulation : remet à jour la part en attente des gains du commercial,
+     * y compris sur les journées figées. Les montants gagnés ne changent pas.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void refreshPending(String commercialUsername, LocalDate from) {
+        Optional<StaffMember> staff = resolveStaff(commercialUsername, from);
+        if (staff.isEmpty()) {
+            return;
+        }
+        // Une journée d'encaissement peut être en avance sur la date de caisse : marge d'un mois.
+        for (PayrollDailyEarning earning : dailyEarningRepository
+                .findForPendingRefresh(staff.get().getId(), from.minusDays(31))) {
+            Set<String> usernames = usernamesOf(staff.get(), earning.getBusinessDate());
+            usernames.add(commercialUsername);
+            LocalDate day = earning.getBusinessDate();
+            applyPending(earning, saleVolumes.creditRecoveries(usernames, day),
+                    tontineVolumes.collections(usernames, day));
+        }
     }
 
     @Transactional
@@ -73,12 +102,6 @@ public class DailyEarningsVolumeService {
     private PayrollDailyEarning recompute(StaffMember member, LocalDate businessDate, String commercialUsername) {
         Optional<PayrollDailyEarning> existing = dailyEarningRepository
                 .findByStaffMemberIdAndBusinessDate(member.getId(), businessDate);
-        if (existing.isPresent() && existing.get().getStatus() == PayrollEarningStatus.FROZEN) {
-            log.error("Gain du {} déjà figé pour le collaborateur {} : le recalcul automatique ne le modifie pas.",
-                    businessDate, member.getId());
-            return existing.get();
-        }
-
         Set<String> usernames = usernamesOf(member, businessDate);
         if (StringUtils.hasText(commercialUsername)) {
             usernames.add(commercialUsername.trim());
@@ -102,13 +125,63 @@ public class DailyEarningsVolumeService {
         put(volumes, counts, PayrollActivityType.CREDIT_RECOVERY, recoveries.amount(), recoveries.operationCount());
         put(volumes, counts, PayrollActivityType.TONTINE_COLLECTION, stakes.amount(), stakes.operationCount());
 
-        return calculator.computeForDay(new DailyEarningsCalculator.ComputeDailyEarningCommand(
-                member.getId(),
-                businessDate,
-                commercialUsername,
-                "SOURCES-" + businessDate,
-                volumes,
-                counts));
+        DailyEarningsCalculator.ComputeDailyEarningCommand command =
+                new DailyEarningsCalculator.ComputeDailyEarningCommand(
+                        member.getId(),
+                        businessDate,
+                        commercialUsername,
+                        "SOURCES-" + businessDate,
+                        volumes,
+                        counts);
+        PayrollDailyEarning earning = existing.isPresent() && existing.get().getStatus() == PayrollEarningStatus.FROZEN
+                ? calculator.correctFrozenDay(existing.get(), command)
+                : calculator.computeForDay(command);
+        applyPending(earning, recoveries, stakes);
+        return earning;
+    }
+
+    /** RG-30 : la commission d'une mise n'est acquise qu'après son versement à la caisse. */
+    private void applyPending(PayrollDailyEarning earning,
+                              PayrollSaleVolumeApi.Volume recoveries, PayrollTontineVolumeApi.Volume stakes) {
+        if (earning == null || earning.getLines().isEmpty()) {
+            return;
+        }
+        Map<PayrollActivityType, BigDecimal> shares = new EnumMap<>(PayrollActivityType.class);
+        shares.put(PayrollActivityType.CREDIT_RECOVERY, undepositedShare(recoveries.pieces().stream()
+                .collect(Collectors.toMap(PayrollSaleVolumeApi.Piece::ledgerKey,
+                        PayrollSaleVolumeApi.Piece::amount, BigDecimal::add))));
+        shares.put(PayrollActivityType.TONTINE_COLLECTION, undepositedShare(stakes.pieces().stream()
+                .collect(Collectors.toMap(PayrollTontineVolumeApi.Piece::ledgerKey,
+                        PayrollTontineVolumeApi.Piece::amount, BigDecimal::add))));
+
+        earning.getLines().forEach(line -> line.setPendingAmount(BigDecimal.ZERO));
+        shares.forEach((type, share) -> {
+            List<PayrollDailyEarningLine> lines = earning.getLines().stream()
+                    .filter(line -> line.getActivityType() == type)
+                    .toList();
+            BigDecimal net = lines.stream().map(PayrollDailyEarningLine::getEarnedAmount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            if (net.signum() <= 0 || share.signum() <= 0) {
+                return;
+            }
+            // Le franc inférieur est acquis, le reste attend : on ne paie jamais en avance.
+            BigDecimal acquired = net.multiply(BigDecimal.ONE.subtract(share)).setScale(0, RoundingMode.DOWN);
+            lines.stream().filter(line -> line.getEarnedAmount().signum() > 0).findFirst()
+                    .ifPresent(line -> line.setPendingAmount(net.subtract(acquired)));
+        });
+        dailyEarningRepository.save(earning);
+    }
+
+    private BigDecimal undepositedShare(Map<String, BigDecimal> pieces) {
+        BigDecimal total = pieces.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (total.signum() <= 0) {
+            return BigDecimal.ZERO;
+        }
+        Map<String, BigDecimal> shares = depositCoverage.undepositedShares(pieces.keySet());
+        BigDecimal undeposited = pieces.entrySet().stream()
+                .map(piece -> piece.getValue().multiply(shares.getOrDefault(piece.getKey(), BigDecimal.ZERO)))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return undeposited.divide(total, 10, RoundingMode.HALF_UP);
     }
 
     Optional<StaffMember> resolveStaff(String commercialUsername, LocalDate businessDate) {

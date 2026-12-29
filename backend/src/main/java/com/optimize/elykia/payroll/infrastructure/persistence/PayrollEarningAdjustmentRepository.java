@@ -11,6 +11,6 @@ public interface PayrollEarningAdjustmentRepository extends JpaRepository<Payrol
     List<PayrollEarningAdjustment> findByStaffMemberIdAndTargetDateBetweenOrderByCreatedAtDesc(
             Long staffMemberId, LocalDate from, LocalDate to);
 
-    List<PayrollEarningAdjustment> findByStaffMemberIdAndAppliedInRunIdIsNullAndTargetDateBetween(
-            Long staffMemberId, LocalDate from, LocalDate to);
+    List<PayrollEarningAdjustment> findByStaffMemberIdAndAppliedInRunIdIsNullAndTargetDateLessThanEqual(
+            Long staffMemberId, LocalDate to);
 }

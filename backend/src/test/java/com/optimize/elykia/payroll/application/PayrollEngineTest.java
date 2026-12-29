@@ -294,6 +294,100 @@ class PayrollEngineTest {
         assertEquals(PayrollDisputeStatus.APPROVED, resolved.getStatus());
     }
 
+    // ─── V2-P1 : acquisition au versement et reprises ────────────────────────
+    @Test
+    void frozenDayKeepsItsLinesAndReceivesACorrectionOnce() {
+        StaffMember member = staffMember(1L, "EMP-001", "Jean Koffi");
+        PayrollRoleScale scale = new PayrollRoleScale();
+        scale.setStatus(PayrollScaleStatus.ACTIVE);
+        PayrollScaleRule rule = new PayrollScaleRule();
+        rule.setActivityType(PayrollActivityType.CREDIT_SALE);
+        rule.setCalcMode(PayrollCalcMode.PERCENTAGE);
+        rule.setRatePercent(new BigDecimal("2.0"));
+        rule.setMinThreshold(BigDecimal.ZERO);
+        scale.addRule(rule);
+        LocalDate day = LocalDate.of(2026, 6, 10);
+        when(staffDirectoryService.getById(1L)).thenReturn(member);
+        when(scaleRepository.findApplicableScales(any(), any(), any())).thenReturn(List.of(scale));
+        when(dailyEarningRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        PayrollDailyEarning frozen = new PayrollDailyEarning();
+        frozen.setStaffMemberId(1L);
+        frozen.setBusinessDate(day);
+        frozen.setStatus(PayrollEarningStatus.FROZEN);
+        frozen.setGrossVariable(new BigDecimal("2000"));
+        frozen.setNetVariable(new BigDecimal("2000"));
+        frozen.addLine(line(PayrollActivityType.CREDIT_SALE, "100000", "2000", "0", "2000"));
+
+        // La vente est annulée après paiement : aucune vente ne reste sur la journée
+        var cancelled = new DailyEarningsCalculator.ComputeDailyEarningCommand(
+                1L, day, "com01", "SOURCES-" + day, Map.of(), Map.of());
+        dailyEarningsCalculator.correctFrozenDay(frozen, cancelled);
+        dailyEarningsCalculator.correctFrozenDay(frozen, cancelled);
+
+        assertEquals(2, frozen.getLines().size());
+        assertEquals(0, new BigDecimal("2000").compareTo(frozen.getLines().get(0).getEarnedAmount()));
+        assertEquals(0, new BigDecimal("-2000").compareTo(frozen.getLines().get(1).getPayableAmount()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(frozen.getNetVariable()));
+    }
+
+    @Test
+    void reversalLargerThanThePayIsCarriedToTheNextMonth() {
+        StaffMember m = staffMember(1L, "EMP-001", "Jean Koffi");
+        StaffContract c = fullMonthContract(1000);
+        PayrollRun prepared = prepareRun(m, c);
+        PayrollDailyEarning may = new PayrollDailyEarning();
+        may.setStaffMemberId(1L);
+        may.setBusinessDate(LocalDate.of(2026, 5, 4));
+        may.setStatus(PayrollEarningStatus.FROZEN);
+        may.addLine(line(PayrollActivityType.CREDIT_SALE, "-100000", "-2000", "0", "0"));
+        when(dailyEarningRepository.findByStaffMemberIdAndBusinessDateLessThanEqualOrderByBusinessDateAsc(any(), any()))
+                .thenReturn(List.of(may));
+
+        PayrollPayslip slip = capturedSlipOf(prepared, m, c);
+        assertEquals(new BigDecimal("-2000.00"), slip.getVariableEarnings());
+        assertEquals(0, BigDecimal.ZERO.compareTo(slip.getGrossTotal()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(slip.getNetPayable()));
+
+        when(userService.getCurrentUser()).thenReturn(userWithUsername("admin1"));
+        when(payslipRepository.findByPayrollRunIdOrderByStaffFullNameAsc(prepared.getId())).thenReturn(List.of(slip));
+        runService.validate(prepared.getId());
+
+        verify(deductionRepository).save(argThat(d -> "2026-07".equals(d.getPayrollMonth())
+                && d.getAmount().compareTo(new BigDecimal("1000")) == 0));
+        assertEquals(0, new BigDecimal("-2000").compareTo(may.getLines().get(0).getPaidAmount()));
+    }
+
+    @Test
+    void pendingCommissionIsPaidOnlyOnceAcquired() {
+        StaffMember m = staffMember(1L, "EMP-001", "Jean Koffi");
+        StaffContract c = fullMonthContract(1000);
+        PayrollRun prepared = prepareRun(m, c);
+        PayrollDailyEarning may = new PayrollDailyEarning();
+        may.setStaffMemberId(1L);
+        may.setBusinessDate(LocalDate.of(2026, 5, 4));
+        may.setStatus(PayrollEarningStatus.FROZEN);
+        may.addLine(line(PayrollActivityType.TONTINE_COLLECTION, "10000", "100", "100", "0"));
+        when(dailyEarningRepository.findByStaffMemberIdAndBusinessDateLessThanEqualOrderByBusinessDateAsc(any(), any()))
+                .thenReturn(List.of(may));
+
+        assertEquals(0, BigDecimal.ZERO.compareTo(capturedSlipOf(prepared, m, c).getVariableEarnings()));
+        may.getLines().get(0).setPendingAmount(BigDecimal.ZERO);
+        assertEquals(0, new BigDecimal("100").compareTo(may.getLines().get(0).getPayableAmount()));
+    }
+
+    private static com.optimize.elykia.payroll.domain.PayrollDailyEarningLine line(
+            PayrollActivityType type, String base, String earned, String pending, String paid) {
+        var line = new com.optimize.elykia.payroll.domain.PayrollDailyEarningLine();
+        line.setActivityType(type);
+        line.setBaseAmount(new BigDecimal(base));
+        line.setAppliedRate(new BigDecimal("2"));
+        line.setEarnedAmount(new BigDecimal(earned));
+        line.setPendingAmount(new BigDecimal(pending));
+        line.setPaidAmount(new BigDecimal(paid));
+        return line;
+    }
+
     // ─── PayrollDeductionService ─────────────────────────────────────────────
     @Test
     void advancesLoansAndDeductionsLifecycle() {
@@ -374,6 +468,8 @@ class PayrollEngineTest {
         PayrollDailyEarning earning = new PayrollDailyEarning();
         earning.setStaffMemberId(1L);
         earning.setNetVariable(new BigDecimal("20000"));
+        earning.addLine(line(PayrollActivityType.CREDIT_RECOVERY, "1000000", "20000", "0", "0"));
+        earning.setBusinessDate(LocalDate.of(2026, 6, 10));
         earning.setStatus(PayrollEarningStatus.PROVISIONAL);
 
         PayrollSalaryAdvance adv = new PayrollSalaryAdvance();
@@ -404,6 +500,8 @@ class PayrollEngineTest {
         when(runRepository.findByAgencyIdAndPayrollMonth(1L, "2026-06")).thenReturn(Optional.empty());
         when(staffDirectoryService.search(1L, StaffStatus.ACTIVE, null, null)).thenReturn(List.of(m));
         when(staffDirectoryService.getActiveContract(1L)).thenReturn(c);
+        when(dailyEarningRepository.findByStaffMemberIdAndBusinessDateLessThanEqualOrderByBusinessDateAsc(any(), any()))
+                .thenReturn(List.of(earning));
         when(dailyEarningRepository.findByStaffMemberIdAndBusinessDateBetweenOrderByBusinessDateAsc(any(), any(), any()))
                 .thenReturn(List.of(earning));
         when(staffDirectoryService.getById(1L)).thenReturn(m);
@@ -444,7 +542,7 @@ class PayrollEngineTest {
         // Different validator succeeds, freezes earnings, repays loan, settles debt
         when(userService.getCurrentUser()).thenReturn(userWithUsername("admin1"));
         when(payslipRepository.findByPayrollRunIdOrderByStaffFullNameAsc(50L)).thenReturn(List.of(capturedSlip[0]));
-        when(adjustmentRepository.findByStaffMemberIdAndAppliedInRunIdIsNullAndTargetDateBetween(any(), any(), any()))
+        when(adjustmentRepository.findByStaffMemberIdAndAppliedInRunIdIsNullAndTargetDateLessThanEqual(any(), any()))
                 .thenReturn(List.of());
 
         PayrollRun validated = runService.validate(50L);
@@ -536,7 +634,7 @@ class PayrollEngineTest {
 
         when(userService.getCurrentUser()).thenReturn(userWithUsername("admin1"));
         when(payslipRepository.findByPayrollRunIdOrderByStaffFullNameAsc(prepared.getId())).thenReturn(List.of(slip));
-        when(adjustmentRepository.findByStaffMemberIdAndAppliedInRunIdIsNullAndTargetDateBetween(any(), any(), any()))
+        when(adjustmentRepository.findByStaffMemberIdAndAppliedInRunIdIsNullAndTargetDateLessThanEqual(any(), any()))
                 .thenReturn(List.of());
         runService.validate(prepared.getId());
 
@@ -560,8 +658,10 @@ class PayrollEngineTest {
         PayrollDailyEarning late = new PayrollDailyEarning();
         late.setStaffMemberId(1L);
         late.setNetVariable(new BigDecimal("7000"));
+        late.addLine(line(PayrollActivityType.CREDIT_RECOVERY, "350000", "7000", "0", "0"));
+        late.setBusinessDate(LocalDate.of(2026, 6, 12));
         late.setStatus(PayrollEarningStatus.PROVISIONAL);
-        when(dailyEarningRepository.findByStaffMemberIdAndBusinessDateBetweenOrderByBusinessDateAsc(any(), any(), any()))
+        when(dailyEarningRepository.findByStaffMemberIdAndBusinessDateLessThanEqualOrderByBusinessDateAsc(any(), any()))
                 .thenReturn(List.of(late));
         when(userService.getCurrentUser()).thenReturn(userWithUsername("admin1"));
         when(payslipRepository.findByPayrollRunIdOrderByStaffFullNameAsc(prepared.getId())).thenReturn(List.of(slip));
@@ -657,7 +757,7 @@ class PayrollEngineTest {
         when(staffDirectoryService.search(1L, StaffStatus.ACTIVE, null, null)).thenReturn(List.of(m));
         when(staffDirectoryService.getActiveContract(1L)).thenReturn(c);
         when(staffDirectoryService.getById(1L)).thenReturn(m);
-        when(dailyEarningRepository.findByStaffMemberIdAndBusinessDateBetweenOrderByBusinessDateAsc(any(), any(), any()))
+        when(dailyEarningRepository.findByStaffMemberIdAndBusinessDateLessThanEqualOrderByBusinessDateAsc(any(), any()))
                 .thenReturn(List.of());
         when(runRepository.save(any())).thenAnswer(inv -> {
             PayrollRun r = inv.getArgument(0);
@@ -678,7 +778,7 @@ class PayrollEngineTest {
         run.setPeriodEnd(LocalDate.of(2026, 6, 30));
         run.setStatus(PayrollRunStatus.PREPARED);
         run.setPreparedBy("manager1");
-        when(runRepository.lockById(50L)).thenReturn(Optional.of(run));
+        lenient().when(runRepository.lockById(50L)).thenReturn(Optional.of(run));
         return run;
     }
 

@@ -205,7 +205,8 @@ public class CommissionScaleService {
             BigDecimal rate = (override != null && override.getOverrideRate() != null)
                     ? override.getOverrideRate()
                     : rule.getRatePercent();
-            earned = safeBase.multiply(rate).divide(HUNDRED, 2, RoundingMode.HALF_UP);
+            // RG-31 : une commission au pourcentage est arrondie au franc inférieur.
+            earned = safeBase.multiply(rate).divide(HUNDRED, 0, RoundingMode.DOWN);
         }
         if (rule.getMaxCap() != null && earned.compareTo(rule.getMaxCap()) > 0) {
             earned = rule.getMaxCap();

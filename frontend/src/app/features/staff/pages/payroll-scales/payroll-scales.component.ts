@@ -35,6 +35,7 @@ import { StaffPayrollApiService } from '../../services/staff-payroll-api.service
             <label>Libellé * <input [(ngModel)]="name" name="name" required placeholder="Barème Commercial 2026" /></label>
             <label>Poste <input [(ngModel)]="jobRoleCode" name="jobRoleCode" required /></label>
             <label>Date d'effet <input type="date" [(ngModel)]="effectiveFrom" name="effectiveFrom" required /></label>
+            <label>Taux Vente à crédit validée (%) <input type="number" step="0.1" [(ngModel)]="salesRate" name="salesRate" /></label>
             <label>Taux Recouvrement (%) <input type="number" step="0.1" [(ngModel)]="recoveryRate" name="recoveryRate" /></label>
             <label>Taux Tontine (%) <input type="number" step="0.1" [(ngModel)]="tontineRate" name="tontineRate" /></label>
           </div>
@@ -84,6 +85,7 @@ import { StaffPayrollApiService } from '../../services/staff-payroll-api.service
       <div class="card">
         <h2>Simulateur rapide</h2>
         <div class="grid">
+          <label>Vente à crédit validée (FCFA) <input type="number" [(ngModel)]="simSales" name="simSales" /></label>
           <label>Recouvrement crédit (FCFA) <input type="number" [(ngModel)]="simRecovery" name="simRecovery" /></label>
           <label>Collecte tontine (FCFA) <input type="number" [(ngModel)]="simTontine" name="simTontine" /></label>
         </div>
@@ -128,9 +130,11 @@ export class PayrollScalesComponent implements OnInit {
   name = '';
   jobRoleCode = 'COMMERCIAL';
   effectiveFrom = new Date().toISOString().slice(0, 10);
+  salesRate = 0;
   recoveryRate = 2.5;
   tontineRate = 1.5;
 
+  simSales = 0;
   simRecovery = 500000;
   simTontine = 300000;
 
@@ -153,6 +157,9 @@ export class PayrollScalesComponent implements OnInit {
         jobRoleCode: this.jobRoleCode.trim(),
         effectiveFrom: this.effectiveFrom,
         rules: [
+          ...(Number(this.salesRate) > 0
+            ? [{ activityType: 'CREDIT_SALE' as const, calcMode: 'PERCENTAGE' as const, ratePercent: Number(this.salesRate), flatAmount: 0, minThreshold: 0 }]
+            : []),
           { activityType: 'CREDIT_RECOVERY', calcMode: 'PERCENTAGE', ratePercent: Number(this.recoveryRate), flatAmount: 0, minThreshold: 0 },
           { activityType: 'TONTINE_COLLECTION', calcMode: 'PERCENTAGE', ratePercent: Number(this.tontineRate), flatAmount: 0, minThreshold: 0 },
         ],
@@ -182,6 +189,7 @@ export class PayrollScalesComponent implements OnInit {
       .simulateScale({
         scaleId: scale.id,
         volumes: {
+          CREDIT_SALE: Number(this.simSales) || 0,
           CREDIT_RECOVERY: Number(this.simRecovery) || 0,
           TONTINE_COLLECTION: Number(this.simTontine) || 0,
         },
