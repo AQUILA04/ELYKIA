@@ -8,6 +8,7 @@ Arrêt au **2026-12-29** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Travail en cours
 
+- **V2-C3 — base crédit / comptant (Backend `2.57.31`, Flyway `V151`)** : `pack_offer` en brouillon seulement, répartition par opération (`/api/v2/stock/pack-offers/allocation`), bilan packs filtrable. Aucun écran.
 - **V2-C2 — offres d’édition (Backend `2.57.30`, Frontend `3.37.30`, Flyway `V150`)** : une offre tontine se crée depuis le catalogue (composition reprise), mise proposée `ceil(prix/300)` à la centaine, fenêtre d’adhésion, reprise d’édition. `createPack`/`duplicatePack` dépréciés. Plan : `.cursor/plans/plan_v2_personnel_packs.plan.md`.
 - **V2-P2 — commission du chef de recouvrement (2026-12-29, Backend `2.57.18`, Frontend `3.37.18`, V147)** : les encaissements `recovery_manager_operation` comptent pour le chef, `RM_LATE_RECOVERY` sur crédit échu (sinon taux ordinaire), un taux par activité. Pas de table `payroll_commission_source` : les lignes sont recalculées à partir des pièces.
 - **V2-P1 — commissions acquises au versement (2026-12-29, Backend `2.57.17`, Frontend `3.37.17`, Mobile `3.15.9` SQLite v61, V146)** : part « en attente » par ligne, payée une fois acquise ; correction des journées figées ; le recalcul après commit a sa propre transaction. Ne pas saisir d’ajustement manuel pour une annulation. V2-P2 (chef de recouvrement, V147) suit.

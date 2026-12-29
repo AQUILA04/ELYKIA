@@ -227,9 +227,12 @@ public class TontineV2PackController {
     @GetMapping("/dashboard")
     @PreAuthorize(VIEW)
     public ResponseEntity<Response> dashboard(
-            @RequestParam(required = false) Long sessionId, Authentication auth) {
+            @RequestParam(required = false) Long sessionId,
+            @RequestParam(required = false) com.optimize.elykia.inventory.domain.PackOperation operation,
+            Authentication auth) {
         return ResponseEntity.ok(ResponseUtil.successResponse(
-                trackingService.buildDashboard(sessionId, AgencyContext.getCurrentAgencyId(), canSeeFinancials(auth))));
+                trackingService.buildDashboard(
+                        sessionId, AgencyContext.getCurrentAgencyId(), canSeeFinancials(auth), operation)));
     }
 
     @GetMapping("/members/{memberId}/handover-preview")
