@@ -300,5 +300,26 @@ test.describe('Layer 2 — Tontine Sessions, Packs (RG-37), 2-Date Collections &
 
       await invariants.tontine.assertUnchanged(before, { sessionId: annualSessionId, memberId, clientId });
     });
+
+    test('lists membership requests with pack, customer source and zero entry fee', async ({ page }) => {
+      const adminAuth = await signInAs('admin');
+      const listRes = await rawApi<{ content: Array<{ source?: string; membershipFeeAmount?: number }> }>(
+        '/api/v2/tontine/membership-requests?page=0&size=5',
+        { token: adminAuth.token },
+      );
+      expect(listRes.ok, `membership-requests failed: ${listRes.status} ${listRes.text}`).toBe(true);
+      const rows = unwrapList<{ source?: string; membershipFeeAmount?: number }>(listRes.data);
+      for (const row of rows) {
+        expect(row.source).toBe('CUSTOMER_SPACE');
+        expect(Number(row.membershipFeeAmount ?? 0)).toBe(0);
+      }
+
+      const base = new BasePage(page);
+      await base.navigateTo('/tontine/inbox');
+      await page.getByRole('tab', { name: "Demandes d'adhésion" }).click().catch(async () => {
+        await page.getByText("Demandes d'adhésion").click();
+      });
+      await expect(page.locator('body')).toContainText(/Demandes d'adhésion|Aucune demande d'adhésion/);
+    });
   });
 });

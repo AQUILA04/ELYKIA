@@ -226,6 +226,9 @@ export interface CustomerTontineSession {
   joinable: boolean;
   alreadyMember: boolean;
   memberId?: string;
+  pendingMembershipRequest?: boolean;
+  pendingRequestId?: string | null;
+  membershipFeeAmount?: number;
   minDailyStake: number;
   sessionMonthCount?: number;
   remainingSessionMonths?: number;

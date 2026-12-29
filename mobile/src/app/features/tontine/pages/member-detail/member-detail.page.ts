@@ -65,6 +65,11 @@ import { isNetworkError } from 'src/app/core/utils/user-error-message.util';
 import { TontineOrderEditOutcomeService } from '../order-edit/tontine-order-edit-outcome.service';
 import { ClientVerificationParamsService } from 'src/app/core/services/client-verification-params.service';
 import { MobileTontineOverdueCreditGuardService } from 'src/app/core/services/tontine-overdue-credit-guard.service';
+import { SyncEngineService } from 'src/app/core/sync-v2/sync-engine.service';
+import { requireSyncEngine } from 'src/app/core/sync-v2/require-sync-engine';
+import { DatabaseService } from 'src/app/core/services/database.service';
+import { AuthService } from 'src/app/core/services/auth.service';
+import { generateUuidV7 } from 'src/app/core/sync-v2/uid.util';
 
 interface DeliveryItemWithArticle extends TontineDeliveryItem {
     articleName?: string;
@@ -135,7 +140,10 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         @Optional() private societyShareService?: TontineSocietyShareService,
         @Optional() private logger?: LoggerService,
         private clientVerificationParams?: ClientVerificationParamsService,
-        private overdueCreditGuard?: MobileTontineOverdueCreditGuardService
+        private overdueCreditGuard?: MobileTontineOverdueCreditGuardService,
+        @Optional() private syncEngine?: SyncEngineService,
+        @Optional() private databaseService?: DatabaseService,
+        @Optional() private authService?: AuthService
     ) { }
 
     /** Trace du parcours dans le journal de l'application (`grep TONTINE`). */
@@ -1023,6 +1031,13 @@ export class MemberDetailPage implements OnInit, OnDestroy {
                         void actionSheet.onDidDismiss().then(() => this.adjustSocietyShare());
                     }
                 }] : []),
+                ...(this.canSettleWithoutDelivery() ? [{
+                    text: 'Solder sans livraison',
+                    icon: 'wallet-outline',
+                    handler: () => {
+                        void actionSheet.onDidDismiss().then(() => this.settleWithoutDelivery());
+                    }
+                }] : []),
                 {
                     text: 'Modifier la membre',
                     icon: 'person-circle-outline',
@@ -1246,8 +1261,125 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         }
     }
 
+    canSettleWithoutDelivery(): boolean {
+        const status = String(this.vm.member?.deliveryStatus || '').toUpperCase();
+        if (status === 'DELIVERED' || status === 'SETTLED_NO_DELIVERY') {
+            return false;
+        }
+        const user = this.authService?.currentUser;
+        const profil = String(user?.profil || '').toUpperCase();
+        const roles = user?.roles ?? [];
+        return profil === 'GESTIONNAIRE' || profil === 'ADMIN' || profil === 'SUPER_ADMIN'
+            || roles.includes('ROLE_TONTINE_SETTLE_MEMBER') || roles.includes('ROLE_ADMIN');
+    }
+
+    async requestCancelCollection(collection: TontineCollection): Promise<void> {
+        if (!collection.isSync) {
+            await this.deleteLocalCollection(collection);
+            return;
+        }
+        const reason = await this.promptRequiredReason(
+            'Demander l\'annulation',
+            'Indiquez le motif. L\'administrateur décidera ensuite.',
+            'Envoyer',
+            'Un motif est obligatoire pour demander l\'annulation.'
+        );
+        if (!reason) {
+            return;
+        }
+        try {
+            const engine = requireSyncEngine(this.syncEngine);
+            const requestId = generateUuidV7();
+            await this.databaseService?.execute(
+                `INSERT INTO tontine_collection_cancel_requests (id, collectionId, reason, commercialUsername, status, isSync, createdAt)
+                 VALUES (?, ?, ?, ?, 'PENDING', 0, ?)`,
+                [requestId, collection.id, reason, this.commercialUsername, new Date().toISOString()]
+            );
+            await this.databaseService?.execute(
+                `UPDATE tontine_collections SET cancelRequestPending = 1 WHERE id = ?`,
+                [collection.id]
+            );
+            await engine.enqueueAfterLocalWrite({
+                mutation: {
+                    commercialUsername: this.commercialUsername || '',
+                    aggregateType: 'TONTINE_COLLECTION_CANCEL_REQUEST',
+                    aggregateUid: requestId,
+                    operation: 'CREATE',
+                    dependsOnUid: collection.id,
+                    payload: {
+                        collectionUid: collection.id,
+                        reason
+                    }
+                },
+                localResult: { id: requestId }
+            });
+            await this.feedback.success('Demande d\'annulation enregistrée.');
+            await this.loadMemberData();
+        } catch (error) {
+            await this.showError(error);
+        }
+    }
+
+    async settleWithoutDelivery(): Promise<void> {
+        if (!this.canSettleWithoutDelivery() || !this.vm.member) {
+            return;
+        }
+        const reason = await this.promptRequiredReason(
+            'Solder sans livraison',
+            'Le solde disponible sera crédité au compte client. Indiquez le motif.',
+            'Solder',
+            'Un motif est obligatoire pour solder sans livraison.'
+        );
+        if (!reason) {
+            return;
+        }
+        try {
+            await firstValueFrom(this.http.post(
+                `${environment.apiUrl}/api/v2/tontine/members/${this.vm.member.id}/settle-without-delivery`,
+                { reason }
+            ));
+            await this.databaseService?.execute(
+                `UPDATE tontine_members SET deliveryStatus = 'SETTLED_NO_DELIVERY' WHERE id = ?`,
+                [this.vm.member.id]
+            );
+            this.vm.member.deliveryStatus = 'SETTLED_NO_DELIVERY';
+            await this.feedback.success('Membre soldé sans livraison.');
+            await this.loadMemberData();
+        } catch (error) {
+            await this.showError(error);
+        }
+    }
+
     goBack() {
         this.navCtrl.back();
+    }
+
+    private async promptRequiredReason(
+        header: string,
+        message: string,
+        confirmText: string,
+        missingReasonMessage: string
+    ): Promise<string | null> {
+        const alert = await this.alertCtrl.create({
+            header,
+            message,
+            inputs: [{ name: 'reason', type: 'textarea', placeholder: 'Motif obligatoire' }],
+            buttons: [
+                { text: 'Retour', role: 'cancel' },
+                { text: confirmText, role: 'confirm' }
+            ]
+        });
+        await alert.present();
+        const result = await alert.onDidDismiss();
+        if (result.role !== 'confirm') {
+            return null;
+        }
+        const reason = String(result.data?.values?.reason || '').trim();
+        if (!reason) {
+            await this.showError(missingReasonMessage);
+            return null;
+        }
+        return reason;
     }
 
     private async showError(message: unknown) {

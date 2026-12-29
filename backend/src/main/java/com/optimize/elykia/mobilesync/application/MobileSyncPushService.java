@@ -126,6 +126,7 @@ public class MobileSyncPushService {
     private final TontineService tontineService;
     private final TontineDeliveryService tontineDeliveryService;
     private final TontineSocietyShareAdjustmentService societyShareAdjustmentService;
+    private final com.optimize.elykia.tontine.application.TontineCollectionCancelRequestService cancelRequestService;
     private final RmMobileSyncPushHandler rmPushHandler;
 
     public MobileSyncPushService(
@@ -149,6 +150,7 @@ public class MobileSyncPushService {
             TontineService tontineService,
             TontineDeliveryService tontineDeliveryService,
             TontineSocietyShareAdjustmentService societyShareAdjustmentService,
+            com.optimize.elykia.tontine.application.TontineCollectionCancelRequestService cancelRequestService,
             RmMobileSyncPushHandler rmPushHandler
     ) {
         this.requiresNewTx = new TransactionTemplate(transactionManager);
@@ -172,6 +174,7 @@ public class MobileSyncPushService {
         this.tontineService = tontineService;
         this.tontineDeliveryService = tontineDeliveryService;
         this.societyShareAdjustmentService = societyShareAdjustmentService;
+        this.cancelRequestService = cancelRequestService;
         this.rmPushHandler = rmPushHandler;
     }
 
@@ -316,6 +319,7 @@ public class MobileSyncPushService {
             case RELIQUAT -> handleReliquat(item, op, payload, commercialUsername, agencyId);
             case TONTINE_MEMBER -> handleTontineMember(item, op, payload, syncConsentCode, commercialUsername, agencyId);
             case TONTINE_COLLECTION -> handleTontineCollection(item, op, payload, syncConsentCode, commercialUsername, agencyId);
+            case TONTINE_COLLECTION_CANCEL_REQUEST -> handleTontineCollectionCancelRequest(item, op, payload, commercialUsername, agencyId);
             case TONTINE_DELIVERY -> handleTontineDelivery(item, op, payload, syncConsentCode, commercialUsername, agencyId);
             default -> throw new CustomValidationException("Opération push non supportée pour " + entityType);
         };
@@ -969,6 +973,23 @@ public class MobileSyncPushService {
         long seq = uidResolver.bindSyncUid(SyncEntityType.TONTINE_COLLECTION, created.id(), item.aggregateUid());
         SyncRecord canonical = hydratorService.hydrateSingle(SyncEntityType.TONTINE_COLLECTION, item.aggregateUid(), seq, commercialUsername, agencyId);
         return MutationResult.applied(item.mutationId(), item.aggregateUid(), created.id(), seq, canonical, List.of(), List.of());
+    }
+
+    private MutationResult handleTontineCollectionCancelRequest(
+            MutationItem item, String op, Map<String, Object> payload,
+            String commercialUsername, Long agencyId
+    ) {
+        if (!"CREATE".equals(op)) {
+            throw new CustomValidationException("Opération demande d'annulation non supportée : " + op);
+        }
+        UUID collectionUid = requireUuid(payload, "collectionUid");
+        Long collectionId = requireServerId(
+                SyncEntityType.TONTINE_COLLECTION, collectionUid, "Collecte tontine introuvable");
+        var created = cancelRequestService.requestCancellation(
+                collectionId, str(payload, "reason"), str(payload, "attachmentUrl"));
+        entityManager.flush();
+        return MutationResult.applied(
+                item.mutationId(), item.aggregateUid(), created.getId(), 0L, null, List.of(), List.of());
     }
 
     @SuppressWarnings("unchecked")

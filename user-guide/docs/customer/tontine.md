@@ -25,7 +25,7 @@ Lorsque une session est ouverte et que vous n’y êtes pas encore inscrit :
 
 ### Choisir votre mise journalière
 
-1. Choisissez un montant suggéré (**100**, **200**, **500** ou **1 000** FCFA) ou saisissez un montant libre (minimum **100 FCFA**).
+1. En formule libre, choisissez un montant suggéré (**100**, **200**, **500** ou **1 000** FCFA) ou saisissez un montant libre (minimum **100 FCFA**). Si vous avez choisi un lot, la mise du lot s’affiche et ne se modifie pas.
 2. Consultez le rappel du montant mensuel (calculé sur **31 jours** par mois).
 3. L’estimation jusqu’à la fin de session compte les mois restants réels (par exemple **11 mois** pour une session du 1er janvier au 30 novembre).
 4. Le texte sous la mise rappelle que le premier versement se fait après acceptation de la demande.
@@ -40,7 +40,8 @@ Lorsque une session est ouverte et que vous n’y êtes pas encore inscrit :
 
 1. L’écran confirme que la demande est en attente, avec la mise choisie.
 2. Appuyez sur **Voir mes tontines** ou sur **Accueil**.
-3. Quand la demande est acceptée, la session apparaît dans **Tontine** et vous pouvez déclarer vos cotisations.
+3. Tant que l’agence n’a pas accepté, **Tontine** affiche **Demande d’adhésion en attente**. Aucune cotisation n’est proposée.
+4. Quand la demande est acceptée, la session apparaît dans **Tontine** et vous pouvez déclarer vos cotisations.
 
 <!-- CAPTURE À INSÉRER : Écran de bienvenue après inscription. -->
 

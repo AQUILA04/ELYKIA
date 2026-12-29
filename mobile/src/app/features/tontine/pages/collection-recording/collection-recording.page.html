@@ -90,8 +90,14 @@
       </ion-card>
 
       <p class="elyk-quarter-title">Date de cotisation</p>
-      <div class="elyk-card date-display">
+      <div class="elyk-card date-display" data-testid="e2e-tontine-cotisation-date">
         <ion-icon name="today-outline"></ion-icon>
+        <span>{{ formatDate(currentDate) }}</span>
+      </div>
+
+      <p class="elyk-quarter-title">Date de réception</p>
+      <div class="elyk-card date-display" data-testid="e2e-tontine-received-date">
+        <ion-icon name="calendar-outline"></ion-icon>
         <span>{{ formatDate(currentDate) }}</span>
       </div>
 

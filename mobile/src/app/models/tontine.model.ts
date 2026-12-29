@@ -30,7 +30,7 @@ export interface TontineMember {
     clientId: string;
     commercialUsername: string;
     totalContribution: number;
-    deliveryStatus: 'PENDING' | 'VALIDATED' | 'DELIVERED';
+    deliveryStatus: 'PENDING' | 'VALIDATED' | 'DELIVERED' | 'SETTLED_NO_DELIVERY' | string;
     registrationDate: string;
     isLocal: boolean;
     isSync: boolean;
@@ -73,6 +73,8 @@ export interface TontineCollection {
     tontineMemberId: string;
     amount: number;
     collectionDate: string;
+    cotisationDate?: string | null;
+    receivedOn?: string | null;
     commercialUsername?: string;
     isLocal: boolean;
     isSync: boolean;
@@ -89,6 +91,7 @@ export interface TontineCollection {
     societyShareAmount?: number;
     contributionMonth?: string;
     advanceToNextMonth?: boolean;
+    cancelRequestPending?: boolean;
 }
 
 export interface TontineCollectionView extends TontineCollection {

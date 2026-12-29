@@ -40,6 +40,29 @@ public class TontinePriceGridService {
         return repository.findFirstByArticleIdAndAgencyIdIsNullAndActiveTrueOrderByUpdatedAtDesc(articleId);
     }
 
+    /**
+     * Grille applicable à l'agence : prix d'agence s'il existe, sinon prix commun.
+     * Une ligne d'une autre agence n'est jamais renvoyée.
+     */
+    public java.util.List<TontineArticlePrice> listApplicablePrices(Long agencyId) {
+        java.util.Map<Long, TontineArticlePrice> byArticle = new java.util.LinkedHashMap<>();
+        for (TontineArticlePrice price : repository.findByActiveTrueOrderByArticleIdAsc()) {
+            if (price.getArticleId() == null) {
+                continue;
+            }
+            boolean agencyMatch = agencyId != null && agencyId.equals(price.getAgencyId());
+            boolean global = price.getAgencyId() == null;
+            if (!agencyMatch && !global) {
+                continue;
+            }
+            TontineArticlePrice current = byArticle.get(price.getArticleId());
+            if (current == null || (agencyMatch && current.getAgencyId() == null)) {
+                byArticle.put(price.getArticleId(), price);
+            }
+        }
+        return java.util.List.copyOf(byArticle.values());
+    }
+
     /** Applique la grille au devis ; sans prix tontine actif pour l'article, le devis est rendu tel quel. */
     public SaleLineQuote apply(SaleLineQuote quote, Long articleId, Long agencyId) {
         if (quote == null) {

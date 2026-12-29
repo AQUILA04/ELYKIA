@@ -247,8 +247,9 @@ Dans la liste de tontine, touchez le nom d'une membre pour ouvrir son carnet :
   * **Commande** ou **Validée** : une commande est enregistrée pour elle. La carte **Livraison** de la fiche liste ses articles et le total.
   * **Livré** : ses articles lui ont été remis.
   * **À livrer** : la session est clôturée et elle attend sa remise de fin d'année, sans commande enregistrée pour l'instant. Utilisez **Livraison Fin d'Année** dans le menu ⋮.
-* **L'historique des cotisations** : la liste numérotée de tous ses versements passés.
+* **L'historique des cotisations** : la liste numérotée de tous ses versements passés. Chaque ligne montre la **date de cotisation** et la **date de réception**.
 * **Droit à l'erreur** : si vous venez d'enregistrer une cotisation par erreur avec le badge **Local**, touchez la petite corbeille rouge sur la ligne pour l'annuler aussitôt. Le total est recalculé sans aucune fausse note.
+* **Demander l'annulation** : pour une cotisation déjà synchronisée, touchez **Annuler**, indiquez le motif, puis envoyez. La demande part tout de suite ou à la prochaine synchronisation. L'administrateur décide ensuite. La ligne affiche **Annulation demandée**.
 * **Le menu d'options (trois petits points ⋮ en haut à droite)** :
   * **Cotiser** / **Enregistrer une cotisation** : pour enregistrer un versement pendant la session ouverte. Après la clôture, cette action n'apparaît plus sur la fiche.
   * **Voir le client** : pour voir la fiche générale de la cliente.
@@ -269,10 +270,11 @@ Dans la liste de tontine, touchez le nom d'une membre pour ouvrir son carnet :
 2. **Le montant habituel est déjà renseigné** :
    * Si la membre donne son montant habituel, vous n'avez rien à modifier.
    * Si elle donne le double ou une avance, vous pouvez changer le montant au clavier.
-3. **Validez l'argent reçu** :
+3. **Vérifiez les deux dates** : l'écran affiche la **date de cotisation** et la **date de réception**. Pour une cotisation du jour, les deux dates sont celles du jour.
+4. **Validez l'argent reçu** :
    * Touchez le bouton **Confirmer la cotisation**.
    * Une boîte de confirmation vous rappelle le montant : touchez **Oui, encaisser**.
-4. **Imprimez le reçu de cotisation** :
+5. **Imprimez le reçu de cotisation** :
    * Le reçu officiel s'affiche avec le nom de la membre, la somme du jour et le **Total cotisé à ce jour**.
    * Touchez le bouton bleu **Imprimer** pour donner son ticket papier à la membre.
 
@@ -298,6 +300,7 @@ Pendant la campagne, la membre peut déjà choisir ses articles. La remise en ma
    * **Pendant la session ouverte** : l'écran s'ouvre sur le **Catalogue général**. Vous pouvez aussi passer sur **Mon stock tontine** pour commander ce que vous avez déjà en main : la commande ne sort rien de votre stock.
    * **Après la clôture** : l'écran s'ouvre sur **Mon stock tontine**. La **Livraison directe** ne se fait qu'à partir de votre stock, puisque la remise le décompte. Une **Commande** peut venir du stock ou du **Catalogue général**.
    * Dans **Mon stock tontine**, chaque article indique **Disponible**, puis **Réservé** (quantité déjà commandée par vos autres membres pas encore livrés) et **Libre** (ce qui reste après ces commandes). Ces chiffres sont indicatifs : ils ne bloquent rien. **Libre : 0** en orange signale qu'il faudra une nouvelle demande de stock pour servir tout le monde.
+   * Les prix affichés sont ceux de la grille tontine de l’agence. Si cette grille n’est pas disponible, un message l’indique et l’article ne s’ajoute pas au panier.
    * Touchez **+** pour ajouter les articles. Si l'article a plusieurs offres (unité, gros, demi-gros ou une offre libre), choisissez-la dans la liste avant d'augmenter la quantité.
    * Pour revoir ce que vous avez choisi, touchez **Panier** en bas de l'écran : la liste affiche chaque article avec sa quantité et le total. Vous pouvez y ajouter ou retirer une unité, ou supprimer une ligne.
    * Le panier peut dépasser le solde déjà encaissé. Il ne peut pas dépasser le **plafond** : le **solde prévisionnel**, ou le **solde disponible** s'il est plus élevé (par exemple une membre qui a déjà cotisé 40 000 alors que l'estimation est de 39 000 peut commander jusqu'à 40 000). Au-delà, **Valider** reste indisponible : retirez ou diminuez des articles.
@@ -431,6 +434,7 @@ Sur l'écran d'accueil, l'icône de synchronisation en haut à droite affiche un
 ### D. Que faire en cas d'erreur de synchronisation ?
 Si une opération n'a pas pu partir (par exemple si un numéro de téléphone manquait sur une cliente ou si la cliente existait déjà) :
 * L'opération n'est jamais perdue : elle est placée dans la boîte **Erreurs de synchronisation** (accessible via **Plus > Erreurs de synchronisation**), et les opérations qui en dépendent (distribution, recouvrement, tontine) sont mises en attente (**En attente du parent**) jusqu'à sa résolution.
+* Les **rejets tontine** enregistrés par l'agence (collecte, commande ou remise refusée) s'affichent aussi sur cet écran, avec le message d'erreur. Corrigez la saisie puis renvoyez.
 * Touchez **« Réessayer »** après avoir corrigé la fiche parente, ou touchez **« Rattacher au client existant »** lorsqu'une cliente créée hors ligne existe déjà à l'agence afin de relier automatiquement toutes ses opérations enfants à sa fiche existante.
 * Si la cliente a déjà un compte à l'agence, le téléphone reprend ce compte (numéro et solde) et affiche un message qui le précise. Le compte local en double n'est pas créé une seconde fois. Si ce compte n'était pas encore actif, il le devient.
 

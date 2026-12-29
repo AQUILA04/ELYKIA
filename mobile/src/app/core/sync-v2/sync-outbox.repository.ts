@@ -251,7 +251,7 @@ export class SyncOutboxRepository {
       `SELECT COUNT(*) AS total FROM sync_outbox
        WHERE commercialUsername = ?
          AND status IN ('PENDING', 'FAILED_RETRYABLE')
-         AND aggregateType IN ('DISTRIBUTION', 'RECOVERY', 'ORDER', 'TONTINE_MEMBER', 'TONTINE_COLLECTION', 'TONTINE_DELIVERY')`,
+         AND aggregateType IN ('DISTRIBUTION', 'RECOVERY', 'ORDER', 'TONTINE_MEMBER', 'TONTINE_COLLECTION', 'TONTINE_COLLECTION_CANCEL_REQUEST', 'TONTINE_DELIVERY')`,
       [commercialUsername]
     );
     return Number(res?.values?.[0]?.total ?? 0) > 0;

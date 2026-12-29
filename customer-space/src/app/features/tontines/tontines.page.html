@@ -53,6 +53,17 @@
     </div>
 
     <ng-container *ngIf="!isLoading && !hasError">
+      <article
+        class="session-card elyk-animate"
+        *ngIf="showPendingRequest"
+        data-testid="e2e-tontine-pending-request">
+        <div class="session-card__head">
+          <h2>Demande d’adhésion en attente</h2>
+          <span class="elyk-chip">En attente</span>
+        </div>
+        <p>L’agence examine votre demande. Aucune cotisation n’est possible avant l’acceptation.</p>
+      </article>
+
       <!-- Session rejoignable -->
       <article
         class="session-card elyk-animate"

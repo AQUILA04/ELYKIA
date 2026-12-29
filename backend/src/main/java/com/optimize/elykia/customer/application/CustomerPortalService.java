@@ -336,11 +336,14 @@ public class CustomerPortalService {
                 .findByTontineSession_IdAndClient_IdAndState(
                         session.getId(), client.getId(), com.optimize.common.entities.enums.State.ENABLED);
         boolean alreadyMember = memberOpt.isPresent();
+        var pending = membershipRequestService.findPendingRequest(client.getId(), session.getId());
+        boolean pendingRequest = pending.isPresent();
         LocalDate today = LocalDate.now(clock);
         boolean joinable = session.getStatus() == TontineSessionStatus.ACTIVE
                 && session.getEndDate() != null
                 && !today.isAfter(session.getEndDate())
-                && !alreadyMember;
+                && !alreadyMember
+                && !pendingRequest;
 
         return CustomerTontineSessionDto.builder()
                 .available(true)
@@ -354,6 +357,9 @@ public class CustomerPortalService {
                 .joinable(joinable)
                 .alreadyMember(alreadyMember)
                 .memberId(alreadyMember ? String.valueOf(memberOpt.get().getId()) : null)
+                .pendingMembershipRequest(pendingRequest)
+                .pendingRequestId(pending.map(r -> String.valueOf(r.getId())).orElse(null))
+                .membershipFeeAmount(0d)
                 .minDailyStake(TONTINE_MIN_DAILY_STAKE)
                 .sessionMonthCount(customerTontineProgressService.sessionMonthCount(session))
                 .remainingSessionMonths(customerTontineProgressService.remainingSessionMonths(session))
@@ -402,7 +408,10 @@ public class CustomerPortalService {
                 .requestId(String.valueOf(membershipRequest.getId()))
                 .requestStatus(membershipRequest.getStatus().name())
                 .sessionYear(sessionView.getYear())
-                .dailyStake(request.getDailyStake())
+                .dailyStake(membershipRequest.getProposedAmount() != null
+                        ? membershipRequest.getProposedAmount().doubleValue()
+                        : request.getDailyStake())
+                .membershipFeeAmount(0d)
                 .build();
     }
 

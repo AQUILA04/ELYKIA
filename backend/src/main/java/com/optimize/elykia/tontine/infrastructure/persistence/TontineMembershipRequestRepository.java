@@ -15,6 +15,9 @@ public interface TontineMembershipRequestRepository extends JpaRepository<Tontin
     boolean existsByClientIdAndTontineSessionIdAndStatus(
             Long clientId, Long tontineSessionId, TontineRequestStatus status);
 
+    java.util.Optional<TontineMembershipRequest> findFirstByClientIdAndTontineSessionIdAndStatusOrderByRequestedAtDesc(
+            Long clientId, Long tontineSessionId, TontineRequestStatus status);
+
     List<TontineMembershipRequest> findByClientIdOrderByRequestedAtDesc(Long clientId);
 
     long countByAgencyIdAndStatus(Long agencyId, TontineRequestStatus status);

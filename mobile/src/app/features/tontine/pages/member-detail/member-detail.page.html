@@ -265,8 +265,10 @@
           <div *ngFor="let collection of vm.collections; let i = index" class="collection-item">
             <div class="collection-number">{{ i + 1 }}</div>
             <div class="collection-info">
-              <span class="collection-date">{{ formatDate(collection.collectionDate) }}</span>
+              <span class="collection-date">Cotisation {{ formatDate(collection.cotisationDate || collection.collectionDate) }}</span>
+              <span class="collection-date">Réception {{ formatDate(collection.receivedOn || collection.collectionDate) }}</span>
               <span class="collection-amount elyk-amount elyk-amount--green">{{ formatCurrency(collection.amount) }}</span>
+              <span class="elyk-badge" *ngIf="collection.cancelRequestPending">Annulation demandée</span>
             </div>
             <div class="status-indicator">
               <span class="elyk-badge elyk-badge--local" *ngIf="!collection.isSync">Local</span>
@@ -280,6 +282,16 @@
               (click)="deleteLocalCollection(collection)"
               aria-label="Supprimer la cotisation locale">
               <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+            </ion-button>
+            <ion-button
+              *ngIf="collection.isSync && !collection.cancelRequestPending"
+              fill="clear"
+              color="danger"
+              size="small"
+              (click)="requestCancelCollection(collection)"
+              aria-label="Demander l'annulation de la cotisation"
+              data-testid="e2e-tontine-cancel-request">
+              Annuler
             </ion-button>
           </div>
         </div>

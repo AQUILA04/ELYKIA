@@ -52,6 +52,7 @@ describe('DeliveryCreationPage article source and reservation', () => {
       (instance as any).cartDetails = new Map();
       (instance as any).offerSelection = new Map();
       (instance as any).vm = { projectedBudget: 100000, usedBudget: 0, remainingBudget: 0, selectedCount: 0 };
+      (instance as any).gridUnitPrices = new Map([['7', 200]]);
       instance.offersByArticle = new Map([
         ['7', [
           { mode: 'UNIT', label: 'Unité', unitsPerPack: 1, salePrice: 200 },

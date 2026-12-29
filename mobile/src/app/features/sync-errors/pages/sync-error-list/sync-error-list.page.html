@@ -38,6 +38,20 @@
     </div>
   </div>
 
+  <div class="error-list" *ngIf="tontineRejections.length > 0" data-testid="e2e-tontine-sync-rejections">
+    <div class="error-row elyk-client-card" *ngFor="let rejection of tontineRejections">
+      <div class="error-icon-wrap">
+        <ion-icon name="alert-circle-outline" color="danger"></ion-icon>
+      </div>
+      <div class="error-info">
+        <h2>Rejet tontine · {{ rejection.itemType }}</h2>
+        <p class="error-meta" *ngIf="rejection.mobileReference">Référence {{ rejection.mobileReference }}</p>
+        <p class="error-message">{{ rejection.errorMessage }}</p>
+      </div>
+    </div>
+  </div>
+  <p class="error-message" *ngIf="tontineRejectionsError">{{ tontineRejectionsError }}</p>
+
   <!-- Mutations bloquées / refusées dans sync_outbox (Sync Engine v2) -->
   <div class="error-list" *ngIf="outboxErrors.length > 0" data-testid="sync-v2-outbox-errors-section">
     <div class="error-row elyk-client-card" *ngFor="let item of outboxErrors">

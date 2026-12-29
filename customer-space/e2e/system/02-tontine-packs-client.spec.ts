@@ -36,6 +36,34 @@ test.describe('Layer 3 Customer-Space — Tontine Sessions, Packs & Client Isola
       headers: { Authorization: `Bearer ${token}` },
     });
     expect(payOptsRes.ok, `collection-options failed: ${payOptsRes.status}`).toBe(true);
+
+    const sessionRes = await fetch(`${API_URL}/api/customer/tontine/session/current`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(sessionRes.ok, `customer tontine session failed: ${sessionRes.status}`).toBe(true);
+    const sessionBody = await sessionRes.json();
+    const session = sessionBody?.data ?? sessionBody;
+    expect(session.societyShare, 'customer session must not expose societyShare').toBeUndefined();
+    if (session.joinable) {
+      const joinRes = await fetch(`${API_URL}/api/customer/tontine/join`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dailyStake: 100, sessionId: session.id ? Number(session.id) : undefined }),
+      });
+      expect([200, 201], `join failed: ${joinRes.status} ${await joinRes.clone().text()}`).toContain(joinRes.status);
+      const joinBody = await joinRes.json();
+      const join = joinBody?.data ?? joinBody;
+      expect(join.memberId ?? null).toBeNull();
+      expect(join.requestStatus).toBe('PENDING');
+      expect(Number(join.membershipFeeAmount ?? 0)).toBe(0);
+
+      const again = await fetch(`${API_URL}/api/customer/tontine/join`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dailyStake: 100, sessionId: session.id ? Number(session.id) : undefined }),
+      });
+      expect(again.status).toBeGreaterThanOrEqual(400);
+    }
   });
 
   test('enforces strict isolation: customer JWT cannot access admin backoffice endpoints', async () => {

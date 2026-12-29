@@ -24,7 +24,9 @@ public enum SyncEntityType {
     TONTINE_MEMBER("tontine_member", "id", Scope.COMMERCIAL),
     TONTINE_COLLECTION("tontine_collection", "id", Scope.COMMERCIAL),
     TONTINE_DELIVERY("tontine_delivery", "id", Scope.COMMERCIAL),
-    TONTINE_AMOUNT_HISTORY("tontine_member_amount_history", "id", Scope.COMMERCIAL);
+    TONTINE_AMOUNT_HISTORY("tontine_member_amount_history", "id", Scope.COMMERCIAL),
+    /** Push seulement : demande d'annulation d'une collecte déjà synchronisée. */
+    TONTINE_COLLECTION_CANCEL_REQUEST("tontine_collection_cancel_request", "id", Scope.COMMERCIAL);
 
     public enum Scope {
         GLOBAL,

@@ -28,6 +28,7 @@ import { ArticleService } from 'src/app/core/services/article.service';
 import { ArticleRepository } from 'src/app/core/repositories/article.repository';
 import { overlayServerPrices, saleOffersFromArticle } from 'src/app/core/utils/article-sale-offers';
 import { TontineCalculationService } from 'src/app/core/services/tontine-calculation.service';
+import { TontinePriceGridService } from 'src/app/core/services/tontine-price-grid.service';
 
 import { TontineMember, TontineSession, TontineDelivery, TontineDeliveryItem, TontineStock, TontineDeliveryCreationMode, societyShareModeOf } from 'src/app/models/tontine.model';
 import { Article } from 'src/app/models/article.model';
@@ -180,7 +181,8 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
         private dailyConsentState: DailyConsentStateService,
         private feedback: FeedbackService,
         @Optional() private societyShareService?: TontineSocietyShareService,
-        @Optional() private logger?: LoggerService
+        @Optional() private logger?: LoggerService,
+        @Optional() private priceGrid?: TontinePriceGridService
     ) {
         this.stocks$ = this.store.select(selectPaginatedTontineStocks);
         this.catalogue$ = this.store.select(selectCatalogueArticles);
@@ -262,6 +264,9 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
         tontineLogError(this.logger, step, error, details);
     }
 
+    priceGridNotice: string | null = null;
+    priceGridReady = false;
+
     async ngOnInit() {
         this.memberId = this.route.snapshot.queryParamMap.get('memberId');
         this.flow('page commande/livraison : ouverture', { memberId: this.memberId });
@@ -295,7 +300,19 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
                 }
             });
 
+        this.store.select(selectCatalogueArticles)
+            .pipe(takeUntil(this.destroy$))
+            .subscribe(articles => {
+                void this.hydrateGridPrices((articles || []).map(article => article.id));
+            });
+        this.store.select(selectPaginatedTontineStocks)
+            .pipe(takeUntil(this.destroy$))
+            .subscribe(stocks => {
+                void this.hydrateGridPrices((stocks || []).map(stock => stock.articleId));
+            });
+
         await this.loadMemberData();
+        await this.loadPriceGrid();
 
         if (this.commercialUsername && this.memberId) {
             const hasExistingDelivery = await this.checkExistingDelivery();
@@ -628,7 +645,69 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
     }
 
     catalogueUnitPrice(article: Article): number {
-        return article.sellingPrice ?? article.creditSalePrice ?? 0;
+        return this.gridUnitPrices.get(String(article.id)) ?? 0;
+    }
+
+    stockUnitPrice(stock: TontineStock): number {
+        return this.gridUnitPrices.get(String(stock.articleId)) ?? 0;
+    }
+
+    private gridUnitPrices = new Map<string, number>();
+
+    private async loadPriceGrid(): Promise<void> {
+        if (!this.priceGrid) {
+            this.priceGridReady = false;
+            this.priceGridNotice = 'La grille de prix tontine est indisponible.';
+            await this.showError(this.priceGridNotice);
+            return;
+        }
+        try {
+            const status = await this.priceGrid.refreshFromServerIfOnline();
+            const hasPrices = await this.priceGrid.hasLocalPrices();
+            this.priceGridReady = hasPrices;
+            if (!hasPrices) {
+                this.priceGridNotice = 'Aucun prix tontine n’est disponible pour cette agence.';
+                await this.showError(this.priceGridNotice);
+                return;
+            }
+            this.priceGridNotice = status === 'cached'
+                ? 'Prix tontine hors ligne : dernière grille enregistrée.'
+                : null;
+            await this.refreshDisplayedGridPrices();
+        } catch (error) {
+            this.priceGridReady = false;
+            this.priceGridNotice = 'La grille de prix tontine est indisponible. Reconnectez-vous pour la charger.';
+            this.flowError('grille de prix tontine : chargement impossible', error);
+            console.error('Tontine price grid refresh failed:', error);
+            await this.showError(this.priceGridNotice);
+        }
+    }
+
+    private async refreshDisplayedGridPrices(): Promise<void> {
+        const articles = await firstValueFrom(this.store.select(selectCatalogueArticles).pipe(take(1)));
+        const stocks = await firstValueFrom(this.store.select(selectPaginatedTontineStocks).pipe(take(1)));
+        await this.hydrateGridPrices((articles || []).map(article => article.id));
+        await this.hydrateGridPrices((stocks || []).map(stock => stock.articleId));
+    }
+
+    private async hydrateGridPrices(articleIds: Array<string | number | undefined>): Promise<void> {
+        if (!this.priceGrid) {
+            return;
+        }
+        for (const articleId of articleIds) {
+            if (articleId == null) {
+                continue;
+            }
+            const price = await this.priceGrid.unitPriceFor(articleId);
+            if (price && price > 0) {
+                this.gridUnitPrices.set(String(articleId), price);
+            }
+        }
+    }
+
+    private requireGridPrice(articleId: string | number): number | null {
+        const price = this.gridUnitPrices.get(String(articleId));
+        return price && price > 0 ? price : null;
     }
 
     getQuantity(cartKey: string): number {
@@ -636,10 +715,15 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
     }
 
     increaseCatalogueQuantity(article: Article) {
-        this.ensureOffers(String(article.id), this.catalogueUnitPrice(article));
-        const offer = this.selectedOffer(String(article.id), article.id, this.catalogueUnitPrice(article));
+        const gridPrice = this.requireGridPrice(article.id);
+        if (!gridPrice) {
+            void this.showError('Prix tontine indisponible pour cet article.');
+            return;
+        }
+        this.ensureOffers(String(article.id), gridPrice);
+        const offer = this.selectedOffer(String(article.id), article.id, gridPrice);
         this.bumpCartQuantity(article.id, {
-            price: offer.salePrice || this.catalogueUnitPrice(article),
+            price: offer.salePrice || gridPrice,
             name: article.commercialName || article.name || 'Article',
             maxQty: Math.floor(CATALOGUE_MAX_UNITS / (offer.unitsPerPack || 1)),
             articleId: article.id,
@@ -654,11 +738,16 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
     }
 
     increaseQuantity(stock: TontineStock) {
-        this.ensureOffers(String(stock.articleId), stock.unitPrice);
-        const offer = this.selectedOffer(String(stock.articleId), stock.id, stock.unitPrice);
+        const gridPrice = this.requireGridPrice(stock.articleId);
+        if (!gridPrice) {
+            void this.showError('Prix tontine indisponible pour cet article.');
+            return;
+        }
+        this.ensureOffers(String(stock.articleId), gridPrice);
+        const offer = this.selectedOffer(String(stock.articleId), stock.id, gridPrice);
         const units = offer.unitsPerPack || 1;
         this.bumpCartQuantity(stock.id, {
-            price: offer.salePrice || stock.unitPrice,
+            price: offer.salePrice || gridPrice,
             name: stock.articleName || 'Article',
             maxQty: Math.floor(stock.availableQuantity / units),
             articleId: stock.articleId,
@@ -740,7 +829,8 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
             const packs = typeof article.salePacksJson === 'string'
                 ? JSON.parse(article.salePacksJson || '[]')
                 : article.salePacks;
-            const local = saleOffersFromArticle({ ...article, salePacks: packs }, fallbackPrice);
+            const local = saleOffersFromArticle({ ...article, salePacks: packs }, fallbackPrice)
+                .map(offer => offer.mode === 'UNIT' ? { ...offer, salePrice: fallbackPrice } : offer);
             this.offersByArticle.set(articleId, local);
             this.articleService.getSaleOffers(articleId, 'TONTINE', this.commercialUsername || undefined).subscribe(offers => {
                 if (offers?.length) {

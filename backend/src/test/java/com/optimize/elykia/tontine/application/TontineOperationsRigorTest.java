@@ -551,7 +551,7 @@ class TontineOperationsRigorTest {
         TontineMembershipRequestService reqService = new TontineMembershipRequestService(
                 membershipRequestRepository, sessionRepository, memberRepository,
                 collectionRepository, deliveryRepository, proj,
-                clientService, mockedTontine, userService);
+                clientService, mockedTontine, userService, mock(TontinePackRepository.class));
         reqService.setClock(FIXED_CLOCK);
 
         TontineSession session = activeSession(1L, 10L);
@@ -560,6 +560,7 @@ class TontineOperationsRigorTest {
         client.setFirstname("Edem");
         client.setLastname("KOSSI");
         client.setAgencyId(10L);
+        client.setActivationStatus(com.optimize.elykia.client.enumeration.ClientActivationStatus.ACTIVE);
 
         when(clientService.getById(42L)).thenReturn(client);
         when(sessionRepository.findById(1L)).thenReturn(Optional.of(session));

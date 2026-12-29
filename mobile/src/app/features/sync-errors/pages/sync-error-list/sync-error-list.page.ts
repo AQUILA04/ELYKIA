@@ -13,6 +13,9 @@ import { SyncOutboxRepository } from '../../../../core/sync-v2/sync-outbox.repos
 import { SyncEngineService } from '../../../../core/sync-v2/sync-engine.service';
 import { OutboxMutation, SyncConflictRecord } from '../../../../core/sync-v2/sync-v2.models';
 import { RmPendingSyncCoordinator } from '../../../../core/services/rm/rm-pending-sync.coordinator';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+import { environment } from '../../../../../environments/environment';
 
 @Component({
   selector: 'app-sync-error-list',
@@ -25,6 +28,8 @@ export class SyncErrorListPage {
   syncErrors$!: Observable<SyncError[]>;
   outboxErrors: OutboxMutation[] = [];
   conflictNotices: SyncConflictRecord[] = [];
+  tontineRejections: Array<{ id: number; itemType: string; errorMessage: string; rejectedAt: string; mobileReference?: string | null }> = [];
+  tontineRejectionsError = '';
   backHref = '/tabs/more';
   private currentUsername = '';
 
@@ -35,7 +40,8 @@ export class SyncErrorListPage {
     @Optional() private authService?: AuthService,
     @Optional() private outboxRepo?: SyncOutboxRepository,
     @Optional() private syncEngine?: SyncEngineService,
-    @Optional() private rmPendingSync?: RmPendingSyncCoordinator
+    @Optional() private rmPendingSync?: RmPendingSyncCoordinator,
+    @Optional() private http?: HttpClient
   ) { }
 
   ionViewWillEnter() {
@@ -43,8 +49,28 @@ export class SyncErrorListPage {
       this.backHref = hasRecoveryManagerProfil(user) ? '/rm/more' : '/tabs/more';
       this.currentUsername = user?.username || this.authService?.currentUser?.username || '';
       void this.loadOutboxAndConflicts();
+      void this.loadTontineRejections();
     });
     this.loadErrors();
+  }
+
+  private async loadTontineRejections(): Promise<void> {
+    if (!this.http) {
+      return;
+    }
+    try {
+      const page = await firstValueFrom(this.http.get<{
+        content?: Array<{ id: number; itemType: string; errorMessage: string; rejectedAt: string; mobileReference?: string | null }>;
+        data?: { content?: Array<{ id: number; itemType: string; errorMessage: string; rejectedAt: string; mobileReference?: string | null }> };
+      }>(
+        `${environment.apiUrl}/api/v2/tontine/sync-rejections?unresolvedOnly=true&size=50`
+      ));
+      this.tontineRejections = page.content ?? page.data?.content ?? [];
+      this.tontineRejectionsError = '';
+    } catch (error: unknown) {
+      this.tontineRejections = [];
+      this.tontineRejectionsError = error instanceof Error ? error.message : 'Impossible de charger les rejets tontine.';
+    }
   }
 
   entityLabel(entityType: string): string {

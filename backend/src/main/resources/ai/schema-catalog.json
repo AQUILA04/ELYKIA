@@ -7634,6 +7634,11 @@
           "name": "decided_at",
           "type": "timestamp",
           "description": "Date de décision"
+        },
+        {
+          "name": "tontine_pack_id",
+          "type": "bigint",
+          "description": "Pack choisi à la demande, recopié sur le membre à l'acceptation"
         }
       ]
     },

@@ -62,6 +62,19 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.57.8] — 2026-12-29
+
+### Added
+
+- L’espace client dépose une demande d’adhésion tontine. Pour un pack, la mise est celle de l’offre ; une autre mise est refusée. L’acceptation crée le membre et recopie le pack. Un refus ne crée pas de membre. Le droit d’entrée reste à 0 tant que le lot G16 n’est pas livré.
+- Une seule demande en attente par client et par session (`V142`). Après un refus, une nouvelle demande est possible.
+- La synchro mobile accepte une demande d’annulation de collecte hors ligne. Un commercial ne lit que ses propres rejets tontine.
+- `GET /api/v2/tontine/pricing` renvoie la grille de l’agence, avec le prix commun en repli.
+
+### Changed
+
+- La boîte **Demandes d’adhésion** expose le nom du client, le pack, la source espace client et le droit d’entrée.
+
 ## Backend — [2.57.3] — 2026-12-29
 
 ### Changed
@@ -327,6 +340,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
 
+## Frontend — [3.37.8] — 2026-12-29
+
+### Changed
+
+- **Demandes d’adhésion** : nom du client, pack ou formule libre, source espace client, mise, droit d’entrée (**Adhésion gratuite** à 0) et état en français.
+
 ## Frontend — [3.37.3] — 2026-12-29
 
 ### Changed
@@ -465,6 +484,20 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
+
+## Mobile — [3.15.5] — 2026-12-29
+
+### Added
+
+- L’écran de cotisation et l’historique affichent la date de cotisation et la date de réception.
+- Une cotisation synchronisée peut faire l’objet d’une demande d’annulation, y compris hors ligne (SQLite `v58`).
+- **Solder sans livraison** est proposé sur le téléphone aux profils qui ont déjà ce droit sur le web.
+- **Erreurs de synchronisation** liste aussi les rejets tontine de l’agence.
+- La commande tontine lit la grille de prix de l’agence, copiée en local.
+
+### Fixed
+
+- Si la grille de prix tontine est indisponible et qu’aucune copie locale n’existe, la commande affiche l’erreur et n’utilise pas le prix catalogue.
 
 ## Mobile — [3.15.3] — 2026-12-29
 
@@ -636,6 +669,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Corrigé
 - Le téléchargement des clients demande aussi les fiches inactives (`activeOnly=false`).
 - L'écran de synchronisation revérifie la caisse à l'entrée, et la réinitialisation de synchro conserve l'état de caisse.
+
+## Customer-space — [0.27.4] — 2026-12-29
+
+### Changed
+
+- L’adhésion à un pack impose la mise du lot. Tant que la demande est en attente, **Tontine** l’indique et ne propose pas de cotisation.
 
 ## Customer-space — [0.27.3] — 2026-12-29
 

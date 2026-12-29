@@ -287,6 +287,8 @@ export class CollectionRecordingPage implements OnInit, OnDestroy {
                 tontineMemberId: this.selectedMember.id,
                 amount: formValue.amount,
                 collectionDate: new Date().toISOString(),
+                cotisationDate: new Date().toISOString().substring(0, 10),
+                receivedOn: new Date().toISOString().substring(0, 10),
                 commercialUsername: this.commercialUsername,
                 isLocal: true,
                 isSync: false,

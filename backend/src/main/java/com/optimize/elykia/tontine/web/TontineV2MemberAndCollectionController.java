@@ -300,8 +300,14 @@ public class TontineV2MemberAndCollectionController {
         Pageable safe = REJECTION_SORT.apply(pageable);
         LocalDateTime from = dateFrom != null ? dateFrom.atStartOfDay() : null;
         LocalDateTime to = dateTo != null ? dateTo.atTime(LocalTime.MAX) : null;
+        User caller = userService.getCurrentUser();
+        String commercialFilter = commercial;
+        if (com.optimize.elykia.shared.security.CollectorAudienceSecurity.isPromoterOnly(caller)
+                && caller != null && StringUtils.hasText(caller.getUsername())) {
+            commercialFilter = caller.getUsername();
+        }
         return ResponseEntity.ok(PageResponse.of(
-                syncRejectionService.search(null, commercial, itemType, unresolvedOnly, from, to, safe)));
+                syncRejectionService.search(null, commercialFilter, itemType, unresolvedOnly, from, to, safe)));
     }
 
     private List<MemberRowView> loadFilteredMembers(

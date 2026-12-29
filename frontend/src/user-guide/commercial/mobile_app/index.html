@@ -3206,8 +3206,9 @@ L'objectif est d'avoir une courbe verte qui suit toujours de très près la cour
   * <strong>Commande</strong> ou <strong>Validée</strong> : une commande est enregistrée pour elle. La carte <strong>Livraison</strong> de la fiche liste ses articles et le total.
   * <strong>Livré</strong> : ses articles lui ont été remis.
   * <strong>À livrer</strong> : la session est clôturée et elle attend sa remise de fin d'année, sans commande enregistrée pour l'instant. Utilisez <strong>Livraison Fin d'Année</strong> dans le menu ⋮.
-* <strong>L'historique des cotisations</strong> : la liste numérotée de tous ses versements passés.
+* <strong>L'historique des cotisations</strong> : la liste numérotée de tous ses versements passés. Chaque ligne montre la <strong>date de cotisation</strong> et la <strong>date de réception</strong>.
 * <strong>Droit à l'erreur</strong> : si vous venez d'enregistrer une cotisation par erreur avec le badge <strong>Local</strong>, touchez la petite corbeille rouge sur la ligne pour l'annuler aussitôt. Le total est recalculé sans aucune fausse note.
+* <strong>Demander l'annulation</strong> : pour une cotisation déjà synchronisée, touchez <strong>Annuler</strong>, indiquez le motif, puis envoyez. La demande part tout de suite ou à la prochaine synchronisation. L'administrateur décide ensuite. La ligne affiche <strong>Annulation demandée</strong>.
 * <strong>Le menu d'options (trois petits points ⋮ en haut à droite)</strong> :
   * <strong>Cotiser</strong> / <strong>Enregistrer une cotisation</strong> : pour enregistrer un versement pendant la session ouverte. Après la clôture, cette action n'apparaît plus sur la fiche.
   * <strong>Voir le client</strong> : pour voir la fiche générale de la cliente.
@@ -3228,6 +3229,7 @@ L'objectif est d'avoir une courbe verte qui suit toujours de très près la cour
 <li><strong>Le montant habituel est déjà renseigné</strong> :</li>
 <li>Si la membre donne son montant habituel, vous n'avez rien à modifier.</li>
 <li>Si elle donne le double ou une avance, vous pouvez changer le montant au clavier.</li>
+<li><strong>Vérifiez les deux dates</strong> : l'écran affiche la <strong>date de cotisation</strong> et la <strong>date de réception</strong>. Pour une cotisation du jour, les deux dates sont celles du jour.</li>
 <li><strong>Validez l'argent reçu</strong> :</li>
 <li>Touchez le bouton <strong>Confirmer la cotisation</strong>.</li>
 <li>Une boîte de confirmation vous rappelle le montant : touchez <strong>Oui, encaisser</strong>.</li>
@@ -3257,6 +3259,7 @@ L'objectif est d'avoir une courbe verte qui suit toujours de très près la cour
 <li><strong>Pendant la session ouverte</strong> : l'écran s'ouvre sur le <strong>Catalogue général</strong>. Vous pouvez aussi passer sur <strong>Mon stock tontine</strong> pour commander ce que vous avez déjà en main : la commande ne sort rien de votre stock.</li>
 <li><strong>Après la clôture</strong> : l'écran s'ouvre sur <strong>Mon stock tontine</strong>. La <strong>Livraison directe</strong> ne se fait qu'à partir de votre stock, puisque la remise le décompte. Une <strong>Commande</strong> peut venir du stock ou du <strong>Catalogue général</strong>.</li>
 <li>Dans <strong>Mon stock tontine</strong>, chaque article indique <strong>Disponible</strong>, puis <strong>Réservé</strong> (quantité déjà commandée par vos autres membres pas encore livrés) et <strong>Libre</strong> (ce qui reste après ces commandes). Ces chiffres sont indicatifs : ils ne bloquent rien. <strong>Libre : 0</strong> en orange signale qu'il faudra une nouvelle demande de stock pour servir tout le monde.</li>
+<li>Les prix affichés sont ceux de la grille tontine de l’agence. Si cette grille n’est pas disponible, un message l’indique et l’article ne s’ajoute pas au panier.</li>
 <li>Touchez <strong>+</strong> pour ajouter les articles. Si l'article a plusieurs offres (unité, gros, demi-gros ou une offre libre), choisissez-la dans la liste avant d'augmenter la quantité.</li>
 <li>Pour revoir ce que vous avez choisi, touchez <strong>Panier</strong> en bas de l'écran : la liste affiche chaque article avec sa quantité et le total. Vous pouvez y ajouter ou retirer une unité, ou supprimer une ligne.</li>
 <li>Le panier peut dépasser le solde déjà encaissé. Il ne peut pas dépasser le <strong>plafond</strong> : le <strong>solde prévisionnel</strong>, ou le <strong>solde disponible</strong> s'il est plus élevé (par exemple une membre qui a déjà cotisé 40 000 alors que l'estimation est de 39 000 peut commander jusqu'à 40 000). Au-delà, <strong>Valider</strong> reste indisponible : retirez ou diminuez des articles.</li>
@@ -3385,6 +3388,7 @@ L'objectif est d'avoir une courbe verte qui suit toujours de très près la cour
 <h3 id="d-que-faire-en-cas-derreur-de-synchronisation">D. Que faire en cas d'erreur de synchronisation ?</h3>
 <p>Si une opération n'a pas pu partir (par exemple si un numéro de téléphone manquait sur une cliente ou si la cliente existait déjà) :
 * L'opération n'est jamais perdue : elle est placée dans la boîte <strong>Erreurs de synchronisation</strong> (accessible via <strong>Plus &gt; Erreurs de synchronisation</strong>), et les opérations qui en dépendent (distribution, recouvrement, tontine) sont mises en attente (<strong>En attente du parent</strong>) jusqu'à sa résolution.
+* Les <strong>rejets tontine</strong> enregistrés par l'agence (collecte, commande ou remise refusée) s'affichent aussi sur cet écran, avec le message d'erreur. Corrigez la saisie puis renvoyez.
 * Touchez <strong>« Réessayer »</strong> après avoir corrigé la fiche parente, ou touchez <strong>« Rattacher au client existant »</strong> lorsqu'une cliente créée hors ligne existe déjà à l'agence afin de relier automatiquement toutes ses opérations enfants à sa fiche existante.
 * Si la cliente a déjà un compte à l'agence, le téléphone reprend ce compte (numéro et solde) et affiche un message qui le précise. Le compte local en double n'est pas créé une seconde fois. Si ce compte n'était pas encore actif, il le devient.</p>
 <hr />
