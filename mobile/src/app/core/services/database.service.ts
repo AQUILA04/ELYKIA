@@ -1037,6 +1037,8 @@ export class DatabaseService {
         packPrice REAL,
         unitsPerPack INTEGER
       );
+    `);
+    await this.db?.execute(`
       CREATE TABLE IF NOT EXISTS tontine_collection_cancel_requests (
         id TEXT PRIMARY KEY,
         collectionId TEXT NOT NULL,

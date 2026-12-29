@@ -13,10 +13,12 @@ export interface TontineArticlePriceRow {
   unitsPerPack?: number | null;
 }
 
+export type TontinePriceGridRefresh = 'fresh' | 'cached';
+
 /**
  * Grille tontine de l'agence, distincte du prix crédit.
  * En ligne : relit `/api/v2/tontine/pricing` et met à jour SQLite.
- * Hors ligne : lit la dernière grille copiée.
+ * Hors ligne : lit la dernière grille copiée. Sans copie locale, l'appelant doit afficher l'échec.
  */
 @Injectable({ providedIn: 'root' })
 export class TontinePriceGridService {
@@ -25,40 +27,46 @@ export class TontinePriceGridService {
     private readonly databaseService: DatabaseService
   ) {}
 
-  async refreshFromServerIfOnline(): Promise<void> {
+  async refreshFromServerIfOnline(): Promise<TontinePriceGridRefresh> {
     try {
       const rows = await firstValueFrom(
-        this.http.get<TontineArticlePriceRow[] | { data: TontineArticlePriceRow[] }>(
-          `${environment.apiUrl}/api/v2/tontine/pricing`
-        )
+        this.http.get<unknown>(`${environment.apiUrl}/api/v2/tontine/pricing`)
       );
-      const list = Array.isArray(rows) ? rows : (rows?.data ?? []);
-      await this.replaceLocal(list);
-    } catch (error) {
-      const local = await this.databaseService.query('SELECT COUNT(*) AS total FROM tontine_article_prices');
-      const count = Number(local?.values?.[0]?.total ?? 0);
-      if (count === 0) {
-        throw error;
+      const list = this.asPriceRows(rows);
+      if (!list) {
+        throw new Error('La grille de prix tontine est illisible.');
       }
+      await this.replaceLocal(list);
+      return 'fresh';
+    } catch (error) {
+      const count = await this.localPriceCount();
+      if (count > 0) {
+        return 'cached';
+      }
+      throw error;
     }
   }
 
-  async unitPriceFor(articleId: string | number, fallback: number): Promise<number> {
+  async hasLocalPrices(): Promise<boolean> {
+    return (await this.localPriceCount()) > 0;
+  }
+
+  async unitPriceFor(articleId: string | number): Promise<number | null> {
     const id = Number(articleId);
     if (!Number.isFinite(id)) {
-      return fallback;
+      return null;
     }
     const row = await this.findLocal(id);
     if (row && Number(row.unitPrice) > 0) {
       return Number(row.unitPrice);
     }
-    return fallback;
+    return null;
   }
 
-  async packPriceFor(articleId: string | number, packMode: string | undefined, fallback: number): Promise<number> {
+  async packPriceFor(articleId: string | number, packMode: string | undefined): Promise<number | null> {
     const row = await this.findLocal(Number(articleId));
     if (!row) {
-      return fallback;
+      return null;
     }
     if (packMode && row.packMode === packMode && Number(row.packPrice) > 0) {
       return Number(row.packPrice);
@@ -66,7 +74,22 @@ export class TontinePriceGridService {
     if (Number(row.unitPrice) > 0 && row.unitsPerPack && row.unitsPerPack > 0 && packMode && packMode !== 'UNIT') {
       return Number(row.unitPrice) * row.unitsPerPack;
     }
-    return fallback;
+    return null;
+  }
+
+  private asPriceRows(payload: unknown): TontineArticlePriceRow[] | null {
+    if (Array.isArray(payload)) {
+      return payload as TontineArticlePriceRow[];
+    }
+    if (payload && typeof payload === 'object' && Array.isArray((payload as { data?: unknown }).data)) {
+      return (payload as { data: TontineArticlePriceRow[] }).data;
+    }
+    return null;
+  }
+
+  private async localPriceCount(): Promise<number> {
+    const local = await this.databaseService.query('SELECT COUNT(*) AS total FROM tontine_article_prices');
+    return Number(local?.values?.[0]?.total ?? 0);
   }
 
   private async findLocal(articleId: number): Promise<TontineArticlePriceRow | null> {
@@ -80,23 +103,23 @@ export class TontinePriceGridService {
   }
 
   private async replaceLocal(rows: TontineArticlePriceRow[]): Promise<void> {
-    await this.databaseService.execute('DELETE FROM tontine_article_prices');
-    for (const row of rows) {
-      if (row?.articleId == null) {
-        continue;
-      }
-      await this.databaseService.execute(
-        `INSERT INTO tontine_article_prices (articleId, agencyId, unitPrice, packMode, packPrice, unitsPerPack)
+    const statements = [
+      { statement: 'DELETE FROM tontine_article_prices', values: [] as unknown[] },
+      ...rows
+        .filter(row => row?.articleId != null)
+        .map(row => ({
+          statement: `INSERT INTO tontine_article_prices (articleId, agencyId, unitPrice, packMode, packPrice, unitsPerPack)
          VALUES (?, ?, ?, ?, ?, ?)`,
-        [
-          row.articleId,
-          row.agencyId ?? null,
-          row.unitPrice ?? 0,
-          row.packMode ?? null,
-          row.packPrice ?? null,
-          row.unitsPerPack ?? null,
-        ]
-      );
-    }
+          values: [
+            row.articleId,
+            row.agencyId ?? null,
+            row.unitPrice ?? 0,
+            row.packMode ?? null,
+            row.packPrice ?? null,
+            row.unitsPerPack ?? null,
+          ]
+        }))
+    ];
+    await this.databaseService.executeSet(statements);
   }
 }
