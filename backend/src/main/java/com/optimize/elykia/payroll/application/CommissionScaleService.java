@@ -97,6 +97,9 @@ public class CommissionScaleService {
         scale.setState(State.ENABLED);
 
         if (cmd.rules() != null) {
+            if (cmd.rules().stream().map(RuleWriteCommand::activityType).distinct().count() != cmd.rules().size()) {
+                throw new CustomValidationException("Un barème ne porte qu'un seul taux par activité.");
+            }
             for (RuleWriteCommand r : cmd.rules()) {
                 scale.addRule(toRuleEntity(r));
             }

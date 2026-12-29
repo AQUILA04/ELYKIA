@@ -35,6 +35,13 @@ Le module **Organisation & Équipe** regroupe la gestion complète de l'annuaire
 - Une annulation ou une mise arrivée après le gel de la journée ajoute une **ligne de correction** ; le bulletin déjà validé ne change pas. **Ne saisissez pas d'ajustement manuel pour une annulation** : la correction est automatique, un ajustement la compterait deux fois.
 - Une reprise plus forte que la paie du mois donne un net à 0 et le reste est retenu le mois suivant.
 
+### Commission du chef de recouvrement
+
+- Un encaissement fait par le chef de recouvrement compte pour **le chef**, pas pour le commercial : personne n'est payé deux fois sur la même somme.
+- Crédit dont l'échéance est dépassée : seul le taux « recouvrement de crédit échu » s'applique (20 000 à 2 % donnent 400, et non 400 + 200). Sans ce taux au barème, ou s'il est à zéro, le taux de recouvrement ordinaire s'applique.
+- La commission est acquise quand le commercial verse la somme à la caisse.
+- Un barème porte un seul taux par activité.
+
 ## 3. Campagnes de paie, retenues et solde de tout compte
 
 - **Avances, prêts et retenues** :

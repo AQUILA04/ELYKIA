@@ -48,12 +48,14 @@ public class DailyEarningsSourceListener {
             day = saleVolumes.recoveryBusinessDate(event.getRecoveryReference()).orElse(LocalDate.now(clock));
         }
         recompute(event.getCollector(), day, event.getRecoveryReference());
+        recomputeRecoveryManager(day, event.getRecoveryReference());
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onCreditCollectionCancelled(CreditCollectionCancelledEvent event) {
         LocalDate day = event.getOperationDate() != null ? event.getOperationDate() : LocalDate.now(clock);
         recompute(event.getCollector(), day, event.getRecoveryReference());
+        recomputeRecoveryManager(day, event.getRecoveryReference());
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
@@ -76,10 +78,17 @@ public class DailyEarningsSourceListener {
     public void onCashDepositChanged(CashDepositChangedEvent event) {
         try {
             volumeService.refreshPending(event.commercialUsername(), event.earliestDate());
+            // Le versement du commercial acquiert aussi la commission du chef qui a encaissé pour lui.
+            saleVolumes.recoveryManagersFor(event.commercialUsername(), event.earliestDate().minusDays(31))
+                    .forEach(manager -> volumeService.refreshPending(manager, event.earliestDate()));
         } catch (RuntimeException ex) {
             log.error("Échec de la mise à jour des commissions en attente de {}. Le versement est conservé.",
                     event.commercialUsername(), ex);
         }
+    }
+
+    private void recomputeRecoveryManager(LocalDate day, String reference) {
+        saleVolumes.recoveryManagerOf(reference).ifPresent(manager -> recompute(manager, day, reference));
     }
 
     private void recompute(String collector, LocalDate day, String reference) {

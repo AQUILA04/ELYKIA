@@ -37,6 +37,7 @@ import { StaffPayrollApiService } from '../../services/staff-payroll-api.service
             <label>Date d'effet <input type="date" [(ngModel)]="effectiveFrom" name="effectiveFrom" required /></label>
             <label>Taux Vente à crédit validée (%) <input type="number" step="0.1" [(ngModel)]="salesRate" name="salesRate" /></label>
             <label>Taux Recouvrement (%) <input type="number" step="0.1" [(ngModel)]="recoveryRate" name="recoveryRate" /></label>
+            <label>Taux recouvrement de crédit échu par le chef (%) <input type="number" step="0.1" [(ngModel)]="lateRate" name="lateRate" /></label>
             <label>Taux Tontine (%) <input type="number" step="0.1" [(ngModel)]="tontineRate" name="tontineRate" /></label>
           </div>
           <div class="actions">
@@ -133,6 +134,7 @@ export class PayrollScalesComponent implements OnInit {
   salesRate = 0;
   recoveryRate = 2.5;
   tontineRate = 1.5;
+  lateRate = 0;
 
   simSales = 0;
   simRecovery = 500000;
@@ -157,6 +159,9 @@ export class PayrollScalesComponent implements OnInit {
         jobRoleCode: this.jobRoleCode.trim(),
         effectiveFrom: this.effectiveFrom,
         rules: [
+          ...(Number(this.lateRate) > 0
+            ? [{ activityType: 'RM_LATE_RECOVERY' as const, calcMode: 'PERCENTAGE' as const, ratePercent: Number(this.lateRate), flatAmount: 0, minThreshold: 0 }]
+            : []),
           ...(Number(this.salesRate) > 0
             ? [{ activityType: 'CREDIT_SALE' as const, calcMode: 'PERCENTAGE' as const, ratePercent: Number(this.salesRate), flatAmount: 0, minThreshold: 0 }]
             : []),

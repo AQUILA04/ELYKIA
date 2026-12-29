@@ -67,6 +67,17 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.57.18] — 2026-12-29
+
+### Added
+
+- **Paie —** commission du chef de recouvrement sur les sommes qu'il encaisse, avec un taux propre sur les crédits échus (migration V147).
+
+### Fixed
+
+- Un encaissement du chef de recouvrement n'est plus compté dans la commission du commercial.
+- Un barème ne peut plus porter deux taux pour la même activité.
+
 ## Backend — [2.57.17] — 2026-12-29
 
 ### Added
@@ -437,6 +448,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
+
+## Frontend — [3.37.18] — 2026-12-29
+
+### Added
+
+- **Barèmes —** taux du recouvrement de crédit échu par le chef de recouvrement.
 
 ## Frontend — [3.37.17] — 2026-12-29
 
