@@ -8,6 +8,7 @@ Arrêt au **2026-12-29** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Travail en cours
 
+- **V2-P1 — commissions acquises au versement (2026-12-29, Backend `2.57.17`, Frontend `3.37.17`, Mobile `3.15.9` SQLite v61, V146)** : part « en attente » par ligne, payée une fois acquise ; correction des journées figées ; le recalcul après commit a sa propre transaction. Ne pas saisir d’ajustement manuel pour une annulation. V2-P2 (chef de recouvrement, V147) suit.
 - **G13 — synthèse de clôture d’exercice (2026-12-29, Backend `2.57.16`, Frontend `3.37.16`)** : `/finance/year-end` affiche les soldes à traiter ; les dettes du personnel sont rattachées à l’agence du compte du titulaire ; sans droit de paie, les montants de paie ne sont pas lus.
 - **G12 — extourne du crédit échu (2026-12-29, Backend `2.57.15`, Frontend `3.37.15`, Mobile `3.15.8`)** : annuler une remise déjà livrée rend le reste du crédit échu imputé, une seule fois. Le registre de caisse n’enregistre pas une sortie pour une imputation qui n’y était jamais entrée. Après synchro, le téléphone ne garde plus la remise comme livrée. Plan : `.cursor/plans/plan_audit_gaps_migration_develop.plan.md`.
 - **V2-C1 — catalogue commun des packs (2026-12-29, Backend `2.57.14`, Frontend `3.37.14`, Flyway `V145`)** : Stock > Packs porte le catalogue réutilisable (versions, usages, brouillon magasinier, activation gestionnaire). Les `tontine_pack` existants sont repris en offres liées. L’ajout d’offre depuis le catalogue reste le lot V2-C2. Plan : `.cursor/plans/plan_v2_personnel_packs.plan.md`.

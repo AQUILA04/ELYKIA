@@ -128,6 +128,8 @@ export interface PayrollDailyEarning {
   adjustmentsTotal: number;
   netVariable: number;
   status: 'PROVISIONAL' | 'FROZEN';
+  /** Part qui attend le versement à la caisse. */
+  pendingAmount?: number;
 }
 
 export interface PayrollSalaryAdvance {
@@ -181,6 +183,7 @@ export interface MyRemunerationView {
   payrollMonth: string;
   baseSalary: number;
   variableEarningsMtd: number;
+  pendingVariableMtd?: number;
   dailyEarnings: PayrollDailyEarning[];
   advances: PayrollSalaryAdvance[];
   payslips: PayrollPayslip[];

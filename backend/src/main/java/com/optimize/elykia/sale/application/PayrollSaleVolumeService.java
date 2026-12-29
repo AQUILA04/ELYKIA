@@ -36,8 +36,8 @@ public class PayrollSaleVolumeService implements PayrollSaleVolumeApi {
         if (names.isEmpty() || businessDate == null) {
             return Volume.zero();
         }
-        Object[] row = (Object[]) entityManager.createNativeQuery("""
-                        SELECT COALESCE(SUM(ct.amount), 0), COUNT(*)
+        List<?> rows = entityManager.createNativeQuery("""
+                        SELECT ct.reference, ct.amount
                         FROM credit_timeline ct
                         JOIN credit c ON c.id = ct.credit_id
                         WHERE LOWER(COALESCE(ct.commercial_username, ct.collector)) IN (:names)
@@ -48,8 +48,14 @@ public class PayrollSaleVolumeService implements PayrollSaleVolumeApi {
                         """)
                 .setParameter("names", names)
                 .setParameter("day", businessDate)
-                .getSingleResult();
-        return volume(row);
+                .getResultList();
+        List<Piece> pieces = rows.stream()
+                .map(Object[].class::cast)
+                .map(row -> new Piece("credit-collection:" + row[0],
+                        row[1] == null ? BigDecimal.ZERO : new BigDecimal(row[1].toString())))
+                .toList();
+        return new Volume(pieces.stream().map(Piece::amount).reduce(BigDecimal.ZERO, BigDecimal::add),
+                pieces.size(), pieces);
     }
 
     @Override

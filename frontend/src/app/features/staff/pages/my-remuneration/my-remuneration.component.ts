@@ -32,6 +32,9 @@ import { StaffPayrollApiService } from '../../services/staff-payroll-api.service
           <article class="kpi-card">
             <span class="kpi-label">Variable cumulé (mois)</span>
             <strong class="kpi-value">{{ data()?.variableEarningsMtd | number: '1.0-0' }} FCFA</strong>
+            @if (data()?.pendingVariableMtd) {
+              <span class="kpi-label" data-testid="e2e-payroll-pending">dont {{ data()?.pendingVariableMtd | number: '1.0-0' }} FCFA en attente du versement à la caisse</span>
+            }
           </article>
         </div>
 

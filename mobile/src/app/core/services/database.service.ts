@@ -122,7 +122,7 @@ export class DatabaseService {
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 60; // v60 : droit d'entrée tontine. Un téléphone en v59 (G4) passe directement à v60.
+    const targetVersion = 61; // v61 : part de commission en attente de versement (V2-P1).
     const dbVersion = currentVersion.version ?? 2;
 
     console.log('=== DATABASE VERSION CHECK ===');
@@ -747,6 +747,7 @@ export class DatabaseService {
             adjustmentsTotal REAL NOT NULL DEFAULT 0,
             netVariable REAL NOT NULL DEFAULT 0,
             status TEXT NOT NULL DEFAULT 'PROVISIONAL',
+            pendingAmount REAL NOT NULL DEFAULT 0,
             syncedAt TEXT
         );
 
