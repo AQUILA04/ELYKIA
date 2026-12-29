@@ -41,6 +41,28 @@ class CommercialWriteAccessTest {
     }
 
     @Test
+    void missingUserIsNotTreatedAsPromoter() {
+        CommercialPortfolioAccessPort port = mock(CommercialPortfolioAccessPort.class);
+
+        assertDoesNotThrow(() ->
+                CommercialWriteAccess.assertPromoterMayOperate(null, 42L, PortfolioActivityType.CREDIT, port));
+        verify(port, never()).assertCommercialCanOperateOnClient(org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void promoterWithoutClientIsRejected() {
+        User promoter = mock(User.class);
+        when(promoter.is("PROMOTER")).thenReturn(true);
+        CommercialPortfolioAccessPort port = mock(CommercialPortfolioAccessPort.class);
+
+        assertThrows(CustomValidationException.class, () ->
+                CommercialWriteAccess.assertPromoterMayOperate(promoter, null, PortfolioActivityType.CREDIT, port));
+        verify(port, never()).assertCommercialCanOperateOnClient(org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
     void missingPortfolioPortIsRejectedForPromoter() {
         User promoter = mock(User.class);
         when(promoter.getUsername()).thenReturn("com.a");

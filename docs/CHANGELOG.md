@@ -62,6 +62,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.55.1] — 2026-12-29
+
+### Fixed
+
+- Le garde-fou d’affectation **INACTIVE** ne s’applique qu’à un commercial `PROMOTER` authentifié. Un recouvrement, une synchro ou une distribution sans utilisateur courant (appel interne, lot, test d’intégration) n’est plus refusé pour « commercial, client ou activité manquant ». Un promoteur sans client ou sans activité reste refusé, et un dossier inactif reste en consultation seule.
+- Une mise de synchro dont le crédit est introuvable ou clos est renvoyée dans `failedRecoveries` au lieu d’être ignorée sans trace.
+
 ## Backend — [2.55.0] — 2026-12-29
 
 ### Added

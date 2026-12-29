@@ -6,6 +6,7 @@ import com.optimize.elykia.client.enumeration.ClientType;
 import com.optimize.elykia.client.repository.ClientRepository;
 import com.optimize.elykia.sale.web.dto.CollectorDailyStakeDto;
 import com.optimize.elykia.sale.web.dto.DefaultDailyStakeUnitDto;
+import com.optimize.elykia.sale.web.dto.SpecialDailyStakeResponseDto;
 import com.optimize.elykia.finance.domain.DailyAccounting;
 import com.optimize.elykia.sale.domain.Credit;
 import com.optimize.elykia.finance.domain.AccountingDayStatus;
@@ -26,6 +27,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -49,8 +51,10 @@ class DailyAccountingCloseIntegrationTest extends IntegrationTestSupport {
         Credit credit = persistCredit(client, "CR-ACC-CHAIN-001", "commercial.accounting");
 
         // When: two payments of ten are synced, with a generated reliquat that must not become a second payment
-        creditTimelineService.defaultDailyStakeByCollector(sync(credit.getId(), "REC-ACC-CHAIN-001", 25.0, 0.0));
-        creditTimelineService.defaultDailyStakeByCollector(sync(credit.getId(), "REC-ACC-CHAIN-002", 0.0, 10.0));
+        assertSyncSucceeded(creditTimelineService.defaultDailyStakeByCollector(
+                sync(credit.getId(), "REC-ACC-CHAIN-001", 25.0, 0.0)), "REC-ACC-CHAIN-001");
+        assertSyncSucceeded(creditTimelineService.defaultDailyStakeByCollector(
+                sync(credit.getId(), "REC-ACC-CHAIN-002", 0.0, 10.0)), "REC-ACC-CHAIN-002");
         DailyAccounting closed = dailyAccountingService.closeDailyAccounting(accountingDate);
         entityManager.clear();
 
@@ -64,6 +68,14 @@ class DailyAccountingCloseIntegrationTest extends IntegrationTestSupport {
         assertEquals(2, timelineRepository.findByCredit_id(credit.getId()).size());
         assertEquals(25.0, timelineRepository.findByReference("REC-ACC-CHAIN-001").orElseThrow().getReliquatGeneratedAmount());
         assertEquals(10.0, timelineRepository.findByReference("REC-ACC-CHAIN-002").orElseThrow().getReliquatUsedAmount());
+    }
+
+    private static void assertSyncSucceeded(SpecialDailyStakeResponseDto response, String recoveryId) {
+        assertNotNull(response);
+        assertTrue(response.getFailedRecoveries() == null || response.getFailedRecoveries().isEmpty(),
+                () -> "Synchro refusée pour " + recoveryId + " : " + response.getFailedRecoveries());
+        assertTrue(response.getSuccessRecoveryIds() != null && response.getSuccessRecoveryIds().contains(recoveryId),
+                () -> "Synchro sans confirmation pour " + recoveryId + " : " + response.getSuccessRecoveryIds());
     }
 
     private double amountOrZero(Double amount) {

@@ -238,7 +238,7 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
             String recoveryId = item.reference();
             try {
                 requiresNewTransactionTemplate.executeWithoutResult(status ->
-                        processBatchItem(item, command, successRecoveryIds));
+                        processBatchItem(item, command, successRecoveryIds, failedRecoveries));
             } catch (Exception e) {
                 log.error("Échec recouvrement lot recoveryId={} creditId={} amount={}: {}",
                         recoveryId, item.creditId(), item.amount(), e.getMessage(), e);
@@ -251,7 +251,8 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
     private void processBatchItem(
             RecordRecoveryCommand item,
             RecordRecoveryBatchCommand batchCommand,
-            List<String> successRecoveryIds) {
+            List<String> successRecoveryIds,
+            List<BatchRecoveryResult.FailedRecoveryItem> failedRecoveries) {
         String recoveryId = item.reference();
         if (StringUtils.hasText(recoveryId) && timelineRepository.existsByReference(recoveryId)) {
             successRecoveryIds.add(recoveryId);
@@ -265,12 +266,13 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
             if (metricsPublisher != null) {
                 metricsPublisher.collectionFailed("unknown", "CREDIT_NOT_FOUND");
             }
+            String missingCredit = "Crédit introuvable ou statut incorrect pour l'ID: " + item.creditId();
             if (!batchCommand.ignoreMissingOrClosedCredit()) {
-                throw new CustomValidationException(
-                        "Crédit introuvable ou statut incorrect pour l'ID: " + item.creditId());
+                throw new CustomValidationException(missingCredit);
             }
             log.warn("Mise ignorée : crédit introuvable ou non INPROGRESS id={} recoveryId={}",
                     item.creditId(), recoveryId);
+            failedRecoveries.add(new BatchRecoveryResult.FailedRecoveryItem(recoveryId, missingCredit));
             return;
         }
 
@@ -860,7 +862,14 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
     }
 
     private void assertPromoterMayRecover(Credit credit) {
-        Long clientId = credit.getClient() != null ? credit.getClient().getId() : credit.getClientId();
+        if (credit == null) {
+            throw new CustomValidationException("Crédit introuvable pour le recouvrement.");
+        }
+        Long clientId = credit.getClientId();
+        if (clientId == null && credit.getClient() == null) {
+            // Vente sans dossier client (comptoir) : pas d'affectation à contrôler.
+            return;
+        }
         com.optimize.elykia.client.api.CommercialWriteAccess.assertPromoterMayOperate(
                 userService.getCurrentUser(),
                 clientId,

@@ -440,6 +440,7 @@ class CreditTimelineServiceRecoveryFlowTest {
         credit.setType(OperationType.CREDIT);
         credit.setReference("CR-" + id);
         Client client = new Client();
+        client.setId(id);
         client.setFirstname("Jean");
         client.setLastname("Test");
         credit.setClient(client);
