@@ -49,7 +49,9 @@ export class ClientMapper {
       phoneVerifiedWithClient: clientBackend.phoneVerifiedWithClient === 1 || clientBackend.phoneVerifiedWithClient === true,
       pendingRenewal: clientBackend.pendingRenewal === 1 || clientBackend.pendingRenewal === true,
       activeCycleYear: clientBackend.activeCycleYear != null ? Number(clientBackend.activeCycleYear) : undefined,
-      secretaryVerificationStatus: clientBackend.secretaryVerificationStatus ?? 'NOT_REQUIRED'
+      secretaryVerificationStatus: clientBackend.secretaryVerificationStatus ?? 'NOT_REQUIRED',
+      creditAssignmentStatus: clientBackend.creditAssignmentStatus ?? null,
+      tontineAssignmentStatus: clientBackend.tontineAssignmentStatus ?? null
     };
   }
   static toBackend(clientLocal: Client, base64Photo: string | null): any {

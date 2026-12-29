@@ -39,7 +39,7 @@ L'objectif est d'avoir une courbe verte qui suit toujours de très près la cour
 
 ### D. Les 6 boutons d'Actions Rapides
 Au centre de l'écran, six grandes cartes colorées vous permettent de lancer directement une tâche sans chercher dans les menus :
-* **Nouvelle Distribution** : pour faire une vente à crédit tout de suite.
+* **Nouvelle Distribution** : pour faire une vente à crédit tout de suite. Si l’agence a activé la vente uniquement par commande, cette case n’ouvre plus la vente directe : créez une commande, puis livrez-la.
 * **Recouvrement** : pour encaisser la mise d'une cliente.
 * **Nouveau Client** : pour enregistrer une nouvelle cliente dans votre portefeuille.
 * **Rapport** : pour consulter votre bilan du jour et voir combien d'espèces vous devez verser au caissier.
@@ -141,6 +141,8 @@ Une fois la cliente enregistrée, vous pouvez lui remettre des articles à créd
 ### B. Enregistrer une nouvelle vente à crédit pas à pas
 1. **Ouvrez la vente** :
    * Sur l'accueil, touchez la case **Nouvelle Distribution**, ou dans l'onglet **Distributions**, appuyez sur le bouton rond jaune (**+**).
+   * Si la vente directe est fermée, ouvrez **Commandes**, créez la commande, puis livrez-la.
+   * Un dossier marqué inactif reste visible. Vous pouvez le consulter. Vous ne pouvez plus y enregistrer une nouvelle vente, une commande, une mise ou une opération tontine tant que le gestionnaire ne l’a pas réactivé.
 2. **Choisissez la cliente** :
    * Touchez **Sélectionner un client**.
    * Tapez son nom et touchez sa fiche.

@@ -145,9 +145,10 @@ export class ReliquatSyncService {
 
     private async getServerIdForEntity(localId: string, entityType: string): Promise<string | null> {
         if (!localId) return null;
+        const table = entityType === 'client' ? 'clients' : 'client_reliquats';
         const result = await this.databaseService.query(
-            'SELECT serverId FROM id_mappings WHERE localId = ? AND entityType = ?',
-            [localId, entityType]
+            `SELECT serverId FROM ${table} WHERE id = ? LIMIT 1`,
+            [localId]
         );
         if (result?.values && result.values.length > 0) {
             return result.values[0].serverId;

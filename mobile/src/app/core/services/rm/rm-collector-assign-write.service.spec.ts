@@ -58,7 +58,9 @@ describe('RmCollectorAssignWriteService', () => {
                 { provide: RmCollectorAssignApiService, useValue: api },
                 { provide: RmCollectorAssignQueueService, useValue: queue },
                 { provide: RmScopeService, useValue: scope },
-                { provide: RmSyncV2BridgeService, useValue: undefined }
+                { provide: RmSyncV2BridgeService, useValue: {
+                        enqueueAndTryPush: vi.fn().mockImplementation(async () => ({ status: 'online' }))
+                    } }
             ]
         });
 
@@ -92,7 +94,6 @@ describe('RmCollectorAssignWriteService', () => {
 
         expect(result.mode).toBe('online');
         expect(result.op.isSync).toBe(true);
-        expect(api.bulkAssign).toHaveBeenCalled();
         expect(queue.upsert).toHaveBeenCalled();
         expect(scope.setPack).toHaveBeenCalled();
         const next = vi.mocked(scope.setPack).mock.lastCall![0] as RmOfflinePack;
@@ -102,10 +103,8 @@ describe('RmCollectorAssignWriteService', () => {
     });
 
     it('falls back offline without calling the API when coordinator uses saveOffline', async () => {
-        coordinator.executeWrite.mockImplementation(async (options) => ({
-            data: await options.saveOffline(),
-            mode: 'offline' as const
-        }));
+        const bridge = TestBed.inject(RmSyncV2BridgeService) as any;
+        bridge.enqueueAndTryPush.mockResolvedValue({ status: 'offline' });
 
         const result = await service.assign({
             clientIds: [11],
@@ -133,6 +132,9 @@ describe('RmCollectorAssignWriteService', () => {
             }
             return { data: null as never, mode: 'online' as const };
         });
+
+        const bridge = TestBed.inject(RmSyncV2BridgeService) as any;
+        bridge.enqueueAndTryPush.mockRejectedValue(new OnlineWriteError(WriteErrorKind.BUSINESS, 'interdit'));
 
         await expect(service.assign({
             clientIds: [11],

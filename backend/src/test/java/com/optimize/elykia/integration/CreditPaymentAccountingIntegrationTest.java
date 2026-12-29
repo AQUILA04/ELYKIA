@@ -12,6 +12,7 @@ import com.optimize.elykia.sale.web.dto.CollectorDailyStakeDto;
 import com.optimize.elykia.sale.web.dto.CreditRespDto;
 import com.optimize.elykia.sale.web.dto.DefaultDailyStakeUnitDto;
 import com.optimize.elykia.sale.web.dto.DistributeArticleDto;
+import com.optimize.elykia.sale.web.dto.SpecialDailyStakeResponseDto;
 import com.optimize.elykia.inventory.web.dto.StockEntry;
 import com.optimize.elykia.inventory.web.dto.StockEntryDto;
 import com.optimize.elykia.finance.domain.DailyAccounting;
@@ -43,6 +44,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -79,8 +81,8 @@ class CreditPaymentAccountingIntegrationTest extends IntegrationTestSupport {
 
         // When: the commercial distributes two units on credit, records the same mobile recovery twice, then closes the day.
         CreditRespDto created = creditService.distributeArticlesV2(distribution);
-        creditTimelineService.defaultDailyStakeByCollector(sync(created.id(), RECOVERY_REFERENCE));
-        creditTimelineService.defaultDailyStakeByCollector(sync(created.id(), RECOVERY_REFERENCE));
+        assertSyncSucceeded(creditTimelineService.defaultDailyStakeByCollector(sync(created.id(), RECOVERY_REFERENCE)));
+        assertSyncSucceeded(creditTimelineService.defaultDailyStakeByCollector(sync(created.id(), RECOVERY_REFERENCE)));
         DailyAccounting closed = dailyAccountingService.closeDailyAccounting(accountingDate);
         entityManager.clear();
 
@@ -138,6 +140,15 @@ class CreditPaymentAccountingIntegrationTest extends IntegrationTestSupport {
 
     private double amountOrZero(Double amount) {
         return amount != null ? amount : 0.0;
+    }
+
+    private static void assertSyncSucceeded(SpecialDailyStakeResponseDto response) {
+        assertNotNull(response);
+        assertTrue(response.getFailedRecoveries() == null || response.getFailedRecoveries().isEmpty(),
+                () -> "Synchro refusée : " + response.getFailedRecoveries());
+        assertTrue(response.getSuccessRecoveryIds() != null
+                        && response.getSuccessRecoveryIds().contains(RECOVERY_REFERENCE),
+                () -> "Synchro sans confirmation : " + response.getSuccessRecoveryIds());
     }
 
     private CollectorDailyStakeDto sync(Long creditId, String recoveryReference) {

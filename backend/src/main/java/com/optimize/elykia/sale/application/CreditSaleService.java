@@ -102,6 +102,43 @@ public class CreditSaleService {
         this.userAccounts = userAccounts;
     }
 
+    private com.optimize.common.securities.security.services.UserService userService;
+    private com.optimize.elykia.client.api.CommercialPortfolioAccessPort portfolioAccessPort;
+    private java.time.Clock clock;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setUserService(com.optimize.common.securities.security.services.UserService userService) {
+        this.userService = userService;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setPortfolioAccessPort(com.optimize.elykia.client.api.CommercialPortfolioAccessPort portfolioAccessPort) {
+        this.portfolioAccessPort = portfolioAccessPort;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setClock(java.time.Clock clock) {
+        this.clock = clock;
+    }
+
+    private java.time.LocalDate businessToday() {
+        if (clock == null) {
+            throw new CustomValidationException("Horloge applicative indisponible.");
+        }
+        return java.time.LocalDate.now(clock);
+    }
+
+    private void assertPromoterMaySell(Long clientId) {
+        if (userService == null) {
+            throw new CustomValidationException("Contrôle du commercial indisponible.");
+        }
+        com.optimize.elykia.client.api.CommercialWriteAccess.assertPromoterMayOperate(
+                userService.getCurrentUser(),
+                clientId,
+                com.optimize.elykia.client.api.PortfolioActivityType.CREDIT,
+                portfolioAccessPort);
+    }
+
     public CreditSaleService(
             CreditRepository creditRepository,
             CreditMapper creditMapper,
@@ -233,6 +270,7 @@ public class CreditSaleService {
         Client client = clientService.getById(credit.getClientId());
         if (Objects.isNull(credit.getId())) {
             client.requireActiveForNewOperation();
+            assertPromoterMaySell(client.getId());
         }
         credit.setCollector(client.getCollector());
         credit.setClient(client);
@@ -242,7 +280,7 @@ public class CreditSaleService {
         credit.setClientType(Objects.nonNull(client.getClientType()) ? client.getClientType() : ClientType.CLIENT);
         assignAgency(credit);
 
-        LocalDate now = LocalDate.now();
+        LocalDate now = businessToday();
         if (Objects.isNull(credit.getId())) {
             processNewCredit(credit, now);
         } else {
@@ -289,12 +327,13 @@ public class CreditSaleService {
         }
         dto.validateEntryArticles();
         if (dayClosures != null) {
-            dayClosures.ensureWritable(com.optimize.common.securities.security.agency.AgencyContext.getCurrentAgencyId(), java.time.LocalDate.now());
+            dayClosures.ensureWritable(com.optimize.common.securities.security.agency.AgencyContext.getCurrentAgencyId(), businessToday());
         }
 
         Client client = clientService.getById(dto.getClientId());
         client.validateClientOperation();
         client.requireActiveForNewOperation();
+        assertPromoterMaySell(client.getId());
         if (secretaryVerificationGuard != null) {
             secretaryVerificationGuard.assertCanValidateOrSell(client);
         }
@@ -484,7 +523,7 @@ public class CreditSaleService {
                         article != null ? article.getCreditSalePrice() : null,
                         credit.getId(),
                         credit.getReference(),
-                        LocalDate.now(),
+                        businessToday(),
                         null,
                         collector);
                 if (CreditArticleUnitPricePolicy.isUnitPriceMutable(line)) {

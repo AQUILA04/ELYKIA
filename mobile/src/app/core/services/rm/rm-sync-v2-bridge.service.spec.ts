@@ -162,19 +162,21 @@ describe('RmSyncV2BridgeService (Lot 5 — Unification RM sur sync_outbox)', () 
     });
   });
 
-  it('marks Sync v2 unavailable and returns v2_unavailable on HTTP 404 (rolling upgrade fallback)', async () => {
+  it('refuses HTTP 404 without falling back to a v1 write path', async () => {
     const { bridge, api, syncEngine } = buildBridge();
     api.pushBatch.mockRejectedValue(new HttpErrorResponse({ status: 404, statusText: 'Not Found' }));
 
-    const outcome = await bridge.enqueueAndTryPush({
+    await expect(bridge.enqueueAndTryPush({
       aggregateType: 'RM_COLLECTOR_ASSIGN',
       operation: 'ASSIGN',
       localId: 'assign-1',
       payload: { clientIds: [1], collector: 'COM002' },
+    })).rejects.toMatchObject({
+      name: 'OnlineWriteError',
+      kind: WriteErrorKind.BUSINESS,
     });
 
-    expect(syncEngine.markV2Unavailable).toHaveBeenCalled();
-    expect(outcome.status).toBe('v2_unavailable');
+    expect(syncEngine.markV2Unavailable).not.toHaveBeenCalled();
   });
 
   it('keeps mutation PENDING in sync_outbox when offline or forceOffline is true', async () => {
@@ -241,15 +243,16 @@ describe('RmSyncV2BridgeService (Lot 5 — Unification RM sur sync_outbox)', () 
     });
   });
 
-  it('returns null from flushPendingBatch on HTTP 404 so coordinator falls back to v1 sync services', async () => {
-    const { bridge, api, syncEngine } = buildBridge({
+  it('keeps RM operations pending on HTTP 404 and does not fall back to v1', async () => {
+    const { bridge, api, syncEngine, outboxRepo } = buildBridge({
       closePending: [{ localId: 'close-404', creditId: 12, amount: 1000, isPartial: false, reference: 'RMO-404' }],
     });
     api.pushBatch.mockRejectedValue(new HttpErrorResponse({ status: 404, statusText: 'Not Found' }));
 
     const result = await bridge.flushPendingBatch();
 
-    expect(syncEngine.markV2Unavailable).toHaveBeenCalled();
-    expect(result).toBeNull();
+    expect(syncEngine.markV2Unavailable).not.toHaveBeenCalled();
+    expect(result?.failed).toBeGreaterThan(0);
+    expect(outboxRepo.markRetryableFailure).toHaveBeenCalled();
   });
 });

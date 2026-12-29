@@ -105,8 +105,8 @@ export class RmSyncV2BridgeService {
     payload: Record<string, any>;
     forceOffline?: boolean;
   }): Promise<RmV2WriteOutcome<T>> {
-    if (!this.syncEngine.isV2Available) {
-      return { status: 'v2_unavailable' };
+    if (!this.syncEngine) {
+      throw new Error('Le moteur de synchronisation v2 est obligatoire.');
     }
 
     const username = this.currentUsername();
@@ -173,9 +173,11 @@ export class RmSyncV2BridgeService {
         throw err;
       }
       if (err instanceof HttpErrorResponse && err.status === 404) {
-        this.syncEngine.markV2Unavailable();
-        await this.deleteFromOutboxSafe(mutationId);
-        return { status: 'v2_unavailable' };
+        throw new OnlineWriteError(
+          WriteErrorKind.BUSINESS,
+          'La synchronisation v2 est indisponible. L’opération reste en attente ; aucun repli v1.',
+          404
+        );
       }
       if (
         err instanceof HttpErrorResponse &&
@@ -206,9 +208,6 @@ export class RmSyncV2BridgeService {
    * basculer de façon transparente sur les services v1 historiques.
    */
   async flushPendingBatch(): Promise<RmV2BatchSyncResult | null> {
-    if (!this.syncEngine.isV2Available) {
-      return null;
-    }
 
     const entries = await this.collectAllPendingEntries();
     if (entries.length === 0) {
@@ -281,8 +280,13 @@ export class RmSyncV2BridgeService {
         }
       } catch (err: any) {
         if (err instanceof HttpErrorResponse && err.status === 404) {
-          this.syncEngine.markV2Unavailable();
-          return null;
+          const msg = 'La synchronisation v2 est indisponible. Les opérations RM restent en attente ; aucun repli v1.';
+          for (const entry of chunk) {
+            await this.outboxRepo.markRetryableFailure(entry.mutationId, msg, 0);
+          }
+          total.failed += chunk.length;
+          total.errors.push(msg);
+          return total;
         }
         const msg = err?.error?.message || err?.message || String(err);
         for (const entry of chunk) {

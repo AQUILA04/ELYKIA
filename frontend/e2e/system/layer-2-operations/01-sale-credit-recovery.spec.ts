@@ -292,5 +292,42 @@ test.describe('Layer 2 — Sale Credit & Recovery (ACID Cascades) @layer-2', () 
       await invariants.sale.assertUnchanged(before, { creditId, clientId, agencyId });
       await invariants.stock.assertUnchanged(stockBefore);
     });
+
+    test('direct distribution is refused when SALE_DISTRIBUTION_ORDER_ONLY is enabled', async () => {
+      const adminAuth = await signInAs('admin');
+      const paramRes = await rawApi<{ id: number; key: string; value: string }>(
+        '/api/parameters/key/SALE_DISTRIBUTION_ORDER_ONLY',
+        { token: adminAuth.token },
+      );
+      expect(paramRes.ok, paramRes.text).toBe(true);
+      const original = unwrapData<{ id: number; key: string; value: string }>(paramRes.data);
+      await rawApi(`/api/parameters/${original.id}`, {
+        method: 'PUT',
+        token: adminAuth.token,
+        body: { ...original, value: 'true' },
+      });
+      try {
+        const clientId = await createActiveClient(adminAuth.token);
+        await deliverCommercialStock(adminAuth.token, agencyId, articleId, 'ges003', 2);
+        const refused = await rawApi('/api/v2/sales/distributions', {
+          method: 'POST',
+          token: adminAuth.token,
+          body: {
+            clientId,
+            advance: 0,
+            dailyStake: 200,
+            articles: { articleEntries: [{ articleId, quantity: 1, unitPrice }] },
+          },
+        });
+        expect(refused.status).toBeGreaterThanOrEqual(400);
+        expect(refused.text.toLowerCase()).toContain('commande');
+      } finally {
+        await rawApi(`/api/parameters/${original.id}`, {
+          method: 'PUT',
+          token: adminAuth.token,
+          body: { ...original, value: original.value === 'true' ? 'true' : 'false' },
+        });
+      }
+    });
   });
 });

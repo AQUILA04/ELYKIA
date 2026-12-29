@@ -42,6 +42,7 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
@@ -87,6 +88,10 @@ class CreditRecoveryApplicationServiceTest {
                 transactionManager,
                 java.time.Clock.systemDefaultZone()
         );
+        service.setPortfolioAccessPort(mock(com.optimize.elykia.client.api.CommercialPortfolioAccessPort.class));
+        com.optimize.common.securities.models.User staff = mock(com.optimize.common.securities.models.User.class);
+        lenient().when(staff.is("PROMOTER")).thenReturn(false);
+        lenient().when(userService.getCurrentUser()).thenReturn(staff);
     }
 
     @Test

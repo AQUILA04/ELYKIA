@@ -71,7 +71,9 @@ describe('RmTontineFieldControlWriteService', () => {
                 { provide: RmScopeService, useValue: scope },
                 { provide: AuthService, useValue: { currentUser: { username: 'rm1' } } },
                 { provide: ParameterService, useValue: parameters },
-                { provide: RmSyncV2BridgeService, useValue: undefined }
+                { provide: RmSyncV2BridgeService, useValue: {
+                        enqueueAndTryPush: vi.fn().mockResolvedValue({ status: 'offline' })
+                    } }
             ]
         });
         service = TestBed.inject(RmTontineFieldControlWriteService);
@@ -145,6 +147,22 @@ describe('RmTontineFieldControlWriteService', () => {
             data: await options.saveOnline(),
             mode: 'online' as const
         }));
+
+        const bridge = TestBed.inject(RmSyncV2BridgeService) as any;
+        bridge.enqueueAndTryPush.mockResolvedValue({
+            status: 'online',
+            serverPayload: {
+                tontineMemberId: 4,
+                reference: 'TFC',
+                notebookTotalAmount: 1000,
+                systemTotalAmount: 1000,
+                differenceAmount: 0,
+                status: 'CONFORME',
+                carnetVerified: true,
+                carnetVerifiedAt: '2026-10-29T10:00:00',
+                carnetVerifiedBy: 'rm1'
+            }
+        });
 
         const result = await service.create(request());
 

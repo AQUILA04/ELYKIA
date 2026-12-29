@@ -116,6 +116,9 @@ class TontineDeliveryServiceTest {
         mockMember.setDeliveryStatus(TontineMemberDeliveryStatus.SESSION_INPROGRESS);
 
         mockUser = mock(User.class);
+        org.mockito.Mockito.lenient().when(mockUser.is("PROMOTER")).thenReturn(false);
+        org.mockito.Mockito.lenient().when(userService.getCurrentUser()).thenReturn(mockUser);
+        tontineDeliveryService.setPortfolioAccessPort(org.mockito.Mockito.mock(com.optimize.elykia.client.api.CommercialPortfolioAccessPort.class));
 
         mockArticle = new Articles();
         mockArticle.setId(1L);
@@ -529,7 +532,7 @@ class TontineDeliveryServiceTest {
                 () -> tontineDeliveryService.createDelivery(createDeliveryDto));
         assertTrue(ex.getMessage().contains("solde prévisionnel"));
         verify(deliveryRepository, never()).save(any());
-        verifyNoInteractions(deliveryReferenceService, userService);
+        verifyNoInteractions(deliveryReferenceService);
     }
 
     @Test
@@ -568,7 +571,7 @@ class TontineDeliveryServiceTest {
                 () -> tontineDeliveryService.createDelivery(createDeliveryDto));
         assertTrue(ex.getMessage().contains("ouverte ou clôturée"));
         verify(deliveryRepository, never()).save(any());
-        verifyNoInteractions(articlesRepository, deliveryReferenceService, userService);
+        verifyNoInteractions(articlesRepository, deliveryReferenceService);
     }
 
     @Test

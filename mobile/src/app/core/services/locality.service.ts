@@ -13,6 +13,7 @@ import { LocalitySyncService } from './sync/locality-sync.service';
 import { OnlineFirstWriteCoordinator } from './online-first-write.coordinator';
 import { AuthService } from './auth.service';
 import { SyncEngineService } from '../sync-v2/sync-engine.service';
+import { requireSyncEngine } from '../sync-v2/require-sync-engine';
 
 @Injectable({
   providedIn: 'root'
@@ -82,10 +83,11 @@ export class LocalityService {
   }
 
   private async createLocalityLocalFirst(name: string, forceOffline: boolean): Promise<Locality> {
-    if (this.syncEngine) {
+    const engine = requireSyncEngine(this.syncEngine);
+    {
       const localLocality = await this.localityRepository.addLocality({ name });
       const commercialUsername = this.authService?.currentUser?.username || '';
-      const outcome = await this.syncEngine.enqueueAfterLocalWrite({
+      const outcome = await engine.enqueueAfterLocalWrite({
         mutation: {
           commercialUsername,
           aggregateType: 'LOCALITY',
@@ -100,25 +102,5 @@ export class LocalityService {
         ? { ...outcome.data, isLocal: false, isSync: true }
         : outcome.data;
     }
-
-    const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
-      entityLabel: 'locality',
-      forceOffline,
-      saveOffline: () => this.localityRepository.addLocality({ name }),
-      saveOnline: async () => {
-        const serverLocality = await this.localitySyncService.postCreateLocality({ name });
-        const persisted: Locality = {
-          ...serverLocality,
-          id: String(serverLocality.id),
-          name,
-          isLocal: false,
-          isSync: true,
-          createdAt: serverLocality.createdAt || new Date().toISOString()
-        };
-        await this.localityRepository.saveAll([persisted]);
-        return persisted;
-      }
-    });
-    return writeResult.data;
   }
 }

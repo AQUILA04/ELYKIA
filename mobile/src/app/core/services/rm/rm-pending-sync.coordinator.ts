@@ -142,38 +142,19 @@ export class RmPendingSyncCoordinator {
    * (404), repli transparent sur les 8 services v1 isolés.
    */
   private async sendEverything(): Promise<SyncWaveResult> {
-    if (this.syncV2Bridge?.isV2Available) {
-      const v2Result = await this.syncV2Bridge.flushPendingBatch();
-      if (v2Result !== null) {
-        return v2Result;
-      }
+    if (!this.syncV2Bridge) {
+      return {
+        synced: 0,
+        failed: 1,
+        errors: ['Le moteur de synchronisation v2 est obligatoire pour le chef de recouvrement.']
+      };
     }
-
-    const steps: Array<[string, () => Promise<SyncWaveResult>]> = [
-      ['transferts', () => this.assignSync.syncPending()],
-      ['contacts', () => this.contactSync.syncPending()],
-      ['contrôles crédit', () => this.fieldControlSync.syncPending()],
-      ['contrôles tontine', () => this.tontineFieldControlSync.syncPending()],
-      ['carnets tontine', () => this.carnetSync.syncPending()],
-      ['carnets crédit', () => this.creditCarnetSync.syncPending()],
-      ['parts société', () => this.societyShareSync
-        ? this.societyShareSync.syncPending()
-        : Promise.resolve({ synced: 0, failed: 0, errors: [] })],
-      ['clôtures', () => this.closeSync.syncPending()],
-    ];
-    const total: SyncWaveResult = { synced: 0, failed: 0, errors: [] };
-    for (const [label, run] of steps) {
-      try {
-        const result = await run();
-        total.synced += result.synced;
-        total.failed += result.failed;
-        total.errors.push(...result.errors);
-      } catch (error) {
-        total.failed += 1;
-        total.errors.push(`${label}: ${error instanceof Error ? error.message : String(error)}`);
-      }
-    }
-    return total;
+    const v2Result = await this.syncV2Bridge.flushPendingBatch();
+    return v2Result ?? {
+      synced: 0,
+      failed: 1,
+      errors: ['La synchronisation v2 n’a pas répondu. Aucun repli v1 n’est tenté.']
+    };
   }
 
   private scheduleRetry(): void {

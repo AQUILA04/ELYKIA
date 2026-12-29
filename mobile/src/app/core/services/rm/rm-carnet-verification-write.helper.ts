@@ -49,7 +49,7 @@ export async function executeCarnetSetVerified<
   const op = ports.buildOp(entity, verified);
   const id = ports.entityId(entity);
 
-  if (ports.syncV2Bridge?.isV2Available && ports.v2AggregateType && ports.v2IdKey && op.localId) {
+  if (ports.syncV2Bridge && ports.v2AggregateType && ports.v2IdKey && op.localId) {
     const outcome = await ports.syncV2Bridge.enqueueAndTryPush<TDto>({
       aggregateType: ports.v2AggregateType,
       operation: 'SET',

@@ -15,6 +15,8 @@ import { SALE_PAGE_STYLES } from '../sale-page.styles';
 import { ArticleSubstitutePickerComponent } from '@shared/components/article-substitute-picker/article-substitute-picker.component';
 import { ArticleSubstituteOption } from '@shared/service/article-substitute.service';
 import { ItemService } from '@features/article/service/item.service';
+import { ClientService } from '@features/client/service/client.service';
+import { AuthService } from '@features/auth/service/auth.service';
 import { forkJoin } from 'rxjs';
 
 interface CartLine {
@@ -180,6 +182,8 @@ export class SalesNewComponent implements OnInit {
   private readonly alerts = inject(AlertService);
   private readonly router = inject(Router);
   private readonly articles = inject(ItemService);
+  private readonly clients = inject(ClientService);
+  private readonly auth = inject(AuthService);
 
   readonly settings = signal<SaleSettings | null>(null);
   readonly clientQuery = signal('');
@@ -237,6 +241,18 @@ export class SalesNewComponent implements OnInit {
       this.alerts.showError('Ce client n’a pas de commercial : affectez-le avant de vendre.');
       return;
     }
+    const username = this.auth.getUsername();
+    this.clients.getClientCommercialAssignments(option.id).subscribe({
+      next: (rows) => {
+        const mine = rows.find((row) =>
+          row.activityType === 'CREDIT' && username && row.commercialUsername.toLowerCase() === username.toLowerCase());
+        if (mine?.status === 'INACTIVE') {
+          this.client.set(null);
+          this.stock.set([]);
+          this.alerts.showError('Ce dossier est en consultation seule. Aucune nouvelle vente n’est possible.');
+        }
+      },
+    });
     forkJoin({
       rows: this.ops.commercialStock(option.collector),
       catalog: this.articles.getEnabledArticlesPage(0, 500),

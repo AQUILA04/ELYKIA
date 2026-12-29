@@ -636,6 +636,8 @@ export class SyncApplierService {
       phoneVerifiedWithClient: p['phoneVerifiedWithClient'] ? 1 : 0,
       activeCycleYear: p['activeCycleYear'] ?? null,
       secretaryVerificationStatus: p['secretaryVerificationStatus'] ?? 'NOT_REQUIRED',
+      creditAssignmentStatus: p['creditAssignmentStatus'] ?? null,
+      tontineAssignmentStatus: p['tontineAssignmentStatus'] ?? null,
       createdAt: p['createdAt'] ?? now
     };
   }

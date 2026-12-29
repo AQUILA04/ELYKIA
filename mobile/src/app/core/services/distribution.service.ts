@@ -1,4 +1,4 @@
-import { Injectable, Optional } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, from, of, forkJoin } from 'rxjs';
 import { switchMap, tap, catchError, map } from 'rxjs/operators';
@@ -25,6 +25,8 @@ import { AmountConfirmationService } from '../../features/amount-confirmation/am
 import { DistributionSyncService } from './sync/distribution-sync.service';
 import { OnlineFirstWriteCoordinator } from './online-first-write.coordinator';
 import { SyncEngineService } from '../sync-v2/sync-engine.service';
+import { FieldOperationGuardService } from './field-operation-guard.service';
+import { requireSyncEngine } from '../sync-v2/require-sync-engine';
 
 import { CreditPurpose } from '../../models/credit-purpose.model';
 
@@ -64,7 +66,8 @@ export class DistributionService {
     private readonly amountConfirmation: AmountConfirmationService,
     private readonly distributionSyncService: DistributionSyncService,
     private readonly onlineFirstWriteCoordinator: OnlineFirstWriteCoordinator,
-    @Optional() private readonly syncEngine?: SyncEngineService
+    private readonly syncEngine: SyncEngineService,
+    private readonly fieldGuard: FieldOperationGuardService
   ) {
     this.store.select(selectAuthUser).subscribe(user => {
       this.commercialUsername = user?.username;
@@ -279,6 +282,8 @@ export class DistributionService {
     if (distributionData.articles.length < 1) {
       throw new Error(`Aucun items pour la distribution`);
     }
+    await this.fieldGuard.assertDirectDistributionAllowed();
+    await this.fieldGuard.assertClientWritable(distributionData.clientId, 'CREDIT');
 
     // 1. Consentement journalier
     await this.dailyConsentGuard.requireDailyConsent();
@@ -393,9 +398,10 @@ export class DistributionService {
     distribution.operationConsentCode = this.dailyConsentState.getActiveConsentCode() ?? undefined;
 
     const { forceOffline } = distributionData;
-    if (this.syncEngine) {
+    const engine = requireSyncEngine(this.syncEngine);
+    {
       const localDist = await this.persistDistribution(distribution, distributionData.articles, false);
-      const outcome = await this.syncEngine.enqueueAfterLocalWrite({
+      const outcome = await engine.enqueueAfterLocalWrite({
         mutation: {
           commercialUsername: this.commercialUsername || localDist.commercialId || '',
           aggregateType: 'DISTRIBUTION',
@@ -431,15 +437,6 @@ export class DistributionService {
         ? { ...outcome.data, isLocal: false, isSync: true }
         : outcome.data;
     }
-
-    const writeResult = await this.onlineFirstWriteCoordinator.executeWrite({
-      entityLabel: 'distribution',
-      forceOffline,
-      saveOffline: () => this.persistDistribution(distribution, distributionData.articles, false),
-      saveOnline: () => this.persistDistribution(distribution, distributionData.articles, true)
-    });
-
-    return writeResult.data;
   }
 
   private async persistDistribution(

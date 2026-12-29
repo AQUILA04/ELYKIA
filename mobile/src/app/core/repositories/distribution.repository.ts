@@ -327,7 +327,6 @@ export class DistributionRepository extends BaseRepository<Distribution, string>
 
         const serverExists = await this.findById(serverId);
         if (!serverExists) {
-            await this.saveIdMapping(localId, serverId, 'distribution');
             await this.markAsSynced(localId, serverId);
             return;
         }
@@ -347,16 +346,15 @@ export class DistributionRepository extends BaseRepository<Distribution, string>
             }
         ];
         await this.databaseService.executeSet(updateSet);
-        await this.saveIdMapping(localId, serverId, 'distribution');
     }
 
     private async findLocalIdByServerId(serverId: string, entityType: string): Promise<string | null> {
         const result = await this.databaseService.query(
-            `SELECT localId FROM id_mappings WHERE serverId = ? AND entityType = ? LIMIT 1`,
-            [serverId, entityType]
+            `SELECT id FROM distributions WHERE CAST(serverId AS TEXT) = ? LIMIT 1`,
+            [serverId]
         );
         if (result.values?.length) {
-            return String(result.values[0].localId);
+            return String(result.values[0].id);
         }
         return null;
     }

@@ -95,6 +95,12 @@ public class TontineDeliveryService {
     private BusinessMetricsPublisher metricsPublisher;
     private java.time.Clock clock = java.time.Clock.systemDefaultZone();
     private TontineOverdueCreditSettlementService overdueCreditSettlementService;
+    private com.optimize.elykia.client.api.CommercialPortfolioAccessPort portfolioAccessPort;
+
+    @Autowired
+    public void setPortfolioAccessPort(com.optimize.elykia.client.api.CommercialPortfolioAccessPort portfolioAccessPort) {
+        this.portfolioAccessPort = portfolioAccessPort;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setMetricsPublisher(BusinessMetricsPublisher metricsPublisher) {
@@ -120,6 +126,13 @@ public class TontineDeliveryService {
 
         TontineMember member = memberRepository.findById(dto.getTontineMemberId())
                 .orElseThrow(() -> new ResourceNotFoundException("Membre de tontine non trouvé"));
+        if (member.getClient() != null) {
+            com.optimize.elykia.client.api.CommercialWriteAccess.assertPromoterMayOperate(
+                    userService.getCurrentUser(),
+                    member.getClient().getId(),
+                    com.optimize.elykia.client.api.PortfolioActivityType.TONTINE,
+                    portfolioAccessPort);
+        }
 
         requireSessionStatus(member,
                 "La commande tontine n'est possible que tant que la session est ouverte ou clôturée.",

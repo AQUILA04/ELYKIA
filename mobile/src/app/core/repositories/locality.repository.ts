@@ -131,7 +131,6 @@ export class LocalityRepository extends BaseRepository<Locality, string> {
             `UPDATE localities SET isSync = 1, isLocal = 0, id = ?, syncDate = ? WHERE id = ?`,
             [serverId, now, localId]
         );
-        await this.saveIdMapping(localId, serverId, 'locality');
         console.log(`Locality ${localId} marked as synced with server ID ${serverId}.`);
     }
 
@@ -142,11 +141,11 @@ export class LocalityRepository extends BaseRepository<Locality, string> {
     private async findLocalConflictForIncoming(incoming: Locality): Promise<Locality | null> {
         const serverId = String(incoming.id);
         const mapped = await this.databaseService.query(
-            `SELECT localId FROM id_mappings WHERE serverId = ? AND entityType = 'locality' LIMIT 1`,
+            `SELECT id FROM localities WHERE CAST(serverId AS TEXT) = ? LIMIT 1`,
             [serverId]
         );
         if (mapped.values?.length) {
-            const localId = String(mapped.values[0].localId);
+            const localId = String(mapped.values[0].id);
             if (localId !== serverId) {
                 const row = await this.findById(localId);
                 if (row) {
@@ -184,10 +183,8 @@ export class LocalityRepository extends BaseRepository<Locality, string> {
                 `UPDATE localities SET isSync = 1, isLocal = 0, id = ?, syncDate = ? WHERE id = ?`,
                 [serverId, new Date().toISOString(), localId]
             );
-            await this.saveIdMapping(localId, serverId, 'locality');
             return;
         }
         await this.databaseService.execute(`DELETE FROM localities WHERE id = ?`, [localId]);
-        await this.saveIdMapping(localId, serverId, 'locality');
     }
 }

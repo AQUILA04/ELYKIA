@@ -310,7 +310,8 @@ export class SyncErrorService {
     try {
       // Les recouvrements sont synchronisés par batch
       // Il faudrait implémenter une logique spécifique
-      return false;
+      const summary = await this.injector.get(SyncEngineService).syncNow({ reason: 'retry-recovery' });
+      return summary.success;
     } catch (err) {
       console.error('Erreur lors du retry recouvrement:', err);
       return false;
@@ -323,7 +324,8 @@ export class SyncErrorService {
   private async retryAccountSync(error: SyncError): Promise<boolean> {
     try {
       // Logique spécifique pour les comptes
-      return false;
+      const summary = await this.injector.get(SyncEngineService).syncNow({ reason: 'retry-account' });
+      return summary.success;
     } catch (err) {
       console.error('Erreur lors du retry compte:', err);
       return false;
@@ -332,15 +334,8 @@ export class SyncErrorService {
 
   private async retryTontineCollectionSync(error: SyncError): Promise<boolean> {
     try {
-      const { TontineCollectionSyncService } = await import('./sync/tontine-collection-sync.service');
-      const { TontineCollectionRepository } = await import('../repositories/tontine-collection.repository');
-      const collectionRepo = this.injector.get(TontineCollectionRepository);
-      const collection = await collectionRepo.findById(error.entityId);
-      if (!collection) {
-        return false;
-      }
-      await this.injector.get(TontineCollectionSyncService).syncSingle(collection);
-      return true;
+      const summary = await this.injector.get(SyncEngineService).syncNow({ reason: 'retry-tontine-collection' });
+      return summary.success;
     } catch (err) {
       console.error('Erreur lors du retry collecte tontine:', err);
       return false;

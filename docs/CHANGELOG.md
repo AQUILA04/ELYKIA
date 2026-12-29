@@ -62,6 +62,24 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.55.1] — 2026-12-29
+
+### Fixed
+
+- Le garde-fou d’affectation **INACTIVE** ne s’applique qu’à un commercial `PROMOTER` authentifié. Un recouvrement, une synchro ou une distribution sans utilisateur courant (appel interne, lot, test d’intégration) n’est plus refusé pour « commercial, client ou activité manquant ». Un promoteur sans client ou sans activité reste refusé, et un dossier inactif reste en consultation seule.
+- Une mise de synchro dont le crédit est introuvable ou clos est renvoyée dans `failedRecoveries` au lieu d’être ignorée sans trace.
+
+## Backend — [2.55.0] — 2026-12-29
+
+### Added
+
+- Flyway `V137` : une affectation passée **INACTIVE** reste dans le delta mobile (UPSERT), pour que le dossier demeure consultable.
+
+### Changed
+
+- Un commercial `PROMOTER` inactif sur un client ne peut plus vendre, commander, recouvrer ni opérer en tontine. Le staff n’est pas borné par cette affectation.
+- L’horloge applicative est `Africa/Lome`. La vente crédit lit la date métier par cette horloge.
+
 ## Backend — [2.54.3] — 2026-12-28
 
 ### Fixed
@@ -224,6 +242,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
 
+## Frontend — [3.35.1] — 2026-12-29
+
+### Changed
+
+- La vente web refuse un dossier crédit en consultation seule pour le commercial connecté.
+
 ## Frontend — [3.35.0] — 2026-12-28
 
 ### Changed
@@ -303,6 +327,15 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
+
+## Mobile — [3.15.0] — 2026-12-29
+
+### Changed
+
+- Un seul chemin de synchronisation : le moteur v2. Un 404 ne bascule plus une partie des agrégats vers l’ancien circuit. Les écritures, la synchro manuelle et l’initialisation refusent si le moteur v2 est absent.
+- SQLite `v55` : statuts d’affectation crédit et tontine sur la fiche client, table `id_mappings` retirée.
+- Si **Distribution par commande uniquement** est actif, **Nouvelle Distribution** est fermée.
+- Un dossier **Inactif** reste consultable ; aucune nouvelle vente, commande, mise ou opération tontine hors ligne.
 
 ## Mobile — [3.14.0] — 2026-12-28
 

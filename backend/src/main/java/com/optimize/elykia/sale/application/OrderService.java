@@ -74,6 +74,12 @@ public class OrderService extends GenericService<Order, Long> {
     private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;
     private com.optimize.elykia.commercialstock.api.CommercialStockFacade commercialStock;
     private com.optimize.elykia.commercialstock.api.CommercialStockRequestFacade commercialStockRequestFacade;
+    private com.optimize.elykia.client.api.CommercialPortfolioAccessPort portfolioAccessPort;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setPortfolioAccessPort(com.optimize.elykia.client.api.CommercialPortfolioAccessPort portfolioAccessPort) {
+        this.portfolioAccessPort = portfolioAccessPort;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setCommercialStockRequestFacade(
@@ -545,6 +551,13 @@ public class OrderService extends GenericService<Order, Long> {
         }
         if (secretaryVerificationGuard != null) {
             secretaryVerificationGuard.assertCanCreateOrder(client);
+        }
+        if (source != OrderSource.CUSTOMER_SPACE) {
+            com.optimize.elykia.client.api.CommercialWriteAccess.assertPromoterMayOperate(
+                    userService.getCurrentUser(),
+                    client.getId(),
+                    com.optimize.elykia.client.api.PortfolioActivityType.CREDIT,
+                    portfolioAccessPort);
         }
 
         Order order = new Order();

@@ -6,6 +6,7 @@ import com.optimize.elykia.client.enumeration.ClientType;
 import com.optimize.elykia.client.repository.ClientRepository;
 import com.optimize.elykia.sale.web.dto.CollectorDailyStakeDto;
 import com.optimize.elykia.sale.web.dto.DefaultDailyStakeUnitDto;
+import com.optimize.elykia.sale.web.dto.SpecialDailyStakeResponseDto;
 import com.optimize.elykia.sale.domain.ClientReliquat;
 import com.optimize.elykia.sale.domain.Credit;
 import com.optimize.elykia.sale.domain.CreditTimeline;
@@ -47,9 +48,9 @@ class ReliquatSynchronizationIntegrationTest extends IntegrationTestSupport {
         CollectorDailyStakeDto secondSync = sync(credit.getId(), "REC-REL-CHAIN-002", 0.0, 20.0);
 
         // When: the first sync generates a reliquat, the second consumes part of it, then the same recovery is replayed
-        creditTimelineService.defaultDailyStakeByCollector(firstSync);
-        creditTimelineService.defaultDailyStakeByCollector(secondSync);
-        creditTimelineService.defaultDailyStakeByCollector(secondSync);
+        assertSyncSucceeded(creditTimelineService.defaultDailyStakeByCollector(firstSync), "REC-REL-CHAIN-001");
+        assertSyncSucceeded(creditTimelineService.defaultDailyStakeByCollector(secondSync), "REC-REL-CHAIN-002");
+        assertSyncSucceeded(creditTimelineService.defaultDailyStakeByCollector(secondSync), "REC-REL-CHAIN-002");
         entityManager.clear();
 
         // Then: only two mobile references are persisted and the credit reflects the two real payments exactly once
@@ -77,6 +78,14 @@ class ReliquatSynchronizationIntegrationTest extends IntegrationTestSupport {
         assertEquals("REC-REL-CHAIN-002", reliquat.getLastRecoveryId());
         assertEquals(2, timelineRepository.findByCredit_id(credit.getId()).size());
         assertTrue(timelineRepository.existsByReference("REC-REL-CHAIN-002"));
+    }
+
+    private static void assertSyncSucceeded(SpecialDailyStakeResponseDto response, String recoveryId) {
+        assertNotNull(response);
+        assertTrue(response.getFailedRecoveries() == null || response.getFailedRecoveries().isEmpty(),
+                () -> "Synchro refusée pour " + recoveryId + " : " + response.getFailedRecoveries());
+        assertTrue(response.getSuccessRecoveryIds() != null && response.getSuccessRecoveryIds().contains(recoveryId),
+                () -> "Synchro sans confirmation pour " + recoveryId + " : " + response.getSuccessRecoveryIds());
     }
 
     private CollectorDailyStakeDto sync(Long creditId, String recoveryId, double generated, double used) {

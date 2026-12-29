@@ -212,6 +212,9 @@ export class MigrationService {
       case 54:
         await this.migrateToV54(db);
         break;
+      case 55:
+        await this.migrateToV55(db);
+        break;
       default:
         console.log(`No migration needed for version ${version}`);
     }
@@ -1351,6 +1354,12 @@ export class MigrationService {
     await this.addColumnIfNotExists(db, 'distribution_items', 'substitutedFromArticleId', 'INTEGER');
     await this.addColumnIfNotExists(db, 'tontine_delivery_items', 'substitutedFromArticleId', 'INTEGER');
     await this.log.log('Migration to v52 successful.');
+  }
+
+  private async migrateToV55(db: SQLiteDBConnection): Promise<void> {
+    await this.addColumnIfNotExists(db, 'clients', 'creditAssignmentStatus', 'TEXT');
+    await this.addColumnIfNotExists(db, 'clients', 'tontineAssignmentStatus', 'TEXT');
+    await db.execute('DROP TABLE IF EXISTS id_mappings;');
   }
 
   private async migrateToV54(db: SQLiteDBConnection): Promise<void> {

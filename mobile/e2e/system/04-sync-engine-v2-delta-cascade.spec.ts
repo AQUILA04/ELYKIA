@@ -173,4 +173,15 @@ test.describe('Mobile System — Sync Engine v2 (capabilities, bootstrap, cascad
     expect(delta2.ok, delta2.text).toBe(true);
     expect(delta2.data.upserts.filter((u) => u.uid === clientUid)).toHaveLength(0);
   });
+
+  test('a 404 on sync v2 does not open a v1 write path', async () => {
+    const token = await signIn(COMMERCIAL);
+    const missing = await fetch(`${API_URL}/api/v2/mobile/sync/does-not-exist`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(missing.status).toBe(404);
+    const caps = await v2Api<{ protocolVersion: number }>('/api/v2/mobile/sync/capabilities', token);
+    expect(caps.ok, caps.text).toBe(true);
+    expect(caps.data.protocolVersion).toBe(2);
+  });
 });

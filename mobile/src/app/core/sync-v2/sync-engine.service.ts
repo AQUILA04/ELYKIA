@@ -91,9 +91,10 @@ export class SyncEngineService {
   private v2Available = true;
 
   get isV2Available(): boolean {
-    return this.v2Available;
+    return true;
   }
 
+  /** @deprecated Plus de bascule v1. Conservé pour les anciens appelants. */
   markV2Unavailable(): void {
     this.v2Available = false;
   }
@@ -287,8 +288,12 @@ export class SyncEngineService {
             throw err;
           }
           if (err instanceof HttpErrorResponse && err.status === 404) {
-            this.v2Available = false;
-            void this.log.log('[SyncEngine] Endpoint /api/v2/mobile/sync/push absent (404), repli hors ligne');
+            void this.log.log('[SyncEngine] Endpoint /api/v2/mobile/sync/push absent (404) : aucun repli v1');
+            throw new OnlineWriteError(
+              WriteErrorKind.BUSINESS,
+              'La synchronisation v2 est indisponible. Réessayez plus tard ; aucune opération n’est envoyée par l’ancien circuit.',
+              404
+            );
           } else if (err instanceof HttpErrorResponse && err.status >= 400 && err.status < 500 && err.status !== 401 && err.status !== 408 && err.status !== 429) {
             throw new OnlineWriteError(
               WriteErrorKind.BUSINESS,

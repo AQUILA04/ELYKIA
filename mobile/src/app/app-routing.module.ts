@@ -3,6 +3,7 @@ import { PreloadAllModules, RouterModule, Routes } from '@angular/router';
 import { AuthGuard } from './core/guards/auth.guard';
 import { InitializationGuard } from './core/guards/initialization.guard';
 import { RmProfilGuard } from './core/guards/rm-profil.guard';
+import { distributionOrderOnlyGuard } from './core/guards/distribution-order-only.guard';
 const routes: Routes = [
   {
     path: 'tontine/delivery-creation',
@@ -45,7 +46,7 @@ const routes: Routes = [
   {
     path: 'distributions/new',
     loadChildren: () => import('./features/distributions/pages/new-distribution/new-distribution.module').then(m => m.NewDistributionPageModule),
-    canActivate: [AuthGuard]
+    canActivate: [AuthGuard, distributionOrderOnlyGuard]
   },
   {
     path: 'distributions/edit/:id',

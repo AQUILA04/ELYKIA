@@ -29,8 +29,11 @@ export class RmFieldControlWriteService {
 
   async create(request: RmFieldControlRequest): Promise<RmFieldControlResult> {
     const op = this.buildOp(request);
+    if (!this.syncV2Bridge) {
+      throw new Error('Le moteur de synchronisation v2 est obligatoire.');
+    }
 
-    if (this.syncV2Bridge?.isV2Available) {
+    if (this.syncV2Bridge) {
       const outcome = await this.syncV2Bridge.enqueueAndTryPush<RmFieldControlDto>({
         aggregateType: 'RM_CREDIT_FIELD_CONTROL',
         operation: 'CREATE',

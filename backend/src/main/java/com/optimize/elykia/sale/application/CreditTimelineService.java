@@ -96,7 +96,7 @@ public class CreditTimelineService extends GenericService<CreditTimeline, Long> 
                 creditService,
                 dailyAccountancyService,
                 eventPublisher,
-                new CreditRecoveryApplicationService(
+                recoveryServiceForUnitTests(
                         repository,
                         creditService,
                         clientService,
@@ -104,9 +104,57 @@ public class CreditTimelineService extends GenericService<CreditTimeline, Long> 
                         eventPublisher,
                         clientReliquatService,
                         userService,
-                        transactionManager,
-                        java.time.Clock.systemDefaultZone())
+                        transactionManager)
         );
+    }
+
+    private static CreditRecoveryApplicationService recoveryServiceForUnitTests(
+            CreditTimelineRepository repository,
+            CreditService creditService,
+            ClientService clientService,
+            com.optimize.elykia.finance.application.FinanceDayService financeDayService,
+            ApplicationEventPublisher eventPublisher,
+            ClientReliquatService clientReliquatService,
+            UserService userService,
+            PlatformTransactionManager transactionManager) {
+        CreditRecoveryApplicationService recovery = new CreditRecoveryApplicationService(
+                repository,
+                creditService,
+                clientService,
+                financeDayService,
+                eventPublisher,
+                clientReliquatService,
+                userService,
+                transactionManager,
+                java.time.Clock.systemDefaultZone());
+        recovery.setPortfolioAccessPort(new com.optimize.elykia.client.api.CommercialPortfolioAccessPort() {
+            @Override
+            public com.optimize.elykia.client.api.CommercialPortfolioAccessPort.AccessMode resolveClientAccess(
+                    String commercialUsername, Long clientId,
+                    com.optimize.elykia.client.api.PortfolioActivityType activityType) {
+                return com.optimize.elykia.client.api.CommercialPortfolioAccessPort.AccessMode.READ_WRITE;
+            }
+
+            @Override
+            public boolean isCommercialActiveOnClient(String commercialUsername, Long clientId,
+                    com.optimize.elykia.client.api.PortfolioActivityType activityType) {
+                return true;
+            }
+
+            @Override
+            public boolean isCommercialInactiveOnClient(String commercialUsername, Long clientId,
+                    com.optimize.elykia.client.api.PortfolioActivityType activityType) {
+                return false;
+            }
+
+            @Override
+            public void assertCommercialCanOperateOnClient(String commercialUsername, Long clientId,
+                    com.optimize.elykia.client.api.PortfolioActivityType activityType) {
+                // Les tests de façade recouvrement ne portent pas le portefeuille ; le garde-fou INACTIVE
+                // est couvert par CommercialWriteAccessTest et ClientCommercialPortfolioService.
+            }
+        });
+        return recovery;
     }
 
     @Autowired(required = false)
