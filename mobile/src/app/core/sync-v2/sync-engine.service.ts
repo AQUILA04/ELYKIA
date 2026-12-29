@@ -254,7 +254,7 @@ export class SyncEngineService {
         try {
           const pushResp = await this.api.pushBatch({
             syncConsentCode: null,
-            mutations: [this.toWireMutation(mutation)]
+            mutations: [await this.toWireMutation(mutation)]
           });
           const res = pushResp.results?.[0];
           if (res?.status === 'APPLIED') {
@@ -275,6 +275,7 @@ export class SyncEngineService {
                 res.errorMessage ?? 'Opération refusée par le serveur.',
                 res.existingEntityUid
               );
+              await this.restoreClientAfterRejectedRenewal(mutation);
             }
             await this.refreshBadges(mutation.commercialUsername);
             throw new OnlineWriteError(
@@ -490,9 +491,13 @@ export class SyncEngineService {
       }
 
       try {
+        const wired = [];
+        for (const mutation of batch) {
+          wired.push(await this.toWireMutation(mutation));
+        }
         const response = await this.api.pushBatch({
           syncConsentCode,
-          mutations: batch.map(m => this.toWireMutation(m))
+          mutations: wired
         });
 
         const byId = new Map<string, OutboxMutation>(batch.map(m => [m.mutationId, m]));
@@ -517,6 +522,7 @@ export class SyncEngineService {
               res.errorMessage ?? 'Mutation refusée par le serveur.',
               res.existingEntityUid
             );
+            await this.restoreClientAfterRejectedRenewal(original);
             summary.pushedRejected++;
             summary.errors.push({
               mutationId: original.mutationId,
@@ -648,17 +654,60 @@ export class SyncEngineService {
     }
   }
 
-  private toWireMutation(m: OutboxMutation) {
+  private async toWireMutation(m: OutboxMutation) {
+    const payload = { ...(m.payload ?? {}) };
+    const attemptId = await this.resolveLocalRenewalAttemptId(m, payload);
+    if (attemptId) {
+      payload['localRenewalAttemptId'] = attemptId;
+    }
     return {
       mutationId: m.mutationId,
       aggregateType: m.aggregateType,
       aggregateUid: m.aggregateUid,
       operation: m.operation,
-      payload: m.payload,
+      payload,
       dirtyFields: m.dirtyFields,
       baseServerSeq: m.baseServerSeq,
       operationConsentCode: m.operationConsentCode
     };
+  }
+
+  /**
+   * RG-22 : un renouvellement refusé remet la fiche en DORMANT.
+   * Le marqueur localRenewalAttemptId reste pour que la vente déjà saisie
+   * parte encore avec X-Local-Renewal-Attempt-Id et crée l'anomalie V112.
+   */
+  private async restoreClientAfterRejectedRenewal(mutation: OutboxMutation): Promise<void> {
+    if (mutation.aggregateType !== 'CLIENT' || mutation.operation !== 'RENEW') {
+      return;
+    }
+    await this.databaseService.execute(
+      `UPDATE clients
+       SET activationStatus = 'DORMANT', pendingRenewal = 0, updatedInfo = 0
+       WHERE id = ?`,
+      [mutation.aggregateUid]
+    );
+  }
+
+  private async resolveLocalRenewalAttemptId(
+    mutation: OutboxMutation,
+    payload: Record<string, any>
+  ): Promise<string | null> {
+    if (mutation.aggregateType === 'CLIENT' && mutation.operation === 'RENEW') {
+      return null;
+    }
+    const clientUid = mutation.aggregateType === 'CLIENT'
+      ? mutation.aggregateUid
+      : (payload['clientUid'] ?? payload['clientId'] ?? null);
+    if (!clientUid) {
+      return null;
+    }
+    const result = await this.databaseService.query(
+      'SELECT localRenewalAttemptId FROM clients WHERE id = ?',
+      [String(clientUid)]
+    );
+    const value = result.values?.[0]?.localRenewalAttemptId;
+    return value ? String(value) : null;
   }
 
   private emitProgress(progress: SyncEngineProgress): void {

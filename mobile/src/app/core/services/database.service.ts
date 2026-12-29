@@ -115,11 +115,12 @@ export class DatabaseService {
     await this.ensureSyncV2Columns();
     await this.ensureG1bColumns();
     await this.ensureL3Columns();
+    await this.ensureG8Columns();
 
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 55; // v55 : statuts d'affectation client et retrait de id_mappings
+    const targetVersion = 56; // v56 : marqueur de renouvellement local (CH-05 A)
     const dbVersion = currentVersion.version ?? 2;
 
     console.log('=== DATABASE VERSION CHECK ===');
@@ -325,6 +326,7 @@ export class DatabaseService {
             lastRenewedAt TEXT,
             phoneVerifiedWithClient INTEGER DEFAULT 0,
             pendingRenewal INTEGER DEFAULT 0,
+            localRenewalAttemptId TEXT,
             activeCycleYear INTEGER,
             secretaryVerificationStatus TEXT DEFAULT 'NOT_REQUIRED',
             creditAssignmentStatus TEXT,
@@ -2324,6 +2326,17 @@ export class DatabaseService {
       creditAssignmentStatus: row.creditAssignmentStatus ?? null,
       tontineAssignmentStatus: row.tontineAssignmentStatus ?? null
     } as Client;
+  }
+
+  private async ensureG8Columns(): Promise<void> {
+    if (!this.db) {
+      return;
+    }
+    const info = await this.db.query('PRAGMA table_info(clients)');
+    const names = new Set((info.values || []).map((row: any) => row.name));
+    if (names.size > 0 && !names.has('localRenewalAttemptId')) {
+      await this.db.execute('ALTER TABLE clients ADD COLUMN localRenewalAttemptId TEXT');
+    }
   }
 
   private async ensureL3Columns(): Promise<void> {

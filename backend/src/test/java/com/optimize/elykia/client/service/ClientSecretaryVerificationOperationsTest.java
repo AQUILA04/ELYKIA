@@ -42,6 +42,9 @@ class ClientSecretaryVerificationOperationsTest {
     private ClientSecretaryVerificationGuard guard;
     private ClientRepository clientRepository;
     private ClientService clientService;
+    private ClientHistoryService historyService;
+    private ClientValidationRulesService validationRulesService;
+    private com.optimize.elykia.client.repository.ClientSecretaryVerificationHistoryRepository historyRepository;
     private ClientSecretaryVerificationService verificationService;
 
     @BeforeEach
@@ -50,8 +53,13 @@ class ClientSecretaryVerificationOperationsTest {
         guard = new ClientSecretaryVerificationGuard(parameterService);
         clientRepository = mock(ClientRepository.class);
         clientService = mock(ClientService.class);
+        historyService = mock(ClientHistoryService.class);
+        validationRulesService = mock(ClientValidationRulesService.class);
+        historyRepository = mock(com.optimize.elykia.client.repository.ClientSecretaryVerificationHistoryRepository.class);
         Clock fixedClock = Clock.fixed(Instant.parse("2027-01-15T10:00:00Z"), ZoneOffset.UTC);
-        verificationService = new ClientSecretaryVerificationService(clientRepository, clientService, fixedClock);
+        verificationService = new ClientSecretaryVerificationService(
+                clientRepository, clientService, fixedClock, historyService, validationRulesService, historyRepository);
+        when(validationRulesService.getOrDefaultConfig()).thenReturn(new com.optimize.elykia.client.entity.ClientValidationConfig());
     }
 
     @AfterEach
@@ -87,6 +95,13 @@ class ClientSecretaryVerificationOperationsTest {
         CustomValidationException ex = assertThrows(CustomValidationException.class,
                 () -> guard.assertCanValidateOrSell(pending));
         assertTrue(ex.getMessage().contains("secrétariat"));
+
+        Client rejected = clientWithStatus(9L, 10L, ClientActivationStatus.ACTIVE, SecretaryVerificationStatus.REJECTED);
+        rejected.setSecretaryVerificationNote("Pièce illisible");
+        CustomValidationException rejectedCreate = assertThrows(CustomValidationException.class,
+                () -> guard.assertCanCreateOrder(rejected));
+        assertTrue(rejectedCreate.getMessage().contains("rejetée"));
+        assertTrue(rejectedCreate.getMessage().contains("Pièce illisible"));
     }
 
     @Test
@@ -147,6 +162,54 @@ class ClientSecretaryVerificationOperationsTest {
         assertEquals("sec001", result.secretaryVerifiedBy());
         assertEquals("Identité conforme", result.secretaryVerificationNote());
         assertNotNull(result.secretaryVerifiedAt());
+        verify(validationRulesService).validateForRegistrationActivation(customerClient);
+        verify(historyRepository).save(any());
+    }
+
+    @Test
+    void verify_refusesRejectedFileUntilReview() {
+        AgencyContext.setCurrentAgencyId(10L);
+        Client rejected = clientWithStatus(8L, 10L, ClientActivationStatus.ACTIVE, SecretaryVerificationStatus.REJECTED);
+        when(clientRepository.findById(8L)).thenReturn(Optional.of(rejected));
+        User secretary = mock(User.class);
+        when(secretary.getUsername()).thenReturn("sec001");
+
+        CustomValidationException ex = assertThrows(CustomValidationException.class,
+                () -> verificationService.verify(secretary, 8L, "ok"));
+        assertTrue(ex.getMessage().contains("rejeté"));
+    }
+
+    @Test
+    void review_requiresRejectedFileAndReason() {
+        AgencyContext.setCurrentAgencyId(10L);
+        Client pending = clientWithStatus(5L, 10L, ClientActivationStatus.ACTIVE, SecretaryVerificationStatus.PENDING);
+        when(clientRepository.findById(5L)).thenReturn(Optional.of(pending));
+        User secretary = mock(User.class);
+        when(secretary.getUsername()).thenReturn("sec001");
+
+        assertThrows(CustomValidationException.class,
+                () -> verificationService.review(secretary, 5L, SecretaryVerificationStatus.PENDING, "  "));
+        CustomValidationException notRejected = assertThrows(CustomValidationException.class,
+                () -> verificationService.review(secretary, 5L, SecretaryVerificationStatus.VERIFIED, "pièce revue"));
+        assertTrue(notRejected.getMessage().contains("rejeté"));
+    }
+
+    @Test
+    void review_verifiedReplaysActivationRules() {
+        AgencyContext.setCurrentAgencyId(10L);
+        Client rejected = clientWithStatus(5L, 10L, ClientActivationStatus.PENDING, SecretaryVerificationStatus.REJECTED);
+        when(clientRepository.findById(5L)).thenReturn(Optional.of(rejected));
+        when(clientRepository.saveAndFlush(any(Client.class))).thenAnswer(inv -> inv.getArgument(0));
+        User secretary = mock(User.class);
+        when(secretary.getUsername()).thenReturn("sec001");
+
+        ClientRespDto result = verificationService.review(
+                secretary, 5L, SecretaryVerificationStatus.VERIFIED, "Pièce désormais lisible");
+
+        assertEquals(SecretaryVerificationStatus.VERIFIED, result.secretaryVerificationStatus());
+        assertEquals(ClientActivationStatus.ACTIVE, result.activationStatus());
+        verify(validationRulesService).validateForRegistrationActivation(rejected);
+        verify(historyRepository).save(any());
     }
 
     @Test
@@ -168,7 +231,7 @@ class ClientSecretaryVerificationOperationsTest {
 
     @Test
     void controllerEndpoints_requireRoleVerifyClientOnly() throws Exception {
-        for (String methodName : List.of("list", "pendingCount", "verify", "reject")) {
+        for (String methodName : List.of("list", "pendingCount", "verify", "reject", "review", "history")) {
             Method method = Arrays.stream(ClientSecretaryVerificationController.class.getDeclaredMethods())
                     .filter(m -> m.getName().equals(methodName))
                     .findFirst()

@@ -378,6 +378,37 @@ class ClientValidation2027Test {
         }
     }
 
+    @Test
+    void inscriptionEspaceClientSuitAgePrefixesEtNumerosGeneriquesDuParametrage() {
+        ClientValidationConfig cfg = new ClientValidationConfig();
+        cfg.setMinAge(21);
+        cfg.setAllowedPhonePrefixes("70,71");
+        cfg.setForbiddenGenericPhones("70111111");
+        when(configRepository.findById(ClientValidationConfig.SINGLETON_ID)).thenReturn(Optional.of(cfg));
+
+        CustomValidationException underage = assertThrows(CustomValidationException.class, () ->
+                rulesService.validateForCustomerSpaceRegistration(
+                        "Awa", "Mensah", LocalDate.of(2008, 1, 1), "70123456",
+                        null, null, "Lomé", "Tokoin", "Commerçante"));
+        assertTrue(underage.getMessage().contains("21"));
+
+        CustomValidationException prefix = assertThrows(CustomValidationException.class, () ->
+                rulesService.validateForCustomerSpaceRegistration(
+                        "Awa", "Mensah", LocalDate.of(1990, 1, 1), "90123456",
+                        null, null, "Lomé", "Tokoin", "Commerçante"));
+        assertTrue(prefix.getMessage().contains("Préfixe"));
+
+        CustomValidationException generic = assertThrows(CustomValidationException.class, () ->
+                rulesService.validateForCustomerSpaceRegistration(
+                        "Awa", "Mensah", LocalDate.of(1990, 1, 1), "70111111",
+                        null, null, "Lomé", "Tokoin", "Commerçante"));
+        assertTrue(generic.getMessage().contains("générique"));
+
+        assertDoesNotThrow(() -> rulesService.validateForCustomerSpaceRegistration(
+                "Awa", "Mensah", LocalDate.of(1990, 1, 1), "70123456",
+                null, null, "Lomé", "Tokoin", "Commerçante"));
+    }
+
     private static ClientRenewRequestDto renewRequest(String cardType) {
         return new ClientRenewRequestDto(
                 "Kodjo", "Agbeko", "Adidogomé", "90123456", "CNI998877", cardType,

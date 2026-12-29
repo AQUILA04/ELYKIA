@@ -246,39 +246,53 @@ public class MobileSyncPushService {
             }
 
             Map<String, Object> payload = item.payload() != null ? item.payload() : Map.of();
+            String previousAttempt = com.optimize.elykia.client.service.LocalRenewalAttemptContext.get();
+            String payloadAttempt = payload.get("localRenewalAttemptId") != null
+                    ? payload.get("localRenewalAttemptId").toString().trim()
+                    : null;
+            if (payloadAttempt != null && !payloadAttempt.isBlank()) {
+                com.optimize.elykia.client.service.LocalRenewalAttemptContext.set(payloadAttempt);
+            }
+            try {
+                if (rmPushHandler != null && rmPushHandler.supports(item.aggregateType())) {
+                    String rmType = item.aggregateType().trim().toUpperCase(Locale.ROOT);
+                    try {
+                        MutationResult result = rmPushHandler.handle(item, payload, commercialUsername);
+                        persistReceipt(result, commercialUsername, rmType);
+                        return result;
+                    } catch (Exception ex) {
+                        log.warn("[MobileSyncPush] RM mutation {} ({}:{} op={}) failed: {}",
+                                item.mutationId(), rmType, item.aggregateUid(), item.operation(), ex.getMessage());
+                        status.setRollbackOnly();
+                        return classifyError(item.mutationId(), item.aggregateUid(), null, payload, ex);
+                    }
+                }
 
-            if (rmPushHandler != null && rmPushHandler.supports(item.aggregateType())) {
-                String rmType = item.aggregateType().trim().toUpperCase(Locale.ROOT);
+                Optional<SyncEntityType> typeOpt = SyncEntityType.fromCode(item.aggregateType());
+                if (typeOpt.isEmpty()) {
+                    return MutationResult.rejected(
+                            item.mutationId(), item.aggregateUid(), "UNKNOWN_AGGREGATE_TYPE",
+                            "Type d'entité non supporté : " + item.aggregateType(), null
+                    );
+                }
+                SyncEntityType entityType = typeOpt.get();
+
                 try {
-                    MutationResult result = rmPushHandler.handle(item, payload, commercialUsername);
-                    persistReceipt(result, commercialUsername, rmType);
+                    MutationResult result = dispatch(entityType, item, payload, syncConsentCode, commercialUsername, agencyId);
+                    persistReceipt(result, commercialUsername, entityType.name());
                     return result;
                 } catch (Exception ex) {
-                    log.warn("[MobileSyncPush] RM mutation {} ({}:{} op={}) failed: {}",
-                            item.mutationId(), rmType, item.aggregateUid(), item.operation(), ex.getMessage());
+                    log.warn("[MobileSyncPush] Mutation {} ({}:{} op={}) failed: {}",
+                            item.mutationId(), entityType, item.aggregateUid(), item.operation(), ex.getMessage());
                     status.setRollbackOnly();
-                    return classifyError(item.mutationId(), item.aggregateUid(), null, payload, ex);
+                    return classifyError(item.mutationId(), item.aggregateUid(), entityType, payload, ex);
                 }
-            }
-
-            Optional<SyncEntityType> typeOpt = SyncEntityType.fromCode(item.aggregateType());
-            if (typeOpt.isEmpty()) {
-                return MutationResult.rejected(
-                        item.mutationId(), item.aggregateUid(), "UNKNOWN_AGGREGATE_TYPE",
-                        "Type d'entité non supporté : " + item.aggregateType(), null
-                );
-            }
-            SyncEntityType entityType = typeOpt.get();
-
-            try {
-                MutationResult result = dispatch(entityType, item, payload, syncConsentCode, commercialUsername, agencyId);
-                persistReceipt(result, commercialUsername, entityType.name());
-                return result;
-            } catch (Exception ex) {
-                log.warn("[MobileSyncPush] Mutation {} ({}:{} op={}) failed: {}",
-                        item.mutationId(), entityType, item.aggregateUid(), item.operation(), ex.getMessage());
-                status.setRollbackOnly();
-                return classifyError(item.mutationId(), item.aggregateUid(), entityType, payload, ex);
+            } finally {
+                if (previousAttempt != null && !previousAttempt.isBlank()) {
+                    com.optimize.elykia.client.service.LocalRenewalAttemptContext.set(previousAttempt);
+                } else {
+                    com.optimize.elykia.client.service.LocalRenewalAttemptContext.clear();
+                }
             }
         });
     }

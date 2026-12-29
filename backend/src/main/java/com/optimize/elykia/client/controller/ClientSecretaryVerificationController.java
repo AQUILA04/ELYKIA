@@ -4,6 +4,7 @@ import com.optimize.common.entities.util.ResponseUtil;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.security.services.UserService;
 import com.optimize.elykia.client.dto.ClientRespDto;
+import com.optimize.elykia.client.dto.ClientSecretaryVerificationHistoryDto;
 import com.optimize.elykia.client.enumeration.SecretaryVerificationStatus;
 import com.optimize.elykia.client.service.ClientSecretaryVerificationService;
 import com.optimize.elykia.shared.security.UserPermissionConstant;
@@ -16,6 +17,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -65,9 +67,34 @@ public class ClientSecretaryVerificationController {
                 verificationService.reject(actor, clientId, reason)));
     }
 
+    @PostMapping("/{clientId}/review")
+    @PreAuthorize("hasAuthority('" + UserPermissionConstant.VERIFY_CLIENT + "')")
+    public ResponseEntity<?> review(
+            @PathVariable Long clientId,
+            @RequestBody VerificationReviewRequest request) {
+        User actor = userService.getCurrentUser();
+        SecretaryVerificationStatus outcome = request != null ? request.getOutcome() : null;
+        String reason = request != null ? request.getReason() : null;
+        return ResponseEntity.ok(ResponseUtil.successResponse(
+                verificationService.review(actor, clientId, outcome, reason)));
+    }
+
+    @GetMapping("/{clientId}/history")
+    @PreAuthorize("hasAuthority('" + UserPermissionConstant.VERIFY_CLIENT + "')")
+    public ResponseEntity<?> history(@PathVariable Long clientId) {
+        List<ClientSecretaryVerificationHistoryDto> rows = verificationService.history(clientId);
+        return ResponseEntity.ok(ResponseUtil.successResponse(rows));
+    }
+
     @Data
     public static class VerificationDecisionRequest {
         private String note;
+        private String reason;
+    }
+
+    @Data
+    public static class VerificationReviewRequest {
+        private SecretaryVerificationStatus outcome;
         private String reason;
     }
 }

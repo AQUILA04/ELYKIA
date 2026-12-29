@@ -753,6 +753,26 @@
       ]
     },
     {
+      "name": "client_secretary_verification_history",
+      "description": "Historique des décisions de vérification secrétaire (vérifier, rejeter, revoir)",
+      "synonyms": [
+        "historique vérification secrétaire",
+        "revue client rejeté"
+      ],
+      "columns": [
+        { "name": "id", "type": "bigint" },
+        { "name": "client_id", "type": "bigint", "description": "Client concerné" },
+        { "name": "actor", "type": "varchar", "description": "Auteur de la décision" },
+        { "name": "changed_at", "type": "timestamp" },
+        { "name": "previous_status", "type": "varchar" },
+        { "name": "new_status", "type": "varchar" },
+        { "name": "reason", "type": "varchar", "description": "Motif de rejet ou de revue" }
+      ],
+      "relations": [
+        { "column": "client_id", "refTable": "client", "refColumn": "id" }
+      ]
+    },
+    {
       "name": "client_field_change_history",
       "description": "Historique des modifications de champs client lors des renouvellements et mises à jour (RG-07)",
       "synonyms": [

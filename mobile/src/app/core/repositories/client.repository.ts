@@ -62,8 +62,9 @@ export class ClientRepository extends BaseRepository<Client, string> {
         for (const client of clients) {
             const localClient = ClientMapper.toLocal(client);
             if (!localClient.id) { continue; }
-            // RG-26 : les clients archivés ne sont jamais conservés sur mobile
+            // RG-26 : un client archivé déjà présent est retiré, il n'est pas seulement ignoré.
             if ((localClient.activationStatus || '').toUpperCase() === 'ARCHIVED') {
+                await this.removeArchivedLocalClient(String(localClient.id));
                 continue;
             }
             const clientIdStr = String(localClient.id);
@@ -720,7 +721,7 @@ export class ClientRepository extends BaseRepository<Client, string> {
           contactPersonName = ?, contactPersonPhone = ?, contactPersonAddress = ?,
           commercial = ?, creditInProgress = ?, isLocal = ?, isSync = ?, syncDate = ?, createdAt = ?,
           code = ?, tontineCollector = ?, updatedInfo = ?, syncState = ?,
-          activationStatus = ?, capturedAt = ?, lastRenewedAt = ?, phoneVerifiedWithClient = ?, pendingRenewal = ?, activeCycleYear = ?
+          activationStatus = ?, capturedAt = ?, lastRenewedAt = ?, phoneVerifiedWithClient = ?, pendingRenewal = ?, localRenewalAttemptId = ?, activeCycleYear = ?
           WHERE id = ?`;
 
         await this.databaseService.execute(sql, [
@@ -736,6 +737,7 @@ export class ClientRepository extends BaseRepository<Client, string> {
             client.lastRenewedAt ?? null,
             client.phoneVerifiedWithClient ? 1 : 0,
             client.pendingRenewal ? 1 : 0,
+            client.localRenewalAttemptId ?? null,
             client.activeCycleYear ?? null,
             client.id
         ]);
@@ -785,7 +787,7 @@ export class ClientRepository extends BaseRepository<Client, string> {
         }
         const now = new Date().toISOString();
         await this.databaseService.execute(
-            `UPDATE clients SET activationStatus = 'ACTIVE', pendingRenewal = 0, updatedInfo = 0, lastRenewedAt = ?, activeCycleYear = COALESCE(?, activeCycleYear), syncDate = ? WHERE id = ?`,
+            `UPDATE clients SET activationStatus = 'ACTIVE', pendingRenewal = 0, localRenewalAttemptId = NULL, updatedInfo = 0, lastRenewedAt = ?, activeCycleYear = COALESCE(?, activeCycleYear), syncDate = ? WHERE id = ?`,
             [now, activeCycleYear ?? null, now, clientId]
         );
     }
@@ -793,6 +795,7 @@ export class ClientRepository extends BaseRepository<Client, string> {
     /**
      * RG-22 : En cas de refus serveur lors de la synchro d'un renouvellement hors ligne,
      * repasse le client à DORMANT sans bloquer les autres opérations du lot.
+     * Conserve localRenewalAttemptId pour que la vente déjà saisie crée l'anomalie V112.
      */
     async rollbackPendingRenewal(clientId: string): Promise<void> {
         if (!this.databaseService['db']) {
@@ -993,6 +996,52 @@ export class ClientRepository extends BaseRepository<Client, string> {
      * Delete a client and all related data
      * @param clientId Client ID
      */
+    async findLocalRenewalAttemptId(clientId: string): Promise<string | null> {
+        if (!this.databaseService['db'] || !clientId) {
+            return null;
+        }
+        const result = await this.databaseService.query(
+            'SELECT localRenewalAttemptId FROM clients WHERE id = ?',
+            [clientId]
+        );
+        const value = result.values?.[0]?.localRenewalAttemptId;
+        return value ? String(value) : null;
+    }
+
+    async purgeArchivedClients(): Promise<void> {
+        if (!this.databaseService['db']) {
+            throw new Error('Database not initialized.');
+        }
+        const result = await this.databaseService.query(
+            `SELECT id FROM clients WHERE upper(COALESCE(activationStatus, '')) = 'ARCHIVED'`
+        );
+        for (const row of result.values || []) {
+            await this.removeArchivedLocalClient(String(row.id));
+        }
+    }
+
+    async removeArchivedLocalClient(clientId: string): Promise<void> {
+        if (!this.databaseService['db'] || !clientId) {
+            return;
+        }
+        const pending = await this.databaseService.query(
+            `SELECT
+                (SELECT COUNT(*) FROM orders WHERE clientId = ? AND COALESCE(isSync, 0) = 0) +
+                (SELECT COUNT(*) FROM distributions WHERE clientId = ? AND COALESCE(isSync, 0) = 0) +
+                (SELECT COUNT(*) FROM recoveries WHERE clientId = ? AND COALESCE(isSync, 0) = 0) AS pending`,
+            [clientId, clientId, clientId]
+        );
+        const pendingCount = Number(pending.values?.[0]?.pending ?? 0);
+        if (pendingCount > 0) {
+            await this.databaseService.execute(
+                `UPDATE clients SET activationStatus = 'ARCHIVED' WHERE id = ?`,
+                [clientId]
+            );
+            return;
+        }
+        await this.deleteClientAndRelatedData(clientId);
+    }
+
     async deleteClientAndRelatedData(clientId: string): Promise<void> {
         if (!this.databaseService['db']) {
             throw new Error('Database not initialized.');

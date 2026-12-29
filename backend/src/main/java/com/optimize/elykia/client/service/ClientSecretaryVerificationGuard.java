@@ -51,17 +51,20 @@ public class ClientSecretaryVerificationGuard {
 
     /**
      * Vérifie si une commande peut être créée pour ce client.
-     * Bloque uniquement si la vérification est active, la saisie avant vérification est interdite,
-     * et le client est en attente ou rejeté.
+     * Un dossier rejeté est toujours bloqué tant qu'il n'a pas été revu.
+     * Le paramètre {@link #PARAM_ORDER_ALLOWED_BEFORE} ne règle que les dossiers encore en attente.
      */
     public void assertCanCreateOrder(Client client) {
         if (client == null || !isVerificationRequired()) {
             return;
         }
+        if (client.isSecretaryVerificationRejected()) {
+            throw new CustomValidationException(buildBlockingMessage(client, "saisir une commande"));
+        }
         if (isOrderAllowedBeforeVerification()) {
             return;
         }
-        if (client.isSecretaryVerificationBlocking()) {
+        if (client.isSecretaryVerificationPending()) {
             throw new CustomValidationException(buildBlockingMessage(client, "saisir une commande"));
         }
     }

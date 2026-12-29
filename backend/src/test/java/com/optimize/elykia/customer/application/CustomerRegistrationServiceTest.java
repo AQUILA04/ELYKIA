@@ -51,6 +51,7 @@ class CustomerRegistrationServiceTest {
     @Mock private AuthenticationManager authenticationManager;
     @Mock private SecurityAuthFacade securityAuthFacade;
     @Mock private com.optimize.elykia.organization.infrastructure.persistence.LocalityRepository localityRepository;
+    @Mock private com.optimize.elykia.client.service.ClientValidationRulesService validationRulesService;
 
     @InjectMocks
     private CustomerRegistrationService service;
@@ -90,9 +91,47 @@ class CustomerRegistrationServiceTest {
         when(userRepository.findByUserAccount_usernameIgnoreCase("90123456")).thenReturn(Optional.empty());
         when(clientRepository.existsByPhone("90123456")).thenReturn(false);
 
+        org.mockito.Mockito.doThrow(new CustomValidationException("Le client doit avoir au moins 18 ans."))
+                .when(validationRulesService)
+                .validateForCustomerSpaceRegistration(
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any());
+
         CustomValidationException ex =
                 assertThrows(CustomValidationException.class, () -> service.register(request));
-        assertTrue(ex.getMessage().toLowerCase().contains("majeur"));
+        assertTrue(ex.getMessage().contains("18 ans"));
+    }
+
+    @Test
+    void register_rejectsPhonePrefixRemovedFromValidationRules() {
+        CustomerRegisterRequest request = validRequest();
+        doNothing().when(customerOtpService).assertProofToken("90123456", "proof");
+        when(userRepository.findByUserAccount_usernameIgnoreCase("90123456")).thenReturn(Optional.empty());
+        when(clientRepository.existsByPhone("90123456")).thenReturn(false);
+        org.mockito.Mockito.doThrow(new CustomValidationException("Préfixe téléphonique non autorisé (90)."))
+                .when(validationRulesService)
+                .validateForCustomerSpaceRegistration(
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.eq("90123456"),
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any());
+
+        CustomValidationException ex =
+                assertThrows(CustomValidationException.class, () -> service.register(request));
+        assertTrue(ex.getMessage().contains("Préfixe"));
+        verify(clientRepository, org.mockito.Mockito.never()).saveAndFlush(any());
     }
 
     @Test

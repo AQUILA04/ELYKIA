@@ -62,6 +62,26 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.57.3] — 2026-12-29
+
+### Changed
+
+- Un test vérifie qu’une vente portant le marqueur de renouvellement local reste traitée après un renouvellement refusé dans le même lot.
+
+## Backend — [2.57.2] — 2026-12-29
+
+### Added
+
+- Flyway `V140` : historique des décisions de vérification secrétaire (vérifier, rejeter, revoir).
+- `POST /api/v1/clients/secretary-verification/{clientId}/review` : un dossier rejeté se rouvre ou s’accepte après revue, avec motif obligatoire et droit `ROLE_VERIFY_CLIENT`.
+
+### Changed
+
+- L’inscription espace client applique l’âge, les préfixes et les numéros génériques du paramétrage, plus seulement le format togolais figé.
+- La vérification secrétaire qui active une inscription rejoue les mêmes règles d’activation que le back-office.
+- Un client rejeté ne peut plus créer de commande, même si la saisie avant vérification est autorisée. Le paramètre ne règle plus que les dossiers encore en attente.
+- La synchro mobile retire du téléphone un client devenu archivé, au lieu de le laisser en local.
+
 ## Backend — [2.57.1] — 2026-12-29
 
 ### Added
@@ -307,6 +327,22 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
 
+## Frontend — [3.37.3] — 2026-12-29
+
+### Changed
+
+- Le guide commercial précise qu’après un renouvellement refusé, la vente déjà saisie part quand même.
+
+## Frontend — [3.37.2] — 2026-12-29
+
+### Added
+
+- **Clients à vérifier** : onglet **Rejetés**, actions **Rouvrir** et **Accepter après revue**, historique des décisions.
+
+### Changed
+
+- **Nouvelle adhésion** tontine : le client se choisit uniquement dans la recherche.
+
 ## Frontend — [3.37.1] — 2026-12-29
 
 ### Changed
@@ -429,6 +465,19 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
+
+## Mobile — [3.15.3] — 2026-12-29
+
+### Fixed
+
+- Un renouvellement local refusé ne retient plus la vente déjà saisie : elle part encore avec le marqueur de tentative, pour que l’anomalie `V112` soit créée. Le refus reste visible, la fiche repasse en **Dormant**.
+
+## Mobile — [3.15.2] — 2026-12-29
+
+### Changed
+
+- SQLite `v56` : le téléphone conserve le marqueur d’un renouvellement local et l’envoie avec l’opération suivante.
+- Un client archivé déjà présent en local est retiré à la synchronisation.
 
 ## Mobile — [3.15.1] — 2026-12-29
 
@@ -587,6 +636,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Corrigé
 - Le téléchargement des clients demande aussi les fiches inactives (`activeOnly=false`).
 - L'écran de synchronisation revérifie la caisse à l'entrée, et la réinitialisation de synchro conserve l'état de caisse.
+
+## Customer-space — [0.27.3] — 2026-12-29
+
+### Changed
+
+- Le test Full-System vérifie que les règles d’inscription exposent l’âge minimum et les préfixes autorisés.
 
 ## Customer-space — [0.27.2] — 2026-12-29
 

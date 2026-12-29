@@ -20,6 +20,7 @@ test.describe('Layer 0 — Secretary verification of new clients @layer-0', () =
         await base.navigateTo('/client-registrations/verify');
         await expect(page.getByTestId('e2e-client-verification-queue')).toBeVisible({ timeout: 20_000 });
         await expect(page.getByRole('heading', { name: 'Clients à vérifier' })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Rejetés' })).toBeVisible();
       });
     });
   });
@@ -41,6 +42,13 @@ test.describe('Layer 0 — Secretary verification of new clients @layer-0', () =
         body: {},
       });
       expect([401, 403, 404]).toContain(forbiddenVerify.status);
+
+      const forbiddenReview = await rawApi('/api/v1/clients/secretary-verification/1/review', {
+        method: 'POST',
+        token: commercial.token,
+        body: { outcome: 'VERIFIED', reason: 'revue' },
+      });
+      expect([401, 403, 404]).toContain(forbiddenReview.status);
 
       const after = await rawApi('/api/v1/clients/secretary-verification/pending-count', { token: secretary.token });
       expect(unwrapData<{ count: number }>(after.data).count).toBe(beforeCount);

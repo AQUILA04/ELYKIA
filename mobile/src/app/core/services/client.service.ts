@@ -24,6 +24,7 @@ import { ReliquatService } from './reliquat.service';
 import { ClientValidationRulesService } from './client-validation-rules.service';
 import { SyncEngineService } from '../sync-v2/sync-engine.service';
 import { requireSyncEngine } from '../sync-v2/require-sync-engine';
+import { generateUuidV7 } from '../sync-v2/uid.util';
 
 export interface ClientInitializationProgress {
   isLoading: boolean;
@@ -847,7 +848,13 @@ export class ClientService {
 
     const engine = requireSyncEngine(this.syncEngine);
     {
-      const offlineClient: Client = { ...prepared, pendingRenewal: true, updatedInfo: true };
+      const attemptId = generateUuidV7();
+      const offlineClient: Client = {
+        ...prepared,
+        pendingRenewal: true,
+        updatedInfo: true,
+        localRenewalAttemptId: attemptId
+      };
       const persisted = await this.clientRepository.updateClient(offlineClient);
       const outcome = await engine.enqueueAfterLocalWrite({
         mutation: {
