@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { NgxPermissionsModule, NgxPermissionsService } from 'ngx-permissions';
 import { of } from 'rxjs';
 import { AlertService } from '@shared/service/alert.service';
-import { FiscalOverview, FiscalYearService } from '../fiscal-year.service';
+import { FiscalOverview, FiscalYearService, YearEndReadiness } from '../fiscal-year.service';
 import { FinanceYearEndComponent } from './finance-year-end.component';
 
 const sheet: FiscalOverview = {
@@ -33,6 +33,19 @@ const sheet: FiscalOverview = {
   ],
 };
 
+const figures: YearEndReadiness = {
+  agencyId: 4,
+  openStaffDebts: 45000,
+  payrollAdvancesOutstanding: null,
+  payrollLoansOutstanding: null,
+  payrollTotalOutstanding: null,
+  commercialCreditBalances: 0,
+  clientAccountsBalance: 0,
+  activeClientsCount: 3,
+  dormantClientsCount: 0,
+  archivedClientsCount: 0,
+};
+
 describe('FinanceYearEndComponent', () => {
   let fixture: ComponentFixture<FinanceYearEndComponent>;
 
@@ -44,7 +57,11 @@ describe('FinanceYearEndComponent', () => {
         { provide: AlertService, useValue: {} },
         {
           provide: FiscalYearService,
-          useValue: { years: () => of({ years: [2027], current: 2027 }), overview: () => of(sheet) },
+          useValue: {
+            years: () => of({ years: [2027], current: 2027 }),
+            overview: () => of(sheet),
+            readiness: () => of(figures),
+          },
         },
       ],
     }).compileComponents();
@@ -65,6 +82,13 @@ describe('FinanceYearEndComponent', () => {
     expect(button(root, 'Clôturer l\'agence')?.disabled).toBe(true);
     expect(root.textContent).toContain('1 point(s) bloquant(s)');
     expect(button(root, 'Confirmer')).toBeTruthy();
+  });
+
+  it('affiche les soldes à traiter sans les montants de paie non communiqués', async () => {
+    const root = await render(['ROLE_FINANCE_VIEW']);
+
+    expect(root.textContent).toContain('Soldes à traiter avant la clôture');
+    expect(root.textContent).not.toContain('Avances');
   });
 
   it('ne propose aucune action sans droit de clôture', async () => {

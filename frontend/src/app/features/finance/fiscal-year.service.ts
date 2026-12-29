@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { environment } from '@env/environment';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
 export type FiscalYearStatus = 'UPCOMING' | 'OPEN' | 'PREPARING' | 'CLOSING' | 'CLOSED';
 
@@ -45,6 +45,20 @@ export interface FiscalOverview {
   agencies: FiscalAgency[];
 }
 
+/** Soldes à traiter avant la clôture. Les montants de paie sont `null` sans droit de paie. */
+export interface YearEndReadiness {
+  agencyId: number | null;
+  openStaffDebts: number;
+  payrollAdvancesOutstanding: number | null;
+  payrollLoansOutstanding: number | null;
+  payrollTotalOutstanding: number | null;
+  commercialCreditBalances: number;
+  clientAccountsBalance: number;
+  activeClientsCount: number;
+  dormantClientsCount: number;
+  archivedClientsCount: number;
+}
+
 export interface Holiday {
   id: number;
   date: string;
@@ -60,6 +74,12 @@ export function frDate(value: string | null): string {
 export class FiscalYearService {
   private readonly http = inject(HttpClient);
   private readonly api = `${environment.apiUrl}/api/v2/finance/fiscal-years`;
+
+  readiness(): Observable<YearEndReadiness> {
+    return this.http
+      .get<{ data: YearEndReadiness }>(`${environment.apiUrl}/api/v1/pilotage/insights/year-end-readiness`)
+      .pipe(map((response) => response.data));
+  }
 
   years(): Observable<FiscalYears> {
     return this.http.get<FiscalYears>(this.api);
