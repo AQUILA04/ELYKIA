@@ -33,6 +33,7 @@ export interface PayrollDailyEarningCopy {
   adjustmentsTotal: number;
   netVariable: number;
   status: string;
+  pendingAmount?: number;
   syncedAt?: string | null;
 }
 
@@ -127,9 +128,10 @@ export class PayrollMirrorRepository {
       for (const e of dailyEarnings) {
         await db.run(
           `INSERT INTO payroll_daily_earning_copy
-           (id, commercialUsername, businessDate, grossVariable, adjustmentsTotal, netVariable, status, syncedAt)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-          [e.id, commercialUsername, e.businessDate, e.grossVariable, e.adjustmentsTotal, e.netVariable, e.status, now],
+           (id, commercialUsername, businessDate, grossVariable, adjustmentsTotal, netVariable, status, pendingAmount, syncedAt)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [e.id, commercialUsername, e.businessDate, e.grossVariable, e.adjustmentsTotal, e.netVariable, e.status,
+            e.pendingAmount ?? 0, now],
         );
       }
 

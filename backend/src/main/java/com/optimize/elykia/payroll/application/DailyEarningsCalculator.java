@@ -8,6 +8,7 @@ import com.optimize.elykia.organization.application.StaffDirectoryService;
 import com.optimize.elykia.organization.domain.StaffContract;
 import com.optimize.elykia.organization.domain.StaffMember;
 import com.optimize.elykia.payroll.domain.PayrollActivityType;
+import com.optimize.elykia.payroll.domain.PayrollCalcMode;
 import com.optimize.elykia.payroll.domain.PayrollContractRateOverride;
 import com.optimize.elykia.payroll.domain.PayrollDailyEarning;
 import com.optimize.elykia.payroll.domain.PayrollDailyEarningLine;
@@ -30,6 +31,8 @@ import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -90,49 +93,14 @@ public class DailyEarningsCalculator {
                     "Les gains du " + cmd.businessDate() + " sont figés.");
         }
 
+        ComputeDailyEarningCommand effective = withEffectiveActivities(member, cmd);
         earning.setCommercialUsername(cmd.commercialUsername());
         earning.getLines().clear();
 
-        StaffContract activeContract = staffDirectoryService.getActiveContract(member.getId());
-        String roleCode = activeContract != null ? activeContract.getJobRoleCode() : member.getJobRoleCode();
-        PayrollRoleScale scale = commissionScaleService
-                .resolveEffectiveScale(roleCode, member.getAgencyId(), cmd.businessDate())
-                .orElse(null);
-
-        Map<PayrollActivityType, PayrollContractRateOverride> overrides = activeContract != null
-                ? commissionScaleService.activeOverrides(activeContract.getId(), cmd.businessDate()).stream()
-                        .collect(Collectors.toMap(PayrollContractRateOverride::getActivityType, Function.identity(), (a, b) -> a))
-                : Map.of();
-
         BigDecimal grossVariable = BigDecimal.ZERO;
-        if (scale != null && cmd.activityVolumes() != null) {
-            for (PayrollScaleRule rule : scale.getRules()) {
-                if (!rule.isActive()) {
-                    continue;
-                }
-                BigDecimal volume = cmd.activityVolumes().get(rule.getActivityType());
-                if (volume == null || volume.signum() <= 0) {
-                    continue;
-                }
-                PayrollContractRateOverride override = overrides.get(rule.getActivityType());
-                int opCount = cmd.operationCounts() != null
-                        ? cmd.operationCounts().getOrDefault(rule.getActivityType(), 1)
-                        : 1;
-                BigDecimal earned = commissionScaleService.calculateAmount(rule, override, volume, opCount);
-                if (earned.signum() > 0) {
-                    PayrollDailyEarningLine line = new PayrollDailyEarningLine();
-                    line.setActivityType(rule.getActivityType());
-                    line.setSourceReference(cmd.sourceReference());
-                    line.setBaseAmount(volume.setScale(2, RoundingMode.HALF_UP));
-                    line.setAppliedRate(override != null && override.getOverrideRate() != null
-                            ? override.getOverrideRate()
-                            : rule.getRatePercent());
-                    line.setEarnedAmount(earned);
-                    line.setScaleRuleId(rule.getId());
-                    earning.addLine(line);
-                    grossVariable = grossVariable.add(earned);
-                }
-            }
+        for (PayrollDailyEarningLine line : computeLines(member, effective)) {
+            earning.addLine(line);
+            grossVariable = grossVariable.add(line.getEarnedAmount());
         }
 
         BigDecimal adjTotal = adjustmentRepository
@@ -147,6 +115,148 @@ public class DailyEarningsCalculator {
         earning.setNetVariable(grossVariable.add(adjTotal).setScale(2, RoundingMode.HALF_UP));
         earning.setCalculatedAt(LocalDateTime.now(clock));
         return dailyEarningRepository.save(earning);
+    }
+
+    /**
+     * Journée déjà figée : les lignes d'origine ne changent pas. Quand les pièces du jour ont changé
+     * (annulation, synchronisation tardive), l'écart est ajouté en ligne de correction (RG-22, RG-30) ;
+     * la campagne suivante le paie ou le reprend.
+     */
+    @Transactional
+    public PayrollDailyEarning correctFrozenDay(PayrollDailyEarning earning, ComputeDailyEarningCommand cmd) {
+        StaffMember member = staffDirectoryService.getById(earning.getStaffMemberId());
+        ComputeDailyEarningCommand effective = withEffectiveActivities(member, cmd);
+        Map<PayrollActivityType, PayrollDailyEarningLine> fresh = computeLines(member, effective).stream()
+                .collect(Collectors.toMap(PayrollDailyEarningLine::getActivityType, Function.identity()));
+        BigDecimal delta = BigDecimal.ZERO;
+        boolean changed = false;
+        for (PayrollActivityType type : PayrollActivityType.values()) {
+            BigDecimal volume = effective.activityVolumes() == null ? BigDecimal.ZERO
+                    : effective.activityVolumes().getOrDefault(type, BigDecimal.ZERO);
+            List<PayrollDailyEarningLine> known = earning.getLines().stream()
+                    .filter(l -> l.getActivityType() == type)
+                    .toList();
+            BigDecimal knownBase = known.stream().map(PayrollDailyEarningLine::getBaseAmount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            PayrollDailyEarningLine now = fresh.get(type);
+            if (volume.compareTo(knownBase) == 0 || (now == null && known.isEmpty())) {
+                continue;
+            }
+            BigDecimal knownEarned = known.stream().map(PayrollDailyEarningLine::getEarnedAmount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal earned = (now != null ? now.getEarnedAmount() : BigDecimal.ZERO).subtract(knownEarned);
+            PayrollDailyEarningLine correction = new PayrollDailyEarningLine();
+            correction.setActivityType(type);
+            correction.setSourceReference("CORRECTION-" + cmd.businessDate());
+            correction.setBaseAmount(volume.subtract(knownBase).setScale(2, RoundingMode.HALF_UP));
+            correction.setAppliedRate(now != null ? now.getAppliedRate() : known.get(0).getAppliedRate());
+            correction.setEarnedAmount(earned.setScale(2, RoundingMode.HALF_UP));
+            correction.setScaleRuleId(now != null ? now.getScaleRuleId() : known.get(0).getScaleRuleId());
+            correction.setCorrection(true);
+            earning.addLine(correction);
+            delta = delta.add(earned);
+            changed = true;
+        }
+        if (!changed) {
+            return earning;
+        }
+        earning.setAdjustmentsTotal(earning.getAdjustmentsTotal().add(delta));
+        earning.setNetVariable(earning.getNetVariable().add(delta));
+        earning.setCalculatedAt(LocalDateTime.now(clock));
+        return dailyEarningRepository.save(earning);
+    }
+
+    /**
+     * Sans taux « recouvrement en retard » au barème ni au contrat, l'encaissement d'un crédit échu
+     * compte comme un recouvrement ordinaire : il n'est jamais perdu ni compté deux fois.
+     */
+    private ComputeDailyEarningCommand withEffectiveActivities(StaffMember member, ComputeDailyEarningCommand cmd) {
+        Map<PayrollActivityType, BigDecimal> volumes = cmd.activityVolumes();
+        if (volumes == null || !volumes.containsKey(PayrollActivityType.RM_LATE_RECOVERY)
+                || hasLateRate(member, cmd.businessDate())) {
+            return cmd;
+        }
+        Map<PayrollActivityType, BigDecimal> merged = new EnumMap<>(volumes);
+        merged.merge(PayrollActivityType.CREDIT_RECOVERY,
+                merged.remove(PayrollActivityType.RM_LATE_RECOVERY), BigDecimal::add);
+        Map<PayrollActivityType, Integer> counts = null;
+        if (cmd.operationCounts() != null) {
+            counts = new EnumMap<>(PayrollActivityType.class);
+            counts.putAll(cmd.operationCounts());
+            Integer late = counts.remove(PayrollActivityType.RM_LATE_RECOVERY);
+            if (late != null) {
+                counts.merge(PayrollActivityType.CREDIT_RECOVERY, late, Integer::sum);
+            }
+        }
+        return new ComputeDailyEarningCommand(cmd.staffMemberId(), cmd.businessDate(), cmd.commercialUsername(),
+                cmd.sourceReference(), merged, counts);
+    }
+
+    private boolean hasLateRate(StaffMember member, LocalDate day) {
+        StaffContract contract = staffDirectoryService.getActiveContract(member.getId());
+        String roleCode = contract != null ? contract.getJobRoleCode() : member.getJobRoleCode();
+        PayrollScaleRule rule = commissionScaleService.resolveEffectiveScale(roleCode, member.getAgencyId(), day)
+                .flatMap(scale -> scale.getRules().stream()
+                        .filter(r -> r.isActive() && r.getActivityType() == PayrollActivityType.RM_LATE_RECOVERY)
+                        .findFirst())
+                .orElse(null);
+        if (rule == null) {
+            return false;
+        }
+        PayrollContractRateOverride override = contract == null ? null
+                : commissionScaleService.activeOverrides(contract.getId(), day).stream()
+                        .filter(o -> o.getActivityType() == PayrollActivityType.RM_LATE_RECOVERY)
+                        .findFirst().orElse(null);
+        // Un barème au forfait garde sa ligne ; au pourcentage il faut un taux non nul.
+        BigDecimal rate = override != null && override.getOverrideRate() != null
+                ? override.getOverrideRate() : rule.getRatePercent();
+        return rule.getCalcMode() == PayrollCalcMode.FLAT_PER_OP || (rate != null && rate.signum() > 0);
+    }
+
+    private List<PayrollDailyEarningLine> computeLines(StaffMember member, ComputeDailyEarningCommand cmd) {
+        StaffContract activeContract = staffDirectoryService.getActiveContract(member.getId());
+        String roleCode = activeContract != null ? activeContract.getJobRoleCode() : member.getJobRoleCode();
+        PayrollRoleScale scale = commissionScaleService
+                .resolveEffectiveScale(roleCode, member.getAgencyId(), cmd.businessDate())
+                .orElse(null);
+        if (scale == null || cmd.activityVolumes() == null) {
+            return List.of();
+        }
+
+        Map<PayrollActivityType, PayrollContractRateOverride> overrides = activeContract != null
+                ? commissionScaleService.activeOverrides(activeContract.getId(), cmd.businessDate()).stream()
+                        .collect(Collectors.toMap(PayrollContractRateOverride::getActivityType, Function.identity(), (a, b) -> a))
+                : Map.of();
+
+        List<PayrollDailyEarningLine> lines = new ArrayList<>();
+        for (PayrollScaleRule rule : scale.getRules()) {
+            if (!rule.isActive()) {
+                continue;
+            }
+            BigDecimal volume = cmd.activityVolumes().get(rule.getActivityType());
+            if (volume == null || volume.signum() <= 0) {
+                continue;
+            }
+            PayrollContractRateOverride override = overrides.get(rule.getActivityType());
+            int opCount = cmd.operationCounts() != null
+                    ? cmd.operationCounts().getOrDefault(rule.getActivityType(), 1)
+                    : 1;
+            BigDecimal earned = commissionScaleService.calculateAmount(rule, override, volume, opCount);
+            if (earned.signum() <= 0) {
+                continue;
+            }
+            PayrollDailyEarningLine line = new PayrollDailyEarningLine();
+            line.setActivityType(rule.getActivityType());
+            line.setSourceReference(cmd.sourceReference());
+            line.setBaseAmount(volume.setScale(2, RoundingMode.HALF_UP));
+            line.setAppliedRate(override != null && override.getOverrideRate() != null
+                    ? override.getOverrideRate()
+                    : rule.getRatePercent());
+            line.setEarnedAmount(earned);
+            line.setScaleRuleId(rule.getId());
+            lines.add(line);
+        }
+        return lines;
     }
 
     /**
