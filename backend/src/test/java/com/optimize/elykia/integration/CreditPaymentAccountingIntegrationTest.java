@@ -32,6 +32,13 @@ import com.optimize.elykia.commercialstock.api.CommercialStockMovementView;
 import com.optimize.elykia.commercialstock.api.CommercialStockReferenceType;
 import com.optimize.elykia.commercialstock.api.StockActivityType;
 import com.optimize.elykia.commercialstock.api.StockInCommand;
+import com.optimize.elykia.organization.domain.Agency;
+import com.optimize.elykia.organization.infrastructure.persistence.AgencyRepository;
+import com.optimize.common.entities.enums.State;
+import com.optimize.common.securities.models.UserAccount;
+import com.optimize.common.securities.models.UserProfil;
+import com.optimize.common.securities.repository.UserAccountRepository;
+import com.optimize.common.securities.repository.UserProfilRepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,7 +57,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @ActiveProfiles("test")
 class CreditPaymentAccountingIntegrationTest extends IntegrationTestSupport {
 
-    private static final String COLLECTOR = "commercial.credit.chain";
+    /** {@code uacc.accuser} est limité à 20 caractères. */
+    private static final String COLLECTOR = "credit.chain.com";
     private static final String CREDIT_REFERENCE = "CR-CHAIN-INT-001";
     private static final String RECOVERY_REFERENCE = "REC-CHAIN-INT-001";
 
@@ -64,6 +72,9 @@ class CreditPaymentAccountingIntegrationTest extends IntegrationTestSupport {
     @Autowired private CreditRepository creditRepository;
     @Autowired private CreditTimelineRepository timelineRepository;
     @Autowired private CommercialStockFacade commercialStockFacade;
+    @Autowired private AgencyRepository agencyRepository;
+    @Autowired private UserAccountRepository userAccountRepository;
+    @Autowired private UserProfilRepository userProfilRepository;
     @Autowired private EntityManager entityManager;
 
     @Test
@@ -74,7 +85,9 @@ class CreditPaymentAccountingIntegrationTest extends IntegrationTestSupport {
         double baselineCollected = amountOrZero(timelineRepository.sumAmountByDate(
                 accountingDate.atStartOfDay(), accountingDate.atTime(23, 59, 59)));
         Articles article = persistArticle("CREDIT-CHAIN-ARTICLE", 10, 800.0, 1_500.0);
-        Client client = persistClient("client.credit.chain");
+        Agency agency = persistAgency();
+        persistCommercial(agency.getId());
+        Client client = persistClient("client.credit.chain", agency.getId());
         openActivePersonalAdhesion(client);
         stockInCommercial(article, 4, 1_500.0, 800.0);
         DistributeArticleDto distribution = distribution(client.getId(), article.getId(), 2, CREDIT_REFERENCE);
@@ -100,6 +113,7 @@ class CreditPaymentAccountingIntegrationTest extends IntegrationTestSupport {
         assertEquals(200.0, credit.getTotalAmountPaid());
         assertEquals(2_800.0, credit.getTotalAmountRemaining());
         assertEquals(COLLECTOR, credit.getCollector());
+        assertEquals(agency.getId(), credit.getAgencyId());
         assertEquals(client.getId(), credit.getClient().getId());
 
         // Then: exactly one recovery timeline is persisted despite replay, and it belongs to the current accounting day.
@@ -192,7 +206,32 @@ class CreditPaymentAccountingIntegrationTest extends IntegrationTestSupport {
         return articlesRepository.saveAndFlush(article);
     }
 
-    private Client persistClient(String code) {
+    private Agency persistAgency() {
+        Agency agency = new Agency();
+        agency.setCode("CREDIT-CHAIN");
+        agency.setName("Agence chaîne crédit");
+        agency.setActive(true);
+        return agencyRepository.saveAndFlush(agency);
+    }
+
+    private void persistCommercial(Long agencyId) {
+        UserProfil profil = userProfilRepository.findByName("PROMOTER").orElseGet(() -> {
+            UserProfil created = new UserProfil();
+            created.setName("PROMOTER");
+            created.setState(State.ENABLED);
+            return userProfilRepository.saveAndFlush(created);
+        });
+        UserAccount account = new UserAccount();
+        account.setUsername(COLLECTOR);
+        account.setPassword("unused-test-password");
+        account.setActive(true);
+        account.setState(State.ENABLED);
+        account.setUserProfil(profil);
+        account.setCurrentAgencyId(agencyId);
+        userAccountRepository.saveAndFlush(account);
+    }
+
+    private Client persistClient(String code, Long agencyId) {
         Client client = new Client();
         client.setFirstname("Client");
         client.setLastname("Credit Chain");
@@ -201,11 +240,7 @@ class CreditPaymentAccountingIntegrationTest extends IntegrationTestSupport {
         client.setCollector(COLLECTOR);
         client.setClientType(ClientType.CLIENT);
         client.setCreditInProgress(false);
-        // Après V069, tout client porte l'agence DEFAULT. Une fiche sans agence n'est pas un dossier de production.
-        Number agencyId = (Number) entityManager
-                .createNativeQuery("SELECT id FROM agency WHERE code = 'DEFAULT'")
-                .getSingleResult();
-        client.setAgencyId(agencyId.longValue());
+        client.setAgencyId(agencyId);
         return clientRepository.saveAndFlush(client);
     }
 
