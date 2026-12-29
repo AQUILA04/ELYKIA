@@ -4,10 +4,11 @@ Arrêt au **2026-12-29** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **3.37.14** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.57.14** (`1.63.0` sur `main`, Flyway `V145`, 22 modules Modulith) — Mobile **3.15.7** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2, SQLite `v60`) — Espace client **0.27.5** (2026-12-29).
+- Frontend **3.37.15** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.57.15** (`1.63.0` sur `main`, Flyway `V145`, 22 modules Modulith) — Mobile **3.15.8** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2, SQLite `v60`) — Espace client **0.27.5** (2026-12-29).
 
 ## Travail en cours
 
+- **G12 — extourne du crédit échu (2026-12-29, Backend `2.57.15`, Frontend `3.37.15`, Mobile `3.15.8`)** : annuler une remise déjà livrée rend le reste du crédit échu imputé, une seule fois. Le registre de caisse n’enregistre pas une sortie pour une imputation qui n’y était jamais entrée. Après synchro, le téléphone ne garde plus la remise comme livrée. Plan : `.cursor/plans/plan_audit_gaps_migration_develop.plan.md`.
 - **V2-C1 — catalogue commun des packs (2026-12-29, Backend `2.57.14`, Frontend `3.37.14`, Flyway `V145`)** : Stock > Packs porte le catalogue réutilisable (versions, usages, brouillon magasinier, activation gestionnaire). Les `tontine_pack` existants sont repris en offres liées. L’ajout d’offre depuis le catalogue reste le lot V2-C2. Plan : `.cursor/plans/plan_v2_personnel_packs.plan.md`.
 - **G5 — suspension, alertes, profil (2026-12-29, Backend `2.57.13`, Frontend `3.37.13`, Flyway `V144`)** : mergé dans `migration-develop` (`4d2121e`). La désactivation coupe refresh et session OAuth2 ; suspension/sortie clôt l'affectation commerciale ; les alertes notifient le gestionnaire ; import Excel des contrats ; `/my-profile` ouvre le dossier. Plan : `.cursor/plans/plan_audit_gaps_migration_develop.plan.md`.
 - **G15 — agence, lien OAuth2, site (2026-12-29, Backend `2.57.12`, Frontend `3.37.12`)** : mergé dans `migration-develop` (`d66bef5`). Le sélecteur d’agence recharge les listes stock et tontine ; la fiche utilisateur retire le lien OAuth2 ; le site lit le nom de la charte. Plan : `.cursor/plans/plan_audit_gaps_migration_develop.plan.md`.

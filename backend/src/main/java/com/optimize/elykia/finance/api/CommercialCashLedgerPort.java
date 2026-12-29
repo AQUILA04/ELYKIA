@@ -7,4 +7,7 @@ package com.optimize.elykia.finance.api;
 public interface CommercialCashLedgerPort {
 
     void record(CommercialCashLedgerCommand command);
+
+    /** Vrai si cette clé a déjà une ligne au registre. Une extourne ne s'écrit que si l'entrée d'origine existe. */
+    boolean exists(String idempotencyKey);
 }

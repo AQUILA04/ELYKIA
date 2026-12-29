@@ -42,6 +42,7 @@ public class DailyReportEventListener {
         private final DailyOperationService dailyOperationService;
         private final TontineCatchupNotificationService tontineCatchupNotificationService;
         private final AppNotificationFacade appNotificationService;
+        private final com.optimize.elykia.finance.infrastructure.persistence.DailyOperationLogRepository operationLogRepository;
 
         @EventListener
         @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -255,6 +256,9 @@ public class DailyReportEventListener {
         public void handleCreditCollectionCancelled(CreditCollectionCancelledEvent event) {
                 log.info("Processing CreditCollectionCancelledEvent for collector: {} on date: {}",
                                 event.getCollector(), event.getOperationDate());
+                if (!dailyReportStillCounts(event.getRecoveryReference())) {
+                        return;
+                }
                 DailyCommercialReport report = getOrCreateReport(event.getCollector(), event.getOperationDate());
 
                 int currentCount = report.getCollectionsCount() != null ? report.getCollectionsCount() : 0;
@@ -469,6 +473,18 @@ public class DailyReportEventListener {
                                 event.getAmount(),
                                 event.getLabel(),
                                 event.getDescription());
+        }
+
+        private boolean dailyReportStillCounts(String recoveryReference) {
+                if (operationLogRepository == null || recoveryReference == null || recoveryReference.isBlank()) {
+                        return false;
+                }
+                String marker = "Rec: " + recoveryReference.trim();
+                long added = operationLogRepository.countEnabledContaining(
+                                com.optimize.elykia.shared.domain.OperationType.CREDIT_COLLECTION, marker);
+                long reversed = operationLogRepository.countEnabledContaining(
+                                com.optimize.elykia.shared.domain.OperationType.CREDIT_COLLECTION_CANCEL, marker);
+                return added > reversed;
         }
 
         private DailyCommercialReport getOrCreateReport(String commercialUsername) {

@@ -67,6 +67,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.57.15] — 2026-12-29
+
+### Fixed
+
+- L’annulation d’une remise tontine déjà faite extourne l’imputation du crédit échu : le crédit retrouve son reste, une seule fois. Une seconde annulation est refusée. Recréer la remise réimpute le crédit avec une nouvelle clé.
+- L’extourne d’une imputation tontine n’écrit pas de sortie au registre « à verser » ni au rapport de caisse : cette imputation n’y était jamais entrée.
+- Une imputation sans recouvrement associé interrompt l’annulation au lieu de rendre le disponible sans rouvrir le crédit.
+
 ## Backend — [2.57.14] — 2026-12-29
 
 ### Added
@@ -405,6 +413,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
 
+## Frontend — [3.37.15] — 2026-12-29
+
+### Changed
+
+- **Tontines > Remises** : la confirmation d’**Annuler la livraison** indique que le crédit échu imputé sera aussi défait.
+
 ## Frontend — [3.37.14] — 2026-12-29
 
 ### Added
@@ -584,6 +598,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
+
+## Mobile — [3.15.8] — 2026-12-29
+
+### Fixed
+
+- Après synchronisation, une remise tontine annulée par l’agence n’occupe plus le dossier : la copie locale **Livrée** passe à annulée, et le crédit échu revient avec son reste.
 
 ## Mobile — [3.15.7] — 2026-12-29
 

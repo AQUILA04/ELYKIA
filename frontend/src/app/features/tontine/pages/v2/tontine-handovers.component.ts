@@ -201,7 +201,7 @@ export class TontineHandoversComponent implements OnInit {
   cancelDelivered(deliveryId: number): void {
     void this.alerts.showConfirmation(
       'Annuler la livraison',
-      'La vente, le stock du commercial et le reliquat seront défaits. Indiquez ensuite le motif.',
+      'La vente, le stock du commercial, le reliquat et le crédit échu imputé seront défaits. Indiquez ensuite le motif.',
       'Continuer',
       'Retour',
     ).then((ok) => {

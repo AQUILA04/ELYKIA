@@ -800,7 +800,7 @@ public class CreditRecoveryApplicationService implements CreditRecoveryUseCase {
                 + (credit.getClient() != null ? credit.getClient().getFullName() : "N/A");
         LocalDate operationDate = timeline.getCreatedDate() != null
                 ? timeline.getCreatedDate().toLocalDate()
-                : LocalDate.now();
+                : LocalDate.now(clock);
         eventPublisher.publishEvent(new CreditCollectionCancelledEvent(
                 this,
                 amount,

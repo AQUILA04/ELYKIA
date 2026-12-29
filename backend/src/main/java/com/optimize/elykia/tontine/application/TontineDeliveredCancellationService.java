@@ -87,16 +87,11 @@ public class TontineDeliveredCancellationService {
     private final DailyOperationLogRepository operationLogRepository;
 
     private CommercialStockFacade commercialStockFacade;
-    private TontineOverdueCreditSettlementService overdueCreditSettlementService;
+    private final TontineOverdueCreditSettlementService overdueCreditSettlementService;
 
     @Autowired(required = false)
     public void setCommercialStockFacade(CommercialStockFacade commercialStockFacade) {
         this.commercialStockFacade = commercialStockFacade;
-    }
-
-    @Autowired(required = false)
-    public void setOverdueCreditSettlementService(TontineOverdueCreditSettlementService overdueCreditSettlementService) {
-        this.overdueCreditSettlementService = overdueCreditSettlementService;
     }
 
     @Transactional
@@ -128,9 +123,7 @@ public class TontineDeliveredCancellationService {
         }
         assertRemainderStillOnAccount(lockedMember, delivery);
 
-        if (overdueCreditSettlementService != null) {
-            overdueCreditSettlementService.reverseSettlementsForDelivery(delivery.getId(), user.getUsername());
-        }
+        overdueCreditSettlementService.reverseSettlementsForDelivery(delivery.getId(), user.getUsername());
         for (Credit sale : sales) {
             cancelSale(sale);
             restoreStock(sale, delivery);

@@ -78,6 +78,9 @@ public class CommercialCashLedgerRecorder {
         double used = event.getReliquatUsedAmount() == null ? 0.0 : event.getReliquatUsedAmount();
         double cash = (event.getAmount() == null ? 0.0 : event.getAmount()) + generated - used;
         String sourceId = firstText(event.getRecoveryReference(), event.getCreditReference());
+        if (!ledger.exists("credit-collection:" + sourceId)) {
+            return;
+        }
         record(event.getCollector(), event.getOperationDate(), CommercialCashCategory.CREDIT, -cash,
                 "CREDIT_COLLECTION_CANCEL", sourceId, "credit-collection-cancel:" + sourceId);
     }

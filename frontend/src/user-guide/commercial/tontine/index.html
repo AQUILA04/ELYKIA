@@ -3033,7 +3033,7 @@
 <li>Ouvrez <strong>Tontines &gt; Commandes</strong>.</li>
 <li>Sur une commande pas encore remise, <strong>Changer la date prévue</strong> enregistre uniquement le jour convenu. Les articles et le montant restent les mêmes.</li>
 <li><strong>Annuler la commande</strong> retire la commande. Une nouvelle commande peut ensuite être saisie pour le même membre.</li>
-<li><strong>Tontines &gt; Remises</strong> liste les remises faites. <strong>Annuler la livraison</strong> n'apparaît que pour une remise déjà faite : indiquez le motif. La vente est défaite, le stock tontine du commercial revient, et une nouvelle remise redevient possible.</li>
+<li><strong>Tontines &gt; Remises</strong> liste les remises faites. <strong>Annuler la livraison</strong> n'apparaît que pour une remise déjà faite : indiquez le motif. La vente est défaite, le stock tontine du commercial revient, le crédit échu éventuellement imputé retrouve son reste, et une nouvelle remise redevient possible.</li>
 <li><strong>Tontines &gt; Pilotage des livraisons</strong> montre, pour chaque membre, s'il a une commande, si la marchandise est chez le commercial, et s'il a déjà été remis.</li>
 </ol>
 <hr />
@@ -3147,6 +3147,7 @@
 <li><strong>Si la cotisation ne suffit pas à solder le crédit échu</strong> : l'intégralité du disponible est affectée au crédit ; le membre passe à l'état <strong>Soldé sans livraison</strong> et aucune marchandise tontine n'est remise.</li>
 <li><strong>S'il reste un disponible après règlement du crédit échu</strong> : ce reste devient le plafond d'articles livrables. Si la commande dépasse ce reste, elle doit être réduite avant la remise.</li>
 <li>Sur la fiche membre, <strong>Annuler le solde sans marchandise</strong> extourne le crédit imputé et restitue le disponible tontine. Cette action n’est proposée que lorsque le membre est <strong>Soldé sans livraison</strong> après imputation du crédit échu.</li>
+<li>Si une remise déjà faite est annulée depuis <strong>Tontines &gt; Remises</strong>, le crédit échu imputé à cette remise retrouve aussi son reste, une seule fois. Le crédit réapparaît alors parmi les crédits en cours.</li>
 </ol>
 
 

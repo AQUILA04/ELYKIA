@@ -155,13 +155,20 @@ class CreditCollectionJournalAfterCommitTest {
                 DailyCommercialReportPersistence reportPersistence,
                 DailyOperationService dailyOperationService,
                 TontineCatchupNotificationService tontineCatchupNotificationService,
-                AppNotificationFacade appNotificationService) {
+                AppNotificationFacade appNotificationService,
+                com.optimize.elykia.finance.infrastructure.persistence.DailyOperationLogRepository operationLogRepository) {
             return new DailyReportEventListener(
                     repository,
                     reportPersistence,
                     dailyOperationService,
                     tontineCatchupNotificationService,
-                    appNotificationService);
+                    appNotificationService,
+                    operationLogRepository);
+        }
+
+        @Bean
+        com.optimize.elykia.finance.infrastructure.persistence.DailyOperationLogRepository dailyOperationLogRepository() {
+            return mock(com.optimize.elykia.finance.infrastructure.persistence.DailyOperationLogRepository.class);
         }
     }
 

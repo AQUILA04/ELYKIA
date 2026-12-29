@@ -87,6 +87,12 @@ public class CommercialCashLedgerService implements CommercialCashLedgerPort {
         refreshDay(entry);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public boolean exists(String idempotencyKey) {
+        return StringUtils.hasText(idempotencyKey) && entries.existsByIdempotencyKey(idempotencyKey.trim());
+    }
+
     /**
      * Agence d'un encaissement reçu hors requête d'un profil terrain : celle de la dernière journée du commercial,
      * sinon l'agence courante de son compte, sinon l'agence unique de l'installation. Avec plusieurs agences

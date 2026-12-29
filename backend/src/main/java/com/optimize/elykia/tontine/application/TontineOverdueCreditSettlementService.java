@@ -188,10 +188,12 @@ public class TontineOverdueCreditSettlementService {
         TontineMember member = null;
 
         for (TontineCreditSettlement entry : active) {
-            if (entry.getRecoveryTimelineId() != null) {
-                creditRecoveryUseCase.cancelRecovery(entry.getRecoveryTimelineId());
-                creditRecoveryUseCase.releaseCancelledRecoveryReference(entry.getRecoveryTimelineId());
+            if (entry.getRecoveryTimelineId() == null) {
+                throw new com.optimize.common.entities.exception.CustomValidationException(
+                        "L'imputation du crédit échu n'a pas de recouvrement à extourner. Annulation interrompue.");
             }
+            creditRecoveryUseCase.cancelRecovery(entry.getRecoveryTimelineId());
+            creditRecoveryUseCase.releaseCancelledRecoveryReference(entry.getRecoveryTimelineId());
             entry.setReversed(true);
             entry.setReversedAt(now);
             entry.setReversedBy(performedBy);
