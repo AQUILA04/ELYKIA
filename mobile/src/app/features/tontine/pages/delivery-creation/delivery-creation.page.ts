@@ -268,7 +268,7 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
         try {
             await this.priceGrid?.refreshFromServerIfOnline();
         } catch (error) {
-            this.showError(error);
+            await this.showError(error);
         }
         this.memberId = this.route.snapshot.queryParamMap.get('memberId');
         this.flow('page commande/livraison : ouverture', { memberId: this.memberId });

@@ -1278,23 +1278,13 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             await this.deleteLocalCollection(collection);
             return;
         }
-        const alert = await this.alertCtrl.create({
-            header: 'Demander l\'annulation',
-            message: 'Indiquez le motif. L\'administrateur décidera ensuite.',
-            inputs: [{ name: 'reason', type: 'textarea', placeholder: 'Motif obligatoire' }],
-            buttons: [
-                { text: 'Retour', role: 'cancel' },
-                { text: 'Envoyer', role: 'confirm' }
-            ]
-        });
-        await alert.present();
-        const result = await alert.onDidDismiss();
-        if (result.role !== 'confirm') {
-            return;
-        }
-        const reason = String(result.data?.values?.reason || '').trim();
+        const reason = await this.promptRequiredReason(
+            'Demander l\'annulation',
+            'Indiquez le motif. L\'administrateur décidera ensuite.',
+            'Envoyer',
+            'Un motif est obligatoire pour demander l\'annulation.'
+        );
         if (!reason) {
-            await this.showError('Un motif est obligatoire pour demander l\'annulation.');
             return;
         }
         try {
@@ -1334,23 +1324,13 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         if (!this.canSettleWithoutDelivery() || !this.vm.member) {
             return;
         }
-        const alert = await this.alertCtrl.create({
-            header: 'Solder sans livraison',
-            message: 'Le solde disponible sera crédité au compte client. Indiquez le motif.',
-            inputs: [{ name: 'reason', type: 'textarea', placeholder: 'Motif obligatoire' }],
-            buttons: [
-                { text: 'Retour', role: 'cancel' },
-                { text: 'Solder', role: 'confirm' }
-            ]
-        });
-        await alert.present();
-        const result = await alert.onDidDismiss();
-        if (result.role !== 'confirm') {
-            return;
-        }
-        const reason = String(result.data?.values?.reason || '').trim();
+        const reason = await this.promptRequiredReason(
+            'Solder sans livraison',
+            'Le solde disponible sera crédité au compte client. Indiquez le motif.',
+            'Solder',
+            'Un motif est obligatoire pour solder sans livraison.'
+        );
         if (!reason) {
-            await this.showError('Un motif est obligatoire pour solder sans livraison.');
             return;
         }
         try {
@@ -1372,6 +1352,34 @@ export class MemberDetailPage implements OnInit, OnDestroy {
 
     goBack() {
         this.navCtrl.back();
+    }
+
+    private async promptRequiredReason(
+        header: string,
+        message: string,
+        confirmText: string,
+        missingReasonMessage: string
+    ): Promise<string | null> {
+        const alert = await this.alertCtrl.create({
+            header,
+            message,
+            inputs: [{ name: 'reason', type: 'textarea', placeholder: 'Motif obligatoire' }],
+            buttons: [
+                { text: 'Retour', role: 'cancel' },
+                { text: confirmText, role: 'confirm' }
+            ]
+        });
+        await alert.present();
+        const result = await alert.onDidDismiss();
+        if (result.role !== 'confirm') {
+            return null;
+        }
+        const reason = String(result.data?.values?.reason || '').trim();
+        if (!reason) {
+            await this.showError(missingReasonMessage);
+            return null;
+        }
+        return reason;
     }
 
     private async showError(message: unknown) {

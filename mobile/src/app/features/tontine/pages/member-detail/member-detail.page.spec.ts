@@ -56,7 +56,10 @@ describe('MemberDetailPage delivery menu', () => {
       })
     };
     const alertCtrl = {
-      create: vi.fn().mockResolvedValue({ present: () => Promise.resolve() })
+      create: vi.fn().mockResolvedValue({
+        present: () => Promise.resolve(),
+        onDidDismiss: () => Promise.resolve({ role: 'cancel' })
+      })
     };
     const navCtrl = { back: vi.fn(), navigateForward: vi.fn() };
     const orderEditOutcome = new TontineOrderEditOutcomeService();
@@ -95,7 +98,7 @@ describe('MemberDetailPage delivery menu', () => {
       orderEditOutcome
     );
     (page as any).commercialUsername = 'com1';
-    return { page, deliveryRepo, modalCtrl, stockRepo, writeService, navCtrl, feedback, loading, orderEditOutcome };
+    return { page, deliveryRepo, modalCtrl, stockRepo, writeService, navCtrl, feedback, loading, orderEditOutcome, alertCtrl };
   }
 
   it('shows Commande de tontine while the session is active and the member has no delivery', async () => {
@@ -397,5 +400,37 @@ describe('MemberDetailPage delivery menu', () => {
     page.sessionStatus = 'ACTIVE';
     expect(deliveryRepo.getByMemberAndCommercial).not.toHaveBeenCalled();
     expect(page.canOpenDeliveryCreation()).toBe(false);
+  });
+
+  it('asks for a cancellation reason and refuses an empty motif', async () => {
+    const { page, alertCtrl, feedback } = create();
+    alertCtrl.create.mockResolvedValue({
+      present: () => Promise.resolve(),
+      onDidDismiss: () => Promise.resolve({ role: 'confirm', data: { values: { reason: '   ' } } })
+    });
+
+    await page.requestCancelCollection({ id: 'col-1', isSync: true } as any);
+
+    expect(alertCtrl.create).toHaveBeenCalledWith(expect.objectContaining({
+      header: 'Demander l\'annulation'
+    }));
+    expect(feedback.error).toHaveBeenCalledWith('Un motif est obligatoire pour demander l\'annulation.');
+  });
+
+  it('asks for a settlement reason and refuses an empty motif', async () => {
+    const { page, alertCtrl, feedback } = create();
+    (page as any).authService = { currentUser: { profil: 'ADMIN', roles: [] } };
+    page.vm.member = { id: 'm2', deliveryStatus: 'SESSION_INPROGRESS' } as any;
+    alertCtrl.create.mockResolvedValue({
+      present: () => Promise.resolve(),
+      onDidDismiss: () => Promise.resolve({ role: 'confirm', data: { values: { reason: '' } } })
+    });
+
+    await page.settleWithoutDelivery();
+
+    expect(alertCtrl.create).toHaveBeenCalledWith(expect.objectContaining({
+      header: 'Solder sans livraison'
+    }));
+    expect(feedback.error).toHaveBeenCalledWith('Un motif est obligatoire pour solder sans livraison.');
   });
 });

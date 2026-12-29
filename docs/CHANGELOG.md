@@ -495,6 +495,10 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **Erreurs de synchronisation** liste aussi les rejets tontine de l’agence.
 - La commande tontine lit la grille de prix de l’agence, copiée en local.
 
+### Fixed
+
+- Si la grille de prix tontine ne se charge pas, l’écran de commande affiche l’erreur au lieu de laisser la promesse sans suite.
+
 ## Mobile — [3.15.3] — 2026-12-29
 
 ### Fixed
