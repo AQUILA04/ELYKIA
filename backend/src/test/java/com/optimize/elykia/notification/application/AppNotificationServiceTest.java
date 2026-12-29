@@ -38,6 +38,8 @@ class AppNotificationServiceTest {
     private AppNotificationRepository notificationRepository;
     @Mock
     private AppNotificationReadRepository readRepository;
+    @Mock
+    private java.time.Clock clock;
 
     @InjectMocks
     private AppNotificationService service;

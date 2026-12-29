@@ -48,4 +48,11 @@ describe('StaffPayrollApiService', () => {
     expect(req.request.method).toBe('GET');
     req.flush({ staffMemberId: 1, payrollMonth: '2026-06', payslips: [] });
   });
+
+  it('calls GET /v2/staff/my-profile for the personal file', () => {
+    service.getMyProfile().subscribe();
+    const req = httpMock.expectOne(`${environment.apiUrl}/api/v2/staff/my-profile`);
+    expect(req.request.method).toBe('GET');
+    req.flush({ member: { id: 1 }, activeContract: null });
+  });
 });

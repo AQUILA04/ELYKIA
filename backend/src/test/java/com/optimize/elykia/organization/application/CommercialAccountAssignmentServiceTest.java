@@ -47,7 +47,8 @@ class CommercialAccountAssignmentServiceTest {
     @BeforeEach
     void setUp() {
         service = new CommercialAccountAssignmentService(
-                assignmentRepository, promoterRepository, userService, userManagement, staffService);
+                assignmentRepository, promoterRepository, userService, userManagement, staffService,
+                java.time.Clock.fixed(java.time.Instant.parse("2026-12-29T08:00:00Z"), java.time.ZoneOffset.UTC));
     }
 
     @Test
@@ -109,6 +110,18 @@ class CommercialAccountAssignmentServiceTest {
         assertEquals(20L, created.id());
         assertEquals("COM001", created.username());
         assertEquals(LocalDate.of(2025, 1, 1), created.startDate());
+    }
+
+    @Test
+    void closeOpenAssignmentFreesTheAccountTheSameDay() {
+        CommercialAccountAssignment open = period(1L, 7L, 4L, LocalDate.of(2026, 1, 1), null);
+        when(assignmentRepository.findByPromoterIdAndState(4L, State.ENABLED)).thenReturn(List.of(open));
+        when(assignmentRepository.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.closeOpenAssignmentsForPerson(4L, LocalDate.of(2026, 12, 29));
+
+        assertEquals(LocalDate.of(2026, 12, 28), open.getEndDate());
+        assertEquals(State.ENABLED, open.getState());
     }
 
     @Test

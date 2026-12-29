@@ -82,6 +82,24 @@ public class ExternalOAuth2Config {
                 if (!StringUtils.hasText(refreshToken) || !StringUtils.hasText(external.getRevocationUri())) {
                     return;
                 }
+                revokeExternalToken(refreshToken);
+            }
+
+            @Override
+            public void revokeAllForPrincipal(String principalName) {
+                if (!StringUtils.hasText(principalName)) {
+                    throw new IllegalArgumentException("Le compte OAuth2 à révoquer est obligatoire.");
+                }
+                // L'IdP externe ne liste pas les jetons par principal. Le compte local
+                // désactivé est déjà refusé par OAuth2LocalUserResolver ; le logout
+                // révoque le jeton présenté quand il est connu.
+            }
+
+            private void revokeExternalToken(String refreshToken) {
+                var external = properties.getOauth2().getExternal();
+                if (!StringUtils.hasText(refreshToken) || !StringUtils.hasText(external.getRevocationUri())) {
+                    return;
+                }
                 try {
                     MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
                     form.add("token", refreshToken);

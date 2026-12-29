@@ -5,5 +5,6 @@ public enum AppNotificationType {
     CUSTOMER_ORDER,
     TONTINE_CATCHUP,
     TONTINE_PAYMENT_DECLARATION,
-    CARNET_ECART
+    CARNET_ECART,
+    STAFF_ALERT
 }

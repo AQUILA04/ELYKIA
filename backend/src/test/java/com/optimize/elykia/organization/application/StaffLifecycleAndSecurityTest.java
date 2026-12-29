@@ -56,6 +56,8 @@ class StaffLifecycleAndSecurityTest {
     @Mock private StaffContractAmendmentRepository amendmentRepository;
     @Mock private StaffAlertLogRepository alertLogRepository;
     @Mock private UserService userService;
+    @Mock private CommercialAccountAssignmentService assignmentService;
+    @Mock private com.optimize.elykia.notification.api.AppNotificationFacade notificationFacade;
 
     private final Clock fixedClock = Clock.fixed(Instant.parse("2026-06-15T08:00:00Z"), ZoneOffset.UTC);
 
@@ -68,11 +70,13 @@ class StaffLifecycleAndSecurityTest {
         directoryService = new StaffDirectoryService(
                 staffMemberRepository, staffDocumentRepository, historyRepository,
                 jobRoleRefRepository, contractTypeRefRepository, contractRepository,
-                userService, fixedClock);
+                userService, assignmentService, fixedClock);
+        alertScheduler = new StaffContractAlertScheduler(
+                contractRepository, alertLogRepository, staffDocumentRepository,
+                staffMemberRepository, notificationFacade, fixedClock);
         contractService = new StaffContractLifecycleService(
                 contractRepository, amendmentRepository, contractTypeRefRepository,
-                jobRoleRefRepository, directoryService, userService, fixedClock);
-        alertScheduler = new StaffContractAlertScheduler(contractRepository, alertLogRepository, fixedClock);
+                jobRoleRefRepository, directoryService, userService, alertScheduler, fixedClock);
     }
 
     @Test
@@ -133,6 +137,24 @@ class StaffLifecycleAndSecurityTest {
     }
 
     @Test
+    void suspendClosesCommercialAssignmentWithoutInventingAHolder() {
+        StaffMember member = new StaffMember();
+        member.setId(10L);
+        member.setUserId(99L);
+        member.setPromoterId(4L);
+        member.setStatus(StaffStatus.ACTIVE);
+        member.setState(State.ENABLED);
+
+        when(staffMemberRepository.findById(10L)).thenReturn(Optional.of(member));
+        when(staffMemberRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        lenient().when(userService.getCurrentUser()).thenReturn(null);
+
+        directoryService.suspend(10L, "Absence prolongée non justifiée");
+
+        verify(assignmentService).closeOpenAssignmentsForPerson(eq(4L), eq(LocalDate.of(2026, 6, 15)));
+    }
+
+    @Test
     void validateContractBlocksOverlappingActiveContract() {
         StaffContract draft = new StaffContract();
         draft.setId(5L);
@@ -160,9 +182,18 @@ class StaffLifecycleAndSecurityTest {
         when(contractRepository.findActiveWithAlertableDates()).thenReturn(List.of(c));
         when(alertLogRepository.existsByStaffContractIdAndAlertTypeAndThresholdDays(
                 eq(7L), eq(StaffAlertType.CONTRACT_EXPIRY), anyInt())).thenReturn(false);
+        when(alertLogRepository.save(any())).thenAnswer(inv -> {
+            var log = inv.getArgument(0, com.optimize.elykia.organization.domain.StaffAlertLog.class);
+            log.setId(100L);
+            return log;
+        });
+        when(staffDocumentRepository.findByExpiresOnIsNotNullAndState(State.ENABLED)).thenReturn(List.of());
+        when(staffMemberRepository.findById(10L)).thenReturn(Optional.empty());
 
         int emitted = alertScheduler.scanAndEmitAlerts();
         // J-30, J-15, J-7 are all >= 7 days remaining -> 3 alerts emitted
         assertEquals(3, emitted);
+        verify(notificationFacade, org.mockito.Mockito.times(3))
+                .notifyStaffAlert(eq(100L), any(), any(), eq("/equipe/contracts"));
     }
 }

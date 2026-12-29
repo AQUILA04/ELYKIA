@@ -11,5 +11,10 @@ public interface StaffAlertLogRepository extends JpaRepository<StaffAlertLog, Lo
     boolean existsByStaffContractIdAndAlertTypeAndThresholdDays(
             Long staffContractId, StaffAlertType alertType, int thresholdDays);
 
+    boolean existsByStaffDocumentIdAndAlertTypeAndThresholdDays(
+            Long staffDocumentId, StaffAlertType alertType, int thresholdDays);
+
+    List<StaffAlertLog> findByStaffContractId(Long staffContractId);
+
     List<StaffAlertLog> findTop100ByOrderBySentAtDesc();
 }

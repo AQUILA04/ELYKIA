@@ -67,6 +67,19 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.57.13] — 2026-12-29
+
+### Added
+
+- Import Excel initial des contrats (`POST /api/v2/staff/contracts/import`) : le fichier est la seule source ; un matricule inconnu est refusé, aucun contrat n'est inventé.
+- Les alertes de contrat, de période d'essai et de pièce expirée créent une notification visible par le gestionnaire, en plus du journal `staff_alert_log`.
+- Statuts de contrat `EXPIRING_SOON` et `EXPIRED_NO_DECISION` (`V144`).
+
+### Changed
+
+- La désactivation d'un compte révoque les refresh tokens et les autorisations OAuth2 du principal.
+- La suspension ou la sortie d'un collaborateur clôt son affectation de compte commercial à la date d'effet, sans désactiver le compte `COM…` s'il peut être repris.
+
 ## Backend — [2.57.12] — 2026-12-29
 
 ### Added
@@ -374,6 +387,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
+
+## Frontend — [3.37.13] — 2026-12-29
+
+### Changed
+
+- `/my-profile` ouvre **Mon dossier** (identité et contrat). **Ma rémunération** reste sur `/my-remuneration`.
+- L'écran **Contrats** accepte un fichier Excel d'import initial et affiche les lignes refusées.
+- Les notifications d'échéance personnel apparaissent dans la cloche.
 
 ## Frontend — [3.37.12] — 2026-12-29
 

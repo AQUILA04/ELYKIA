@@ -40,6 +40,7 @@ public class StaffContractLifecycleService {
     private final StaffJobRoleRefRepository jobRoleRefRepository;
     private final StaffDirectoryService staffDirectoryService;
     private final UserService userService;
+    private final StaffContractAlertScheduler alertScheduler;
     private final Clock clock;
 
     public List<StaffContract> search(Long agencyId, Long staffMemberId, StaffContractStatus status) {
@@ -136,8 +137,8 @@ public class StaffContractLifecycleService {
     @Transactional
     public StaffContract renew(Long contractId, LocalDate newStartDate, LocalDate newEndDate, BigDecimal newBaseSalary) {
         StaffContract previous = getById(contractId);
-        if (previous.getStatus() != StaffContractStatus.ACTIVE && previous.getStatus() != StaffContractStatus.EXPIRED) {
-            throw new CustomValidationException("Seul un contrat actif ou expiré peut être renouvelé.");
+        if (!previous.getStatus().canBeRenewed()) {
+            throw new CustomValidationException("Seul un contrat actif, bientôt échu ou expiré peut être renouvelé.");
         }
         LocalDate start = newStartDate != null
                 ? newStartDate
@@ -173,6 +174,7 @@ public class StaffContractLifecycleService {
         StaffContract saved = contractRepository.save(renewed);
         staffDirectoryService.recordHistory(previous.getStaffMemberId(), "CONTRACT_RENEWED", "contract",
                 previous.getContractNumber(), saved.getContractNumber(), "Renouvellement de contrat");
+        alertScheduler.resolveContractAlerts(previous.getId());
         return saved;
     }
 
@@ -182,8 +184,8 @@ public class StaffContractLifecycleService {
             throw new CustomValidationException("Un motif est obligatoire pour résilier un contrat.");
         }
         StaffContract contract = getById(contractId);
-        if (contract.getStatus() != StaffContractStatus.ACTIVE && contract.getStatus() != StaffContractStatus.SUSPENDED) {
-            throw new CustomValidationException("Seul un contrat actif ou suspendu peut être résilié.");
+        if (!contract.getStatus().canBeTerminated()) {
+            throw new CustomValidationException("Seul un contrat actif, bientôt échu, suspendu ou expiré sans décision peut être résilié.");
         }
         LocalDate effectiveEnd = terminatedAt != null ? terminatedAt : LocalDate.now(clock);
         if (effectiveEnd.isBefore(contract.getStartDate())) {
@@ -196,6 +198,7 @@ public class StaffContractLifecycleService {
         StaffContract saved = contractRepository.save(contract);
         staffDirectoryService.recordHistory(contract.getStaffMemberId(), "CONTRACT_TERMINATED", "contract",
                 StaffContractStatus.ACTIVE.name(), StaffContractStatus.TERMINATED.name(), reason.trim());
+        alertScheduler.resolveContractAlerts(saved.getId());
         return saved;
     }
 

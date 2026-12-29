@@ -204,10 +204,16 @@ public class UserService extends GenericService<User, Long> {
     @org.springframework.beans.factory.annotation.Autowired
     private RefreshTokenService refreshTokenService;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.beans.factory.ObjectProvider<com.optimize.common.securities.security.facade.OAuth2TokenRevocationHandler> oauth2RevocationHandlerProvider;
+
     @Transactional
     public User setActive(Long id, boolean active) {
         User user = getById(id);
         UserAccount userAccount = user.getUserAccount();
+        if (userAccount == null) {
+            throw new CustomValidationException("Ce compte n'a pas d'identifiant de connexion.");
+        }
         State state = active ? State.ENABLED : State.DISABLED;
         user.setState(state);
         userAccount.setState(state);
@@ -216,6 +222,10 @@ public class UserService extends GenericService<User, Long> {
         User saved = repository.saveAndFlush(user);
         if (!active) {
             refreshTokenService.revokeAllByUserId(id);
+            var revocationHandler = oauth2RevocationHandlerProvider.getIfAvailable();
+            if (revocationHandler != null) {
+                revocationHandler.revokeAllForPrincipal(userAccount.getUsername());
+            }
         }
         return saved;
     }

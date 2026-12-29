@@ -45,6 +45,7 @@ public class StaffDirectoryService {
     private final StaffContractTypeRefRepository contractTypeRefRepository;
     private final StaffContractRepository contractRepository;
     private final UserService userService;
+    private final CommercialAccountAssignmentService assignmentService;
     private final Clock clock;
 
     public List<StaffJobRoleRef> listJobRoles() {
@@ -89,9 +90,7 @@ public class StaffDirectoryService {
     }
 
     public StaffContract getActiveContract(Long staffMemberId) {
-        return contractRepository
-                .findFirstByStaffMemberIdAndStatusOrderByStartDateDesc(staffMemberId, StaffContractStatus.ACTIVE)
-                .orElse(null);
+        return contractRepository.findInForceByStaffMemberId(staffMemberId).stream().findFirst().orElse(null);
     }
 
     @Transactional
@@ -175,6 +174,7 @@ public class StaffDirectoryService {
         if (member.getUserId() != null) {
             userService.setActive(member.getUserId(), false);
         }
+        closeCommercialAssignment(member, LocalDate.now(clock));
         recordHistory(saved.getId(), "SUSPENDED", "status", oldStatus, StaffStatus.SUSPENDED.name(), reason.trim());
         return saved;
     }
@@ -210,8 +210,16 @@ public class StaffDirectoryService {
         if (member.getUserId() != null) {
             userService.setActive(member.getUserId(), false);
         }
+        closeCommercialAssignment(member, saved.getExitedAt());
         recordHistory(saved.getId(), "EXITED", "status", oldStatus, StaffStatus.EXITED.name(), reason);
         return saved;
+    }
+
+    private void closeCommercialAssignment(StaffMember member, LocalDate effectiveDate) {
+        if (member.getPromoterId() == null) {
+            return;
+        }
+        assignmentService.closeOpenAssignmentsForPerson(member.getPromoterId(), effectiveDate);
     }
 
     public List<StaffChangeHistory> listHistory(Long staffMemberId) {

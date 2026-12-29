@@ -7,4 +7,6 @@ import java.util.List;
 
 public interface StaffDocumentRepository extends JpaRepository<StaffDocument, Long> {
     List<StaffDocument> findByStaffMemberIdOrderByIdDesc(Long staffMemberId);
+
+    List<StaffDocument> findByExpiresOnIsNotNullAndState(com.optimize.common.entities.enums.State state);
 }

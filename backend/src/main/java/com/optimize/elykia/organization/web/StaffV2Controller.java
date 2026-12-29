@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -49,6 +50,7 @@ public class StaffV2Controller {
     private final StaffDirectoryService staffDirectoryService;
     private final StaffContractLifecycleService contractLifecycleService;
     private final StaffContractAlertScheduler alertScheduler;
+    private final com.optimize.elykia.organization.application.StaffContractImportService contractImportService;
 
     @GetMapping("/references")
     @PreAuthorize(SELF)
@@ -144,6 +146,13 @@ public class StaffV2Controller {
     @PreAuthorize(VIEW)
     public ResponseEntity<StaffContract> getContract(@PathVariable Long contractId) {
         return ResponseEntity.ok(contractLifecycleService.getById(contractId));
+    }
+
+    @PostMapping("/contracts/import")
+    @PreAuthorize(MANAGE)
+    public ResponseEntity<com.optimize.elykia.organization.application.StaffContractImportService.ImportResult> importContracts(
+            @RequestParam("file") MultipartFile file) {
+        return ResponseEntity.ok(contractImportService.importWorkbook(file));
     }
 
     @GetMapping("/contracts")

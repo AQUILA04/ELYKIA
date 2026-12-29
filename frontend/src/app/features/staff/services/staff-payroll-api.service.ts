@@ -69,6 +69,15 @@ export class StaffPayrollApiService {
     return this.http.post<StaffContract>(`${this.staffBase}/contracts/${contractId}/validate`, {});
   }
 
+  importContracts(file: File): Observable<{ created: Array<{ id: number; contractNumber: string; matricule: string }>; errors: Array<{ line: number; message: string }> }> {
+    const body = new FormData();
+    body.append('file', file);
+    return this.http.post<{ created: Array<{ id: number; contractNumber: string; matricule: string }>; errors: Array<{ line: number; message: string }> }>(
+      `${this.staffBase}/contracts/import`,
+      body,
+    );
+  }
+
   getContract(contractId: number): Observable<StaffContract> {
     return this.http.get<StaffContract>(`${this.staffBase}/contracts/${contractId}`);
   }

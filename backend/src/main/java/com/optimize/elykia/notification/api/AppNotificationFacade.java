@@ -27,6 +27,8 @@ public interface AppNotificationFacade {
     void notifyCarnetEcart(String commercialUsername, String clientName, Long controlId,
             String referenceKey, double amount);
 
+    void notifyStaffAlert(Long alertLogId, String title, String message, String linkPath);
+
     /**
      * Type-scoped PROMOTER audience:
      * <ul>
@@ -54,6 +56,7 @@ public interface AppNotificationFacade {
                 yield username.equalsIgnoreCase(targetCollector != null ? targetCollector : "");
             }
             case CARNET_ECART -> username.equalsIgnoreCase(targetCollector != null ? targetCollector : "");
+            case STAFF_ALERT -> false;
         };
     }
 }

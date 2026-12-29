@@ -8167,10 +8167,11 @@
     },
     {
       "name": "staff_alert_log",
-      "description": "Journal idempotent des alertes d echeance de contrat et periode d essai (J-30/J-15/J-7/J0).",
+      "description": "Journal idempotent des alertes d echeance de contrat, periode d essai, piece expiree et contrat expire sans decision (J-30/J-15/J-7/J0).",
       "columns": [
         "id",
         "staff_contract_id",
+        "staff_document_id",
         "staff_member_id",
         "alert_type",
         "threshold_days",

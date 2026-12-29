@@ -201,6 +201,8 @@ export class HeaderComponent implements OnInit, OnDestroy {
         return 'Cotisation tontine';
       case 'CARNET_ECART':
         return 'Écart de carnet';
+      case 'STAFF_ALERT':
+        return 'Personnel';
       default:
         return 'Notification';
     }
