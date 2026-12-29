@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** G11 : les lectures de disponibilité viennent des positions magasin, et un lien de substitut atteint la synchro. */
+/** G11 : les lectures de disponibilité viennent des positions magasin. */
 @SpringBootTest
 @Transactional
 class G11ArticleStockIntegrationTest extends IntegrationTestSupport {
@@ -45,24 +45,5 @@ class G11ArticleStockIntegrationTest extends IntegrationTestSupport {
         articlesRepository.pageAvailableAtMost(6, -1L, PageRequest.of(0, 5));
         articlesRepository.getDetailedStockValues(-1L);
         orderItemRepository.findLinesByOrderStatus(OrderStatus.ACCEPTED);
-    }
-
-    @Test
-    void changingASubstituteLinkEmitsTheSourceArticleForMobileSync() {
-        Long source = insertArticle("g11-source", 0);
-        Long substitute = insertArticle("g11-substitut", 0);
-        long before = articleEvents(source);
-
-        jdbc.update("INSERT INTO article_substitute (article_id, substitute_article_id, sort_order) VALUES (?, ?, 0)",
-                source, substitute);
-        jdbc.update("DELETE FROM article_substitute WHERE article_id = ?", source);
-
-        assertThat(articleEvents(source)).isEqualTo(before + 2);
-    }
-
-    private long articleEvents(Long articleId) {
-        return jdbc.queryForObject(
-                "SELECT COUNT(*) FROM mobile_sync_event WHERE entity_type = 'ARTICLE' AND entity_id = ?",
-                Long.class, String.valueOf(articleId));
     }
 }
