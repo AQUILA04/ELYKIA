@@ -34,17 +34,15 @@ describe('ParameterService', () => {
 
     afterEach(() => httpMock.verify());
 
-    it('defaults an absent or invalid society share version to V1', async () => {
+    it('keeps V3 when the stored society share version is absent or obsolete', async () => {
         repository.getByKey.mockResolvedValue(null);
-        await expect(service.getSocietyShareVersion()).resolves.toEqual('V1');
+        await expect(service.getSocietyShareVersion()).resolves.toEqual('V3');
 
         repository.getByKey.mockResolvedValue('nope');
-        await expect(service.getSocietyShareVersion()).resolves.toEqual('V1');
-    });
+        await expect(service.getSocietyShareVersion()).resolves.toEqual('V3');
 
-    it('reads V2 from the last locally stored parameter', async () => {
         repository.getByKey.mockResolvedValue('v2');
-        await expect(service.getSocietyShareVersion()).resolves.toEqual('V2');
+        await expect(service.getSocietyShareVersion()).resolves.toEqual('V3');
     });
 
     it('awaits SQLite persistence before completing initializeParameters', async () => {

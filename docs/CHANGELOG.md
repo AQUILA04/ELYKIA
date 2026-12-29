@@ -62,6 +62,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.56.3] — 2026-12-29
+
+### Changed
+
+- Flyway `V138` ne modifie plus `TONTINE_SOCIETY_SHARE_VERSION`. Il pose le marqueur `TONTINE_SOCIETY_SHARE_V3_CUTOVER` (`PENDING` si la base n’est pas déjà en V3, `DONE` sinon).
+- Au démarrage, le recalcul V2 → V3 passe par `tontine_allocation_migration_run`, les snapshots et les échecs. Le paramètre passe à V3 seulement quand chaque session à membres a un run `deploy-v3` terminé sans échec. Un run interrompu est repris. Les écritures tontine restent suspendues tant que le marqueur n’est pas `DONE`.
+
 ## Backend — [2.56.2] — 2026-12-29
 
 ### Fixed
@@ -268,6 +275,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
 
+## Frontend — [3.36.2] — 2026-12-29
+
+### Changed
+
+- Le paramètre de part société n’accepte plus que V3.
+
 ## Frontend — [3.36.1] — 2026-12-29
 
 ### Changed
@@ -365,6 +378,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
+
+## Mobile — [3.15.1] — 2026-12-29
+
+### Changed
+
+- Le calcul local de part société utilise uniquement V3.
 
 ## Mobile — [3.15.0] — 2026-12-29
 
